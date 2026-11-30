@@ -17,18 +17,20 @@ a new one. Nobody using the site sees a difference.
 ## The forms today
 
 A form entry is one person filling in one form once: their name, their
-email or phone number or both, and whether they ticked the box to hear
-from us. From the entries, the database works out who is a yes to PauseAI
-UK Updates, our newsletter, by email and by text.
+email or phone number or both, and whether they said yes to hearing from
+us. Each form decides what a yes is. On some it's a box they tick. On
+others the sign-up is itself the yes, as joining our WhatsApp community
+is. From the entries, the database works out who gets PauseAI UK Updates,
+our newsletter, by email and by text.
 
-| Form                            | Its box                                                | What an entry is a yes to                                 |
-| ------------------------------- | ------------------------------------------------------ | --------------------------------------------------------- |
-| Email your MP                   | "Keep me in the loop about future campaigns by email." | Ticked: Updates by email                                  |
-| A march's sign-up               | "…by email, text and phone."                           | Ticked: Updates by email, and by text if they gave a number |
-| Paper sign-up, imported by staff | None. Signing is the yes, so it's saved as ticked      | Updates by email, and by text if they gave a number       |
-| WhatsApp waiting room           | None. Joining is the yes, so it's saved as ticked      | Updates by text, and by email if they gave one            |
+| Form | What makes a yes | What a yes covers |
+| --- | --- | --- |
+| Email your MP | Ticking "Keep me in the loop about future campaigns by email." | Updates by email |
+| A march's sign-up | Ticking "…by email, text and phone." | Updates by email, and by text if they gave a number |
+| Paper sign-up, imported by staff | Signing the paper form | Updates by email, and by text if they gave a number |
+| WhatsApp waiting room | Joining the community | Updates by text, and by email if they gave one |
 
-Where there's a box and it's left unticked, staff see "Left the box
+A no comes only from a box left unticked. Staff see "Left the box
 unticked on the march sign-up" on the supporter's page.
 
 Three things work differently:
@@ -38,17 +40,18 @@ Three things work differently:
 - **pauseai.info's old letter form** had no box before 23 September 2026.
   A letter from before then is a yes to Updates by email.
 - **A phone number on a march's sign-up** is also a yes to texts about
-  events, ticked or not, as the field says "For text updates about
-  events". November 2026's asked for the number for that day alone, so
-  it's left out.
+  events, whatever the box says, as the field says "For text updates
+  about events". November 2026's asked for the number for that day
+  alone, so it's left out.
 
 ## The change
 
-**The database reads what the entry holds, not which form it was.** Its
-rule for a box becomes one sentence:
+**The database reads what the entry holds, not which form it was.** The
+form's code decides whether an entry is a yes, as it does today. What a
+yes covers becomes one sentence, the same for every form:
 
-> A ticked box is a yes to Updates by email, to the email the entry
-> holds, and by text, to the number it holds. An unticked box is "left
+> A yes is a yes to Updates by email, to the email the entry holds, and
+> by text, to the number it holds. A no is kept as "left the box
 > unticked" for each.
 
 The four forms in the table already follow that sentence. Today's rules
@@ -61,21 +64,19 @@ Each is a decision already made about one form, and no new form adds to
 them. A new march's sign-up gets the marches' rule by its name,
 `march-2027-10` say, as April's did.
 
-**An entry can say it wasn't asked.** Today an entry is saved as ticked
-or unticked, and nothing else. A form with no box is saved as ticked, as
-the paper sign-up and the waiting room are, where filling it in is the
-yes. That leaves no way to keep a form with no box where filling it in
-isn't a yes, such as a sign-up for an event that asks nothing about
-hearing from us.
+**An entry can say it wasn't asked.** Today an entry is a yes or a no,
+and nothing else. That leaves no way to keep a form that asks nothing
+about hearing from us and whose sign-up isn't a yes either, such as a
+sign-up for one event.
 
-| Saved as         | What it's a yes to                                              | For a form like that                        |
-| ---------------- | --------------------------------------------------------------- | ------------------------------------------- |
-| Ticked           | Updates by email and text                                       | Wrong: they never agreed                    |
-| Unticked         | Nothing. Staff see "Left the box unticked on…"                  | Wrong: there was no box                     |
-| Not asked, new   | Nothing, and no line about a box on any page                    | Right                                       |
+| Saved as | What it gives | For a form like that |
+| --- | --- | --- |
+| Yes | Updates by email and text | Wrong: they never agreed |
+| No | Nothing. Staff see "Left the box unticked on…" | Wrong: there was no box |
+| Not asked, new | Nothing, and no line about a box on any page | Right |
 
-The entry's tick may be left empty, which means not asked. The consent
-rules already give no answer for an empty tick.
+The entry's yes or no may be left empty, which means not asked. The
+consent rules already give no answer for an empty one.
 
 All of this is one migration, which adds no table and no column.
 
@@ -93,7 +94,7 @@ words it has today:
   firstCame: "first came by signing up for the march",
   // The person, on the contact preferences page: "Why: you agreed when you signed up for…".
   when: "when you signed up for the March Against AI Extinction",
-  // The person, in the email to someone who ticked the box but has stopped our bulk email.
+  // The person, in the email to someone who said yes but has stopped our bulk email.
   where: "the March Against AI Extinction sign-up",
 },
 ```
@@ -105,7 +106,7 @@ nothing else names a form.
 
 The risk is that the one-sentence rule gives someone a yes they don't
 have today. I made a database with an entry for every case: each form,
-ticked and unticked, with an email, a number or both, before and after 23
+a yes and a no, with an email, a number or both, before and after 23
 September 2026. Every answer is the same under today's rules and the new
 one, except for an Email your MP or old letter form entry that holds a
 phone number. Neither form asks for one and no code saves one. The
@@ -119,7 +120,7 @@ of any kind.
 Each can be answered by its ID. The plan above assumes the recommended
 answer.
 
-**Q5. What a tick covers.** The one rule says a tick covers the number an
+**Q5. What a yes covers.** The one rule says a yes covers the number an
 entry holds as well as its email. That's wrong for a form that takes a
 mobile for something else, "to reach you on the day" say, beside a box
 that says "by email". No form today is like that.
@@ -128,7 +129,7 @@ that says "by email". No form today is like that.
   form: a box on a form that takes a number says email and text, as the
   march's does. A form that needs otherwise is the exception that takes
   a migration.
-- O2. Each form says what its tick covers. The database then has to be
+- O2. Each form says what its yes covers. The database then has to be
   told for each form that differs, by a migration as today, or by a new
   column on the entry.
 
