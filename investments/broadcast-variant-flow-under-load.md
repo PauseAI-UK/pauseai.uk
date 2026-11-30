@@ -1,0 +1,15 @@
+# A broadcast flow times out under a full review's load
+
+Size: S. Kind: small fix.
+
+## Problem
+
+In `tests/storyboard/broadcasts.spec.ts`, "A conditional variant on an approved template" timed out on the phone viewport during a review of 441 flows, waiting 60 seconds for the field labelled "Search these" (`locator.fill`). It passed on desktop in the same run, and three times out of three on the phone run alone.
+
+## Fix
+
+Find what the flow waits on before the search field shows, on a slow machine: run it on the phone viewport with the CPU throttled, or beside a full review, and read its trace. Then wait on what the page actually shows, rather than the step before it.
+
+## Hits
+
+- 2026-11-30: failed in a review on a branch that didn't touch broadcasts, ~10 min
