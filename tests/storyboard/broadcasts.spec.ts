@@ -1643,8 +1643,6 @@ test("Watching a broadcast", async ({ page, request, flowDatabase }) => {
   );
   await importLuma(request, BASE);
   const sent = addSent(flowDatabase, "email", "Thank you for marching");
-  addStaffAccount(flowDatabase, "jo@pauseai.uk", ["supporters"]);
-  runSql(flowDatabase, `INSERT INTO watchers (mailing_id, email, why) VALUES (${sent.id}, 'jo@pauseai.uk', 'created')`);
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/broadcasts/${sent.id}`);
   const button = page.getByRole("button", { name: watching.name(false, 1) });
