@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
-import { watchersOf } from "@/lib/mailings/watchers.server";
+import { watchersOf } from "@/lib/email/watchers.server";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { forgetNumbers, NUMBER_KEPT_MS } from "./channels.server";
@@ -348,7 +348,7 @@ describeWithDatabase("broadcasts to supporters", () => {
     const id = await draftOf(EMAIL_FILTER);
     const version = await readied(id, { subject: "Events", body: EVENT_WORDS, fromName: null });
     expect(await scheduleBroadcast(id, version, SAM)).toEqual({ scheduled: true });
-    expect((await watchersOf(id)).map((watcher) => [watcher.email, watcher.why])).toEqual([
+    expect((await watchersOf({ mailing: id })).map((watcher) => [watcher.email, watcher.why])).toEqual([
       [JO, "created"],
       [SAM, "scheduled"],
     ]);
@@ -463,7 +463,7 @@ describeWithDatabase("broadcasts to supporters", () => {
     const version = await readied(id, { body: EVENT_WORDS, title: "See you there." });
     // Jo made it; Sam, sending its words, starts watching it.
     expect(await submitTemplate(id, SAM)).toBe("submitted");
-    expect((await watchersOf(id)).map((watcher) => [watcher.email, watcher.why])).toEqual([
+    expect((await watchersOf({ mailing: id })).map((watcher) => [watcher.email, watcher.why])).toEqual([
       [JO, "created"],
       [SAM, "submitted"],
     ]);
@@ -1781,7 +1781,9 @@ describeWithDatabase("broadcasts to supporters", () => {
     // Resuming it is scheduling it again, so Sam starts watching it.
     await saveStaffAccount(SAM, ["supporters"], "test");
     expect(await resumeBroadcast(id, SAM)).toBe(true);
-    expect((await watchersOf(id)).map((watcher) => [watcher.email, watcher.why])).toEqual([[SAM, "scheduled"]]);
+    expect((await watchersOf({ mailing: id })).map((watcher) => [watcher.email, watcher.why])).toEqual([
+      [SAM, "scheduled"],
+    ]);
     const resumed = (await getWrittenBroadcast(id))!;
     // Trying for as long as it can, whenever it stopped trying before.
     expect(resumed).toMatchObject({

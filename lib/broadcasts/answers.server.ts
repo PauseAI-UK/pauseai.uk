@@ -16,7 +16,7 @@ import { send } from "@/lib/email/sending.server";
 import { sendReaction, sendText } from "@/lib/server/outside-services/whatsapp.server";
 import { REACTION_DAYS, REACTIONS } from "./broadcasts";
 import type { AnswerResult } from "@/lib/mailings/answers";
-import { watch } from "@/lib/mailings/watchers.server";
+import { watch } from "@/lib/email/watchers.server";
 
 // Staff's answers to replies to broadcasts, written on the copy's Thread
 // page (broadcast_answers). An answer to an email goes by Gmail from the
@@ -364,7 +364,7 @@ export async function answerReply(replyId: number, draftId: string, body: unknow
         );
         await settleEarlier(replyId, "answered", by, db);
         await logChange(by, "answer reply", { replyId, answerId: answer.id }, db);
-        await watch(reply.broadcastId, by, "answered", db);
+        await watch({ mailing: reply.broadcastId }, by, "answered", db);
       }),
     // Nothing went: gone, so it can be sent again.
     putBack: async () => {

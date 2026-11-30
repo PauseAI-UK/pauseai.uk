@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
+import { watchersOf } from "@/lib/email/watchers.server";
 import { EMPTY_MAILING_DOC, standingConditions, type MailingDoc } from "@/lib/mailings/doc";
 import { createCampaign } from "./made-campaigns.server";
 import {
@@ -142,7 +143,8 @@ describeWithDatabase("campaign letters", () => {
     });
   });
 
-  it("publishes a draft with a subject and a letter, by whom, and then never changes it", async () => {
+  it("publishes a draft with a subject and a letter, by whom, its publisher watching the campaign, and then never changes it", async () => {
+    await query("INSERT INTO staff_accounts (email, added_by) VALUES ('sam@pauseai.uk', 'test')");
     const draft = await openDraft(BILL, "jane@pauseai.uk", "Dear");
     await saveCampaignDraft(draft.id, 1, { subject: " " }, "jane@pauseai.uk");
     expect(await publishCampaignDraft(draft.id, 2, "jane@pauseai.uk")).toEqual({ saved: false, reason: "no-subject" });
@@ -156,6 +158,9 @@ describeWithDatabase("campaign letters", () => {
       [draft.id],
     );
     expect(row).toEqual({ by: "sam@pauseai.uk", at: true });
+    expect((await watchersOf({ campaign: BILL })).map((watcher) => [watcher.email, watcher.why])).toEqual([
+      ["sam@pauseai.uk", "published"],
+    ]);
     expect(await publishCampaignDraft(draft.id, 4, "sam@pauseai.uk")).toEqual({ saved: false, reason: "not-draft" });
     await expect(query("UPDATE campaign_letters SET subject = 'Changed' WHERE id = $1", [draft.id])).rejects.toThrow(
       /is published/,

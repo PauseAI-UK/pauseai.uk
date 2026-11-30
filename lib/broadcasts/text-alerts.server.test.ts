@@ -5,7 +5,7 @@ import { server } from "@/tests/fixtures/msw";
 import { notifications, NOTIFICATIONS } from "@/tests/notifications";
 import { query } from "@/lib/server/db.server";
 import { alertWaitingTexts } from "./text-alerts.server";
-import { watch } from "@/lib/mailings/watchers.server";
+import { watch } from "@/lib/email/watchers.server";
 import { broadcastsCopy } from "./copy";
 
 const NOW = "2026-11-20T12:00:00Z";
@@ -19,7 +19,7 @@ async function texted(title: string, by: string, number: string, name: string | 
     [title, by],
   );
   await query("INSERT INTO staff_accounts (email, added_by) VALUES ($1, 'test') ON CONFLICT DO NOTHING", [by]);
-  await watch(mailing, by, "created");
+  await watch({ mailing }, by, "created");
   const [{ copy }] = await query<{ copy: number }>(
     `WITH s AS (INSERT INTO supporters DEFAULT VALUES RETURNING id)
      INSERT INTO broadcast_messages (mailing_id, supporter_id, status, address, merge_values)

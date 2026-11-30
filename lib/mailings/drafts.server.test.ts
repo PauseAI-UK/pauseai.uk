@@ -32,7 +32,7 @@ import { politicianAudience } from "./recipients.server";
 import { addTemplate } from "@/tests/broadcast-fixtures";
 import { createBroadcastDraft } from "@/lib/broadcasts/drafts.server";
 import { mailingsCopy } from "./copy";
-import { watchersOf } from "./watchers.server";
+import { watchersOf } from "@/lib/email/watchers.server";
 
 const STAFF = "jo@pauseai.uk";
 const SAM = "sam@pauseai.uk";
@@ -320,7 +320,7 @@ describeWithDatabase("mailing drafts", () => {
     // Sam schedules Jo's draft, and starts watching it.
     await connectTestGmail(SAM);
     expect(await scheduleMailing(id, version, SAM, SENDS)).toEqual({ scheduled: true });
-    expect((await watchersOf(id)).map((watcher) => [watcher.email, watcher.why])).toEqual([
+    expect((await watchersOf({ mailing: id })).map((watcher) => [watcher.email, watcher.why])).toEqual([
       [STAFF, "created"],
       [SAM, "scheduled"],
     ]);

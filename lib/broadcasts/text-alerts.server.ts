@@ -1,5 +1,5 @@
 import "server-only";
-import { watchersOfAny } from "@/lib/mailings/watchers.server";
+import { watchersOfAny } from "@/lib/email/watchers.server";
 import { notifyStaff, staffLink } from "@/lib/email/notifications.server";
 import { now } from "@/lib/now";
 import { phoneWords } from "@/lib/phone";
@@ -67,7 +67,7 @@ export async function alertWaitingTexts(request?: Request): Promise<number> {
       email.body(title, lines),
       null,
       "staff-alert",
-      await watchersOfAny([mailingId]),
+      await watchersOfAny({ mailings: [mailingId] }),
     );
     if (!told) continue;
     await query("UPDATE broadcast_replies SET alerted_at = $2 WHERE id = ANY($1::bigint[])", [

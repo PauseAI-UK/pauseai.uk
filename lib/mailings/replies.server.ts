@@ -13,7 +13,7 @@ import { gmailMessageHeaders } from "@/lib/server/outside-services/gmail.server"
 import { replyToCheck } from "@/lib/letters/copy-states";
 import type { AnswerResult } from "./answers";
 import { mailingProblems } from "./copy";
-import { watch } from "./watchers.server";
+import { watch } from "@/lib/email/watchers.server";
 
 // What staff do with a politician's reply to a mailing's letter, on the
 // letter's page. A reply waits for them (replyToCheck in
@@ -164,7 +164,7 @@ export async function answerLetterReply(
     // It went: if it can't be put on the letter, the reply still waits, and staff are told to check before sending again.
     record: async (sent) => {
       await logChange(by, "answer letter reply", { replyId, letterId: reply.letterId, answerId: answer.id });
-      await watch(reply.mailingId, by, "answered");
+      await watch({ mailing: reply.mailingId }, by, "answered");
       const token = await gmailAccess(reply.account);
       await keepReply(reply.account, token, reply.letterId, await gmailMessageHeaders(token, sent.id, KEPT_HEADERS), {
         fromUs: true,

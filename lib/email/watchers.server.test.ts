@@ -18,6 +18,15 @@ async function mailing(by = JO): Promise<number> {
   return id;
 }
 
+/** A campaign with `slug`, made by `by` unless it's one of the code's, with none. */
+async function campaign(slug: string, by: string | null = JO): Promise<void> {
+  await query(
+    `INSERT INTO campaigns (slug, title, created_by, created_at)
+     VALUES ($1, $1, $2::text, CASE WHEN $2::text IS NOT NULL THEN now() END)`,
+    [slug, by],
+  );
+}
+
 describeWithDatabase("watchers", () => {
   useTestDatabase();
 
@@ -25,43 +34,63 @@ describeWithDatabase("watchers", () => {
     await saveStaffAccount(JO, [], "test");
     await saveStaffAccount(SAM, [], "test");
     const id = await mailing();
-    expect(await watch(id, "Jo@PauseAI.uk", "created")).toBe(true);
+    expect(await watch({ mailing: id }, "Jo@PauseAI.uk", "created")).toBe(true);
     // Acting again keeps why they started.
-    expect(await watch(id, JO, "scheduled")).toBe(false);
-    expect(await watch(id, SAM, "answered")).toBe(true);
-    expect(await watchersOf(id)).toEqual([
+    expect(await watch({ mailing: id }, JO, "scheduled")).toBe(false);
+    expect(await watch({ mailing: id }, SAM, "answered")).toBe(true);
+    expect(await watchersOf({ mailing: id })).toEqual([
       { email: JO, why: "created", since: expect.any(Date) },
       { email: SAM, why: "answered", since: expect.any(Date) },
     ]);
-    expect(await stopWatching(id, JO)).toBe(true);
-    expect(await stopWatching(id, JO)).toBe(false);
-    expect((await watchersOf(id)).map((watcher) => watcher.email)).toEqual([SAM]);
+    expect(await stopWatching({ mailing: id }, JO)).toBe(true);
+    expect(await stopWatching({ mailing: id }, JO)).toBe(false);
+    expect((await watchersOf({ mailing: id })).map((watcher) => watcher.email)).toEqual([SAM]);
   });
 
   it("starts nobody but a staff account watching: not a job, nor someone removed", async () => {
     const id = await mailing();
-    expect(await watch(id, "whatsapp", "scheduled")).toBe(false);
-    expect(await watch(id, JO, "created")).toBe(false);
-    expect(await watchersOf(id)).toEqual([]);
+    expect(await watch({ mailing: id }, "whatsapp", "scheduled")).toBe(false);
+    expect(await watch({ mailing: id }, JO, "created")).toBe(false);
+    expect(await watchersOf({ mailing: id })).toEqual([]);
+  });
+
+  it("starts a staff member watching a campaign, apart from any mailing", async () => {
+    await saveStaffAccount(JO, [], "test");
+    await campaign("back-the-bill");
+    expect(await watch({ campaign: "back-the-bill" }, JO, "created")).toBe(true);
+    expect(await watch({ campaign: "back-the-bill" }, JO, "published")).toBe(false);
+    expect(await watchersOf({ campaign: "back-the-bill" })).toEqual([
+      { email: JO, why: "created", since: expect.any(Date) },
+    ]);
+    expect(await watchersOf({ mailing: await mailing() })).toEqual([]);
+    expect(await stopWatching({ campaign: "back-the-bill" }, JO)).toBe(true);
+    expect(await watchersOf({ campaign: "back-the-bill" })).toEqual([]);
   });
 
   it("names everyone watching any of several mailings once each, to copy an email to", async () => {
     await saveStaffAccount(JO, [], "test");
     await saveStaffAccount(SAM, [], "test");
     const [one, two, other] = [await mailing(), await mailing(), await mailing()];
-    await watch(one, SAM, "created");
-    await watch(one, JO, "scheduled");
-    await watch(two, JO, "created");
-    await watch(other, "lee@pauseai.uk", "created");
-    expect(await watchersOfAny([one, two])).toEqual([JO, SAM]);
-    expect(await watchersOfAny([])).toEqual([]);
+    await watch({ mailing: one }, SAM, "created");
+    await watch({ mailing: one }, JO, "scheduled");
+    await watch({ mailing: two }, JO, "created");
+    await watch({ mailing: other }, "lee@pauseai.uk", "created");
+    expect(await watchersOfAny({ mailings: [one, two] })).toEqual([JO, SAM]);
+    expect(await watchersOfAny({ mailings: [] })).toEqual([]);
+    // And any of several campaigns, with the mailings or without.
+    await campaign("back-the-bill");
+    await saveStaffAccount("lee@pauseai.uk", [], "test");
+    await watch({ campaign: "back-the-bill" }, "lee@pauseai.uk", "created");
+    expect(await watchersOfAny({ mailings: [two], campaigns: ["back-the-bill"] })).toEqual([JO, "lee@pauseai.uk"]);
+    expect(await watchersOfAny({ campaigns: ["back-the-bill"] })).toEqual(["lee@pauseai.uk"]);
+    expect(await watchersOfAny({})).toEqual([]);
   });
 });
 
 describeWithDatabase("migration 0171_watchers", MAKES_DATABASES, () => {
   const db = useDatabaseUpTo("0170");
 
-  it("starts everyone today's emails copy watching: the maker, the template's submitter, the last scheduler", async () => {
+  it("starts everyone today's emails copy watching: the maker, the template's submitter, the last scheduler; a campaign's maker and last publisher", async () => {
     for (const email of [JO, SAM, "lee@pauseai.uk"])
       await query("INSERT INTO staff_accounts (email, added_by) VALUES ($1, 'test')", [email]);
     const written = await mailing(JO);
@@ -92,9 +121,32 @@ describeWithDatabase("migration 0171_watchers", MAKES_DATABASES, () => {
       [left, left, text],
     );
 
+    // A campaign staff made, its letter published twice; and one of the code's, with no maker.
+    await campaign("made", JO);
+    await campaign("in-the-code", null);
+    await query(
+      `INSERT INTO campaign_letters (campaign, subject, body, published_at, published_by) VALUES
+         ('made', 'One', '{}', now() - interval '2 days', 'sam@pauseai.uk'),
+         ('in-the-code', 'One', '{}', now() - interval '2 days', 'sam@pauseai.uk'),
+         ('in-the-code', 'Two', '{}', now() - interval '1 day', 'lee@pauseai.uk')`,
+    );
+
     expect(migrate(db.url, { appliedUpTo: "0170" })).toContain("0171_watchers");
 
-    expect(await query(`SELECT mailing_id::int AS id, email, why FROM watchers ORDER BY mailing_id, email`)).toEqual([
+    expect(
+      await query(
+        "SELECT campaign_slug AS slug, email, why FROM watchers WHERE campaign_slug IS NOT NULL ORDER BY 1, 2",
+      ),
+    ).toEqual([
+      { slug: "in-the-code", email: "lee@pauseai.uk", why: "published" },
+      { slug: "made", email: JO, why: "created" },
+      { slug: "made", email: SAM, why: "published" },
+    ]);
+    expect(
+      await query(
+        "SELECT mailing_id::int AS id, email, why FROM watchers WHERE mailing_id IS NOT NULL ORDER BY mailing_id, email",
+      ),
+    ).toEqual([
       { id: written, email: JO, why: "created" },
       { id: left, email: "lee@pauseai.uk", why: "scheduled" },
       { id: text, email: JO, why: "created" },

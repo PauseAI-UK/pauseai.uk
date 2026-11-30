@@ -4,6 +4,7 @@ import { NOTIFICATIONS, notifications } from "@/tests/notifications";
 import { query } from "@/lib/server/db.server";
 import { reportMailingBounces } from "./mailing-bounces.server";
 import { lettersCopy } from "./copy";
+import { watch } from "@/lib/email/watchers.server";
 
 afterEach(() => vi.unstubAllEnvs());
 describeWithDatabase("reportMailingBounces", () => {
@@ -28,12 +29,15 @@ describeWithDatabase("reportMailingBounces", () => {
       at = "now()",
       gmailId = null as string | null,
       account = null as string | null,
+      mailing = 0,
     } = {},
   ) {
+    mailing ||= await aMailing();
     const [{ id }] = await query<{ id: number }>(
       "INSERT INTO letters (kind, notable_person_id, status) VALUES ('pauseai', $1, 'bounced') RETURNING id::int AS id",
       [mp],
     );
+    await query("INSERT INTO letters_from_pauseai (id, mailing_id) VALUES ($1, $2)", [id, mailing]);
     const messageId = `report-${++messages}`;
     await query(
       "INSERT INTO email_sends (purpose, letter_id, address, outcome, message_id) VALUES ($1, $2, $3, 'sent', $4)",
@@ -44,6 +48,17 @@ describeWithDatabase("reportMailingBounces", () => {
        VALUES ($1, $2, $3, $4, $5, ${at}, $6, $7)`,
       [ADDRESS, messageId, kind, reason, kind !== "complaint", gmailId, account ? { account } : {}],
     );
+  }
+
+  /** A mailing the letters are in, made by `by`, who watches it if they're staff: its ID. */
+  async function aMailing(by = "jo@pauseai.uk"): Promise<number> {
+    const [{ id }] = await query<{ id: number }>(
+      `INSERT INTO mailings (title, audience, channel, filter, body, created_by, state, due_at, sent_from, from_name)
+       VALUES ('Hello', 'politicians', 'email', '{}', '{}', $1, 'sent', now(), $1, 'PauseAI UK') RETURNING id::int AS id`,
+      [by],
+    );
+    await watch({ mailing: id }, by, "created");
+    return id;
   }
 
   function setUp() {
@@ -71,14 +86,18 @@ describeWithDatabase("reportMailingBounces", () => {
     expect(sent).toEqual([]);
   });
 
-  it("lists each bounce and complaint since the last report, at most once a day", async () => {
+  it("lists each bounce and complaint since the last report, at most once a day, copied to their mailings' watchers", async () => {
     const sent = setUp();
     const mp = await addTestMp();
+    // Two mailings' letters, each watched by its maker, who are copied in.
+    for (const email of ["jo@pauseai.uk", "sam@pauseai.uk"])
+      await query("INSERT INTO staff_accounts (email, added_by) VALUES ($1, 'test')", [email]);
     await bounced(mp, "Unknown user");
-    await bounced(mp, "Marked as spam", { kind: "complaint" });
+    await bounced(mp, "Marked as spam", { kind: "complaint", mailing: await aMailing("sam@pauseai.uk") });
     await reportMailingBounces(undefined);
     expect(sent).toMatchObject([
       {
+        Cc: "jo@pauseai.uk, sam@pauseai.uk",
         Subject: words.subject(2),
         TextBody: words.body([`- ${NAME} (${ADDRESS}): Unknown user`, `- ${NAME} (${ADDRESS}): Marked as spam`], LINK),
       },

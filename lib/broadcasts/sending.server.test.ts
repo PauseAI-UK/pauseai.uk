@@ -16,7 +16,7 @@ import { forgetNumbers } from "./channels.server";
 import { recordGmail } from "@/tests/gmail-sends";
 import { notifications, NOTIFICATIONS, type Notification } from "@/tests/notifications";
 import { createBroadcastDraft, resumeBroadcast } from "./drafts.server";
-import { watch } from "@/lib/mailings/watchers.server";
+import { watch } from "@/lib/email/watchers.server";
 import { sendDueBroadcasts, startDueBroadcasts, stopTextsOn } from "./sending.server";
 import { HAS_MP, MP_NAME, mpLink, registeredFor } from "./broadcasts";
 import { keepPicture } from "./text-pictures.server";
@@ -66,7 +66,7 @@ function postmark(refuse: (email: Sent) => boolean = () => false) {
 /** Sam watching broadcast `id`, as scheduling it starts them doing. */
 async function scheduledBySam(id: number): Promise<void> {
   await query("INSERT INTO staff_accounts (email, added_by) VALUES ('sam@pauseai.uk', 'test') ON CONFLICT DO NOTHING");
-  await watch(id, "sam@pauseai.uk", "scheduled");
+  await watch({ mailing: id }, "sam@pauseai.uk", "scheduled");
 }
 
 /** A broadcast by email under `contact`, due at DUE, made by jo and scheduled by Sam, to go by Gmail unless `sendBy` says; its ID. */

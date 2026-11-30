@@ -1,4 +1,5 @@
 import "server-only";
+import { watch } from "@/lib/email/watchers.server";
 import { listAsks, type Ask } from "@/lib/asks/records.server";
 import {
   unpublishable,
@@ -199,6 +200,7 @@ export async function publishCampaignDraft(
     const reason = unpublishable(checked(draft));
     if (reason) return { saved: false, reason };
     await query("UPDATE campaign_letters SET published_at = now(), published_by = $2 WHERE id = $1", [id, by], db);
+    await watch({ campaign: draft.campaign }, by, "published", db);
     return { saved: true, version };
   });
 }

@@ -3068,12 +3068,14 @@ ALTER SEQUENCE public.waiting_room_messages_id_seq OWNED BY public.waiting_room_
 --
 
 CREATE TABLE public.watchers (
-    mailing_id bigint NOT NULL,
+    mailing_id bigint,
+    campaign_slug text,
     email text NOT NULL,
     why text NOT NULL,
     since timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT watchers_check CHECK ((num_nonnulls(mailing_id, campaign_slug) = 1)),
     CONSTRAINT watchers_email_check CHECK ((email = lower(email))),
-    CONSTRAINT watchers_why_check CHECK ((why = ANY (ARRAY['created'::text, 'submitted'::text, 'scheduled'::text, 'answered'::text, 'pressed watch'::text])))
+    CONSTRAINT watchers_why_check CHECK ((why = ANY (ARRAY['created'::text, 'submitted'::text, 'scheduled'::text, 'answered'::text, 'published'::text, 'pressed watch'::text])))
 );
 
 --
@@ -4043,11 +4045,11 @@ ALTER TABLE ONLY public.waiting_room
     ADD CONSTRAINT waiting_room_pkey PRIMARY KEY (id);
 
 --
--- Name: watchers watchers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: watchers watchers_mailing_id_campaign_slug_email_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.watchers
-    ADD CONSTRAINT watchers_pkey PRIMARY KEY (mailing_id, email);
+    ADD CONSTRAINT watchers_mailing_id_campaign_slug_email_key UNIQUE NULLS NOT DISTINCT (mailing_id, campaign_slug, email);
 
 --
 -- Name: whatsapp_erased whatsapp_erased_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4600,6 +4602,12 @@ CREATE INDEX unmatched_mail_waiting ON public.unmatched_mail USING btree (found_
 CREATE INDEX waiting_room_messages_person ON public.waiting_room_messages USING btree (person_id, id);
 
 --
+-- Name: watchers_campaign; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX watchers_campaign ON public.watchers USING btree (campaign_slug) WHERE (campaign_slug IS NOT NULL);
+
+--
 -- Name: watchers_email; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -5091,6 +5099,13 @@ ALTER TABLE ONLY public.waiting_room
 
 ALTER TABLE ONLY public.waiting_room_messages
     ADD CONSTRAINT waiting_room_messages_person_id_fkey FOREIGN KEY (person_id) REFERENCES public.waiting_room(id) ON DELETE CASCADE;
+
+--
+-- Name: watchers watchers_campaign_slug_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.watchers
+    ADD CONSTRAINT watchers_campaign_slug_fkey FOREIGN KEY (campaign_slug) REFERENCES public.campaigns(slug) ON DELETE CASCADE;
 
 --
 -- Name: watchers watchers_email_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -

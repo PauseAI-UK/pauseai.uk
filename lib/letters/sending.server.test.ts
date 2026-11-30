@@ -7,6 +7,7 @@ import { deliverToLettersInbox, resetLettersInbox } from "@/lib/server/fixtures/
 import { LETTERS_INBOX, recordGmail, stubLettersInboxEnv, testMail, testProxy } from "@/tests/gmail-sends";
 import { notifications } from "@/tests/notifications";
 import { query } from "@/lib/server/db.server";
+import { watch } from "@/lib/email/watchers.server";
 import { recordProblem } from "@/lib/email/email.server";
 import { handleDeliveryProblem, unblock } from "@/lib/oversight/delivery-problems.server";
 import { readGmail } from "@/lib/jobs/gmail-reading.server";
@@ -389,10 +390,16 @@ describeWithDatabase("the letters inbox's queue", () => {
       expect(sent2[0].headers.get("in-reply-to")).toBeUndefined();
     });
 
-    it("reports to the notification inbox, once a day at most, the supporters' copies that bounced since, and why", async () => {
+    it("reports to the notification inbox and the campaign's watchers, once a day at most, the supporters' copies that bounced since, and why", async () => {
       const reports = notifications();
       await block(JANE);
       const id = await replied();
+      await query("INSERT INTO staff_accounts (email, added_by) VALUES ('sam@pauseai.uk', 'test')");
+      const [{ campaign }] = await query<{ campaign: string }>(
+        "SELECT campaign FROM letters_from_supporters WHERE id = $1",
+        [id],
+      );
+      await watch({ campaign }, "sam@pauseai.uk", "published");
       // None bounced: no report.
       await sendLetterQueue(Date.now() + 10_000);
       expect(reports).toEqual([]);
@@ -408,8 +415,8 @@ describeWithDatabase("the letters inbox's queue", () => {
       await sendLetterQueue(Date.now() + 10_000);
       const words = lettersCopy.notifications.supporterBounces;
       const link = "https://pauseai.uk/staff/supporters/blocked-addresses";
-      expect(reports.map((r) => [r.Subject, r.TextBody])).toEqual([
-        [words.subject(1), words.body(1, 1, ["- exampel.com: No such domain"], link)],
+      expect(reports.map((r) => [r.Subject, r.TextBody, r.Cc])).toEqual([
+        [words.subject(1), words.body(1, 1, ["- exampel.com: No such domain"], link), "sam@pauseai.uk"],
       ]);
       // A day on, the one since.
       await query("UPDATE email_sends SET at = at - interval '25 hours' WHERE purpose = 'staff-report'");

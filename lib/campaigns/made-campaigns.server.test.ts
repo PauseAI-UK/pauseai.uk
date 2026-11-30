@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { campaignBySlug } from "@/lib/content/email-your-mp";
 import { query } from "@/lib/server/db.server";
+import { watchersOf } from "@/lib/email/watchers.server";
 import { campaignDraft, openDraft } from "./campaign-letters.server";
 import {
   campaignToEdit,
@@ -25,8 +26,12 @@ async function letterFor(slug: string) {
 describeWithDatabase("campaigns staff make", () => {
   useTestDatabase();
 
-  it("makes one with its slug from its title, by whom and when, and logs it", async () => {
+  it("makes one with its slug from its title, by whom and when, and logs it, its maker watching it", async () => {
+    await query("INSERT INTO staff_accounts (email, added_by) VALUES ($1, 'test')", [JO]);
     const slug = await made("Stop the race", "frontier-ai-letter");
+    expect((await watchersOf({ campaign: slug })).map((watcher) => [watcher.email, watcher.why])).toEqual([
+      [JO, "created"],
+    ]);
     expect(slug).toBe("stop-the-race");
     const [row] = await query<{ created_by: string; made: boolean }>(
       "SELECT created_by, created_at IS NOT NULL AS made FROM campaigns WHERE slug = $1",

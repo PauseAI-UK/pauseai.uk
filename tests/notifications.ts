@@ -10,7 +10,7 @@ export const NOTIFICATIONS = "notifications@example.org";
 /** The notification inbox as an email to it is addressed: with its name. */
 export const toNotifications = (address = NOTIFICATIONS) => `"${emailCopy.inboxNames.notifications}" <${address}>`;
 
-export type Notification = { To: string; Subject: string; TextBody: string };
+export type Notification = { To: string; Cc?: string; Subject: string; TextBody: string };
 
 /**
  * Sets the notification inbox, Postmark's token and the site's address,

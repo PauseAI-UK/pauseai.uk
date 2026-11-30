@@ -1,4 +1,5 @@
 import "server-only";
+import { watch } from "@/lib/email/watchers.server";
 import { cache } from "react";
 import type { Campaign } from "@/lib/content/email-your-mp";
 import { campaignBySlug } from "@/lib/content/email-your-mp";
@@ -70,6 +71,7 @@ export async function createCampaign(fields: CampaignFields, by: string): Promis
       db,
     );
     await logChange(by, "add campaign", { slug, ...fields }, db);
+    await watch({ campaign: slug }, by, "created", db);
     return slug;
   });
 }

@@ -2477,14 +2477,19 @@ next full page load.
 
 ### Watching
 
-Staff watch the broadcasts and mailings they work on, and an email to
-staff about one is copied to everyone watching it
-(`lib/mailings/watchers.server.ts`). Making one, sending a text's words
-for approval, scheduling or resuming it, and answering a reply to it on
-the site each start someone watching (`watchers`, one row per person and
-mailing, with what started it), unless they are already. Only a staff
-account watches, so a job's actions start no one, and removing an account
-ends its watching.
+Staff watch the broadcasts, mailings and campaigns they work on, and an
+email to staff about one is copied to everyone watching it
+(`lib/email/watchers.server.ts`). Making one, sending a text's words for
+approval, scheduling or resuming it, answering a reply to it on the site,
+and publishing a campaign's letter each start someone watching
+(`watchers`, one row per person and thing watched, with what started it),
+unless they are already. Only a staff account watches, so a job's actions
+start no one, and removing an account ends its watching.
+
+A campaign's watchers are copied into the emails about its letters: an
+MP's address bouncing one, and the day's report of supporters' copies
+that bounced. A mailing's are copied into the day's report of MPs'
+addresses that bounced its letters.
 
 ## The public site's content
 

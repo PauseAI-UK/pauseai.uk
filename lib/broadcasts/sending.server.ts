@@ -1,5 +1,5 @@
 import "server-only";
-import { watchersOfAny } from "@/lib/mailings/watchers.server";
+import { watchersOfAny } from "@/lib/email/watchers.server";
 import { randomBytes } from "node:crypto";
 import { FAILURES_TO_STOP } from "./days";
 import {
@@ -186,7 +186,7 @@ async function giveUp(broadcast: Due, reason: StopReason): Promise<void> {
     ),
     null,
     "staff-alert",
-    await watchersOfAny([broadcast.id]),
+    await watchersOfAny({ mailings: [broadcast.id] }),
   );
 }
 
@@ -239,7 +239,7 @@ async function wait(broadcast: Due, reason: WaitReason, failure?: KeptError): Pr
     ),
     null,
     "staff-alert",
-    await watchersOfAny([broadcast.id]),
+    await watchersOfAny({ mailings: [broadcast.id] }),
   );
 }
 
@@ -503,7 +503,7 @@ async function heldBack(broadcast: Sending, said: string): Promise<void> {
     ),
     null,
     "staff-alert",
-    await watchersOfAny([broadcast.id]),
+    await watchersOfAny({ mailings: [broadcast.id] }),
   );
 }
 
