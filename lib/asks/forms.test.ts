@@ -31,27 +31,23 @@ describe("askFrom", () => {
       date: "2026-12-09",
       url: "https://luma.com/winter",
     });
-    expect(askFrom(form({ title: "Letter", kind: "letter", date: "", url: "https://example.org" }))).toEqual({
-      title: "Letter",
-      kind: "letter",
-      date: null,
-      url: "https://example.org",
-    });
-    expect(askFrom(form({ title: "Letter", kind: "letter" }))).toMatchObject({ date: null, url: null });
+    expect(askFrom(form({ title: "Letter", kind: "letter", date: "2026-11-01" }))).toMatchObject({ url: null });
   });
 
   it("throws on one without a title, or with a link that isn't a whole https one, which the form's Save won't send", () => {
-    expect(() => askFrom(form({ title: " ", kind: "event" }))).toThrow("without its title");
-    expect(() => askFrom(form({ title: "A", kind: "event", url: "http://example.org" }))).toThrow("isn't a whole one");
-    expect(() => askFrom(form({ title: "A", kind: "event", url: "/events" }))).toThrow("isn't a whole one");
+    const dated = { kind: "event", date: "2026-12-09" };
+    expect(() => askFrom(form({ ...dated, title: " " }))).toThrow("without its title");
+    expect(() => askFrom(form({ ...dated, title: "A", url: "http://example.org" }))).toThrow("isn't a whole one");
+    expect(() => askFrom(form({ ...dated, title: "A", url: "/events" }))).toThrow("isn't a whole one");
   });
 
-  it("throws on a kind it doesn't know or a date that isn't one, which the form fills in itself", () => {
+  it("throws on a kind it doesn't know, or no date or one that isn't one, which the form fills in itself", () => {
     expect(() => askFrom(form({ title: "A", kind: "petition" }))).toThrow("without its kind");
     expect(() => askFrom(form({ title: "A", kind: "toString" }))).toThrow("without its kind");
     expect(() => askFrom(form({ title: "A" }))).toThrow("without its kind");
-    expect(() => askFrom(form({ title: "A", kind: "event", date: "9 Dec" }))).toThrow("a date that isn't one");
-    expect(() => askFrom(form({ title: "A", kind: "event", date: "2026-13-45" }))).toThrow("a date that isn't one");
+    expect(() => askFrom(form({ title: "A", kind: "event" }))).toThrow("without a date");
+    expect(() => askFrom(form({ title: "A", kind: "event", date: "9 Dec" }))).toThrow("one that isn't one");
+    expect(() => askFrom(form({ title: "A", kind: "event", date: "2026-13-45" }))).toThrow("one that isn't one");
   });
 });
 

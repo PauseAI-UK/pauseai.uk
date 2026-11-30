@@ -4,7 +4,7 @@ import type { EditableAsk } from "./AskForm";
 // Fake asks, for the tests and the gallery: the asks as the migrations add
 // them, with their answers counted, an ask's page and one staff can edit.
 
-/** The asks, as the migrations add them, newest first: two events and two letters, one with no date or link, linked to our pages and others'. */
+/** The asks, as the migrations add them, newest first: two events and two letters, one with no link, linked to our pages and others'. */
 export const exampleAsks: Ask[] = [
   {
     slug: "edinburgh-conference-2026",
@@ -31,7 +31,7 @@ export const exampleAsks: Ask[] = [
     slug: "frontier-ai-letter",
     title: "Example Letter to the PM",
     kind: "letter",
-    date: null,
+    date: "2026-06-01",
     url: "/pdfs/Frontier-AI-Open-Letter.pdf",
   },
   {

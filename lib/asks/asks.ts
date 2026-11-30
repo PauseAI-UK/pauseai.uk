@@ -130,7 +130,7 @@ export function answeredByHand(ask: string): boolean {
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
 /**
- * A new ask's slug, from its title and, if it has one, its date's month
+ * A new ask's slug, from its title and, once its form has one, its date's month
  * and year: "Go to Parliament" on 2026-10-20 is go-to-parliament-oct-2026.
  * Letters and digits only, so the table's check takes it.
  */

@@ -16,12 +16,15 @@ export function AskTitle({ ask }: { ask: Pick<Ask, "slug" | "title"> }) {
   return <StaffLink href={askHref(ask.slug)}>{ask.title}</StaffLink>;
 }
 
+/** An ask as its form previews it, which may not have its date yet. */
+type AskShown = Omit<Ask, "date"> & { date: string | null };
+
 /**
  * An ask as a politician's page leads into it: what they were asked to do,
  * then its title, leading to its page but for a preview, whose ask may not
- * exist yet, and after the title its date, if we know it, kept whole.
+ * exist yet, and after the title its date, kept whole, once a preview has one.
  */
-export function AskLead({ ask, linked = true }: { ask: Ask; linked?: boolean }) {
+export function AskLead({ ask, linked = true }: { ask: AskShown; linked?: boolean }) {
   return (
     <>
       <span className={styles.askMeta}>{askedLine(ask)}</span>
@@ -41,9 +44,9 @@ export function AskLead({ ask, linked = true }: { ask: Ask; linked?: boolean }) 
 /**
  * An ask as it shows among a politician's asks once they've said yes:
  * AskLead, and beside it, in a column of its own, their answer, ticked in
- * green, dated the ask's day if it has one.
+ * green, dated the ask's day once it has one.
  */
-export function AskPreview({ ask }: { ask: Ask }) {
+export function AskPreview({ ask }: { ask: AskShown }) {
   return (
     <div className={styles.asks}>
       <div className={styles.ask} role="group" aria-label={ask.title}>

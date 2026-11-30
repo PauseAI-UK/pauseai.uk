@@ -4,13 +4,12 @@ import { askedWhen, askGroups, askPeriod } from "./ask-groups";
 import { asksCopy } from "./copy";
 
 const ask = (fields: Partial<AskWithCounts>) =>
-  ({ slug: "x", kind: "letter", date: null, firstLetter: null, lastLetter: null, ...fields }) as AskWithCounts;
+  ({ slug: "x", kind: "letter", date: "2020-01-01", firstLetter: null, lastLetter: null, ...fields }) as AskWithCounts;
 
 describe("askPeriod", () => {
   it("gives an event its own day, whatever its letters", () => {
     const event = { kind: "event", firstLetter: "2026-10-12", lastLetter: "2026-10-14" } as const;
     expect(askPeriod(ask({ ...event, date: "2026-11-01" }))).toBe("1 Nov 2026");
-    expect(askPeriod(ask(event))).toBe("");
   });
 
   it("gives a letter the months of its letters", () => {
@@ -22,17 +21,15 @@ describe("askPeriod", () => {
     expect(letters("2026-10-29", "2026-10-29")).toBe("Oct 2026");
   });
 
-  it("gives a letter with no letters the month typed for it, if any", () => {
+  it("gives a letter with no letters the month typed for it", () => {
     expect(askPeriod(ask({ date: "2025-02-06" }))).toBe("Feb 2025");
-    expect(askPeriod(ask({}))).toBe("");
   });
 });
 
 describe("askedWhen", () => {
-  it("says what they were asked to do, then its date, if it has one", () => {
+  it("says what they were asked to do, then its date", () => {
     expect(askedWhen(ask({ kind: "event", date: "2026-11-01" }))).toBe(`${asksCopy.asks.askedTo.event} · 1 Nov 2026`);
     expect(askedWhen(ask({ date: "2025-02-06" }))).toBe(`${asksCopy.asks.askedTo.letter} · Feb 2025`);
-    expect(askedWhen(ask({}))).toBe(asksCopy.asks.askedTo.letter);
   });
 });
 
@@ -64,11 +61,9 @@ describe("askGroups", () => {
     ]);
   });
 
-  it("puts the rest under the month or year each last moved, those with no day last with no heading", () => {
+  it("puts the rest under the month or year each last moved", () => {
     expect(
       shape([
-        ask({ slug: "undated" }),
-        ask({ slug: "undated event", kind: "event" }),
         ask({ slug: "old", date: "2025-02-06" }),
         ask({ slug: "past event", kind: "event", date: "2026-11-01", lastLetter: "2026-10-14" }),
         ask({ slug: "active", date: "2025-01-01", lastLetter: "2026-11-04" }),
@@ -78,7 +73,6 @@ describe("askGroups", () => {
       ["January 2027", ["next year's letter"]],
       ["November 2026", ["active", "past event"]],
       ["2025", ["old"]],
-      ["", ["undated", "undated event"]],
     ]);
   });
 });
