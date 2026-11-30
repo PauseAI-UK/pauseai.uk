@@ -7,8 +7,8 @@ has its own conditions, which say who a part of the letter is for, such as
 that ask the same questions, and those are built separately again.
 
 This plan makes the letters' conditions and the lists' filters one thing,
-and gives the conditions menu the lists' look. It starts once #525 (staff
-make a campaign) has merged. Nothing in it needs a migration.
+and gives the conditions menu the lists' look. Nothing in it needs a
+migration.
 
 ## What staff will notice
 
@@ -58,8 +58,7 @@ letter, with Signed chosen. "Registered for the London protest" is the
 supporters list's Event filter, set to that event. So the two can't offer
 different choices, as they do today: the supporters list offers the
 campaigns in the code, and a broadcast's conditions the campaigns in the
-database, so a campaign staff make with #525 shows in one and not the
-other.
+database, so a campaign staff make shows in one and not the other.
 
 **Who registered for what, and who wrote in what, is written once.** It's
 one piece of SQL for each. The list's filter uses it to find people, and a
