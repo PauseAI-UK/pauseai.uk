@@ -2,7 +2,7 @@
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import { Button } from "@/components/ui/Button";
 import Grid, { Card } from "./Grid";
-import Rows, { Row } from "./Rows";
+import Rows, { FoldRow, Row } from "./Rows";
 import StaffLink from "./StaffLink";
 import StaffPage from "./StaffPage";
 
@@ -68,6 +68,42 @@ export const rowsGallery: Example[] = [
                 </Row>
               </Rows>
             </div>
+          </StaffPage>
+        ),
+      },
+    ],
+  },
+  {
+    name: "FoldRow",
+    file: "app/(staff)/staff/_components/ui/Rows.tsx",
+    variants: [
+      {
+        label: "Rows that open on more, the first open, a closed one's lines and end at the arrow's right",
+        render: () => (
+          <StaffPage as="div">
+            <Grid>
+              <Card span={6}>
+                <Rows label="Example people">
+                  <FoldRow
+                    id="fold-jane"
+                    open
+                    title={<StaffLink href="#jane">Jane Smith</StaffLink>}
+                    second="I'm a parent worried about where AI is heading"
+                    end="26 Nov 2026, 10:03"
+                  >
+                    <p>What the row opens on: here, the rest of what there is to say about Jane.</p>
+                  </FoldRow>
+                  <FoldRow
+                    id="fold-sam"
+                    title="Sam"
+                    second="Saw you at the march in Exampleton"
+                    end="25 Nov 2026, 16:40"
+                  >
+                    <p>What the second row opens on.</p>
+                  </FoldRow>
+                </Rows>
+              </Card>
+            </Grid>
           </StaffPage>
         ),
       },

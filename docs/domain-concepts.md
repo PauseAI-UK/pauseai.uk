@@ -1251,17 +1251,19 @@ Someone in it (`waiting_room`, one row per number) is in one of four states:
   They become a form entry (`whatsapp-join`), so a supporter, with their
   WhatsApp profile name, number, where they came from as its `utm_source`,
   and the postcode (whole, or its first half) and email the check read in
-  their reply. They're sent the community's link, with a line asking for
-  their postcode and email, whichever they didn't give. If WhatsApp won't
+  their reply. They're sent the community's link, and nothing more. If WhatsApp won't
   take it, as it's over a day since they last wrote, it isn't sent, and the
   staff page says so; asking to join again sends it. A later message with a postcode
   or email updates their entry; anything else goes to staff.
 - **dismissed**: by staff, for good. Their messages are kept, unanswered,
   and reach neither the check nor staff.
 
-Every message both ways is kept (`waiting_room_messages`) and shown as a
-chat on the waiting room page, in the order they came, as theirs are timed
-by WhatsApp's clock and ours by ours. Someone approved who replied has
+The waiting room page has a tab for each state, newest first, with a
+count only on those held, as they wait for staff. Each person is a row
+showing their reply, which opens on their chat; rows of those held start
+open. Every message both ways is kept (`waiting_room_messages`) and shown
+in the chat in the order they came, as theirs are timed by WhatsApp's
+clock and ours by ours. Someone approved who replied has
 their reply, in their own words, shown on their supporter page as the
 oldest of their notes, read from the chat: not a note anyone wrote, so it
 can't be changed, and isn't kept twice.

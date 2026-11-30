@@ -82,3 +82,77 @@
     grid-row: 1 / span 2;
   }
 }
+
+/* A row that folds open (FoldRow): the whole row is the handle, its arrow
+   at the start pointing to the words, turned down while it's open, darker
+   while the pointer is on the row; what it opens on comes under the words. */
+.foldRow {
+  display: block;
+}
+
+.handle {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr) max-content;
+  gap: var(--space-3);
+  cursor: pointer;
+  list-style: none;
+}
+
+.handle::-webkit-details-marker {
+  display: none;
+}
+
+.handle::before {
+  align-self: start;
+  justify-self: center;
+  /* On the first line's middle, however many lines the words take. */
+  margin-top: calc((1lh - 0.5rem) / 2);
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 2px solid var(--text-secondary);
+  border-bottom: 2px solid var(--text-secondary);
+  content: "";
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.handle:hover::before {
+  border-color: var(--text);
+}
+
+details[open] > .handle::before {
+  transform: rotate(45deg);
+}
+
+.foldWords {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.foldEnd {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.opened {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  margin-inline-start: calc(1rem + var(--space-3));
+}
+
+/* A phone: what ends the row goes under its words, beside the arrow's column. */
+@media (max-width: 720px) {
+  .foldEnd {
+    grid-column: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .handle::before {
+    transition: none;
+  }
+}

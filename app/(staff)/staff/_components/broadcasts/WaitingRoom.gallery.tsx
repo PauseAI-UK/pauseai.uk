@@ -2,7 +2,14 @@
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
 import { CommunityLinkButtonExample, WaitingRoomExample } from "./WaitingRoom.gallery.client";
-import { exampleDismissed, exampleHeld, exampleLetIn, exampleLetInByStaff, exampleLink } from "./WaitingRoom.examples";
+import {
+  exampleAsked,
+  exampleDismissed,
+  exampleHeld,
+  exampleLetIn,
+  exampleLetInByStaff,
+  exampleLink,
+} from "./WaitingRoom.examples";
 
 export const waitingRoomGallery: Example[] = [
   {
@@ -10,7 +17,7 @@ export const waitingRoomGallery: Example[] = [
     file: "app/(staff)/staff/_components/broadcasts/WaitingRoom.tsx",
     variants: [
       {
-        label: "Someone held, with why, and the buttons to let them in or dismiss them",
+        label: "Someone held, their row open on why, and the buttons to let them in or dismiss them",
         render: () => (
           <StaffPage as="div">
             <WaitingRoomExample state="held" people={[exampleHeld]} link={exampleLink} />
@@ -22,6 +29,14 @@ export const waitingRoomGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <WaitingRoomExample state="let-in" people={[exampleLetIn, exampleLetInByStaff]} link={exampleLink} />
+          </StaffPage>
+        ),
+      },
+      {
+        label: "Someone who hasn't replied",
+        render: () => (
+          <StaffPage as="div">
+            <WaitingRoomExample state="asked" people={[exampleAsked]} link={exampleLink} />
           </StaffPage>
         ),
       },

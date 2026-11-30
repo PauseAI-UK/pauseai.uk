@@ -895,7 +895,7 @@ CREATE TABLE public.supporters (
 CREATE VIEW public.supporters_summary AS
  WITH ident AS (
          SELECT supporter_identity.supporter_id,
-            (array_agg(supporter_identity.name ORDER BY (supporter_identity.source = 'whatsapp-community'::text), supporter_identity.seen_at DESC NULLS LAST, supporter_identity.name) FILTER (WHERE (supporter_identity.name <> ''::text)))[1] AS name,
+            (array_agg(supporter_identity.name ORDER BY (supporter_identity.source = ANY (ARRAY['whatsapp-community'::text, 'whatsapp-join'::text])), supporter_identity.seen_at DESC NULLS LAST, supporter_identity.name) FILTER (WHERE (supporter_identity.name <> ''::text)))[1] AS name,
             array_agg(DISTINCT supporter_identity.email ORDER BY supporter_identity.email) FILTER (WHERE (supporter_identity.email IS NOT NULL)) AS emails,
             array_agg(DISTINCT supporter_identity.source ORDER BY supporter_identity.source) AS sources
            FROM public.supporter_identity

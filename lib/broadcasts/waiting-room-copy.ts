@@ -12,9 +12,6 @@ export const waitingRoomCopy = {
     welcome:
       "Welcome to PauseAI UK! We're the civic movement dedicated to averting the risks of superhuman AI. To screen out bots, could you briefly introduce yourself and say why you're interested in PauseAI UK? Then we'll send you the link to our WhatsApp community.\n\nIf you tell us your postcode and email, we'll keep you up to date about future campaigns, including with your MP.",
     link: (link: string) => `Thanks, and welcome! Here's the link to join our WhatsApp community: ${link}`,
-    // Under the link, to someone who gave no postcode, or no email, or neither: asking for what's missing.
-    missing: (what: "postcode" | "email" | "both") =>
-      `If you send us your ${{ postcode: "postcode", email: "email", both: "postcode and email" }[what]}, we'll  .`,
     // Once, to someone to check who writes again.
     checking: "Thanks, someone will check and get back to you soon.",
   },
@@ -34,6 +31,8 @@ export const waitingRoomCopy = {
       asked: "Nobody has gone quiet.",
     } satisfies Record<WaitingState, string>,
 
+    // Under the name of someone who hasn't written since asking to join.
+    noReply: "⁂ No reply yet",
     heldWhy: "Why it needs checking",
     // When the check couldn't be asked, or no community link was set.
     heldUnasked: "It couldn't be checked automatically.",

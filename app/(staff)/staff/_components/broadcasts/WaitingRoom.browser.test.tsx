@@ -34,17 +34,18 @@ const actions = (answer: Awaited<ReturnType<WaitingRoomActions["letIn"]>> = { ok
 });
 
 describe("WaitingRoom", () => {
-  it("shows the link, the tabs with their counts, and someone held: their chat, why, and the buttons, which send their id", async () => {
+  it("shows the tabs, only those to check counted, and someone held, their row open: their chat, why, and the buttons, which send their id", async () => {
     const sent = actions();
     await render(
       <RefusalPlace>
         <WaitingRoom state="held" people={[exampleHeld]} counts={exampleCounts} actions={sent} />
       </RefusalPlace>,
     );
+    await expect.element(page.getByRole("link", { name: `${copy.tabs.held} 1` })).toBeVisible();
     await expect
-      .element(page.getByRole("link", { name: `${copy.tabs["let-in"]} 37` }))
+      .element(page.getByRole("link", { name: copy.tabs["let-in"], exact: true }))
       .toHaveAttribute("href", "/staff/supporters/waiting-room?show=let-in");
-    await expect.element(page.getByRole("heading", { name: "Sam" })).toBeVisible();
+    await expect.element(page.getByRole("listitem", { name: "Sam" })).toBeVisible();
     await expect.element(page.getByText(`07700 900456 · ${cameFromWords("footer")}`, { exact: false })).toBeVisible();
     await expect.element(page.getByText(exampleHeld.heldWhy!, { exact: false })).toBeVisible();
     await expect.element(page.getByText("voice")).toBeVisible();
@@ -62,13 +63,15 @@ describe("WaitingRoom", () => {
         <WaitingRoom state="asked" people={[exampleAsked]} counts={{ ...exampleCounts, held: 0 }} actions={sent} />
       </RefusalPlace>,
     );
-    // Nobody held: that tab has no count.
+    // Nobody held: that tab has no count. Someone who hasn't replied says so, their row closed till it's opened.
     await expect.element(page.getByRole("link", { name: copy.tabs.held, exact: true })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: copy.letIn })).not.toBeInTheDocument();
+    await page.getByText(copy.noReply).click();
     await page.getByRole("button", { name: copy.letIn }).click();
     await expect.element(page.getByText(copy.refused["no-link"])).toBeVisible();
   });
 
-  it("says who let someone in, the check or a staff member, and that the link waits, with their supporter page", async () => {
+  it("says who let someone in, the check or a staff member, and that the link waits, with their reply and supporter page", async () => {
     await render(
       <WaitingRoom
         state="let-in"
@@ -77,10 +80,14 @@ describe("WaitingRoom", () => {
         actions={actions()}
       />,
     );
+    await expect.element(page.getByText(copy.letInByCheck(staffTime(exampleLetIn.decidedAt!)))).not.toBeVisible();
+    // A closed row's second line is their reply, and opening it shows the rest.
+    await page.getByText("I'm a mum of two and AI scares me. LS6 1AA", { exact: true }).click();
+    await page.getByText("Je suis inquiète.", { exact: true }).click();
     await expect.element(page.getByText(copy.letInByCheck(staffTime(exampleLetIn.decidedAt!)))).toBeVisible();
     await expect.element(page.getByText(copy.linkNotSent)).toBeVisible();
-    await expect.element(page.getByRole("heading", { name: "06 12 34 56 78" })).not.toBeInTheDocument();
-    await expect.element(page.getByRole("heading", { name: "+33612345678" })).toBeVisible();
+    await expect.element(page.getByRole("listitem", { name: "06 12 34 56 78" })).not.toBeInTheDocument();
+    await expect.element(page.getByRole("listitem", { name: "+33612345678" })).toBeVisible();
     await expect.element(page.getByRole("link", { name: "Jane" })).toHaveAttribute("href", "/staff/supporters/7");
     expect(page.getByRole("button", { name: copy.letIn }).elements()).toHaveLength(0);
   });
@@ -95,6 +102,28 @@ describe("WaitingRoom", () => {
       />,
     );
     await expect.element(page.getByText(copy.heldUnasked, { exact: false })).toBeVisible();
+  });
+
+  it("cuts a long reply short on its row, voice messages by their kind", async () => {
+    const long = `${"Worried about AI ".repeat(12)}and more`;
+    await render(
+      <WaitingRoom
+        state="let-in"
+        people={[
+          {
+            ...exampleLetIn,
+            messages: [
+              ...exampleLetIn.messages.slice(0, 2),
+              { id: 90, at: exampleLetIn.askedAt, ours: false, kind: "voice", body: null },
+              { id: 91, at: exampleLetIn.askedAt, ours: false, kind: null, body: long },
+            ],
+          },
+        ]}
+        counts={exampleCounts}
+        actions={actions()}
+      />,
+    );
+    await expect.element(page.getByText(/^voice (Worried about AI ){7}Worried about…$/)).toBeVisible();
   });
 
   it("says who dismissed someone, and that there's nobody on an empty tab", async () => {

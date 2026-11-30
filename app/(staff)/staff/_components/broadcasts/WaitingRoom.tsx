@@ -10,7 +10,9 @@ import type { CommunityLink, DecisionRefusal, WaitingPerson } from "@/lib/broadc
 import CommunityLinkForm from "./CommunityLinkForm";
 import { ChatBubble, ChatWall, LinkedText } from "./TextBubble";
 import Empty from "../ui/Empty";
-import Grid, { Card } from "../ui/Grid";
+import { Card } from "../ui/Grid";
+import Rows, { FoldRow } from "../ui/Rows";
+import { cutAtWord } from "../ui/Shortened";
 import { Refusal, ResultForm } from "../ui/ResultForm";
 import StaffLink from "../ui/StaffLink";
 import { StaffSentence } from "../ui/StaffMember";
@@ -79,7 +81,27 @@ function Buttons({ person, actions }: { person: WaitingPerson; actions: WaitingR
   );
 }
 
-/** One person: who, their name a link to their supporter page once they're one, where from and when; their chat; and what's become of them, or the buttons to decide. */
+/** What they've said since the message that asked to join, on one line, cut short where it's long; or that they haven't replied. */
+function replyLine(person: WaitingPerson): string {
+  const said = person.messages
+    .filter((message) => !message.ours)
+    .slice(1)
+    .map((message) => message.body ?? message.kind)
+    .join(" ");
+  if (!said) return copy.noReply;
+  const short = cutAtWord(said, REPLY_LINE);
+  return short ? `${short}…` : said;
+}
+
+/** How many characters of their reply a closed row shows. */
+const REPLY_LINE = 140;
+
+/**
+ * One person, a row: who, their name a link to their supporter page once
+ * they're one, their reply, and when they asked or were decided; opened,
+ * where from, their chat, and what's become of them, or the buttons to
+ * decide. Rows of those to check start open.
+ */
 function Person({ person, actions }: { person: WaitingPerson; actions: WaitingRoomActions }) {
   const facts = [
     phoneWords(person.number),
@@ -87,8 +109,9 @@ function Person({ person, actions }: { person: WaitingPerson; actions: WaitingRo
     staffTime(person.askedAt),
   ];
   return (
-    <Card
-      span={6}
+    <FoldRow
+      id={`waiting-${person.id}`}
+      open={person.state === "held"}
       title={
         person.supporterId ? (
           <StaffLink href={`/staff/supporters/${person.supporterId}`}>{whoOf(person)}</StaffLink>
@@ -96,18 +119,19 @@ function Person({ person, actions }: { person: WaitingPerson; actions: WaitingRo
           whoOf(person)
         )
       }
-      id={`waiting-${person.id}`}
+      second={replyLine(person)}
+      end={staffTime(person.decidedAt ?? person.askedAt)}
     >
       <p className={styles.quiet}>{facts.filter(Boolean).join(" · ")}</p>
       <WaitingChat person={person} />
       {person.state === "held" && (
-        <p>
+        <p className={styles.why}>
           <strong>{copy.heldWhy}:</strong> {person.heldWhy ?? copy.heldUnasked}
         </p>
       )}
       {person.decidedAt ? <Decided person={person} /> : <Buttons person={person} actions={actions} />}
       {person.state === "let-in" && !person.linkSentAt && <p className={styles.quiet}>{copy.linkNotSent}</p>}
-    </Card>
+    </FoldRow>
   );
 }
 
@@ -149,9 +173,11 @@ export function CommunityLinkButton({
 
 /**
  * The WhatsApp waiting room, under its page head, whose button is the
- * community's link (CommunityLinkButton): tabs of who's held, let in, dismissed or hasn't replied, with how
- * many where there are any; and the tab's people, each with their chat, and for those not yet
- * decided, buttons to let them in or dismiss them.
+ * community's link (CommunityLinkButton): tabs of who's held, let in,
+ * dismissed or hasn't replied, with how many are held where there are
+ * any; and the tab's people, newest first, a row each that opens on their
+ * chat, and for those not yet decided, buttons to let them in or dismiss
+ * them.
  */
 export default function WaitingRoom({
   state,
@@ -168,8 +194,8 @@ export default function WaitingRoom({
     key,
     label: copy.tabs[key],
     href: key === "held" ? WAITING_ROOM_PATH : `${WAITING_ROOM_PATH}?show=${key}`,
-    // A tab with nobody in it says so by having no count.
-    badge: counts[key] || undefined,
+    // Only those to check are counted, as they wait for staff; none, no count.
+    badge: key === "held" ? counts.held || undefined : undefined,
   }));
   return (
     <>
@@ -177,11 +203,13 @@ export default function WaitingRoom({
       {people.length === 0 ? (
         <Empty>{copy.none[state]}</Empty>
       ) : (
-        <Grid>
-          {people.map((person) => (
-            <Person key={person.id} person={person} actions={actions} />
-          ))}
-        </Grid>
+        <Card>
+          <Rows label={copy.tabs[state]}>
+            {people.map((person) => (
+              <Person key={person.id} person={person} actions={actions} />
+            ))}
+          </Rows>
+        </Card>
       )}
     </>
   );

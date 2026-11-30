@@ -105,13 +105,19 @@ test("Let in by the check", async ({ page: browser, request, flowDatabase }) => 
   await expect.poll(() => ourNewest("+447700900321")).toContain(LINK);
   await textFrame(browser, OUR_CHAT, { words: ourNewest("+447700900321") }, "The link to the community");
   story(
-    "Staff see her among those let in, with the whole chat, and she's a supporter, why she joined the first note on her page.",
+    "Staff see her among those let in, her reply on her row, and she's a supporter, why she joined the first note on her page.",
   );
   await logIn(browser, flowDatabase, ["supporters"]);
   await openWaitingRoom(browser, "let-in");
-  const jane = browser.getByRole("region", { name: "Jane" });
-  await expect(jane.getByText("I'm a parent worried about AI")).toBeVisible();
-  await frame(browser, "Let in by the check");
+  const jane = browser.getByRole("listitem", { name: "Jane" });
+  // Her reply is her row's second line, and in her chat, which comes after it.
+  const reply = jane.getByText("I'm a parent worried about AI").first();
+  await expect(reply).toBeVisible();
+  await frame(browser, "Let in by the check, her reply on her row");
+  story("Opening her row shows the whole chat.");
+  await reply.click();
+  await expect(jane.getByText(page.letInByCheck("").trim(), { exact: false })).toBeVisible();
+  await frame(browser, "Her chat");
   await jane.getByRole("link", { name: "Jane" }).click();
   await expect(browser.getByText("I'm a parent worried about AI and my kids. LS6 1AA")).toBeVisible();
   await hydrated(browser);
@@ -130,15 +136,15 @@ test("Held, then let in by staff", async ({ page: browser, request, flowDatabase
   story("Staff find Alex held, with why, and the second message that makes the case. They let Alex in.");
   await logIn(browser, flowDatabase, ["supporters"]);
   await openWaitingRoom(browser);
-  const alex = browser.getByRole("region", { name: "Alex" });
+  const alex = browser.getByRole("listitem", { name: "Alex" });
   await expect(alex.getByText("It gives no reason for joining.")).toBeVisible();
   await frame(browser, "Held, with why");
   await alex.getByRole("button", { name: page.letIn }).click();
-  await expect(browser.getByRole("region", { name: "Alex" })).toHaveCount(0);
+  await expect(browser.getByRole("listitem", { name: "Alex" })).toHaveCount(0);
   story("The link goes to Alex, who's now among those let in, by the staff member.");
   await expect.poll(() => ourNewest("+447700900322")).toContain(LINK);
   await openWaitingRoom(browser, "let-in");
-  await expect(browser.getByRole("region", { name: "Alex" })).toBeVisible();
+  await expect(browser.getByRole("listitem", { name: "Alex" })).toBeVisible();
   await frame(browser, "Let in by staff");
 });
 
@@ -148,13 +154,13 @@ test("Dismissing an advert", async ({ page: browser, request, flowDatabase }) =>
   await messageUs(request, "447700900323", "Gains Club", "Our club: https://chat.whatsapp.com/AbC123", -8);
   await logIn(browser, flowDatabase, ["supporters"]);
   await openWaitingRoom(browser);
-  const club = browser.getByRole("region", { name: "Gains Club" });
+  const club = browser.getByRole("listitem", { name: "Gains Club" });
   await expect(club.getByText("It's an advert with a link.")).toBeVisible();
   story("Staff dismiss it, for good. It's among those dismissed, and nothing more goes to it.");
   await club.getByRole("button", { name: page.dismiss }).click();
-  await expect(browser.getByRole("region", { name: "Gains Club" })).toHaveCount(0);
+  await expect(browser.getByRole("listitem", { name: "Gains Club" })).toHaveCount(0);
   await openWaitingRoom(browser, "dismissed");
-  await expect(browser.getByRole("region", { name: "Gains Club" })).toBeVisible();
+  await expect(browser.getByRole("listitem", { name: "Gains Club" })).toBeVisible();
   await frame(browser, "Dismissed");
 });
 
