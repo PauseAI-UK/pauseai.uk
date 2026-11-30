@@ -58,9 +58,9 @@ constituent. Last time about 30% were from abroad.
 
 A lobbying day is a Luma event with a postcode question. We don't ask
 about citizenship: what the day needs is whether someone has an MP to
-meet, which the postcode answers. People from abroad sign up without
-one. Whether Luma's question is required isn't settled; if it is, it
-asks for "your UK postcode, or 'none' if you live outside the UK".
+meet, which the postcode answers. People from abroad give their
+country instead, as PauseCon's form asks ("If you don't live in the
+UK, put your country instead"), and Luma's question can ask the same.
 
 The Luma import already keeps the answer to a question whose label
 includes "postcode", and finds the MP from it. An answer that isn't a
