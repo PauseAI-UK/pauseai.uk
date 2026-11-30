@@ -131,9 +131,11 @@ Before changing a migration, `git fetch`, then check whether it's on the remote 
 - If it's there, add a new migration, numbered after the last, and leave the pushed file exactly as it was.
 - If it's only local, edit it.
 
-Either way, run `npm run db:schema` and commit `schema.sql` with the migration (`docs/development.md`, "Adding a migration").
+Either way, run `npm run db:schema` and commit `schema.sql` and `migrations.txt` with the migration (`docs/development.md`, "Adding a migration").
 
 A new migration must be numbered after main's last when the branch merges: Netlify refuses one out of order, failing the deploy. A PR's migrations are consecutive numbers. Its first comes after main's and every open PR's. Each one after follows its own last, even if another open PR has taken that number since: never skip over another PR's number, as that interleaves the two PRs' migrations, and whichever merged second would fail. When two open PRs clash, or main catches up with a PR's migrations, they're renumbered to follow main's last (for a clash, the PR that merges second). If they've been pushed, that takes a new branch and a new PR: a pushed migration can't be renamed, and the old PR is closed. `scripts/migration-order.mjs` checks the order in CI's "Types, migrations" job, the gate and the pre-push hook, warns of a clash, and says the number to take next, as `npm run worktree` does.
+
+`npm run db:schema` also writes `netlify/database/migrations.txt`, the list of every migration, so that two PRs that each add one conflict. When yours conflicts there, rebase and run it again (`docs/development.md`, "The list of migrations").
 
 A PR with a migration carries the `migration` label, so the open PRs whose merge order matters can be seen at a glance: `gh pr create --label migration`, or `gh pr edit <number> --add-label migration` when a migration joins a PR that's already open.
 

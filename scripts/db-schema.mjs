@@ -4,6 +4,9 @@
 // migration then shows both the migration and what it does to the schema.
 // netlify/database/schema.test.ts fails while the file is out of date.
 //
+// It first writes netlify/database/migrations.txt, the list of every
+// migration (scripts/migration-order.mjs), which needs no database.
+//
 //   npm run db:schema
 //
 // It applies every migration to a throwaway database (on TEST_DATABASE_URL's
@@ -14,6 +17,7 @@ import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dropDatabase, freshDatabase } from "./fresh-database.mjs";
+import { LIST, writeList } from "./migration-order.mjs";
 
 export const SCHEMA_FILE = fileURLToPath(new URL("../netlify/database/schema.sql", import.meta.url));
 
@@ -72,6 +76,8 @@ export function currentSchema() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  writeList(fileURLToPath(new URL("..", import.meta.url)));
+  console.log(`Wrote ${LIST}`);
   const major = pgDumpMajor();
   if (major !== PG_DUMP_MAJOR) {
     console.error(`pg_dump ${PG_DUMP_MAJOR} is needed, to match production; this is ${major ?? "not installed"}.`);

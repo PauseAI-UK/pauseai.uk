@@ -7,6 +7,13 @@
 // pull request checkout is the branch merged into main, it catches a number
 // main has taken since the branch began.
 //
+// It also fails while netlify/database/migrations.txt, the list of every
+// migration, is out of date (`npm run db:schema` writes it). Nothing reruns
+// this check on a pull request when another merges, so two that each add a
+// migration could both pass and both merge. Each adds a last line to the
+// list, so once the first merges the second conflicts with main, and GitHub
+// won't merge it as it is.
+//
 //   node scripts/migration-order.mjs              check, and say the next free number
 //   node scripts/migration-order.mjs --open-prs   and warn of an open pull request with the same number
 //
@@ -14,10 +21,21 @@
 // open pull requests come from GitHub (`gh`): a warning, not a failure, as
 // whichever merges second must be renumbered, and a pushed migration can't be.
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const MIGRATIONS = "netlify/database/migrations";
+/** The file that names every migration, a line each in order. */
+export const LIST = "netlify/database/migrations.txt";
+
+/** What the list says about itself, at the top. */
+export const LIST_HEADER = `# Every migration in netlify/database/migrations/, a line each, in order.
+# Don't edit it by hand: \`npm run db:schema\` writes it.
+#
+# It's here so that two pull requests that each add a migration conflict, as
+# each adds a last line. To settle a conflict, rebase and run that command
+# again (docs/development.md, "The list of migrations").
+`;
 const NAME = /^(\d+)_[a-z0-9_-]+\.sql$/;
 
 /** A migration file's number, or undefined for a file that isn't one. */
@@ -54,6 +72,17 @@ export function orderProblems(main, own) {
     seen.set(numberOf(name), name);
   }
   return problems;
+}
+
+/** The list as it should be for the migrations `onDisk`. */
+export function listOf(onDisk) {
+  return (
+    LIST_HEADER +
+    [...onDisk]
+      .sort()
+      .map((name) => `${name}\n`)
+      .join("")
+  );
 }
 
 /**
@@ -111,6 +140,17 @@ export function migrationsOnDisk(cwd = process.cwd()) {
   return existsSync(dir) ? readdirSync(dir).filter((name) => numberOf(name) !== undefined) : [];
 }
 
+/** Writes the list from the migrations on disk. */
+export function writeList(cwd = process.cwd()) {
+  writeFileSync(join(cwd, LIST), listOf(migrationsOnDisk(cwd)));
+}
+
+/** Whether the list on disk is the migrations on disk, in order. */
+export function listIsRight(cwd = process.cwd()) {
+  const file = join(cwd, LIST);
+  return existsSync(file) && readFileSync(file, "utf8") === listOf(migrationsOnDisk(cwd));
+}
+
 /** The most files `gh pr list` gives a pull request: a list that long may be cut short. */
 export const LISTED_FILES = 100;
 
@@ -149,9 +189,9 @@ function gh(args, cwd) {
 }
 
 /**
- * Checks this checkout's migrations against origin/main's, and with
- * `prs`, against the open pull requests'. Returns the lines to print and
- * whether nothing would fail the deploy.
+ * Checks this checkout's migrations against origin/main's and against the
+ * list, and with `prs`, against the open pull requests'. Returns the lines
+ * to print and whether nothing would fail the deploy and the list is right.
  */
 export function check({ cwd = process.cwd(), prs } = {}) {
   const main = migrationsAt("origin/main", cwd);
@@ -165,6 +205,11 @@ export function check({ cwd = process.cwd(), prs } = {}) {
         `Number each after the last on main, from ${nextFree(main, own, prs ?? [])}. One that's been pushed can't be renamed: it needs a new branch and pull request (AGENTS.md, "Migrations are fixed once pushed").`,
       ]
     : [`Migrations: ${added.length ? `${added.join(", ")} after main's last` : "none added"}.`];
+  const listed = listIsRight(cwd);
+  if (!listed)
+    lines.push(
+      `${LIST} isn't the migrations on disk, in order: \`npm run db:schema\` writes it (docs/development.md, "The list of migrations").`,
+    );
   if (prs === null)
     lines.push("Migrations: couldn't ask GitHub for the open pull requests' (gh), so didn't check them.");
   if (prs) {
@@ -173,7 +218,7 @@ export function check({ cwd = process.cwd(), prs } = {}) {
       lines.push("Warning: another open pull request has the same number:", ...clashes.map((c) => `  ${c}`));
   }
   lines.push(`Migrations: the next free number is ${nextFree(main, own, prs ?? [])}.`);
-  return { lines, ok: problems.length === 0 };
+  return { lines, ok: problems.length === 0 && listed };
 }
 
 if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {

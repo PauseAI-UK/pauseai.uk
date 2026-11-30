@@ -1706,8 +1706,8 @@ files. Nothing is fetched. Then these run at once:
 - `tsc --noEmit`;
 - ESLint on the changed scripts;
 - Stylelint on the changed CSS;
-- `scripts/migration-order.mjs` (new migrations after main's, and none
-  sharing an open PR's number);
+- `scripts/migration-order.mjs` (new migrations after main's, the list of
+  migrations up to date, and none sharing an open PR's number);
 - `scripts/packages-installed.mjs`, which fails when `node_modules` isn't
   what `package-lock.json` says, as after a pull that brought a new
   lockfile, and says to run `npm ci`.

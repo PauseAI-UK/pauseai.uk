@@ -4,7 +4,8 @@
 # either way. After a checkout or merge, investments/ranked.txt is written
 # again (scripts/investments.mjs). Before a push, it checks that no migration
 # already pushed has changed (scripts/migrations-unchanged.mjs), and that new
-# ones come after main's (scripts/migration-order.mjs).
+# ones come after main's and are in the list of them
+# (scripts/migration-order.mjs).
 default_install_hook_types: [pre-commit, post-checkout, post-merge, pre-push]
 default_stages: [pre-commit]
 repos:

@@ -240,10 +240,11 @@ That records 0001 to 0011 as applied, then applies the rest.
    contract), and work with or without a transaction around it
    (`docs/code-structure.md`, "Migrations").
 2. `npm run db:schema` rewrites `netlify/database/schema.sql`, the whole
-   schema as the migrations leave it. It needs `pg_dump` 18.
+   schema as the migrations leave it, and `netlify/database/migrations.txt`
+   ("The list of migrations", below). It needs `pg_dump` 18.
 3. `npm run db:migrate` applies it to your dev database.
-4. Commit the migration and `schema.sql` together. The PR then shows both
-   the migration and what it does to the schema. A unit test fails while
+4. Commit the migration with both files. The PR then shows both the
+   migration and what it does to the schema. A unit test fails while
    `schema.sql` is out of date.
 5. Give the PR the `migration` label, so the open PRs whose merge order
    matters can be seen at a glance.
@@ -278,8 +279,23 @@ which fails the deploy. So:
 - The gate and the pre-push hook check the same against `origin/main` as
   last fetched, and warn of an open PR with the same number (from `gh`).
 - They and `npm run worktree` say the number to take next.
+- All three fail while the list of migrations is out of date (below).
 
 Gaps in the numbers are fine.
+
+#### The list of migrations
+
+`netlify/database/migrations.txt` names every migration, a line each in
+order. `npm run db:schema` writes it.
+
+It's there so that two PRs that each add a migration conflict, as each
+adds a last line. Without it both could merge, since nothing checks a PR's
+numbers again when another PR merges, and Netlify would refuse the second
+on main's deploy.
+
+When a PR conflicts there, rebase it onto `origin/main` and run
+`npm run db:schema` again. `scripts/migration-order.mjs` then says whether
+its numbers still come after main's or need renumbering, as above.
 
 ### Collation
 

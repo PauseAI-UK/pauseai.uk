@@ -1,12 +1,16 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   check,
   highest,
+  LIST,
+  LIST_HEADER,
   LISTED_FILES,
+  listIsRight,
+  listOf,
   migrationsOnDisk,
   openPrs,
   nextFree,
@@ -14,6 +18,7 @@ import {
   openPrClashes,
   orderProblems,
   prefix,
+  writeList,
 } from "./migration-order.mjs";
 
 const pr = (number: number, headRefName: string, ...paths: string[]) => ({
@@ -61,6 +66,15 @@ describe("orderProblems", () => {
 
   it("passes anything after an empty main", () => {
     expect(orderProblems([], ["0001_a.sql"])).toEqual([]);
+  });
+});
+
+describe("listOf", () => {
+  it("names every migration under the header, a line each in order, gaps and all", () => {
+    expect(listOf(["0100_d.sql", "0097_a.sql", "0098_b.sql"])).toBe(
+      `${LIST_HEADER}0097_a.sql\n0098_b.sql\n0100_d.sql\n`,
+    );
+    expect(listOf([])).toBe(LIST_HEADER);
   });
 });
 
@@ -119,11 +133,16 @@ describe("openPrs", () => {
   });
 });
 
-// A throwaway repository whose origin/main has two migrations.
+// A throwaway repository whose origin/main has two migrations, and a list of them.
 describe("check", () => {
   let repo: string;
   const git = (...args: string[]) => execFileSync("git", args, { cwd: repo, encoding: "utf8" }).trim();
-  const migration = (name: string) => writeFileSync(join(repo, M, name), "SELECT 1;\n");
+  const unlisted = (name: string) => writeFileSync(join(repo, M, name), "SELECT 1;\n");
+  /** Adds a migration, and writes the list again. */
+  const migration = (name: string) => {
+    unlisted(name);
+    writeList(repo);
+  };
 
   beforeEach(() => {
     repo = mkdtempSync(join(tmpdir(), "migration-order-"));
@@ -174,6 +193,33 @@ describe("check", () => {
     expect(check({ cwd: repo, prs: null }).lines).toContain(
       "Migrations: couldn't ask GitHub for the open pull requests' (gh), so didn't check them.",
     );
+  });
+
+  it("writes the list from the migrations on disk", () => {
+    expect(readFileSync(join(repo, LIST), "utf8")).toBe(`${LIST_HEADER}0001_first.sql\n0002_second.sql\n`);
+    expect(listIsRight(repo)).toBe(true);
+  });
+
+  it("fails a migration the list leaves out, and passes once the list is written again", () => {
+    unlisted("0003_third.sql");
+    expect(check({ cwd: repo })).toEqual({
+      ok: false,
+      lines: [
+        "Migrations: 0003_third.sql after main's last.",
+        `${LIST} isn't the migrations on disk, in order: \`npm run db:schema\` writes it (docs/development.md, "The list of migrations").`,
+        "Migrations: the next free number is 0004.",
+      ],
+    });
+    writeList(repo);
+    expect(check({ cwd: repo }).ok).toBe(true);
+  });
+
+  it("fails a list edited by hand, and a checkout with none", () => {
+    appendFileSync(join(repo, LIST), "0003_gone.sql\n");
+    expect(check({ cwd: repo }).ok).toBe(false);
+    rmSync(join(repo, LIST));
+    expect(listIsRight(repo)).toBe(false);
+    expect(check({ cwd: repo }).ok).toBe(false);
   });
 
   it("finds no migrations where there's no folder", () => {
