@@ -4,6 +4,7 @@ import { query } from "@/lib/server/db.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
 import { notifications, type Notification } from "@/tests/notifications";
+import { addFormEntry } from "@/lib/supporters/form-entries.server";
 import { broadcastsCopy } from "./copy";
 import { waitingRoomCopy, waitingRoomProblems } from "./waiting-room-copy";
 import {
@@ -55,7 +56,7 @@ let ids = 0;
 const from = (words: string | null, more: Partial<Incoming> = {}): Incoming => ({
   number: JANE,
   messageId: `wamid.in-${++ids}`,
-  at: new Date(`2026-11-02T10:${String(ids).padStart(2, "0")}:00Z`),
+  at: new Date(Date.UTC(2026, 10, 2, 10, ids)),
   kept: words === null ? { kind: "image", body: null } : { kind: null, body: words },
   profileName: "Jane",
   ...more,
@@ -143,18 +144,26 @@ describeWithDatabase("the waiting room", () => {
     expect(supporters).toBe(1);
   });
 
-  it("asks for a postcode under the link when they gave none", async () => {
+  it("leaves a supporter the name another record gives, not their WhatsApp name", async () => {
+    await addFormEntry("march-2026-11", {
+      name: "Jane Smith",
+      email: "jane.smith@example.com",
+      phone: null,
+      city: null,
+      postcode: null,
+      consent: true,
+      utmSource: null,
+    });
+    await setLink();
+    await asksAndReplies(REASON);
+    const [jane] = await query<{ name: string; sources: string[] }>("SELECT name, sources FROM supporters_summary");
+    expect(jane).toEqual({ name: "Jane Smith", sources: ["march-2026-11", "whatsapp-join"] });
+  });
+
+  it("sends the link alone to someone who gave no postcode or email", async () => {
     await setLink();
     await asksAndReplies("I'm worried about where AI is heading");
-    expect(said.at(-1)?.words).toBe(`${texts.link(LINK)}\n\n${texts.missing("both")}`);
-    for (const [number, reply, missing] of [
-      ["+447700900456", "Worried about AI, my postcode is E15", "email"],
-      ["+447700900789", "Worried about AI, write to jane.smith@example.com", "postcode"],
-    ] as const) {
-      await receiveWaitingRoomMessage(from(JOIN, { number }));
-      await receiveWaitingRoomMessage(from(reply, { number }));
-      expect(said.at(-1)?.words).toBe(`${texts.link(LINK)}\n\n${texts.missing(missing)}`);
-    }
+    expect(said.at(-1)).toEqual({ to: JANE, words: texts.link(LINK) });
   });
 
   it("holds a reply the check holds, with why", async () => {

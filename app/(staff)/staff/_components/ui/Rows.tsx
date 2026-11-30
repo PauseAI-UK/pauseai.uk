@@ -44,3 +44,42 @@ export function Row({
     </li>
   );
 }
+
+/**
+ * A row that folds open on what more there is (`children`): its main line,
+ * `title`, which `id` names the row by, its `second` and its `end` are the
+ * handle, an arrow before them that turns down while it's `open`. Opened,
+ * `children` come under the words, as wide as the row.
+ */
+export function FoldRow({
+  id,
+  title,
+  second,
+  end,
+  open,
+  children,
+}: {
+  id: string;
+  title: ReactNode;
+  second?: ReactNode;
+  end?: ReactNode;
+  open?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <li className={`${styles.row} ${styles.foldRow}`} aria-labelledby={id}>
+      <details open={open}>
+        <summary className={styles.handle}>
+          <span className={styles.foldWords}>
+            <span className={styles.main} id={id}>
+              {title}
+            </span>
+            {second && <span className={styles.second}>{second}</span>}
+          </span>
+          {end && <span className={styles.foldEnd}>{end}</span>}
+        </summary>
+        <div className={styles.opened}>{children}</div>
+      </details>
+    </li>
+  );
+}

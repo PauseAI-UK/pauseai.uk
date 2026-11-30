@@ -103,27 +103,11 @@ async function say(person: Row, words: string): Promise<boolean> {
   return true;
 }
 
-/** What they haven't given of their postcode and email, by the form entry they became: the words under the link to ask for it, if any. */
-async function askForMissing(entryId: number | null): Promise<string | undefined> {
-  const [entry] = await query<{ postcode: string | null; email: string | null }>(
-    "SELECT postcode, email FROM form_entries WHERE id = $1",
-    [entryId],
-  );
-  const [postcode, email] = [Boolean(entry?.postcode), Boolean(entry?.email)];
-  if (postcode && email) return undefined;
-  return waitingRoomCopy.texts.missing(postcode ? "email" : email ? "postcode" : "both");
-}
-
-/**
- * Sends someone let in the community's link, asking under it for their
- * postcode and email, whichever they haven't given; marks it sent if it went. Says whether it did.
- */
+/** Sends someone let in the community's link; marks it sent if it went. Says whether it did. */
 async function sendLink(person: Row): Promise<boolean> {
   const link = await communityLink();
   if (!link) return false;
-  const words = waitingRoomCopy.texts;
-  const missing = await askForMissing(person.entryId);
-  const sent = await say(person, missing ? `${words.link(link.link)}\n\n${missing}` : words.link(link.link));
+  const sent = await say(person, waitingRoomCopy.texts.link(link.link));
   if (sent) await query("UPDATE waiting_room SET link_sent_at = $2 WHERE id = $1", [person.id, now()]);
   return sent;
 }
