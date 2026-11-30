@@ -108,7 +108,7 @@ replaces.
 | An error seen on the site                                 | to do, red, must reach | Errors            |                                 | Done                                            | email                                                          |
 | A job's run failed                                        | to do, red, must reach | Scheduled jobs    |                                 | a later run works, or Run it now                | email; strip                                                   |
 | A job's run reported new problems                         | to do                  | Scheduled jobs    |                                 | a later run reports none of them                | email                                                          |
-| The letters or policy inbox disconnected                  | to do, red, must reach | Errors            |                                 | someone logs in as it and connects it           | email; health check                                            |
+| The letters or policy inbox disconnected                  | to do, red, must reach | Scheduled jobs    |                                 | someone logs in as it and connects it           | email; health check                                            |
 | Someone's Gmail disconnected                              | to do, red             | Your account      | (yours if it's your Gmail)      | they connect it again                           | email, not to them                                             |
 
 What the table can't say:
@@ -129,7 +129,9 @@ What the table can't say:
   Gmail as it's sent and kept nowhere.
 - **The letters and policy inboxes** are staff accounts with a Gmail, and
   disconnect as anyone's does (`lib/email/gmail-access.server.ts`). Letters
-  stop with them, so theirs is an error.
+  stop with them, so theirs is red and must reach. It shows on Scheduled
+  jobs, which all staff can open, as reconnecting takes whoever can log in
+  as the inbox, who may not be an admin.
 - **Letters waiting too long** isn't a notification. It becomes the
   "letters-queue" health check, the oldest sendable letter being under 3
   hours old, in place of `tellOfLateLetters()`.
