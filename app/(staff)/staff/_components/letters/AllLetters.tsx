@@ -4,11 +4,13 @@ import Tag from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
 import type { AllLettersFound, AnyLetter, EmailChoice } from "@/lib/letters/all-letters.server";
 import { ALL_EMAIL_FILTERS } from "@/lib/letters/list-filters";
+import { filterWords } from "@/lib/staff-list-filters";
+import type { DownloadColumn } from "@/lib/staff-list";
 import { ALL_LETTERS_PAGE_SIZE, type AllLettersSearch } from "@/lib/letters/list-search";
-import { filtersPath, pageParam } from "@/lib/list-params";
+import { filtersPath, pageParam, type Params } from "@/lib/list-params";
 import { sortHref } from "@/lib/staff-sort";
 import { staffTime } from "@/lib/staff-time";
-import CampaignName from "../CampaignName";
+import CampaignName, { campaignName } from "../CampaignName";
 import SortHeading from "../ui/SortHeading";
 import FilterBar from "../ui/FilterBar";
 import ListFrame, { type ListColumn } from "../ui/ListFrame";
@@ -26,35 +28,46 @@ const words = lettersCopy.letters;
 /** When something happened, or a dash for what hasn't. */
 const when = (at: Date | null) => (at ? staffTime(at) : <Muted>–</Muted>);
 
-/** A row's status and the way to it: a thread's kind, as it has no status; a letter's, under its mailing for one of PauseAI's. */
+/** A row's own page: a thread's, or a letter's, under its mailing for one of PauseAI's. */
+function pathOf(letter: AnyLetter): string {
+  if (letter.kind === "one-off") return `/staff/one-off/${letter.id}`;
+  if (letter.kind === "pauseai") return `/staff/mailings/${letter.mailingId}/letters/${letter.id}`;
+  return `/staff/letters/${letter.id}`;
+}
+
+/** How a row stands: a thread's kind, as it has no status, or a letter's status. */
+const statusText = (letter: AnyLetter) => (letter.kind === "one-off" ? copy.oneOff : statusOf(letter.status));
+
+/** A row's status and the way to its page. */
 function Status({ letter }: { letter: AnyLetter }) {
   if (letter.kind === "one-off") {
     return (
       <>
-        {copy.oneOff} · <StaffLink href={`/staff/one-off/${letter.id}`}>{copy.theThread}</StaffLink>
+        {copy.oneOff} · <StaffLink href={pathOf(letter)}>{copy.theThread}</StaffLink>
       </>
     );
   }
-  const href =
-    letter.kind === "pauseai"
-      ? `/staff/mailings/${letter.mailingId}/letters/${letter.id}`
-      : `/staff/letters/${letter.id}`;
   return (
     <>
-      {statusOf(letter.status)} ·{" "}
-      <StaffLink href={href}>
+      {statusText(letter)} ·{" "}
+      <StaffLink href={pathOf(letter)}>
         {letter.replies ? staffVocabulary.letterAndReplies(letter.replies) : staffVocabulary.theLetter}
       </StaffLink>
     </>
   );
 }
 
-/** Who a row is from: PauseAI, the supporter, leading to their page once linked, or who started a thread, PauseAI if it was. */
-function From({ letter }: { letter: AnyLetter }) {
+/** Who a row is from, in words: PauseAI, the supporter, or who started a thread, PauseAI if it was. */
+function fromText(letter: AnyLetter): string {
   if (letter.kind === "pauseai") return words.fromPauseai;
   if (letter.kind === "one-off") return letter.fromUs ? words.fromPauseai : letter.senderName || letter.senderEmail;
-  return letter.supporterId === null ? (
-    letter.senderName
+  return letter.senderName;
+}
+
+/** Who a row is from, the supporter leading to their page once linked. */
+function From({ letter }: { letter: AnyLetter }) {
+  return letter.kind !== "supporter" || letter.supporterId === null ? (
+    fromText(letter)
   ) : (
     <StaffLink href={`/staff/supporters/${letter.supporterId}`}>{letter.senderName}</StaffLink>
   );
@@ -83,10 +96,23 @@ function To({ letter }: { letter: AnyLetter }) {
   ));
 }
 
+/** Who a row is to, in words: each named, PauseAI by its name. */
+function toText(letter: AnyLetter): string {
+  if (letter.kind !== "one-off") return letter.people.map((person) => person.name).join("; ");
+  return letter.recipients.map((person) => (person.pauseai ? words.fromPauseai : person.name)).join("; ");
+}
+
+/** What a row is about, in words: a thread's subject, or its mailing's or campaign's name. */
+function topicText(letter: AnyLetter): string {
+  if (letter.kind === "one-off") return letter.subject || lettersCopy.oneOff.noSubject;
+  if (letter.kind === "pauseai") return letter.mailingTitle;
+  return campaignName(letter.campaign, letter.campaignTitle);
+}
+
 /** What a row is about, saying which kind: a campaign or a mailing, leading to it, or a thread's subject, in words, as the first column opens it. */
 function Topic({ letter }: { letter: AnyLetter }) {
   if (letter.kind === "one-off") {
-    if (!letter.subject) return lettersCopy.oneOff.noSubject;
+    if (!letter.subject) return topicText(letter);
     return (
       <>
         {letter.subject} <Tag>{copy.topicKinds.oneOff}</Tag>
@@ -115,13 +141,41 @@ function Topic({ letter }: { letter: AnyLetter }) {
  * the list by its column.
  */
 const COLUMNS: ListColumn<AnyLetter>[] = [
-  { key: "status", label: words.columns.status, short: true, cell: (letter) => <Status letter={letter} /> },
-  { key: "from", label: copy.from, cell: (letter) => <From letter={letter} /> },
-  { key: "to", label: words.columns.to, cell: (letter) => <To letter={letter} /> },
-  { key: "topic", label: copy.topic, cell: (letter) => <Topic letter={letter} /> },
-  { key: "sent", label: words.columns.sent, short: true, cell: (letter) => when(letter.sentAt) },
-  { key: "replied", label: words.columns.replied, short: true, cell: (letter) => when(letter.repliedAt) },
+  {
+    key: "status",
+    label: words.columns.status,
+    short: true,
+    text: statusText,
+    cell: (letter) => <Status letter={letter} />,
+  },
+  { key: "from", label: copy.from, text: fromText, cell: (letter) => <From letter={letter} /> },
+  { key: "to", label: words.columns.to, text: toText, cell: (letter) => <To letter={letter} /> },
+  { key: "topic", label: copy.topic, text: topicText, cell: (letter) => <Topic letter={letter} /> },
+  {
+    key: "sent",
+    label: words.columns.sent,
+    short: true,
+    text: (letter) => letter.sentAt,
+    cell: (letter) => when(letter.sentAt),
+  },
+  {
+    key: "replied",
+    label: words.columns.replied,
+    short: true,
+    text: (letter) => letter.repliedAt,
+    cell: (letter) => when(letter.repliedAt),
+  },
 ];
+
+/** A download's columns: the list's, in words, then the address of each row's page on the site at `origin`. */
+export function allLetterColumns(origin: string): DownloadColumn<AnyLetter>[] {
+  return [...COLUMNS, { key: "page", label: copy.page, text: (letter) => `${origin}${pathOf(letter)}` }];
+}
+
+/** The search and filters that are on, in words, as the chips say them: for a download's name. */
+export function allLetterWords(values: Params, supporters: boolean, people: EmailChoice[]): string[] {
+  return filterWords(ALL_EMAIL_FILTERS({ supporters, people }), values, "q");
+}
 
 /**
  * Every email with a politician, filtered: what the dashboard's emails tiles
@@ -191,6 +245,7 @@ export default function AllLetters({
         rowKey={(letter) => `${letter.kind}-${letter.id}`}
         empty={copy.noneFound}
         clear={clearedPath(ALL_EMAILS_LIST, values)}
+        download={(format) => filtersPath(`${PATH}/download`, values, { format })}
       />
     </>
   );

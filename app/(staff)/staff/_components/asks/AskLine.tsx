@@ -7,7 +7,7 @@ import styles from "../ui/Details.module.css";
 import { asksCopy } from "@/lib/asks/copy";
 
 /** What they were asked to do, as a politician's page says it. */
-export function askedLine(ask: Pick<Ask, "kind">): string {
+function askedLine(ask: Pick<Ask, "kind">): string {
   return asksCopy.asks.askedThem(ask.kind);
 }
 

@@ -163,6 +163,8 @@ export function useDraftWriter<Changes extends object>({
   const underway = useRef<Promise<void>>(Promise.resolve());
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const outdated = useRef(false);
+  /** Whether the last save failed, so what's typed is still to be saved. */
+  const failed = useRef(false);
   const [restored, setRestored] = useState(0);
 
   /** Whether `error` is from a Server Action this page has but the site no longer does; if so, the draft's outdated. */
@@ -211,6 +213,7 @@ export function useDraftWriter<Changes extends object>({
     setSaveState("saving");
     try {
       const result = await actions.save(id, version.current, changes);
+      failed.current = false;
       if (result.ok) {
         version.current = result.version;
         setSaveState("saved");
@@ -218,6 +221,7 @@ export function useDraftWriter<Changes extends object>({
         setSaveState("conflict");
       }
     } catch (error) {
+      failed.current = true;
       pending.current = { ...changes, ...pending.current };
       if (!stale(error)) setSaveState("failed");
     } finally {
@@ -242,12 +246,19 @@ export function useDraftWriter<Changes extends object>({
     later();
   }
 
-  /** Saves what's not saved yet, after any save under way, so what follows has the latest version. */
-  async function saveNow(): Promise<void> {
+  /**
+   * Saves what's not saved yet, after any save under way, so what follows has
+   * the latest version; whether it was saved, or there was nothing to save.
+   * What follows goes no further when the save failed or the page is outdated,
+   * as it would act on the draft without what's typed: the draft says why. One
+   * someone else changed goes on, for the server to refuse, or to find gone.
+   */
+  async function saveNow(): Promise<boolean> {
     clearTimeout(timer.current);
     await underway.current;
     clearTimeout(timer.current);
     if (Object.keys(pending.current).length && !outdated.current) await flush();
+    return !outdated.current && !failed.current;
   }
 
   /**
@@ -355,7 +366,8 @@ export function useDraftWriter<Changes extends object>({
 
 /**
  * Schedule: what's still to be saved, such as a time just chosen, goes
- * first, or it's scheduled without it. Scheduled, the action brings back
+ * first, or it's scheduled without it; one that won't save isn't
+ * scheduled, and the button's back. Scheduled, the action brings back
  * the scheduled page (revalidatePath), which takes the writer's place, and
  * this button with it: as it goes, the window goes to the top, so the new
  * page shows from its top, as a new page would. Till then the button stays
@@ -374,7 +386,7 @@ export function ScheduleButton({
 }: {
   label: string;
   disabled: boolean;
-  saveNow: () => Promise<unknown>;
+  saveNow: () => Promise<boolean>;
   schedule: () => Promise<{ ok: boolean }>;
   stale: (error: unknown) => boolean;
 }) {
@@ -392,7 +404,7 @@ export function ScheduleButton({
   };
   const [send, , failed] = useSave(
     async () => {
-      await saveNow();
+      if (!(await saveNow())) return false;
       trying.current = true;
       try {
         return (await schedule()).ok;

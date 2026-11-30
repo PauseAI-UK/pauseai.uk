@@ -706,11 +706,11 @@ export default function BroadcastWriter({
     },
     (consent) => consent,
   );
-  const [choosing, choose] = useLeaving();
-  // Another choice of what sends it is saved at once, so the page has what the new choice can send.
+  const [choosing, choose, stayChoosing] = useLeaving();
+  // Another choice of what sends it is saved at once, so the page has what the new choice can send; the page isn't
+  // fetched again while it won't save, as that would lose what's typed.
   const [saveSendBy] = useSave(async () => {
-    await saveNow();
-    router.refresh();
+    if (await saveNow()) router.refresh();
   });
   // New words WhatsApp has taken for approval: the button stays pending till the page is back with them waiting.
   const [submitted, setSubmitted] = useState(false);
@@ -718,7 +718,7 @@ export default function BroadcastWriter({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submit, submitting, submitBroke] = useSave(
     async () => {
-      await saveNow();
+      if (!(await saveNow())) return undefined;
       return unlessStale(actions.submitTemplate(id));
     },
     {
@@ -979,10 +979,10 @@ export default function BroadcastWriter({
   const name = template ? template.name : values.title;
   const title = email ? values.subject.trim() || copy.newTitle.email : name.trim() || copy.newTitle.text;
   const whoPath = filtersPath("/staff/supporters", { ...data.filter.params, broadcast: String(id) });
-  // To the list, to change who: what's typed is saved first, so going there loses none of it.
+  // To the list, to change who: what's typed is saved first, so going there loses none of it; stays while it won't save.
   const [toList] = useSave(async () => {
-    await saveNow();
-    leavePage(whoPath);
+    if (await saveNow()) leavePage(whoPath);
+    else stayChoosing();
   });
   const hasOwnWords = hasWords({ subject: values.subject, body, templateId: template?.id ?? null });
   // Before a Consent by the channel picked, what's still to come: there, but greyed and out of reach.
@@ -1083,7 +1083,8 @@ export default function BroadcastWriter({
     setDeleteError(null);
     change({ title: "", body: EMPTY_MAILING_DOC, header: null, buttons: [], textVersion: null });
     setNewTab(false);
-    await saveNow();
+    // While the draft won't save, it may have the template still, so it isn't deleted; the draft says why.
+    if (!(await saveNow())) return { ok: true };
     try {
       // An outdated page says so over the draft, not here.
       const result = await unlessStale(actions.deleteTemplate(one.id));
@@ -1542,8 +1543,8 @@ export default function BroadcastWriter({
                 dueAt={values.dueAt}
                 linkCard={actions.linkCard}
                 sendTest={async (meets, to) => {
-                  // The test is of the draft as saved, so what's typed goes first.
-                  await saveNow();
+                  // The test is of the draft as saved, so what's typed goes first, and none goes while it won't save.
+                  if (!(await saveNow())) return undefined;
                   const result = await unlessStale(actions.sendTest(id, meets, to));
                   if (result?.ok) return result.to;
                   // A draft that's gone has its page's top say so, as that page takes this one's place.

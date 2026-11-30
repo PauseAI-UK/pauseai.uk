@@ -1,9 +1,8 @@
 import Tag, { type TagTone } from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
 import { askAnswersHref, ASK_STATUSES, askHref, INVITED } from "@/lib/asks/asks";
-import { askGroups, askPeriod } from "@/lib/asks/ask-groups";
+import { askedWhen, askGroups } from "@/lib/asks/ask-groups";
 import type { AskWithCounts } from "@/lib/asks/records.server";
-import { askedLine } from "./AskLine";
 import AskKindIcon from "./AskKindIcon";
 import IconText from "../ui/IconText";
 import AskWays from "./AskWays";
@@ -100,8 +99,8 @@ function AskRow({ ask, picked, Title }: { ask: AskWithCounts; picked: boolean; T
       aria-current={picked || undefined}
     >
       <div className={styles.what}>
-        <span className={styles.asked}>{[askedLine(ask), askPeriod(ask)].filter(Boolean).join(" · ")}</span>
-        {/* Its kind's picture before its title, as a broadcast's channel is before its; the line above says it in words. */}
+        <span className={styles.asked}>{askedWhen(ask)}</span>
+        {/* Its kind's picture before its title, as a broadcast's channel is before its; the line above says it in words, with its date. */}
         <Title className={styles.title}>
           <IconText tall icon={<AskKindIcon kind={ask.kind} size="1.25em" />}>
             <StaffLink href={askHref(ask.slug)}>{ask.title}</StaffLink>

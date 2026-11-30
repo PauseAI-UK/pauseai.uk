@@ -259,6 +259,41 @@ describe("MailingWriter", () => {
     });
   });
 
+  it("goes no further while what's typed won't save: no test, no scheduling, no one left out, no leaving", async () => {
+    const { actions } = await renderWriter({ draft: { ...ready, ask: "frontier-ai-letter" }, data: readyData });
+    actions.save.mockRejectedValue(new Error("offline"));
+    await subject().fill("Not saved");
+    await expect.element(status()).toHaveTextContent(copy.savePill.failed);
+    const test = preview().getByRole("button", { name: copy.sendTest });
+    await test.click();
+    const schedule = page.getByRole("button", { name: copy.schedule(2) });
+    await schedule.click();
+    const leaveOut = page.getByRole("button", { name: copy.leaveThemOut }).first();
+    await leaveOut.click();
+    const who = page.getByRole("link", { name: copy.changeWho });
+    await who.click();
+    // Each tried the save again, and stopped when it failed, with its button back to press once it saves.
+    await expect.poll(() => actions.save.mock.calls.length, WAIT).toBeGreaterThanOrEqual(5);
+    await expect.element(schedule).toBeEnabled();
+    await expect.element(leaveOut).toBeEnabled();
+    await expect.element(who).not.toHaveAttribute("aria-busy", "true");
+    expect(actions.sendTest).not.toHaveBeenCalled();
+    expect(actions.schedule).not.toHaveBeenCalled();
+    expect(actions.leaveOut).not.toHaveBeenCalled();
+    expect(leavePage).not.toHaveBeenCalled();
+    await expect.element(status()).toHaveTextContent(copy.savePill.failed);
+  });
+
+  it("still asks the server to schedule one someone else saved first, for it to refuse or find gone", async () => {
+    const { actions } = await renderWriter({ draft: ready, data: readyData });
+    actions.save.mockResolvedValue({ ok: false, reason: "conflict" });
+    actions.schedule.mockResolvedValue({ ok: false, reason: "gone" });
+    await subject().fill("Mine");
+    await expect.element(page.getByRole("alert")).toHaveTextContent(copy.saveStates.conflict);
+    await page.getByRole("button", { name: copy.schedule(2) }).click();
+    await expect.poll(() => actions.schedule.mock.calls.length, WAIT).toBe(1);
+  });
+
   it("waits for a save under way before the next", async () => {
     const { actions } = await renderWriter({ draft: exampleWrittenMailing });
     let finish = () => {};

@@ -14,3 +14,4 @@ Find what the flow waits on before the search field shows, on a slow machine: ru
 
 - 2026-11-30: failed in a review on a branch that didn't touch broadcasts, ~10 min
 - 2026-11-30: "A broadcast by email", "A text with two variants, written, approved and sent" and "An email asking readers to write to their MP" timed out at 60 seconds in a gate whose load average reached 98; all passed in 20 to 37 seconds run alone, ~15 min
+- 2026-11-30: frames 1 and 2 of "A text with a variant for some" and "A text with two variants, written, approved and sent" (desktop) differed from main's in #540's review, which changes nothing on those pages

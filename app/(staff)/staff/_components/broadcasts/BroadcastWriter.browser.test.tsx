@@ -571,13 +571,9 @@ describe("BroadcastWriter, by email", () => {
     await expect.element(page.getByText(copy.testFailed)).toBeVisible();
   });
 
-  it("stops saving when a test finds the site has changed under the page, and says a test that broke didn't go", async () => {
+  it("says a test that broke didn't go, and stops saving when a test finds the site has changed under the page", async () => {
     const actions = await renderWriter();
-    actions.sendTest.mockRejectedValueOnce(gone());
     await page.getByLabelText(copy.testTo).fill("me@pauseai.uk");
-    await button(copy.sendTest).click();
-    await expect.element(page.getByText(mailingsCopy.mailingPages.savePill.outdated)).toBeInTheDocument();
-    await expect.element(page.getByText(copy.testFailed)).toBeVisible();
     // One that goes, then one that breaks: it didn't go, whatever the one before it did.
     await button(copy.sendTest).click();
     await expect.element(page.getByText(copy.testSent("me@pauseai.uk"))).toBeVisible();
@@ -586,6 +582,11 @@ describe("BroadcastWriter, by email", () => {
     await expect.element(page.getByText(copy.testFailed)).toBeVisible();
     await expect.element(page.getByText(copy.testSent("me@pauseai.uk"))).not.toBeInTheDocument();
     await expect.element(button(copy.sendTest)).toBeEnabled();
+    // A page the site has changed under, which can do nothing more till it's opened again.
+    actions.sendTest.mockRejectedValueOnce(gone());
+    await button(copy.sendTest).click();
+    await expect.element(page.getByText(mailingsCopy.mailingPages.savePill.outdated)).toBeInTheDocument();
+    await expect.element(page.getByText(copy.testFailed)).toBeVisible();
   });
 
   it("goes from hello@ by Postmark, saying it has no limit", async () => {
@@ -617,6 +618,23 @@ describe("BroadcastWriter, by email", () => {
     await expect.element(page.getByText(copy.sendBy.room("hello@pauseai.uk", 1788, 1))).toBeVisible();
     // The test goes the same way.
     await expect.element(page.getByText(copy.testVia.emailGmail("hello@pauseai.uk"))).toBeVisible();
+  });
+
+  it("goes no further while what's typed won't save: no test, no other way to send it fetched, no going to the list", async () => {
+    const actions = await renderWriter();
+    actions.save.mockRejectedValue(new Error("offline"));
+    const refreshes = navigation.refreshes;
+    await page.getByLabelText(copy.subject).fill("Not saved");
+    await page.getByLabelText(copy.fromAccount, { exact: false }).selectOptions("postmark");
+    await page.getByLabelText(copy.testTo).fill("me@pauseai.uk");
+    await button(copy.sendTest).click();
+    const who = page.getByRole("link", { name: mailingsCopy.mailingPages.changeWho });
+    await who.click();
+    await expect.poll(() => actions.save.mock.calls.length, WAIT).toBeGreaterThanOrEqual(3);
+    await expect.element(who).not.toHaveAttribute("aria-busy", "true");
+    expect(actions.sendTest).not.toHaveBeenCalled();
+    expect(leavePage).not.toHaveBeenCalled();
+    expect(navigation.refreshes).toBe(refreshes);
   });
 
   it("saves another choice of what sends it at once, and asks the page for what that can send", async () => {
@@ -972,6 +990,19 @@ describe("BroadcastWriter, by text", () => {
     expect(page.getByRole("alert").query()).toBeNull();
   });
 
+  it("deletes no template while the draft, letting it go, won't save", async () => {
+    const actions = await renderWriter({ draft: exampleBroadcastText });
+    await pick(thanks);
+    actions.save.mockRejectedValue(new Error("offline"));
+    const refreshes = navigation.refreshes;
+    await button(copy.deleteTemplate).click();
+    await button(staffVocabulary.deleteItShort).click();
+    await expect.poll(() => actions.save.mock.calls.at(-1)?.[2], WAIT).toMatchObject({ textVersion: null });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(actions.deleteTemplate).not.toHaveBeenCalled();
+    expect(navigation.refreshes).toBe(refreshes);
+  });
+
   it("says why a template wasn't deleted", async () => {
     const actions = await renderWriter({ draft: exampleBroadcastText });
     for (const [answer, words] of [
@@ -1113,12 +1144,6 @@ describe("BroadcastWriter, by text", () => {
     actions.submitTemplate.mockResolvedValue({ ok: true, taken: false, said: null });
     await button(copy.submitTemplate).click();
     await expect.element(page.getByRole("alert")).toHaveTextContent(copy.submitFailed(null));
-    // The site has changed under the page: the page says so (SiteUpdated), not here.
-    actions.submitTemplate.mockRejectedValueOnce(gone());
-    await button(copy.submitTemplate).click();
-    await expect.element(page.getByText(mailingsCopy.mailingPages.savePill.outdated)).toBeInTheDocument();
-    await expect.element(page.getByText(copy.submitBroke)).not.toBeInTheDocument();
-    await expect.element(button(copy.submitTemplate)).toBeEnabled();
     // The action itself broke.
     actions.submitTemplate.mockRejectedValue(thrown());
     await button(copy.submitTemplate).click();
@@ -1154,6 +1179,25 @@ describe("BroadcastWriter, by text", () => {
     actions.schedule.mockResolvedValue({ ok: false, reason: "not-ready" });
     await button(copy.schedule(412, "text")).click();
     await expect.element(page.getByRole("alert")).toHaveTextContent(copy.submitRefused["not-ready"]!);
+  });
+
+  it("says the site has changed under the page over the draft, not under Send for approval", async () => {
+    const actions = await renderWriter({ draft: newWords });
+    actions.submitTemplate.mockRejectedValueOnce(gone());
+    await button(copy.submitTemplate).click();
+    await expect.element(page.getByText(mailingsCopy.mailingPages.savePill.outdated)).toBeInTheDocument();
+    await expect.element(page.getByText(copy.submitBroke)).not.toBeInTheDocument();
+    await expect.element(button(copy.submitTemplate)).toBeEnabled();
+  });
+
+  it("sends no words for approval while they won't save", async () => {
+    const actions = await renderWriter({ draft: newWords });
+    actions.save.mockRejectedValue(new Error("offline"));
+    await page.getByRole("textbox", { name: copy.templateWords }).fill("Hi again, not saved");
+    await button(copy.submitTemplate).click();
+    await expect.poll(() => actions.save.mock.calls.length, WAIT).toBeGreaterThanOrEqual(1);
+    await expect.element(button(copy.submitTemplate)).toBeEnabled();
+    expect(actions.submitTemplate).not.toHaveBeenCalled();
   });
 
   it("can't send words for approval before there are any, or while anything but the time stops it", async () => {
