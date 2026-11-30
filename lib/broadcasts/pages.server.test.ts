@@ -339,15 +339,16 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
       choosing: { id },
       params: { ...other, contact: EMAIL_FILTER.contact },
     });
-    expect(await withChoosing(other, undefined)).toEqual({ choosing: undefined, params: other });
+    expect(await withChoosing(other, undefined)).toEqual({ choosing: undefined, params: other, needsEvents: false });
     // Under a list, it needs no event; an event message does, till the list's filters name one.
-    expect((await withChoosing(other, String(id))).choosing!.needsEvents).toBe(false);
+    expect((await withChoosing(other, String(id))).needsEvents).toBe(false);
     const going = (await createBroadcastDraft(JO, {}, "email"))!;
     expect(await withChoosing({ near: "LS1" }, String(going))).toMatchObject({
-      choosing: { id: going, needsEvents: true },
+      choosing: { id: going },
+      needsEvents: true,
       params: { near: "LS1", contact: [] },
     });
-    expect((await withChoosing({ event: "evt-1" }, String(going))).choosing!.needsEvents).toBe(false);
+    expect((await withChoosing({ event: "evt-1" }, String(going))).needsEvents).toBe(false);
     // What the list leaves out stays, as the draft's Consent doesn't fix it.
     expect(await withChoosing({ contact: ["text:newsletter:yes", "!text:events:yes"] }, String(id))).toMatchObject({
       params: { contact: [EMAIL_FILTER.contact, "!text:events:yes"] },

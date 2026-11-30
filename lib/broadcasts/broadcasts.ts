@@ -16,6 +16,7 @@ import { staffDate } from "@/lib/staff-time";
 import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
 import { site } from "@/lib/content/site";
 import { anyAndNone, valuesOf, type Params, type ParamValue } from "@/lib/list-params";
+import { supportersSearch } from "@/lib/supporters/list-search";
 import type { SortColumns } from "@/lib/staff-sort";
 import { broadcastsCopy } from "./copy";
 import {
@@ -75,12 +76,12 @@ export function toGoing(terms: Pick<BroadcastTerms, "topics">): boolean {
 }
 
 /**
- * The events an event message goes to those going to: its Event filter's
- * values in the supporters list's `params`, but for those it leaves out, as
- * the list reads them (supportersSearch).
+ * The events an event message goes to those going to: those the Event
+ * filter finds in the supporters list's `params`, not those it leaves out,
+ * as the list's own parser reads them.
  */
 export function eventsOf(params: Params): string[] {
-  return anyAndNone(valuesOf(params.event), (values) => values)[0] ?? [];
+  return supportersSearch(params).filter.event ?? [];
 }
 
 /** A new email's words: the greeting to their first name, a line to write on, and the signature. */

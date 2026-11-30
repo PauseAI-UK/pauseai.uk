@@ -100,7 +100,8 @@ describe("the supporters list", () => {
     it("says to choose the events from the Event filter, for an event message with none yet", async () => {
       await render(
         <ChoosingBroadcastFrame
-          choosing={{ ...choosing, topics: [], needsEvents: true }}
+          choosing={{ ...choosing, topics: [] }}
+          needsEvents
           search={yes}
           total={430}
           keep={nothing}

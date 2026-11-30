@@ -32,12 +32,18 @@ export default async function SupportersPage({ searchParams }: Props) {
   await requireStaff("supporters");
   const asked = await searchParams;
   const { saved } = await openSavedList("supporters", asked);
-  const { choosing, params } = await withChoosing(saved.params, asked.broadcast);
+  const { choosing, params, needsEvents } = await withChoosing(saved.params, asked.broadcast);
   const { filter, ...search } = supportersSearch(params);
   const [page, choices] = await Promise.all([listSupporters(filter), supporterChoices()]);
   return (
     <Page kind="list">
-      <ChoosingBroadcastFrame choosing={choosing} search={search} total={page.total} keep={keepFilterForBroadcast}>
+      <ChoosingBroadcastFrame
+        choosing={choosing}
+        needsEvents={needsEvents}
+        search={search}
+        total={page.total}
+        keep={keepFilterForBroadcast}
+      >
         <PageHead intro={supportersCopy.supporters.intro}>{supportersCopy.supporters.title}</PageHead>
         <ErasedNotice erased={search.erased} why={search.why} />
         <SupporterFilters
@@ -45,7 +51,7 @@ export default async function SupportersPage({ searchParams }: Props) {
           choices={choices}
           near={page.near}
           lockConsent={Boolean(choosing)}
-          openEvents={choosing?.needsEvents}
+          openEvents={needsEvents}
           saved={{
             state: saved,
             actions: { save: saveFilter, update: updateFilter, rename: renameFilter, remove: deleteFilter },

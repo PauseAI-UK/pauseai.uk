@@ -65,17 +65,21 @@ export function BroadcastSupporters({
  * with how many the filters find and the orange button back to the draft,
  * which keeps them. There are no ticks: the filters say who, and the
  * Consent is the draft's, which the list can't change while it's choosing.
- * For an event message with no event yet, the strip says to choose them
- * from the Event filter, which the list has open (SupporterFilters).
+ * For an event message with no event yet (`needsEvents`), the strip says to
+ * choose them from the Event filter, which the list has open
+ * (SupporterFilters).
  */
 export function ChoosingBroadcastFrame({
   choosing,
+  needsEvents = false,
   search,
   total,
   keep,
   children,
 }: {
   choosing?: ChoosingBroadcast;
+  /** Whether the draft is an event message with no event yet (withChoosing). */
+  needsEvents?: boolean;
   search: SupportersSearch;
   total: number;
   /** Keeps the form's filter for the draft, and goes back to it (actions.ts). */
@@ -96,7 +100,7 @@ export function ChoosingBroadcastFrame({
           }
         >
           <span>{choosing.blank ? copy.choosingNew : copy.choosing(choosing.title)}</span>
-          <span className={list.how}>{choosing.needsEvents ? copy.choosingEvents : copy.choosingHow}</span>
+          <span className={list.how}>{needsEvents ? copy.choosingEvents : copy.choosingHow}</span>
         </Strip>
       </div>
       {children}
