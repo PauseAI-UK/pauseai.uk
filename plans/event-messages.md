@@ -42,18 +42,16 @@ and what any event needs:
 | We can't offer you a bed | the person declined | staff decline | 1 |
 | You haven't told us your nights yet | those approved without nights | staff choose to send | 2 |
 | What to know about a part: the venue, times, what to bring | those going to it | staff choose to send | 2 |
-| Write to your MP to ask to meet on the lobbying day, with their own link | those going to the lobby | staff choose to send | 2 (O1) |
+| Write to your MP to ask to meet on the lobbying day, with their own link | those going to the lobby | staff choose to send | 2 |
 | What your MP said, and what happens next, depending on the answer | those going to the lobby | staff choose to send | 2 |
 | Your group and where to meet | those going to the lobby | the day before | 2 |
 | The venue or time has changed, or it's cancelled | those going | when it happens | 2 |
 | You're coming Saturday, come Sunday too | those going to any part | staff choose to send | 3 |
 
-O1. Asking the lobby's guests to write to their MP. The lobbying day is
-a meeting with their MP, so asking for that meeting is arguably a step
-of the event they signed up for, and an event message. Asking about
-anything else, such as a bill, would be campaigning, so marketing (kind
-3). This is the organisation's call, and worth checking with whoever
-advises it.
+Asking the lobby's guests to write to their MP is an event message. The
+lobbying day is a meeting with their MP, so asking for that meeting is a
+step of the event they signed up for. Asking about anything else, such
+as a bill, would be campaigning, so marketing (kind 3).
 
 ## What the rules say
 
