@@ -61,7 +61,24 @@ Each is a decision already made about one form, and no new form adds to
 them. A new march's sign-up gets the marches' rule by its name,
 `march-2027-10` say, as April's did.
 
-This takes one migration, which adds no table and no column.
+**An entry can say it wasn't asked.** Today an entry is saved as ticked
+or unticked, and nothing else. A form with no box is saved as ticked, as
+the paper sign-up and the waiting room are, where filling it in is the
+yes. That leaves no way to keep a form with no box where filling it in
+isn't a yes. PauseCon's sign-up, as drafted, is one: it takes an email
+and a mobile number, to reach people on the day, and asks nothing about
+hearing from us.
+
+| Saved as         | What it's a yes to                                              | PauseCon's sign-up                          |
+| ---------------- | --------------------------------------------------------------- | ------------------------------------------- |
+| Ticked           | Updates by email and text                                       | Wrong: they never agreed                    |
+| Unticked         | Nothing. Staff see "Left the box unticked on…"                  | Wrong: there was no box                     |
+| Not asked, new   | Nothing, and no line about a box on any page                    | Right                                       |
+
+The entry's tick may be left empty, which means not asked. The consent
+rules already give no answer for an empty tick.
+
+All of this is one migration, which adds no table and no column.
 
 **Each form is one entry in one file**, `lib/supporters/forms.ts`: its
 name and every phrase that mentions it. This is April's march, with the
@@ -94,6 +111,9 @@ September 2026. Every answer is the same under today's rules and the new
 one, except for an Email your MP or old letter form entry that holds a
 phone number. Neither form asks for one and no code saves one. The
 migration checks, and stops without changing anything if it finds one.
+
+An entry saved as not asked, with an email and a number, got no answer
+of any kind.
 
 ## What this doesn't do
 
