@@ -224,7 +224,7 @@ test("Asks", async ({ page, request, flowDatabase }) => {
 
   story("An ask's page says what they were asked, then what they answered, a column each, then how we asked.");
   await page.getByRole("link", { name: "Edinburgh conference" }).first().click();
-  await expect(page.getByText(asksCopy.asks.askedThem("PauseAI", "event"))).toBeVisible();
+  await expect(page.getByText(asksCopy.asks.askedThem("event"))).toBeVisible();
   await expect(page.getByRole("heading", { name: asksCopy.asks.page.howWeAsked })).toBeVisible();
   await frame(page, "An event's page");
 
@@ -235,10 +235,7 @@ test("Asks", async ({ page, request, flowDatabase }) => {
   await frame(page, "Those going, on the politicians list");
 
   story("An ask staff made can be edited, on its own page.");
-  runSql(
-    flowDatabase,
-    "INSERT INTO asks (slug, title, kind, asked_by) VALUES ('our-letter', 'Our letter', 'letter', '{pauseai}')",
-  );
+  runSql(flowDatabase, "INSERT INTO asks (slug, title, kind) VALUES ('our-letter', 'Our letter', 'letter')");
   await page.goto(`${BASE}/staff/asks/our-letter`);
   await expect(page.getByText(asksCopy.asks.page.noWay)).toBeVisible();
   await frame(page, "A letter's page, with nothing yet");
@@ -253,7 +250,7 @@ test("An ask's pages", async ({ page, flowDatabase }) => {
   );
   runSql(
     flowDatabase,
-    `INSERT INTO asks (slug, title, kind, asked_by) VALUES ('our-letter', 'Our letter', 'letter', '{pauseai}');
+    `INSERT INTO asks (slug, title, kind) VALUES ('our-letter', 'Our letter', 'letter');
      WITH people AS (
        INSERT INTO notable_people (kind, airtable_id, name)
        SELECT 'politician', 'recMany' || n, 'Signer ' || lpad(n::text, 3, '0') FROM generate_series(1, 162) n RETURNING id, name

@@ -144,13 +144,8 @@ either finds them.
 Something we ask notable people to do whose answer we record: sign
 something, such as a letter, a statement or an early day motion, or come to
 an event (`asks`, `lib/asks/asks.ts`). Each has a slug, a title, a kind
-(`letter`, for anything signed, or `event`), a date, a link to what's signed
-or the event, and who asks it. That's none, when we don't know of anyone,
-or one or more of:
-
-- supporters, in their letters or in person;
-- PauseAI, in its own emails;
-- ControlAI, for its own statement and letter.
+(`letter`, for anything signed, or `event`), a date, and a link to what's
+signed or the event.
 
 Staff add, change and delete asks on `/staff/asks`, or from a mailing's Ask,
 within these rules:

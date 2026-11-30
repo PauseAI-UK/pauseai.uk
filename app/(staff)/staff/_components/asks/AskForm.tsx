@@ -3,10 +3,10 @@
 import { useOptimistic, useState } from "react";
 import Actions from "@/components/ui/Actions";
 import { Button } from "@/components/ui/Button";
-import { Checkbox, Segmented, TextInput } from "@/components/ui/Controls";
+import { Segmented, TextInput } from "@/components/ui/Controls";
 import DatePicker from "@/components/ui/DatePicker";
-import { Field, FieldError, FieldSet, Hint } from "@/components/ui/Field";
-import { ASK_STATUSES, ASKERS, askSlug, type AskKind, type Asker } from "@/lib/asks/asks";
+import { Field, FieldError, Hint } from "@/components/ui/Field";
+import { ASK_STATUSES, askSlug, type AskKind } from "@/lib/asks/asks";
 import type { Ask } from "@/lib/asks/records.server";
 import type { FormResult } from "@/lib/form-result";
 import { AskPreview } from "./AskLine";
@@ -36,7 +36,7 @@ type FormAction = (form: FormData) => Promise<FormResult<never>>;
  * Adding an ask, or editing `ask`, beside it as it will show on a
  * politician's page, changing as it's typed. The kind comes first, and the
  * rest is asked in its words: which letter or event, an example of how to
- * name it, when, and where to find it; then who asks. Under it, Save,
+ * name it, when, and where to find it. Under it, Save,
  * which goes back to `back`, and beside it Delete, pressed twice, only
  * while nothing refers to the ask and the code doesn't name it. Its slug is
  * said, not changed; its kind is fixed once politicians have answered it.
@@ -60,12 +60,8 @@ export default function AskForm({
   const [title, setTitle] = useState(ask?.title ?? "");
   const [date, setDate] = useState(ask?.date ?? "");
   const [url, setUrl] = useState(ask?.url ?? "");
-  const [askedBy, setAskedBy] = useState<Asker[]>(ask?.askedBy ?? ["pauseai"]);
   // Save, pending while it saves: it's outside the form, so SubmitButton can't tell.
   const [saving, setSaving] = useOptimistic(false);
-  // How many times it's been sent. Once a form's action ends, React puts its tick boxes back as they were first
-  // drawn, whatever they're held as, so who asks is drawn afresh after each send, as it's ticked now.
-  const [sends, setSends] = useState(0);
   const words = copy.byKind[kind];
   // A link that isn't a whole one, which the server would refuse (askFrom).
   const badLink = Boolean(url) && !url.startsWith("https://");
@@ -84,7 +80,7 @@ export default function AskForm({
               id="ask-form"
               action={(form) => {
                 setSaving(true);
-                return save(form).finally(() => setSends((n) => n + 1));
+                return save(form);
               }}
               says={{}}
             >
@@ -131,19 +127,6 @@ export default function AskForm({
                 />
               </Field>
               {badLink && <FieldError id="ask-link-error">{copy.badLink}</FieldError>}
-              <FieldSet key={sends} label={copy.fields.askedBy}>
-                {ASKERS.map((asker) => (
-                  <Checkbox
-                    key={asker}
-                    name="askedBy"
-                    value={asker}
-                    checked={askedBy.includes(asker)}
-                    onChange={(on) => setAskedBy(on ? [...askedBy, asker] : askedBy.filter((one) => one !== asker))}
-                  >
-                    {copy.askedBy[asker]}
-                  </Checkbox>
-                ))}
-              </FieldSet>
               <Refusal />
             </ResultForm>
             <Actions>
@@ -171,7 +154,6 @@ export default function AskForm({
                 title: title || words.titleExample,
                 date: date || null,
                 url: url || null,
-                askedBy,
               }}
             />
           </Card>

@@ -175,27 +175,24 @@ describe("eraseFrom", () => {
 });
 
 describe("askFrom", () => {
-  it("reads an ask's title, kind, date, link and who asks it, each asker once", () => {
+  it("reads an ask's title, kind, date and link", () => {
     const data = form({
       title: " Winter reception ",
       kind: "event",
       date: "2026-12-09",
       url: "https://luma.com/winter",
     });
-    for (const asker of ["pauseai", "supporters", "pauseai", "someone"]) data.append("askedBy", asker);
     expect(askFrom(data)).toEqual({
       title: "Winter reception",
       kind: "event",
       date: "2026-12-09",
       url: "https://luma.com/winter",
-      askedBy: ["pauseai", "supporters"],
     });
     expect(askFrom(form({ title: "Letter", kind: "letter", date: "", url: "https://example.org" }))).toEqual({
       title: "Letter",
       kind: "letter",
       date: null,
       url: "https://example.org",
-      askedBy: [],
     });
     expect(askFrom(form({ title: "Letter", kind: "letter" }))).toMatchObject({ date: null, url: null });
   });

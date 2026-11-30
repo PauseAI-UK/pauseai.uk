@@ -61,9 +61,6 @@ export function standing(person: Asked, slug: string): RecordedStatus | null {
   return person.statuses[slug]?.status ?? (person.askedByLetter[slug] ? INVITED : null);
 }
 
-/** Who asks it: supporters, in their letters or in person, PauseAI, in its own emails, or ControlAI. */
-export type Asker = "supporters" | "pauseai" | "controlai";
-
 /** Each ask's status for one person, keyed by the ask's slug. */
 export type AskStatuses = Partial<Record<string, AskStatus>>;
 
@@ -122,8 +119,6 @@ const IMPORTED_ASKS: readonly string[] = [CONTROLAI_LETTER_ASK, CONTROLAI_STATEM
 export function answeredByHand(ask: string): boolean {
   return !IMPORTED_ASKS.includes(ask);
 }
-
-export const ASKERS: readonly Asker[] = ["supporters", "pauseai", "controlai"];
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 

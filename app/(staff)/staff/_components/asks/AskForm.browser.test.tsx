@@ -38,23 +38,18 @@ describe("AskForm", () => {
     await field(copy.byKind.event.url).fill("https://luma.com/winter");
     expect(page.getByText(copy.badLink).query()).toBeNull();
     await expect.element(page.getByText("winter-reception-dec-2026", { exact: true })).toBeVisible();
-    await page.getByLabelText(copy.askedBy.supporters).click();
-    await page.getByLabelText(copy.askedBy.pauseai).click();
-    await expect
-      .element(preview().getByText(asksCopy.asks.askedThem(copy.askedBy.supporters, "event"), { exact: true }))
-      .toBeVisible();
+    await expect.element(preview().getByText(asksCopy.asks.askedThem("event"), { exact: true })).toBeVisible();
     await expect.element(preview().getByText("· 9 Dec 2026", { exact: true })).toBeVisible();
     await expect.element(preview().getByText("Winter reception")).toBeVisible();
     expect(preview().getByRole("link").query()).toBeNull();
     await page.getByRole("button", { name: copy.save }).click();
     await expect.poll(() => save.mock.calls.length).toBe(1);
     const sent = save.mock.calls[0][0];
-    expect([sent.get("title"), sent.get("kind"), sent.get("back"), sent.get("slug"), sent.getAll("askedBy")]).toEqual([
+    expect([sent.get("title"), sent.get("kind"), sent.get("back"), sent.get("slug")]).toEqual([
       "Winter reception",
       "event",
       "/staff/mailings/4",
       null,
-      ["supporters"],
     ]);
   });
 
@@ -75,20 +70,15 @@ describe("AskForm", () => {
     const save = done().mockRejectedValueOnce(Object.assign(new Error("The server threw"), { digest: "1" }));
     await render(<AskForm ask={exampleEditableAsk} back="/staff/asks" notice="" save={save} remove={vi.fn()} />);
     await field(copy.byKind.event.title).fill("Spring reception");
-    const supporters = page.getByLabelText(copy.askedBy.supporters);
-    const ticked = supporters.element().matches(":checked");
-    await supporters.click();
     const button = page.getByRole("button", { name: copy.save });
     await button.click();
     await expect.element(page.getByRole("alert")).toHaveTextContent(staffVocabulary.notDone);
     await expect.element(field(copy.byKind.event.title)).toHaveValue("Spring reception");
-    // Who asks stays as it was ticked, though React puts a form's boxes back once its action ends.
-    expect(supporters.element().matches(":checked")).toBe(!ticked);
     await expect.element(button).not.toHaveAttribute("aria-busy");
     // Sent again, it saves what's there, and says no more.
     await button.click();
     await expect.poll(() => save.mock.calls.length).toBe(2);
-    expect(save.mock.calls[1][0].getAll("askedBy")).toEqual(save.mock.calls[0][0].getAll("askedBy"));
+    expect(save.mock.calls[1][0].get("title")).toBe("Spring reception");
     await expect.element(page.getByRole("alert")).not.toBeInTheDocument();
   });
 
@@ -159,7 +149,7 @@ describe("AskForm's example in the gallery", () => {
     await expect
       .element(log().nth(0))
       .toHaveTextContent(
-        'save({"back":"/staff/asks","slug":"winter-reception-dec-2026","kind":"event","title":"Winter reception","date":"2026-12-09","url":"","askedBy":"pauseai"})',
+        'save({"back":"/staff/asks","slug":"winter-reception-dec-2026","kind":"event","title":"Winter reception","date":"2026-12-09","url":""})',
       );
   });
 });

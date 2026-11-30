@@ -77,8 +77,8 @@ function AnswerForm({ politician, ask, setStatus }: { politician: Politician; as
 
 /**
  * A button that opens the form to set where they stand on an ask staff
- * record, in a bubble under it, as the ask's Edit does, under who asked
- * them what: for setting their answer from a reply, among its buttons.
+ * record, in a bubble under it, as the ask's Edit does, under what they
+ * were asked: for setting their answer from a reply, among its buttons.
  * `look` is the button's. Keyed on the answer, so a change made from it
  * closes it and empties the note.
  */
@@ -119,7 +119,7 @@ export function AskRows({ children }: { children: ReactNode }) {
 /** Answers that are a no, crossed; a yes (AGREED_STATUSES) is ticked in green. */
 
 /**
- * One ask, a row of the asks card: who asked them to do what, leading into
+ * One ask, a row of the asks card: what they were asked to do, leading into
  * the ask's title and its date; the note and who set the answer, or which
  * import; beside it, in a column of its own, where they stand on it
  * (standing(), lib/asks/asks.ts) and its date, a yes ticked in green and a

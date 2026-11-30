@@ -36,7 +36,6 @@ export const asksCopy = {
     editTitle: (title: string) => `Edit the ask “${title}”`,
     fields: {
       kind: "We ask them to",
-      askedBy: "Who has or will ask them",
     },
     // The rest of the form's fields, by the kind of ask: the title reads on from "sign" or "attend".
     byKind: {
@@ -99,10 +98,8 @@ export const asksCopy = {
       noWay: "No mailing or campaign has put this.",
       letters: (n: number) => count(n, "letter", "letters"),
     },
-    askedBy: { supporters: "Supporters", pauseai: "PauseAI", controlai: "ControlAI" },
-    // Over an ask's title on a politician's page, leading into it: who asked them, by askedBy, if we know, and to do what.
-    askedThem: (who: string, kind: string) =>
-      `${who ? `${who} asked` : "Asked"} them to ${kind === "letter" ? "sign" : "attend"}`,
+    // Over an ask's title on a politician's page, leading into it: what they were asked to do.
+    askedThem: (kind: string) => `Asked them to ${kind === "letter" ? "sign" : "attend"}`,
     // Over the campaigns and mailings that asked it, on the list of asks.
     waysOf: { campaign: "Supporter campaigns", mailing: "PauseAI mailings" },
     noAnswers: "No answers yet",

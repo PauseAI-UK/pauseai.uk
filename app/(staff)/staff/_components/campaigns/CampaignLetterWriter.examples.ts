@@ -59,7 +59,6 @@ export const exampleAsks: Ask[] = [
     kind: "letter",
     date: "2026-09-11",
     url: "https://controlai.org/uk-pm-letter",
-    askedBy: ["controlai"],
   },
 ];
 
