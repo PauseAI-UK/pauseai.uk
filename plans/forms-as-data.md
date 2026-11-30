@@ -54,6 +54,11 @@ yes covers becomes one sentence, the same for every form:
 > by text, to the number it holds. A no is kept as "left the box
 > unticked" for each.
 
+The four forms in the table already follow that sentence. Today's rules
+name forms only to leave out Email your MP and the old letter form for
+texts, and neither takes a phone number, so there's nothing to leave out.
+The database also stops keeping a list of the forms it allows.
+
 So whoever writes a form that takes a phone number words it so that a
 yes covers texts too, as the march's box says "by email, text and phone".
 
@@ -61,11 +66,6 @@ The yes is only ever about Updates. What a sign-up gives besides stays as
 it is: a march's sign-up puts the email on our Luma calendar, whatever
 the box says, so someone who leaves the box unticked is on Updates + Luma
 and not on Updates.
-
-The four forms in the table already follow that sentence. Today's rules
-name forms only to leave out Email your MP and the old letter form for
-texts, and neither takes a phone number, so there's nothing to leave out.
-The database also stops keeping a list of the forms it allows.
 
 The three things that work differently stay as they are, written by name.
 Each is a decision already made about one form, and no new form adds to
