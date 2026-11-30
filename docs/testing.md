@@ -1352,7 +1352,7 @@ that drives it or why nothing does.
 - `/staff/api/dev-login`: `staff-login`: the dev login, a fixture build's one-click sign-in as a seeded account. Every other section logs in with it (`logInAsStaff` in `tests/storyboard/login-steps.ts`).
 - `/staff/mailings/[id]/files/[file]`: Not driven: the mailings flows' files are drawn from it, but no flow opens one. Vitest-tested.
 - `/staff/broadcasts/[id]/files/[file]`: Not driven, as the broadcasts flows attach no files. It's the twin of the mailings' route, and is Vitest-tested.
-- `/staff/politicians/download`, `/staff/supporters/download`, `/staff/politicians/addresses-to-fix/download`, `/staff/supporters/blocked-addresses/download`, `/staff/audit-log/download`, the lists' downloads. Each route is Vitest-tested beside it.
+- `/staff/politicians/download`, `/staff/supporters/download`, `/staff/politicians/addresses-to-fix/download`, `/staff/supporters/blocked-addresses/download`, `/staff/audit-log/download`, `/staff/emails/download`, the lists' downloads. Each route is Vitest-tested beside it.
   - `politicians`: the list of 250 opens its Download menu and downloads the CSV, every page of it.
   - `supporters`: the supporters as vCards, which the audit log records.
   - `audit-log` and `permissions`: the audit log's download. It holds what the search found, and without `supporters` nothing about supporters.
