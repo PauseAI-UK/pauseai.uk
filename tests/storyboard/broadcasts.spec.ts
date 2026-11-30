@@ -6,7 +6,7 @@ import { SENDING_DAYS } from "@/lib/broadcasts/days";
 import { GMAIL_DAILY_LIMIT } from "@/lib/email/gmail-connect";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { connectGmail } from "./gmail-steps";
-import { addStaffAccount, logInAsStaff } from "./login-steps";
+import { addStaffAccount, logInAsStaff, watchedBy } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { importCivicrm, importLuma } from "./supporter-steps";
 import { caretAtStart, caretInEmpty } from "./editor-steps";
@@ -153,6 +153,7 @@ function addSent(database: string, channel: "email" | "text", title: string): { 
        '${channel === "email" ? "hello@pauseai.uk" : "+447700900000"}', 'PauseAI UK', '2026-10-15T08:18:00Z', 'sent')
      RETURNING id`,
   );
+  watchedBy(database, id, [["jo@pauseai.uk", "created"]]);
   const [first] = runSql(
     database,
     `WITH people AS (
@@ -768,24 +769,6 @@ test("WhatsApp approves new words", async ({ page, request, flowDatabase }) => {
 });
 
 /**
- * Jo, who made broadcast `id`, and `scheduledBy`, who scheduled it, as
- * staff watching it, as making and scheduling it on the site leave them:
- * so the emails about it are copied to them.
- */
-function madeAndScheduled(database: string, id: string, scheduledBy: string) {
-  runSql(
-    database,
-    `INSERT INTO staff_accounts (email, added_by) VALUES ('jo@pauseai.uk', 'admin@pauseai.uk'), ('${scheduledBy}', 'admin@pauseai.uk')
-     ON CONFLICT DO NOTHING`,
-  );
-  runSql(
-    database,
-    `INSERT INTO watchers (mailing_id, email, why) VALUES (${id}, 'jo@pauseai.uk', 'created'), (${id}, '${scheduledBy}', 'scheduled')
-     ON CONFLICT DO NOTHING`,
-  );
-}
-
-/**
  * A text to those who can be texted, on a template of one variant,
  * approved, or one WhatsApp is still reviewing (`status`), scheduled for an
  * hour ago by `scheduledBy`, as scheduling leaves one; its ID.
@@ -816,7 +799,10 @@ function addDueText(database: string, title: string, scheduledBy: string, status
     database,
     `INSERT INTO audit_log (actor, action, details) VALUES ('${scheduledBy}', 'schedule broadcast', '{"id": ${id}, "recipients": ${TEXTABLE}}')`,
   );
-  madeAndScheduled(database, id, scheduledBy);
+  watchedBy(database, id, [
+    ["jo@pauseai.uk", "created"],
+    [scheduledBy, "scheduled"],
+  ]);
   return id;
 }
 
@@ -1500,7 +1486,10 @@ test("A number WhatsApp can't reach", async ({ page, request, flowDatabase }) =>
     flowDatabase,
     `INSERT INTO audit_log (actor, action, details) VALUES ('${staffEmail()}', 'schedule broadcast', '{"id": ${next}, "recipients": ${TEXTABLE}}')`,
   );
-  madeAndScheduled(flowDatabase, next, staffEmail());
+  watchedBy(flowDatabase, next, [
+    ["jo@pauseai.uk", "created"],
+    [staffEmail(), "scheduled"],
+  ]);
   await runSending(request);
   story("The number is listed with the supporters' blocked addresses, and says when texts try it again.");
   await page.goto(`${BASE}/staff/supporters/blocked-addresses`);
@@ -1814,6 +1803,7 @@ test("An event message goes", async ({ page, request, flowDatabase }) => {
        '${WORDS}', 'jo@pauseai.uk', 'hello@pauseai.uk', 'PauseAI UK', now() - interval '1 hour', 'scheduled')
      RETURNING id`,
   );
+  watchedBy(flowDatabase, id, [["jo@pauseai.uk", "created"]]);
   await runSending(request);
   const email = newestEmail((one) => one.Subject === "Where to meet" && one.To.endsWith("<sam.fixture@example.com>"))!;
   await emailFrame(page, email, "Sam's copy");
@@ -1842,7 +1832,10 @@ function addDue(database: string, title: string, scheduledBy: string): string {
     database,
     `INSERT INTO audit_log (actor, action, details) VALUES ('${scheduledBy}', 'schedule broadcast', '{"id": ${id}, "recipients": ${EMAILABLE}}')`,
   );
-  madeAndScheduled(database, id, scheduledBy);
+  watchedBy(database, id, [
+    ["jo@pauseai.uk", "created"],
+    [scheduledBy, "scheduled"],
+  ]);
   return id;
 }
 

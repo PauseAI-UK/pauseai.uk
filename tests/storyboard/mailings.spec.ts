@@ -3,7 +3,7 @@ import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { runQueue } from "./letters-inbox-steps";
 import { stayOnPage } from "./loading-steps";
-import { addStaffAccount, logInAsStaff } from "./login-steps";
+import { addStaffAccount, logInAsStaff, watchedBy } from "./login-steps";
 import { connectGmail } from "./gmail-steps";
 import { newestEmail } from "./outbox-steps";
 import { addPauseaiEmails, importPoliticians, recordAnswers } from "./politician-steps";
@@ -81,6 +81,7 @@ function addMailing(database: string, title: string, state: string, statuses: st
        'jo@pauseai.uk', 'jo@pauseai.uk', 'Jo Example', '2026-10-20T08:00:00Z', '${state}', 'edinburgh-conference-2026')
      RETURNING id`,
   );
+  watchedBy(database, id, [["jo@pauseai.uk", "created"]]);
   runSql(
     database,
     `WITH given AS (
@@ -878,6 +879,7 @@ function pollyReplied(database: string, mailbox: string): { mailing: string; let
        'jo@pauseai.uk', '${mailbox}', 'PauseAI UK', '2026-10-14T08:00:00Z', 'sent', 'edinburgh-conference-2026')
      RETURNING id`,
   );
+  watchedBy(database, mailing, [["jo@pauseai.uk", "created"]]);
   const [letter] = runSql(
     database,
     `INSERT INTO letters (kind, notable_person_id, status, sent_at, replied_at)
