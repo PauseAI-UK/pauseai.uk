@@ -70,7 +70,7 @@ type SyncedMp = {
 type PoliticianEdit = { id: number; name: string; changed: Record<string, FieldChange> };
 
 /** What a list's download is logged as (staffDownload). */
-export type DownloadAction = "download supporters" | "download blocked emails";
+export type DownloadAction = "download supporters" | "download blocked emails" | "download letters";
 
 /** Each action logChange logs, and its details. */
 export type AuditDetails = { [A in DownloadAction]: DownloadDetails } & {
@@ -200,7 +200,6 @@ type EarlierAuditDetails = {
     Omit<ErasureResult, "notCleared"> & { lumaFailed: string[] }
   >;
   "view supporter": { id: number };
-  "download letters": DownloadDetails;
 };
 
 /** Every action the audit log may hold. */

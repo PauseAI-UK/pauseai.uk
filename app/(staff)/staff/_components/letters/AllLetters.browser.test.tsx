@@ -3,7 +3,8 @@ import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import type { AnyLetter } from "@/lib/letters/all-letters.server";
-import AllLetters from "./AllLetters";
+import { toJson } from "@/lib/staff-list";
+import AllLetters, { allLetterColumns, allLetterWords } from "./AllLetters";
 import { lettersCopy } from "./copy";
 
 const copy = lettersCopy.allLetters;
@@ -114,6 +115,51 @@ describe("AllLetters", () => {
     await expect.element(page.getByText("sam@example.com")).toBeVisible();
     await expect.element(page.getByText(lettersCopy.oneOff.noSubject)).toBeVisible();
     expect(page.getByRole("row").nth(1).element().querySelectorAll("td")[2].textContent).toBe("–");
+  });
+
+  it("downloads what the filters find, in their order, and each row in words with its page on the site", async () => {
+    await render(<AllLetters {...PROPS} found={found([SUPPORTER])} search={{ ...SEARCH, sent: "30", sort: "to" }} />);
+    await page.getByRole("button", { name: staffVocabulary.lists.download }).click();
+    await expect
+      .element(link(staffVocabulary.lists.formats.csv))
+      .toHaveAttribute("href", "/staff/emails/download?sent=30&sort=to&format=csv");
+    const rows = (letters: AnyLetter[]) =>
+      JSON.parse(toJson(allLetterColumns("https://pauseai.uk"), letters)) as Record<string, unknown>[];
+    const [supporter, pauseai, thread, nameless, ours, unknown] = rows([
+      SUPPORTER,
+      PAUSEAI,
+      THREAD,
+      { ...THREAD, senderName: "", subject: "" },
+      { ...THREAD, fromUs: true },
+      { ...SUPPORTER, campaign: "gone-campaign", campaignTitle: "An old campaign" },
+    ]);
+    expect(supporter).toMatchObject({
+      status: lettersCopy.letters.status.sent,
+      from: "Jane Smith",
+      to: "Polly Placeholder",
+      sent: "2026-10-20T10:00:00.000Z",
+      replied: "2026-10-21T10:00:00.000Z",
+      page: "https://pauseai.uk/staff/letters/1",
+    });
+    expect(pauseai).toMatchObject({
+      from: lettersCopy.letters.fromPauseai,
+      topic: "About the march",
+      sent: null,
+      page: "https://pauseai.uk/staff/mailings/3/letters/2",
+    });
+    expect(thread).toMatchObject({
+      status: copy.oneOff,
+      from: "Sam Jones",
+      to: `${lettersCopy.letters.fromPauseai}; Polly Placeholder; Vera Volunteer`,
+      topic: "Coffee next week?",
+      page: "https://pauseai.uk/staff/one-off/2",
+    });
+    expect(nameless).toMatchObject({ from: "sam@example.com", topic: lettersCopy.oneOff.noSubject });
+    expect(ours.from).toBe(lettersCopy.letters.fromPauseai);
+    expect(unknown.topic).toBe("An old campaign");
+    // Named for the filters that are on.
+    expect(allLetterWords({ ...SEARCH, sent: "30" }, true, PEOPLE)).toHaveLength(1);
+    expect(allLetterWords(SEARCH, true, PEOPLE)).toEqual([]);
   });
 
   it("names a sender with no supporter without a link, and keeps the filters across pages", async () => {

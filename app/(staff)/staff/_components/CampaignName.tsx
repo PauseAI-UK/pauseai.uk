@@ -1,6 +1,11 @@
 import { campaignNamed } from "@/lib/content/campaigns";
 import StaffLink from "./ui/StaffLink";
 
+/** A campaign's name, as CampaignName says it, in words alone: for a download. */
+export function campaignName(slug: string, title?: string | null): string {
+  return campaignNamed(slug)?.title ?? title ?? slug;
+}
+
 /**
  * A campaign by its name, leading to its page here, or plain for staff who
  * can't open that page. `title` is the campaigns table's, for one no longer
@@ -16,6 +21,6 @@ export default function CampaignName({
   title?: string | null;
   linked?: boolean;
 }) {
-  const name = campaignNamed(slug)?.title ?? title ?? slug;
+  const name = campaignName(slug, title);
   return linked ? <StaffLink href={`/staff/campaigns/${slug}`}>{name}</StaffLink> : <>{name}</>;
 }

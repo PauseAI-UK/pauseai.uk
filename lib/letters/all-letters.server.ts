@@ -135,7 +135,12 @@ export async function emailPeople(supporters: boolean): Promise<EmailChoice[]> {
  * else on them (threadsWithSomeoneElse). A thread counts as sent, by whoever sent it, at its first message,
  * and replied to at the first message after that from a politician (lib/letters/one-off.ts).
  */
-export async function listAllLetters(filter: AllLettersFilter, supporters: boolean): Promise<AllLettersFound> {
+export async function listAllLetters(
+  filter: AllLettersFilter,
+  supporters: boolean,
+  /** How many to a page; every one on one page with none, for a download. */
+  pageSize: number | null = ALL_LETTERS_PAGE_SIZE,
+): Promise<AllLettersFound> {
   const book = await politicianBook();
   const hidden = supporters ? [] : await threadsWithSomeoneElse();
   const values: BookValues = {
@@ -203,10 +208,10 @@ export async function listAllLetters(filter: AllLettersFilter, supporters: boole
      ${found}
      ORDER BY ${sql.raw(`${SORT_COLUMNS[filter.sort.key]} ${filter.sort.dir === "asc" ? "ASC" : "DESC"}`)} NULLS LAST,
        e.sent_at DESC NULLS LAST, e.id DESC
-     LIMIT ${ALL_LETTERS_PAGE_SIZE} OFFSET ${(filter.page - 1) * ALL_LETTERS_PAGE_SIZE}`,
+     LIMIT ${pageSize} OFFSET ${(filter.page - 1) * (pageSize ?? 0)}`,
   );
   const letters = rows.map(({ toLine, ...row }) =>
     row.kind === "one-off" ? { ...row, recipients: recipientsOf(toLine!, book, row.people) } : row,
   ) as AnyLetter[];
-  return { letters, total, pages: Math.max(1, Math.ceil(total / ALL_LETTERS_PAGE_SIZE)) };
+  return { letters, total, pages: pageSize ? Math.max(1, Math.ceil(total / pageSize)) : 1 };
 }
