@@ -15,6 +15,9 @@ import { mailingsCopy } from "./copy";
 
 const copy = mailingsCopy.mailingEditor;
 
+/** Room kept over its button as the page scrolls up for the menu, in pixels: a bar's that stays at the window's top, as a writer's does, and a gap. */
+const BAR_ROOM = 64;
+
 /**
  * "+ Only those who…", or "Everyone except…" (`not`): a button, in the look
  * of the box it makes (PartBox), whose menu, titled the same, offers who the
@@ -27,6 +30,12 @@ const copy = mailingsCopy.mailingEditor;
  * for except. Pressing a row or a choice keeps the focus where it was, so a
  * letter being written keeps its cursor. Closed, it forgets which group was
  * open and what was typed.
+ *
+ * It's always under its button, and never moves as its groups open (ui/Menu's
+ * fitted box). So as it opens, and as a group opens or closes, the page
+ * scrolls up by the room it lacks under its button, until the button is
+ * near the window's top or the page ends. Only with no more room to make
+ * does it scroll inside.
  */
 export default function ConditionMenu({
   not,
@@ -45,6 +54,25 @@ export default function ConditionMenu({
   // How many times it has closed: its groups are drawn afresh each time, none open and nothing typed.
   const [closes, setCloses] = useState(0);
   const menu = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  // Shows the menu whole under its button, by scrolling the page up as far as leaves the button near the
+  // window's top, then holds it to the room it has there. At once, as the page's bubbles scroll
+  // (components/ui/Bubble). Only where the browser hangs it from its button: elsewhere it's in the middle of
+  // the window (ui/Menu). The room is set here, in pixels, and by where the button is, as a browser may not
+  // work it out again once the page has scrolled (Firefox), leaving the menu as short as the room was before.
+  const fit = () => {
+    if (!CSS.supports("position-area", "bottom")) return;
+    const box = menu.current!;
+    const style = getComputedStyle(box);
+    const gaps = 2 * parseFloat(style.marginTop);
+    // How tall it is with all its choices showing, whatever it's held to.
+    const whole = box.scrollHeight + 2 * parseFloat(style.borderTopWidth);
+    const place = () => button.current!.getBoundingClientRect();
+    const lack = whole + gaps - (window.innerHeight - place().bottom);
+    const spare = place().top - BAR_ROOM;
+    if (lack > 0 && spare > 0) window.scrollBy({ top: Math.min(lack, spare), behavior: "instant" });
+    box.style.maxHeight = `${window.innerHeight - place().bottom - gaps}px`;
+  };
   const groups = [...new Set(conditions.map((condition) => condition.group!))];
   const keep = (event: React.MouseEvent) => event.preventDefault();
   // How many a choice takes in, the way the switch is set.
@@ -57,6 +85,7 @@ export default function ConditionMenu({
   return (
     <>
       <button
+        ref={button}
         type="button"
         className={partButton(not)}
         popoverTarget={id}
@@ -74,7 +103,12 @@ export default function ConditionMenu({
         role="group"
         aria-label={title}
         style={{ positionAnchor: `--${id}` } as React.CSSProperties}
-        onToggle={(event) => event.newState === "closed" && setCloses((n) => n + 1)}
+        onToggle={(event) => {
+          // A group's opening and closing comes here too, as React hands a toggle on to what's around it.
+          if (event.target !== event.currentTarget) return;
+          if (event.newState === "open") fit();
+          else setCloses((n) => n + 1);
+        }}
       >
         <ChoiceGroups key={closes} heading={title}>
           {groups.map((group) => {
@@ -88,7 +122,14 @@ export default function ConditionMenu({
                 onClick={() => pick(all[0])}
               />
             ) : (
-              <ChoiceGroup key={group} name={id} label={group} detail={copy.choiceCount(all.length)} keepFocus>
+              <ChoiceGroup
+                key={group}
+                name={id}
+                label={group}
+                detail={copy.choiceCount(all.length)}
+                keepFocus
+                onToggle={fit}
+              >
                 <Choices
                   options={all.map((condition) => ({ value: condition.id, label: condition.option! }))}
                   current={[]}
@@ -96,7 +137,7 @@ export default function ConditionMenu({
                   row={(option) => {
                     const condition = all.find((one) => one.id === option.value)!;
                     return (
-                      <button type="button" className={menuRow.row} onMouseDown={keep} onClick={() => pick(condition)}>
+                      <button type="button" onMouseDown={keep} onClick={() => pick(condition)}>
                         <span className={menuRow.head}>
                           <span className={styles.choice}>{option.label}</span>
                           <span className={menuRow.facts}>{copy.covers(takesIn(condition))}</span>

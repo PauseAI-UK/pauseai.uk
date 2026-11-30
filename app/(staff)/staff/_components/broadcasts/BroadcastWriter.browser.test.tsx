@@ -1339,7 +1339,7 @@ describe("BroadcastWriter, a text's top, buttons and second version", () => {
   const addVersion = async () => {
     await button(editing.addOnlyFor).click();
     // The one campaign's choice is in the menu itself.
-    await page.getByRole("menuitem", { name: new RegExp(`^${copy.conditions.wrote("Regulate AI")}`) }).click();
+    await page.getByRole("button", { name: new RegExp(`^${copy.conditions.wrote("Regulate AI")}`) }).click();
   };
 
   // An approved template whose words aren't the examples' own, for new words to come to.
@@ -1929,7 +1929,7 @@ describe("BroadcastWriter, a text's picture", () => {
   const addVersion = async () => {
     await button(mailingsCopy.mailingEditor.addOnlyFor).click();
     // The one campaign's choice is in the menu itself.
-    await page.getByRole("menuitem", { name: new RegExp(`^${copy.conditions.wrote("Regulate AI")}`) }).click();
+    await page.getByRole("button", { name: new RegExp(`^${copy.conditions.wrote("Regulate AI")}`) }).click();
   };
 
   it("says a missing picture for new words once, under Send for approval, not again by Schedule", async () => {

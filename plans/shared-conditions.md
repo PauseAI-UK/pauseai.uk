@@ -6,9 +6,10 @@ has its own conditions, which say who a part of the letter is for, such as
 "Only those who signed". The supporters and politicians lists have filters
 that ask the same questions, and those are built separately again.
 
-This plan makes the letters' conditions and the lists' filters one thing,
-and gives the conditions menu the lists' look. Nothing in it needs a
-migration.
+This plan makes the letters' conditions and the lists' filters one thing.
+Nothing in it needs a migration. The letters' menu of conditions already
+works as a list's "+ Filter" does, a row for each group whose choices open
+under it.
 
 ## What staff will notice
 
@@ -32,22 +33,8 @@ Edinburgh conference
 ```
 
 So a part can be for politicians who haven't replied, or who were never
-asked.
-
-**The menu becomes one box.** "+ Only those who…" and "Everyone except…"
-each open a box that works like "+ Filter" on a list. It has a row for
-each group, such as "registered for" or an ask, and pressing a row opens
-its choices under it, indented as above.
-
-Today the menu is two boxes side by side, too wide for a phone. Two
-things go wrong there:
-
-- In Chrome, when the button is at the bottom of the screen, the menu
-  opens below the screen, out of sight. It's too wide to fit above the
-  button either, so the browser leaves it where it is. Firefox keeps it
-  on screen.
-- Opening a group, such as an ask, puts its choices in a second box that
-  fills the screen and pushes the menu off the right edge.
+asked. In the menu the levels are set in under one another, as the list
+sets them.
 
 ## How it works
 
@@ -113,12 +100,10 @@ the link from a supporter's postcode to their MP, which broadcasts already
 use for the MP's name. When it's built, `docs/data-protection.md` is
 checked, and widened if its line on broadcasts doesn't cover it.
 
-## Three pull requests
+## Two pull requests
 
 Each works by itself.
 
-- **The menu.** One box that works like "+ Filter", with today's
-  conditions. The storyboard pictures all of it on a phone.
 - **Conditions and filters as one.** Broadcasts gain the conditions about
   the reader's MP, and mailings and campaign's letters gain the other
   levels.

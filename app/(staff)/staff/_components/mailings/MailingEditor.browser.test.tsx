@@ -173,26 +173,26 @@ describe("MailingEditor", () => {
   it("makes a paragraph only for some, changes who for, then for everyone again", async () => {
     const onChange = await renderEditor([paragraph(text("Thank you."))]);
     await toEnd();
-    const only = page.getByRole("menu", { name: copy.onlyTitle });
+    const only = page.getByRole("group", { name: copy.onlyTitle });
     await page.getByRole("button", { name: copy.addOnlyFor }).click();
-    // A group's choices open beside the menu; another group's take their place.
-    await only.getByRole("menuitem", { name: /^Edinburgh/ }).click();
-    await expect.element(only.getByRole("menuitem", { name: /Going/ })).toBeVisible();
-    await only.getByRole("menuitem", { name: /^Frontier AI letter/ }).click();
-    await expect.element(only.getByRole("menuitem", { name: /Going/ })).not.toBeInTheDocument();
+    // A group's choices open under it; another group's close them.
+    await only.getByText(/^Edinburgh/).click();
+    await expect.element(only.getByRole("button", { name: /Going/ })).toBeVisible();
+    await only.getByText(/^Frontier AI letter/).click();
+    await expect.element(only.getByRole("button", { name: /Going/ })).not.toBeInTheDocument();
     // Pressed again, a group's choices close; and again, open.
-    await only.getByRole("menuitem", { name: /^Frontier AI letter/ }).click();
-    await expect.element(only.getByRole("menuitem", { name: /Signed/ })).not.toBeInTheDocument();
-    await only.getByRole("menuitem", { name: /^Frontier AI letter/ }).click();
-    const signed = only.getByRole("menuitem", { name: /Signed/ });
+    await only.getByText(/^Frontier AI letter/).click();
+    await expect.element(only.getByRole("button", { name: /Signed/ })).not.toBeInTheDocument();
+    await only.getByText(/^Frontier AI letter/).click();
+    const signed = only.getByRole("button", { name: /Signed/ });
     await expect.element(signed.getByText(copy.covers(12), { exact: true })).toBeVisible();
     await signed.click();
     expect(document.querySelector(":popover-open")).toBeNull();
     expect(last(onChange).content![0]).toMatchObject({ type: "onlyFor", attrs: { condition: conditions[0].id } });
     await page.getByRole("button", { name: copy.except }).click();
-    const except = page.getByRole("menu", { name: copy.exceptTitle });
-    await except.getByRole("menuitem", { name: /^Edinburgh/ }).click();
-    await except.getByRole("menuitem", { name: /Going/ }).click();
+    const except = page.getByRole("group", { name: copy.exceptTitle });
+    await except.getByText(/^Edinburgh/).click();
+    await except.getByRole("button", { name: /Going/ }).click();
     expect(last(onChange).content![0]).toMatchObject({ type: "onlyFor", attrs: { condition: `!${conditions[1].id}` } });
     await page.getByRole("toolbar").getByRole("button", { name: copy.forEveryone }).click();
     expect(last(onChange).content![0]).toMatchObject({ type: "paragraph" });
@@ -211,9 +211,9 @@ describe("MailingEditor", () => {
     const onChange = await renderEditor([paragraph(text("Dear all")), quotedList]);
     await cursorAt("First", "end");
     await page.getByRole("button", { name: copy.addOnlyFor }).click();
-    const only = page.getByRole("menu", { name: copy.onlyTitle });
-    await only.getByRole("menuitem", { name: /^Frontier AI letter/ }).click();
-    await only.getByRole("menuitem", { name: /Signed/ }).click();
+    const only = page.getByRole("group", { name: copy.onlyTitle });
+    await only.getByText(/^Frontier AI letter/).click();
+    await only.getByRole("button", { name: /Signed/ }).click();
     await expect
       .poll(() => onChange.mock.lastCall?.[0].content)
       .toEqual([
@@ -338,25 +338,25 @@ describe("MailingEditor", () => {
     }));
     const onChange = await renderEditor([paragraph(text("See you there."))], { fields, conditions: events });
     await toEnd();
-    const only = page.getByRole("menu", { name: copy.onlyTitle });
+    const only = page.getByRole("group", { name: copy.onlyTitle });
     await page.getByRole("button", { name: copy.addOnlyFor }).click();
-    await only.getByRole("menuitem", { name: /^Registered for/ }).click();
-    expect(only.getByRole("menuitem", { name: /Leeds talk/ }).query()).toBeNull();
+    await only.getByText(/^Registered for/).click();
+    expect(only.getByRole("button", { name: /Leeds talk/ }).query()).toBeNull();
     await only.getByRole("searchbox", { name: staffVocabulary.filters.narrow }).fill("leeds");
-    await expect.element(only.getByRole("menuitem", { name: /Leeds talk/ })).toBeVisible();
-    await expect.element(only.getByRole("menuitem", { name: /Leeds flyering/ })).toBeVisible();
-    expect(only.getByRole("menuitem", { name: /London social/ }).query()).toBeNull();
-    await only.getByRole("menuitem", { name: /Leeds flyering/ }).click();
+    await expect.element(only.getByRole("button", { name: /Leeds talk/ })).toBeVisible();
+    await expect.element(only.getByRole("button", { name: /Leeds flyering/ })).toBeVisible();
+    expect(only.getByRole("button", { name: /London social/ }).query()).toBeNull();
+    await only.getByRole("button", { name: /Leeds flyering/ }).click();
     expect(last(onChange).content![0]).toMatchObject({ type: "onlyFor", attrs: { condition: "event:2" } });
   });
 
   it("counts those an except part leaves in, out of the recipients", async () => {
     await renderEditor([paragraph(text("Thank you."))], { fields, conditions }, 20);
     await page.getByRole("button", { name: copy.except }).click();
-    const except = page.getByRole("menu", { name: copy.exceptTitle });
-    await except.getByRole("menuitem", { name: /^Frontier AI letter/ }).click();
+    const except = page.getByRole("group", { name: copy.exceptTitle });
+    await except.getByText(/^Frontier AI letter/).click();
     await expect
-      .element(except.getByRole("menuitem", { name: /Signed/ }).getByText(copy.covers(8), { exact: true }))
+      .element(except.getByRole("button", { name: /Signed/ }).getByText(copy.covers(8), { exact: true }))
       .toBeVisible();
   });
 

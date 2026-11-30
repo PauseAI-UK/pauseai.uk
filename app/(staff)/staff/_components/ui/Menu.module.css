@@ -20,19 +20,6 @@
   box-sizing: border-box;
 }
 
-/* Wide where there's room, for a box that grows as its groups open
-   (ConditionMenu): as wide as from its button's left to the window's
-   right, less the page's gutter, and no wider than a wide one. So it's
-   never too wide to hang from its button, as one of a set width is on a
-   phone, and the browser can always move it above the button, or shrink
-   it, when it doesn't fit below (a box too wide for every place is left
-   where it is, which can be below the screen). */
-.fitted {
-  width: min(26rem, calc(100% - var(--space-4)));
-  max-width: none;
-  box-sizing: border-box;
-}
-
 /* For choices with a line of facts (MenuSelect). */
 .wider {
   width: min(34rem, calc(100vw - 2 * var(--space-4)));
@@ -107,4 +94,24 @@
 @position-try --shrunk-below {
   position-area: bottom span-right;
   max-height: calc(100% - 2 * (var(--space-2) + var(--space-3) + 1px));
+}
+
+/* For a box that grows as its groups open (ConditionMenu). It's always
+   under its button, its corner at the button's, so it only ever grows
+   downward and never moves: placed above, a box grows away from where
+   it was pressed. It's as wide as from its button's left to the window's
+   right, less the page's gutter, up to a wide one's width, and no taller
+   than the room under the button, scrolling inside. What opens it scrolls
+   the page to make that room, and says how tall it may be from then. */
+.fitted {
+  width: min(26rem, calc(100% - var(--space-4)));
+  max-width: none;
+  box-sizing: border-box;
+}
+
+@supports (position-area: bottom) {
+  .fitted {
+    max-height: calc(100% - 2 * var(--space-2));
+    position-try-fallbacks: none;
+  }
 }

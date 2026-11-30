@@ -161,6 +161,7 @@ export default function CampaignLetterWriter({
           <ProblemList problems={[...problems, ...(refusal ? [refusal] : [])].map((one) => copy.refusals[one])} />
         </Card>
       </Grid>
+      <div className={styles.roomUnder} />
     </>
   );
 }
