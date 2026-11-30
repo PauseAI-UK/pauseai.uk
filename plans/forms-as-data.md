@@ -117,8 +117,9 @@ have today. I made a database with an entry for every case: each form,
 a yes and a no, with an email, a number or both, before and after 23
 September 2026. Every answer is the same under today's rules and the new
 one, except for an Email your MP or old letter form entry that holds a
-phone number. Neither form asks for one and no code saves one. The
-migration checks, and stops without changing anything if it finds one.
+phone number. Neither form asks for one, no code saves one, and
+production has none. The migration checks all the same, and stops
+without changing anything if it finds one.
 
 An entry saved as not asked, with an email and a number, got no answer
 of any kind.
@@ -127,11 +128,6 @@ of any kind.
 
 Each can be answered by its ID. The plan above assumes the recommended
 answer.
-
-**Q6. Old entries with a number.** The rule is safe only if no Email your
-MP or old letter form entry holds a phone number. The code says none
-does, and the migration stops if one does. A count on production, read
-only, would say for certain before anything is built. Shall I run it?
 
 **Q7. A form for each march.** Each march's sign-up is a form of its own,
 so staff can tell November's sign-ups from April's.
