@@ -70,7 +70,8 @@ and not on Updates.
 The three things that work differently stay as they are, written by name.
 Each is a decision already made about one form, and no new form adds to
 them. A new march's sign-up gets the marches' rule by its name,
-`march-2027-10` say, as April's did.
+`march-2027-10` say, as April's did. Each march keeps a form of its own,
+so one march's sign-up can differ from another's.
 
 **An entry can say it wasn't asked.** Today an entry is a yes or a no,
 and nothing else. That leaves no way to keep a form that asks nothing
@@ -123,21 +124,6 @@ without changing anything if it finds one.
 
 An entry saved as not asked, with an email and a number, got no answer
 of any kind.
-
-## Open questions
-
-Each can be answered by its ID. The plan above assumes the recommended
-answer.
-
-**Q7. A form for each march.** Each march's sign-up is a form of its own,
-so staff can tell November's sign-ups from April's.
-
-- O3, recommended. Leave it so. With this plan a new march is one entry
-  in the file.
-- O4. One march form, with the march worked out from the Luma event the
-  entry registered for. Nothing names a march then, but every entry kept
-  so far would be renamed, and November's rule about phone numbers would
-  need another way to pick November's out.
 
 ## What this doesn't do
 
