@@ -132,6 +132,7 @@ export function EmailYourMpToolTestMpsExample() {
 const formProps = {
   mp: exampleMp,
   statuses: {},
+  meets: [],
   senderName: exampleLookup.name,
   address: exampleLookup.address,
   postcode: exampleLookup.postcode,

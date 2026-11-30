@@ -23,6 +23,7 @@ import { mailingsCopy } from "@/app/(staff)/staff/_components/mailings/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import { HAS_MP, registeredFor } from "@/lib/broadcasts/broadcasts";
+import { asksCopy } from "@/lib/asks/copy";
 import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
 import { emailCopy } from "@/lib/email/copy";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
@@ -345,6 +346,53 @@ test("An email asking readers to write to their MP", async ({ page, request, flo
   await expect(hasMp).toHaveAttribute("aria-pressed", "false");
   await expect(preview.getByText("Could you write to", { exact: false })).toHaveCount(0);
   await frame(page, "The preview, for someone without one", { window: true });
+});
+
+test("An email for those whose MP hasn't signed", async ({ page, request, flowDatabase }) => {
+  const letter = "Frontier AI letter to the Prime Minister";
+  const signed = asksCopy.statuses.signed;
+  story(
+    "An email asks readers whose MP hasn't signed the Frontier AI letter to ask them to. A part can depend on where the reader's MP stands on an ask.",
+  );
+  await importLuma(request, BASE);
+  await logIn(page, flowDatabase);
+  await startFromList(page, EMAIL, EMAILABLE);
+  await page.getByLabel(copy.subject).fill("The Frontier AI letter");
+  const words = page.getByRole("textbox", { name: copy.emailLabel });
+  await caretInEmpty(words, 1);
+  await savedAfter(page, () => page.keyboard.type("Could you ask your MP to sign the letter?"));
+  story(
+    "Everyone except… has a group for each ask, about the reader's MP. Opening one shows the choices the politicians list offers for it, set in under one another.",
+  );
+  await page.getByRole("button", { name: mailingsCopy.mailingEditor.except }).click();
+  const menu = page.getByRole("group", { name: mailingsCopy.mailingEditor.exceptTitle });
+  await menu.locator("summary", { hasText: copy.conditions.mpAskGroup(letter) }).click();
+  const choice = menu.locator("details[open]").getByRole("button", { name: new RegExp(`^${signed}`) });
+  await expect(choice).toBeVisible();
+  await frame(page, "Where their MP stands on the letter", { window: true });
+  story(
+    "The part's box says who gets it: those with an MP who hasn't signed. A reader with no MP gets neither this part nor its opposite.",
+  );
+  await savedAfter(page, () => choice.click());
+  const who = copy.conditions.mpDoesNotStand(letter, signed);
+  await expect(words.getByText(mailingsCopy.mailingEditor.onlyForLabel(who))).toBeVisible();
+  await frame(page, "Only for those whose MP hasn't signed", { window: true });
+  story(
+    "The preview's made-up reader starts with an MP who signed, so the part isn't there. Unpressing it shows the part.",
+  );
+  const preview = page.getByRole("region", { name: copy.sections.preview });
+  const theirMp = preview.getByRole("button", { name: copy.conditions.mpStands(letter, signed) });
+  await theirMp.click();
+  await expect(theirMp).toHaveAttribute("aria-pressed", "false");
+  await expect(preview.getByText("Could you ask your MP to sign the letter?")).toBeVisible();
+  await preview.scrollIntoViewIfNeeded();
+  await frame(page, "The preview, for someone whose MP hasn't signed", { window: true });
+  story("Whether they have an MP is a button too. Without one, the part isn't there.");
+  const hasMp = preview.getByRole("button", { name: copy.previewCases[HAS_MP] });
+  await hasMp.click();
+  await expect(hasMp).toHaveAttribute("aria-pressed", "false");
+  await expect(preview.getByText("Could you ask your MP", { exact: false })).toHaveCount(0);
+  await frame(page, "The preview, for someone without an MP", { window: true });
 });
 
 test("A text on an approved template", async ({ page, request, flowDatabase }) => {

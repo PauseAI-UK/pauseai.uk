@@ -12,6 +12,7 @@ const DRAFT: Draft = {
     email: "polly@example.org",
   },
   statuses: {},
+  meets: [],
   email: "jane@example.com",
   address: "1 High St",
   subject: "A subject",
@@ -42,6 +43,7 @@ describe("draft", () => {
       postcode: "SW1A 1AA",
       mp: DRAFT.mp,
       statuses: {},
+      meets: [],
       movedFrom: "regulate-letter-pm",
     };
     expect(saveLookup(lookup)).toBe(true);
@@ -71,7 +73,15 @@ describe("draft", () => {
     });
     expect(saveDraft(DRAFT)).toBe(false);
     expect(
-      saveLookup({ campaign: "regulate-letter-pm", name: "", address: "", postcode: "", mp: DRAFT.mp, statuses: {} }),
+      saveLookup({
+        campaign: "regulate-letter-pm",
+        name: "",
+        address: "",
+        postcode: "",
+        mp: DRAFT.mp,
+        statuses: {},
+        meets: [],
+      }),
     ).toBe(false);
     expect(() => markSent({ campaign: "regulate-letter-pm", mpName: "Polly Placeholder" })).not.toThrow();
   });

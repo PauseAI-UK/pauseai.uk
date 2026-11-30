@@ -3,6 +3,7 @@
 // writing one and its own page. How each copy of one went is letters'
 // (lib/letters/copy.ts). The staff pages' own are in
 // app/(staff)/staff/_components/mailings/copy.ts.
+import type { AskKind } from "@/lib/asks/asks";
 import { letterEditorCopy } from "@/lib/content/letter-editor";
 import { count, plural } from "@/lib/content/plural";
 import { emailCopy } from "@/lib/email/copy";
@@ -70,6 +71,22 @@ export const mailingsCopy = {
       other: "gave another answer to",
       declined: "declined",
     } as Record<string, string>,
+    // The same for the other levels of an ask, by its kind, as the politicians list's Ask filter sets them: everyone
+    // asked, those yet to reply, those who gave any reply, and those never asked.
+    levelWords: {
+      letter: {
+        asked: "⁂ were asked to sign",
+        invited: "⁂ haven't yet replied to our ask to sign",
+        replied: "⁂ replied to our ask to sign",
+        never: "⁂ were never asked to sign",
+      },
+      event: {
+        asked: "⁂ were invited to",
+        invited: "⁂ haven't yet replied to our invitation to",
+        replied: "⁂ replied to our invitation to",
+        never: "⁂ were never invited to",
+      },
+    } as Record<AskKind, Record<string, string>>,
     answered: (words: string, ask: string) => `${words} ${ask}`,
   },
   // The pages for writing a mailing, its own page once it's scheduled, and the list of them.

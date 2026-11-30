@@ -95,6 +95,11 @@ export default function PrivacyPolicy() {
       </p>
       <p>We text you on WhatsApp if you asked for texts, or said you’d like to volunteer. Reply STOP to stop them.</p>
       <p>
+        ⁂ Parts of an email or text can be only for some of the people it goes to: by your name, the events you’re going
+        to, the campaigns you’ve written to your MP in, and, from your postcode, who your MP is and where they stand on
+        what we’ve asked them.
+      </p>
+      <p>
         Change what you get on the{" "}
         <Link className="inline-link" href="/contact-preferences">
           contact preferences page

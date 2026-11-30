@@ -14,13 +14,7 @@ import type { SpamReason } from "@/lib/content/spam-check";
 import type { FormResult } from "@/lib/form-result";
 import type { QueueReason } from "@/lib/letters/sending.server";
 import type { Inline, LetterDoc } from "@/lib/letters/format";
-import {
-  answerCondition,
-  isBlankMailing,
-  letterFor,
-  type MailingDoc,
-  type MailingRecipientValues,
-} from "@/lib/mailings/doc";
+import { isBlankMailing, letterFor, type MailingDoc, type MailingRecipientValues } from "@/lib/mailings/doc";
 import { normalisePostcode } from "@/lib/postcodes";
 
 export type { MpStatuses };
@@ -105,7 +99,7 @@ export function letterValues(details: LetterDetails): MailingRecipientValues {
       constituency: details.constituency,
       sender: details.senderName,
     },
-    meets: Object.entries(details.statuses).flatMap(([ask, status]) => (status ? [answerCondition(ask, status)] : [])),
+    meets: details.meets,
   };
 }
 

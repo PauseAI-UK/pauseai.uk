@@ -25,8 +25,8 @@ const BAR_ROOM = 64;
  * "+ Filter" is (ui/ChoiceGroups): a row for each group of conditions. One
  * with a single choice, such as having an MP, is chosen from its row; any
  * other opens its choices under it, one group at a time, searchable where
- * there are many, such as events. Each says how many recipients it takes
- * in. Choosing one calls `choose` with its condition, marked NOT_CONDITION
+ * there are many, such as events, and each set in under the one it's
+ * `under`, as an ask's are. Each says how many recipients it takes in. Choosing one calls `choose` with its condition, marked NOT_CONDITION
  * for except. Pressing a row or a choice keeps the focus where it was, so a
  * letter being written keeps its cursor. Closed, it forgets which group was
  * open and what was typed.
@@ -80,9 +80,9 @@ export default function ConditionMenu({
   };
   const groups = [...new Set(conditions.map((condition) => condition.group!))];
   const keep = (event: React.MouseEvent) => event.preventDefault();
-  // How many a choice takes in, the way the switch is set.
+  // How many a choice takes in, the way the switch is set: for Except, those it's said of who don't meet it.
   const takesIn = (condition: MailingChoice) =>
-    not && recipients !== undefined ? recipients - condition.covers! : condition.covers!;
+    not && recipients !== undefined ? (condition.among ?? recipients) - condition.covers! : condition.covers!;
   const pick = (condition: MailingChoice) => {
     menu.current!.hidePopover();
     choose(`${not ? NOT_CONDITION : ""}${condition.id}`);
@@ -136,7 +136,11 @@ export default function ConditionMenu({
                 onToggle={fit}
               >
                 <Choices
-                  options={all.map((condition) => ({ value: condition.id, label: condition.option! }))}
+                  options={all.map((condition) => ({
+                    value: condition.id,
+                    label: condition.option!,
+                    under: condition.under,
+                  }))}
                   current={[]}
                   search={all.some((condition) => condition.searchable) ? staffVocabulary.filters.narrow : undefined}
                   row={(option) => {

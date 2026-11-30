@@ -306,6 +306,47 @@ describeWithDatabase("sending broadcasts", () => {
     expect(to("sam@").text).not.toContain("Write to");
   });
 
+  it("sends a part about where their MP stands only to those with an MP, keeping on each copy only what its words use", async () => {
+    await query(
+      `INSERT INTO postcode_places (postcode, latitude, longitude, place, country, constituency, constituency_checked)
+       VALUES ('M11AE', 53.4794, -2.2353, 'Manchester', 'england', 'Manchester Central', true)`,
+    );
+    await addTestPolitician({ name: "Lucy Powell", constituency: "Manchester Central" });
+    const gmail = recordGmail();
+    await addFollower("usr-jane", "jane@example.com", "Jane Smith", { postcode: "M1 1AE" });
+    await addFollower("usr-sam", "sam@example.com", "Sam Jones");
+    await pulled();
+    const id = await broadcast();
+    // Lucy was never asked to sign ControlAI's letter, and hasn't signed ours.
+    const part = (condition: string, text: string) => ({
+      type: "onlyFor",
+      attrs: { condition },
+      content: [{ type: "paragraph", content: [{ type: "text", text }] }],
+    });
+    const parts = [
+      part("controlai-letter:never", "Ask your MP to sign."),
+      part("!frontier-ai-letter:signed", "Tell your MP about ours."),
+    ];
+    await query("UPDATE mailings SET body = $2 WHERE id = $1", [
+      id,
+      JSON.stringify({ ...EVENT_WORDS, content: [...EVENT_WORDS.content, ...parts] }),
+    ]);
+    await startDueBroadcasts();
+    const meets = await query<{ meets: string[] }>(
+      "SELECT merge_values -> 'meets' AS meets FROM broadcast_messages ORDER BY address",
+    );
+    expect(meets.map((one) => one.meets.filter((met) => met.includes("-letter:")))).toEqual([
+      ["controlai-letter:never"],
+      [],
+    ]);
+    expect(meets[0].meets).toContain(HAS_MP);
+    expect(await sendDueBroadcasts(LATER, 1)).toMatchObject({ sent: 2, failed: 0 });
+    const to = (who: string) => gmail.find((email) => email.headers.get("to")!.includes(who))!;
+    expect(to("jane@").text).toContain("Ask your MP to sign.");
+    expect(to("jane@").text).toContain("Tell your MP about ours.");
+    expect(to("sam@").text).not.toContain("your MP");
+  });
+
   it("sends by Postmark 180ms apart, so 20,000 an hour at most, as Postmark asks", async () => {
     const at: number[] = [];
     server.use(
@@ -1616,6 +1657,38 @@ describeWithDatabase("sending texts", () => {
           { type: "body", parameters: [{ type: "text", parameter_name: "first_name", text: "Sam" }] },
         ],
       });
+    });
+
+    it("sends the version for those whose MP stands somewhere on an ask, which their copy keeps", async () => {
+      await query(
+        `INSERT INTO postcode_places (postcode, latitude, longitude, place, country, constituency, constituency_checked)
+         VALUES ('M11AE', 53.4794, -2.2353, 'Manchester', 'england', 'Manchester Central', true)`,
+      );
+      // Lucy was never asked to sign ControlAI's letter; Jane has no MP.
+      await addTestPolitician({ name: "Lucy Powell", constituency: "Manchester Central" });
+      await addFollower("usr-jane", "jane@example.com", "Jane Smith", { phone: "+447700900123" });
+      await addFollower("usr-sam", "sam@example.com", "Sam Jones", { phone: "+447700900124", postcode: "M1 1AE" });
+      const sent = whatsApp();
+      await pulled();
+      const id = await text();
+      const variant = await addVariant("Ask your MP", {
+        body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Ask your MP." }] }] },
+      });
+      await query("UPDATE whatsapp_template_variants SET meta_name = 'ask_' || id WHERE id = $1", [variant]);
+      await query(
+        `UPDATE whatsapp_templates SET condition = $2, conditional_variant_id = $3
+         WHERE id = (SELECT template_id FROM mailings WHERE id = $1)`,
+        [id, "controlai-letter:never", variant],
+      );
+      expect(await startDueBroadcasts()).toEqual([id]);
+      const [sam] = await query<{ meets: string[] }>(
+        "SELECT merge_values -> 'meets' AS meets FROM broadcast_messages WHERE address = '+447700900124'",
+      );
+      expect(sam.meets.filter((met) => met.includes("-letter:"))).toEqual(["controlai-letter:never"]);
+      expect(await sendDueBroadcasts(LATER)).toMatchObject({ sent: 2, failed: 0, left: 0 });
+      const to = (number: string) => sent.find((one) => one.to === number)!.template;
+      expect(to("447700900124").name).toBe(`ask_${variant}`);
+      expect(to("447700900123").name).toMatch(/^march_day_\d+$/);
     });
 
     it("sends those with an MP the version for them, with their MP's name and a link by their copy's own token", async () => {

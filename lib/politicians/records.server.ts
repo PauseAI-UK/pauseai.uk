@@ -3,7 +3,7 @@ import { cache } from "react";
 import { windowStart } from "@/lib/time-windows";
 import { now } from "@/lib/now";
 import { AGREED_STATUSES, INVITED, NEVER_ASKED, REPLIED, type AskStatus, type RecordedStatus } from "@/lib/asks/asks";
-import { answerSql, askingLetters } from "@/lib/asks/invited";
+import { answerSql, askingLetters, standings } from "@/lib/asks/invited";
 import { MAILED, statusIn } from "@/lib/letters/status";
 import type { Mp } from "@/lib/politicians/mp-lookup";
 import type { MpStatuses } from "@/lib/content/email-your-mp";
@@ -256,32 +256,22 @@ function anyOf(filter: Pick<PoliticianWho, NegatablePoliticianFilter>): Sql[] {
 }
 
 /**
- * Whether a politician stands on `ask` in one of the ways `answer` says: an
- * answer they gave; REPLIED, any answer; INVITED, staff having marked them
- * so, or a letter having put the ask to them with nothing recorded for it;
- * NEVER_ASKED, with nothing recorded and no such letter. With no `answer`,
- * whether they were asked at all: anything recorded, or such a letter.
+ * Whether a politician stands on `ask` in one of the ways `answer` says
+ * (standings()): an answer they gave; REPLIED, any answer; INVITED, asked
+ * with no answer yet; NEVER_ASKED, never asked. With no `answer`, whether
+ * they were asked at all.
  */
 function answered(ask: string, answer?: string[]): Sql {
-  const recorded = (status: Sql) =>
-    sql`EXISTS (SELECT 1 FROM ask_statuses a WHERE a.notable_person_id = n.id AND a.ask = ${ask}${status})`;
-  // A letter that put the ask to them, with `where` true of it.
-  const letter = (where: Sql) =>
-    sql`EXISTS (SELECT 1 FROM (${sql.raw(askingLetters("l.notable_person_id = n.id"))}) w
-      WHERE w.ask = ${ask} AND ${where})`;
-  // With nothing chosen, everyone asked: anything recorded, or a letter.
-  if (!answer) return sql.or([recorded(sql``), letter(sql`true`)]);
+  const stands = (where: Sql) =>
+    sql`EXISTS (SELECT 1 FROM (${sql.raw(standings((id) => `${id} = n.id`))}) w WHERE w.ask = ${ask}${where})`;
+  // With nothing chosen, everyone asked.
+  if (!answer) return stands(sql``);
   const given = answer.filter((one) => one !== INVITED && one !== NEVER_ASKED && one !== REPLIED);
   const conditions: Sql[] = [];
-  if (answer.includes(REPLIED)) conditions.push(recorded(sql` AND ${sql.raw(answerSql("a.status"))}`));
-  if (answer.includes(INVITED)) {
-    conditions.push(
-      recorded(sql` AND a.status = ${INVITED}`),
-      letter(sql`NOT EXISTS (SELECT 1 FROM ask_statuses a WHERE a.notable_person_id = n.id AND a.ask = w.ask)`),
-    );
-  }
-  if (given.length > 0) conditions.push(recorded(sql` AND a.status = ANY(${given})`));
-  if (answer.includes(NEVER_ASKED)) conditions.push(sql`NOT (${recorded(sql``)} OR ${letter(sql`true`)})`);
+  if (answer.includes(REPLIED)) conditions.push(stands(sql` AND ${sql.raw(answerSql("w.status"))}`));
+  if (answer.includes(INVITED)) conditions.push(stands(sql` AND w.status = ${INVITED}`));
+  if (given.length > 0) conditions.push(stands(sql` AND w.status = ANY(${given})`));
+  if (answer.includes(NEVER_ASKED)) conditions.push(sql`NOT ${stands(sql``)}`);
   return sql.or(conditions);
 }
 
@@ -709,6 +699,24 @@ export async function politicianHistory(id: number, email: string | null): Promi
   );
 }
 
+/** Where someone stands on each ask they were asked, by the ask's slug (standings()): never asked, for one not here. */
+export type Standings = Record<string, RecordedStatus>;
+
+/**
+ * Where each of these politicians stands on each ask (Standings), by ID:
+ * one query for them all, as a letter's parts are worked out for every
+ * reader at once.
+ */
+export async function askStandings(ids: number[]): Promise<Map<number, Standings>> {
+  const rows = await query<{ id: number; ask: string; status: RecordedStatus }>(
+    `SELECT DISTINCT w.id::int AS id, w.ask, w.status FROM (${standings((id) => `${id} = ANY($1::bigint[])`)}) w`,
+    [ids],
+  );
+  const theirs = new Map<number, Standings>(ids.map((id) => [id, {}]));
+  for (const row of rows) theirs.get(row.id)![row.ask] = row.status;
+  return theirs;
+}
+
 /** A politician a mailing could go to: what its merge fields and conditions are made from. */
 export type MailingPolitician = {
   id: number;
@@ -719,17 +727,15 @@ export type MailingPolitician = {
   house: House;
   email: string | null;
   blocked: boolean;
-  /** Each answer they've given, as "<ask>:<status>". */
-  answers: string[];
+  standings: Standings;
 };
 
 /** Every politician `who` finds, by name, for a mailing to them. */
 export async function mailingPoliticians(who: PoliticianWho): Promise<MailingPolitician[]> {
-  return query<MailingPolitician>(
-    sql`SELECT n.id::int AS id, n.name, n.salutation, p.constituency, p.party, p.house, n.email, ${sql.raw(BLOCKED)} AS blocked,
-       coalesce(array_agg(s.ask || ':' || s.status ORDER BY s.ask) FILTER (WHERE s.ask IS NOT NULL), '{}') AS answers
-     FROM ${sql.raw(POLITICIANS)} LEFT JOIN ask_statuses s ON s.notable_person_id = n.id AND ${sql.raw(answerSql("s.status"))}
-     ${politicianWhere(who)}
-     GROUP BY n.id, p.id ORDER BY n.name COLLATE english, n.id`,
+  const found = await query<Omit<MailingPolitician, "standings">>(
+    sql`SELECT n.id::int AS id, n.name, n.salutation, p.constituency, p.party, p.house, n.email, ${sql.raw(BLOCKED)} AS blocked
+     FROM ${sql.raw(POLITICIANS)} ${politicianWhere(who)} ORDER BY n.name COLLATE english, n.id`,
   );
+  const theirs = await askStandings(found.map((politician) => politician.id));
+  return found.map((politician) => ({ ...politician, standings: theirs.get(politician.id)! }));
 }

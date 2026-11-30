@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { ARRIVED, IN_FLIGHT, LETTER_STATUSES, NEVER_WENT } from "@/lib/letters/status";
-import { answerSql, askingLetters, ASKING_STATUSES } from "./invited";
+import { answerSql, askingLetters, ASKING_STATUSES, standings } from "./invited";
 
 it("counts a letter as asking once it arrived, may have, or is on its way, never one that bounced or never went", () => {
   for (const status of ASKING_STATUSES) expect(LETTER_STATUSES).toContain(status);
@@ -14,4 +14,10 @@ it("narrows the letters that asked by what it's given, and says what isn't an an
   expect(askingLetters("l.notable_person_id = 7")).toMatch(/AND l\.notable_person_id = 7$/);
   expect(askingLetters("true")).toContain("l.status IN ('queued', 'scheduled', 'sending', 'sent'");
   expect(answerSql("s.status")).toBe("s.status <> 'invited'");
+});
+
+it("narrows where people stand by the person of each row, in what's recorded and in the letters", () => {
+  const sql = standings((column) => `${column} = 7`);
+  expect(sql).toContain("WHERE s.notable_person_id = 7");
+  expect(sql).toContain("AND l.notable_person_id = 7");
 });

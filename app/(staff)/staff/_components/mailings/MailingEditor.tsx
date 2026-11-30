@@ -13,7 +13,7 @@ import LinkPeek from "@/components/ui/LinkPeek";
 import { isLinkKey, letterExtensions, unlinkedExtensions, withoutLinks } from "@/lib/letters/extensions";
 import { isQuoted, toggleQuote } from "@/lib/letters/quotes";
 import { NOT_CONDITION } from "@/lib/mailings/doc";
-import { partFor, type MailingChoice } from "@/lib/mailings/fields";
+import { conditionLabels, partFor, type MailingChoice } from "@/lib/mailings/fields";
 import ConditionMenu from "./ConditionMenu";
 import { menuClass, menuItemClass, menuItemsClass } from "../ui/Menu";
 import styles from "./MailingEditor.module.css";
@@ -579,7 +579,7 @@ export default function MailingEditor({
     () => [
       ...(whatsApp ? unlinkedExtensions : letterExtensions),
       MergeField.configure({ labels: Object.fromEntries(fields.map((field) => [field.id, field.label])) }),
-      OnlyFor.configure({ labels: Object.fromEntries(conditions.map((condition) => [condition.id, condition.label])) }),
+      OnlyFor.configure({ labels: conditionLabels(conditions) }),
     ],
     [fields, conditions, whatsApp],
   );

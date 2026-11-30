@@ -240,6 +240,7 @@ export const exampleTemplates: WhatsAppTemplate[] = [
 
 export const exampleSupporterChoices: SupporterChoices = {
   events: [{ id: "evt-3", name: "PauseAI London March", startAt: new Date("2026-11-07T11:00:00Z") }],
+  campaigns: [{ slug: "regulate-letter-pm", title: "Regulate AI developers now" }],
   mps: [{ id: 7, name: "Alex Sobel", constituency: "Leeds Central and Headingley" }],
 };
 

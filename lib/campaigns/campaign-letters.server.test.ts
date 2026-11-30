@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
-import { EMPTY_MAILING_DOC, type MailingDoc } from "@/lib/mailings/doc";
+import { EMPTY_MAILING_DOC, standingConditions, type MailingDoc } from "@/lib/mailings/doc";
 import { createCampaign } from "./made-campaigns.server";
 import {
   campaignDraft,
@@ -9,6 +9,8 @@ import {
   campaignLetterChangesFrom,
   campaignWriterData,
   discardCampaignDraft,
+  formConditions,
+  mpConditions,
   openDraft,
   publishCampaignDraft,
   publishedLetter,
@@ -198,7 +200,7 @@ describeWithDatabase("campaign letters", () => {
     expect(campaignLetterChangesFrom("subject")).toBeUndefined();
   });
 
-  it("offers every MP in office for the preview, test ones too, with their answers, and the asks' answers to choose", async () => {
+  it("offers every MP in office for the preview, test ones too, with where they stand, and each ask's levels to choose", async () => {
     const polly = await addTestPolitician({ constituency: null });
     await addTestPolitician({
       name: "Testy McTestface MP",
@@ -214,17 +216,56 @@ describeWithDatabase("campaign letters", () => {
       [polly],
     );
     const { mps, asks, conditions } = await campaignWriterData();
+    const slugs = asks.map((ask) => ask.slug);
     expect(mps).toEqual([
       {
         id: polly,
         name: "Polly Placeholder",
         constituency: null,
         values: { salutation: "Ms Placeholder", name: "Polly Placeholder", constituency: "" },
-        meets: ["controlai-letter:signed"],
+        meets: standingConditions(slugs, { "controlai-letter": "signed" }),
       },
-      expect.objectContaining({ name: "Testy McTestface MP", meets: [] }),
+      expect.objectContaining({ name: "Testy McTestface MP", meets: standingConditions(slugs, {}) }),
     ]);
-    expect(asks.map((ask) => ask.slug)).toContain("controlai-letter");
+    expect(slugs).toContain("controlai-letter");
     expect(conditions.find((choice) => choice.id === "controlai-letter:signed")).toMatchObject({ covers: 1 });
+    expect(conditions.find((choice) => choice.id === "controlai-letter:never")).toMatchObject({ covers: 1 });
+    expect(await mpConditions(polly)).toEqual(mps[0].meets);
+  });
+
+  it("tells the form only the conditions an MP meets that a published letter has a part for", async () => {
+    const polly = await addTestPolitician();
+    await query(
+      `INSERT INTO ask_statuses (notable_person_id, ask, ask_kind, status, updated_by)
+       VALUES ($1, 'controlai-letter', 'letter', 'signed', 'test')`,
+      [polly],
+    );
+    // The bill's letter thanks those who signed ControlAI's letter.
+    expect(await formConditions(polly)).toEqual(["controlai-letter:signed"]);
+    // A draft's parts aren't a letter's yet; a version's, for Except too, once it's published.
+    const draft = await openDraft(BILL, "jane@pauseai.uk", "Dear");
+    const part = (condition: string, text: string) => ({
+      type: "onlyFor" as const,
+      attrs: { condition },
+      content: [{ type: "paragraph" as const, content: [{ type: "text" as const, text }] }],
+    });
+    const parts: MailingDoc = {
+      type: "doc",
+      content: [
+        ...draft.body.content,
+        part("!frontier-ai-letter:asked", "Please sign"),
+        part("edinburgh-conference-2026:asked", "Come"),
+      ],
+    };
+    await saveCampaignDraft(draft.id, draft.version, { body: parts }, "jane@pauseai.uk");
+    expect(await formConditions(polly)).toEqual(["controlai-letter:signed"]);
+    await publishCampaignDraft(draft.id, draft.version + 1, "jane@pauseai.uk");
+    expect(await formConditions(polly)).toEqual(["controlai-letter:signed"]);
+    await query(
+      `INSERT INTO ask_statuses (notable_person_id, ask, ask_kind, status, updated_by)
+       VALUES ($1, 'frontier-ai-letter', 'letter', 'declined', 'test')`,
+      [polly],
+    );
+    expect((await formConditions(polly)).sort()).toEqual(["controlai-letter:signed", "frontier-ai-letter:asked"]);
   });
 });

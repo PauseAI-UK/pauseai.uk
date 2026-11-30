@@ -6,14 +6,13 @@ import { refused } from "@/lib/form-result";
 import { draftHash, ownWords } from "@/lib/letters/changes";
 import { checkDoc, isBlank, toText, type LetterDoc } from "@/lib/letters/format";
 import { query, transaction } from "@/lib/server/db.server";
-import { publishedLetter, publishedVersion } from "@/lib/campaigns/campaign-letters.server";
+import { mpConditions, publishedLetter, publishedVersion } from "@/lib/campaigns/campaign-letters.server";
 import { findMp } from "@/lib/politicians/find-mp.server";
 import { sendLetter } from "@/lib/letters/sending.server";
 import { isLettersInboxAddress } from "@/lib/letters/letters-inbox.server";
 import { checkNotSpam } from "@/lib/server/outside-services/turnstile.server";
 import { emailSettingsCopy } from "@/lib/content/email-settings";
 import { sendBulkNotice } from "@/lib/supporters/email-settings.server";
-import { statusesOf } from "@/lib/politicians/records.server";
 import { politicianProxy, supporterProxy } from "@/lib/letters/proxies.server";
 import { linkSupporters } from "@/lib/supporters/records.server";
 import { problem } from "@/lib/server/problems.server";
@@ -124,7 +123,7 @@ export async function submitLetter(form: LetterForm): Promise<LetterSubmitted> {
         mpName: mp.name,
         constituency: mp.constituency,
         senderName: form.name,
-        statuses: await statusesOf(mp.id),
+        meets: await mpConditions(mp.id),
       },
       signatureAddress(form.address, form.postcode),
     ),

@@ -127,7 +127,7 @@ export default function CampaignLetterWriter({
                         mpName: mp.name,
                         constituency: mp.values.constituency,
                         senderName: copy.exampleSender,
-                        statuses: Object.fromEntries(mp.meets.map((meets) => meets.split(":"))),
+                        meets: mp.meets,
                       },
                       copy.exampleAddress,
                     )}

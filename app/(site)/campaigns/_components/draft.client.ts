@@ -10,8 +10,8 @@ import type { LetterDoc } from "@/lib/letters/format";
 import type { Mp } from "@/lib/politicians/mp-lookup";
 import type { MpStatuses } from "@/lib/content/email-your-mp";
 
-// "-2" since the lookup holds the address: one saved before it, without one, is ignored.
-const LOOKUP_KEY = "email-your-mp-lookup-2";
+// "-3" since the lookup holds the address and the MP's conditions: one saved before either is ignored.
+const LOOKUP_KEY = "email-your-mp-lookup-3";
 const DRAFT_KEY = "email-your-mp-draft";
 const SENT_KEY = "email-your-mp-sent";
 
@@ -25,6 +25,8 @@ export type Lookup = {
   postcode: string;
   mp: Mp;
   statuses: MpStatuses;
+  /** The conditions the MP meets that a campaign's letter has parts for (lib/mailings/doc.ts), to start the letter. */
+  meets: string[];
   /** The campaign whose page moved on to this one, as the MP had done it. */
   movedFrom?: string;
   /** Where the postcode is, for events nearby, if known. */
@@ -38,6 +40,7 @@ export type Draft = {
   postcode: string;
   mp: Mp;
   statuses: MpStatuses;
+  meets: string[];
   email: string;
   address: string;
   subject: string;

@@ -17,8 +17,8 @@ export type LetterDetails = {
   mpName: string;
   constituency: string;
   senderName: string;
-  /** What the MP has done, so a letter can have parts only for MPs who did it. */
-  statuses: MpStatuses;
+  /** The conditions the MP meets (lib/mailings/doc.ts), so a letter can have parts only for MPs who stand so on an ask. */
+  meets: string[];
 };
 
 export type Attachment = {

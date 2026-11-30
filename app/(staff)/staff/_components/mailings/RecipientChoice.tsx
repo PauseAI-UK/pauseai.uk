@@ -3,7 +3,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { Select } from "@/components/ui/Controls";
 import { Field } from "@/components/ui/Field";
-import { conditionsIn, NOT_CONDITION, type MailingDoc, type MailingRecipientValues } from "@/lib/mailings/doc";
+import { conditionsIn, plainCondition, type MailingDoc, type MailingRecipientValues } from "@/lib/mailings/doc";
 import NotIcon from "../ui/NotIcon";
 import { partButton, partButtonWords } from "./PartBox";
 import styles from "./MailingWriter.module.css";
@@ -40,9 +40,7 @@ export function useRecipientChoice<Recipient extends Choosable>({
   const [wanted, setWanted] = useState<Record<string, boolean>>({});
   const shown = recipients.find((r) => r.id === chosen) ?? recipients[0];
   if (!shown) return { recipient: undefined, choice: null };
-  const used = [
-    ...new Set(conditionsIn(body).map((c) => (c.startsWith(NOT_CONDITION) ? c.slice(NOT_CONDITION.length) : c))),
-  ];
+  const used = [...new Set(conditionsIn(body).map(plainCondition))];
   const meets = Object.fromEntries(used.map((c) => [c, wanted[c] ?? shown.meets.includes(c)]));
   const fits = (r: Recipient, answers: Record<string, boolean>) =>
     used.every((c) => r.meets.includes(c) === answers[c]);

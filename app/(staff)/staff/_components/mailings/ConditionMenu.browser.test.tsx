@@ -8,10 +8,29 @@ import { mailingsCopy } from "./copy";
 
 const copy = mailingsCopy.mailingEditor;
 
-/** An ask's answers, a group of two; a group of one, with a long name; and events, a group to search, one of them alone in another. */
+/**
+ * An ask's levels, its answers set in under any reply; a group of one, with a long name; one said only of some, as
+ * one about a broadcast reader's MP is; and events, a group to search, one of them alone in another.
+ */
 const conditions: MailingChoice[] = [
-  { id: "frontier-ai-letter:signed", label: "signed", covers: 3, group: "Frontier AI letter", option: "Signed" },
-  { id: "frontier-ai-letter:declined", label: "declined", covers: 1, group: "Frontier AI letter", option: "Declined" },
+  { id: "frontier-ai-letter:replied", label: "replied", covers: 4, group: "Frontier AI letter", option: "Any reply" },
+  {
+    id: "frontier-ai-letter:signed",
+    label: "signed",
+    covers: 3,
+    group: "Frontier AI letter",
+    option: "Signed",
+    under: "frontier-ai-letter:replied",
+  },
+  {
+    id: "frontier-ai-letter:declined",
+    label: "declined",
+    covers: 1,
+    group: "Frontier AI letter",
+    option: "Declined",
+    under: "frontier-ai-letter:replied",
+  },
+  { id: "edm:signed", label: "whose MP signed the EDM", covers: 3, among: 10, group: "Their MP", option: "Signed" },
   {
     id: "has:mpName",
     label: "have an MP whose constituency has a name long enough to wrap in the menu's box",
@@ -96,6 +115,11 @@ describe("ConditionMenu", () => {
     await expect.element(signed).not.toBeInTheDocument();
     await menu.getByText("Frontier AI letter").click();
     await expect.element(signed.getByText(copy.covers(3), { exact: true })).toBeVisible();
+    // An answer's words are set in under any reply's, as the Ask filter sets them.
+    const anyReply = menu.getByRole("button", { name: /^Any reply/ });
+    const startOf = (choice: typeof signed, words: string) =>
+      box(choice.getByText(words, { exact: true }).element()).left;
+    expect(startOf(signed, "Signed")).toBeGreaterThan(startOf(anyReply, "Any reply"));
     await menu.getByText("Registered for").click();
     await expect.element(signed).not.toBeInTheDocument();
     await expect.element(menu.getByRole("searchbox", { name: staffVocabulary.filters.narrow })).toBeVisible();
@@ -147,6 +171,11 @@ describe("ConditionMenu", () => {
     await expect.element(signed.getByText(copy.covers(17), { exact: true })).toBeVisible();
     await signed.click();
     expect(counted.choose).toHaveBeenCalledWith("!frontier-ai-letter:signed");
+    // One said only of some takes in those of them who don't meet it.
+    await counted.button.click();
+    await expect
+      .element(counted.menu.getByRole("button", { name: /^whose MP signed/ }).getByText(copy.covers(7)))
+      .toBeVisible();
     document.body.replaceChildren();
     const uncounted = await menuOnAPage({ not: true });
     await uncounted.button.click();

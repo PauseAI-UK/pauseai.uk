@@ -3,11 +3,19 @@ import { listAsks, type Ask } from "@/lib/asks/records.server";
 import { unpublishable, type CampaignLetter, type UnpublishableReason } from "@/lib/campaigns/email-your-mp";
 import { siteCampaign } from "./made-campaigns.server";
 import { mailingsCopy } from "@/lib/mailings/copy";
-import { checkMailingDoc, greetingLetter, type MailingDoc, type MailingRecipientValues } from "@/lib/mailings/doc";
+import {
+  checkMailingDoc,
+  conditionsIn,
+  greetingLetter,
+  plainCondition,
+  standingConditions,
+  type MailingDoc,
+  type MailingRecipientValues,
+} from "@/lib/mailings/doc";
 import type { SaveResult } from "@/lib/mailings/drafts.server";
 import type { MailingChoice } from "@/lib/mailings/fields";
 import { answerChoices } from "@/lib/mailings/recipients.server";
-import { mailingPoliticians } from "@/lib/politicians/records.server";
+import { askStandings, mailingPoliticians } from "@/lib/politicians/records.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 
 // Each campaign's letter, as staff write it (campaign_letters): the
@@ -211,19 +219,44 @@ export function campaignLetterChangesFrom(value: unknown): CampaignLetterChanges
 /**
  * An MP the preview can show the draft for, with their values but the
  * sender's, whom the site can't know until they write: the MP's
- * salutation, name and constituency, and their answers to the asks.
+ * salutation, name and constituency, and the conditions they meet by
+ * where they stand on the asks.
  */
 export type PreviewMp = MailingRecipientValues & { id: number; name: string; constituency: string | null };
 
 /** What writing a campaign's letter needs: every MP in office, test ones too, and the asks a part can be for. */
 export async function campaignWriterData(): Promise<{ mps: PreviewMp[]; asks: Ask[]; conditions: MailingChoice[] }> {
   const [found, asks] = await Promise.all([mailingPoliticians({ house: "commons", status: "in_office" }), listAsks()]);
+  const slugs = asks.map((ask) => ask.slug);
   const mps = found.map((mp) => ({
     id: mp.id,
     name: mp.name,
     constituency: mp.constituency,
     values: { salutation: mp.salutation, name: mp.name, constituency: mp.constituency ?? "" },
-    meets: mp.answers,
+    meets: standingConditions(slugs, mp.standings),
   }));
   return { mps, asks, conditions: answerChoices(asks, mps) };
+}
+
+/** The conditions an MP meets by where they stand on each ask (standingConditions()), for a letter to them. */
+export async function mpConditions(id: number): Promise<string[]> {
+  const [asks, standings] = await Promise.all([listAsks(), askStandings([id])]);
+  return standingConditions(
+    asks.map((ask) => ask.slug),
+    standings.get(id)!,
+  );
+}
+
+/**
+ * Those of an MP's conditions (mpConditions()) that a published version
+ * of a campaign's letter has a part for: what the form needs to start a
+ * letter to them, and no more of where they stand than a letter shows.
+ */
+export async function formConditions(id: number): Promise<string[]> {
+  const [theirs, versions] = await Promise.all([
+    mpConditions(id),
+    query<{ body: unknown }>("SELECT body FROM campaign_letters WHERE published_at IS NOT NULL"),
+  ]);
+  const used = new Set(versions.flatMap((version) => conditionsIn(checkMailingDoc(version.body)!).map(plainCondition)));
+  return theirs.filter((condition) => used.has(condition));
 }

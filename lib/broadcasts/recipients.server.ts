@@ -1,6 +1,10 @@
 import "server-only";
 import type { MailingChoice } from "@/lib/mailings/fields";
-import type { MailingRecipientValues } from "@/lib/mailings/doc";
+import { standingConditions, type MailingRecipientValues } from "@/lib/mailings/doc";
+import { askChoices } from "@/lib/mailings/recipients.server";
+import { listAsks } from "@/lib/asks/records.server";
+import { askStandings } from "@/lib/politicians/records.server";
+import { SUPPORTER_FILTERS } from "@/lib/supporters/list-filters";
 import { supportersSearch } from "@/lib/supporters/list-search";
 import type { StoredFilter } from "@/lib/stored-filters";
 import {
@@ -10,6 +14,7 @@ import {
   firstNameOf,
   HAS_MP,
   hasField,
+  isMpStanding,
   MP_FIELDS,
   MP_CONSTITUENCY,
   MP_NAME,
@@ -23,11 +28,16 @@ import { MP_CHOICES } from "@/lib/supporters/mp-choices.server";
 import { normalisePostcode } from "@/lib/postcodes";
 import { campaignNamed } from "@/lib/content/campaigns";
 import type { ContactPermission, Topic } from "@/lib/supporters/contact-permissions";
-import { staffDate } from "@/lib/staff-time";
 import type { SupporterRow } from "@/lib/supporters/supporters";
 import { query } from "@/lib/server/db.server";
-import { GOING, listSupporters, supporterChoices, supportersFoundBy } from "@/lib/supporters/records.server";
-import { supportersCopy } from "@/lib/supporters/copy";
+import {
+  GOING,
+  GOING_TO,
+  listSupporters,
+  supporterChoices,
+  supportersFoundBy,
+  WROTE_IN,
+} from "@/lib/supporters/records.server";
 import { broadcastsCopy } from "./copy";
 
 // Who a broadcast to supporters goes to: everyone the supporters list's filter
@@ -64,45 +74,53 @@ export type SupporterAudience = {
 
 /** A part a broadcast's words can be only for: its condition, as its box says it, and as the editor's menu offers it. */
 export type BroadcastPart = Required<Pick<MailingChoice, "id" | "label" | "group" | "option">> &
-  Pick<MailingChoice, "searchable">;
+  Pick<MailingChoice, "searchable" | "under" | "notLabel">;
 
 /**
- * Every part a broadcast's words can be only for: those with an MP; those who wrote to their
- * MP in each campaign, by title; and those who registered for each of our
- * events, newest first, as the Event filter offers them.
+ * Every part a broadcast's words can be only for, each group's choices as
+ * a list's filter offers them: those with an MP; where their MP stands on
+ * each ask, as the politicians list's Ask filter offers it; those who wrote
+ * to their MP in each campaign, as the supporters list's Campaign filter
+ * does; and those going to each of our events, as its Event filter does.
  */
 export async function broadcastParts(): Promise<BroadcastPart[]> {
   const conditions = copy.conditions;
-  const [campaigns, { events }] = await Promise.all([
-    query<{ slug: string; title: string }>("SELECT slug, title FROM campaigns ORDER BY title, slug"),
-    supporterChoices(),
-  ]);
+  const [choices, asks] = await Promise.all([supporterChoices(), listAsks()]);
+  const filters = SUPPORTER_FILTERS({ ...choices, near: "" });
+  const options = (name: string) => filters.find((filter) => filter.name === name)!.options;
   return [
     { id: HAS_MP, label: conditions.hasMp, group: conditions.mpGroup, option: conditions.hasMpOption },
-    ...campaigns.map((campaign) => ({
-      id: wroteIn(campaign.slug),
-      label: conditions.wrote(campaign.title),
-      group: conditions.wroteGroup,
-      option: campaign.title,
+    ...askChoices(asks).map((choice) => ({
+      ...choice,
+      label: conditions.mpStands(choice.group, choice.option),
+      notLabel: conditions.mpDoesNotStand(choice.group, choice.option),
+      group: conditions.mpAskGroup(choice.group),
     })),
-    ...events.map((event) => ({
-      id: registeredFor(event.id),
-      label: conditions.registered(event.name),
+    ...options("campaign").map((option) => ({
+      id: wroteIn(option.value),
+      label: conditions.wrote(option.label),
+      group: conditions.wroteGroup,
+      option: option.label,
+    })),
+    ...options("event").map((option) => ({
+      id: registeredFor(option.value),
+      label: conditions.registered(choices.events.find((event) => event.id === option.value)!.name),
       group: conditions.registeredGroup,
-      option: supportersCopy.supporters.filters.eventChoice(event.name, staffDate(event.startAt)),
+      option: option.label,
       searchable: true,
     })),
   ];
 }
 
-/** The parts each of these supporters is in: the campaigns they wrote to their MP in, and the events they registered for. */
+/**
+ * The parts each of these supporters is in, as the supporters list's
+ * filters find them: the campaigns they wrote to their MP in, and the
+ * events they're going to.
+ */
 async function partsOf(ids: number[]): Promise<Map<number, string[]>> {
   const rows = await query<{ id: number; campaign: string | null; event: string | null }>(
-    `SELECT k.supporter_id::int AS id, l.campaign, NULL AS event
-       FROM supporter_links k JOIN letters_from_supporters l ON l.entry_id = k.form_entry_id WHERE k.supporter_id = ANY($1)
-     UNION SELECT k.supporter_id::int, NULL, g.event_id
-       FROM supporter_links k JOIN luma_guests g ON g.user_id = k.luma_user_id
-       WHERE k.supporter_id = ANY($1) AND ${GOING}`,
+    `SELECT w.id::int AS id, w.campaign, NULL AS event FROM (${WROTE_IN}) w WHERE w.id = ANY($1)
+     UNION SELECT r.id::int, NULL, r.event FROM (${GOING_TO}) r WHERE r.id = ANY($1)`,
     [ids],
   );
   const parts = new Map<number, string[]>();
@@ -133,27 +151,37 @@ function placingPostcode(row: Pick<SupporterRow, "place">): string | null {
 }
 
 /**
- * The name of the MP of each of these postcodes, as the supporters' pages
- * find it: the MP in office for its constituency. By the postcode as
- * postcode_places keeps it, in capitals with no spaces.
+ * The MP of each of these postcodes, as the supporters' pages find it: the
+ * MP in office for its constituency. By the postcode as postcode_places
+ * keeps it, in capitals with no spaces.
  */
 async function mpsOf(postcodes: string[]): Promise<Map<string, TheirMp>> {
   const rows = await query<{ postcode: string } & TheirMp>(
-    `SELECT pp.postcode, m.name, m.constituency FROM postcode_places pp JOIN (${MP_CHOICES}) m ON m.constituency = pp.constituency
+    `SELECT pp.postcode, m.id, m.name, m.constituency FROM postcode_places pp JOIN (${MP_CHOICES}) m ON m.constituency = pp.constituency
      WHERE pp.postcode = ANY(SELECT upper(replace(p, ' ', '')) FROM unnest($1::text[]) p)`,
     [postcodes],
   );
   return new Map(rows.map(({ postcode, ...mp }) => [postcode, mp]));
 }
 
-/** A supporter's MP, as their merge values say them. */
-type TheirMp = { name: string; constituency: string };
+/** A supporter's MP: their politician ID, and as their merge values say them. */
+type TheirMp = { id: number; name: string; constituency: string };
+
+/**
+ * The conditions each of `mps` meets by where they stand on each of
+ * `asks` (standingConditions()), by their ID: one query for them all.
+ */
+async function conditionsOfMps(mps: TheirMp[], asks: string[]): Promise<Map<number, string[]>> {
+  const standings = await askStandings([...new Set(mps.map((mp) => mp.id))]);
+  return new Map([...standings].map(([id, theirs]) => [id, standingConditions(asks, theirs)]));
+}
 
 /**
  * A supporter's merge values, each field's fallback for those without it, and
  * the conditions they meet: a field they have, or a part they're in. Their
  * MP's name and constituency, with `mp` the MP of the postcode that places them;
  * the links to write to them are made as each copy goes (withWriteLinks).
+ * Among `parts` are where their MP stands on each ask.
  */
 function recipientValues(row: SupporterRow, parts: string[], mp: TheirMp | undefined): MailingRecipientValues {
   const given: Record<(typeof BROADCAST_FIELDS)[number], string | null | undefined> = {
@@ -281,18 +309,20 @@ async function onList(filter: StoredFilter, terms: BroadcastTerms): Promise<Foun
  */
 export async function supporterAudience(filter: StoredFilter, terms: BroadcastTerms): Promise<SupporterAudience> {
   const found = await (toGoing(terms) ? goingTo : onList)(filter, terms);
-  const [parts, inParts, mps] = await Promise.all([
+  const [parts, inParts, mps, asks] = await Promise.all([
     broadcastParts(),
     partsOf(found.map(({ row }) => row.id)),
     mpsOf(found.flatMap(({ row }) => placingPostcode(row) ?? [])),
+    listAsks(),
   ]);
+  const standing = await conditionsOfMps(
+    [...mps.values()],
+    asks.map((ask) => ask.slug),
+  );
   const recipients = found.map(({ row, address, topics }): SupporterRecipient => {
     const postcode = placingPostcode(row);
-    const values = recipientValues(
-      row,
-      inParts.get(row.id) ?? [],
-      postcode ? mps.get(normalisePostcode(postcode)) : undefined,
-    );
+    const mp = postcode ? mps.get(normalisePostcode(postcode)) : undefined;
+    const values = recipientValues(row, [...(inParts.get(row.id) ?? []), ...(mp ? standing.get(mp.id)! : [])], mp);
     return { id: row.id, name: row.name?.trim() || null, address, place: row.place?.name ?? null, topics, ...values };
   });
   const onAList = ({ row }: Found) => row.permissions.some((one) => one.way === terms.channel && one.send === "yes");
@@ -302,7 +332,8 @@ export async function supporterAudience(filter: StoredFilter, terms: BroadcastTe
 /**
  * What a broadcast's words can use, for these `recipients`: each merge field,
  * with how many lack it and get its fallback, and each of `parts`, with how
- * many it covers.
+ * many it covers, and for one about where their MP stands, how many have
+ * an MP, as only they can meet it or not.
  */
 export function broadcastChoices(
   recipients: Pick<SupporterRecipient, "meets">[],
@@ -330,6 +361,10 @@ export function broadcastChoices(
         }),
       })),
     ],
-    conditions: parts.map((part) => ({ ...part, covers: covering(part.id) })),
+    conditions: parts.map((part) => ({
+      ...part,
+      covers: covering(part.id),
+      ...(isMpStanding(part.id) && { among: covering(HAS_MP) }),
+    })),
   };
 }

@@ -291,7 +291,7 @@ describe("each list's saved filters", () => {
     await render(
       <SupporterFilters
         search={search}
-        choices={{ events: [], mps: [] }}
+        choices={{ events: [], campaigns: [], mps: [] }}
         saved={{ state: state({ q: "jo" }), actions: actions() }}
       />,
     );

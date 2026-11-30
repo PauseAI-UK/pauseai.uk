@@ -1,6 +1,7 @@
 // SupporterFilters in the component gallery (app/(tools)/gallery/), in the staff supporters group
 // (app/(tools)/gallery/_examples/staff-supporters.tsx).
 import type { Example } from "@/app/(tools)/gallery/_components/types";
+import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
 import { supportersSearch } from "@/lib/supporters/list-search";
 import StaffPage from "../ui/StaffPage";
 import SupporterFilters from "./SupporterFilters";
@@ -35,6 +36,7 @@ export const supporterFiltersGallery: Example[] = [
               })}
               choices={{
                 events: exampleEventChoices,
+                campaigns: CAMPAIGN_NAMES.map(({ slug, title }) => ({ slug, title })),
                 mps: [{ id: 7, name: "Alex Sobel", constituency: "Leeds Central and Headingley" }],
               }}
               near={{ latitude: 53.8, longitude: -1.55, place: "Leeds", country: "england" }}
@@ -48,7 +50,7 @@ export const supporterFiltersGallery: Example[] = [
           <StaffPage as="div">
             <SupporterFilters
               search={supportersSearch({ contact: "email:newsletter:yes", near: "LS1", broadcast: "3" })}
-              choices={{ events: exampleEventChoices, mps: [] }}
+              choices={{ events: exampleEventChoices, campaigns: [], mps: [] }}
               lockConsent
             />
           </StaffPage>
@@ -60,7 +62,7 @@ export const supporterFiltersGallery: Example[] = [
           <StaffPage as="div">
             <SupporterFilters
               search={supportersSearch({ near: "Atlantis" })}
-              choices={{ events: [], mps: [] }}
+              choices={{ events: [], campaigns: [], mps: [] }}
               near={null}
             />
           </StaffPage>

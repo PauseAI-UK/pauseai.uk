@@ -188,8 +188,8 @@ So where someone stands on an ask is one of three things (`standing()` in
 Invited isn't an answer. Whatever counts or finds answers leaves the row
 out (`answerSql()`, `isAnswer()`): an ask's counts, "Any reply" in the
 politicians list's filter, a mailing's and a campaign's count of who
-answered, the parts of a mailing that are for one answer, the kind being
-fixed, and what Email your MP is told of an MP. The words for it follow the
+answered, a part of a letter for any reply, the kind being fixed, and what
+Email your MP is told an MP has done for each campaign. The words for it follow the
 ask's kind, as the yes does: asked to sign a letter, invited to an event
 (`standingWord()` in `lib/asks/copy.ts`).
 
@@ -250,8 +250,8 @@ Its subject and letter are staff's, written on the staff site and kept in
 version, published or the draft staff are working on, at most one a
 campaign. The letter is a mailing's (`lib/mailings/doc.ts`): the MP's
 salutation, name and constituency and the sender's name as fields, and
-parts only for MPs with an answer to an ask, such as the bill's thanks to
-an MP who signed ControlAI's letter. Publishing stamps the draft with when
+parts only for MPs who stand somewhere on an ask, such as the bill's thanks
+to an MP who signed ControlAI's letter ("Who a part is for", below). Publishing stamps the draft with when
 and by whom, and the database refuses any change to it after that.
 Supporters start from the latest published version: the write step
 (`/campaigns/<slug>/write`) reads it on each visit, and says the campaign
@@ -392,6 +392,44 @@ politician's, and a broadcast's `mpConstituency` its reader's MP's. The
 fields are `POLITICIAN_FIELDS` (`lib/mailings/fields.ts`),
 `BROADCAST_FIELDS` and `MP_FIELDS` (`lib/broadcasts/broadcasts.ts`) and
 `CAMPAIGN_FIELDS` (`lib/campaigns/email-your-mp.ts`).
+
+**Who a part is for.** A part of a letter goes only to those who meet its
+condition, or with Except, to those who don't (`onlyFor` in
+`lib/mailings/doc.ts`). A condition is a name. Who meets it isn't kept,
+but worked out for every reader when the editor opens and when copies are
+made, and each copy keeps what its reader met.
+
+Where a politician stands on an ask is `<ask>:<level>`, a level being one
+the politicians list's Ask filter offers: an answer, such as
+`frontier-ai-letter:signed`; `replied`, any answer; `invited`, asked with no
+answer yet; `asked`, everyone asked; or `never`, never asked. The editor's
+menu sets them in under one another as the filter does, so someone who
+signed meets `signed`, `replied` and `asked` (`standingConditions()`). In a
+mailing the politician is the reader, in a campaign's letter the MP, and in
+a broadcast the reader's MP. A broadcast's other conditions are its own,
+each starting with a word no ask's slug can be (`NOT_ASK_SLUGS`): having a
+field (`has:firstName`, and `has:mpName` for having an MP), having written
+to their MP in a campaign (`wrote:<campaign>`), and going to an event
+(`event:<id>`).
+
+The menu's choices and words are the lists' filters' (`askChoices()`,
+`broadcastParts()`), and so is the SQL that finds who meets what:
+`standings()` (`lib/asks/invited.ts`) for where politicians stand on each
+ask, and `GOING_TO` and `WROTE_IN` (`lib/supporters/records.server.ts`) for
+what supporters did. The list's filter finds people with it, and a letter
+reads each reader's with it, so the two can't disagree.
+
+A part about a broadcast reader's MP never goes to a reader with no MP,
+with Only or with Except (`bodyFor()`). Except is everyone with an MP whom
+it doesn't find, and its box says so: "Only for those who have an MP, but
+not…". Readers with no MP are reached with "Except those who have an MP".
+A field about their MP can go in any part about their MP. A copy keeps
+where its reader's MP stands only on the asks its words turn on.
+
+Email your MP's form is told only the conditions an MP meets that a
+published version of a campaign's letter has a part for
+(`formConditions()`), so the site says no more of where an MP stands than a
+letter does.
 
 **A letter's history** is its events, shown on its page newest first,
 each with what it recorded (`historyOf` and `LetterHistory` in
@@ -637,14 +675,17 @@ job all leave broadcasts out.
     PauseAI UK Updates and leaves event messages coming, as a text's
     "stop" stops every text under a list.
 
-- **Fields and parts.** The fields are First name and Name. No field is one
-  that every supporter has, so each has a fallback, and a broadcast can be
-  scheduled with a field some recipients lack, unlike a mailing to
-  politicians. A part of an email can be only for, or for all but, those who
-  wrote to their MP in a campaign, or those who registered for one of our
-  events, past or to come (`broadcastParts()`). Each field and part is a
-  condition (`has:firstName`, `wrote:<campaign>`, `event:<id>`), and the
-  preview has a button for each condition the words use.
+- **Fields and parts.** The fields are First name and Name, which every
+  reader can be given, as each has a fallback; and their MP's name and
+  constituency, and a link to write to them in each campaign, which have
+  none. So a broadcast can be scheduled with a field some recipients lack,
+  unlike a mailing to politicians, but for a field about their MP outside a
+  part only those with an MP get. A part of an email can be only for, or
+  for all but, those with an MP, those whose MP stands somewhere on an ask,
+  those who wrote to their MP in a campaign, or those going to one of our
+  events, past or to come (`broadcastParts()`; "Who a part is for", above).
+  The preview has a button for each condition the words use, and for
+  having an MP where a part is about their MP.
 - **A text's words** are its WhatsApp template's: the broadcast has none of
   its own, and points at its template (`whatsapp_templates`). A template is
   what staff name and pick. It has one variant, for everyone; or, with a

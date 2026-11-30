@@ -665,6 +665,11 @@ describeWithDatabase("listSupporters and getSupporter", () => {
     expect((await supporterChoices()).events).toEqual([
       { id: "evt-1", name: "evt-1", startAt: new Date("2026-10-01T18:00:00Z") },
     ]);
+    // Every campaign the campaigns table has, as staff make them too.
+    expect((await supporterChoices()).campaigns).toContainEqual({
+      slug: "support-sobel-bill",
+      title: "Support the Artificial Superintelligence Bill",
+    });
     const [{ campaign }] = await query<{ campaign: string }>("SELECT campaign FROM letters_from_supporters LIMIT 1");
     expect(await names({ campaign, wrote: true })).toEqual(["Pat"]);
     expect(await names({ campaign, wrote: false })).toEqual(["Sam", "Jane", "Old"]);

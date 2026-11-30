@@ -35,7 +35,7 @@ import {
   fieldsIn,
   isBlankMailing,
   letterFor,
-  NOT_CONDITION,
+  plainCondition,
   type MailingDoc,
 } from "@/lib/mailings/doc";
 import { named } from "@/lib/email-parsing/addresses";
@@ -58,10 +58,13 @@ import {
   approvalProblems,
   problemPlaces,
   rejectionWords,
+  bodyFor,
   fakeRecipient,
   FIELD_WORDS,
+  HAS_MP,
   MP_NAME,
   hasField,
+  isMpStanding,
   hasWords,
   BROADCAST_START,
   consentChoice,
@@ -94,6 +97,7 @@ import { ARMED_FOR } from "../ui/DeleteTwice";
 import { DeleteDraft } from "../mailings/MailingButtons";
 import MailingEditor from "../mailings/MailingEditor";
 import ConditionMenu from "../mailings/ConditionMenu";
+import { conditionLabels } from "@/lib/mailings/fields";
 import {
   inOrder,
   MOST_PICTURE_BYTES,
@@ -456,11 +460,15 @@ function BroadcastPreview({
   // `broke`: sending it threw, or never arrived, which reads as the test copy not having gone.
   const [send, sending, broke] = useSave(sendTest, { done: (to) => setSent({ to }) });
   if (words === "none" && !textVersion) return <p className={styles.noEmail}>{copy.chooseTemplate}</p>;
+  const conditions = [...conditionsIn(body).map(plainCondition), ...(textVersion ? [textVersion.condition] : [])];
+  // Whether they have an MP is a button too where a part is about where their MP stands, which says nothing of one
+  // with no MP (bodyFor).
   const used = [
     ...new Set([
       ...fieldsIn(body).map(hasField),
-      ...(textVersion ? [...fieldsIn(textVersion.body).map(hasField), textVersion.condition] : []),
-      ...conditionsIn(body).map((c) => (c.startsWith(NOT_CONDITION) ? c.slice(NOT_CONDITION.length) : c)),
+      ...(textVersion ? fieldsIn(textVersion.body).map(hasField) : []),
+      ...(conditions.some(isMpStanding) ? [HAS_MP] : []),
+      ...conditions,
     ]),
   ];
   // The second version's condition is met as the writer's open tab says.
@@ -470,10 +478,7 @@ function BroadcastPreview({
   const met = used.filter((c) => meets[c]);
   const recipient = fakeRecipient(met, draft.channel);
   // Of the one made-up recipient, so "have a first name"; a part's own words where a condition has none here.
-  const labels: Record<string, string> = {
-    ...Object.fromEntries(data.conditions.map((condition) => [condition.id, condition.label])),
-    ...copy.previewCases,
-  };
+  const labels: Record<string, string> = { ...conditionLabels(data.conditions), ...copy.previewCases };
   const toggle = (condition: string) => {
     if (condition === textVersion?.condition) textVersion.onMet(!textVersion.met);
     else setLacks({ ...lacks, [condition]: meets[condition] });
@@ -529,7 +534,7 @@ function BroadcastPreview({
               <strong>{subject}</strong>
             </dd>
           </dl>
-          <MailingLetter doc={letterFor(body, recipient)} />
+          <MailingLetter doc={letterFor(bodyFor(body, recipient), recipient)} />
         </div>
       ) : (
         <TextPreview

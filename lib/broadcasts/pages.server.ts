@@ -1,7 +1,7 @@
 import "server-only";
 import type { MailingDoc, MailingRecipientValues } from "@/lib/mailings/doc";
 import { checkMailingDoc } from "@/lib/mailings/doc";
-import type { MailingChoice } from "@/lib/mailings/fields";
+import { conditionLabels, type MailingChoice } from "@/lib/mailings/fields";
 import { mailingGroups, type MailingGroup } from "@/lib/mailings/groups";
 import { now } from "@/lib/now";
 import { storedFilter, type StoredFilter } from "@/lib/stored-filters";
@@ -447,7 +447,7 @@ export async function broadcastPageData(
     cards,
     summary: { ...summary, to: found?.total ?? summary.to, variantFor: conditionWords(parts, summary.variantFor) },
     choices,
-    parts: Object.fromEntries(parts.map((part) => [part.id, part.label])),
+    parts: conditionLabels(parts),
     tab,
     sort,
     recipients: found?.rows ?? recipients,

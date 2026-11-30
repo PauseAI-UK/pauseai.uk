@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { addTestPolitician, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
 import { http, HttpResponse } from "msw";
-import type { MailingDoc } from "./doc";
+import { standingConditions, type MailingDoc } from "./doc";
+import { listAsks } from "@/lib/asks/records.server";
 import { query } from "@/lib/server/db.server";
 import type { MailingChannel } from "@/lib/letters/channels.server";
 import {
@@ -335,7 +336,10 @@ describeWithDatabase("mailing drafts", () => {
             party: "Labour (Co-op)",
             house: "House of Commons",
           },
-          meets: ["frontier-ai-letter:signed"],
+          meets: standingConditions(
+            (await listAsks()).map((ask) => ask.slug),
+            { "frontier-ai-letter": "signed" },
+          ),
         },
       },
     ]);

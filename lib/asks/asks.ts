@@ -46,6 +46,13 @@ export const NEVER_ASKED = "never";
 /** In the same filter: those who gave any answer. With none chosen, it finds everyone asked, answered or not. */
 export const REPLIED = "replied";
 
+/**
+ * What an ask's slug can't be: the words that start a broadcast's other
+ * conditions (lib/broadcasts/broadcasts.ts), as a condition about the
+ * reader's MP's answer starts with its ask's slug, "<ask>:<answer>".
+ */
+export const NOT_ASK_SLUGS: readonly string[] = ["has", "wrote", "event"];
+
 /** Someone's record against each ask, and the asks a letter put to them, each by the ask's slug. */
 export type Asked = {
   statuses: Record<string, { status: RecordedStatus }>;

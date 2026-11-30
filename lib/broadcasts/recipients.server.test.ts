@@ -1,11 +1,17 @@
 import { expect, it } from "vitest";
 import { query } from "@/lib/server/db.server";
-import { HAS_MP, registeredFor, wroteIn } from "./broadcasts";
+import { HAS_MP, isMpStanding, registeredFor, wroteIn } from "./broadcasts";
+import { EDM_ASK, FRONTIER_AI_LETTER_ASK, NEVER_ASKED } from "@/lib/asks/asks";
+import { listAsks } from "@/lib/asks/records.server";
+import { answerCondition, ASKED } from "@/lib/mailings/doc";
+import { askChoices } from "@/lib/mailings/recipients.server";
+import { setStatus } from "@/lib/politicians/records.server";
+import { SUPPORTER_FILTERS } from "@/lib/supporters/list-filters";
 import { addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { addFollower } from "@/tests/broadcast-fixtures";
 import { audienceSizes, supporterAudience } from "./recipients.server";
 import { refreshSupportersList } from "@/lib/supporters/facts.server";
-import { linkSupporters } from "@/lib/supporters/records.server";
+import { linkSupporters, supporterChoices } from "@/lib/supporters/records.server";
 import { supportersCopy } from "@/lib/supporters/copy";
 import { broadcastsCopy } from "./copy";
 
@@ -96,6 +102,40 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
     expect(conditions.find((one) => one.id === HAS_MP)).toMatchObject({ label: copy.conditions.hasMp, covers: 1 });
   });
 
+  it("puts those whose MP stands somewhere on an ask in its parts, of which those with no MP meet none", async () => {
+    await query(
+      `INSERT INTO postcode_places (postcode, latitude, longitude, place, country, constituency, constituency_checked)
+       VALUES ('M11AE', 53.4794, -2.2353, 'Manchester', 'england', 'Manchester Central', true)`,
+    );
+    const lucy = await addTestPolitician({ name: "Lucy Powell", constituency: "Manchester Central" });
+    await setStatus(lucy, FRONTIER_AI_LETTER_ASK, { status: "signed", date: null, note: "" }, "jo@pauseai.uk");
+    const jane = await addFollower("usr-1", "jane@example.com", "Jane Smith", { postcode: "M1 1AE" });
+    const sam = await addFollower("usr-2", "sam@example.com", "Sam");
+    const { recipients, conditions } = await supporterAudience(FILTER, EMAIL);
+    const signed = answerCondition(FRONTIER_AI_LETTER_ASK, "signed");
+    const theirs = recipients.find((one) => one.id === jane)!.meets;
+    expect(theirs).toEqual(expect.arrayContaining([signed, answerCondition(FRONTIER_AI_LETTER_ASK, ASKED)]));
+    expect(theirs).toContain(answerCondition(EDM_ASK, NEVER_ASKED));
+    expect(recipients.find((one) => one.id === sam)!.meets.filter(isMpStanding)).toEqual([]);
+    // As the politicians list offers it, worded for their MP; Except takes in only those with an MP who don't meet it.
+    const ask = (await listAsks()).find((one) => one.slug === FRONTIER_AI_LETTER_ASK)!;
+    const choice = askChoices([ask]).find((one) => one.id === signed)!;
+    expect(conditions.find((one) => one.id === signed)).toEqual({
+      id: signed,
+      label: copy.conditions.mpStands(ask.title, choice.option),
+      notLabel: copy.conditions.mpDoesNotStand(ask.title, choice.option),
+      group: copy.conditions.mpAskGroup(ask.title),
+      option: choice.option,
+      under: choice.under,
+      covers: 1,
+      among: 1,
+    });
+    expect(conditions.find((one) => one.id === answerCondition(EDM_ASK, NEVER_ASKED))).toMatchObject({
+      covers: 1,
+      among: 1,
+    });
+  });
+
   it("puts those who wrote to their MP in a campaign, and who registered for an event, in its part", async () => {
     const jane = await addFollower("usr-1", "jane@example.com", "Jane");
     const sam = await addFollower("usr-2", "sam@example.com", "Sam");
@@ -131,7 +171,13 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
       searchable: true,
       covers: 1,
     });
-    // Every campaign has its part, written in or not, by title.
+    // Every campaign has its part, written in or not, as the Campaign filter offers it, by title.
+    const campaigns = SUPPORTER_FILTERS({ ...(await supporterChoices()), near: "" }).find(
+      (filter) => filter.name === "campaign",
+    )!.options;
+    expect(conditions.filter((one) => one.group === copy.conditions.wroteGroup).map((one) => one.option)).toEqual(
+      campaigns.map((one) => one.label),
+    );
     expect(conditions.filter((one) => one.group === copy.conditions.wroteGroup).map((one) => one.covers)).toEqual([
       0, 0, 1, 0, 0,
     ]);

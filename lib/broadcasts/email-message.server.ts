@@ -4,6 +4,7 @@ import { checkMailingDoc, type MailingRecipientValues } from "@/lib/mailings/doc
 import { emailFor } from "@/lib/mailings/drafts.server";
 import { escapeHtml } from "@/lib/letters/format";
 import { query } from "@/lib/server/db.server";
+import { bodyFor } from "./broadcasts";
 import { siteUrl } from "@/lib/site-url.server";
 import type { ChannelMessage } from "@/lib/letters/channels.server";
 import type { Attachment } from "@/lib/server/outside-services/postmark.server";
@@ -78,7 +79,8 @@ export function broadcastEmail(
   attachments: Attachment[],
   going?: GoingEvent[],
 ): ChannelMessage {
-  const { html, text } = emailFor({ subject: broadcast.subject, body: checkMailingDoc(broadcast.body)! }, to.values);
+  const body = bodyFor(checkMailingDoc(broadcast.body)!, to.values);
+  const { html, text } = emailFor({ subject: broadcast.subject, body }, to.values);
   const footer = footerOf(links, going);
   return {
     from: { name: broadcast.fromName, address: broadcast.sentFrom },

@@ -65,6 +65,7 @@ export default function LetterWrite({ campaign, letter }: { campaign: Campaign; 
         letter={letter}
         mp={lookup.mp}
         statuses={lookup.statuses}
+        meets={lookup.meets}
         senderName={lookup.name}
         address={lookup.address}
         postcode={lookup.postcode}
