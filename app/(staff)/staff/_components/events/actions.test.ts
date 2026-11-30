@@ -54,6 +54,7 @@ describeWithDatabase("the events page's Server Actions", () => {
     });
     expect(await saved()).toEqual([{ owner: "jo@pauseai.uk", url: doc }]);
     expect(revalidatePath).toHaveBeenCalledWith("/staff/events");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff/events/evt-1");
 
     // The same again changes nothing, and is done all the same.
     revalidatePath.mockClear();

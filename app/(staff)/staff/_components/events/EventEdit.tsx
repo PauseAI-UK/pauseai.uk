@@ -24,7 +24,7 @@ export type SaveEvent = (form: FormData) => Promise<FormResult<never, EventSaved
 const SavedContext = createContext<((saved: EventSaved) => void) | null>(null);
 
 /**
- * The events table (`children`); over it, a save that emailed anyone says
+ * The events table or an event's page (`children`); over it, a save that emailed anyone says
  * so in a Notice, till its × closes it.
  */
 export function EventsEditing({ children }: { children: ReactNode }) {
@@ -44,8 +44,9 @@ export function EventsEditing({ children }: { children: ReactNode }) {
 }
 
 /**
- * An event's Edit button, at its row's right, which opens a bubble under
- * it (components/ui/Bubble), over the table, so the row doesn't move: its owner, any staff
+ * An event's Edit button, at its row's right in the events table or at the
+ * top right of its page, which opens a bubble under it
+ * (components/ui/Bubble), over what's below, so nothing moves: its owner, any staff
  * account, and the link to its Google Doc, only to Google Docs or Drive,
  * blank to clear it; Save, off till they differ from what's saved, saves
  * them together and closes it, and Cancel closes it as it was. With no owner, that's the select's first choice,

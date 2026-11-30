@@ -37,9 +37,20 @@ const OPTIONAL = ["postcode", "phone", "cameFrom"] as const;
  * its hosts for staff who see supporters, and its page on Luma; at the
  * right, how many guests have each status (`counts`), for those who see
  * them. An event still to come with no owner, at `now`, says so in red, as
- * the list does.
+ * the list does. At its top right, `edit`, the button to change its owner
+ * and doc.
  */
-function EventBand({ event, counts, now }: { event: StaffEvent; counts: GuestCount[] | null; now: Date }) {
+function EventBand({
+  event,
+  counts,
+  now,
+  edit,
+}: {
+  event: StaffEvent;
+  counts: GuestCount[] | null;
+  now: Date;
+  edit: ReactNode;
+}) {
   const aside = counts && (
     <Counts
       counts={counts.map(({ status, n }) => ({
@@ -51,7 +62,13 @@ function EventBand({ event, counts, now }: { event: StaffEvent; counts: GuestCou
     />
   );
   return (
-    <Band className={details.band} title={event.name} tag={event.removed && <Tag>{copy.removed}</Tag>} aside={aside}>
+    <Band
+      className={details.band}
+      title={event.name}
+      tag={event.removed && <Tag>{copy.removed}</Tag>}
+      corner={edit}
+      aside={aside}
+    >
       <BandFact label={copy.columns.when}>{staffTime(event.startAt)}</BandFact>
       <BandFact label={copy.columns.place}>{event.city ?? copy.online}</BandFact>
       <BandFact label={copy.columns.tags}>{event.tags.join(", ")}</BandFact>
@@ -124,7 +141,8 @@ function GuestsTable({ guests }: { guests: Guest[] }) {
 }
 
 /**
- * One of our events (eventPage): the band, then for staff who see
+ * One of our events (eventPage): the band, with `edit` at its top right,
+ * the button to change its owner and doc; then for staff who see
  * supporters (`guests`), a card of the guests Luma lists, with `broadcast`
  * at its title's right, the button to email them.
  */
@@ -133,14 +151,16 @@ export default function EventRecord({
   guests,
   counts,
   now,
+  edit,
   broadcast,
 }: EventPage & {
   now: Date;
+  edit: ReactNode;
   broadcast: ReactNode;
 }) {
   return (
     <>
-      <EventBand event={event} counts={counts} now={now} />
+      <EventBand event={event} counts={counts} now={now} edit={edit} />
       {guests && (
         <Grid>
           <Card span={6} title={words.guests} id="event-guests" action={broadcast}>

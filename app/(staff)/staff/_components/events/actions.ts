@@ -9,7 +9,7 @@ import type { FormResult } from "@/lib/form-result";
 import { eventFrom } from "@/lib/staff-forms";
 
 /**
- * An event's edit form on the events page: makes the staff member chosen
+ * An event's edit form, on the events page or the event's own: makes the staff member chosen
  * its owner, which emails them and the owner before, and sets or clears its
  * Google Doc. Any staff member can. Answers whom it emailed, and the new
  * owner, for the page to say so. Never refused: the form sends only what it
@@ -20,6 +20,9 @@ export async function saveEventNow(form: FormData): Promise<FormResult<never, Ev
   const parsed = eventFrom(form);
   const emailed = parsed.owner ? await setEventOwner(parsed.eventId, parsed.owner, email) : undefined;
   const doc = await setEventDoc(parsed.eventId, parsed.doc, email);
-  if (emailed || doc) revalidatePath("/staff/events");
+  if (emailed || doc) {
+    revalidatePath("/staff/events");
+    revalidatePath(`/staff/events/${parsed.eventId}`);
+  }
   return { ok: true, emailed: emailed ?? [], owner: parsed.owner };
 }
