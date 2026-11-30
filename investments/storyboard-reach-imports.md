@@ -30,3 +30,4 @@ Each is a refactor of its own.
 
 - 2026-11-27: an event page's first review pictured 591 flows, mostly through `lib/events/copy.ts` and `lib/events/list.ts`; split the list's terms (`list-terms.ts`) and its page's loader (`list-page.server.ts`) out, ~30 min
 - 2026-11-30: answering questions in the WhatsApp waiting room pictured 558 flows; about 200 only through `lib/broadcasts/waiting-room.server.ts`, ~5 min
+- 2026-11-30: a branch that drops one column from asks and rewords one broadcast field pictured 575 flows: `lib/asks/asks.ts` reaches 280 of 396 desktop flows, `lib/staff-forms.ts`, which reads every staff form, 231, and `lib/broadcasts/copy.ts` 210; ~10 min waiting on the review
