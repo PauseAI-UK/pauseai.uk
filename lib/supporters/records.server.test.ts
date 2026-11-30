@@ -617,6 +617,18 @@ describeWithDatabase("listSupporters and getSupporter", () => {
     ]);
   });
 
+  it("finds by an event only those Luma still lists as its guests", async () => {
+    await people();
+    await query("UPDATE luma_guests SET removed_at = now() WHERE user_id = 'usr-2'");
+    expect(await names({ event: ["evt-1"] })).toEqual(["Jane", "Old"]);
+    expect(await names({ not: { event: ["evt-1"] } })).toContain("Sam");
+    const at = await listSupporters({ sort: "name", dir: "asc", page: 1, event: ["evt-1"] });
+    expect(at.supporters.map((s) => [s.name, s.registrations])).toEqual([
+      ["Jane", [{ event: "evt-1", status: "approved" }]],
+      ["Old", [{ event: "evt-1", status: "approved" }]],
+    ]);
+  });
+
   it("filters by events, campaigns, nation and nearness, and places each", async () => {
     await people();
     expect(await names({ event: ["evt-1"] })).toEqual(["Sam", "Jane", "Old"]);

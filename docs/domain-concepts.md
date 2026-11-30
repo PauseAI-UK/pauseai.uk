@@ -1516,7 +1516,8 @@ on Luma, when they registered and when that last changed. Their postcode,
 phone and the `utm_source` they came by are shown too, each column only
 when a guest has one, as only some events ask. Its button makes a
 broadcast by email to the supporters list's Event filter for it (everyone
-registered but those declined), under PauseAI UK Updates including Luma,
+Luma still lists as a guest but those declined), under PauseAI UK Updates
+including Luma,
 and opens it (`lib/broadcasts/event-audience.server.ts`).
 
 Each event can have one owner on staff

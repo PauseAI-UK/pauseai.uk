@@ -50,6 +50,16 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
     expect(conditions.find((one) => one.id === "event:evt-1")?.covers).toBe(2);
   });
 
+  it("puts in an event's part only those Luma still lists as its guests", async () => {
+    const jane = await addFollower("usr-1", "jane@example.com", "Jane Smith");
+    const sam = await addFollower("usr-2", "sam@example.com", "Sam Jones");
+    await query("UPDATE luma_guests SET removed_at = now() WHERE user_id = 'usr-2'");
+    const { recipients, conditions } = await supporterAudience(FILTER, EMAIL);
+    expect(recipients.find((one) => one.id === jane)!.meets).toContain(registeredFor("evt-1"));
+    expect(recipients.find((one) => one.id === sam)!.meets).not.toContain(registeredFor("evt-1"));
+    expect(conditions.find((one) => one.id === registeredFor("evt-1"))?.covers).toBe(1);
+  });
+
   it("fills in the MP of the postcode that places them, and puts them in the part for those with an MP", async () => {
     await query(
       `INSERT INTO postcode_places (postcode, latitude, longitude, place, country, constituency, constituency_checked)
