@@ -127,7 +127,7 @@ export const asksCopy = {
     // Over an ask's title on the list of asks, before its date.
     askedTo: { event: "Asked to attend", letter: "Asked to sign" } as Record<string, string>,
     // On an ask's own page, the words over its date. An event's is its day; a letter's the months its letters went in.
-    toDoWhen: { event: "Attend on", letter: "Sign, asked in" } as Record<string, string>,
+    toDoWhen: { event: "Asked to attend on", letter: "Asked to sign in" } as Record<string, string>,
     // Over an ask's title on a politician's page, leading into it: what they were asked to do.
     askedThem: (kind: string) => `Asked them to ${kind === "letter" ? "sign" : "attend"}`,
     // Over the campaigns and mailings that asked it, on the list of asks.
