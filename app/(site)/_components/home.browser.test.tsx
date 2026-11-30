@@ -64,7 +64,8 @@ describe("HomeHero", () => {
       ),
     );
     const later = (count: number) => Array.from({ length: count }, () => "later");
-    const [top, middle, bottom] = [0, 1, 2].map((row) => Math.min(10, HERO_PHOTOS.length - row * 10));
+    const rowSize = Math.ceil(HERO_PHOTOS.length / tracks.length);
+    const [top, middle, bottom] = [rowSize, rowSize, HERO_PHOTOS.length - rowSize * 2];
     // The very first photo is preloaded, so none of its showings is lazy: Safari fetches a preloaded photo
     // again for an <img> that loads lazily.
     const topRow = ["first", "first", "next", "next", ...later(top * 4 - 4)];
