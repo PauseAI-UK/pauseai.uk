@@ -27,8 +27,9 @@ async function guest(id: string, event: string, status: string, follows = true) 
 describeWithDatabase("eventAudience", () => {
   useTestDatabase();
 
-  it("finds the event's guests who aren't declined and may be emailed our updates including Luma", async () => {
+  it("finds the event's guests who are going and may be emailed our updates including Luma", async () => {
     await guest("usr-going", "evt-1", "approved");
+    await guest("usr-also-going", "evt-1", "approved");
     await guest("usr-waiting", "evt-1", "waitlist");
     await guest("usr-declined", "evt-1", "declined");
     await guest("usr-unfollowed", "evt-1", "approved", false);

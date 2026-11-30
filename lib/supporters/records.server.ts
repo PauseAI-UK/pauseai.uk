@@ -229,11 +229,12 @@ export type SupportersPage = {
 };
 
 /**
- * A registration for an event that counts, of a guest row aliased `g`: not
- * declined, and still on Luma's guest list. The Event filter and a
- * broadcast's part for those going to an event both count by it.
+ * Going to an event, of a guest row aliased `g`: approved, and still on
+ * Luma's guest list. Not someone waitlisted or awaiting approval, whom an
+ * email about the day would mislead. The Event filter and a broadcast's
+ * part for those going to an event both count by it.
  */
-export const REGISTERED = "g.approval_status <> 'declined' AND g.removed_at IS NULL";
+export const GOING = "g.approval_status = 'approved' AND g.removed_at IS NULL";
 
 /** Miles between a supporter's place and the point `lat`, `lon` (the haversine formula, on a round Earth). */
 const milesFrom = (lat: number, lon: number) =>
@@ -283,7 +284,7 @@ function anyOf(filter: Pick<SupporterFilter, NegatableSupporterFilter>): Sql[] {
   if (filter.event) {
     conditions.push(
       sql`EXISTS (SELECT 1 FROM luma_guests g JOIN supporter_links k ON k.luma_user_id = g.user_id
-       WHERE k.supporter_id = s.id AND g.event_id = ANY(${filter.event}) AND ${sql.raw(REGISTERED)})`,
+       WHERE k.supporter_id = s.id AND g.event_id = ANY(${filter.event}) AND ${sql.raw(GOING)})`,
     );
   }
   if (filter.country) conditions.push(sql`s.country = ANY(${filter.country})`);
@@ -467,7 +468,7 @@ export async function listSupporters(
       ? query<{ id: number; event: string; status: string }>(
           `SELECT k.supporter_id::int AS id, e.name AS event, g.approval_status AS status
            FROM luma_guests g JOIN supporter_links k ON k.luma_user_id = g.user_id JOIN luma_events e ON e.id = g.event_id
-           WHERE k.supporter_id = ANY($1) AND g.event_id = ANY($2) AND ${REGISTERED} ORDER BY e.start_at, e.id`,
+           WHERE k.supporter_id = ANY($1) AND g.event_id = ANY($2) AND ${GOING} ORDER BY e.start_at, e.id`,
           [ids, filter.event],
         )
       : [],

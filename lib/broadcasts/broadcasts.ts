@@ -507,7 +507,7 @@ export function wroteIn(slug: string): string {
   return `wrote:${slug}`;
 }
 
-/** The condition that someone registered for Luma event `id`, past or to come, as the Event filter counts it (REGISTERED in lib/supporters/records.server.ts). */
+/** The condition that someone is going to Luma event `id`, past or to come, as the Event filter counts it (GOING in lib/supporters/records.server.ts). */
 export function registeredFor(id: string): string {
   return `event:${id}`;
 }

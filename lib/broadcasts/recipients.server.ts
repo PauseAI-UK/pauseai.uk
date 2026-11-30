@@ -23,7 +23,7 @@ import type { ContactPermission, Topic } from "@/lib/supporters/contact-permissi
 import { staffDate } from "@/lib/staff-time";
 import type { SupporterRow } from "@/lib/supporters/supporters";
 import { query } from "@/lib/server/db.server";
-import { listSupporters, REGISTERED, supporterChoices, supportersFoundBy } from "@/lib/supporters/records.server";
+import { GOING, listSupporters, supporterChoices, supportersFoundBy } from "@/lib/supporters/records.server";
 import { supportersCopy } from "@/lib/supporters/copy";
 import { broadcastsCopy } from "./copy";
 
@@ -94,7 +94,7 @@ async function partsOf(ids: number[]): Promise<Map<number, string[]>> {
        FROM supporter_links k JOIN letters_from_supporters l ON l.entry_id = k.form_entry_id WHERE k.supporter_id = ANY($1)
      UNION SELECT k.supporter_id::int, NULL, g.event_id
        FROM supporter_links k JOIN luma_guests g ON g.user_id = k.luma_user_id
-       WHERE k.supporter_id = ANY($1) AND ${REGISTERED}`,
+       WHERE k.supporter_id = ANY($1) AND ${GOING}`,
     [ids],
   );
   const parts = new Map<number, string[]>();

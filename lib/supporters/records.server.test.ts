@@ -617,8 +617,9 @@ describeWithDatabase("listSupporters and getSupporter", () => {
     ]);
   });
 
-  it("finds by an event only those Luma still lists as its guests", async () => {
+  it("finds by an event only those going to it, whom Luma still lists as its guests", async () => {
     await people();
+    // Sam is off Luma's guest list, so isn't going.
     await query("UPDATE luma_guests SET removed_at = now() WHERE user_id = 'usr-2'");
     expect(await names({ event: ["evt-1"] })).toEqual(["Jane", "Old"]);
     expect(await names({ not: { event: ["evt-1"] } })).toContain("Sam");
@@ -627,6 +628,10 @@ describeWithDatabase("listSupporters and getSupporter", () => {
       ["Jane", [{ event: "evt-1", status: "approved" }]],
       ["Old", [{ event: "evt-1", status: "approved" }]],
     ]);
+    // Nor is someone waitlisted, or awaiting approval.
+    await query("UPDATE luma_guests SET removed_at = NULL, approval_status = 'waitlist' WHERE user_id = 'usr-2'");
+    await query("UPDATE luma_guests SET approval_status = 'pending_approval' WHERE user_id = 'usr-1'");
+    expect(await names({ event: ["evt-1"] })).toEqual(["Old"]);
   });
 
   it("filters by events, campaigns, nation and nearness, and places each", async () => {
@@ -640,17 +645,15 @@ describeWithDatabase("listSupporters and getSupporter", () => {
     const [{ campaign }] = await query<{ campaign: string }>("SELECT campaign FROM letters_from_supporters LIMIT 1");
     expect(await names({ campaign, wrote: true })).toEqual(["Pat"]);
     expect(await names({ campaign, wrote: false })).toEqual(["Sam", "Jane", "Old"]);
-    // The Event filter's rows have their registrations for its events and how each stands; the Campaign filter's
-    // writers, when they first wrote in it. Without the filter, neither.
-    await query("UPDATE luma_guests SET approval_status = 'waitlist' WHERE user_id = 'usr-2'");
+    // The Event filter's rows have their registrations for its events; the Campaign filter's writers, when they
+    // first wrote in it. Without the filter, neither.
     const at = await listSupporters({ sort: "name", dir: "asc", page: 1, event: ["evt-1", "evt-none"] });
     expect(at.supporters.map((s) => [s.name, s.registrations])).toEqual([
       ["Jane", [{ event: "evt-1", status: "approved" }]],
       ["Old", [{ event: "evt-1", status: "approved" }]],
-      ["Sam", [{ event: "evt-1", status: "waitlist" }]],
+      ["Sam", [{ event: "evt-1", status: "approved" }]],
     ]);
     expect(at.supporters[0]).not.toHaveProperty("wroteAt");
-    await query("UPDATE luma_guests SET approval_status = 'approved' WHERE user_id = 'usr-2'");
     const writers = await listSupporters({ sort: "name", dir: "asc", page: 1, campaign, wrote: true });
     expect(writers.supporters.map((s) => [s.name, s.wroteAt])).toEqual([["Pat", new Date("2026-06-01T09:00:00Z")]]);
     const others = await listSupporters({ sort: "name", dir: "asc", page: 1, campaign, wrote: false });

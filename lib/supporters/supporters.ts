@@ -231,7 +231,7 @@ export type SupporterWho = {
   activity?: SupporterBadge[];
   /** Has any of these answers about a topic by a channel, or is blocked, at any of their addresses or numbers. */
   contact?: ContactState[];
-  /** Registered for any of these Luma events, by ID, as REGISTERED counts it (records.server.ts). */
+  /** Going to any of these Luma events, by ID, as GOING counts it (records.server.ts). */
   event?: string[];
   /** Wrote a letter in this campaign, by slug; or, with `wrote` false, never did. */
   campaign?: string;
