@@ -33,12 +33,13 @@ lib/                      logic, data and words; no React state
   <feature>/              a staff feature's logic (Feature folders, below)
   server/                 infrastructure: the database, settings, problems,
                           the import and audit logs' keeping
-    outside-services/     one binding per outside service, the only code that calls one
+    outside-services/     one binding per outside service, the only code that calls one,
+                          and what ControlAI's pages say
     fixtures/             what a fixture build answers instead of the outside services
   content/                the site's content as typed data: people, posts, briefings, ...
   email-parsing/          reading email: addresses, MIME, subjects, quoted mail
   collateral/             the collateral tool's drawing engine
-  *.ts                    small helpers, the staff lists' machinery, the public site's helpers
+  *.ts                    small helpers, how a staff list and form are made, the public site's helpers
 styles/                   the two global stylesheets (Styling, below)
 public/                   files served as they are
 data/                     the survey figures and signatories lib/content/ imports
@@ -101,7 +102,7 @@ uses only rows below it:
 
 ```
 jobs          every feature whose work a job does
-oversight     supporters, politicians, letters, broadcasts
+oversight     asks, supporters, politicians, letters, broadcasts
 broadcasts    supporters, politicians, letters, mailings, campaigns
 events        supporters
 erasure       supporters, letters
@@ -146,10 +147,11 @@ it.
   politicians' imports keep their runs in the import log
   (`lib/import-runs.ts`, `lib/server/import-runs.server.ts`). In
   `oversight` or `jobs`, the features they log would have to use those.
-  Reading them back for their pages is oversight's and jobs'. Only the
-  sending layer is below them, as the import log emails staff about a
-  failed run; the audit log's entries name features' types, which cost
-  nothing at run time.
+  Reading them back for their pages is oversight's and jobs'. They use no
+  feature's code: the import log is handed what emails staff about a
+  failed run (`RunAlert`, which each caller of `asRun()` gives it, the
+  sending layer's `alertStaffOfRun`), and the audit log's entries name
+  features' types, which cost nothing at run time.
 - **Asks stand alone.** An ask needs nothing of politicians, while a
   politician's record, list and page all show answers to asks. So
   politicians, mailings and letters use asks.
@@ -181,10 +183,14 @@ it.
   whatever the feature (the database, `sql`, settings, problems, runs, the
   outside services' bindings, the fixtures, MIME, the lists' search,
   downloads and saved filters). A feature's server code is in its own
-  folder. Two kinds of file there read a feature's pure code: the saved
-  filters, which know each list's filters (below), and the bindings for
-  the bodies' lists of members and postcodes, which read politicians'
-  parsing of a list and constituencies' names.
+  folder. A binding fetches, and gives back what its service answered; the
+  feature that asked knows the service's paths and reads the answer, as
+  politicians' does each body's list of members
+  (`lib/politicians/official-lists.server.ts`). ControlAI's two pages are
+  the exception, read beside their binding
+  (`outside-services/controlai-letter.ts`, `controlai-statement.ts`), as
+  the jobs, politicians' profiles, the import log and the public campaign
+  pages all read them, and they need nothing of a feature.
 - **`CampaignName` is at the top of `_components/`.** Supporters',
   politicians', letters' and the audit log's pages show a campaign's link.
   In campaigns, it would make politicians use campaigns, which use
@@ -204,17 +210,27 @@ the higher one pass it in, as above. The words follow the same order
 ### What every feature stands on
 
 At the top of `_components/`, of `lib/` and of `lib/server/` is only what
-stays outside the features: the staff lists' and forms' machinery
-(`lib/staff-lists.ts`, `lib/staff-search.ts`, `lib/staff-list-filters.ts`,
-saved filters), the staff frame's logic (`lib/staff-sections.ts`), the
-audit and import logs, small helpers (`lib/found.ts`, `lib/now.ts`), and
-the public site's own (`lib/site-events.ts`).
-Most of it uses no feature. The staff lists' machinery is the exception:
-it knows every list's filters, so it reads their values from each
-feature's `lib/` folder, and each list uses it. `STAYS` in
-`tests/checks/staff-components.test.ts` lists each file, with why. The
-check fails on a file not on the list, so a new file goes in its feature's
-folder, or on the list with its reason.
+stays outside the features: how a staff list and a form are made
+(`lib/staff-lists.ts`, `lib/staff-list-filters.ts`, `lib/staff-forms.ts`,
+the saved and stored filters), the staff frame's logic
+(`lib/staff-sections.ts`), the audit and import logs, small helpers
+(`lib/found.ts`, `lib/now.ts`), and the public site's own
+(`lib/site-events.ts`). `STAYS` in `tests/checks/staff-components.test.ts`
+lists each file, with why. The check fails on a file not on the list, so a
+new file goes in its feature's folder, or on the list with its reason.
+
+None of it uses a feature's code, so a change to a feature reaches only
+that feature and those above it. `lib/`'s top-level files and `lib/server/`
+may import a feature's types, which cost nothing at run time, and nothing
+else of it (`belowFeaturesLayer` in `eslint.config.mjs`). What needs to
+know every feature sits above them all, in `app/`: the lists with saved
+filters are put together in `app/(staff)/staff/saved-lists.ts`, from each
+feature's own list. Where one of these files needs something of a
+feature, the feature hands it in, or the code moves into the feature: a
+form whose reading needs a feature's values is read there
+(`lib/asks/forms.ts`), and a list's definition, parser and known values
+are its feature's (`lib/<feature>/list-search.ts`,
+`filter-problems.server.ts`).
 
 ## Where things go
 
@@ -272,9 +288,13 @@ text may be written in the page.
   own (`asks`) has no components' copy.
 - **Words several features share** are `staffVocabulary`
   (`lib/staff-vocabulary.ts`): the kit's (the page title, the trail,
-  deleting, a list's search, filters and paging) and the domain's (houses,
-  statuses, countries, fields, the politicians' markers). The staff frame's
-  page names are `shellCopy` (`_components/shell/copy.ts`).
+  deleting, a list's search, filters and paging), and the few of the
+  domain's that features which can't use one another both read (whether a
+  person is in office, the politicians' markers). A feature's words that
+  others read are in its own copy, which they import: the houses, nations
+  and a politician's fields in `politiciansCopy`, an answer's words in
+  `asksCopy`. The staff frame's page names are `shellCopy`
+  (`_components/shell/copy.ts`).
 - **Words below every feature** are with the code below every feature: the
   import log's `importRunsCopy` (`lib/import-runs-copy.ts`), and the
   server's own problems, `serverProblems` (`lib/server/copy.ts`), and what
@@ -339,6 +359,10 @@ holds it.
   and what every feature stands on: `ui/`, `shell/`, `components/`, `lib/`'s
   top-level files, `lib/server/`, `lib/content/` and `lib/email-parsing/`.
   `tests/checks/feature-imports.test.ts` tests the rule itself.
+- **What every feature stands on imports no feature's code**: `lib/`'s
+  top-level files and `lib/server/` import only types from a feature's
+  folder (`belowFeaturesLayer` in `eslint.config.mjs`, tested with the rule
+  above; "What every feature stands on", above).
 - **Only feature folders**: a file at the top of `_components/`, `lib/` or
   `lib/server/` is on `STAYS` (`tests/checks/staff-components.test.ts`;
   "What every feature stands on", above).
@@ -354,7 +378,7 @@ holds it.
   `? :`, `&&`, `||`, `??`, `?.`, `switch`, loop, `try` or default value
   (`tests/checks/thin-pages.test.ts`). A page that 404s on a missing record
   calls `found()` (`lib/found.ts`); one that reads a filter from its URL
-  calls a parser (`lib/staff-search.ts`); one whose markup depends on state
+  calls its list's parser (`lib/<feature>/list-search.ts`); one whose markup depends on state
   renders a component that takes it as props (`LoginForm`).
 - **Redirects are in `next.config.ts`**, in its `redirects()`, never a page
   that calls `redirect()`: on a click within the site, such a page shows
@@ -374,15 +398,20 @@ holds it.
   route handler and Server Action (`tests/checks/staff-auth.test.ts`).
   `proxy.ts` only checks the cookie exists. A page that shows more to
   staff who may see supporters asks `canSeeSupporters(staff)`.
-- **A staff list is defined once** (`defineStaffList` in
-  `lib/staff-lists.ts`): its page, permission, URL parameters, which of
+- **A staff list is defined once**, in its feature's
+  `lib/<feature>/list-search.ts`, with `defineStaffList`
+  (`lib/staff-lists.ts`): its page, permission, URL parameters, which of
   them choose what it shows, and its sortable columns. From that come its
   URL's types and reading, its sort, its headings and what a saved filter
-  keeps. Its parser (`lib/staff-search.ts`) says only what each filter
-  means; its filter bar's filters (`lib/staff-list-filters.ts`) are named by
-  its parameters. A list with saved filters is one of `SAVED`
-  (`lib/saved-filters.ts`), and its page calls `requireStaff()`, then
-  `openSavedList()` (`app/(staff)/staff/saved-lists.server.ts`).
+  keeps. Its parser, beside its definition, says only what each filter
+  means; its filter bar's filters (`lib/<feature>/list-filters.ts`, made
+  with `listFilters` in `lib/staff-list-filters.ts`) are named by its
+  parameters. A list whose filters are kept, saved or by a mailing, has a
+  `name`, and says which of a kept filter's values the site no longer
+  knows (`lib/<feature>/filter-problems.server.ts`). A list with saved
+  filters is one of `SAVED` (`app/(staff)/staff/saved-lists.ts`), and its
+  page calls `requireStaff()`, then `openSavedList()`
+  (`app/(staff)/staff/saved-lists.server.ts`).
 - **Layouts own the chrome.** Pages don't render `<Nav>`; their route
   group's layout does, through `SiteFrame` (`tests/checks/site-frame.test.ts`).
 
@@ -529,7 +558,8 @@ holds it.
     that isn't what it passes. Staff can't cause that by typing, so it's a
     bug in the form or a request made up. The action throws, after
     `requireStaff()`, and it's kept as an error. The readers in
-    `lib/staff-forms.ts` throw for these (`ownId()`, `savedListFrom()`),
+    `lib/staff-forms.ts` throw for these (`ownId()`, `ownText()`), as do
+    those a feature builds on them (`askFrom()` in `lib/asks/forms.ts`),
     so an action can't forget to check.
   - **Staff typed something the form can't take**, such as a name that's
     only spaces. The action answers a reason, such as `"blank"`, and the

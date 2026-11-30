@@ -3,7 +3,7 @@ import { found } from "@/lib/found";
 import { messageCopy } from "@/lib/broadcasts/pages.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { staffFirstName } from "@/lib/email/staff-address.server";
-import { mailingId } from "@/lib/staff-search";
+import { rowId } from "@/lib/list-params";
 import MessageCopyView from "../../../../_components/broadcasts/MessageCopyView";
 import Page from "../../../../_components/ui/Page";
 import { answerReplyNow, dealWithReplyNow, reactToReplyNow } from "../../../../_components/broadcasts/actions";
@@ -14,7 +14,7 @@ type Params = { params: Promise<{ id: string; copy: string }> };
 /** The copy in the URL, or a 404. */
 async function copyOf(params: Params["params"]) {
   const { id, copy } = await params;
-  return found(await messageCopy(found(mailingId(id)), found(mailingId(copy))));
+  return found(await messageCopy(found(rowId(id)), found(rowId(copy))));
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {

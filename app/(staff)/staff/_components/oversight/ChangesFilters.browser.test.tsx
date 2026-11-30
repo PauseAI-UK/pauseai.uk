@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
-import { changesSearch } from "@/lib/staff-search";
+import { changesSearch } from "@/lib/oversight/list-search";
 import ChangesFilters, { changeWords } from "./ChangesFilters";
 import { chips } from "@/tests/browser/staff";
 import { oversightCopy } from "@/lib/oversight/copy";

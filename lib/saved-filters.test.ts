@@ -9,11 +9,41 @@ import {
   urlParams,
   withoutValues,
 } from "./saved-filters";
+import { defineStaffList } from "./staff-lists";
+
+/** A list that keeps its tab in a saved filter, and one that keeps only what it shows. */
+const EVENTS = defineStaffList({
+  name: "events",
+  path: "/staff/events",
+  needs: "account",
+  params: { when: "one", q: "one", owner: "many", tag: "many", removed: "one", sort: "one", dir: "one", saved: "one" },
+  choosing: ["q", "owner", "tag", "removed"],
+  kept: ["when"],
+});
+const POLITICIANS = defineStaffList({
+  name: "politicians",
+  path: "/staff/politicians",
+  needs: "account",
+  params: {
+    q: "one",
+    house: "one",
+    status: "one",
+    party: "many",
+    sort: "one",
+    dir: "one",
+    page: "one",
+    mailing: "one",
+    tab: "one",
+    saved: "one",
+  },
+  choosing: ["q", "house", "status", "party"],
+  sorts: { columns: { name: "asc" }, fallback: "name" },
+});
 
 describe("savedParams", () => {
   it("keeps a list's filters, its tab and its sort, without blanks; a list where one repeats", () => {
     expect(
-      savedParams("politicians", {
+      savedParams(POLITICIANS, {
         q: "dummy",
         house: "commons",
         party: ["Labour", "!Green"],
@@ -27,10 +57,7 @@ describe("savedParams", () => {
       }),
     ).toEqual({ q: "dummy", house: "commons", party: ["Labour", "!Green"], sort: "name", dir: "desc" });
     expect(
-      savedParams("supporters", { near: "Leeds", within: "25", q: "jo", erased: "1", why: "mail", page: "2" }),
-    ).toEqual({ near: "Leeds", within: "25", q: "jo" });
-    expect(
-      savedParams("events", { when: "past", owner: "!a@pauseai.uk", removed: "yes", sort: "name", saved: "1" }),
+      savedParams(EVENTS, { when: "past", owner: "!a@pauseai.uk", removed: "yes", sort: "name", saved: "1" }),
     ).toEqual({
       when: "past",
       owner: "!a@pauseai.uk",
@@ -42,8 +69,8 @@ describe("savedParams", () => {
 
 describe("choosingParams", () => {
   it("leaves out the sort, and the events list's tab", () => {
-    expect(choosingParams("events", { when: "past", tag: "Talk", sort: "name", dir: "asc" })).toEqual({ tag: "Talk" });
-    expect(choosingParams("politicians", { house: "lords", sort: "name" })).toEqual({ house: "lords" });
+    expect(choosingParams(EVENTS, { when: "past", tag: "Talk", sort: "name", dir: "asc" })).toEqual({ tag: "Talk" });
+    expect(choosingParams(POLITICIANS, { house: "lords", sort: "name" })).toEqual({ house: "lords" });
   });
 });
 
@@ -82,11 +109,11 @@ describe("withoutValues", () => {
 
 describe("savedFilterHref", () => {
   it("is the list's page with the filter and its ID", () => {
-    expect(savedFilterHref("events", 7, { when: "past" }, {})).toBe("/staff/events?when=past&saved=7");
+    expect(savedFilterHref("/staff/events", 7, { when: "past" }, {})).toBe("/staff/events?when=past&saved=7");
   });
 
   it("keeps what's carried", () => {
-    expect(savedFilterHref("politicians", 7, { party: ["a", "b"] }, { mailing: "12" })).toBe(
+    expect(savedFilterHref("/staff/politicians", 7, { party: ["a", "b"] }, { mailing: "12" })).toBe(
       "/staff/politicians?party=a&party=b&mailing=12&saved=7",
     );
   });

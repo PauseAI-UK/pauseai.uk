@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { CONTROLAI_STATEMENT_ASK } from "@/lib/asks/asks";
-import { CONTROLAI_STATEMENT_PAGE } from "@/lib/controlai-statement";
+import { CONTROLAI_STATEMENT_PAGE } from "@/lib/server/outside-services/controlai-statement";
 import { NIGHTLY } from "@/lib/import-runs";
 import type { ControlAiStatementImport } from "@/lib/import-run-types";
 import { importControlAiStatement } from "./controlai-statement-import.server";

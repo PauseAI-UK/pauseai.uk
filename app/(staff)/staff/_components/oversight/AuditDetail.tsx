@@ -2,7 +2,6 @@ import StaffLink from "../ui/StaffLink";
 import StaffMember from "../ui/StaffMember";
 import { Fragment, type ReactNode } from "react";
 import type { AuditAction, AuditEvent, StoredAuditDetails } from "@/lib/audit-events";
-import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { staffDate } from "@/lib/staff-time";
 import type { FieldChange } from "@/lib/field-changes";
 import { FieldChanges, fieldLabel, fieldValue } from "../politicians/FieldChanges";
@@ -16,6 +15,7 @@ import { supportersCopy } from "../supporters/copy";
 import { politiciansCopy } from "../politicians/copy";
 import { emailCopy } from "@/lib/email/copy";
 import { oversightCopy } from "@/lib/oversight/copy";
+import { asksCopy } from "@/lib/asks/copy";
 
 const copy = oversightCopy.changes;
 
@@ -46,7 +46,7 @@ function Field({ name, value, staff }: { name: string; value: unknown; staff: bo
   }
   let shown: ReactNode;
   if (name === "kind") shown = emailCopy.emails.kinds[String(value)] ?? String(value);
-  else if (name === "status") shown = staffVocabulary.statuses[String(value)] ?? String(value);
+  else if (name === "status") shown = asksCopy.statuses[String(value)] ?? String(value);
   else if (name === "from" || name === "to" || name === "permissions") shown = permissionNames(value);
   else if (name === "changed") return <FieldChanges changed={value as Record<string, FieldChange>} />;
   else if (staff) shown = <StaffMember email={String(value)} />;
@@ -118,7 +118,7 @@ const status: LeadOf<"set status"> = (details, change) => {
   const words =
     details.status === null
       ? politiciansCopy.politician.statusCleared
-      : politiciansCopy.politician.statusSet(staffVocabulary.statuses[details.status] ?? details.status);
+      : politiciansCopy.politician.statusSet(asksCopy.statuses[details.status] ?? details.status);
   return {
     parts: [
       <Who key="about" named={change.politician} href="/staff/politicians" name="" id={details.politicianId} />,

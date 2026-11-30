@@ -1,7 +1,7 @@
 import type { Filter } from "@/lib/staff-list-filters";
 import { BACKENDS, FOUND_BY } from "@/lib/email/block-filters";
 import ChannelIcon from "@/components/ui/ChannelIcon";
-import type { BlocksSearch } from "@/lib/staff-search";
+import type { BlocksSearch } from "@/lib/email/list-search";
 import FilterBar from "../ui/FilterBar";
 import { emailCopy } from "./copy";
 

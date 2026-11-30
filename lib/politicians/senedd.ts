@@ -1,9 +1,9 @@
 // The Senedd's members, from its ModernGov web service
 // (GetCouncillorsByWard, XML, no key needed): each of its constituencies
 // with the members it elected, their party, email and terms of office. It
-// lists only the current term. The caller fetches:
-// lib/server/outside-services/senedd.ts, with a User-Agent of our own, as the
-// Senedd refuses some others.
+// lists only the current term. ./official-lists.server.ts asks for them,
+// through the binding (lib/server/outside-services/devolved-bodies.server.ts),
+// with a User-Agent of our own, as the Senedd refuses some others.
 
 import { photoAddress, type OfficialMember } from "./import-changes";
 

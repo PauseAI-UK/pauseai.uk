@@ -18,6 +18,7 @@ import { mailingsCopy } from "./copy";
 import { MailingWriterExample } from "./MailingWriter.gallery.client";
 import { politiciansCopy } from "../politicians/copy";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
+import { asksCopy } from "@/lib/asks/copy";
 
 // Following a link that saves first leaves the page, which would take the test with it.
 const { leavePage, toldPage } = vi.hoisted(() => ({ leavePage: vi.fn(), toldPage: vi.fn() }));
@@ -371,7 +372,7 @@ describe("MailingWriter", () => {
     await expect
       .element(warning())
       .toHaveTextContent(
-        copy.alreadyAnswered(1, letterAsk.title, [copy.alreadyAnsweredEach(1, staffVocabulary.statuses.signed)]),
+        copy.alreadyAnswered(1, letterAsk.title, [copy.alreadyAnsweredEach(1, asksCopy.statuses.signed)]),
       );
     await expect.element(status()).toHaveTextContent(copy.savePill.saved);
     // Its Who they are opens the list under it, the last, as it comes after those left out.
@@ -382,7 +383,7 @@ describe("MailingWriter", () => {
     const polly = page.getByRole("link", { name: "Polly Placeholder" });
     await expect.element(polly).toHaveAttribute("href", "/staff/politicians/7");
     // Her answer after her name.
-    expect(polly.element().parentElement!.textContent).toBe(`Polly Placeholder ${staffVocabulary.statuses.signed}`);
+    expect(polly.element().parentElement!.textContent).toBe(`Polly Placeholder ${asksCopy.statuses.signed}`);
     await toggle.click();
     await expect.element(polly).not.toBeInTheDocument();
   });

@@ -1,6 +1,5 @@
 import { expect, it } from "vitest";
-import { staffVocabulary } from "@/lib/staff-vocabulary";
-import { INVITED } from "./asks";
+import { ASK_STATUSES, INVITED } from "./asks";
 import { asksCopy, standingWord } from "./copy";
 
 it("names the ask being edited", () => {
@@ -8,10 +7,17 @@ it("names the ask being edited", () => {
 });
 
 it("says where someone stands on an ask: their answer, or by its kind that they were asked or never were", () => {
-  expect(standingWord("going", "event")).toBe(staffVocabulary.statuses.going);
-  expect(standingWord("declined", "letter")).toBe(staffVocabulary.statuses.declined);
-  expect(standingWord(INVITED, "event")).toBe(staffVocabulary.invited.event);
-  expect(standingWord(INVITED, "letter")).toBe(staffVocabulary.invited.letter);
-  expect(standingWord(null, "letter")).toBe(staffVocabulary.neverAsked.letter);
-  expect(standingWord(null, "event")).toBe(staffVocabulary.neverAsked.event);
+  expect(standingWord("going", "event")).toBe(asksCopy.statuses.going);
+  expect(standingWord("declined", "letter")).toBe(asksCopy.statuses.declined);
+  expect(standingWord(INVITED, "event")).toBe(asksCopy.invited.event);
+  expect(standingWord(INVITED, "letter")).toBe(asksCopy.invited.letter);
+  expect(standingWord(null, "letter")).toBe(asksCopy.neverAsked.letter);
+  expect(standingWord(null, "event")).toBe(asksCopy.neverAsked.event);
+});
+
+it("has words for every answer any kind of ask allows, and for being asked or never, in each kind's", () => {
+  expect(Object.keys(asksCopy.statuses).sort()).toEqual([...new Set(Object.values(ASK_STATUSES).flat())].sort());
+  const kinds = Object.keys(ASK_STATUSES).sort();
+  expect(Object.keys(asksCopy.invited).sort()).toEqual(kinds);
+  expect(Object.keys(asksCopy.neverAsked).sort()).toEqual(kinds);
 });

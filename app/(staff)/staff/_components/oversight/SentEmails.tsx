@@ -1,10 +1,11 @@
 import { Muted } from "@/components/ui/Text";
 import Tag from "@/components/ui/Tag";
 import type { SentEmail, SentPerson } from "@/lib/oversight/sent-emails.server";
-import type { SentEmailsSearch } from "@/lib/staff-search";
+import type { SentEmailsSearch } from "@/lib/oversight/list-search";
 import { SENT_EMAIL_FILTERS } from "@/lib/oversight/list-filters";
 import { filtersPath, pageParam } from "@/lib/list-params";
-import { clearedPath, SENT_EMAILS_LIST, type SentEmailSort } from "@/lib/staff-lists";
+import { clearedPath } from "@/lib/staff-lists";
+import { SENT_EMAILS_LIST, type SentEmailSort } from "@/lib/oversight/list-search";
 import { sortHref } from "@/lib/staff-sort";
 import { staffTime } from "@/lib/staff-time";
 import SortHeading from "../ui/SortHeading";

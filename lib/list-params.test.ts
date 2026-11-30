@@ -8,6 +8,7 @@ import {
   pairedValue,
   pairedValues,
   unpaired,
+  rowId,
 } from "./list-params";
 
 describe("pageNumber", () => {
@@ -67,5 +68,14 @@ describe("pairedValues", () => {
   it("drops a value paired with one not chosen, or with nothing, and every value while none is chosen", () => {
     expect(pairedValues(["letter"], ["other.signed", "letter.", "letter.signed"])).toEqual(["letter.signed"]);
     expect(pairedValues([], ["signed"])).toEqual([]);
+  });
+});
+
+describe("rowId", () => {
+  it("reads a whole number, and nothing else", () => {
+    expect(rowId("42")).toBe(42);
+    expect(rowId("")).toBeUndefined();
+    expect(rowId("4x")).toBeUndefined();
+    expect(rowId("-4")).toBeUndefined();
   });
 });

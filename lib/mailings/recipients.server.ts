@@ -1,13 +1,14 @@
 import "server-only";
-import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { ASK_STATUSES } from "@/lib/asks/asks";
 import { POLITICIAN_FIELDS, type MailingChoice } from "./fields";
 import { answerCondition, type MailingRecipientValues } from "./doc";
 import { listAsks, type Ask } from "@/lib/asks/records.server";
 import { mailingPoliticians, type MailingPolitician } from "@/lib/politicians/records.server";
-import { politiciansSearch } from "@/lib/staff-search";
-import type { StoredFilter } from "@/lib/staff-search";
+import { politiciansSearch } from "@/lib/politicians/list-search";
+import type { StoredFilter } from "@/lib/stored-filters";
 import { mailingsCopy } from "./copy";
+import { politiciansCopy } from "@/lib/politicians/copy";
+import { asksCopy } from "@/lib/asks/copy";
 
 // Who a mailing to politicians goes to: those ticked for it, or, for one
 // from before ticks, everyone its filter finds; of them, those with an
@@ -38,7 +39,7 @@ function fieldValues(politician: MailingPolitician): Record<string, string> {
     name: politician.name,
     constituency: politician.constituency ?? "",
     party: politician.party,
-    house: staffVocabulary.houses[politician.house],
+    house: politiciansCopy.houses[politician.house],
   };
 }
 
@@ -76,7 +77,7 @@ export function answerChoices(asks: Ask[], recipients: MailingRecipientValues[])
         label: copy.answered(copy.answerWords[status], ask.title),
         covers: covers.get(id) ?? 0,
         group: ask.title,
-        option: staffVocabulary.statuses[status],
+        option: asksCopy.statuses[status],
       };
     }),
   );

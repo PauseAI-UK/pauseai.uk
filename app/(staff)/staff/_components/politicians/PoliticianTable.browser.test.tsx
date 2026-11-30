@@ -13,6 +13,7 @@ import {
   PoliticianTableExample,
 } from "./PoliticianTable.gallery.client";
 import { exampleAsks } from "../asks/AsksList.examples";
+import { asksCopy } from "@/lib/asks/copy";
 
 const MP = examplePolitician;
 
@@ -23,17 +24,17 @@ describe("PoliticianTable headings", () => {
     await render(
       <PoliticianTable politicians={[MP]} asks={exampleAsks} search={{ q: "x", sort: "party", dir: "asc" }} />,
     );
-    const party = page.getByRole("link", { name: staffVocabulary.fields.party });
+    const party = page.getByRole("link", { name: politiciansCopy.fields.party });
     await expect.element(party).toHaveAttribute("href", "/staff/politicians?q=x&sort=party&dir=desc");
     expect(party.element().closest("th")!.getAttribute("aria-sort")).toBe("ascending");
     await expect
-      .element(page.getByRole("link", { name: staffVocabulary.fields.name }))
+      .element(page.getByRole("link", { name: politiciansCopy.fields.name }))
       .toHaveAttribute("href", "/staff/politicians?q=x&sort=name&dir=asc");
   });
 
   it.each(["letters", "replies"])("show the list by name, A to Z, for a sort it doesn't have (%s)", async (sort) => {
     await render(<PoliticianTable politicians={[MP]} asks={exampleAsks} search={{ sort, dir: "desc" }} />);
-    const name = page.getByRole("link", { name: staffVocabulary.fields.name });
+    const name = page.getByRole("link", { name: politiciansCopy.fields.name });
     expect(name.element().closest("th")!.getAttribute("aria-sort")).toBe("ascending");
     expect(document.querySelectorAll("[aria-sort]")).toHaveLength(1);
     await expect
@@ -83,7 +84,7 @@ describe("PoliticianTable", () => {
       .toHaveAttribute("href", "/staff/politicians/7");
     await expect.element(page.getByText(staffVocabulary.politicianFlags.test).first()).toBeVisible();
     await expect.element(page.getByText(politiciansCopy.politicians.emailBlocked).first()).toBeVisible();
-    await expect.element(page.getByRole("cell", { name: staffVocabulary.houses.lords }).first()).toBeVisible();
+    await expect.element(page.getByRole("cell", { name: politiciansCopy.houses.lords }).first()).toBeVisible();
     const cells = (name: string) =>
       page
         .getByRole("row")
@@ -107,13 +108,13 @@ describe("PoliticianTable", () => {
         .all()
         .map((li) => li.element().textContent);
     expect(answers("Polly Placeholder")).toEqual([
-      `${ask("edinburgh-conference-2026").title} ${staffVocabulary.statuses.declined}`,
-      `${ask("frontier-ai-letter").title} ${staffVocabulary.statuses.signed}`,
+      `${ask("edinburgh-conference-2026").title} ${asksCopy.statuses.declined}`,
+      `${ask("frontier-ai-letter").title} ${asksCopy.statuses.signed}`,
     ]);
     // The answer plain, a no crossed and a yes ticked in green, each at its ask's right and level with the other.
     const pollys = page.getByRole("row").filter({ hasText: "Polly Placeholder" });
-    const declined = pollys.getByText(staffVocabulary.statuses.declined).element();
-    const signed = pollys.getByText(staffVocabulary.statuses.signed).element();
+    const declined = pollys.getByText(asksCopy.statuses.declined).element();
+    const signed = pollys.getByText(asksCopy.statuses.signed).element();
     expect(declined.closest("strong")).toBeNull();
     expect(getComputedStyle(declined, "::before").content).toContain("✕");
     expect(getComputedStyle(signed, "::before").content).toContain("✓");
@@ -126,8 +127,8 @@ describe("PoliticianTable", () => {
     expect(getComputedStyle(title).whiteSpace).toBe("nowrap");
     expect(getComputedStyle(title).textOverflow).toBe("ellipsis");
     expect(answers("Testy McTestface MP")).toEqual([
-      `${ask("controlai-letter").title} ${staffVocabulary.statuses.signed}`,
-      `${ask("frontier-ai-letter").title} ${staffVocabulary.statuses.signed}`,
+      `${ask("controlai-letter").title} ${asksCopy.statuses.signed}`,
+      `${ask("frontier-ai-letter").title} ${asksCopy.statuses.signed}`,
     ]);
     expect(cells("Testy McTestface MP")[4]).toBe(politiciansCopy.personStatuses.retired);
     expect(cells("Nora Nothing")[6]).toBe(politiciansCopy.politicians.noAsks);
@@ -189,9 +190,9 @@ describe("PoliticianTable", () => {
     expect(th.querySelector("a")).toBeNull();
     const cell = (name: string) =>
       page.getByRole("row").filter({ hasText: name }).element().querySelectorAll("td")[th.cellIndex];
-    expect(cell("Wendy Written").textContent).toBe(staffVocabulary.invited.event);
-    expect(cell("Neil Never").textContent).toBe(staffVocabulary.neverAsked.event);
-    expect(cell("Dee Declined").textContent).toBe(staffVocabulary.statuses.declined);
+    expect(cell("Wendy Written").textContent).toBe(asksCopy.invited.event);
+    expect(cell("Neil Never").textContent).toBe(asksCopy.neverAsked.event);
+    expect(cell("Dee Declined").textContent).toBe(asksCopy.statuses.declined);
     expect(answers("Dee Declined")).toEqual([]);
     // Nothing in bold.
     expect(cell("Dee Declined").querySelector("strong")).toBeNull();
@@ -200,8 +201,8 @@ describe("PoliticianTable", () => {
       (c) => c.key === "ask-frontier-ai-letter",
     )!;
     expect(column.label).toBe(ask("frontier-ai-letter").title);
-    expect(column.text!(rows[0])).toBe(staffVocabulary.invited.letter);
-    expect(politicianContact(exampleAsks)(rows[0]).note!.join()).not.toContain(staffVocabulary.invited.letter);
+    expect(column.text!(rows[0])).toBe(asksCopy.invited.letter);
+    expect(politicianContact(exampleAsks)(rows[0]).note!.join()).not.toContain(asksCopy.invited.letter);
     // Filtered by several asks, a column for each, in the order chosen, the same ask chosen twice once.
     const keys = politicianColumns(exampleAsks, { ask: [edinburgh.slug, "frontier-ai-letter", edinburgh.slug] })
       .map((c) => c.key)
@@ -232,7 +233,7 @@ describe("PoliticianTable", () => {
     // Rows that agree on everything still show every column, with no filter fixing one.
     const rows = [plain, { ...plain, id: 8, name: "Other" }];
     const { rerender } = await render(<PoliticianTable politicians={rows} asks={[]} search={{ status: "any" }} />);
-    const { fields } = staffVocabulary;
+    const { fields } = politiciansCopy;
     expect(headings()).toEqual([
       fields.name,
       fields.house,
@@ -274,8 +275,8 @@ describe("PoliticianTable's examples in the gallery", () => {
   it("says how each stands on the ask the list is filtered by", async () => {
     await render(<PoliticianTableByAskExample />);
     const row = (name: string) => page.getByRole("row").filter({ hasText: name }).element().textContent;
-    expect(row("Wendy Written")).toContain(staffVocabulary.invited.event);
-    expect(row("Neil Never")).toContain(staffVocabulary.neverAsked.event);
+    expect(row("Wendy Written")).toContain(asksCopy.invited.event);
+    expect(row("Neil Never")).toContain(asksCopy.neverAsked.event);
   });
 
   it("says when no politician matches", async () => {
@@ -311,12 +312,12 @@ describe("the politicians list in words: its downloads, cards and filters", () =
     const keys = byNation.map((c) => c.key);
     expect(keys.indexOf("country")).toBe(keys.indexOf("constituency") + 1);
     const nation = byNation.find((c) => c.key === "country")!;
-    expect(nation.text!(rows[0])).toBe(staffVocabulary.countries[examplePolitician.country!]);
-    expect(nation.cell(rows[0])).toBe(staffVocabulary.countries[examplePolitician.country!]);
+    expect(nation.text!(rows[0])).toBe(politiciansCopy.countries[examplePolitician.country!]);
+    expect(nation.cell(rows[0])).toBe(politiciansCopy.countries[examplePolitician.country!]);
     expect(nation.text!(rows[1])).toBeNull();
     const columns = politicianColumns(exampleAsks, { status: "any" });
     expect(values(columns, rows[0])).toMatchObject({
-      house: staffVocabulary.houses.commons,
+      house: politiciansCopy.houses.commons,
       party: examplePolitician.party,
       status: politiciansCopy.personStatuses.in_office,
       constituency: examplePolitician.constituency,
@@ -350,8 +351,8 @@ describe("the politicians list in words: its downloads, cards and filters", () =
   it("says the politicians' house first, or nothing for all of them", () => {
     const parties = ["Labour"];
     expect(politicianWords({ ...emptyPoliticiansSearch, house: "lords", party: ["Labour"] }, parties, [])).toEqual([
-      staffVocabulary.houses.lords,
-      `${staffVocabulary.fields.party}: Labour`,
+      politiciansCopy.houses.lords,
+      `${politiciansCopy.fields.party}: Labour`,
     ]);
     expect(politicianWords(emptyPoliticiansSearch, parties, [])).toEqual([""]);
   });

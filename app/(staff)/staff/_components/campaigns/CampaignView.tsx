@@ -4,7 +4,7 @@ import { askHref } from "@/lib/asks/asks";
 import { campaignNamed, campaignPath } from "@/lib/content/campaigns";
 import type { CampaignSummary, CampaignVersion } from "@/lib/campaigns/campaigns.server";
 import type { LetterSummary } from "@/lib/letters/records.server";
-import { type LettersSearch } from "@/lib/staff-search";
+import type { LettersSearch } from "@/lib/letters/list-search";
 import { filtersPath, pageParam } from "@/lib/list-params";
 import { staffDate } from "@/lib/staff-time";
 import CampaignLetter from "./CampaignLetter";

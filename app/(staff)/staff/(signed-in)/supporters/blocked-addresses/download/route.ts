@@ -5,7 +5,7 @@ import { filterWords } from "@/lib/staff-list-filters";
 import { listBlocks } from "@/lib/oversight/blocks.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { staffDownload } from "@/lib/server/staff-download.server";
-import { emailsSearch } from "@/lib/staff-search";
+import { emailsSearch } from "@/lib/email/list-search";
 import { shellCopy } from "../../../../_components/shell/copy";
 
 /**

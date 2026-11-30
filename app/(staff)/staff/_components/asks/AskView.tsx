@@ -37,7 +37,7 @@ function whereItIs(url: string): string | undefined {
  * or for those asked who haven't, the words of the ask's kind.
  */
 function groupName(key: string, kind: AskKind): string {
-  return key === INVITED ? staffVocabulary.noReplyYet[kind] : staffVocabulary.statuses[key];
+  return key === INVITED ? asksCopy.noReplyYet[kind] : asksCopy.statuses[key];
 }
 
 /**

@@ -4,7 +4,7 @@ import { listAsks } from "@/lib/asks/records.server";
 import { getSupporterLetter } from "@/lib/letters/records.server";
 import { getPolitician } from "@/lib/politicians/records.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
-import { letterId } from "@/lib/staff-search";
+import { rowId } from "@/lib/list-params";
 import FindInGmail from "../../../_components/letters/FindInGmail";
 import { letterTitle } from "../../../_components/letters/LetterHistory";
 import { SupporterLetterThread } from "../../../_components/letters/LetterThread";
@@ -18,7 +18,7 @@ type Params = { params: Promise<{ id: string }> };
 
 /** The supporter's letter with the ID in the URL, or a 404. */
 async function letterOf(params: Params["params"]) {
-  return found(await getSupporterLetter(found(letterId((await params).id))));
+  return found(await getSupporterLetter(found(rowId((await params).id))));
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {

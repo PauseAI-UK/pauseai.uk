@@ -19,8 +19,10 @@ const STAYS: Record<string, string[]> = {
     "CampaignName",
   ],
   lib: [
-    // The staff lists and forms, which every feature's lists and forms are made with, and the politicians'
-    // markers, which the politicians', letters' and every email's lists filter by.
+    // What every feature's lists and forms are made with: how a list, its filter bar, and a filter that's saved
+    // or kept by a mailing are defined and read. Each list's own definition is its feature's
+    // (lib/<feature>/list-search.ts). And the politicians' markers, which the politicians', letters' and every
+    // email's lists filter by.
     "filter-choices",
     "list-params",
     "politician-flags",
@@ -29,14 +31,13 @@ const STAYS: Record<string, string[]> = {
     "staff-list",
     "staff-list-filters",
     "staff-lists",
-    "staff-search",
     "staff-sort",
     "staff-vocabulary",
+    "stored-filters",
     "time-windows",
     // A staff member's name in words, which every feature that shows who did something uses.
     "staff-member",
-    // The staff page to go back to after a form, which the asks', mailings', saved filters' and Gmail's forms take,
-    // apart from staff-search so a form that needs only it doesn't import every list's search.
+    // The staff page to go back to after a form, which the asks', mailings', saved filters' and Gmail's forms take.
     "staff-back",
     // The audit log, which every feature writes to: what each entry holds, and a field's change.
     "audit-events",
@@ -69,7 +70,6 @@ const STAYS: Record<string, string[]> = {
     // The public site's own.
     "analytics",
     "calendar-days",
-    "controlai-letter",
     "event-image-hosts",
     "going",
     "map-connector",
@@ -82,8 +82,6 @@ const STAYS: Record<string, string[]> = {
     "site-events-url",
     "storyRender",
     "trackers",
-    // ControlAI's statement's signatories, which its import (jobs), politicians' official profiles and its binding read.
-    "controlai-statement",
     // The import log, which every job keeps its runs in, whichever feature's it is: each job's name, page and
     // schedule, when its cron next runs, and what its runs found (types alone, so adding to one reaches no flow), and its words.
     "cron",

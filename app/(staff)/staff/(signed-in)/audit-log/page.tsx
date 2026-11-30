@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { changeChoices, recentChanges } from "@/lib/oversight/audit-log.server";
 import { canSeeSupporters, requireStaff } from "@/lib/accounts/auth.server";
-import type { ChangesSearch } from "@/lib/staff-search";
+import type { ChangesSearch } from "@/lib/oversight/list-search";
 import { type ParamValue } from "@/lib/list-params";
 import { deleteFilter, renameFilter, saveFilter, updateFilter } from "../../saved-filter-actions";
 import ChangesFilters, { changeWords } from "../../_components/oversight/ChangesFilters";

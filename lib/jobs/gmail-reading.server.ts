@@ -7,7 +7,7 @@ import { query } from "@/lib/server/db.server";
 import { handleDeliveryProblem } from "@/lib/oversight/delivery-problems.server";
 import { lettersInbox } from "@/lib/letters/letters-inbox.server";
 import { readLettersInbox } from "@/lib/letters/letters-inbox-reading.server";
-import { notifyStaff, staffLink } from "@/lib/email/notifications.server";
+import { alertStaffOfRun, notifyStaff, staffLink } from "@/lib/email/notifications.server";
 import { gmailReadingState } from "@/lib/email/gmail-accounts.server";
 import { gmailAccess, saveGmailName, saveHistoryId } from "@/lib/email/gmail-access.server";
 import { asRun, type Ran } from "@/lib/server/import-runs.server";
@@ -323,7 +323,7 @@ const SEARCH_FOR_MS = 5_000;
  * messages, so only one goes at a time (lib/jobs/jobs.server.ts).
  */
 export async function readGmail(startedBy: string, request?: Request): Promise<GmailReadResult> {
-  const { result } = await asRun(JOB, startedBy, () => readAll(request));
+  const { result } = await asRun(JOB, startedBy, alertStaffOfRun, () => readAll(request));
   return result;
 }
 

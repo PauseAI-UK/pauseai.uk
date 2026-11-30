@@ -12,12 +12,13 @@ import {
 } from "@/lib/supporters/contact-permissions";
 import type { SupportersPage } from "@/lib/supporters/records.server";
 import { campaignNamed } from "@/lib/content/campaigns";
-import { type SupportersSearch } from "@/lib/staff-search";
+import type { SupportersSearch } from "@/lib/supporters/list-search";
 import { anyAndNone, filtersPath, pageParam, valuesOf, type Params } from "@/lib/list-params";
 import { phoneWords } from "@/lib/phone";
 import { datesHeldTogether, staffDate } from "@/lib/staff-time";
 import { sortHref } from "@/lib/staff-sort";
-import { clearedPath, SUPPORTERS_LIST, type SupporterSort } from "@/lib/staff-lists";
+import { clearedPath } from "@/lib/staff-lists";
+import { SUPPORTERS_LIST, type SupporterSort } from "@/lib/supporters/list-search";
 import {
   registrationStatus,
   SUPPORTERS_PAGE_SIZE,
@@ -90,7 +91,7 @@ function reasonsFound(states: ContactState[], s: SupporterRow): string[] {
 
 /** The nation a supporter's place is in, in words, or null where we don't know it. */
 function nationOf(s: SupporterRow): string | null {
-  return s.place?.country ? staffVocabulary.countries[s.place.country] : null;
+  return s.place?.country ? politiciansCopy.countries[s.place.country] : null;
 }
 
 /**
@@ -323,7 +324,7 @@ function contactCard(states: ContactState[], s: SupporterRow): Contact {
     address: {
       locality: s.place?.name,
       postcode: s.postcode,
-      country: s.place?.country && staffVocabulary.countries[s.place.country],
+      country: s.place?.country && politiciansCopy.countries[s.place.country],
     },
     note,
     url: `${PATH}/${s.id}`,

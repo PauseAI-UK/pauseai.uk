@@ -1,4 +1,4 @@
-import type { Picked } from "@/lib/staff-search";
+import type { Picked } from "@/lib/stored-filters";
 
 // How a mailing's ticks are said (StoredFilter's `picked`): as the group
 // everyone a filter found was ticked from, then those added and taken off

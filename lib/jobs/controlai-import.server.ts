@@ -1,10 +1,16 @@
 import "server-only";
 import { CONTROLAI_LETTER_ASK } from "@/lib/asks/asks";
-import { CONTROLAI, matchSignatories, signatoriesIn, type Candidate } from "@/lib/controlai-letter";
+import {
+  CONTROLAI,
+  matchSignatories,
+  signatoriesIn,
+  type Candidate,
+} from "@/lib/server/outside-services/controlai-letter";
 import type { ControlAiImportResult } from "@/lib/import-run-types";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction } from "@/lib/server/db.server";
 import { asRun } from "@/lib/server/import-runs.server";
+import { alertStaffOfRun } from "@/lib/email/notifications.server";
 import { fetchLetter } from "@/lib/server/outside-services/controlai.server";
 import { now } from "@/lib/now";
 import { londonDayTime } from "@/lib/staff-time";
@@ -24,7 +30,7 @@ const MIN_SIGNATORIES = 5;
 
 /** Reads the letter and makes the bill's statuses match it. Keeps the result, or the failure, then throws it on. */
 export async function importControlAiLetter(startedBy: string): Promise<ControlAiImportResult> {
-  const { result } = await asRun(JOB, startedBy, async () => {
+  const { result } = await asRun(JOB, startedBy, alertStaffOfRun, async () => {
     const { pdfUrl, text } = await fetchLetter();
     const signatories = signatoriesIn(text);
     if (signatories.length < MIN_SIGNATORIES) {

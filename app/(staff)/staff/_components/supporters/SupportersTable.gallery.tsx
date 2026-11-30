@@ -1,7 +1,7 @@
 // SupportersTable in the component gallery (app/(tools)/gallery/), in the staff supporters group
 // (app/(tools)/gallery/_examples/staff-supporters.tsx).
 import type { Example } from "@/app/(tools)/gallery/_components/types";
-import { supportersSearch } from "@/lib/staff-search";
+import { supportersSearch } from "@/lib/supporters/list-search";
 import StaffPage from "../ui/StaffPage";
 import SupportersTable from "./SupportersTable";
 import { exampleSupporterRows } from "./SupportersTable.examples";

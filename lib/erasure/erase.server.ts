@@ -9,7 +9,7 @@ import { deleteOneOffBlobs, eraseOneOffs, eraseRepliesToFormLetters } from "@/li
 import { eraseFromSavedFilters } from "@/lib/server/saved-filters.server";
 import { refreshSupportersList } from "@/lib/supporters/facts.server";
 import { problem } from "@/lib/server/problems.server";
-import type { EraseLeftover } from "@/lib/staff-search";
+import type { EraseLeftover } from "./leftovers";
 import { erasureProblems } from "./copy";
 
 // Erasing a supporter, when they ask to be forgotten: for each source,

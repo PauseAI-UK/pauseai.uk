@@ -1,5 +1,5 @@
 // Each staff list's filter bar: its filters, in their order, each named by
-// its parameter in the list's definition (lib/staff-lists.ts), with its
+// its parameter in the list's definition (lib/<feature>/list-search.ts), with its
 // label and choices. Whether one can be chosen more than once is its
 // parameter's: one the URL gives several times repeats. What a list's page
 // gives its bar (`choices`) is what comes from the database or the page,

@@ -18,6 +18,7 @@ import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
 import { dashboardCopy } from "@/app/(staff)/staff/_components/dashboard/copy";
 import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
 import { campaignsCopy } from "@/app/(staff)/staff/_components/campaigns/copy";
+import { asksCopy } from "@/lib/asks/copy";
 
 export const section: Section = { name: "Letters and bounces", part: "Staff pages", order: 100 };
 
@@ -175,7 +176,7 @@ test("A letter's page", async ({ page, flowDatabase }) => {
   const ask = page.getByRole("region", { name: lettersCopy.letters.detail.ask });
   await expect(ask.getByRole("link", { name: campaigns[0].title })).toBeVisible();
   await openBubble(ask.getByRole("button", { name: politiciansCopy.politician.edit }));
-  await page.getByRole("radio", { name: staffVocabulary.statuses.signed }).click();
+  await page.getByRole("radio", { name: asksCopy.statuses.signed }).click();
   const note = page.getByLabel(politiciansCopy.politician.note);
   await note.fill("Signed, says their reply");
   // The clicks and typing scroll their fields into view, after the bubble's own scroll: the frame is of the

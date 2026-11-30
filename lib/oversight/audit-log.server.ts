@@ -1,5 +1,5 @@
 import "server-only";
-import type { ChangeSort } from "@/lib/staff-lists";
+import type { ChangeSort } from "./list-search";
 import { windowStart } from "@/lib/time-windows";
 import type { SortSpec } from "@/lib/staff-sort";
 import { auditActions, type AuditEntry } from "@/lib/server/audit.server";

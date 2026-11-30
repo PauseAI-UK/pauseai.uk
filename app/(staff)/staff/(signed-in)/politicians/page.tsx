@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { listAsks } from "@/lib/asks/records.server";
 import { politiciansPageData } from "@/lib/mailings/pages.server";
 import { listParties } from "@/lib/politicians/records.server";
-import type { PoliticiansSearch } from "@/lib/staff-search";
+import type { PoliticiansSearch } from "@/lib/politicians/list-search";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import {
   deleteMailingDraft,

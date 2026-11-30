@@ -3,7 +3,7 @@ import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { campaigns } from "@/lib/content/email-your-mp";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
-import { changesSearch } from "@/lib/staff-search";
+import { changesSearch } from "@/lib/oversight/list-search";
 import ChangesTable from "./ChangesTable";
 import { exampleChanges } from "./ChangesTable.examples";
 import { downloads } from "@/tests/browser/staff";
@@ -12,6 +12,7 @@ import { supportersCopy } from "../supporters/copy";
 import { politiciansCopy } from "../politicians/copy";
 import { emailCopy } from "@/lib/email/copy";
 import { oversightCopy } from "@/lib/oversight/copy";
+import { asksCopy } from "@/lib/asks/copy";
 
 const [pm] = campaigns;
 
@@ -120,7 +121,7 @@ describe("ChangesTable", () => {
   it("lists who changed what, the day in a column of its own, and every field each logged, in words, linked where there's a page", async () => {
     await render(<ChangesTable search={changesSearch({})} log={log(exampleChanges)} page={1} />);
     const copy = oversightCopy.changes;
-    const fields = staffVocabulary.fields;
+    const fields = politiciansCopy.fields;
     const labels = staffVocabulary.logged.labels;
     await expect.element(page.getByText(copy.total(exampleChanges.length))).toBeVisible();
     expect(await downloads()).toEqual([
@@ -136,7 +137,7 @@ describe("ChangesTable", () => {
     expect(rows[0].element().children[1].textContent).toBe("10:59");
     expect(rows[0].element().children[2].textContent).toBe("jo@pauseai.uk");
     const details = rows.map((row) => row.element().children[4].textContent);
-    const signed = politiciansCopy.politician.statusSet(staffVocabulary.statuses.signed);
+    const signed = politiciansCopy.politician.statusSet(asksCopy.statuses.signed);
     const cleared = politiciansCopy.politician.statusCleared;
     const odd = politiciansCopy.politician.statusSet("odd");
     const count = (n: number, key: string) => `${n} ${copy.counts[key](n)}`;
@@ -144,7 +145,7 @@ describe("ChangesTable", () => {
       `Polly Placeholder · ${signed.before}${pm.title}${signed.after}, 1 Oct 2026 · ${labels.note} By email`,
       `${copy.gone("99")} · ${cleared.before}controlai-letter${cleared.after}`,
       `Polly Placeholder · ${labels.airtableId} recPolly · ${fields.party} Labour → Independent · ${fields.email} ${staffVocabulary.logged.empty} → polly@example.org`,
-      `Polly Placeholder · ${labels.airtableId} recPolly · ${fields.house} ${staffVocabulary.houses.commons} · ${fields.salutation} Ms Placeholder · ${fields.constituency} Ipswich · ${fields.party} Labour`,
+      `Polly Placeholder · ${labels.airtableId} recPolly · ${fields.house} ${politiciansCopy.houses.commons} · ${fields.salutation} Ms Placeholder · ${fields.constituency} Ipswich · ${fields.party} Labour`,
       "Old MP",
       `polly@example.org · ${labels.kind} ${emailCopy.emails.kinds.hard}`,
       `polly@example.org · ${labels.note} Fixed in Airtable`,
@@ -156,11 +157,11 @@ describe("ChangesTable", () => {
       `samuel.whitlock@pauseai.uk · ${labels.permissions} ${accountsCopy.accounts.names.supporters}, retired`,
       `${count(3, "added")} · ${count(40, "removed")} · ${count(2, "changed")}`,
       copy.run("12"),
-      `${labels.reason} a test · Ids [1,2] · ${fields.house} atlantis · ${labels.status} ${staffVocabulary.statuses.signed}`,
+      `${labels.reason} a test · Ids [1,2] · ${fields.house} atlantis · ${labels.status} ${asksCopy.statuses.signed}`,
       `odd@example.org · ${labels.kind} weird`,
       `Polly Placeholder · ${odd.before}${pm.title}${odd.after}`,
       `2 widgets · ${labels.status} maybe · ${labels.campaign} ${pm.title}`,
-      `Old MP · ${fields.house} ${staffVocabulary.houses.commons} → ${staffVocabulary.houses.lords} · ${fields.party} Labour → ${staffVocabulary.logged.empty} · ${staffVocabulary.logged.labels.importantTarget} ${staffVocabulary.logged.off} → ${staffVocabulary.logged.on}`,
+      `Old MP · ${fields.house} ${politiciansCopy.houses.commons} → ${politiciansCopy.houses.lords} · ${fields.party} Labour → ${staffVocabulary.logged.empty} · ${staffVocabulary.logged.labels.importantTarget} ${staffVocabulary.logged.off} → ${staffVocabulary.logged.on}`,
       copy.run("13"),
       copy.run("14"),
       copy.run("15"),

@@ -1,7 +1,7 @@
 import "server-only";
 import { checkMailingDoc, isBlankMailing, letterFor, type MailingDoc } from "@/lib/mailings/doc";
 import { toText } from "@/lib/letters/format";
-import { storedFilter } from "@/lib/staff-search";
+import { storedFilter } from "@/lib/stored-filters";
 import { type Params } from "@/lib/list-params";
 import {
   approvalProblems,
@@ -82,11 +82,12 @@ import { broadcastParts, supporterAudience } from "./recipients.server";
 import { pictureAddress, pictureOf } from "./text-pictures.server";
 import { config } from "@/lib/server/config.server";
 import { notifyStaff, staffLink } from "@/lib/email/notifications.server";
-import { filterProblems } from "@/lib/server/stored-filters.server";
+import { supportersFilterProblems } from "@/lib/supporters/filter-problems.server";
 import { consentLeftOut, type Topic } from "@/lib/supporters/contact-permissions";
 import { broadcastProblems, broadcastsCopy } from "./copy";
 import { DELAYED } from "./delayed";
 import { publicText } from "@/lib/problems";
+import { SUPPORTERS_LIST } from "@/lib/supporters/list-search";
 
 // A broadcast to supporters written on the site: a mailing to the supporters
 // list's filter, with one channel and its topics, fixed when it's made from
@@ -307,7 +308,7 @@ const topicColumns = (terms: BroadcastTerms): [Topic, Topic[]] => [terms.topics[
  * template's variants', and what each header shows its own (broadcast_headers).
  */
 export async function getWrittenBroadcast(id: number, opening = false): Promise<WrittenBroadcast | undefined> {
-  const written = await (opening ? openWrittenMailing : getWrittenMailing)(id, "supporters");
+  const written = await (opening ? openWrittenMailing : getWrittenMailing)(id, SUPPORTERS_LIST);
   if (!written) return undefined;
   const [{ templateId, ...own }] = await query<
     Pick<
@@ -385,7 +386,7 @@ const senderOf = async (channel: BroadcastChannel): Promise<{ sentFrom: string; 
  * with no Consent filter answered yes.
  */
 export async function createBroadcastDraft(by: string, params: Params): Promise<number | undefined> {
-  const filter = storedFilter("supporters", params);
+  const filter = storedFilter(SUPPORTERS_LIST, params);
   const terms = broadcastTerms(filter.params.contact);
   if (!terms) return undefined;
   const { sentFrom, fromName } = await senderOf(terms.channel);
@@ -513,7 +514,7 @@ export async function sweepDraftTemplates(db?: Queryable): Promise<void> {
 export async function changeBroadcastFilter(id: number, params: Params): Promise<boolean> {
   const broadcast = await getWrittenBroadcast(id);
   if (broadcast?.state !== "draft") return false;
-  const filter = storedFilter("supporters", params);
+  const filter = storedFilter(SUPPORTERS_LIST, params);
   if (!sameTerms(broadcastTerms(filter.params.contact), broadcast)) return false;
   await query("UPDATE mailings SET filter = $2, version = version + 1, updated_at = now() WHERE id = $1", [
     id,
@@ -538,7 +539,7 @@ export async function changeBroadcastConsent(id: number, value: string, by: stri
   // being written that has only a name isn't words yet.
   const chosen = broadcast.template?.listed ? broadcast.template.id : null;
   if (moving && hasWords({ ...broadcast, templateId: chosen })) return false;
-  const filter = storedFilter("supporters", {
+  const filter = storedFilter(SUPPORTERS_LIST, {
     ...broadcast.filter.params,
     contact: [...termsValues(terms), ...consentLeftOut(broadcast.filter.params.contact)],
   });
@@ -899,7 +900,7 @@ async function scheduleProblems(
 ): Promise<{ problems: BroadcastScheduleProblem[]; recipients: number }> {
   const [audience, unknown, sender, number, templates] = await Promise.all([
     supporterAudience(broadcast.filter, broadcast),
-    filterProblems(broadcast.filter),
+    supportersFilterProblems(broadcast.filter),
     broadcastSender(broadcast),
     textSenderNumber(),
     approvedVariants(),

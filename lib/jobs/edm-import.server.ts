@@ -1,11 +1,13 @@
 import "server-only";
 import { EDM_ASK } from "@/lib/asks/asks";
+import { EDM_API, edmSigners } from "@/lib/asks/edm";
 import type { EdmResult } from "@/lib/import-run-types";
 import { BODY_HOUSES } from "@/lib/politicians/import-changes";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction } from "@/lib/server/db.server";
 import { asRun } from "@/lib/server/import-runs.server";
-import { edmSignersNow } from "@/lib/server/outside-services/parliament.server";
+import { alertStaffOfRun } from "@/lib/email/notifications.server";
+import { parliamentJson } from "@/lib/server/outside-services/parliament.server";
 import { problem } from "@/lib/server/problems.server";
 import { jobProblems } from "./copy";
 import { publicText } from "@/lib/problems";
@@ -26,8 +28,8 @@ const BY = "parliament";
 
 /** Reads the EDM's signers and makes its ask's statuses match them. Keeps the result, or the failure, then throws it on. */
 export async function importEdm(startedBy: string): Promise<EdmResult> {
-  const { result } = await asRun(JOB, startedBy, async () => {
-    const signers = await edmSignersNow();
+  const { result } = await asRun(JOB, startedBy, alertStaffOfRun, async () => {
+    const signers = edmSigners(await parliamentJson(EDM_API));
     // The sponsor signs it as it's tabled, so none means the answer has changed shape.
     if (signers.length === 0) throw new Error("No one has signed the EDM: has Parliament's answer changed shape?");
     const result = await transaction(async (db) => {

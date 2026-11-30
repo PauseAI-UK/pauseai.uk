@@ -4,7 +4,7 @@ import { checkMailingDoc } from "@/lib/mailings/doc";
 import type { MailingChoice } from "@/lib/mailings/fields";
 import { mailingGroups, type MailingGroup } from "@/lib/mailings/groups";
 import { now } from "@/lib/now";
-import { storedFilter, type StoredFilter } from "@/lib/staff-search";
+import { storedFilter, type StoredFilter } from "@/lib/stored-filters";
 import { firstOf, pageNumber, type ParamValue } from "@/lib/list-params";
 import {
   BROADCAST_SENDER,
@@ -45,10 +45,12 @@ import {
   type BroadcastPart,
 } from "./recipients.server";
 import type { MailingBase } from "@/lib/mailings/records.server";
-import { checkStoredFilter, filterProblems } from "@/lib/server/stored-filters.server";
+import { checkStoredFilter } from "@/lib/server/stored-filters.server";
+import { supportersFilterProblems } from "@/lib/supporters/filter-problems.server";
 import { supporterChoices, type SupporterChoices } from "@/lib/supporters/records.server";
 import { broadcastsCopy } from "./copy";
 import { COPY_STATE, COPY_STATES, COPY_WHY, HELD, TO_LOOK_AT, type CopyState } from "./copy-states.server";
+import { SUPPORTERS_LIST } from "@/lib/supporters/list-search";
 
 // What the pages of broadcasts to supporters show: the list of them, a draft
 // to write, one scheduled or sent with its recipients, and one copy as sent.
@@ -167,7 +169,7 @@ export async function broadcastsPage(): Promise<{ groups: MailingGroup<Broadcast
   ]);
   const drafts = unsent.map(({ filter, topics, ...broadcast }) => ({
     broadcast,
-    audience: { filter: checkStoredFilter(filter)!, terms: { channel: broadcast.channel, topics } },
+    audience: { filter: checkStoredFilter(SUPPORTERS_LIST, filter)!, terms: { channel: broadcast.channel, topics } },
   }));
   // The parts' words, read only where a broadcast is on a template with two variants.
   const twoVariants = [...unsent, ...rows].some((row) => row.variantFor);
@@ -301,7 +303,7 @@ export type BroadcastPageData =
 async function writerData(draft: WrittenBroadcast, me: string): Promise<BroadcastWriterData> {
   const [audience, unknown, choices, sender, templates, textNumber] = await Promise.all([
     supporterAudience(draft.filter, draft),
-    filterProblems(draft.filter),
+    supportersFilterProblems(draft.filter),
     supporterChoices(),
     broadcastSender(draft),
     approvedTemplates(),
@@ -340,7 +342,7 @@ export async function newBroadcastPageData(
     broadcastParts(),
     textSenderNumber(),
   ]);
-  const filter = storedFilter("supporters", {});
+  const filter = storedFilter(SUPPORTERS_LIST, {});
   return {
     draft: {
       id: 0,

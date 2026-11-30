@@ -1,8 +1,8 @@
 // The staff events list's terms: its tabs, sorts and groupings, its filters'
-// special values, and the filter its URL says. The staff lists' shared
-// machinery (lib/staff-search.ts, the saved filters) reads these for every
-// list, so they're apart from what applies them (./list.ts), which only the
-// events page runs.
+// special values, and the filter its URL says. The list's parser, its filter
+// bar and what checks a saved filter of it (./list-search.ts,
+// ./list-filters.ts, ./filter-problems.server.ts) read these, so they're
+// apart from what applies them (./list.ts), which only the events page runs.
 import type { SortColumns, SortSpec } from "@/lib/staff-sort";
 
 /** The list's tabs: events still to come, and those past. */

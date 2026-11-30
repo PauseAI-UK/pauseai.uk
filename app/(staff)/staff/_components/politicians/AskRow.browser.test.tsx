@@ -2,11 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { refused } from "@/lib/form-result";
-import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { exampleAsks } from "../asks/AsksList.examples";
 import AskRow, { AskRows, SetAnswer, type SetStatus } from "./AskRow";
 import { examplePolitician } from "./PoliticianTable.examples";
 import { politiciansCopy } from "./copy";
+import { asksCopy } from "@/lib/asks/copy";
 
 const copy = politiciansCopy.politician;
 
@@ -21,7 +21,7 @@ describe("AskRow's form to set an answer", () => {
     );
     const row = page.getByRole("group", { name: ask.title });
     await row.getByText(copy.edit, { exact: true }).click();
-    const declined = row.getByRole("radio", { name: staffVocabulary.statuses.declined });
+    const declined = row.getByRole("radio", { name: asksCopy.statuses.declined });
     await declined.click();
     const note = row.getByLabelText(copy.note);
     await note.fill("  ");

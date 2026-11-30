@@ -5,7 +5,7 @@ import { Button, buttonClass } from "@/components/ui/Button";
 import { Checkbox, TextInput } from "@/components/ui/Controls";
 import { FieldError } from "@/components/ui/Field";
 import Table from "@/components/ui/Table";
-import { ACCOUNTS_LIST, type AccountSort } from "@/lib/staff-lists";
+import { ACCOUNTS_LIST, type AccountSort } from "@/lib/accounts/list-search";
 import { ADDED_BY_LOGIN, isStaffEmail, PERMISSIONS, type Permission } from "@/lib/accounts/permissions";
 import type { FormResult } from "@/lib/form-result";
 import { sortHref, type SortSpec } from "@/lib/staff-sort";

@@ -1,6 +1,6 @@
 // Supporters, as the staff pages show them: the shapes the server
 // (lib/supporters/records.server.ts) gives the components.
-import type { SupporterSort } from "@/lib/staff-lists";
+import type { SupporterSort } from "./list-search";
 import { permanentRedirect } from "next/navigation";
 import type { ContactPermission, ContactState } from "./contact-permissions";
 import type { SortDirection } from "@/lib/staff-sort";

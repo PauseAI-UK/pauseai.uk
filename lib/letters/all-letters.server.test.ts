@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { addTestLetter, addTestMp, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { allLettersSearch } from "@/lib/staff-search";
+import { allLettersSearch } from "./list-search";
 import { emailPeople, listAllLetters } from "./all-letters.server";
 import { linkSupporters } from "@/lib/supporters/records.server";
 import { query } from "@/lib/server/db.server";

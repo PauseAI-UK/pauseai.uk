@@ -1,7 +1,7 @@
 "use client";
 
 // ChangesFilters's examples, whose saved filters are logged (ChangesFilters.gallery.tsx).
-import { changesSearch } from "@/lib/staff-search";
+import { changesSearch } from "@/lib/oversight/list-search";
 import ChangesFilters from "./ChangesFilters";
 import StaffPage from "../ui/StaffPage";
 import { Logged } from "@/app/(tools)/gallery/_components/wiring";

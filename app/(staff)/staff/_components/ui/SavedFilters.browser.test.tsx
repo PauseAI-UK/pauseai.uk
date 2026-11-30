@@ -7,11 +7,13 @@ import EventFilters from "../events/EventFilters";
 import PoliticianFilters from "../politicians/PoliticianFilters";
 import { emptyPoliticiansSearch } from "../politicians/PoliticianTable.examples";
 import SupporterFilters from "../supporters/SupporterFilters";
-import { eventsSearch, supportersSearch } from "@/lib/staff-search";
+import { eventsSearch } from "@/lib/events/list-search";
+import { supportersSearch } from "@/lib/supporters/list-search";
 import { filteredName } from "@/lib/staff-list-filters";
 import FilterBar from "./FilterBar";
 import { savedFiltersProps, type SavedFilterActions } from "./SavedFilters";
 import { eventsCopy } from "@/lib/events/copy";
+import { politiciansCopy } from "@/lib/politicians/copy";
 
 const copy = staffVocabulary.filters.saved;
 
@@ -275,12 +277,12 @@ describe("each list's saved filters", () => {
       />,
     );
     await chip().click();
-    await says(/One/, `${staffVocabulary.houses.lords} · ${staffVocabulary.fields.party}: Green`);
+    await says(/One/, `${politiciansCopy.houses.lords} · ${politiciansCopy.fields.party}: Green`);
     await userEvent.keyboard("{Escape}");
     await page.getByRole("button", { name: copy.save, exact: true }).click();
     await expect
       .element(page.getByRole("textbox", { name: copy.name }))
-      .toHaveValue(`${staffVocabulary.houses.commons}, ${staffVocabulary.fields.party}: Labour`);
+      .toHaveValue(`${politiciansCopy.houses.commons}, ${politiciansCopy.fields.party}: Labour`);
   });
 
   it("on supporters, are said in its words, without its erased notice", async () => {

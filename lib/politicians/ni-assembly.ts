@@ -1,7 +1,8 @@
 // The Northern Ireland Assembly's members, from its open data
 // (https://data.niassembly.gov.uk/members.asmx, no key needed): those
 // sitting now, and their addresses, in two lists keyed by the member's
-// PersonId. The caller fetches: lib/server/outside-services/ni-assembly.ts.
+// PersonId. ./official-lists.server.ts asks for them, through the binding
+// (lib/server/outside-services/devolved-bodies.server.ts).
 
 import { photoAddress, type OfficialMember } from "./import-changes";
 import { personalSalutation } from "./salutation";

@@ -8,6 +8,7 @@ import { emptyPoliticiansSearch } from "./PoliticianTable.examples";
 import { chips, menu } from "@/tests/browser/staff";
 import { politiciansCopy } from "./copy";
 import { exampleAsks } from "../asks/AsksList.examples";
+import { asksCopy } from "@/lib/asks/copy";
 
 const ask = (slug: string) => exampleAsks.find((a) => a.slug === slug)!;
 
@@ -38,31 +39,31 @@ describe("PoliticianFilters", () => {
     await render(<PoliticianFilters search={search} asks={exampleAsks} parties={["Green", "Labour"]} />);
     const edinburgh = ask("edinburgh-conference-2026").title;
     expect(chips()).toEqual([
-      `${staffVocabulary.fields.party}: Labour`,
+      `${politiciansCopy.fields.party}: Labour`,
       `${copy.status}: ${politiciansCopy.personStatuses.retired}`,
       edinburgh,
-      staffVocabulary.statuses.declined,
+      asksCopy.statuses.declined,
     ]);
     // Everyone invited; set in under it, those who haven't replied and any reply, and under that the replies of the
     // ask's kind as staff pick from them; then those never invited. Another ask takes the answer away.
-    const everyone = staffVocabulary.everyoneAsked.event;
-    const answer = await menu(staffVocabulary.statuses.declined);
+    const everyone = asksCopy.everyoneAsked.event;
+    const answer = await menu(asksCopy.statuses.declined);
     expect(answer.map(([text]) => text)).toEqual([
       everyone,
-      staffVocabulary.noReplyYet.event,
+      asksCopy.noReplyYet.event,
       copy.anyReply,
-      ...ANSWER_CHOICES.event.map((s) => staffVocabulary.statuses[s]),
-      staffVocabulary.neverAsked.event,
+      ...ANSWER_CHOICES.event.map((s) => asksCopy.statuses[s]),
+      asksCopy.neverAsked.event,
     ]);
     expect(answer.find(([text]) => text === copy.anyReply)![1]).toContain("answer=edinburgh-conference-2026.replied");
     const rows = [...document.querySelectorAll("#filter-answer-edinburgh-conference-2026-found li")];
     const inset = (text: string) =>
       parseFloat(getComputedStyle(rows.find((li) => li.textContent === text)!.querySelector("a")!).paddingLeft);
     expect(inset(copy.anyReply)).toBeGreaterThan(inset(everyone));
-    expect(inset(staffVocabulary.noReplyYet.event)).toBe(inset(copy.anyReply));
-    expect(inset(staffVocabulary.statuses.going)).toBeGreaterThan(inset(copy.anyReply));
-    expect(inset(staffVocabulary.statuses.declined)).toBe(inset(staffVocabulary.statuses.going));
-    expect(inset(staffVocabulary.neverAsked.event)).toBe(inset(everyone));
+    expect(inset(asksCopy.noReplyYet.event)).toBe(inset(copy.anyReply));
+    expect(inset(asksCopy.statuses.going)).toBeGreaterThan(inset(copy.anyReply));
+    expect(inset(asksCopy.statuses.declined)).toBe(inset(asksCopy.statuses.going));
+    expect(inset(asksCopy.neverAsked.event)).toBe(inset(everyone));
     const asks = await menu(edinburgh);
     expect(asks.find(([text]) => text === ask("frontier-ai-letter").title)![1]).toBe(
       "/staff/politicians?q=blake&house=lords&status=retired&party=Labour&ask=frontier-ai-letter&answer=frontier-ai-letter.replied&sort=asks&dir=asc",
@@ -75,7 +76,7 @@ describe("PoliticianFilters", () => {
     // The party can be chosen again, from those not chosen; the other filters not on are there too.
     const add = await menu(staffVocabulary.filters.add);
     expect(add.map(([text]) => text)).toEqual([
-      ...Object.values(staffVocabulary.countries),
+      ...Object.values(politiciansCopy.countries),
       "Green",
       ...Object.values(copy.emailStates),
       ...Object.values(staffVocabulary.politicianFlags),
@@ -97,9 +98,9 @@ describe("PoliticianFilters", () => {
     await page.getByRole("button", { name: staffVocabulary.filters.add }).click();
     expect(groups()).toEqual([
       politiciansCopy.politician.country,
-      staffVocabulary.fields.party,
+      politiciansCopy.fields.party,
       copy.status,
-      staffVocabulary.fields.email,
+      politiciansCopy.fields.email,
       copy.flag,
       copy.ask,
       copy.mailed,
@@ -115,9 +116,9 @@ describe("PoliticianFilters", () => {
         parties={[]}
       />,
     );
-    expect(chips()).toEqual([ask("frontier-ai-letter").title, staffVocabulary.neverAsked.letter]);
-    expect((await menu(staffVocabulary.neverAsked.letter)).map(([text]) => text)).toEqual(
-      expect.arrayContaining([staffVocabulary.everyoneAsked.letter, staffVocabulary.noReplyYet.letter]),
+    expect(chips()).toEqual([ask("frontier-ai-letter").title, asksCopy.neverAsked.letter]);
+    expect((await menu(asksCopy.neverAsked.letter)).map(([text]) => text)).toEqual(
+      expect.arrayContaining([asksCopy.everyoneAsked.letter, asksCopy.noReplyYet.letter]),
     );
   });
 
@@ -129,7 +130,7 @@ describe("PoliticianFilters", () => {
         parties={[]}
       />,
     );
-    expect(chips()).toEqual([ask("frontier-ai-letter").title, staffVocabulary.everyoneAsked.letter]);
+    expect(chips()).toEqual([ask("frontier-ai-letter").title, asksCopy.everyoneAsked.letter]);
     await rerender(
       <PoliticianFilters
         search={{ ...emptyPoliticiansSearch, ask: ["frontier-ai-letter"], answer: ["frontier-ai-letter.replied"] }}
@@ -148,14 +149,11 @@ describe("PoliticianFilters, more than one ask", () => {
     ask: ["frontier-ai-letter", "edinburgh-conference-2026"],
     answer: ["frontier-ai-letter.signed", "!edinburgh-conference-2026.declined", "!edinburgh-conference-2026.going"],
   };
-  const declinedOrGoing = staffVocabulary.filters.anyOf([
-    staffVocabulary.statuses.declined,
-    staffVocabulary.statuses.going,
-  ]);
+  const declinedOrGoing = staffVocabulary.filters.anyOf([asksCopy.statuses.declined, asksCopy.statuses.going]);
 
   it("has a chip for each ask, with what it finds of it or, dotted, leaves out", async () => {
     await render(<PoliticianFilters search={search} asks={exampleAsks} parties={[]} />);
-    expect(chips()).toEqual([letter, staffVocabulary.statuses.signed, edinburgh, declinedOrGoing]);
+    expect(chips()).toEqual([letter, asksCopy.statuses.signed, edinburgh, declinedOrGoing]);
     const out = [...document.querySelectorAll("button")].find((b) => b.textContent === declinedOrGoing)!;
     expect(out.className).toMatch(/not/);
     expect(getComputedStyle(out).borderStyle).toBe("dashed");
@@ -168,7 +166,7 @@ describe("PoliticianFilters, more than one ask", () => {
 
   it("offers no way to turn an answer round, as its other answers say the rest", async () => {
     await render(<PoliticianFilters search={search} asks={exampleAsks} parties={[]} />);
-    for (const chip of [staffVocabulary.statuses.signed, declinedOrGoing]) {
+    for (const chip of [asksCopy.statuses.signed, declinedOrGoing]) {
       const words = (await menu(chip)).map(([text]) => text);
       expect(words).not.toContain(staffVocabulary.filters.exceptThis);
       expect(words).not.toContain(staffVocabulary.filters.onlyThese);
@@ -188,7 +186,7 @@ describe("PoliticianFilters, more than one ask", () => {
       `/staff/politicians?ask=frontier-ai-letter&ask=${other.slug}&answer=frontier-ai-letter.signed&answer=${other.slug}.replied`,
     );
     // An ask whose answers are all left out has no chip of everyone asked.
-    expect(chips()).not.toContain(staffVocabulary.everyoneAsked.event);
+    expect(chips()).not.toContain(asksCopy.everyoneAsked.event);
   });
 });
 
@@ -201,7 +199,7 @@ describe("PoliticianFilters, chosen more than once", () => {
         parties={["Green", "Labour", "Reform UK"]}
       />,
     );
-    const party = staffVocabulary.fields.party;
+    const party = politiciansCopy.fields.party;
     const both = `${party}: ${staffVocabulary.filters.anyOf(["Green", "Labour"])}`;
     expect(chips()).toEqual([both]);
     const chip = await menu(both);

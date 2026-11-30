@@ -21,7 +21,7 @@ import { supportersCopy } from "../supporters/copy";
 import { emailCopy } from "../email/copy";
 import { type DownloadColumn } from "@/lib/staff-list";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
-import { BLOCKED_ADDRESSES_LIST } from "@/lib/staff-lists";
+import { BLOCKED_ADDRESSES_LIST } from "@/lib/email/list-search";
 
 const copy = emailCopy.emails;
 

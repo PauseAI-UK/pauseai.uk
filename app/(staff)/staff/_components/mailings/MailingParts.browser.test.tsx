@@ -6,6 +6,7 @@ import { FilterPills } from "./MailingParts";
 import { examplePickedGroup, examplePickedList, exampleWriterData } from "./MailingWriter.examples";
 import { politiciansCopy } from "../politicians/copy";
 import { mailingsCopy } from "./copy";
+import { asksCopy } from "@/lib/asks/copy";
 
 const copy = mailingsCopy.mailingPages;
 
@@ -13,7 +14,7 @@ describe("FilterPills", () => {
   it("says the filter as the list's chips do, the house first", async () => {
     await render(<FilterPills data={exampleWriterData} />);
     const pills = page.getByRole("list", { name: copy.whoLabel });
-    await expect.element(pills.getByText(staffVocabulary.houses.commons)).toBeVisible();
+    await expect.element(pills.getByText(politiciansCopy.houses.commons)).toBeVisible();
     await expect.element(pills.getByText("Example Letter to the PM", { exact: false })).toBeVisible();
     expect(pills.getByRole("listitem").all()).toHaveLength(3);
   });
@@ -34,7 +35,7 @@ describe("FilterPills", () => {
     const pills = page.getByRole("list", { name: copy.whoLabel }).getByRole("listitem");
     expect(pills.all().map((pill) => pill.element().textContent)).toEqual([
       `${letter.title}: ${politiciansCopy.politicians.anyReply}`,
-      staffVocabulary.filters.notChip(second.title, staffVocabulary.neverAsked[second.kind]),
+      staffVocabulary.filters.notChip(second.title, asksCopy.neverAsked[second.kind]),
     ]);
   });
 
@@ -58,8 +59,8 @@ describe("FilterPills", () => {
         .all()
         .map((item) => item.element().textContent);
     expect(words()).toEqual([
-      staffVocabulary.houses.commons,
-      staffVocabulary.filters.notChip(staffVocabulary.fields.party, "Labour"),
+      politiciansCopy.houses.commons,
+      staffVocabulary.filters.notChip(politiciansCopy.fields.party, "Labour"),
       copy.pickedFrom("3 Nov 2026", 3),
       copy.pickedPlus("Morag Example"),
       copy.pickedExcept("Ned Noaddress"),

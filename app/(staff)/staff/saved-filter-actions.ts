@@ -6,7 +6,7 @@
 // ever found through that list.
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { SAVED, savedParams, urlParams, type SavedFilterRefusal, type SavedList } from "@/lib/saved-filters";
+import { savedParams, urlParams, type SavedFilterRefusal, type SavedListOf } from "@/lib/saved-filters";
 import {
   createSavedFilter,
   deleteSavedFilter,
@@ -14,22 +14,23 @@ import {
   updateSavedFilter,
 } from "@/lib/server/saved-filters.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
-import { ownId, savedFilterNeeds, savedListFrom, savedNameFrom } from "@/lib/staff-forms";
+import { ownId, savedNameFrom } from "@/lib/staff-forms";
 import { refused, type FormResult } from "@/lib/form-result";
 import { staffBack } from "@/lib/staff-back";
 import { filtersPath } from "@/lib/list-params";
+import { savedFilterNeeds, savedListFrom } from "./saved-lists";
 
 /** The list page the form came from, or the list's own page if it's another. */
-function backTo(form: FormData, list: SavedList): string {
-  const path = SAVED[list].path;
+function backTo(form: FormData, list: SavedListOf): string {
+  const { path } = list;
   const back = staffBack(form.get("back") as string | null, path);
   return back === path || back.startsWith(`${path}?`) ? back : path;
 }
 
 /** The list's page with its filters loaded from the form's page, as saved filter `id`, from their first page. */
-function loaded(form: FormData, list: SavedList, id: number): string {
+function loaded(form: FormData, list: SavedListOf, id: number): string {
   const params = urlParams(backTo(form, list));
-  return filtersPath(SAVED[list].path, { ...params, page: "", saved: String(id) });
+  return filtersPath(list.path, { ...params, page: "", saved: String(id) });
 }
 
 /** Saves what the form's page has on as a new filter, with the name it gives, and loads it. */
@@ -39,7 +40,7 @@ export async function saveFilter(form: FormData): Promise<FormResult<"blank">> {
   const name = savedNameFrom(form);
   if (!name) return refused("blank");
   const id = await createSavedFilter(list, name, savedParams(list, urlParams(backTo(form, list))), email);
-  revalidatePath(SAVED[list].path);
+  revalidatePath(list.path);
   redirect(loaded(form, list, id));
 }
 
@@ -50,7 +51,7 @@ export async function updateFilter(form: FormData): Promise<FormResult<"gone">> 
   const id = ownId(form);
   const params = savedParams(list, urlParams(backTo(form, list)));
   const found = await updateSavedFilter(list, id, params, email);
-  revalidatePath(SAVED[list].path);
+  revalidatePath(list.path);
   if (!found) return refused("gone");
   redirect(loaded(form, list, id));
 }
@@ -63,7 +64,7 @@ export async function renameFilter(form: FormData): Promise<FormResult<SavedFilt
   const name = savedNameFrom(form);
   if (!name) return refused("blank");
   const found = await renameSavedFilter(list, id, name, email);
-  revalidatePath(SAVED[list].path);
+  revalidatePath(list.path);
   return found ? { ok: true } : refused("gone");
 }
 
@@ -76,6 +77,6 @@ export async function deleteFilter(form: FormData): Promise<never> {
   const { email } = await requireStaff(savedFilterNeeds(form));
   const list = savedListFrom(form);
   await deleteSavedFilter(list, ownId(form), email);
-  revalidatePath(SAVED[list].path);
+  revalidatePath(list.path);
   redirect(backTo(form, list));
 }

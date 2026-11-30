@@ -1,9 +1,9 @@
-import { EVENTS_LIST } from "@/lib/staff-lists";
+import { EVENTS_LIST } from "@/lib/events/list-search";
 import { filteredName, filterWords } from "@/lib/staff-list-filters";
 import { EVENT_FILTERS, type EventChoices } from "@/lib/events/list-filters";
 import { EVENT_GROUPINGS } from "@/lib/events/list-terms";
 import type { SavedFiltersState } from "@/lib/server/saved-filters.server";
-import { eventsSearch, type EventsSearch } from "@/lib/staff-search";
+import { eventsSearch, type EventsSearch } from "@/lib/events/list-search";
 import { among } from "@/lib/list-params";
 import { EventGroups, eventFiltersOf } from "./EventsTable";
 import FilterBar from "../ui/FilterBar";

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { found } from "@/lib/found";
 import { askToEdit } from "@/lib/asks/records.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
-import { askFormSearch } from "@/lib/staff-search";
+import { askFormSearch } from "@/lib/asks/forms";
 import { type ParamValue } from "@/lib/list-params";
 import { deleteAskNow, saveAskNow } from "../../../../_components/asks/actions";
 import AskForm from "../../../../_components/asks/AskForm";

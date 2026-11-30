@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { campaigns, copy } from "./email-your-mp";
+import { campaignBySlug, campaigns, copy, signedControlAiLetter, SOBEL_BILL_CAMPAIGN } from "./email-your-mp";
 import { CAMPAIGN_NAMES, FIRST_CAMPAIGN_SLUG } from "./campaigns";
 
 describe("Email your MP campaigns", () => {
@@ -32,5 +32,17 @@ describe("Email your MP campaigns", () => {
     expect(copy.forwardedReply.toSender("Jane MP")).toContain("Jane MP");
     expect(copy.forwardedReply.toInbox("Jane MP", "Jane Smith")).toContain("Jane MP");
     expect(copy.forwardedReply.followUp("Jane Smith", "Jane MP")).toContain("Jane Smith");
+  });
+});
+
+describe("signedControlAiLetter", () => {
+  it("is the bill's signed status, and nothing else", () => {
+    expect(signedControlAiLetter({ "controlai-letter": "signed" })).toBe(true);
+    expect(signedControlAiLetter({ "frontier-ai-letter": "signed" })).toBe(false);
+    expect(signedControlAiLetter({})).toBe(false);
+  });
+
+  it("goes with the bill's campaign, which is one in the code", () => {
+    expect(campaignBySlug(SOBEL_BILL_CAMPAIGN)).toBeDefined();
   });
 });

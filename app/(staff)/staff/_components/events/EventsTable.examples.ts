@@ -1,6 +1,6 @@
 import type { SearchedEvent, StaffEvent } from "@/lib/events/staff-events-list.server";
 import { findEvents } from "@/lib/events/list";
-import { eventsSearch } from "@/lib/staff-search";
+import { eventsSearch } from "@/lib/events/list-search";
 
 // Example events for the events page's gallery entries and browser tests:
 // two to come, one with a Google Doc and several hosts, one linked to their

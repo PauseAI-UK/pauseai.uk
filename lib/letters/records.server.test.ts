@@ -13,7 +13,7 @@ import {
   useTestDatabase,
 } from "@/tests/database";
 import { sentNearSearch } from "./links";
-import type { LetterFilter, LetterTab } from "@/lib/staff-search";
+import type { LetterFilter, LetterTab } from "./list-search";
 import { query } from "@/lib/server/db.server";
 import {
   getPauseaiLetter,

@@ -84,15 +84,15 @@ describe("PoliticianDetails", () => {
     await expect.element(page.getByText(politiciansCopy.politician.importantTarget)).toBeVisible();
     // Their party, status and nation, the party's and the nation's with an icon; how to write to them.
     expect(terms()).toEqual([
-      staffVocabulary.fields.party,
+      politiciansCopy.fields.party,
       politiciansCopy.politician.status,
       politiciansCopy.politician.country,
-      staffVocabulary.fields.email,
+      politiciansCopy.fields.email,
     ]);
     expect(definitions()).toEqual([
       MP.party,
       politiciansCopy.personStatuses.in_office,
-      staffVocabulary.countries.england,
+      politiciansCopy.countries.england,
       politiciansCopy.politicians.noEmail,
       // Their salutation, quietly under their email.
       politiciansCopy.politician.editDetails.dear(MP.salutation),
@@ -147,7 +147,7 @@ describe("PoliticianDetails", () => {
       />,
     );
     await expect.element(page.getByRole("link", { name: MP.email! })).toHaveAttribute("href", `mailto:${MP.email}`);
-    expect(terms()).toEqual([politiciansCopy.politician.status, staffVocabulary.fields.email]);
+    expect(terms()).toEqual([politiciansCopy.politician.status, politiciansCopy.fields.email]);
   });
 
   it("sets a Lord's email from the bubble on it in the band, saying why it's theirs to set while they have none", async () => {
@@ -796,11 +796,11 @@ describe("PoliticianDetails", () => {
       `12 Oct 2026, 10:00${copy.letter} ${exampleLetter.senderName} · ${pm.title} · ${lettersCopy.letters.status.bounced} · ${staffVocabulary.theLetter}`,
       `3 Oct 2026, 09:00${copy["pauseai-letter"]} Example Mailing · ${politiciansCopy.politician.personalised} · ${lettersCopy.letters.status.sent} · ${staffVocabulary.theLetter}`,
       // Dated the day before it was recorded, so on that day.
-      `1 Oct 2026${statusLine(politiciansCopy.politician.statusSet(staffVocabulary.statuses.signed), ask("frontier-ai-letter").title)} · Told us at the march · jo@pauseai.uk`,
+      `1 Oct 2026${statusLine(politiciansCopy.politician.statusSet(asksCopy.statuses.signed), ask("frontier-ai-letter").title)} · Told us at the march · jo@pauseai.uk`,
       `2 Sept 2026, 09:00${copy["pauseai-letter"]} Example Mailing · ${lettersCopy.letters.status.sent} · ${staffVocabulary.theLetter}`,
       `1 Sept 2026, 11:00${statusLine(politiciansCopy.politician.statusCleared, "gone")} · jo@pauseai.uk`,
       `15 Aug 2026, 11:00${statusLine(politiciansCopy.politician.statusSet("odd"), pm.title)} · jo@pauseai.uk`,
-      `12 Aug 2026, 11:00${statusLine(politiciansCopy.politician.statusSet(staffVocabulary.statuses.signed), "an-old-ask")} · airtable`,
+      `12 Aug 2026, 11:00${statusLine(politiciansCopy.politician.statusSet(asksCopy.statuses.signed), "an-old-ask")} · airtable`,
       `1 Jul 2026, 09:00${copy.letter} Old Writer · Old campaign, from pauseai.info · mislaid · ${staffVocabulary.theLetter}`,
       `1 Jun 2026, 09:00${copy["pauseai-letter"]} Example Mailing · made-up · ${staffVocabulary.theLetter}`,
     ]);
@@ -817,17 +817,17 @@ describe("PoliticianDetails", () => {
       `${copy["block address"]} polly@example.org · weird10 Aug 2026, 11:00 · postmark`,
       "strange 1 Aug 2026, 11:00 · x",
       // A change of email, with why.
-      `${copy["edit politician"]} Polly Placeholder · ${staffVocabulary.fields.email} a@example.org → b@example.org · Her office asked25 Jul 2026, 11:00 · jo@pauseai.uk`,
+      `${copy["edit politician"]} Polly Placeholder · ${politiciansCopy.fields.email} a@example.org → b@example.org · Her office asked25 Jul 2026, 11:00 · jo@pauseai.uk`,
       // An address added, by which, and why.
       `${copy["add politician address"]} polly.home@example.org · She writes from it22 Jul 2026, 11:00 · jo@pauseai.uk`,
-      `${copy["edit politician"]} Polly Placeholder · ${staffVocabulary.fields.party} Labour → Labour (Co-op)20 Jul 2026, 11:00 · sync`,
+      `${copy["edit politician"]} Polly Placeholder · ${politiciansCopy.fields.party} Labour → Labour (Co-op)20 Jul 2026, 11:00 · sync`,
       `${copy["add politician"]} Polly Placeholder15 Jul 2026, 11:00 · import`,
     ]);
     // An answer leads to everyone who gave it, the ask to the letter as in the asks card, PauseAI's email to its
     // mailing, an address to its block.
     const historyList = page.getByRole("list", { name: politiciansCopy.politician.historyTitle });
     // An answer stays plain words, as the asks card beside it has it.
-    expect(historyList.getByRole("link", { name: staffVocabulary.statuses.signed }).query()).toBeNull();
+    expect(historyList.getByRole("link", { name: asksCopy.statuses.signed }).query()).toBeNull();
     await expect
       .element(historyList.getByRole("link", { name: ask("frontier-ai-letter").title }))
       .toHaveAttribute("href", "/staff/asks/frontier-ai-letter");
@@ -946,9 +946,7 @@ describe("PoliticianDetails", () => {
     const letter = row("frontier-ai-letter");
     // Signed, and when, ticked in green.
     const answer = (group: typeof letter) => group.element().querySelector("[class*=answer]")!;
-    expect(answer(letter).textContent).toBe(
-      `${staffVocabulary.statuses.signed}1 Oct 2026${politiciansCopy.politician.edit}`,
-    );
+    expect(answer(letter).textContent).toBe(`${asksCopy.statuses.signed}1 Oct 2026${politiciansCopy.politician.edit}`);
     expect(answer(letter).firstElementChild!.className).toMatch(/yes/);
     // The ask's title leads to its page; what they were asked and when.
     await expect
@@ -960,7 +958,7 @@ describe("PoliticianDetails", () => {
       .toBeVisible();
     // Declined, from Airtable: crossed, not green, and staff can change it.
     const event = row("edinburgh-conference-2026");
-    expect(answer(event).firstElementChild!.textContent).toBe(staffVocabulary.statuses.declined);
+    expect(answer(event).firstElementChild!.textContent).toBe(asksCopy.statuses.declined);
     expect(answer(event).firstElementChild!.className).not.toMatch(/yes/);
     await expect.element(event.getByText(politiciansCopy.politician.fromImport.airtable)).toBeVisible();
     // What they were asked, then its title with its date after it.
@@ -974,7 +972,7 @@ describe("PoliticianDetails", () => {
     await letter.getByText(politiciansCopy.politician.edit, { exact: true }).click();
     const choices = letter.getByRole("radiogroup", { name: politiciansCopy.politician.status });
     await expect
-      .element(choices.getByRole("radio", { name: staffVocabulary.statuses.signed }))
+      .element(choices.getByRole("radio", { name: asksCopy.statuses.signed }))
       .toHaveAttribute("aria-checked", "true");
     expect(
       choices
@@ -982,13 +980,13 @@ describe("PoliticianDetails", () => {
         .all()
         .map((r) => r.element().textContent),
     ).toEqual([
-      staffVocabulary.noReplyYet.letter,
-      staffVocabulary.statuses.signed,
-      staffVocabulary.statuses.declined,
-      staffVocabulary.statuses.other,
-      staffVocabulary.neverAsked.letter,
+      asksCopy.noReplyYet.letter,
+      asksCopy.statuses.signed,
+      asksCopy.statuses.declined,
+      asksCopy.statuses.other,
+      asksCopy.neverAsked.letter,
     ]);
-    const clear = choices.getByRole("radio", { name: staffVocabulary.neverAsked.letter });
+    const clear = choices.getByRole("radio", { name: asksCopy.neverAsked.letter });
     expect(clear.element().className).toMatch(/quiet/);
     await clear.click();
     await letter.getByLabelText(politiciansCopy.politician.note).fill("Their office wrote");
@@ -1011,7 +1009,7 @@ describe("PoliticianDetails", () => {
     );
     const row = page.getByRole("group", { name: bare.title });
     const answer = row.element().querySelector("[class*=answer]")!;
-    expect(answer.firstElementChild!.textContent).toBe(staffVocabulary.statuses.other);
+    expect(answer.firstElementChild!.textContent).toBe(asksCopy.statuses.other);
     expect(answer.firstElementChild!.className).not.toMatch(/yes/);
     await expect.element(row.getByRole("link")).toHaveAttribute("href", `/staff/asks/${bare.slug}`);
     await expect.element(row.getByText(asksCopy.asks.askedThem("event"), { exact: true })).toBeVisible();
@@ -1028,7 +1026,7 @@ describe("PoliticianDetails", () => {
       .click();
     const letter = page.getByRole("group", { name: ask("frontier-ai-letter").title });
     expect(letter.element().querySelector("[class*=answer]")!.firstElementChild!.textContent).toBe(
-      staffVocabulary.neverAsked.letter,
+      asksCopy.neverAsked.letter,
     );
     // With nothing recorded yet, there's nothing to clear, and Save waits for one to be picked.
     const choices = letter.getByRole("radiogroup", { name: politiciansCopy.politician.status });
@@ -1038,14 +1036,14 @@ describe("PoliticianDetails", () => {
         .all()
         .map((r) => r.element().textContent),
     ).toEqual([
-      staffVocabulary.noReplyYet.letter,
-      staffVocabulary.statuses.signed,
-      staffVocabulary.statuses.declined,
-      staffVocabulary.statuses.other,
+      asksCopy.noReplyYet.letter,
+      asksCopy.statuses.signed,
+      asksCopy.statuses.declined,
+      asksCopy.statuses.other,
     ]);
     const save = letter.getByRole("button", { name: politiciansCopy.politician.save });
     await expect.element(save).toBeDisabled();
-    await choices.getByRole("radio", { name: staffVocabulary.statuses.declined }).click();
+    await choices.getByRole("radio", { name: asksCopy.statuses.declined }).click();
     await expect.element(save).toBeEnabled();
     // Not without a note of how they know.
     await save.click();
@@ -1071,9 +1069,7 @@ describe("PoliticianDetails", () => {
     const letter = page.getByRole("group", { name: ask("frontier-ai-letter").title });
     const answer = () => letter.element().querySelector("[class*=answer]")!;
     // Nothing's recorded, so it says they were asked, plainly, and when the letter went.
-    expect(answer().textContent).toBe(
-      `${staffVocabulary.noReplyYet.letter}12 Oct 2026${politiciansCopy.politician.edit}`,
-    );
+    expect(answer().textContent).toBe(`${asksCopy.noReplyYet.letter}12 Oct 2026${politiciansCopy.politician.edit}`);
     expect(answer().firstElementChild!.className).not.toMatch(/yes|no/);
     // It's theirs already, so it isn't one to add.
     await page.getByRole("button", { name: politiciansCopy.politician.otherAsk }).click();
@@ -1089,23 +1085,23 @@ describe("PoliticianDetails", () => {
         .all()
         .map((r) => r.element().textContent);
     const asked = [
-      staffVocabulary.noReplyYet.letter,
-      staffVocabulary.statuses.signed,
-      staffVocabulary.statuses.declined,
-      staffVocabulary.statuses.other,
+      asksCopy.noReplyYet.letter,
+      asksCopy.statuses.signed,
+      asksCopy.statuses.declined,
+      asksCopy.statuses.other,
     ];
     expect(radios()).toEqual(asked);
     await expect
-      .element(choices.getByRole("radio", { name: staffVocabulary.noReplyYet.letter }))
+      .element(choices.getByRole("radio", { name: asksCopy.noReplyYet.letter }))
       .toHaveAttribute("aria-checked", "true");
     await expect.element(letter.getByRole("button", { name: politiciansCopy.politician.save })).toBeDisabled();
 
     // Once they've answered, asked is what clears the answer: it sends nothing to record.
     await rerender(details({ "frontier-ai-letter": MP.statuses["frontier-ai-letter"] }));
-    expect(answer().firstElementChild!.textContent).toBe(staffVocabulary.statuses.signed);
+    expect(answer().firstElementChild!.textContent).toBe(asksCopy.statuses.signed);
     await letter.getByText(politiciansCopy.politician.edit, { exact: true }).click();
     expect(radios()).toEqual(asked);
-    await choices.getByRole("radio", { name: staffVocabulary.noReplyYet.letter }).click();
+    await choices.getByRole("radio", { name: asksCopy.noReplyYet.letter }).click();
     await letter.getByLabelText(politiciansCopy.politician.note).fill("Signed by mistake");
     await letter.getByRole("button", { name: politiciansCopy.politician.save }).click();
     await vi.waitFor(() => expect(sent).toHaveLength(1));
@@ -1135,7 +1131,7 @@ describe("PoliticianDetails", () => {
     await page.getByRole("button", { name: politiciansCopy.politician.otherAsk }).click();
     await page.getByRole("button", { name: event.title }).click();
     const row = page.getByRole("group", { name: event.title });
-    await row.getByRole("radio", { name: staffVocabulary.noReplyYet.event }).click();
+    await row.getByRole("radio", { name: asksCopy.noReplyYet.event }).click();
     await row.getByLabelText(politiciansCopy.politician.note).fill("At a dinner");
     await row.getByRole("button", { name: politiciansCopy.politician.save }).click();
     await vi.waitFor(() => expect(sent).toHaveLength(1));
@@ -1144,7 +1140,7 @@ describe("PoliticianDetails", () => {
     // Marked: invited, the day it was set, with the note and who set it; and never invited is there to clear it.
     await rerender(details({ [event.slug]: marked }));
     expect(row.element().querySelector("[class*=answer]")!.textContent).toBe(
-      `${staffVocabulary.noReplyYet.event}2 Nov 2026${politiciansCopy.politician.edit}`,
+      `${asksCopy.noReplyYet.event}2 Nov 2026${politiciansCopy.politician.edit}`,
     );
     await expect
       .element(row.getByText(`At a dinner · ${politiciansCopy.politician.answerSetBy("jo@pauseai.uk")}`))
@@ -1156,20 +1152,20 @@ describe("PoliticianDetails", () => {
         .all()
         .map((r) => [r.element().textContent, r.element().getAttribute("aria-checked")]);
     expect(radios()).toEqual([
-      [staffVocabulary.noReplyYet.event, "true"],
-      [staffVocabulary.statuses.going, "false"],
-      [staffVocabulary.statuses.declined, "false"],
-      [staffVocabulary.statuses.other, "false"],
-      [staffVocabulary.neverAsked.event, "false"],
+      [asksCopy.noReplyYet.event, "true"],
+      [asksCopy.statuses.going, "false"],
+      [asksCopy.statuses.declined, "false"],
+      [asksCopy.statuses.other, "false"],
+      [asksCopy.neverAsked.event, "false"],
     ]);
     // A letter went to them as well: they were invited whatever's recorded, so never invited isn't offered. The
     // form is still open, as what's recorded is the same.
     await rerender(details({ [event.slug]: marked }, { [event.slug]: new Date("2026-10-12T09:00:00Z") }));
     expect(radios().map(([words]) => words)).toEqual([
-      staffVocabulary.noReplyYet.event,
-      staffVocabulary.statuses.going,
-      staffVocabulary.statuses.declined,
-      staffVocabulary.statuses.other,
+      asksCopy.noReplyYet.event,
+      asksCopy.statuses.going,
+      asksCopy.statuses.declined,
+      asksCopy.statuses.other,
     ]);
     expect(radios()[0][1]).toBe("true");
   });
@@ -1229,10 +1225,8 @@ describe("PoliticianDetails", () => {
       .all()
       .map((item) => item.element().textContent);
     const words = politiciansCopy.politician.statusSet;
-    expect(lines[0]).toContain(
-      `${words(staffVocabulary.invited.event).before}${ask("edinburgh-conference-2026").title}`,
-    );
-    expect(lines[1]).toContain(`${words(staffVocabulary.invited.letter).before}an-old-ask`);
+    expect(lines[0]).toContain(`${words(asksCopy.invited.event).before}${ask("edinburgh-conference-2026").title}`);
+    expect(lines[1]).toContain(`${words(asksCopy.invited.letter).before}an-old-ask`);
   });
 
   it("crosses a letter they declined", async () => {
@@ -1249,7 +1243,7 @@ describe("PoliticianDetails", () => {
       .getByRole("group", { name: ask("frontier-ai-letter").title })
       .element()
       .querySelector("[class*=answer]")!;
-    expect(answer.textContent).toBe(`${staffVocabulary.statuses.declined}1 Oct 2026${politiciansCopy.politician.edit}`);
+    expect(answer.textContent).toBe(`${asksCopy.statuses.declined}1 Oct 2026${politiciansCopy.politician.edit}`);
     expect(answer.firstElementChild!.className).toMatch(/no/);
   });
 
@@ -1272,10 +1266,10 @@ describe("PoliticianDetails", () => {
     await page.getByRole("button", { name: "Example Event" }).click();
     const row = page.getByRole("group", { name: "Example Event" });
     expect(row.element().querySelector("[class*=answer]")!.textContent).toBe(
-      `${staffVocabulary.neverAsked.event}${politiciansCopy.politician.edit}`,
+      `${asksCopy.neverAsked.event}${politiciansCopy.politician.edit}`,
     );
     expect(row.getByRole("radio", { checked: true }).query()).toBeNull();
-    await row.getByRole("radio", { name: staffVocabulary.statuses.going }).click();
+    await row.getByRole("radio", { name: asksCopy.statuses.going }).click();
     await row.getByLabelText(politiciansCopy.politician.note).fill("Their office said");
     await row.getByRole("button", { name: politiciansCopy.politician.save }).click();
     await vi.waitFor(() => expect(sent).toHaveLength(1));
@@ -1300,9 +1294,7 @@ describe("PoliticianDetails", () => {
     );
     const going = page.getByRole("group", { name: "Example Event" }).last();
     expect(going.element().querySelector("[class*=answer]")!.firstElementChild!.className).toMatch(/yes/);
-    expect(going.element().querySelector("[role=radio][aria-checked=true]")!.textContent).toBe(
-      staffVocabulary.statuses.going,
-    );
+    expect(going.element().querySelector("[role=radio][aria-checked=true]")!.textContent).toBe(asksCopy.statuses.going);
   });
 
   it("adds another ask staff record from the button under the asks, as a row with no answer and its form open", async () => {
@@ -1337,10 +1329,10 @@ describe("PoliticianDetails", () => {
     await expect.poll(() => menu.query()).toBeNull();
     const row = page.getByRole("group", { name: "Giant Pause Button" });
     expect(row.element().querySelector("[class*=answer]")!.textContent).toBe(
-      `${staffVocabulary.neverAsked.letter}${politiciansCopy.politician.edit}`,
+      `${asksCopy.neverAsked.letter}${politiciansCopy.politician.edit}`,
     );
     await expect.element(row.getByRole("radiogroup", { name: politiciansCopy.politician.status })).toBeVisible();
-    await row.getByRole("radio", { name: staffVocabulary.statuses.signed }).click();
+    await row.getByRole("radio", { name: asksCopy.statuses.signed }).click();
     await row.getByLabelText(politiciansCopy.politician.note).fill("At the march");
     await row.getByRole("button", { name: politiciansCopy.politician.save }).click();
     await vi.waitFor(() => expect(sent).toHaveLength(1));
@@ -1615,7 +1607,7 @@ describe("PoliticianDetails's examples in the gallery", () => {
       .getByRole("region", { name: politiciansCopy.politician.statusesTitle })
       .getByRole("group", { name: "Example Letter to the PM" });
     await letter.getByText(politiciansCopy.politician.edit, { exact: true }).click();
-    await letter.getByRole("radio", { name: staffVocabulary.neverAsked.letter }).click();
+    await letter.getByRole("radio", { name: asksCopy.neverAsked.letter }).click();
     await letter.getByLabelText(politiciansCopy.politician.note).fill("Their office wrote");
     await letter.getByRole("button", { name: politiciansCopy.politician.save }).click();
     await expect

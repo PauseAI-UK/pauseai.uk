@@ -13,7 +13,8 @@ import {
   removeStaffAccount,
   saveStaffAccount,
 } from "@/lib/accounts/staff-accounts.server";
-import { ownEmail, permissionsFrom } from "@/lib/staff-forms";
+import { ownEmail } from "@/lib/staff-forms";
+import { permissionsFrom } from "@/lib/accounts/forms";
 
 /** Where the accounts page goes after a change: back to itself, saying why if the change was refused. */
 function accountsPage(change: AccountChange | "removed"): never {

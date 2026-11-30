@@ -1,4 +1,4 @@
-import { eraseLeftovers } from "@/lib/staff-search";
+import { eraseLeftovers } from "@/lib/erasure/leftovers";
 import Strip from "../ui/Strip";
 import { erasureCopy } from "@/lib/erasure/copy";
 

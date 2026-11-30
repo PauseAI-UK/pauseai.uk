@@ -3,8 +3,8 @@ import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { POLITICIAN_FLAGS } from "@/lib/politician-flags";
 import type { EmailChoice } from "./all-letters.server";
 import { WINDOW_OPTIONS } from "@/lib/time-windows";
-import { ALL_EMAILS_LIST } from "@/lib/staff-lists";
-import { EMAIL_SENDERS, EMAIL_TYPES } from "@/lib/staff-search";
+import { ALL_EMAILS_LIST } from "./list-search";
+import { EMAIL_SENDERS, EMAIL_TYPES } from "./list-search";
 import { lettersCopy } from "./copy";
 import { listFilters } from "@/lib/staff-list-filters";
 

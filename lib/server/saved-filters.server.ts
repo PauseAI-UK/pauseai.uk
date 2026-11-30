@@ -8,11 +8,11 @@ import {
   savedParams,
   withoutValues,
   type SavedList,
+  type SavedListOf,
 } from "@/lib/saved-filters";
 import { valuesOf, type ParamValue, type Params } from "@/lib/list-params";
 import { logChange } from "./audit.server";
 import { query, transaction, type Queryable } from "./db.server";
-import { filterProblems } from "./stored-filters.server";
 import { isInternational, phoneWords } from "@/lib/phone";
 
 // Filters staff have saved on a list, shared with everyone who can open it,
@@ -59,19 +59,21 @@ const listSavedFilters = cache(async function listSavedFilters(list: SavedList):
 
 /**
  * What a list's URL means for its saved filters. A loaded filter's values
- * that no longer exist are left out of the list as well as said, so the
- * list runs on what's left, whichever link brought it here. An ID that's
+ * that no longer exist, as the list's feature says them (`problems`, its
+ * filter-problems.server.ts), are left out of the list as well as said, so
+ * the list runs on what's left, whichever link brought it here. An ID that's
  * unknown, deleted or another list's loads nothing.
  */
 export async function savedFiltersState(
-  list: SavedList,
+  list: SavedListOf,
+  problems: (filter: { params: Params }) => Promise<string[]>,
   params: Partial<Record<string, ParamValue>>,
 ): Promise<SavedFiltersState> {
-  const rows = await listSavedFilters(list);
+  const rows = await listSavedFilters(list.name);
   const id = savedFilterId(params.saved);
   const found = rows.find((row) => row.id === id);
   if (!found) return { rows, params: withoutValues(params, []) };
-  const gone = await filterProblems({ list, params: choosingParams(list, found.params) });
+  const gone = await problems({ params: choosingParams(list, found.params) });
   const left = withoutValues(params, gone);
   const stored = savedParams(list, withoutValues(found.params, gone));
   return {
@@ -88,14 +90,14 @@ export async function savedFiltersState(
 }
 
 /** Saves `params` as a new filter on `list`, as `by`. Returns its ID. */
-export async function createSavedFilter(list: SavedList, name: string, params: Params, by: string): Promise<number> {
+export async function createSavedFilter(list: SavedListOf, name: string, params: Params, by: string): Promise<number> {
   return transaction(async (db) => {
     const [{ id }] = await query<{ id: number }>(
       "INSERT INTO saved_filters (list, name, params, created_by) VALUES ($1, $2, $3, $4) RETURNING id::int AS id",
-      [list, name, JSON.stringify(savedParams(list, params)), by],
+      [list.name, name, JSON.stringify(savedParams(list, params)), by],
       db,
     );
-    await logChange(by, "save filter", { id, list }, db);
+    await logChange(by, "save filter", { id, list: list.name }, db);
     return id;
   });
 }
@@ -117,10 +119,10 @@ async function change(
 }
 
 /** Gives a saved filter new parameters. False if `list` has no such filter. */
-export async function updateSavedFilter(list: SavedList, id: number, params: Params, by: string): Promise<boolean> {
+export async function updateSavedFilter(list: SavedListOf, id: number, params: Params, by: string): Promise<boolean> {
   return change(
     "update filter",
-    list,
+    list.name,
     id,
     by,
     "UPDATE saved_filters SET params = $3, updated_by = $4, updated_at = now()",
@@ -129,10 +131,10 @@ export async function updateSavedFilter(list: SavedList, id: number, params: Par
 }
 
 /** Gives a saved filter a new name. False if `list` has no such filter. */
-export async function renameSavedFilter(list: SavedList, id: number, name: string, by: string): Promise<boolean> {
+export async function renameSavedFilter(list: SavedListOf, id: number, name: string, by: string): Promise<boolean> {
   return change(
     "rename filter",
-    list,
+    list.name,
     id,
     by,
     "UPDATE saved_filters SET name = $3, updated_by = $4, updated_at = now()",
@@ -141,8 +143,8 @@ export async function renameSavedFilter(list: SavedList, id: number, name: strin
 }
 
 /** Deletes a saved filter. False if `list` has no such filter. */
-export async function deleteSavedFilter(list: SavedList, id: number, by: string): Promise<boolean> {
-  return change("delete filter", list, id, by, "DELETE FROM saved_filters", []);
+export async function deleteSavedFilter(list: SavedListOf, id: number, by: string): Promise<boolean> {
+  return change("delete filter", list.name, id, by, "DELETE FROM saved_filters", []);
 }
 
 /** The parameters where words are typed, which can be someone's details. */

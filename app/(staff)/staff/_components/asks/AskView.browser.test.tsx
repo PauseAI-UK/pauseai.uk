@@ -58,18 +58,16 @@ describe("AskView", () => {
     await render(<AskView ask={exampleAskPage} />);
     const heads = [...document.querySelectorAll("h2")].map((h) => h.textContent);
     expect(heads.slice(0, 4)).toEqual([
-      `${staffVocabulary.noReplyYet.letter} 37`,
-      `${staffVocabulary.statuses.signed} 7`,
-      `${staffVocabulary.statuses.other} 0`,
-      `${staffVocabulary.statuses.declined} 1`,
+      `${asksCopy.noReplyYet.letter} 37`,
+      `${asksCopy.statuses.signed} 7`,
+      `${asksCopy.statuses.other} 0`,
+      `${asksCopy.statuses.declined} 1`,
     ]);
     // Those asked are in the words of its kind, a letter. One of them is out of office, so their list is too.
-    await expect
-      .element(link(`${staffVocabulary.noReplyYet.letter} 37`))
-      .toHaveAttribute("href", list("invited", true));
+    await expect.element(link(`${asksCopy.noReplyYet.letter} 37`)).toHaveAttribute("href", list("invited", true));
     await expect.element(link(words.allOf(37))).toHaveAttribute("href", list("invited", true));
     // Those who signed are all in office, so their list is of those in office, as the list is unless told.
-    await expect.element(link(`${staffVocabulary.statuses.signed} 7`)).toHaveAttribute("href", list("signed"));
+    await expect.element(link(`${asksCopy.statuses.signed} 7`)).toHaveAttribute("href", list("signed"));
     await expect.element(link(words.allOf(7))).toHaveAttribute("href", list("signed"));
     // Every one of a column shown: the way to them says so, with no count.
     await expect.element(link(words.asList)).toHaveAttribute("href", list("declined"));
@@ -77,17 +75,17 @@ describe("AskView", () => {
     await says(`Example Party · ${staffVocabulary.personStatuses.retired}`);
     expect(document.body.textContent).not.toContain(staffVocabulary.personStatuses.in_office);
     // Nobody in a yes or no column is tagged: the column's name says their answer.
-    expect(page.getByText(staffVocabulary.statuses.signed, { exact: true }).all()).toHaveLength(1);
+    expect(page.getByText(asksCopy.statuses.signed, { exact: true }).all()).toHaveLength(1);
     // Nobody gave it: no link, and it says so.
-    expect(link(`${staffVocabulary.statuses.other} 0`).query()).toBeNull();
+    expect(link(`${asksCopy.statuses.other} 0`).query()).toBeNull();
     await says(words.none);
   });
 
   it("tags each other answer with what it was, and has no column of those asked when there are none", async () => {
     await render(<AskView ask={exampleEventAskPage} />);
-    await says(`${staffVocabulary.statuses.other} 2`);
+    await says(`${asksCopy.statuses.other} 2`);
     await says("Tentatively said yes");
-    expect(document.body.textContent).not.toContain(staffVocabulary.noReplyYet.event);
+    expect(document.body.textContent).not.toContain(asksCopy.noReplyYet.event);
   });
 
   it("an event: Edit, a link on our site or another's, and when there's nothing", async () => {
@@ -114,8 +112,8 @@ describe("AskView", () => {
     await says(words.none);
     // Nobody has answered, but some were asked: their column still shows, and for an event says they're invited.
     await rerender(<AskView ask={{ ...exampleAskPage, counts: {} }} />);
-    await expect.element(link(`${staffVocabulary.noReplyYet.letter} 37`)).toBeVisible();
+    await expect.element(link(`${asksCopy.noReplyYet.letter} 37`)).toBeVisible();
     await rerender(<AskView ask={{ ...exampleAskPage, kind: "event", counts: {} }} />);
-    await expect.element(link(`${staffVocabulary.noReplyYet.event} 37`)).toBeVisible();
+    await expect.element(link(`${asksCopy.noReplyYet.event} 37`)).toBeVisible();
   });
 });

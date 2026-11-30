@@ -3,8 +3,8 @@ import { AskTitle } from "../asks/AskLine";
 import StaffLink from "../ui/StaffLink";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { isAnswer, standing } from "@/lib/asks/asks";
-import { standingWord } from "@/lib/asks/copy";
-import { POLITICIANS_LIST, type PoliticianSort } from "@/lib/staff-lists";
+import { standingWord, asksCopy } from "@/lib/asks/copy";
+import { POLITICIANS_LIST, type PoliticianSort } from "@/lib/politicians/list-search";
 import type { Ask } from "@/lib/asks/records.server";
 import type { Pasted, Politician } from "@/lib/politicians/records.server";
 import { anyAndNone, firstOf, valuesOf, type Params } from "@/lib/list-params";
@@ -69,7 +69,7 @@ export function politicianColumns(asks: Ask[], search: Params = {}): ListColumn<
   const [parties] = anyAndNone(valuesOf(search.party), (values) => values);
   const [nations, notNations] = anyAndNone(valuesOf(search.nation), (values) => values);
   const show = {
-    house: !Object.hasOwn(staffVocabulary.houses, house),
+    house: !Object.hasOwn(politiciansCopy.houses, house),
     constituency: house !== "lords",
     nation: Boolean(notNations) || (nations?.length ?? 0) > 1,
     party: parties?.length !== 1,
@@ -135,8 +135,8 @@ export function politicianColumns(asks: Ask[], search: Params = {}): ListColumn<
   const columns: (ListColumn<Politician> | false)[] = [
     {
       key: "name",
-      label: staffVocabulary.fields.name,
-      heading: heading("name", staffVocabulary.fields.name),
+      label: politiciansCopy.fields.name,
+      heading: heading("name", politiciansCopy.fields.name),
       words: "name",
       text: (p) => p.name,
       cell: (p) => (
@@ -148,16 +148,16 @@ export function politicianColumns(asks: Ask[], search: Params = {}): ListColumn<
     },
     show.house && {
       key: "house",
-      label: staffVocabulary.fields.house,
-      heading: heading("house", staffVocabulary.fields.house),
+      label: politiciansCopy.fields.house,
+      heading: heading("house", politiciansCopy.fields.house),
       short: true,
-      text: (p) => staffVocabulary.houses[p.house],
-      cell: (p) => staffVocabulary.houses[p.house],
+      text: (p) => politiciansCopy.houses[p.house],
+      cell: (p) => politiciansCopy.houses[p.house],
     },
     show.constituency && {
       key: "constituency",
-      label: staffVocabulary.fields.constituency,
-      heading: heading("constituency", staffVocabulary.fields.constituency),
+      label: politiciansCopy.fields.constituency,
+      heading: heading("constituency", politiciansCopy.fields.constituency),
       words: "name",
       text: (p) => p.constituency,
       cell: (p) => p.constituency,
@@ -166,13 +166,13 @@ export function politicianColumns(asks: Ask[], search: Params = {}): ListColumn<
       key: "country",
       label: politiciansCopy.politician.country,
       short: true,
-      text: (p) => p.country && staffVocabulary.countries[p.country],
-      cell: (p) => p.country && staffVocabulary.countries[p.country],
+      text: (p) => p.country && politiciansCopy.countries[p.country],
+      cell: (p) => p.country && politiciansCopy.countries[p.country],
     },
     show.party && {
       key: "party",
-      label: staffVocabulary.fields.party,
-      heading: heading("party", staffVocabulary.fields.party),
+      label: politiciansCopy.fields.party,
+      heading: heading("party", politiciansCopy.fields.party),
       short: true,
       text: (p) => p.party,
       cell: (p) => p.party,
@@ -253,9 +253,9 @@ export function politicianContact(asks: Ask[]): (p: Politician) => Contact {
     name: p.name,
     emails: p.email ? [p.email] : [],
     phones: [],
-    org: staffVocabulary.houses[p.house],
+    org: politiciansCopy.houses[p.house],
     title: p.party || null,
-    address: { locality: p.constituency, country: p.country && staffVocabulary.countries[p.country] },
+    address: { locality: p.constituency, country: p.country && politiciansCopy.countries[p.country] },
     note: [
       politiciansCopy.personStatuses[p.status],
       marks(p),
@@ -263,7 +263,7 @@ export function politicianContact(asks: Ask[]): (p: Politician) => Contact {
       `${politiciansCopy.politicians.columns.emailsFromThem}: ${p.emailsFromThem}`,
       ...asks
         .filter((ask) => isAnswer(p.statuses[ask.slug]?.status))
-        .map((ask) => `${staffVocabulary.statuses[p.statuses[ask.slug].status]}: ${ask.title}`),
+        .map((ask) => `${asksCopy.statuses[p.statuses[ask.slug].status]}: ${ask.title}`),
     ].filter(Boolean),
     url: `/staff/politicians/${p.id}`,
   });

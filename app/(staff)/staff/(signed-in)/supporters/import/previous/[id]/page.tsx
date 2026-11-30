@@ -3,7 +3,7 @@ import { found } from "@/lib/found";
 import { getSignupUpload } from "@/lib/supporters/signup-uploads.server";
 import { SIGNUP_UPLOADS_PATH } from "@/lib/supporters/signup-csv";
 import { requireStaff } from "@/lib/accounts/auth.server";
-import { supporterId } from "@/lib/staff-search";
+import { rowId } from "@/lib/list-params";
 import SignupUploadResult, { SignupUploadHead } from "../../../../../_components/supporters/SignupUploadResult";
 import Page from "../../../../../_components/ui/Page";
 import { supportersCopy } from "../../../../../_components/supporters/copy";
@@ -13,7 +13,7 @@ const copy = supportersCopy.signupUpload.result;
 type Params = { params: Promise<{ id: string }> };
 
 async function theUpload({ params }: Params) {
-  return found(await getSignupUpload(found(supporterId((await params).id))));
+  return found(await getSignupUpload(found(rowId((await params).id))));
 }
 
 export async function generateMetadata(props: Params): Promise<Metadata> {

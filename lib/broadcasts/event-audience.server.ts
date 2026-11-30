@@ -1,5 +1,5 @@
 import "server-only";
-import { supportersSearch, type SupportersSearch } from "@/lib/staff-search";
+import { supportersSearch, type SupportersSearch } from "@/lib/supporters/list-search";
 import { LIST_TOPICS } from "@/lib/supporters/contact-permissions";
 import { listSupporters } from "@/lib/supporters/records.server";
 import { termsValues } from "./broadcasts";

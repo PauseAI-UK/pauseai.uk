@@ -3,7 +3,7 @@ import { site } from "@/lib/content/site";
 import { askHref, CONTROLAI_LETTER_ASK, CONTROLAI_STATEMENT_ASK, EDM_ASK } from "@/lib/asks/asks";
 import { EDM_PAGE } from "@/lib/asks/edm";
 import { pressCopy } from "@/lib/press/copy";
-import { CONTROLAI_LETTER_PAGE } from "@/lib/controlai-letter";
+import { CONTROLAI_LETTER_PAGE } from "@/lib/server/outside-services/controlai-letter";
 import type { RunningJob } from "@/lib/server/import-run-lists.server";
 import {
   IMPORT_JOBS,
@@ -17,8 +17,8 @@ import {
   runTone,
 } from "@/lib/import-runs";
 import type { AnyImportRun } from "@/lib/import-run-types";
-import { CONTROLAI_STATEMENT_PAGE } from "@/lib/controlai-statement";
-import { ERRORS_LIST } from "@/lib/staff-lists";
+import { CONTROLAI_STATEMENT_PAGE } from "@/lib/server/outside-services/controlai-statement";
+import { ERRORS_LIST } from "@/lib/oversight/list-search";
 import { dueIn, staffClock, staffTime } from "@/lib/staff-time";
 import styles from "./ImportJob.module.css";
 import ImportCard, { ImportCards } from "./ImportCard";

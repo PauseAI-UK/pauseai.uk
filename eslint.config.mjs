@@ -490,7 +490,7 @@ export const FEATURES = {
   campaigns: ["accounts", "email", "asks", "politicians", "letters", "mailings"],
   letters: ["accounts", "email", "asks"],
   broadcasts: ["accounts", "email", "supporters", "politicians", "letters", "mailings", "campaigns"],
-  oversight: ["accounts", "email", "supporters", "politicians", "letters", "broadcasts"],
+  oversight: ["accounts", "email", "asks", "supporters", "politicians", "letters", "broadcasts"],
   dashboard: ["accounts", "asks", "supporters", "letters"],
   press: ["accounts", "email"],
   jobs: [
@@ -554,6 +554,28 @@ export function featureLayers(features) {
   ]);
 }
 
+/**
+ * The block that holds what every feature stands on, lib/'s top-level files
+ * and lib/server/, to no feature's code: of a feature's folder it may import
+ * only types, which cost nothing at run time. It repeats the lists of the
+ * LAYERS blocks above it, which it would otherwise replace.
+ */
+export function belowFeaturesLayer(features) {
+  const folders = anyOf(Object.keys(features));
+  const message =
+    'What every feature stands on imports no feature\'s code, only its types (docs/code-structure.md, "What every feature stands on"). Move what it needs into the feature, or have the feature hand it in.';
+  return {
+    files: ["lib/*.{ts,tsx}", "lib/server/**/*.{ts,tsx}"],
+    patterns: [
+      ...ROUTE_IMPORTS,
+      COMPONENT_IMPORTS,
+      { regex: `^@/lib/(${folders})/`, allowTypeImports: true, message },
+      // A relative path from lib/ or from a folder of lib/server/ to a feature's folder.
+      { regex: `^(\\./|(\\.\\./)+)(${folders})/`, allowTypeImports: true, message },
+    ],
+  };
+}
+
 // A component's gallery examples, beside it (docs/testing.md, "The component gallery"): part of the gallery.
 const GALLERY_BESIDE = "**/*.gallery{,.client}.tsx";
 
@@ -588,7 +610,8 @@ const LAYERS = [
     paths: [STAFF_LINK_IMPORT],
   },
   { files: ["app/(staff)/**/page.tsx"], patterns: ROUTE_IMPORTS, paths: [PAGE_REDIRECT, STAFF_LINK_IMPORT] },
-  // Each feature's, after all of the above.
+  // What every feature stands on, and then each feature's, after all of the above.
+  belowFeaturesLayer(FEATURES),
   ...featureLayers(FEATURES),
 ];
 

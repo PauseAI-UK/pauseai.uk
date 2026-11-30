@@ -1,8 +1,8 @@
 // The Scottish Parliament's members, from its open data
 // (https://data.parliament.scot/api/, no key needed): who sits now, from
 // separate lists of members, their emails, websites, parties and seats, each
-// keyed by the member's PersonID. The caller fetches:
-// lib/server/outside-services/scottish-parliament.ts.
+// keyed by the member's PersonID. ./official-lists.server.ts asks for them,
+// through the binding (lib/server/outside-services/devolved-bodies.server.ts).
 
 import { photoAddress, type OfficialMember } from "./import-changes";
 

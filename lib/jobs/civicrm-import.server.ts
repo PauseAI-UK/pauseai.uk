@@ -2,6 +2,7 @@ import "server-only";
 import type { CivicrmImportResult } from "@/lib/import-run-types";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { asRun } from "@/lib/server/import-runs.server";
+import { alertStaffOfRun } from "@/lib/email/notifications.server";
 import {
   civicrmKey,
   fetchContactsPage,
@@ -184,7 +185,7 @@ async function markGone(pulled: number[], before: number, db: Queryable): Promis
 /** Runs the import, keeping the run. A failure, of CiviCRM's or the database's, rolls the run back. */
 export async function importCivicrm(startedBy: string): Promise<CivicrmImportResult> {
   let unblocked: string[] = [];
-  const { result } = await asRun(JOB, startedBy, async () => {
+  const { result } = await asRun(JOB, startedBy, alertStaffOfRun, async () => {
     const key = civicrmKey();
     // Ours first, so the pull already has them.
     const updates = await sendCivicrmUpdates(key);

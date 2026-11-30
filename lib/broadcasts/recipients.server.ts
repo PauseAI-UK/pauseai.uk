@@ -1,7 +1,8 @@
 import "server-only";
 import type { MailingChoice } from "@/lib/mailings/fields";
 import type { MailingRecipientValues } from "@/lib/mailings/doc";
-import { supportersSearch, type StoredFilter } from "@/lib/staff-search";
+import { supportersSearch } from "@/lib/supporters/list-search";
+import type { StoredFilter } from "@/lib/stored-filters";
 import {
   BROADCAST_FIELDS,
   FIELD_WORDS,

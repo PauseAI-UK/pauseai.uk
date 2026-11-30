@@ -2,7 +2,6 @@ import Tag, { type TagTone } from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
 import { askAnswersHref, ASK_STATUSES, askHref, INVITED } from "@/lib/asks/asks";
 import { askGroups, askPeriod } from "@/lib/asks/ask-groups";
-import { staffVocabulary } from "@/lib/staff-vocabulary";
 import type { AskWithCounts } from "@/lib/asks/records.server";
 import { askedLine } from "./AskLine";
 import AskKindIcon from "./AskKindIcon";
@@ -45,7 +44,7 @@ export function askCounts(ask: AskWithCounts) {
 const lowercase = (words: string) => words.toLocaleLowerCase("en-GB");
 
 /** An answer's name after its number, as a mailing's counts are: "12 signed". */
-const answerWords = (status: string) => lowercase(staffVocabulary.statuses[status]!);
+const answerWords = (status: string) => lowercase(asksCopy.statuses[status]!);
 
 /**
  * An ask's lozenges: those asked who haven't answered, then how many gave

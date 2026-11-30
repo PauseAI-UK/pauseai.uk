@@ -1,8 +1,9 @@
 // EDM 1133, "Global pause on superintelligent AI", which MPs sign, and its
 // list of signers from Parliament's API for motions
 // (https://oralquestionsandmotions-api.parliament.uk/, no key needed). Its web
-// page refuses scripts, so the import reads the API. The caller fetches:
-// lib/server/outside-services/parliament.server.ts.
+// page refuses scripts, so the import (lib/jobs/edm-import.server.ts) reads
+// the API, through Parliament's binding
+// (lib/server/outside-services/parliament.server.ts).
 
 /** The motion's number in that API, which its page's address uses too. */
 const EDM_ID = 66900;

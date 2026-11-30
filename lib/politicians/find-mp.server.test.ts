@@ -31,6 +31,21 @@ describeWithDatabase("findMp", () => {
     });
   });
 
+  it("finds the MP by the constituency's official name, from its code, as postcodes.io spells some differently", async () => {
+    await addTestPolitician({ constituency: "Montgomeryshire and Glyndŵr" });
+    server.use(
+      http.get("https://api.postcodes.io/postcodes/:postcode", () =>
+        HttpResponse.json({
+          result: {
+            parliamentary_constituency: "Montgomeryshire and Glyndwr",
+            codes: { parliamentary_constituency: "W07000102" },
+          },
+        }),
+      ),
+    );
+    expect(await findMp("SY21 7JP")).toMatchObject({ ok: true, mp: { constituency: "Montgomeryshire and Glyndŵr" } });
+  });
+
   it("leaves out where the postcode is when postcodes.io doesn't say", async () => {
     await addTestPolitician();
     server.use(

@@ -38,9 +38,10 @@ import { looksLikeEmail } from "@/lib/email-address";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { now } from "@/lib/now";
 import { staffBack } from "@/lib/staff-back";
-import { storedFilter } from "@/lib/staff-search";
+import { storedFilter } from "@/lib/stored-filters";
 import { sendsAt } from "@/lib/staff-time";
 import { filtersPath } from "@/lib/list-params";
+import { POLITICIANS_LIST } from "@/lib/politicians/list-search";
 
 /**
  * Turns away a mailing to supporters: every staff member can use these
@@ -235,7 +236,7 @@ function formParams(form: FormData, skip: string[]): Params {
 export async function newMailing(form: FormData): Promise<never> {
   const { email } = await requireStaff();
   const found = form.has("found");
-  const params = storedFilter("politicians", formParams(form, ["found"])).params;
+  const params = storedFilter(POLITICIANS_LIST, formParams(form, ["found"])).params;
   const picks = found ? picksOf(await foundIds(params), params) : picksOf([]);
   const { id } = await createDraft(email, picks, {});
   revalidatePath("/staff/mailings");

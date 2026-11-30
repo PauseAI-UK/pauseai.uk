@@ -1,7 +1,7 @@
 import "server-only";
 import { JOBS } from "@/lib/import-runs";
 import type { PressSurveyResult } from "@/lib/import-run-types";
-import { notifyStaff, staffLink } from "@/lib/email/notifications.server";
+import { alertStaffOfRun, notifyStaff, staffLink } from "@/lib/email/notifications.server";
 import { now } from "@/lib/now";
 import { config } from "@/lib/server/config.server";
 import { query } from "@/lib/server/db.server";
@@ -386,7 +386,7 @@ const gap = (): number => (config.fixtures && !config.realServices.includes("goo
  * is the pause between requests to Google, which tests shorten.
  */
 export async function runPressSurvey(startedBy: string, request?: Request, gapMs = gap()): Promise<PressSurveyResult> {
-  const { result } = await asRun(JOB, startedBy, async () => {
+  const { result } = await asRun(JOB, startedBy, alertStaffOfRun, async () => {
     const until = Date.now() + JOBS[JOB].budgetMs;
     const searched = await search(until, gapMs);
     const counts = await read(until, gapMs);

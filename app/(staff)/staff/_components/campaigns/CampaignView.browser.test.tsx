@@ -114,7 +114,7 @@ describe("CampaignView", () => {
     await says(staffVocabulary.politicians(9));
     await says(mailingsCopy.mailingPages.answeredBar(3, 9));
     await expect.element(link(exampleCampaign.askTitle!)).toHaveAttribute("href", `/staff/asks/${exampleCampaign.ask}`);
-    await says(staffVocabulary.statuses.signed);
+    await says(asksCopy.statuses.signed);
     // Each letter's one tag: answered in place of sent; what refused one, where that's known.
     const tags = lettersCopy.copyStates.tags;
     await says(tags["unreached:bounced"]!);

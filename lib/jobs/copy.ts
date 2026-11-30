@@ -2,9 +2,11 @@
 // pages share with it: each job's title, description, button and result,
 // and the problems a run of a job reports. The import log's own words, its
 // jobs' titles and its emails about failed runs, are below every feature
-// (importRunsCopy, in lib/import-runs-copy.ts).
+// (importRunsCopy, in lib/import-runs-copy.ts): each job's title here is
+// the one there.
 
 import type { AddressSearch } from "@/lib/import-run-types";
+import { importRunsCopy } from "@/lib/import-runs-copy";
 import { count, plural } from "@/lib/content/plural";
 import { defineProblems, listed, type SafeText } from "@/lib/problems";
 
@@ -17,7 +19,7 @@ export const jobsCopy = {
   // letter to the PM, copied nightly into the bill's statuses
   // (lib/jobs/controlai-import.server.ts).
   controlAi: {
-    title: "ControlAI letter to the Prime Minister backing the Sobel bill",
+    title: importRunsCopy.jobTitles["import-controlai"],
     intro: {
       before: "Imports the MPs and peers who signed ",
       link: "the letter",
@@ -34,7 +36,7 @@ export const jobsCopy = {
   // The copy every 5 minutes of the Luma calendar's events, guests and contacts
   // (lib/events/luma-import.server.ts), on the Scheduled jobs page.
   luma: {
-    title: "Events, guests and subscriptions from Luma",
+    title: importRunsCopy.jobTitles["import-luma"],
     intro: {
       before: "Imports the public events on ",
       link: "our Luma calendar",
@@ -97,7 +99,7 @@ export const jobsCopy = {
       `Searched for ${count(s.searched, "added address", "added addresses")}, keeping ${count(s.kept, "earlier email", "earlier emails")}.` +
       (s.waiting ? ` ${s.waiting} still to search.` : "") +
       (s.stopped ? " Stopped as its time ran out." : ""),
-    title: "Replies, bounces and one-off emails from Gmail",
+    title: importRunsCopy.jobTitles["read-gmail"],
     intro: {
       before: "Reads the replies to our letters, and their bounces, in each ",
       link: "connected Gmail account",
@@ -120,7 +122,7 @@ export const jobsCopy = {
   // The sending every 15 minutes (/api/cron/send-mailings): the letters inbox's queue, the mailings due, then the
   // broadcasts due, by email or WhatsApp.
   sending: {
-    title: "Outgoing messages by Gmail, Postmark and WhatsApp",
+    title: importRunsCopy.jobTitles["send-mailings"],
     intro: {
       before: "Sends ",
       link: "campaign",
@@ -149,7 +151,7 @@ export const jobsCopy = {
   },
   // The nightly tidying (/api/cron/tidy-logs): this log, the audit log, forgotten drafts and old errors.
   tidying: {
-    title: "Old logs, drafts and errors",
+    title: importRunsCopy.jobTitles["tidy-logs"],
     intro: {
       before: "Deletes entries of the ",
       link: "audit log",
@@ -171,7 +173,7 @@ export const jobsCopy = {
   },
   // The hourly pull of Global's UK chapter contacts from CiviCRM (lib/jobs/civicrm-import.server.ts).
   civicrm: {
-    title: "UK chapter contacts in CiviCRM",
+    title: importRunsCopy.jobTitles["import-civicrm"],
     intro: {
       before: "Imports everyone in the UK chapter in Global's ",
       link: "CiviCRM",
@@ -195,7 +197,7 @@ export const jobsCopy = {
   },
   // The nightly import of ControlAI's statement's supporters (lib/jobs/controlai-statement-import.server.ts).
   controlAiStatement: {
-    title: "ControlAI's UK campaign statement",
+    title: importRunsCopy.jobTitles["import-controlai-statement"],
     intro: {
       before: "Imports the politicians who back ",
       link: "ControlAI's statement",
@@ -209,7 +211,7 @@ export const jobsCopy = {
   },
   // The nightly import of the superintelligence EDM's signers (lib/jobs/edm-import.server.ts).
   edm: {
-    title: "EDM for a global pause on superintelligent AI",
+    title: importRunsCopy.jobTitles["import-edm"],
     intro: {
       before: "Imports the MPs who have signed ",
       link: "EDM 1133 of the 2026–27 session",

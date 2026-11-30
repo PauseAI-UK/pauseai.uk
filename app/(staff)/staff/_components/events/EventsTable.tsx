@@ -1,4 +1,5 @@
-import { clearedPath, EVENTS_LIST } from "@/lib/staff-lists";
+import { clearedPath } from "@/lib/staff-lists";
+import { EVENTS_LIST } from "@/lib/events/list-search";
 import { Fragment } from "react";
 import Tag from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
@@ -6,7 +7,7 @@ import { site } from "@/lib/content/site";
 import type { EventHost, StaffEvent } from "@/lib/events/staff-events-list.server";
 import { EVENTS_PAGE_SIZE, ownerNeeded, type EventsFound } from "@/lib/events/list";
 import { EVENT_GROUPINGS, EVENT_SORTS, type EventSort, type EventTab } from "@/lib/events/list-terms";
-import { type EventsSearch } from "@/lib/staff-search";
+import type { EventsSearch } from "@/lib/events/list-search";
 import { among, filtersPath, pageParam, type Params } from "@/lib/list-params";
 import { parseSort, sortHref } from "@/lib/staff-sort";
 import { staffDate } from "@/lib/staff-time";

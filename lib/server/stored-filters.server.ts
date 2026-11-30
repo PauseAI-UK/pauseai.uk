@@ -1,40 +1,20 @@
 import "server-only";
-import { ASK_STATUSES, INVITED, NEVER_ASKED, REPLIED } from "@/lib/asks/asks";
-import { contactState } from "@/lib/supporters/contact-permissions";
-import { staffVocabulary } from "@/lib/staff-vocabulary";
-import { campaignNamed } from "@/lib/content/campaigns";
-import { COUNTRIES, EMAIL_STATES, HOUSES, PERSON_STATUSES } from "@/lib/politicians/filters";
-import { POLITICIAN_FLAGS } from "@/lib/politician-flags";
-import type { SavedList } from "@/lib/saved-filters";
-import { DASHBOARD_WINDOWS } from "@/lib/time-windows";
-import { NO_OWNER, ONLINE } from "@/lib/events/list-terms";
-import {
-  FILTER_LISTS,
-  storedFilter,
-  WHO_PARAMS,
-  type FilterList,
-  type Picked,
-  type StoredFilter,
-} from "@/lib/staff-search";
-import { notValue, pairedValue, valuesOf, type Params } from "@/lib/list-params";
-import { ANY_MP, NEAR_MILES, SUPPORTER_BADGES } from "@/lib/supporters/supporters";
-import { changeChoices } from "@/lib/oversight/audit-log.server";
-import { query } from "./db.server";
-import { eventChoices } from "@/lib/events/staff-events-list.server";
-import { MP_CHOICES } from "@/lib/supporters/mp-choices.server";
-import { eventsCopy } from "@/lib/events/copy";
+import { notValue, valuesOf, type Params } from "@/lib/list-params";
+import { storedFilter, type FilterList, type FilterListOf, type Picked, type StoredFilter } from "@/lib/stored-filters";
 
-// A mailing's stored filter (StoredFilter, lib/staff-search.ts), or a saved
+// A mailing's stored filter (StoredFilter, lib/stored-filters.ts), or a saved
 // filter's choices, read back strictly: a value the site no longer knows,
 // such as a deleted event or a renamed party, is a problem to fix, as the
 // list's parser would drop it and the filter would quietly find more people.
+// What each list's values can be is its feature's to say
+// (lib/<feature>/filter-problems.server.ts).
 
 /** Whether `params` are a list's parameters that choose who, each text or a list of text. */
-function isWhoParams(list: FilterList, params: unknown): params is Params {
+function isWhoParams(list: FilterListOf, params: unknown): params is Params {
   if (typeof params !== "object" || params === null) return false;
   return Object.entries(params).every(
     ([name, value]) =>
-      WHO_PARAMS[list].includes(name) &&
+      list.choosing.includes(name) &&
       (typeof value === "string" || (Array.isArray(value) && value.every((one) => typeof one === "string"))),
   );
 }
@@ -45,7 +25,7 @@ function isIds(value: unknown): value is number[] {
 }
 
 /** Who was ticked, as read back, if it is that; otherwise undefined. */
-function checkPicked(list: FilterList, value: unknown): Picked | undefined {
+function checkPicked(list: FilterListOf, value: unknown): Picked | undefined {
   if (typeof value !== "object" || value === null) return undefined;
   const { ids, from } = value as Record<string, unknown>;
   if (!isIds(ids)) return undefined;
@@ -58,111 +38,32 @@ function checkPicked(list: FilterList, value: unknown): Picked | undefined {
   return { ids, from: { params: storedFilter(list, params).params, at, found } };
 }
 
-/** A stored filter, as read back from JSON, if it is one; otherwise undefined. */
-export function checkStoredFilter(value: unknown): StoredFilter | undefined {
+/** A stored filter of `list`, as read back from JSON, if it is one; otherwise undefined. */
+export function checkStoredFilter<Name extends FilterList>(
+  list: FilterListOf<Name>,
+  value: unknown,
+): (StoredFilter & { list: Name }) | undefined {
   if (typeof value !== "object" || value === null) return undefined;
-  const { list, params, picked } = value as Record<string, unknown>;
-  if (!(FILTER_LISTS as readonly unknown[]).includes(list) || !isWhoParams(list as FilterList, params)) {
-    return undefined;
-  }
-  const filter = storedFilter(list as FilterList, params);
+  const { list: name, params, picked } = value as Record<string, unknown>;
+  if (name !== list.name || !isWhoParams(list, params)) return undefined;
+  const filter = storedFilter(list, params);
   if (picked === undefined) return filter;
-  const read = checkPicked(list as FilterList, picked);
+  const read = checkPicked(list, picked);
   return read && { ...filter, picked: read };
 }
 
 /** What the site knows each parameter's values can be: a list, or any, for words typed. */
-type Known = Record<string, readonly string[] | "any">;
-
-async function politicianValues(params: Params): Promise<Known> {
-  const [parties, asks] = await Promise.all([
-    query<{ party: string }>("SELECT DISTINCT party FROM politicians WHERE party <> ''"),
-    query<{ slug: string; kind: keyof typeof ASK_STATUSES }>("SELECT slug, kind FROM asks"),
-  ]);
-  // An answer is one its ask's kind allows, paired with it (pairedValue()); one not paired is the first ask's, or any.
-  const ways = (kind?: keyof typeof ASK_STATUSES) => [
-    ...(kind ? ASK_STATUSES[kind] : Object.values(ASK_STATUSES).flat()),
-    REPLIED,
-    INVITED,
-    NEVER_ASKED,
-  ];
-  const chosen = valuesOf(params.ask).flatMap((slug) => asks.filter((one) => one.slug === slug));
-  const first = asks.find((one) => one.slug === valuesOf(params.ask)[0]);
-  return {
-    q: "any",
-    house: HOUSES,
-    status: [...PERSON_STATUSES, "any"],
-    party: parties.map((row) => row.party),
-    flag: POLITICIAN_FLAGS,
-    nation: COUNTRIES,
-    email: EMAIL_STATES,
-    ask: asks.map((one) => one.slug),
-    answer: [...ways(first?.kind), ...chosen.flatMap((ask) => ways(ask.kind).map((way) => pairedValue(ask.slug, way)))],
-    mailed: asks.map((one) => one.slug),
-  };
-}
-
-async function supporterValues(params: Params): Promise<Known> {
-  const plain = (name: string) => valuesOf(params[name]).map((value) => notValue(value).value);
-  const [found, mps] = await Promise.all([
-    query<{ id: string }>("SELECT id FROM luma_events WHERE id = ANY($1)", [plain("event")]),
-    query<{ id: string }>(`SELECT p.id::text AS id FROM (${MP_CHOICES}) p WHERE p.id::text = ANY($1)`, [plain("mp")]),
-  ]);
-  return {
-    q: "any",
-    activity: SUPPORTER_BADGES,
-    contact: plain("contact").filter((value) => value.split(" ").every((part) => contactState(part))),
-    event: found.map((row) => row.id),
-    campaign: valuesOf(params.campaign).filter((slug) => campaignNamed(slug)),
-    wrote: ["no"],
-    nation: Object.keys(staffVocabulary.countries),
-    mp: [ANY_MP, ...mps.map((row) => row.id)],
-    near: "any",
-    within: NEAR_MILES.map(String),
-  };
-}
-
-async function eventValues(): Promise<Known> {
-  const { staff, tags, cities } = await eventChoices();
-  return {
-    q: "any",
-    owner: [NO_OWNER, ...staff],
-    tag: tags,
-    place: [ONLINE, ...cities],
-    removed: Object.keys(eventsCopy.events.filters.removed),
-  };
-}
-
-async function changeValues(): Promise<Known> {
-  const { actors, actions } = await changeChoices(true);
-  return { q: "any", actor: actors, action: actions, when: DASHBOARD_WINDOWS.map(String) };
-}
-
-const VALUES: Record<SavedList, (params: Params) => Promise<Known>> = {
-  politicians: politicianValues,
-  supporters: supporterValues,
-  events: eventValues,
-  "audit-log": changeValues,
-};
+export type Known = Record<string, readonly string[] | "any">;
 
 /**
- * The values of a filter the site no longer knows, each as
- * "<parameter>=<value>": none, for one that can be run as it was chosen.
- * `params` are those that choose what it finds, as WHO_PARAMS has them.
+ * The values of `params` that aren't among those `known`, each as
+ * "<parameter>=<value>": none, for a filter that can be run as it was
+ * chosen. `params` are those that choose what the list finds.
  */
-export async function filterProblems(filter: { list: SavedList; params: Params; picked?: Picked }): Promise<string[]> {
-  if (filter.picked) return pickedProblems(filter.picked.ids);
-  const known = await VALUES[filter.list](filter.params);
-  return Object.entries(filter.params).flatMap(([name, value]) =>
+export function unknownValues(params: Params, known: Known): string[] {
+  return Object.entries(params).flatMap(([name, value]) =>
     valuesOf(value)
       .filter((one) => known[name] !== "any" && !known[name].includes(notValue(one).value))
       .map((one) => `${name}=${one}`),
   );
-}
-
-/** Those ticked who aren't politicians any more, such as one deleted when Airtable lost them, as "person=<id>". */
-async function pickedProblems(ids: number[]): Promise<string[]> {
-  const rows = await query<{ id: number }>("SELECT id::int AS id FROM politicians WHERE id = ANY($1::bigint[])", [ids]);
-  const there = new Set(rows.map((row) => row.id));
-  return ids.filter((id) => !there.has(id)).map((id) => `person=${id}`);
 }

@@ -1,6 +1,6 @@
 import { filtersPath, pageParam } from "@/lib/list-params";
 import type { ErrorSeen } from "@/lib/oversight/errors-list.server";
-import { ERRORS_LIST } from "@/lib/staff-lists";
+import { ERRORS_LIST } from "@/lib/oversight/list-search";
 import { staffTime } from "@/lib/staff-time";
 import ListFrame, { type ListColumn } from "../ui/ListFrame";
 import PageHead from "../ui/PageHead";

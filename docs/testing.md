@@ -92,7 +92,7 @@ copy waits for approval still has its coverage checked.
   helper, where the gate covers each way it can go:
   - `found()` (`lib/found.ts`) gives the post, person or record a URL
     names, or a 404;
-  - `lib/staff-search.ts` has the staff pages' URL filters;
+  - each list's `lib/<feature>/list-search.ts` has its page's URL filters;
   - `LoginForm` has the login page's states.
 
   The route smoke test then only has to show each page renders.

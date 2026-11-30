@@ -5,7 +5,7 @@ import type { Instrumentation } from "next";
 import { after } from "next/server";
 import type { BrowserErrorBody } from "@/lib/browser-errors";
 import { type ErrorKind, isBrowserKind, steadyPath, steadyWords } from "./error-key";
-import { ERRORS_LIST } from "@/lib/staff-lists";
+import { ERRORS_LIST } from "./list-search";
 import { browserVersionOf } from "@/lib/user-agent";
 import { config } from "@/lib/server/config.server";
 import { query } from "@/lib/server/db.server";

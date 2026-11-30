@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { addTestMp, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { CONTROLAI_LETTER_ASK } from "@/lib/asks/asks";
-import { CONTROLAI_LETTER_PAGE } from "@/lib/controlai-letter";
+import { CONTROLAI_LETTER_PAGE } from "@/lib/server/outside-services/controlai-letter";
 import { NIGHTLY } from "@/lib/import-runs";
 import { importControlAiLetter } from "./controlai-import.server";
 import { listRuns } from "@/lib/server/import-run-lists.server";

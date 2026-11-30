@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { emailPeople, listAllLetters } from "@/lib/letters/all-letters.server";
 import { oneOffInbox } from "@/lib/letters/one-off-emails.server";
 import { canSeeSupporters, requireStaff } from "@/lib/accounts/auth.server";
-import { allLettersSearch, type AllLettersSearch } from "@/lib/staff-search";
+import { allLettersSearch, type AllLettersSearch } from "@/lib/letters/list-search";
 import { type ParamValue } from "@/lib/list-params";
 import AllLetters from "../../_components/letters/AllLetters";
 import Page from "../../_components/ui/Page";

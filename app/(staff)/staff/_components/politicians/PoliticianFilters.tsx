@@ -1,9 +1,8 @@
-import { POLITICIANS_LIST } from "@/lib/staff-lists";
-import { staffVocabulary } from "@/lib/staff-vocabulary";
+import { POLITICIANS_LIST } from "@/lib/politicians/list-search";
 import type { Ask } from "@/lib/asks/records.server";
 import { filteredName, filterWords } from "@/lib/staff-list-filters";
 import { POLITICIAN_FILTERS, politicianParams } from "@/lib/politicians/list-filters";
-import type { PoliticiansSearch } from "@/lib/staff-search";
+import type { PoliticiansSearch } from "@/lib/politicians/list-search";
 import { firstOf, valuesOf, type Params } from "@/lib/list-params";
 import type { SavedFiltersState } from "@/lib/server/saved-filters.server";
 import FilterBar from "../ui/FilterBar";
@@ -16,7 +15,7 @@ const copy = politiciansCopy.politicians;
 function wordsOf(values: Params, parties: string[], asks: Ask[]): string[] {
   const read = politicianParams(values);
   return [
-    staffVocabulary.houses[firstOf(values.house) as keyof typeof staffVocabulary.houses] ?? "",
+    politiciansCopy.houses[firstOf(values.house) as keyof typeof politiciansCopy.houses] ?? "",
     ...filterWords(POLITICIAN_FILTERS({ ask: valuesOf(read.ask), parties, asks }), read, "q"),
   ];
 }

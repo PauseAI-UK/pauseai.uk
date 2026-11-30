@@ -27,6 +27,7 @@ import TestTag from "../ui/TestTag";
 import { statusOf } from "../letters/LetterStatus";
 import { supportersCopy } from "./copy";
 import { StaffSentence } from "../ui/StaffMember";
+import { politiciansCopy } from "@/lib/politicians/copy";
 
 const copy = supportersCopy.supporters;
 
@@ -277,7 +278,7 @@ function SupporterBand({ supporter, counted }: { supporter: Details; counted: Co
     >
       {place?.name && (
         <BandFact label={copy.detail.place} detail={copy.detail.placeFrom[place.basis](place.given)}>
-          {[place.name, staffVocabulary.countries[place.country ?? ""]].filter(Boolean).join(", ")}
+          {[place.name, politiciansCopy.countries[place.country ?? ""]].filter(Boolean).join(", ")}
         </BandFact>
       )}
       {mp && (

@@ -116,6 +116,19 @@ export function campaignForAsk(ask: string): Campaign | undefined {
   return campaigns.find((campaign) => campaign.ask === ask);
 }
 
+/** The campaign for the bill, whose page notes an MP who signed ControlAI's letter. */
+export const SOBEL_BILL_CAMPAIGN = "support-sobel-bill";
+
+/**
+ * Whether the MP signed ControlAI's letter to the Prime Minister backing
+ * the bill, from their statuses. That doesn't count as having done the
+ * bill's campaign, which asks them to the debate: it changes what its page
+ * and letter say.
+ */
+export function signedControlAiLetter(statuses: Partial<Record<string, string>>): boolean {
+  return statuses[CONTROLAI_LETTER_ASK] === "signed";
+}
+
 /** The form, its messages, and the page around it. */
 export const copy = {
   pageTitle: "Email your MP",
@@ -235,7 +248,7 @@ export const copy = {
     senderBlocked: (senderName: string) => `We couldn't send ${senderName} a copy, as their address is blocked.`,
   },
   // The bill's page, for an MP who signed ControlAI's letter to the PM
-  // backing it (lib/controlai-letter.ts): the note above the form.
+  // backing it (signedControlAiLetter(), above): the note above the form.
   sobelBill: {
     // The note, with a link to the letter in the middle.
     signedNote: {

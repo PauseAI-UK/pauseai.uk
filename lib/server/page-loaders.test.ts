@@ -1,5 +1,10 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { eventsSearch } from "@/lib/staff-search";
+import { eventsFilterProblems } from "@/lib/events/filter-problems.server";
+import { EVENTS_LIST, eventsSearch } from "@/lib/events/list-search";
+import { politiciansFilterProblems } from "@/lib/politicians/filter-problems.server";
+import { POLITICIANS_LIST } from "@/lib/politicians/list-search";
+import { supportersFilterProblems } from "@/lib/supporters/filter-problems.server";
+import { SUPPORTERS_LIST } from "@/lib/supporters/list-search";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { newRequest } from "@/tests/request-cache";
 import { askToEdit, listAsks } from "@/lib/asks/records.server";
@@ -33,12 +38,18 @@ const PAGES: [string, () => Promise<unknown>][] = [
   ["a supporter's, their letters' and their erasure's", () => getSupporter(1)],
   ["a supporter's letter's", () => getSupporterLetter(1)],
   ["a mailing's letter's", () => getPauseaiLetter(1, 1)],
-  ["the supporters list's", () => Promise.all([savedFiltersState("supporters", {}), supporterChoices()])],
-  ["the politicians list's", () => Promise.all([savedFiltersState("politicians", {}), listAsks(), listParties()])],
+  [
+    "the supporters list's",
+    () => Promise.all([savedFiltersState(SUPPORTERS_LIST, supportersFilterProblems, {}), supporterChoices()]),
+  ],
+  [
+    "the politicians list's",
+    () => Promise.all([savedFiltersState(POLITICIANS_LIST, politiciansFilterProblems, {}), listAsks(), listParties()]),
+  ],
   [
     "the events page's",
     async () => {
-      await savedFiltersState("events", {});
+      await savedFiltersState(EVENTS_LIST, eventsFilterProblems, {});
       return eventsPage(eventsSearch({}).filter, true);
     },
   ],

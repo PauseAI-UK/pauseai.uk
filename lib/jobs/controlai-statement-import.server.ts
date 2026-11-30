@@ -1,12 +1,17 @@
 import "server-only";
 import { CONTROLAI_STATEMENT_ASK } from "@/lib/asks/asks";
-import { CONTROLAI } from "@/lib/controlai-letter";
-import { nameSlug, statementSupporters, type StatementSupporter } from "@/lib/controlai-statement";
+import { CONTROLAI } from "@/lib/server/outside-services/controlai-letter";
+import {
+  nameSlug,
+  statementSupporters,
+  type StatementSupporter,
+} from "@/lib/server/outside-services/controlai-statement";
 import type { ControlAiStatementResult } from "@/lib/import-run-types";
 import { BODY_HOUSES, type Body } from "@/lib/politicians/import-changes";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction } from "@/lib/server/db.server";
 import { asRun } from "@/lib/server/import-runs.server";
+import { alertStaffOfRun } from "@/lib/email/notifications.server";
 import { fetchStatement } from "@/lib/server/outside-services/controlai.server";
 import { problem } from "@/lib/server/problems.server";
 import { now } from "@/lib/now";
@@ -46,7 +51,7 @@ function matchSupporter(supporter: StatementSupporter, candidates: Candidate[]):
 
 /** Reads the statement's page and makes its ask's statuses match it. Keeps the result, or the failure, then throws it on. */
 export async function importControlAiStatement(startedBy: string): Promise<ControlAiStatementResult> {
-  const { result } = await asRun(JOB, startedBy, async () => {
+  const { result } = await asRun(JOB, startedBy, alertStaffOfRun, async () => {
     const supporters = statementSupporters(await fetchStatement());
     if (supporters.length < MIN_SUPPORTERS) {
       throw new Error(

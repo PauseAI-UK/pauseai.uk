@@ -1,5 +1,4 @@
 import "server-only";
-import { constituencyName } from "@/lib/politicians/constituencies";
 import type { FormResult } from "@/lib/form-result";
 import type { Place } from "@/lib/site-events";
 import { postcodesFake } from "@/lib/server/fixtures/fakes/postcodes";
@@ -11,21 +10,25 @@ import { serverProblems } from "@/lib/server/copy";
 const POSTCODES: Outside = { service: "postcodes", fake: postcodesFake };
 
 // postcodes.io: the UK's open postcode API, no key needed. It gives the
-// constituency's name and its official code; we take the official name for
-// the code (lib/politicians/constituencies.ts), since postcodes.io spells some differently.
-// And where the postcode is, for suggesting events nearby.
+// constituency's name and its official code; politicians' code takes the
+// official name for the code (lib/politicians/constituencies.ts), since
+// postcodes.io spells some differently. And where the postcode is, for
+// suggesting events nearby.
+
+/** A postcode's constituency as postcodes.io has it: its name there, and its official code, if it gives one. */
+export type PostcodeConstituency = { name: string; code?: string };
 
 export type ConstituencyResult = FormResult<
   "not-found" | "no-constituency" | "failed",
-  { constituency: string; place?: Place }
+  { constituency: PostcodeConstituency; place?: Place }
 >;
 
-/** A postcode's constituency in postcodes.io's result: the official name, from its code, else postcodes.io's (lib/politicians/constituencies.ts); null for none. */
-function constituencyOf(result: Record<string, unknown> | undefined): string | null {
+/** A postcode's constituency in postcodes.io's result; null for none. */
+function constituencyOf(result: Record<string, unknown> | undefined): PostcodeConstituency | null {
   const name = result?.parliamentary_constituency;
   if (typeof name !== "string" || !name) return null;
   const code = (result!.codes as Record<string, unknown> | undefined)?.parliamentary_constituency;
-  return (typeof code === "string" && constituencyName(code)) || name;
+  return typeof code === "string" ? { name, code } : { name };
 }
 
 export async function constituencyForPostcode(postcode: string): Promise<ConstituencyResult> {
@@ -85,7 +88,7 @@ export type FoundPlace = {
   place: string;
   country: string | null;
   /** A postcode's constituency, from a bulk lookup; a town has none. */
-  constituency?: string | null;
+  constituency?: PostcodeConstituency | null;
 };
 
 /** postcodes.io's nation, as the site names them ("northern-ireland"); null for one outside the four. */
