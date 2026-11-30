@@ -89,9 +89,10 @@ describeWithDatabase("campaign letters", () => {
       updatedBy: "sam@pauseai.uk",
     });
     expect(await unpublishedDraft("pauseai-info-liability")).toBeUndefined();
-    // One staff made has its draft from the start, waiting to be published.
-    const body = EMPTY_MAILING_DOC;
-    const made = await createCampaign({ title: "Stop", ask: null, subject: "", body }, "jo@pauseai.uk");
+    // One staff made has a letter staff write, with no draft till they open one.
+    const made = await createCampaign({ title: "Stop", ask: null }, "jo@pauseai.uk");
+    expect(await unpublishedDraft(made)).toBeNull();
+    await openDraft(made, "jo@pauseai.uk", "Dear");
     expect(await unpublishedDraft(made)).toMatchObject({ updatedBy: "jo@pauseai.uk" });
   });
 

@@ -19,7 +19,7 @@ export default async function CampaignsPage() {
         intro={mailingsCopy.campaigns.intro}
         action={
           <ButtonLink variant="primary" fit href="/staff/campaigns/new">
-            {mailingsCopy.campaigns.newCampaign}
+            {mailingsCopy.campaignForm.newTitle}
           </ButtonLink>
         }
       >

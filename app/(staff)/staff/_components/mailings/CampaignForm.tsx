@@ -1,0 +1,86 @@
+"use client";
+
+import Actions from "@/components/ui/Actions";
+import { Select } from "@/components/ui/Controls";
+import { Field, Hint } from "@/components/ui/Field";
+import { SubmitButton } from "@/components/ui/SubmitButton";
+import type { Ask } from "@/lib/asks/records.server";
+import type { FormResult } from "@/lib/form-result";
+import type { EditableCampaign } from "@/lib/mailings/made-campaigns.server";
+import { DeleteTwice } from "../ui/DeleteTwice";
+import Grid, { Card } from "../ui/Grid";
+import { RefusedTextInput, Refusal, ResultForm } from "../ui/ResultForm";
+import forms from "../ui/StaffForms.module.css";
+import { mailingsCopy } from "./copy";
+
+const copy = mailingsCopy.campaignForm;
+
+/** Why saving a campaign is refused: no title, a change of ask once it has letters, or it's gone. */
+export type CampaignSaveRefusal = "no-title" | "ask-fixed" | "gone";
+
+/**
+ * Adding a campaign staff make, or editing `campaign`: its title and the ask
+ * it puts, as an ask's form is laid out. Its letter is written on its own
+ * page, as any campaign's is. Save goes to the campaign's page; beside it,
+ * Delete, pressed twice, while no letters have been written for it, or in
+ * its place why not. Its ask is fixed once there are letters, as what they
+ * answered is counted by it. A refusal says why under Save.
+ */
+export default function CampaignForm({
+  campaign,
+  asks,
+  save,
+  remove,
+}: {
+  campaign: EditableCampaign | null;
+  asks: Ask[];
+  save: (form: FormData) => Promise<FormResult<CampaignSaveRefusal>>;
+  remove: (form: FormData) => Promise<FormResult<"in-use" | "gone">>;
+}) {
+  return (
+    <Grid>
+      <Card span={3}>
+        <ResultForm stack action={save} says={copy.refusals}>
+          {campaign && <input type="hidden" name="slug" value={campaign.slug} />}
+          <Field label={copy.title} className={forms.narrow}>
+            <RefusedTextInput name="title" defaultValue={campaign?.title} wrong={["no-title"]} />
+          </Field>
+          <Field label={mailingsCopy.mailingPages.ask} className={forms.narrow}>
+            <Select
+              name="ask"
+              aria-label={mailingsCopy.mailingPages.ask}
+              defaultValue={campaign?.ask ?? ""}
+              disabled={campaign?.askFixed}
+            >
+              <option value="">{mailingsCopy.mailingPages.noAsk}</option>
+              {asks.map((ask) => (
+                <option key={ask.slug} value={ask.slug}>
+                  {ask.title}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          {/* A select that's disabled sends nothing, so the ask it can't change goes as it is. */}
+          {campaign?.askFixed && (
+            <>
+              <input type="hidden" name="ask" value={campaign.ask ?? ""} />
+              <Hint>{copy.askFixed}</Hint>
+            </>
+          )}
+          <Refusal />
+          <Actions>
+            <SubmitButton variant="primary" fit>
+              {copy.save}
+            </SubmitButton>
+          </Actions>
+        </ResultForm>
+        {campaign?.deletable && (
+          <Actions>
+            <DeleteTwice name="slug" value={campaign.slug} label={copy.delete} action={remove} says={copy.refusals} />
+          </Actions>
+        )}
+        {campaign && !campaign.deletable && <Hint>{copy.notDeletable}</Hint>}
+      </Card>
+    </Grid>
+  );
+}

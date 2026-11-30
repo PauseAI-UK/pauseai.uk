@@ -1,4 +1,4 @@
-import { ButtonLink } from "@/components/ui/Button";
+import { buttonClass, ButtonLink } from "@/components/ui/Button";
 import { Muted } from "@/components/ui/Text";
 import { askHref } from "@/lib/asks/asks";
 import { campaignNamed, campaignPath } from "@/lib/content/campaigns";
@@ -153,7 +153,18 @@ export default function CampaignView({
   });
   return (
     <div className={styles.page}>
-      <Band title={campaign.title} aside={<CountGroups groups={wentAndGone(counts)} />}>
+      <Band
+        title={campaign.title}
+        // One staff made can be edited, as an ask can; the code's and pauseai.info's are fixed.
+        corner={
+          campaign.createdBy && (
+            <StaffLink className={buttonClass({ variant: "ghost", size: "small", fit: true })} href={`${path}/edit`}>
+              {asksCopy.asks.edit}
+            </StaffLink>
+          )
+        }
+        aside={<CountGroups groups={wentAndGone(counts)} />}
+      >
         <BandFact label={copy.from}>{copy.supporters(campaign.supporters)}</BandFact>
         <BandFact label={copy.to}>{staffVocabulary.politicians(campaign.politicians)}</BandFact>
         <BandFact label={campaign.ask ? asksCopy.asks.askTo[campaign.askKind!] : mailingsCopy.mailings.fields.ask}>

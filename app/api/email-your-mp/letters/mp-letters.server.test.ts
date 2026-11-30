@@ -3,7 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpResponse } from "msw";
 import { campaigns, copy } from "@/lib/content/email-your-mp";
 import { draftLetter, signatureAddress, type CampaignLetter } from "@/lib/email-your-mp";
-import { publishedLetter } from "@/lib/mailings/campaign-letters.server";
+import {
+  openDraft,
+  publishCampaignDraft,
+  publishedLetter,
+  saveCampaignDraft,
+} from "@/lib/mailings/campaign-letters.server";
 import { createCampaign } from "@/lib/mailings/made-campaigns.server";
 import { draftHash } from "@/lib/letters/changes";
 import { docFromMarkup, toText } from "@/lib/letters/format";
@@ -276,15 +281,11 @@ describeWithDatabase("submitLetter", () => {
 
   it("sends a letter for a campaign staff made once its letter's published, with no attachments", async () => {
     const latest = (await publishedLetter("regulate-letter-pm"))!;
-    const slug = await createCampaign(
-      { title: "Stop the race", ask: null, subject: "Stop", body: latest.body },
-      "jo@pauseai.uk",
-    );
+    const slug = await createCampaign({ title: "Stop the race", ask: null }, "jo@pauseai.uk");
+    const draft = await openDraft(slug, "jo@pauseai.uk", "Dear");
+    await saveCampaignDraft(draft.id, 1, { subject: "Stop", body: latest.body }, "jo@pauseai.uk");
     expect(await submitLetter({ ...FORM, campaign: slug })).toEqual({ ok: false, reason: "unknown-campaign" });
-    await query(
-      "UPDATE campaign_letters SET published_at = now(), published_by = 'jo@pauseai.uk' WHERE campaign = $1",
-      [slug],
-    );
+    await publishCampaignDraft(draft.id, 2, "jo@pauseai.uk");
     const sent = recordGmail();
     expect(await submitLetter({ ...FORM, campaign: slug })).toEqual({ ok: true });
     expect(sent[0].mime.parts).toHaveLength(2);

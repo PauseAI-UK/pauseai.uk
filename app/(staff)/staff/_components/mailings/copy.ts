@@ -5,6 +5,12 @@
 import { count } from "@/lib/content/plural";
 import { mailingsCopy as wordsTheServerUses } from "@/lib/mailings/copy";
 
+/** What can't be done to a campaign staff made once supporters have written letters for it: the form's hints and refusals. */
+const campaignLimits = {
+  notDeletable: "⁂ Campaigns can't be deleted once supporters have written letters for them.",
+  askFixed: "⁂ The ask can't be changed now, as supporters have written letters for this campaign.",
+};
+
 export const mailingsCopy = {
   ...wordsTheServerUses,
   // The mailings page (/staff/mailings): PauseAI's mails to many politicians, and each one's own page.
@@ -57,7 +63,7 @@ export const mailingsCopy = {
   // The campaigns page (/staff/campaigns): letters supporters write to politicians, and each campaign's own page.
   // Writing a campaign's letter (/staff/campaigns/<slug>/letter): its draft, a preview for an MP, and publishing it.
   campaignLetter: {
-    title: (campaign: string) => `Editing the letter for ${campaign}`,
+    title: (campaign: string) => `Editing the letter for “${campaign}”`,
     write: "Write",
     preview: "Preview of what a constituent is given",
     noMps: "There are no MPs to preview the letter for.",
@@ -75,23 +81,27 @@ export const mailingsCopy = {
       gone: "This draft has been deleted, so it can't be published.",
     },
   },
-  // A campaign staff make, its title over the site's form, before it's made.
-  newCampaign: {
-    pageTitle: "New campaign",
-    campaign: "⁂ The campaign",
+  // A campaign staff make, its title over the site's form: its form, adding one or editing one. The new one's
+  // title is the campaigns page's button to it, too.
+  campaignForm: {
+    newTitle: "New campaign",
+    editTitle: (title: string) => `⁂ Edit the campaign “${title}”`,
     title: "⁂ Title",
-    makeTitle: "⁂ Make it",
-    // Makes the campaign and its draft letter, then opens the draft to publish.
-    make: "⁂ Make the campaign",
+    save: "⁂ Save campaign",
+    delete: "⁂ Delete campaign",
+    // In place of Delete, and under the ask, once supporters have written letters for it.
+    notDeletable: campaignLimits.notDeletable,
+    askFixed: campaignLimits.askFixed,
     refusals: {
       "no-title": "⁂ Give the campaign a title.",
+      "ask-fixed": campaignLimits.askFixed,
+      "in-use": campaignLimits.notDeletable,
+      gone: "⁂ This campaign has been deleted.",
     },
   },
   campaigns: {
     title: "Campaigns",
     intro: "Letters supporters write to politicians, through a form on the site",
-    // The button over the list.
-    newCampaign: "New campaign",
     none: "No campaigns yet.",
     fromSupporters: "From supporters",
     noLetters: "No letters",
