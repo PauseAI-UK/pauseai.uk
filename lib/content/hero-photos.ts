@@ -77,4 +77,16 @@ export const HERO_PHOTOS: [string, string, number, number][] = [
     800,
     533,
   ],
+  [
+    "parliament-nov-2026-group.webp",
+    "Conference participants gathered at the front of a committee room in Parliament, November 2026",
+    800,
+    439,
+  ],
+  [
+    "parliament-nov-2026-question.webp",
+    "An audience member asking a question at the parliamentary conference, November 2026",
+    800,
+    505,
+  ],
 ];
