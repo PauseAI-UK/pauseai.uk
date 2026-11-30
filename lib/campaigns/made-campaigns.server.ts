@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import type { Campaign } from "@/lib/content/email-your-mp";
-import { campaignBySlug } from "@/lib/email-your-mp";
+import { campaignBySlug } from "@/lib/content/email-your-mp";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { CODE_PAGES, slugFrom, uniqueSlug } from "./campaign-slug";

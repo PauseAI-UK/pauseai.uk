@@ -1,4 +1,4 @@
-import { codeCampaign } from "@/lib/email-your-mp";
+import { codeCampaign } from "@/lib/campaigns/email-your-mp";
 import { config } from "@/lib/server/config.server";
 import { pageMetadata } from "@/lib/metadata";
 import Signatories from "../_components/Signatories";

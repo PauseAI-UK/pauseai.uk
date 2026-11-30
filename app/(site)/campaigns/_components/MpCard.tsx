@@ -1,5 +1,5 @@
 import { copy } from "@/lib/content/email-your-mp";
-import type { Mp } from "@/lib/email-your-mp";
+import type { Mp } from "@/lib/politicians/mp-lookup";
 import styles from "./MpCard.module.css";
 
 /**

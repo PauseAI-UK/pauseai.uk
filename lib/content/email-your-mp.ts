@@ -47,7 +47,7 @@ type CampaignCommon = {
 /**
  * A campaign an MP can have done, so its page moves on from them, or one
  * nobody has done, which is always there to move on to. The last campaign
- * must be one nobody has done (lib/email-your-mp.test.ts).
+ * must be one nobody has done (lib/campaigns/email-your-mp.test.ts).
  */
 export type Campaign = CampaignCommon &
   (
@@ -105,6 +105,16 @@ export const campaigns: Campaign[] = [
     attachments: [],
   },
 ];
+
+/** The campaign in the code whose slug this is, if there is one. */
+export function campaignBySlug(slug: string): Campaign | undefined {
+  return campaigns.find((campaign) => campaign.slug === slug);
+}
+
+/** The first campaign, in priority order, that makes this ask. */
+export function campaignForAsk(ask: string): Campaign | undefined {
+  return campaigns.find((campaign) => campaign.ask === ask);
+}
 
 /** The form, its messages, and the page around it. */
 export const copy = {

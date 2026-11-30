@@ -1,6 +1,6 @@
 import "server-only";
 import { listAsks, type Ask } from "@/lib/asks/records.server";
-import { unpublishable, type CampaignLetter, type UnpublishableReason } from "@/lib/email-your-mp";
+import { unpublishable, type CampaignLetter, type UnpublishableReason } from "@/lib/campaigns/email-your-mp";
 import { siteCampaign } from "./made-campaigns.server";
 import { mailingsCopy } from "@/lib/mailings/copy";
 import { checkMailingDoc, greetingLetter, type MailingDoc, type MailingRecipientValues } from "@/lib/mailings/doc";

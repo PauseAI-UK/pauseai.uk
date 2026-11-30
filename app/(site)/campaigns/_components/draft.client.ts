@@ -7,7 +7,8 @@ import "client-only";
 // it's sent, only the MP's name.
 import type { Place } from "@/lib/site-events";
 import type { LetterDoc } from "@/lib/letters/format";
-import type { Mp, MpStatuses } from "@/lib/email-your-mp";
+import type { Mp } from "@/lib/politicians/mp-lookup";
+import type { MpStatuses } from "@/lib/content/email-your-mp";
 
 // "-2" since the lookup holds the address: one saved before it, without one, is ignored.
 const LOOKUP_KEY = "email-your-mp-lookup-2";

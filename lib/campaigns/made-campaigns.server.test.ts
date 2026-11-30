@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { campaignBySlug } from "@/lib/email-your-mp";
+import { campaignBySlug } from "@/lib/content/email-your-mp";
 import { query } from "@/lib/server/db.server";
 import { campaignDraft, openDraft } from "./campaign-letters.server";
 import {

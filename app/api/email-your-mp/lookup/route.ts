@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import type { MpLookup } from "@/lib/email-your-mp";
+import type { MpLookup } from "@/lib/politicians/mp-lookup";
 import { refused } from "@/lib/form-result";
 import { findMp } from "@/lib/politicians/find-mp.server";
 import { statusesOf } from "@/lib/politicians/records.server";

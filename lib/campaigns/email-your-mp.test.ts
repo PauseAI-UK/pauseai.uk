@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { campaigns } from "@/lib/content/email-your-mp";
+import { campaignBySlug, campaignForAsk, campaigns } from "@/lib/content/email-your-mp";
 import { exampleLetters } from "@/app/(site)/campaigns/_components/draft.examples";
 import {
   addressLines,
-  campaignBySlug,
-  campaignForAsk,
   codeCampaign,
   campaignToMoveTo,
   chooseCampaign,
