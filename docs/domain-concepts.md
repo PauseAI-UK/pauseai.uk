@@ -388,10 +388,22 @@ are:
 
 So `name` is a politician's in a mailing and a supporter's in a broadcast.
 The same goes for every field: a mailing's `constituency` is its
-politician's, and a broadcast's `mpConstituency` its reader's MP's. The
-fields are `POLITICIAN_FIELDS` (`lib/mailings/fields.ts`),
-`BROADCAST_FIELDS` and `MP_FIELDS` (`lib/broadcasts/broadcasts.ts`) and
-`CAMPAIGN_FIELDS` (`lib/campaigns/email-your-mp.ts`).
+politician's, and a broadcast's `mpConstituency` its reader's MP's.
+
+A politician's fields are written once, with their labels and how each is
+filled in (`lib/politicians/letter-fields.ts`), and each letter offers some
+of them:
+
+| Letter            | The politician's fields it offers               | As                            |
+| ----------------- | ----------------------------------------------- | ----------------------------- |
+| Mailing           | salutation, name, constituency, party and house | their own names               |
+| Campaign's letter | the MP's salutation, name and constituency      | their own names               |
+| Broadcast         | the reader's MP's name and constituency         | `mpName` and `mpConstituency` |
+
+Where a letter names someone else too, the politician's name is labelled
+as the MP's. The letters' own fields are beside them: a campaign's letter's
+`sender`, and a broadcast's `BROADCAST_FIELDS` and links to write to the MP
+(`MP_FIELDS`, `lib/broadcasts/broadcasts.ts`).
 
 **Who a part is for.** A part of a letter goes only to those who meet its
 condition, or with Except, to those who don't (`onlyFor` in

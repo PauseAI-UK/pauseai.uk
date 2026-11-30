@@ -371,7 +371,7 @@ export const politiciansCopy = {
     wales: "Wales",
     "northern-ireland": "Northern Ireland",
   } as Record<string, string>,
-  // A politician's fields, as the list's columns, the form and a logged change name them.
+  // A politician's fields, as the list's columns, the form, a logged change and a letter's merge fields name them.
   fields: {
     name: "Name",
     salutation: "Salutation",
@@ -380,6 +380,9 @@ export const politiciansCopy = {
     email: "Email",
     house: "House",
   },
+  // An MP's name as a letter's merge field says it where the letter names someone else too: a campaign's letter, its
+  // sender, and a broadcast, its reader.
+  mpNameField: "MP's name",
   // Whether a notable person is in office: the shared words, as asks' pages say it too.
   personStatuses: staffVocabulary.personStatuses,
   // The emails to the notification inbox (lib/email/notifications.server.ts) about a body's import.

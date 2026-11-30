@@ -193,7 +193,7 @@ test("A new mailing", async ({ page, request, flowDatabase }) => {
   await page.getByLabel(copy.subject).fill("Edinburgh: one week to go");
   // The letter starts with its greeting; the rest is written under it.
   const letter = page.getByRole("textbox", { name: copy.letter });
-  await expect(letter).toContainText(`${copy.greeting} ${mailingsCopy.mailingEditor.fields.salutation},`);
+  await expect(letter).toContainText(`${copy.greeting} ${politiciansCopy.fields.salutation},`);
   await caretAtEnd(letter);
   await page.keyboard.type("We hope to see you there.");
   await expect(page.getByRole("status").first()).toHaveText(copy.savePill.saved);

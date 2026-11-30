@@ -3,18 +3,13 @@
 // checks what it's sent against the same campaigns. The campaigns in the
 // code, and finding one, are content (lib/content/email-your-mp.ts); an MP
 // as the form finds them is politicians' (lib/politicians/mp-lookup.ts).
-import {
-  campaignBySlug,
-  campaigns,
-  type Campaign,
-  type LetterDetails,
-  type MpStatuses,
-} from "@/lib/content/email-your-mp";
+import { campaignBySlug, campaigns, type Campaign, type MpStatuses } from "@/lib/content/email-your-mp";
 import type { SpamReason } from "@/lib/content/spam-check";
 import type { FormResult } from "@/lib/form-result";
 import type { QueueReason } from "@/lib/letters/sending.server";
 import type { Inline, LetterDoc } from "@/lib/letters/format";
 import { isBlankMailing, letterFor, type MailingDoc, type MailingRecipientValues } from "@/lib/mailings/doc";
+import { politicianValues, type FieldPolitician, type PoliticianFields } from "@/lib/politicians/letter-fields";
 import { normalisePostcode } from "@/lib/postcodes";
 
 export type { MpStatuses };
@@ -72,8 +67,8 @@ export function campaignToMoveTo(campaign: Campaign, statuses: MpStatuses): Camp
 
 /**
  * A campaign's letter as staff publish it (campaign_letters): the subject,
- * and the letter, with the MP's fields and the sender's name
- * (CAMPAIGN_FIELDS), and parts only for MPs with an answer to an ask.
+ * and the letter, with the MP's fields (CAMPAIGN_MP) and the sender's name,
+ * and parts only for MPs at some level of an ask.
  */
 export type CampaignLetter = { id: number; subject: string; body: MailingDoc };
 
@@ -87,18 +82,31 @@ export function unpublishable(draft: { subject: string; body: MailingDoc }): Unp
   return undefined;
 }
 
-/** The merge fields a campaign's letter can have: the MP's, then the sender's name. */
-export const CAMPAIGN_FIELDS = ["salutation", "name", "constituency", "sender"] as const;
+/**
+ * The fields about the MP a campaign's letter offers, by their own names, as
+ * the letter is to them: their salutation, name and constituency. Then comes
+ * the sender's name, so the MP's says whose it is.
+ */
+export const CAMPAIGN_MP = {
+  fields: ["salutation", "name", "constituency"],
+  othersNamed: true,
+} as const satisfies PoliticianFields;
+
+/** The field of the sender's name in a campaign's letter, after the MP's. */
+export const SENDER_FIELD = "sender";
+
+/** What a letter needs to know about who it's from and who it's to. */
+export type LetterDetails = {
+  mp: Pick<FieldPolitician, (typeof CAMPAIGN_MP.fields)[number]>;
+  senderName: string;
+  /** The conditions the MP meets (lib/mailings/doc.ts), so a letter can have parts only for MPs who stand so on an ask. */
+  meets: string[];
+};
 
 /** What a campaign's letter is filled in with for one sender to one MP. */
 export function letterValues(details: LetterDetails): MailingRecipientValues {
   return {
-    values: {
-      salutation: details.salutation,
-      name: details.mpName,
-      constituency: details.constituency,
-      sender: details.senderName,
-    },
+    values: { ...politicianValues(CAMPAIGN_MP, details.mp), [SENDER_FIELD]: details.senderName },
     meets: details.meets,
   };
 }

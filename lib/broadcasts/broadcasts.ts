@@ -16,6 +16,13 @@ import { now } from "@/lib/now";
 import { phoneWords } from "@/lib/phone";
 import { staffDate } from "@/lib/staff-time";
 import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
+import {
+  fieldName,
+  politicianFields,
+  politicianLabels,
+  politicianValues,
+  type PoliticianFields,
+} from "@/lib/politicians/letter-fields";
 import { site } from "@/lib/content/site";
 import { anyAndNone, valuesOf, type Params, type ParamValue } from "@/lib/list-params";
 import { supportersSearch } from "@/lib/supporters/list-search";
@@ -313,11 +320,20 @@ export function sendingDays(recipients: number, remaining: number | null, daily:
 /** The merge fields of a broadcast to supporters that everyone can be given: those without a value get its fallback. */
 export const BROADCAST_FIELDS = ["firstName", "name"] as const;
 
-/** The field of the reader's MP's name: the MP in office for the constituency of the postcode that places them. */
-export const MP_NAME = "mpName";
+/**
+ * The reader's MP's own fields, the MP being the one in office for the
+ * constituency of the postcode that places them: their name and
+ * constituency, as `mpName` and `mpConstituency`. The reader's own name is
+ * a field too, so the MP's says whose it is.
+ */
+export const READERS_MP = {
+  fields: ["name", "constituency"],
+  whose: "mp",
+  othersNamed: true,
+} as const satisfies PoliticianFields;
 
-/** The field of the reader's MP's constituency: the one the postcode that places them is in. */
-export const MP_CONSTITUENCY = "mpConstituency";
+/** The field of the reader's MP's name. */
+export const MP_NAME = fieldName(READERS_MP, "name");
 
 /** What starts the field of a link to write to their MP in a campaign, before the campaign's slug. */
 const MP_LINK = "mpLink:";
@@ -332,16 +348,22 @@ export function mpLinkCampaign(field: string): string | undefined {
   return field.startsWith(MP_LINK) ? field.slice(MP_LINK.length) : undefined;
 }
 
+/** The reader's MP's own fields (READERS_MP), by their names in a broadcast. */
+const MPS_OWN = politicianFields(READERS_MP).map((field) => field.id);
+
+/** The fields of a link to write to the reader's MP, one for each campaign. */
+const MP_LINKS = CAMPAIGN_NAMES.map((campaign) => mpLink(campaign.slug));
+
 /**
- * The fields about the reader's MP: their name, then a link to write to them
+ * The fields about the reader's MP: their own, then a link to write to them
  * in each campaign. None has a fallback, as there's nothing to say in place
  * of an MP, so they go only to those with one (mpFieldSeenWithoutMp).
  */
-export const MP_FIELDS = [MP_NAME, MP_CONSTITUENCY, ...CAMPAIGN_NAMES.map((campaign) => mpLink(campaign.slug))];
+export const MP_FIELDS = [...MPS_OWN, ...MP_LINKS];
 
 /** Whether a field is about the reader's MP, so has no fallback. */
 export function isMpField(field: string): boolean {
-  return field === MP_NAME || field === MP_CONSTITUENCY || mpLinkCampaign(field) !== undefined;
+  return MPS_OWN.includes(field) || mpLinkCampaign(field) !== undefined;
 }
 
 /** The condition that someone has an MP, which every field about their MP needs. */
@@ -378,8 +400,7 @@ export function bodyFor(body: MailingDoc, reader: MailingRecipientValues): Maili
 /** Each merge field's words, as a template's row and a title say it. */
 export const FIELD_WORDS: Record<string, string> = {
   ...broadcastsCopy.broadcastPages.fieldWords,
-  [MP_NAME]: broadcastsCopy.broadcastPages.mpFieldWords.name,
-  [MP_CONSTITUENCY]: broadcastsCopy.broadcastPages.mpFieldWords.constituency,
+  ...politicianLabels(READERS_MP),
   ...Object.fromEntries(
     CAMPAIGN_NAMES.map((campaign) => [
       mpLink(campaign.slug),
@@ -402,10 +423,7 @@ export const FIELDS_AS_WORDS: MailingRecipientValues = {
  */
 export function withLinksAsWords(merge: MailingRecipientValues): MailingRecipientValues {
   if (!merge.meets.includes(HAS_MP)) return merge;
-  const links = MP_FIELDS.filter((field) => mpLinkCampaign(field)).map((field) => [
-    field,
-    FIELDS_AS_WORDS.values[field],
-  ]);
+  const links = MP_LINKS.map((field) => [field, FIELDS_AS_WORDS.values[field]]);
   return { ...merge, values: { ...merge.values, ...Object.fromEntries(links) } };
 }
 
@@ -508,8 +526,7 @@ const FAKE = {
   email: "jane.smith@example.com",
   phone: "+447700900123",
   values: { firstName: "Jane", name: "Jane Smith" },
-  mpName: "Sam Taylor",
-  mpConstituency: "Exampleton North",
+  mp: { name: "Sam Taylor", constituency: "Exampleton North" },
 };
 
 /**
@@ -543,17 +560,10 @@ export function fakeRecipient(meets: string[], channel: BroadcastChannel): FakeR
           meets.includes(hasField(field)) ? FAKE.values[field] : broadcastsCopy.broadcastPages.fallbacks[field],
         ]),
       ),
-      ...(meets.includes(HAS_MP) &&
-        Object.fromEntries(
-          MP_FIELDS.map((field) => [
-            field,
-            field === MP_NAME
-              ? FAKE.mpName
-              : field === MP_CONSTITUENCY
-                ? FAKE.mpConstituency
-                : exampleLink(mpLinkCampaign(field)!),
-          ]),
-        )),
+      ...(meets.includes(HAS_MP) && {
+        ...politicianValues(READERS_MP, FAKE.mp),
+        ...Object.fromEntries(CAMPAIGN_NAMES.map((campaign) => [mpLink(campaign.slug), exampleLink(campaign.slug)])),
+      }),
     },
     meets,
   };

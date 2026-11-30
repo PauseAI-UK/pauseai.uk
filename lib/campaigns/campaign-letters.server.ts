@@ -1,6 +1,11 @@
 import "server-only";
 import { listAsks, type Ask } from "@/lib/asks/records.server";
-import { unpublishable, type CampaignLetter, type UnpublishableReason } from "@/lib/campaigns/email-your-mp";
+import {
+  unpublishable,
+  type CampaignLetter,
+  type LetterDetails,
+  type UnpublishableReason,
+} from "@/lib/campaigns/email-your-mp";
 import { siteCampaign } from "./made-campaigns.server";
 import { mailingsCopy } from "@/lib/mailings/copy";
 import {
@@ -217,12 +222,11 @@ export function campaignLetterChangesFrom(value: unknown): CampaignLetterChanges
 }
 
 /**
- * An MP the preview can show the draft for, with their values but the
- * sender's, whom the site can't know until they write: the MP's
- * salutation, name and constituency, and the conditions they meet by
- * where they stand on the asks.
+ * An MP the preview can show the draft for: what their fields are filled in
+ * from (CAMPAIGN_MP), as the sender's name can't be known until someone
+ * writes, and the conditions they meet by where they stand on the asks.
  */
-export type PreviewMp = MailingRecipientValues & { id: number; name: string; constituency: string | null };
+export type PreviewMp = LetterDetails["mp"] & Pick<MailingRecipientValues, "meets"> & { id: number };
 
 /** What writing a campaign's letter needs: every MP in office, test ones too, and the asks a part can be for. */
 export async function campaignWriterData(): Promise<{ mps: PreviewMp[]; asks: Ask[]; conditions: MailingChoice[] }> {
@@ -230,9 +234,9 @@ export async function campaignWriterData(): Promise<{ mps: PreviewMp[]; asks: As
   const slugs = asks.map((ask) => ask.slug);
   const mps = found.map((mp) => ({
     id: mp.id,
+    salutation: mp.salutation,
     name: mp.name,
     constituency: mp.constituency,
-    values: { salutation: mp.salutation, name: mp.name, constituency: mp.constituency ?? "" },
     meets: standingConditions(slugs, mp.standings),
   }));
   return { mps, asks, conditions: answerChoices(asks, mps) };

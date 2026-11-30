@@ -9,18 +9,6 @@ import { CAMPAIGN_NAMES } from "./campaigns";
 /** The MP's answer to each ask, keyed by the ask's slug (lib/asks/asks.ts). */
 export type MpStatuses = AskStatuses;
 
-/** What a letter needs to know about who it's from and who it's to. */
-export type LetterDetails = {
-  /** "Ms Dummy". */
-  salutation: string;
-  /** The MP's name: "Dummy MP". */
-  mpName: string;
-  constituency: string;
-  senderName: string;
-  /** The conditions the MP meets (lib/mailings/doc.ts), so a letter can have parts only for MPs who stand so on an ask. */
-  meets: string[];
-};
-
 export type Attachment = {
   /** File name in public/pdfs/. */
   file: string;

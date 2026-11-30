@@ -8,6 +8,8 @@ import { staffMemberText } from "@/lib/staff-member";
 import { StaffSentence } from "../ui/StaffMember";
 import { Muted } from "@/components/ui/Text";
 import type { CampaignVersion } from "@/lib/campaigns/campaigns.server";
+import { CAMPAIGN_MP } from "@/lib/campaigns/email-your-mp";
+import { politicianLabels } from "@/lib/politicians/letter-fields";
 import { staffDate } from "@/lib/staff-time";
 import MailEmail from "../mailings/MailEmail";
 import { MailingLetter } from "../mailings/MailingLetter";
@@ -66,7 +68,11 @@ export default function CampaignLetter({
           to={<Muted>{mailingsCopy.mailingPages.toEach}</Muted>}
           subject={version.subject}
         >
-          <MailingLetter doc={version.body} fields={copy.fields} conditions={conditions} />
+          <MailingLetter
+            doc={version.body}
+            fields={{ ...politicianLabels(CAMPAIGN_MP), ...copy.fields }}
+            conditions={conditions}
+          />
         </MailEmail>
       ) : (
         <p>

@@ -118,13 +118,7 @@ export async function submitLetter(form: LetterForm): Promise<LetterSubmitted> {
   const draft = toText(
     draftLetter(
       version.body,
-      {
-        salutation: mp.salutation,
-        mpName: mp.name,
-        constituency: mp.constituency,
-        senderName: form.name,
-        meets: await mpConditions(mp.id),
-      },
+      { mp, senderName: form.name, meets: await mpConditions(mp.id) },
       signatureAddress(form.address, form.postcode),
     ),
   );

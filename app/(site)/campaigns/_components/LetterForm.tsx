@@ -57,11 +57,7 @@ export default function LetterForm({
   // The draft the form begins with, and its hash, kept with the letter as it's edited.
   const [start] = useState(() => {
     if (draft) return { letter: draft.letter, hash: draft.draftHash, version: draft.campaignLetterId };
-    const letter = draftLetter(
-      version.body,
-      { salutation: mp.salutation, mpName: mp.name, constituency: mp.constituency, senderName, meets },
-      signatureAddress(address, postcode),
-    );
+    const letter = draftLetter(version.body, { mp, senderName, meets }, signatureAddress(address, postcode));
     return { letter, hash: draftHash(toText(letter)), version: version.id };
   });
   const [letter, setLetter] = useState(start.letter);

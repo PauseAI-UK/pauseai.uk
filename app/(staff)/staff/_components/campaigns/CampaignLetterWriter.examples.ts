@@ -37,16 +37,16 @@ export const exampleCampaignDraft = {
 export const exampleMps: PreviewMp[] = [
   {
     id: 1,
+    salutation: "Mx McTestface",
     name: "Backy McTestface MP",
     constituency: "Backshire",
-    values: { salutation: "Mx McTestface", name: "Backy McTestface MP", constituency: "Backshire" },
     meets: ["controlai-letter:signed"],
   },
   {
     id: 2,
+    salutation: "Mr McTestface",
     name: "Testy McTestface MP",
     constituency: null,
-    values: { salutation: "Mr McTestface", name: "Testy McTestface MP", constituency: "" },
     meets: [],
   },
 ];

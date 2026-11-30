@@ -48,11 +48,10 @@ export const broadcastsCopy = {
     fallbacks: { firstName: "there", name: "friend" },
     // Each field, as its lozenge in the editor, a template's row and a title say it.
     fieldWords: { firstName: "First name", name: "Name" },
-    // The fields about the reader's MP, which have no fallback, as their lozenges say them: the MP's name, and a link
-    // for each campaign that opens its page with the reader's name and postcode filled in.
+    // The fields of a link to write to the reader's MP, which have no fallback, as their lozenges say them: one for
+    // each campaign, opening its page with the reader's name and postcode filled in. The MP's own fields' words are
+    // a politician's (lib/politicians/letter-fields.ts).
     mpFieldWords: {
-      name: "MP's name",
-      constituency: "Constituency",
       link: (campaign: string) => `Link to write to MP: ${campaign}`,
       // The one lozenge for every campaign's link, whose menu picks the campaign.
       linkGroup: "Link to write to MP",

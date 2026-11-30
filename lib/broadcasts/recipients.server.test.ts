@@ -5,6 +5,7 @@ import { EDM_ASK, FRONTIER_AI_LETTER_ASK, NEVER_ASKED } from "@/lib/asks/asks";
 import { listAsks } from "@/lib/asks/records.server";
 import { answerCondition, ASKED } from "@/lib/mailings/doc";
 import { askChoices } from "@/lib/mailings/recipients.server";
+import { politiciansCopy } from "@/lib/politicians/copy";
 import { setStatus } from "@/lib/politicians/records.server";
 import { SUPPORTER_FILTERS } from "@/lib/supporters/list-filters";
 import { addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
@@ -95,7 +96,7 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
     expect(samValues.values).not.toHaveProperty("mpName");
     expect(samValues.meets).not.toContain(HAS_MP);
     expect(fields.find((one) => one.id === "mpName")).toMatchObject({
-      label: copy.mpFieldWords.name,
+      label: politiciansCopy.mpNameField,
       lacking: 1,
       onlyInPart: true,
     });

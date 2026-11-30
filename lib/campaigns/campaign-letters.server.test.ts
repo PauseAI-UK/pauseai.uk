@@ -220,9 +220,9 @@ describeWithDatabase("campaign letters", () => {
     expect(mps).toEqual([
       {
         id: polly,
+        salutation: "Ms Placeholder",
         name: "Polly Placeholder",
         constituency: null,
-        values: { salutation: "Ms Placeholder", name: "Polly Placeholder", constituency: "" },
         meets: standingConditions(slugs, { "controlai-letter": "signed" }),
       },
       expect.objectContaining({ name: "Testy McTestface MP", meets: standingConditions(slugs, {}) }),

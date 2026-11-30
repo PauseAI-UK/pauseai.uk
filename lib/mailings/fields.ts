@@ -1,4 +1,5 @@
 import { ASK_STATUSES, INVITED, NEVER_ASKED, REPLIED, type AskKind } from "@/lib/asks/asks";
+import { POLITICIAN_FIELDS, type PoliticianFields } from "@/lib/politicians/letter-fields";
 import { answerCondition, ASKED, NOT_CONDITION, plainCondition } from "./doc";
 import { mailingsCopy } from "./copy";
 
@@ -6,8 +7,8 @@ import { mailingsCopy } from "./copy";
 // merge fields each audience's recipients have, and the conditions a part
 // only some get can be for.
 
-/** The merge fields of a mailing to politicians. */
-export const POLITICIAN_FIELDS = ["salutation", "name", "constituency", "party", "house"] as const;
+/** The merge fields of a mailing to politicians: every field of the politician it's to, by its own name. */
+export const MAILING_FIELDS: PoliticianFields = { fields: POLITICIAN_FIELDS };
 
 /**
  * A merge field or a condition, as the editor offers it: those not every

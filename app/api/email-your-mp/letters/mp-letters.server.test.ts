@@ -44,9 +44,7 @@ async function testDraft(version?: CampaignLetter): Promise<string> {
     draftLetter(
       letter.body,
       {
-        salutation: "Mr McTestface",
-        mpName: "Testy McTestface MP",
-        constituency: "Testshire",
+        mp: { salutation: "Mr McTestface", name: "Testy McTestface MP", constituency: "Testshire" },
         senderName: "Jane Smith",
         meets: [],
       },
