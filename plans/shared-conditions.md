@@ -46,9 +46,8 @@ things go wrong there:
   opens below the screen, out of sight. It's too wide to fit above the
   button either, so the browser leaves it where it is. Firefox keeps it
   on screen.
-- On a campaign's letter, the counts are cut off at the right, and
-  opening an ask pushes the menu off the screen. The counts are cut off
-  on a desktop too.
+- Opening a group, such as an ask, puts its choices in a second box that
+  fills the screen and pushes the menu off the right edge.
 
 ## How it works
 
