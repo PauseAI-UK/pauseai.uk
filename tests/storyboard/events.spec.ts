@@ -207,7 +207,7 @@ test("An event's page", async ({ page, request, flowDatabase }) => {
   await frame(page, "The protest's page");
 
   story("Its Edit, at the top right as on its row of the events page, changes its owner and Google Doc.");
-  await page.getByRole("button", { name: eventsCopy.events.edit }).click();
+  await openBubble(page.getByRole("button", { name: eventsCopy.events.edit }));
   await expect(
     page.getByRole("form", { name: eventsCopy.events.editLabel("PauseAI London: Protest at Parliament") }),
   ).toBeVisible();

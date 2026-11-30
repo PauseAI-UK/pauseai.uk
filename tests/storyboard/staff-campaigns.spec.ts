@@ -79,6 +79,17 @@ test("Staff edit a campaign's letter", async ({ page, flowDatabase }) => {
   await expect(preview.getByRole("paragraph").filter({ hasText: writer.exampleSender })).toBeVisible();
   await frame(page, "The draft and its preview, for an MP who signed");
 
+  story("A part of the letter can be only for MPs who gave an answer to an ask. Each ask opens its answers.");
+  await page.getByRole("button", { name: mailingsCopy.mailingEditor.addOnlyFor }).click();
+  const menu = page.getByRole("menu", { name: mailingsCopy.mailingEditor.onlyTitle });
+  await expect(menu).toBeVisible();
+  await frame(page, "Who a part can be for", { window: true });
+  await menu.getByRole("menuitem", { expanded: false }).first().click();
+  await expect(menu.getByRole("menuitem", { expanded: true })).toBeVisible();
+  await frame(page, "An ask's answers", { window: true });
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+
   story(
     "The preview starts with the first MP, who signed ControlAI's letter, so their letter has the thank-you. The thank-you part's button shows it for an MP who didn't.",
   );
@@ -224,7 +235,8 @@ test("Asks", async ({ page, request, flowDatabase }) => {
 
   story("An ask's page says what they were asked, then what they answered, a column each, then how we asked.");
   await page.getByRole("link", { name: "Edinburgh conference" }).first().click();
-  await expect(page.getByText(asksCopy.asks.askedThem("event"))).toBeVisible();
+  // Whole, as the ask's own page says it: each row of the list has its date after it.
+  await expect(page.getByText(asksCopy.asks.askedThem("event"), { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: asksCopy.asks.page.howWeAsked })).toBeVisible();
   await frame(page, "An event's page");
 
