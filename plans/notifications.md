@@ -333,9 +333,13 @@ the site working. New words are placeholders until someone writes them.
    with a strip today, then those that only email, a category at a time,
    with their _new_ buttons, the "letters-queue" health check, and stray
    messages in the waiting room. Every email also goes to the notification
-   inbox, as nobody has said yet what they deal with. _Done when_ the
-   dashboard has no strips, and `needsAPerson()` and `notifyStaff()` are
-   gone.
+   inbox, as nobody has said yet what they deal with. Each kind has a flow
+   that pictures its email, with who it goes to, and its strip or count;
+   each flow seeds its rows as the site would leave them, watchers and staff
+   accounts too, and the fixture data has watchers and open notifications
+   of each kind, so the served site shows them. _Done when_ the dashboard
+   has no strips, `needsAPerson()` and `notifyStaff()` are gone, and every
+   flow that shows a staff email shows it reaching the right people.
 3. **What you deal with, and what reaches you.** `deals_with`,
    `notification_settings`, Your account and the Accounts column. _Done
    when_ nothing emails the notification inbox and `NOTIFICATION_INBOX` is

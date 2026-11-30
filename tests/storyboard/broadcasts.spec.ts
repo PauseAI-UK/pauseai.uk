@@ -768,6 +768,24 @@ test("WhatsApp approves new words", async ({ page, request, flowDatabase }) => {
 });
 
 /**
+ * Jo, who made broadcast `id`, and `scheduledBy`, who scheduled it, as
+ * staff watching it, as making and scheduling it on the site leave them:
+ * so the emails about it are copied to them.
+ */
+function madeAndScheduled(database: string, id: string, scheduledBy: string) {
+  runSql(
+    database,
+    `INSERT INTO staff_accounts (email, added_by) VALUES ('jo@pauseai.uk', 'admin@pauseai.uk'), ('${scheduledBy}', 'admin@pauseai.uk')
+     ON CONFLICT DO NOTHING`,
+  );
+  runSql(
+    database,
+    `INSERT INTO watchers (mailing_id, email, why) VALUES (${id}, 'jo@pauseai.uk', 'created'), (${id}, '${scheduledBy}', 'scheduled')
+     ON CONFLICT DO NOTHING`,
+  );
+}
+
+/**
  * A text to those who can be texted, on a template of one variant,
  * approved, or one WhatsApp is still reviewing (`status`), scheduled for an
  * hour ago by `scheduledBy`, as scheduling leaves one; its ID.
@@ -798,6 +816,7 @@ function addDueText(database: string, title: string, scheduledBy: string, status
     database,
     `INSERT INTO audit_log (actor, action, details) VALUES ('${scheduledBy}', 'schedule broadcast', '{"id": ${id}, "recipients": ${TEXTABLE}}')`,
   );
+  madeAndScheduled(database, id, scheduledBy);
   return id;
 }
 
@@ -1279,7 +1298,7 @@ test("A reply to a text", async ({ page, request, flowDatabase }) => {
 
 test("A reply to a text left waiting", async ({ page, request, flowDatabase }) => {
   story(
-    "A supporter answers a text, and two hours on nobody has dealt with their reply. WhatsApp lets us answer only within a day, so the next sending run emails the notification inbox about it, copied to whoever made the broadcast.",
+    "A supporter answers a text, and two hours on nobody has dealt with their reply. WhatsApp lets us answer only within a day, so the next sending run emails the notification inbox about it, copied to the broadcast's watchers.",
   );
   const sent = await textSent(request, flowDatabase);
   await postWhatsAppWebhook(
@@ -1293,7 +1312,7 @@ test("A reply to a text left waiting", async ({ page, request, flowDatabase }) =
   );
   await runSending(request);
   const words = broadcastsCopy.notifications.textsWaiting;
-  // Copied to Jo, who made it. No other flow leaves a text reply waiting, so this subject is this flow's.
+  // Copied to Jo, who made it and watches it. No other flow leaves a text reply waiting, so this subject is this flow's.
   const alert = newestEmail((email) => email.Subject === words.subject(1, "PauseCon doors"))!;
   await emailFrame(page, alert, "The email staff get");
 });
@@ -1481,6 +1500,7 @@ test("A number WhatsApp can't reach", async ({ page, request, flowDatabase }) =>
     flowDatabase,
     `INSERT INTO audit_log (actor, action, details) VALUES ('${staffEmail()}', 'schedule broadcast', '{"id": ${next}, "recipients": ${TEXTABLE}}')`,
   );
+  madeAndScheduled(flowDatabase, next, staffEmail());
   await runSending(request);
   story("The number is listed with the supporters' blocked addresses, and says when texts try it again.");
   await page.goto(`${BASE}/staff/supporters/blocked-addresses`);
@@ -1822,6 +1842,7 @@ function addDue(database: string, title: string, scheduledBy: string): string {
     database,
     `INSERT INTO audit_log (actor, action, details) VALUES ('${scheduledBy}', 'schedule broadcast', '{"id": ${id}, "recipients": ${EMAILABLE}}')`,
   );
+  madeAndScheduled(database, id, scheduledBy);
   return id;
 }
 
