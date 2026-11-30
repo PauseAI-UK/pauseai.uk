@@ -226,10 +226,12 @@ test("Asks", async ({ page, request, flowDatabase }) => {
   await page.goto(`${BASE}/staff/asks`);
   await frame(page, "The asks");
 
-  story("An ask's page says what they were asked, then what they answered, a column each, then how we asked.");
+  story(
+    "An ask's page says what they were asked to do and when, then what they answered, a column each, then how we asked.",
+  );
   await page.getByRole("link", { name: "Edinburgh conference" }).first().click();
-  // Whole, as the ask's own page says it: each row of the list has its date after it.
-  await expect(page.getByText(asksCopy.asks.askedThem("event"), { exact: true })).toBeVisible();
+  // The words over its date, as the ask's own page says them: each row of the list has the date after them.
+  await expect(page.getByText(asksCopy.asks.toDoWhen.event, { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: asksCopy.asks.page.howWeAsked })).toBeVisible();
   await frame(page, "An event's page");
 
