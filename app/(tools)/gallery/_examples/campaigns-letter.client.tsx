@@ -219,7 +219,14 @@ export function LetterWriteNotOpenExample() {
 /** The bill's letter to an MP who signed ControlAI's letter: a note above it. */
 export function LetterWriteSignedExample() {
   return (
-    <Seeded lookup={{ ...exampleLookup, campaign: bill.slug, statuses: { [CONTROLAI_LETTER_ASK]: "signed" } }}>
+    <Seeded
+      lookup={{
+        ...exampleLookup,
+        campaign: bill.slug,
+        statuses: { [CONTROLAI_LETTER_ASK]: "signed" },
+        meets: [`${CONTROLAI_LETTER_ASK}:signed`],
+      }}
+    >
       <LetterWrite campaign={bill} letter={exampleLetters[bill.slug]} />
     </Seeded>
   );

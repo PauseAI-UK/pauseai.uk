@@ -370,13 +370,18 @@ test("An email for those whose MP hasn't signed", async ({ page, request, flowDa
   await menu.locator("summary", { hasText: letter }).click();
   const choice = menu.locator("details[open]").getByRole("button", { name: new RegExp(`^${signed}`) });
   await expect(choice).toBeVisible();
+  // Its choices in sight, as a phone's box scrolls inside to show them.
+  await choice.scrollIntoViewIfNeeded();
   await frame(page, "Where their MP stands on the letter", { window: true });
   story(
     "The part's box says who gets it: those with an MP who hasn't signed. A reader with no MP gets neither this part nor its opposite.",
   );
   await savedAfter(page, () => choice.click());
   const who = copy.conditions.mpDoesNotStand(letter, signed);
-  await expect(words.getByText(mailingsCopy.mailingEditor.onlyForLabel(who))).toBeVisible();
+  const box = words.getByText(mailingsCopy.mailingEditor.onlyForLabel(who));
+  await expect(box).toBeVisible();
+  await box.evaluate((label) => label.scrollIntoView({ block: "center", behavior: "instant" }));
+  await scrollSettled(page);
   await frame(page, "Only for those whose MP hasn't signed", { window: true });
   story(
     "The preview's made-up reader starts with an MP who signed, so the part isn't there. Unpressing it shows the part.",
