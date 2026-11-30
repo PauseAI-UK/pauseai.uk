@@ -1,18 +1,19 @@
-# Standard fields and conditions for supporters and MPs
+# Standard fields and conditions for supporters and politicians
 
 Staff write three kinds of letter in the same editor: a broadcast to
-supporters, a mailing to MPs, and a campaign's letter, which a supporter
-sends to their MP. Each kind has its own fields and conditions, written
-separately. None of them works like the filters on the supporters and
-politicians lists, though the filters ask the same questions about the
+supporters, a mailing to politicians, and a campaign's letter, which a
+supporter sends to their MP. Each kind has its own fields and conditions,
+written separately. None of them works like the filters on the supporters
+and politicians lists, though the filters ask the same questions about the
 same people.
 
 This plan gives supporters one standard set of fields and conditions, and
-MPs another. Every letter uses them, and the editor's conditions menu
-works like the lists' filters.
+politicians another. Every letter uses them, and the editor's conditions
+menu works like the lists' filters.
 
 The work waits for #525 (staff make a campaign), which changes the
-conditions menu and where campaigns come from.
+conditions menu and where campaigns come from. Nothing in the plan needs a
+migration.
 
 ## The words used here
 
@@ -23,17 +24,18 @@ conditions menu and where campaigns come from.
   ControlAI's letter" or "Except those who have an MP".
 - A **filter** narrows the supporters list or the politicians list, such
   as Party, or an ask with an answer.
-- **MP** here means any politician a mailing can go to, a Lord or an MSP
-  as much as an MP. A broadcast's reader and a campaign's letter have MPs
-  alone.
+- A **politician** is anyone on the politicians list: an MP, a Lord, a
+  member of the Scottish Parliament, the Senedd or the Northern Ireland
+  Assembly, or someone under Other. A mailing can go to any of them. A
+  supporter's MP, and the MP a campaign's letter goes to, are always MPs.
 
 ## Today
 
-| Letter            | Its reader  | Fields                                                         | A part can be for those who…                                                         |
-| ----------------- | ----------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Broadcast         | a supporter | First name, Name, MP's name, Constituency, Link to write to MP | have an MP, wrote to their MP in a campaign, or registered for an event              |
-| Mailing           | an MP       | Salutation, Name, Constituency, Party, House                   | gave one answer to an ask, such as signed                                             |
-| Campaign's letter | an MP       | Salutation, MP's name, Constituency, Sender's name             | gave one answer to an ask                                                             |
+| Letter            | Its reader   | Fields                                                         | A part can be for those who…                                            |
+| ----------------- | ------------ | -------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Broadcast         | a supporter  | First name, Name, MP's name, Constituency, Link to write to MP | have an MP, wrote to their MP in a campaign, or registered for an event |
+| Mailing           | a politician | Salutation, Name, Constituency, Party, House                   | gave one answer to an ask, such as signed                               |
+| Campaign's letter | an MP        | Salutation, MP's name, Constituency, Sender's name             | gave one answer to an ask                                               |
 
 The lists' filters ask the same questions. The supporters list filters by
 the event someone registered for, by whether they wrote in a campaign, and
@@ -61,15 +63,14 @@ Five things are wrong with this.
    campaigns in the database, so a campaign staff make with #525 shows in
    one and not the other. "Registered for an event", "has an MP" and
    "answered an ask" are each written twice in the same way.
-2. **A condition is cruder than the filter.** A part can be for MPs who
-   signed. It can't be for MPs who haven't replied, or who were never
-   asked, though the filter finds both.
+2. **A condition is cruder than the filter.** A part can be for
+   politicians who signed. It can't be for those who haven't replied, or
+   who were never asked, though the filter finds both.
 3. **Each letter has only its own conditions.** A broadcast can't have a
-   part for readers whose MP signed a letter, because only letters to MPs
-   have that condition.
-4. **The MP's fields are written three times,** once for each kind of
-   letter, with their own names and labels. In a saved broadcast `name` is
-   the reader's name, and in a saved mailing it's the MP's.
+   part for readers whose MP signed a letter, because only letters to
+   politicians have that condition.
+4. **A politician's fields are written three times,** once for each kind
+   of letter, with their own labels and their own code to fill them in.
 5. **The conditions menu doesn't fit a phone.** It opens as two boxes side
    by side, 43rem wide in all, which is wider than a phone's screen. The
    storyboard's phone frames show what happens.
@@ -90,36 +91,39 @@ Five things are wrong with this.
 
 ### Two standard sets
 
-|             | Fields                                       | Conditions                                                                                    |
-| ----------- | -------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| A supporter | First name, Name                             | has an MP; wrote, or didn't write, to their MP in a campaign; registered for an event         |
-| An MP       | Salutation, Name, Constituency, Party, House | where they stand on an ask, with every level of the hierarchy above                           |
+|              | Fields                                       | Conditions                                                                            |
+| ------------ | -------------------------------------------- | ------------------------------------------------------------------------------------- |
+| A supporter  | First name, Name                             | has an MP; wrote, or didn't write, to their MP in a campaign; registered for an event |
+| A politician | Salutation, Name, Constituency, Party, House | where they stand on an ask, with every level of the hierarchy above                   |
 
 Each field and each condition is written once, with its name, its words
 and where its value comes from.
 
 ### Each letter uses the sets for the people it has
 
-| Letter            | Its reader  | Who else it has              |
-| ----------------- | ----------- | ---------------------------- |
-| Broadcast         | a supporter | the reader's MP, if they have one |
-| Mailing           | an MP       | no one                       |
-| Campaign's letter | an MP       | the supporter sending it     |
+| Letter            | Its reader   | Who else it has                   |
+| ----------------- | ------------ | --------------------------------- |
+| Broadcast         | a supporter  | the reader's MP, if they have one |
+| Mailing           | a politician | no one                            |
+| Campaign's letter | an MP        | the supporter sending it          |
 
-A **broadcast** offers the supporter's set for its reader and the MP's set
-for the reader's MP. So it gains the MP's salutation and party, and parts
-that depend on where the reader's MP stands on an ask. For example, a part
-only for readers whose MP hasn't signed the pause letter could ask them to
-write. A text's second version, for some readers only, is chosen by a
-condition from the same sets.
+A **broadcast** offers the supporter's set for its reader and the
+politician's set for the reader's MP. So it gains the MP's salutation and
+party, and parts that depend on where the reader's MP stands on an ask.
+For example, a part only for readers whose MP hasn't signed the pause
+letter could ask them to write. A text's second version, for some readers
+only, is chosen by a condition from the same sets.
 
-A **mailing** offers the MP's set. It gains the hierarchy's other levels,
-so a part can be for everyone asked, for those with no reply yet, for
-those with any reply, or for those never asked.
+A **mailing** offers the politician's set. It gains the hierarchy's other
+levels, so a part can be for everyone asked, for those with no reply yet,
+for those with any reply, or for those never asked.
 
-A **campaign's letter** offers the MP's set, as a mailing does. What it
-can offer about the supporter sending it is a harder question, with its
-own section below.
+A **campaign's letter** offers the politician's set for the MP, and so
+gains the same levels, and the MP's party. What it can offer about the
+supporter sending it is a harder question, with its own section below.
+
+House is offered only in a mailing, as an MP's house is always the
+Commons.
 
 Where a letter has two people, each field and condition says whose it is,
 as "MP's name" does today.
@@ -133,9 +137,9 @@ set to that event. So a condition takes its choices, its hierarchy and its
 words from the filter, and nothing about it is written a second time.
 
 Who meets a condition is worked out by the list too. Today each kind of
-letter does that itself. A mailing reads each MP's answers and compares
-them in its own code, and a broadcast runs its own queries for campaigns
-and events. After this change, one query asks the database which
+letter does that itself. A mailing reads each politician's answers and
+compares them in its own code, and a broadcast runs its own queries for
+campaigns and events. After this change, one query asks the database which
 conditions each of a letter's readers meets, using the SQL the list
 already uses for that filter. The rest is as now. The editor, the preview
 and sending are given the conditions each reader meets, and keep or drop
@@ -154,9 +158,9 @@ filter, such as Party or Nation, is added by giving it those words.
 I'm not sure this is fast enough for supporters. The menu says how many
 readers each choice covers, for every event and every campaign, and
 working that out with the list's SQL means one check for each reader and
-each choice. For MPs that's about 650 readers and a few dozen choices,
-which I expect to be quick. For supporters it's thousands of readers and
-every event. Before building it I'd measure it on made-up data of
+each choice. A mailing has at most a few thousand readers and a few dozen
+choices, which I expect to be quick. A broadcast has thousands of readers
+and every event. Before building it I'd measure it on made-up data of
 production's size. If it's slow, the menu would count a group's choices
 only when the group is opened.
 
@@ -168,12 +172,12 @@ doesn't find, as it does today, and as Except does on the lists. It's
 saved as today, with `!` before the condition's name. For the Frontier AI
 letter, in a mailing:
 
-| Everyone except… | Who gets the part                                                                |
-| ---------------- | -------------------------------------------------------------------------------- |
-| Signed           | those who declined, gave another reply, haven't replied, or were never asked     |
-| Any reply        | those who haven't replied, and those never asked                                 |
-| Everyone asked   | those never asked, the same as "Only those who…" with Never asked                |
-| Never asked      | everyone asked, the same as "Only those who…" with Everyone asked                |
+| Everyone except… | Who gets the part                                                            |
+| ---------------- | ---------------------------------------------------------------------------- |
+| Signed           | those who declined, gave another reply, haven't replied, or were never asked |
+| Any reply        | those who haven't replied, and those never asked                             |
+| Everyone asked   | those never asked, the same as "Only those who…" with Never asked            |
+| Never asked      | everyone asked, the same as "Only those who…" with Everyone asked            |
 
 So two of the levels can each be said two ways, which does no harm.
 
@@ -198,9 +202,9 @@ go only in the part for those who have one. Readers with no MP are still
 reached with "Except those who have an MP".
 
 This is the one rule the code that keeps or drops a part has to learn. A
-reader meets Except with an MP's condition when they have an MP and that
-MP doesn't meet it. In a mailing or a campaign's letter every reader is an
-MP, so nothing changes there.
+reader meets Except with a condition about their MP when they have an MP
+and that MP doesn't meet it. In a mailing or a campaign's letter the
+reader is the politician, so nothing changes there.
 
 ### The conditions menu works like "+ Filter"
 
@@ -219,7 +223,7 @@ way the boxes reach are deleted. One difference stays. A choice in a
 list's filter is a link that changes the page's address, and a choice in
 the editor is a button that changes the letter.
 
-### One set of MP fields
+### One set of politician fields
 
 Salutation, Name, Constituency, Party and House are written once, with one
 label each, and filled in by one function. A broadcast offers them for the
@@ -237,11 +241,11 @@ postcode and an email address. A supporter who comes from a broadcast's
 postcode and tells the form nothing else, on purpose, so a forwarded link
 gives nothing away.
 
-| Option                                         | What people would notice                                                                                                                                                                                              |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| O1. Leave the sender's conditions out          | A campaign's letter offers the MP's fields and conditions and "Sender's name", as now.                                                                                                                                 |
-| O2. Only for a supporter who comes by a link   | A supporter who follows "Link to write to MP" gets a letter that can depend on what they've done, such as a paragraph for those who came to an event. Anyone else gets the letter as someone who has done nothing.    |
-| O3. For whoever's email address is typed       | Anyone could type someone else's address and read, in the draft letter, what that person has done. This one isn't safe.                                                                                               |
+| Option                                       | What people would notice                                                                                                                                                                                           |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| O1. Leave the sender's conditions out        | A campaign's letter offers the MP's fields and conditions and "Sender's name", as now.                                                                                                                             |
+| O2. Only for a supporter who comes by a link | A supporter who follows "Link to write to MP" gets a letter that can depend on what they've done, such as a paragraph for those who came to an event. Anyone else gets the letter as someone who has done nothing. |
+| O3. For whoever's email address is typed     | Anyone could type someone else's address and read, in the draft letter, what that person has done. This one isn't safe.                                                                                            |
 
 I recommend O1 for now. O2 can follow when a campaign needs it. It means
 the link tells the form who the reader is, which is a change to how the
@@ -249,22 +253,23 @@ links keep people's details private, and deserves its own plan.
 
 ## What's stored
 
-There's no new table. A letter is saved as it is today, with each field
-and each part's condition kept by name.
+There's no new table and no migration. A letter is saved as it is today,
+with each field and each part's condition kept by name, and no name that's
+saved today changes.
 
-**Conditions keep their names.** No saved letter changes for them. The
-hierarchy's other levels are new names beside the old ones:
+**Conditions keep their names.** The hierarchy's other levels are new
+names beside the old ones:
 
-| A part for those who…              | Its condition, as saved        |               |
-| ---------------------------------- | ------------------------------ | ------------- |
-| signed the Frontier AI letter      | `frontier-ai-letter:signed`    | as today      |
-| gave it any reply                  | `frontier-ai-letter:replied`   | new           |
-| were asked and haven't replied     | `frontier-ai-letter:invited`   | new           |
-| were asked at all                  | `frontier-ai-letter:asked`     | new           |
-| were never asked                   | `frontier-ai-letter:never`     | new           |
-| wrote in the pause treaty campaign | `wrote:pause-treaty`           | as today      |
-| registered for an event            | `event:<the event's Luma ID>`  | as today      |
-| have an MP                         | `has:mpName`                   | as today      |
+| A part for those who…              | Its condition, as saved       |          |
+| ---------------------------------- | ----------------------------- | -------- |
+| signed the Frontier AI letter      | `frontier-ai-letter:signed`   | as today |
+| gave it any reply                  | `frontier-ai-letter:replied`  | new      |
+| were asked and haven't replied     | `frontier-ai-letter:invited`  | new      |
+| were asked at all                  | `frontier-ai-letter:asked`    | new      |
+| were never asked                   | `frontier-ai-letter:never`    | new      |
+| wrote in the pause treaty campaign | `wrote:pause-treaty`          | as today |
+| registered for an event            | `event:<the event's Luma ID>` | as today |
+| have an MP                         | `has:mpName`                  | as today |
 
 The code says once which filter and value each name stands for. A
 broadcast can then hold an answer's condition beside `wrote:` and
@@ -272,22 +277,21 @@ broadcast can then hold an answer's condition beside `wrote:` and
 new ask's identifier ends in its month and year, so none is, and a check
 keeps it so.
 
-**The MP's fields get one name each.** This is the one change to saved
-letters, and it's in the last step.
+**Fields keep their names too, by one rule.** A field about the letter's
+reader is saved under its plain name. A field about the other person says
+who they are. The site does this already, without saying so:
 
-| Field              | In a broadcast today | In a mailing or campaign's letter today | After                         |
-| ------------------ | -------------------- | --------------------------------------- | ----------------------------- |
-| The MP's name      | `mpName`             | `name`                                  | `mpName`                      |
-| Their constituency | `mpConstituency`     | `constituency`                          | `mpConstituency`              |
-| Their salutation   | none                 | `salutation`                            | `mpSalutation`                |
-| Their party        | none                 | `party` (mailings)                      | `mpParty`                     |
-| Their house        | none                 | `house` (mailings)                      | `mpHouse`                     |
-| The sender's name  | none                 | `sender` (campaign's letters)           | `name`, as a supporter's is   |
+| Letter            | The reader's name is saved as | The other person's name is saved as |
+| ----------------- | ----------------------------- | ----------------------------------- |
+| Broadcast         | `name` (the supporter)        | `mpName` (their MP)                 |
+| Mailing           | `name` (the politician)       | there is no one else                |
+| Campaign's letter | `name` (the MP)               | `sender` (the supporter)            |
 
-Broadcasts keep their names, so nothing saved for a broadcast changes. A
-migration renames the fields in each saved mailing and campaign's letter.
-It renames them in the values kept with each mailing's copies too, which
-sending and the pages read. It changes no one's details.
+So a politician's fields are `salutation`, `name`, `constituency`, `party`
+and `house` where the politician is the reader, and `mpSalutation`,
+`mpName`, `mpConstituency` and `mpParty` where they're a broadcast
+reader's MP. `mpSalutation` and `mpParty` are new. The code writes the set
+once, and the rule gives each letter its names.
 
 **What isn't stored.** Who meets a condition is worked out from the lists
 each time the editor opens and each time copies are made. As now, a copy
@@ -308,17 +312,19 @@ privacy policy to say so first.
 
 ## The work, as three pull requests
 
-Each works by itself and can merge before the next starts.
+Each works by itself and can merge before the next starts. None has a
+migration.
 
 - **The menu.** The conditions menu becomes one box that works like
   "+ Filter", with today's conditions. The storyboard's frames of the menu
   open, in a broadcast and in a campaign's letter, show all of it on a
-  phone. No migration.
+  phone.
 - **Conditions from the lists' filters.** The lists work out who meets a
-  condition. Broadcasts gain the MP's conditions for the reader's MP, and
-  mailings and campaign's letters gain the hierarchy's other levels. The
-  letters' own queries and comparisons are deleted. No migration.
-- **One set of MP fields.** This has the migration that renames them.
+  condition. Broadcasts gain the politician's conditions for the reader's
+  MP, and mailings and campaign's letters gain the hierarchy's other
+  levels. The letters' own queries and comparisons are deleted.
+- **One set of politician fields.** Broadcasts gain the MP's salutation
+  and party, and a campaign's letter the MP's party.
 
 ## To settle
 
@@ -326,6 +332,3 @@ Each works by itself and can merge before the next starts.
   recommend O1.
 - **Q4. Other filters as conditions.** Should Party and Nation be
   conditions from the start, or wait until a letter needs them? I'd wait.
-- **Q5. Renaming the MP's fields.** Is the last table right, with
-  broadcasts' names kept and mailings' and campaign's letters' renamed to
-  match?

@@ -374,6 +374,25 @@ row adds what its kind has, joined as notable people are:
 
 A letter's ask is its campaign's or its mailing's, never its own.
 
+**A field's name says whose it is.** A mailing, a broadcast and a
+campaign's letter are written in the same editor and saved the same way
+(`lib/mailings/doc.ts`), each field by its name. A field about the
+letter's reader has a plain name. A field about anyone else says who they
+are:
+
+| Letter            | Its reader   | The reader's name | Anyone else's name                   |
+| ----------------- | ------------ | ----------------- | ------------------------------------ |
+| Mailing           | a politician | `name`            | there is no one else                 |
+| Broadcast         | a supporter  | `name`            | `mpName`, their MP's                 |
+| Campaign's letter | an MP        | `name`            | `sender`, the supporter who sends it |
+
+So `name` is a politician's in a mailing and a supporter's in a broadcast.
+The same goes for every field: a mailing's `constituency` is its
+politician's, and a broadcast's `mpConstituency` its reader's MP's. The
+fields are `POLITICIAN_FIELDS` (`lib/mailings/fields.ts`),
+`BROADCAST_FIELDS` and `MP_FIELDS` (`lib/broadcasts/broadcasts.ts`) and
+`CAMPAIGN_FIELDS` (`lib/email-your-mp.ts`).
+
 **A letter's history** is its events, shown on its page newest first,
 each with what it recorded (`historyOf` and `LetterHistory` in
 `app/(staff)/staff/_components/letters/LetterHistory.tsx`; how they're laid out
