@@ -25,7 +25,7 @@ describe("AsksList", () => {
     // Its date, what they were asked to do, those invited then its answers in the kind's order, as its page's
     // columns are, and how it stands.
     const first = text(exampleAsks[0].title);
-    expect(first).toContain(`${copy.toDoWhen.event} 1 Nov 2026`);
+    expect(first).toContain(`${copy.askedTo.event} · 1 Nov 2026`);
     expect(first).not.toContain(copy.askedThem("event"));
     expect(first).toContain(`20 ${copy.page.replied}`);
     expect(first).toContain(`40 ${copy.page.lettersWord(40)}`);
@@ -48,7 +48,7 @@ describe("AsksList", () => {
         .map((link) => link.element().getAttribute("href")),
     ).not.toContain("/staff/campaigns/open-letter");
     // A letter, the months of its letters; each campaign and mailing that asked it leads to its own page.
-    expect(text(exampleAsks[3].title)).toContain(`${copy.toDoWhen.letter} Jun–Nov 2026`);
+    expect(text(exampleAsks[3].title)).toContain(`${copy.askedTo.letter} · Jun–Nov 2026`);
     expect(
       row(exampleAsks[3].title)
         .getByRole("link")

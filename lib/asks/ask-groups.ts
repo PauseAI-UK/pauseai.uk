@@ -20,10 +20,9 @@ export function askPeriod(ask: AskWithCounts): string {
   return `${month(first, !sameYear)}–${month(last, true)}`;
 }
 
-/** What they were asked to do with when, as the list of asks has it over a title; nothing with no date. */
+/** What they were asked to do, then when, if we know, as the list of asks has it over a title. */
 export function askedWhen(ask: AskWithCounts): string {
-  const period = askPeriod(ask);
-  return period && `${asksCopy.asks.toDoWhen[ask.kind]} ${period}`;
+  return [asksCopy.asks.askedTo[ask.kind], askPeriod(ask)].filter(Boolean).join(" · ");
 }
 
 /** The day an ask last moved, for ordering: a letter's last letter, or else the day typed for it. */

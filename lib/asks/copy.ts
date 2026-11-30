@@ -124,8 +124,9 @@ export const asksCopy = {
       noWay: "No mailing or campaign has put this.",
       letters: (n: number) => count(n, "letter", "letters"),
     },
-    // What they were asked to do, and when, as its date says: over its title on the list of asks, and on its own
-    // page, the words over the date. An event's is its day; a letter's the months its letters went in.
+    // Over an ask's title on the list of asks, before its date.
+    askedTo: { event: "Asked to attend", letter: "Asked to sign" } as Record<string, string>,
+    // On an ask's own page, the words over its date. An event's is its day; a letter's the months its letters went in.
     toDoWhen: { event: "Attend on", letter: "Sign, asked in" } as Record<string, string>,
     // Over an ask's title on a politician's page, leading into it: what they were asked to do.
     askedThem: (kind: string) => `Asked them to ${kind === "letter" ? "sign" : "attend"}`,

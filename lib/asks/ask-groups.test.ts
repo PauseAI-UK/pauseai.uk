@@ -29,10 +29,10 @@ describe("askPeriod", () => {
 });
 
 describe("askedWhen", () => {
-  it("says what they were asked to do before its date, and nothing with no date", () => {
-    expect(askedWhen(ask({ kind: "event", date: "2026-11-01" }))).toBe(`${asksCopy.asks.toDoWhen.event} 1 Nov 2026`);
-    expect(askedWhen(ask({ date: "2025-02-06" }))).toBe(`${asksCopy.asks.toDoWhen.letter} Feb 2025`);
-    expect(askedWhen(ask({}))).toBe("");
+  it("says what they were asked to do, then its date, if it has one", () => {
+    expect(askedWhen(ask({ kind: "event", date: "2026-11-01" }))).toBe(`${asksCopy.asks.askedTo.event} · 1 Nov 2026`);
+    expect(askedWhen(ask({ date: "2025-02-06" }))).toBe(`${asksCopy.asks.askedTo.letter} · Feb 2025`);
+    expect(askedWhen(ask({}))).toBe(asksCopy.asks.askedTo.letter);
   });
 });
 
