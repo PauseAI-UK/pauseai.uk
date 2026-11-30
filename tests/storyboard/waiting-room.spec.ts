@@ -119,6 +119,7 @@ test("Let in by the check", async ({ page: browser, request, flowDatabase }) => 
   await expect(jane.getByText(page.letInByCheck("").trim(), { exact: false })).toBeVisible();
   await frame(browser, "Her chat");
   await jane.getByRole("link", { name: "Jane" }).click();
+  await browser.waitForURL(/\/staff\/supporters\/\d+$/);
   await expect(browser.getByText("I'm a parent worried about AI and my kids. LS6 1AA")).toBeVisible();
   await hydrated(browser);
   await frame(browser, "Her supporter page, with why she joined as a note");
