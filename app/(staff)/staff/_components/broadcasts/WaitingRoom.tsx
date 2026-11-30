@@ -10,7 +10,7 @@ import type { CommunityLink, DecisionRefusal, WaitingPerson } from "@/lib/broadc
 import CommunityLinkForm from "./CommunityLinkForm";
 import WaitingAnswer, { type WaitingAnswerActions } from "./WaitingAnswer";
 import Empty from "../ui/Empty";
-import { Card } from "../ui/Grid";
+import Grid, { Card } from "../ui/Grid";
 import Rows, { FoldRow } from "../ui/Rows";
 import { cutAtWord } from "../ui/Shortened";
 import { Refusal, ResultForm } from "../ui/ResultForm";
@@ -204,13 +204,15 @@ export default function WaitingRoom({
       {people.length === 0 ? (
         <Empty>{copy.none[state]}</Empty>
       ) : (
-        <Card>
-          <Rows label={copy.tabs[state]}>
-            {people.map((person) => (
-              <Person key={person.id} person={person} actions={actions} />
-            ))}
-          </Rows>
-        </Card>
+        <Grid>
+          <Card span={6}>
+            <Rows label={copy.tabs[state]}>
+              {people.map((person) => (
+                <Person key={person.id} person={person} actions={actions} />
+              ))}
+            </Rows>
+          </Card>
+        </Grid>
       )}
     </>
   );
