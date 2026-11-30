@@ -1,95 +1,110 @@
-# Adding a form without a migration
+# A new form without touching the database
 
-Each form on the site keeps what people fill in as a row of
-`form_entries`, and the `form` column says which form it was. The
-database turns those rows into consents: who we may email or text, about
-what, and why. It does that in one view, `consent_answers`, which names
-the forms one by one. So a new form today needs a migration, plus its
-name in two lists of TypeScript and its words in five places across three
-files. When one of those words is missing, the page shows nothing and no
-check catches it.
+Each form on the site, such as the march sign-up or Email your MP, is
+written down by name in the database, in lists in the code and in lists
+of words. Adding the April 2027 march's sign-up took its name in 12 files
+and a migration, about an hour, though the form was a copy of November's.
 
-This plan changes things once, so that a new form whose box means the
-usual thing is one line in a list and one block of words, and no
-migration. The migration it needs changes a view and two checks. It adds
-no tables or columns.
+This plan makes a form one entry in one file, and needs no migration for
+a new one. Nobody using the site sees a difference.
 
-## What changes for whoever adds a form
+|                  | Adding a form today                                                                                                                | After                                             |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| The database     | A migration adds the form to the list the database allows. If the form takes a phone number, it also replaces every consent rule, about 190 lines, to change two | Nothing                                           |
+| The form's name  | Typed into three lists in the code                                                                                                 | One entry in one file                             |
+| The form's words | Typed into five lists of words. One left out shows as a blank on the page, and no check notices                                    | The same entry. One left out fails the type check |
 
-| Adding a form           | Today                                                                                                                                         | New                                                                     |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Its name                | a migration adds it to the `CHECK` on `form_entries.form`, and it goes in `SUPPORTER_SOURCES` and in `EntryForm`                              | one line in the list of forms, which the other lists are made from      |
-| What its box means      | written in `consent_answers` by name, in a migration, if it has a phone number field or the box means something new                          | nothing, if a tick means the newsletter on the email and number it took |
-| Its words               | five maps in `lib/supporters/copy.ts`, its components' `copy.ts` and `lib/content/email-settings.ts`, each a `Record<string, …>` that can miss it | one block in the forms' copy, which the types make complete             |
-| Staff and supporters see | the same as today                                                                                                                            | the same as today                                                       |
+## The forms today
 
-Nothing on any page changes. Every answer `consent_answers` gives today it
-gives afterwards, for every form already used.
+A form entry is one person filling in one form once: their name, their
+email or phone number or both, and whether they ticked the box to hear
+from us. From the entries, the database works out who is a yes to PauseAI
+UK Updates, our newsletter, by email and by text.
 
-## The rules the view keeps
+| Form                            | Its box                                                | What an entry is a yes to                                 |
+| ------------------------------- | ------------------------------------------------------ | --------------------------------------------------------- |
+| Email your MP                   | "Keep me in the loop about future campaigns by email." | Ticked: Updates by email                                  |
+| A march's sign-up               | "…by email, text and phone."                           | Ticked: Updates by email, and by text if they gave a number |
+| Paper sign-up, imported by staff | None. Signing is the yes, so it's saved as ticked      | Updates by email, and by text if they gave a number       |
+| WhatsApp waiting room           | None. Joining is the yes, so it's saved as ticked      | Updates by text, and by email if they gave one            |
 
-A form's box gives the usual answers, read from what the entry holds
-rather than from which form it was:
+Where there's a box and it's left unticked, staff see "Left the box
+unticked on the march sign-up" on the supporter's page.
 
-- Ticked, with an email address: yes to the newsletter by email.
-- Ticked, with a phone number: yes to the newsletter by text.
-- Not ticked: "declined", for the email and for the number.
-- A march's sign-up with a phone number, for every march after November
-  2026's: yes to event texts, as its number field says "For text updates
-  about events". This stays a rule on the name `march-…`, so a new march
-  gets it by being named for its month.
+Three things work differently:
 
-Three of the forms already used work differently. Their exceptions stay in
-the view by name, and nothing new will be added to them:
+- **The WhatsApp community upload**, a file of members that staff import,
+  is a yes to Updates by text, unless they have ever stopped our texts.
+- **pauseai.info's old letter form** had no box before 23 September 2026.
+  A letter from before then is a yes to Updates by email.
+- **A phone number on a march's sign-up** is also a yes to texts about
+  events, ticked or not, as the field says "For text updates about
+  events". November 2026's asked for the number for that day alone, so
+  it's left out.
 
-- **Paper sign-ups** read as "signed up" rather than "asked".
-- **The WhatsApp community upload** has its own rule: yes to texts unless
-  they've opted out, and never "declined".
-- **pauseai.info's old letter form** had no box before 23 September 2026,
-  and an entry from before then counts as yes, as "wrote".
-  `docs/domain-concepts.md` says it counts as no, which is wrong, and this
-  branch corrects it.
+## The change
 
-Today the phone-number rules list paper sign-ups, the waiting room and the
-marches by name. The other forms either take no number (Email your MP, the
-old letter form) or are the WhatsApp upload, so reading "has a number"
-instead gives the same answers. A test makes sure of it: it fills in an
-entry of each form, ticked and not, with and without a number, and checks
-the view gives the same rows before the migration and after.
+**The database reads what the entry holds, not which form it was.** Its
+rule for a box becomes one sentence:
 
-## The two checks
+> A ticked box is a yes to Updates by email, to the email the entry
+> holds, and by text, to the number it holds. An unticked box is "left
+> unticked" for each.
 
-- The `CHECK` that lists every form's name goes. The list of forms in
-  TypeScript is what the code writes from, and `addFormEntry` takes only a
-  name from it. `netlify/database/check-constraints.test.ts` no longer
-  needs `form_entries.form` among the columns it can't check.
-- The `CHECK` that every entry has an email unless it's one of the two
-  WhatsApp forms becomes: every entry has an email or a number. A form
-  that takes neither can't link its entry to anyone.
+The four forms in the table already follow that sentence. Today's rules
+name forms only to leave out Email your MP and the old letter form for
+texts, and neither takes a phone number, so there's nothing to leave out.
+The database also stops keeping a list of the forms it allows.
 
-## In the code
+The three things that work differently stay as they are, written by name.
+Each is a decision already made about one form, and no new form adds to
+them. A new march's sign-up gets the marches' rule by its name,
+`march-2027-10` say, as April's did.
 
-- **The list of forms** (`lib/supporters/forms.ts`): each form's name,
-  such as `march-2027-04`. `SUPPORTER_SOURCES`, `EntryForm`,
-  `MARCH_SOURCES` and `WHATSAPP_SOURCES` are made from it.
-- **The forms' words** (`formsCopy`, in the same folder's `copy.ts`): for
-  each form, its name for staff ("April 2027 march sign-up"), how staff
-  see an answer from it ("the march sign-up"), how a supporter first came
-  ("first came by signing up for the march"), and where the person did it,
-  as the contact preferences page tells them ("when you signed up for the
-  March Against AI Extinction"). The note to someone with no bulk email
-  who ticked a box says where they ticked it, so a form with a box that
-  takes an email also has those words. The staff pages and the contact
-  preferences page read these rather than keeping their own.
-- **`docs/domain-concepts.md`**, "Form entries": "A new form needs"
-  becomes the two steps above, with what a box means and the three
-  exceptions.
+This takes one migration, which adds no table and no column.
 
-The box's own wording stays where it is, in each form's content file, and
-what someone ticked is still its wording in git on the day of the entry.
+**Each form is one entry in one file**, `lib/supporters/forms.ts`: its
+name and every phrase that mentions it. This is April's march, with the
+words it has today:
 
-## A form whose box means something else
+```ts
+"march-2027-04": {
+  // Staff: the supporters list, the dashboard's chart, a supporter's history.
+  name: "April 2027 march sign-up",
+  // Staff, beside a yes on a supporter's page: "Agreed on the march sign-up, 16 Oct 2026".
+  from: "the march sign-up",
+  // Staff, at the top of a supporter's page.
+  firstCame: "first came by signing up for the march",
+  // The person, on the contact preferences page: "Why: you agreed when you signed up for…".
+  when: "when you signed up for the March Against AI Extinction",
+  // The person, in the email to someone who ticked the box but has stopped our bulk email.
+  where: "the March Against AI Extinction sign-up",
+},
+```
 
-A box that means only events, say, or a form with two boxes, doesn't fit
-the usual rule. That form still needs a migration, or a column for what
-its boxes mean. Neither is in this plan.
+The lists in the code and the lists of words are made from this file, so
+nothing else names a form.
+
+## What I tested
+
+The risk is that the one-sentence rule gives someone a yes they don't
+have today. I made a database with an entry for every case: each form,
+ticked and unticked, with an email, a number or both, before and after 23
+September 2026. Every answer is the same under today's rules and the new
+one, except for an Email your MP or old letter form entry that holds a
+phone number. Neither form asks for one and no code saves one. The
+migration checks, and stops without changing anything if it finds one.
+
+## What this doesn't do
+
+- **A box that means something else**, such as events only, or a form
+  with two boxes, still takes a migration. That's a new decision about
+  consent, and those stay in the database, the one place the lists,
+  filters and broadcasts ask whether we may contact someone.
+- **A form's page** is still written by hand: its fields, its checks and
+  its spam protection.
+
+The docs change to match (`docs/domain-concepts.md`, "Form entries"), and
+`investments/a-new-march-in-one-place.md` is cut down to what's left of
+it. No new personal data is kept, so `docs/data-protection.md` and the
+privacy policy stay as they are.
