@@ -1159,6 +1159,7 @@ that drives it or why nothing does.
 - `broadcasts.spec.ts`: Broadcasts to supporters:
   - New broadcast on the Broadcasts page: the writer is greyed till its Consent is chosen, which makes the draft to everyone who said yes, and then its Consent is changed, and what's written after is saved;
   - the list's Broadcast button with a Consent filter;
+  - an event message, to everyone going to an event whatever lists they're on: the list Going to events chosen on New broadcast, with what it means from its ?, the draft with no event yet, the protest chosen on the supporters list, the count of those going and of those on none of our lists, a test copy with its foot naming the event, and scheduled; then one going, a copy to someone who never asked for our updates, and its page;
   - an email written, from hello@ by Postmark, or by its Gmail with what it can send today, previewed, sent as a test, scheduled and unscheduled;
   - an email asking readers to write to their MP, with their MP's name and a link to a campaign chosen from its lozenge's menu, which the preview says can't be scheduled till the ask is in a part for those with an MP, chosen from the parts menu, then previewed with an MP and without;
   - a text on an approved template, chosen from the dropdown, each template's facts under its name;
@@ -1218,7 +1219,7 @@ that drives it or why nothing does.
   - its Edit bubble, with an owner chosen and its Google Doc pasted, saved, and the email to the owner;
   - the Past tab, latest first, sorted by how many went, and searched;
   - for staff who see supporters, each event's hosts, searched by a host's name, and a host's supporter page with the events they host;
-  - an event's page, from its name, with its guests on Luma, its Edit bubble, and its button making a broadcast to them;
+  - an event's page, from its name, with its guests on Luma, its Edit bubble, and its button making an event message to those going;
   - on a busy calendar, the lists by owner, No owner first, with a list's fold opened and an event given an owner from its line;
   - the lists by tag, with an event in two lists, each with its own Edit;
   - the lists by owner without online events, on Future then Past;

@@ -72,10 +72,10 @@ export default function PrivacyPolicy() {
 
       <h2>Events and Luma</h2>
       <p>
-        Our events run on Luma. When you register for or host one of our events, or follow our calendar, Luma gives us
-        your name, email address, which events you registered for, and (where an event asked for them) your phone number
-        and postcode. If you unsubscribe from the calendar&apos;s emails, Luma tells us, so we never email that address
-        about events.
+        Our events run on Luma. When you register for or host an event, or follow our calendar, Luma gives us your name,
+        email address, the events you registered for and, where an event asked, your phone number and postcode. While
+        you&apos;re registered for an event, we may email or text you about it. Cancelling on Luma stops that. If you
+        unsubscribe from the calendar&apos;s emails, we stop emailing you about other events.
       </p>
 
       <h2>Supporters and political opinions</h2>

@@ -34,6 +34,8 @@ export type ChannelMessage = {
   messageId?: string;
   /** Other headers, as they're written: a broadcast's unsubscribe link. */
   headers?: { Name: string; Value: string }[];
+  /** Whether it goes even to an address with "Do not email", as an event message's copy does (SendOptions). */
+  transactional?: boolean;
 };
 
 /**

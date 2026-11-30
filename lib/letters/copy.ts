@@ -368,6 +368,7 @@ export const lettersCopy = {
       "not-sent:unsubscribed": "Not sent: opted out before",
       "not-sent:whatsapp": "Not sent: opted out before, in WhatsApp",
       "not-sent:no-permission": "Not sent: consent ended",
+      "not-sent:not-going": "Not sent: no longer going",
       "not-sent:suppressed": "Not sent: PauseAI Global",
       "not-sent:blocked": "Not sent: address blocked",
       "not-sent:not-on-whatsapp": "Not sent: not on WhatsApp",

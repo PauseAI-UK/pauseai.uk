@@ -196,8 +196,9 @@ export async function dealWithReply(replyId: number, decision: ReplyDecision, by
     if (decision !== "nothing" && reply.address) {
       // By text, "bulk" is every text: each topic a text goes under.
       const every: OptOutList[] = reply.text ? TOPICS.filter((topic) => hasWay(topic, "text")) : ["bulk"];
-      // An email's, what its unsubscribe link stops; a text's, what it went under, as a reply of "stop" does.
-      const its = reply.text ? reply.topics : unsubscribeTopics(reply.topics);
+      // An email's, what its unsubscribe link stops; a text's, what it went under, as a reply of "stop" does; an
+      // event message's text went under nothing, so what an email's link would stop.
+      const its = reply.text && reply.topics.length ? reply.topics : unsubscribeTopics(reply.topics);
       const lists = decision === "bulk" ? every : its;
       const way: Way = reply.text ? "text" : "email";
       for (const list of lists) {

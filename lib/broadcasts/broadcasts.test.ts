@@ -26,6 +26,12 @@ import {
   sameWords,
   rejectionWords,
   broadcastTerms,
+  choiceTerms,
+  consentChoice,
+  eventsOf,
+  goingChoice,
+  termsValues,
+  toGoing,
   isAvailableSendBy,
   sendingDays,
   sendingPause,
@@ -254,6 +260,32 @@ describe("broadcastTerms", () => {
     expect(broadcastTerms(["email:newsletter:yes", "text:events:yes"])).toBeUndefined();
     expect(broadcastTerms(["email:newsletter:yes", "email:events:unsubscribed"])).toBeUndefined();
     expect(broadcastTerms("call:volunteering:yes")).toBeUndefined();
+  });
+});
+
+describe("an event message's terms", () => {
+  it("is under no topics, which tells it from a broadcast under a list", () => {
+    expect(toGoing({ topics: [] })).toBe(true);
+    expect(toGoing({ topics: ["newsletter"] })).toBe(false);
+  });
+
+  it("has no Consent filter's values, and a choice in the writer of its own, by its channel, read back", () => {
+    expect(termsValues({ channel: "email", topics: [] })).toEqual([]);
+    expect(consentChoice({ channel: "email", topics: [] })).toBe("email:going");
+    expect(consentChoice({ channel: "text", topics: [] })).toBe(goingChoice("text"));
+    expect(choiceTerms("email:going")).toEqual({ channel: "email", topics: [] });
+    expect(choiceTerms("text:going")).toEqual({ channel: "text", topics: [] });
+    // A list's choice is its Consent filter's values, read back as before.
+    const list = { channel: "email" as const, topics: ["newsletter" as const, "events" as const] };
+    expect(choiceTerms(consentChoice(list))).toEqual(list);
+    expect(choiceTerms("call:going")).toBeUndefined();
+  });
+
+  it("goes to those going to its Event filter's events, not those the filter leaves out", () => {
+    expect(eventsOf({ event: ["evt-1", "!evt-2", "evt-3"] })).toEqual(["evt-1", "evt-3"]);
+    expect(eventsOf({ event: "evt-1" })).toEqual(["evt-1"]);
+    expect(eventsOf({ event: "!evt-2" })).toEqual([]);
+    expect(eventsOf({})).toEqual([]);
   });
 });
 
@@ -561,6 +593,7 @@ describe("broadcastScheduleProblems", () => {
     dueAt: new Date("2099-01-01T09:18:00Z"),
     finishMinutes: null,
     recipients: 3,
+    noEvents: false,
     withoutMp: 0,
     writing: false,
     unknown: [],
@@ -595,6 +628,16 @@ describe("broadcastScheduleProblems", () => {
         sends: false,
       }),
     ).toEqual(["unknown-filter", "no-recipients", "no-subject", "no-letter", "no-time", "cannot-send"]);
+  });
+
+  it("says an event message has no event yet, rather than that there's nobody to send to", () => {
+    expect(broadcastScheduleProblems({ ...good, recipients: 0, noEvents: true })).toEqual(["no-events"]);
+    // Said under Send test, as there's no copy to test till its foot has an event to name.
+    expect(problemPlaces(["no-events", "no-time"], false)).toEqual({
+      approval: [],
+      preview: ["no-events"],
+      send: ["fix-preview", "no-time"],
+    });
   });
 
   it("wants a text to have a template and no subject", () => {

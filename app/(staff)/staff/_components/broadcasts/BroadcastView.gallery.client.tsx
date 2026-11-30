@@ -45,7 +45,7 @@ export function BroadcastViewExample({ kind }: { kind: "email" | "text" | "sched
     <BroadcastView
       data={data}
       who={<BroadcastWho params={exampleBroadcastData.filter.params} choices={exampleSupporterChoices} />}
-      contact={<BroadcastContact params={data.written.filter.params} />}
+      contact={<BroadcastContact terms={data.written} />}
       stop={nothing}
       reschedule={nothing}
       resume={nothing}

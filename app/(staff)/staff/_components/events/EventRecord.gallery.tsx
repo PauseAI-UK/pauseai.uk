@@ -1,7 +1,7 @@
 // EventRecord in the component gallery (app/(tools)/gallery/), in the staff mailings
 // and events group (app/(tools)/gallery/_examples/staff-mailings-events.tsx).
 import type { Example } from "@/app/(tools)/gallery/_components/types";
-import { BroadcastSupportersExample } from "../broadcasts/BroadcastSupporters.gallery.client";
+import { EmailGoingExample } from "../broadcasts/BroadcastSupporters.gallery.client";
 import StaffPage from "../ui/StaffPage";
 import { EventRecordExample } from "./EventRecord.gallery.client";
 import { exampleCounts, exampleGuests, exampleGuestsAnsweringNothing } from "./EventRecord.examples";
@@ -24,7 +24,7 @@ export const eventRecordGallery: Example[] = [
               guests={exampleGuests}
               counts={exampleCounts(exampleGuests)}
               now={exampleEventsNow}
-              broadcast={<BroadcastSupportersExample />}
+              broadcast={<EmailGoingExample />}
             />
           </StaffPage>
         ),
@@ -38,7 +38,7 @@ export const eventRecordGallery: Example[] = [
               guests={exampleGuestsAnsweringNothing}
               counts={exampleCounts(exampleGuestsAnsweringNothing)}
               now={exampleEventsNow}
-              broadcast={<BroadcastSupportersExample />}
+              broadcast={<EmailGoingExample />}
             />
           </StaffPage>
         ),

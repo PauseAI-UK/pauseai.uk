@@ -10,6 +10,7 @@ import {
   listsBy,
   listValue,
   stateValue,
+  unsubscribeTopics,
 } from "./contact-permissions";
 
 describe("consents", () => {
@@ -80,5 +81,13 @@ describe("lists", () => {
     expect(listFor(["volunteering"])).toBe("volunteering");
     expect(listFor(["newsletter"])).toBe("updates");
     expect(listFor([])).toBe("volunteering");
+  });
+
+  it("say what an email's unsubscribe link stops: Updates for either Updates list or an event message, else its own", () => {
+    expect(unsubscribeTopics(["newsletter", "events"])).toEqual(["newsletter"]);
+    expect(unsubscribeTopics(["events"])).toEqual(["newsletter"]);
+    expect(unsubscribeTopics(["volunteering"])).toEqual(["volunteering"]);
+    // An event message goes under no topic.
+    expect(unsubscribeTopics([])).toEqual(["newsletter"]);
   });
 });

@@ -29,6 +29,8 @@ import {
   type BroadcastChannel,
   type BroadcastScheduleProblem,
   type BroadcastSendBy,
+  eventsOf,
+  toGoing,
   type BroadcastTerms,
 } from "./broadcasts";
 import { now } from "@/lib/now";
@@ -52,7 +54,7 @@ import {
   type WrittenMailing,
 } from "@/lib/mailings/drafts.server";
 import { broadcastEmailChannel, channelSends, textBackend, textSenderNumber } from "./channels.server";
-import { broadcastEmail, testLinks } from "./email-message.server";
+import { goingEvents, broadcastEmail, testLinks } from "./email-message.server";
 import { withWriteLinks } from "./write-links.server";
 import { orFallback } from "@/lib/server/outside-services/fallback.server";
 import {
@@ -296,11 +298,14 @@ export async function getTemplate(id: number, db?: Queryable): Promise<WhatsAppT
 const isListed = (template: Pick<WhatsAppTemplate, "default" | "conditional">): boolean =>
   template.default.status === "approved" && (!template.conditional || template.conditional.status === "approved");
 
-/** A broadcast's topics, in a query of `mailings`: its first (`topic`), then the others (`also_topics`). */
-export const TOPICS_OF = "array_prepend(topic, also_topics)";
+/** A broadcast's topics, in a query of `mailings`: its first (`topic`), then the others (`also_topics`); none for an event message. */
+export const TOPICS_OF = "array_remove(array_prepend(topic, also_topics), NULL)";
 
-/** A broadcast's topics, as `mailings` keeps them: its first, and the others. */
-const topicColumns = (terms: BroadcastTerms): [Topic, Topic[]] => [terms.topics[0], terms.topics.slice(1)];
+/** A broadcast's topics, as `mailings` keeps them: its first, and the others; an event message has none. */
+const topicColumns = (terms: BroadcastTerms): [Topic | null, Topic[]] => [
+  terms.topics[0] ?? null,
+  terms.topics.slice(1),
+];
 
 /**
  * A broadcast written here, as stored; undefined for none, or a mailing to
@@ -380,21 +385,30 @@ const senderOf = async (channel: BroadcastChannel): Promise<{ sentFrom: string; 
     ? { sentFrom: BROADCAST_SENDER.email, fromName: BROADCAST_SENDER.name }
     : { sentFrom: (await textSenderNumber()) ?? "", fromName: TEXT_SENDER_NAME };
 
+/** The supporters list's `params` as an event message keeps them: without any consent answered yes, as it's under none. */
+const withoutConsent = (params: Params): Params => ({ ...params, contact: consentLeftOut(params.contact) });
+
 /**
  * Makes a draft to those the supporters list's `params` find, by `by`, its
- * channel and topics from their Consent filter. Returns its ID; undefined
- * with no Consent filter answered yes.
+ * channel and topics from their Consent filter; or, with `going` a channel,
+ * an event message by it, to those of them going to their Event filter's
+ * events. Returns its ID; undefined with no Consent filter answered yes
+ * and no `going`.
  */
-export async function createBroadcastDraft(by: string, params: Params): Promise<number | undefined> {
-  const filter = storedFilter(SUPPORTERS_LIST, params);
-  const terms = broadcastTerms(filter.params.contact);
+export async function createBroadcastDraft(
+  by: string,
+  params: Params,
+  going?: BroadcastChannel,
+): Promise<number | undefined> {
+  const filter = storedFilter(SUPPORTERS_LIST, going ? withoutConsent(params) : params);
+  const terms = going ? { channel: going, topics: [] } : broadcastTerms(filter.params.contact);
   if (!terms) return undefined;
   const { sentFrom, fromName } = await senderOf(terms.channel);
   return transaction(async (db) => {
     const [{ id }] = await query<{ id: number }>(
       `INSERT INTO mailings (title, audience, channel, topic, also_topics, filter, body, created_by, sent_from, from_name, state,
-         send_by)
-       VALUES ('', 'supporters', $1, $2, $8, $3, $4, $5, $6, $7, 'draft', $9) RETURNING id::int AS id`,
+         send_by, to_going)
+       VALUES ('', 'supporters', $1, $2, $8, $3, $4, $5, $6, $7, 'draft', $9, $10) RETURNING id::int AS id`,
       [
         terms.channel,
         topicColumns(terms)[0],
@@ -405,6 +419,7 @@ export async function createBroadcastDraft(by: string, params: Params): Promise<
         fromName,
         topicColumns(terms)[1],
         DEFAULT_SEND_BY,
+        toGoing(terms),
       ],
       db,
     );
@@ -425,8 +440,8 @@ export async function createBroadcastDraft(by: string, params: Params): Promise<
 export async function copyBroadcast(id: number, by: string): Promise<number | undefined> {
   const from = await getWrittenBroadcast(id);
   if (!from) return undefined;
-  // A broadcast's filter always has its Consent, so a draft can be made from it.
-  const copy = (await createBroadcastDraft(by, from.filter.params))!;
+  // A broadcast's filter always has its Consent, but for an event message's, so a draft can be made from it.
+  const copy = (await createBroadcastDraft(by, from.filter.params, toGoing(from) ? from.channel : undefined))!;
   await transaction(async (db) => {
     const template = from.template && (await copyOfTemplate(from.template.id, by, db));
     await query(
@@ -509,13 +524,15 @@ export async function sweepDraftTemplates(db?: Queryable): Promise<void> {
 
 /**
  * Keeps who a draft goes to: the list's `params`, while their Consent filter
- * still says its channel and topics, as they're fixed. Says whether it did.
+ * still says its channel and topics, as they're fixed; for an event message,
+ * while it says none. Says whether it did.
  */
 export async function changeBroadcastFilter(id: number, params: Params): Promise<boolean> {
   const broadcast = await getWrittenBroadcast(id);
   if (broadcast?.state !== "draft") return false;
   const filter = storedFilter(SUPPORTERS_LIST, params);
-  if (!sameTerms(broadcastTerms(filter.params.contact), broadcast)) return false;
+  const terms = broadcastTerms(filter.params.contact);
+  if (toGoing(broadcast) ? terms : !sameTerms(terms, broadcast)) return false;
   await query("UPDATE mailings SET filter = $2, version = version + 1, updated_at = now() WHERE id = $1", [
     id,
     JSON.stringify(filter),
@@ -524,7 +541,8 @@ export async function changeBroadcastFilter(id: number, params: Params): Promise
 }
 
 /**
- * Changes the Consent a draft goes under to `value`, topics answered yes,
+ * Changes the Consent a draft goes under to `value`, topics answered yes, or
+ * those going to its events (goingChoice),
  * keeping its other filters and the consents it leaves out. To the other channel only while it has no words
  * of its own (hasWords), starting it afresh as one new on that channel is.
  * Says the draft's version it made, for its writer to save at next, or
@@ -545,7 +563,7 @@ export async function changeBroadcastConsent(id: number, value: string, by: stri
   });
   const sender = await senderOf(terms.channel);
   const [{ version }] = await query<{ version: number }>(
-    `UPDATE mailings SET channel = $2, topic = $3, filter = $4, also_topics = $8,
+    `UPDATE mailings SET channel = $2, topic = $3, filter = $4, also_topics = $8, to_going = $9,
        subject = CASE WHEN $5 THEN '' ELSE subject END,
        body = CASE WHEN $5 THEN '{"type": "doc", "content": []}'::jsonb ELSE body END,
        title = CASE WHEN $5 THEN '' ELSE title END,
@@ -563,6 +581,7 @@ export async function changeBroadcastConsent(id: number, value: string, by: stri
       sender.sentFrom,
       sender.fromName,
       topicColumns(terms)[1],
+      toGoing(terms),
     ],
   );
   if (moving) {
@@ -911,6 +930,7 @@ async function scheduleProblems(
     ...broadcast,
     sameWords: sameWords(broadcast.body, approvedWords),
     recipients: audience.recipients.length,
+    noEvents: toGoing(broadcast) && eventsOf(broadcast.filter.params).length === 0,
     withoutMp: audience.recipients.filter((recipient) => !recipient.meets.includes(HAS_MP)).length,
     writing: Boolean(broadcast.template),
     unknown,
@@ -1464,7 +1484,8 @@ export async function reviewTemplate(variantId: number, review: TemplateReview):
  * nothing (testLinks); a text by the backend, only on an approved template,
  * as WhatsApp sends no other. Its links to write to their MP are to this
  * site, as a real copy's are, with a code no copy has, so they fill nothing
- * in. Undefined when it can't go.
+ * in. Undefined when it can't go, as an event message's can't with no event
+ * chosen.
  */
 export async function sendBroadcastTest(
   broadcast: WrittenBroadcast,
@@ -1472,6 +1493,9 @@ export async function sendBroadcastTest(
   to: string,
 ): Promise<ChannelResult | undefined> {
   const filled = withWriteLinks(recipient, EXAMPLE_LINK_CODE);
+  // An event message's foot names its events: with none chosen yet, there's no copy to test.
+  const events = toGoing(broadcast) ? await goingEvents(eventsOf(broadcast.filter.params)) : undefined;
+  if (events?.length === 0) return undefined;
   if (broadcast.channel === "email") {
     const sender = { sentFrom: BROADCAST_SENDER.email, fromName: BROADCAST_SENDER.name };
     const message = broadcastEmail(
@@ -1479,6 +1503,8 @@ export async function sendBroadcastTest(
       { address: to, values: filled },
       testLinks(),
       await attachmentsOf(broadcast.id),
+      // An event message's test names all its events, as someone going to each would see.
+      events,
     );
     return broadcastEmailChannel(broadcast.sendBy).channel.send(message, "mailing-test");
   }

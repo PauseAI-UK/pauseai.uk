@@ -15,3 +15,4 @@ Before a frame of the window, scroll to a fixed place, as some flows already do:
 ## Hits
 
 - 2026-11-30: "A conditional variant on an approved template" (phone), frames 1 and 2, in a review of a branch that changes nothing on that page; five reruns to show it was unsteady, ~20 min
+- 2026-11-30: `mailings.spec.ts`, "A link, and a part made for everyone" (desktop), frames 3 to 5, in a review of a branch that changes nothing on that page: the same content, 436px further down than main's. These frames follow clicks alone, with no scroll before them at all, so the fix covers them only if every window frame scrolls to a fixed place first. The branch gave the same scroll in three runs, so main's one kept run may be the odd one: a kept frame of main's is never run again, which makes that hard to tell; ~25 min

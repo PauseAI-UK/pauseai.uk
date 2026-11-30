@@ -1,6 +1,6 @@
 // PermissionTiles in the component gallery (app/(tools)/gallery/), in the staff interface: admin and accounts (app/(tools)/gallery/_examples/staff-admin.tsx).
 import type { Example } from "@/app/(tools)/gallery/_components/types";
-import PermissionTiles, { ContactLink, ListHelp } from "./PermissionTiles";
+import PermissionTiles, { ContactLink, GoingHelp, ListHelp } from "./PermissionTiles";
 import type { ContactPermission } from "@/lib/supporters/contact-permissions";
 import StaffPage from "../ui/StaffPage";
 import { exampleBlockedPermissions, exampleMemberDetails, exampleSupporterDetails } from "./SupportersTable.examples";
@@ -64,6 +64,20 @@ export const permissionTilesGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <ListHelp list="updates-luma" />
+          </StaffPage>
+        ),
+      },
+    ],
+  },
+  {
+    name: "GoingHelp",
+    file: "app/(staff)/staff/_components/supporters/PermissionTiles.tsx",
+    variants: [
+      {
+        label: "The ? beside Going to events, a broadcast's list that's under no consent",
+        render: () => (
+          <StaffPage as="div">
+            <GoingHelp />
           </StaffPage>
         ),
       },

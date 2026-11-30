@@ -5,7 +5,11 @@ import { supportersSearch } from "@/lib/supporters/list-search";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { ChoosingBroadcastFrame, BroadcastSupporters } from "./BroadcastSupporters";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
-import { BroadcastSupportersExample, ChoosingBroadcastFrameExample } from "./BroadcastSupporters.gallery.client";
+import {
+  BroadcastSupportersExample,
+  ChoosingBroadcastFrameExample,
+  EmailGoingExample,
+} from "./BroadcastSupporters.gallery.client";
 
 const copy = broadcastsCopy.broadcastPages;
 const nothing = async () => ({ ok: true as const });
@@ -49,6 +53,15 @@ describe("the supporters list", () => {
     await expect.element(page.getByTestId("here")).toBeEmptyDOMElement();
   });
 
+  it("on an event's page, starts an event message to those going, with no Consent filter, saying its channel", async () => {
+    await render(
+      <BroadcastSupporters search={supportersSearch({ event: "evt-1" })} total={212} action={nothing} going="email" />,
+    );
+    await expect.element(button(copy.emailGoing(212))).toBeVisible();
+    expect(document.querySelector<HTMLInputElement>('input[name="event"]')!.value).toBe("evt-1");
+    expect(document.querySelector<HTMLInputElement>('input[name="going"]')!.value).toBe("email");
+  });
+
   it("isn't there while choosing for a draft", async () => {
     const choosing = {
       id: 3,
@@ -82,6 +95,23 @@ describe("the supporters list", () => {
       );
       await expect.element(page.getByText("The list")).toBeVisible();
       await expect.element(page.getByRole("region")).not.toBeInTheDocument();
+    });
+
+    it("says to choose the events from the Event filter, for an event message with none yet", async () => {
+      await render(
+        <ChoosingBroadcastFrame
+          choosing={{ ...choosing, topics: [] }}
+          needsEvents
+          search={yes}
+          total={430}
+          keep={nothing}
+        >
+          <p>The list</p>
+        </ChoosingBroadcastFrame>,
+      );
+      // On a phone the strip shows only its first line, so there, not seen.
+      await expect.element(page.getByText(copy.choosingEvents)).toBeInTheDocument();
+      await expect.element(page.getByText(copy.choosingHow)).not.toBeInTheDocument();
     });
 
     it("names the draft, with Cancel, and keeps the filters from the bar", async () => {
@@ -135,6 +165,7 @@ describe("BroadcastSupporters' examples in the gallery", () => {
     await render(
       <>
         <BroadcastSupportersExample />
+        <EmailGoingExample />
         <ChoosingBroadcastFrameExample />
       </>,
     );

@@ -58,12 +58,15 @@ export default function SupporterFilters({
   near,
   saved,
   lockConsent = false,
+  openEvents = false,
 }: {
   search: SupportersSearch;
   choices: SupporterChoices;
   near?: SupportersPage["near"];
   saved?: { state: SavedFiltersState; actions: SavedFilterActions };
   lockConsent?: boolean;
+  /** Whether the bar starts with the Event filter's choices open, as for an event message with no event yet. */
+  openEvents?: boolean;
 }) {
   const listHelp = (list: List) => <ListHelp list={list} />;
   const filters = SUPPORTER_FILTERS({ ...choices, near: search.near, found: near, channelIcon, listHelp }).map(
@@ -76,6 +79,7 @@ export default function SupporterFilters({
       values={{ ...search, erased: "" }}
       search={{ name: "q", label: supportersCopy.supporters.filters.search }}
       filters={filters}
+      opens={openEvents ? "event" : undefined}
       saved={
         saved &&
         savedFiltersProps({

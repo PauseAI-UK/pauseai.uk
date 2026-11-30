@@ -84,18 +84,28 @@ describe("BroadcastFor", () => {
     const view = await render(
       <>
         <p>
-          <BroadcastContact params={{ contact: "text:newsletter:yes text:events:yes" }} />
+          <BroadcastContact terms={{ channel: "text", topics: ["newsletter", "events"] }} />
         </p>
         <p>
-          <BroadcastContact
-            params={{ contact: ["email:newsletter:yes", "email:events:yes", "email:volunteering:yes"] }}
-          />
+          <BroadcastContact terms={{ channel: "email", topics: ["newsletter", "events", "volunteering"] }} />
+        </p>
+        <p>
+          <BroadcastContact terms={{ channel: "email", topics: [] }} />
         </p>
         <BroadcastWho params={{ contact: "email:newsletter:yes", near: "LS1" }} choices={exampleSupporterChoices} />
+        <div data-testid="no-event">
+          <BroadcastWho params={{}} choices={exampleSupporterChoices} eventMessage />
+        </div>
       </>,
     );
+    // An event message with no event yet is to no one, not to everyone on a list.
+    await expect.element(page.getByTestId("no-event")).toBeEmptyDOMElement();
     await expect.element(page.getByText(copy.onList(lists["updates-luma"], "text"))).toBeVisible();
     await expect.element(page.getByText(copy.onList(lists["updates-luma"], "email"))).toBeVisible();
+    // An event message is under no list: it says those going to events.
+    await expect
+      .element(page.getByText(copy.onList(supportersCopy.supporters.detail.permissions.going.name, "email")))
+      .toBeVisible();
     const pills = page.getByRole("list", { name: mailingsCopy.mailingPages.whoLabel }).getByRole("listitem");
     await expect.element(pills.first()).toBeVisible();
     expect(pills.all()).toHaveLength(1);

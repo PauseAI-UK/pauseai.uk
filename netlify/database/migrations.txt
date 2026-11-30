@@ -166,3 +166,4 @@
 0167_staff_made_campaigns.sql
 0168_waiting_room_answered.sql
 0169_asks_without_asked_by.sql
+0170_broadcasts_to_those_going.sql

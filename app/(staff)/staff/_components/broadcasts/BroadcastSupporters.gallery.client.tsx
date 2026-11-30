@@ -16,6 +16,13 @@ export function BroadcastSupportersExample() {
   );
 }
 
+/** An event's page's button, which starts an event message to those going to it. */
+export function EmailGoingExample() {
+  return (
+    <BroadcastSupporters search={supportersSearch({ event: "evt-1" })} total={212} action={nothing} going="email" />
+  );
+}
+
 /** The list choosing who a draft goes to. */
 export function ChoosingBroadcastFrameExample() {
   return (

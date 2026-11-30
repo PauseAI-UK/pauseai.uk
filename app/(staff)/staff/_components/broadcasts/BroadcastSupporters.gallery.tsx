@@ -1,7 +1,11 @@
 // BroadcastSupporters in the component gallery (app/(tools)/gallery/), in the staff broadcasts group (app/(tools)/gallery/_examples/staff-broadcasts.tsx).
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
-import { BroadcastSupportersExample, ChoosingBroadcastFrameExample } from "./BroadcastSupporters.gallery.client";
+import {
+  BroadcastSupportersExample,
+  ChoosingBroadcastFrameExample,
+  EmailGoingExample,
+} from "./BroadcastSupporters.gallery.client";
 
 export const broadcastSupportersGallery: Example[] = [
   {
@@ -13,6 +17,14 @@ export const broadcastSupportersGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <BroadcastSupportersExample />
+          </StaffPage>
+        ),
+      },
+      {
+        label: "On an event's page, an event message to those going, whatever the Consent",
+        render: () => (
+          <StaffPage as="div">
+            <EmailGoingExample />
           </StaffPage>
         ),
       },

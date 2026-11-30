@@ -278,6 +278,7 @@ export const exampleBroadcastData: BroadcastWriterData = {
   choices: exampleSupporterChoices,
   unknown: [],
   count: 412,
+  offLists: 0,
   fields: [
     { id: "firstName", label: "First name", lacking: 23, fallback: true },
     { id: "name", label: "Name", lacking: 23, fallback: true },

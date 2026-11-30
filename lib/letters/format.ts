@@ -179,7 +179,8 @@ export function checkDoc(value: unknown): LetterDoc | undefined {
 // a top-level domain, so a full stop after it ends the sentence, not the address.
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
 
-const escape = (text: string) =>
+/** Text as HTML shows it: its &, <, > and " as character references. */
+export const escapeHtml = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 function inlineHtml(inline: Inline[] = []): string {
@@ -189,11 +190,11 @@ function inlineHtml(inline: Inline[] = []): string {
       const href = linkOf(node.marks);
       // Escaping leaves an address as it was: it has no & < > or ".
       let html = href
-        ? escape(node.text)
-        : escape(node.text).replace(EMAIL, (address) => `<a href="mailto:${address}">${address}</a>`);
+        ? escapeHtml(node.text)
+        : escapeHtml(node.text).replace(EMAIL, (address) => `<a href="mailto:${address}">${address}</a>`);
       if (node.marks?.some((mark) => mark.type === "italic")) html = `<em>${html}</em>`;
       if (node.marks?.some((mark) => mark.type === "bold")) html = `<strong>${html}</strong>`;
-      return href ? `<a href="${escape(href)}">${html}</a>` : html;
+      return href ? `<a href="${escapeHtml(href)}">${html}</a>` : html;
     })
     .join("");
 }

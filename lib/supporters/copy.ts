@@ -229,6 +229,14 @@ export const supportersCopy = {
           about: "On our Luma calendar, but not a member or similar. Only Updates + Luma go to them.",
           on: [] as string[],
         },
+        // The last of a broadcast's lists, which is under no consent: an event message goes to it. Its name, and
+        // behind its "?", what it means.
+        going: {
+          name: "Going to events",
+          about:
+            "Practical messages about specific events. Includes people who haven't agreed to our other emails or texts.",
+          on: ["Registered for the event on Luma"],
+        },
         // The "?" beside one list where a broadcast's is chosen, which opens what it means.
         listHelp: (name: string) => `What ${name} means`,
         // In place of the rows, when no list has an answer for them: we hold no address or number of theirs; or we

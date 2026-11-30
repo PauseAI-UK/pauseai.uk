@@ -2,7 +2,7 @@ import "server-only";
 import { firstOf, type Params, type ParamValue } from "@/lib/list-params";
 import { query } from "@/lib/server/db.server";
 import { consentLeftOut } from "@/lib/supporters/contact-permissions";
-import { termsValues, type BroadcastChannel } from "./broadcasts";
+import { eventsOf, termsValues, toGoing, type BroadcastChannel } from "./broadcasts";
 import { broadcastsCopy } from "./copy";
 import { COPY_STATE, COPY_WHY, type CopyState } from "./copy-states.server";
 import { getWrittenBroadcast, type WrittenBroadcast } from "./drafts.server";
@@ -54,17 +54,20 @@ export function choosingConsent(choosing: ChoosingBroadcast): string | string[] 
  * The supporters list's filters, `params`, while it's choosing who the draft
  * `broadcast` names goes to: that draft, and its Consent over any other the
  * list finds, as the list can't change it, keeping the consents it leaves
- * out. As they are, with no such draft.
+ * out. As they are, with no such draft. `needsEvents` when the draft is an
+ * event message the filters name no event for yet, so the list's Event
+ * filter is what to choose.
  */
 export async function withChoosing(
   params: Params,
   broadcast: ParamValue | undefined,
-): Promise<{ choosing?: ChoosingBroadcast; params: Params }> {
+): Promise<{ choosing?: ChoosingBroadcast; params: Params; needsEvents: boolean }> {
   const choosing = await choosingBroadcast(firstOf(broadcast));
-  if (!choosing) return { params };
+  if (!choosing) return { params, needsEvents: false };
   const leftOut = consentLeftOut(params.contact);
   const contact = leftOut.length > 0 ? [...termsValues(choosing), ...leftOut] : choosingConsent(choosing);
-  return { choosing, params: { ...params, contact } };
+  const needsEvents = toGoing(choosing) && eventsOf(params).length === 0;
+  return { choosing, params: { ...params, contact }, needsEvents };
 }
 
 /** The draft the list's `broadcast` parameter names; undefined for none, or one no longer a draft. */

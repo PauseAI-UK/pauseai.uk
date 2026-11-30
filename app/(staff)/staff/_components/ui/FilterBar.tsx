@@ -123,6 +123,7 @@ export default function FilterBar({
   keep = [],
   saved,
   view,
+  opens,
 }: {
   path: string;
   values: Params;
@@ -132,6 +133,8 @@ export default function FilterBar({
   saved?: SavedFiltersProps;
   /** A chip for how the list shows what's found, after + Filter (filterChipClass). */
   view?: ReactNode;
+  /** A filter's name, to start with "+ Filter" open at its choices (FilterBarLines). */
+  opens?: string;
 }) {
   const href = (changes: Params) => filtersPath(path, values, { ...changes, page: "" });
   const chosen = (name: string) => valuesOf(values[name]);
@@ -398,7 +401,12 @@ export default function FilterBar({
   const groups = (list: typeof offered, not: boolean) => (
     <ChoiceGroups heading={not ? copy.exceptHeading : undefined}>
       {list.map(({ filter, options }) => (
-        <ChoiceGroup key={filter.name} name={not ? "filter-except" : "filter-add"} label={filter.label}>
+        <ChoiceGroup
+          key={filter.name}
+          name={not ? "filter-except" : "filter-add"}
+          value={filter.name}
+          label={filter.label}
+        >
           {filter.place ? (
             <PlaceForm path={path} filter={filter} values={values} others={othersThan(filter)} />
           ) : (
@@ -427,7 +435,7 @@ export default function FilterBar({
   );
   return (
     <>
-      <FilterBarLines urlKey={filtersPath(path, values)} className={styles.bar}>
+      <FilterBarLines urlKey={filtersPath(path, values)} className={styles.bar} opens={opens}>
         <Form action={path} className={styles.search} role="search">
           <span className={styles.box}>
             <TextInput

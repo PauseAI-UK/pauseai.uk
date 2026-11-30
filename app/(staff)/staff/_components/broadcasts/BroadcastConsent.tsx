@@ -2,12 +2,12 @@
 
 import { Segmented } from "@/components/ui/Controls";
 import { FieldSet } from "@/components/ui/Field";
-import { choiceTerms, consentChoice } from "@/lib/broadcasts/broadcasts";
-import { LIST_TOPICS, listOf, listsBy, type Channel } from "@/lib/supporters/contact-permissions";
+import { choiceTerms, consentChoice, goingChoice } from "@/lib/broadcasts/broadcasts";
+import { LIST_TOPICS, listsBy, type Channel } from "@/lib/supporters/contact-permissions";
 import ChannelIcon from "@/components/ui/ChannelIcon";
 import own from "./Broadcasts.module.css";
 import { supportersCopy } from "../supporters/copy";
-import { ListHelp } from "../supporters/PermissionTiles";
+import { GoingHelp, ListHelp } from "../supporters/PermissionTiles";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 
 const copy = broadcastsCopy.broadcastPages;
@@ -19,7 +19,8 @@ const CHANNELS: Channel[] = ["email", "phone"];
  * text and who it goes to: first email or text, then one of the lists by
  * it, as the Consent filter names and orders them, a lozenge each on the
  * line below, with a "?" after it saying who it's for; a text goes to a
- * list's yeses by text. `value` is the one chosen, as consentChoice writes it, or
+ * list's yeses by text. Last of them, under no consent, those going to
+ * events, which makes it an event message. `value` is the one chosen, as consentChoice writes it, or
  * none yet. Once it has words of its own (`written`), the other channel
  * can't be chosen, so none are lost. `shown` is the channel whose lists
  * show, and `show` shows another's; a list picked on a channel not the
@@ -47,9 +48,21 @@ export default function BroadcastConsent({
 }) {
   const terms = choiceTerms(value);
   const way = shown === "email" ? "email" : "text";
-  // The list on: the broadcast's, while its own channel shows.
-  const on = terms && shown === channel ? listOf(terms.topics) : undefined;
-  const lists = listsBy(way).map((list) => ({ value: list, label: supportersCopy.supporters.filters.lists[list] }));
+  // The choice on: the broadcast's, while its own channel shows.
+  const on = terms && shown === channel ? consentChoice(terms) : undefined;
+  // Each list by the channel shown, then, under no consent, those going to events.
+  const choices = [
+    ...listsBy(way).map((list) => ({
+      value: consentChoice({ channel: way, topics: LIST_TOPICS[list] }),
+      label: supportersCopy.supporters.filters.lists[list],
+      help: <ListHelp list={list} />,
+    })),
+    {
+      value: goingChoice(way),
+      label: supportersCopy.supporters.detail.permissions.going.name,
+      help: <GoingHelp />,
+    },
+  ];
   return (
     <div className={className}>
       <FieldSet label={copy.consentChannel}>
@@ -72,20 +85,18 @@ export default function BroadcastConsent({
       {shown && (
         <FieldSet label={copy.facts.list}>
           <div className={own.lists} role="radiogroup" aria-label={copy.facts.list} aria-busy={pending || undefined}>
-            {lists.map(({ value: list, label }) => (
-              <span key={list} className={own.list}>
+            {choices.map(({ value, label, help }) => (
+              <span key={value} className={own.list}>
                 <button
                   type="button"
                   role="radio"
-                  aria-checked={list === on}
+                  aria-checked={value === on}
                   className={own.listChoice}
-                  onClick={() =>
-                    !pending && list !== on && pick(consentChoice({ channel: way, topics: LIST_TOPICS[list] }))
-                  }
+                  onClick={() => !pending && value !== on && pick(value)}
                 >
                   {label}
                 </button>
-                <ListHelp list={list} />
+                {help}
               </span>
             ))}
           </div>

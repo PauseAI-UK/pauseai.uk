@@ -25,14 +25,17 @@ export const broadcastForGallery: Example[] = [
     file: "app/(staff)/staff/_components/broadcasts/BroadcastFor.tsx",
     variants: [
       {
-        label: "What they all said yes to: by email, then by text",
+        label: "What they all said yes to: by email, then by text; then an event message, to those going",
         render: () => (
           <StaffPage as="div">
             <p>
-              <BroadcastContact params={{ contact: "email:events:yes" }} />
+              <BroadcastContact terms={{ channel: "email", topics: ["events"] }} />
             </p>
             <p>
-              <BroadcastContact params={{ contact: "text:events:yes" }} />
+              <BroadcastContact terms={{ channel: "text", topics: ["events"] }} />
+            </p>
+            <p>
+              <BroadcastContact terms={{ channel: "email", topics: [] }} />
             </p>
           </StaffPage>
         ),

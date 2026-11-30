@@ -5,6 +5,7 @@ import { supportersSearch } from "@/lib/supporters/list-search";
 import type { StoredFilter } from "@/lib/stored-filters";
 import {
   BROADCAST_FIELDS,
+  eventsOf,
   FIELD_WORDS,
   firstNameOf,
   HAS_MP,
@@ -14,6 +15,7 @@ import {
   MP_NAME,
   mpLinkCampaign,
   registeredFor,
+  toGoing,
   wroteIn,
   type BroadcastTerms,
 } from "./broadcasts";
@@ -31,7 +33,10 @@ import { broadcastsCopy } from "./copy";
 // Who a broadcast to supporters goes to: everyone the supporters list's filter
 // finds, of whom those contact_permission() says yes for, by the broadcast's
 // channel's way and topics. The list and the permissions are read when asked, so a
-// stop made since the draft was opened counts.
+// stop made since the draft was opened counts. An event message goes under
+// no topics: to everyone the filter finds who is going to one of its Event
+// filter's events, at the address or number they registered with on Luma,
+// whatever they've said yes or no to, but for an address that's blocked.
 
 const copy = broadcastsCopy.broadcastPages;
 
@@ -49,6 +54,8 @@ export type SupporterRecipient = MailingRecipientValues & {
 
 export type SupporterAudience = {
   recipients: SupporterRecipient[];
+  /** How many of them are on none of our lists by its channel, whom only an event message reaches; none for any other. */
+  offLists: number;
   /** The merge fields, with how many recipients lack a value for each and get its fallback. */
   fields: MailingChoice[];
   /** What a part can be only for, with how many recipients each covers. */
@@ -171,48 +178,125 @@ function yesesFor(permissions: ContactPermission[], { channel, topics }: Broadca
  * How many each broadcast goes to, as supporterAudience() counts them, in its
  * order: for a list of broadcasts, which would otherwise find each one's
  * recipients in turn. Two rounds of the database, however many broadcasts
- * (supportersFoundBy).
+ * (supportersFoundBy), and each event message's recipients, found by
+ * themselves, as they're few.
  */
 export async function audienceSizes(broadcasts: { filter: StoredFilter; terms: BroadcastTerms }[]): Promise<number[]> {
-  const found = await supportersFoundBy(broadcasts.map(({ filter }) => supportersSearch(filter.params).filter));
-  return found.map((people, i) => people.filter((answers) => yesesFor(answers, broadcasts[i].terms).length).length);
+  const [found, going] = await Promise.all([
+    supportersFoundBy(
+      broadcasts.filter(({ terms }) => !toGoing(terms)).map(({ filter }) => supportersSearch(filter.params).filter),
+    ),
+    Promise.all(
+      broadcasts
+        .filter(({ terms }) => toGoing(terms))
+        .map(async ({ filter, terms }) => (await goingTo(filter, terms)).length),
+    ),
+  ]);
+  return broadcasts.map(({ terms }) =>
+    toGoing(terms) ? going.shift()! : found.shift()!.filter((answers) => yesesFor(answers, terms).length).length,
+  );
+}
+
+/**
+ * Where each of these supporters registered for any of `events` they're
+ * still going to, newest registration first: the email address of their Luma
+ * account, and the number they gave, if any.
+ */
+async function registrations(
+  ids: number[],
+  events: string[],
+): Promise<Map<number, { email: string; phone: string | null }[]>> {
+  const rows = await query<{ id: number; email: string; phone: string | null }>(
+    `SELECT k.supporter_id::int AS id, p.email, g.phone
+     FROM luma_guests g JOIN supporter_links k ON k.luma_user_id = g.user_id JOIN luma_people p ON p.user_id = g.user_id
+     WHERE k.supporter_id = ANY($1) AND g.event_id = ANY($2) AND ${GOING}
+     ORDER BY g.registered_at DESC, g.id`,
+    [ids, events],
+  );
+  const theirs = new Map<number, { email: string; phone: string | null }[]>();
+  for (const { id, ...where } of rows) theirs.set(id, [...(theirs.get(id) ?? []), where]);
+  return theirs;
+}
+
+/** Those of `addresses` that are blocked: one that bounced, or whose owner said our email was spam. */
+export async function blockedAddresses(addresses: string[]): Promise<Set<string>> {
+  const rows = await query<{ address: string }>(
+    "SELECT DISTINCT address FROM consent_stops WHERE reason = 'blocked' AND address = ANY($1::text[])",
+    [addresses],
+  );
+  return new Set(rows.map((row) => row.address));
+}
+
+/** Someone a broadcast goes to: the supporters list's row for them, where their copy goes, and the topics it goes under. */
+type Found = { row: SupporterRow; address: string; topics: Topic[] };
+
+/**
+ * Who an event message with this filter goes to: those the filter finds who
+ * are going to one of its events, one copy each, to the address of their
+ * newest registration for one that isn't blocked, or for a text, the number
+ * of their newest that gave one. No one, with no event chosen.
+ */
+async function goingTo(filter: StoredFilter, { channel }: BroadcastTerms): Promise<Found[]> {
+  const events = eventsOf(filter.params);
+  if (events.length === 0) return [];
+  const { supporters } = await listSupporters(supportersSearch(filter.params).filter, null);
+  const registered = await registrations(
+    supporters.map((row) => row.id),
+    events,
+  );
+  const at = (row: SupporterRow) =>
+    registered.get(row.id)!.flatMap((one) => (channel === "email" ? one.email : (one.phone ?? [])));
+  const blocked = channel === "email" ? await blockedAddresses(supporters.flatMap(at)) : new Set<string>();
+  return supporters.flatMap((row) => {
+    const address = at(row).find((one) => !blocked.has(one));
+    return address ? [{ row, address, topics: [] }] : [];
+  });
+}
+
+/**
+ * Who a broadcast under a consent list goes to: those the filter finds with
+ * an address or number that said yes to one of its topics by its channel,
+ * one copy each, to the newest of them, under the topics it said yes to.
+ */
+async function onList(filter: StoredFilter, terms: BroadcastTerms): Promise<Found[]> {
+  const { supporters } = await listSupporters(supportersSearch(filter.params).filter, null);
+  const emails = await newestEmails(supporters.map((row) => row.id));
+  return supporters.flatMap((row) => {
+    const yeses = yesesFor(row.permissions, terms);
+    if (!yeses.length) return [];
+    // The list has their numbers newest first.
+    const newestFirst = terms.channel === "email" ? emails.get(row.id)! : row.phones;
+    const address = newestFirst.find((one) => yeses.some((yes) => yes.address === one))!;
+    const topics = terms.topics.filter((topic) => yeses.some((one) => one.address === address && one.topic === topic));
+    return [{ row, address, topics }];
+  });
 }
 
 /**
  * Who a broadcast with this filter, channel and topics goes to, and what its
  * words can use: those the filter finds with an address or number that said
- * yes. Its Consent filter finds only them already; this is the check as
- * sending makes it.
+ * yes (onList), which its Consent filter finds only them already, this being
+ * the check as sending makes it; or for an event message, those going to
+ * its events (goingTo).
  */
 export async function supporterAudience(filter: StoredFilter, terms: BroadcastTerms): Promise<SupporterAudience> {
-  const { supporters } = await listSupporters(supportersSearch(filter.params).filter, null);
-  const ids = supporters.map((row) => row.id);
-  const postcodes = supporters.flatMap((row) => placingPostcode(row) ?? []);
-  const [parts, inParts, emails, mps] = await Promise.all([
+  const found = await (toGoing(terms) ? goingTo : onList)(filter, terms);
+  const [parts, inParts, mps] = await Promise.all([
     broadcastParts(),
-    partsOf(ids),
-    newestEmails(ids),
-    mpsOf(postcodes),
+    partsOf(found.map(({ row }) => row.id)),
+    mpsOf(found.flatMap(({ row }) => placingPostcode(row) ?? [])),
   ]);
-  const recipients: SupporterRecipient[] = [];
-  const { topics } = terms;
-  for (const row of supporters) {
-    const name = row.name?.trim() || null;
-    const yeses = yesesFor(row.permissions, terms);
-    if (!yeses.length) continue;
-    // One copy each, to the newest of their addresses or numbers that said yes: the list has their numbers newest first.
-    const newestFirst = terms.channel === "email" ? emails.get(row.id)! : row.phones;
-    const address = newestFirst.find((one) => yeses.some((yes) => yes.address === one))!;
+  const recipients = found.map(({ row, address, topics }): SupporterRecipient => {
     const postcode = placingPostcode(row);
     const values = recipientValues(
       row,
       inParts.get(row.id) ?? [],
       postcode ? mps.get(normalisePostcode(postcode)) : undefined,
     );
-    const theirs = topics.filter((topic) => yeses.some((one) => one.address === address && one.topic === topic));
-    recipients.push({ id: row.id, name, address, place: row.place?.name ?? null, topics: theirs, ...values });
-  }
-  return { recipients, ...broadcastChoices(recipients, parts) };
+    return { id: row.id, name: row.name?.trim() || null, address, place: row.place?.name ?? null, topics, ...values };
+  });
+  const onAList = ({ row }: Found) => row.permissions.some((one) => one.way === terms.channel && one.send === "yes");
+  return { recipients, offLists: found.filter((one) => !onAList(one)).length, ...broadcastChoices(recipients, parts) };
 }
 
 /**
