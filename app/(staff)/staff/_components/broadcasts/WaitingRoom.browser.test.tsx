@@ -70,8 +70,37 @@ describe("WaitingRoom", () => {
     expect(page.getByRole("button", { name: answers.reply }).elements()).toHaveLength(0);
   });
 
-  it("answers someone held, while WhatsApp takes it, sending their id and our words", async () => {
+  it("answers someone held, while WhatsApp takes it, sending their id and our words, each reply on the end of the chat", async () => {
     const sent = actions();
+    const held = { ...exampleHeld, answerable: true };
+    const screen = (person: typeof held) => (
+      <WaitingRoom state="held" people={[person]} counts={exampleCounts} actions={sent} />
+    );
+    const { rerender } = await render(screen(held));
+    for (const words of ["What brings you to PauseAI?", "Or just say hi again!"]) {
+      await page.getByRole("button", { name: answers.reply }).click();
+      await page.getByRole("textbox", { name: answers.answerLabel }).fill(words);
+      await page.getByRole("button", { name: answers.send }).click();
+      await expect.element(page.getByText(words, { exact: true })).toBeVisible();
+    }
+    expect(sent.answer.mock.calls[0][0]).toBe(1);
+    expect(JSON.stringify(sent.answer.mock.calls[0][2])).toContain("What brings you to PauseAI?");
+    // Approve and Reject stay beside Reply.
+    await expect.element(page.getByRole("button", { name: copy.letIn })).toBeVisible();
+    // Once the page loads the chat with them in, each is shown once.
+    const kept = ["What brings you to PauseAI?", "Or just say hi again!"].map((body, i) => ({
+      id: 100 + i,
+      at: held.askedAt,
+      ours: true,
+      kind: null,
+      body,
+    }));
+    await rerender(screen({ ...held, messages: [...held.messages, ...kept] }));
+    expect(page.getByText("Or just say hi again!", { exact: true }).elements()).toHaveLength(1);
+  });
+
+  it("leaves the chat as it was when a reply doesn't go", async () => {
+    const sent = { ...actions(), answer: vi.fn<WaitingRoomActions["answer"]>(async () => refused("failed")) };
     await render(
       <WaitingRoom
         state="held"
@@ -81,13 +110,11 @@ describe("WaitingRoom", () => {
       />,
     );
     await page.getByRole("button", { name: answers.reply }).click();
-    await page.getByRole("textbox", { name: answers.answerLabel }).fill("What brings you to PauseAI?");
+    await page.getByRole("textbox", { name: answers.answerLabel }).fill("Hello?");
     await page.getByRole("button", { name: answers.send }).click();
-    await expect.poll(() => sent.answer.mock.calls.length).toBe(1);
-    expect(sent.answer.mock.calls[0][0]).toBe(1);
-    expect(JSON.stringify(sent.answer.mock.calls[0][2])).toContain("What brings you to PauseAI?");
-    // Approve and Reject stay beside Reply.
-    await expect.element(page.getByRole("button", { name: copy.letIn })).toBeVisible();
+    await expect.element(page.getByText(answers.notSent.failed)).toBeVisible();
+    // The words are in the box, still open, and nowhere in the chat.
+    expect(page.getByText("Hello?", { exact: true }).elements()).toHaveLength(1);
   });
 
   it("shows someone let in who wrote again among those to check, their row open, with Reply and Nothing to do", async () => {

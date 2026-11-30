@@ -1,4 +1,4 @@
-/* The WhatsApp waiting room's page: its quiet lines, its buttons in a row, an opened row's box, and the community's link. */
+/* The WhatsApp waiting room's page: its quiet lines, its buttons in a row, and the community's link. */
 
 .quiet {
   margin: 0;
@@ -35,13 +35,4 @@
 /* Why someone's held, in a row opened on their chat. */
 .why {
   margin: 0;
-}
-
-/* An opened row's box: as wide as a broadcast's thread, half the page's
-   grid, where the grid has six columns (ui/Grid), so its reply's bubble
-   reads as it does there; the row's width below that. */
-@container (min-width: 62.5rem) {
-  .thread {
-    max-width: calc((100cqi - var(--grid-gap)) / 2);
-  }
 }

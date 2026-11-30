@@ -161,6 +161,14 @@ details[open] > .handle::before {
   margin-inline-start: calc(1rem + var(--space-3));
 }
 
+/* What a row opens on, `half`: half the page's grid where it has six
+   columns, as a thread beside its history is; the row's width below that. */
+@container (min-width: 62.5rem) {
+  .half {
+    max-width: calc((100cqi - var(--grid-gap)) / 2);
+  }
+}
+
 /* A phone: what ends the row goes under its words, beside the arrow's column. */
 @media (max-width: 720px) {
   .foldEnd {

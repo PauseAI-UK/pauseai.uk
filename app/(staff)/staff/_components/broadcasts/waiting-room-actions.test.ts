@@ -84,7 +84,7 @@ describeWithDatabase("the waiting room's Server Actions", () => {
     expect(await nothingToDoNow(form({ id: String(id) }))).toEqual({ ok: true });
     const [{ by }] = await query<{ by: string }>("SELECT dealt_by AS by FROM waiting_room");
     expect(by).toBe("jo@pauseai.uk");
-    // Once she writes, ours goes, and the pages refresh.
+    // Once she writes, ours goes, and the page is left as it is, so her row stays where it was.
     vi.stubEnv("WHATSAPP_TOKEN", "token");
     vi.stubEnv("WHATSAPP_ACCOUNT_ID", "fixture-account");
     server.use(
@@ -95,6 +95,6 @@ describeWithDatabase("the waiting room's Server Actions", () => {
     ]);
     revalidatePath.mockClear();
     expect(await answerWaitingNow(id, DRAFT, docFromText("Hi"))).toEqual({ ok: true });
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/supporters", "layout");
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 });

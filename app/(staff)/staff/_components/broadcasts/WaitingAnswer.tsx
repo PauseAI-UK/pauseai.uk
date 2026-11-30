@@ -1,9 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Muted } from "@/components/ui/Text";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
-import type { WaitingPerson } from "@/lib/broadcasts/waiting-room.server";
+import type { ChatMessage, WaitingPerson } from "@/lib/broadcasts/waiting-room.server";
+import { toText, type LetterDoc } from "@/lib/letters/format";
 import { staffTime } from "@/lib/staff-time";
 import type { FormResult } from "@/lib/form-result";
 import AnswerableReply, { ReplyButton, type AnswerAction } from "../mailings/AnswerableReply";
@@ -20,10 +21,10 @@ export type WaitingAnswerActions = {
 };
 
 /** A chat, as WhatsApp shows it: theirs at the left, ours at the right in green, each as a broadcast's replies are (MessageWords). */
-function WaitingChat({ person }: { person: WaitingPerson }) {
+function WaitingChat({ messages }: { messages: ChatMessage[] }) {
   return (
     <ChatWall>
-      {person.messages.map((message) => (
+      {messages.map((message) => (
         <ChatBubble key={message.id} ours={message.ours} when={staffTime(message.at)}>
           <MessageWords kind={message.kind} body={message.body} />
         </ChatBubble>
@@ -37,7 +38,9 @@ function WaitingChat({ person }: { person: WaitingPerson }) {
  * or let in and waiting for staff, a row of buttons after: Reply, which
  * opens our answer under the chat, while WhatsApp takes one, else why not;
  * `decide`, to let them in or dismiss them; and, for someone let in,
- * Nothing to do.
+ * Nothing to do. Sending a reply leaves the page as it is, so the row
+ * stays where it was, open, under the hand that wrote it: the reply goes on
+ * the end of the chat here, till the page next loads the chat with it in.
  */
 export default function WaitingAnswer({
   person,
@@ -50,19 +53,32 @@ export default function WaitingAnswer({
   decide?: ReactNode;
   children?: ReactNode;
 }) {
+  // Our replies sent from here, and how many messages the chat had then: once it has more, it has them.
+  const [sent, setSent] = useState<{ after: number; messages: ChatMessage[] }>({ after: 0, messages: [] });
+  const since = sent.after === person.messages.length ? sent.messages : [];
+  const messages = [...person.messages, ...since];
+  const answer: AnswerAction = async (id, draftId, body) => {
+    const result = await actions.answer(id, draftId, body);
+    if (result.ok) {
+      // A draft that went is a doc, as the server checked.
+      const reply = { id: -1 - since.length, at: new Date(), ours: true, kind: null, body: toText(body as LetterDoc) };
+      setSent({ after: person.messages.length, messages: [...since, reply] });
+    }
+    return result;
+  };
   if (person.state !== "held" && !person.toAnswer) {
     return (
       <>
-        <WaitingChat person={person} />
+        <WaitingChat messages={messages} />
         {children}
       </>
     );
   }
   return (
-    <AnswerableReply replyId={person.id} from="" to="" subject="" answer={actions.answer} shell={draftBubble} text>
+    <AnswerableReply replyId={person.id} from="" to="" subject="" answer={answer} shell={draftBubble} text>
       {(write) => (
         <>
-          <WaitingChat person={person} />
+          <WaitingChat messages={messages} />
           {children}
           {!person.answerable && <Muted>{replies.windowClosed}</Muted>}
           <div className={styles.buttons}>

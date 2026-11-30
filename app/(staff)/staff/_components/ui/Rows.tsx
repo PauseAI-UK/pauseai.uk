@@ -58,7 +58,9 @@ export function Row({
  * A row that folds open on what more there is (`children`): its main line,
  * `title`, which `id` names the row by, its `second` and its `end` are the
  * handle, an arrow before them that turns down while it's `open`. Opened,
- * `children` come under the words, as wide as the row.
+ * `children` come under the words, as wide as the row; or, `half`, where
+ * the page's grid has six columns (ui/Grid), half its width, as a thread
+ * beside its history is, as for a chat to reply under.
  */
 export function FoldRow({
   id,
@@ -66,6 +68,7 @@ export function FoldRow({
   second,
   end,
   open,
+  half = false,
   children,
 }: {
   id: string;
@@ -73,6 +76,7 @@ export function FoldRow({
   second?: ReactNode;
   end?: ReactNode;
   open?: boolean;
+  half?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -87,7 +91,7 @@ export function FoldRow({
           </span>
           {end && <span className={styles.foldEnd}>{end}</span>}
         </summary>
-        <div className={styles.opened}>{children}</div>
+        <div className={half ? `${styles.opened} ${styles.half}` : styles.opened}>{children}</div>
       </details>
     </li>
   );

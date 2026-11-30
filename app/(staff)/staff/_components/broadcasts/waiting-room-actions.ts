@@ -40,6 +40,7 @@ export async function dismissNow(form: FormData): Promise<FormResult<"gone">> {
  * Sends our answer, `body`, to someone held or let in, `id`, which the reply
  * box passes: thrown when it isn't an ID, as that's a bug in it or a request
  * made up. The box's draft ID goes unused, as its Send waits while it sends.
+ * The page isn't refreshed, so their row stays where it is (WaitingAnswer).
  */
 export async function answerWaitingNow(
   id: number,
@@ -50,9 +51,7 @@ export async function answerWaitingNow(
   if (!Number.isSafeInteger(id) || id < 1)
     throw new Error("An answer in the waiting room came without its person's ID");
   const result = await answerWaiting(id, body, email);
-  if (!result.sent) return refused(result.reason);
-  refresh();
-  return { ok: true };
+  return result.sent ? { ok: true } : refused(result.reason);
 }
 
 /** Marks someone let in as needing nothing more: the form's own `id`. Refused if they've gone. */

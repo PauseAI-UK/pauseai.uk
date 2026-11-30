@@ -105,6 +105,7 @@ function Person({ person, actions }: { person: WaitingPerson; actions: WaitingRo
     <FoldRow
       id={`waiting-${person.id}`}
       open={person.state === "held" || person.toAnswer}
+      half
       title={
         person.supporterId ? (
           <StaffLink href={`/staff/supporters/${person.supporterId}`}>{whoOf(person)}</StaffLink>
@@ -115,29 +116,27 @@ function Person({ person, actions }: { person: WaitingPerson; actions: WaitingRo
       second={replyLine(person)}
       end={staffTime(person.decidedAt ?? person.askedAt)}
     >
-      <div className={styles.thread}>
-        <Card>
-          <p className={styles.quiet}>{facts.filter(Boolean).join(" · ")}</p>
-          <WaitingAnswer
-            person={person}
-            actions={actions}
-            decide={!person.decidedAt && person.state === "held" && <Buttons person={person} actions={actions} />}
-          >
-            {person.state === "held" && (
-              <p className={styles.why}>
-                <strong>{copy.heldWhy}:</strong> {person.heldWhy ?? copy.heldUnasked}
-              </p>
-            )}
-            {person.decidedAt && <Decided person={person} />}
-            {!person.decidedAt && person.state !== "held" && (
-              <div className={styles.buttons}>
-                <Buttons person={person} actions={actions} />
-              </div>
-            )}
-            {person.state === "let-in" && !person.linkSentAt && <p className={styles.quiet}>{copy.linkNotSent}</p>}
-          </WaitingAnswer>
-        </Card>
-      </div>
+      <Card>
+        <p className={styles.quiet}>{facts.filter(Boolean).join(" · ")}</p>
+        <WaitingAnswer
+          person={person}
+          actions={actions}
+          decide={!person.decidedAt && person.state === "held" && <Buttons person={person} actions={actions} />}
+        >
+          {person.state === "held" && (
+            <p className={styles.why}>
+              <strong>{copy.heldWhy}:</strong> {person.heldWhy ?? copy.heldUnasked}
+            </p>
+          )}
+          {person.decidedAt && <Decided person={person} />}
+          {!person.decidedAt && person.state !== "held" && (
+            <div className={styles.buttons}>
+              <Buttons person={person} actions={actions} />
+            </div>
+          )}
+          {person.state === "let-in" && !person.linkSentAt && <p className={styles.quiet}>{copy.linkNotSent}</p>}
+        </WaitingAnswer>
+      </Card>
     </FoldRow>
   );
 }
