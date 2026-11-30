@@ -12,12 +12,13 @@
 
 .pop:popover-open {
   display: flex;
-  gap: var(--space-2);
+  /* The widths and the gap are the component's own, which choose which way it reaches (ConditionMenu.tsx). */
+  gap: var(--boxes-gap);
   align-items: flex-start;
 }
 
 /* Hung from its button's bottom right, reaching left, where the browser can anchor it; above it when there's no
-   room below. One whose button is in the window's left half hangs from its bottom left, reaching right. */
+   room below. One with room for both boxes to its button's right hangs from its bottom left, reaching right. */
 @supports (position-area: bottom) {
   .pop {
     position-area: bottom span-left;
@@ -36,13 +37,13 @@
 
 /* Each box: a menu's, but in place in the popover rather than anchored itself. */
 .pop .box {
-  width: 22rem;
+  width: var(--box-width);
   margin: 0;
   box-sizing: border-box;
 }
 
 .pop .side {
-  width: 21rem;
+  width: var(--side-width);
 }
 
 /* Each box's title: what its button says, or the group whose choices it holds. */

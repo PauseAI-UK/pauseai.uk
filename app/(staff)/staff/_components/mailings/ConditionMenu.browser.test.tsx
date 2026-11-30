@@ -20,9 +20,9 @@ const conditions: MailingChoice[] = [
   },
 ];
 
-/** The menu, its button at the left or right of a desktop's window, opened on its group of two. */
-async function opened(at: "left" | "right") {
-  await page.viewport(1280, 800);
+/** The menu, its button at the left or right of a desktop's window, or a phone's, opened on its group of two. */
+async function opened(at: "left" | "right", width = 1280) {
+  await page.viewport(width, 800);
   await render(
     <div style={{ display: "flex", justifyContent: at === "left" ? "flex-start" : "flex-end", width: "100%" }}>
       <ConditionMenu not={false} conditions={conditions} choose={vi.fn()} />
@@ -40,16 +40,22 @@ async function opened(at: "left" | "right") {
 }
 
 describe("ConditionMenu", () => {
-  it("reaches right from a button in the window's left half, its choices to its right", async () => {
+  it("reaches right from a button with room for both boxes to its right, its choices to its right", async () => {
     const { button, groups, choices } = await opened("left");
     expect(groups.left).toBeGreaterThanOrEqual(button.left - 1);
     expect(choices.left).toBeGreaterThan(groups.right - 1);
   });
 
-  it("reaches left from a button in the window's right half, its choices to its left", async () => {
+  it("reaches left from a button at the window's right, its choices to its left", async () => {
     const { button, groups, choices } = await opened("right");
     expect(groups.right).toBeLessThanOrEqual(button.right + 1);
     expect(choices.right).toBeLessThan(groups.left + 1);
+  });
+
+  it("reaches left on a phone, where neither way fits, so its choices are the box on screen", async () => {
+    const { choices, groups } = await opened("left", 390);
+    expect(choices.right).toBeLessThan(groups.left + 1);
+    expect(choices.left).toBeGreaterThanOrEqual(-1);
   });
 
   it("wraps a long name in its box rather than widening it", async () => {
