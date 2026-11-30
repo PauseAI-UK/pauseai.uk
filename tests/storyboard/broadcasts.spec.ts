@@ -42,6 +42,8 @@ export const section: Section = { name: "Broadcasts to supporters", part: "Staff
 
 const copy = broadcastsCopy.broadcastPages;
 const watching = emailPages.watching;
+/** A staff member who answers texts, and watches what they will. */
+const SAM = "sam@pauseai.uk";
 const stateWords = lettersCopy.copyStates;
 const mailingCopy = mailingsCopy.mailingPages;
 /** The Consent filter on Updates + Luma, by email or by text. */
@@ -1284,9 +1286,18 @@ test("A reply to a text", async ({ page, request, flowDatabase }) => {
 
 test("A reply to a text left waiting", async ({ page, request, flowDatabase }) => {
   story(
-    "A supporter answers a text, and two hours on nobody has dealt with their reply. WhatsApp lets us answer only within a day, so the next sending run emails the notification inbox about it, copied to the broadcast's watchers.",
+    "A text has gone. Jo made it and someone else scheduled it, so both watch it. Sam answers texts, so opens it and presses Watch too.",
   );
   const sent = await textSent(request, flowDatabase);
+  addStaffAccount(flowDatabase, SAM, ["supporters"]);
+  await logInAsStaff(page, BASE, SAM, `/staff/broadcasts/${sent.id}`);
+  await openBubble(page.getByRole("button", { name: watching.name(false, 2) }));
+  await page.getByRole("button", { name: watching.start, exact: true }).click();
+  await expect(page.getByRole("button", { name: watching.name(true, 3) })).toBeVisible();
+  await frame(page, "Sam watching too");
+  story(
+    "A supporter answers it, and two hours on nobody has dealt with their reply. WhatsApp lets us answer only within a day, so the next sending run emails the notification inbox about it, copied to everyone watching.",
+  );
   await postWhatsAppWebhook(
     request,
     BASE,
@@ -1298,9 +1309,12 @@ test("A reply to a text left waiting", async ({ page, request, flowDatabase }) =
   );
   await runSending(request);
   const words = broadcastsCopy.notifications.textsWaiting;
-  // Copied to Jo, who made it and watches it. No other flow leaves a text reply waiting, so this subject is this flow's.
+  // No other flow leaves a text reply waiting, so this subject is this flow's.
   const alert = newestEmail((email) => email.Subject === words.subject(1, "PauseCon doors"))!;
-  await emailFrame(page, alert, "The email staff get");
+  expect(alert.Cc).toContain(SAM);
+  expect(alert.Cc).toContain("jo@pauseai.uk");
+  expect(alert.Cc).toContain(staffEmail());
+  await emailFrame(page, alert, "The email staff get, copied to the three watching");
 });
 
 test("A reaction to a text, and a photo", async ({ page, request, flowDatabase }) => {
