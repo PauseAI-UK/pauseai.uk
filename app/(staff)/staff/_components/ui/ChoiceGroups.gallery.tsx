@@ -15,12 +15,10 @@ const PARTIES = [
   { value: "other", label: "Another Party" },
 ];
 
-const file = "app/(staff)/staff/_components/ui/ChoiceGroups.tsx";
-
 export const choiceGroupsGallery: Example[] = [
   {
     name: "ChoiceGroups",
-    file,
+    file: "app/(staff)/staff/_components/ui/ChoiceGroups.tsx",
     variants: [
       {
         label: "In a menu's box, under a heading: press a group for its choices, and another closes it",
@@ -43,7 +41,7 @@ export const choiceGroupsGallery: Example[] = [
   },
   {
     name: "ChoiceGroup",
-    file,
+    file: "app/(staff)/staff/_components/ui/ChoiceGroups.tsx",
     variants: [
       {
         label: "With how many choices it has after its name, and a long name that wraps",
@@ -70,7 +68,7 @@ export const choiceGroupsGallery: Example[] = [
   },
   {
     name: "LoneChoice",
-    file,
+    file: "app/(staff)/staff/_components/ui/ChoiceGroups.tsx",
     variants: [
       {
         label: "A group of one, chosen from its row, over a group that opens",

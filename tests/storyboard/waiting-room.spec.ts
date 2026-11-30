@@ -169,6 +169,11 @@ test("A question after joining", async ({ page: browser, request, flowDatabase }
   await priya.getByRole("button", { name: mailingsCopy.answers.reply }).click();
   const reply = "Yes! PauseAI Leeds meets on the first Tuesday of each month.";
   await priya.getByRole("textbox", { name: mailingsCopy.answers.answerLabel }).fill(reply);
+  // The page comes to rest in one of two places as the reply is typed, by whether the box had finished growing
+  // when the cursor was scrolled to. Its Send button in the middle of the window is the same place either way.
+  await priya
+    .getByRole("button", { name: mailingsCopy.answers.send })
+    .evaluate((send) => send.scrollIntoView({ block: "center", behavior: "instant" }));
   await frame(browser, "Writing the reply");
   await priya.getByRole("button", { name: mailingsCopy.answers.send }).click();
   story("The reply goes to her by WhatsApp. Her row stays where it was, open, the reply at the end of her chat.");
