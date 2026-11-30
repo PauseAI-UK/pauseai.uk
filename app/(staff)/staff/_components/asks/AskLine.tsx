@@ -6,10 +6,9 @@ import AnswerWord from "./AnswerWord";
 import styles from "../ui/Details.module.css";
 import { asksCopy } from "@/lib/asks/copy";
 
-/** Who asked and what, as a politician's page says it. */
-export function askedLine(ask: Pick<Ask, "askedBy" | "kind">): string {
-  const who = new Intl.ListFormat("en-GB").format(ask.askedBy.map((asker) => asksCopy.asks.askedBy[asker]));
-  return asksCopy.asks.askedThem(who, ask.kind);
+/** What they were asked to do, as a politician's page says it. */
+export function askedLine(ask: Pick<Ask, "kind">): string {
+  return asksCopy.asks.askedThem(ask.kind);
 }
 
 /** The ask's title, leading to its page. */
@@ -18,7 +17,7 @@ export function AskTitle({ ask }: { ask: Pick<Ask, "slug" | "title"> }) {
 }
 
 /**
- * An ask as a politician's page leads into it: who asked them to do what,
+ * An ask as a politician's page leads into it: what they were asked to do,
  * then its title, leading to its page but for a preview, whose ask may not
  * exist yet, and after the title its date, if we know it, kept whole.
  */

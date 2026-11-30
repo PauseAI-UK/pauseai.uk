@@ -923,7 +923,7 @@ describe("PoliticianDetails", () => {
       .toHaveAttribute("href", "/staff/mailings/3/letters/12");
   });
 
-  it("gives each ask they've answered a row: the answer first, the ask linked, who asked and when, who set the answer, and the form where staff record it", async () => {
+  it("gives each ask they've answered a row: the answer first, the ask linked, what they were asked and when, who set the answer, and the form where staff record it", async () => {
     const { fn, sent } = action();
     const signed = { ...MP.statuses["frontier-ai-letter"], note: "By email" };
     await render(
@@ -950,17 +950,11 @@ describe("PoliticianDetails", () => {
       `${staffVocabulary.statuses.signed}1 Oct 2026${politiciansCopy.politician.edit}`,
     );
     expect(answer(letter).firstElementChild!.className).toMatch(/yes/);
-    // The ask's title leads to its page; who asked it and when.
+    // The ask's title leads to its page; what they were asked and when.
     await expect
       .element(letter.getByRole("link", { name: ask("frontier-ai-letter").title }))
       .toHaveAttribute("href", "/staff/asks/frontier-ai-letter");
-    await expect
-      .element(
-        letter.getByText(
-          asksCopy.asks.askedThem(`${asksCopy.asks.askedBy.supporters} and ${asksCopy.asks.askedBy.pauseai}`, "letter"),
-        ),
-      )
-      .toBeVisible();
+    await expect.element(letter.getByText(asksCopy.asks.askedThem("letter"))).toBeVisible();
     await expect
       .element(letter.getByText(`By email · ${politiciansCopy.politician.answerSetBy("jo@pauseai.uk")}`))
       .toBeVisible();
@@ -969,10 +963,8 @@ describe("PoliticianDetails", () => {
     expect(answer(event).firstElementChild!.textContent).toBe(staffVocabulary.statuses.declined);
     expect(answer(event).firstElementChild!.className).not.toMatch(/yes/);
     await expect.element(event.getByText(politiciansCopy.politician.fromImport.airtable)).toBeVisible();
-    // Who asked, then its title with its date after it.
-    await expect
-      .element(event.getByText(asksCopy.asks.askedThem(asksCopy.asks.askedBy.pauseai, "event"), { exact: true }))
-      .toBeVisible();
+    // What they were asked, then its title with its date after it.
+    await expect.element(event.getByText(asksCopy.asks.askedThem("event"), { exact: true })).toBeVisible();
     await expect.element(event.getByText("· 1 Nov 2026", { exact: true })).toBeVisible();
     await expect.element(event.getByRole("button", { name: politiciansCopy.politician.edit })).toBeVisible();
 
@@ -1005,8 +997,8 @@ describe("PoliticianDetails", () => {
     expect(sent[0]).toEqual({ politicianId: "7", ask: "frontier-ai-letter", status: "", note: "Their office wrote" });
   });
 
-  it("shows an answer neither yes nor no plainly, and an ask with no asker or date by its title alone", async () => {
-    const bare = { ...ask("go-to-parliament-oct-2026"), askedBy: [], date: null };
+  it("shows an answer neither yes nor no plainly, and an ask with no date by its title alone", async () => {
+    const bare = { ...ask("go-to-parliament-oct-2026"), date: null };
     const other = { ...MP.statuses["frontier-ai-letter"], status: "other" as const, date: null };
     await render(
       <PoliticianDetails
@@ -1022,7 +1014,7 @@ describe("PoliticianDetails", () => {
     expect(answer.firstElementChild!.textContent).toBe(staffVocabulary.statuses.other);
     expect(answer.firstElementChild!.className).not.toMatch(/yes/);
     await expect.element(row.getByRole("link")).toHaveAttribute("href", `/staff/asks/${bare.slug}`);
-    await expect.element(row.getByText(asksCopy.asks.askedThem("", "event"), { exact: true })).toBeVisible();
+    await expect.element(row.getByText(asksCopy.asks.askedThem("event"), { exact: true })).toBeVisible();
   });
 
   it("has no row for a letter they haven't answered, and records a decline from Add another answer", async () => {

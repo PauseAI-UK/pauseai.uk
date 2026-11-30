@@ -129,10 +129,10 @@ WHERE NOT is_test AND house <> 'other' AND id % 3 <> 0;
 -- Two asks staff added: one no one has answered, so it can be changed or
 -- deleted; and one Polly and Dora have, so its kind is fixed and it can't
 -- be deleted.
-INSERT INTO asks (slug, title, kind, date, url, asked_by) VALUES
-  ('winter-reception-dec-2026', 'Winter reception', 'event', '2026-12-09', NULL, '{pauseai}'),
+INSERT INTO asks (slug, title, kind, date, url) VALUES
+  ('winter-reception-dec-2026', 'Winter reception', 'event', '2026-12-09', NULL),
   ('ai-safety-briefing-jan-2027', 'AI safety briefing in Westminster, January 2027', 'event', '2027-01-20',
-    'https://luma.com/ai-safety-briefing', '{pauseai}');
+    'https://luma.com/ai-safety-briefing');
 INSERT INTO ask_statuses (notable_person_id, ask, ask_kind, status, status_date, note, updated_by, updated_at)
 SELECT id, 'ai-safety-briefing-jan-2027', 'event', CASE airtable_id WHEN 'recPlaceholder' THEN 'going' ELSE 'declined' END,
   (now() - interval '5 days')::date, '', 'jo@pauseai.uk', now() - interval '5 days'
@@ -140,8 +140,8 @@ FROM notable_people WHERE airtable_id IN ('recPlaceholder', 'recDummy');
 
 -- A letter with more answers than a column shows, and more than a page holds:
 -- 150 made-up politicians signed it and 12 declined.
-INSERT INTO asks (slug, title, kind, date, url, asked_by) VALUES
-  ('pause-treaty-letter', 'Letter calling for a pause treaty', 'letter', '2026-03-10', NULL, '{pauseai}');
+INSERT INTO asks (slug, title, kind, date, url) VALUES
+  ('pause-treaty-letter', 'Letter calling for a pause treaty', 'letter', '2026-03-10', NULL);
 INSERT INTO ask_statuses (notable_person_id, ask, ask_kind, status, status_date, note, updated_by, updated_at)
 SELECT id, 'pause-treaty-letter', 'letter', CASE WHEN rank <= 150 THEN 'signed' ELSE 'declined' END,
   '2026-03-20', '', 'jo@pauseai.uk', '2026-03-20'

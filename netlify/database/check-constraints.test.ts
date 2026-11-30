@@ -1,6 +1,6 @@
 import type { AnswerStatus } from "@/lib/broadcasts/answers.server";
 import { expect, it } from "vitest";
-import { ASK_STATUSES, ASKERS } from "@/lib/asks/asks";
+import { ASK_STATUSES } from "@/lib/asks/asks";
 import { TOPICS, WAYS, type Topic } from "@/lib/supporters/contact-permissions";
 import { ERROR_KINDS } from "@/lib/oversight/error-key";
 import { IMPORT_JOBS } from "@/lib/import-runs";
@@ -60,7 +60,6 @@ function every<T extends string>() {
 /** Each `table.column` and the TypeScript that lists its values. */
 const LISTED: Record<string, readonly string[]> = {
   "ask_kind_statuses.kind": Object.keys(ASK_STATUSES),
-  "asks.asked_by": ASKERS,
   "asks.kind": Object.keys(ASK_STATUSES),
   "email_problems.kind": every<ProblemKind>()(["hard", "soft", "complaint", "hold"]),
   "civicrm_contacts.intent": INTENTS,

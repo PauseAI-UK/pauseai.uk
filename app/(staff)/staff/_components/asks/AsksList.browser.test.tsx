@@ -18,15 +18,15 @@ describe("AsksList", () => {
     expect(document.getElementById(exampleAsks[0].slug)!.hasAttribute("aria-current")).toBe(false);
   });
 
-  it("lists each ask: who asked them to do what, how many replied, title linked to its page, each answer's count, the campaigns and mailings linked, and who asks it", async () => {
+  it("lists each ask: what they were asked to do, how many replied, title linked to its page, each answer's count, and the campaigns and mailings linked", async () => {
     const copy = asksCopy.asks;
     await render(<AsksList now={new Date("2026-11-06T12:00:00Z")} asks={exampleAsksWithCounts} />);
     const row = (title: string) => page.getByRole("listitem").filter({ hasText: title }).first();
     const text = (title: string) => row(title).element().textContent;
-    // Its date, who asked them to do what, those invited then its answers in the kind's order, as its page's
+    // Its date, what they were asked to do, those invited then its answers in the kind's order, as its page's
     // columns are, and how it stands.
     const first = text(exampleAsks[0].title);
-    expect(first).toContain(asksCopy.asks.askedThem(copy.askedBy.pauseai, "event"));
+    expect(first).toContain(asksCopy.asks.askedThem("event"));
     expect(first).toContain(`20 ${copy.page.replied}`);
     expect(first).toContain(`40 ${copy.page.lettersWord(40)}`);
     expect(first).toContain(
@@ -48,10 +48,8 @@ describe("AsksList", () => {
         .all()
         .map((link) => link.element().getAttribute("href")),
     ).not.toContain("/staff/campaigns/open-letter");
-    // No date; asked by both, and each campaign and mailing that asked it leads to its own page.
-    expect(text(exampleAsks[3].title)).toContain(
-      asksCopy.asks.askedThem(`${copy.askedBy.supporters} and ${copy.askedBy.pauseai}`, "letter"),
-    );
+    // No date; a letter, and each campaign and mailing that asked it leads to its own page.
+    expect(text(exampleAsks[3].title)).toContain(asksCopy.asks.askedThem("letter"));
     expect(
       row(exampleAsks[3].title)
         .getByRole("link")

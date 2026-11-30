@@ -1,15 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import {
-  ASK_STATUSES,
-  askSlug,
-  INVITED,
-  NAMED_ASKS,
-  type Asker,
-  type AskKind,
-  type AskStatus,
-  type RecordedStatus,
-} from "./asks";
+import { ASK_STATUSES, askSlug, INVITED, NAMED_ASKS, type AskKind, type AskStatus, type RecordedStatus } from "./asks";
 import { answerSql, askingLetters } from "./invited";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
@@ -26,8 +17,6 @@ export type Ask = {
   date: string | null;
   /** Where to read the letter or see the event: a path of ours, or another site's page. */
   url: string | null;
-  /** Who asks it. */
-  askedBy: Asker[];
 };
 
 /** A campaign or mailing that put an ask: its link, name and letters. */
@@ -57,7 +46,7 @@ export type AskWithCounts = Ask & {
 /** A campaign's row: its title, and the ask it makes, if any. */
 export type CampaignRow = { slug: string; title: string; ask: string | null };
 
-const ASK_COLUMNS = `a.slug, a.title, a.kind, to_char(a.date, 'YYYY-MM-DD') AS date, a.url, a.asked_by AS "askedBy"`;
+const ASK_COLUMNS = `a.slug, a.title, a.kind, to_char(a.date, 'YYYY-MM-DD') AS date, a.url`;
 
 /** Every ask, newest first, those without a date last. */
 export const listAsks = cache(async function listAsks(): Promise<Ask[]> {
@@ -262,8 +251,8 @@ export async function addAsk(input: AskInput, by: string): Promise<AskChange> {
     let slug = base;
     for (let n = 2; taken.some((row) => row.slug === slug); n++) slug = `${base}-${n}`;
     await query(
-      "INSERT INTO asks (slug, title, kind, date, url, asked_by) VALUES ($1, $2, $3, $4, $5, $6)",
-      [slug, input.title, input.kind, input.date, input.url, input.askedBy],
+      "INSERT INTO asks (slug, title, kind, date, url) VALUES ($1, $2, $3, $4, $5)",
+      [slug, input.title, input.kind, input.date, input.url],
       db,
     );
     await logChange(by, "add ask", { slug, ...input }, db);
@@ -282,8 +271,8 @@ export async function editAsk(slug: string, input: AskInput, by: string): Promis
     if (!ask) return { saved: false, reason: "gone" };
     if (ask.kind !== input.kind && (await uses(slug, db)).answers > 0) return { saved: false, reason: "kind-in-use" };
     await query(
-      "UPDATE asks SET title = $2, kind = $3, date = $4, url = $5, asked_by = $6 WHERE slug = $1",
-      [slug, input.title, input.kind, input.date, input.url, input.askedBy],
+      "UPDATE asks SET title = $2, kind = $3, date = $4, url = $5 WHERE slug = $1",
+      [slug, input.title, input.kind, input.date, input.url],
       db,
     );
     await logChange(by, "edit ask", { slug, ...input }, db);

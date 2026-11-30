@@ -194,8 +194,8 @@ test("An answer to a new ask", async ({ page, request, flowDatabase }) => {
   );
   runSql(
     flowDatabase,
-    `INSERT INTO asks (slug, title, kind, date, asked_by)
-     VALUES ('giant-pause-button-oct-2026', 'Giant pause button', 'letter', '2026-10-29', '{pauseai}')`,
+    `INSERT INTO asks (slug, title, kind, date)
+     VALUES ('giant-pause-button-oct-2026', 'Giant pause button', 'letter', '2026-10-29')`,
   );
   await importPoliticians(request, BASE, flowDatabase);
   await logIn(page, flowDatabase);

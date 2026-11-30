@@ -79,13 +79,18 @@ export function withoutEmails({ hostEmails, ...event }: SearchedEvent): StaffEve
 }
 
 /** What the events list's filters offer, among `events`. */
+/** Every staff account's email, in order: whom an event can be given to. */
+export const staffEmails = cache(async function staffEmails(): Promise<string[]> {
+  const staff = await query<{ email: string }>("SELECT email FROM staff_accounts ORDER BY email");
+  return staff.map((account) => account.email);
+});
+
 export const choicesOf = cache(async function choicesOf(
   events: SearchedEvent[],
 ): Promise<{ staff: string[]; tags: string[]; cities: string[] }> {
-  const staff = await query<{ email: string }>("SELECT email FROM staff_accounts ORDER BY email");
   const sorted = (values: string[]) => [...new Set(values)].sort((a, b) => a.localeCompare(b));
   return {
-    staff: staff.map((account) => account.email),
+    staff: await staffEmails(),
     tags: sorted(events.flatMap((event) => event.tags)),
     cities: sorted(events.flatMap((event) => event.city ?? [])),
   };

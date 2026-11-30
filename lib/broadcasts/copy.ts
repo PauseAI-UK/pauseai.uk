@@ -51,9 +51,9 @@ export const broadcastsCopy = {
     mpFieldWords: {
       name: "MP's name",
       constituency: "Constituency",
-      link: (campaign: string) => `Link to write to their MP: ${campaign}`,
+      link: (campaign: string) => `Link to write to MP: ${campaign}`,
       // The one lozenge for every campaign's link, whose menu picks the campaign.
-      linkGroup: "Link to write to their MP",
+      linkGroup: "Link to write to MP",
     },
     greeting: "Hi",
     // A new email's lines at its end, a few lines under the greeting.

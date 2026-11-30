@@ -1094,7 +1094,7 @@ that drives it or why nothing does.
   - a held import a colleague decides meanwhile.
 - `staff-campaigns.spec.ts`: Campaigns, asks and sent emails:
   - campaigns: the list by the month of each one's last letter, a campaign's page with its versions, its counts choosing its letters, and `/staff/letters` redirecting;
-  - a campaign's letter edited: its draft opened from the campaign's page, the preview for an MP who signed an ask, the subject saved, published, and a supporter starting from it;
+  - a campaign's letter edited: its draft opened from the campaign's page, the menu of who a part can be for, with an ask's answers open, the preview for an MP who signed an ask, the subject saved, published, and a supporter starting from it;
   - a campaign made by staff: New campaign refused without a title, then made, its page on the site not open till its letter is written and published, then a supporter starting from it;
   - a campaign made by staff, edited and renamed, then deleted, pressed twice;
   - asks: the list under its months, with each ask's answers, how it was asked and its counts;
@@ -1218,7 +1218,7 @@ that drives it or why nothing does.
   - its Edit bubble, with an owner chosen and its Google Doc pasted, saved, and the email to the owner;
   - the Past tab, latest first, sorted by how many went, and searched;
   - for staff who see supporters, each event's hosts, searched by a host's name, and a host's supporter page with the events they host;
-  - an event's page, from its name, with its guests on Luma, and its button making a broadcast to them;
+  - an event's page, from its name, with its guests on Luma, its Edit bubble, and its button making a broadcast to them;
   - on a busy calendar, the lists by owner, No owner first, with a list's fold opened and an event given an owner from its line;
   - the lists by tag, with an event in two lists, each with its own Edit;
   - the lists by owner without online events, on Future then Past;

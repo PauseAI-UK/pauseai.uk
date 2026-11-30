@@ -12,7 +12,6 @@ export const exampleAsks: Ask[] = [
     kind: "event",
     date: "2026-11-01",
     url: "https://luma.com/example",
-    askedBy: ["pauseai"],
   },
   {
     slug: "go-to-parliament-oct-2026",
@@ -20,7 +19,6 @@ export const exampleAsks: Ask[] = [
     kind: "event",
     date: "2026-10-20",
     url: null,
-    askedBy: [],
   },
   {
     slug: "controlai-letter",
@@ -28,7 +26,6 @@ export const exampleAsks: Ask[] = [
     kind: "letter",
     date: "2026-09-11",
     url: "https://example.org/letter",
-    askedBy: ["controlai"],
   },
   {
     slug: "frontier-ai-letter",
@@ -36,7 +33,6 @@ export const exampleAsks: Ask[] = [
     kind: "letter",
     date: null,
     url: "/pdfs/Frontier-AI-Open-Letter.pdf",
-    askedBy: ["supporters", "pauseai"],
   },
   {
     slug: "example-letter-staff-added-oct-2026",
@@ -44,7 +40,6 @@ export const exampleAsks: Ask[] = [
     kind: "letter",
     date: "2026-10-29",
     url: null,
-    askedBy: ["pauseai"],
   },
 ];
 
@@ -227,7 +222,6 @@ export const exampleEditableAsk: EditableAsk = {
   kind: "event",
   date: "2026-12-09",
   url: null,
-  askedBy: ["pauseai"],
   named: false,
   kindFixed: false,
   deletable: true,

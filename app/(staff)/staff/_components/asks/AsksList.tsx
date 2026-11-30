@@ -92,7 +92,7 @@ function AskStanding({ ask }: { ask: AskWithCounts }) {
   );
 }
 
-/** One ask's row: who asked them to do what and when, its title and its answers; the campaigns and mailings that asked it; and how it stands. */
+/** One ask's row: what they were asked to do and when, its title and its answers; the campaigns and mailings that asked it; and how it stands. */
 function AskRow({ ask, picked, Title }: { ask: AskWithCounts; picked: boolean; Title: "h2" | "h3" }) {
   return (
     <li

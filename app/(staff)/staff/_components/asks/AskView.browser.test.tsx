@@ -31,7 +31,7 @@ describe("AskView", () => {
 
   it("leads with what they were asked, then its answers, then how we asked and its counts", async () => {
     await render(<AskView ask={exampleAskPage} />);
-    expect(document.body.textContent).toContain(asksCopy.asks.askedThem("PauseAI", "letter").slice(0, 8));
+    expect(document.body.textContent).toContain(asksCopy.asks.askedThem("letter"));
     await expect.element(link(exampleAskPage.ways[0].title)).toHaveAttribute("href", exampleAskPage.ways[0].href);
     // Each kind under its own heading, with how many letters each sent.
     await says(asksCopy.asks.waysOf.campaign);

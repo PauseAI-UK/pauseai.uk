@@ -23,6 +23,7 @@ describe("EventRecord", () => {
         guests={exampleGuests}
         counts={exampleCounts(exampleGuests)}
         now={exampleEventsNow}
+        edit={null}
         broadcast={null}
       />,
     );
@@ -40,6 +41,21 @@ describe("EventRecord", () => {
     expect(document.body.textContent).not.toContain(copy.removed);
   });
 
+  it("puts its Edit at the band's top right, beside the title", async () => {
+    await render(
+      <EventRecord
+        event={protest}
+        guests={null}
+        counts={null}
+        now={exampleEventsNow}
+        edit={<button>Edit it</button>}
+        broadcast={null}
+      />,
+    );
+    const heading = page.getByRole("heading", { level: 1, name: protest.name }).element().parentElement!;
+    expect(heading.querySelector("button")!.textContent).toBe("Edit it");
+  });
+
   it("lists each guest with their status and dates, and the postcode, phone and Came from columns some have", async () => {
     await render(
       <EventRecord
@@ -47,6 +63,7 @@ describe("EventRecord", () => {
         guests={exampleGuests}
         counts={exampleCounts(exampleGuests)}
         now={exampleEventsNow}
+        edit={null}
         broadcast={<button>Email</button>}
       />,
     );
@@ -87,6 +104,7 @@ describe("EventRecord", () => {
         guests={exampleGuestsAnsweringNothing}
         counts={exampleCounts(exampleGuestsAnsweringNothing)}
         now={exampleEventsNow}
+        edit={null}
         broadcast={null}
       />,
     );
@@ -100,7 +118,14 @@ describe("EventRecord", () => {
 
   it("says when no one has registered, and tags an event taken off Luma", async () => {
     await render(
-      <EventRecord event={removed} guests={[]} counts={exampleCounts([])} now={exampleEventsNow} broadcast={null} />,
+      <EventRecord
+        event={removed}
+        guests={[]}
+        counts={exampleCounts([])}
+        now={exampleEventsNow}
+        edit={null}
+        broadcast={null}
+      />,
     );
     await expect.element(page.getByText(words.noGuests)).toBeVisible();
     await expect.element(page.getByText(copy.removed)).toBeVisible();
@@ -115,6 +140,7 @@ describe("EventRecord", () => {
         guests={null}
         counts={null}
         now={exampleEventsNow}
+        edit={null}
         broadcast={<button>Email</button>}
       />,
     );

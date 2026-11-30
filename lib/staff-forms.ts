@@ -1,7 +1,7 @@
 // Reads the staff interface's forms (docs/code-structure.md, "Errors"). A
 // field a form fills in itself is thrown on when it isn't what the form
 // sends; what staff typed that can't be taken is answered as a refusal.
-import { ASK_STATUSES, ASKERS, INVITED, type Asker, type AskKind, type RecordedStatus } from "@/lib/asks/asks";
+import { ASK_STATUSES, INVITED, type AskKind, type RecordedStatus } from "@/lib/asks/asks";
 import { answeredByHand } from "@/lib/asks/asks";
 import { refused, type FormResult } from "@/lib/form-result";
 import { SAVED, SAVED_LISTS, type SavedList } from "@/lib/saved-filters";
@@ -201,12 +201,11 @@ export type AskForm = {
   kind: AskKind;
   date: string | null;
   url: string | null;
-  askedBy: Asker[];
 };
 
 /**
  * An ask's form: a title and a kind, and maybe a date (yyyy-mm-dd), a link
- * (one of ours, from /, or another site's, https://) and who asks it.
+ * (one of ours, from /, or another site's, https://).
  * All of it is the form's own doing, so anything else is thrown: the kind
  * and the date come from its buttons and its date picker, and its Save is
  * off until there's a title and any link is a whole one.
@@ -216,13 +215,12 @@ export function askFrom(form: FormData): AskForm {
   const kind = text(form, "kind");
   const date = text(form, "date");
   const url = text(form, "url");
-  const askedBy = form.getAll("askedBy").filter((one): one is Asker => (ASKERS as readonly unknown[]).includes(one));
   if (!Object.hasOwn(ASK_STATUSES, kind)) throw new Error("An ask's form came without its kind");
   if (date && !(/^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date))))
     throw new Error("An ask's form came with a date that isn't one");
   if (!title) throw new Error("An ask's form came without its title");
   if (url && !url.startsWith("https://")) throw new Error("An ask's form came with a link that isn't a whole one");
-  return { title, kind: kind as AskKind, date: date || null, url: url || null, askedBy: [...new Set(askedBy)] };
+  return { title, kind: kind as AskKind, date: date || null, url: url || null };
 }
 
 export type NoteForm = { target: { supporterId: number } | { politicianId: number }; body: string };

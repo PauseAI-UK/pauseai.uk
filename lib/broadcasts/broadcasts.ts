@@ -339,7 +339,7 @@ export const FIELDS_AS_WORDS: MailingRecipientValues = {
 
 /**
  * A copy's merge values as its page shows them: for someone with an MP, each
- * link to write to them as its words, `{Link to write to their MP: …}`, as
+ * link to write to them as its words, `{Link to write to MP: …}`, as
  * a link is made with the copy's token as it goes, and only the token's hash
  * is kept.
  */

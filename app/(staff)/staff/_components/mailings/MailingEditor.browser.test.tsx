@@ -146,14 +146,14 @@ describe("MailingEditor", () => {
       label: `Link: ${option}`,
       lacking: 2,
       onlyInPart: true,
-      group: "Link to write to their MP",
+      group: "Link to write to MP",
       option,
     }));
     const onChange = await renderEditor([paragraph(text("Write at "))], { fields: [...fields, ...links], conditions });
     await toEnd();
-    await page.getByRole("button", { name: "Link to write to their MP" }).click();
-    const menu = page.getByRole("menu", { name: "Link to write to their MP" });
-    await expect.element(menu.getByText(copy.fieldGroupIn("Link to write to their MP"))).toBeVisible();
+    await page.getByRole("button", { name: "Link to write to MP" }).click();
+    const menu = page.getByRole("menu", { name: "Link to write to MP" });
+    await expect.element(menu.getByText(copy.fieldGroupIn("Link to write to MP"))).toBeVisible();
     await menu.getByRole("menuitem", { name: "Sobel bill" }).click();
     expect(document.querySelector(":popover-open")).toBeNull();
     expect(last(onChange).content![0].content).toContainEqual(field("mpLink:1"));
