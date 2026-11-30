@@ -1,12 +1,15 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   check,
   highest,
+  LIST,
   LISTED_FILES,
+  listProblems,
+  migrationsListed,
   migrationsOnDisk,
   openPrs,
   nextFree,
@@ -61,6 +64,42 @@ describe("orderProblems", () => {
 
   it("passes anything after an empty main", () => {
     expect(orderProblems([], ["0001_a.sql"])).toEqual([]);
+  });
+});
+
+describe("listProblems", () => {
+  const files = ["0097_a.sql", "0098_b.sql", "0100_d.sql"];
+
+  it("passes a list with every migration in order, gaps and all", () => {
+    expect(listProblems(files, files)).toEqual([]);
+    expect(listProblems(files, [...files].reverse())).toEqual([]);
+    expect(listProblems([], [])).toEqual([]);
+  });
+
+  it("refuses a migration the list leaves out, in the order of their names", () => {
+    expect(listProblems(files, ["0102_f.sql", ...files, "0101_e.sql"])).toEqual([
+      "0101_e.sql isn't in the list: a new migration's name goes on its last line.",
+      "0102_f.sql isn't in the list: a new migration's name goes on its last line.",
+    ]);
+  });
+
+  it("refuses a name with no file", () => {
+    expect(listProblems([...files, "0101_gone.sql"], files)).toEqual([
+      `0101_gone.sql is in the list, but isn't a file in ${M}/.`,
+    ]);
+  });
+
+  it("refuses a line not numbered after the one before: lower, the same, or no migration's name", () => {
+    expect(listProblems(["0097_a.sql", "0100_d.sql", "0098_b.sql"], files)).toEqual([
+      "0098_b.sql is listed after 0100_d.sql, but isn't numbered after it.",
+    ]);
+    expect(listProblems([...files, "0100_e.sql"], [...files, "0100_e.sql"])).toEqual([
+      "0100_e.sql is listed after 0100_d.sql, but isn't numbered after it.",
+    ]);
+    expect(listProblems(["notes", ...files], files)).toEqual([
+      `notes is in the list, but isn't a file in ${M}/.`,
+      "0097_a.sql is listed after notes, but isn't numbered after it.",
+    ]);
   });
 });
 
@@ -119,11 +158,16 @@ describe("openPrs", () => {
   });
 });
 
-// A throwaway repository whose origin/main has two migrations.
+// A throwaway repository whose origin/main has two migrations, and a list of them.
 describe("check", () => {
   let repo: string;
   const git = (...args: string[]) => execFileSync("git", args, { cwd: repo, encoding: "utf8" }).trim();
-  const migration = (name: string) => writeFileSync(join(repo, M, name), "SELECT 1;\n");
+  const unlisted = (name: string) => writeFileSync(join(repo, M, name), "SELECT 1;\n");
+  /** Adds a migration, and its name to the end of the list. */
+  const migration = (name: string) => {
+    unlisted(name);
+    appendFileSync(join(repo, LIST), `${name}\n`);
+  };
 
   beforeEach(() => {
     repo = mkdtempSync(join(tmpdir(), "migration-order-"));
@@ -131,6 +175,7 @@ describe("check", () => {
     git("config", "user.email", "jane.smith@example.com");
     git("config", "user.name", "Jane Smith");
     mkdirSync(join(repo, M), { recursive: true });
+    writeFileSync(join(repo, LIST), "# Every migration, a line each.\n\n");
     migration("0001_first.sql");
     migration("0002_second.sql");
     git("add", "-A");
@@ -174,6 +219,33 @@ describe("check", () => {
     expect(check({ cwd: repo, prs: null }).lines).toContain(
       "Migrations: couldn't ask GitHub for the open pull requests' (gh), so didn't check them.",
     );
+  });
+
+  it("reads the list's names, without its comments and blank lines", () => {
+    expect(migrationsListed(repo)).toEqual(["0001_first.sql", "0002_second.sql"]);
+  });
+
+  it("fails a migration the list leaves out, and passes once it's the last line", () => {
+    unlisted("0003_third.sql");
+    const { ok, lines } = check({ cwd: repo });
+    expect(ok).toBe(false);
+    expect(lines).toEqual([
+      "Migrations: 0003_third.sql after main's last.",
+      `Migrations not as ${LIST} lists them:`,
+      "  0003_third.sql isn't in the list: a new migration's name goes on its last line.",
+      'The list names every migration, a line each in order, so that two pull requests that each add one conflict (docs/development.md, "The list of migrations").',
+      "Migrations: the next free number is 0004.",
+    ]);
+    appendFileSync(join(repo, LIST), "0003_third.sql\n");
+    expect(check({ cwd: repo }).ok).toBe(true);
+  });
+
+  it("fails a checkout with no list", () => {
+    rmSync(join(repo, LIST));
+    expect(migrationsListed(repo)).toEqual([]);
+    const { ok, lines } = check({ cwd: repo });
+    expect(ok).toBe(false);
+    expect(lines).toContain("  0002_second.sql isn't in the list: a new migration's name goes on its last line.");
   });
 
   it("finds no migrations where there's no folder", () => {
