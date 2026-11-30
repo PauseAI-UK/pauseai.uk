@@ -65,11 +65,10 @@ them. A new march's sign-up gets the marches' rule by its name,
 or unticked, and nothing else. A form with no box is saved as ticked, as
 the paper sign-up and the waiting room are, where filling it in is the
 yes. That leaves no way to keep a form with no box where filling it in
-isn't a yes. PauseCon's sign-up, as drafted, is one: it takes an email
-and a mobile number, to reach people on the day, and asks nothing about
+isn't a yes, such as a sign-up for an event that asks nothing about
 hearing from us.
 
-| Saved as         | What it's a yes to                                              | PauseCon's sign-up                          |
+| Saved as         | What it's a yes to                                              | For a form like that                        |
 | ---------------- | --------------------------------------------------------------- | ------------------------------------------- |
 | Ticked           | Updates by email and text                                       | Wrong: they never agreed                    |
 | Unticked         | Nothing. Staff see "Left the box unticked on…"                  | Wrong: there was no box                     |
@@ -123,8 +122,7 @@ answer.
 **Q5. What a tick covers.** The one rule says a tick covers the number an
 entry holds as well as its email. That's wrong for a form that takes a
 mobile for something else, "to reach you on the day" say, beside a box
-that says "by email". PauseCon's sign-up is one step from that: it takes
-a mobile for the day, and has no box yet.
+that says "by email". No form today is like that.
 
 - O1, recommended. Keep the one rule, with a rule for whoever writes a
   form: a box on a form that takes a number says email and text, as the
