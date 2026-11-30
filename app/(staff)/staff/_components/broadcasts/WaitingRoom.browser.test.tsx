@@ -77,8 +77,12 @@ describe("WaitingRoom", () => {
       <WaitingRoom state="held" people={[person]} counts={exampleCounts} actions={sent} />
     );
     const { rerender } = await render(screen(held));
-    for (const words of ["What brings you to PauseAI?", "Or just say hi again!"]) {
-      await page.getByRole("button", { name: answers.reply }).click();
+    // Reply, then, once one has gone, Follow up.
+    for (const [button, words] of [
+      [answers.reply, "What brings you to PauseAI?"],
+      [answers.followUp, "Or just say hi again!"],
+    ]) {
+      await page.getByRole("button", { name: button }).click();
       await page.getByRole("textbox", { name: answers.answerLabel }).fill(words);
       await page.getByRole("button", { name: answers.send }).click();
       await expect.element(page.getByText(words, { exact: true })).toBeVisible();
@@ -97,6 +101,19 @@ describe("WaitingRoom", () => {
     }));
     await rerender(screen({ ...held, messages: [...held.messages, ...kept] }));
     expect(page.getByText("Or just say hi again!", { exact: true }).elements()).toHaveLength(1);
+  });
+
+  it("offers Follow up once someone let in is answered from here, and no Nothing to do", async () => {
+    await render(
+      <RefusalPlace>
+        <WaitingRoom state="held" people={[exampleQuestion]} counts={exampleCounts} actions={actions()} />
+      </RefusalPlace>,
+    );
+    await page.getByRole("button", { name: answers.reply }).click();
+    await page.getByRole("textbox", { name: answers.answerLabel }).fill("Yes, PauseAI Leeds meets monthly.");
+    await page.getByRole("button", { name: answers.send }).click();
+    await expect.element(page.getByRole("button", { name: answers.followUp })).toBeVisible();
+    expect(page.getByRole("button", { name: replies.nothing }).elements()).toHaveLength(0);
   });
 
   it("leaves the chat as it was when a reply doesn't go", async () => {

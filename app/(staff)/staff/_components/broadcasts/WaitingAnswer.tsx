@@ -41,6 +41,8 @@ function WaitingChat({ messages }: { messages: ChatMessage[] }) {
  * Nothing to do. Sending a reply leaves the page as it is, so the row
  * stays where it was, open, under the hand that wrote it: the reply goes on
  * the end of the chat here, till the page next loads the chat with it in.
+ * Answered so, they need nothing more recorded: Reply is Follow up, quiet,
+ * and there's no Nothing to do.
  */
 export default function WaitingAnswer({
   person,
@@ -57,6 +59,7 @@ export default function WaitingAnswer({
   const [sent, setSent] = useState<{ after: number; messages: ChatMessage[] }>({ after: 0, messages: [] });
   const since = sent.after === person.messages.length ? sent.messages : [];
   const messages = [...person.messages, ...since];
+  const replied = since.length > 0;
   const answer: AnswerAction = async (id, draftId, body) => {
     const result = await actions.answer(id, draftId, body);
     if (result.ok) {
@@ -83,10 +86,13 @@ export default function WaitingAnswer({
           {!person.answerable && <Muted>{replies.windowClosed}</Muted>}
           <div className={styles.buttons}>
             {/* Beside Approve and Reject, Reply comes last, and quieter, as deciding comes first. */}
+            {/* Once a reply has gone from here, they're answered: Follow up, quiet, and nothing else to record. */}
             {decide}
-            {person.toAnswer && person.answerable && write && <ReplyButton write={write} />}
-            {person.toAnswer && <NothingToDo action={actions.nothing} fields={{ id: String(person.id) }} />}
-            {!person.toAnswer && person.answerable && write && <ReplyButton write={write} quiet />}
+            {person.toAnswer && person.answerable && write && (
+              <ReplyButton write={write} followUp={replied} quiet={replied} />
+            )}
+            {person.toAnswer && !replied && <NothingToDo action={actions.nothing} fields={{ id: String(person.id) }} />}
+            {!person.toAnswer && person.answerable && write && <ReplyButton write={write} followUp={replied} quiet />}
           </div>
         </>
       )}
