@@ -10,7 +10,7 @@ import type { CommunityLink, DecisionRefusal, WaitingPerson } from "@/lib/broadc
 import CommunityLinkForm from "./CommunityLinkForm";
 import WaitingAnswer, { type WaitingAnswerActions } from "./WaitingAnswer";
 import Empty from "../ui/Empty";
-import Grid, { Card } from "../ui/Grid";
+import Grid, { Card, Column } from "../ui/Grid";
 import Rows, { FoldRow } from "../ui/Rows";
 import { cutAtWord } from "../ui/Shortened";
 import { Refusal, ResultForm } from "../ui/ResultForm";
@@ -88,10 +88,11 @@ const REPLY_LINE = 140;
 
 /**
  * One person, a row: who, their name a link to their supporter page once
- * they're one, their reply, and when they asked or were decided; opened,
- * where from, their chat, and what's become of them, or the buttons to
- * decide; and for those to check, the buttons to answer them. Rows of those
- * to check start open.
+ * they're one, their reply, and when they asked or were decided; opened, a
+ * box as wide as a broadcast's thread, with where from, their chat, and
+ * what's become of them, or the buttons to decide; and for those to check,
+ * the buttons to answer them, the answer under the chat. Rows of those to
+ * check start open.
  */
 function Person({ person, actions }: { person: WaitingPerson; actions: WaitingRoomActions }) {
   const facts = [
@@ -113,25 +114,29 @@ function Person({ person, actions }: { person: WaitingPerson; actions: WaitingRo
       second={replyLine(person)}
       end={staffTime(person.decidedAt ?? person.askedAt)}
     >
-      <p className={styles.quiet}>{facts.filter(Boolean).join(" · ")}</p>
-      <WaitingAnswer
-        person={person}
-        actions={actions}
-        decide={!person.decidedAt && person.state === "held" && <Buttons person={person} actions={actions} />}
-      >
-        {person.state === "held" && (
-          <p className={styles.why}>
-            <strong>{copy.heldWhy}:</strong> {person.heldWhy ?? copy.heldUnasked}
-          </p>
-        )}
-        {person.decidedAt && <Decided person={person} />}
-        {!person.decidedAt && person.state !== "held" && (
-          <div className={styles.buttons}>
-            <Buttons person={person} actions={actions} />
-          </div>
-        )}
-        {person.state === "let-in" && !person.linkSentAt && <p className={styles.quiet}>{copy.linkNotSent}</p>}
-      </WaitingAnswer>
+      <div className={styles.thread}>
+        <Card>
+          <p className={styles.quiet}>{facts.filter(Boolean).join(" · ")}</p>
+          <WaitingAnswer
+            person={person}
+            actions={actions}
+            decide={!person.decidedAt && person.state === "held" && <Buttons person={person} actions={actions} />}
+          >
+            {person.state === "held" && (
+              <p className={styles.why}>
+                <strong>{copy.heldWhy}:</strong> {person.heldWhy ?? copy.heldUnasked}
+              </p>
+            )}
+            {person.decidedAt && <Decided person={person} />}
+            {!person.decidedAt && person.state !== "held" && (
+              <div className={styles.buttons}>
+                <Buttons person={person} actions={actions} />
+              </div>
+            )}
+            {person.state === "let-in" && !person.linkSentAt && <p className={styles.quiet}>{copy.linkNotSent}</p>}
+          </WaitingAnswer>
+        </Card>
+      </div>
     </FoldRow>
   );
 }
@@ -205,13 +210,13 @@ export default function WaitingRoom({
         <Empty>{copy.none[state]}</Empty>
       ) : (
         <Grid>
-          <Card span={6}>
-            <Rows label={copy.tabs[state]}>
+          <Column span={6}>
+            <Rows label={copy.tabs[state]} onPage>
               {people.map((person) => (
                 <Person key={person.id} person={person} actions={actions} />
               ))}
             </Rows>
-          </Card>
+          </Column>
         </Grid>
       )}
     </>

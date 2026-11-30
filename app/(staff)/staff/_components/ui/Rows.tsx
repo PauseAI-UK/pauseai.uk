@@ -5,11 +5,20 @@ import styles from "./Rows.module.css";
  * What goes in a card that lists things (docs/style-guide.md, "Staff
  * pages"): rows, each ruled from the next, their parts lined up from row
  * to row. `label` names the list for a screen reader, where the card's
- * title doesn't.
+ * title doesn't. `onPage`, for rows straight on the page, with no card
+ * round them, as a job's log has: a rule over the first and under every one.
  */
-export default function Rows({ label, children }: { label?: string; children: ReactNode }) {
+export default function Rows({
+  label,
+  onPage = false,
+  children,
+}: {
+  label?: string;
+  onPage?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <ul className={styles.rows} aria-label={label}>
+    <ul className={onPage ? `${styles.rows} ${styles.onPage}` : styles.rows} aria-label={label}>
       {children}
     </ul>
   );
