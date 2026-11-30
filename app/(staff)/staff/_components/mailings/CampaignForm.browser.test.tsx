@@ -35,6 +35,17 @@ describe("CampaignForm", () => {
     await expect.element(page.getByText(copy.notDeletable)).not.toBeInTheDocument();
   });
 
+  it("leads to a new ask's form, which comes back to this one", async () => {
+    const newAsk = () => page.getByRole("link", { name: mailingsCopy.mailingPages.newAsk });
+    const { unmount } = await renderForm(null);
+    await expect.element(newAsk()).toHaveAttribute("href", "/staff/asks/new?back=%2Fstaff%2Fcampaigns%2Fnew");
+    await unmount();
+    await renderForm(exampleNewCampaign);
+    await expect
+      .element(newAsk())
+      .toHaveAttribute("href", `/staff/asks/new?back=%2Fstaff%2Fcampaigns%2F${exampleNewCampaign.slug}%2Fedit`);
+  });
+
   it("shows the identifier a new one's title gives it as it's typed, and an old one's own, which stays", async () => {
     const { unmount } = await renderForm(null);
     await expect.element(page.getByText(staffVocabulary.identifier)).not.toBeInTheDocument();
@@ -77,6 +88,7 @@ describe("CampaignForm", () => {
     const { save } = await renderForm(exampleWrittenCampaign);
     await expect.element(ask()).toBeDisabled();
     await expect.element(page.getByText(copy.askFixed)).toBeVisible();
+    await expect.element(page.getByRole("link", { name: mailingsCopy.mailingPages.newAsk })).not.toBeInTheDocument();
     await expect.element(page.getByText(copy.notDeletable)).toBeVisible();
     await expect.element(page.getByRole("button", { name: copy.delete })).not.toBeInTheDocument();
     await page.getByRole("button", { name: copy.save }).click();

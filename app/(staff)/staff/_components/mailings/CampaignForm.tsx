@@ -11,6 +11,7 @@ import type { EditableCampaign } from "@/lib/mailings/made-campaigns.server";
 import { slugFrom } from "@/lib/mailings/campaign-slug";
 import { DeleteTwice } from "../ui/DeleteTwice";
 import Identified from "../ui/Identified";
+import StaffLink from "../ui/StaffLink";
 import Grid, { Card } from "../ui/Grid";
 import { RefusedTextInput, Refusal, ResultForm } from "../ui/ResultForm";
 import forms from "../ui/StaffForms.module.css";
@@ -43,6 +44,7 @@ export default function CampaignForm({
   // Save, pending while it saves: it's outside the form, so SubmitButton can't tell.
   const [saving, setSaving] = useOptimistic(false);
   const [title, setTitle] = useState(campaign?.title ?? "");
+  const formPath = campaign ? `/staff/campaigns/${campaign.slug}/edit` : "/staff/campaigns/new";
   return (
     <Grid>
       <Card span={3}>
@@ -68,23 +70,33 @@ export default function CampaignForm({
               />
             </Field>
           </Identified>
-          <Field label={copy.ask} className={forms.narrow}>
-            <Select name="ask" aria-label={copy.ask} defaultValue={campaign?.ask ?? ""} disabled={campaign?.askFixed}>
-              <option value="">{mailingsCopy.mailingPages.noAsk}</option>
-              {asks.map((ask) => (
-                <option key={ask.slug} value={ask.slug}>
-                  {ask.title}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          {/* A select that's disabled sends nothing, so the ask it can't change goes as it is. */}
-          {campaign?.askFixed && (
-            <>
-              <input type="hidden" name="ask" value={campaign.ask ?? ""} />
-              <Hint>{copy.askFixed}</Hint>
-            </>
-          )}
+          {/* The ask, with its notes close under it, as a mailing's is, not a field's gap away. */}
+          <div className={forms.narrow}>
+            <Field label={copy.ask}>
+              <Select name="ask" aria-label={copy.ask} defaultValue={campaign?.ask ?? ""} disabled={campaign?.askFixed}>
+                <option value="">{mailingsCopy.mailingPages.noAsk}</option>
+                {asks.map((ask) => (
+                  <option key={ask.slug} value={ask.slug}>
+                    {ask.title}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            {campaign?.askFixed ? (
+              <>
+                {/* A select that's disabled sends nothing, so the ask it can't change goes as it is. */}
+                <input type="hidden" name="ask" value={campaign.ask ?? ""} />
+                <Hint>{copy.askFixed}</Hint>
+              </>
+            ) : (
+              // Comes back here once the new ask is saved, to choose it.
+              <Hint>
+                <StaffLink href={`/staff/asks/new?${new URLSearchParams({ back: formPath })}`}>
+                  {mailingsCopy.mailingPages.newAsk}
+                </StaffLink>
+              </Hint>
+            )}
+          </div>
           <Refusal />
         </ResultForm>
         {/* Save sends the form above by its id, beside Delete, which is a form of its own, as an ask's are. */}
