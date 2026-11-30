@@ -40,6 +40,7 @@ import { FIND_STATES } from "@/lib/press/finds";
 import { ORGS, VERDICTS } from "@/lib/press/review";
 import { WAITING_STATES } from "@/lib/broadcasts/waiting-room";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import type { WatchReason } from "@/lib/email/watchers";
 
 // A column whose CHECK lists the values it allows lists them in TypeScript
 // too, so a value added to one and not the other fails here rather than when
@@ -98,6 +99,7 @@ const LISTED: Record<string, readonly string[]> = {
   "mailings.channel": every<Parameters<typeof mailingChannel>[0]>()(["email", "text"]),
   "mailings.state": every<MailingState>()(["draft", "scheduled", "sending", "sent", "cancelled"]),
   "mailings.topic": TOPICS,
+  "watchers.why": every<WatchReason>()(["created", "submitted", "scheduled", "answered", "published", "pressed watch"]),
   "mailings.also_topics": TOPICS,
   "whatsapp_template_variants.status": every<WhatsAppVariant["status"]>()([
     "draft",
