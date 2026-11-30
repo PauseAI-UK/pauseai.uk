@@ -163,8 +163,8 @@ export function useDraftWriter<Changes extends object>({
   const underway = useRef<Promise<void>>(Promise.resolve());
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const outdated = useRef(false);
-  /** Whether the last save, or the draft's last change of another kind, was refused or failed. */
-  const notSaved = useRef(false);
+  /** Whether the last save failed, so what's typed is still to be saved. */
+  const failed = useRef(false);
   const [restored, setRestored] = useState(0);
 
   /** Whether `error` is from a Server Action this page has but the site no longer does; if so, the draft's outdated. */
@@ -213,7 +213,7 @@ export function useDraftWriter<Changes extends object>({
     setSaveState("saving");
     try {
       const result = await actions.save(id, version.current, changes);
-      notSaved.current = !result.ok;
+      failed.current = false;
       if (result.ok) {
         version.current = result.version;
         setSaveState("saved");
@@ -221,7 +221,7 @@ export function useDraftWriter<Changes extends object>({
         setSaveState("conflict");
       }
     } catch (error) {
-      notSaved.current = true;
+      failed.current = true;
       pending.current = { ...changes, ...pending.current };
       if (!stale(error)) setSaveState("failed");
     } finally {
@@ -248,15 +248,17 @@ export function useDraftWriter<Changes extends object>({
 
   /**
    * Saves what's not saved yet, after any save under way, so what follows has
-   * the latest version; whether it's all saved. What follows goes no further
-   * when it isn't, as it would act on the draft without it: the draft says why.
+   * the latest version; whether it was saved, or there was nothing to save.
+   * What follows goes no further when the save failed or the page is outdated,
+   * as it would act on the draft without what's typed: the draft says why. One
+   * someone else changed goes on, for the server to refuse, or to find gone.
    */
   async function saveNow(): Promise<boolean> {
     clearTimeout(timer.current);
     await underway.current;
     clearTimeout(timer.current);
     if (Object.keys(pending.current).length && !outdated.current) await flush();
-    return !outdated.current && !notSaved.current;
+    return !outdated.current && !failed.current;
   }
 
   /**
@@ -281,10 +283,7 @@ export function useDraftWriter<Changes extends object>({
   }
 
   /** The draft's changed elsewhere, as a save refused says: for anything else refused for that, such as scheduling it. */
-  const conflicted = () => {
-    notSaved.current = true;
-    setSaveState("conflict");
-  };
+  const conflicted = () => setSaveState("conflict");
 
   /** Shows what's attached after an attach or a detach, or why it wasn't done; whether it was. */
   function attached(result: FormResult<SaveRefusal | "too-big", Attached>): boolean {

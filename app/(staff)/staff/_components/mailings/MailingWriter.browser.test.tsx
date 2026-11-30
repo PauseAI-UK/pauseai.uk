@@ -284,6 +284,16 @@ describe("MailingWriter", () => {
     await expect.element(status()).toHaveTextContent(copy.savePill.failed);
   });
 
+  it("still asks the server to schedule one someone else saved first, for it to refuse or find gone", async () => {
+    const { actions } = await renderWriter({ draft: ready, data: readyData });
+    actions.save.mockResolvedValue({ ok: false, reason: "conflict" });
+    actions.schedule.mockResolvedValue({ ok: false, reason: "gone" });
+    await subject().fill("Mine");
+    await expect.element(page.getByRole("alert")).toHaveTextContent(copy.saveStates.conflict);
+    await page.getByRole("button", { name: copy.schedule(2) }).click();
+    await expect.poll(() => actions.schedule.mock.calls.length, WAIT).toBe(1);
+  });
+
   it("waits for a save under way before the next", async () => {
     const { actions } = await renderWriter({ draft: exampleWrittenMailing });
     let finish = () => {};
