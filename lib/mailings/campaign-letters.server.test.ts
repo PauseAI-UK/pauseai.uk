@@ -96,17 +96,22 @@ describeWithDatabase("campaign letters", () => {
     expect(await unpublishedDraft(made)).toMatchObject({ updatedBy: "jo@pauseai.uk" });
   });
 
-  it("opens a campaign with no letter yet on a greeting to the MP, with no subject", async () => {
+  it("opens a campaign with no letter yet on a greeting to the MP, the sign-off and the sender's name, with no subject", async () => {
     const draft = await openDraft("pauseai-info-liability", "jane@pauseai.uk", "Dear");
     expect(draft.subject).toBe("");
-    expect(draft.body.content[0]).toEqual({
-      type: "paragraph",
-      content: [
-        { type: "text", text: "Dear " },
-        { type: "field", attrs: { field: "salutation" } },
-        { type: "text", text: "," },
-      ],
-    });
+    expect(draft.body.content).toEqual([
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: "Dear " },
+          { type: "field", attrs: { field: "salutation" } },
+          { type: "text", text: "," },
+        ],
+      },
+      { type: "paragraph" },
+      { type: "paragraph", content: [{ type: "text", text: "Thank you for your consideration," }] },
+      { type: "paragraph", content: [{ type: "field", attrs: { field: "sender" } }] },
+    ]);
   });
 
   it("saves a draft at its version, refusing a save from behind, and says why once it's published or gone", async () => {

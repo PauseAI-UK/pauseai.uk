@@ -23,7 +23,10 @@ const copy = mailingsCopy.mailingEditor;
  * there are many, such as events. Each says how many recipients it takes
  * in. Choosing one calls `choose` with its condition, marked NOT_CONDITION
  * for except. Pressing it keeps the focus where it was, so a letter being
- * written keeps its cursor.
+ * written keeps its cursor. It reaches left from its button, its choices
+ * opening to its left; or from a button in the window's left half, such as
+ * under a campaign's letter, right, its choices to its right, so the boxes
+ * read in the order they open.
  */
 export default function ConditionMenu({
   not,
@@ -41,7 +44,10 @@ export default function ConditionMenu({
   const title = not ? copy.exceptTitle : copy.onlyTitle;
   // The group whose choices are open beside the menu; none while none is.
   const [open, setOpen] = useState<string>();
+  // Whether it reaches right from its button, chosen as it opens, from where the button is.
+  const [rightward, setRightward] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
   const groups = [...new Set(conditions.map((condition) => condition.group!))];
   const inGroup = (group: string) => conditions.filter((condition) => condition.group === group);
   const keep = (event: React.MouseEvent) => event.preventDefault();
@@ -65,6 +71,7 @@ export default function ConditionMenu({
   return (
     <>
       <button
+        ref={button}
         type="button"
         className={partButton(not)}
         popoverTarget={id}
@@ -78,10 +85,14 @@ export default function ConditionMenu({
         ref={menu}
         id={id}
         popover="auto"
-        className={styles.pop}
+        className={rightward ? `${styles.pop} ${styles.rightward}` : styles.pop}
         role="menu"
         aria-label={title}
         style={{ positionAnchor: `--${id}` } as React.CSSProperties}
+        onBeforeToggle={(event) =>
+          event.newState === "open" &&
+          setRightward(button.current!.getBoundingClientRect().left < window.innerWidth / 2)
+        }
         onToggle={(event) => event.newState === "closed" && setOpen(undefined)}
       >
         {open !== undefined && (

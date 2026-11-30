@@ -15,7 +15,7 @@ export const exampleNewCampaign: EditableCampaign = {
 export const exampleWrittenCampaign: EditableCampaign = {
   slug: "ban-superintelligence",
   title: "Ban superintelligence",
-  ask: "frontier-ai-letter",
+  ask: "controlai-letter",
   askFixed: true,
   deletable: false,
 };

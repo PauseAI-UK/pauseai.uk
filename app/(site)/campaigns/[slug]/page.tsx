@@ -26,7 +26,7 @@ export default async function Page({ params }: Params) {
   return (
     <main>
       {/* Its title alone: the form is next on the page, so there's no button down to it. */}
-      <HeroBand>
+      <HeroBand alone>
         <h1>{campaign.title}</h1>
       </HeroBand>
       <EmailYourMpSection

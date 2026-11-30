@@ -2,6 +2,7 @@ import "server-only";
 import { listAsks, type Ask } from "@/lib/asks/records.server";
 import { unpublishable, type CampaignLetter, type UnpublishableReason } from "@/lib/email-your-mp";
 import { siteCampaign } from "./made-campaigns.server";
+import { mailingsCopy } from "./copy";
 import { checkMailingDoc, greetingLetter, type MailingDoc, type MailingRecipientValues } from "./doc";
 import type { SaveResult } from "./drafts.server";
 import type { MailingChoice } from "./fields";
@@ -107,9 +108,19 @@ export async function campaignDraft(campaign: string): Promise<CampaignLetterRow
   return row && checked(row);
 }
 
-/** A campaign's letter before anything's written: no subject, and a letter to an MP, `greeting` and their salutation. */
+/**
+ * A campaign's letter before anything's written: no subject, and a letter
+ * to an MP, `greeting` and their salutation, a line to write on, then the
+ * sign-off and the sender's name, as the code's letters end; the form puts
+ * their address under it.
+ */
 function firstLetter(greeting: string): { subject: string; body: MailingDoc } {
-  return { subject: "", body: greetingLetter(greeting, "salutation") };
+  const { content } = greetingLetter(greeting, "salutation");
+  const signed: MailingDoc["content"] = [
+    { type: "paragraph", content: [{ type: "text", text: mailingsCopy.mailingPages.signOff }] },
+    { type: "paragraph", content: [{ type: "field", attrs: { field: "sender" } }] },
+  ];
+  return { subject: "", body: { type: "doc", content: [...content, ...signed] } };
 }
 
 /**

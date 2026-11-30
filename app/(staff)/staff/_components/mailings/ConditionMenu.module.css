@@ -16,12 +16,22 @@
   align-items: flex-start;
 }
 
-/* Hung from its button's bottom right, reaching left, where the browser can anchor it; above it when there's no room below. */
+/* Hung from its button's bottom right, reaching left, where the browser can anchor it; above it when there's no
+   room below. One whose button is in the window's left half hangs from its bottom left, reaching right. */
 @supports (position-area: bottom) {
   .pop {
     position-area: bottom span-left;
     position-try-fallbacks: flip-block;
   }
+
+  .pop.rightward {
+    position-area: bottom span-right;
+  }
+}
+
+/* Reaching right, its choices open to its right, after it, as they read. */
+.pop.rightward:popover-open {
+  flex-direction: row-reverse;
 }
 
 /* Each box: a menu's, but in place in the popover rather than anchored itself. */
@@ -48,11 +58,13 @@
   text-transform: uppercase;
 }
 
-/* A group: its name, then how many choices it opens, and a › for where they open. */
+/* A group: its name, then how many choices it opens, and a › for where they open. A long name, such as an ask's,
+   wraps in the box rather than widening it. */
 .group {
   display: flex;
   justify-content: space-between;
   gap: var(--space-3);
+  white-space: normal;
 }
 
 .group[aria-expanded="true"] {
@@ -61,8 +73,7 @@
 
 .choice {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .count,
