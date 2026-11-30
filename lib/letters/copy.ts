@@ -193,7 +193,7 @@ export const lettersCopy = {
     topicKinds: { campaign: "campaign", mailing: "mailing", oneOff: "one-off" },
     noneFound: "No emails found.",
     // A download's column: the address of each row's page on the site.
-    page: "⁂ Page",
+    page: "Page",
   },
   // The letters inbox, which supporters' letters to MPs go from (lib/letters/letters-inbox-reading.server.ts).
   lettersInbox: {
