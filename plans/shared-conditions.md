@@ -25,7 +25,8 @@ needs a migration.
 - **A campaign's letter**, from a supporter to their MP. Today it has
   fields for the MP's salutation, name and constituency, and for the
   sender's name. Its parts are a mailing's. After, its parts can be for
-  any level, as a mailing's can.
+  any level, as a mailing's can. A part can also be for senders who
+  registered for an event, or wrote in a campaign, as below.
 
 The levels are the ones the politicians list shows under an ask:
 
@@ -78,6 +79,40 @@ the MP's salutation, name and constituency. A broadcast has the name and
 constituency of the reader's MP. Today each letter has its own list, its
 own labels and its own code to fill them in.
 
+## The sender of a campaign's letter
+
+A campaign's letter can have a part for senders who registered for an
+event. For example, a paragraph says "I'll be in Parliament for the lobby
+day on 12 March, could we meet?", only for those registered for the lobby
+day.
+
+Staff email the lobby day's guests, with a broadcast's "Link to write to
+MP".
+
+- A guest who follows their link starts from the letter with that
+  paragraph.
+- Anyone who goes to the campaign's page by themselves starts from the
+  letter without it.
+
+Either way they can change the letter before it goes.
+
+The site never goes by the email address someone types into the form.
+Anyone can type someone else's, and the letter would then tell them what
+that person had registered for. A supporter's link is theirs alone. It
+already finds them, to open the form with their name and postcode, and it
+would say which of the letter's parts are theirs in the same way.
+
+Two things follow.
+
+- Someone who comes by themselves counts as having done none of it. So a
+  part marked "Everyone except those who registered…" goes to them too,
+  registered or not.
+- A guest who forwards their email lets whoever follows the link see the
+  paragraph, and so learn they're registered. Today that person already
+  gets the guest's name and postcode.
+
+A part can be for senders who wrote in a campaign in the same way.
+
 ## Except
 
 "Everyone except…" means every reader the choice doesn't find, as it does
@@ -108,11 +143,6 @@ Nothing that's saved today changes.
 
 ## Left out
 
-- **What the sender of a campaign's letter has done.** You asked for the
-  broadcast's conditions on a campaign's letter. The site doesn't know
-  who the sender is when it writes their letter. It has only the name,
-  postcode and email address they type, and anyone can type someone
-  else's. See Q3.
 - **A part for several levels at once,** such as asked and not signed.
   The lists can tick several answers, and a part has one condition.
 
@@ -134,7 +164,12 @@ the link from a supporter's postcode to their MP, which broadcasts already
 use for the MP's name. When it's built, `docs/data-protection.md` is
 checked, and widened if its line on broadcasts doesn't cover it.
 
-## Three pull requests
+A part for senders who registered for an event is a new use of what we
+hold. An event someone registered for shapes the letter they send their
+MP, which they read and can change first. `docs/data-protection.md` and
+the privacy policy say so before it's built.
+
+## Four pull requests
 
 Each works by itself.
 
@@ -143,17 +178,13 @@ Each works by itself.
 - **Conditions from the lists' filters.** The lists work out who meets a
   condition. Broadcasts gain the conditions about the reader's MP, and
   mailings and campaign's letters gain the other levels.
+- **The sender of a campaign's letter.** Parts for senders who registered
+  for an event or wrote in a campaign, for those who come by their link.
 - **One set of politician fields.** Nothing staff would notice. The three
   lists of fields, their labels and the code that fills them in become
   one.
 
 ## To settle
 
-- **Q3. The sender of a campaign's letter.**
-  - O1. Leave it out, as above. I recommend this.
-  - O2. Only for a supporter who follows a broadcast's "Link to write to
-    MP". Their letter could then depend on what they've done. The link
-    would have to tell the form who they are, which it deliberately
-    doesn't today, so it needs its own plan.
 - **Q4. Party and Nation as conditions.** From the start, or when a
   letter needs them? I'd wait.
