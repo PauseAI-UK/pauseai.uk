@@ -391,7 +391,7 @@ The same goes for every field: a mailing's `constituency` is its
 politician's, and a broadcast's `mpConstituency` its reader's MP's. The
 fields are `POLITICIAN_FIELDS` (`lib/mailings/fields.ts`),
 `BROADCAST_FIELDS` and `MP_FIELDS` (`lib/broadcasts/broadcasts.ts`) and
-`CAMPAIGN_FIELDS` (`lib/email-your-mp.ts`).
+`CAMPAIGN_FIELDS` (`lib/campaigns/email-your-mp.ts`).
 
 **A letter's history** is its events, shown on its page newest first,
 each with what it recorded (`historyOf` and `LetterHistory` in

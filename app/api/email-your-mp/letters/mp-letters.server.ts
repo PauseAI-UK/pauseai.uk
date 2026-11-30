@@ -1,6 +1,6 @@
 import "server-only";
 import { config } from "@/lib/server/config.server";
-import { draftLetter, signatureAddress, type LetterSubmitted } from "@/lib/email-your-mp";
+import { draftLetter, signatureAddress, type LetterSubmitted } from "@/lib/campaigns/email-your-mp";
 import { looksLikeEmail } from "@/lib/email-address";
 import { refused } from "@/lib/form-result";
 import { draftHash, ownWords } from "@/lib/letters/changes";

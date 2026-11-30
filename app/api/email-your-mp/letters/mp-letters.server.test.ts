@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpResponse } from "msw";
 import { campaigns, copy } from "@/lib/content/email-your-mp";
-import { draftLetter, signatureAddress, type CampaignLetter } from "@/lib/email-your-mp";
+import { draftLetter, signatureAddress, type CampaignLetter } from "@/lib/campaigns/email-your-mp";
 import {
   openDraft,
   publishCampaignDraft,

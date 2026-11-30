@@ -1,6 +1,6 @@
 import { CONTROLAI_LETTER_ASK } from "@/lib/asks/asks";
 import { campaigns } from "@/lib/content/email-your-mp";
-import type { CampaignLetter } from "@/lib/email-your-mp";
+import type { CampaignLetter } from "@/lib/campaigns/email-your-mp";
 import type { MailingParagraph } from "@/lib/mailings/doc";
 import type { Draft, Lookup } from "./draft.client";
 

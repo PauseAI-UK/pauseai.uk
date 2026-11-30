@@ -1,7 +1,15 @@
 // Pure helpers for the Email your MP tool: picking a campaign and writing
 // the letter. Used by the form in the browser and by the server, which
-// checks what it's sent against the same campaigns.
-import { campaigns, type Campaign, type LetterDetails, type MpStatuses } from "@/lib/content/email-your-mp";
+// checks what it's sent against the same campaigns. The campaigns in the
+// code, and finding one, are content (lib/content/email-your-mp.ts); an MP
+// as the form finds them is politicians' (lib/politicians/mp-lookup.ts).
+import {
+  campaignBySlug,
+  campaigns,
+  type Campaign,
+  type LetterDetails,
+  type MpStatuses,
+} from "@/lib/content/email-your-mp";
 import type { SpamReason } from "@/lib/content/spam-check";
 import type { FormResult } from "@/lib/form-result";
 import type { QueueReason } from "@/lib/letters/sending.server";
@@ -14,31 +22,8 @@ import {
   type MailingRecipientValues,
 } from "@/lib/mailings/doc";
 import { normalisePostcode } from "@/lib/postcodes";
-import type { Place } from "@/lib/site-events";
-
-/** An MP as the form sees them. */
-export type Mp = {
-  name: string;
-  /** "Ms Dummy", or built from the name when Parliament has none. */
-  salutation: string;
-  constituency: string;
-  /** null when Parliament lists no email for them. */
-  email: string | null;
-  /** Their address bounced, so letters can't reach them: the lookup then gives no email. */
-  unreachable?: boolean;
-};
 
 export type { MpStatuses };
-
-/**
- * What /api/email-your-mp/lookup answers: the MP for a postcode, what
- * they've done for each campaign, and where the postcode is, if known; or
- * why there's none.
- */
-export type MpLookup = FormResult<
-  "postcode-required" | "not-found" | "no-constituency" | "no-mp" | "failed",
-  { mp: Mp; statuses: MpStatuses; place: Place | null }
->;
 
 /**
  * What /api/email-your-mp/letters answers: the letter kept, and sent, or
@@ -57,20 +42,11 @@ export type LetterSubmitted = FormResult<
   { queued?: QueueReason }
 >;
 
-export function campaignBySlug(slug: string): Campaign | undefined {
-  return campaigns.find((campaign) => campaign.slug === slug);
-}
-
 /** A campaign in the code, by its slug, as its own pages name it: thrown for none, a mistake in the page. */
 export function codeCampaign(slug: string): Campaign {
   const campaign = campaignBySlug(slug);
   if (!campaign) throw new Error(`No campaign in the code has the slug "${slug}"`);
   return campaign;
-}
-
-/** The first campaign, in priority order, that makes this ask. */
-export function campaignForAsk(ask: string): Campaign | undefined {
-  return campaigns.find((campaign) => campaign.ask === ask);
 }
 
 /** The campaigns an MP can have done: those with `done`. */

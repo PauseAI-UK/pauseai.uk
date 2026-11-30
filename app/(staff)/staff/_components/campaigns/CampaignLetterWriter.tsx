@@ -5,7 +5,7 @@ import { useId, useState } from "react";
 import { TextInput } from "@/components/ui/Controls";
 import { Field } from "@/components/ui/Field";
 import { Muted } from "@/components/ui/Text";
-import { CAMPAIGN_FIELDS, draftLetter, unpublishable, type UnpublishableReason } from "@/lib/email-your-mp";
+import { CAMPAIGN_FIELDS, draftLetter, unpublishable, type UnpublishableReason } from "@/lib/campaigns/email-your-mp";
 import type { Ask } from "@/lib/asks/records.server";
 import type { FormResult } from "@/lib/form-result";
 import type { PreviewMp } from "@/lib/campaigns/campaign-letters.server";

@@ -153,6 +153,11 @@ it.
 - **Asks stand alone.** An ask needs nothing of politicians, while a
   politician's record, list and page all show answers to asks. So
   politicians, mailings and letters use asks.
+- **The code's campaigns are content.** Their list, words and attachments
+  (`lib/content/email-your-mp.ts`), and finding one by its slug or its ask,
+  sit below every feature, as letters send a campaign's attachments and
+  the dashboard counts answers by campaign; the rest of the Email your MP
+  form's logic is campaigns'.
 - **Campaigns are above mailings.** A campaign's letter is a mailing's
   letter, written in the mailings' editor and shown as a mailing's is, so
   campaigns use mailings, never the other way. Broadcasts use campaigns
@@ -185,7 +190,9 @@ it.
   In campaigns, it would make politicians use campaigns, which use
   politicians.
 - **The public site may use a feature's logic**: Email your MP finds an MP
-  with politicians' and sends with letters', and the contact preferences
+  with politicians' (`lib/politicians/mp-lookup.ts`), chooses a campaign
+  and drafts the letter with campaigns' (`lib/campaigns/email-your-mp.ts`)
+  and sends with letters', and the contact preferences
   page reads supporters' settings. `components/` and the public routes
   aren't features, so the table doesn't hold them, but nothing in `lib/`
   imports them back.
@@ -201,7 +208,7 @@ stays outside the features: the staff lists' and forms' machinery
 (`lib/staff-lists.ts`, `lib/staff-search.ts`, `lib/staff-list-filters.ts`,
 saved filters), the staff frame's logic (`lib/staff-sections.ts`), the
 audit and import logs, small helpers (`lib/found.ts`, `lib/now.ts`), and
-the public site's own (`lib/site-events.ts`, `lib/email-your-mp.ts`).
+the public site's own (`lib/site-events.ts`).
 Most of it uses no feature. The staff lists' machinery is the exception:
 it knows every list's filters, so it reads their values from each
 feature's `lib/` folder, and each list uses it. `STAYS` in

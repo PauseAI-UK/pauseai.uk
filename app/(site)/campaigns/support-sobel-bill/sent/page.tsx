@@ -1,4 +1,4 @@
-import { codeCampaign } from "@/lib/email-your-mp";
+import { codeCampaign } from "@/lib/campaigns/email-your-mp";
 import { copy } from "@/lib/content/email-your-mp";
 import { pageMetadata } from "@/lib/metadata";
 import { getEvents } from "@/lib/server/outside-services/luma-calendar.server";

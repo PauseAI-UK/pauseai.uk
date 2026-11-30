@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { campaignBySlug } from "@/lib/email-your-mp";
+import { campaignBySlug } from "@/lib/content/email-your-mp";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { LIST_ORDER } from "@/lib/supporters/list-filters";
 import SupporterFilters from "./SupporterFilters";

@@ -9,7 +9,7 @@ import { FieldError } from "@/components/ui/Field";
 import { postJson } from "@/lib/ask-server";
 import { copy, type Campaign } from "@/lib/content/email-your-mp";
 import { spamCheckCopy } from "@/lib/content/spam-check";
-import type { LetterSubmitted } from "@/lib/email-your-mp";
+import type { LetterSubmitted } from "@/lib/campaigns/email-your-mp";
 import { campaignPath } from "@/lib/content/campaigns";
 import { toHtml } from "@/lib/letters/format";
 import AttachmentChips from "./AttachmentChips";
