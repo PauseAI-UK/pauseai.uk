@@ -60,9 +60,9 @@ export const waitingRoomCopy = {
   },
   // At once, when someone let in writes something that isn't a postcode or email: their number, then their words.
   questionEmail: {
-    subject: (number: string) => `⁂ A message in the WhatsApp waiting room from ${number}`,
+    subject: (number: string) => `A message in the WhatsApp waiting room from ${number}`,
     body: (number: string, words: string, link: string) =>
-      `⁂ ${number}, who we let into our WhatsApp community, sent us this. Reply to them, or mark that nothing needs doing, in the waiting room. WhatsApp lets us reply only within a day of their message.\n\n${words}\n\n${link}`,
+      `${number}, who we let into our WhatsApp community, sent us this. Reply to them, or mark that nothing needs doing, in the waiting room. WhatsApp lets us reply only within a day of their message.\n\n${words}\n\n${link}`,
   },
   // Once a day, while anyone is to check.
   heldEmail: {
