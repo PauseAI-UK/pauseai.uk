@@ -36,15 +36,19 @@
 
 /* At the far right of the title's line, small and faint. */
 .corner {
+  align-self: flex-start;
+  margin: 0 0 0 auto;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+/* Several things in it, such as Watch and Copy: a row of them, wrapping to the right. Words with a link stay words. */
+.corner:has(> * + *) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
-  align-self: flex-start;
   justify-content: flex-end;
-  margin: 0 0 0 auto;
-  color: var(--muted);
-  font-size: var(--text-xs);
 }
 
 /* Under the title, close to it, in grey. */
