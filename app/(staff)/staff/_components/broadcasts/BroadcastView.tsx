@@ -315,6 +315,7 @@ export default function BroadcastView({
   reschedule,
   resume,
   copyIt,
+  watch,
 }: {
   data: Extract<BroadcastPageData, { kind: "written" }>;
   /** Who else it was for, as pills, or everyone who said yes (BroadcastWho). */
@@ -327,6 +328,8 @@ export default function BroadcastView({
   resume: BroadcastAction;
   /** Copy broadcast, at its top right. */
   copyIt?: BroadcastAction;
+  /** Watch, at its top right, left of Copy broadcast. */
+  watch?: ReactNode;
 }) {
   const { summary, tab } = data;
   // All sent but for delayed emails, it's shown as sending, waiting on them (withPause), with Give up to stop
@@ -357,14 +360,19 @@ export default function BroadcastView({
           )
         }
         corner={
-          copyIt && (
-            <CopyMailing
-              id={written.id}
-              label={copy.copyBroadcast}
-              action={copyIt}
-              says={copy.refusals.copy}
-              atTop={["gone"]}
-            />
+          (watch || copyIt) && (
+            <>
+              {watch}
+              {copyIt && (
+                <CopyMailing
+                  id={written.id}
+                  label={copy.copyBroadcast}
+                  action={copyIt}
+                  says={copy.refusals.copy}
+                  atTop={["gone"]}
+                />
+              )}
+            </>
           )
         }
         aside={!scheduled && <CountGroups groups={groups} />}

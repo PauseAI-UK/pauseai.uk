@@ -30,14 +30,12 @@ export default async function BroadcastPage({ params, searchParams }: Params) {
     broadcastCrumb(id),
     watchersOf({ mailing: id }),
   ]);
+  const watch = <Watching watchers={watchers} you={email} name="id" value={id} action={watchBroadcastNow} />;
+  // A draft has no band, so Watch is at the right of the trail above its title.
+  const draft = found(data).kind === "draft";
   return (
-    <Page
-      kind="record"
-      under="broadcasts"
-      here={found(here)}
-      corner={<Watching watchers={watchers} you={email} name="id" value={id} action={watchBroadcastNow} />}
-    >
-      <BroadcastFor data={found(data)} actions={broadcastWriterActions} />
+    <Page kind="record" under="broadcasts" here={found(here)} corner={draft && watch}>
+      <BroadcastFor data={found(data)} actions={broadcastWriterActions} watch={!draft && watch} />
     </Page>
   );
 }

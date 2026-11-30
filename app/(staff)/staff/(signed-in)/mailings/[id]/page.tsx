@@ -42,15 +42,14 @@ export default async function MailingPage({ params, searchParams }: Params) {
     mailingCrumb(id),
     watchersOf({ mailing: id }),
   ]);
+  const watch = <Watching watchers={watchers} you={email} name="id" value={id} action={watchMailingNow} />;
+  // A draft has no band, so Watch is at the right of the trail above its title.
+  const draft = found(data).kind === "draft";
   return (
-    <Page
-      kind="record"
-      under="mailings"
-      here={found(here)}
-      corner={<Watching watchers={watchers} you={email} name="id" value={id} action={watchMailingNow} />}
-    >
+    <Page kind="record" under="mailings" here={found(here)} corner={draft && watch}>
       <MailingFor
         data={found(data)}
+        watch={!draft && watch}
         actions={{
           save: saveMailing,
           attach: attachToMailing,

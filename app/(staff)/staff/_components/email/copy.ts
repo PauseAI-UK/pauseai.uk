@@ -7,27 +7,27 @@ export const emailCopy = {
   // The Watch button at the top of a broadcast's, mailing's or campaign's page, and the bubble it opens.
   watching: {
     // The button, with the number watching after it.
-    watch: "⁂ Watch",
-    watching: "⁂ Watching",
+    watch: "Watch",
+    watching: "Watching",
     // Its name for a screen reader, which the number alone wouldn't say.
     name: (watching: boolean, count: number) =>
-      watching ? `⁂ You and ${count - 1} more are watching this` : `⁂ ${count} watching this. Watch it`,
+      watching ? `You and ${count - 1} more are watching this` : `${count} watching this. Watch it`,
     // Over the list of who's watching.
-    heading: "⁂ Emails about it go to",
+    heading: "Notifications about it go to",
     nobody: "⁂ Nobody's watching it.",
     you: "⁂ You",
     // Why each started, after their address.
     why: {
-      created: "⁂ made it",
-      submitted: "⁂ sent its words for approval",
-      scheduled: "⁂ scheduled it",
-      answered: "⁂ answered a reply",
-      published: "⁂ published its letter",
-      "pressed watch": "⁂ pressed Watch",
+      created: "made it",
+      submitted: "sent template for approval",
+      scheduled: "scheduled it",
+      answered: "answered a reply",
+      published: "published its letter",
+      "pressed watch": "pressed Watch",
     },
     start: "⁂ Watch",
     stop: "⁂ Stop watching",
-    refusals: { gone: "⁂ It's been deleted since this page loaded." },
+    refusals: { gone: "It's been deleted since this page loaded." },
   },
   // Why unblocking an address wasn't done, by the server's reason.
   unblockRefused: {

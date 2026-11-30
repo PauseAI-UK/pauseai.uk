@@ -41,13 +41,9 @@ export default async function CampaignPage({ params, searchParams }: Params) {
     watchersOf({ campaign: slug }),
   ]);
   return (
-    <Page
-      kind="record"
-      under="campaigns"
-      here={campaign.title}
-      corner={<Watching watchers={watchers} you={email} name="slug" value={slug} action={watchCampaignNow} />}
-    >
+    <Page kind="record" under="campaigns" here={campaign.title}>
       <CampaignView
+        watch={<Watching watchers={watchers} you={email} name="slug" value={slug} action={watchCampaignNow} />}
         campaign={campaign}
         versions={versions}
         changed={changed}

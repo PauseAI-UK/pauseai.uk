@@ -300,6 +300,7 @@ export default function MailingView({
   stop,
   reschedule,
   copyIt,
+  watch,
 }: {
   mailing: Mailing;
   written?: WrittenMailing;
@@ -310,6 +311,8 @@ export default function MailingView({
   reschedule: RescheduleAction;
   /** Copy mailing, at its top right: one written here only. */
   copyIt?: MailingAction;
+  /** Watch, at its top right, left of Copy mailing. */
+  watch?: ReactNode;
 }) {
   const path = `/staff/mailings/${mailing.id}`;
   const groups = wentAndGone(countsFiltering(path, mailingCounts(mailing), mailing.tab, copy.showEveryone));
@@ -328,15 +331,19 @@ export default function MailingView({
           )
         }
         corner={
-          written &&
-          copyIt && (
-            <CopyMailing
-              id={written.id}
-              label={copy.copyMailing}
-              action={copyIt}
-              says={mailingsCopy.refusals.copy}
-              atTop={["gone"]}
-            />
+          (watch || (written && copyIt)) && (
+            <>
+              {watch}
+              {written && copyIt && (
+                <CopyMailing
+                  id={written.id}
+                  label={copy.copyMailing}
+                  action={copyIt}
+                  says={mailingsCopy.refusals.copy}
+                  atTop={["gone"]}
+                />
+              )}
+            </>
           )
         }
         aside={state !== "scheduled" && <CountGroups groups={groups} />}

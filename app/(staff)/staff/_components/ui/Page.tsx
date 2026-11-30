@@ -19,7 +19,7 @@ type Props = { kind: PageKind; corner?: ReactNode; children: ReactNode } & (
  * there (Breadcrumb): the navigation's own name for the page it's `under`,
  * so the trail and the link marked in the sidebar agree, then the pages
  * `via` which it's reached, then `here`; with `corner` at the trail's
- * right, such as the Watch button of the thing the page is about.
+ * right, such as a draft's Watch button, as a draft has no band for it.
  */
 export default function Page({ kind, under, via = [], here, corner, children }: Props) {
   const trail = under && (

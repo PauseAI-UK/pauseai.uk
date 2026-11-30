@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { BroadcastPageData } from "@/lib/broadcasts/pages.server";
 import type { SupporterChoices } from "@/lib/supporters/records.server";
 import { type Params } from "@/lib/list-params";
@@ -48,8 +49,11 @@ export function BroadcastWho({
 export default function BroadcastFor({
   data,
   actions,
+  watch,
 }: {
   data: BroadcastPageData;
+  /** Watch, at the top right of one scheduled or sent. */
+  watch?: ReactNode;
   actions: BroadcastWriterActions & {
     stop: BroadcastAction;
     reschedule: RetimeAction;
@@ -74,6 +78,7 @@ export default function BroadcastFor({
       reschedule={actions.reschedule}
       resume={actions.resume}
       copyIt={actions.copy}
+      watch={watch}
     />
   );
 }
