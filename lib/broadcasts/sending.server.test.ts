@@ -226,18 +226,21 @@ describeWithDatabase("sending broadcasts", () => {
     const jane = gmail.find((email) => email.headers.get("to")!.includes("jane@"))!;
     const sam = gmail.find((email) => email.headers.get("to")!.includes("sam@"))!;
     const token = /\/api\/unsubscribe\/([\w-]+)>/.exec(jane.headers.get("list-unsubscribe")!)![1];
-    const link = `https://pauseai.uk/contact-preferences/m/${token}`;
     expect(jane.text).toContain(
       emailSettingsCopy.goingFooter.text(
         "Lobby & tea (https://luma.com/lobby) and Sunday talks (https://luma.com/talks)",
-        link,
+        true,
       ),
     );
     expect(jane.html).toContain(
       '<a href="https://luma.com/lobby">Lobby &amp; tea</a> and <a href="https://luma.com/talks">Sunday talks</a>',
     );
-    expect(jane.html).toContain(`href="${link}"`);
-    expect(sam.text).toContain("going to Lobby & tea (https://luma.com/lobby).");
+    // Its foot has no unsubscribe link of ours: its headers' one click is what a mail app's Unsubscribe uses.
+    expect(jane.html).not.toContain("contact-preferences");
+    expect(jane.text).not.toContain("contact-preferences");
+    expect(token).toMatch(/^[\w-]+$/);
+    // Sam is going to one of them, so his foot names it alone.
+    expect(sam.text).toContain(emailSettingsCopy.goingFooter.text("Lobby & tea (https://luma.com/lobby)", false));
     expect(sam.text).not.toContain("Sunday talks");
     expect((await stateOf(id)).state).toBe("sent");
   });

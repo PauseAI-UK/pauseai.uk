@@ -14,15 +14,19 @@ export const useBarHold = () => useContext(BarHold);
  * A filter bar's row. It starts afresh when its URL, `urlKey`, changes, so a menu
  * chosen from closes. While it's held, it keeps what it was showing instead,
  * whatever the page sends, so the menu held open, and the chip whose choices have
- * all gone, stay until it's released.
+ * all gone, stay until it's released. With `opens` a filter's name, the row
+ * starts with "+ Filter" open at that filter's choices, as when the page was
+ * opened to choose one of them.
  */
 export default function FilterBarLines({
   className,
   urlKey,
+  opens,
   children,
 }: {
   className: string;
   urlKey?: string;
+  opens?: string;
   children: ReactNode;
 }) {
   const [held, setHeld] = useState<{ children: ReactNode; urlKey?: string } | null>(null);
@@ -31,7 +35,7 @@ export default function FilterBarLines({
     <BarHold.Provider
       value={{ hold: () => setHeld((now) => now ?? { children, urlKey }), release: () => setHeld(null) }}
     >
-      <Lines key={shown.urlKey} className={className}>
+      <Lines key={shown.urlKey} className={className} opens={opens}>
         {shown.children}
       </Lines>
     </BarHold.Provider>
@@ -45,9 +49,18 @@ export default function FilterBarLines({
  * line with what it can. The last child counts as its own children side by side,
  * as it's as wide as the row once stacked.
  */
-function Lines({ className, children }: { className: string; children: ReactNode }) {
+function Lines({ className, opens, children }: { className: string; opens?: string; children: ReactNode }) {
   const row = useRef<HTMLDivElement>(null);
   const [stacked, setStacked] = useState(false);
+  // "+ Filter" open at the filter asked for, where it's offered: its row of the menu (FilterBar's groups).
+  useEffect(() => {
+    const group = row.current!.querySelector<HTMLDetailsElement>(`details[name="filter-add"][data-value="${opens}"]`);
+    if (!group) return;
+    group.open = true;
+    group.closest<HTMLElement>("[popover]")!.showPopover();
+    // Its search box, if its choices are searched, ready to type in.
+    group.querySelector("input")?.focus();
+  }, [opens]);
   useEffect(() => {
     const bar = row.current!;
     const side = (parent: Element, widths: number[]) =>

@@ -1654,7 +1654,7 @@ test("An event message", async ({ page, request, flowDatabase }) => {
   story("Choosing it makes the draft. It has no event yet, so it's to no one, and says to choose one.");
   await lists.getByRole("radio", { name: going.name, exact: true }).click();
   await expect(page).toHaveURL(/\/staff\/broadcasts\/\d+$/);
-  await expect(page.getByText(copy.willGetGoing(0, 0, "email"))).toBeVisible();
+  await expect(page.getByText(copy.willGetGoing(0, 0, "email", 0))).toBeVisible();
   await expect(page.getByText(copy.problems["no-events"])).toBeVisible();
   await frame(page, "The new event message, with no event yet");
 
@@ -1674,7 +1674,7 @@ test("An event message", async ({ page, request, flowDatabase }) => {
   );
   await bar.getByRole("button", { name: copy.useThese(GOING) }).click();
   await expect(page).toHaveURL(draft);
-  await expect(page.getByText(copy.willGetGoing(GOING, GOING_OFF_LISTS, "email"))).toBeVisible();
+  await expect(page.getByText(copy.willGetGoing(GOING, GOING_OFF_LISTS, "email", 1))).toBeVisible();
   await expect(page.getByText(copy.problems["no-events"])).toHaveCount(0);
   await frame(page, "The event message, to everyone going to the protest");
 

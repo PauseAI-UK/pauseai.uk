@@ -73,14 +73,13 @@ message goes without them. Luma's blasts stop for them too.
 
 The email looks like a Luma blast in this respect.
 
-- **Its footer** says why it came and how to stop. As a draft, "You're
-  getting this because you're going to PauseCon: Saturday. Not coming?
-  Cancel there. To reach us, reply." Each event the person is going to
+- **Its footer** says why it came and how to stop. As a draft, "You get
+  this because you're going to PauseCon: Saturday. Not coming?
+  Cancel there." Each event the person is going to
   is named and linked to its page on Luma.
-- **Under that**, a broadcast's usual unsubscribe link, and its usual
-  one-click header, so Gmail shows its Unsubscribe button. They do what
-  they do now, and opt the person out of our lists. Event messages
-  carry on.
+- **No unsubscribe link** at its foot. It keeps a broadcast's usual
+  one-click header, so Gmail shows its Unsubscribe button, which opts
+  the person out of our lists, as now. Event messages carry on.
 - **A text's STOP** is the same. It opts them out of our text lists,
   and event texts carry on while they're going.
 - **A reply** asking to stop reaches staff, as replies do now.

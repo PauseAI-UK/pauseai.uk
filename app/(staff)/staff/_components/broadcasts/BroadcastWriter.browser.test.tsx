@@ -168,7 +168,7 @@ describe("BroadcastWriter's Consent", () => {
     const draft = { ...exampleBroadcastEmail, topics: [], filter: toEvent };
     await renderWriter({ draft, data: { ...exampleBroadcastData, filter: toEvent, count: 212, offLists: 9 } });
     expect(radios(copy.facts.list).map(([, on]) => on)).toEqual([false, false, false, true]);
-    await expect.element(page.getByText(copy.willGetGoing(212, 9, "email"))).toBeVisible();
+    await expect.element(page.getByText(copy.willGetGoing(212, 9, "email", 1))).toBeVisible();
     await expect.element(page.getByRole("link", { name: mailingsCopy.mailingPages.changeWho })).toBeVisible();
     expect(page.getByText(copy.problems["no-events"]).query()).toBeNull();
   });
@@ -179,7 +179,7 @@ describe("BroadcastWriter's Consent", () => {
     await renderWriter({ draft, data: { ...exampleBroadcastData, filter: none, count: 0, offLists: 0 } });
     await expect.element(page.getByRole("link", { name: copy.chooseEvents })).toBeVisible();
     await expect.element(page.getByText(copy.problems["no-events"])).toBeVisible();
-    await expect.element(page.getByText(copy.willGetGoing(0, 0, "email"))).toBeVisible();
+    await expect.element(page.getByText(copy.willGetGoing(0, 0, "email", 0))).toBeVisible();
     expect(page.getByText(copy.problems["no-recipients"]).query()).toBeNull();
   });
 

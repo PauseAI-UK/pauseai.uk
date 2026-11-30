@@ -632,9 +632,10 @@ job all leave broadcasts out.
     is no longer going (`not-going`), as they cancelled or were declined.
   - Its foot names the events they're going to, each with its page on
     Luma, where cancelling stops these, as with Luma's own event emails.
-    It keeps a broadcast's unsubscribe link and one-click header, which
-    stop PauseAI UK Updates and leave event messages coming; a text's
-    "stop" stops every text under a list the same way.
+    It has no unsubscribe link at its foot. It keeps a broadcast's
+    one-click header, which a mail app's own Unsubscribe uses: that stops
+    PauseAI UK Updates and leaves event messages coming, as a text's
+    "stop" stops every text under a list.
 
 - **Fields and parts.** The fields are First name and Name. No field is one
   that every supporter has, so each has a fallback, and a broadcast can be

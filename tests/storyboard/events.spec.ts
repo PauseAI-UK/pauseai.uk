@@ -220,7 +220,7 @@ test("An event's page", async ({ page, request, flowDatabase }) => {
   );
   await guests.getByRole("button", { name: broadcastsCopy.broadcastPages.emailGoing(4) }).click();
   await expect(page).toHaveURL(/\/staff\/broadcasts\/\d+$/);
-  await expect(page.getByText(broadcastsCopy.broadcastPages.willGetGoing(4, 2, "email"))).toBeVisible();
+  await expect(page.getByText(broadcastsCopy.broadcastPages.willGetGoing(4, 2, "email", 1))).toBeVisible();
   await frame(page, "The new event message to those going to the protest");
 });
 

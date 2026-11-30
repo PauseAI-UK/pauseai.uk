@@ -29,6 +29,8 @@ export const broadcastsCopy = {
     // Change who: the supporters list choosing who a draft goes to.
     choosing: (title: string) => `Change who the broadcast “${title}” goes to`,
     choosingHow: "Change the filters. The broadcast goes to everyone they find at the time it is actually sent.",
+    // The same, for an event message with no event yet: the list opens its Event filter, to choose them from.
+    choosingEvents: "First add an Event filter for each event. Everyone going to the events will get the broadcast.",
     choosingCancel: "Cancel",
     // Over the broadcast's first choice, by email or by text, before its topics.
     consentChannel: "Email or text",
@@ -83,14 +85,18 @@ export const broadcastsCopy = {
     previewNew: "Preview and approval",
     willGet: (n: number, channel: "email" | "text") =>
       `${count(n, "supporter", "supporters")} will be ${channel === "email" ? "emailed" : "texted"}.`,
-    // The same for an event message, which goes to everyone going: how many, and how many of them are on none of
-    // our lists by its channel, whom no other broadcast reaches.
-    willGetGoing: (n: number, offLists: number, channel: "email" | "text") =>
-      `⁂ ${count(n, "person", "people")} going will be ${channel === "email" ? "emailed" : "texted"}${
-        offLists > 0 ? `, ${offLists} of them on none of our lists` : ""
-      }.`,
+    // The same for an event message, which goes to everyone going to its `events`, one or several: how many, and how
+    // many of them are on none of our lists by its channel, whom no other broadcast reaches.
+    willGetGoing: (n: number, offLists: number, channel: "email" | "text", events: number) => {
+      const about = events === 1 ? "event" : "events";
+      const sent = channel === "email" ? "emailed" : "texted";
+      const ours = channel === "email" ? "emails" : "texts";
+      const going = `${count(n, "person", "people")} going to the ${about} will be ${sent}.`;
+      if (offLists === 0) return going;
+      return `${going} ${offLists} of them ${offLists === 1 ? "hasn't" : "haven't"} agreed to our ${ours}, so keep this about the ${about}.`;
+    },
     // The button to the supporters list, for an event message with no event yet.
-    chooseEvents: "⁂ Choose events",
+    chooseEvents: "Choose events",
     // In its place, beside a spinner, while who it goes to is being worked out afresh.
     counting: "Counting who it will go to",
     // Write.
@@ -278,7 +284,7 @@ export const broadcastsCopy = {
       "fix-preview": "Fix errors in Preview section above first.",
       "unknown-filter": "The filter has values that have changed or are no longer supported.",
       // An event message with no event chosen.
-      "no-events": "⁂ Choose an event first.",
+      "no-events": "Choose an event first.",
       "no-recipients": "There's nobody to send to.",
       "no-subject": "Fill in the subject.",
       "no-letter": "Write the email.",
@@ -560,7 +566,7 @@ export const broadcastsCopy = {
     // Under To, the list everyone it's to is on, as the Consent filter names it, then the channel.
     onList: (list: string, channel: "email" | "text") => `${list}, by ${channel === "email" ? "email" : "text"}`,
     // An event's page's button, counting everyone an event message to it would reach.
-    emailGoing: (n: number) => `⁂ Email the ${n} going`,
+    emailGoing: (n: number) => `Email the ${n} going`,
     // In To, when Consent is the only filter.
     everyoneOnList: "Everyone on the list",
     // Beside it, to the supporters list to filter them; once filtered, the mailings' "Change who".
@@ -577,7 +583,7 @@ export const broadcastsCopy = {
         unsubscribed: "they asked us to stop",
         "no-permission": "their consent ended",
         // An event message's copy, to someone who cancelled or was declined after it was scheduled.
-        "not-going": "⁂ they're no longer going",
+        "not-going": "they're no longer going",
         "not-on-whatsapp": "they're not on WhatsApp",
         "bad-number": "their number isn't written in full, with + and its country code",
         suppressed: "PauseAI Global says not to email them",

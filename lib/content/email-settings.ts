@@ -104,13 +104,14 @@ export const emailSettingsCopy = {
     html: (link: string) =>
       `You get this because you said PauseAI UK could email you. <a href="${link}">Unsubscribe or change what we send you</a>.`,
   },
-  // At the foot of every copy of an event message, over the same link: why it came, each event they're going to
-  // named, with its page on Luma, where they cancel to stop these; then the link, which stops our other emails.
+  // At the foot of every copy of an event message, in place of the link: why it came, each event they're going to
+  // named, with its page on Luma, where they cancel to stop these.
   goingFooter: {
-    text: (events: string, link: string) =>
-      `⁂ You're getting this because you're going to ${events}. Not coming? Cancel on the event's page, and these stop. To reach us, reply to this email.\n\nTo stop PauseAI UK's other emails, or change what we send you: ${link}`,
-    html: (events: string, link: string) =>
-      `⁂ You're getting this because you're going to ${events}. Not coming? Cancel on the event's page, and these stop. To reach us, reply to this email.<br><a href="${link}">Stop PauseAI UK's other emails, or change what we send you</a>.`,
+    // `events` are named as a list; `several` when there's more than one, for "them".
+    text: (events: string, several: boolean) =>
+      `You got this email because you're going to ${events}. Not coming any more? Cancel on Luma, and we'll stop emailing you about ${several ? "them" : "it"}.`,
+    html: (events: string, several: boolean) =>
+      `You got this email because you're going to ${events}. Not coming any more? Cancel on Luma, and we'll stop emailing you about ${several ? "them" : "it"}.`,
     // An event in that list, in a plain email: its name, then its page.
     eventText: (name: string, url: string) => `${name} (${url})`,
   },

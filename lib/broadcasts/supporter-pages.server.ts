@@ -2,7 +2,7 @@ import "server-only";
 import { firstOf, type Params, type ParamValue } from "@/lib/list-params";
 import { query } from "@/lib/server/db.server";
 import { consentLeftOut } from "@/lib/supporters/contact-permissions";
-import { termsValues, type BroadcastChannel } from "./broadcasts";
+import { eventsOf, termsValues, toGoing, type BroadcastChannel } from "./broadcasts";
 import { broadcastsCopy } from "./copy";
 import { COPY_STATE, COPY_WHY, type CopyState } from "./copy-states.server";
 import { getWrittenBroadcast, type WrittenBroadcast } from "./drafts.server";
@@ -42,6 +42,8 @@ export type ChoosingBroadcast = Pick<WrittenBroadcast, "id" | "channel" | "topic
   title: string;
   /** Nothing written yet, as from New broadcast. */
   blank: boolean;
+  /** Whether it's an event message the list's filters name no event for yet, so its Event filter is what to choose. */
+  needsEvents?: boolean;
 };
 
 /** The Consent a draft being chosen for goes under, as the list's Consent filter writes it: a value, or one a topic. */
@@ -64,7 +66,8 @@ export async function withChoosing(
   if (!choosing) return { params };
   const leftOut = consentLeftOut(params.contact);
   const contact = leftOut.length > 0 ? [...termsValues(choosing), ...leftOut] : choosingConsent(choosing);
-  return { choosing, params: { ...params, contact } };
+  const needsEvents = toGoing(choosing) && eventsOf(params).length === 0;
+  return { choosing: { ...choosing, needsEvents }, params: { ...params, contact } };
 }
 
 /** The draft the list's `broadcast` parameter names; undefined for none, or one no longer a draft. */

@@ -919,7 +919,8 @@ export default function BroadcastWriter({
   );
   // An event message: to those going to its Event filter's events, so with none chosen, to no one yet.
   const eventMessage = toGoing(draft);
-  const noEvents = eventMessage && eventsOf(data.filter.params).length === 0;
+  const events = eventsOf(data.filter.params);
+  const noEvents = eventMessage && events.length === 0;
   const problems = broadcastScheduleProblems({
     channel: draft.channel,
     subject: values.subject,
@@ -1272,7 +1273,7 @@ export default function BroadcastWriter({
                       <IconText icon={<span className={own.spinner} aria-hidden="true" />}>{copy.counting}</IconText>
                     </span>
                   ) : eventMessage ? (
-                    copy.willGetGoing(data.count, data.offLists, draft.channel)
+                    copy.willGetGoing(data.count, data.offLists, draft.channel, events.length)
                   ) : (
                     copy.willGet(data.count, draft.channel)
                   )}

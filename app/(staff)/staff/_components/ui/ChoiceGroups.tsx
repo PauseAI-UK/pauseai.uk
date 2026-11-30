@@ -22,10 +22,13 @@ export default function ChoiceGroups({ heading, children }: { heading?: ReactNod
  * it once it's open. `name` is the same for every group of one menu, and no
  * other's on the page, so opening one closes the last. With `keepFocus`,
  * pressing its row leaves the focus where it was, such as in a letter
- * being written. `onToggle` is called once it has opened or closed.
+ * being written. `onToggle` is called once it has opened or closed. `value`
+ * says which group it is, for what opens one by itself to find it
+ * (FilterBarLines).
  */
 export function ChoiceGroup({
   name,
+  value,
   label,
   detail,
   keepFocus = false,
@@ -33,6 +36,7 @@ export function ChoiceGroup({
   children,
 }: {
   name: string;
+  value?: string;
   label: ReactNode;
   detail?: ReactNode;
   keepFocus?: boolean;
@@ -40,7 +44,7 @@ export function ChoiceGroup({
   children: ReactNode;
 }) {
   return (
-    <details name={name} className={styles.group} onToggle={onToggle}>
+    <details name={name} data-value={value} className={styles.group} onToggle={onToggle}>
       <summary onMouseDown={keepFocus ? (event) => event.preventDefault() : undefined}>
         <span className={styles.label}>{label}</span>
         {detail && <span className={styles.detail}>{detail}</span>}

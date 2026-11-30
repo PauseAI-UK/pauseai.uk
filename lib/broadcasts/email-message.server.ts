@@ -48,16 +48,19 @@ function inWords(names: string[]): string {
  * An email's foot, plain and as HTML: for a broadcast under a consent list,
  * that they said we could email them; for an event message, the events
  * they're `going` to, each with its page on Luma, where cancelling stops
- * these. Either way with the link to unsubscribe from our lists.
+ * these, with no link of ours, as cancelling is what stops them.
  */
 function footerOf(links: UnsubscribeLinks, going: GoingEvent[] | undefined): { text: string; html: string } {
   const { footer, goingFooter } = emailSettingsCopy;
   if (!going) return { text: footer.text(links.settings), html: footer.html(links.settings) };
   return {
-    text: goingFooter.text(inWords(going.map((event) => goingFooter.eventText(event.name, event.url))), links.settings),
+    text: goingFooter.text(
+      inWords(going.map((event) => goingFooter.eventText(event.name, event.url))),
+      going.length > 1,
+    ),
     html: goingFooter.html(
       inWords(going.map((event) => `<a href="${escapeHtml(event.url)}">${escapeHtml(event.name)}</a>`)),
-      links.settings,
+      going.length > 1,
     ),
   };
 }

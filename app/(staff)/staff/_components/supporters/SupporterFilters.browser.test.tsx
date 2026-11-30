@@ -128,6 +128,26 @@ describe("SupporterFilters", () => {
       .toHaveAttribute("href", "/staff/supporters?contact=email%3Anewsletter%3Ayes");
   });
 
+  it("starts with the Event filter's choices open, ready to search, for an event message with no event yet", async () => {
+    const { filter, ...search } = supportersSearch({});
+    void filter;
+    await render(<SupporterFilters search={search} choices={choices} lockConsent openEvents />);
+    const group = document.querySelector<HTMLDetailsElement>('details[name="filter-add"][data-value="event"]')!;
+    expect(group.open).toBe(true);
+    expect(group.closest("[popover]")!.matches(":popover-open")).toBe(true);
+    expect(document.activeElement).toBe(group.querySelector("input"));
+    // No other filter's row is open, and without it, none is.
+    expect(document.querySelectorAll('details[name="filter-add"][open]')).toHaveLength(1);
+  });
+
+  it("opens nothing by itself otherwise", async () => {
+    const { filter, ...search } = supportersSearch({});
+    void filter;
+    await render(<SupporterFilters search={search} choices={choices} />);
+    expect(document.querySelectorAll("details[open]")).toHaveLength(0);
+    expect(document.querySelector(":popover-open")).toBeNull();
+  });
+
   it("while locked, leaves a value it doesn't know open when it's left out, marked as a not", async () => {
     const { filter, ...search } = supportersSearch({ contact: ["email:newsletter:yes", "!email:newsletter:asked"] });
     void filter;

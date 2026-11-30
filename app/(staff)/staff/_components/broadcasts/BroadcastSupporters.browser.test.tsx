@@ -97,6 +97,22 @@ describe("the supporters list", () => {
       await expect.element(page.getByRole("region")).not.toBeInTheDocument();
     });
 
+    it("says to choose the events from the Event filter, for an event message with none yet", async () => {
+      await render(
+        <ChoosingBroadcastFrame
+          choosing={{ ...choosing, topics: [], needsEvents: true }}
+          search={yes}
+          total={430}
+          keep={nothing}
+        >
+          <p>The list</p>
+        </ChoosingBroadcastFrame>,
+      );
+      // On a phone the strip shows only its first line, so there, not seen.
+      await expect.element(page.getByText(copy.choosingEvents)).toBeInTheDocument();
+      await expect.element(page.getByText(copy.choosingHow)).not.toBeInTheDocument();
+    });
+
     it("names the draft, with Cancel, and keeps the filters from the bar", async () => {
       await render(
         <ChoosingBroadcastFrame choosing={choosing} search={yes} total={430} keep={nothing}>

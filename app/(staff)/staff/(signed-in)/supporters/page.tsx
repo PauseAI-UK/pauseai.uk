@@ -45,6 +45,7 @@ export default async function SupportersPage({ searchParams }: Props) {
           choices={choices}
           near={page.near}
           lockConsent={Boolean(choosing)}
+          openEvents={choosing?.needsEvents}
           saved={{
             state: saved,
             actions: { save: saveFilter, update: updateFilter, rename: renameFilter, remove: deleteFilter },
