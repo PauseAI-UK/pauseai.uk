@@ -1645,11 +1645,9 @@ test("Watching a broadcast", async ({ page, request, flowDatabase }) => {
   await openBubble(button);
   await expect(page.getByText(watching.why.created)).toBeVisible();
   await frame(page, "Who's watching");
-  story("Watch adds them, and the button says they're watching, with Jo.");
+  story("Watch adds them, in the bubble still open, and the button says they're watching, with Jo.");
   await page.getByRole("button", { name: watching.start, exact: true }).click();
-  const now = page.getByRole("button", { name: watching.name(true, 2) });
-  await expect(now).toBeVisible();
-  await openBubble(now);
+  await expect(page.getByRole("button", { name: watching.name(true, 2) })).toBeVisible();
   await expect(page.getByText(watching.why["pressed watch"])).toBeVisible();
   await frame(page, "Watching, with Jo");
 });
