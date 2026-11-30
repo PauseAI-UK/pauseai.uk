@@ -77,7 +77,7 @@ export const mailingsCopy = {
   },
   // A campaign staff make, its title over the site's form, before it's made.
   newCampaign: {
-    pageTitle: "⁂ New campaign",
+    pageTitle: "New campaign",
     campaign: "⁂ The campaign",
     title: "⁂ Title",
     makeTitle: "⁂ Make it",
@@ -91,7 +91,7 @@ export const mailingsCopy = {
     title: "Campaigns",
     intro: "Letters supporters write to politicians, through a form on the site",
     // The button over the list.
-    newCampaign: "⁂ New campaign",
+    newCampaign: "New campaign",
     none: "No campaigns yet.",
     fromSupporters: "From supporters",
     noLetters: "No letters",
