@@ -5,7 +5,7 @@ import { addFollower } from "@/tests/broadcast-fixtures";
 import { hashOf } from "@/lib/supporters/email-settings.server";
 import { GET } from "@/app/write/[token]/[slug]/route";
 import { HAS_MP } from "./broadcasts";
-import { createCampaign } from "@/lib/mailings/made-campaigns.server";
+import { createCampaign } from "@/lib/campaigns/made-campaigns.server";
 import { withWriteLinks, writeLinkPath } from "./write-links.server";
 
 beforeEach(() => vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk"));

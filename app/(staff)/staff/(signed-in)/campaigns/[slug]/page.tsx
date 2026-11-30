@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { found } from "@/lib/found";
-import { campaignVersions, getCampaignSummary } from "@/lib/mailings/campaigns.server";
+import { campaignVersions, getCampaignSummary } from "@/lib/campaigns/campaigns.server";
 import { listLetters } from "@/lib/letters/records.server";
-import { unpublishedDraft } from "@/lib/mailings/campaign-letters.server";
-import { discardCampaignLetter } from "../../../_components/mailings/actions";
+import { unpublishedDraft } from "@/lib/campaigns/campaign-letters.server";
+import { discardCampaignLetter } from "../../../_components/campaigns/actions";
 import { listAsks } from "@/lib/asks/records.server";
 import { answerLabels } from "@/lib/mailings/fields";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { lettersSearch, type LettersSearch } from "@/lib/staff-search";
 import { type ParamValue } from "@/lib/list-params";
-import CampaignView from "../../../_components/mailings/CampaignView";
+import CampaignView from "../../../_components/campaigns/CampaignView";
 import Page from "../../../_components/ui/Page";
 
 type Params = {

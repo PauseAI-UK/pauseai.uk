@@ -2,15 +2,15 @@ import type { Metadata } from "next";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { listAsks } from "@/lib/asks/records.server";
 import { found } from "@/lib/found";
-import { campaignToEdit } from "@/lib/mailings/made-campaigns.server";
-import { deleteCampaignNow, saveCampaign } from "../../../../_components/mailings/actions";
-import CampaignForm from "../../../../_components/mailings/CampaignForm";
+import { campaignToEdit } from "@/lib/campaigns/made-campaigns.server";
+import { deleteCampaignNow, saveCampaign } from "../../../../_components/campaigns/actions";
+import CampaignForm from "../../../../_components/campaigns/CampaignForm";
 import Page from "../../../../_components/ui/Page";
 import PageHead from "../../../../_components/ui/PageHead";
-import { mailingsCopy } from "../../../../_components/mailings/copy";
 import { asksCopy } from "@/lib/asks/copy";
+import { campaignsCopy } from "../../../../_components/campaigns/copy";
 
-const copy = mailingsCopy.campaignForm;
+const copy = campaignsCopy.campaignForm;
 
 type Params = { params: Promise<{ slug: string }> };
 

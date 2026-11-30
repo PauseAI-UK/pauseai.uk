@@ -251,7 +251,7 @@ code has a row with the same title and ask. pauseai.info's old campaigns
 have a row and no code.
 
 Its subject and letter are staff's, written on the staff site and kept in
-`campaign_letters` (`lib/mailings/campaign-letters.server.ts`). A row is a
+`campaign_letters` (`lib/campaigns/campaign-letters.server.ts`). A row is a
 version, published or the draft staff are working on, at most one a
 campaign. The letter is a mailing's (`lib/mailings/doc.ts`): the MP's
 salutation, name and constituency and the sender's name as fields, and
@@ -276,7 +276,7 @@ migration, its page in `app/(site)/campaigns/<slug>/`, and a link in the
 nav. Staff then write and publish its letter.
 
 Staff can make a campaign themselves, with no code, from New campaign on
-`/staff/campaigns` (`lib/mailings/made-campaigns.server.ts`): its title and
+`/staff/campaigns` (`lib/campaigns/made-campaigns.server.ts`): its title and
 the ask it puts, if any, in a form laid out as an ask's. Its row names who
 made it and when (`created_by`, `created_at`), which no other campaign's
 does. Its slug is made from its title, and is never one a campaign or a
@@ -294,7 +294,7 @@ on to it, as that order is the code's list.
 Staff see a campaign as a mailing, from supporters rather than PauseAI.
 `/staff/campaigns` lists them under the month of each one's most recent
 letter, with a mailing's counts. A campaign's page
-(`/staff/campaigns/[slug]`, `lib/mailings/campaigns.server.ts`) has:
+(`/staff/campaigns/[slug]`, `lib/campaigns/campaigns.server.ts`) has:
 
 - its header;
 - how many answered its ask;

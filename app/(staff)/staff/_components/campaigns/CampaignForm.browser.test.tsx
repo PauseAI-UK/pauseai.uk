@@ -6,9 +6,10 @@ import CampaignForm, { type CampaignSaveRefusal } from "./CampaignForm";
 import { exampleNewCampaign, exampleWrittenCampaign } from "./CampaignForm.examples";
 import { exampleAsks } from "./CampaignLetterWriter.examples";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
-import { mailingsCopy } from "./copy";
+import { mailingsCopy } from "../mailings/copy";
+import { campaignsCopy } from "./copy";
 
-const copy = mailingsCopy.campaignForm;
+const copy = campaignsCopy.campaignForm;
 type Save = (form: FormData) => Promise<FormResult<CampaignSaveRefusal>>;
 type Remove = (form: FormData) => Promise<FormResult<"in-use" | "gone">>;
 

@@ -1,4 +1,4 @@
-import type { EditableCampaign } from "@/lib/mailings/made-campaigns.server";
+import type { EditableCampaign } from "@/lib/campaigns/made-campaigns.server";
 
 // Fake campaigns staff made, for CampaignForm's tests and the gallery.
 

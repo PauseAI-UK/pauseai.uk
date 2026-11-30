@@ -1,7 +1,7 @@
 "use client";
 
 // CampaignForm's example, which logs what Save and Delete send (CampaignForm.gallery.tsx).
-import type { EditableCampaign } from "@/lib/mailings/made-campaigns.server";
+import type { EditableCampaign } from "@/lib/campaigns/made-campaigns.server";
 import CampaignForm from "./CampaignForm";
 import { exampleAsks } from "./CampaignLetterWriter.examples";
 import { Logged } from "@/app/(tools)/gallery/_components/wiring";

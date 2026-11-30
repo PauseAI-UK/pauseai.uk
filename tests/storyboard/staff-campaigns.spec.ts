@@ -15,13 +15,14 @@ import { asksCopy } from "@/lib/asks/copy";
 import { mailingsCopy } from "@/app/(staff)/staff/_components/mailings/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
 import { oversightCopy } from "@/lib/oversight/copy";
+import { campaignsCopy } from "@/app/(staff)/staff/_components/campaigns/copy";
 
 export const section: Section = { name: "Campaigns, asks and sent emails", part: "Staff pages", order: 80 };
 
 // Campaigns, each ask's page and form, and the sent emails. Each flow on its
 // own database.
 
-const copy = mailingsCopy.campaigns;
+const copy = campaignsCopy.campaigns;
 
 /**
  * Chooses `day` with the date picker the field `label` names: opens it,
@@ -64,7 +65,7 @@ test("Campaigns", async ({ page, flowDatabase }) => {
 
 test("Staff edit a campaign's letter", async ({ page, flowDatabase }) => {
   const bill = campaigns[1];
-  const writer = mailingsCopy.campaignLetter;
+  const writer = campaignsCopy.campaignLetter;
   story("Staff open the bill's campaign. Its letter is the version the code had, published for them to edit.");
   await logIn(page, flowDatabase, ["supporters"]);
   await page.goto(`${BASE}/staff/campaigns/${bill.slug}`);
@@ -120,8 +121,8 @@ test("Staff edit a campaign's letter", async ({ page, flowDatabase }) => {
 });
 
 test("Staff make a campaign", async ({ page, flowDatabase }) => {
-  const form = mailingsCopy.campaignForm;
-  const writer = mailingsCopy.campaignLetter;
+  const form = campaignsCopy.campaignForm;
+  const writer = campaignsCopy.campaignLetter;
   const title = "Stop the superintelligence race";
   const subject = "Please speak up against the race to superintelligence";
   const path = "/campaigns/stop-the-superintelligence-race";
@@ -180,7 +181,7 @@ test("Staff make a campaign", async ({ page, flowDatabase }) => {
 });
 
 test("Staff edit and delete a campaign", async ({ page, flowDatabase }) => {
-  const form = mailingsCopy.campaignForm;
+  const form = campaignsCopy.campaignForm;
   story(
     "Staff make a campaign, then press Edit on its page: its title and ask, and Delete, as no letters are written for it yet.",
   );

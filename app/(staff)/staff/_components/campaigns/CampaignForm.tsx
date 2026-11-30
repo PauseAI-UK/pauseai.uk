@@ -7,17 +7,18 @@ import { Select } from "@/components/ui/Controls";
 import { Field, Hint } from "@/components/ui/Field";
 import type { Ask } from "@/lib/asks/records.server";
 import type { FormResult } from "@/lib/form-result";
-import type { EditableCampaign } from "@/lib/mailings/made-campaigns.server";
-import { slugFrom } from "@/lib/mailings/campaign-slug";
+import type { EditableCampaign } from "@/lib/campaigns/made-campaigns.server";
+import { slugFrom } from "@/lib/campaigns/campaign-slug";
 import { DeleteTwice } from "../ui/DeleteTwice";
 import Identified from "../ui/Identified";
 import StaffLink from "../ui/StaffLink";
 import Grid, { Card } from "../ui/Grid";
 import { RefusedTextInput, Refusal, ResultForm } from "../ui/ResultForm";
 import forms from "../ui/StaffForms.module.css";
-import { mailingsCopy } from "./copy";
+import { mailingsCopy } from "../mailings/copy";
+import { campaignsCopy } from "./copy";
 
-const copy = mailingsCopy.campaignForm;
+const copy = campaignsCopy.campaignForm;
 
 /** Why saving a campaign is refused: no title, a change of ask once it has letters, or it's gone. */
 export type CampaignSaveRefusal = "no-title" | "ask-fixed" | "gone";

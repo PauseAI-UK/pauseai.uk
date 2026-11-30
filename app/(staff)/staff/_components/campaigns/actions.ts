@@ -1,0 +1,125 @@
+"use server";
+
+// The Server Actions of the campaigns' staff pages: a campaign staff make,
+// and any campaign's letter. Each is a public endpoint, so each calls
+// requireStaff() before anything else (tests/checks/staff-auth.test.ts).
+// Each answers a result (lib/form-result.ts) or redirects. What a form or a
+// component fills in itself, such as an ID, is thrown on when it isn't that;
+// what staff typed that can't be taken, and a campaign or draft that's
+// gone, is a reason.
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireStaff } from "@/lib/accounts/auth.server";
+import {
+  campaignLetterChangesFrom,
+  discardCampaignDraft,
+  publishCampaignDraft,
+  saveCampaignDraft,
+} from "@/lib/campaigns/campaign-letters.server";
+import {
+  createCampaign,
+  deleteCampaign,
+  editCampaign,
+  siteCampaign,
+  type CampaignFields,
+} from "@/lib/campaigns/made-campaigns.server";
+import { refused, type FormResult } from "@/lib/form-result";
+import { ownId, ownNumber, ownText } from "@/lib/staff-forms";
+
+/** A campaign whose letter staff write, by its slug, as its letter's page passes it: thrown when it isn't one (ownNumber). */
+async function ownCampaign(slug: unknown): Promise<string> {
+  if (typeof slug !== "string" || !(await siteCampaign(slug)))
+    throw new Error("A campaign letter's action came without its campaign");
+  return slug;
+}
+
+/** A field of a campaign's form as it was typed or chosen, trimmed; blank for one it didn't send. */
+function typed(form: FormData, name: string): string {
+  const value = form.get(name);
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/**
+ * A campaign's title and ask from its form: refused without a title. An ask
+ * no row has, which isn't one of the form's options, is thrown on by the
+ * campaigns table's foreign key.
+ */
+function campaignFields(form: FormData): CampaignFields | undefined {
+  const title = typed(form, "title");
+  return title ? { title, ask: typed(form, "ask") || null } : undefined;
+}
+
+/** New campaign: makes it, by its title and ask, and opens its page, to write its letter. Refused without a title. */
+export async function newCampaign(form: FormData): Promise<FormResult<"no-title">> {
+  const { email } = await requireStaff("supporters");
+  const fields = campaignFields(form);
+  if (!fields) return refused("no-title");
+  const slug = await createCampaign(fields, email);
+  revalidatePath("/staff/campaigns");
+  redirect(`/staff/campaigns/${slug}`);
+}
+
+/**
+ * Saves a campaign staff made, the form's `slug`, and goes back to its page.
+ * Refused without a title, for a change of ask once letters have been
+ * written for it, and for one deleted since.
+ */
+export async function saveCampaign(form: FormData): Promise<FormResult<"no-title" | "ask-fixed" | "gone">> {
+  const { email } = await requireStaff("supporters");
+  const slug = ownText(form, "slug");
+  const fields = campaignFields(form);
+  if (!fields) return refused("no-title");
+  const result = await editCampaign(slug, fields, email);
+  if (!result.saved) return refused(result.reason);
+  revalidatePath("/staff/campaigns", "layout");
+  redirect(`/staff/campaigns/${slug}`);
+}
+
+/** Deletes a campaign staff made, the form's `slug`, and goes to the campaigns page. Refused once letters have been written for it. */
+export async function deleteCampaignNow(form: FormData): Promise<FormResult<"in-use" | "gone">> {
+  const { email } = await requireStaff("supporters");
+  const result = await deleteCampaign(ownText(form, "slug"), email);
+  if (!result.saved) return refused(result.reason);
+  revalidatePath("/staff/campaigns", "layout");
+  redirect("/staff/campaigns");
+}
+
+/** Saves the changes to a campaign's draft letter, if no one else has saved it since `version`. */
+export async function saveCampaignLetter(
+  id: number,
+  version: number,
+  changes: unknown,
+): Promise<FormResult<"conflict" | "not-draft" | "gone", { version: number }>> {
+  const { email } = await requireStaff("supporters");
+  const parsed = campaignLetterChangesFrom(changes);
+  if (!parsed) throw new Error("A campaign letter's save came with changes that aren't a letter's");
+  const result = await saveCampaignDraft(ownNumber(id, "its ID"), ownNumber(version, "its version"), parsed, email);
+  return result.saved ? { ok: true, version: result.version } : refused(result.reason);
+}
+
+/**
+ * Publishes campaign `slug`'s draft at `version`, so supporters start from
+ * it, then goes to the campaign's page. Refused if it's been saved since,
+ * published or discarded, or has no subject or letter.
+ */
+export async function publishCampaignLetter(
+  slug: string,
+  id: number,
+  version: number,
+): Promise<FormResult<"conflict" | "not-draft" | "gone" | "no-subject" | "no-letter">> {
+  const { email } = await requireStaff("supporters");
+  const campaign = await ownCampaign(slug);
+  const result = await publishCampaignDraft(ownNumber(id, "its ID"), ownNumber(version, "its version"), email);
+  if (!result.saved) return refused(result.reason);
+  revalidatePath(`/staff/campaigns/${campaign}`);
+  redirect(`/staff/campaigns/${campaign}`);
+}
+
+/** Throws away campaign `slug`'s draft letter, the form's `id`, then goes to the campaign's page. */
+export async function discardCampaignLetter(slug: string, form: FormData): Promise<FormResult<never>> {
+  await requireStaff("supporters");
+  const campaign = await ownCampaign(slug);
+  await discardCampaignDraft(ownId(form));
+  revalidatePath(`/staff/campaigns/${campaign}`);
+  redirect(`/staff/campaigns/${campaign}`);
+}

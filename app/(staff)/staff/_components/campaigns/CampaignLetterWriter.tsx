@@ -8,21 +8,22 @@ import { Muted } from "@/components/ui/Text";
 import { CAMPAIGN_FIELDS, draftLetter, unpublishable, type UnpublishableReason } from "@/lib/email-your-mp";
 import type { Ask } from "@/lib/asks/records.server";
 import type { FormResult } from "@/lib/form-result";
-import type { PreviewMp } from "@/lib/mailings/campaign-letters.server";
+import type { PreviewMp } from "@/lib/campaigns/campaign-letters.server";
 import { type MailingDoc } from "@/lib/mailings/doc";
 import { answerLabels, type MailingChoice } from "@/lib/mailings/fields";
-import { DraftTitle, ProblemList, ScheduleButton, useDraftWriter, type SaveRefusal } from "./DraftWriter";
-import { DeleteDraft } from "./MailingButtons";
-import MailEmail from "./MailEmail";
-import MailingEditor from "./MailingEditor";
-import { MailingLetter } from "./MailingLetter";
-import { useRecipientChoice } from "./RecipientChoice";
+import { DraftTitle, ProblemList, ScheduleButton, useDraftWriter, type SaveRefusal } from "../mailings/DraftWriter";
+import { DeleteDraft } from "../mailings/MailingButtons";
+import MailEmail from "../mailings/MailEmail";
+import MailingEditor from "../mailings/MailingEditor";
+import { MailingLetter } from "../mailings/MailingLetter";
+import { useRecipientChoice } from "../mailings/RecipientChoice";
 import Grid, { Card } from "../ui/Grid";
 import Strip from "../ui/Strip";
-import styles from "./MailingWriter.module.css";
-import { mailingsCopy } from "./copy";
+import styles from "../mailings/MailingWriter.module.css";
+import { mailingsCopy } from "../mailings/copy";
+import { campaignsCopy } from "./copy";
 
-const copy = mailingsCopy.campaignLetter;
+const copy = campaignsCopy.campaignLetter;
 
 /** Why publishing is refused: the draft's moved on or gone, or it has no subject or letter. */
 export type PublishRefusal = SaveRefusal | UnpublishableReason;
@@ -72,7 +73,7 @@ export default function CampaignLetterWriter({
     fresh: {},
     actions,
   });
-  const fields = CAMPAIGN_FIELDS.map((id) => ({ id, label: mailingsCopy.campaigns.fields[id] }));
+  const fields = CAMPAIGN_FIELDS.map((id) => ({ id, label: campaignsCopy.campaigns.fields[id] }));
   const { recipient: mp, choice } = useRecipientChoice({
     recipients: mps,
     body: values.body,

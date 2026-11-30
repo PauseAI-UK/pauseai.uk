@@ -8,11 +8,12 @@ import {
   exampleCampaignDraft,
   exampleMps,
 } from "./CampaignLetterWriter.examples";
-import { mailingsCopy } from "./copy";
+import { mailingsCopy } from "../mailings/copy";
+import { campaignsCopy } from "./copy";
 
 afterEach(() => sessionStorage.clear());
 
-const copy = mailingsCopy.campaignLetter;
+const copy = campaignsCopy.campaignLetter;
 const WAIT = { timeout: 3000 };
 const SIGNED = "signed ControlAI's letter to the Prime Minister";
 

@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
 import { requireStaff } from "@/lib/accounts/auth.server";
-import { campaignWriterData, openDraft } from "@/lib/mailings/campaign-letters.server";
+import { campaignWriterData, openDraft } from "@/lib/campaigns/campaign-letters.server";
 import { found } from "@/lib/found";
-import { getCampaignSummary } from "@/lib/mailings/campaigns.server";
-import { siteCampaign } from "@/lib/mailings/made-campaigns.server";
+import { getCampaignSummary } from "@/lib/campaigns/campaigns.server";
+import { siteCampaign } from "@/lib/campaigns/made-campaigns.server";
 import { mailingsCopy } from "@/lib/mailings/copy";
 import {
   discardCampaignLetter,
   publishCampaignLetter,
   saveCampaignLetter,
-} from "../../../../_components/mailings/actions";
-import CampaignLetterWriter from "../../../../_components/mailings/CampaignLetterWriter";
+} from "../../../../_components/campaigns/actions";
+import CampaignLetterWriter from "../../../../_components/campaigns/CampaignLetterWriter";
 import Page from "../../../../_components/ui/Page";
-import { mailingsCopy as staffMailingsCopy } from "../../../../_components/mailings/copy";
+import { campaignsCopy } from "../../../../_components/campaigns/copy";
 
-const campaignsCopy = staffMailingsCopy.campaigns;
+const copy = campaignsCopy.campaigns;
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -41,7 +41,7 @@ export default async function CampaignLetterPage({ params }: Params) {
       kind="record"
       under="campaigns"
       via={[{ href: `/staff/campaigns/${slug}`, label: campaign.title }]}
-      here={campaignsCopy.editLetter}
+      here={copy.editLetter}
     >
       <CampaignLetterWriter
         title={campaign.title}

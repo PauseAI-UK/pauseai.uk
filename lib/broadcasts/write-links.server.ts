@@ -1,6 +1,6 @@
 import "server-only";
 import { campaignPath } from "@/lib/content/campaigns";
-import { siteCampaign } from "@/lib/mailings/made-campaigns.server";
+import { siteCampaign } from "@/lib/campaigns/made-campaigns.server";
 import type { MailingRecipientValues } from "@/lib/mailings/doc";
 import { displayPostcode } from "@/lib/postcodes";
 import { query } from "@/lib/server/db.server";

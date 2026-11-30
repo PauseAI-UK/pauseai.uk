@@ -48,7 +48,7 @@ import { requireStaff } from "@/lib/accounts/auth.server";
 import type { LinkCard } from "@/lib/broadcasts/link-card";
 import { linkCard } from "@/lib/server/outside-services/link-pages.server";
 import { refused, type FormResult } from "@/lib/form-result";
-import { dueAtFrom, ownId } from "@/lib/staff-forms";
+import { dueAtFrom, ownId, ownNumber } from "@/lib/staff-forms";
 import { findPlaces } from "@/lib/broadcasts/places.server";
 import { keepPicture, type PictureRefusal } from "@/lib/broadcasts/text-pictures.server";
 import type { Place } from "@/lib/broadcasts/places";
@@ -65,17 +65,6 @@ type SaveRefusal = Exclude<SaveResult, { saved: true }>["reason"];
 
 /** A draft's version and files, after one is attached or taken off. */
 type Files = { version: number; attachments: MailingAttachmentSummary[] };
-
-/**
- * A row's ID or a draft's version, which a component passes: thrown when it
- * isn't one, as that's a bug in the component or a request made up.
- */
-function ownNumber(value: unknown, what: string): number {
-  if (!Number.isSafeInteger(value) || (value as number) < 1) {
-    throw new Error(`A broadcast's action came without ${what}`);
-  }
-  return value as number;
-}
 
 /** A save's result, as a form's. */
 function saved(result: SaveResult): FormResult<SaveRefusal, { version: number }> {

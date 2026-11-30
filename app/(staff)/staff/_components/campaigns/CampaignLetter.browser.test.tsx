@@ -3,9 +3,9 @@ import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import CampaignLetter from "./CampaignLetter";
 import { exampleConditions, exampleVersions } from "./CampaignPages.examples";
-import { mailingsCopy } from "./copy";
+import { campaignsCopy } from "./copy";
 
-const copy = mailingsCopy.campaigns;
+const copy = campaignsCopy.campaigns;
 /** Whether the page says `text`, whichever element it's in and however its line wraps. */
 const says = (text: string) => expect.poll(() => document.body.textContent).toContain(text);
 

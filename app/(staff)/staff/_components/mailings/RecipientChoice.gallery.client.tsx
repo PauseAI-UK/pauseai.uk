@@ -2,7 +2,7 @@
 
 // useRecipientChoice's example (RecipientChoice.gallery.tsx): the choice, and whose letter it picks.
 import { useRecipientChoice } from "./RecipientChoice";
-import { exampleCampaignDraft, exampleMps } from "./CampaignLetterWriter.examples";
+import { exampleCampaignDraft, exampleMps } from "../campaigns/CampaignLetterWriter.examples";
 
 /** Two MPs and a letter with a part for those who signed ControlAI's letter: the choice, then who's chosen. */
 export function RecipientChoiceExample() {

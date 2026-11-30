@@ -14,10 +14,10 @@ import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { TEST_MPS } from "@/lib/politicians/test-mps";
 import type { Section } from "./report/frames";
 import { politiciansCopy } from "@/app/(staff)/staff/_components/politicians/copy";
-import { mailingsCopy } from "@/app/(staff)/staff/_components/mailings/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
 import { dashboardCopy } from "@/app/(staff)/staff/_components/dashboard/copy";
 import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
+import { campaignsCopy } from "@/app/(staff)/staff/_components/campaigns/copy";
 
 export const section: Section = { name: "Letters and bounces", part: "Staff pages", order: 100 };
 
@@ -52,7 +52,7 @@ test("Letters by count", async ({ page, request, flowDatabase }) => {
   await expect(janes).toHaveCount(0);
   await frame(page, "The letter that didn't reach");
 
-  await page.getByRole("link", { name: mailingsCopy.campaigns.showAll }).click();
+  await page.getByRole("link", { name: campaignsCopy.campaigns.showAll }).click();
   await expect(janes).toBeVisible();
   await expect(sams).toBeVisible();
   await expect(page.getByRole("row").nth(1)).toContainText("Sam Smith");
