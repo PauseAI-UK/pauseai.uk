@@ -219,6 +219,20 @@ describe("ConditionMenu", () => {
     expect(window.scrollY).toBe(before);
   });
 
+  it("keeps to as much of the window as shows, where a phone's window is bigger than its screen", async () => {
+    // As a phone has it on a page wider than its screen: the window is 1280 by 800, and 500 by 400 of it shows.
+    vi.spyOn(window, "visualViewport", "get").mockReturnValue({ width: 500, height: 400 } as VisualViewport);
+    const { button, menu } = await menuOnAPage({ above: 380 });
+    await button.click();
+    await expect.element(menu.getByText(copy.onlyTitle)).toBeVisible();
+    await expect.poll(() => window.scrollY).toBeGreaterThan(0);
+    await menu.getByText("Frontier AI letter").click();
+    await expect.element(menu.getByRole("button", { name: /^Signed/ })).toBeVisible();
+    await settled();
+    expect(box(menu.element()).bottom).toBeLessThanOrEqual(400);
+    expect(box(menu.element()).right).toBeLessThanOrEqual(500);
+  });
+
   it("neither scrolls the page nor sets its height where the browser can't hang it from its button", async () => {
     vi.spyOn(CSS, "supports").mockReturnValue(false);
     // Its button is in the window, with too little room under it for the menu.

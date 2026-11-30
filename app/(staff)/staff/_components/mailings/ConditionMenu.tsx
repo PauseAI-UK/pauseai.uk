@@ -58,8 +58,9 @@ export default function ConditionMenu({
   // Shows the menu whole under its button, by scrolling the page up as far as leaves the button near the
   // window's top, then holds it to the room it has there. At once, as the page's bubbles scroll
   // (components/ui/Bubble). Only where the browser hangs it from its button: elsewhere it's in the middle of
-  // the window (ui/Menu). The room is set here, in pixels, and by where the button is, as a browser may not
-  // work it out again once the page has scrolled (Firefox), leaving the menu as short as the room was before.
+  // the window (ui/Menu). The room is set here, in pixels, by where the button is and how much of the window
+  // shows, as a browser may not work it out again once the page has scrolled (Firefox), leaving the menu as
+  // short as the room was before.
   const fit = () => {
     if (!CSS.supports("position-area", "bottom")) return;
     const box = menu.current!;
@@ -68,10 +69,14 @@ export default function ConditionMenu({
     // How tall it is with all its choices showing, whatever it's held to.
     const whole = box.scrollHeight + 2 * parseFloat(style.borderTopWidth);
     const place = () => button.current!.getBoundingClientRect();
-    const lack = whole + gaps - (window.innerHeight - place().bottom);
+    // As much of the window as shows. On a phone, a page wider than the screen anywhere has a window wider and
+    // taller than what shows, and the browser places the menu in that.
+    const seen = window.visualViewport!;
+    const lack = whole + gaps - (seen.height - place().bottom);
     const spare = place().top - BAR_ROOM;
     if (lack > 0 && spare > 0) window.scrollBy({ top: Math.min(lack, spare), behavior: "instant" });
-    box.style.maxHeight = `${window.innerHeight - place().bottom - gaps}px`;
+    box.style.maxHeight = `${seen.height - place().bottom - gaps}px`;
+    box.style.maxWidth = `${seen.width - place().left - gaps}px`;
   };
   const groups = [...new Set(conditions.map((condition) => condition.group!))];
   const keep = (event: React.MouseEvent) => event.preventDefault();
