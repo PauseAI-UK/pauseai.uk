@@ -22,6 +22,7 @@ import {
 } from "../../../_components/mailings/actions";
 import Watching from "../../../_components/email/Watching";
 import { watchersOf } from "@/lib/email/watchers.server";
+import { watchPlace } from "@/lib/email/watchers";
 
 type Params = {
   params: Promise<{ id: string }>;
@@ -43,13 +44,12 @@ export default async function MailingPage({ params, searchParams }: Params) {
     watchersOf({ mailing: id }),
   ]);
   const watch = <Watching watchers={watchers} you={email} name="id" value={id} action={watchMailingNow} />;
-  // A draft has no band, so Watch is at the right of the trail above its title.
-  const draft = found(data).kind === "draft";
+  const place = watchPlace(found(data).kind === "draft", watch);
   return (
-    <Page kind="record" under="mailings" here={found(here)} corner={draft && watch}>
+    <Page kind="record" under="mailings" here={found(here)} corner={place.trail}>
       <MailingFor
         data={found(data)}
-        watch={!draft && watch}
+        watch={place.band}
         actions={{
           save: saveMailing,
           attach: attachToMailing,

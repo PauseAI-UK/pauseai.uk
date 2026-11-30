@@ -14,8 +14,8 @@ export const emailCopy = {
       watching ? `You and ${count - 1} more are watching this` : `${count} watching this. Watch it`,
     // Over the list of who's watching.
     heading: "Notifications about it go to",
-    nobody: "⁂ Nobody's watching it.",
-    you: "⁂ You",
+    nobody: "Nobody's watching it.",
+    you: "You",
     // Why each started, after their address.
     why: {
       created: "made it",
@@ -25,8 +25,8 @@ export const emailCopy = {
       published: "published its letter",
       "pressed watch": "pressed Watch",
     },
-    start: "⁂ Watch",
-    stop: "⁂ Stop watching",
+    start: "Watch",
+    stop: "Stop watching",
     refusals: { gone: "It's been deleted since this page loaded." },
   },
   // Why unblocking an address wasn't done, by the server's reason.
