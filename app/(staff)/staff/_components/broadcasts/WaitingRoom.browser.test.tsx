@@ -116,6 +116,24 @@ describe("WaitingRoom", () => {
     expect(page.getByRole("button", { name: replies.nothing }).elements()).toHaveLength(0);
   });
 
+  it("offers someone gone quiet Follow up, quiet, after Approve and Reject", async () => {
+    const sent = actions();
+    await render(
+      <WaitingRoom
+        state="asked"
+        people={[{ ...exampleAsked, answerable: true }]}
+        counts={exampleCounts}
+        actions={sent}
+      />,
+    );
+    await page.getByText(copy.noReply).click();
+    await expect.element(page.getByRole("button", { name: copy.letIn })).toBeVisible();
+    await page.getByRole("button", { name: answers.followUp }).click();
+    await page.getByRole("textbox", { name: answers.answerLabel }).fill("Still keen to join?");
+    await page.getByRole("button", { name: answers.send }).click();
+    await expect.poll(() => sent.answer.mock.calls.length).toBe(1);
+  });
+
   it("leaves the chat as it was when a reply doesn't go", async () => {
     const sent = { ...actions(), answer: vi.fn<WaitingRoomActions["answer"]>(async () => refused("failed")) };
     await render(

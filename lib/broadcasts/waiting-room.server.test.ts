@@ -413,6 +413,14 @@ describeWithDatabase("staff in the waiting room", () => {
     expect(await answerWaiting(id, words, "jo@pauseai.uk")).toEqual({ sent: false, reason: "gone" });
   });
 
+  it("follow up someone gone quiet, within a day of their asking", async () => {
+    await receiveWaitingRoomMessage(from(JOIN, { at: new Date() }));
+    const words = docFromText("Still keen to join? Tell us a bit about why.");
+    expect(await answerWaiting(await janeId(), words, "jo@pauseai.uk")).toEqual({ sent: true });
+    expect(said.at(-1)).toEqual({ to: JANE, words: "Still keen to join? Tell us a bit about why." });
+    expect(await jane()).toMatchObject({ state: "asked" });
+  });
+
   it("are emailed while anyone is held, at most once a day", async () => {
     expect(await emailHeld()).toBe(false);
     await asksAndReplies("hi");

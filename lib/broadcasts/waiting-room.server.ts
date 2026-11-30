@@ -319,15 +319,15 @@ export async function dismiss(id: number, by: string): Promise<FormResult<"gone"
 }
 
 /**
- * Sends staff member `by`'s answer, `body`, to person `id`, someone held or
- * let in, by WhatsApp, which takes it only within a day of their newest
- * message; sent, it answers them. Refused if they're neither, or have gone.
+ * Sends staff member `by`'s answer, `body`, to person `id`, someone held,
+ * gone quiet or let in, by WhatsApp, which takes it only within a day of their newest
+ * message; sent, it answers them. Refused if they were rejected, or have gone.
  */
 export async function answerWaiting(id: number, body: unknown, by: string): Promise<AnswerResult> {
   const doc = checkDoc(body);
   if (!doc || isBlank(doc)) return { sent: false, reason: "blank" };
   const person = await personBy("w.id", id);
-  if (!person || (person.state !== "held" && person.state !== "let-in")) return { sent: false, reason: "gone" };
+  if (!person || person.state === "dismissed") return { sent: false, reason: "gone" };
   if (!person.theirsAt || !inWindow(person.theirsAt)) return { sent: false, reason: "window" };
   if (!(await say(person, toText(doc)))) return { sent: false, reason: "failed" };
   await query("UPDATE waiting_room SET dealt_by = $2, dealt_at = $3 WHERE id = $1", [id, by.toLowerCase(), now()]);

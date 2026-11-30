@@ -121,7 +121,7 @@ function Person({ person, actions }: { person: WaitingPerson; actions: WaitingRo
         <WaitingAnswer
           person={person}
           actions={actions}
-          decide={!person.decidedAt && person.state === "held" && <Buttons person={person} actions={actions} />}
+          decide={!person.decidedAt && <Buttons person={person} actions={actions} />}
         >
           {person.state === "held" && (
             <p className={styles.why}>
@@ -129,11 +129,6 @@ function Person({ person, actions }: { person: WaitingPerson; actions: WaitingRo
             </p>
           )}
           {person.decidedAt && <Decided person={person} />}
-          {!person.decidedAt && person.state !== "held" && (
-            <div className={styles.buttons}>
-              <Buttons person={person} actions={actions} />
-            </div>
-          )}
           {person.state === "let-in" && !person.linkSentAt && <p className={styles.quiet}>{copy.linkNotSent}</p>}
         </WaitingAnswer>
       </Card>

@@ -1282,7 +1282,8 @@ in and last answered (`dealt_by`, `dealt_at`), as timed. Only To check
 is counted, as it waits for staff. On it, staff can reply to anyone,
 while WhatsApp takes our words, within a day of their newest message;
 someone held is still let in or dismissed, and someone let in can be
-marked as needing nothing more. A reply or Nothing to do answers them,
+marked as needing nothing more. Someone gone quiet can be followed up
+the same way, within a day of their asking. A reply or Nothing to do answers them,
 recording who did it; a postcode or email the site keeps answers them
 too, with no staff member, unless a message before it waits. Each person is a row
 showing their reply, which opens on their chat; rows of those to check start
