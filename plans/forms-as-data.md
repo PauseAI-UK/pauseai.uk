@@ -54,6 +54,14 @@ yes covers becomes one sentence, the same for every form:
 > by text, to the number it holds. A no is kept as "left the box
 > unticked" for each.
 
+So whoever writes a form that takes a phone number words it so that a
+yes covers texts too, as the march's box says "by email, text and phone".
+
+The yes is only ever about Updates. What a sign-up gives besides stays as
+it is: a march's sign-up puts the email on our Luma calendar, whatever
+the box says, so someone who leaves the box unticked is on Updates + Luma
+and not on Updates.
+
 The four forms in the table already follow that sentence. Today's rules
 name forms only to leave out Email your MP and the old letter form for
 texts, and neither takes a phone number, so there's nothing to leave out.
@@ -119,19 +127,6 @@ of any kind.
 
 Each can be answered by its ID. The plan above assumes the recommended
 answer.
-
-**Q5. What a yes covers.** The one rule says a yes covers the number an
-entry holds as well as its email. That's wrong for a form that takes a
-mobile for something else, "to reach you on the day" say, beside a box
-that says "by email". No form today is like that.
-
-- O1, recommended. Keep the one rule, with a rule for whoever writes a
-  form: a box on a form that takes a number says email and text, as the
-  march's does. A form that needs otherwise is the exception that takes
-  a migration.
-- O2. Each form says what its yes covers. The database then has to be
-  told for each form that differs, by a migration as today, or by a new
-  column on the entry.
 
 **Q6. Old entries with a number.** The rule is safe only if no Email your
 MP or old letter form entry holds a phone number. The code says none
