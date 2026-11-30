@@ -108,7 +108,7 @@ export async function campaignDraft(campaign: string): Promise<CampaignLetterRow
 }
 
 /** A campaign's letter before anything's written: no subject, and a letter to an MP, `greeting` and their salutation. */
-export function firstLetter(greeting: string): { subject: string; body: MailingDoc } {
+function firstLetter(greeting: string): { subject: string; body: MailingDoc } {
   return { subject: "", body: greetingLetter(greeting, "salutation") };
 }
 
