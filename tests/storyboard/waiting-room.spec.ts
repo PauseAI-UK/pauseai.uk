@@ -162,20 +162,24 @@ test("A question after joining", async ({ page: browser, request, flowDatabase }
   await logIn(browser, flowDatabase, ["supporters"]);
   await openWaitingRoom(browser);
   const priya = browser.getByRole("listitem", { name: "Priya" });
-  await expect(priya.getByText("Thanks! Is there a group that meets in Leeds?", { exact: true })).toBeVisible();
+  // Her row's second line, then the same words in her chat.
+  await expect(priya.getByText("Thanks! Is there a group that meets in Leeds?", { exact: true }).first()).toBeVisible();
   await frame(browser, "Her question, among those to check");
   story("A staff member replies, in a bubble of ours under her chat.");
   await priya.getByRole("button", { name: mailingsCopy.answers.reply }).click();
-  await priya
-    .getByRole("textbox", { name: mailingsCopy.answers.answerLabel })
-    .fill("Yes! PauseAI Leeds meets on the first Tuesday of each month.");
+  const reply = "Yes! PauseAI Leeds meets on the first Tuesday of each month.";
+  await priya.getByRole("textbox", { name: mailingsCopy.answers.answerLabel }).fill(reply);
   await frame(browser, "Writing the reply");
   await priya.getByRole("button", { name: mailingsCopy.answers.send }).click();
-  await expect(browser.getByRole("listitem", { name: "Priya" })).toHaveCount(0);
-  story("The reply goes to her by WhatsApp, and she's no longer among those to check.");
+  story("The reply goes to her by WhatsApp. Her row stays where it was, open, the reply at the end of her chat.");
+  await expect(priya.getByText(reply, { exact: true })).toBeVisible();
   await expect.poll(() => ourNewest("+447700900324")).toContain("PauseAI Leeds");
-  await frame(browser, "Nobody left to check");
+  await frame(browser, "The reply, at the end of her chat");
   await textFrame(browser, OUR_CHAT, { words: ourNewest("+447700900324") }, "Our reply, in WhatsApp");
+  story("When the page next loads, she's no longer among those to check.");
+  await openWaitingRoom(browser);
+  await expect(browser.getByRole("listitem", { name: "Priya" })).toHaveCount(0);
+  await frame(browser, "Nobody left to check");
 });
 
 test("Dismissing an advert", async ({ page: browser, request, flowDatabase }) => {
