@@ -15,11 +15,13 @@ Done:
   write to them on a campaign (#515).
 - Staff edit a campaign's subject and letter, keeping each published
   version (#516).
-
-In flight:
-
-- Staff make a new campaign, with no page in code. Each lobbying day
-  is a campaign of its own.
+- Staff make a campaign, with no code, at `/campaigns/<slug>` (#525).
+  Each lobbying day is a campaign of its own.
+- A broadcast's part can depend on where the reader's MP stands on an
+  ask, and a letter's part on any level of an ask (#536).
+- Event messages: a broadcast to everyone going to an event, whatever
+  lists they're on, about the event (#517). The lobby's steps, such as
+  asking their MP for a meeting, go this way.
 
 To build:
 
@@ -29,11 +31,12 @@ To build:
   letters that aren't automatic and aren't yet dealt with, from which
   staff set the MP's answer to the campaign's ask, or mark the reply
   dealt with. See "What the MP said", below.
-- A15. A broadcast condition on the reader's MP's answer to an ask:
-  not answered, going, declined or other. Needs nothing but #515.
 - A16. The lobby's guests grouped by MP, on its event page, with what
   each MP said, for staff to form the groups. Needs A14's answers to
   be useful.
+- A17. The broadcast's "Link to write to MP" offers staff-made
+  campaigns. #525 left its menu listing only the code's campaigns;
+  check whether a later change has fixed it.
 
 Later: Claude Haiku suggesting an MP's answer from their reply (after
 A14), and the site forming the groups itself (after A16).
@@ -123,10 +126,10 @@ say so first.
 
 ## Emails
 
-The broadcasts already have conditions for going to an event and for
-having written to their MP on a campaign, and fields for the reader's
-MP and their link to write to that MP (#515). They need one more, A15:
-a condition on the reader's MP's answer to an ask.
+The broadcasts have everything the lobby's emails need: event messages
+to those going (#517), parts for those who wrote on a campaign and for
+where their MP stands on its ask (#536), and fields for the reader's
+MP and their link to write to that MP (#515).
 
 ## The day itself
 

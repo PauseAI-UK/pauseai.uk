@@ -33,19 +33,19 @@ Done:
   them (#514).
 - Broadcast fields for the reader's MP, and a link of their own to
   write to them on a campaign (#515).
-
-In flight:
-
-- Emailing an event's guests about that event, under a consent of its
-  own for event messages, whatever lists they're on (#517, a plan).
+- Event messages: a broadcast to everyone going to the events its
+  Event filter names, whatever lists they're on, about those events
+  (#517). The Event filter counts only those going (#526).
+- Conditions in a broadcast's parts and filters on the lists are one
+  thing (#536), so a new filter is a new condition too.
 
 To build:
 
 - A8. Conferences. The `conferences` and `conference_events` tables, a
   Conferences entry in the staff sidebar, and a page for each
-  conference showing its events together. The supporters list and the
-  broadcasts get a "going to any event of a conference" filter and
-  condition. No sign-ups yet. See "Conferences", below.
+  conference showing its events together, with a button that starts an
+  event message to everyone going to any of them. No sign-ups yet. See
+  "Conferences", below.
 - A9. Shared sign-up pieces. `form_entry_luma` takes several events
   per form entry, and `addLumaGuest()` sends answers to an event's
   registration questions and an approval status as well as name and
@@ -54,8 +54,9 @@ To build:
 - A10. Sign-ups. The `conference_signups` table, with answers kept as
   question-and-answer pairs. Staff decide the sign-ups that need it,
   and edit any, on the conference's page, with each edit in the audit
-  log. The broadcasts and the supporters list get conditions and
-  filters on a sign-up's state. The CSV download gains the nights.
+  log. The supporters list gets a filter on a sign-up's state, which
+  is a broadcast condition too (#536). The CSV download gains the
+  nights.
   Needs A8. See "Decisions", below.
 - A11. PauseCon's form 1, a bespoke page and route like the march's,
   as a plain mockup for our designer. Needs A9 and A10.
@@ -64,7 +65,7 @@ To build:
   A10.
 - A13. The emails the site sends itself when something happens: the
   sign-up received, the decision, and the accommodation confirmed.
-  Needs A10 and #517's consent.
+  Needs A10.
 
 ## Conferences
 
@@ -98,8 +99,8 @@ The Conferences page lists them. A conference's page shows its events
 together, each linking to its own event page (#514), with how many are
 going, and its sign-ups: those waiting for a decision, those approved,
 with their nights, and those declined. It has a button to
-email everyone going to any of its events, and the supporters list
-gains a conference filter for the same.
+start an event message (#517) to everyone going to any of its events,
+with its events in the Event filter.
 
 ## The forms
 
@@ -293,9 +294,9 @@ sheet back, so nothing can fall out of step.
 
 Emails 1, 2 and 4 are sent by the site when they happen, with their
 words in the copy file. Emails 3, 5 and 6 are broadcasts, which need
-these conditions, and the same as filters on the supporters list:
+these filters on the supporters list, which are conditions for a
+broadcast's parts too (#536):
 
-- going to any event of a conference;
 - has signed up, and the sign-up is waiting, approved or declined;
 - approved with accommodation but hasn't sent form 2;
 - has accommodation but hasn't confirmed the hotel.
@@ -316,8 +317,9 @@ used to them.
 
 I recommend O21, if Luma lets reminders be turned off for each event.
 
-These broadcasts go to an event's guests about the event, under #517's
-consent for event messages.
+Emails 3, 5 and 6 are event messages (#517), sent to everyone going to
+PauseCon's events whatever lists they're on, with a filter on their
+sign-up where it matters.
 
 ## Personal data
 
