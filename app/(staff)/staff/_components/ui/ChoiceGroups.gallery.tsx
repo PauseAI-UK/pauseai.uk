@@ -37,6 +37,30 @@ export const choiceGroupsGallery: Example[] = [
           </StaffPage>
         ),
       },
+      {
+        label: "With a group whose choices are groups, set in under it",
+        render: () => (
+          <StaffPage as="div">
+            <div className={menuClass}>
+              <ChoiceGroups heading="Only those who…">
+                <ChoiceGroup name="example-choice-within" label="Nation">
+                  <Choices options={NATIONS} current={[]} href={() => "#"} />
+                </ChoiceGroup>
+                <ChoiceGroup name="example-choice-within" label="Where they stand" detail="2 to choose from">
+                  <ChoiceGroups within>
+                    <ChoiceGroup name="example-choice-within-in" label="Party">
+                      <Choices options={PARTIES} current={[]} href={() => "#"} />
+                    </ChoiceGroup>
+                    <ChoiceGroup name="example-choice-within-in" label="Nation, again">
+                      <Choices options={NATIONS} current={[]} href={() => "#"} />
+                    </ChoiceGroup>
+                  </ChoiceGroups>
+                </ChoiceGroup>
+              </ChoiceGroups>
+            </div>
+          </StaffPage>
+        ),
+      },
     ],
   },
   {

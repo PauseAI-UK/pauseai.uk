@@ -1,3 +1,4 @@
+import { INVITED, isAnswer, NEVER_ASKED, REPLIED, type RecordedStatus } from "@/lib/asks/asks";
 import {
   checkInline,
   checkMarks,
@@ -37,15 +38,41 @@ export const EMPTY_MAILING_DOC: MailingDoc = { type: "doc", content: [{ type: "p
 /** The mark before a condition for a part only those who don't meet it get. */
 export const NOT_CONDITION = "!";
 
-/** A condition that someone gave an answer to an ask: "<ask>:<status>". */
-export function answerCondition(ask: string, status: string): string {
-  return `${ask}:${status}`;
+/** A part's condition without NOT_CONDITION, if it has it: what a reader meets or doesn't. */
+export function plainCondition(condition: string): string {
+  return condition.startsWith(NOT_CONDITION) ? condition.slice(NOT_CONDITION.length) : condition;
+}
+
+/**
+ * A condition that someone stands on an ask as `level` says, one of the
+ * levels the politicians list's Ask filter sets in under one another: an
+ * answer, REPLIED, INVITED, ASKED or NEVER_ASKED. "<ask>:<level>".
+ */
+export function answerCondition(ask: string, level: string): string {
+  return `${ask}:${level}`;
+}
+
+/** In a condition, everyone asked, answered or not: what the Ask filter has as its blank. */
+export const ASKED = "asked";
+
+/**
+ * The conditions someone meets by where they stand on each of `asks`, by
+ * slug (Standings): an answer, with any reply (REPLIED) and everyone asked
+ * (ASKED), as the filter sets the answers under them; asked with no answer
+ * yet (INVITED), with everyone asked; or never asked (NEVER_ASKED).
+ */
+export function standingConditions(asks: string[], standings: Partial<Record<string, RecordedStatus>>): string[] {
+  return asks.flatMap((ask) => {
+    const status = standings[ask];
+    const levels = !status ? [NEVER_ASKED] : isAnswer(status) ? [status, REPLIED, ASKED] : [INVITED, ASKED];
+    return levels.map((level) => answerCondition(ask, level));
+  });
 }
 
 /** Whether a recipient gets a part for `condition`: they meet it, or for one marked NOT_CONDITION, don't. */
 function meetsCondition(recipient: MailingRecipientValues, condition: string): boolean {
   return condition.startsWith(NOT_CONDITION)
-    ? !recipient.meets.includes(condition.slice(NOT_CONDITION.length))
+    ? !recipient.meets.includes(plainCondition(condition))
     : recipient.meets.includes(condition);
 }
 

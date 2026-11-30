@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { daysInWords, SENDING_DAYS } from "./days";
-import { EMPTY_MAILING_DOC, type MailingDoc, type MailingInline } from "@/lib/mailings/doc";
+import { EMPTY_MAILING_DOC, letterFor, type MailingDoc, type MailingInline } from "@/lib/mailings/doc";
+import { NOT_ASK_SLUGS } from "@/lib/asks/asks";
+import { toText } from "@/lib/letters/format";
 import {
+  bodyFor,
+  isMpStanding,
+  registeredFor,
+  wroteIn,
   fakeRecipient,
   FIELD_WORDS,
   FIELDS_AS_WORDS,
@@ -423,6 +429,43 @@ describe("mpFieldSeenWithoutMp", () => {
   it("isn't so of a text's second version for those with an MP, but is of one for another condition", () => {
     expect(mpFieldSeenWithoutMp(doc(words(field("mpName"))), HAS_MP)).toBe(false);
     expect(mpFieldSeenWithoutMp(doc(words(field("mpName"))), "has:firstName")).toBe(true);
+  });
+
+  it("isn't so in a part, Only or Except, or a text's second version, about where their MP stands on an ask", () => {
+    expect(mpFieldSeenWithoutMp(doc(part("edm:signed", field("mpName"))))).toBe(false);
+    expect(mpFieldSeenWithoutMp(doc(part("!edm:signed", field("mpName"))))).toBe(false);
+    expect(mpFieldSeenWithoutMp(doc(words(field("mpName"))), "edm:never")).toBe(false);
+  });
+});
+
+describe("a part about where the reader's MP stands on an ask", () => {
+  const part = (condition: string, text: string) => ({
+    type: "onlyFor" as const,
+    attrs: { condition },
+    content: [{ type: "paragraph" as const, content: [{ type: "text" as const, text }] }],
+  });
+  const body: MailingDoc = {
+    type: "doc",
+    content: [part("edm:signed", "Signed"), part("!edm:signed", "Not signed"), part("!wrote:x", "Didn't write")],
+  };
+  const words = (meets: string[]) => toText(letterFor(bodyFor(body, { values: {}, meets }), { values: {}, meets }));
+
+  it("is any condition but the broadcast's own, whose words no ask's slug can be", () => {
+    expect(isMpStanding("edm:signed")).toBe(true);
+    expect(isMpStanding("!edm:never")).toBe(true);
+    for (const own of [HAS_MP, hasField("firstName"), wroteIn("x"), registeredFor("evt-1")]) {
+      expect(isMpStanding(own)).toBe(false);
+      expect(NOT_ASK_SLUGS).toContain(own.split(":")[0]);
+    }
+  });
+
+  it("goes to a reader whose MP meets it, or with Except, whose MP doesn't", () => {
+    expect(words([HAS_MP, "edm:signed"])).toBe("Signed\n\nDidn't write");
+    expect(words([HAS_MP])).toBe("Not signed\n\nDidn't write");
+  });
+
+  it("never goes to a reader with no MP, Only or Except, while the broadcast's own parts do", () => {
+    expect(words([])).toBe("Didn't write");
   });
 });
 

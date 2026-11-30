@@ -8,7 +8,7 @@ import { phoneWords } from "@/lib/phone";
 import Reply, { type ReplyHandlers } from "./CopyReply";
 import { theirReaction } from "@/lib/broadcasts/reactions";
 import { staffTime } from "@/lib/staff-time";
-import { FIELDS_AS_WORDS, SITE_ACTOR, TEXT_SENDER_NAME } from "@/lib/broadcasts/broadcasts";
+import { bodyFor, FIELDS_AS_WORDS, SITE_ACTOR, TEXT_SENDER_NAME } from "@/lib/broadcasts/broadcasts";
 import { MailingLetter } from "../mailings/MailingLetter";
 import { CopyStatus } from "../letters/CopyStatus";
 import { ChatBubble, ChatWall, TextMessage } from "./TextBubble";
@@ -98,7 +98,7 @@ function Message({ one, name }: { one: MessageCopy; name: string }) {
       at={one.sentAt}
       subject={one.subject}
     >
-      <MailingLetter doc={letterFor(one.body, merge)} />
+      <MailingLetter doc={letterFor(bodyFor(one.body, merge), merge)} />
     </ThreadEmail>
   );
 }

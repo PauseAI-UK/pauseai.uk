@@ -577,13 +577,16 @@ describeWithDatabase("politicians", () => {
     expect(await ids({ asks: [{ ask: PM, answer: [INVITED] }] })).toEqual([written, marked].sort());
     expect(await countPoliticians({ asks: [{ ask: EDINBURGH, answer: [INVITED] }] })).toBe(2);
 
-    // Email your MP isn't told of a mark, a mailing's parts aren't for it, and the Asks column doesn't sort by it.
+    // Email your MP isn't told of a mark, and the Asks column doesn't sort by it. A mailing's politicians stand on
+    // each ask as the filter finds them: an answer, asked by a mark or a letter, or, with none, never asked.
     await setStatus(marked, PM, { status: INVITED, date: null, note: "By phone" }, "jo@pauseai.uk");
     expect(await statusesOf(marked)).toEqual({});
-    const recipients = await mailingPoliticians({ ids: [marked, answered] });
-    expect(recipients.map((r) => [r.id, r.answers])).toEqual([
-      [answered, [`${EDINBURGH}:going`]],
-      [marked, []],
+    const recipients = await mailingPoliticians({ ids: [marked, answered, written, bounced] });
+    expect(recipients.map((r) => [r.id, r.standings])).toEqual([
+      [answered, { [EDINBURGH]: "going" }],
+      [bounced, {}],
+      [marked, { [EDINBURGH]: INVITED, [PM]: INVITED }],
+      [written, { [EDINBURGH]: INVITED, [PM]: INVITED }],
     ]);
     const byAsks = await listPoliticians({ sort: { key: "asks", dir: "desc" } });
     expect(byAsks[0].id).toBe(answered);

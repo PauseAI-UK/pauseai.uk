@@ -1,7 +1,16 @@
 import "server-only";
 import { cache } from "react";
-import { ASK_STATUSES, askSlug, INVITED, NAMED_ASKS, type AskKind, type AskStatus, type RecordedStatus } from "./asks";
-import { answerSql, askingLetters } from "./invited";
+import {
+  ASK_STATUSES,
+  askSlug,
+  INVITED,
+  NAMED_ASKS,
+  NOT_ASK_SLUGS,
+  type AskKind,
+  type AskStatus,
+  type RecordedStatus,
+} from "./asks";
+import { answerSql, askingLetters, standings } from "./invited";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 
@@ -105,13 +114,8 @@ const HOW_ASKED = `
      LEFT JOIN letters_from_pauseai p ON p.id = l.id LEFT JOIN mailings m ON m.id = p.mailing_id
    WHERE (c.ask = a.slug OR m.ask = a.slug) AND l.replied_at IS NOT NULL
      AND ${notTest("l.notable_person_id")}) AS replied,
-  (SELECT count(*)::int FROM (
-     SELECT st.notable_person_id AS id FROM ask_statuses st WHERE st.ask = a.slug AND st.status = '${INVITED}'
-     UNION
-     SELECT w.id FROM (${askingLetters("true")}) w WHERE w.ask = a.slug AND NOT EXISTS (
-       SELECT 1 FROM ask_statuses st WHERE st.notable_person_id = w.id AND st.ask = a.slug
-     )
-   ) i WHERE ${notTest("i.id")}) AS invited,
+  (SELECT count(DISTINCT i.id)::int FROM (${standings(() => "true")}) i
+   WHERE i.ask = a.slug AND i.status = '${INVITED}' AND ${notTest("i.id")}) AS invited,
   (SELECT count(*)::int FROM campaigns c WHERE c.ask = a.slug) AS campaigns,
   (SELECT count(*)::int FROM mailings m WHERE m.ask = a.slug AND m.state <> 'draft') AS mailings,
   (SELECT coalesce(
@@ -249,7 +253,7 @@ export async function addAsk(input: AskInput, by: string): Promise<AskChange> {
       db,
     );
     let slug = base;
-    for (let n = 2; taken.some((row) => row.slug === slug); n++) slug = `${base}-${n}`;
+    for (let n = 2; NOT_ASK_SLUGS.includes(slug) || taken.some((row) => row.slug === slug); n++) slug = `${base}-${n}`;
     await query(
       "INSERT INTO asks (slug, title, kind, date, url) VALUES ($1, $2, $3, $4, $5)",
       [slug, input.title, input.kind, input.date, input.url],

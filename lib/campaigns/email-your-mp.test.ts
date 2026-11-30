@@ -24,7 +24,7 @@ const details = {
   mpName: "Diane Dummy MP",
   constituency: "Hackney North",
   senderName: "Jane Smith",
-  statuses: {},
+  meets: [],
 };
 
 describe("campaigns", () => {
@@ -88,10 +88,10 @@ describe("letters", () => {
     });
   });
 
-  it("keeps a part only for MPs with an answer for those who gave it, and none for an ask with no answer", () => {
+  it("keeps a part only for MPs who meet its condition, such as an answer they gave", () => {
     const body = exampleLetters[bill.slug].body;
-    const signed = { ...details, statuses: { "controlai-letter": "signed" as const, "frontier-ai-letter": undefined } };
-    expect(letterValues(signed).meets).toEqual(["controlai-letter:signed"]);
+    const signed = { ...details, meets: ["controlai-letter:signed", "controlai-letter:replied"] };
+    expect(letterValues(signed).meets).toEqual(signed.meets);
     expect(toText(draftLetter(body, signed, ADDRESS))).toContain("Thank you for signing.");
     expect(toText(draftLetter(body, signed, ADDRESS))).toContain("Please come to the debate.");
     expect(toText(draftLetter(body, details, ADDRESS))).not.toContain("Thank you for signing.");

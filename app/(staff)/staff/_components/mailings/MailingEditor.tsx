@@ -13,7 +13,7 @@ import LinkPeek from "@/components/ui/LinkPeek";
 import { isLinkKey, letterExtensions, unlinkedExtensions, withoutLinks } from "@/lib/letters/extensions";
 import { isQuoted, toggleQuote } from "@/lib/letters/quotes";
 import { NOT_CONDITION } from "@/lib/mailings/doc";
-import { partFor, type MailingChoice } from "@/lib/mailings/fields";
+import { conditionLabels, partFor, type MailingChoice } from "@/lib/mailings/fields";
 import ConditionMenu from "./ConditionMenu";
 import { menuClass, menuItemClass, menuItemsClass } from "../ui/Menu";
 import styles from "./MailingEditor.module.css";
@@ -29,6 +29,8 @@ type Props = {
   fields: MailingChoice[];
   /** Who a part can be only for, such as those who signed an ask, each with how many it covers. */
   conditions: MailingChoice[];
+  /** The titles of the menus of conditions, for Only and Except, where every condition is of one kind, as asks are. */
+  conditionTitles?: { only: string; except: string };
   /**
    * A WhatsApp template's words: the same for everyone, so no parts only some
    * get, and WhatsApp's formatting, which has no links, as a web address
@@ -460,6 +462,7 @@ function Sidebar({
   editor,
   fields,
   conditions,
+  conditionTitles,
   noParts,
   textParts,
   recipients,
@@ -467,6 +470,7 @@ function Sidebar({
   editor: Editor;
   fields: MailingChoice[];
   conditions: MailingChoice[];
+  conditionTitles?: { only: string; except: string };
   noParts?: boolean;
   textParts?: ReactNode;
   recipients?: number;
@@ -535,6 +539,7 @@ function Sidebar({
               key={String(not)}
               not={not}
               conditions={conditions}
+              titles={conditionTitles}
               recipients={recipients}
               choose={(condition) =>
                 inBox
@@ -564,6 +569,7 @@ export default function MailingEditor({
   onChange,
   fields,
   conditions,
+  conditionTitles,
   whatsApp,
   textParts,
   recipients,
@@ -579,7 +585,7 @@ export default function MailingEditor({
     () => [
       ...(whatsApp ? unlinkedExtensions : letterExtensions),
       MergeField.configure({ labels: Object.fromEntries(fields.map((field) => [field.id, field.label])) }),
-      OnlyFor.configure({ labels: Object.fromEntries(conditions.map((condition) => [condition.id, condition.label])) }),
+      OnlyFor.configure({ labels: conditionLabels(conditions) }),
     ],
     [fields, conditions, whatsApp],
   );
@@ -686,6 +692,7 @@ export default function MailingEditor({
           editor={editor}
           fields={fields}
           conditions={conditions}
+          conditionTitles={conditionTitles}
           noParts={whatsApp}
           textParts={textParts}
           recipients={recipients}

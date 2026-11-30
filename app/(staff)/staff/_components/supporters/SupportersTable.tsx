@@ -11,7 +11,6 @@ import {
   type ContactState,
 } from "@/lib/supporters/contact-permissions";
 import type { SupportersPage } from "@/lib/supporters/records.server";
-import { campaignNamed } from "@/lib/content/campaigns";
 import type { SupportersSearch } from "@/lib/supporters/list-search";
 import { anyAndNone, filtersPath, pageParam, valuesOf, type Params } from "@/lib/list-params";
 import { phoneWords } from "@/lib/phone";
@@ -134,7 +133,7 @@ export function supporterColumns(search: SupportersSearch): ListColumn<Supporter
   const [nations, notNations] = anyAndNone(valuesOf(search.nation), (values) => values);
   const states = contactStates(search);
   const named = (events?.length ?? 0) > 1;
-  const wrote = Boolean(campaignNamed(search.campaign)) && search.wrote !== "no";
+  const wrote = Boolean(search.campaign.trim()) && search.wrote !== "no";
   // The MP filter finding those with an MP, any or those chosen, rather than leaving them out.
   const [mpFound] = anyAndNone(valuesOf(search.mp), (values) => values);
   const sort = SUPPORTERS_LIST.sort(search);

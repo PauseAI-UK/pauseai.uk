@@ -82,7 +82,7 @@ describe("supportersSearch", () => {
       activity: ["x", "!x"],
       contact: "x",
       event: "!",
-      campaign: "no-such-campaign",
+      campaign: "  ",
       wrote: "no",
       nation: "atlantis",
       mp: "x",
@@ -92,6 +92,11 @@ describe("supportersSearch", () => {
       page: "0",
     });
     expect(bad.filter).toEqual({ sort: "active", dir: "desc", page: 1 });
+    // Any campaign, as staff make them; one there's no such campaign for finds no one who wrote in it.
+    expect(supportersSearch({ campaign: "made-by-staff" }).filter).toMatchObject({
+      campaign: "made-by-staff",
+      wrote: true,
+    });
     expect(supportersSearch({ sort: "first" }).filter).toMatchObject({ sort: "first" });
   });
 });

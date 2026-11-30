@@ -18,10 +18,11 @@ export type Mp = {
 
 /**
  * What /api/email-your-mp/lookup answers: the MP for a postcode, what
- * they've done for each campaign, and where the postcode is, if known; or
+ * they've done for each campaign, the conditions they meet that a
+ * campaign's letter has parts for, and where the postcode is, if known; or
  * why there's none.
  */
 export type MpLookup = FormResult<
   "postcode-required" | "not-found" | "no-constituency" | "no-mp" | "failed",
-  { mp: Mp; statuses: AskStatuses; place: Place | null }
+  { mp: Mp; statuses: AskStatuses; meets: string[]; place: Place | null }
 >;

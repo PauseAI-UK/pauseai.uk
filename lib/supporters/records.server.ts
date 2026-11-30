@@ -231,10 +231,28 @@ export type SupportersPage = {
 /**
  * Going to an event, of a guest row aliased `g`: approved, and still on
  * Luma's guest list. Not someone waitlisted or awaiting approval, whom an
- * email about the day would mislead. The Event filter and a broadcast's
- * part for those going to an event both count by it.
+ * email about the day would mislead. Who is going to what is GOING_TO, and
+ * an event message finds where each registered by it.
  */
 export const GOING = "g.approval_status = 'approved' AND g.removed_at IS NULL";
+
+/**
+ * Who is going to which of our events (GOING), past or to come, a row
+ * each: the supporter (`id`) and the Luma event (`event`). The Event filter
+ * finds supporters by it, and a broadcast's parts read it for each reader,
+ * so the two can't disagree.
+ */
+export const GOING_TO = `SELECT k.supporter_id AS id, g.event_id AS event
+  FROM luma_guests g JOIN supporter_links k ON k.luma_user_id = g.user_id WHERE ${GOING}`;
+
+/**
+ * Who wrote to their MP in which campaigns, a row for each letter: the
+ * supporter (`id`) and the campaign's slug (`campaign`). The Campaign
+ * filter finds supporters by it, and a broadcast's parts read it for each
+ * reader.
+ */
+export const WROTE_IN = `SELECT k.supporter_id AS id, l.campaign
+  FROM supporter_links k JOIN letters_from_supporters l ON l.entry_id = k.form_entry_id`;
 
 /** Miles between a supporter's place and the point `lat`, `lon` (the haversine formula, on a round Earth). */
 const milesFrom = (lat: number, lon: number) =>
@@ -283,8 +301,7 @@ function anyOf(filter: Pick<SupporterFilter, NegatableSupporterFilter>): Sql[] {
   }
   if (filter.event) {
     conditions.push(
-      sql`EXISTS (SELECT 1 FROM luma_guests g JOIN supporter_links k ON k.luma_user_id = g.user_id
-       WHERE k.supporter_id = s.id AND g.event_id = ANY(${filter.event}) AND ${sql.raw(GOING)})`,
+      sql`EXISTS (SELECT 1 FROM (${sql.raw(GOING_TO)}) r WHERE r.id = s.id AND r.event = ANY(${filter.event}))`,
     );
   }
   if (filter.country) conditions.push(sql`s.country = ANY(${filter.country})`);
@@ -395,8 +412,8 @@ async function supporterConditions(
   if (filter.not) where.push(...anyOf(filter.not).map((condition) => sql`(${condition}) IS NOT TRUE`));
   if (filter.campaign) {
     where.push(
-      sql`${sql.raw(filter.wrote ? "" : "NOT ")}EXISTS (SELECT 1 FROM supporter_links k JOIN letters_from_supporters l ON l.entry_id = k.form_entry_id
-       WHERE k.supporter_id = s.id AND l.campaign = ${filter.campaign})`,
+      sql`${sql.raw(filter.wrote ? "" : "NOT ")}EXISTS (SELECT 1 FROM (${sql.raw(WROTE_IN)}) w
+       WHERE w.id = s.id AND w.campaign = ${filter.campaign})`,
     );
   }
   if (filter.firstDays) where.push(within("s.first_seen_at", filter.firstDays));
@@ -521,22 +538,28 @@ export type EventChoice = { id: string; name: string; startAt: Date };
 /** An MP to filter supporters by: their politician ID, name and constituency. */
 export type MpChoice = { id: number; name: string; constituency: string };
 
-/** What the Event and MP filters offer. */
-export type SupporterChoices = { events: EventChoice[]; mps: MpChoice[] };
+/** A campaign to filter supporters by, whether they wrote in it: its slug and title. */
+export type CampaignChoice = { slug: string; title: string };
+
+/** What the Event, Campaign and MP filters offer. */
+export type SupporterChoices = { events: EventChoice[]; campaigns: CampaignChoice[]; mps: MpChoice[] };
 
 /**
  * The Event filter's choices, newest first: our Luma events that we
- * manage, whose guests we know; and the MP filter's, by name.
+ * manage, whose guests we know; the Campaign filter's, every campaign
+ * there are letters for, those in the code, pauseai.info's old ones and
+ * those staff made, by title; and the MP filter's, by name.
  */
 export const supporterChoices = cache(async function supporterChoices(): Promise<SupporterChoices> {
-  const [events, mps] = await Promise.all([
+  const [events, campaigns, mps] = await Promise.all([
     query<EventChoice>(
       `SELECT id, name, start_at AS "startAt" FROM luma_events
        WHERE access = 'manage' AND removed_at IS NULL ORDER BY start_at DESC, id`,
     ),
+    query<CampaignChoice>("SELECT slug, title FROM campaigns ORDER BY title COLLATE english, slug"),
     query<MpChoice>(`SELECT * FROM (${MP_CHOICES}) p ORDER BY p.name COLLATE english, p.constituency`),
   ]);
-  return { events, mps };
+  return { events, campaigns, mps };
 });
 
 /**

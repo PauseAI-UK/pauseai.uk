@@ -251,6 +251,12 @@ describeWithDatabase("staff's asks", () => {
     });
   });
 
+  it("never gives an ask a slug that starts a broadcast's other conditions", async () => {
+    const event = { title: "Event", kind: "event" as const, date: null, url: null };
+    expect(await addAsk(event, JO)).toEqual({ saved: true, slug: "event-2" });
+    expect(await addAsk(event, JO)).toEqual({ saved: true, slug: "event-3" });
+  });
+
   it("changes an ask but its slug, one the code names too; its kind only while no one has answered it", async () => {
     await addAsk(RECEPTION, JO);
     const slug = "winter-reception-dec-2026";

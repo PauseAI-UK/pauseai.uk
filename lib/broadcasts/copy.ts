@@ -72,6 +72,12 @@ export const broadcastsCopy = {
       mpGroup: "Their MP",
       hasMp: "have an MP",
       hasMpOption: "Has an MP",
+      // A part about where the reader's MP stands on an ask: its menu's row, which opens to the asks, each opening to
+      // the politicians list's choices for it; then who it's for, by the ask and a choice's words, after "Only for
+      // those who", and for Except the same, as neither goes to a reader with no MP.
+      mpAskGroup: "whose MP we asked…",
+      mpStands: (ask: string, level: string) => `have an MP in “${ask}: ${level}”`,
+      mpDoesNotStand: (ask: string, level: string) => `have an MP, but not in “${ask}: ${level}”`,
     },
     // The preview's buttons, of the one made-up recipient: each field they have; a part's own words say the rest.
     previewCases: {

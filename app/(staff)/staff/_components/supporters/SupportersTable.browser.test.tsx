@@ -123,13 +123,8 @@ describe("SupportersTable", () => {
     expect(text(supporterColumns(supportersSearch({ event: "evt-1" })), "registrations", rows[0])).toBe(
       `${copy.detail.registered}; ${registrationStatus("waitlist")}`,
     );
-    // Neither filter, only an event left out, those who didn't write, or a campaign we don't have: neither column.
-    for (const params of [
-      {},
-      { event: "!evt-1" },
-      { campaign: "support-sobel-bill", wrote: "no" },
-      { campaign: "no-such-campaign" },
-    ]) {
+    // Neither filter, only an event left out, or those who didn't write: neither column.
+    for (const params of [{}, { event: "!evt-1" }, { campaign: "support-sobel-bill", wrote: "no" }]) {
       const keys = supporterColumns(supportersSearch(params)).map((c) => c.key);
       expect(keys).not.toContain("registrations");
       expect(keys).not.toContain("wrote");
@@ -336,7 +331,7 @@ describe("the supporters list in words: its downloads, cards and filters", () =>
 
   it("says a supporters search's Near as typed when it wasn't looked up, and each filter by its chip's words", () => {
     const search = supportersSearch({ q: "jo", near: "LS1", activity: "member" });
-    expect(supporterWords(search, { events: [], mps: [] })).toEqual([
+    expect(supporterWords(search, { events: [], campaigns: [], mps: [] })).toEqual([
       `${staffVocabulary.search}: jo`,
       `${supportersCopy.supporters.columns.badges}: ${supportersCopy.supporters.badges.member}`,
       `${supportersCopy.supporters.filters.near}: LS1`,

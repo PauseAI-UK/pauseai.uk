@@ -103,7 +103,7 @@ uses only rows below it:
 ```
 jobs          every feature whose work a job does
 oversight     asks, supporters, politicians, letters, broadcasts
-broadcasts    supporters, politicians, letters, mailings, campaigns
+broadcasts    asks, supporters, politicians, letters, mailings, campaigns
 events        supporters
 erasure       supporters, letters
 dashboard     asks, supporters, letters

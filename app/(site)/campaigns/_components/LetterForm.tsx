@@ -25,7 +25,10 @@ type Props = {
   /** The version of the campaign's letter to start from. */
   letter: CampaignLetter;
   mp: Mp;
+  /** What the MP has done for each campaign, kept with the draft for the page it's written on. */
   statuses: MpStatuses;
+  /** The conditions the MP meets that a campaign's letter has parts for, to start the letter. */
+  meets: string[];
   senderName: string;
   /** From the lookup: the first line of their address, under their name. */
   address: string;
@@ -40,6 +43,7 @@ export default function LetterForm({
   letter: version,
   mp,
   statuses,
+  meets,
   senderName,
   address,
   postcode,
@@ -55,7 +59,7 @@ export default function LetterForm({
     if (draft) return { letter: draft.letter, hash: draft.draftHash, version: draft.campaignLetterId };
     const letter = draftLetter(
       version.body,
-      { salutation: mp.salutation, mpName: mp.name, constituency: mp.constituency, senderName, statuses },
+      { salutation: mp.salutation, mpName: mp.name, constituency: mp.constituency, senderName, meets },
       signatureAddress(address, postcode),
     );
     return { letter, hash: draftHash(toText(letter)), version: version.id };
@@ -75,6 +79,7 @@ export default function LetterForm({
       postcode,
       mp,
       statuses,
+      meets,
       email: email.trim(),
       address,
       subject,

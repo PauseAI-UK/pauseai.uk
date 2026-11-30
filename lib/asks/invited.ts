@@ -26,6 +26,23 @@ export function askingLetters(only: string): string {
       AND coalesce(c.ask, m.ask) IS NOT NULL AND ${only}`;
 }
 
+/**
+ * Where people stand on the asks they were asked, a row each: who (`id`),
+ * which ask (`ask`), and what's recorded for them (`status`), or INVITED
+ * for one a letter put it to with nothing recorded. Someone with no row
+ * for an ask was never asked. A person's letters may put an ask more than
+ * once, so a row may repeat. `person` narrows them, given the column of
+ * each row's person, such as to one person's or a page's. The politicians
+ * list's Ask filter finds people by it, an ask's count of those invited
+ * counts by it, and the letters' parts read it for each reader
+ * (lib/mailings/doc.ts), so none of them can disagree.
+ */
+export function standings(person: (column: string) => string): string {
+  return `SELECT s.notable_person_id AS id, s.ask, s.status FROM ask_statuses s WHERE ${person("s.notable_person_id")}
+    UNION ALL SELECT w.id, w.ask, '${INVITED}' FROM (${askingLetters(person("l.notable_person_id"))}) w
+    WHERE NOT EXISTS (SELECT 1 FROM ask_statuses a WHERE a.notable_person_id = w.id AND a.ask = w.ask)`;
+}
+
 /** Whether the status in `column` (ask_statuses.status) is an answer, in SQL: any but INVITED. */
 export function answerSql(column: string): string {
   return `${column} <> '${INVITED}'`;

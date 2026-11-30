@@ -2,6 +2,12 @@ import { expect, it } from "vitest";
 import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { politicianAudience } from "./recipients.server";
+import { answerLabels } from "./fields";
+import { ASKED } from "./doc";
+import { INVITED, NEVER_ASKED, REPLIED } from "@/lib/asks/asks";
+import { asksCopy } from "@/lib/asks/copy";
+import { listAsks } from "@/lib/asks/records.server";
+import { politiciansCopy } from "@/lib/politicians/copy";
 
 describeWithDatabase("politicianAudience", () => {
   useTestDatabase();
@@ -33,11 +39,10 @@ describeWithDatabase("politicianAudience", () => {
     );
 
     const audience = await politicianAudience({ list: "politicians", params: {} });
-    expect(audience.recipients.map((r) => [r.id, r.values, r.meets])).toEqual([
+    expect(audience.recipients.map((r) => [r.id, r.values])).toEqual([
       [
         dora,
         { salutation: "", name: "Dora Dummy", constituency: "", party: "Labour (Co-op)", house: "House of Lords" },
-        ["edinburgh-conference-2026:declined", "frontier-ai-letter:signed"],
       ],
       [
         polly,
@@ -48,7 +53,31 @@ describeWithDatabase("politicianAudience", () => {
           party: "Labour (Co-op)",
           house: "House of Commons",
         },
-        ["edinburgh-conference-2026:going", "frontier-ai-letter:signed"],
+      ],
+    ]);
+    // Each meets where they stand on each ask: their answer, and the levels it's set in under; or never asked.
+    const asks = await listAsks();
+    for (const recipient of audience.recipients) {
+      const never = recipient.meets.filter((met) => met.endsWith(`:${NEVER_ASKED}`));
+      expect(never).toHaveLength(asks.length - 2);
+    }
+    const asked = (meets: string[]) => meets.filter((met) => !met.endsWith(`:${NEVER_ASKED}`)).sort();
+    expect(audience.recipients.map((r) => asked(r.meets))).toEqual([
+      [
+        "edinburgh-conference-2026:asked",
+        "edinburgh-conference-2026:declined",
+        "edinburgh-conference-2026:replied",
+        "frontier-ai-letter:asked",
+        "frontier-ai-letter:replied",
+        "frontier-ai-letter:signed",
+      ],
+      [
+        "edinburgh-conference-2026:asked",
+        "edinburgh-conference-2026:going",
+        "edinburgh-conference-2026:replied",
+        "frontier-ai-letter:asked",
+        "frontier-ai-letter:replied",
+        "frontier-ai-letter:signed",
       ],
     ]);
     expect(audience.leftOut).toEqual([
@@ -63,19 +92,30 @@ describeWithDatabase("politicianAudience", () => {
       ["party", 0],
       ["house", 0],
     ]);
-    // Each answer given, the asks newest first, each kind's answers in their order.
-    expect(audience.conditions.filter((c) => c.covers).map((c) => [c.id, c.covers])).toEqual([
-      ["edinburgh-conference-2026:going", 1],
-      ["edinburgh-conference-2026:declined", 1],
-      ["frontier-ai-letter:signed", 2],
+    // Each level of an ask, as the politicians list's Ask filter offers them and sets them in, with how many stand
+    // there, those where no one does too.
+    const ask = (slug: string) =>
+      audience.conditions
+        .filter((c) => c.id.startsWith(`${slug}:`))
+        .map((c) => [c.id.slice(slug.length + 1), c.option, c.under, c.covers]);
+    const edinburgh = "edinburgh-conference-2026";
+    expect(ask(edinburgh)).toEqual([
+      [ASKED, asksCopy.everyoneAsked.event, undefined, 2],
+      [INVITED, asksCopy.noReplyYet.event, `${edinburgh}:${ASKED}`, 0],
+      [REPLIED, politiciansCopy.politicians.anyReply, `${edinburgh}:${ASKED}`, 2],
+      ["going", asksCopy.statuses.going, `${edinburgh}:${REPLIED}`, 1],
+      ["declined", asksCopy.statuses.declined, `${edinburgh}:${REPLIED}`, 1],
+      ["other", asksCopy.statuses.other, `${edinburgh}:${REPLIED}`, 0],
+      [NEVER_ASKED, asksCopy.neverAsked.event, undefined, 0],
     ]);
+    // Each in its ask's group, by the ask's title, the asks newest first, worded for a part's box.
     const signed = audience.conditions.find((c) => c.id === "frontier-ai-letter:signed")!;
-    expect(signed).toMatchObject({ group: "Frontier AI letter to the Prime Minister", option: "Signed" });
-    expect(signed.label).toContain("signed");
-    // Every answer to every ask is offered, those no one gave too.
-    expect(audience.conditions.find((c) => c.id === "edinburgh-conference-2026:other")).toMatchObject({
-      covers: 0,
+    expect(signed).toMatchObject({
+      group: "Frontier AI letter to the Prime Minister",
+      label: answerLabels(asks)["frontier-ai-letter:signed"],
+      covers: 2,
     });
+    expect([...new Set(audience.conditions.map((c) => c.group))]).toEqual(asks.map((one) => one.title));
   });
 
   it("runs the stored filter, and finds no one with no address at all", async () => {

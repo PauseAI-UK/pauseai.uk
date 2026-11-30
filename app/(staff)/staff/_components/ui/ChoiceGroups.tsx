@@ -5,13 +5,22 @@ import styles from "./ChoiceGroups.module.css";
  * In a menu's box, groups of choices: a row each, ruled apart, its choices
  * opening under it (ChoiceGroup), or itself the choice (LoneChoice). With
  * `heading`, words over them, in line with their names and ruled off from
- * them as they are from each other.
+ * them as they are from each other. `within` a group, they're its choices,
+ * set in under its row.
  */
-export default function ChoiceGroups({ heading, children }: { heading?: ReactNode; children: ReactNode }) {
+export default function ChoiceGroups({
+  heading,
+  within = false,
+  children,
+}: {
+  heading?: ReactNode;
+  within?: boolean;
+  children: ReactNode;
+}) {
   return (
     <>
       {heading && <p className={styles.heading}>{heading}</p>}
-      <div className={styles.groups}>{children}</div>
+      <div className={within ? styles.within : styles.groups}>{children}</div>
     </>
   );
 }

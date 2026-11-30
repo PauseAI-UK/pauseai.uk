@@ -20,7 +20,7 @@ let respond: () => Promise<Response>;
 
 beforeEach(() => {
   lookups = [];
-  respond = async () => Response.json({ ok: true, mp: MP, statuses: {}, place: PLACE });
+  respond = async () => Response.json({ ok: true, mp: MP, statuses: {}, meets: [], place: PLACE });
   vi.spyOn(window, "fetch").mockImplementation(async (_url, init) => {
     if (init?.body) lookups.push(JSON.parse(String(init.body)));
     return respond();
@@ -46,6 +46,7 @@ describe("EmailYourMpTool", () => {
       postcode: "X",
       mp: MP,
       statuses: {},
+      meets: [],
       email: "",
       address: "",
       subject: "",
@@ -65,6 +66,7 @@ describe("EmailYourMpTool", () => {
       postcode: "SW1A 1AA",
       mp: MP,
       statuses: {},
+      meets: [],
       place: PLACE,
     });
     // A new lookup starts a new letter.
@@ -74,7 +76,7 @@ describe("EmailYourMpTool", () => {
   });
 
   it("goes on to the next campaign's page if the MP has done this one, saying where it came from", async () => {
-    respond = async () => Response.json({ ok: true, mp: MP, statuses: { [letterToPm.ask!]: "signed" } });
+    respond = async () => Response.json({ ok: true, mp: MP, statuses: { [letterToPm.ask!]: "signed" }, meets: [] });
     await render(<EmailYourMpTool campaign={letterToPm} />);
     await lookUp();
 
@@ -90,6 +92,7 @@ describe("EmailYourMpTool", () => {
       postcode: "SW1A 1AA",
       mp: MP,
       statuses: {},
+      meets: [],
     });
     await render(<EmailYourMpTool campaign={letterToPm} />);
     await expect.element(page.getByLabelText(copy.lookup.nameLabel)).toHaveValue("Jane Smith");
@@ -100,7 +103,15 @@ describe("EmailYourMpTool", () => {
   });
 
   it("opens with the name and postcode a broadcast's link gave after its #, over what it went with, and clears them", async () => {
-    saveLookup({ campaign: bill.slug, name: "Old", address: "1 High St", postcode: "X", mp: MP, statuses: {} });
+    saveLookup({
+      campaign: bill.slug,
+      name: "Old",
+      address: "1 High St",
+      postcode: "X",
+      mp: MP,
+      statuses: {},
+      meets: [],
+    });
     const before = window.location.href;
     window.history.replaceState(null, "", "?from=email#name=Jane+Smith&postcode=M1+1AE");
     await render(<EmailYourMpTool campaign={bill} />);
@@ -128,7 +139,12 @@ describe("EmailYourMpTool", () => {
 
   it("moves on from the PM letter to the bill even when the MP signed ControlAI's letter, as nobody has done the bill's", async () => {
     respond = async () =>
-      Response.json({ ok: true, mp: MP, statuses: { [letterToPm.ask!]: "signed", "controlai-letter": "signed" } });
+      Response.json({
+        ok: true,
+        mp: MP,
+        statuses: { [letterToPm.ask!]: "signed", "controlai-letter": "signed" },
+        meets: [],
+      });
     await render(<EmailYourMpTool campaign={letterToPm} />);
     await lookUp();
 
@@ -139,7 +155,7 @@ describe("EmailYourMpTool", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new DOMException("blocked", "SecurityError");
     });
-    respond = async () => Response.json({ ok: true, mp: MP, statuses: { [letterToPm.ask!]: "signed" } });
+    respond = async () => Response.json({ ok: true, mp: MP, statuses: { [letterToPm.ask!]: "signed" }, meets: [] });
     await render(<EmailYourMpTool campaign={letterToPm} />);
     await lookUp();
 
@@ -148,7 +164,7 @@ describe("EmailYourMpTool", () => {
     expect(navigation.pushed).toEqual([]);
 
     // The MP hasn't done it: nothing's done, but there's still nowhere to go.
-    respond = async () => Response.json({ ok: true, mp: MP, statuses: {} });
+    respond = async () => Response.json({ ok: true, mp: MP, statuses: {}, meets: [] });
     await page.getByRole("button", { name: copy.lookup.button }).click();
     await expect.element(page.getByRole("alert")).toHaveTextContent(copy.form.storageFailed);
     await expect.element(page.getByText(letterToPm.alreadyDone!)).not.toBeInTheDocument();
@@ -184,7 +200,7 @@ describe("EmailYourMpTool", () => {
   });
 
   it("shows an MP with no email, and stays", async () => {
-    respond = async () => Response.json({ ok: true, mp: { ...MP, email: null }, statuses: {} });
+    respond = async () => Response.json({ ok: true, mp: { ...MP, email: null }, statuses: {}, meets: [] });
     await render(<EmailYourMpTool campaign={letterToPm} />);
     await lookUp();
 
@@ -194,7 +210,7 @@ describe("EmailYourMpTool", () => {
   });
 
   it("goes on to write to an MP whose address bounced, as the letter waits until it works", async () => {
-    respond = async () => Response.json({ ok: true, mp: { ...MP, unreachable: true }, statuses: {} });
+    respond = async () => Response.json({ ok: true, mp: { ...MP, unreachable: true }, statuses: {}, meets: [] });
     await render(<EmailYourMpTool campaign={letterToPm} />);
     await lookUp();
     await vi.waitFor(() => expect(navigation.pushed).toEqual([`/campaigns/${letterToPm.slug}/write`]));

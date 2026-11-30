@@ -48,6 +48,7 @@ describe("a campaign page's sections", () => {
       postcode: "SW1A 1AA",
       mp: MP,
       statuses: { [letterToPm.ask!]: "signed" },
+      meets: [],
       movedFrom: letterToPm.slug,
     });
     await render(<CampaignHero title="The bill" campaignSlug={bill.slug} />);
@@ -62,6 +63,7 @@ describe("a campaign page's sections", () => {
       postcode: "SW1A 1AA",
       mp: MP,
       statuses: {},
+      meets: [],
     });
     await render(<CampaignHero title="The bill" campaignSlug={bill.slug} />);
     await expect.element(page.getByRole("heading", { level: 1 })).toBeVisible();

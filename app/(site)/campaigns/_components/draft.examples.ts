@@ -79,6 +79,7 @@ export const exampleLookup: Lookup = {
   postcode: "SW1A 1AA",
   mp: exampleMp,
   statuses: {},
+  meets: [],
 };
 
 /** A letter to the PM's campaign, written and ready to preview. */
@@ -88,6 +89,7 @@ export const exampleDraft: Draft = {
   postcode: "sw1a 1aa",
   mp: exampleMp,
   statuses: {},
+  meets: [],
   email: "jane@example.com",
   address: "1 High St\nLondon",
   subject: "My subject",

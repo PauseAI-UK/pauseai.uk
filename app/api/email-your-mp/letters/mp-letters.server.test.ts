@@ -48,7 +48,7 @@ async function testDraft(version?: CampaignLetter): Promise<string> {
         mpName: "Testy McTestface MP",
         constituency: "Testshire",
         senderName: "Jane Smith",
-        statuses: {},
+        meets: [],
       },
       signatureAddress("1 High Street\nTestville", "zz9 9zz"),
     ),

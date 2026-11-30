@@ -1,7 +1,6 @@
 // The supporters list: its page, every parameter its URL takes and its
 // sortable columns (defineStaffList, lib/staff-lists.ts), and what its URL's
 // filters mean and find. Its filter bar is ./list-filters.ts.
-import { campaignNamed } from "@/lib/content/campaigns";
 import { among, anyAndNone, notOf, pageNumber, rowId, type ParamValue } from "@/lib/list-params";
 import { COUNTRIES } from "@/lib/politicians/filters";
 import { defineStaffList, type SearchOf, type SortOf } from "@/lib/staff-lists";
@@ -93,13 +92,13 @@ export function supportersSearch(params: Partial<Record<string, ParamValue>>): S
   const [mps, notMps] = anyAndNone(search.mp, (values) => values.flatMap((value) => rowId(value) ?? []));
   const [anyMp, noMp] = anyAndNone(search.mp, (values) => values.filter((value) => value === ANY_MP));
   const miles = NEAR_MILES.find((n) => String(n) === search.within) ?? NEAR_MILES[1];
-  const campaign = campaignNamed(search.campaign);
+  const campaign = search.campaign.trim() || undefined;
   const filter: SupporterFilter = {
     search: search.q.trim() || undefined,
     activity: badges,
     contact: states,
     event: events,
-    campaign: campaign?.slug,
+    campaign,
     wrote: campaign ? search.wrote !== "no" : undefined,
     country: countries,
     mp: mps,

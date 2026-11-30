@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { FAILURES_TO_STOP } from "./days";
 import {
   eventsOf,
+  isMpStanding,
   mpLinkCampaign,
   registeredFor,
   REST_MINUTES,
@@ -15,7 +16,13 @@ import {
   type BroadcastTerms,
 } from "./broadcasts";
 import type { Topic } from "@/lib/supporters/contact-permissions";
-import { checkMailingDoc, fieldsIn, type MailingRecipientValues } from "@/lib/mailings/doc";
+import {
+  checkMailingDoc,
+  conditionsIn,
+  fieldsIn,
+  plainCondition,
+  type MailingRecipientValues,
+} from "@/lib/mailings/doc";
 import { now } from "@/lib/now";
 import type { StoredFilter } from "@/lib/stored-filters";
 import { staffTime } from "@/lib/staff-time";
@@ -251,19 +258,40 @@ const termsOf = (broadcast: Pick<Due, "channel" | "topics">): BroadcastTerms => 
   topics: broadcast.topics,
 });
 
+/** The conditions a broadcast's words turn on: its parts', and its template's second variant's. */
+async function conditionsUsed(id: number): Promise<Set<string>> {
+  const [row] = await query<{ body: unknown; condition: string | null }>(
+    "SELECT m.body, t.condition FROM mailings m LEFT JOIN whatsapp_templates t ON t.id = m.template_id WHERE m.id = $1",
+    [id],
+  );
+  return new Set([
+    ...conditionsIn(checkMailingDoc(row.body)!).map(plainCondition),
+    ...(row.condition ? [row.condition] : []),
+  ]);
+}
+
 /**
  * Starts a broadcast that's due: a copy for each it goes to now, once to
  * each address, each with its Message-ID and the topics whose yes it goes
  * under. All in one statement, as a broadcast can go to thousands and a
  * run has seconds. Its unsubscribe link's token is made as it goes
- * (newToken).
+ * (newToken). Each copy keeps the conditions its reader meets, but where
+ * their MP stands on the asks its words don't turn on, of which there are
+ * many for each reader.
  */
 async function start(broadcast: Due): Promise<void> {
-  const { recipients } = await supporterAudience(broadcast.filter, termsOf(broadcast));
+  const [{ recipients }, used] = await Promise.all([
+    supporterAudience(broadcast.filter, termsOf(broadcast)),
+    conditionsUsed(broadcast.id),
+  ]);
   const rows = recipients.map((recipient) => ({
     supporter_id: recipient.id,
     address: recipient.address,
-    merge_values: { name: recipient.name, values: recipient.values, meets: recipient.meets },
+    merge_values: {
+      name: recipient.name,
+      values: recipient.values,
+      meets: recipient.meets.filter((condition) => !isMpStanding(condition) || used.has(condition)),
+    },
     rfc_message_id: newMessageId(),
     topics: recipient.topics,
   }));

@@ -9,6 +9,8 @@ import {
   isBlankMailing,
   isUnwritten,
   letterFor,
+  plainCondition,
+  standingConditions,
   type MailingDoc,
 } from "./doc";
 
@@ -109,6 +111,27 @@ describe("fieldsIn and conditionsIn", () => {
 
   it("lists each condition once", () => {
     expect(conditionsIn(letter)).toEqual(["signed", "going"]);
+  });
+});
+
+describe("standingConditions", () => {
+  it("is each level someone is in on each ask, as the Ask filter sets them in under one another", () => {
+    const standings = { edm: "signed", gala: "invited" } as const;
+    expect(standingConditions(["edm", "gala", "dinner"], standings)).toEqual([
+      "edm:signed",
+      "edm:replied",
+      "edm:asked",
+      "gala:invited",
+      "gala:asked",
+      "dinner:never",
+    ]);
+  });
+});
+
+describe("plainCondition", () => {
+  it("is a part's condition without the mark of Except", () => {
+    expect(plainCondition("!edm:signed")).toBe("edm:signed");
+    expect(plainCondition("edm:signed")).toBe("edm:signed");
   });
 });
 

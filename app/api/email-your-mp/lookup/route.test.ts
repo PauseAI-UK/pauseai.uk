@@ -13,9 +13,10 @@ function lookup(body: unknown) {
 describeWithDatabase("POST /api/email-your-mp/lookup", () => {
   useTestDatabase();
 
-  it("returns the MP and their statuses", async () => {
+  it("returns the MP, their statuses, and the conditions they meet that a campaign's letter has a part for", async () => {
     const id = await addTestPolitician();
     await setStatus(id, "frontier-ai-letter", { status: "signed", date: null, note: "" }, "jo@pauseai.uk");
+    await setStatus(id, "controlai-letter", { status: "signed", date: null, note: "" }, "jo@pauseai.uk");
     const res = await lookup({ postcode: "SW1A 1AA" });
     expect(await res.json()).toEqual({
       ok: true,
@@ -28,7 +29,9 @@ describeWithDatabase("POST /api/email-your-mp/lookup", () => {
         isTest: false,
         unreachable: false,
       },
-      statuses: { "frontier-ai-letter": "signed" },
+      statuses: { "frontier-ai-letter": "signed", "controlai-letter": "signed" },
+      // The bill's letter thanks those who signed ControlAI's letter; no letter has a part for the other.
+      meets: ["controlai-letter:signed"],
       place: { latitude: 51.501009, longitude: -0.141588 },
     });
   });

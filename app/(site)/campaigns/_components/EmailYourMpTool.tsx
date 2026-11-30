@@ -113,7 +113,7 @@ export default function EmailYourMpTool({ campaign, showTestMps }: Props) {
     try {
       const result = await postJson<MpLookup>("/api/email-your-mp/lookup", { postcode });
       if (!result.ok) return setError(REFUSED[result.reason]);
-      const { mp, statuses, place } = result;
+      const { mp, statuses, meets, place } = result;
       const target = campaignToMoveTo(campaign, statuses) ?? campaign;
       // The target is never one the MP has done: there's always one to move on to.
       const canWrite = !!mp.email;
@@ -127,6 +127,7 @@ export default function EmailYourMpTool({ campaign, showTestMps }: Props) {
           postcode: postcode.trim(),
           mp,
           statuses,
+          meets,
           movedFrom,
           place,
         });

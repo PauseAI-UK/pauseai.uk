@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { campaignBySlug } from "@/lib/content/email-your-mp";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { LIST_ORDER } from "@/lib/supporters/list-filters";
 import SupporterFilters from "./SupporterFilters";
@@ -17,8 +16,9 @@ describe("SupporterFilters", () => {
     { id: "evt-2", name: "Oxford talk", startAt: new Date("2026-10-12T18:00:00Z") },
   ];
   const mps = [{ id: 7, name: "Mo Manchester", constituency: "Manchester Central" }];
-  const choices = { events, mps };
-  const none = { events: [], mps: [] };
+  const campaigns = [{ slug: "made-by-staff", title: "Made by staff" }];
+  const choices = { events, campaigns, mps };
+  const none = { events: [], campaigns: [], mps: [] };
 
   // A list's value by text: a yes to each of its topics that goes by it.
   const textLuma = "text:newsletter:yes text:events:yes";
@@ -281,10 +281,10 @@ describe("SupporterFilters", () => {
     expect(chips()).toEqual([`${copy.filters.near}: ${copy.filters.failed("Leeds")}, ${copy.filters.miles(25)}`]);
   });
 
-  it("joins a campaign and whether they wrote in it", async () => {
-    const { filter, ...search } = supportersSearch({ campaign: "support-sobel-bill", wrote: "no" });
+  it("joins a campaign, any the campaigns table has, and whether they wrote in it", async () => {
+    const { filter, ...search } = supportersSearch({ campaign: "made-by-staff", wrote: "no" });
     void filter;
-    await render(<SupporterFilters search={search} choices={none} />);
-    expect(chips()).toEqual([campaignBySlug("support-sobel-bill")!.title, copy.filters.wrote.no]);
+    await render(<SupporterFilters search={search} choices={{ ...none, campaigns }} />);
+    expect(chips()).toEqual(["Made by staff", copy.filters.wrote.no]);
   });
 });

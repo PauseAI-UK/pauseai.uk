@@ -1,5 +1,4 @@
 import "server-only";
-import { campaignNamed } from "@/lib/content/campaigns";
 import { notValue, valuesOf, type Params } from "@/lib/list-params";
 import { COUNTRIES } from "@/lib/politicians/filters";
 import { query } from "@/lib/server/db.server";
@@ -16,8 +15,9 @@ import { ANY_MP, NEAR_MILES, SUPPORTER_BADGES } from "./supporters";
 /** What each of the supporters list's parameters can be. */
 async function supporterValues(params: Params): Promise<Known<(typeof SUPPORTERS_LIST.choosing)[number]>> {
   const plain = (name: string) => valuesOf(params[name]).map((value) => notValue(value).value);
-  const [found, mps] = await Promise.all([
+  const [found, campaigns, mps] = await Promise.all([
     query<{ id: string }>("SELECT id FROM luma_events WHERE id = ANY($1)", [plain("event")]),
+    query<{ slug: string }>("SELECT slug FROM campaigns WHERE slug = ANY($1)", [valuesOf(params.campaign)]),
     query<{ id: string }>(`SELECT p.id::text AS id FROM (${MP_CHOICES}) p WHERE p.id::text = ANY($1)`, [plain("mp")]),
   ]);
   return {
@@ -25,7 +25,7 @@ async function supporterValues(params: Params): Promise<Known<(typeof SUPPORTERS
     activity: SUPPORTER_BADGES,
     contact: plain("contact").filter((value) => value.split(" ").every((part) => contactState(part))),
     event: found.map((row) => row.id),
-    campaign: valuesOf(params.campaign).filter((slug) => campaignNamed(slug)),
+    campaign: campaigns.map((row) => row.slug),
     wrote: ["no"],
     nation: COUNTRIES,
     mp: [ANY_MP, ...mps.map((row) => row.id)],

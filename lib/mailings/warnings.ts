@@ -3,7 +3,7 @@
 import { ANSWER_CHOICES, type AskKind, type AskStatus } from "@/lib/asks/asks";
 import { answerCondition } from "./doc";
 
-/** Someone a mailing goes to, with the answers they've given (MailingPolitician's `answers`). */
+/** Someone a mailing goes to, with the conditions they meet, among them their answers (standingConditions()). */
 type Answering = { id: number; name: string; meets: string[] };
 
 /** Of those a mailing goes to, those who have already answered its ask, each with their answer, and how many gave each. */

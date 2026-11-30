@@ -489,7 +489,7 @@ export const FEATURES = {
   mailings: ["accounts", "email", "asks", "politicians", "letters"],
   campaigns: ["accounts", "email", "asks", "politicians", "letters", "mailings"],
   letters: ["accounts", "email", "asks"],
-  broadcasts: ["accounts", "email", "supporters", "politicians", "letters", "mailings", "campaigns"],
+  broadcasts: ["accounts", "email", "asks", "supporters", "politicians", "letters", "mailings", "campaigns"],
   oversight: ["accounts", "email", "asks", "supporters", "politicians", "letters", "broadcasts"],
   dashboard: ["accounts", "asks", "supporters", "letters"],
   press: ["accounts", "email"],

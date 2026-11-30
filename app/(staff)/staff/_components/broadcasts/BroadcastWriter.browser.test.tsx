@@ -4,7 +4,7 @@ import { page, userEvent } from "vitest/browser";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import type { WhatsAppTemplate, WhatsAppVariant, WrittenBroadcast } from "@/lib/broadcasts/drafts.server";
 import { londonWhen, staffTime } from "@/lib/staff-time";
-import { textCost } from "@/lib/broadcasts/broadcasts";
+import { HAS_MP, textCost } from "@/lib/broadcasts/broadcasts";
 import { SENDING_DAYS } from "@/lib/broadcasts/days";
 import { GMAIL_DAILY_LIMIT } from "@/lib/email/gmail-connect";
 import { chooseDay } from "@/tests/browser/date-picker";
@@ -755,6 +755,30 @@ describe("BroadcastWriter, by email", () => {
       draft: { ...exampleBroadcastEmail, body: { type: "nonsense" } as unknown as typeof exampleBroadcastEmail.body },
     });
     await expect.element(page.getByText(copy.problems["no-letter"]).last()).toBeVisible();
+  });
+
+  it("previews a part about where their MP stands for one with an MP, Only or Except, and neither for one without", async () => {
+    const part = (condition: string, text: string) => ({
+      type: "onlyFor" as const,
+      attrs: { condition },
+      content: [{ type: "paragraph" as const, content: [{ type: "text" as const, text }] }],
+    });
+    const body = { type: "doc" as const, content: [part("edm:signed", "Thank you."), part("!edm:signed", "Sign it?")] };
+    const signed = { id: "edm:signed", label: "have an MP who signed", covers: 1, group: "EDM", option: "Signed" };
+    await renderWriter({
+      draft: { ...exampleBroadcastEmail, body },
+      data: { ...exampleBroadcastData, conditions: [...exampleBroadcastData.conditions, signed] },
+    });
+    const preview = page.getByRole("region", { name: copy.sections.preview });
+    await expect.element(preview.getByText("Thank you.")).toBeVisible();
+    await button(signed.label).click();
+    await expect.element(preview.getByText("Sign it?")).toBeVisible();
+    await expect.element(preview.getByText("Thank you.")).not.toBeInTheDocument();
+    // Whether they have an MP is a button too, as neither part says anything of one without.
+    await button(copy.previewCases[HAS_MP]).click();
+    await expect.element(preview.getByText("Sign it?")).not.toBeInTheDocument();
+    await button(signed.label).click();
+    await expect.element(preview.getByText("Thank you.")).not.toBeInTheDocument();
   });
 
   it("copes with a condition it has no words for, and a part for all but those", async () => {

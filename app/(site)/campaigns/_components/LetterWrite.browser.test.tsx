@@ -29,7 +29,9 @@ describe("LetterWrite", () => {
   });
 
   it("says so above the bill's letter when the MP signed ControlAI's letter, with the letter's part for them, and nowhere else", async () => {
-    saveLookup({ ...LOOKUP, campaign: bill.slug, statuses: { [CONTROLAI_LETTER_ASK]: "signed" } });
+    // The lookup tells the form the conditions the MP meets that a letter has a part for.
+    const meets = [`${CONTROLAI_LETTER_ASK}:signed`];
+    saveLookup({ ...LOOKUP, campaign: bill.slug, statuses: { [CONTROLAI_LETTER_ASK]: "signed" }, meets });
     const signed = await render(<LetterWrite campaign={bill} letter={toBill} />);
     await expect.element(page.getByText(copy.sobelBill.signedNote.after, { exact: false })).toBeVisible();
     await expect

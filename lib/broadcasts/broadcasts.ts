@@ -1,11 +1,13 @@
 import { contactStates, listOf, listValue, TOPICS, type Topic } from "@/lib/supporters/contact-permissions";
 import { toText } from "@/lib/letters/format";
+import { NOT_ASK_SLUGS } from "@/lib/asks/asks";
 import {
   fieldsIn,
   greetingLetter,
   inlinesOf,
   isBlankMailing,
   letterFor,
+  plainCondition,
   type MailingDoc,
   type MailingRecipientValues,
 } from "@/lib/mailings/doc";
@@ -345,6 +347,34 @@ export function isMpField(field: string): boolean {
 /** The condition that someone has an MP, which every field about their MP needs. */
 export const HAS_MP = `has:${MP_NAME}`;
 
+/**
+ * Whether a condition, with NOT_CONDITION or without, is about where the
+ * reader's MP stands on an ask, "<ask>:<level>" (answerCondition()): any
+ * but the broadcast's own, which start with words no ask's slug can be
+ * (NOT_ASK_SLUGS), "has:", "wrote:" and "event:".
+ */
+export function isMpStanding(condition: string): boolean {
+  return !NOT_ASK_SLUGS.includes(plainCondition(condition).split(":")[0]);
+}
+
+/** Whether only readers with an MP get a part for `condition`: one for those with an MP, or about where their MP stands, Only or Except (bodyFor()). */
+function needsMp(condition: string): boolean {
+  return condition === HAS_MP || isMpStanding(condition);
+}
+
+/**
+ * A broadcast's words as `reader` gets them, to fill in with letterFor():
+ * for a reader with no MP, without the parts about where their MP stands on
+ * an ask, Only or Except, as such a part says nothing of them.
+ */
+export function bodyFor(body: MailingDoc, reader: MailingRecipientValues): MailingDoc {
+  if (reader.meets.includes(HAS_MP)) return body;
+  return {
+    ...body,
+    content: body.content.filter((block) => block.type !== "onlyFor" || !isMpStanding(block.attrs.condition)),
+  };
+}
+
 /** Each merge field's words, as a template's row and a title say it. */
 export const FIELD_WORDS: Record<string, string> = {
   ...broadcastsCopy.broadcastPages.fieldWords,
@@ -534,7 +564,7 @@ export function wroteIn(slug: string): string {
   return `wrote:${slug}`;
 }
 
-/** The condition that someone is going to Luma event `id`, past or to come, as the Event filter counts it (GOING in lib/supporters/records.server.ts). */
+/** The condition that someone is going to Luma event `id`, past or to come, as the Event filter finds it (GOING_TO in lib/supporters/records.server.ts). */
 export function registeredFor(id: string): string {
   return `event:${id}`;
 }
@@ -672,13 +702,13 @@ export type SchedulingBroadcast = {
 
 /**
  * Whether someone without an MP would see a field about their MP in `body`:
- * one outside a part for those with an MP. A text's second version, for
- * those who meet `condition`, is seen only by those with one when that's
- * its condition; its first, which has no parts, by anyone.
+ * one outside a part only those with an MP get (needsMp()). A text's second
+ * version, for those who meet `condition`, is seen only by those with one
+ * when that's such a condition; its first, which has no parts, by anyone.
  */
 export function mpFieldSeenWithoutMp(body: MailingDoc, condition?: string): boolean {
-  if (condition === HAS_MP) return false;
-  const seen = body.content.filter((block) => block.type !== "onlyFor" || block.attrs.condition !== HAS_MP);
+  if (condition && needsMp(condition)) return false;
+  const seen = body.content.filter((block) => block.type !== "onlyFor" || !needsMp(block.attrs.condition));
   return fieldsIn({ type: "doc", content: seen }).some(isMpField);
 }
 

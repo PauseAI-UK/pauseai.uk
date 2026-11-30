@@ -21,6 +21,7 @@ function sent(place?: Place | null) {
     postcode: "SW1A 1AA",
     mp: MP,
     statuses: {},
+    meets: [],
     place,
   });
   markSent({ campaign: letterToPm.slug, mpName: MP.name });

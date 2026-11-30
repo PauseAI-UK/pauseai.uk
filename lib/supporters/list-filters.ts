@@ -2,7 +2,6 @@
 import type { ReactNode } from "react";
 import { WAYS, listsBy, listValue, type List, type Way } from "./contact-permissions";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
-import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
 import type { SupporterChoices, SupportersPage } from "./records.server";
 import { WINDOW_OPTIONS } from "@/lib/time-windows";
 import { SUPPORTERS_LIST } from "./list-search";
@@ -30,7 +29,7 @@ function nearWords(text: string, found: SupportersPage["near"]): string {
 }
 
 /**
- * What the supporters list's bar offers: the events and MPs there are; the
+ * What the supporters list's bar offers: the events, campaigns and MPs there are; the
  * Near filter as typed, and what it found, once looked up; and each
  * channel's icon, for the Subscriptions filter's headings.
  */
@@ -58,7 +57,7 @@ export type SupporterBarChoices = SupporterChoices & {
  */
 export const SUPPORTER_FILTERS = listFilters(
   SUPPORTERS_LIST,
-  ({ events, mps, near, found, channelIcon, listHelp }: SupporterBarChoices) => {
+  ({ events, campaigns, mps, near, found, channelIcon, listHelp }: SupporterBarChoices) => {
     const copy = supportersCopy.supporters.filters;
     const { columns } = supportersCopy.supporters;
     return {
@@ -89,7 +88,7 @@ export const SUPPORTER_FILTERS = listFilters(
       },
       campaign: {
         label: copy.campaign,
-        options: CAMPAIGN_NAMES.map((campaign) => ({ value: campaign.slug, label: campaign.title })),
+        options: campaigns.map((campaign) => ({ value: campaign.slug, label: campaign.title })),
       },
       wrote: { label: copy.campaign, after: "campaign", options: choicesOf(copy.wrote) },
       first: { label: copy.first, options: WINDOW_OPTIONS },

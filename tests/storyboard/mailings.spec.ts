@@ -272,7 +272,11 @@ test("A link, and a part made for everyone", async ({ page, request, flowDatabas
   await page.keyboard.type("Thank you for your answer.");
   const menu = await openBubble(page.getByRole("button", { name: words.addOnlyFor }));
   await menu.locator("summary").first().click();
-  await menu.locator("details[open]").getByRole("button").first().click();
+  // Those who gave any reply, as the thank-you is for an answer.
+  await menu
+    .locator("details[open]")
+    .getByRole("button", { name: new RegExp(`^${politiciansCopy.politicians.anyReply}`) })
+    .click();
   const cross = letter.getByRole("button", { name: words.forEveryone });
   await expect(cross).toBeVisible();
   await saved();
