@@ -216,7 +216,12 @@ export default function CampaignView({
             )
           }
         >
-          <CampaignLetter versions={versions} conditions={conditions} unpublished={draft ?? undefined} />
+          <CampaignLetter
+            versions={versions}
+            conditions={conditions}
+            unpublished={draft ?? undefined}
+            staffWrite={draft !== undefined}
+          />
         </Card>
         <Card span={3} as="div">
           <div className={styles.recipientsHead}>

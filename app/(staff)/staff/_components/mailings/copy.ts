@@ -152,6 +152,8 @@ export const mailingsCopy = {
       postcode: "Postcode",
     } as Record<string, string>,
     noText: "We've lost the text.",
+    // In place of the letter, for a campaign staff made whose letter they haven't published yet.
+    notPublished: "⁂ No letter has been published yet.",
   },
   // What a mailing's buttons and forms say when the site refuses them (lib/form-result.ts), by the reason it gives.
   // Those said at the top of the page are said once the page has caught up with what changed.
