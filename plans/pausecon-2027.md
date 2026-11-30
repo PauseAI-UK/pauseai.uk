@@ -175,6 +175,11 @@ you'll get a Luma confirmation email for each day you ticked. If you
 applied for the accommodation, we will send a second form soon with
 further details."
 
+Only the panel and accommodation need approval, so "Once approved"
+needs rewording by the organisers: the other days are confirmed by
+Luma straight away, and the panel once approved. The page can say
+which applies to each person, from what they ticked.
+
 When they send it, the site registers them on Luma for each day they
 ticked that doesn't need approval, so Luma sends its own confirmation.
 If they need accommodation or ticked the panel, their sign-up waits
@@ -354,11 +359,6 @@ what happens to someone approved who never presses it?
 
 Q30. Access and accessibility needs. Who needs to see them (the venue,
 the hotel?), and can they be deleted soon after PauseCon?
-
-Q32. "Once approved". The message after sending says "Once approved,
-you'll get a Luma confirmation email for each day you ticked". Does
-every day now need approval, or only the panel and accommodation, as
-section 3 says?
 
 Q33. The march. Does someone who hasn't signed up for the march get
 turned away, or is question 13 a nudge? If a nudge, the form could
