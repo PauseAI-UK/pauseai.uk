@@ -22,17 +22,22 @@ const copy = mailingsCopy.campaigns;
  * parts only for some MPs boxed, by `conditions`' labels. Under it, a
  * quiet line of when it was published, by whom, and how many letters
  * started from it; and if there's been more than one, "Earlier versions",
- * which opens the list to choose another.
+ * which opens the list to choose another. With none, that staff haven't
+ * published one yet, for a campaign whose letter is theirs to write, or
+ * else that its text is lost.
  */
 export default function CampaignLetter({
   versions,
   conditions = {},
   unpublished,
+  staffWrite = false,
 }: {
   versions: CampaignVersion[];
   conditions?: Record<string, string>;
   /** A draft with changes that aren't published, said under the version's line. */
   unpublished?: { updatedAt: Date; updatedBy: string | null };
+  /** Whether its letter is staff's to write: one in the code, or one they made. */
+  staffWrite?: boolean;
 }) {
   const [key, setKey] = useState(versions[0]?.key ?? "");
   const [choosing, setChoosing] = useState(false);
@@ -64,7 +69,7 @@ export default function CampaignLetter({
         </MailEmail>
       ) : (
         <p>
-          <Muted>{version ? copy.ownDrafts : copy.noText}</Muted>
+          <Muted>{version ? copy.ownDrafts : staffWrite ? copy.notPublished : copy.noText}</Muted>
         </p>
       )}
       {choosing ? (

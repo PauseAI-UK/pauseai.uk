@@ -38,6 +38,9 @@ describe("CampaignLetter", () => {
     await says(copy.versionLine(null, null, 4));
     await rerender(<CampaignLetter versions={[]} />);
     await says(copy.noText);
+    // One whose letter staff write hasn't been published yet, rather than lost.
+    await rerender(<CampaignLetter versions={[]} staffWrite />);
+    await says(copy.notPublished);
   });
 
   it("says the letters from before versions keep their own drafts, when they're all there is", async () => {

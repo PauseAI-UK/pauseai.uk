@@ -1,9 +1,10 @@
 "use client";
 
+import { useOptimistic } from "react";
 import Actions from "@/components/ui/Actions";
+import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Controls";
 import { Field, Hint } from "@/components/ui/Field";
-import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { Ask } from "@/lib/asks/records.server";
 import type { FormResult } from "@/lib/form-result";
 import type { EditableCampaign } from "@/lib/mailings/made-campaigns.server";
@@ -37,10 +38,20 @@ export default function CampaignForm({
   save: (form: FormData) => Promise<FormResult<CampaignSaveRefusal>>;
   remove: (form: FormData) => Promise<FormResult<"in-use" | "gone">>;
 }) {
+  // Save, pending while it saves: it's outside the form, so SubmitButton can't tell.
+  const [saving, setSaving] = useOptimistic(false);
   return (
     <Grid>
       <Card span={3}>
-        <ResultForm stack action={save} says={copy.refusals}>
+        <ResultForm
+          stack
+          id="campaign-form"
+          action={(form) => {
+            setSaving(true);
+            return save(form);
+          }}
+          says={copy.refusals}
+        >
           {campaign && <input type="hidden" name="slug" value={campaign.slug} />}
           <Field label={copy.title} className={forms.narrow}>
             <RefusedTextInput name="title" defaultValue={campaign?.title} wrong={["no-title"]} />
@@ -68,17 +79,16 @@ export default function CampaignForm({
             </>
           )}
           <Refusal />
-          <Actions>
-            <SubmitButton variant="primary" fit>
-              {copy.save}
-            </SubmitButton>
-          </Actions>
         </ResultForm>
-        {campaign?.deletable && (
-          <Actions>
+        {/* Save sends the form above by its id, beside Delete, which is a form of its own, as an ask's are. */}
+        <Actions>
+          <Button type="submit" form="campaign-form" variant="primary" fit pending={saving}>
+            {copy.save}
+          </Button>
+          {campaign?.deletable && (
             <DeleteTwice name="slug" value={campaign.slug} label={copy.delete} action={remove} says={copy.refusals} />
-          </Actions>
-        )}
+          )}
+        </Actions>
         {campaign && !campaign.deletable && <Hint>{copy.notDeletable}</Hint>}
       </Card>
     </Grid>
