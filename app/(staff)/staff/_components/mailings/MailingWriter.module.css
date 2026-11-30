@@ -353,3 +353,9 @@
   gap: var(--space-1) var(--space-4);
   align-items: baseline;
 }
+
+/* Blank under a campaign's letter's last card. The page would end soon after the letter's menu of who a part
+   is for (ConditionMenu), which opens under its button and scrolls the page up for room: this is page to scroll. */
+.roomUnder {
+  height: calc(3 * var(--space-9));
+}

@@ -271,8 +271,8 @@ test("A link, and a part made for everyone", async ({ page, request, flowDatabas
   await page.keyboard.press("Enter");
   await page.keyboard.type("Thank you for your answer.");
   const menu = await openBubble(page.getByRole("button", { name: words.addOnlyFor }));
-  await menu.getByRole("menuitem").first().click();
-  await menu.getByRole("menuitem").first().click();
+  await menu.locator("summary").first().click();
+  await menu.locator("details[open]").getByRole("button").first().click();
   const cross = letter.getByRole("button", { name: words.forEveryone });
   await expect(cross).toBeVisible();
   await saved();

@@ -715,7 +715,9 @@ are:
   filtered by. A chip opens a menu with its choices, in one column that
   scrolls when it's long, and Remove.
 - "+ Filter" lists every other filter, a row each. A row opens its choices
-  under it, one row at a time, and a choice applies at once. A filter has
+  under it, one row at a time, and a choice applies at once. The rows are
+  `ChoiceGroups` (`ui/ChoiceGroups.tsx`), which a letter's menu of who a
+  part is for is made of too (`mailings/ConditionMenu.tsx`). A filter has
   the name of the column it filters, and the filters come in the columns'
   order. Not every column gets a filter, only those someone will filter
   by. A filter with no column of its own goes beside the column it's

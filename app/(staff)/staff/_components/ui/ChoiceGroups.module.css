@@ -1,0 +1,89 @@
+/* A menu's groups of choices: a row each, ruled apart, its choices opening under it. */
+.groups {
+  display: grid;
+  min-width: 16rem;
+  margin: calc(-1 * var(--space-2)) 0;
+}
+
+/* A heading over the groups: in line with their names, and ruled off from
+   them as they are from each other. */
+.heading {
+  margin: 0;
+  padding: 0 var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--border);
+  font-weight: 700;
+}
+
+.heading + .groups {
+  margin-top: 0;
+}
+
+.group + .group {
+  border-top: 1px solid var(--border);
+}
+
+/* A group's row: its name, anything said of it quiet at the right, then, for one that opens, a ›. */
+.group summary,
+.lone {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-1);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+/* A row that's the choice itself: a button, looking as a group's row does. */
+.lone {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+}
+
+.lone:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+/* A long name, such as an ask's, wraps in the box rather than widening it. */
+.label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.detail {
+  flex: none;
+  color: var(--text-secondary);
+  font-size: var(--note-font-size);
+  font-weight: 400;
+}
+
+.group summary::-webkit-details-marker {
+  display: none;
+}
+
+.group summary::after {
+  content: "›" / "";
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .group summary::after {
+    transition: rotate 0.15s;
+  }
+}
+
+.group[open] summary::after {
+  rotate: 90deg;
+}
+
+.group[open] {
+  padding-bottom: var(--space-2);
+}

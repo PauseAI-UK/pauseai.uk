@@ -64,9 +64,12 @@ async function logIn(page: Page, database: string) {
 /**
  * Makes `change` to the draft, and waits for it to be saved. The pill turns
  * to Saving with the change, perhaps before `change` returns, so it's watched
- * for from before the change, then Saved after it.
+ * for from before the change, then Saved after it. A save still going from
+ * the step before finishes first: the pill would say Saving all through,
+ * and never be seen to turn to it.
  */
 async function savedAfter(page: Page, change: () => Promise<unknown>) {
+  await expect(page.getByRole("status").first()).not.toHaveText(mailingCopy.savePill.saving);
   const saving = page.evaluate(
     (words) =>
       new Promise<void>((done) => {
@@ -322,9 +325,12 @@ test("An email asking readers to write to their MP", async ({ page, request, flo
   story("They put the ask in a part only for those who have an MP.");
   await words.getByText("Could you write to").click();
   await page.getByRole("button", { name: mailingsCopy.mailingEditor.addOnlyFor }).click();
-  await expect(page.getByRole("menuitem", { name: new RegExp(`^${copy.conditions.hasMp}`) })).toBeVisible();
+  const forThoseWithAnMp = page
+    .getByRole("group", { name: mailingsCopy.mailingEditor.onlyTitle })
+    .getByRole("button", { name: new RegExp(`^${copy.conditions.hasMp}`) });
+  await expect(forThoseWithAnMp).toBeVisible();
   await frame(page, "Who the part can be for", { window: true });
-  await savedAfter(page, () => page.getByRole("menuitem", { name: new RegExp(`^${copy.conditions.hasMp}`) }).click());
+  await savedAfter(page, () => forThoseWithAnMp.click());
   await expect(problem).toHaveCount(0);
   await words.scrollIntoViewIfNeeded();
   await frame(page, "The ask, only for those with an MP", { window: true });
@@ -916,13 +922,21 @@ test("A text with a variant for some", async ({ page, request, flowDatabase }) =
   await page.keyboard.type("The march is this Saturday at noon. Will you join us?");
   await savedAfter(page, () => page.getByLabel(copy.templateName).fill("March this Saturday"));
   await page.getByRole("button", { name: mailingsCopy.mailingEditor.addOnlyFor }).click();
-  await page.getByRole("menuitem", { name: new RegExp(`^${copy.conditions.registeredGroup}`) }).click();
+  await page
+    .getByRole("group", { name: mailingsCopy.mailingEditor.onlyTitle })
+    .locator("summary", { hasText: copy.conditions.registeredGroup })
+    .click();
   await page.getByLabel(staffVocabulary.filters.narrow).fill("protest");
   await frame(page, "Any event, searched", { window: true });
   story(
     "Choosing one splits the text in two: a variant for those who registered, and one for everyone else, a tab each, worded as the preview's toggle is, with how many each goes to. Both start as copies of what was written.",
   );
-  await savedAfter(page, () => page.getByRole("menuitem", { name: /Protest at Parliament/ }).click());
+  await savedAfter(page, () =>
+    page
+      .getByRole("group", { name: mailingsCopy.mailingEditor.onlyTitle })
+      .getByRole("button", { name: /Protest at Parliament/ })
+      .click(),
+  );
   const who = copy.conditions.registered("PauseAI London: Protest at Parliament");
   const tabs = page.getByRole("tab");
   await expect(tabs.first()).toContainText(who);
@@ -974,9 +988,17 @@ test("A conditional variant on an approved template", async ({ page, request, fl
   await startFromList(page, TEXT, TEXTABLE);
   await savedAfter(page, () => chooseTemplate(page, "PauseCon room change"));
   await page.getByRole("button", { name: mailingsCopy.mailingEditor.addOnlyFor }).click();
-  await page.getByRole("menuitem", { name: new RegExp(`^${copy.conditions.registeredGroup}`) }).click();
+  await page
+    .getByRole("group", { name: mailingsCopy.mailingEditor.onlyTitle })
+    .locator("summary", { hasText: copy.conditions.registeredGroup })
+    .click();
   await page.getByLabel(staffVocabulary.filters.narrow).fill("protest");
-  await savedAfter(page, () => page.getByRole("menuitem", { name: /Protest at Parliament/ }).click());
+  await savedAfter(page, () =>
+    page
+      .getByRole("group", { name: mailingsCopy.mailingEditor.onlyTitle })
+      .getByRole("button", { name: /Protest at Parliament/ })
+      .click(),
+  );
   const tabs = page.getByRole("tab");
   await tabs.first().scrollIntoViewIfNeeded();
   await frame(page, "The variant, the same approved words", { window: true });
@@ -1057,9 +1079,17 @@ test("A text with two variants, written, approved and sent", async ({ page, requ
     "Then a variant for those who registered, which starts as a copy. They give it the march's picture in place of the map, words of its own, and a reply button in place of the link.",
   );
   await page.getByRole("button", { name: mailingsCopy.mailingEditor.addOnlyFor }).click();
-  await page.getByRole("menuitem", { name: new RegExp(`^${copy.conditions.registeredGroup}`) }).click();
+  await page
+    .getByRole("group", { name: mailingsCopy.mailingEditor.onlyTitle })
+    .locator("summary", { hasText: copy.conditions.registeredGroup })
+    .click();
   await page.getByLabel(staffVocabulary.filters.narrow).fill("protest");
-  await savedAfter(page, () => page.getByRole("menuitem", { name: /Protest at Parliament/ }).click());
+  await savedAfter(page, () =>
+    page
+      .getByRole("group", { name: mailingsCopy.mailingEditor.onlyTitle })
+      .getByRole("button", { name: /Protest at Parliament/ })
+      .click(),
+  );
   const who = copy.conditions.registered("PauseAI London: Protest at Parliament");
   const tabs = page.getByRole("tab");
   await expect(tabs.first()).toContainText(who);
