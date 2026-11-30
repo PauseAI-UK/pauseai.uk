@@ -64,9 +64,12 @@ async function logIn(page: Page, database: string) {
 /**
  * Makes `change` to the draft, and waits for it to be saved. The pill turns
  * to Saving with the change, perhaps before `change` returns, so it's watched
- * for from before the change, then Saved after it.
+ * for from before the change, then Saved after it. A save still going from
+ * the step before finishes first: the pill would say Saving all through,
+ * and never be seen to turn to it.
  */
 async function savedAfter(page: Page, change: () => Promise<unknown>) {
+  await expect(page.getByRole("status").first()).not.toHaveText(mailingCopy.savePill.saving);
   const saving = page.evaluate(
     (words) =>
       new Promise<void>((done) => {
