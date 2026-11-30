@@ -8,10 +8,10 @@ import {
 import { cache } from "react";
 import { FORM_VERSIONS, formVersionAt } from "@/lib/content/pauseai-info-form";
 import { query } from "@/lib/server/db.server";
-import { publishedVersions } from "@/lib/mailings/campaign-letters.server";
+import { publishedVersions } from "@/lib/campaigns/campaign-letters.server";
 import { siteCampaign } from "./made-campaigns.server";
 import { campaignTextDoc } from "./campaign-versions";
-import type { MailingDoc } from "./doc";
+import type { MailingDoc } from "@/lib/mailings/doc";
 
 // A campaign is like a mailing, from supporters rather than PauseAI: its list
 // and its page's counts, and each version of its text with how many letters

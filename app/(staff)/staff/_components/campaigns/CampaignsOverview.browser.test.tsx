@@ -4,10 +4,10 @@ import { page } from "vitest/browser";
 import CampaignsOverview, { CampaignAsk, letterRange } from "./CampaignsOverview";
 import { exampleCampaign, exampleCampaignEmpty, exampleCampaignNoAsk } from "./CampaignPages.examples";
 import { asksCopy } from "@/lib/asks/copy";
-import { mailingsCopy } from "./copy";
+import { campaignsCopy } from "./copy";
 import { lettersCopy } from "../letters/copy";
 
-const copy = mailingsCopy.campaigns;
+const copy = campaignsCopy.campaigns;
 const NOW = "2026-11-05T09:00:00Z";
 const link = (name: string) => page.getByRole("link", { name, exact: true });
 /** Whether the page says `text`, whichever element it's in and however its line wraps. */

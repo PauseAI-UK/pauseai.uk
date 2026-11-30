@@ -9,10 +9,10 @@ import { unblockFormGallery } from "@/app/(staff)/staff/_components/email/Unbloc
 import { blocksTableGallery } from "@/app/(staff)/staff/_components/oversight/BlocksTable.gallery";
 import { blockHistoryGallery } from "@/app/(staff)/staff/_components/oversight/BlockHistory.gallery";
 import { bounceReasonGallery } from "@/app/(staff)/staff/_components/email/BounceReason.gallery";
-import { campaignsOverviewGallery } from "@/app/(staff)/staff/_components/mailings/CampaignsOverview.gallery";
+import { campaignsOverviewGallery } from "@/app/(staff)/staff/_components/campaigns/CampaignsOverview.gallery";
 import { mailEmailGallery } from "@/app/(staff)/staff/_components/mailings/MailEmail.gallery";
-import { campaignLetterGallery } from "@/app/(staff)/staff/_components/mailings/CampaignLetter.gallery";
-import { campaignViewGallery } from "@/app/(staff)/staff/_components/mailings/CampaignView.gallery";
+import { campaignLetterGallery } from "@/app/(staff)/staff/_components/campaigns/CampaignLetter.gallery";
+import { campaignViewGallery } from "@/app/(staff)/staff/_components/campaigns/CampaignView.gallery";
 import { letterThreadGallery } from "@/app/(staff)/staff/_components/letters/LetterThread.gallery";
 import { threadEmailGallery } from "@/app/(staff)/staff/_components/letters/ThreadEmail.gallery";
 import { letterChangesGallery } from "@/app/(staff)/staff/_components/letters/LetterChanges.gallery";

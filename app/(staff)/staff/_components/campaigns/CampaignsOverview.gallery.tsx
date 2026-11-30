@@ -8,7 +8,7 @@ import StaffPage from "../ui/StaffPage";
 export const campaignsOverviewGallery: Example[] = [
   {
     name: "CampaignsOverview",
-    file: "app/(staff)/staff/_components/mailings/CampaignsOverview.tsx",
+    file: "app/(staff)/staff/_components/campaigns/CampaignsOverview.tsx",
     variants: [
       {
         label: "Campaigns under the months of their last letters, with and without an ask",
@@ -33,7 +33,7 @@ export const campaignsOverviewGallery: Example[] = [
   },
   {
     name: "CampaignAsk",
-    file: "app/(staff)/staff/_components/mailings/CampaignsOverview.tsx",
+    file: "app/(staff)/staff/_components/campaigns/CampaignsOverview.tsx",
     variants: [
       {
         label: "With an ask, and with none",

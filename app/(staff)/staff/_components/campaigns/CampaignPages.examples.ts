@@ -1,5 +1,5 @@
-import type { CampaignSummary, CampaignVersion } from "@/lib/mailings/campaigns.server";
-import { campaignTextDoc } from "@/lib/mailings/campaign-versions";
+import type { CampaignSummary, CampaignVersion } from "@/lib/campaigns/campaigns.server";
+import { campaignTextDoc } from "@/lib/campaigns/campaign-versions";
 import type { MailingBlock } from "@/lib/mailings/doc";
 
 // Fake data for the pages of campaigns, for their tests and the gallery.

@@ -16,8 +16,8 @@ import { partBoxGallery } from "@/app/(staff)/staff/_components/mailings/PartBox
 import { mailingFilesGallery } from "@/app/(staff)/staff/_components/mailings/MailingFiles.gallery";
 import { mailingsOverviewGallery } from "@/app/(staff)/staff/_components/mailings/MailingsOverview.gallery";
 import { mailingWriterGallery } from "@/app/(staff)/staff/_components/mailings/MailingWriter.gallery";
-import { campaignLetterWriterGallery } from "@/app/(staff)/staff/_components/mailings/CampaignLetterWriter.gallery";
-import { campaignFormGallery } from "@/app/(staff)/staff/_components/mailings/CampaignForm.gallery";
+import { campaignLetterWriterGallery } from "@/app/(staff)/staff/_components/campaigns/CampaignLetterWriter.gallery";
+import { campaignFormGallery } from "@/app/(staff)/staff/_components/campaigns/CampaignForm.gallery";
 import { recipientChoiceGallery } from "@/app/(staff)/staff/_components/mailings/RecipientChoice.gallery";
 import { mailingViewGallery } from "@/app/(staff)/staff/_components/mailings/MailingView.gallery";
 import { copyCountsGallery } from "@/app/(staff)/staff/_components/mailings/CopyCounts.gallery";

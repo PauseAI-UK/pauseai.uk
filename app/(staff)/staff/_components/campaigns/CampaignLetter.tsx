@@ -7,14 +7,15 @@ import LinkButton from "@/components/ui/LinkButton";
 import { staffMemberText } from "@/lib/staff-member";
 import { StaffSentence } from "../ui/StaffMember";
 import { Muted } from "@/components/ui/Text";
-import type { CampaignVersion } from "@/lib/mailings/campaigns.server";
+import type { CampaignVersion } from "@/lib/campaigns/campaigns.server";
 import { staffDate } from "@/lib/staff-time";
-import MailEmail from "./MailEmail";
-import { MailingLetter } from "./MailingLetter";
-import styles from "./CampaignLetter.module.css";
-import { mailingsCopy } from "./copy";
+import MailEmail from "../mailings/MailEmail";
+import { MailingLetter } from "../mailings/MailingLetter";
+import styles from "../mailings/CampaignLetter.module.css";
+import { mailingsCopy } from "../mailings/copy";
+import { campaignsCopy } from "./copy";
 
-const copy = mailingsCopy.campaigns;
+const copy = campaignsCopy.campaigns;
 
 /**
  * "The letter" of a campaign's page: what people were given, the latest

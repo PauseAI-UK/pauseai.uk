@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { campaignPath } from "@/lib/content/campaigns";
 import { copy } from "@/lib/content/email-your-mp";
 import { found } from "@/lib/found";
-import { madeCampaign } from "@/lib/mailings/made-campaigns.server";
+import { madeCampaign } from "@/lib/campaigns/made-campaigns.server";
 import { pageMetadata } from "@/lib/metadata";
 import { config } from "@/lib/server/config.server";
 import LetterPreview from "../../_components/LetterPreview";

@@ -76,7 +76,8 @@ together, and which feature depends on which can be seen and held.
 | `letters`     | Letters to politicians and their lifecycle: sending, the letters inbox, replies, relays, threads, the one-off emails, and how a copy of something sent to many went               |
 | `politicians` | Politicians: their records, staff's edits, addresses and aliases, correspondence, the imports of each body's members, finding an MP by postcode                                   |
 | `supporters`  | Supporters and the records linked into them: places, sources, contact permissions, opt-outs, form entries, sign-up uploads                                                        |
-| `mailings`    | Mailings to politicians: drafts, the letter and its merge fields, who they're for, schedule, sending; and the campaigns' pages                                                    |
+| `mailings`    | Mailings to politicians: drafts, the letter and its merge fields, who they're for, schedule, sending                                                                              |
+| `campaigns`   | The Email your MP campaigns on the staff site: their list and pages, each campaign's letter and its versions, and the campaigns staff make                                        |
 | `events`      | Our events: the list, tags, owners, the Luma import and webhooks, the march's and PauseFest's events                                                                              |
 | `erasure`     | Erasing a supporter from every table that holds them                                                                                                                              |
 | `dashboard`   | The staff home: the tiles, each loading its own numbers, and what needs a person                                                                                                  |
@@ -101,11 +102,12 @@ uses only rows below it:
 ```
 jobs          every feature whose work a job does
 oversight     supporters, politicians, letters, broadcasts
-broadcasts    supporters, politicians, letters, mailings
+broadcasts    supporters, politicians, letters, mailings, campaigns
 events        supporters
 erasure       supporters, letters
 dashboard     asks, supporters, letters
 supporters    politicians, letters
+campaigns     asks, politicians, letters, mailings
 mailings      asks, politicians, letters
 politicians   asks, notes, letters
 letters       asks
@@ -151,6 +153,12 @@ it.
 - **Asks stand alone.** An ask needs nothing of politicians, while a
   politician's record, list and page all show answers to asks. So
   politicians, mailings and letters use asks.
+- **Campaigns are above mailings.** A campaign's letter is a mailing's
+  letter, written in the mailings' editor and shown as a mailing's is, so
+  campaigns use mailings, never the other way. Broadcasts use campaigns
+  for their links to write to an MP in one. The site's campaign pages and
+  the letters route use campaigns' logic as the public site uses any
+  feature's.
 - **Letters is below politicians and mailings.** Both send letters and show
   them, and politicians' address book matches one-off emails, which are
   letters'. Where a letter's page shows something of a higher feature, the
@@ -174,8 +182,8 @@ it.
   parsing of a list and constituencies' names.
 - **`CampaignName` is at the top of `_components/`.** Supporters',
   politicians', letters' and the audit log's pages show a campaign's link.
-  In mailings, whose pages the campaigns are, it would make politicians
-  and mailings use each other.
+  In campaigns, it would make politicians use campaigns, which use
+  politicians.
 - **The public site may use a feature's logic**: Email your MP finds an MP
   with politicians' and sends with letters', and the contact preferences
   page reads supporters' settings. `components/` and the public routes

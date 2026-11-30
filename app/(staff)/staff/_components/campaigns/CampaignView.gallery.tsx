@@ -9,7 +9,7 @@ import StaffPage from "../ui/StaffPage";
 export const campaignViewGallery: Example[] = [
   {
     name: "CampaignView",
-    file: "app/(staff)/staff/_components/mailings/CampaignView.tsx",
+    file: "app/(staff)/staff/_components/campaigns/CampaignView.tsx",
     variants: [
       {
         label: "With an ask",

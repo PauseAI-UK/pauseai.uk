@@ -7,7 +7,7 @@ import { CampaignLetterWriterExample } from "./CampaignLetterWriter.gallery.clie
 export const campaignLetterWriterGallery: Example[] = [
   {
     name: "CampaignLetterWriter",
-    file: "app/(staff)/staff/_components/mailings/CampaignLetterWriter.tsx",
+    file: "app/(staff)/staff/_components/campaigns/CampaignLetterWriter.tsx",
     variants: [
       {
         label: "The bill's draft letter, with its part for MPs who signed ControlAI's letter",

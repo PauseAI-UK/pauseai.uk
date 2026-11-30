@@ -3,7 +3,7 @@ import { eventsSearch } from "@/lib/staff-search";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { newRequest } from "@/tests/request-cache";
 import { askToEdit, listAsks } from "@/lib/asks/records.server";
-import { getCampaignSummary } from "@/lib/mailings/campaigns.server";
+import { getCampaignSummary } from "@/lib/campaigns/campaigns.server";
 import { query } from "./db.server";
 import { getPauseaiLetter, getSupporterLetter } from "@/lib/letters/records.server";
 import { getPolitician, listParties } from "@/lib/politicians/records.server";

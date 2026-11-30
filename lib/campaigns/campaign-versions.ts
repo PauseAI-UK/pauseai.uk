@@ -1,5 +1,5 @@
 import { docFromMarkup, type Inline } from "@/lib/letters/format";
-import type { MailingDoc, MailingInline } from "./doc";
+import type { MailingDoc, MailingInline } from "@/lib/mailings/doc";
 
 // A campaign's text from pauseai.info's old form, as its page shows it: its
 // names as a campaign letter's merge fields, as chips, the sender's {name}

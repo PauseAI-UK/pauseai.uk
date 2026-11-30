@@ -8,8 +8,8 @@ import {
   publishCampaignDraft,
   publishedLetter,
   saveCampaignDraft,
-} from "@/lib/mailings/campaign-letters.server";
-import { createCampaign } from "@/lib/mailings/made-campaigns.server";
+} from "@/lib/campaigns/campaign-letters.server";
+import { createCampaign } from "@/lib/campaigns/made-campaigns.server";
 import { draftHash } from "@/lib/letters/changes";
 import { docFromMarkup, toText } from "@/lib/letters/format";
 import {

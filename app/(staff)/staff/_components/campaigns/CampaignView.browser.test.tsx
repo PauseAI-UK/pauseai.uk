@@ -1,6 +1,6 @@
 import { campaigns } from "@/lib/content/email-your-mp";
-import type { CampaignSummary } from "@/lib/mailings/campaigns.server";
-import type { UnpublishedDraft } from "@/lib/mailings/campaign-letters.server";
+import type { CampaignSummary } from "@/lib/campaigns/campaigns.server";
+import type { UnpublishedDraft } from "@/lib/campaigns/campaign-letters.server";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -15,10 +15,11 @@ import {
 } from "./CampaignPages.examples";
 import { emptyLettersSearch, exampleLetter } from "../letters/LettersTable.examples";
 import { asksCopy } from "@/lib/asks/copy";
-import { mailingsCopy } from "./copy";
+import { mailingsCopy } from "../mailings/copy";
+import { campaignsCopy } from "./copy";
 import { lettersCopy } from "../letters/copy";
 
-const copy = mailingsCopy.campaigns;
+const copy = campaignsCopy.campaigns;
 const NOW = "2026-11-05T09:00:00Z";
 const link = (name: string) => page.getByRole("link", { name, exact: true });
 /** Whether the page says `text`, whichever element it's in and however its line wraps. */
@@ -36,7 +37,7 @@ describe("CampaignView's public page", () => {
   );
 
   it("leads to the campaign on the site, else where its letter is kept, else says there's none", async () => {
-    const see = () => page.getByRole("link", { name: mailingsCopy.campaigns.seePublicPage });
+    const see = () => page.getByRole("link", { name: campaignsCopy.campaigns.seePublicPage });
     const code = campaigns[0];
     const { rerender } = await render(view({ ...exampleCampaign, slug: code.slug }));
     await expect.element(see()).toHaveAttribute("href", `/campaigns/${code.slug}`);

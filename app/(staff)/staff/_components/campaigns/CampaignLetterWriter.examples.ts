@@ -1,5 +1,5 @@
 import type { Ask } from "@/lib/asks/records.server";
-import type { PreviewMp } from "@/lib/mailings/campaign-letters.server";
+import type { PreviewMp } from "@/lib/campaigns/campaign-letters.server";
 import type { MailingChoice } from "@/lib/mailings/fields";
 
 // Fake data for writing a campaign's letter (CampaignLetterWriter), for its tests and the gallery.

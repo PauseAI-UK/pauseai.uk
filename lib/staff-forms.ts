@@ -35,6 +35,16 @@ export function ownId(form: FormData, name = "id"): number {
 }
 
 /**
+ * A row's ID or a draft's version, as a component passes it to a Server
+ * Action: thrown when it isn't one, as that's a bug in the component or a
+ * request made up, never what staff typed. `what` names it, "its ID".
+ */
+export function ownNumber(value: unknown, what: string): number {
+  if (!Number.isSafeInteger(value) || (value as number) < 1) throw new Error(`An action came without ${what}`);
+  return value as number;
+}
+
+/**
  * A field the form fills in itself with something, such as a slug or an
  * address of a row's: thrown when it's blank, as that's a bug in the form
  * or a request made up.

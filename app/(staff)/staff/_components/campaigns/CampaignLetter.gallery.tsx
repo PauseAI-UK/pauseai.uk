@@ -8,7 +8,7 @@ import StaffPage from "../ui/StaffPage";
 export const campaignLetterGallery: Example[] = [
   {
     name: "CampaignLetter",
-    file: "app/(staff)/staff/_components/mailings/CampaignLetter.tsx",
+    file: "app/(staff)/staff/_components/campaigns/CampaignLetter.tsx",
     variants: [
       {
         label: "Several versions, the latest shown",

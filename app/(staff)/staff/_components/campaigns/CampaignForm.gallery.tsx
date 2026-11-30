@@ -8,7 +8,7 @@ import { exampleNewCampaign, exampleWrittenCampaign } from "./CampaignForm.examp
 export const campaignFormGallery: Example[] = [
   {
     name: "CampaignForm",
-    file: "app/(staff)/staff/_components/mailings/CampaignForm.tsx",
+    file: "app/(staff)/staff/_components/campaigns/CampaignForm.tsx",
     variants: [
       {
         label: "A new campaign",

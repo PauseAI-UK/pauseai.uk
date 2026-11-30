@@ -8,7 +8,7 @@
 // can't be made, is a reason.
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
-import { dueAtFrom, ownId, ownText } from "@/lib/staff-forms";
+import { dueAtFrom, ownId, ownNumber } from "@/lib/staff-forms";
 import { refused, type FormResult } from "@/lib/form-result";
 import type { Params } from "@/lib/list-params";
 import {
@@ -32,19 +32,6 @@ import {
   type PickChange,
 } from "@/lib/mailings/drafts.server";
 import { politicianAudience } from "@/lib/mailings/recipients.server";
-import {
-  campaignLetterChangesFrom,
-  discardCampaignDraft,
-  publishCampaignDraft,
-  saveCampaignDraft,
-} from "@/lib/mailings/campaign-letters.server";
-import {
-  createCampaign,
-  deleteCampaign,
-  editCampaign,
-  siteCampaign,
-  type CampaignFields,
-} from "@/lib/mailings/made-campaigns.server";
 import { mailingAudience } from "@/lib/mailings/records.server";
 import { answerLetterReply, markNothingToDo } from "@/lib/mailings/replies.server";
 import { looksLikeEmail } from "@/lib/email-address";
@@ -63,22 +50,10 @@ async function toPoliticians(id: number): Promise<void> {
   if ((await mailingAudience(id)) === "supporters") notFound();
 }
 
-/**
- * A row's ID, or a draft's version, as a component passes it: thrown when
- * it isn't one, as that's a bug in the component or a request made up,
- * never what staff typed.
- */
-function own(value: unknown, what: string): number {
-  if (!Number.isSafeInteger(value) || (value as number) < 1) {
-    throw new Error(`A mailing's action came without its ${what}`);
-  }
-  return value as number;
-}
-
-/** Politicians' IDs, as a component passes them: thrown when they aren't that (own). */
+/** Politicians' IDs, as a component passes them: thrown when they aren't that (ownNumber). */
 function ownPoliticians(value: unknown): number[] {
   if (!Array.isArray(value)) throw new Error("A mailing's action came without its politicians");
-  return value.map((one) => own(one, "politician"));
+  return value.map((one) => ownNumber(one, "its politician"));
 }
 
 /** A mailing's own page. */
@@ -100,10 +75,10 @@ export async function saveMailing(
   changes: unknown,
 ): Promise<FormResult<"conflict" | "not-draft" | "gone", { version: number }>> {
   await requireStaff();
-  await toPoliticians(own(id, "ID"));
+  await toPoliticians(ownNumber(id, "its ID"));
   const parsed = mailingChangesFrom(changes);
   if (!parsed) throw new Error("A draft's save came with changes that aren't a mailing's");
-  const result = await saveDraft(id, own(version, "version"), parsed);
+  const result = await saveDraft(id, ownNumber(version, "its version"), parsed);
   return result.saved ? { ok: true, version: result.version } : refused(result.reason);
 }
 
@@ -139,8 +114,8 @@ export async function detachFromMailing(
   FormResult<"conflict" | "not-draft" | "gone", { version: number; attachments: MailingAttachmentSummary[] }>
 > {
   await requireStaff();
-  await toPoliticians(own(id, "ID"));
-  const result = await removeAttachment(id, own(version, "version"), own(attachmentId, "file"));
+  await toPoliticians(ownNumber(id, "its ID"));
+  const result = await removeAttachment(id, ownNumber(version, "its version"), ownNumber(attachmentId, "its file"));
   return result.saved ? attachedAt(id, result.version) : refused(result.reason);
 }
 
@@ -158,8 +133,8 @@ export async function sendMailingTest(
   to = "",
 ): Promise<FormResult<"gone" | "not-recipient" | "not-sent", { to: string }>> {
   const { email } = await requireStaff();
-  own(id, "ID");
-  own(politicianId, "politician");
+  ownNumber(id, "its ID");
+  ownNumber(politicianId, "its politician");
   const address = to.trim() || email;
   if (!looksLikeEmail(address)) throw new Error("A test copy came with an address that doesn't look like one");
   const mailing = await getWrittenMailing(id);
@@ -182,8 +157,8 @@ export async function scheduleMailingNow(
   version: number,
 ): Promise<FormResult<"conflict" | "not-draft" | "gone" | "problems">> {
   const { email } = await requireStaff();
-  await toPoliticians(own(id, "ID"));
-  const result = await scheduleMailing(id, own(version, "version"), email);
+  await toPoliticians(ownNumber(id, "its ID"));
+  const result = await scheduleMailing(id, ownNumber(version, "its version"), email);
   revalidatePath("/staff/mailings");
   if (result.scheduled) return { ok: true };
   return refused("reason" in result ? result.reason : "problems");
@@ -301,15 +276,15 @@ export async function pickPolitician(
   ticked: boolean,
 ): Promise<FormResult<"gone">> {
   await requireStaff();
-  await toPoliticians(own(mailing, "ID"));
-  const one = [own(politician, "politician")];
+  await toPoliticians(ownNumber(mailing, "its ID"));
+  const one = [ownNumber(politician, "its politician")];
   return pick(mailing, ticked ? { tick: one } : { untick: one }, "/staff/politicians");
 }
 
 /** Ticks everyone the politicians list's `params` find for a draft, on every page, or unticks them. */
 export async function pickFound(mailing: number, params: Params, ticked: boolean): Promise<FormResult<"gone">> {
   await requireStaff();
-  await toPoliticians(own(mailing, "ID"));
+  await toPoliticians(ownNumber(mailing, "its ID"));
   if (typeof params !== "object" || params === null) throw new Error("A mailing's action came without its filters");
   return pick(mailing, ticked ? { found: params } : { untick: await foundIds(params) }, "/staff/politicians");
 }
@@ -317,7 +292,7 @@ export async function pickFound(mailing: number, params: Params, ticked: boolean
 /** Unticks everyone for a draft, to start again: bound to its ID, for a form or a tick box. */
 export async function untickAll(mailing: number): Promise<FormResult<"gone">> {
   await requireStaff();
-  await toPoliticians(own(mailing, "ID"));
+  await toPoliticians(ownNumber(mailing, "its ID"));
   return pick(mailing, { clear: true }, "/staff/politicians");
 }
 
@@ -352,14 +327,14 @@ export async function pasteNames(form: FormData): Promise<FormResult<"gone">> {
 /** Leave them out, under a draft's warning: unticks these politicians for it, such as those who already answered its ask. */
 export async function leaveOutOfMailing(mailing: number, politicians: number[]): Promise<FormResult<"gone">> {
   await requireStaff();
-  await toPoliticians(own(mailing, "ID"));
+  await toPoliticians(ownNumber(mailing, "its ID"));
   return pick(mailing, { untick: ownPoliticians(politicians) }, pageOf(mailing));
 }
 
 /** Ticks these politicians for a draft, or unticks them: everyone a paste found, from the box over them. */
 export async function pickMany(mailing: number, politicians: number[], ticked: boolean): Promise<FormResult<"gone">> {
   await requireStaff();
-  await toPoliticians(own(mailing, "ID"));
+  await toPoliticians(ownNumber(mailing, "its ID"));
   const them = ownPoliticians(politicians);
   return pick(mailing, ticked ? { tick: them } : { untick: them }, "/staff/politicians");
 }
@@ -392,108 +367,10 @@ export async function answerLetterReplyNow(
   body: unknown,
 ): Promise<FormResult<"blank" | "gone" | "blocked" | "failed" | "window">> {
   const { email } = await requireStaff();
-  own(replyId, "reply");
+  ownNumber(replyId, "its reply");
   if (!DRAFT_ID.test(draftId)) throw new Error("An answer to a reply came without its draft's ID");
   const result = await answerLetterReply(replyId, draftId, body, email);
   if (!result.sent) return refused(result.reason);
   revalidatePath("/staff/mailings", "layout");
   return { ok: true };
-}
-
-/** A campaign whose letter staff write, by its slug, as its letter's page passes it: thrown when it isn't one (own). */
-async function ownCampaign(slug: unknown): Promise<string> {
-  if (typeof slug !== "string" || !(await siteCampaign(slug)))
-    throw new Error("A campaign letter's action came without its campaign");
-  return slug;
-}
-
-/** A field of a campaign's form as it was typed or chosen, trimmed; blank for one it didn't send. */
-function typed(form: FormData, name: string): string {
-  const value = form.get(name);
-  return typeof value === "string" ? value.trim() : "";
-}
-
-/**
- * A campaign's title and ask from its form: refused without a title. An ask
- * no row has, which isn't one of the form's options, is thrown on by the
- * campaigns table's foreign key.
- */
-function campaignFields(form: FormData): CampaignFields | undefined {
-  const title = typed(form, "title");
-  return title ? { title, ask: typed(form, "ask") || null } : undefined;
-}
-
-/** New campaign: makes it, by its title and ask, and opens its page, to write its letter. Refused without a title. */
-export async function newCampaign(form: FormData): Promise<FormResult<"no-title">> {
-  const { email } = await requireStaff("supporters");
-  const fields = campaignFields(form);
-  if (!fields) return refused("no-title");
-  const slug = await createCampaign(fields, email);
-  revalidatePath("/staff/campaigns");
-  redirect(`/staff/campaigns/${slug}`);
-}
-
-/**
- * Saves a campaign staff made, the form's `slug`, and goes back to its page.
- * Refused without a title, for a change of ask once letters have been
- * written for it, and for one deleted since.
- */
-export async function saveCampaign(form: FormData): Promise<FormResult<"no-title" | "ask-fixed" | "gone">> {
-  const { email } = await requireStaff("supporters");
-  const slug = ownText(form, "slug");
-  const fields = campaignFields(form);
-  if (!fields) return refused("no-title");
-  const result = await editCampaign(slug, fields, email);
-  if (!result.saved) return refused(result.reason);
-  revalidatePath("/staff/campaigns", "layout");
-  redirect(`/staff/campaigns/${slug}`);
-}
-
-/** Deletes a campaign staff made, the form's `slug`, and goes to the campaigns page. Refused once letters have been written for it. */
-export async function deleteCampaignNow(form: FormData): Promise<FormResult<"in-use" | "gone">> {
-  const { email } = await requireStaff("supporters");
-  const result = await deleteCampaign(ownText(form, "slug"), email);
-  if (!result.saved) return refused(result.reason);
-  revalidatePath("/staff/campaigns", "layout");
-  redirect("/staff/campaigns");
-}
-
-/** Saves the changes to a campaign's draft letter, if no one else has saved it since `version`. */
-export async function saveCampaignLetter(
-  id: number,
-  version: number,
-  changes: unknown,
-): Promise<FormResult<"conflict" | "not-draft" | "gone", { version: number }>> {
-  const { email } = await requireStaff("supporters");
-  const parsed = campaignLetterChangesFrom(changes);
-  if (!parsed) throw new Error("A campaign letter's save came with changes that aren't a letter's");
-  const result = await saveCampaignDraft(own(id, "ID"), own(version, "version"), parsed, email);
-  return result.saved ? { ok: true, version: result.version } : refused(result.reason);
-}
-
-/**
- * Publishes campaign `slug`'s draft at `version`, so supporters start from
- * it, then goes to the campaign's page. Refused if it's been saved since,
- * published or discarded, or has no subject or letter.
- */
-export async function publishCampaignLetter(
-  slug: string,
-  id: number,
-  version: number,
-): Promise<FormResult<"conflict" | "not-draft" | "gone" | "no-subject" | "no-letter">> {
-  const { email } = await requireStaff("supporters");
-  const campaign = await ownCampaign(slug);
-  const result = await publishCampaignDraft(own(id, "ID"), own(version, "version"), email);
-  if (!result.saved) return refused(result.reason);
-  revalidatePath(`/staff/campaigns/${campaign}`);
-  redirect(`/staff/campaigns/${campaign}`);
-}
-
-/** Throws away campaign `slug`'s draft letter, the form's `id`, then goes to the campaign's page. */
-export async function discardCampaignLetter(slug: string, form: FormData): Promise<FormResult<never>> {
-  await requireStaff("supporters");
-  const campaign = await ownCampaign(slug);
-  await discardCampaignDraft(ownId(form));
-  revalidatePath(`/staff/campaigns/${campaign}`);
-  redirect(`/staff/campaigns/${campaign}`);
 }

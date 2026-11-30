@@ -2,11 +2,11 @@ import "server-only";
 import { listAsks, type Ask } from "@/lib/asks/records.server";
 import { unpublishable, type CampaignLetter, type UnpublishableReason } from "@/lib/email-your-mp";
 import { siteCampaign } from "./made-campaigns.server";
-import { mailingsCopy } from "./copy";
-import { checkMailingDoc, greetingLetter, type MailingDoc, type MailingRecipientValues } from "./doc";
-import type { SaveResult } from "./drafts.server";
-import type { MailingChoice } from "./fields";
-import { answerChoices } from "./recipients.server";
+import { mailingsCopy } from "@/lib/mailings/copy";
+import { checkMailingDoc, greetingLetter, type MailingDoc, type MailingRecipientValues } from "@/lib/mailings/doc";
+import type { SaveResult } from "@/lib/mailings/drafts.server";
+import type { MailingChoice } from "@/lib/mailings/fields";
+import { answerChoices } from "@/lib/mailings/recipients.server";
 import { mailingPoliticians } from "@/lib/politicians/records.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 

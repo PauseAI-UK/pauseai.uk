@@ -2,7 +2,7 @@ import { codeCampaign } from "@/lib/email-your-mp";
 import { copy } from "@/lib/content/email-your-mp";
 import { pageMetadata } from "@/lib/metadata";
 import { connection } from "next/server";
-import { publishedLetter } from "@/lib/mailings/campaign-letters.server";
+import { publishedLetter } from "@/lib/campaigns/campaign-letters.server";
 import LetterStep from "../../_components/LetterStep";
 import LetterWrite from "../../_components/LetterWrite";
 

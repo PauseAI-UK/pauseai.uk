@@ -1,19 +1,19 @@
 import { Muted } from "@/components/ui/Text";
 import { askHref } from "@/lib/asks/asks";
 import { monthsAndYears } from "@/lib/dated-groups";
-import type { CampaignSummary } from "@/lib/mailings/campaigns.server";
+import type { CampaignSummary } from "@/lib/campaigns/campaigns.server";
 import { staffDate } from "@/lib/staff-time";
 import { countsOpening, type Count } from "../ui/Counts";
-import { NeedsAndFine } from "./CopyCounts";
+import { NeedsAndFine } from "../mailings/CopyCounts";
 import { stateCounts } from "../letters/CopyStatus";
 import Empty from "../ui/Empty";
 import Grid, { spanClass } from "../ui/Grid";
 import StaffLink from "../ui/StaffLink";
-import styles from "./MailingsOverview.module.css";
+import styles from "../mailings/MailingsOverview.module.css";
 import { asksCopy } from "@/lib/asks/copy";
-import { mailingsCopy } from "./copy";
+import { campaignsCopy } from "./copy";
 
-const copy = mailingsCopy.campaigns;
+const copy = campaignsCopy.campaigns;
 
 /** How a campaign's letters stand, a count for each state, as a mailing's are told (mailingCounts). */
 export function campaignCounts(campaign: CampaignSummary): Count[] {
