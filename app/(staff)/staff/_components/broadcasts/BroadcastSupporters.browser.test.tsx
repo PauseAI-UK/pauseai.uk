@@ -5,7 +5,11 @@ import { supportersSearch } from "@/lib/supporters/list-search";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { ChoosingBroadcastFrame, BroadcastSupporters } from "./BroadcastSupporters";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
-import { BroadcastSupportersExample, ChoosingBroadcastFrameExample } from "./BroadcastSupporters.gallery.client";
+import {
+  BroadcastSupportersExample,
+  ChoosingBroadcastFrameExample,
+  EmailGoingExample,
+} from "./BroadcastSupporters.gallery.client";
 
 const copy = broadcastsCopy.broadcastPages;
 const nothing = async () => ({ ok: true as const });
@@ -144,6 +148,7 @@ describe("BroadcastSupporters' examples in the gallery", () => {
     await render(
       <>
         <BroadcastSupportersExample />
+        <EmailGoingExample />
         <ChoosingBroadcastFrameExample />
       </>,
     );
