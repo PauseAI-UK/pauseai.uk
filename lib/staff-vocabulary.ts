@@ -29,6 +29,8 @@ export const staffVocabulary = {
   opensInNewTab: "(opens in a new tab)",
   // The trail above a page's head, as a screen reader names it.
   breadcrumb: "Where this page is",
+  // Under a form's title: the identifier it gives the thing, in its address, then the identifier (Identified).
+  identifier: "Identifier: ",
   // Any Delete pressed twice (DeleteTwice), after its first press, asking for a second.
   deleteIt: "Press again to delete it",
   // The same, short, where there's little room (a note's buttons).

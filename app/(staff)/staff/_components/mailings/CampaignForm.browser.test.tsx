@@ -17,11 +17,11 @@ async function renderForm(
   save = vi.fn<Save>(async () => ({ ok: true })),
   remove = vi.fn<Remove>(async () => ({ ok: true })),
 ) {
-  await render(<CampaignForm campaign={campaign} asks={exampleAsks} save={save} remove={remove} />);
-  return { save, remove };
+  const rendered = await render(<CampaignForm campaign={campaign} asks={exampleAsks} save={save} remove={remove} />);
+  return { save, remove, unmount: rendered.unmount };
 }
 
-const ask = () => page.getByLabelText(mailingsCopy.mailingPages.ask);
+const ask = () => page.getByLabelText(copy.ask);
 
 describe("CampaignForm", () => {
   it("sends a new campaign's title and ask, with nothing to delete", async () => {
@@ -33,6 +33,17 @@ describe("CampaignForm", () => {
     expect(Object.fromEntries(save.mock.calls[0][0])).toEqual({ title: "Stop the race", ask: exampleAsks[0].slug });
     await expect.element(page.getByRole("button", { name: copy.delete })).not.toBeInTheDocument();
     await expect.element(page.getByText(copy.notDeletable)).not.toBeInTheDocument();
+  });
+
+  it("shows the identifier a new one's title gives it as it's typed, and an old one's own, which stays", async () => {
+    const { unmount } = await renderForm(null);
+    await expect.element(page.getByText(staffVocabulary.identifier)).not.toBeInTheDocument();
+    await userEvent.fill(page.getByLabelText(copy.title), "Stop the race!");
+    await expect.element(page.getByRole("code")).toHaveTextContent("stop-the-race");
+    await unmount();
+    await renderForm(exampleNewCampaign);
+    await userEvent.fill(page.getByLabelText(copy.title), "Something else");
+    await expect.element(page.getByRole("code")).toHaveTextContent(exampleNewCampaign.slug);
   });
 
   it("says why it wasn't saved, and marks the title wrong", async () => {

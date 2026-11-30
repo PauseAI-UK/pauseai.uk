@@ -1,6 +1,6 @@
 "use client";
 
-import { useOptimistic } from "react";
+import { useOptimistic, useState } from "react";
 import Actions from "@/components/ui/Actions";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Controls";
@@ -8,7 +8,9 @@ import { Field, Hint } from "@/components/ui/Field";
 import type { Ask } from "@/lib/asks/records.server";
 import type { FormResult } from "@/lib/form-result";
 import type { EditableCampaign } from "@/lib/mailings/made-campaigns.server";
+import { slugFrom } from "@/lib/mailings/campaign-slug";
 import { DeleteTwice } from "../ui/DeleteTwice";
+import Identified from "../ui/Identified";
 import Grid, { Card } from "../ui/Grid";
 import { RefusedTextInput, Refusal, ResultForm } from "../ui/ResultForm";
 import forms from "../ui/StaffForms.module.css";
@@ -40,6 +42,7 @@ export default function CampaignForm({
 }) {
   // Save, pending while it saves: it's outside the form, so SubmitButton can't tell.
   const [saving, setSaving] = useOptimistic(false);
+  const [title, setTitle] = useState(campaign?.title ?? "");
   return (
     <Grid>
       <Card span={3}>
@@ -53,21 +56,20 @@ export default function CampaignForm({
           says={copy.refusals}
         >
           {campaign && <input type="hidden" name="slug" value={campaign.slug} />}
-          <Field label={copy.title} className={forms.narrow}>
-            <RefusedTextInput
-              name="title"
-              defaultValue={campaign?.title}
-              placeholder={copy.titleExample}
-              wrong={["no-title"]}
-            />
-          </Field>
-          <Field label={mailingsCopy.mailingPages.ask} className={forms.narrow}>
-            <Select
-              name="ask"
-              aria-label={mailingsCopy.mailingPages.ask}
-              defaultValue={campaign?.ask ?? ""}
-              disabled={campaign?.askFixed}
-            >
+          {/* Its identifier, from the title as it's typed for a new one, or its own, which stays. */}
+          <Identified slug={campaign ? campaign.slug : title.trim() ? slugFrom(title) : undefined}>
+            <Field label={copy.title} className={forms.narrow}>
+              <RefusedTextInput
+                name="title"
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                placeholder={copy.titleExample}
+                wrong={["no-title"]}
+              />
+            </Field>
+          </Identified>
+          <Field label={copy.ask} className={forms.narrow}>
+            <Select name="ask" aria-label={copy.ask} defaultValue={campaign?.ask ?? ""} disabled={campaign?.askFixed}>
               <option value="">{mailingsCopy.mailingPages.noAsk}</option>
               {asks.map((ask) => (
                 <option key={ask.slug} value={ask.slug}>

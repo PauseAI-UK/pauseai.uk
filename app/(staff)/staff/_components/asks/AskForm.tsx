@@ -12,6 +12,7 @@ import type { FormResult } from "@/lib/form-result";
 import { AskPreview } from "./AskLine";
 import AskKindIcon from "./AskKindIcon";
 import { DeleteTwice } from "../ui/DeleteTwice";
+import Identified from "../ui/Identified";
 import Grid, { Card } from "../ui/Grid";
 import { Refusal, ResultForm } from "../ui/ResultForm";
 import Strip from "../ui/Strip";
@@ -105,7 +106,7 @@ export default function AskForm({
               <input type="hidden" name="kind" value={kind} />
               {ask?.kindFixed && <Hint>{copy.kindFixed}</Hint>}
               {/* The title, and under it the slug it gives a new ask, or an ask's own, which doesn't change. */}
-              <div className={styles.titled}>
+              <Identified slug={ask ? ask.slug : title.trim() ? askSlug(title, date || null) : undefined}>
                 <Field label={words.title}>
                   <TextInput
                     name="title"
@@ -115,12 +116,7 @@ export default function AskForm({
                     onChange={(event) => setTitle(event.target.value)}
                   />
                 </Field>
-                {(ask || title.trim()) && (
-                  <p className={styles.slug}>
-                    <span>{copy.slugLabel}</span> <code>{ask ? ask.slug : askSlug(title, date || null)}</code>
-                  </p>
-                )}
-              </div>
+              </Identified>
               <Field label={words.date} className={forms.short}>
                 <DatePicker name="date" value={date} onChange={setDate} clearable />
               </Field>

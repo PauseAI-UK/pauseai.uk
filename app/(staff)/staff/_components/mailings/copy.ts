@@ -89,6 +89,8 @@ export const mailingsCopy = {
     // The campaign's title, which heads its page on the site, and names it here; and an example in its box.
     title: "Heading on its page",
     titleExample: "Demand a giant pause button in every data centre",
+    // What the campaign's letter asks MPs to do, whose answers its page counts.
+    ask: "Ask of MPs",
     save: "Save campaign",
     delete: "Delete campaign",
     // In place of Delete, and under the ask, once supporters have written letters for it.
