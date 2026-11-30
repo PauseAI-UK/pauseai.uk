@@ -11,7 +11,7 @@ const copy = emailCopy.watching;
 type Action = (form: FormData) => Promise<FormResult<"gone">>;
 
 describe("Watching", () => {
-  it("says you're watching, and how many are, and lists them with why, you as you", async () => {
+  it("says you're watching, and how many are, and lists them by address with why, you too", async () => {
     await render(
       <Watching
         watchers={exampleWatchers}
@@ -26,7 +26,7 @@ describe("Watching", () => {
     await button.click();
     const rows = page.getByRole("listitem");
     await expect.element(rows.nth(0)).toHaveTextContent(`jo@pauseai.uk${copy.why.created}`);
-    await expect.element(rows.nth(1)).toHaveTextContent(`${copy.you}${copy.why.scheduled}`);
+    await expect.element(rows.nth(1)).toHaveTextContent(`sam@pauseai.uk${copy.why.scheduled}`);
     await expect.element(page.getByRole("heading", { name: copy.heading })).toBeVisible();
   });
 

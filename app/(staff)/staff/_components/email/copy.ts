@@ -15,7 +15,6 @@ export const emailCopy = {
     // Over the list of who's watching.
     heading: "Notifications about it go to",
     nobody: "Nobody's watching it.",
-    you: "You",
     // Why each started, after their address.
     why: {
       created: "made it",

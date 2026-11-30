@@ -71,7 +71,7 @@ export default function Watching({
           <ul className={styles.list}>
             {watchers.map((watcher) => (
               <li key={watcher.email}>
-                <span>{watcher.email === you ? copy.you : staffMemberText(watcher.email)}</span>
+                <span>{staffMemberText(watcher.email)}</span>
                 <span className={styles.why}>{copy.why[watcher.why]}</span>
               </li>
             ))}
