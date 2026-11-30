@@ -1,0 +1,68 @@
+import type { ButtonHTMLAttributes, ReactNode } from "react";
+import styles from "./ChoiceGroups.module.css";
+
+/**
+ * In a menu's box, groups of choices: a row each, ruled apart, its choices
+ * opening under it (ChoiceGroup), or itself the choice (LoneChoice). With
+ * `heading`, words over them, in line with their names and ruled off from
+ * them as they are from each other.
+ */
+export default function ChoiceGroups({ heading, children }: { heading?: ReactNode; children: ReactNode }) {
+  return (
+    <>
+      {heading && <p className={styles.heading}>{heading}</p>}
+      <div className={styles.groups}>{children}</div>
+    </>
+  );
+}
+
+/**
+ * A group: its name, with `detail` quiet after it, such as how many choices
+ * it has, and a › that turns as it opens; its choices (`children`) under
+ * it once it's open. `name` is the same for every group of one menu, and no
+ * other's on the page, so opening one closes the last. With `keepFocus`,
+ * pressing its row leaves the focus where it was, such as in a letter
+ * being written.
+ */
+export function ChoiceGroup({
+  name,
+  label,
+  detail,
+  keepFocus = false,
+  children,
+}: {
+  name: string;
+  label: ReactNode;
+  detail?: ReactNode;
+  keepFocus?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <details name={name} className={styles.group}>
+      <summary onMouseDown={keepFocus ? (event) => event.preventDefault() : undefined}>
+        <span className={styles.label}>{label}</span>
+        {detail && <span className={styles.detail}>{detail}</span>}
+      </summary>
+      {children}
+    </details>
+  );
+}
+
+/**
+ * A group of one, in a group's place: its row is the choice, a button, with
+ * `detail` quiet after its words, and no › as nothing opens.
+ */
+export function LoneChoice({
+  label,
+  detail,
+  ...button
+}: { label: ReactNode; detail?: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <div className={styles.group}>
+      <button type="button" className={styles.lone} {...button}>
+        <span className={styles.label}>{label}</span>
+        {detail && <span className={styles.detail}>{detail}</span>}
+      </button>
+    </div>
+  );
+}

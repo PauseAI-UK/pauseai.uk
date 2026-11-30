@@ -10,7 +10,7 @@ export const conditionMenuGallery: Example[] = [
     file: "app/(staff)/staff/_components/mailings/ConditionMenu.tsx",
     variants: [
       {
-        label: "Only those who…: press it for the groups, then a group for its choices beside it, events with a search",
+        label: "Only those who…: press it for the groups, then a group for its choices under it, events with a search",
         render: () => (
           <StaffPage as="div">
             <ConditionMenuExample />

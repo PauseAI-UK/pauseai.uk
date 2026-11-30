@@ -52,6 +52,7 @@ import { savedFiltersGallery } from "@/app/(staff)/staff/_components/ui/SavedFil
 import { filterBarLinesGallery } from "@/app/(staff)/staff/_components/ui/FilterBarLines.gallery";
 import { copyButtonGallery } from "@/app/(staff)/staff/_components/ui/CopyButton.gallery";
 import { dropAreaGallery } from "@/app/(staff)/staff/_components/ui/DropArea.gallery";
+import { choiceGroupsGallery } from "@/app/(staff)/staff/_components/ui/ChoiceGroups.gallery";
 import { choicesGallery } from "@/app/(staff)/staff/_components/ui/Choices.gallery";
 import { manyChoicesGallery } from "@/app/(staff)/staff/_components/ui/ManyChoices.gallery";
 import { menuGallery } from "@/app/(staff)/staff/_components/ui/Menu.gallery";
@@ -121,6 +122,7 @@ export const staffKit: Group = {
     ...copyButtonGallery,
     ...dropAreaGallery,
     ...choicesGallery,
+    ...choiceGroupsGallery,
     ...manyChoicesGallery,
     ...menuGallery,
     ...menuSelectGallery,

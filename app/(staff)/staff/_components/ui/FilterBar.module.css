@@ -192,62 +192,6 @@
   font-weight: 700;
 }
 
-/* + Filter's filters: a row each, ruled apart, its choices opening under it. */
-.groups {
-  display: grid;
-  min-width: 16rem;
-  margin: calc(-1 * var(--space-2)) 0;
-}
-
-/* Except's heading over its filters: in line with their names, and ruled
-   off from them as they are from each other. */
-.groupsHeading {
-  margin: 0;
-  padding: 0 var(--space-1) var(--space-2);
-  border-bottom: 1px solid var(--border);
-  font-weight: 700;
-}
-
-.groupsHeading + .groups {
-  margin-top: 0;
-}
-
-.group + .group {
-  border-top: 1px solid var(--border);
-}
-
-.group summary {
-  display: flex;
-  justify-content: space-between;
-  padding: var(--space-2) var(--space-1);
-  font-weight: 600;
-  list-style: none;
-  cursor: pointer;
-}
-
-.group summary::-webkit-details-marker {
-  display: none;
-}
-
-.group summary::after {
-  content: "›" / "";
-  color: var(--muted);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .group summary::after {
-    transition: rotate 0.15s;
-  }
-}
-
-.group[open] summary::after {
-  rotate: 90deg;
-}
-
-.group[open] {
-  padding-bottom: var(--space-2);
-}
-
 /* A filter's choices, a link a line, all of them: the menu they're in is
    as tall as they are, and scrolls only when the window is shorter. */
 .choices {

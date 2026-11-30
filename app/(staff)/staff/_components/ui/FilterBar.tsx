@@ -6,6 +6,7 @@ import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { chosenValues } from "@/lib/filter-choices";
 import { filtersPath, firstOf, NOT, notValue, pairedValue, unpaired, valuesOf, type Params } from "@/lib/list-params";
 import { choiceOf, isGrouped, pairedAfter, pairedSides, valueWords, type Filter } from "@/lib/staff-list-filters";
+import ChoiceGroups, { ChoiceGroup } from "./ChoiceGroups";
 import Choices from "./Choices";
 import FilterBarLines from "./FilterBarLines";
 import FormPending from "./FormPending";
@@ -395,10 +396,9 @@ export default function FilterBar({
   // "+ Filter"'s menu, or Except's: a filter a row, its choices opening under it, one at a time; a choice
   // added found, or left out.
   const groups = (list: typeof offered, not: boolean) => (
-    <div className={styles.groups}>
+    <ChoiceGroups heading={not ? copy.exceptHeading : undefined}>
       {list.map(({ filter, options }) => (
-        <details key={filter.name} name={not ? "filter-except" : "filter-add"} className={styles.group}>
-          <summary>{filter.label}</summary>
+        <ChoiceGroup key={filter.name} name={not ? "filter-except" : "filter-add"} label={filter.label}>
           {filter.place ? (
             <PlaceForm path={path} filter={filter} values={values} others={othersThan(filter)} />
           ) : (
@@ -421,9 +421,9 @@ export default function FilterBar({
               search={filter.searchable ? copy.narrow : undefined}
             />
           )}
-        </details>
+        </ChoiceGroup>
       ))}
-    </div>
+    </ChoiceGroups>
   );
   return (
     <>
@@ -527,7 +527,6 @@ export default function FilterBar({
                     </>
                   }
                 >
-                  <p className={styles.groupsHeading}>{copy.exceptHeading}</p>
                   {groups(negatable, true)}
                 </Menu>
               </span>

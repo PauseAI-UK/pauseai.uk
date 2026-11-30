@@ -20,6 +20,19 @@
   box-sizing: border-box;
 }
 
+/* Wide where there's room, for a box that grows as its groups open
+   (ConditionMenu): as wide as from its button's left to the window's
+   right, less the page's gutter, and no wider than a wide one. So it's
+   never too wide to hang from its button, as one of a set width is on a
+   phone, and the browser can always move it above the button, or shrink
+   it, when it doesn't fit below (a box too wide for every place is left
+   where it is, which can be below the screen). */
+.fitted {
+  width: min(26rem, calc(100% - var(--space-4)));
+  max-width: none;
+  box-sizing: border-box;
+}
+
 /* For choices with a line of facts (MenuSelect). */
 .wider {
   width: min(34rem, calc(100vw - 2 * var(--space-4)));
