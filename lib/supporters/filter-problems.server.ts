@@ -4,7 +4,9 @@ import { notValue, valuesOf, type Params } from "@/lib/list-params";
 import { COUNTRIES } from "@/lib/politicians/filters";
 import { query } from "@/lib/server/db.server";
 import { unknownValues, type Known } from "@/lib/server/stored-filters.server";
+import { DASHBOARD_WINDOWS } from "@/lib/time-windows";
 import { contactState } from "./contact-permissions";
+import { SUPPORTERS_LIST } from "./list-search";
 import { MP_CHOICES } from "./mp-choices.server";
 import { ANY_MP, NEAR_MILES, SUPPORTER_BADGES } from "./supporters";
 
@@ -12,7 +14,7 @@ import { ANY_MP, NEAR_MILES, SUPPORTER_BADGES } from "./supporters";
 // broadcast's or a saved one (lib/server/stored-filters.server.ts).
 
 /** What each of the supporters list's parameters can be. */
-async function supporterValues(params: Params): Promise<Known> {
+async function supporterValues(params: Params): Promise<Known<(typeof SUPPORTERS_LIST.choosing)[number]>> {
   const plain = (name: string) => valuesOf(params[name]).map((value) => notValue(value).value);
   const [found, mps] = await Promise.all([
     query<{ id: string }>("SELECT id FROM luma_events WHERE id = ANY($1)", [plain("event")]),
@@ -29,6 +31,9 @@ async function supporterValues(params: Params): Promise<Known> {
     mp: [ANY_MP, ...mps.map((row) => row.id)],
     near: "any",
     within: NEAR_MILES.map(String),
+    first: DASHBOARD_WINDOWS.map(String),
+    registered: DASHBOARD_WINDOWS.map(String),
+    unsubscribed: DASHBOARD_WINDOWS.map(String),
   };
 }
 
@@ -38,5 +43,5 @@ async function supporterValues(params: Params): Promise<Known> {
  * as it was chosen.
  */
 export async function supportersFilterProblems(filter: { params: Params }): Promise<string[]> {
-  return unknownValues(filter.params, await supporterValues(filter.params));
+  return unknownValues(SUPPORTERS_LIST, filter.params, await supporterValues(filter.params));
 }

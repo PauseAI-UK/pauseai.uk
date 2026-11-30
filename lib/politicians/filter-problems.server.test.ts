@@ -70,4 +70,9 @@ describeWithDatabase("politiciansFilterProblems", () => {
       "status=asleep",
     ]);
   });
+
+  it("knows the windows its date filter offers, and names any other", async () => {
+    expect(await politiciansFilterProblems({ params: { agreed: "90" } })).toEqual([]);
+    expect(await politiciansFilterProblems({ params: { agreed: "a while" } })).toEqual(["agreed=a while"]);
+  });
 });

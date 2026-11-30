@@ -1,7 +1,9 @@
 import "server-only";
 import type { Params } from "@/lib/list-params";
 import { unknownValues } from "@/lib/server/stored-filters.server";
+import { DASHBOARD_WINDOWS } from "@/lib/time-windows";
 import { eventsCopy } from "./copy";
+import { EVENTS_LIST } from "./list-search";
 import { NO_OWNER, ONLINE } from "./list-terms";
 import { eventChoices } from "./staff-events-list.server";
 
@@ -13,11 +15,12 @@ import { eventChoices } from "./staff-events-list.server";
  */
 export async function eventsFilterProblems(filter: { params: Params }): Promise<string[]> {
   const { staff, tags, cities } = await eventChoices();
-  return unknownValues(filter.params, {
+  return unknownValues(EVENTS_LIST, filter.params, {
     q: "any",
     owner: [NO_OWNER, ...staff],
     tag: tags,
     place: [ONLINE, ...cities],
     removed: Object.keys(eventsCopy.events.filters.removed),
+    held: DASHBOARD_WINDOWS.map(String),
   });
 }

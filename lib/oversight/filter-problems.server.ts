@@ -3,6 +3,7 @@ import type { Params } from "@/lib/list-params";
 import { unknownValues } from "@/lib/server/stored-filters.server";
 import { DASHBOARD_WINDOWS } from "@/lib/time-windows";
 import { changeChoices } from "./audit-log.server";
+import { AUDIT_LOG_LIST } from "./list-search";
 
 /**
  * What a saved filter of the audit log names that the site no longer knows,
@@ -11,7 +12,7 @@ import { changeChoices } from "./audit-log.server";
  */
 export async function changesFilterProblems(filter: { params: Params }): Promise<string[]> {
   const { actors, actions } = await changeChoices(true);
-  return unknownValues(filter.params, {
+  return unknownValues(AUDIT_LOG_LIST, filter.params, {
     q: "any",
     actor: actors,
     action: actions,

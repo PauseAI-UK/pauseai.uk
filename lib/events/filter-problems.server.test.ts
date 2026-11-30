@@ -20,4 +20,9 @@ describeWithDatabase("eventsFilterProblems", () => {
       }),
     ).resolves.toEqual(["owner=gone@pauseai.uk", "place=Atlantis", "tag=!Gone"]);
   });
+
+  it("knows the windows its date filter offers, and names any other", async () => {
+    expect(await eventsFilterProblems({ params: { held: "30" } })).toEqual([]);
+    expect(await eventsFilterProblems({ params: { held: "31" } })).toEqual(["held=31"]);
+  });
 });

@@ -5,13 +5,15 @@ import { POLITICIAN_FLAGS } from "@/lib/politician-flags";
 import { query } from "@/lib/server/db.server";
 import { unknownValues, type Known } from "@/lib/server/stored-filters.server";
 import type { Picked } from "@/lib/stored-filters";
+import { DASHBOARD_WINDOWS } from "@/lib/time-windows";
 import { COUNTRIES, EMAIL_STATES, HOUSES, PERSON_STATUSES } from "./filters";
+import { POLITICIANS_LIST } from "./list-search";
 
 // What's wrong with a filter of the politicians list that was kept, a
 // mailing's or a saved one (lib/server/stored-filters.server.ts).
 
 /** What each of the politicians list's parameters can be. */
-async function politicianValues(params: Params): Promise<Known> {
+async function politicianValues(params: Params): Promise<Known<(typeof POLITICIANS_LIST.choosing)[number]>> {
   const [parties, asks] = await Promise.all([
     query<{ party: string }>("SELECT DISTINCT party FROM politicians WHERE party <> ''"),
     query<{ slug: string; kind: keyof typeof ASK_STATUSES }>("SELECT slug, kind FROM asks"),
@@ -36,6 +38,7 @@ async function politicianValues(params: Params): Promise<Known> {
     ask: asks.map((one) => one.slug),
     answer: [...ways(first?.kind), ...chosen.flatMap((ask) => ways(ask.kind).map((way) => pairedValue(ask.slug, way)))],
     mailed: asks.map((one) => one.slug),
+    agreed: DASHBOARD_WINDOWS.map(String),
   };
 }
 
@@ -53,5 +56,5 @@ async function pickedProblems(ids: number[]): Promise<string[]> {
  */
 export async function politiciansFilterProblems(filter: { params: Params; picked?: Picked }): Promise<string[]> {
   if (filter.picked) return pickedProblems(filter.picked.ids);
-  return unknownValues(filter.params, await politicianValues(filter.params));
+  return unknownValues(POLITICIANS_LIST, filter.params, await politicianValues(filter.params));
 }

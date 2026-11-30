@@ -20,27 +20,31 @@ export type SearchOf<P extends ParamKinds> = { -readonly [K in keyof P]: P[K] ex
 /** A list's sortable columns, each with the direction a first click gives, and the one it's sorted by unless another is chosen. */
 type Sorts<Key extends string> = { columns: SortColumns<Key>; fallback: NoInfer<Key> };
 
-type Definition<P extends ParamKinds, Key extends string> = {
+type Definition<P extends ParamKinds, Key extends string, Chosen extends keyof P & string> = {
   /** Its page's route. */
   path: string;
   /** What a staff member needs to open it: a permission, or only an account. */
   needs: Permission | "account";
   params: P;
   /** Those that choose what it shows, as against how: what a saved filter, or a mailing, keeps. */
-  choosing?: readonly (keyof P & string)[];
+  choosing?: readonly Chosen[];
   /** Those a saved filter keeps besides, such as a tab. */
   kept?: readonly (keyof P & string)[];
   sorts?: Sorts<Key>;
 };
 
-export type StaffList<P extends ParamKinds = ParamKinds, Key extends string = string> = Definition<P, Key> & {
+export type StaffList<
+  P extends ParamKinds = ParamKinds,
+  Key extends string = string,
+  Chosen extends keyof P & string = keyof P & string,
+> = Definition<P, Key, Chosen> & {
   /**
    * What its filters are kept under, for a list whose filters are kept: its
    * name in `saved_filters.list`, and in a mailing's or a broadcast's stored
    * filter (lib/stored-filters.ts).
    */
   name?: string;
-  choosing: readonly (keyof P & string)[];
+  choosing: readonly Chosen[];
   /** Its sortable columns, for its table's headings: none for a list that has no sort. */
   columns: SortColumns<Key>;
   /** What a saved filter keeps of its URL: its tab, if it keeps one, what it shows, and its sort. */
@@ -62,7 +66,8 @@ export function defineStaffList<
   const P extends ParamKinds,
   Key extends string = never,
   const Name extends string | undefined = undefined,
->(definition: Definition<P, Key> & { name?: Name }): StaffList<P, Key> & { name: Name } {
+  const Chosen extends keyof P & string = never,
+>(definition: Definition<P, Key, Chosen> & { name?: Name }): StaffList<P, Key, Chosen> & { name: Name } {
   const choosing = definition.choosing ?? [];
   return {
     ...definition,

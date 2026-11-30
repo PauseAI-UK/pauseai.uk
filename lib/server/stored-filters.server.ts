@@ -52,17 +52,24 @@ export function checkStoredFilter<Name extends FilterList>(
   return read && { ...filter, picked: read };
 }
 
-/** What the site knows each parameter's values can be: a list, or any, for words typed. */
-export type Known = Record<string, readonly string[] | "any">;
+/** What the site knows the values of each of a list's parameters that choose, `Chosen`, can be: a list, or any, for words typed. */
+export type Known<Chosen extends string> = Record<Chosen, readonly string[] | "any">;
 
 /**
  * The values of `params` that aren't among those `known`, each as
  * "<parameter>=<value>": none, for a filter that can be run as it was
- * chosen. `params` are those that choose what the list finds.
+ * chosen. Only `list`'s parameters that choose what it finds are looked at,
+ * and `known` has every one of them, as the types hold it to.
  */
-export function unknownValues(params: Params, known: Known): string[] {
-  return Object.entries(params).flatMap(([name, value]) =>
-    valuesOf(value)
+export function unknownValues<Chosen extends string>(
+  list: { choosing: readonly Chosen[] },
+  params: Params,
+  known: Known<Chosen>,
+): string[] {
+  const choosing: readonly string[] = list.choosing;
+  const chosen = Object.keys(params).filter((name): name is Chosen => choosing.includes(name));
+  return chosen.flatMap((name) =>
+    valuesOf(params[name])
       .filter((one) => known[name] !== "any" && !known[name].includes(notValue(one).value))
       .map((one) => `${name}=${one}`),
   );

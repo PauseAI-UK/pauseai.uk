@@ -88,13 +88,15 @@ describe("checkStoredFilter", () => {
 
 describe("unknownValues", () => {
   it("names each value that isn't among those known, left out or not, and takes any words typed", () => {
-    const known = { q: "any" as const, house: ["commons", "lords"], party: ["Labour"] };
-    expect(unknownValues({ q: "anything at all", house: "lords", party: ["Labour", "!Labour"] }, known)).toEqual([]);
-    expect(unknownValues({ house: "moon", party: ["Gone Party", "!Old Party", "Labour"] }, known)).toEqual([
-      "house=moon",
-      "party=Gone Party",
-      "party=!Old Party",
-    ]);
+    const known = { q: "any" as const, house: ["commons", "lords"], party: ["Labour"], flag: ["test"] };
+    expect(
+      unknownValues(POLITICIANS, { q: "anything at all", house: "lords", party: ["Labour", "!Labour"] }, known),
+    ).toEqual([]);
+    expect(unknownValues(POLITICIANS, { party: ["Gone Party", "!Old Party", "Labour"], house: "moon" }, known)).toEqual(
+      ["party=Gone Party", "party=!Old Party", "house=moon"],
+    );
+    // Only what chooses who is looked at.
+    expect(unknownValues(POLITICIANS, { sort: "sideways", page: "x" }, known)).toEqual([]);
   });
 });
 

@@ -49,4 +49,14 @@ describeWithDatabase("supportersFilterProblems", () => {
       "within=3",
     ]);
   });
+
+  it("knows the windows its date filters offer, and names any other", async () => {
+    expect(await supportersFilterProblems({ params: { first: "7", registered: "30", unsubscribed: "90" } })).toEqual(
+      [],
+    );
+    expect(await supportersFilterProblems({ params: { first: "8", registered: "", unsubscribed: "soon" } })).toEqual([
+      "first=8",
+      "unsubscribed=soon",
+    ]);
+  });
 });
