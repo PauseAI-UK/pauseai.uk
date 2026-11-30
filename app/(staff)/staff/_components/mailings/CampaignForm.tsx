@@ -54,7 +54,12 @@ export default function CampaignForm({
         >
           {campaign && <input type="hidden" name="slug" value={campaign.slug} />}
           <Field label={copy.title} className={forms.narrow}>
-            <RefusedTextInput name="title" defaultValue={campaign?.title} wrong={["no-title"]} />
+            <RefusedTextInput
+              name="title"
+              defaultValue={campaign?.title}
+              placeholder={copy.titleExample}
+              wrong={["no-title"]}
+            />
           </Field>
           <Field label={mailingsCopy.mailingPages.ask} className={forms.narrow}>
             <Select

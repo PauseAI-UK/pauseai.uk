@@ -7,8 +7,8 @@ import { mailingsCopy as wordsTheServerUses } from "@/lib/mailings/copy";
 
 /** What can't be done to a campaign staff made once supporters have written letters for it: the form's hints and refusals. */
 const campaignLimits = {
-  notDeletable: "⁂ Campaigns can't be deleted once supporters have written letters for them.",
-  askFixed: "⁂ The ask can't be changed now, as supporters have written letters for this campaign.",
+  notDeletable: "Campaigns can't be deleted once supporters have written letters for them.",
+  askFixed: "The ask can't be changed now, as supporters have written letters for this campaign.",
 };
 
 export const mailingsCopy = {
@@ -86,17 +86,19 @@ export const mailingsCopy = {
   campaignForm: {
     newTitle: "New campaign",
     editTitle: (title: string) => `Edit the campaign “${title}”`,
-    title: "Title",
+    // The campaign's title, which heads its page on the site, and names it here; and an example in its box.
+    title: "Heading on its page",
+    titleExample: "Demand a giant pause button in every data centre",
     save: "Save campaign",
     delete: "Delete campaign",
     // In place of Delete, and under the ask, once supporters have written letters for it.
     notDeletable: campaignLimits.notDeletable,
     askFixed: campaignLimits.askFixed,
     refusals: {
-      "no-title": "⁂ Give the campaign a title.",
+      "no-title": "Give the campaign a title.",
       "ask-fixed": campaignLimits.askFixed,
       "in-use": campaignLimits.notDeletable,
-      gone: "⁂ This campaign has been deleted.",
+      gone: "This campaign has been deleted.",
     },
   },
   campaigns: {
@@ -153,7 +155,7 @@ export const mailingsCopy = {
     } as Record<string, string>,
     noText: "We've lost the text.",
     // In place of the letter, for a campaign staff made whose letter they haven't published yet.
-    notPublished: "⁂ No letter has been published yet.",
+    notPublished: "No letter has been published yet.",
   },
   // What a mailing's buttons and forms say when the site refuses them (lib/form-result.ts), by the reason it gives.
   // Those said at the top of the page are said once the page has caught up with what changed.
