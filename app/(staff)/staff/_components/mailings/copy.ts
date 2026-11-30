@@ -5,6 +5,12 @@
 import { count } from "@/lib/content/plural";
 import { mailingsCopy as wordsTheServerUses } from "@/lib/mailings/copy";
 
+/** What can't be done to a campaign staff made once supporters have written letters for it: the form's hints and refusals. */
+const campaignLimits = {
+  notDeletable: "Campaigns can't be deleted once supporters have written letters for them.",
+  askFixed: "The ask can't be changed now, as supporters have written letters for this campaign.",
+};
+
 export const mailingsCopy = {
   ...wordsTheServerUses,
   // The mailings page (/staff/mailings): PauseAI's mails to many politicians, and each one's own page.
@@ -57,7 +63,7 @@ export const mailingsCopy = {
   // The campaigns page (/staff/campaigns): letters supporters write to politicians, and each campaign's own page.
   // Writing a campaign's letter (/staff/campaigns/<slug>/letter): its draft, a preview for an MP, and publishing it.
   campaignLetter: {
-    title: (campaign: string) => `Editing the letter for ${campaign}`,
+    title: (campaign: string) => `Editing the letter for “${campaign}”`,
     write: "Write",
     preview: "Preview of what a constituent is given",
     noMps: "There are no MPs to preview the letter for.",
@@ -73,6 +79,28 @@ export const mailingsCopy = {
       "no-letter": wordsTheServerUses.mailingPages.problems["no-letter"],
       "not-draft": "This draft has already been published. Reload the page to see it.",
       gone: "This draft has been deleted, so it can't be published.",
+    },
+  },
+  // A campaign staff make, its title over the site's form: its form, adding one or editing one. The new one's
+  // title is the campaigns page's button to it, too.
+  campaignForm: {
+    newTitle: "New campaign",
+    editTitle: (title: string) => `Edit the campaign “${title}”`,
+    // The campaign's title, which heads its page on the site, and names it here; and an example in its box.
+    title: "Heading on its page",
+    titleExample: "Demand a giant pause button in every data centre",
+    // What the campaign's letter asks MPs to do, whose answers its page counts.
+    ask: "Ask of MPs",
+    save: "Save campaign",
+    delete: "Delete campaign",
+    // In place of Delete, and under the ask, once supporters have written letters for it.
+    notDeletable: campaignLimits.notDeletable,
+    askFixed: campaignLimits.askFixed,
+    refusals: {
+      "no-title": "Give the campaign a title.",
+      "ask-fixed": campaignLimits.askFixed,
+      "in-use": campaignLimits.notDeletable,
+      gone: "This campaign has been deleted.",
     },
   },
   campaigns: {
@@ -128,6 +156,8 @@ export const mailingsCopy = {
       postcode: "Postcode",
     } as Record<string, string>,
     noText: "We've lost the text.",
+    // In place of the letter, for a campaign staff made whose letter they haven't published yet.
+    notPublished: "No letter has been published yet.",
   },
   // What a mailing's buttons and forms say when the site refuses them (lib/form-result.ts), by the reason it gives.
   // Those said at the top of the page are said once the page has caught up with what changed.

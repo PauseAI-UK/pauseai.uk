@@ -6,11 +6,21 @@ import styles from "./CampaignHero.module.css";
 /**
  * The heading band at the top of a campaign's pages. A `step` (writing the
  * letter, its preview, "sent") sets its heading and what follows in one
- * centred column, the letter's width.
+ * centred column, the letter's width. `alone` is a heading with nothing
+ * under it, the form's band next, so there's no room below it.
  */
-export function HeroBand({ step = false, children }: { step?: boolean; children: ReactNode }) {
+export function HeroBand({
+  step = false,
+  alone = false,
+  children,
+}: {
+  step?: boolean;
+  alone?: boolean;
+  children: ReactNode;
+}) {
+  const className = [styles.hero, step && styles.step, alone && styles.alone].filter(Boolean).join(" ");
   return (
-    <section className={step ? `${styles.hero} ${styles.step}` : styles.hero}>
+    <section className={className}>
       <div className="container">{step ? <div className={styles.column}>{children}</div> : children}</div>
     </section>
   );

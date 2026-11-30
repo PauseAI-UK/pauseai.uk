@@ -40,6 +40,13 @@ describe("CampaignView's public page", () => {
     const code = campaigns[0];
     const { rerender } = await render(view({ ...exampleCampaign, slug: code.slug }));
     await expect.element(see()).toHaveAttribute("href", `/campaigns/${code.slug}`);
+    await expect.element(page.getByRole("link", { name: asksCopy.asks.edit, exact: true })).not.toBeInTheDocument();
+    // One staff made has its page on the site too, and can be edited.
+    await rerender(view({ ...exampleCampaign, slug: "stop-the-race", createdBy: "jo@pauseai.uk" }));
+    await expect.element(see()).toHaveAttribute("href", "/campaigns/stop-the-race");
+    await expect
+      .element(page.getByRole("link", { name: asksCopy.asks.edit, exact: true }))
+      .toHaveAttribute("href", "/staff/campaigns/stop-the-race/edit");
     await rerender(view({ ...exampleCampaign, slug: "gone", url: "https://example.org/letter.pdf" }));
     await expect.element(see()).toHaveAttribute("href", "https://example.org/letter.pdf");
     await rerender(view({ ...exampleCampaign, slug: "gone", url: null }));

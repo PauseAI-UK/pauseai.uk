@@ -1,0 +1,23 @@
+import type { Metadata } from "next";
+import { requireStaff } from "@/lib/accounts/auth.server";
+import { listAsks } from "@/lib/asks/records.server";
+import { deleteCampaignNow, newCampaign } from "../../../_components/mailings/actions";
+import CampaignForm from "../../../_components/mailings/CampaignForm";
+import Page from "../../../_components/ui/Page";
+import PageHead from "../../../_components/ui/PageHead";
+import { mailingsCopy } from "../../../_components/mailings/copy";
+
+const copy = mailingsCopy.campaignForm;
+
+export const metadata: Metadata = { title: copy.newTitle };
+
+/** New campaign: its title and ask, then its page, to write its letter. */
+export default async function NewCampaignPage() {
+  await requireStaff("supporters");
+  return (
+    <Page kind="form" under="campaigns" here={copy.newTitle}>
+      <PageHead>{copy.newTitle}</PageHead>
+      <CampaignForm campaign={null} asks={await listAsks()} save={newCampaign} remove={deleteCampaignNow} />
+    </Page>
+  );
+}

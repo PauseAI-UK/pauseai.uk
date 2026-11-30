@@ -23,8 +23,22 @@ const copy = mailingsCopy.mailingEditor;
  * there are many, such as events. Each says how many recipients it takes
  * in. Choosing one calls `choose` with its condition, marked NOT_CONDITION
  * for except. Pressing it keeps the focus where it was, so a letter being
- * written keeps its cursor.
+ * written keeps its cursor. It reaches left from its button, its choices
+ * opening to its left; or, where both boxes fit to its right, such as
+ * under a campaign's letter, right, its choices to its right, so the boxes
+ * read in the order they open. On a phone neither fits, and reaching left
+ * keeps the choices, and their search, on screen.
  */
+/** The menu's box and its choices' box beside it, as wide as each is, in rem, and the gap between: what reaching right needs room for. */
+const BOX_REM = 22;
+const SIDE_REM = 21;
+const GAP_REM = 0.5;
+
+/** The room the two boxes side by side take, in pixels, by the page's rem. */
+function roomForBoxes(): number {
+  return (BOX_REM + SIDE_REM + GAP_REM) * parseFloat(getComputedStyle(document.documentElement).fontSize);
+}
+
 export default function ConditionMenu({
   not,
   conditions,
@@ -41,7 +55,10 @@ export default function ConditionMenu({
   const title = not ? copy.exceptTitle : copy.onlyTitle;
   // The group whose choices are open beside the menu; none while none is.
   const [open, setOpen] = useState<string>();
+  // Whether it reaches right from its button, chosen as it opens, from the room to the button's right.
+  const [rightward, setRightward] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
   const groups = [...new Set(conditions.map((condition) => condition.group!))];
   const inGroup = (group: string) => conditions.filter((condition) => condition.group === group);
   const keep = (event: React.MouseEvent) => event.preventDefault();
@@ -65,6 +82,7 @@ export default function ConditionMenu({
   return (
     <>
       <button
+        ref={button}
         type="button"
         className={partButton(not)}
         popoverTarget={id}
@@ -78,10 +96,21 @@ export default function ConditionMenu({
         ref={menu}
         id={id}
         popover="auto"
-        className={styles.pop}
+        className={rightward ? `${styles.pop} ${styles.rightward}` : styles.pop}
         role="menu"
         aria-label={title}
-        style={{ positionAnchor: `--${id}` } as React.CSSProperties}
+        style={
+          {
+            positionAnchor: `--${id}`,
+            "--box-width": `${BOX_REM}rem`,
+            "--side-width": `${SIDE_REM}rem`,
+            "--boxes-gap": `${GAP_REM}rem`,
+          } as React.CSSProperties
+        }
+        onBeforeToggle={(event) =>
+          event.newState === "open" &&
+          setRightward(window.innerWidth - button.current!.getBoundingClientRect().left >= roomForBoxes())
+        }
         onToggle={(event) => event.newState === "closed" && setOpen(undefined)}
       >
         {open !== undefined && (

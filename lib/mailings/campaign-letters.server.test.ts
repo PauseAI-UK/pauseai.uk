@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { EMPTY_MAILING_DOC, type MailingDoc } from "./doc";
+import { createCampaign } from "./made-campaigns.server";
 import {
   campaignDraft,
   unpublishedDraft,
@@ -88,19 +89,29 @@ describeWithDatabase("campaign letters", () => {
       updatedBy: "sam@pauseai.uk",
     });
     expect(await unpublishedDraft("pauseai-info-liability")).toBeUndefined();
+    // One staff made has a letter staff write, with no draft till they open one.
+    const made = await createCampaign({ title: "Stop", ask: null }, "jo@pauseai.uk");
+    expect(await unpublishedDraft(made)).toBeNull();
+    await openDraft(made, "jo@pauseai.uk", "Dear");
+    expect(await unpublishedDraft(made)).toMatchObject({ updatedBy: "jo@pauseai.uk" });
   });
 
-  it("opens a campaign with no letter yet on a greeting to the MP, with no subject", async () => {
+  it("opens a campaign with no letter yet on a greeting to the MP, the sign-off and the sender's name, with no subject", async () => {
     const draft = await openDraft("pauseai-info-liability", "jane@pauseai.uk", "Dear");
     expect(draft.subject).toBe("");
-    expect(draft.body.content[0]).toEqual({
-      type: "paragraph",
-      content: [
-        { type: "text", text: "Dear " },
-        { type: "field", attrs: { field: "salutation" } },
-        { type: "text", text: "," },
-      ],
-    });
+    expect(draft.body.content).toEqual([
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: "Dear " },
+          { type: "field", attrs: { field: "salutation" } },
+          { type: "text", text: "," },
+        ],
+      },
+      { type: "paragraph" },
+      { type: "paragraph", content: [{ type: "text", text: "Thank you for your consideration," }] },
+      { type: "paragraph", content: [{ type: "field", attrs: { field: "sender" } }] },
+    ]);
   });
 
   it("saves a draft at its version, refusing a save from behind, and says why once it's published or gone", async () => {

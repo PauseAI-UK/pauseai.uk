@@ -26,6 +26,15 @@
   padding-bottom: 5rem;
 }
 
+/* A heading alone, the form's band straight under it, which has room enough above its own heading. */
+.hero.alone {
+  padding-bottom: 0;
+}
+
+.alone h1 {
+  margin-bottom: 0;
+}
+
 .column {
   display: grid;
   gap: 1.5rem;

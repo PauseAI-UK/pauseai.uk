@@ -156,6 +156,8 @@ export const mailingsCopy = {
       "What this mailing asks the recipients to do, such as come to an event or sign a letter. These are recorded either manually by staff, or with an import job.",
     // The start of a new letter, before the salutation or name.
     greeting: "Dear",
+    // The end of a new campaign's letter, before the sender's name, as the code's campaigns' letters end.
+    signOff: "Thank you for your consideration,",
     noAsk: "None",
     letter: "Letter",
     attachments: "Attachments",

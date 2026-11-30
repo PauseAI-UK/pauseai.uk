@@ -30,6 +30,7 @@ import { pageHeadGallery } from "@/app/(staff)/staff/_components/ui/PageHead.gal
 import { pageGallery } from "@/app/(staff)/staff/_components/ui/Page.gallery";
 import { downloadMenuGallery } from "@/app/(staff)/staff/_components/ui/DownloadMenu.gallery";
 import { bandGallery } from "@/app/(staff)/staff/_components/ui/Band.gallery";
+import { identifiedGallery } from "@/app/(staff)/staff/_components/ui/Identified.gallery";
 import { countsGallery } from "@/app/(staff)/staff/_components/ui/Counts.gallery";
 import { progressGallery } from "@/app/(staff)/staff/_components/ui/Progress.gallery";
 import { stripGallery } from "@/app/(staff)/staff/_components/ui/Strip.gallery";
@@ -94,6 +95,7 @@ export const staffKit: Group = {
     ...pageGallery,
     ...downloadMenuGallery,
     ...bandGallery,
+    ...identifiedGallery,
     ...countsGallery,
     ...progressGallery,
     ...stripGallery,

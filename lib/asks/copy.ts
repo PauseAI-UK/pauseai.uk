@@ -55,8 +55,6 @@ export const asksCopy = {
     } as Record<string, { title: string; titleExample: string; date: string; url: string }>,
     // Under the link, in red, while what's in it isn't a whole one.
     badLink: "Give a full link beginning https://",
-    // Over an ask's slug, which doesn't change.
-    slugLabel: "Identifier: ",
     kindFixed: askLimits.kindFixed,
     named: askLimits.named,
     // Beside the form: the ask as it will show on a politician's page.

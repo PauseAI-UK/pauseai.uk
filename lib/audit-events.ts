@@ -91,6 +91,10 @@ export type AuditDetails = { [A in DownloadAction]: DownloadDetails } & {
   "add ask": Ask;
   "edit ask": Ask;
   "delete ask": Ask;
+  /** A campaign staff made on the staff site: its slug, title and the ask it puts. */
+  "add campaign": { slug: string; title: string; ask: string | null };
+  "edit campaign": { slug: string; title: string; ask: string | null };
+  "delete campaign": { slug: string; title: string; ask: string | null };
   "add note": { noteId: number } & NoteTarget;
   "edit note": { noteId: number } & NoteTarget;
   "delete note": { noteId: number } & NoteTarget;
