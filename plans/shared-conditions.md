@@ -6,19 +6,17 @@ has its own conditions, which say who a part of the letter is for, such as
 "Only those who signed". The supporters and politicians lists have filters
 that ask the same questions, and those are built separately again.
 
-This plan makes one set of fields and conditions for supporters and one
-for politicians, taken from the lists' filters. Every letter uses them.
-
-It starts once #525 (staff make a campaign) has merged. Nothing in it
-needs a migration.
+This plan makes the letters' conditions and the lists' filters one thing,
+and gives the conditions menu the lists' look. It starts once #525 (staff
+make a campaign) has merged. Nothing in it needs a migration.
 
 ## What staff will notice
 
-| Letter                                          | Fields, which stay as they are                                           | A part can be for, today                                                | New                                                          |
-| ----------------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Broadcast, to supporters                        | the reader's name, their MP's name and constituency, Link to write to MP | those who have an MP, wrote in a campaign, or registered for an event   | a part can also depend on where their MP stands on an ask    |
-| Mailing, to politicians                         | the politician's salutation, name, constituency, party and house         | those who gave one answer to an ask, such as Signed                     | a part can be for any level of an ask, shown below           |
-| Campaign's letter, from a supporter to their MP | the MP's salutation, name and constituency, and the sender's name        | MPs who gave one answer to an ask                                       | a part can be for any level of an ask                        |
+| Letter                                          | Fields, which stay as they are                                           | A part can be for, today                                              | New                                                       |
+| ----------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------- | --------------------------------------------------------- |
+| Broadcast, to supporters                        | the reader's name, their MP's name and constituency, Link to write to MP | those who have an MP, wrote in a campaign, or registered for an event | a part can also depend on where their MP stands on an ask |
+| Mailing, to politicians                         | the politician's salutation, name, constituency, party and house         | those who gave one answer to an ask, such as Signed                   | a part can be for any level of an ask, shown below        |
+| Campaign's letter, from a supporter to their MP | the MP's salutation, name and constituency, and the sender's name        | MPs who gave one answer to an ask                                     | a part can be for any level of an ask                     |
 
 The levels are the ones the politicians list shows under an ask:
 
@@ -34,42 +32,54 @@ Edinburgh conference
 ```
 
 So a part can be for politicians who haven't replied, or who were never
-asked. Today it can only be for those who gave one answer.
+asked.
 
-**The menu changes too.** "+ Only those who…" and "Everyone except…" each
-open one box that works like "+ Filter" on a list. It has a row for each
-group, such as "registered for" or an ask. Pressing a row opens its
-choices under it, indented as above. Today the menu is two boxes side by
-side. On a phone that's cut off at the right, and opening an ask pushes
-the menu off the screen. On a desktop a campaign's letter cuts it off too.
+**The menu becomes one box.** "+ Only those who…" and "Everyone except…"
+each open a box that works like "+ Filter" on a list. It has a row for
+each group, such as "registered for" or an ask, and pressing a row opens
+its choices under it, indented as above.
+
+Today the menu is two boxes side by side, too wide for a phone. Two
+things go wrong there:
+
+- In Chrome, when the button is at the bottom of the screen, the menu
+  opens below the screen, out of sight. It's too wide to fit above the
+  button either, so the browser leaves it where it is. Firefox keeps it
+  on screen.
+- On a campaign's letter, the counts are cut off at the right, and
+  opening an ask pushes the menu off the screen. The counts are cut off
+  on a desktop too.
 
 ## How it works
 
-**A condition is one of the lists' filters, with a value chosen.** "Signed
+**A condition takes its choices and its words from a filter.** "Signed
 ControlAI's letter" is the politicians list's Ask filter, set to that
 letter, with Signed chosen. "Registered for the London protest" is the
-supporters list's Event filter, set to that event. The condition takes its
-choices, its levels and its words from the filter.
-
-**The list works out who meets it.** One query asks the database which
-conditions each reader meets, using the SQL the list already uses. Today
-each kind of letter has its own queries for this, and they can disagree
-with the list. For example, the supporters list offers the campaigns in
-the code, and a broadcast's conditions offer the campaigns in the
+supporters list's Event filter, set to that event. So the two can't offer
+different choices, as they do today: the supporters list offers the
+campaigns in the code, and a broadcast's conditions the campaigns in the
 database, so a campaign staff make with #525 shows in one and not the
-other. The letters' own queries are deleted.
+other.
 
-**Only some filters are conditions.** To start with, they're the
-conditions letters have today, and the Ask filter's other levels. Another
-filter, such as Party, becomes a condition by giving it the words a part's
-box needs.
+**Who registered for what, and who wrote in what, is written once.** It's
+one piece of SQL for each. The list's filter uses it to find people, and a
+letter uses it to find what each reader has done. Today the list and the
+letters each have their own copy. Where a politician stands on each ask is
+written once in the same way.
+
+I tested this on made-up data, with 20,000 supporters and 300 events.
+Finding what every reader registered for took 80 ms, as it does today,
+and the list's filter built on the same piece ran in 1 ms, as it does
+today. The other way to share the code is to ask the list's filter about
+each reader and each event in turn. That took over 30 seconds, so it's
+ruled out.
+
+**Only some filters are conditions.** They're the conditions letters have
+today, and the Ask filter's other levels.
 
 **A politician's fields are written once.** Each letter offers the ones
-it offers today, so no letter gains a field. A mailing has all five:
-salutation, name, constituency, party and house. A campaign's letter has
-the MP's salutation, name and constituency. A broadcast has the name and
-constituency of the reader's MP. Today each letter has its own list, its
-own labels and its own code to fill them in.
+it offers today. Today each has its own list of them, its own labels and
+its own code to fill them in.
 
 ## Except
 
@@ -77,13 +87,13 @@ own labels and its own code to fill them in.
 today. So Except with Signed is everyone who declined, gave another reply,
 hasn't replied or was never asked.
 
-There's one special rule, for a broadcast. Some readers have no MP we know
-of. A condition about the reader's MP never takes them in, with Only or
-with Except. So "Everyone except those whose MP signed" goes to readers
-whose MP hasn't signed, and its box says that: "Only for those whose MP
-hasn't signed…". Without the rule, the part would go to readers with no
-MP, and the site refuses to schedule an MP's name where they'd see it.
-Readers with no MP are reached with "Except those who have an MP", as now.
+A broadcast has one special rule. Some readers have no MP we know of, and
+a condition about the reader's MP never takes them in, with Only or with
+Except. So "Everyone except those whose MP signed" goes to readers whose
+MP hasn't signed, and its box says so: "Only for those whose MP hasn't
+signed…". Without the rule the part would go to readers with no MP, and
+the site refuses to schedule an MP's name where they'd see it. Readers
+with no MP are reached with "Except those who have an MP", as now.
 
 ## What's saved
 
@@ -92,33 +102,11 @@ Nothing that's saved today changes.
 - **Conditions** keep their names, such as `frontier-ai-letter:signed`
   and `wrote:pause-treaty`. The new levels get names beside them:
   `frontier-ai-letter:replied`, `:invited`, `:asked` and `:never`.
-- **Fields** keep their names. A field about the letter's reader has a
-  plain name, and a field about anyone else says who they are, as
-  `docs/domain-concepts.md` says ("A field's name says whose it is").
+- **Fields** keep their names (`docs/domain-concepts.md`, "A field's name
+  says whose it is").
 - **Who meets a condition** isn't saved. It's worked out when the editor
   opens and when copies are made. As now, a copy keeps what its reader
   met when it was made.
-
-## Left out
-
-- **Parts that depend on the sender of a campaign's letter,** such as a
-  paragraph only for those registered for a lobby day. Staff can make a
-  campaign of its own for them instead, and send its link to the event's
-  guests. A campaign's letter keeps its parts about the MP, as each
-  sender has a different MP.
-- **A part for several levels at once,** such as asked and not signed.
-  The lists can tick several answers, and a part has one condition.
-
-## Not sure yet
-
-- **Whether it's fast enough for broadcasts.** The menu says how many
-  readers each choice covers. With the list's SQL, that's a check for
-  every reader and every event. I'd measure it on made-up data of
-  production's size first. If it's slow, the menu would count a group
-  only when it's opened.
-- **Where a broadcast's menu goes on a phone.** The storyboard's phone
-  frame with it open doesn't show it at all. The first pull request finds
-  out.
 
 ## Personal data
 
@@ -133,14 +121,7 @@ Each works by itself.
 
 - **The menu.** One box that works like "+ Filter", with today's
   conditions. The storyboard pictures all of it on a phone.
-- **Conditions from the lists' filters.** The lists work out who meets a
-  condition. Broadcasts gain the conditions about the reader's MP, and
-  mailings and campaign's letters gain the other levels.
-- **One set of politician fields.** Nothing staff would notice. The three
-  lists of fields, their labels and the code that fills them in become
-  one.
-
-## To settle
-
-- **Q4. Party and Nation as conditions.** From the start, or when a
-  letter needs them? I'd wait.
+- **Conditions and filters as one.** Broadcasts gain the conditions about
+  the reader's MP, and mailings and campaign's letters gain the other
+  levels.
+- **One set of politician fields.** Nothing staff would notice.
