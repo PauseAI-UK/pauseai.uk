@@ -17,8 +17,8 @@ needs a migration.
 - **A broadcast**, to supporters. Today it has fields for the reader's
   name and for their MP's name and constituency. A part can be for those
   who have an MP, wrote in a campaign, or registered for an event. After,
-  it also has their MP's salutation and party, and a part can depend on
-  where their MP stands on an ask.
+  it also has their MP's party, and a part can depend on where their MP
+  stands on an ask.
 - **A mailing**, to politicians. Today it has fields for the politician's
   salutation, name, constituency, party and house. A part can be for
   those who gave one answer to an ask, such as Signed. After, a part can
@@ -72,9 +72,12 @@ conditions letters have today, and the Ask filter's other levels. Another
 filter, such as Party, becomes a condition by giving it the words a part's
 box needs.
 
-**A politician's fields are written once.** All three letters use them.
-Today each letter has its own list, its own labels and its own code to
-fill them in.
+**A politician's fields are written once.** Each letter offers the ones
+it has a use for. A mailing has all five. A campaign's letter leaves out
+the house, as an MP's is always the Commons. A broadcast leaves out the
+house and the salutation, which is for writing to the politician, not
+about them. Today each letter has its own list, its own labels and its
+own code to fill them in.
 
 ## Except
 
@@ -100,7 +103,7 @@ Nothing that's saved today changes.
 - **Fields** keep their names. A field about the letter's reader has a
   plain name, and a field about anyone else says who they are, as
   `docs/domain-concepts.md` says ("A field's name says whose it is"). The
-  broadcast's new fields follow it: `mpSalutation` and `mpParty`.
+  broadcast's new field follows it: `mpParty`.
 - **Who meets a condition** isn't saved. It's worked out when the editor
   opens and when copies are made. As now, a copy keeps what its reader
   met when it was made.
@@ -114,7 +117,6 @@ Nothing that's saved today changes.
   else's. See Q3.
 - **A part for several levels at once,** such as asked and not signed.
   The lists can tick several answers, and a part has one condition.
-- **House** as a field outside mailings, as an MP's is always the Commons.
 
 ## Not sure yet
 
@@ -143,8 +145,8 @@ Each works by itself.
 - **Conditions from the lists' filters.** The lists work out who meets a
   condition. Broadcasts gain the conditions about the reader's MP, and
   mailings and campaign's letters gain the other levels.
-- **One set of politician fields.** Broadcasts gain the MP's salutation
-  and party, and a campaign's letter the MP's party.
+- **One set of politician fields.** A broadcast and a campaign's letter
+  each gain the MP's party.
 
 ## To settle
 
