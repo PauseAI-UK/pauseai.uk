@@ -13,16 +13,15 @@ import {
   letterValues,
   signatureAddress,
   unpublishable,
+  type LetterDetails,
 } from "./email-your-mp";
 import { EMPTY_MAILING_DOC } from "@/lib/mailings/doc";
 import { toHtml, toText } from "@/lib/letters/format";
 
 const [letterToPm, bill] = campaigns;
 const ADDRESS = ["1 High St", "SW1A 1AA"];
-const details = {
-  salutation: "Ms Dummy",
-  mpName: "Diane Dummy MP",
-  constituency: "Hackney North",
+const details: LetterDetails = {
+  mp: { salutation: "Ms Dummy", name: "Diane Dummy MP", constituency: "Hackney North" },
   senderName: "Jane Smith",
   meets: [],
 };

@@ -24,6 +24,7 @@ import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import { HAS_MP, registeredFor } from "@/lib/broadcasts/broadcasts";
 import { asksCopy } from "@/lib/asks/copy";
+import { politiciansCopy } from "@/lib/politicians/copy";
 import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
 import { emailCopy } from "@/lib/email/copy";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
@@ -305,7 +306,7 @@ test("An email asking readers to write to their MP", async ({ page, request, flo
   const words = page.getByRole("textbox", { name: copy.emailLabel });
   await caretInEmpty(words, 1);
   await page.keyboard.type("Could you write to ");
-  await page.getByRole("button", { name: copy.mpFieldWords.name, exact: true }).click();
+  await page.getByRole("button", { name: politiciansCopy.mpNameField, exact: true }).click();
   // Back in the email, as putting a field in leaves the cursor after it, before typing on.
   await expect(words).toBeFocused();
   // Saved before the frame, so its pill says so rather than however far the save has got: the field's save first,

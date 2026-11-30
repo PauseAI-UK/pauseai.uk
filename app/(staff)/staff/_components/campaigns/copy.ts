@@ -99,11 +99,8 @@ export const campaignsCopy = {
     // Under how much of their letters was their own, leading to those letters.
     changedLink: (n: number) => `${n} changed the wording`,
     columns: { politician: "Politician", from: "From", ownWords: "Own words", status: "Status" },
-    // A campaign letter's fields: the MP's, and the sender's.
+    // A campaign letter's fields that aren't the MP's (lib/politicians/letter-fields.ts): the sender's.
     fields: {
-      salutation: "Salutation",
-      constituency: "Constituency",
-      name: "MP's name",
       sender: "Sender's name",
       postcode: "Postcode",
     } as Record<string, string>,

@@ -1,21 +1,18 @@
 import "server-only";
-import { answerLabels, POLITICIAN_FIELDS, type MailingChoice } from "./fields";
+import { answerLabels, MAILING_FIELDS, type MailingChoice } from "./fields";
 import { answerCondition, ASKED, standingConditions, type MailingRecipientValues } from "./doc";
 import { listAsks, type Ask } from "@/lib/asks/records.server";
 import { unpaired } from "@/lib/list-params";
+import { politicianFields, politicianValues } from "@/lib/politicians/letter-fields";
 import { mailingPoliticians, type MailingPolitician } from "@/lib/politicians/records.server";
 import { POLITICIAN_FILTERS } from "@/lib/politicians/list-filters";
 import { politiciansSearch } from "@/lib/politicians/list-search";
 import type { StoredFilter } from "@/lib/stored-filters";
-import { mailingsCopy } from "./copy";
-import { politiciansCopy } from "@/lib/politicians/copy";
 
 // Who a mailing to politicians goes to: those ticked for it, or, for one
 // from before ticks, everyone its filter finds; of them, those with an
 // address we can write to. Those with none, or with one that's blocked,
 // are left out from the start, and the page says who.
-
-const copy = mailingsCopy.mailingEditor;
 
 /** A politician a mailing goes to, with their merge fields' values and the conditions they meet. */
 export type PoliticianRecipient = MailingPolitician & MailingRecipientValues;
@@ -32,17 +29,6 @@ export type PoliticianAudience = {
   conditions: MailingChoice[];
 };
 
-/** A politician's value for each merge field: blank for one they have none for. */
-function fieldValues(politician: MailingPolitician): Record<string, string> {
-  return {
-    salutation: politician.salutation,
-    name: politician.name,
-    constituency: politician.constituency ?? "",
-    party: politician.party,
-    house: politiciansCopy.houses[politician.house],
-  };
-}
-
 /** Who a mailing to politicians with this filter, or these ticks, goes to and who it leaves out, and what its letter can use. */
 export async function politicianAudience(filter: StoredFilter): Promise<PoliticianAudience> {
   const who = filter.picked ? { ids: filter.picked.ids } : politiciansSearch(filter.params).filter;
@@ -55,12 +41,12 @@ export async function politicianAudience(filter: StoredFilter): Promise<Politici
     else if (politician.blocked) leftOut.push({ id: politician.id, name: politician.name, reason: "blocked" });
     else {
       const meets = standingConditions(slugs, politician.standings);
-      recipients.push({ ...politician, values: fieldValues(politician), meets });
+      recipients.push({ ...politician, values: politicianValues(MAILING_FIELDS, politician), meets });
     }
   }
-  const fields = POLITICIAN_FIELDS.map((id) => ({
+  const fields = politicianFields(MAILING_FIELDS).map(({ id, label }) => ({
     id,
-    label: copy.fields[id],
+    label,
     lacking: recipients.filter((recipient) => !recipient.values[id].trim()).length,
   }));
   return { recipients, leftOut, fields, conditions: answerChoices(asks, recipients) };
@@ -100,7 +86,7 @@ export function askChoices(asks: Ask[]): AskChoice[] {
 }
 
 /** Each level of each ask, as a part of a letter can be for (askChoices()), with how many of `recipients` stand there. */
-export function answerChoices(asks: Ask[], recipients: MailingRecipientValues[]): MailingChoice[] {
+export function answerChoices(asks: Ask[], recipients: Pick<MailingRecipientValues, "meets">[]): MailingChoice[] {
   const covers = new Map<string, number>();
   for (const met of recipients.flatMap((recipient) => recipient.meets)) {
     covers.set(met, (covers.get(met) ?? 0) + 1);

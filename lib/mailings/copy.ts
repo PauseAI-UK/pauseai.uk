@@ -57,14 +57,6 @@ export const mailingsCopy = {
     },
     // The menu typing { opens, of the merge fields.
     pickField: "Insert a field",
-    // Each merge field of a mailing to politicians, as its chip says it.
-    fields: {
-      salutation: "Salutation",
-      name: "Name",
-      constituency: "Constituency",
-      party: "Party",
-      house: "House",
-    },
     // Who a part is for: those who gave an answer to an ask, after "Only for those who", as in
     // "Only for those who signed the Frontier AI letter". Each answer's words, then the ask's title.
     answerWords: {

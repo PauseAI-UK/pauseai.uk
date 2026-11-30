@@ -11,8 +11,12 @@ import { mailingsCopy } from "./copy";
 
 const copy = mailingsCopy.mailingPages;
 
-/** Someone a preview can show a letter for: their values, and how they're named in the choice. */
-export type Choosable = MailingRecipientValues & { id: number; name: string; constituency: string | null };
+/** Someone a preview can show a letter for: the conditions they meet, and how they're named in the choice. */
+export type Choosable = Pick<MailingRecipientValues, "meets"> & {
+  id: number;
+  name: string;
+  constituency: string | null;
+};
 
 /**
  * Whose letter a preview shows, of `recipients`, and the way to choose:

@@ -8,6 +8,7 @@ import MailingView from "./MailingView";
 import { exampleWrittenMailing } from "./MailingWriter.examples";
 import { exampleMailing, exampleMailings } from "./MailingsTable.examples";
 import { asksCopy } from "@/lib/asks/copy";
+import { politiciansCopy } from "@/lib/politicians/copy";
 import { exampleAsks } from "../asks/AsksList.examples";
 import { mailingsCopy } from "./copy";
 import { MailingStandingExample, MailingViewExample } from "./MailingView.gallery.client";
@@ -103,7 +104,7 @@ describe("MailingView", () => {
     await expect.element(page.getByText(copy.toEach)).toBeVisible();
     await expect.element(page.getByText("Come to the example conference")).toBeVisible();
     await expect.element(page.getByRole("list", { name: copy.attachments })).toBeVisible();
-    await expect.element(page.getByText(mailingsCopy.mailingEditor.fields.salutation)).toBeVisible();
+    await expect.element(page.getByText(politiciansCopy.fields.salutation)).toBeVisible();
   });
 
   it("with no ask: no bar, Sent as a tag, and no answers; a count chosen, with the way back", async () => {

@@ -5,7 +5,14 @@ import { useId, useState } from "react";
 import { TextInput } from "@/components/ui/Controls";
 import { Field } from "@/components/ui/Field";
 import { Muted } from "@/components/ui/Text";
-import { CAMPAIGN_FIELDS, draftLetter, unpublishable, type UnpublishableReason } from "@/lib/campaigns/email-your-mp";
+import {
+  CAMPAIGN_MP,
+  draftLetter,
+  SENDER_FIELD,
+  unpublishable,
+  type UnpublishableReason,
+} from "@/lib/campaigns/email-your-mp";
+import { politicianFields } from "@/lib/politicians/letter-fields";
 import type { Ask } from "@/lib/asks/records.server";
 import type { FormResult } from "@/lib/form-result";
 import type { PreviewMp } from "@/lib/campaigns/campaign-letters.server";
@@ -73,7 +80,7 @@ export default function CampaignLetterWriter({
     fresh: {},
     actions,
   });
-  const fields = CAMPAIGN_FIELDS.map((id) => ({ id, label: campaignsCopy.campaigns.fields[id] }));
+  const fields = [...politicianFields(CAMPAIGN_MP), { id: SENDER_FIELD, label: campaignsCopy.campaigns.fields.sender }];
   const { recipient: mp, choice } = useRecipientChoice({
     recipients: mps,
     body: values.body,
@@ -123,13 +130,7 @@ export default function CampaignLetterWriter({
                   <MailingLetter
                     doc={draftLetter(
                       values.body,
-                      {
-                        salutation: mp.values.salutation,
-                        mpName: mp.name,
-                        constituency: mp.values.constituency,
-                        senderName: copy.exampleSender,
-                        meets: mp.meets,
-                      },
+                      { mp, senderName: copy.exampleSender, meets: mp.meets },
                       copy.exampleAddress,
                     )}
                   />

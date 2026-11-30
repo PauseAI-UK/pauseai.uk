@@ -5,7 +5,8 @@ import Tag, { type TagTone } from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
 import { askHref } from "@/lib/asks/asks";
 import { checkMailingDoc } from "@/lib/mailings/doc";
-import { answerLabels, POLITICIAN_FIELDS } from "@/lib/mailings/fields";
+import { answerLabels, MAILING_FIELDS } from "@/lib/mailings/fields";
+import { politicianLabels } from "@/lib/politicians/letter-fields";
 import type { Ask } from "@/lib/asks/records.server";
 import type { MailingState, WrittenMailing } from "@/lib/mailings/drafts.server";
 import type { Mailing, MailingRecipient } from "@/lib/mailings/records.server";
@@ -62,7 +63,7 @@ const STATE_TONES: Record<MailingState, TagTone | undefined> = {
 /** Each merge field's label, and each answer to an ask's, as a part only for them says it. */
 function letterLabels(asks: Ask[]): { fields: Record<string, string>; conditions: Record<string, string> } {
   return {
-    fields: Object.fromEntries(POLITICIAN_FIELDS.map((f) => [f, mailingsCopy.mailingEditor.fields[f]])),
+    fields: politicianLabels(MAILING_FIELDS),
     conditions: answerLabels(asks),
   };
 }

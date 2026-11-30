@@ -50,6 +50,7 @@ import {
   type SchedulingBroadcast,
 } from "./broadcasts";
 import { broadcastsCopy } from "./copy";
+import { politiciansCopy } from "@/lib/politicians/copy";
 
 describe("firstNameOf", () => {
   it.each([
@@ -399,7 +400,8 @@ describe("the fields about the reader's MP", () => {
   });
 
   it("each have words, as a template's row says them", () => {
-    expect(FIELD_WORDS.mpName).toBe(broadcastsCopy.broadcastPages.mpFieldWords.name);
+    expect(FIELD_WORDS.mpName).toBe(politiciansCopy.mpNameField);
+    expect(FIELD_WORDS.mpConstituency).toBe(politiciansCopy.fields.constituency);
     expect(FIELDS_AS_WORDS.values["mpLink:support-sobel-bill"]).toBe(
       `{${broadcastsCopy.broadcastPages.mpFieldWords.link("Support the Artificial Superintelligence Bill")}}`,
     );

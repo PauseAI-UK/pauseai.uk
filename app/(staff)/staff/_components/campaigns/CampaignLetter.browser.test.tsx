@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
+import { politiciansCopy } from "@/lib/politicians/copy";
 import CampaignLetter from "./CampaignLetter";
 import { exampleConditions, exampleVersions } from "./CampaignPages.examples";
 import { campaignsCopy } from "./copy";
@@ -13,7 +14,7 @@ describe("CampaignLetter", () => {
   it("shows the latest version, and chooses among the earlier ones, each with its subject and text, names as chips and parts by who they're for", async () => {
     await render(<CampaignLetter versions={exampleVersions} conditions={exampleConditions} />);
     await says(exampleVersions[0].subject);
-    await says(copy.fields.salutation);
+    await says(politiciansCopy.fields.salutation);
     await says(copy.fields.sender);
     // When it was published, by whom, and its letters, under it; the earlier ones behind a link.
     await says(copy.versionLine("23 Sept 2026", "jane.smith@pauseai.uk", 4));

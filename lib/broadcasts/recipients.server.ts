@@ -3,6 +3,7 @@ import type { MailingChoice } from "@/lib/mailings/fields";
 import { standingConditions, type MailingRecipientValues } from "@/lib/mailings/doc";
 import { askChoices } from "@/lib/mailings/recipients.server";
 import { listAsks } from "@/lib/asks/records.server";
+import { politicianValues } from "@/lib/politicians/letter-fields";
 import { askStandings } from "@/lib/politicians/records.server";
 import { SUPPORTER_FILTERS } from "@/lib/supporters/list-filters";
 import { supportersSearch } from "@/lib/supporters/list-search";
@@ -16,9 +17,8 @@ import {
   hasField,
   isMpStanding,
   MP_FIELDS,
-  MP_CONSTITUENCY,
-  MP_NAME,
   mpLinkCampaign,
+  READERS_MP,
   registeredFor,
   toGoing,
   wroteIn,
@@ -192,7 +192,7 @@ function recipientValues(row: SupporterRow, parts: string[], mp: TheirMp | undef
   return {
     values: {
       ...Object.fromEntries(BROADCAST_FIELDS.map((field) => [field, given[field] || copy.fallbacks[field]])),
-      ...(mp && { [MP_NAME]: mp.name, [MP_CONSTITUENCY]: mp.constituency }),
+      ...(mp && politicianValues(READERS_MP, mp)),
     },
     meets: [...BROADCAST_FIELDS.filter((field) => given[field]).map(hasField), ...(mp ? [HAS_MP] : []), ...parts],
   };
