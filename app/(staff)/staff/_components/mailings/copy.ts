@@ -85,10 +85,10 @@ export const mailingsCopy = {
   // title is the campaigns page's button to it, too.
   campaignForm: {
     newTitle: "New campaign",
-    editTitle: (title: string) => `⁂ Edit the campaign “${title}”`,
-    title: "⁂ Title",
-    save: "⁂ Save campaign",
-    delete: "⁂ Delete campaign",
+    editTitle: (title: string) => `Edit the campaign “${title}”`,
+    title: "Title",
+    save: "Save campaign",
+    delete: "Delete campaign",
     // In place of Delete, and under the ask, once supporters have written letters for it.
     notDeletable: campaignLimits.notDeletable,
     askFixed: campaignLimits.askFixed,
