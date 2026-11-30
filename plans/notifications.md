@@ -17,7 +17,7 @@ https://claude.ai/artifact/J5XjAQieorWGSetsYjmtNA
 | The sidebar                             | No counts                                                                     | A count beside each page with something waiting, yours in orange, others' in grey   |
 | The dashboard                           | Strips for six kinds of thing                                                 | No strips                                                                           |
 | A page with something waiting           | Nothing, but for the waiting room's To check count                            | A strip at its top, or a pill on each row where the page lists the things           |
-| Who's told about a broadcast or mailing | Its creator, its template's submitter or its last scheduler, as each email has it | Everyone watching it. Its page names them, with Watch and Stop watching             |
+| Who's told about a broadcast, mailing or campaign | A broadcast's creator, its template's submitter or its last scheduler, as each email has it; for a campaign or mailing, nobody | Everyone watching it. A Watch button on its page says how many, and lists them |
 | Choosing what reaches you               | Nothing to choose                                                             | Your account: the categories you deal with, and what's emailed to you for each      |
 | The waiting room                        | An email a day while anyone's held, and one for each question                 | One email when someone first waits, then one every 12 hours while anyone does       |
 | A WhatsApp message that answers nothing | Emailed to the inbox and kept nowhere                                         | A chat in the waiting room, to reply to                                             |
@@ -32,10 +32,10 @@ https://claude.ai/artifact/J5XjAQieorWGSetsYjmtNA
 - **A to do** needs someone to act, and ends when that's done with its
   page's own buttons. **News** says something happened, and has a Dismiss
   button. Either ends when it's no longer true, and ends for everyone.
-- **People watch broadcasts and mailings**, and campaigns later. You start
-  watching one when you create it, submit a template for it, schedule it,
-  send it or answer a reply to it, and the page says so each time:
-  "Scheduled. You're now watching this broadcast. Stop watching".
+- **People watch broadcasts, mailings and campaigns.** You start watching
+  one when you make it, send a text's words for approval, schedule or
+  resume it, answer a reply to it, or publish a campaign's letter. The Watch
+  button on its page then says Watching.
 - **A notification is yours** if it's about something you watch, about your
   own Gmail, or in a category you deal with.
 - **Each person ticks the categories they deal with**, which an admin can
@@ -65,8 +65,12 @@ https://claude.ai/artifact/J5XjAQieorWGSetsYjmtNA
 - **No strip where the page lists the things itself**: Errors, Press,
   Addresses to fix, a broadcast's replies and the waiting room's To check.
   Their rows wear the pill.
-- **A broadcast's or mailing's page names its watchers**, with why: "Jane
-  Smith (created it), Sam Jones (scheduled it)".
+- **A Watch button** sits in the top right corner of a broadcast's,
+  mailing's or campaign's page, beside its other buttons, plain, with the
+  number watching: "Watching 2" if you are, "Watch 1" if not. Pressing it
+  lists who's watching, each with why ("made it", "scheduled it"), and
+  your Watch or Stop watching. Mocked up as option B:
+  https://claude.ai/artifact/Dxtcp72DNGNY8j54wyA7k5
 - **Your account** asks "What you deal with", a tick for each category
   beside who else deals with it, then "What reaches you outside the site".
   **Accounts** has a "Deals with" column beside each person's permissions,
@@ -94,11 +98,11 @@ replaces.
 | **Supporters**                                            |                        |                   |                                 |                                                 |                                                                |
 | People to check in the waiting room                       | to do                  | Waiting room      |                                 | Let in, Dismiss, Reply or Nothing to do on each | emails: daily while held, each question, each stray message    |
 | **Letters and MPs**                                       |                        |                   |                                 |                                                 |                                                                |
-| A politician's address bounces or is blocked              | to do, red, must reach | Addresses to fix  | a mailing with letters held     | changing the address, or Unblock                | email; strip; mailing's daily report                           |
+| A politician's address bounces or is blocked              | to do, red, must reach | Addresses to fix  | a mailing or campaign with letters held | changing the address, or Unblock                | email; strip; mailing's daily report                           |
 | Replies waiting on a mailing                              | to do                  | Mailings          | the mailing                     | Reply or Nothing to do on each                  | strip                                                          |
 | Mail in a shared mailbox matching no politician or thread | news                   | Correspondence    |                                 |                                                 | daily report                                                   |
 | Letters-inbox mail a read couldn't handle                 | news                   | Correspondence    |                                 |                                                 | email; strip                                                   |
-| Supporters' copies bounced, and replies held              | news                   | Blocked addresses |                                 |                                                 | daily report                                                   |
+| Supporters' copies bounced, and replies held              | news                   | Blocked addresses | a campaign with letters there   |                                                 | daily report                                                   |
 | A politicians import held for a decision                  | to do                  | Scheduled jobs    |                                 | apply or discard                                | email; strip                                                   |
 | **Press**                                                 |                        |                   |                                 |                                                 |                                                                |
 | Finds from a press survey waiting to be judged            | to do                  | Press             |                                 | Add to /press or Not ours on each               | report, one a survey                                           |
@@ -142,25 +146,28 @@ Whatever a row is about that's in a table is a column with a foreign key.
 `facts` holds only what has no table, such as a job's name, and what the
 words need, such as counts.
 
-### `watchers`: one person watching one broadcast or mailing
+### `watchers`: one person watching one broadcast, mailing or campaign
 
 A broadcast is a row in `mailings`. Stop watching deletes the row, and
-acting again adds it back. Watching campaigns, later, adds a column.
+acting again adds it back.
 
 ```sql
 CREATE TABLE watchers (
-  mailing_id bigint NOT NULL REFERENCES mailings ON DELETE CASCADE,
+  mailing_id bigint REFERENCES mailings ON DELETE CASCADE,
+  campaign_slug text REFERENCES campaigns ON DELETE CASCADE,
   email text NOT NULL REFERENCES staff_accounts (email) ON DELETE CASCADE,
-  why text NOT NULL CHECK (why IN ('created', 'submitted', 'scheduled', 'sent', 'answered', 'pressed watch')),
+  why text NOT NULL CHECK (why IN ('created', 'submitted', 'scheduled', 'answered', 'published', 'pressed watch')),
   since timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (mailing_id, email)
+  CHECK (num_nonnulls(mailing_id, campaign_slug) = 1),
+  UNIQUE NULLS NOT DISTINCT (mailing_id, campaign_slug, email)
 );
 ```
 
-| mailing_id | email                 | why       | since        |
-| ---------- | --------------------- | --------- | ------------ |
-| 212        | jane.smith@pauseai.uk | created   | 20 Nov 10:02 |
-| 212        | sam.jones@pauseai.uk  | scheduled | 24 Nov 08:55 |
+| mailing_id | campaign_slug   | email                 | why       | since        |
+| ---------- | --------------- | --------------------- | --------- | ------------ |
+| 212        |                 | jane.smith@pauseai.uk | created   | 20 Nov 10:02 |
+| 212        |                 | sam.jones@pauseai.uk  | scheduled | 24 Nov 08:55 |
+|            | back-the-bill   | sam.jones@pauseai.uk  | published | 25 Nov 16:20 |
 
 ### `notifications`: one notification
 
@@ -269,16 +276,17 @@ CREATE TABLE notification_settings (
 - **A kind's sort, page and category**, declared in code.
 - **Whose a notification is**, worked out from its column: a mailing's
   watchers, the watchers of the broadcasts using a template
-  (`mailings.template_id`), the watchers of each mailing with letters held
-  for an address, a Gmail's own account, and whoever deals with its
-  category.
+  (`mailings.template_id`), the watchers of each mailing or campaign with
+  letters held for an address, a Gmail's own account, and whoever deals
+  with its category.
 - **The counts**, counted from the open notifications.
 - **Each category's Discord webhook**, an environment variable.
 
 ## In code
 
-- `watch(mailingId, email, why)` beside each action's `logChange()`, saying
-  whether it added someone, and `<Watching>` on the page.
+- `watch({ mailing: id } or { campaign: slug }, email, why)` beside each
+  action's `logChange()`, in `lib/email/watchers.server.ts`, as letters
+  copies a campaign's watchers in; `<Watching>` on the page.
 - `defineNotifications()` in each feature's copy, as `defineProblems()` is:
   each kind's category, sort, page, link, whether it must reach, how often
   it reminds, and `stillOpen()`.
@@ -309,13 +317,16 @@ CREATE TABLE notification_settings (
 Each is a few PRs, with its flows in the storyboard, and each PR leaves
 the site working. New words are placeholders until someone writes them.
 
-1. **Watching.** `watchers`, `watch()`, `<Watching>` and the "you're now
-   watching" line. The migration starts each broadcast and mailing with
-   everyone today's emails Cc: its creator (`mailings.created_by`), its
-   last scheduler (the audit log's "schedule broadcast") and its
-   template's submitter (`whatsapp_templates.created_by`), but for anyone
-   who's no longer staff. Today's emails Cc every watcher. _Done when_
-   `scheduler()` is gone.
+1. **Watching.** `watchers`, `watch()` and the Watch button. The migration
+   starts each broadcast and mailing with everyone today's emails Cc: its
+   creator (`mailings.created_by`), its last scheduler (the audit log's
+   "schedule broadcast") and its template's submitter
+   (`whatsapp_templates.created_by`); and each campaign with its maker
+   and its letter's last publisher; but for anyone who's no longer staff.
+   Today's emails about a broadcast Cc every watcher, and those about a
+   campaign's or mailing's letters (an MP's address bouncing, the daily
+   bounce reports) Cc the watchers of the campaigns or mailings in them.
+   _Done when_ `scheduler()` is gone.
 2. **Every notification.** First a politician's address, end to end:
    `notifications`, `notification_sends`, `notify()`, `ended()`, Dismiss,
    the sweep, the email, strips and sidebar counts. Then the other kinds
@@ -330,7 +341,4 @@ the site working. New words are placeholders until someone writes them.
    when_ nothing emails the notification inbox and `NOTIFICATION_INBOX` is
    gone.
 4. **Later, each if still wanted.** Discord. Browser notifications, with a
-   table of each browser someone allowed. Watching campaigns, so a
-   politician's address and supporters' copies bouncing also go to a
-   campaign's watchers: staff make campaigns on the site, so creating one
-   starts watching it.
+   table of each browser someone allowed.
