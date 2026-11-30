@@ -26,6 +26,11 @@ export type MailingChoice = {
   /** For a condition: the ask it's an answer to, and the answer, as a menu offers them, ask then answer. */
   group?: string;
   option?: string;
+  /**
+   * For a condition: the row its group is in, which opens to that group and
+   * the others in it, as each ask about a broadcast reader's MP is in one.
+   */
+  parent?: string;
   /** For a condition: the one it's set in under in its group's menu, as the Ask filter sets an answer under any reply. */
   under?: string;
   /**

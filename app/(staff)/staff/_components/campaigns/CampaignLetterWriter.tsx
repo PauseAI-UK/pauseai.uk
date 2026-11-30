@@ -106,6 +106,7 @@ export default function CampaignLetterWriter({
               onChange={(doc) => change({ body: doc as MailingDoc })}
               fields={fields}
               conditions={conditions}
+              conditionTitles={mailingsCopy.mailingEditor.askedTitles}
               recipients={mps.length}
               labelledBy={letterLabel}
             />

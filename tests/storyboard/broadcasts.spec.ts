@@ -362,11 +362,12 @@ test("An email for those whose MP hasn't signed", async ({ page, request, flowDa
   await caretInEmpty(words, 1);
   await savedAfter(page, () => page.keyboard.type("Could you ask your MP to sign the letter?"));
   story(
-    "Everyone except… has a group for each ask, about the reader's MP. Opening one shows the choices the politicians list offers for it, set in under one another.",
+    "Everyone except… has a row for where the reader's MP stands on an ask, which opens to the asks. Opening one shows the choices the politicians list offers for it, set in under one another.",
   );
   await page.getByRole("button", { name: mailingsCopy.mailingEditor.except }).click();
   const menu = page.getByRole("group", { name: mailingsCopy.mailingEditor.exceptTitle });
-  await menu.locator("summary", { hasText: copy.conditions.mpAskGroup(letter) }).click();
+  await menu.locator("summary", { hasText: copy.conditions.mpAskGroup }).click();
+  await menu.locator("summary", { hasText: letter }).click();
   const choice = menu.locator("details[open]").getByRole("button", { name: new RegExp(`^${signed}`) });
   await expect(choice).toBeVisible();
   await frame(page, "Where their MP stands on the letter", { window: true });

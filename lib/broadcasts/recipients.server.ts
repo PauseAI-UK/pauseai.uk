@@ -74,14 +74,15 @@ export type SupporterAudience = {
 
 /** A part a broadcast's words can be only for: its condition, as its box says it, and as the editor's menu offers it. */
 export type BroadcastPart = Required<Pick<MailingChoice, "id" | "label" | "group" | "option">> &
-  Pick<MailingChoice, "searchable" | "under" | "notLabel">;
+  Pick<MailingChoice, "searchable" | "under" | "notLabel" | "parent">;
 
 /**
  * Every part a broadcast's words can be only for, each group's choices as
- * a list's filter offers them: those with an MP; where their MP stands on
- * each ask, as the politicians list's Ask filter offers it; those who wrote
- * to their MP in each campaign, as the supporters list's Campaign filter
- * does; and those going to each of our events, as its Event filter does.
+ * a list's filter offers them: those with an MP; those who wrote to their
+ * MP in each campaign, as the supporters list's Campaign filter does; those
+ * going to each of our events, as its Event filter does; and last, in a
+ * row of their own, where their MP stands on each ask, as the politicians
+ * list's Ask filter offers it.
  */
 export async function broadcastParts(): Promise<BroadcastPart[]> {
   const conditions = copy.conditions;
@@ -90,12 +91,6 @@ export async function broadcastParts(): Promise<BroadcastPart[]> {
   const options = (name: string) => filters.find((filter) => filter.name === name)!.options;
   return [
     { id: HAS_MP, label: conditions.hasMp, group: conditions.mpGroup, option: conditions.hasMpOption },
-    ...askChoices(asks).map((choice) => ({
-      ...choice,
-      label: conditions.mpStands(choice.group, choice.option),
-      notLabel: conditions.mpDoesNotStand(choice.group, choice.option),
-      group: conditions.mpAskGroup(choice.group),
-    })),
     ...options("campaign").map((option) => ({
       id: wroteIn(option.value),
       label: conditions.wrote(option.label),
@@ -108,6 +103,12 @@ export async function broadcastParts(): Promise<BroadcastPart[]> {
       group: conditions.registeredGroup,
       option: option.label,
       searchable: true,
+    })),
+    ...askChoices(asks).map((choice) => ({
+      ...choice,
+      label: conditions.mpStands(choice.group, choice.option),
+      notLabel: conditions.mpDoesNotStand(choice.group, choice.option),
+      parent: conditions.mpAskGroup,
     })),
   ];
 }

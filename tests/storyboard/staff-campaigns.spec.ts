@@ -83,7 +83,7 @@ test("Staff edit a campaign's letter", async ({ page, flowDatabase }) => {
     "A part of the letter can be only for MPs who stand somewhere on an ask. Only those who…, under the letter, lists the asks, a long name wrapping in the box. Pressing an ask opens the choices the politicians list offers for it, set in under one another: everyone asked, those yet to reply, any reply and each answer, and those never asked.",
   );
   await page.getByRole("button", { name: mailingsCopy.mailingEditor.addOnlyFor }).click();
-  const menu = page.getByRole("group", { name: mailingsCopy.mailingEditor.onlyTitle });
+  const menu = page.getByRole("group", { name: mailingsCopy.mailingEditor.askedTitles.only });
   await expect(menu).toBeVisible();
   await frame(page, "Who a part can be for", { window: true });
   await menu.locator("summary").first().click();

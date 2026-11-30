@@ -18,6 +18,13 @@
   margin-top: 0;
 }
 
+/* Groups that are a group's choices: set in under its row, ruled off from it. */
+.within {
+  display: grid;
+  margin: 0 0 0 var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
 .group + .group {
   border-top: 1px solid var(--border);
 }

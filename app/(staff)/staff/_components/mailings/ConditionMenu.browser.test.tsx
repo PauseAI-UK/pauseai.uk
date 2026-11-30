@@ -9,28 +9,11 @@ import { mailingsCopy } from "./copy";
 const copy = mailingsCopy.mailingEditor;
 
 /**
- * An ask's levels, its answers set in under any reply; a group of one, with a long name; one said only of some, as
- * one about a broadcast reader's MP is; and events, a group to search, one of them alone in another.
+ * A group of one, with a long name; events, a group to search, one of them alone in another; an ask's levels, its
+ * answers set in under any reply; and in a row of its own, as the asks about a broadcast reader's MP are, another
+ * ask's one level, said only of some.
  */
 const conditions: MailingChoice[] = [
-  { id: "frontier-ai-letter:replied", label: "replied", covers: 4, group: "Frontier AI letter", option: "Any reply" },
-  {
-    id: "frontier-ai-letter:signed",
-    label: "signed",
-    covers: 3,
-    group: "Frontier AI letter",
-    option: "Signed",
-    under: "frontier-ai-letter:replied",
-  },
-  {
-    id: "frontier-ai-letter:declined",
-    label: "declined",
-    covers: 1,
-    group: "Frontier AI letter",
-    option: "Declined",
-    under: "frontier-ai-letter:replied",
-  },
-  { id: "edm:signed", label: "whose MP signed the EDM", covers: 3, among: 10, group: "Their MP", option: "Signed" },
   {
     id: "has:mpName",
     label: "have an MP whose constituency has a name long enough to wrap in the menu's box",
@@ -55,6 +38,38 @@ const conditions: MailingChoice[] = [
     searchable: true,
   },
   { id: "event:3", label: "came to the march", covers: 6, group: "Came to", option: "The march", searchable: true },
+  {
+    id: "frontier-ai-letter:replied",
+    label: "replied",
+    covers: 4,
+    group: "Frontier AI letter",
+    option: "Any reply",
+  },
+  {
+    id: "frontier-ai-letter:signed",
+    label: "signed",
+    covers: 3,
+    group: "Frontier AI letter",
+    option: "Signed",
+    under: "frontier-ai-letter:replied",
+  },
+  {
+    id: "frontier-ai-letter:declined",
+    label: "declined",
+    covers: 1,
+    group: "Frontier AI letter",
+    option: "Declined",
+    under: "frontier-ai-letter:replied",
+  },
+  {
+    id: "edm:signed",
+    label: "whose MP signed the EDM",
+    covers: 3,
+    among: 10,
+    group: "The EDM",
+    parent: "Their MP's asks",
+    option: "Signed",
+  },
 ];
 
 const box = (element: Element) => element.getBoundingClientRect();
@@ -132,6 +147,24 @@ describe("ConditionMenu", () => {
     expect(document.querySelector(":popover-open")).toBeNull();
   });
 
+  it("takes titles of its own, and opens a row of groups to them, set in under it", async () => {
+    await page.viewport(1280, 800);
+    const choose = vi.fn();
+    const titles = { only: "Only those we asked…", except: "Everyone except those we asked…" };
+    await render(<ConditionMenu not={false} conditions={conditions} titles={titles} choose={choose} />);
+    await page.getByRole("button", { name: copy.addOnlyFor }).click();
+    const menu = page.getByRole("group", { name: titles.only });
+    await expect.element(menu.getByText(titles.only)).toBeVisible();
+    const row = menu.getByText("Their MP's asks");
+    const edm = menu.getByRole("button", { name: /^whose MP signed/ });
+    await expect.element(edm).not.toBeInTheDocument();
+    await row.click();
+    await expect.element(edm).toBeVisible();
+    expect(box(edm.element()).left).toBeGreaterThan(box(row.element()).left);
+    await edm.click();
+    expect(choose).toHaveBeenCalledWith("edm:signed");
+  });
+
   it("chooses a group's choice, and opens the next time with no group open", async () => {
     const { button, menu, choose } = await menuOnAPage();
     await button.click();
@@ -173,6 +206,7 @@ describe("ConditionMenu", () => {
     expect(counted.choose).toHaveBeenCalledWith("!frontier-ai-letter:signed");
     // One said only of some takes in those of them who don't meet it.
     await counted.button.click();
+    await counted.menu.getByText("Their MP's asks").click();
     await expect
       .element(counted.menu.getByRole("button", { name: /^whose MP signed/ }).getByText(copy.covers(7)))
       .toBeVisible();

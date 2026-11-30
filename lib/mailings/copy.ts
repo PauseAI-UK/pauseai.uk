@@ -32,6 +32,8 @@ export const mailingsCopy = {
     except: "Everyone except…",
     onlyTitle: "Only those who…",
     exceptTitle: "Everyone except those who…",
+    // The menus' titles where every part they offer is about an ask we put, as a mailing's and a campaign's are.
+    askedTitles: { only: "Only those we asked…", except: "Everyone except those we asked…" },
     // After a group of choices, such as the campaigns: how many it opens.
     choiceCount: (n: number) => `${n} to choose from`,
     // Instead of them, when no recipient has answered an ask.
@@ -75,16 +77,16 @@ export const mailingsCopy = {
     // asked, those yet to reply, those who gave any reply, and those never asked.
     levelWords: {
       letter: {
-        asked: "⁂ were asked to sign",
-        invited: "⁂ haven't yet replied to our ask to sign",
-        replied: "⁂ replied to our ask to sign",
-        never: "⁂ were never asked to sign",
+        asked: "were asked to sign",
+        invited: "haven't yet replied to our ask to sign",
+        replied: "replied to our ask to sign",
+        never: "were never asked to sign",
       },
       event: {
-        asked: "⁂ were invited to",
-        invited: "⁂ haven't yet replied to our invitation to",
-        replied: "⁂ replied to our invitation to",
-        never: "⁂ were never invited to",
+        asked: "were invited to",
+        invited: "haven't yet replied to our invitation to",
+        replied: "replied to our invitation to",
+        never: "were never invited to",
       },
     } as Record<AskKind, Record<string, string>>,
     answered: (words: string, ask: string) => `${words} ${ask}`,

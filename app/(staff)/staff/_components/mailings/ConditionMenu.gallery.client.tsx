@@ -9,30 +9,11 @@ import ConditionMenu from "./ConditionMenu";
 const ASK = "Frontier AI letter";
 
 /**
- * Where a reader's MP stands on an ask, each level set in under the one it's
- * among, as the politicians list's Ask filter sets them; and events many
- * enough to search, as a broadcast offers them.
+ * Events many enough to search, as a broadcast offers them; then, in a row
+ * of its own, where a reader's MP stands on an ask, each level set in under
+ * the one it's among, as the politicians list's Ask filter sets them.
  */
 const conditions: MailingChoice[] = [
-  ["asked", "Everyone asked", undefined, 20],
-  ["invited", "Asked (no reply)", "asked", 8],
-  ["replied", "Any reply", "asked", 12],
-  ["signed", "Signed", "replied", 9],
-  ["declined", "Declined", "replied", 2],
-  ["other", "Other reply", "replied", 1],
-  ["never", "Never asked", undefined, 380],
-].map(([level, option, under, covers]) => ({
-  id: `frontier-ai-letter:${level}`,
-  label: `have an MP in “${ASK}: ${option}”`,
-  notLabel: `have an MP, but not in “${ASK}: ${option}”`,
-  covers: covers as number,
-  among: 400,
-  group: `Their MP on “${ASK}”`,
-  option: option as string,
-  ...(under && { under: `frontier-ai-letter:${under}` }),
-}));
-
-conditions.push(
   {
     id: "event:pausecon",
     label: "registered for “PauseCon London”",
@@ -49,7 +30,26 @@ conditions.push(
     option: "March Against AI Extinction, 21 Nov 2026",
     searchable: true,
   },
-);
+  ...[
+    ["asked", "Everyone asked", undefined, 20],
+    ["invited", "Asked (no reply)", "asked", 8],
+    ["replied", "Any reply", "asked", 12],
+    ["signed", "Signed", "replied", 9],
+    ["declined", "Declined", "replied", 2],
+    ["other", "Other reply", "replied", 1],
+    ["never", "Never asked", undefined, 380],
+  ].map(([level, option, under, covers]) => ({
+    id: `frontier-ai-letter:${level}`,
+    label: `have an MP in “${ASK}: ${option}”`,
+    notLabel: `have an MP, but not in “${ASK}: ${option}”`,
+    covers: covers as number,
+    among: 400,
+    group: ASK,
+    parent: "whose MP we asked…",
+    option: option as string,
+    ...(under && { under: `frontier-ai-letter:${under}` }),
+  })),
+];
 
 export function ConditionMenuExample({ not = false }: { not?: boolean }) {
   return (
