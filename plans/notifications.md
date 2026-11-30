@@ -1,285 +1,334 @@
 # Notifications
 
-Today some things email the notification inbox, some show a strip on the
-dashboard, some do both, and nothing counts in the sidebar. Who's Cc'd
-about a broadcast depends on the email: its creator, whoever submitted its
-template, or whoever last scheduled it, looked up in the audit log.
-
-This plan makes them one thing, a notification, kept in the database,
-shown the same way everywhere, and sent by email, browser or Discord to
-whoever wants it.
-
-## How it works
-
-- **A feature opens a notification.** The notification system shows it
-  and sends it; no feature writes its own email or strip.
-- **Everyone who can open its page sees it.** The page's permission is the
-  audience: Broadcasts and Blocked addresses need supporters, Errors needs
-  admin, the rest are all staff.
-- **People watch things**: broadcasts and mailings, Gmail accounts, and
-  campaigns later. You start watching when you create, submit a template
-  for, schedule, send or answer a reply to one, and can press Watch or Stop
-  watching.
-- **Yours** is a notification about something you watch, or in a category
-  you deal with.
-- **Two sorts.** A _to do_ needs someone to act, and ends when that's done
-  with its page's own buttons. _News_ says something happened; it has a
-  Dismiss button. Either ends when it's no longer true, for everyone.
-- **One message per notification**, sent once: what, detail, link. A job's
-  run sends one at its end for everything it opened.
-- **Each person picks what reaches them** by email and in the browser, per
-  category: nothing, theirs, or everything. Admins set a Discord channel per
-  category. The notification inbox gets everything, and a few _must reach_
-  kinds always email it.
-- **The backup Worker stays outside this**, emailing its own `ALERT_TO`, as
-  it must work when the site is what's broken.
-
-## What people see
+Each feature tells staff that something needs them in its own way: an
+email to the notification inbox, a strip on the dashboard, both, or a count
+on a tab. This plan makes each one a notification: a row in the database,
+shown the same way on every page, counted in the sidebar, and sent to the
+people it's for.
 
 Mocked up on the real staff pages:
 https://claude.ai/artifact/J5XjAQieorWGSetsYjmtNA
 
-- **Sidebar counts**, beside the page each notification shows on, of
-  things waiting (2 replies count 2). Yours in orange, others' as a grey
-  "+2", or grey alone. On a phone, the bar shows how many are yours.
+## What staff will notice
+
+|                                         | Today                                                                         | New                                                                                 |
+| --------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Hearing that something needs you        | An email to the shared notification inbox                                     | An email to you, for what's yours. The shared inbox goes                            |
+| The sidebar                             | No counts                                                                     | A count beside each page with something waiting, yours in orange, others' in grey   |
+| The dashboard                           | Strips for six kinds of thing                                                 | No strips                                                                           |
+| A page with something waiting           | Nothing, but for the waiting room's To check count                            | A strip at its top, or a pill on each row where the page lists the things           |
+| Who's told about a broadcast or mailing | Its creator, its template's submitter or its last scheduler, as each email has it | Everyone watching it. Its page names them, with Watch and Stop watching             |
+| Choosing what reaches you               | Nothing to choose                                                             | Your account: the categories you deal with, and what's emailed to you for each      |
+| The waiting room                        | An email a day while anyone's held, and one for each question                 | One email when someone first waits, then one every 12 hours while anyone does       |
+| A WhatsApp message that answers nothing | Emailed to the inbox and kept nowhere                                         | A chat in the waiting room, to reply to                                             |
+
+## How it works
+
+- **A feature opens a notification**, and the notification system shows,
+  counts and sends it. No feature writes its own email or strip.
+- **Everyone who can open its page sees it.** Broadcasts, Blocked addresses
+  and the Waiting room need the supporters permission, Errors needs admin,
+  and the rest are for all staff.
+- **A to do** needs someone to act, and ends when that's done with its
+  page's own buttons. **News** says something happened, and has a Dismiss
+  button. Either ends when it's no longer true, and ends for everyone.
+- **People watch broadcasts and mailings**, and campaigns later. You start
+  watching one when you create it, submit a template for it, schedule it,
+  send it or answer a reply to it, and the page says so each time:
+  "Scheduled. You're now watching this broadcast. Stop watching".
+- **A notification is yours** if it's about something you watch, about your
+  own Gmail, or in a category you deal with.
+- **Each person ticks the categories they deal with**, which an admin can
+  change too, and picks what's emailed to them for each: nothing, theirs or
+  everything.
+- **A _must reach_ kind emails whoever deals with its category**, whatever
+  they picked. A category nobody deals with goes to the admins, so nothing
+  reaches no one.
+- **One message per notification**, sent once: what, detail, link. A job's
+  run sends one at its end for everything it opened. A kind may remind
+  while it's open, as the waiting room's does every 12 hours.
+- **The backup Worker stays outside this.** It emails its own `ALERT_TO`, a
+  person's address, as it must work when the site is what's broken.
+
+## On the pages
+
+- **Sidebar counts** sit beside the page each notification shows on, and
+  count the things waiting: 2 replies count 2. Yours are orange, others' a
+  grey "+2", or grey alone. On a phone, the bar shows how many are yours.
 - **Every counted thing wears the count's pill**, orange or grey, so the
-  number can be matched to the page: on a strip as its tag ("2 yours",
-  "Watched by Sam", "Sam deals with press", "Anyone"), on a row as
-  "Waiting".
-- **Strips** sit at the top of the page, yours first. News is green, a to
-  do amber, or red when something's broken. Each says how it clears.
-- **No strip where the page already lists the things**: Errors, Press,
-  Addresses to fix, or a broadcast's own replies. The rows wear the pill.
-  Strips are for pointing from elsewhere, and for what has no list.
-- **The dashboard has no strips.**
-- **Watching** shows on a broadcast's or mailing's page, with why: "Jane
-  Smith (created it), Sam Jones (scheduled it)". Starting to watch is
-  always said: "Scheduled. You're now watching this broadcast. Stop
-  watching".
-- **Your account** asks "What you deal with", a tick per category, then
-  "What reaches you outside the site": Nothing, Yours or Everything by
-  email and in this browser, and the category's Discord channel.
+  number can be matched to the page. A strip's pill says whose it is ("2
+  yours", "Watched by Sam", "Sam deals with press", "Anyone"), and a row's
+  says "Waiting".
+- **A strip** sits at the top of its page, yours first, and says how it
+  clears. News is green, a to do amber, and a to do for something broken
+  red.
+- **No strip where the page lists the things itself**: Errors, Press,
+  Addresses to fix, a broadcast's replies and the waiting room's To check.
+  Their rows wear the pill.
+- **A broadcast's or mailing's page names its watchers**, with why: "Jane
+  Smith (created it), Sam Jones (scheduled it)".
+- **Your account** asks "What you deal with", a tick for each category
+  beside who else deals with it, then "What reaches you outside the site".
+  **Accounts** has a "Deals with" column beside each person's permissions,
+  and names any category nobody deals with.
 
 ## Every notification
 
-"About" is the watched things it's about: their watchers are who it's
-yours for. "Ends when" is what makes it no longer true; _new_ marks what
-doesn't exist yet. "Today" is how staff hear now. Red and must-reach are
-marked in Sort. A first guess, to check against each feature's code.
+Each bold row is a category. Red and must reach are in Sort. A blank "Ends
+when" is news that only Dismiss ends, and _new_ marks a button or check
+that doesn't exist yet. "Today" is every email and strip the notification
+replaces.
 
-| Notification                                              | Sort                   | Page              | About                                                 | Ends when                                                          | Today                          |
-| --------------------------------------------------------- | ---------------------- | ----------------- | ----------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------ |
-| **Broadcasts**                                            |                        |                   |                                                       |                                                                    |                                |
-| A template submitted for review                           | news                   | Broadcasts        | its broadcast                                         | WhatsApp decides                                                   | email, Cc submitter            |
-| A template approved                                       | news                   | Broadcasts        | its broadcast                                         | its drafts are all scheduled or deleted                            | email, Cc submitter            |
-| A template rejected                                       | news                   | Broadcasts        | its broadcast                                         | it's sent again, or deleted                                        | email, Cc submitter            |
-| A template's quality dropped                              | news                   | Broadcasts        | its broadcast                                         | it recovers, or is paused, _new_                                   | among WhatsApp's alerts        |
-| A WhatsApp template stopped or paused                     | news                   | Broadcasts        | its broadcast                                         | WhatsApp allows it again, or it's deleted                          | email                          |
-| Text replies waiting for an answer                        | to do                  | Broadcasts        | the broadcast                                         | Reply or Nothing to do on each                                     | email, Cc creator; strip       |
-| A broadcast waits or is held back                         | news                   | Broadcasts        | the broadcast                                         | it sends, gives up, or is stopped                                  | email, Cc scheduler            |
-| A broadcast gives up                                      | news                   | Broadcasts        | the broadcast                                         |                                                                    | email, Cc scheduler            |
-| A WhatsApp message that answers no broadcast              | news                   | Broadcasts        |                                                       |                                                                    | email                          |
-| WhatsApp: our number's quality or limit, or our account   | news, must reach       | Broadcasts        |                                                       |                                                                    | email                          |
-| **Letters and MPs**                                       |                        |                   |                                                       |                                                                    |                                |
-| An MP's address bounces or is blocked                     | to do, red             | Addresses to fix  | each mailing with letters held; campaigns, in phase 8 | changing the address, or Unblock                                   | email; strip; mailing report   |
-| Replies waiting on a mailing                              | to do                  | Mailings          | the mailing                                           | Reply or Nothing to do on each                                     | strip                          |
-| Mail in a shared mailbox matching no politician or thread | news                   | Correspondence    |                                                       |                                                                    | report                         |
-| Letters-inbox mail a read couldn't handle                 | news                   | Correspondence    |                                                       |                                                                    | email; strip                   |
-| Supporters' copies bounced, and replies held              | news                   | Blocked addresses | campaigns, in phase 8                                 |                                                                    | daily report                   |
-| A politicians import held for a decision                  | to do                  | Scheduled jobs    |                                                       | apply or discard                                                   | email; strip                   |
-| **Press**                                                 |                        |                   |                                                       |                                                                    |                                |
-| Finds from a press survey waiting to be judged            | to do                  | Press             |                                                       | Add to /press or Not ours on each                                  | report, one a survey           |
-| **Events**                                                |                        |                   |                                                       |                                                                    |                                |
-| An event that couldn't be tagged                          | to do                  | Events            |                                                       | tagged on Luma, or the event passes, _new_                         | email                          |
-| **Technical**                                             |                        |                   |                                                       |                                                                    |                                |
-| An error seen on the site                                 | to do, red, must reach | Errors            |                                                       | Done                                                               | email                          |
-| A job's run failed                                        | to do, red, must reach | Scheduled jobs    |                                                       | a later run works, or Run it now                                   | email; strip                   |
-| A job's run reported new problems                         | to do                  | Scheduled jobs    |                                                       | a later run reports none of them                                   | email                          |
-| A Gmail account Google disconnected                       | to do, red             | Your account      | the Gmail account                                     | it's connected again                                               | email, not to its owner        |
-| The letters or policy inbox disconnected                  | to do, red, must reach | Scheduled jobs    |                                                       | someone logs in as it and connects it                              | health check only              |
+| Notification                                              | Sort                   | Page              | Yours if you watch              | Ends when                                       | Today                                                          |
+| --------------------------------------------------------- | ---------------------- | ----------------- | ------------------------------- | ----------------------------------------------- | -------------------------------------------------------------- |
+| **Broadcasts**                                            |                        |                   |                                 |                                                 |                                                                |
+| A template submitted for review                           | news                   | Broadcasts        | a broadcast using it            | WhatsApp decides                                | email, Cc submitter                                            |
+| A template approved                                       | news                   | Broadcasts        | a broadcast using it            | its drafts are all scheduled or deleted         | email, Cc submitter                                            |
+| A template rejected                                       | news                   | Broadcasts        | a broadcast using it            | it's sent again, or deleted                     | email, Cc submitter                                            |
+| A template's quality dropped                              | news                   | Broadcasts        | a broadcast using it            | it recovers, or is paused, _new_                | among WhatsApp's alerts                                        |
+| A template stopped or paused                              | news                   | Broadcasts        | a broadcast using it            | WhatsApp allows it again, or it's deleted       | email                                                          |
+| Text replies waiting for an answer                        | to do                  | Broadcasts        | the broadcast                   | Reply or Nothing to do on each                  | email, Cc creator; strip                                       |
+| A broadcast waits or is held back                         | news                   | Broadcasts        | the broadcast                   | it sends, gives up, or is stopped               | email, Cc scheduler                                            |
+| A broadcast gives up                                      | news                   | Broadcasts        | the broadcast                   |                                                 | email, Cc scheduler                                            |
+| WhatsApp: our number's quality or limit, or our account   | news, must reach       | Broadcasts        |                                 |                                                 | email                                                          |
+| **Supporters**                                            |                        |                   |                                 |                                                 |                                                                |
+| People to check in the waiting room                       | to do                  | Waiting room      |                                 | Let in, Dismiss, Reply or Nothing to do on each | emails: daily while held, each question, each stray message    |
+| **Letters and MPs**                                       |                        |                   |                                 |                                                 |                                                                |
+| A politician's address bounces or is blocked              | to do, red, must reach | Addresses to fix  | a mailing with letters held     | changing the address, or Unblock                | email; strip; mailing's daily report                           |
+| Replies waiting on a mailing                              | to do                  | Mailings          | the mailing                     | Reply or Nothing to do on each                  | strip                                                          |
+| Mail in a shared mailbox matching no politician or thread | news                   | Correspondence    |                                 |                                                 | daily report                                                   |
+| Letters-inbox mail a read couldn't handle                 | news                   | Correspondence    |                                 |                                                 | email; strip                                                   |
+| Supporters' copies bounced, and replies held              | news                   | Blocked addresses |                                 |                                                 | daily report                                                   |
+| A politicians import held for a decision                  | to do                  | Scheduled jobs    |                                 | apply or discard                                | email; strip                                                   |
+| **Press**                                                 |                        |                   |                                 |                                                 |                                                                |
+| Finds from a press survey waiting to be judged            | to do                  | Press             |                                 | Add to /press or Not ours on each               | report, one a survey                                           |
+| **Events**                                                |                        |                   |                                 |                                                 |                                                                |
+| An event that couldn't be tagged                          | to do                  | Events            |                                 | tagged on Luma, or the event passes, _new_      | email                                                          |
+| **Technical**                                             |                        |                   |                                 |                                                 |                                                                |
+| An error seen on the site                                 | to do, red, must reach | Errors            |                                 | Done                                            | email                                                          |
+| A job's run failed                                        | to do, red, must reach | Scheduled jobs    |                                 | a later run works, or Run it now                | email; strip                                                   |
+| A job's run reported new problems                         | to do                  | Scheduled jobs    |                                 | a later run reports none of them                | email                                                          |
+| The letters or policy inbox disconnected                  | to do, red, must reach | Errors            |                                 | someone logs in as it and connects it           | email; health check                                            |
+| Someone's Gmail disconnected                              | to do, red             | Your account      | (yours if it's your Gmail)      | they connect it again                           | email, not to them                                             |
 
-Notes:
+What the table can't say:
 
-- **An MP's address** is one notification however many letters it holds,
-  with the bounce's reason from `email_problems`. It replaces the mailing's
-  daily bounce report.
-- **Mail needing a look in Gmail** (the two Correspondence rows): a strip
-  with an Open in Gmail link per message, by its Gmail ID. The email names
-  each sender and subject, read from Gmail as it's sent.
-- **A stray WhatsApp message** isn't kept on the site. Its email carries the
-  number and words, passed to that send and never stored; whoever reads it
-  messages them on WhatsApp if it matters.
-- **The letters or policy inbox disconnected** tells whoever deals with
-  Technical what the health check is alerting about.
-- **Letters waiting too long** stops being a notification: it becomes the
-  "letters-queue" health check (the oldest sendable letter is under 3 hours
-  old), replacing `tellOfLateLetters()`.
+- **The waiting room** is one notification, counting everyone in To check:
+  those held, and those let in whose newest message waits for staff. Its
+  sidebar count is the To check tab's number. It replaces `emailHeld()`,
+  which finds its last send by matching subjects in `email_sends`.
+- **A stray WhatsApp message**, one that answers no broadcast and doesn't
+  ask to join, becomes a chat in the waiting room: a `waiting_room` row in
+  a new state, `stray`, with its own tab, and Reply and Nothing to do.
+  While it waits for staff it's in To check, so it has no kind of its own.
+  A stray number that later asks to join is welcomed as anyone is.
+- **A politician's address** is one notification however many letters it
+  holds, with the bounce's reason from `email_problems`.
+- **The two Correspondence rows** show a strip with an Open in Gmail link
+  for each message. The email names each sender and subject, read from
+  Gmail as it's sent and kept nowhere.
+- **The letters and policy inboxes** are staff accounts with a Gmail, and
+  disconnect as anyone's does (`lib/email/gmail-access.server.ts`). Letters
+  stop with them, so theirs is an error.
+- **Letters waiting too long** isn't a notification. It becomes the
+  "letters-queue" health check, the oldest sendable letter being under 3
+  hours old, in place of `tellOfLateLetters()`.
 
 ## The tables
 
-### `watchers`: one person watching one thing
+Whatever a row is about that's in a table is a column with a foreign key.
+`facts` holds only what has no table, such as a job's name, and what the
+words need, such as counts.
+
+### `watchers`: one person watching one broadcast or mailing
+
+A broadcast is a row in `mailings`. Stop watching deletes the row, and
+acting again adds it back. Watching campaigns, later, adds a column.
 
 ```sql
 CREATE TABLE watchers (
-  thing text NOT NULL CHECK (thing IN ('broadcast', 'mailing', 'gmail')),
-  thing_id text NOT NULL,
+  mailing_id bigint NOT NULL REFERENCES mailings ON DELETE CASCADE,
   email text NOT NULL REFERENCES staff_accounts (email) ON DELETE CASCADE,
   why text NOT NULL CHECK (why IN ('created', 'submitted', 'scheduled', 'sent', 'answered', 'pressed watch')),
   since timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (thing, thing_id, email)
+  PRIMARY KEY (mailing_id, email)
 );
 ```
 
-| thing     | thing_id | email                 | why       | since        |
-| --------- | -------- | --------------------- | --------- | ------------ |
-| broadcast | `212`    | jane.smith@pauseai.uk | created   | 20 Nov 10:02 |
-| broadcast | `212`    | sam.jones@pauseai.uk  | scheduled | 24 Nov 08:55 |
-
-Stop watching deletes the row; acting again starts watching again.
+| mailing_id | email                 | why       | since        |
+| ---------- | --------------------- | --------- | ------------ |
+| 212        | jane.smith@pauseai.uk | created   | 20 Nov 10:02 |
+| 212        | sam.jones@pauseai.uk  | scheduled | 24 Nov 08:55 |
 
 ### `notifications`: one notification
 
-Opening the same kind about the same thing while one is open updates it.
+At most one of the six columns is set. One kind about one thing is open
+only once: opening it again updates it. A kind about nothing, such as the
+waiting room's, is open once.
 
 ```sql
 CREATE TABLE notifications (
   id bigserial PRIMARY KEY,
   kind text NOT NULL,                -- declared in code
-  about text NOT NULL,               -- as the kind keys it: a mailing's ID, a job's name
-  facts jsonb NOT NULL DEFAULT '{}', -- IDs, counts and codes, never a name or address
-  run_id bigint,                     -- the run that opened it, to send a run's together
+  mailing_id bigint REFERENCES mailings ON DELETE CASCADE,
+  template_id bigint REFERENCES whatsapp_templates ON DELETE CASCADE,
+  blocked_address text REFERENCES email_blocks (address) ON DELETE CASCADE,
+  luma_event_id text REFERENCES luma_events ON DELETE CASCADE,
+  error_id bigint REFERENCES errors_seen ON DELETE CASCADE,
+  gmail_account text REFERENCES staff_accounts (email) ON DELETE CASCADE,
+  facts jsonb NOT NULL DEFAULT '{}', -- counts, codes, a job's name; never a person's name or address
+  run_id bigint REFERENCES import_runs ON DELETE SET NULL, -- the run that opened it, so a run's go in one message
   opened_at timestamptz NOT NULL DEFAULT now(),
   ended_at timestamptz,
   ended_how text CHECK (ended_how IN ('done', 'dismissed')),
-  ended_by text,                     -- who dismissed it
+  ended_by text REFERENCES staff_accounts (email) ON DELETE SET NULL, -- who dismissed it
+  CHECK (num_nonnulls(mailing_id, template_id, blocked_address, luma_event_id, error_id, gmail_account) <= 1),
   CHECK ((ended_at IS NULL) = (ended_how IS NULL))
 );
-CREATE UNIQUE INDEX ON notifications (kind, about) WHERE ended_at IS NULL;
+CREATE UNIQUE INDEX ON notifications
+  (kind, mailing_id, template_id, blocked_address, luma_event_id, error_id, gmail_account, (facts ->> 'job'))
+  NULLS NOT DISTINCT WHERE ended_at IS NULL;
 ```
 
-| id  | kind                | about  | facts                           | opened_at    | ended_how | ended_by              |
-| --- | ------------------- | ------ | ------------------------------- | ------------ | --------- | --------------------- |
-| 41  | `texts-waiting`     | `212`  | `{"replies": 2}`                | 26 Nov 09:10 |           |                       |
-| 42  | `template-approved` | `88`   | `{"drafts": 2}`                 | 26 Nov 09:12 | dismissed | jane.smith@pauseai.uk |
-| 43  | `mp-address-bounce` | `4410` | `{"letters": 3, "problem": 77}` | 24 Nov 14:02 | done      |                       |
+| id  | kind                | mailing_id | template_id | blocked_address   | facts                    | run_id | ended_how |
+| --- | ------------------- | ---------- | ----------- | ----------------- | ------------------------ | ------ | --------- |
+| 41  | `texts-waiting`     | 212        |             |                   | `{"replies": 2}`         |        |           |
+| 42  | `template-approved` |            | 88          |                   | `{"drafts": 2}`          |        | dismissed |
+| 43  | `address-blocked`   |            |             | office@mp.example | `{"letters": 3}`         |        |           |
+| 44  | `job-failed`        |            |             |                   | `{"job": "import-luma"}` | 9120   |           |
+| 45  | `waiting-room`      |            |             |                   | `{"people": 3}`          |        |           |
 
-### `notification_things`: one watched thing a notification is about
-
-```sql
-CREATE TABLE notification_things (
-  notification_id bigint NOT NULL REFERENCES notifications ON DELETE CASCADE,
-  thing text NOT NULL,
-  thing_id text NOT NULL,
-  PRIMARY KEY (notification_id, thing, thing_id)
-);
-```
-
-| notification_id | thing     | thing_id |
-| --------------- | --------- | -------- |
-| 41              | broadcast | `212`    |
-| 43              | mailing   | `31`     |
-| 43              | mailing   | `34`     |
+- Deleting what a notification is about deletes the notification. That's
+  how Unblock ends an address's.
+- A held politicians import is keyed by its job, as a job holds one at a
+  time, with `run_id` the held run.
 
 ### `notification_sends`: one notification sent to one place
 
-So nothing goes twice, and a failed send is tried again.
+So nothing goes twice, and a failed send, its `sent_at` empty, is tried
+again. A reminder sends again once `sent_at` is old enough, and moves it
+on.
 
 ```sql
 CREATE TABLE notification_sends (
   notification_id bigint NOT NULL REFERENCES notifications ON DELETE CASCADE,
   channel text NOT NULL CHECK (channel IN ('email', 'browser', 'discord')),
-  recipient text NOT NULL,   -- a staff email, the notification inbox, or a category
+  recipient text NOT NULL,   -- a staff email, or for Discord a category
   sent_at timestamptz,
   PRIMARY KEY (notification_id, channel, recipient)
 );
 ```
 
-| notification_id | channel | recipient                | sent_at      |
-| --------------- | ------- | ------------------------ | ------------ |
-| 41              | email   | jane.smith@pauseai.uk    | 26 Nov 09:10 |
-| 41              | email   | notifications@pauseai.uk | 26 Nov 09:10 |
+| notification_id | channel | recipient             | sent_at      |
+| --------------- | ------- | --------------------- | ------------ |
+| 41              | email   | jane.smith@pauseai.uk | 26 Nov 09:10 |
+| 41              | email   | sam.jones@pauseai.uk  | 26 Nov 09:10 |
 
-### `notification_settings`: one person's choices for one category
+### `deals_with`: one person dealing with one category
 
-No row means yours by email, nothing in the browser, not dealing with it.
+Set by the person or an admin, and logged in the audit log, as a
+permission is.
+
+```sql
+CREATE TABLE deals_with (
+  email text NOT NULL REFERENCES staff_accounts (email) ON DELETE CASCADE,
+  category text NOT NULL,   -- declared in code
+  PRIMARY KEY (email, category)
+);
+```
+
+| email                 | category |
+| --------------------- | -------- |
+| jane.smith@pauseai.uk | letters  |
+| sam.jones@pauseai.uk  | press    |
+
+### `notification_settings`: what reaches one person for one category
+
+Set only by the person. No row means theirs by email, and nothing in the
+browser.
 
 ```sql
 CREATE TABLE notification_settings (
   email text NOT NULL REFERENCES staff_accounts (email) ON DELETE CASCADE,
   category text NOT NULL,
-  deals_with boolean NOT NULL,
   by_email text NOT NULL CHECK (by_email IN ('nothing', 'yours', 'everything')),
   by_browser text NOT NULL CHECK (by_browser IN ('nothing', 'yours', 'everything')),
   PRIMARY KEY (email, category)
 );
 ```
 
-| email                 | category | deals_with | by_email   | by_browser |
-| --------------------- | -------- | ---------- | ---------- | ---------- |
-| jane.smith@pauseai.uk | letters  | true       | everything | yours      |
+| email                 | category | by_email   | by_browser |
+| --------------------- | -------- | ---------- | ---------- |
+| jane.smith@pauseai.uk | letters  | everything | yours      |
 
-`browser_subscriptions` (each browser someone allowed: its push endpoint
-and keys) comes with phase 7.
+### What isn't stored
 
-Not stored: the words (made from `facts` in the feature's copy), each
-kind's sort, page and category (in code), whether it's yours (from
-watchers and settings), the counts, and the Discord webhooks (environment
-variables).
+- **The words**, made from `facts` by the feature's copy.
+- **A kind's sort, page and category**, declared in code.
+- **Whose a notification is**, worked out from its column: a mailing's
+  watchers, the watchers of the broadcasts using a template
+  (`mailings.template_id`), the watchers of each mailing with letters held
+  for an address, a Gmail's own account, and whoever deals with its
+  category.
+- **The counts**, counted from the open notifications.
+- **Each category's Discord webhook**, an environment variable.
 
 ## In code
 
-- `watch(thing, id, email, why)` beside each action's `logChange()`, saying
-  whether it added someone; `<Watching>` on the page.
-- `defineNotifications()` in each feature's copy, as `defineProblems()`:
-  category, sort, tone, page, link, must reach, and `stillOpen()` for the
-  sweep.
-- `notify(kind, about, facts, { things, run })` opens or updates one;
-  `ended(kind, about)` from the code that finishes it; a sweep in an
-  existing scheduled function ends what `stillOpen()` says isn't.
-- `sendNotifications()` sends what's waiting, from watchers and settings,
-  replacing `notifyStaff()`.
+- `watch(mailingId, email, why)` beside each action's `logChange()`, saying
+  whether it added someone, and `<Watching>` on the page.
+- `defineNotifications()` in each feature's copy, as `defineProblems()` is:
+  each kind's category, sort, page, link, whether it must reach, how often
+  it reminds, and `stillOpen()`.
+- `notify(kind, about, facts, { run })` opens or updates one, and
+  `ended(kind, about)` ends it, from the code that finishes it. `about` is
+  the column and its value, `{ mailing: 212 }`.
+- A sweep, in a scheduled function there already, ends what `stillOpen()`
+  says is no longer true.
+- `sendNotifications()` sends what's waiting, in place of `notifyStaff()`.
 
 ## Personal data
 
-Only staff emails are kept; `facts` holds IDs and counts, and a check in
-`tests/checks/` holds that no kind stores a name or address.
-`docs/data-protection.md` gets watchers, settings, browser subscriptions,
-and push services and Discord as processors of staff work. Deleting a staff
-account removes their watching, settings and subscriptions.
+- **Staff:** the new tables hold staff addresses alone, and deleting a
+  staff account deletes its rows. A check in `tests/checks/` holds that no
+  kind's `facts` takes a name or address. Emails that went to the shared
+  inbox go to staff's own.
+- **Stray WhatsApp messages** are new to the database: a person's number
+  and words, kept as the waiting room's chats are, and erased with their
+  supporter as those are.
+- **`docs/data-protection.md`** gets the stray messages in the waiting
+  room's row, watchers, who deals with what and settings among staff's
+  data, and loses the notification inbox. Discord and the browsers' push
+  services join the processors if they're built. The privacy policy
+  doesn't change.
 
 ## Phases
 
-Each is a PR or a few, with its flows in the storyboard, leaving the site
-working. New words are placeholders, as AGENTS.md says, until someone writes them.
+Each is a few PRs, with its flows in the storyboard, and each PR leaves
+the site working. New words are placeholders until someone writes them.
 
-1. **Watching broadcasts and mailings.** The `watchers` table, `watch()`,
-   `<Watching>`, and the "you're now watching" line; existing ones start
-   with their creator. Today's emails Cc all watchers, and `scheduler()`
-   goes. _Done when_ every email about a broadcast or mailing reaches its
-   watchers.
-2. **Notifications, with one kind.** The tables, `notify`, `ended`,
-   Dismiss, the sweep, email, strips and sidebar counts, with an MP's
-   address bouncing end to end. _Done when_ it counts, shows, emails and
-   clears.
-3. **The kinds with a strip today.** _Done when_ the dashboard has no
-   strips and `needsAPerson()` is gone.
-4. **The kinds that only email**, a category at a time, with their _new_
-   buttons, and the "letters-queue" health check. _Done when_
-   `notifyStaff()` is gone.
-5. **Your account's settings.**
-6. **Discord.**
-7. **Browser notifications**, if still wanted.
-8. **Watching campaigns**: an MP's address bouncing and supporters' copies
-   bouncing also go to the campaigns' watchers. Who starts watching a
-   campaign is decided then.
-
-## Open questions
-
-1. Who sets "What you deal with": each person, or an admin, like a rota?
-2. Should Press and Events be one category, "Outreach", as in the sidebar?
-3. Which kinds must reach someone, and should they also go to admins?
-4. A stray WhatsApp message's words reach only the notification inbox's
-   email, so they're lost if that one send fails, and someone reading only
-   the site can't see them. It's rare. Leave it as now, with the strip
-   pointing at the inbox, or keep the words in its `facts` until it's
-   dismissed, as an exception?
+1. **Watching.** `watchers`, `watch()`, `<Watching>` and the "you're now
+   watching" line. The migration starts each broadcast and mailing with
+   everyone today's emails Cc: its creator (`mailings.created_by`), its
+   last scheduler (the audit log's "schedule broadcast") and its
+   template's submitter (`whatsapp_templates.created_by`), but for anyone
+   who's no longer staff. Today's emails Cc every watcher. _Done when_
+   `scheduler()` is gone.
+2. **Every notification.** First a politician's address, end to end:
+   `notifications`, `notification_sends`, `notify()`, `ended()`, Dismiss,
+   the sweep, the email, strips and sidebar counts. Then the other kinds
+   with a strip today, then those that only email, a category at a time,
+   with their _new_ buttons, the "letters-queue" health check, and stray
+   messages in the waiting room. Every email also goes to the notification
+   inbox, as nobody has said yet what they deal with. _Done when_ the
+   dashboard has no strips, and `needsAPerson()` and `notifyStaff()` are
+   gone.
+3. **What you deal with, and what reaches you.** `deals_with`,
+   `notification_settings`, Your account and the Accounts column. _Done
+   when_ nothing emails the notification inbox and `NOTIFICATION_INBOX` is
+   gone.
+4. **Later, each if still wanted.** Discord. Browser notifications, with a
+   table of each browser someone allowed. Watching campaigns, so a
+   politician's address and supporters' copies bouncing also go to a
+   campaign's watchers: staff make campaigns on the site, so creating one
+   starts watching it.
