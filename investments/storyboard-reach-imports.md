@@ -11,6 +11,7 @@ A storyboard review pictures the flows that a branch's changed files reach throu
 - **The broadcasts' and mailings' pages import what sends.** `lib/broadcasts/pages.server.ts` reaches `lib/broadcasts/drafts.server.ts`, which reads drafts and also tells staff, and `lib/mailings/pages.server.ts` reaches the email sender through `lib/mailings/channels.server.ts`. So the supporters' and politicians' lists reach the sending layer.
 - **The dashboard finds a campaign by its ask in the Email your MP form's module.** `lib/dashboard/politicians.server.ts` takes `campaignForAsk()` from `lib/email-your-mp.ts`, so rewording the form pictures the dashboard's flows.
 - **The events' words are one file that the import and every list read.** `lib/events/copy.ts` holds the Luma import's problems and emails beside the events list's filter words, and the saved filters (`lib/server/stored-filters.server.ts`) read those words for every staff list. So rewording an import problem pictures every list's flows: 221.
+- **The waiting room's server module is read by the supporter page and the sending job.** `lib/broadcasts/waiting-room.server.ts` holds `joiningReason()`, which every supporter page reads, and `emailHeld()`, which the sending job runs, beside the webhook's handling and the staff page's reads. So a change to how the waiting room answers a message pictures every supporter page's flows and every flow that runs a job: 197.
 - **The footer's QR code reaches the QR tool's layout.** `lib/collateral/qr.ts` holds `qrPlan()`, which imports `lib/collateral/formats.ts`, so every page reaches the design studio's formats. Both are small and rarely change.
 
 ## Fix
@@ -22,8 +23,10 @@ Each is a refactor of its own.
 3. Split what reads the broadcasts' drafts from what tells staff about them, and what the mailings' pages read of the channels from what sends.
 4. Put each campaign's ask in `lib/content/campaigns.ts`, beside its name, so `campaignForAsk()` can be there too.
 5. Move `qrPlan()` and its limits out of `lib/collateral/qr.ts`, beside the templates that place codes.
-6. Give the events list's filter words a file of their own, which the saved filters read, apart from the import's problems and emails.
+6. Move `joiningReason()` and `emailHeld()` out of `lib/broadcasts/waiting-room.server.ts`, each into a small module of its own.
+7. Give the events list's filter words a file of their own, which the saved filters read, apart from the import's problems and emails.
 
 ## Hits
 
 - 2026-11-27: an event page's first review pictured 591 flows, mostly through `lib/events/copy.ts` and `lib/events/list.ts`; split the list's terms (`list-terms.ts`) and its page's loader (`list-page.server.ts`) out, ~30 min
+- 2026-11-30: answering questions in the WhatsApp waiting room pictured 558 flows; about 200 only through `lib/broadcasts/waiting-room.server.ts`, ~5 min
