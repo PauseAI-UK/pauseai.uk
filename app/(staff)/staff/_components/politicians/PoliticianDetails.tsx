@@ -3,7 +3,7 @@ import StaffLink from "../ui/StaffLink";
 import type { ReactNode } from "react";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { asksAgreed, INVITED } from "@/lib/asks/asks";
-import { standingWord } from "@/lib/asks/copy";
+import { standingWord, asksCopy } from "@/lib/asks/copy";
 import type { Ask } from "@/lib/asks/records.server";
 import { AskTitle } from "../asks/AskLine";
 import { PoliticianAsks, type SetStatus } from "./AskRow";
@@ -181,7 +181,7 @@ function Detail({ change, asks }: { change: PoliticianChange; asks: Ask[] }) {
       const label =
         details.status === INVITED
           ? standingWord(INVITED, ask?.kind ?? "letter")
-          : (staffVocabulary.statuses[text("status")] ?? text("status"));
+          : (asksCopy.statuses[text("status")] ?? text("status"));
       const words = details.status === null ? copy.statusCleared : copy.statusSet(ANSWER);
       const [lead, rest = ""] = words.before.split(ANSWER);
       return (
@@ -306,7 +306,7 @@ function PoliticianBand({
         />
       }
     >
-      <BandFact label={staffVocabulary.fields.party}>
+      <BandFact label={politiciansCopy.fields.party}>
         {politician.party && (
           <span className={styles.withIcon}>
             <Rosette party={politician.party} />
@@ -324,11 +324,11 @@ function PoliticianBand({
         {politician.country && (
           <span className={styles.withIcon}>
             <NationShape country={politician.country} />
-            {staffVocabulary.countries[politician.country]}
+            {politiciansCopy.countries[politician.country]}
           </span>
         )}
       </BandFact>
-      <BandFact label={staffVocabulary.fields.email} detail={salutation}>
+      <BandFact label={politiciansCopy.fields.email} detail={salutation}>
         {email}
       </BandFact>
     </Band>

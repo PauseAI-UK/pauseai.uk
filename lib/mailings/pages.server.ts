@@ -23,11 +23,11 @@ import {
   politiciansPage,
   type PoliticianFilter,
 } from "@/lib/politicians/records.server";
-import { politiciansSearch, type PoliticiansSearch } from "@/lib/staff-search";
+import { politiciansSearch, type PoliticiansSearch } from "@/lib/politicians/list-search";
 import type { ParamValue } from "@/lib/list-params";
-import { type StoredFilter } from "@/lib/staff-search";
+import type { StoredFilter } from "@/lib/stored-filters";
 import { firstOf, pageNumber } from "@/lib/list-params";
-import { filterProblems } from "@/lib/server/stored-filters.server";
+import { politiciansFilterProblems } from "@/lib/politicians/filter-problems.server";
 
 // What the mailing pages show, loaded in one place so each page stays a
 // call and a component.
@@ -74,7 +74,7 @@ async function namesOf(filter: StoredFilter): Promise<Record<number, string>> {
 async function writerData(filter: StoredFilter, me: string): Promise<WriterData> {
   const [audience, unknown, asks, parties, senders, names] = await Promise.all([
     politicianAudience(filter),
-    filterProblems(filter),
+    politiciansFilterProblems(filter),
     listAsks(),
     listParties(),
     gmailAccounts(),

@@ -5,7 +5,7 @@ import { campaignBySlug } from "@/lib/content/email-your-mp";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { LIST_ORDER } from "@/lib/supporters/list-filters";
 import SupporterFilters from "./SupporterFilters";
-import { supportersSearch } from "@/lib/staff-search";
+import { supportersSearch } from "@/lib/supporters/list-search";
 import { chips, menu } from "@/tests/browser/staff";
 import { supportersCopy } from "./copy";
 import { politiciansCopy } from "../politicians/copy";

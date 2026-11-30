@@ -1,5 +1,5 @@
 import "server-only";
-import type { AccountSort } from "@/lib/staff-lists";
+import type { AccountSort } from "./list-search";
 import { ADDED_BY_LOGIN, isStaffEmail, type Permission } from "./permissions";
 import type { SortSpec } from "@/lib/staff-sort";
 import { logChange } from "@/lib/server/audit.server";

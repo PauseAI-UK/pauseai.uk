@@ -14,7 +14,7 @@ import {
 import type { Topic } from "@/lib/supporters/contact-permissions";
 import { checkMailingDoc, fieldsIn, type MailingRecipientValues } from "@/lib/mailings/doc";
 import { now } from "@/lib/now";
-import type { StoredFilter } from "@/lib/staff-search";
+import type { StoredFilter } from "@/lib/stored-filters";
 import { staffTime } from "@/lib/staff-time";
 import { logChange } from "@/lib/server/audit.server";
 import { ON_VARIANT, SEND_AGAIN, TOPICS_OF } from "./drafts.server";

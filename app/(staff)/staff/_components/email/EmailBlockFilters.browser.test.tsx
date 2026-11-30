@@ -3,7 +3,7 @@ import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import EmailBlockFilters, { emailBlockFilters } from "./EmailBlockFilters";
 import { chips } from "@/tests/browser/staff";
-import { ADDRESSES_TO_FIX_LIST } from "@/lib/staff-lists";
+import { ADDRESSES_TO_FIX_LIST } from "@/lib/email/list-search";
 import { emailCopy } from "./copy";
 
 describe("EmailBlockFilters", () => {

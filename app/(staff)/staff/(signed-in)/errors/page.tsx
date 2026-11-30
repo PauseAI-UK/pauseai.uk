@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { pageNumber, type ParamValue } from "@/lib/list-params";
 import { listErrorsSeen } from "@/lib/oversight/errors-list.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
-import { ERRORS_LIST } from "@/lib/staff-lists";
+import { ERRORS_LIST } from "@/lib/oversight/list-search";
 import ErrorsSeen from "../../_components/oversight/ErrorsSeen";
 import Page from "../../_components/ui/Page";
 import { shellCopy } from "../../_components/shell/copy";

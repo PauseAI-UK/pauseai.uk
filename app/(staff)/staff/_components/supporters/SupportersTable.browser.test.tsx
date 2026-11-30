@@ -8,9 +8,10 @@ import { supporterBadgeWords } from "./SupporterBadges";
 import { supporterWords } from "./SupporterFilters";
 import SupportersTable, { supporterColumns, supporterContact } from "./SupportersTable";
 import { exampleBlockedPermissions, exampleSupporterRows } from "./SupportersTable.examples";
-import { supportersSearch } from "@/lib/staff-search";
+import { supportersSearch } from "@/lib/supporters/list-search";
 import { downloads } from "@/tests/browser/staff";
 import { supportersCopy } from "./copy";
+import { politiciansCopy } from "@/lib/politicians/copy";
 
 describe("SupportersTable", () => {
   it("lists each supporter with a link to their page, their newest email and phone, badges and dates, and pages", async () => {
@@ -144,8 +145,8 @@ describe("SupportersTable", () => {
       ...rows[0],
       place: { name: "Cardiff", basis: "city" as const, given: "Cardiff", country: "wales" },
     };
-    expect(nation.text!(cardiff)).toBe(staffVocabulary.countries.wales);
-    expect(nation.cell(cardiff)).toBe(staffVocabulary.countries.wales);
+    expect(nation.text!(cardiff)).toBe(politiciansCopy.countries.wales);
+    expect(nation.cell(cardiff)).toBe(politiciansCopy.countries.wales);
     expect(nation.text!({ ...rows[0], place: null })).toBeNull();
   });
 
@@ -329,7 +330,7 @@ describe("the supporters list in words: its downloads, cards and filters", () =>
     expect(supporterContact({ contact: [] })(placed)).toMatchObject({
       emails: [],
       phones: [],
-      address: { locality: "Leeds", country: staffVocabulary.countries.england },
+      address: { locality: "Leeds", country: politiciansCopy.countries.england },
     });
   });
 

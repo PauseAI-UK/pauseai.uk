@@ -1,6 +1,7 @@
 import "server-only";
 import type { PlacesLookup } from "@/lib/import-run-types";
 import { query, type Queryable } from "@/lib/server/db.server";
+import { officialConstituency } from "@/lib/politicians/constituencies";
 import { isOutcode } from "./signup-csv";
 import {
   placeForOutcode,
@@ -32,7 +33,11 @@ async function storeTown(name: string, found: FoundPlace | null, db?: Queryable)
   );
 }
 
-/** Stores a postcode found, with its constituency, or that there's none, over what an earlier lookup stored. */
+/**
+ * Stores a postcode found, with its constituency by its official name
+ * (lib/politicians/constituencies.ts), or that there's none, over what an
+ * earlier lookup stored.
+ */
 async function storePostcode(postcode: string, found: FoundPlace | null, db?: Queryable) {
   await query(
     `INSERT INTO postcode_places (postcode, latitude, longitude, place, country, constituency, constituency_checked)
@@ -46,7 +51,7 @@ async function storePostcode(postcode: string, found: FoundPlace | null, db?: Qu
       found?.longitude ?? null,
       found?.place ?? null,
       found?.country ?? null,
-      found?.constituency ?? null,
+      found?.constituency ? officialConstituency(found.constituency) : null,
     ],
     db,
   );

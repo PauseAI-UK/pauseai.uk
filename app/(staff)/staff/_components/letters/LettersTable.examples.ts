@@ -1,6 +1,6 @@
 import { campaigns } from "@/lib/content/email-your-mp";
 import type { LetterSummary, PauseaiLetterDetails, SupporterLetterDetails } from "@/lib/letters/records.server";
-import type { LettersSearch } from "@/lib/staff-search";
+import type { LettersSearch } from "@/lib/letters/list-search";
 
 const [pm] = campaigns;
 

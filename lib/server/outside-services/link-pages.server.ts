@@ -1,5 +1,4 @@
 import "server-only";
-import type { LinkCard } from "@/lib/broadcasts/link-card";
 import { linkPagesFake } from "@/lib/server/fixtures/fakes/link-pages";
 import { outsideFetch, type Outside } from "./outside-fetch.server";
 
@@ -12,6 +11,13 @@ const LINK_PAGE: Outside = { service: "link-page", fake: linkPagesFake };
 // (https://developers.facebook.com/documentation/business-messaging/whatsapp/link-previews).
 // A card needs og:title and og:description: Meta says neither may be
 // empty, and a page with no og:description got no card in a test send.
+
+/**
+ * A link's card: the page's og:title and og:description; the site's name,
+ * its og:site_name, or the title where it has none; and the site it's on,
+ * such as docs.google.com.
+ */
+export type LinkCard = { title: string; description: string; name: string; site: string };
 
 /** How much of a page WhatsApp reads for its head: 300 KB, taken as characters. */
 const HEAD_LENGTH = 300 * 1024;

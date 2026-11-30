@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { constituencyCountry, constituencyName, isOfficialName } from "./constituencies";
+import { constituencyCountry, constituencyName, isOfficialName, officialConstituency } from "./constituencies";
 import constituencies from "./constituencies.json";
 
 describe("the official constituencies", () => {
@@ -13,6 +13,14 @@ describe("the official constituencies", () => {
     expect(constituencyName("E14001172")).toBe("Cities of London and Westminster");
     expect(constituencyName("E14999999")).toBeUndefined();
     expect(constituencyName("toString")).toBeUndefined();
+  });
+
+  it("names a postcode's constituency as the official list does, from its code, else as postcodes.io does", () => {
+    expect(officialConstituency({ name: "Montgomeryshire and Glyndwr", code: "W07000102" })).toBe(
+      "Montgomeryshire and Glyndŵr",
+    );
+    expect(officialConstituency({ name: "Somewhere", code: "E14999999" })).toBe("Somewhere");
+    expect(officialConstituency({ name: "Somewhere" })).toBe("Somewhere");
   });
 
   it("knows an official name exactly", () => {

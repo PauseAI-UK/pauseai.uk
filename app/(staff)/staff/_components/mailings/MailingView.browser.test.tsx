@@ -85,7 +85,7 @@ describe("MailingView", () => {
     await expect.element(page.getByText(states.counts["not-sent"]!)).not.toBeInTheDocument();
     // Each recipient: their seat and party, their answer, one tag of how it went, and their letter.
     await expect.element(recipient("Polly")).toMatchTextContent("Cities of London and Westminster · Labour (Co-op)");
-    await expect.element(recipient("Polly")).toMatchTextContent(staffVocabulary.statuses.going);
+    await expect.element(recipient("Polly")).toMatchTextContent(asksCopy.statuses.going);
     await expect.element(recipient("Polly").getByText(states.tags.answered!, { exact: true })).toBeVisible();
     await expect.element(recipient("Polly").getByText(states.tags.sent!, { exact: true })).not.toBeInTheDocument();
     await expect

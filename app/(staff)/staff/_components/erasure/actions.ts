@@ -8,7 +8,7 @@ import { requireStaff } from "@/lib/accounts/auth.server";
 import { eraseSupporter } from "@/lib/erasure/erase.server";
 import { refused, type FormResult } from "@/lib/form-result";
 import { eraseFrom } from "@/lib/staff-forms";
-import { erasedPath } from "@/lib/staff-search";
+import { erasedPath } from "@/lib/erasure/leftovers";
 
 /**
  * Erases a supporter, from their page, then goes to the list, which says

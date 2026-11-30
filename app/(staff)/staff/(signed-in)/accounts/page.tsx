@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { listStaffAccounts } from "@/lib/accounts/staff-accounts.server";
-import { accountsSearch } from "@/lib/staff-search";
+import { accountsSearch } from "@/lib/accounts/list-search";
 import { endStaffSessionsNow, removeStaffAccountNow, saveStaffAccountNow } from "../../_components/accounts/actions";
 import AccountsNotice from "../../_components/accounts/AccountsNotice";
 import StaffAccountsTable, { AddStaff } from "../../_components/accounts/StaffAccountsTable";

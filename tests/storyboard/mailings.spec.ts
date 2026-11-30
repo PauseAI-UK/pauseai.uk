@@ -19,6 +19,7 @@ import { politiciansCopy } from "@/app/(staff)/staff/_components/politicians/cop
 import { mailingsCopy } from "@/app/(staff)/staff/_components/mailings/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
 import { dashboardCopy } from "@/app/(staff)/staff/_components/dashboard/copy";
+import { asksCopy } from "@/lib/asks/copy";
 
 export const section: Section = { name: "Mailings", part: "Staff pages", order: 40 };
 
@@ -171,7 +172,7 @@ test("A new mailing", async ({ page, request, flowDatabase }) => {
   story(
     "They choose the Scottish Parliament and tick Morag Example. The bar at the foot says how many are ticked, with Write to this one.",
   );
-  await page.getByRole("link", { name: staffVocabulary.houses["scottish-parliament"] }).click();
+  await page.getByRole("link", { name: politiciansCopy.houses["scottish-parliament"] }).click();
   await expect(page).toHaveURL(/house=scottish-parliament/);
   await page.getByRole("checkbox", { name: choosing.tick("Morag Example") }).check();
   const bar = page.getByRole("region", { name: choosing.choosingCount(1) });
@@ -966,15 +967,13 @@ test("Setting the answer from a reply", async ({ page, request, flowDatabase }) 
   story("It opens the form, under who asked her what. They pick Going, with a note, and save.");
   await openBubble(set);
   const form = page.locator("#set-answer-edinburgh-conference-2026");
-  await form.getByRole("radio", { name: staffVocabulary.statuses.going }).click();
+  await form.getByRole("radio", { name: asksCopy.statuses.going }).click();
   await form.getByLabel(words.note).fill("Said yes in her reply");
   await frame(page, "The answer's form, under her reply", { window: true });
   story("Saved, the ask says she's going.");
   await form.getByRole("button", { name: words.save }).click();
   // The answer, before the card's own form, which offers it too.
-  await expect(
-    page.locator("#ask-title").locator("..").getByText(staffVocabulary.statuses.going).first(),
-  ).toBeVisible();
+  await expect(page.locator("#ask-title").locator("..").getByText(asksCopy.statuses.going).first()).toBeVisible();
   await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
   await frame(page, "Her answer, set");
 });
@@ -995,7 +994,7 @@ test("From a mailing to its ask", async ({ page, request, flowDatabase }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Edinburgh conference");
   await frame(page, "The conference's page");
   story("On its page, each answer's column heading lists those who gave it. One is going.");
-  await page.getByRole("link", { name: new RegExp(`^${staffVocabulary.statuses.going} \\d`) }).click();
+  await page.getByRole("link", { name: new RegExp(`^${asksCopy.statuses.going} \\d`) }).click();
   await expect(page).toHaveURL(/answer=going/);
   await expect(page.getByRole("row").filter({ hasText: "Morag Example" })).toBeVisible();
   await expect(page.getByRole("row")).toHaveCount(2);

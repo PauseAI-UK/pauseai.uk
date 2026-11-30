@@ -1,5 +1,5 @@
-import { SUPPORTERS_LIST } from "@/lib/staff-lists";
-import { supportersSearch, type SupportersSearch } from "@/lib/staff-search";
+import { SUPPORTERS_LIST } from "@/lib/supporters/list-search";
+import { supportersSearch, type SupportersSearch } from "@/lib/supporters/list-search";
 import type { Params } from "@/lib/list-params";
 import { consentLeftOut, type List, type Way } from "@/lib/supporters/contact-permissions";
 import type { SavedFiltersState } from "@/lib/server/saved-filters.server";

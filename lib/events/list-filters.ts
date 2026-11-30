@@ -2,7 +2,7 @@
 import { staffMemberText } from "@/lib/staff-member";
 import { WINDOW_OPTIONS } from "@/lib/time-windows";
 import { NO_OWNER, ONLINE } from "./list-terms";
-import { EVENTS_LIST } from "@/lib/staff-lists";
+import { EVENTS_LIST } from "./list-search";
 import { eventsCopy } from "./copy";
 import { listFilters, choicesOf } from "@/lib/staff-list-filters";
 

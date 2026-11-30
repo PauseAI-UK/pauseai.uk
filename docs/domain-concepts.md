@@ -2214,8 +2214,9 @@ entries about supporters stay hidden from that admin whichever filter is on.
 A saved filter holds the list's URL parameters (`savedParams()`,
 `lib/saved-filters.ts`): the search and every filter, the tab and the sort.
 It never holds the page, or who a mailing or broadcast is being chosen for.
-The lists that have saved filters aren't `FILTER_LISTS`, which is the lists
-a mailing can be to.
+The lists that have saved filters (`SAVED_LISTS`) aren't `FILTER_LISTS`
+(`lib/stored-filters.ts`), which is the lists a mailing or a broadcast can
+be to.
 
 Filters live in the URL, so loading one is a link to its parameters and
 `saved=<id>`, which every link in the bar keeps. Nothing is held in the
@@ -2223,7 +2224,8 @@ browser: each page compares its URL with the filter it names, ignoring
 order and blanks, to know whether it's been edited. An ID that's unknown,
 deleted or another list's loads nothing.
 
-A saved filter can hold a value that no longer exists (`filterProblems()`).
+A saved filter can hold a value that no longer exists (its list's
+`filter-problems.server.ts`).
 The list leaves that value out, the page says so over the list, and it
 doesn't count as an edit. Saving an edit to the filter takes the value out
 for good.

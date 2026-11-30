@@ -1,17 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { staffPageOf } from "./staff-sections";
-import {
-  ACCOUNTS_LIST,
-  ALL_EMAILS_LIST,
-  AUDIT_LOG_LIST,
-  clearedPath,
-  defineStaffList,
-  EVENTS_LIST,
-  LETTERS_LIST,
-  POLITICIANS_LIST,
-  SENT_EMAILS_LIST,
-  SUPPORTERS_LIST,
-} from "./staff-lists";
+import { clearedPath, defineStaffList } from "./staff-lists";
 
 describe("a staff list's definition", () => {
   const list = defineStaffList({
@@ -46,10 +34,18 @@ describe("a staff list's definition", () => {
     expect(list.saved).toEqual(["tab", "q", "tag", "sort", "dir"]);
   });
 
-  it("has no columns, nothing chosen and nothing kept, when its definition gives none", () => {
-    expect(EVENTS_LIST.columns).toEqual({});
-    expect(ACCOUNTS_LIST.choosing).toEqual([]);
-    expect(ACCOUNTS_LIST.saved).toEqual(["sort", "dir"]);
+  it("has no columns, nothing chosen, nothing kept and no name, when its definition gives none", () => {
+    const bare = defineStaffList({ path: "/staff/bare", needs: "account", params: { sort: "one", dir: "one" } });
+    expect(bare.columns).toEqual({});
+    expect(bare.choosing).toEqual([]);
+    expect(bare.saved).toEqual(["sort", "dir"]);
+    expect(bare.name).toBeUndefined();
+  });
+
+  it("has the name its filters are kept under, when its definition gives one", () => {
+    expect(defineStaffList({ name: "things", path: "/staff/things", needs: "account", params: {} }).name).toBe(
+      "things",
+    );
   });
 
   it("clears to its URL with only what's kept, and has nothing to clear with no search, filter or saved filter on", () => {
@@ -63,24 +59,4 @@ describe("a staff list's definition", () => {
     // What's kept isn't a filter that's on, though the list counts it as choosing what it shows.
     expect(clearedPath({ path: "/staff/things", choosing: ["q", "tab"] }, { tab: "old" }, ["tab"])).toBeUndefined();
   });
-
-  it("keeps the events list's tab and grouping in a saved filter, and the audit log's filters and sort", () => {
-    expect(EVENTS_LIST.saved.slice(0, 2)).toEqual(["when", "group"]);
-    expect(AUDIT_LOG_LIST.saved).toEqual(["q", "actor", "action", "when", "sort", "dir"]);
-  });
-});
-
-it("gives each list the permission its page's place in the navigation needs, as its page asks for", () => {
-  const lists = [
-    POLITICIANS_LIST,
-    SUPPORTERS_LIST,
-    EVENTS_LIST,
-    AUDIT_LOG_LIST,
-    LETTERS_LIST,
-    SENT_EMAILS_LIST,
-    ALL_EMAILS_LIST,
-    ACCOUNTS_LIST,
-  ];
-  const wrong = lists.filter((list) => list.needs !== (staffPageOf(list.path)?.permission ?? "account"));
-  expect(wrong.map((list) => list.path)).toEqual([]);
 });

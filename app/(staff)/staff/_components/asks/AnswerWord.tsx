@@ -1,6 +1,5 @@
 import { AGREED_STATUSES, INVITED, isAnswer, type AskKind, type AskStatus, type RecordedStatus } from "@/lib/asks/asks";
-import { standingWord } from "@/lib/asks/copy";
-import { staffVocabulary } from "@/lib/staff-vocabulary";
+import { standingWord, asksCopy } from "@/lib/asks/copy";
 import styles from "./AnswerWord.module.css";
 
 /**
@@ -18,11 +17,11 @@ export default function AnswerWord(
   if ("kind" in props && props.waiting && status === INVITED) {
     return (
       <span>
-        {standingWord(status, props.kind)} <span className={styles.after}>{staffVocabulary.noReplyYetAfter}</span>
+        {standingWord(status, props.kind)} <span className={styles.after}>{asksCopy.noReplyYetAfter}</span>
       </span>
     );
   }
   const mark = isAnswer(status) && (AGREED_STATUSES.includes(status) ? styles.yes : status === "declined" && styles.no);
-  const words = "kind" in props ? standingWord(status, props.kind) : staffVocabulary.statuses[status!];
+  const words = "kind" in props ? standingWord(status, props.kind) : asksCopy.statuses[status!];
   return <span className={mark || undefined}>{words}</span>;
 }

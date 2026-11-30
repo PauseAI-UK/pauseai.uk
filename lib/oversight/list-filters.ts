@@ -1,8 +1,8 @@
 // The audit log's and the sent emails' filter bars (lib/staff-list-filters.ts).
 import { staffMemberText } from "@/lib/staff-member";
 import { WINDOW_OPTIONS } from "@/lib/time-windows";
-import { AUDIT_LOG_LIST, SENT_EMAILS_LIST } from "@/lib/staff-lists";
-import { SENT_EMAIL_LINKS, SENT_EMAILS_WITHOUT_SUPPORTERS } from "@/lib/staff-search";
+import { AUDIT_LOG_LIST, SENT_EMAILS_LIST } from "./list-search";
+import { SENT_EMAIL_LINKS, SENT_EMAILS_WITHOUT_SUPPORTERS } from "./list-search";
 import { oversightCopy } from "./copy";
 import { listFilters, choicesOf } from "@/lib/staff-list-filters";
 

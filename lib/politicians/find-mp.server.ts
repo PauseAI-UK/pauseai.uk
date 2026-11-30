@@ -1,6 +1,7 @@
 import "server-only";
 import { normalisePostcode } from "@/lib/postcodes";
 import type { Place } from "@/lib/site-events";
+import { officialConstituency } from "./constituencies";
 import { TEST_MPS } from "./test-mps";
 import { findMpInOffice, findTestMp, type FoundMp } from "./records.server";
 import { constituencyForPostcode } from "@/lib/server/outside-services/postcodes.server";
@@ -26,7 +27,7 @@ export async function findMp(postcode: string): Promise<FindMpResult> {
     }
     const found = await constituencyForPostcode(postcode.trim());
     if (!found.ok) return found;
-    const mp = await findMpInOffice(found.constituency);
+    const mp = await findMpInOffice(officialConstituency(found.constituency));
     return mp ? { ok: true, mp, ...(found.place && { place: found.place }) } : { ok: false, reason: "no-mp" };
   } catch (error) {
     problem(politicianProblems.mpLookupFailed(), error);

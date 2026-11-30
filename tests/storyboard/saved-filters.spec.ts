@@ -52,14 +52,14 @@ test("Saving a filter", { tag: "@phone" }, async ({ page, request, flowDatabase 
   await page.keyboard.press("Escape");
 
   story("Staff choose a party. Save appears as the chip's second half.");
-  await addFilter(page, staffVocabulary.fields.party, "Labour");
+  await addFilter(page, politiciansCopy.fields.party, "Labour");
   await expect(save(page)).toBeVisible();
   await frame(page, "A filter on, and Save");
 
   story("Save opens a small form, with a name filled in from the filters, ready to type over.");
   const form = await openBubble(save(page));
   const name = form.getByRole("textbox", { name: copy.name });
-  await expect(name).toHaveValue(`${staffVocabulary.fields.party}: Labour`);
+  await expect(name).toHaveValue(`${politiciansCopy.fields.party}: Labour`);
   await frame(page, "Naming it");
 
   story("Saving loads it, and the chip is named for it, with nothing left to save.");
@@ -94,11 +94,11 @@ test("Loading a saved filter, then editing it", { tag: "@phone" }, async ({ page
   story("Loading it is a link. The chips and the tab are as they were saved.");
   await page.getByRole("link", { name: /Labour MPs/ }).click();
   await expect(page.getByRole("button", { name: "Labour MPs" })).toBeVisible();
-  await expect(page.getByRole("button", { name: `${staffVocabulary.fields.party}: Labour` })).toBeVisible();
+  await expect(page.getByRole("button", { name: `${politiciansCopy.fields.party}: Labour` })).toBeVisible();
   await frame(page, "Loaded, unchanged");
 
   story("Staff add a filter. The chip says it's edited, and Save comes back, now a menu.");
-  await addFilter(page, politiciansCopy.politician.country, staffVocabulary.countries.scotland);
+  await addFilter(page, politiciansCopy.politician.country, politiciansCopy.countries.scotland);
   await expect(page.getByRole("button", { name: "Labour MPs" })).toContainText(copy.edited);
   await save(page).click();
   await expect(page.getByRole("button", { name: copy.update })).toBeVisible();
@@ -112,7 +112,7 @@ test("Loading a saved filter, then editing it", { tag: "@phone" }, async ({ page
   story(
     "Staff add the filter again and update it for everyone. It's no longer edited, and loads with that filter from now on.",
   );
-  await addFilter(page, politiciansCopy.politician.country, staffVocabulary.countries.scotland);
+  await addFilter(page, politiciansCopy.politician.country, politiciansCopy.countries.scotland);
   await save(page).click();
   const updating = await lockTable(flowDatabase, "saved_filters");
   const update = page.getByRole("button", { name: copy.update });
@@ -124,12 +124,12 @@ test("Loading a saved filter, then editing it", { tag: "@phone" }, async ({ page
   await expect(page.getByRole("button", { name: "Labour MPs" })).not.toContainText(copy.edited);
   await expect(save(page)).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: `${politiciansCopy.politician.country}: ${staffVocabulary.countries.scotland}` }),
+    page.getByRole("button", { name: `${politiciansCopy.politician.country}: ${politiciansCopy.countries.scotland}` }),
   ).toBeVisible();
   await frame(page, "Updated for everyone");
 
   story("Editing again, Save as new opens the same form, and loads the new one, leaving the first as it was.");
-  await changeFilter(page, `${politiciansCopy.politician.country}: ${staffVocabulary.countries.scotland}`);
+  await changeFilter(page, `${politiciansCopy.politician.country}: ${politiciansCopy.countries.scotland}`);
   await save(page).click();
   const asNew = await openBubble(page.getByRole("button", { name: copy.saveAsNew }));
   await asNew.getByRole("textbox", { name: copy.name }).fill("Labour MPs everywhere");
@@ -207,7 +207,7 @@ test("A saved filter's name that's only spaces", async ({ page, request, flowDat
   await importPoliticians(request, BASE, flowDatabase);
   await logIn(page, flowDatabase);
   await page.goto(POLITICIANS);
-  await addFilter(page, staffVocabulary.fields.party, "Labour");
+  await addFilter(page, politiciansCopy.fields.party, "Labour");
   const form = await openBubble(save(page));
   const name = form.getByRole("textbox", { name: copy.name });
   await name.fill("   ");
@@ -243,8 +243,8 @@ test("A saved filter a colleague deletes meanwhile", async ({ page, request, flo
   await page.goto(POLITICIANS);
   await openList(page);
   await page.getByRole("link", { name: /Labour MPs/ }).click();
-  await expect(page.getByRole("button", { name: `${staffVocabulary.fields.party}: Labour` })).toBeVisible();
-  await addFilter(page, politiciansCopy.politician.country, staffVocabulary.countries.scotland);
+  await expect(page.getByRole("button", { name: `${politiciansCopy.fields.party}: Labour` })).toBeVisible();
+  await addFilter(page, politiciansCopy.politician.country, politiciansCopy.countries.scotland);
   await expect(page.getByRole("button", { name: "Labour MPs" })).toContainText(copy.edited);
   await save(page).click();
   await expect(page.getByRole("button", { name: copy.update })).toBeVisible();
@@ -283,8 +283,8 @@ test("A saved filter naming something that has gone", async ({ page, request, fl
     flag: "important",
   });
   await page.goto(`${POLITICIANS}?party=Reform+Group&flag=important&saved=${id}`);
-  await expect(page.getByText(copy.gone(`${staffVocabulary.fields.party}: Reform Group`))).toBeVisible();
-  await expect(page.getByRole("button", { name: `${staffVocabulary.fields.party}: Reform Group` })).toHaveCount(0);
+  await expect(page.getByText(copy.gone(`${politiciansCopy.fields.party}: Reform Group`))).toBeVisible();
+  await expect(page.getByRole("button", { name: `${politiciansCopy.fields.party}: Reform Group` })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Reform Group and important" })).not.toContainText(copy.edited);
   await frame(page, "What has gone, said");
 });

@@ -19,14 +19,14 @@ import { exampleAsks } from "../asks/AsksList.examples";
 describe("HouseTabs", () => {
   it("is a tab per house and All, keeping the filters but the page, the house chosen marked", async () => {
     await render(<HouseTabs search={{ ...emptyPoliticiansSearch, q: "jo", house: "lords", page: "3" }} />);
-    const tabs = page.getByRole("navigation", { name: staffVocabulary.fields.house });
+    const tabs = page.getByRole("navigation", { name: politiciansCopy.fields.house });
     await expect
       .element(tabs.getByRole("link", { name: politiciansCopy.politicians.allHouses }))
       .toHaveAttribute("href", "/staff/politicians?q=jo");
-    const lords = tabs.getByRole("link", { name: staffVocabulary.houses.lords });
+    const lords = tabs.getByRole("link", { name: politiciansCopy.houses.lords });
     await expect.element(lords).toHaveAttribute("aria-current", "page");
     await expect
-      .element(tabs.getByRole("link", { name: staffVocabulary.houses.senedd }))
+      .element(tabs.getByRole("link", { name: politiciansCopy.houses.senedd }))
       .toHaveAttribute("href", "/staff/politicians?q=jo&house=senedd");
   });
 
@@ -45,12 +45,12 @@ describe("HouseTabs", () => {
     await expect.element(ticked).toHaveAttribute("href", "/staff/politicians?house=lords&mailing=12&tab=ticked");
     await expect.element(ticked).not.toHaveAttribute("aria-current");
     await expect
-      .element(page.getByRole("link", { name: staffVocabulary.houses.lords }))
+      .element(page.getByRole("link", { name: politiciansCopy.houses.lords }))
       .toHaveAttribute("aria-current", "page");
     await rerender(<HouseTabs search={{ ...search, tab: "ticked" }} choosing={choosing} />);
     await expect.element(ticked).toHaveAttribute("aria-current", "page");
     await expect
-      .element(page.getByRole("link", { name: staffVocabulary.houses.senedd }))
+      .element(page.getByRole("link", { name: politiciansCopy.houses.senedd }))
       .toHaveAttribute("href", "/staff/politicians?house=senedd&mailing=12");
     // Once names are pasted, the paste tab after it.
     expect(page.getByRole("link", { name: politiciansCopy.choosing.pastedTab }).all()).toHaveLength(0);

@@ -81,8 +81,8 @@ test("A politician's page", async ({ page, request, flowDatabase }) => {
   const asks = page.getByRole("region", { name: copy.statusesTitle });
   // ControlAI's campaign statement and her answer to the conference, as staff recorded them.
   const answer = (ask: RegExp) => asks.getByRole("group", { name: ask }).locator("[class*=answer]");
-  await expect(answer(/^Edinburgh/)).toHaveText(new RegExp(`^${staffVocabulary.statuses.declined}`));
-  await expect(answer(/^ControlAI's campaign statement/)).toHaveText(new RegExp(`^${staffVocabulary.statuses.signed}`));
+  await expect(answer(/^Edinburgh/)).toHaveText(new RegExp(`^${asksCopy.statuses.declined}`));
+  await expect(answer(/^ControlAI's campaign statement/)).toHaveText(new RegExp(`^${asksCopy.statuses.signed}`));
   // The conference's invitation, personalised, in her folded history.
   await expect(page.getByText(copy.personalised, { exact: false }).first()).toBeAttached();
   await frame(page, "Polly's page");
@@ -213,13 +213,13 @@ test("An answer to a new ask", async ({ page, request, flowDatabase }) => {
   );
   await openBubble(menu.getByRole("button", { name: "Giant pause button" }));
   const row = asks.getByRole("group", { name: "Giant pause button" });
-  await expect(row.locator("[class*=answer]")).toContainText(staffVocabulary.neverAsked.letter);
+  await expect(row.locator("[class*=answer]")).toContainText(asksCopy.neverAsked.letter);
   await row.getByLabel(copy.note).fill("Said yes on the phone");
   await frame(page, "The new row, with a note", { window: true });
   story("She signed it. Once saved, the answer and its note show like any other.");
-  await row.getByRole("radio", { name: staffVocabulary.statuses.signed }).click();
+  await row.getByRole("radio", { name: asksCopy.statuses.signed }).click();
   await row.getByRole("button", { name: copy.save }).click();
-  await expect(row.locator("[class*=answer]")).toHaveText(new RegExp(`^${staffVocabulary.statuses.signed}`));
+  await expect(row.locator("[class*=answer]")).toHaveText(new RegExp(`^${asksCopy.statuses.signed}`));
   await expect(row.getByText(/Said yes on the phone/)).toBeVisible();
   await frame(page, "The answer, saved");
 });
@@ -236,22 +236,22 @@ test("Recording a no, then clearing it", async ({ page, request, flowDatabase })
   await openBubble(asks.getByRole("button", { name: copy.otherAsk }));
   await openBubble(page.getByRole("list", { name: copy.otherAsk }).getByRole("button", { name: PM_LETTER }));
   const row = asks.getByRole("group", { name: PM_LETTER });
-  await row.getByRole("radio", { name: staffVocabulary.statuses.declined }).click();
+  await row.getByRole("radio", { name: asksCopy.statuses.declined }).click();
   await row.getByLabel(copy.note).fill("Their office said no");
   await frame(page, "Declined, with a note", { window: true });
   story("Once saved, the answer shows with its note under it, and goes into her history.");
   await row.getByRole("button", { name: copy.save }).click();
-  await expect(row.locator("[class*=answer]")).toHaveText(new RegExp(`^${staffVocabulary.statuses.declined}`));
+  await expect(row.locator("[class*=answer]")).toHaveText(new RegExp(`^${asksCopy.statuses.declined}`));
   await page.locator("summary", { hasText: copy.historyTitle }).click();
   const history = page.getByRole("list", { name: copy.historyTitle });
-  await expect(history).toContainText(staffVocabulary.statuses.declined);
+  await expect(history).toContainText(asksCopy.statuses.declined);
   await frame(page, "The letter, declined");
 
   story(
     "It was entered by mistake. Staff set her back to never asked, with a note saying why. The row goes, and her history says the answer was cleared.",
   );
   await openBubble(row.getByText(copy.edit, { exact: true }));
-  await row.getByRole("radio", { name: staffVocabulary.neverAsked.letter }).click();
+  await row.getByRole("radio", { name: asksCopy.neverAsked.letter }).click();
   await row.getByLabel(copy.note).fill("Entered by mistake");
   await row.getByRole("button", { name: copy.save }).click();
   await expect(asks.getByRole("group", { name: PM_LETTER })).toHaveCount(0);
@@ -271,7 +271,7 @@ test("An answer whose note is only spaces", async ({ page, request, flowDatabase
   await openBubble(asks.getByRole("button", { name: copy.otherAsk }));
   await openBubble(page.getByRole("list", { name: copy.otherAsk }).getByRole("button", { name: PM_LETTER }));
   const row = asks.getByRole("group", { name: PM_LETTER });
-  await row.getByRole("radio", { name: staffVocabulary.statuses.declined }).click();
+  await row.getByRole("radio", { name: asksCopy.statuses.declined }).click();
   const note = row.getByLabel(copy.note);
   await note.fill("   ");
 
@@ -279,14 +279,14 @@ test("An answer whose note is only spaces", async ({ page, request, flowDatabase
   await row.getByRole("button", { name: copy.save }).click();
   await expect(row.getByRole("alert")).toHaveText(copy.answerRefused.blank);
   await expect(note).toHaveAttribute("aria-invalid", "true");
-  await expect(row.getByRole("radio", { name: staffVocabulary.statuses.declined })).toBeChecked();
-  await expect(row.locator("[class*=answer]")).toContainText(staffVocabulary.neverAsked.letter);
+  await expect(row.getByRole("radio", { name: asksCopy.statuses.declined })).toBeChecked();
+  await expect(row.locator("[class*=answer]")).toContainText(asksCopy.neverAsked.letter);
   await frame(page, "No note", { window: true });
 
   story("With a note, it saves as ever.");
   await note.fill("Their office said no");
   await row.getByRole("button", { name: copy.save }).click();
-  await expect(row.locator("[class*=answer]")).toHaveText(new RegExp(`^${staffVocabulary.statuses.declined}`));
+  await expect(row.locator("[class*=answer]")).toHaveText(new RegExp(`^${asksCopy.statuses.declined}`));
   await expect(row.getByText(/Their office said no/)).toBeVisible();
   await frame(page, "The letter, declined");
 });
@@ -301,18 +301,18 @@ test("Invited, with no answer yet", async ({ page, request, flowDatabase }) => {
   await openPolitician(page, "Morag Example");
   const asks = page.getByRole("region", { name: copy.statusesTitle });
   const conference = asks.getByRole("group", { name: "Edinburgh conference" });
-  await expect(conference.locator("[class*=answer]")).toContainText(staffVocabulary.invited.event);
+  await expect(conference.locator("[class*=answer]")).toContainText(asksCopy.invited.event);
   await frame(page, "Morag's asks, the conference among them");
 
   story(
     "Its form starts from invited, with the answers to pick from. There's no way to say she was never invited, as the email went.",
   );
   await openBubble(conference.getByText(copy.edit, { exact: true }));
-  await expect(conference.getByRole("radio", { name: staffVocabulary.noReplyYet.event })).toHaveAttribute(
+  await expect(conference.getByRole("radio", { name: asksCopy.noReplyYet.event })).toHaveAttribute(
     "aria-checked",
     "true",
   );
-  await expect(conference.getByRole("radio", { name: staffVocabulary.neverAsked.event })).toHaveCount(0);
+  await expect(conference.getByRole("radio", { name: asksCopy.neverAsked.event })).toHaveCount(0);
   await frame(page, "The form, on invited", { window: true });
   await page.keyboard.press("Escape");
 
@@ -324,11 +324,11 @@ test("Invited, with no answer yet", async ({ page, request, flowDatabase }) => {
   await openBubble(
     page.getByRole("list", { name: copy.otherAsk }).getByRole("button", { name: "Edinburgh conference" }),
   );
-  await conference.getByRole("radio", { name: staffVocabulary.noReplyYet.event }).click();
+  await conference.getByRole("radio", { name: asksCopy.noReplyYet.event }).click();
   await conference.getByLabel(copy.note).fill("Invited at the reception");
   await frame(page, "Marking Dora invited, with a note", { window: true });
   await conference.getByRole("button", { name: copy.save }).click();
-  await expect(conference.locator("[class*=answer]")).toContainText(staffVocabulary.invited.event);
+  await expect(conference.locator("[class*=answer]")).toContainText(asksCopy.invited.event);
   await expect(conference.getByText(/Invited at the reception/)).toBeVisible();
   await frame(page, "Dora, invited");
 
@@ -336,13 +336,13 @@ test("Invited, with no answer yet", async ({ page, request, flowDatabase }) => {
     "The conference's own page has a column of those invited, first: Polly and Morag, whom the mailing invited, and Dora. It opens them as a list, to chase.",
   );
   await page.goto(`${BASE}/staff/asks/edinburgh-conference-2026`);
-  await expect(page.getByRole("link", { name: `${staffVocabulary.noReplyYet.event} 3`, exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: `${asksCopy.noReplyYet.event} 3`, exact: true })).toBeVisible();
   await frame(page, "The conference's page, three invited");
   await page.getByRole("link", { name: asksCopy.asks.page.asList }).first().click();
   await expect(page).toHaveURL(/ask=edinburgh-conference-2026&answer=invited/);
   const rows = page.getByRole("row");
-  await expect(rows.filter({ hasText: "Morag Example" })).toContainText(staffVocabulary.invited.event);
-  await expect(rows.filter({ hasText: "Ms Dora Dummy" })).toContainText(staffVocabulary.invited.event);
+  await expect(rows.filter({ hasText: "Morag Example" })).toContainText(asksCopy.invited.event);
+  await expect(rows.filter({ hasText: "Ms Dora Dummy" })).toContainText(asksCopy.invited.event);
   await frame(page, "Those invited who haven't answered, to chase");
 });
 
@@ -362,7 +362,7 @@ test("Peers, MSPs and former MPs", async ({ page, request, flowDatabase }) => {
   );
   await openPolitician(page, "Morag Example");
   await expect(page.getByText(copy.personalConnection, { exact: true })).toBeVisible();
-  await expect(page.getByText(`${copy.country}${staffVocabulary.countries.scotland}`)).toBeVisible();
+  await expect(page.getByText(`${copy.country}${politiciansCopy.countries.scotland}`)).toBeVisible();
   await frame(page, "Morag's page");
 
   story("Gordon Gone has left the Commons. He's kept, as a former MP.");
@@ -427,10 +427,10 @@ test("Filtering politicians", async ({ page, request, flowDatabase }) => {
     "Staff choose those never invited to it, the ones to invite. The Asks column becomes the conference's, saying so on each row. Clear filters then brings back the whole list.",
   );
   // The answer is chosen in the second half of the ask's chip.
-  await changeFilter(page, politiciansCopy.politicians.anyReply, staffVocabulary.neverAsked.event);
+  await changeFilter(page, politiciansCopy.politicians.anyReply, asksCopy.neverAsked.event);
   await expect(page).toHaveURL(/ask=edinburgh-conference-2026&answer=edinburgh-conference-2026\.never/);
   await expect(rows.filter({ hasText: "Polly Placeholder" })).toHaveCount(0);
-  await expect(rows.filter({ hasText: "Ms Dora Dummy" })).toContainText(staffVocabulary.neverAsked.event);
+  await expect(rows.filter({ hasText: "Ms Dora Dummy" })).toContainText(asksCopy.neverAsked.event);
   await frame(page, "Never invited to the conference");
 
   await page.getByRole("link", { name: staffVocabulary.resetFilters }).click();
@@ -448,7 +448,7 @@ test("Several answers to an ask", { tag: "@phone" }, async ({ page, request, flo
   await logIn(page, flowDatabase);
   const rows = page.getByRole("row");
   await page.goto(`${BASE}/staff/politicians?ask=edinburgh-conference-2026`);
-  const menu = await openBubble(page.getByRole("button", { name: staffVocabulary.everyoneAsked.event }));
+  const menu = await openBubble(page.getByRole("button", { name: asksCopy.everyoneAsked.event }));
   await frame(page, "The answers, a row each");
 
   story("+ Add turns the rows to boxes. Everyone invited isn't one of them: it's what ticking none means.");
@@ -456,13 +456,13 @@ test("Several answers to an ask", { tag: "@phone" }, async ({ page, request, flo
   await frame(page, "Boxes, with Everyone invited gone");
 
   story("Each tick changes the list at once, with the menu open. The chip's second half says both.");
-  await menu.getByRole("checkbox", { name: staffVocabulary.noReplyYet.event, exact: true }).check();
+  await menu.getByRole("checkbox", { name: asksCopy.noReplyYet.event, exact: true }).check();
   await expect(page).toHaveURL(/answer=edinburgh-conference-2026\.invited$/);
-  await menu.getByRole("checkbox", { name: staffVocabulary.statuses.going, exact: true }).check();
+  await menu.getByRole("checkbox", { name: asksCopy.statuses.going, exact: true }).check();
   await expect(page).toHaveURL(/answer=edinburgh-conference-2026\.invited&answer=edinburgh-conference-2026\.going/);
-  await expect(rows.filter({ hasText: "Ms Dora Dummy" })).toContainText(staffVocabulary.invited.event);
+  await expect(rows.filter({ hasText: "Ms Dora Dummy" })).toContainText(asksCopy.invited.event);
   await expect(rows.filter({ hasText: "Morag Example" })).toBeVisible();
-  const both = staffVocabulary.filters.anyOf([staffVocabulary.noReplyYet.event, staffVocabulary.statuses.going]);
+  const both = staffVocabulary.filters.anyOf([asksCopy.noReplyYet.event, asksCopy.statuses.going]);
   await expect(page.getByRole("button", { name: both })).toBeVisible();
   await frame(page, "Those invited, or going, the menu still open");
   await page.keyboard.press("Escape");
@@ -502,21 +502,21 @@ test("Two asks at once", async ({ page, request, flowDatabase }) => {
   story(
     "In the answer's menu, + Add turns the answers to boxes, each reply set in under Any reply. Ticking Any reply ticks every reply with it.",
   );
-  const menu = await openBubble(page.getByRole("button", { name: staffVocabulary.everyoneAsked.event }));
+  const menu = await openBubble(page.getByRole("button", { name: asksCopy.everyoneAsked.event }));
   await menu.getByRole("button", { name: staffVocabulary.filters.addChoice }).click();
   await menu.getByRole("checkbox", { name: politiciansCopy.politicians.anyReply, exact: true }).check();
   await expect(page).toHaveURL(/answer=edinburgh-conference-2026\.replied$/);
-  await expect(menu.getByRole("checkbox", { name: staffVocabulary.statuses.declined, exact: true })).toBeChecked();
+  await expect(menu.getByRole("checkbox", { name: asksCopy.statuses.declined, exact: true })).toBeChecked();
   await frame(page, "Any reply, every reply ticked with it", { window: true });
 
   story(
     "Unticking Declined unticks Any reply, leaving the other replies. With those not yet replied ticked too, it's everyone invited but those who turned it down.",
   );
-  await menu.getByRole("checkbox", { name: staffVocabulary.statuses.declined, exact: true }).uncheck();
+  await menu.getByRole("checkbox", { name: asksCopy.statuses.declined, exact: true }).uncheck();
   await expect(
     menu.getByRole("checkbox", { name: politiciansCopy.politicians.anyReply, exact: true }),
   ).not.toBeChecked();
-  await menu.getByRole("checkbox", { name: staffVocabulary.noReplyYet.event, exact: true }).check();
+  await menu.getByRole("checkbox", { name: asksCopy.noReplyYet.event, exact: true }).check();
   await expect(page).toHaveURL(/edinburgh-conference-2026\.invited/);
   await expect(rows.filter({ hasText: "Polly Placeholder" })).toHaveCount(0);
   await expect(rows.filter({ hasText: "Morag Example" })).toBeVisible();
@@ -536,7 +536,7 @@ test("Two asks at once", async ({ page, request, flowDatabase }) => {
   await deepmind.focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/ask=edinburgh-conference-2026&ask=deepmind-letter/);
-  await changeFilter(page, politiciansCopy.politicians.anyReply, staffVocabulary.statuses.signed);
+  await changeFilter(page, politiciansCopy.politicians.anyReply, asksCopy.statuses.signed);
   await expect(rows.filter({ hasText: "Lord Seedling of Example" })).toBeVisible();
   await expect(rows.filter({ hasText: "Morag Example" })).toHaveCount(0);
   await expect(page.getByRole("columnheader", { name: /DeepMind letter/ })).toBeVisible();
@@ -555,7 +555,7 @@ test("The house tabs", async ({ page, request, flowDatabase }) => {
   await importPoliticians(request, BASE, flowDatabase);
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/politicians?status=any`);
-  const houses = page.getByRole("navigation", { name: staffVocabulary.fields.house });
+  const houses = page.getByRole("navigation", { name: politiciansCopy.fields.house });
   const rows = page.getByRole("row");
   await expect(houses.getByRole("link", { name: politiciansCopy.politicians.allHouses })).toHaveAttribute(
     "aria-current",
@@ -564,15 +564,15 @@ test("The house tabs", async ({ page, request, flowDatabase }) => {
   await frame(page, "Every house");
 
   story("In the Commons tab every row is an MP, so there's no column for the house.");
-  await houses.getByRole("link", { name: staffVocabulary.houses.commons }).click();
+  await houses.getByRole("link", { name: politiciansCopy.houses.commons }).click();
   await expect(page).toHaveURL(/house=commons&status=any/);
   await expect(rows.filter({ hasText: "Gordon Gone" })).toBeVisible();
   await expect(rows.filter({ hasText: "Morag Example" })).toHaveCount(0);
   // Every row is in the Commons, so there's no column saying so.
-  await expect(page.getByRole("columnheader", { name: staffVocabulary.fields.house })).toHaveCount(0);
+  await expect(page.getByRole("columnheader", { name: politiciansCopy.fields.house })).toHaveCount(0);
   await frame(page, "The Commons");
 
-  await houses.getByRole("link", { name: staffVocabulary.houses["scottish-parliament"] }).click();
+  await houses.getByRole("link", { name: politiciansCopy.houses["scottish-parliament"] }).click();
   await expect(rows.filter({ hasText: "Morag Example" })).toBeVisible();
   await expect(rows).toHaveCount(2);
   await frame(page, "The Scottish Parliament");
@@ -626,8 +626,8 @@ test("Pages of politicians, and Download", async ({ page, flowDatabase }) => {
 
   // Another house starts from the first page.
   await page
-    .getByRole("navigation", { name: staffVocabulary.fields.house })
-    .getByRole("link", { name: staffVocabulary.houses.lords })
+    .getByRole("navigation", { name: politiciansCopy.fields.house })
+    .getByRole("link", { name: politiciansCopy.houses.lords })
     .click();
   await expect(page).toHaveURL(`${BASE}/staff/politicians?house=lords&status=any`);
 });

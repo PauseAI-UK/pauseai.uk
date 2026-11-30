@@ -1,24 +1,25 @@
 // The import log's words (lib/import-runs.ts, lib/server/import-runs.server.ts): each job's title, and the
 // emails to staff when a job's run fails or has problems.
-import { pressCopy } from "@/lib/press/copy";
 import type { ImportJob } from "@/lib/import-runs";
-import { jobsCopy } from "@/lib/jobs/copy";
-import { politiciansCopy } from "@/lib/politicians/copy";
 
 export const importRunsCopy = {
-  // Each job in the import log, by the title of its card on the Scheduled jobs page and of its own page.
+  // Each job in the import log, by the title of its card on the Scheduled jobs page and of its own page. A
+  // feature's copy that names its job reads its title here.
   jobTitles: {
-    ...politiciansCopy.politicianImports.titles,
-    "import-controlai": jobsCopy.controlAi.title,
-    "import-controlai-statement": jobsCopy.controlAiStatement.title,
-    "import-edm": jobsCopy.edm.title,
-    "import-press": pressCopy.job.title,
-    "import-luma": jobsCopy.luma.title,
-    "import-civicrm": jobsCopy.civicrm.title,
-    "read-gmail": jobsCopy.gmailReading.title,
-    "send-mailings": jobsCopy.sending.title,
-    "tidy-logs": jobsCopy.tidying.title,
-  } as Record<ImportJob, string>,
+    "import-parliament": "MPs and Lords from UK Parliament",
+    "import-scottish-parliament": "MSPs from the Scottish Parliament",
+    "import-senedd": "MSs from the Senedd",
+    "import-ni-assembly": "MLAs from the Northern Ireland Assembly",
+    "import-controlai": "ControlAI letter to the Prime Minister backing the Sobel bill",
+    "import-controlai-statement": "ControlAI's UK campaign statement",
+    "import-edm": "EDM for a global pause on superintelligent AI",
+    "import-press": "Press survey",
+    "import-luma": "Events, guests and subscriptions from Luma",
+    "import-civicrm": "UK chapter contacts in CiviCRM",
+    "read-gmail": "Replies, bounces and one-off emails from Gmail",
+    "send-mailings": "Outgoing messages by Gmail, Postmark and WhatsApp",
+    "tidy-logs": "Old logs, drafts and errors",
+  } satisfies Record<ImportJob, string>,
   // The emails to the notification inbox (lib/email/notifications.server.ts) about a job's run.
   notifications: {
     // An import's run failed, after one that didn't: its title, its error, its page.

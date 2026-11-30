@@ -2,7 +2,7 @@ import type { Choosing } from "@/lib/politicians/filters";
 import type { PastedLine } from "./PoliticianTable";
 import type { Politician, PoliticianChange, PoliticiansPage } from "@/lib/politicians/records.server";
 import type { PoliticianAliases } from "@/lib/politicians/aliases.server";
-import type { PoliticiansSearch } from "@/lib/staff-search";
+import type { PoliticiansSearch } from "@/lib/politicians/list-search";
 
 /** The example politician's aliases: one of each kind, a personal address staff added among them. */
 export const exampleAliases: PoliticianAliases = {

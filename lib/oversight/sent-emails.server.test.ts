@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
-import type { SentEmailSort } from "@/lib/staff-lists";
+import type { SentEmailSort } from "./list-search";
 import { query } from "@/lib/server/db.server";
 import { send } from "@/lib/email/sending.server";
 import { recordProblem } from "@/lib/email/email.server";

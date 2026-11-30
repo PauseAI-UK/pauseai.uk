@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { supportersSearch } from "@/lib/staff-search";
+import { supportersSearch } from "@/lib/supporters/list-search";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { ChoosingBroadcastFrame, BroadcastSupporters } from "./BroadcastSupporters";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";

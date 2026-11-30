@@ -17,7 +17,7 @@ describe("constituencyForPostcode", () => {
   it("finds the constituency, and where the postcode is", async () => {
     expect(await constituencyForPostcode("SW1A 1AA")).toEqual({
       ok: true,
-      constituency: "Cities of London and Westminster",
+      constituency: { name: "Cities of London and Westminster", code: "E14001172" },
       place: { latitude: 51.501009, longitude: -0.141588 },
     });
   });
@@ -27,11 +27,11 @@ describe("constituencyForPostcode", () => {
       server.use(
         http.get(POSTCODES, () => HttpResponse.json({ result: { parliamentary_constituency: "Somewhere", ...where } })),
       );
-      expect(await constituencyForPostcode("AB1 2CD")).toEqual({ ok: true, constituency: "Somewhere" });
+      expect(await constituencyForPostcode("AB1 2CD")).toEqual({ ok: true, constituency: { name: "Somewhere" } });
     }
   });
 
-  it("names the constituency as the official list does, from its code", async () => {
+  it("gives the constituency's name as postcodes.io spells it, with its code", async () => {
     server.use(
       http.get(POSTCODES, () =>
         HttpResponse.json({
@@ -44,16 +44,16 @@ describe("constituencyForPostcode", () => {
     );
     expect(await constituencyForPostcode("SY21 7JP")).toEqual({
       ok: true,
-      constituency: "Montgomeryshire and Glyndŵr",
+      constituency: { name: "Montgomeryshire and Glyndwr", code: "W07000102" },
     });
   });
 
-  it("keeps postcodes.io's name if the code is missing or unknown", async () => {
-    for (const codes of [undefined, {}, { parliamentary_constituency: "E14999999" }]) {
+  it("gives the name alone if the code is missing", async () => {
+    for (const codes of [undefined, {}, { parliamentary_constituency: 7 }]) {
       server.use(
         http.get(POSTCODES, () => HttpResponse.json({ result: { parliamentary_constituency: "Somewhere", codes } })),
       );
-      expect(await constituencyForPostcode("AB1 2CD")).toEqual({ ok: true, constituency: "Somewhere" });
+      expect(await constituencyForPostcode("AB1 2CD")).toEqual({ ok: true, constituency: { name: "Somewhere" } });
     }
   });
 
@@ -145,12 +145,9 @@ describe("placesForPostcodes", () => {
       longitude: -2.2353,
       place: "Manchester",
       country: "england",
-      constituency: "Manchester Central",
+      constituency: { name: "Manchester Central", code: "E14001352" },
     });
     expect(found.get("ZZ99ZZ")).toBeNull();
-    // With its constituency, by the official name for its code.
-    const westminster = await placesForPostcodes(["SW1A 1AA"]);
-    expect(westminster.get("SW1A 1AA")).toMatchObject({ constituency: "Cities of London and Westminster" });
   });
 
   it("names a nation outside the four as none, a place with no council area by the postcode, and none with no point", async () => {
@@ -183,8 +180,12 @@ describe("placesForPostcodes", () => {
       constituency: null,
     });
     expect(found.get("X1")).toBeNull();
-    // A constituency with no code is postcodes.io's name for it.
-    expect(found.get("X2")).toMatchObject({ place: "Somewhere", country: null, constituency: "Somewhere North" });
+    // A constituency postcodes.io gives no code for is its name alone.
+    expect(found.get("X2")).toMatchObject({
+      place: "Somewhere",
+      country: null,
+      constituency: { name: "Somewhere North" },
+    });
   });
 
   it("throws when postcodes.io fails", async () => {

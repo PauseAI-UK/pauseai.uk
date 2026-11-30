@@ -31,7 +31,7 @@ import {
   pastedName,
   politicianNames,
 } from "./records.server";
-import { POLITICIANS_LIST } from "@/lib/staff-lists";
+import { POLITICIANS_LIST } from "./list-search";
 import { recordProblem } from "@/lib/email/email.server";
 import { logChange } from "@/lib/server/audit.server";
 import { STAND_IN_PHOTO } from "./photo-hosts";

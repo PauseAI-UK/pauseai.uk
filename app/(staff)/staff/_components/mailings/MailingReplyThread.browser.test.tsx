@@ -16,8 +16,8 @@ import { exampleAsks } from "../asks/AsksList.examples";
 import { examplePolitician } from "../politicians/PoliticianTable.examples";
 import type { SetStatus } from "../politicians/AskRow";
 import { politiciansCopy } from "../politicians/copy";
-import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { buttonClass } from "@/components/ui/Button";
+import { asksCopy } from "@/lib/asks/copy";
 
 const copy = mailingsCopy.answers;
 
@@ -46,7 +46,7 @@ describe("MailingReplyThread", () => {
     const set = page.getByRole("button", { name: words.setAnswer });
     expect(set.element().className).toBe(buttonClass({ variant: "primary", size: "small", fit: true }));
     await set.click();
-    await page.getByRole("radio", { name: staffVocabulary.statuses.declined }).click();
+    await page.getByRole("radio", { name: asksCopy.statuses.declined }).click();
     await page.getByLabelText(words.note).fill("Their office said no");
     // Pressed where it is, as the bubble hangs below the test's short frame.
     (page.getByRole("button", { name: words.save }).element() as HTMLButtonElement).click();

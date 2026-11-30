@@ -9,6 +9,7 @@ import { problem } from "./problems.server";
 import { asRun, recordFailure, recordRun, startRunning, stopRunning } from "./import-runs.server";
 import { latestRun, latestRuns, listRuns, runningJobs, runningNow } from "./import-run-lists.server";
 import { importRunsCopy } from "@/lib/import-runs-copy";
+import { alertStaffOfRun } from "@/lib/email/notifications.server";
 
 /** Problems as a feature declares them, each with a code of its own. */
 const said = defineProblems("imports", {
@@ -32,12 +33,12 @@ describeWithDatabase("the import log", () => {
   it("emails the notification inbox when a job fails, once, until a run of it has worked", async () => {
     const sent = notifications();
     const fail = (why: string) =>
-      asRun("import-luma", "nightly", async () => {
+      asRun("import-luma", "nightly", alertStaffOfRun, async () => {
         throw new Error(why);
       }).catch(() => {});
     await fail("Luma is down");
     await fail("Luma is still down");
-    await asRun("import-luma", "nightly", async () => ended("unchanged"));
+    await asRun("import-luma", "nightly", alertStaffOfRun, async () => ended("unchanged"));
     await fail("Luma is down again");
     const words = importRunsCopy.notifications.importFailed;
     const luma = importRunsCopy.jobTitles["import-luma"];
@@ -51,12 +52,12 @@ describeWithDatabase("the import log", () => {
     const sent = notifications();
     vi.spyOn(console, "error").mockImplementation(() => {});
     const run = (whats: Said[], after: Said[] = []) =>
-      asRun("import-luma", "nightly", async () => {
+      asRun("import-luma", "nightly", alertStaffOfRun, async () => {
         for (const what of whats) problem(what, new Error("503"));
         for (const what of after) problem(what);
         return { status: "ok", result: { events: 1 } } as const;
       });
-    await asRun("import-luma", "nightly", async () => {
+    await asRun("import-luma", "nightly", alertStaffOfRun, async () => {
       // One with an alert of its own: kept, but not emailed about again.
       problem(said.disconnected(), undefined, { told: true });
       return ended();
@@ -99,7 +100,7 @@ describeWithDatabase("the import log", () => {
       copyNotSent: (p: { letter: number }) => `The copy of letter ${p.letter} couldn't be sent`,
     });
     const run = (...reported: ReturnType<typeof letters.notSent>[]) =>
-      asRun("send-mailings", "nightly", async () => {
+      asRun("send-mailings", "nightly", alertStaffOfRun, async () => {
         for (const one of reported) problem(one, new Error("Gmail answered 503"));
         return ended();
       });
@@ -141,12 +142,12 @@ describeWithDatabase("the import log", () => {
       `INSERT INTO import_runs (job, started_by, status, result, problems)
        VALUES ('import-parliament', 'nightly', 'ok', '{}', '[{ "what": "Parliament was slow", "error": "503" }]')`,
     );
-    await asRun("import-parliament", "nightly", async () => {
+    await asRun("import-parliament", "nightly", alertStaffOfRun, async () => {
       problem(said.slow());
       return ended();
     });
     expect(sent).toEqual([]);
-    await asRun("import-parliament", "nightly", async () => {
+    await asRun("import-parliament", "nightly", alertStaffOfRun, async () => {
       problem(said.slow());
       problem(said.down());
       return ended();
@@ -154,7 +155,7 @@ describeWithDatabase("the import log", () => {
     expect(sent).toHaveLength(1);
     // The email says an old run's problem with its error's words, as a new one's.
     await query("DELETE FROM import_runs WHERE problems->0->>'code' IS NOT NULL");
-    await asRun("import-parliament", "nightly", async () => ended());
+    await asRun("import-parliament", "nightly", alertStaffOfRun, async () => ended());
     await query(
       `INSERT INTO import_runs (job, started_by, status, result, problems)
        VALUES ('import-parliament', 'nightly', 'ok', '{}', '[{ "what": "Parliament was slow", "error": "503" }]')`,
@@ -166,7 +167,7 @@ describeWithDatabase("the import log", () => {
     const sent = notifications();
     vi.spyOn(console, "error").mockImplementation(() => {});
     for (const count of [2, 3]) {
-      await asRun("import-parliament", "nightly", async () => {
+      await asRun("import-parliament", "nightly", alertStaffOfRun, async () => {
         problem(said.unmatched({ count }));
         return ended();
       });
@@ -177,7 +178,7 @@ describeWithDatabase("the import log", () => {
   it("leaves a problem with an alert of its own out of the email about another", async () => {
     const sent = notifications();
     vi.spyOn(console, "error").mockImplementation(() => {});
-    await asRun("import-parliament", "nightly", async () => {
+    await asRun("import-parliament", "nightly", alertStaffOfRun, async () => {
       problem(said.disconnected(), undefined, { told: true });
       problem(said.slow());
       return ended();
@@ -200,12 +201,12 @@ describeWithDatabase("the import log", () => {
     const sent = notifications();
     vi.spyOn(console, "error").mockImplementation(() => {});
     const slow = () =>
-      asRun("import-parliament", "nightly", async () => {
+      asRun("import-parliament", "nightly", alertStaffOfRun, async () => {
         problem(said.slow());
         return ended();
       });
     await slow();
-    await asRun("import-parliament", "nightly", async () => {
+    await asRun("import-parliament", "nightly", alertStaffOfRun, async () => {
       problem(said.slow());
       throw new Error("then it went away");
     }).catch(() => {});
@@ -224,7 +225,7 @@ describeWithDatabase("the import log", () => {
 
   it("keeps how a run ended and what it found, and gives the caller all the work said, emailing nobody when it went well", async () => {
     const sent = notifications();
-    const done = await asRun("import-parliament", "jo@pauseai.uk", async () => ({
+    const done = await asRun("import-parliament", "jo@pauseai.uk", alertStaffOfRun, async () => ({
       status: "unchanged" as const,
       result: { problems: [] },
       extra: 42,
@@ -298,7 +299,12 @@ describeWithDatabase("the import log", () => {
     const sent = notifications();
     // JSON can't hold a BigInt.
     await expect(
-      asRun("import-parliament", "nightly", async () => ({ status: "ok", result: { n: BigInt(1) } }) as const),
+      asRun(
+        "import-parliament",
+        "nightly",
+        alertStaffOfRun,
+        async () => ({ status: "ok", result: { n: BigInt(1) } }) as const,
+      ),
     ).rejects.toThrow("BigInt");
     expect(await listRuns("import-parliament")).toEqual([]);
     expect(sent).toEqual([]);
@@ -306,7 +312,7 @@ describeWithDatabase("the import log", () => {
 
   it("asRun keeps a failure and throws it on", async () => {
     await expect(
-      asRun("import-parliament", "nightly", async () => {
+      asRun("import-parliament", "nightly", alertStaffOfRun, async () => {
         throw new Error("boom");
       }),
     ).rejects.toThrow("boom");

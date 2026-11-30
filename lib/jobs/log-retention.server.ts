@@ -5,6 +5,7 @@ import { ADDRESS_ACTIONS } from "@/lib/politicians/address-actions";
 import { auditActions } from "@/lib/server/audit.server";
 import { tidyErrorsSeen } from "@/lib/oversight/errors-list.server";
 import { asRun } from "@/lib/server/import-runs.server";
+import { alertStaffOfRun } from "@/lib/email/notifications.server";
 import { deleteForgottenDrafts } from "@/lib/mailings/drafts.server";
 import { query } from "@/lib/server/db.server";
 
@@ -41,7 +42,7 @@ const POLITICIAN_HISTORY = `(
  * month (errors-seen.server.ts).
  */
 export async function runTidying(startedBy: string): Promise<TidyingResult> {
-  const { result } = await asRun(JOB, startedBy, async () => {
+  const { result } = await asRun(JOB, startedBy, alertStaffOfRun, async () => {
     const errors = await tidyErrorsSeen();
     const result: TidyingResult = { ...(await tidyLogs()), drafts: await deleteForgottenDrafts(), errors };
     const anything = result.importRuns + result.auditEntries + result.drafts + errors > 0;

@@ -1,9 +1,10 @@
-import { ALL_EMAILS_LIST, clearedPath, type AllEmailsSort } from "@/lib/staff-lists";
+import { clearedPath } from "@/lib/staff-lists";
+import { ALL_EMAILS_LIST, type AllEmailsSort } from "@/lib/letters/list-search";
 import Tag from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
 import type { AllLettersFound, AnyLetter, EmailChoice } from "@/lib/letters/all-letters.server";
 import { ALL_EMAIL_FILTERS } from "@/lib/letters/list-filters";
-import { ALL_LETTERS_PAGE_SIZE, type AllLettersSearch } from "@/lib/staff-search";
+import { ALL_LETTERS_PAGE_SIZE, type AllLettersSearch } from "@/lib/letters/list-search";
 import { filtersPath, pageParam } from "@/lib/list-params";
 import { sortHref } from "@/lib/staff-sort";
 import { staffTime } from "@/lib/staff-time";

@@ -5,7 +5,7 @@ import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
 import type { SupporterChoices, SupportersPage } from "./records.server";
 import { WINDOW_OPTIONS } from "@/lib/time-windows";
-import { SUPPORTERS_LIST } from "@/lib/staff-lists";
+import { SUPPORTERS_LIST } from "./list-search";
 import { staffDate } from "@/lib/staff-time";
 import { ANY_MP, NEAR_MILES, SUPPORTER_BADGES } from "./supporters";
 import { supportersCopy } from "./copy";
@@ -117,7 +117,7 @@ export const SUPPORTER_FILTERS = listFilters(
       nation: {
         label: politiciansCopy.politician.country,
         oneEach: true,
-        options: choicesOf(staffVocabulary.countries),
+        options: choicesOf(politiciansCopy.countries),
       },
     };
   },

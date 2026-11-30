@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { withChoosing } from "@/lib/broadcasts/supporter-pages.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { listSupporters, supporterChoices } from "@/lib/supporters/records.server";
-import { supportersSearch, type SupportersSearch } from "@/lib/staff-search";
+import { supportersSearch, type SupportersSearch } from "@/lib/supporters/list-search";
 import { deleteFilter, renameFilter, saveFilter, updateFilter } from "../../saved-filter-actions";
 import ErasedNotice from "../../_components/erasure/ErasedNotice";
 import { ChoosingBroadcastFrame, BroadcastSupporters } from "../../_components/broadcasts/BroadcastSupporters";

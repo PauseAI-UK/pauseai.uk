@@ -75,7 +75,7 @@ test("Sorting and searching", async ({ page, flowDatabase }) => {
 
   // A sort heading: its arrow turns at once; the rows stay as they were.
   let next = await holdNextPage(page, /sort=name&dir=desc/);
-  const name = page.getByRole("table").getByRole("link", { name: staffVocabulary.fields.name });
+  const name = page.getByRole("table").getByRole("link", { name: politiciansCopy.fields.name });
   await name.click();
   await expect(name).toHaveAttribute("data-pending", "true");
   await expect(name).toContainText("▼");
@@ -185,10 +185,10 @@ test("The politicians agreed tile", async ({ page, request, flowDatabase }) => {
     page.getByRole("list", { name: politiciansCopy.politician.otherAsk }).getByRole("button", { name: PM_LETTER }),
   );
   const letter = page.getByRole("group", { name: PM_LETTER });
-  await letter.getByRole("radio", { name: staffVocabulary.statuses.signed }).click();
+  await letter.getByRole("radio", { name: asksCopy.statuses.signed }).click();
   await letter.getByLabel(politiciansCopy.politician.note).fill("They emailed");
   await letter.getByRole("button", { name: politiciansCopy.politician.save }).click();
-  await expect(letter.locator("[class*=answer]")).toHaveText(new RegExp(`^${staffVocabulary.statuses.signed}`));
+  await expect(letter.locator("[class*=answer]")).toHaveText(new RegExp(`^${asksCopy.statuses.signed}`));
 
   // One signed this week: the tile is their page.
   await page.goto(`${BASE}/staff`);
@@ -246,9 +246,9 @@ test("A test MP's page", async ({ page, request, flowDatabase }) => {
     .getByRole("link", { name: shellCopy.nav.politicians })
     .click();
   await expect(page).toHaveURL(`${BASE}/staff/politicians`);
-  await page.getByRole("link", { name: staffVocabulary.fields.constituency }).click();
+  await page.getByRole("link", { name: politiciansCopy.fields.constituency }).click();
   await expect(page).toHaveURL(/sort=constituency&dir=asc/);
-  await page.getByRole("link", { name: staffVocabulary.fields.constituency }).click();
+  await page.getByRole("link", { name: politiciansCopy.fields.constituency }).click();
   await expect(page).toHaveURL(/sort=constituency&dir=desc/);
   await frame(page, "The politicians, by constituency");
 });
@@ -289,12 +289,12 @@ test("An MP signs", async ({ page, request, flowDatabase }) => {
   await openBubble(
     page.getByRole("list", { name: politiciansCopy.politician.otherAsk }).getByRole("button", { name: PM_LETTER }),
   );
-  await card.getByRole("radio", { name: staffVocabulary.statuses.signed }).click();
+  await card.getByRole("radio", { name: asksCopy.statuses.signed }).click();
   await card.getByLabel(politiciansCopy.politician.note).fill("Told us at the march");
   await frame(page, "The answer's form");
   story("Saved, her page shows she signed, with the note.");
   await card.getByRole("button", { name: politiciansCopy.politician.save }).click();
-  await expect(card.locator("[class*=answer]")).toHaveText(new RegExp(`^${staffVocabulary.statuses.signed}`));
+  await expect(card.locator("[class*=answer]")).toHaveText(new RegExp(`^${asksCopy.statuses.signed}`));
   await expect(card.getByText(/Told us at the march/)).toBeVisible();
   await frame(page, "Polly Placeholder, signed");
   story("The politicians list shows it too.");

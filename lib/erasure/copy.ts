@@ -2,7 +2,7 @@
 // button at the foot of a supporter's page, the page it goes to, and what
 // couldn't be cleared afterwards.
 import { defineProblems } from "@/lib/problems";
-import type { EraseLeftover } from "@/lib/staff-search";
+import type { EraseLeftover } from "./leftovers";
 
 export const erasureCopy = {
   // Erasing a supporter: the red button at the foot of their page, and the

@@ -7,8 +7,8 @@
 // body gives them, as Wikidata keeps it (WIKIDATA_IDS); an MSP by their
 // TheyWorkForYou ID (P2171), which TheyWorkForYou's people data links to
 // the ID the Scottish Parliament gives them. Gender is read to choose Mr
-// or Ms, and never kept. The caller fetches:
-// lib/server/outside-services/wikidata.server.ts.
+// or Ms, and never kept. ./official-lists.server.ts asks for them, through
+// the binding (lib/server/outside-services/wikidata.server.ts).
 
 import type { Honour } from "./import-changes";
 import type { Gender } from "./salutation";

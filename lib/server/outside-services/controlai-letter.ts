@@ -3,23 +3,10 @@
 // links the letter as a PDF, whose text ends with the signatories. An MP on
 // it already supports the bill: lib/jobs/controlai-import.server.ts copies them
 // in nightly, and nobody edits that status by hand. The caller fetches and
-// extracts the text; this is the parsing and the matching.
-
-import { CONTROLAI_LETTER_ASK } from "@/lib/asks/asks";
+// extracts the text (./controlai.server.ts); this is the parsing and the
+// matching.
 
 export const CONTROLAI_LETTER_PAGE = "https://controlai.org/uk-pm-letter";
-
-/** The campaign for the bill, whose page notes an MP who signed ControlAI's letter. */
-export const SOBEL_BILL_CAMPAIGN = "support-sobel-bill";
-
-/**
- * Whether the MP signed the letter, from their statuses. That doesn't count
- * as having done the bill's campaign, which asks them to the debate: it
- * changes what its page and letter say.
- */
-export function signedControlAiLetter(statuses: Partial<Record<string, string>>): boolean {
-  return statuses[CONTROLAI_LETTER_ASK] === "signed";
-}
 
 /** `updated_by` on the statuses the letter sets, which nothing else writes. */
 export const CONTROLAI = "controlai";

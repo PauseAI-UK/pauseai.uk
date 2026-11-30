@@ -1,18 +1,15 @@
 // Saved filters' parameters: which of a list's URL parameters a saved filter
-// keeps, and comparing them. lib/server/saved-filters.server.ts stores them.
+// keeps, and comparing them. lib/server/saved-filters.server.ts stores them,
+// and app/(staff)/staff/saved-lists.ts says which list each name is.
 import { filtersPath, valuesOf, type ParamValue, type Params } from "@/lib/list-params";
-import { AUDIT_LOG_LIST, EVENTS_LIST, POLITICIANS_LIST, SUPPORTERS_LIST, type StaffList } from "@/lib/staff-lists";
+import type { KeptList } from "@/lib/staff-lists";
 
-/** The lists that can have saved filters, each by its name in saved_filters.list. */
-export const SAVED = {
-  politicians: POLITICIANS_LIST,
-  supporters: SUPPORTERS_LIST,
-  events: EVENTS_LIST,
-  "audit-log": AUDIT_LOG_LIST,
-} satisfies Record<string, StaffList>;
+/** The lists that can have saved filters, each by its name in saved_filters.list, which is its list's name (lib/staff-lists.ts). */
+export const SAVED_LISTS = ["politicians", "supporters", "events", "audit-log"] as const;
+export type SavedList = (typeof SAVED_LISTS)[number];
 
-export type SavedList = keyof typeof SAVED;
-export const SAVED_LISTS = Object.keys(SAVED) as SavedList[];
+/** A list that has saved filters, as its definition says it. */
+export type SavedListOf<Name extends SavedList = SavedList> = KeptList<Name>;
 
 /** Why a saved filter's form is refused: its name is blank, or someone deleted the filter since the page loaded. */
 export type SavedFilterRefusal = "blank" | "gone";
@@ -33,13 +30,13 @@ function picked(names: readonly string[], params: RawParams): Params {
 }
 
 /** What a saved filter keeps of a list's URL parameters. */
-export function savedParams(list: SavedList, params: RawParams): Params {
-  return picked(SAVED[list].saved, params);
+export function savedParams(list: Pick<SavedListOf, "saved">, params: RawParams): Params {
+  return picked(list.saved, params);
 }
 
 /** What a saved filter's parameters choose, without its tab or sort on the events list, or its sort on the others. */
-export function choosingParams(list: SavedList, params: RawParams): Params {
-  return picked(SAVED[list].choosing, params);
+export function choosingParams(list: Pick<SavedListOf, "choosing">, params: RawParams): Params {
+  return picked(list.choosing, params);
 }
 
 /** What goes with a list's URL into a saved filter's link. */
@@ -53,7 +50,7 @@ export function sameParams(one: RawParams, other: RawParams): boolean {
   return [...Object.keys(one), ...Object.keys(other)].every((name) => sorted(one, name) === sorted(other, name));
 }
 
-/** `params` without `gone`, each "<parameter>=<value>", as filterProblems() gives them. */
+/** `params` without `gone`, each "<parameter>=<value>", as a list's filter-problems.server.ts gives them. */
 export function withoutValues(params: RawParams, gone: string[]): Params {
   const kept: Params = {};
   for (const [name, value] of Object.entries(params)) {
@@ -62,9 +59,9 @@ export function withoutValues(params: RawParams, gone: string[]): Params {
   return kept;
 }
 
-/** The link that loads saved filter `id`, with `carried` from the list's URL. */
-export function savedFilterHref(list: SavedList, id: number, params: Params, carried: Params): string {
-  return filtersPath(SAVED[list].path, { ...params, ...carried, saved: String(id) });
+/** The link that loads saved filter `id` on the list at `path`, with `carried` from the list's URL. */
+export function savedFilterHref(path: string, id: number, params: Params, carried: Params): string {
+  return filtersPath(path, { ...params, ...carried, saved: String(id) });
 }
 
 /** A saved filter's ID from the `saved` of a list's URL, if it could be one. */

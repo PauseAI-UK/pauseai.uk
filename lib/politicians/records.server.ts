@@ -8,7 +8,7 @@ import { MAILED, statusIn } from "@/lib/letters/status";
 import type { Mp } from "@/lib/politicians/mp-lookup";
 import type { MpStatuses } from "@/lib/content/email-your-mp";
 import type { SortSpec } from "@/lib/staff-sort";
-import type { PoliticianSort } from "@/lib/staff-lists";
+import type { PoliticianSort } from "./list-search";
 import type { Country, EmailState, House, PersonStatus } from "./filters";
 import { FLAG_CONDITIONS, type PoliticianFlag } from "@/lib/politician-flags";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";

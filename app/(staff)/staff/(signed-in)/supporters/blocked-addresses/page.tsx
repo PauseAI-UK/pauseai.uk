@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { listBlocks } from "@/lib/oversight/blocks.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
-import { emailsSearch } from "@/lib/staff-search";
-import { BLOCKED_ADDRESSES_LIST } from "@/lib/staff-lists";
+import { emailsSearch } from "@/lib/email/list-search";
+import { BLOCKED_ADDRESSES_LIST } from "@/lib/email/list-search";
 import { type ParamValue } from "@/lib/list-params";
 import { unblockAddress } from "../../../_components/oversight/actions";
 import EmailBlockFilters from "../../../_components/email/EmailBlockFilters";

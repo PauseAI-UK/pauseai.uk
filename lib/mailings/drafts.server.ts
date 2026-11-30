@@ -30,11 +30,12 @@ import {
   type PastedBy,
   type Politician,
 } from "@/lib/politicians/records.server";
-import { politiciansSearch } from "@/lib/staff-search";
-import { storedFilter, type Picked, type StoredFilter } from "@/lib/staff-search";
+import { politiciansSearch, POLITICIANS_LIST } from "@/lib/politicians/list-search";
+import { storedFilter, type Picked, type StoredFilter, type FilterListOf } from "@/lib/stored-filters";
 import { type Params } from "@/lib/list-params";
 import { sql } from "@/lib/server/sql.server";
-import { checkStoredFilter, filterProblems } from "@/lib/server/stored-filters.server";
+import { checkStoredFilter } from "@/lib/server/stored-filters.server";
+import { politiciansFilterProblems } from "@/lib/politicians/filter-problems.server";
 import { mailingsCopy } from "./copy";
 
 // A mailing written on the site: a draft from the first change worth
@@ -193,7 +194,8 @@ export async function foundIds(params: Params): Promise<number[]> {
  */
 export function picksOf(ids: number[], params?: Params): StoredFilter & { list: "politicians" } {
   const picked: Picked = { ids };
-  if (params) picked.from = { params: storedFilter("politicians", params).params, at: now().toISOString(), found: ids };
+  if (params)
+    picked.from = { params: storedFilter(POLITICIANS_LIST, params).params, at: now().toISOString(), found: ids };
   return { list: "politicians", params: {}, picked };
 }
 
@@ -218,7 +220,7 @@ export async function changePicks(id: number, change: PickChange): Promise<boole
       db,
     );
     if (!row) return false;
-    const filter = checkStoredFilter(row.filter)!;
+    const filter = checkStoredFilter(POLITICIANS_LIST, row.filter)!;
     const ids = new Set(change.clear ? [] : await pickedIds(filter));
     const found = change.found && (await foundIds(change.found));
     for (const one of [...(change.tick ?? []), ...(found ?? [])]) ids.add(one);
@@ -301,23 +303,27 @@ export async function pastedFor(id: number): Promise<PastedLines> {
   return { lines: lines.map((one) => ({ ...one, matches: them(one.matches), choices: them(one.choices) })), skipped };
 }
 
-/** A mailing written here to `audience`, as stored; undefined for none, or one imported from Airtable. */
+/**
+ * A mailing written here to those of `list`, the politicians' or, for a
+ * broadcast, the supporters', which its caller hands in, as stored;
+ * undefined for none, or one imported from Airtable.
+ */
 export async function getWrittenMailing(
   id: number,
-  audience: "politicians" | "supporters" = "politicians",
+  list: FilterListOf = POLITICIANS_LIST,
 ): Promise<WrittenMailing | undefined> {
-  const [row] = await query<WrittenMailing>(`${SELECT_WRITTEN} AND m.id = $1 AND m.audience = $2`, [id, audience]);
+  const [row] = await query<WrittenMailing>(`${SELECT_WRITTEN} AND m.id = $1 AND m.audience = $2`, [id, list.name]);
   if (!row) return undefined;
-  return { ...row, filter: checkStoredFilter(row.filter)!, body: checkMailingDoc(row.body)! };
+  return { ...row, filter: checkStoredFilter(list, row.filter)!, body: checkMailingDoc(row.body)! };
 }
 
-/** A mailing written here to `audience`, as someone opens it, which keeps it from being tidied away. */
+/** A mailing written here to those of `list`, as someone opens it, which keeps it from being tidied away. */
 export async function openWrittenMailing(
   id: number,
-  audience: "politicians" | "supporters" = "politicians",
+  list: FilterListOf = POLITICIANS_LIST,
 ): Promise<WrittenMailing | undefined> {
   await query("UPDATE mailings SET opened_at = now() WHERE id = $1 AND body IS NOT NULL", [id]);
-  return getWrittenMailing(id, audience);
+  return getWrittenMailing(id, list);
 }
 
 /** Why a save to `id` at a version didn't happen. */
@@ -496,7 +502,10 @@ export async function scheduleMailing(
     const refused = await lockDraft(id, version, db);
     if (refused) return { scheduled: false, reason: refused };
     const mailing = (await getWrittenMailing(id))!;
-    const [audience, unknown] = await Promise.all([politicianAudience(mailing.filter), filterProblems(mailing.filter)]);
+    const [audience, unknown] = await Promise.all([
+      politicianAudience(mailing.filter),
+      politiciansFilterProblems(mailing.filter),
+    ]);
     const problems = scheduleProblems({
       ...mailing,
       recipients: audience.recipients.length,

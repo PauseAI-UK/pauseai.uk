@@ -30,15 +30,18 @@ import { auditActions, logChange } from "@/lib/server/audit.server";
 import { config } from "@/lib/server/config.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { asRun } from "@/lib/server/import-runs.server";
-import { notifyStaff, staffLink } from "@/lib/email/notifications.server";
+import { alertStaffOfRun, notifyStaff, staffLink } from "@/lib/email/notifications.server";
 import { relinkOneOffs } from "@/lib/letters/one-off-relink.server";
 import {
+  memberHonours,
+  mspPeople,
   niAssemblyMembersNow,
+  parliamentEndings,
+  parliamentMembersNow,
   scottishParliamentMembersNow,
   seneddMembersNow,
-} from "@/lib/server/outside-services/devolved-bodies.server";
-import { parliamentEndings, parliamentMembersNow } from "@/lib/server/outside-services/parliament.server";
-import { memberHonours, mspPeople, seneddPeople } from "@/lib/server/outside-services/wikidata.server";
+  seneddPeople,
+} from "./official-lists.server";
 import { addPolitician } from "./records.server";
 import { problem } from "@/lib/server/problems.server";
 import { politicianProblems, politiciansCopy } from "./copy";
@@ -349,7 +352,7 @@ export type PoliticianImportOutcome = { status: "applied" | "held" | "unchanged"
  */
 export async function importPoliticians(body: Body, startedBy: string): Promise<PoliticianImportOutcome> {
   const job = BODY_JOBS[body];
-  return asRun(job, startedBy, async () => {
+  return asRun(job, startedBy, alertStaffOfRun, async () => {
     const fetched = withoutShared(await FETCH[body]());
     const before = await bodyPoliticians(body);
     const leaving = compareMembers(before, fetched).left;

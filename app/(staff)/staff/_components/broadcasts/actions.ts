@@ -52,8 +52,9 @@ import { dueAtFrom, ownId, ownNumber } from "@/lib/staff-forms";
 import { findPlaces } from "@/lib/broadcasts/places.server";
 import { keepPicture, type PictureRefusal } from "@/lib/broadcasts/text-pictures.server";
 import type { Place } from "@/lib/broadcasts/places";
-import { storedFilter } from "@/lib/staff-search";
+import { storedFilter } from "@/lib/stored-filters";
 import { filtersPath, type Params } from "@/lib/list-params";
+import { SUPPORTERS_LIST } from "@/lib/supporters/list-search";
 
 const LIST = "/staff/broadcasts";
 
@@ -77,7 +78,7 @@ function whoFrom(form: FormData): Params {
   for (const [name, value] of form.entries()) {
     if (typeof value === "string") (params[name] ??= []).push(value);
   }
-  return storedFilter("supporters", params).params;
+  return storedFilter(SUPPORTERS_LIST, params).params;
 }
 
 /**

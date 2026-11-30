@@ -7,7 +7,7 @@ import { notesOn } from "@/lib/notes/records.server";
 import { getPolitician, politicianHistory } from "@/lib/politicians/records.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { now } from "@/lib/now";
-import { politicianId } from "@/lib/staff-search";
+import { rowId } from "@/lib/list-params";
 import { politicianAliases } from "@/lib/politicians/aliases.server";
 import { addNoteNow, deleteNoteNow, editNoteNow } from "../../../_components/notes/actions";
 import { unblockAddress } from "../../../_components/oversight/actions";
@@ -27,7 +27,7 @@ type Params = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   await requireStaff();
-  const politician = found(await getPolitician(found(politicianId((await params).id))));
+  const politician = found(await getPolitician(found(rowId((await params).id))));
   return { title: politician.name };
 }
 
@@ -37,7 +37,7 @@ export default async function PoliticianPage({
 }: Params & { searchParams: Promise<{ correspondence?: string | string[]; aliases?: string | string[] }> }) {
   const staff = await requireStaff();
   const { permissions } = staff;
-  const politician = found(await getPolitician(found(politicianId((await params).id))));
+  const politician = found(await getPolitician(found(rowId((await params).id))));
   const query = await searchParams;
   const [asks, block, letters, fromPauseai, history, notes, oneOffs, messages, aliases] = await Promise.all([
     listAsks(),

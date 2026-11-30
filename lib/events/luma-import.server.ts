@@ -3,6 +3,7 @@ import { JOBS } from "@/lib/import-runs";
 import type { LumaImportResult } from "@/lib/import-run-types";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { asRun, type Ran } from "@/lib/server/import-runs.server";
+import { alertStaffOfRun } from "@/lib/email/notifications.server";
 import { offCalendar } from "@/lib/supporters/email-settings.server";
 import { recordContactsPass, stillOnCalendar } from "@/lib/supporters/opt-outs.server";
 import { refreshSupporterFacts, refreshSupportersList } from "@/lib/supporters/facts.server";
@@ -498,7 +499,7 @@ async function importContacts(budget: Budget): Promise<{ changed: number; pages:
  * (lib/jobs/jobs.server.ts).
  */
 export async function importLuma(startedBy: string, budgetMs: number = JOBS[JOB].budgetMs): Promise<LumaImportResult> {
-  const { result } = await asRun(JOB, startedBy, async () => {
+  const { result } = await asRun(JOB, startedBy, alertStaffOfRun, async () => {
     try {
       const { owners, unclear, ...ran } = await run(budgetMs);
       await ownerEmails(owners);

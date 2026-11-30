@@ -4,6 +4,7 @@
 // searching for an address report. The staff pages' own are in
 // app/(staff)/staff/_components/politicians/copy.ts.
 import type { Body, Honour } from "./import-changes";
+import { importRunsCopy } from "@/lib/import-runs-copy";
 import { defineProblems, listed, type SafeText } from "@/lib/problems";
 import { count, plural } from "@/lib/content/plural";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
@@ -291,10 +292,10 @@ export const politiciansCopy = {
   // The nightly imports of each body's members from its own list (lib/politicians/imports.server.ts).
   politicianImports: {
     titles: {
-      "import-parliament": "MPs and Lords from UK Parliament",
-      "import-scottish-parliament": "MSPs from the Scottish Parliament",
-      "import-senedd": "MSs from the Senedd",
-      "import-ni-assembly": "MLAs from the Northern Ireland Assembly",
+      "import-parliament": importRunsCopy.jobTitles["import-parliament"],
+      "import-scottish-parliament": importRunsCopy.jobTitles["import-scottish-parliament"],
+      "import-senedd": importRunsCopy.jobTitles["import-senedd"],
+      "import-ni-assembly": importRunsCopy.jobTitles["import-ni-assembly"],
     },
     // Each with a link to the body's list in the middle.
     intros: {
@@ -352,6 +353,32 @@ export const politiciansCopy = {
     noEmail: "None",
     apply: "Apply",
     discard: "Discard",
+  },
+  // The houses a politician can be in, by their values (./filters.ts), which the list's tabs, a politician's page,
+  // a mailing's audience and an import's run say.
+  houses: {
+    commons: "House of Commons",
+    lords: "House of Lords",
+    "scottish-parliament": "Scottish Parliament",
+    senedd: "Welsh Parliament",
+    "ni-assembly": "Northern Ireland Assembly",
+    other: "Other",
+  } as Record<string, string>,
+  // The nations, by their values (./filters.ts): the politicians' and the supporters' lists filter by them.
+  countries: {
+    england: "England",
+    scotland: "Scotland",
+    wales: "Wales",
+    "northern-ireland": "Northern Ireland",
+  } as Record<string, string>,
+  // A politician's fields, as the list's columns, the form and a logged change name them.
+  fields: {
+    name: "Name",
+    salutation: "Salutation",
+    constituency: "Constituency",
+    party: "Party",
+    email: "Email",
+    house: "House",
   },
   // Whether a notable person is in office: the shared words, as asks' pages say it too.
   personStatuses: staffVocabulary.personStatuses,

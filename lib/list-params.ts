@@ -1,7 +1,12 @@
 // A staff list's URL parameters: each as typed, one value or several, a
 // filter's values that leave out marked with NOT, and the list's URL
 // again with some changed. Every list reads its URL with these
-// (lib/staff-lists.ts, lib/staff-search.ts).
+// (lib/staff-lists.ts, each feature's list-search.ts).
+
+/** A row's ID from its page's URL, or from a filter's value: a whole number, or undefined. */
+export function rowId(id: string): number | undefined {
+  return /^\d+$/.test(id) ? Number(id) : undefined;
+}
 
 /** A list's page from its URL: a whole number from 1, or the first page. */
 export function pageNumber(page = ""): number {

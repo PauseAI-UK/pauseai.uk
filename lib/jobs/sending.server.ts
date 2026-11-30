@@ -2,6 +2,7 @@ import "server-only";
 import { JOBS } from "@/lib/import-runs";
 import type { SendingResult } from "@/lib/import-run-types";
 import { asRun } from "@/lib/server/import-runs.server";
+import { alertStaffOfRun } from "@/lib/email/notifications.server";
 import { sendLetterQueue } from "@/lib/letters/queue.server";
 import { uncertainLetters } from "@/lib/letters/sending.server";
 import { sendDueLetters, startDueMailings } from "@/lib/mailings/sending.server";
@@ -29,7 +30,7 @@ const JOB = "send-mailings";
  * member's run has none.
  */
 export async function runSending(startedBy: string, request?: Request): Promise<SendingResult> {
-  const { result } = await asRun(JOB, startedBy, async () => {
+  const { result } = await asRun(JOB, startedBy, alertStaffOfRun, async () => {
     const until = Date.now() + JOBS[JOB].budgetMs;
     await uncertainLetters();
     const queue = await sendLetterQueue(until, request);

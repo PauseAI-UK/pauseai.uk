@@ -6,9 +6,8 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 import { Segmented } from "@/components/ui/Controls";
 // A row of fields along their bottoms, as a FilterForm lays them out.
 import { ANSWER_CHOICES, INVITED, standing } from "@/lib/asks/asks";
-import { standingWord } from "@/lib/asks/copy";
+import { standingWord, asksCopy } from "@/lib/asks/copy";
 import type { FormResult } from "@/lib/form-result";
-import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { answeredByHand } from "@/lib/asks/asks";
 import type { Ask } from "@/lib/asks/records.server";
 import type { Politician } from "@/lib/politicians/records.server";
@@ -50,10 +49,10 @@ function AnswerForm({ politician, ask, setStatus }: { politician: Politician; as
         <Segmented
           label={copy.status}
           options={[
-            { value: byLetter && current !== INVITED ? "" : INVITED, label: staffVocabulary.noReplyYet[ask.kind] },
+            { value: byLetter && current !== INVITED ? "" : INVITED, label: asksCopy.noReplyYet[ask.kind] },
             ...ANSWER_CHOICES[ask.kind].map((value) => ({
               value: value as string,
-              label: staffVocabulary.statuses[value],
+              label: asksCopy.statuses[value],
             })),
             ...(current && !byLetter ? [{ value: "", label: standingWord(null, ask.kind), quiet: true }] : []),
           ]}

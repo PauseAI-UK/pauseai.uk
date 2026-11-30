@@ -3,7 +3,6 @@ import { importPath, type ImportJob } from "@/lib/import-runs";
 import type { AnyImportRun, ImportRunStatus } from "@/lib/import-run-types";
 import { query } from "./db.server";
 import { COLUMNS, RUN_LASTS } from "./import-run-lists.server";
-import { notifyStaff, staffLink } from "@/lib/email/notifications.server";
 import { type Problem, problemKey, problemSaid } from "@/lib/problems";
 import { keptError } from "./problems.server";
 import { currentRun, inRun } from "./run-store.server";
@@ -46,15 +45,24 @@ export async function recordFailure(job: ImportJob, startedBy: string, error: un
 export type Ran<Result extends object = object> = { status: Exclude<ImportRunStatus, "failed">; result: Result };
 
 /**
+ * What tells staff that a run went wrong: its subject, and its words once
+ * the link to `path`, the job's page, is known. The sending layer's is
+ * alertStaffOfRun (lib/email/notifications.server.ts), which every job
+ * hands to asRun, as the import log is below the sending layer.
+ */
+export type RunAlert = (alert: { subject: string; path: string; body: (link: string) => string }) => Promise<void>;
+
+/**
  * Does a job's work as a run, and keeps it: how it ended and what it found,
  * as the work says, with what it reported along the way with problem(). A
  * failure is kept as a failed run, with those problems, and thrown on, for
- * the caller to log. Once it's kept, staff are emailed if it failed or had
- * problems that the run before didn't (below).
+ * the caller to log. Once it's kept, staff are told, by `alert`, if it
+ * failed or had problems that the run before didn't (below).
  */
 export async function asRun<Done extends Ran>(
   job: ImportJob,
   startedBy: string,
+  alert: RunAlert,
   work: () => Promise<Done>,
 ): Promise<Done> {
   let recorded: number | undefined;
@@ -71,7 +79,7 @@ export async function asRun<Done extends Ran>(
       return done;
     });
   } finally {
-    if (recorded) await alertIfNew(job, recorded);
+    if (recorded) await alertIfNew(job, recorded, alert);
   }
 }
 
@@ -93,14 +101,14 @@ function wentWrong(run: AnyImportRun | undefined): string[] {
 }
 
 /**
- * Emails the notification inbox about run `id` if it went wrong in a way the
+ * Tells staff, by `alert`, about run `id` if it went wrong in a way the
  * run before didn't: a failure, or a problem by its code. A job failing every
  * hour, or stuck on the same problem, says so once; it says so again once a
  * run has gone right, or when something new goes wrong. A run kept, from
  * before one run went at a time, as having stopped because another was
  * going did nothing, so isn't the run before.
  */
-async function alertIfNew(job: ImportJob, id: number): Promise<void> {
+async function alertIfNew(job: ImportJob, id: number, alert: RunAlert): Promise<void> {
   const [run, before] = await query<AnyImportRun>(
     `SELECT ${COLUMNS} FROM import_runs
      WHERE job = $1 AND (id = $2 OR (id < $2 AND result->>'stoppedBy' IS DISTINCT FROM 'running'))
@@ -114,21 +122,15 @@ async function alertIfNew(job: ImportJob, id: number): Promise<void> {
       : untold(run).some((p) => !already.has(problemKey(p)) && !already.has(p.what));
   if (!isNew) return;
   const title = importRunsCopy.jobTitles[job];
-  const link = staffLink(importPath(job), undefined);
+  const path = importPath(job);
   if (run.status === "failed") {
     const words = importRunsCopy.notifications.importFailed;
-    await notifyStaff(words.subject(title), words.body(title, run.error, link));
+    await alert({ subject: words.subject(title), path, body: (link) => words.body(title, run.error, link) });
     return;
   }
   const words = importRunsCopy.notifications.importProblems;
-  await notifyStaff(
-    words.subject(title),
-    words.body(
-      title,
-      untold(run).map((p) => `- ${[p.what, problemSaid(p)].filter(Boolean).join(" ")}`),
-      link,
-    ),
-  );
+  const problems = untold(run).map((p) => `- ${[p.what, problemSaid(p)].filter(Boolean).join(" ")}`);
+  await alert({ subject: words.subject(title), path, body: (link) => words.body(title, problems, link) });
 }
 
 /**

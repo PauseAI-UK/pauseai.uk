@@ -1,7 +1,7 @@
 "use client";
 
 // BroadcastSupporters' examples (BroadcastSupporters.gallery.tsx).
-import { supportersSearch } from "@/lib/staff-search";
+import { supportersSearch } from "@/lib/supporters/list-search";
 import { ChoosingBroadcastFrame, BroadcastSupporters } from "./BroadcastSupporters";
 import { nothing } from "./BroadcastView.gallery.client";
 

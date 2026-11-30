@@ -1,15 +1,13 @@
 // The staff interface's shared words. The kit's (ui/): the page title, the
 // trail above a page, deleting, and a list's search, filters, paging and
-// downloads. And the domain's words several features read: the houses,
-// answers' statuses, countries, fields, the politicians' markers, a logged
-// entry's fields, a link to a letter's page, and how many politicians. Each
-// feature's own words are in its copy object.
+// downloads. And the few of the domain's that features which can't use one
+// another both read: whether a person is in office, the politicians'
+// markers, a logged entry's fields, a link to a letter's page, and how many
+// politicians. Each feature's own words are in its copy object.
 
 import { count, plural } from "@/lib/content/plural";
 
 const META_TITLE = "PauseAI Staff";
-const INVITED_WORDS = { letter: "Asked", event: "Invited" };
-const NO_REPLY = "(no reply)";
 
 export const staffVocabulary = {
   metaTitle: META_TITLE,
@@ -37,36 +35,6 @@ export const staffVocabulary = {
   deleteItShort: "Confirm?",
   // Any form (ResultForm), when what it sent never arrived, or the server threw.
   notDone: "That didn’t work. Try again.",
-  houses: {
-    commons: "House of Commons",
-    lords: "House of Lords",
-    "scottish-parliament": "Scottish Parliament",
-    senedd: "Welsh Parliament",
-    "ni-assembly": "Northern Ireland Assembly",
-    other: "Other",
-  } as Record<string, string>,
-  // A person's answer to an ask (lib/asks/asks.ts): a letter's yes, an event's yes, then either's other answer
-  // (what it was is in its note) and no.
-  statuses: {
-    signed: "Signed",
-    going: "Going",
-    other: "Other reply",
-    declined: "Declined",
-  } as Record<string, string>,
-  // Someone asked who hasn't answered, by the ask's kind (standingWord).
-  invited: INVITED_WORDS as Record<string, string>,
-  // The same, as a choice beside the answers, which has room to say they haven't answered: the politicians list's
-  // filter, a politician's form and its asks card, and the columns of an ask's page. The card breaks the line before
-  // the words after it.
-  noReplyYet: {
-    letter: `${INVITED_WORDS.letter} ${NO_REPLY}`,
-    event: `${INVITED_WORDS.event} ${NO_REPLY}`,
-  } as Record<string, string>,
-  noReplyYetAfter: NO_REPLY,
-  // Someone never asked: no letter put the ask to them, and nothing's recorded. By the ask's kind, as above.
-  neverAsked: { letter: "Never asked", event: "Never invited" } as Record<string, string>,
-  // Everyone asked, answered or not: the politicians list's ask filter before one way is chosen.
-  everyoneAsked: { letter: "Everyone asked", event: "Everyone invited" } as Record<string, string>,
   // Whether a notable person is in office, on a politician's page and the list, and beside an ask's answers.
   personStatuses: {
     in_office: "In office",
@@ -81,20 +49,6 @@ export const staffVocabulary = {
     connection: "Personal connection",
     test: "Test politician",
   } as Record<string, string>,
-  countries: {
-    england: "England",
-    scotland: "Scotland",
-    wales: "Wales",
-    "northern-ireland": "Northern Ireland",
-  } as Record<string, string>,
-  fields: {
-    name: "Name",
-    salutation: "Salutation",
-    constituency: "Constituency",
-    party: "Party",
-    email: "Email",
-    house: "House",
-  },
   // The button beside a list's search box; its other filters apply as soon as they're chosen.
   search: "Search",
   // After a list's filters: the list with none.

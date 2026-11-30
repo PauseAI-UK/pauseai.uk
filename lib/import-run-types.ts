@@ -1,7 +1,7 @@
 // The import log's types (./import-runs.ts): each run, and each job's
 // account of what it found. A file of their own, imported only as types, so
 // adding to a job's result reaches no flow by itself.
-import type { ControlAiMatchProblem } from "./controlai-letter";
+import type { ControlAiMatchProblem } from "@/lib/server/outside-services/controlai-letter";
 import type { ImportJob, PoliticianImportJob } from "./import-runs";
 import type { Ending, ImportChanges, OfficialMember } from "@/lib/politicians/import-changes";
 import type { Problem } from "./problems";

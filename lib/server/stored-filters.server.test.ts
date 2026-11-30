@@ -1,36 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { migrate } from "@/scripts/db-migrate.mjs";
-import {
-  addTestPolitician,
-  describeWithDatabase,
-  MAKES_DATABASES,
-  useDatabaseUpTo,
-  useTestDatabase,
-} from "@/tests/database";
+import { describeWithDatabase, MAKES_DATABASES, useDatabaseUpTo } from "@/tests/database";
+import { defineStaffList } from "@/lib/staff-lists";
 import { query } from "./db.server";
-import { storedFilter } from "@/lib/staff-search";
-import { logChange } from "./audit.server";
-import { checkStoredFilter, filterProblems } from "./stored-filters.server";
+import { checkStoredFilter, unknownValues } from "./stored-filters.server";
 
-describe("storedFilter", () => {
-  it("keeps only who the list shows, without the sort, the page or blanks; a list where it repeats", () => {
-    expect(
-      storedFilter("politicians", {
-        q: "dummy",
-        house: "",
-        party: ["Labour", "!Green"],
-        flag: ["important"],
-        sort: "name",
-        dir: "desc",
-        page: "2",
-        other: "x",
-      }),
-    ).toEqual({ list: "politicians", params: { q: "dummy", party: ["Labour", "!Green"], flag: "important" } });
-    expect(storedFilter("supporters", { contact: "email:events:yes", sort: "name" })).toEqual({
-      list: "supporters",
-      params: { contact: "email:events:yes" },
-    });
-  });
+/** The two lists a filter can be kept of, as their features define them, in small. */
+const POLITICIANS = defineStaffList({
+  name: "politicians",
+  path: "/staff/politicians",
+  needs: "account",
+  params: { q: "one", house: "one", party: "many", flag: "many", sort: "one", dir: "one", page: "one" },
+  choosing: ["q", "house", "party", "flag"],
+});
+const SUPPORTERS = defineStaffList({
+  name: "supporters",
+  path: "/staff/supporters",
+  needs: "supporters",
+  params: { q: "one", contact: "many", event: "many", sort: "one" },
+  choosing: ["q", "contact", "event"],
 });
 
 const AT = "2026-11-03T10:00:00.000Z";
@@ -38,7 +26,9 @@ const AT = "2026-11-03T10:00:00.000Z";
 describe("checkStoredFilter", () => {
   it("reads back a stored filter", () => {
     const filter = { list: "politicians", params: { house: "commons", party: ["A", "B"] } };
-    expect(checkStoredFilter(filter)).toEqual(filter);
+    expect(checkStoredFilter(POLITICIANS, filter)).toEqual(filter);
+    const theirs = { list: "supporters", params: { event: ["evt-1", "!evt-2"] } };
+    expect(checkStoredFilter(SUPPORTERS, theirs)).toEqual(theirs);
   });
 
   it.each([
@@ -49,7 +39,8 @@ describe("checkStoredFilter", () => {
     ["parameters that are null", { list: "politicians", params: null }],
     ["a parameter of another list", { list: "politicians", params: { event: "evt-1" } }],
     ["a value that isn't text", { list: "politicians", params: { house: 1 } }],
-    ["a list with a number in it", { list: "supporters", params: { event: ["evt-1", 2] } }],
+    ["a list with a number in it", { list: "politicians", params: { party: ["Labour", 2] } }],
+    ["the other list's filter", { list: "supporters", params: {} }],
     ["ticks that aren't an object", { list: "politicians", params: {}, picked: "1" }],
     ["ticks that are null", { list: "politicians", params: {}, picked: null }],
     ["ticks that aren't IDs", { list: "politicians", params: {}, picked: { ids: [1, 0] } }],
@@ -72,17 +63,17 @@ describe("checkStoredFilter", () => {
       { list: "politicians", params: {}, picked: { ids: [1], from: { params: {}, at: AT, found: ["1"] } } },
     ],
   ])("refuses %s", (_, value) => {
-    expect(checkStoredFilter(value)).toBeUndefined();
+    expect(checkStoredFilter(POLITICIANS, value)).toBeUndefined();
   });
 
   it("reads back ticks, and the group they were ticked from, keeping only its parameters that choose who", () => {
-    expect(checkStoredFilter({ list: "politicians", params: {}, picked: { ids: [] } })).toEqual({
+    expect(checkStoredFilter(POLITICIANS, { list: "politicians", params: {}, picked: { ids: [] } })).toEqual({
       list: "politicians",
       params: {},
       picked: { ids: [] },
     });
     expect(
-      checkStoredFilter({
+      checkStoredFilter(POLITICIANS, {
         list: "politicians",
         params: {},
         picked: { ids: [1, 2], from: { params: { house: "commons", q: "" }, at: AT, found: [1, 3] } },
@@ -95,151 +86,17 @@ describe("checkStoredFilter", () => {
   });
 });
 
-describeWithDatabase("filterProblems", () => {
-  useTestDatabase();
-
-  it("finds nothing wrong with a politicians filter of values the site knows, left out or not", async () => {
-    await addTestPolitician({ party: "Labour" });
+describe("unknownValues", () => {
+  it("names each value that isn't among those known, left out or not, and takes any words typed", () => {
+    const known = { q: "any" as const, house: ["commons", "lords"], party: ["Labour"], flag: ["test"] };
     expect(
-      await filterProblems({
-        list: "politicians",
-        params: {
-          q: "anything at all",
-          house: "lords",
-          status: "any",
-          party: ["Labour", "!Labour"],
-          flag: "!test",
-          nation: "wales",
-          email: "yes",
-          ask: "frontier-ai-letter",
-          answer: "signed",
-        },
-      }),
+      unknownValues(POLITICIANS, { q: "anything at all", house: "lords", party: ["Labour", "!Labour"] }, known),
     ).toEqual([]);
-    expect(await filterProblems({ list: "politicians", params: { answer: "going" } })).toEqual([]);
-    // Any reply, those invited, and those never asked, as the answer's choices have them.
-    expect(
-      await filterProblems({
-        list: "politicians",
-        params: { ask: "frontier-ai-letter", answer: ["replied", "invited", "never"] },
-      }),
-    ).toEqual([]);
-    // Answers paired with their asks, found or left out.
-    expect(
-      await filterProblems({
-        list: "politicians",
-        params: {
-          ask: ["frontier-ai-letter", "controlai-letter"],
-          answer: ["frontier-ai-letter.signed", "!controlai-letter.signed", "controlai-letter.never"],
-        },
-      }),
-    ).toEqual([]);
-    await logChange("jo@pauseai.uk", "add note", { noteId: 1, politicianId: 1 });
-    expect(
-      await filterProblems({
-        list: "audit-log",
-        params: { q: "x", actor: ["jo@pauseai.uk", "!gone@pauseai.uk"], action: "add note", when: "5" },
-      }),
-    ).toEqual(["actor=!gone@pauseai.uk", "when=5"]);
-  });
-
-  it("names each politician ticked who isn't one any more", async () => {
-    const polly = await addTestPolitician();
-    expect(await filterProblems({ list: "politicians", params: {}, picked: { ids: [polly, 999999] } })).toEqual([
-      "person=999999",
-    ]);
-  });
-
-  it("names each value of a politicians filter the site doesn't know", async () => {
-    expect(
-      await filterProblems({
-        list: "politicians",
-        params: {
-          house: "moon",
-          party: ["Gone Party", "!Old Party"],
-          flag: "shiny",
-          ask: "frontier-ai-letter",
-          answer: "going",
-        },
-      }),
-    ).toEqual(["house=moon", "party=Gone Party", "party=!Old Party", "flag=shiny", "answer=going"]);
-    // An answer paired with an ask not chosen, or one its kind doesn't allow.
-    expect(
-      await filterProblems({
-        list: "politicians",
-        params: { ask: "frontier-ai-letter", answer: ["controlai-letter.signed", "frontier-ai-letter.going"] },
-      }),
-    ).toEqual(["answer=controlai-letter.signed", "answer=frontier-ai-letter.going"]);
-    expect(await filterProblems({ list: "politicians", params: { ask: "no-such-ask", status: "asleep" } })).toEqual([
-      "ask=no-such-ask",
-      "status=asleep",
-    ]);
-  });
-
-  it("checks a supporters filter's events against those imported, and its MPs against those in office", async () => {
-    await query(
-      `INSERT INTO luma_events (id, name, url, start_at, access) VALUES ('evt-1', 'Meet-up', 'https://lu.ma/a', now(), 'manage')`,
+    expect(unknownValues(POLITICIANS, { party: ["Gone Party", "!Old Party", "Labour"], house: "moon" }, known)).toEqual(
+      ["party=Gone Party", "party=!Old Party", "house=moon"],
     );
-    const mp = await addTestPolitician({ name: "Mo Manchester", constituency: "Manchester Central" });
-    expect(
-      await filterProblems({
-        list: "supporters",
-        params: {
-          q: "jane",
-          activity: ["member", "!letter"],
-          contact: "email:events:yes",
-          event: ["evt-1", "!evt-1"],
-          campaign: "support-sobel-bill",
-          wrote: "no",
-          nation: "scotland",
-          mp: [String(mp), `!${mp}`],
-          near: "EH1",
-          within: "10",
-        },
-      }),
-    ).toEqual([]);
-    expect(
-      await filterProblems({
-        list: "supporters",
-        params: {
-          activity: "dancer",
-          contact: "email:renamed-topic:yes",
-          event: ["evt-gone", "!evt-1"],
-          campaign: "old-campaign",
-          wrote: "maybe",
-          mp: String(mp + 1),
-          within: "3",
-        },
-      }),
-    ).toEqual([
-      "activity=dancer",
-      "contact=email:renamed-topic:yes",
-      "event=evt-gone",
-      "campaign=old-campaign",
-      "wrote=maybe",
-      `mp=${mp + 1}`,
-      "within=3",
-    ]);
-  });
-});
-
-describeWithDatabase("filterProblems on the events list", () => {
-  useTestDatabase();
-
-  it("knows its owners, tags and places, whichever way they're chosen, and names the rest", async () => {
-    await query("INSERT INTO staff_accounts (email, added_by) VALUES ('jo@pauseai.uk', 'admin@pauseai.uk')");
-    await expect(
-      filterProblems({
-        list: "events",
-        params: {
-          q: "anything",
-          owner: ["jo@pauseai.uk", "!none", "gone@pauseai.uk"],
-          place: ["online", "Atlantis"],
-          tag: "!Gone",
-          removed: "yes",
-        },
-      }),
-    ).resolves.toEqual(["owner=gone@pauseai.uk", "place=Atlantis", "tag=!Gone"]);
+    // Only what chooses who is looked at.
+    expect(unknownValues(POLITICIANS, { sort: "sideways", page: "x" }, known)).toEqual([]);
   });
 });
 

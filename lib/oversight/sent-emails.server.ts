@@ -1,6 +1,6 @@
 import "server-only";
-import type { SentEmailSort } from "@/lib/staff-lists";
-import { SENT_EMAILS_WITHOUT_SUPPORTERS } from "@/lib/staff-search";
+import type { SentEmailSort } from "./list-search";
+import { SENT_EMAILS_WITHOUT_SUPPORTERS } from "./list-search";
 import type { SortSpec } from "@/lib/staff-sort";
 import { query } from "@/lib/server/db.server";
 import { sql, type Sql } from "@/lib/server/sql.server";

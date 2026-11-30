@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { ChoosingBroadcast } from "@/lib/broadcasts/supporter-pages.server";
 import type { FormResult } from "@/lib/form-result";
-import { storedFilter, type SupportersSearch } from "@/lib/staff-search";
+import { storedFilter } from "@/lib/stored-filters";
+import { type SupportersSearch, SUPPORTERS_LIST } from "@/lib/supporters/list-search";
 import { valuesOf } from "@/lib/list-params";
 import { broadcastTerms } from "@/lib/broadcasts/broadcasts";
 import { supporterFiltersOf } from "../supporters/SupportersTable";
@@ -16,7 +17,7 @@ const copy = broadcastsCopy.broadcastPages;
 
 /** The filters that choose who, as a form's hidden fields. */
 function WhoFields({ search }: { search: SupportersSearch }) {
-  return Object.entries(storedFilter("supporters", supporterFiltersOf(search)).params).flatMap(([name, value]) =>
+  return Object.entries(storedFilter(SUPPORTERS_LIST, supporterFiltersOf(search)).params).flatMap(([name, value]) =>
     valuesOf(value).map((one) => <input key={`${name}=${one}`} type="hidden" name={name} value={one} />),
   );
 }

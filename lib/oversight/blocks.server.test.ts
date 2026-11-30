@@ -6,7 +6,7 @@ import { forgetUnreachable, markUnreachable } from "@/lib/broadcasts/unreachable
 import { addFollower } from "@/tests/broadcast-fixtures";
 import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { BLOCKS_PAGE_SIZE } from "@/lib/email/block-filters";
-import type { BlockSort } from "@/lib/staff-lists";
+import type { BlockSort } from "@/lib/email/list-search";
 import { listBlocks } from "./blocks.server";
 
 const NUMBER = "+447700900001";

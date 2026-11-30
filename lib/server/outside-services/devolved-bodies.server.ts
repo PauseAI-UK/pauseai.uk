@@ -1,13 +1,4 @@
 import "server-only";
-import { NI_CONTACTS_URL, NI_MEMBERS_URL, niAssemblyMembers } from "@/lib/politicians/ni-assembly";
-import type { OfficialMember } from "@/lib/politicians/import-changes";
-import {
-  SCOTTISH_PARLIAMENT_API,
-  SCOTTISH_PARLIAMENT_LISTS,
-  scottishParliamentMembers,
-  type ScottishParliamentLists,
-} from "@/lib/politicians/scottish-parliament";
-import { SENEDD_MEMBERS_URL, seneddMembers } from "@/lib/politicians/senedd";
 import { refusal } from "./outside-failure.server";
 import { devolvedBodiesFake } from "@/lib/server/fixtures/fakes/devolved-bodies";
 import { outsideFetch } from "./outside-fetch.server";
@@ -23,9 +14,9 @@ import { outsideFetch } from "./outside-fetch.server";
  */
 const USER_AGENT = "PauseAI UK (https://pauseai.uk)";
 
-type Body = "scottish-parliament" | "senedd" | "ni-assembly";
+export type DevolvedBody = "scottish-parliament" | "senedd" | "ni-assembly";
 
-async function fetchOk(body: Body, url: string, accept: string): Promise<Response> {
+async function fetchOk(body: DevolvedBody, url: string, accept: string): Promise<Response> {
   const res = await outsideFetch({ service: body, fake: devolvedBodiesFake }, url, {
     headers: { Accept: accept, "User-Agent": USER_AGENT },
     cache: "no-store",
@@ -34,29 +25,12 @@ async function fetchOk(body: Body, url: string, accept: string): Promise<Respons
   return res;
 }
 
-const getJson = async (body: Body, url: string) => (await fetchOk(body, url, "application/json")).json();
-
-/** The Scottish Parliament's sitting members, its lists read at once. */
-export async function scottishParliamentMembersNow(now: Date): Promise<OfficialMember[]> {
-  const lists = await Promise.all(
-    SCOTTISH_PARLIAMENT_LISTS.map((list) => getJson("scottish-parliament", `${SCOTTISH_PARLIAMENT_API}/${list}`)),
-  );
-  return scottishParliamentMembers(
-    Object.fromEntries(SCOTTISH_PARLIAMENT_LISTS.map((list, i) => [list, lists[i]])) as ScottishParliamentLists,
-    now,
-  );
+/** What a body's open data answers at `url`, as JSON. */
+export async function devolvedBodyJson(body: DevolvedBody, url: string): Promise<unknown> {
+  return (await fetchOk(body, url, "application/json")).json();
 }
 
-/** The Senedd's sitting members. */
-export async function seneddMembersNow(): Promise<OfficialMember[]> {
-  return seneddMembers(await (await fetchOk("senedd", SENEDD_MEMBERS_URL, "text/xml")).text());
-}
-
-/** The Northern Ireland Assembly's sitting members. */
-export async function niAssemblyMembersNow(): Promise<OfficialMember[]> {
-  const [members, contacts] = await Promise.all([
-    getJson("ni-assembly", NI_MEMBERS_URL),
-    getJson("ni-assembly", NI_CONTACTS_URL),
-  ]);
-  return niAssemblyMembers(members, contacts);
+/** What a body's open data answers at `url`, as XML's text. */
+export async function devolvedBodyXml(body: DevolvedBody, url: string): Promise<string> {
+  return (await fetchOk(body, url, "text/xml")).text();
 }

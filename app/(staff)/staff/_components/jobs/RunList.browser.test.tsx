@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { NEWER_RUN } from "@/lib/import-runs";
 import type {
   AnyImportRun,
@@ -91,7 +90,7 @@ describe("RunList", () => {
     await expect.element(page.getByText("Manchester Centre: Mo Example")).toBeVisible();
     await expect.element(page.getByText("Ipswich: Sam Newcomer", { exact: true })).toBeVisible();
     await expect
-      .element(page.getByText(`${staffVocabulary.houses.lords}: Lord Example (${politiciansCopy.politicians.noEmail})`))
+      .element(page.getByText(`${politiciansCopy.houses.lords}: Lord Example (${politiciansCopy.politicians.noEmail})`))
       .toBeVisible();
     await expect.element(page.getByText("Old Seat: Rita Retired")).toBeVisible();
     await expect.element(page.getByText("Polly Placeholder: party")).toBeVisible();

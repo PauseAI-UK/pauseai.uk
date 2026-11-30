@@ -1,14 +1,14 @@
-import { clearedPath, POLITICIANS_LIST } from "@/lib/staff-lists";
+import { clearedPath } from "@/lib/staff-lists";
+import { POLITICIANS_LIST } from "@/lib/politicians/list-search";
 import type { ReactNode } from "react";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { Muted } from "@/components/ui/Text";
-import { staffVocabulary } from "@/lib/staff-vocabulary";
 import type { Ask } from "@/lib/asks/records.server";
 import type { Choosing } from "@/lib/politicians/filters";
 import type { Politician, PoliticiansPage } from "@/lib/politicians/records.server";
-import type { PoliticiansSearch } from "@/lib/staff-search";
-import { storedFilter } from "@/lib/staff-search";
+import type { PoliticiansSearch } from "@/lib/politicians/list-search";
+import { storedFilter } from "@/lib/stored-filters";
 import type { FormResult } from "@/lib/form-result";
 import { filtersPath, pageParam, valuesOf, type Params } from "@/lib/list-params";
 import PasteForm from "./PasteForm";
@@ -42,7 +42,7 @@ export function HouseTabs({ search, choosing }: { search: PoliticiansSearch; cho
   const filters = { ...search, page: "", tab: "" };
   const tabs = [
     { key: "", label: copy.allHouses, href: filtersPath(PATH, filters, { house: "" }) },
-    ...Object.entries(staffVocabulary.houses).map(([house, label]) => ({
+    ...Object.entries(politiciansCopy.houses).map(([house, label]) => ({
       key: house,
       label,
       href: filtersPath(PATH, filters, { house }),
@@ -61,8 +61,8 @@ export function HouseTabs({ search, choosing }: { search: PoliticiansSearch; cho
       ? [{ key: "pasted", label: mailingCopy.pastedTab, href: filtersPath(PATH, filters, { tab: "pasted" }) }]
       : []),
   ];
-  const house = Object.hasOwn(staffVocabulary.houses, search.house) ? search.house : "";
-  return <Tabs label={staffVocabulary.fields.house} tabs={tabs} current={(choosing && search.tab) || house} />;
+  const house = Object.hasOwn(politiciansCopy.houses, search.house) ? search.house : "";
+  return <Tabs label={politiciansCopy.fields.house} tabs={tabs} current={(choosing && search.tab) || house} />;
 }
 
 /** What a change to who a draft is for answers: refused once the draft's gone, or no longer one. */
@@ -310,7 +310,7 @@ function tickColumn(
             ticked={all}
             some={!all && tickedHere > 0}
             label={mailingCopy.tickAll(total)}
-            action={actions.pickFound.bind(null, choosing.id, storedFilter("politicians", search).params)}
+            action={actions.pickFound.bind(null, choosing.id, storedFilter(POLITICIANS_LIST, search).params)}
             says={GONE}
           />
         ) : (
@@ -372,7 +372,7 @@ export default function PoliticiansList({
   actions: ChoosingActions;
 }) {
   const filters = { ...search, page: "" };
-  const who = storedFilter("politicians", search).params;
+  const who = storedFilter(POLITICIANS_LIST, search).params;
   const filtered = Object.keys(who).length > 0;
   const columns = politicianColumns(asks, filters);
   if (choosing && search.tab === "pasted") {

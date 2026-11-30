@@ -241,7 +241,7 @@ test("Asks", async ({ page, request, flowDatabase }) => {
   await frame(page, "An event's page");
 
   story("Pressing an answer's column opens those who gave it as a list: the politicians list, filtered to them.");
-  await page.getByRole("link", { name: new RegExp(`^${staffVocabulary.statuses.going} \\d`) }).click();
+  await page.getByRole("link", { name: new RegExp(`^${asksCopy.statuses.going} \\d`) }).click();
   await expect(page).toHaveURL(/\/staff\/politicians\?ask=edinburgh-conference-2026&answer=going/);
   await expect(page.getByRole("row").filter({ hasText: "Morag Example" })).toBeVisible();
   await frame(page, "Those going, on the politicians list");

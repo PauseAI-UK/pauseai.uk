@@ -7,7 +7,7 @@ import { discardCampaignLetter } from "../../../_components/campaigns/actions";
 import { listAsks } from "@/lib/asks/records.server";
 import { answerLabels } from "@/lib/mailings/fields";
 import { requireStaff } from "@/lib/accounts/auth.server";
-import { lettersSearch, type LettersSearch } from "@/lib/staff-search";
+import { lettersSearch, type LettersSearch } from "@/lib/letters/list-search";
 import { type ParamValue } from "@/lib/list-params";
 import CampaignView from "../../../_components/campaigns/CampaignView";
 import Page from "../../../_components/ui/Page";

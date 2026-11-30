@@ -1,0 +1,65 @@
+// Reads the forms about asks (lib/staff-forms.ts has the readers every form
+// uses): an ask's own form and its page's URL, and an answer set on a
+// politician's page.
+import { refused, type FormResult } from "@/lib/form-result";
+import { firstOf, type ParamValue } from "@/lib/list-params";
+import { staffBack } from "@/lib/staff-back";
+import { ownId, ownText, typedText } from "@/lib/staff-forms";
+import { answeredByHand, ASK_STATUSES, INVITED, type AskKind, type RecordedStatus } from "./asks";
+
+/**
+ * An ask's form, from its URL: the page to go back to after saving (the
+ * asks page unless it's another staff page), and how the last save went.
+ */
+export function askFormSearch(params: Record<string, ParamValue>): { back: string; notice: string } {
+  return { back: staffBack(firstOf(params.back), "/staff/asks"), notice: firstOf(params.notice) };
+}
+
+export type AskForm = {
+  title: string;
+  kind: AskKind;
+  date: string | null;
+  url: string | null;
+};
+
+/**
+ * An ask's form: a title and a kind, and maybe a date (yyyy-mm-dd), a link
+ * (one of ours, from /, or another site's, https://).
+ * All of it is the form's own doing, so anything else is thrown: the kind
+ * and the date come from its buttons and its date picker, and its Save is
+ * off until there's a title and any link is a whole one.
+ */
+export function askFrom(form: FormData): AskForm {
+  const title = typedText(form, "title");
+  const kind = typedText(form, "kind");
+  const date = typedText(form, "date");
+  const url = typedText(form, "url");
+  if (!Object.hasOwn(ASK_STATUSES, kind)) throw new Error("An ask's form came without its kind");
+  if (date && !(/^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date))))
+    throw new Error("An ask's form came with a date that isn't one");
+  if (!title) throw new Error("An ask's form came without its title");
+  if (url && !url.startsWith("https://")) throw new Error("An ask's form came with a link that isn't a whole one");
+  return { title, kind: kind as AskKind, date: date || null, url: url || null };
+}
+
+export type StatusForm = { politicianId: number; ask: string; status: RecordedStatus | null; note: string };
+
+/**
+ * Setting an answer to an ask on a politician's page: only an ask staff
+ * record by hand (answeredByHand), and a status some kind of ask allows,
+ * INVITED among them, or blank to clear it, with a note of how they know.
+ * Whether the ask's kind allows it is the database's to say. Whom, which
+ * ask and the status are the form's own, so thrown when they aren't those;
+ * the note is typed, and refused when it's blank.
+ */
+export function statusFrom(form: FormData): FormResult<"blank", StatusForm> {
+  const politicianId = ownId(form, "politicianId");
+  const ask = ownText(form, "ask");
+  const status = typedText(form, "status");
+  const statuses: readonly string[] = [...Object.values(ASK_STATUSES).flat(), INVITED];
+  if (!answeredByHand(ask)) throw new Error("An answer's form came for an ask an import fills");
+  if (status && !statuses.includes(status)) throw new Error("An answer's form came with a status no ask allows");
+  const note = typedText(form, "note");
+  if (!note) return refused("blank");
+  return { ok: true, politicianId, ask, status: (status as RecordedStatus) || null, note };
+}

@@ -6,7 +6,7 @@ import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query, transaction } from "@/lib/server/db.server";
 import { recordProblem } from "@/lib/email/email.server";
 import { EVENTS_PAGE_SIZE } from "./list";
-import { eventsSearch } from "@/lib/staff-search";
+import { eventsSearch } from "./list-search";
 import { assignRuleOwners, ownerEmails, setEventDoc, setEventOwner } from "./staff-events.server";
 import { eventsPage } from "./list-page.server";
 import { eventsCopy } from "./copy";

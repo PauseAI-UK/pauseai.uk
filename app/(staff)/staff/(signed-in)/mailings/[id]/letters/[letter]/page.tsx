@@ -6,7 +6,7 @@ import { getPauseaiLetter } from "@/lib/letters/records.server";
 import { getPolitician } from "@/lib/politicians/records.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { replyWaiting } from "@/lib/mailings/replies.server";
-import { letterId, mailingId } from "@/lib/staff-search";
+import { rowId } from "@/lib/list-params";
 import FindInGmail from "../../../../../_components/letters/FindInGmail";
 import { letterTitle } from "../../../../../_components/letters/LetterHistory";
 import LetterView from "../../../../../_components/letters/LetterView";
@@ -22,7 +22,7 @@ type Params = { params: Promise<{ id: string; letter: string }> };
 /** The IDs in the URL, its mailing's and its letter's; or a 404. */
 async function idsOf(params: Params["params"]): Promise<[number, number]> {
   const { id, letter } = await params;
-  return [found(mailingId(id)), found(letterId(letter))];
+  return [found(rowId(id)), found(rowId(letter))];
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {

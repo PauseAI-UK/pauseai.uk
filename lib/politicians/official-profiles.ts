@@ -5,7 +5,7 @@ import { mlaProfile } from "./ni-assembly";
 import { parliamentProfile } from "./parliament";
 import { BODY_HOUSES, type Body } from "./import-changes";
 import { MSP_PAGES } from "./scottish-parliament";
-import { nameSlug } from "@/lib/controlai-statement";
+import { nameSlug } from "@/lib/server/outside-services/controlai-statement";
 import type { House } from "./filters";
 
 /** The body whose list a house's members come from, if any. */

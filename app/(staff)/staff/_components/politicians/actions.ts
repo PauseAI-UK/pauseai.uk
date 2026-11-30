@@ -11,7 +11,8 @@ import { now } from "@/lib/now";
 import { type AddRefusal, addPoliticianAddress, removePoliticianAddress } from "@/lib/politicians/aliases.server";
 import { editPoliticianDetails, type EditRefusal, isMark, setMark } from "@/lib/politicians/edits.server";
 import { setStatus } from "@/lib/politicians/records.server";
-import { ownId, ownText, statusFrom } from "@/lib/staff-forms";
+import { ownId, ownText } from "@/lib/staff-forms";
+import { statusFrom } from "@/lib/asks/forms";
 import { londonDayTime } from "@/lib/staff-time";
 
 /**

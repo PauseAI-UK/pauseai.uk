@@ -1,4 +1,4 @@
-import type { BlockSort } from "@/lib/staff-lists";
+import type { BlockSort } from "./list-search";
 import type { SortSpec } from "@/lib/staff-sort";
 
 // What the list of blocked addresses and numbers can be filtered by

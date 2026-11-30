@@ -7,7 +7,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { addAsk, deleteAsk, editAsk } from "@/lib/asks/records.server";
-import { askFrom, ownText } from "@/lib/staff-forms";
+import { ownText } from "@/lib/staff-forms";
+import { askFrom } from "@/lib/asks/forms";
 import { staffBack } from "@/lib/staff-back";
 
 /**

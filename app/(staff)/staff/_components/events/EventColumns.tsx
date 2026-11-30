@@ -10,7 +10,7 @@ import {
 } from "@/lib/events/list";
 import { EVENT_GROUPINGS, type EventGrouping } from "@/lib/events/list-terms";
 import { among } from "@/lib/list-params";
-import type { EventsSearch } from "@/lib/staff-search";
+import type { EventsSearch } from "@/lib/events/list-search";
 import AlertIcon from "../ui/AlertIcon";
 import { EventEdit, EventsEditing, type SaveEvent } from "./EventEdit";
 import EventsTable, { eventHref, Missing } from "./EventsTable";

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { staffVocabulary } from "@/lib/staff-vocabulary";
 import AsksList from "./AsksList";
 import { asksCopy } from "@/lib/asks/copy";
 import { exampleAsks, exampleAsksWithCounts } from "./AsksList.examples";
@@ -30,16 +29,16 @@ describe("AsksList", () => {
     expect(first).toContain(`20 ${copy.page.replied}`);
     expect(first).toContain(`40 ${copy.page.lettersWord(40)}`);
     expect(first).toContain(
-      `${lozenge(staffVocabulary.invited.event, 132)}${lozenge(staffVocabulary.statuses.going, 3)}${lozenge(staffVocabulary.statuses.other, 1)}${lozenge(staffVocabulary.statuses.declined, 50)}`,
+      `${lozenge(asksCopy.invited.event, 132)}${lozenge(asksCopy.statuses.going, 3)}${lozenge(asksCopy.statuses.other, 1)}${lozenge(asksCopy.statuses.declined, 50)}`,
     );
     expect(first).toContain("1 Nov 2026");
     expect(first).toContain(`186 ${copy.page.writtenTo}`);
     // No answers, nobody written to, nor any way of asking.
     expect(text(exampleAsks[2].title)).toContain(`0 ${copy.page.replied}`);
     // Those asked who haven't answered, in its kind's words, leading to them on the politicians list, in office or not.
-    expect(text(exampleAsks[2].title)).toContain(lozenge(staffVocabulary.invited.letter, 4));
+    expect(text(exampleAsks[2].title)).toContain(lozenge(asksCopy.invited.letter, 4));
     await expect
-      .element(row(exampleAsks[2].title).getByRole("link", { name: lozenge(staffVocabulary.invited.letter, 4) }))
+      .element(row(exampleAsks[2].title).getByRole("link", { name: lozenge(asksCopy.invited.letter, 4) }))
       .toHaveAttribute("href", `/staff/politicians?ask=${exampleAsks[2].slug}&answer=invited&status=any`);
     expect(text(exampleAsks[1].title)).toContain(`0 ${copy.page.writtenTo}`);
     expect(
@@ -66,7 +65,7 @@ describe("AsksList", () => {
       .element(row(exampleAsks[0].title).getByRole("link", { name: exampleAsks[0].title }))
       .toHaveAttribute("href", `/staff/asks/${exampleAsks[0].slug}`);
     await expect
-      .element(row(exampleAsks[0].title).getByRole("link", { name: lozenge(staffVocabulary.statuses.other, 1) }))
+      .element(row(exampleAsks[0].title).getByRole("link", { name: lozenge(asksCopy.statuses.other, 1) }))
       .toHaveAttribute("href", `/staff/politicians?ask=${exampleAsks[0].slug}&answer=other&status=any`);
     // How far it has gone, a sentence after a dot.
     expect(first).toContain(`186 ${copy.page.writtenTo} · 40 ${copy.page.lettersWord(40)} · 20 ${copy.page.replied}`);

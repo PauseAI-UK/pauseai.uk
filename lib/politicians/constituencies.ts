@@ -17,6 +17,14 @@ export function constituencyName(code: string): string | undefined {
   return Object.hasOwn(NAMES, code) ? NAMES[code] : undefined;
 }
 
+/**
+ * A postcode's constituency by its official name: the name for the code
+ * postcodes.io gives with it, else postcodes.io's own name.
+ */
+export function officialConstituency(found: { name: string; code?: string }): string {
+  return (found.code !== undefined && constituencyName(found.code)) || found.name;
+}
+
 /** Whether this is a constituency's official name, exactly. */
 export function isOfficialName(name: string): boolean {
   return OFFICIAL.has(name);

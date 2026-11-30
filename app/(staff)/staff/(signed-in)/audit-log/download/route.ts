@@ -4,7 +4,7 @@ import { changeColumns } from "../../../_components/oversight/ChangesTable";
 import { recentChanges } from "@/lib/oversight/audit-log.server";
 import { canSeeSupporters, requireStaff } from "@/lib/accounts/auth.server";
 import { staffDownload } from "@/lib/server/staff-download.server";
-import { changesSearch } from "@/lib/staff-search";
+import { changesSearch } from "@/lib/oversight/list-search";
 import { oversightCopy } from "@/lib/oversight/copy";
 
 /** What the log's filters find, as much of it as this staff member may see, in the order chosen and its columns, the details as logged, named for its filters. */

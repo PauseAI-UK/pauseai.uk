@@ -1,4 +1,5 @@
 import type { MailingBlock, OnlyForNode } from "@/lib/mailings/doc";
+import type { LinkCard } from "@/lib/server/outside-services/link-pages.server";
 import { isLinkAddress, type TextButton } from "./text-parts";
 
 // The card WhatsApp shows for a text's link: the first web address in its
@@ -13,12 +14,8 @@ import { isLinkAddress, type TextButton } from "./text-parts";
 // small card too, and that a link button makes the whole one, are taken to
 // be so till a send shows otherwise. A map has its place under it, and no card.
 
-/**
- * A link's card: the page's og:title and og:description; the site's name,
- * its og:site_name, or the title where it has none; and the site it's on,
- * such as docs.google.com.
- */
-export type LinkCard = { title: string; description: string; name: string; site: string };
+/** A link's card, as the binding reads it from the page. */
+export type { LinkCard };
 
 /** A web address WhatsApp makes a card for: http(s)://, up to a space, less any punctuation ending a sentence after it. */
 const CARD_URL = /\bhttps?:\/\/[^\s]*[^\s.,!?;:)'"]/;

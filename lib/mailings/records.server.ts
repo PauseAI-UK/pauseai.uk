@@ -16,6 +16,7 @@ import { checkStoredFilter } from "@/lib/server/stored-filters.server";
 import { politicianAudience } from "./recipients.server";
 import type { MailingState } from "./drafts.server";
 import { mailingsCopy } from "./copy";
+import { POLITICIANS_LIST } from "@/lib/politicians/list-search";
 
 // PauseAI's mailings to politicians: one mail to many, each recipient's a
 // PauseAI letter (letters_from_pauseai). Those sent before the site could send
@@ -157,7 +158,7 @@ export async function mailingsOverview(): Promise<{
   const counted = await Promise.all(
     drafts.map(async ({ filter, ...draft }) => ({
       ...draft,
-      to: (await politicianAudience(checkStoredFilter(filter)!)).recipients.length,
+      to: (await politicianAudience(checkStoredFilter(POLITICIANS_LIST, filter)!)).recipients.length,
     })),
   );
   const soonest = (state: string) =>

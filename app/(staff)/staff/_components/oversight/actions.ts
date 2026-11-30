@@ -9,7 +9,7 @@ import { ownId, unblockFrom } from "@/lib/staff-forms";
 import { unblock } from "@/lib/oversight/delivery-problems.server";
 import { isPoliticianAddress } from "@/lib/email/email.server";
 import { setErrorDone } from "@/lib/oversight/errors-list.server";
-import { ERRORS_LIST } from "@/lib/staff-lists";
+import { ERRORS_LIST } from "@/lib/oversight/list-search";
 import { canSeeSupporters, requireStaff } from "@/lib/accounts/auth.server";
 
 /**

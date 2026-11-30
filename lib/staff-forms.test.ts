@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  askFrom,
   eraseFrom,
   eventFrom,
   dueAtFrom,
@@ -9,11 +8,8 @@ import {
   ownEmail,
   ownId,
   ownText,
-  permissionsFrom,
-  savedFilterNeeds,
-  savedListFrom,
   savedNameFrom,
-  statusFrom,
+  typedText,
   unblockFrom,
 } from "./staff-forms";
 
@@ -48,50 +44,19 @@ describe("ownId", () => {
   });
 });
 
+describe("typedText", () => {
+  it("reads what a field holds, trimmed, and blank for one that's missing or a file", () => {
+    expect(typedText(form({ name: "  Jane Smith " }), "name")).toBe("Jane Smith");
+    expect(typedText(form({}), "name")).toBe("");
+    expect(typedText(form({ name: new Blob(["x"]) }), "name")).toBe("");
+  });
+});
+
 describe("ownText", () => {
   it("reads a field the form fills in itself, trimmed, and throws when it's blank or not there", () => {
     expect(ownText(form({ slug: " winter-reception " }), "slug")).toBe("winter-reception");
     expect(() => ownText(form({ slug: "  " }), "slug")).toThrow(`A form came without its "slug"`);
     expect(() => ownText(form({}), "address")).toThrow(`A form came without its "address"`);
-  });
-});
-
-describe("statusFrom", () => {
-  const base = { politicianId: "4", ask: "frontier-ai-letter", status: "signed", note: " At the march " };
-
-  it("reads the form: the status and its note, or blank to clear it", () => {
-    expect(statusFrom(form(base))).toEqual({
-      ok: true,
-      politicianId: 4,
-      ask: "frontier-ai-letter",
-      status: "signed",
-      note: "At the march",
-    });
-    expect(statusFrom(form({ ...base, status: "" }))).toMatchObject({ status: null });
-    // That they were asked, which either kind of ask allows.
-    expect(statusFrom(form({ ...base, status: "invited" }))).toMatchObject({ status: "invited" });
-  });
-
-  it("refuses a note that's blank, which is typed", () => {
-    expect(statusFrom(form({ ...base, note: " " }))).toEqual({ ok: false, reason: "blank" });
-    expect(statusFrom(form({ politicianId: "4", ask: "frontier-ai-letter", status: "signed" }))).toEqual({
-      ok: false,
-      reason: "blank",
-    });
-  });
-
-  it("throws on an unknown politician or status, no ask, or an ask an import fills, which the form fills in itself", () => {
-    expect(() => statusFrom(form({ ...base, politicianId: "x" }))).toThrow(`"politicianId" isn't a row's ID`);
-    expect(() => statusFrom(form({ ...base, status: "maybe" }))).toThrow("a status no ask allows");
-    expect(() => statusFrom(form({ ...base, ask: "" }))).toThrow(`without its "ask"`);
-    // ControlAI's letter is set from its PDF, never by hand.
-    expect(() => statusFrom(form({ ...base, ask: "controlai-letter" }))).toThrow("an ask an import fills");
-  });
-
-  it("takes an ask staff added, whether it exists being the database's to say", () => {
-    expect(statusFrom(form({ ...base, ask: "giant-pause-button-oct-2026" }))).toMatchObject({
-      ask: "giant-pause-button-oct-2026",
-    });
   });
 });
 
@@ -125,27 +90,6 @@ describe("unblockFrom", () => {
   });
 });
 
-describe("permissionsFrom", () => {
-  it("reads whose, lowercased, as typed, and which boxes are ticked", () => {
-    expect(permissionsFrom(form({ email: " Jo@PauseAI.uk ", "permission:supporters": "on" }))).toEqual({
-      email: "jo@pauseai.uk",
-      permissions: ["supporters"],
-    });
-    expect(permissionsFrom(form({ email: "jo@pauseai.uk" }))).toEqual({ email: "jo@pauseai.uk", permissions: [] });
-    expect(
-      permissionsFrom(form({ email: "jo@pauseai.uk", "permission:admin": "on", "permission:root": "on" })),
-    ).toEqual({
-      email: "jo@pauseai.uk",
-      permissions: ["admin"],
-    });
-    // Not an address, which is for saving it to refuse.
-    expect(permissionsFrom(form({ email: " Nobody ", "permission:admin": "on" }))).toEqual({
-      email: "nobody",
-      permissions: ["admin"],
-    });
-  });
-});
-
 describe("ownEmail", () => {
   it("reads whose account a row's form is about, lowercased, and throws on anything that isn't an address", () => {
     expect(ownEmail(form({ email: " Jo@PauseAI.uk " }))).toBe("jo@pauseai.uk");
@@ -171,44 +115,6 @@ describe("eraseFrom", () => {
   it("throws without the supporter or the box ticked, which the form fills in itself", () => {
     expect(() => eraseFrom(form({ id: "7", reference: "x" }))).toThrow("without its box ticked");
     expect(() => eraseFrom(form({ id: "x", reference: "x", confirm: "on" }))).toThrow(`"id" isn't a row's ID`);
-  });
-});
-
-describe("askFrom", () => {
-  it("reads an ask's title, kind, date and link", () => {
-    const data = form({
-      title: " Winter reception ",
-      kind: "event",
-      date: "2026-12-09",
-      url: "https://luma.com/winter",
-    });
-    expect(askFrom(data)).toEqual({
-      title: "Winter reception",
-      kind: "event",
-      date: "2026-12-09",
-      url: "https://luma.com/winter",
-    });
-    expect(askFrom(form({ title: "Letter", kind: "letter", date: "", url: "https://example.org" }))).toEqual({
-      title: "Letter",
-      kind: "letter",
-      date: null,
-      url: "https://example.org",
-    });
-    expect(askFrom(form({ title: "Letter", kind: "letter" }))).toMatchObject({ date: null, url: null });
-  });
-
-  it("throws on one without a title, or with a link that isn't a whole https one, which the form's Save won't send", () => {
-    expect(() => askFrom(form({ title: " ", kind: "event" }))).toThrow("without its title");
-    expect(() => askFrom(form({ title: "A", kind: "event", url: "http://example.org" }))).toThrow("isn't a whole one");
-    expect(() => askFrom(form({ title: "A", kind: "event", url: "/events" }))).toThrow("isn't a whole one");
-  });
-
-  it("throws on a kind it doesn't know or a date that isn't one, which the form fills in itself", () => {
-    expect(() => askFrom(form({ title: "A", kind: "petition" }))).toThrow("without its kind");
-    expect(() => askFrom(form({ title: "A", kind: "toString" }))).toThrow("without its kind");
-    expect(() => askFrom(form({ title: "A" }))).toThrow("without its kind");
-    expect(() => askFrom(form({ title: "A", kind: "event", date: "9 Dec" }))).toThrow("a date that isn't one");
-    expect(() => askFrom(form({ title: "A", kind: "event", date: "2026-13-45" }))).toThrow("a date that isn't one");
   });
 });
 
@@ -272,19 +178,6 @@ describe("eventFrom", () => {
 });
 
 describe("a saved filter's form", () => {
-  it("is for a list that has them", () => {
-    expect(savedListFrom(form({ list: "events" }))).toBe("events");
-    expect(() => savedListFrom(form({ list: "mailings" }))).toThrow("A saved filter's form came without its list");
-    expect(() => savedListFrom(form({}))).toThrow("A saved filter's form came without its list");
-  });
-
-  it("needs the supporters permission only for that list", () => {
-    expect(savedFilterNeeds(form({ list: "supporters" }))).toBe("supporters");
-    expect(savedFilterNeeds(form({ list: "politicians" }))).toBe("account");
-    expect(savedFilterNeeds(form({ list: "audit-log" }))).toBe("admin");
-    expect(savedFilterNeeds(form({ list: "nonsense" }))).toBe("account");
-  });
-
   it("gives a name on one line", () => {
     expect(savedNameFrom(form({ name: "  Labour\n  or   Green " }))).toBe("Labour or Green");
     expect(savedNameFrom(form({}))).toBe("");

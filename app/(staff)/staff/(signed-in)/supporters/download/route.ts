@@ -4,7 +4,7 @@ import { supporterColumns, supporterContact } from "../../../_components/support
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { staffDownload } from "@/lib/server/staff-download.server";
 import { listSupporters, supporterChoices } from "@/lib/supporters/records.server";
-import { supportersSearch } from "@/lib/staff-search";
+import { supportersSearch } from "@/lib/supporters/list-search";
 import { supportersCopy } from "../../../_components/supporters/copy";
 
 /**

@@ -59,6 +59,7 @@ import { useTellPage } from "../ui/ResultForm";
 import styles from "./MailingWriter.module.css";
 import { mailingsCopy } from "./copy";
 import { politiciansCopy } from "../politicians/copy";
+import { asksCopy } from "@/lib/asks/copy";
 
 const copy = mailingsCopy.mailingPages;
 const facts = mailingsCopy.mailingPages.sendFacts;
@@ -388,12 +389,10 @@ export default function MailingWriter({
               words={copy.alreadyAnswered(
                 answered.who.length,
                 ask!.title,
-                answered.answers.map((one) =>
-                  copy.alreadyAnsweredEach(one.count, staffVocabulary.statuses[one.status]),
-                ),
+                answered.answers.map((one) => copy.alreadyAnsweredEach(one.count, asksCopy.statuses[one.status])),
                 Boolean(data.filter.picked),
               )}
-              who={answered.who.map((one) => ({ ...one, detail: staffVocabulary.statuses[one.status] }))}
+              who={answered.who.map((one) => ({ ...one, detail: asksCopy.statuses[one.status] }))}
               action={leaveOutButton(answered.who.map((one) => one.id))}
             />
           )}

@@ -4,7 +4,7 @@ import { numberBlocks, numberRefusals, type NumberBlock } from "@/lib/broadcasts
 import { query } from "@/lib/server/db.server";
 import { sql, type Sql } from "@/lib/server/sql.server";
 import { phoneNumber } from "@/lib/phone";
-import type { BlockSort } from "@/lib/staff-lists";
+import type { BlockSort } from "@/lib/email/list-search";
 import { BLOCKS_PAGE_SIZE, type BlockKind, type BlocksFilter, type FoundBy } from "@/lib/email/block-filters";
 
 // The blocked addresses and numbers, in one list: an address blocked by a
