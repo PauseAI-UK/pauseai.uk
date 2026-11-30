@@ -126,8 +126,7 @@ Not stored, and worked out each time:
 **The writer's List.** After Email or text, the lists have one more,
 Going to events, with a ? saying what it means. It's always there, on a
 blank new broadcast too. Under the list, the events show as the Event
-filter's pill, with the count of those going and what an event message
-may be about.
+filter's pill, with the count of those going.
 
 ```
 Email or text   [ Email | Text ]
@@ -137,7 +136,6 @@ List   ( Updates ?)  ( Updates + Luma ?)  ( Volunteering ?)  (● Going to event
        [ Event: PauseCon Saturday or PauseCon Sunday ]   [ Change who ]
 
        212 people going will be emailed, 9 of them on none of our lists.
-       Only about these events. Anything else goes under another list.
 ```
 
 With no event yet, the button reads Choose events, and the draft says

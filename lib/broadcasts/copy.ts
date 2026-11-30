@@ -89,8 +89,6 @@ export const broadcastsCopy = {
       `⁂ ${count(n, "person", "people")} going will be ${channel === "email" ? "emailed" : "texted"}${
         offLists > 0 ? `, ${offLists} of them on none of our lists` : ""
       }.`,
-    // Under it: what an event message may say, as it goes to people who never said we could write to them.
-    onlyAboutEvents: "⁂ Only about these events. Anything else is marketing, and goes under another list.",
     // The button to the supporters list, for an event message with no event yet.
     chooseEvents: "⁂ Choose events",
     // In its place, beside a spinner, while who it goes to is being worked out afresh.

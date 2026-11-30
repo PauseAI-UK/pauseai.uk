@@ -155,11 +155,10 @@ describe("BroadcastWriter's Consent", () => {
       .toBeVisible();
   });
 
-  it("makes a draft an event message by the list of those going, and on one, says who gets it and what it may say", async () => {
+  it("makes a draft an event message by the list of those going, whose ? says what it means", async () => {
     const actions = await renderWriter();
     await choose(copy.facts.list, going.name);
     await vi.waitFor(() => expect(actions.changeConsent).toHaveBeenCalledWith(3, "email:going"), WAIT);
-    expect(page.getByText(copy.onlyAboutEvents).query()).toBeNull();
     await page.getByRole("button", { name: supportersCopy.supporters.detail.permissions.listHelp(going.name) }).click();
     await expect.element(page.getByText(going.about)).toBeVisible();
   });
@@ -170,7 +169,6 @@ describe("BroadcastWriter's Consent", () => {
     await renderWriter({ draft, data: { ...exampleBroadcastData, filter: toEvent, count: 212, offLists: 9 } });
     expect(radios(copy.facts.list).map(([, on]) => on)).toEqual([false, false, false, true]);
     await expect.element(page.getByText(copy.willGetGoing(212, 9, "email"))).toBeVisible();
-    await expect.element(page.getByText(copy.onlyAboutEvents)).toBeVisible();
     await expect.element(page.getByRole("link", { name: mailingsCopy.mailingPages.changeWho })).toBeVisible();
     expect(page.getByText(copy.problems["no-events"]).query()).toBeNull();
   });

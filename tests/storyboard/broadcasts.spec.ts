@@ -1670,12 +1670,11 @@ test("An event message", async ({ page, request, flowDatabase }) => {
   await frame(page, "The list, with those going to the protest", { window: true });
 
   story(
-    "Use these goes back to the draft. It counts everyone going, and says how many of them are on none of our lists, whom no other broadcast reaches. Under that, it says what an event message may be about.",
+    "Use these goes back to the draft. It counts everyone going, and says how many of them are on none of our lists, whom no other broadcast reaches.",
   );
   await bar.getByRole("button", { name: copy.useThese(GOING) }).click();
   await expect(page).toHaveURL(draft);
   await expect(page.getByText(copy.willGetGoing(GOING, GOING_OFF_LISTS, "email"))).toBeVisible();
-  await expect(page.getByText(copy.onlyAboutEvents)).toBeVisible();
   await expect(page.getByText(copy.problems["no-events"])).toHaveCount(0);
   await frame(page, "The event message, to everyone going to the protest");
 

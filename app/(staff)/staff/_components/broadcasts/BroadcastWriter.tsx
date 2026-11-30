@@ -1278,7 +1278,6 @@ export default function BroadcastWriter({
                   )}
                 </p>
               )}
-              {eventMessage && <Muted>{copy.onlyAboutEvents}</Muted>}
             </>,
           )}
         </Card>

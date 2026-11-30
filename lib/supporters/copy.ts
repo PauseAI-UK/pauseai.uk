@@ -234,8 +234,8 @@ export const supportersCopy = {
         going: {
           name: "⁂ Going to events",
           about:
-            "⁂ Everyone going to the events you choose, whatever they've said yes or no to. For messages about those events only.",
-          on: ["⁂ Registered on Luma, approved, and not cancelled since"],
+            "⁂ Everyone going to the events you choose, whether or not they're on our other lists. Use it only for messages about those events.",
+          on: ["⁂ Registered for the event on Luma", "⁂ Approved, and hasn't cancelled"],
         },
         // The "?" beside one list where a broadcast's is chosen, which opens what it means.
         listHelp: (name: string) => `What ${name} means`,
