@@ -304,7 +304,9 @@ test("An email asking readers to write to their MP", async ({ page, request, flo
   await page.getByRole("button", { name: copy.mpFieldWords.name, exact: true }).click();
   // Back in the email, as putting a field in leaves the cursor after it, before typing on.
   await expect(words).toBeFocused();
-  // Saved before the frame, so its pill says so rather than however far the save has got.
+  // Saved before the frame, so its pill says so rather than however far the save has got: the field's save first,
+  // so the typing's starts from a saved draft, then the typing's.
+  await expect(page.getByRole("status").first()).toHaveText(mailingCopy.savePill.saved);
   await savedAfter(page, () => page.keyboard.type(" about the bill? "));
   story("The link is one lozenge for every campaign, whose menu picks which.");
   await page.getByRole("button", { name: copy.mpFieldWords.linkGroup }).click();
