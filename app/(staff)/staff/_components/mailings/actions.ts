@@ -8,7 +8,7 @@
 // can't be made, is a reason.
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
-import { dueAtFrom, ownId } from "@/lib/staff-forms";
+import { dueAtFrom, ownId, ownText } from "@/lib/staff-forms";
 import { refused, type FormResult } from "@/lib/form-result";
 import type { Params } from "@/lib/list-params";
 import {
@@ -38,8 +38,13 @@ import {
   publishCampaignDraft,
   saveCampaignDraft,
 } from "@/lib/mailings/campaign-letters.server";
-import { createCampaign, siteCampaign } from "@/lib/mailings/made-campaigns.server";
-import { checkMailingDoc } from "@/lib/mailings/doc";
+import {
+  createCampaign,
+  deleteCampaign,
+  editCampaign,
+  siteCampaign,
+  type CampaignFields,
+} from "@/lib/mailings/made-campaigns.server";
 import { mailingAudience } from "@/lib/mailings/records.server";
 import { answerLetterReply, markNothingToDo } from "@/lib/mailings/replies.server";
 import { looksLikeEmail } from "@/lib/email-address";
@@ -402,31 +407,55 @@ async function ownCampaign(slug: unknown): Promise<string> {
   return slug;
 }
 
-/** A field of New campaign's form as it was typed or chosen, trimmed; blank for one it didn't send. */
+/** A field of a campaign's form as it was typed or chosen, trimmed; blank for one it didn't send. */
 function typed(form: FormData, name: string): string {
   const value = form.get(name);
   return typeof value === "string" ? value.trim() : "";
 }
 
 /**
- * New campaign: makes the campaign and its letter's draft, and opens the
- * draft, to carry on and publish. Refused without a title. Its letter, and
- * the ask it puts, an option of the form's own, are thrown on when they
- * aren't one.
+ * A campaign's title and ask from its form: refused without a title. An ask
+ * no row has, which isn't one of the form's options, is thrown on by the
+ * campaigns table's foreign key.
  */
+function campaignFields(form: FormData): CampaignFields | undefined {
+  const title = typed(form, "title");
+  return title ? { title, ask: typed(form, "ask") || null } : undefined;
+}
+
+/** New campaign: makes it, by its title and ask, and opens its page, to write its letter. Refused without a title. */
 export async function newCampaign(form: FormData): Promise<FormResult<"no-title">> {
   const { email } = await requireStaff("supporters");
-  const body = checkMailingDoc(JSON.parse(typed(form, "body") || "null"));
-  if (!body) throw new Error("New campaign's form came without its letter");
-  const title = typed(form, "title");
-  if (!title) return refused("no-title");
-  // An ask no row has is refused by the campaigns table's foreign key.
-  const slug = await createCampaign(
-    { title, ask: typed(form, "ask") || null, subject: typed(form, "subject"), body },
-    email,
-  );
+  const fields = campaignFields(form);
+  if (!fields) return refused("no-title");
+  const slug = await createCampaign(fields, email);
   revalidatePath("/staff/campaigns");
-  redirect(`/staff/campaigns/${slug}/letter`);
+  redirect(`/staff/campaigns/${slug}`);
+}
+
+/**
+ * Saves a campaign staff made, the form's `slug`, and goes back to its page.
+ * Refused without a title, for a change of ask once letters have been
+ * written for it, and for one deleted since.
+ */
+export async function saveCampaign(form: FormData): Promise<FormResult<"no-title" | "ask-fixed" | "gone">> {
+  const { email } = await requireStaff("supporters");
+  const slug = ownText(form, "slug");
+  const fields = campaignFields(form);
+  if (!fields) return refused("no-title");
+  const result = await editCampaign(slug, fields, email);
+  if (!result.saved) return refused(result.reason);
+  revalidatePath("/staff/campaigns", "layout");
+  redirect(`/staff/campaigns/${slug}`);
+}
+
+/** Deletes a campaign staff made, the form's `slug`, and goes to the campaigns page. Refused once letters have been written for it. */
+export async function deleteCampaignNow(form: FormData): Promise<FormResult<"in-use" | "gone">> {
+  const { email } = await requireStaff("supporters");
+  const result = await deleteCampaign(ownText(form, "slug"), email);
+  if (!result.saved) return refused(result.reason);
+  revalidatePath("/staff/campaigns", "layout");
+  redirect("/staff/campaigns");
 }
 
 /** Saves the changes to a campaign's draft letter, if no one else has saved it since `version`. */

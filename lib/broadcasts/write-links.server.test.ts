@@ -1,4 +1,3 @@
-import { EMPTY_MAILING_DOC } from "@/lib/mailings/doc";
 import { beforeEach, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
@@ -92,8 +91,7 @@ describeWithDatabase("where a link to write to their MP goes", () => {
 
   it("opens a campaign staff made, at its page", async () => {
     const sam = await addFollower("usr-2", "sam@example.com", "Sam");
-    const body = EMPTY_MAILING_DOC;
-    const slug = await createCampaign({ title: "Stop the race", ask: null, subject: "", body }, "jo@pauseai.uk");
+    const slug = await createCampaign({ title: "Stop the race", ask: null }, "jo@pauseai.uk");
     expect(await writeLinkPath(await copyTo(sam, "Sam"), slug)).toBe("/campaigns/stop-the-race#name=Sam");
   });
 

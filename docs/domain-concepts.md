@@ -276,15 +276,20 @@ migration, its page in `app/(site)/campaigns/<slug>/`, and a link in the
 nav. Staff then write and publish its letter.
 
 Staff can make a campaign themselves, with no code, from New campaign on
-`/staff/campaigns` (`lib/mailings/made-campaigns.server.ts`): its title,
-the ask it puts if any, and its letter, kept together as the campaign and
-its draft once it's made. Its row names who made it and when (`created_by`,
-`created_at`), which no other campaign's does. Its slug is made from its
-title, and is never one a campaign or a page in the code has. Its page,
-`/campaigns/<slug>` (`app/(site)/campaigns/[slug]/`), is its title over the
-form, with no words or attachments of its own, and its write step is open
-once its first letter is published. It isn't in the nav, and no other
-campaign's page moves anyone on to it, as that order is the code's list.
+`/staff/campaigns` (`lib/mailings/made-campaigns.server.ts`): its title and
+the ask it puts, if any, in a form laid out as an ask's. Its row names who
+made it and when (`created_by`, `created_at`), which no other campaign's
+does. Its slug is made from its title, and is never one a campaign or a
+page in the code has. Its letter is written and published from its page as
+any campaign's is. Edit, on its page, changes its title and ask, keeping
+its slug, so links already sent still work. Once supporters have written
+letters for it, its ask is fixed, as its answers are counted by it, and it
+can't be deleted; until then Delete takes it and its letter's versions.
+Each one made, changed or deleted is logged. Its page, `/campaigns/<slug>`
+(`app/(site)/campaigns/[slug]/`), is its title over the form, with no words
+or attachments of its own, and its write step is open once its first letter
+is published. It isn't in the nav, and no other campaign's page moves anyone
+on to it, as that order is the code's list.
 
 Staff see a campaign as a mailing, from supporters rather than PauseAI.
 `/staff/campaigns` lists them under the month of each one's most recent
@@ -2237,6 +2242,7 @@ about reading is logged.
 | `apply politician import`, `hold politician import`, `apply held politician import`, `discard held politician import`                        | a body's import, staff               | Each import's outcome, and each decision on a held one                                                                                                                           | the `job`, and counts, or the run's `id`                                                              |
 | `import ControlAI letter`                                                                                                                    | `controlai`                          | A read of the letter that set or cleared any status                                                                                                                              | counts                                                                                                |
 | `add ask`, `edit ask`, `delete ask`                                                                                                          | staff                                | The asks pages                                                                                                                                                                   | `slug`, and the ask's fields                                                                          |
+| `add campaign`, `edit campaign`, `delete campaign`                                                                                           | staff                                | A campaign staff made                                                                                                                                                            | `slug`, `title` and `ask`                                                                             |
 | `add note`, `edit note`, `delete note`                                                                                                       | staff                                | A note on a politician or a supporter                                                                                                                                            | `noteId`, and whose it is                                                                             |
 | `save filter`, `update filter`, `rename filter`, `delete filter`                                                                             | staff                                | A saved filter on a staff list                                                                                                                                                   | `id`, `list`                                                                                          |
 | `create mailing`, `schedule mailing`, `reschedule mailing`, `stop mailing`, `delete mailing`                                                 | staff                                | A mailing written on the site                                                                                                                                                    | `id`, and `recipients`, `dueAt` or what it `was`                                                      |

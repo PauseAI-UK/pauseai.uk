@@ -111,65 +111,96 @@ test("Staff edit a campaign's letter", async ({ page, flowDatabase }) => {
 });
 
 test("Staff make a campaign", async ({ page, flowDatabase }) => {
-  const making = mailingsCopy.newCampaign;
+  const form = mailingsCopy.campaignForm;
   const writer = mailingsCopy.campaignLetter;
   const title = "Stop the superintelligence race";
   const subject = "Please speak up against the race to superintelligence";
-  story("New campaign, over the list of campaigns, opens its title and ask over its letter.");
+  const path = "/campaigns/stop-the-superintelligence-race";
+  story("New campaign, over the list of campaigns, asks for its title and the ask it puts, as a new ask's form does.");
   await logIn(page, flowDatabase, ["supporters"]);
   await page.goto(`${BASE}/staff/campaigns`);
-  await page.getByRole("link", { name: copy.newCampaign }).click();
+  await page.getByRole("link", { name: form.newTitle }).click();
   await expect(page).toHaveURL(`${BASE}/staff/campaigns/new`);
-  await expect(page.getByRole("region", { name: writer.preview })).toContainText(writer.exampleSender);
   await frame(page, "A new campaign");
 
-  story("Nothing is kept until it's made, and it can't be made without a title.");
-  await page.getByRole("button", { name: making.make }).click();
-  await expect(page.getByRole("alert").filter({ hasText: making.refusals["no-title"] })).toBeVisible();
+  story("It can't be made without a title.");
+  await page.getByRole("button", { name: form.save }).click();
+  await expect(page.getByText(form.refusals["no-title"])).toBeVisible();
   await frame(page, "Refused, with no title");
 
-  story("She gives it a title, a subject and a line, and the preview shows it as an MP's constituent starts from it.");
-  await page.getByLabel(making.title).fill(title);
-  await page.getByLabel(mailingsCopy.mailingPages.subject).fill(subject);
-  await caretInEmpty(page.getByRole("textbox", { name: mailingsCopy.mailingPages.letter }), 1);
-  await page.keyboard.type("Please speak up for a ban on superintelligence.");
-  const preview = page.getByRole("region", { name: writer.preview });
-  await expect(preview.getByText("Please speak up for a ban on superintelligence.")).toBeVisible();
-  await frame(page, "Its title and letter");
+  story("Given one, it's made, and its page opens, with Edit in its corner and its letter yet to write.");
+  await page.getByLabel(form.title).fill(title);
+  await page.getByRole("button", { name: form.save }).click();
+  await expect(page).toHaveURL(`${BASE}/staff${path}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+  await frame(page, "The campaign, made");
 
-  story("Make the campaign keeps it, and opens its letter's draft, to publish.");
-  await page.getByRole("button", { name: making.make }).click();
-  await expect(page).toHaveURL(`${BASE}/staff/campaigns/stop-the-superintelligence-race/letter`);
-  await expect(page.getByLabel(mailingsCopy.mailingPages.subject)).toHaveValue(subject);
-  await frame(page, "Its draft, made");
-
-  story("Until it's published, supporters who find their MP are told the campaign isn't ready.");
-  await openLookup(page, BASE, "ZZ9 9ZZ", "/campaigns/stop-the-superintelligence-race");
+  story("Until its letter is published, supporters who find their MP are told the campaign isn't ready.");
+  await openLookup(page, BASE, "ZZ9 9ZZ", path);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
   await page.getByRole("button", { name: emailYourMpCopy.lookup.button }).click();
-  await expect(page).toHaveURL(`${BASE}/campaigns/stop-the-superintelligence-race/write`);
+  await expect(page).toHaveURL(`${BASE}${path}/write`);
   await expect(page.getByText(emailYourMpCopy.write.notOpen)).toBeVisible();
   await frame(page, "Not open yet");
 
-  story("Publish makes it the letter they start from. The campaign's page leads to its page on the site.");
-  await page.goto(`${BASE}/staff/campaigns/stop-the-superintelligence-race/letter`);
+  story("Edit the letter opens its draft, as any campaign's does. She writes a subject and a line.");
+  await page.goto(`${BASE}/staff${path}`);
+  await page.getByRole("link", { name: copy.editLetter }).click();
+  await expect(page).toHaveURL(`${BASE}/staff${path}/letter`);
+  await page.getByLabel(mailingsCopy.mailingPages.subject).fill(subject);
+  await caretInEmpty(page.getByRole("textbox", { name: mailingsCopy.mailingPages.letter }), 1);
+  await page.keyboard.type("Please speak up for a ban on superintelligence.");
+  await expect(page.getByRole("status").first()).toHaveText(mailingsCopy.mailingPages.savePill.saved);
+  await frame(page, "Its letter, written");
+
+  story("Publish makes it the letter supporters start from.");
   await page.getByRole("button", { name: writer.publish }).click();
-  await expect(page).toHaveURL(`${BASE}/staff/campaigns/stop-the-superintelligence-race`);
-  await expect(page.getByRole("link", { name: copy.seePublicPage })).toHaveAttribute(
-    "href",
-    "/campaigns/stop-the-superintelligence-race",
-  );
-  await frame(page, "The campaign's page");
+  await expect(page).toHaveURL(`${BASE}/staff${path}`);
+  await expect(page.getByRole("region", { name: copy.theLetter })).toContainText(subject);
+  await frame(page, "Its letter, published");
 
   story("Its page on the site is its title over the form, with nothing else of its own.");
-  await openLookup(page, BASE, "ZZ9 9ZZ", "/campaigns/stop-the-superintelligence-race");
+  await openLookup(page, BASE, "ZZ9 9ZZ", path);
   await frame(page, "Its page on the site");
 
   story("A supporter who finds their MP starts from its letter.");
   await page.getByRole("button", { name: emailYourMpCopy.lookup.button }).click();
-  await expect(page).toHaveURL(`${BASE}/campaigns/stop-the-superintelligence-race/write`);
+  await expect(page).toHaveURL(`${BASE}${path}/write`);
   await expect(page.getByLabel(emailYourMpCopy.form.subjectLabel)).toHaveValue(subject);
   await frame(page, "The letter a supporter starts from");
+});
+
+test("Staff edit and delete a campaign", async ({ page, flowDatabase }) => {
+  const form = mailingsCopy.campaignForm;
+  story(
+    "Staff make a campaign, then press Edit on its page: its title and ask, and Delete, as no letters are written for it yet.",
+  );
+  await logIn(page, flowDatabase, ["supporters"]);
+  await page.goto(`${BASE}/staff/campaigns/new`);
+  await page.getByLabel(form.title).fill("Ban superintelligence");
+  await page.getByRole("button", { name: form.save }).click();
+  await expect(page).toHaveURL(`${BASE}/staff/campaigns/ban-superintelligence`);
+  await page.getByRole("link", { name: asksCopy.asks.edit, exact: true }).click();
+  await expect(page).toHaveURL(`${BASE}/staff/campaigns/ban-superintelligence/edit`);
+  await expect(page.getByRole("button", { name: form.delete })).toBeVisible();
+  await frame(page, "Editing the campaign");
+
+  story("A new title is saved, and its page says it. Its address stays, so links already sent still work.");
+  await page.getByLabel(form.title).fill("Ban superintelligence now");
+  await page.getByRole("button", { name: form.save }).click();
+  await expect(page).toHaveURL(`${BASE}/staff/campaigns/ban-superintelligence`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ban superintelligence now");
+  await frame(page, "Renamed");
+
+  story("Delete asks to be pressed a second time, then the campaign is gone from the list.");
+  await page.getByRole("link", { name: asksCopy.asks.edit, exact: true }).click();
+  await page.getByRole("button", { name: form.delete }).click();
+  await expect(page.getByRole("button", { name: staffVocabulary.deleteIt })).toBeFocused();
+  await frame(page, "Delete, pressed once", { window: true });
+  await page.getByRole("button", { name: staffVocabulary.deleteIt }).click();
+  await expect(page).toHaveURL(`${BASE}/staff/campaigns`);
+  await expect(page.getByRole("link", { name: "Ban superintelligence now" })).toHaveCount(0);
+  await frame(page, "The list, without it");
 });
 
 test("Asks", async ({ page, request, flowDatabase }) => {
