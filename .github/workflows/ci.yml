@@ -102,6 +102,8 @@ jobs:
       - name: Check new migrations come after main's
         # A pull request's checkout is the branch merged into main, so this
         # fails one whose number main has taken, or passed, since it began.
+        # It fails while the list of migrations is out of date too
+        # (netlify/database/migrations.txt).
         run: node scripts/migration-order.mjs
 
       - name: Set up Node
