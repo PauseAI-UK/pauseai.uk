@@ -18,7 +18,10 @@ import {
   scheduleMailingNow,
   sendMailingTest,
   stopMailingNow,
+  watchMailingNow,
 } from "../../../_components/mailings/actions";
+import Watching from "../../../_components/email/Watching";
+import { watchersOf } from "@/lib/email/watchers.server";
 
 type Params = {
   params: Promise<{ id: string }>;
@@ -34,9 +37,18 @@ export async function generateMetadata({ params }: Pick<Params, "params">): Prom
 export default async function MailingPage({ params, searchParams }: Params) {
   const { email } = await requireStaff();
   const id = found(rowId((await params).id));
-  const [data, here] = await Promise.all([mailingPageData(id, await searchParams, email), mailingCrumb(id)]);
+  const [data, here, watchers] = await Promise.all([
+    mailingPageData(id, await searchParams, email),
+    mailingCrumb(id),
+    watchersOf({ mailing: id }),
+  ]);
   return (
-    <Page kind="record" under="mailings" here={found(here)}>
+    <Page
+      kind="record"
+      under="mailings"
+      here={found(here)}
+      corner={<Watching watchers={watchers} you={email} name="id" value={id} action={watchMailingNow} />}
+    >
       <MailingFor
         data={found(data)}
         actions={{

@@ -53,10 +53,11 @@ import {
   type TemplateTaken,
 } from "@/lib/broadcasts/drafts.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
+import { changeWatching } from "@/lib/email/watchers.server";
 import type { LinkCard } from "@/lib/broadcasts/link-card";
 import { linkCard } from "@/lib/server/outside-services/link-pages.server";
 import { refused, type FormResult } from "@/lib/form-result";
-import { dueAtFrom, ownId, ownNumber } from "@/lib/staff-forms";
+import { dueAtFrom, ownId, ownNumber, ownWatch } from "@/lib/staff-forms";
 import { findPlaces } from "@/lib/broadcasts/places.server";
 import { keepPicture, type PictureRefusal } from "@/lib/broadcasts/text-pictures.server";
 import type { Place } from "@/lib/broadcasts/places";
@@ -468,4 +469,16 @@ export async function rescheduleBroadcastNow(form: FormData): Promise<FormResult
   if (retimed) return { ok: true };
   const state = (await getWrittenBroadcast(id))?.state;
   return refused(state === "scheduled" || state === "sending" ? "too-soon" : "gone");
+}
+
+/**
+ * Watch or Stop watching, on a broadcast's page: starts or stops the staff
+ * member watching the form's broadcast. Refused for one that's gone.
+ */
+export async function watchBroadcastNow(form: FormData): Promise<FormResult<"gone">> {
+  const { email } = await requireStaff("supporters");
+  const id = ownId(form);
+  const there = await changeWatching({ mailing: id }, email, ownWatch(form));
+  revalidatePath(pageOf(id));
+  return there ? { ok: true } : refused("gone");
 }

@@ -10,6 +10,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/accounts/auth.server";
+import { changeWatching } from "@/lib/email/watchers.server";
 import {
   campaignLetterChangesFrom,
   discardCampaignDraft,
@@ -24,7 +25,7 @@ import {
   type CampaignFields,
 } from "@/lib/campaigns/made-campaigns.server";
 import { refused, type FormResult } from "@/lib/form-result";
-import { ownId, ownNumber, ownText } from "@/lib/staff-forms";
+import { ownId, ownNumber, ownText, ownWatch } from "@/lib/staff-forms";
 
 /** A campaign whose letter staff write, by its slug, as its letter's page passes it: thrown when it isn't one (ownNumber). */
 async function ownCampaign(slug: unknown): Promise<string> {
@@ -122,4 +123,16 @@ export async function discardCampaignLetter(slug: string, form: FormData): Promi
   await discardCampaignDraft(ownId(form));
   revalidatePath(`/staff/campaigns/${campaign}`);
   redirect(`/staff/campaigns/${campaign}`);
+}
+
+/**
+ * Watch or Stop watching, on a campaign's page: starts or stops the staff
+ * member watching the form's campaign. Refused for one that's gone.
+ */
+export async function watchCampaignNow(form: FormData): Promise<FormResult<"gone">> {
+  const { email } = await requireStaff("supporters");
+  const slug = ownText(form, "slug");
+  const there = await changeWatching({ campaign: slug }, email, ownWatch(form));
+  revalidatePath(`/staff/campaigns/${slug}`);
+  return there ? { ok: true } : refused("gone");
 }

@@ -27,6 +27,7 @@ import { asksCopy } from "@/lib/asks/copy";
 import { politiciansCopy } from "@/lib/politicians/copy";
 import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
 import { emailCopy } from "@/lib/email/copy";
+import { emailCopy as emailPages } from "@/app/(staff)/staff/_components/email/copy";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { dashboardCopy } from "@/app/(staff)/staff/_components/dashboard/copy";
 
@@ -40,6 +41,7 @@ export const section: Section = { name: "Broadcasts to supporters", part: "Staff
 // fake WhatsApp, with what its webhook then brings: delivery, a reply, a stop.
 
 const copy = broadcastsCopy.broadcastPages;
+const watching = emailPages.watching;
 const stateWords = lettersCopy.copyStates;
 const mailingCopy = mailingsCopy.mailingPages;
 /** The Consent filter on Updates + Luma, by email or by text. */
@@ -1624,6 +1626,32 @@ test("Copying a broadcast", async ({ page, request, flowDatabase }) => {
   await expect(page).toHaveURL(/\/staff\/broadcasts\/\d+$/);
   await expect(page.getByLabel(mailingsCopy.mailingPages.subject)).toHaveValue("Thank you for marching");
   await frame(page, "The copy, a draft");
+});
+
+test("Watching a broadcast", async ({ page, request, flowDatabase }) => {
+  story(
+    "An email has gone. Jo made it, so Jo watches it: emails about it go to them. Watch, at the top right of its page, says how many watch it.",
+  );
+  await importLuma(request, BASE);
+  const sent = addSent(flowDatabase, "email", "Thank you for marching");
+  addStaffAccount(flowDatabase, "jo@pauseai.uk", ["supporters"]);
+  runSql(flowDatabase, `INSERT INTO watchers (mailing_id, email, why) VALUES (${sent.id}, 'jo@pauseai.uk', 'created')`);
+  await logIn(page, flowDatabase);
+  await page.goto(`${BASE}/staff/broadcasts/${sent.id}`);
+  const button = page.getByRole("button", { name: watching.name(false, 1) });
+  await expect(button).toBeVisible();
+  await frame(page, "Watch, at the top right");
+  story("Pressed, it lists who's watching, and why.");
+  await openBubble(button);
+  await expect(page.getByText(watching.why.created)).toBeVisible();
+  await frame(page, "Who's watching");
+  story("Watch adds them, and the button says they're watching, with Jo.");
+  await page.getByRole("button", { name: watching.start, exact: true }).click();
+  const now = page.getByRole("button", { name: watching.name(true, 2) });
+  await expect(now).toBeVisible();
+  await openBubble(now);
+  await expect(page.getByText(watching.why["pressed watch"])).toBeVisible();
+  await frame(page, "Watching, with Jo");
 });
 
 test("A text sent", async ({ page, request, flowDatabase }) => {

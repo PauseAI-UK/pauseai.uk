@@ -3,7 +3,7 @@ import { migrate } from "@/scripts/db-migrate.mjs";
 import { describeWithDatabase, MAKES_DATABASES, useDatabaseUpTo, useTestDatabase } from "@/tests/database";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { query } from "@/lib/server/db.server";
-import { stopWatching, watch, watchersOf, watchersOfAny } from "./watchers.server";
+import { changeWatching, stopWatching, watch, watchersOf, watchersOfAny } from "./watchers.server";
 
 const JO = "jo@pauseai.uk";
 const SAM = "sam@pauseai.uk";
@@ -65,6 +65,19 @@ describeWithDatabase("watchers", () => {
     expect(await watchersOf({ mailing: await mailing() })).toEqual([]);
     expect(await stopWatching({ campaign: "back-the-bill" }, JO)).toBe(true);
     expect(await watchersOf({ campaign: "back-the-bill" })).toEqual([]);
+  });
+
+  it("starts or stops someone watching as they press Watch, unless what they'd watch is gone", async () => {
+    await saveStaffAccount(JO, [], "test");
+    const id = await mailing();
+    await campaign("back-the-bill");
+    expect(await changeWatching({ mailing: id }, JO, true)).toBe(true);
+    expect(await changeWatching({ campaign: "back-the-bill" }, JO, true)).toBe(true);
+    expect((await watchersOf({ mailing: id })).map((watcher) => watcher.why)).toEqual(["pressed watch"]);
+    expect(await changeWatching({ mailing: id }, JO, false)).toBe(true);
+    expect(await watchersOf({ mailing: id })).toEqual([]);
+    expect(await changeWatching({ mailing: 99999 }, JO, true)).toBe(false);
+    expect(await changeWatching({ campaign: "gone" }, JO, true)).toBe(false);
   });
 
   it("names everyone watching any of several mailings once each, to copy an email to", async () => {

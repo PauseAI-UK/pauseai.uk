@@ -3,7 +3,9 @@ import { found } from "@/lib/found";
 import { campaignVersions, getCampaignSummary } from "@/lib/campaigns/campaigns.server";
 import { listLetters } from "@/lib/letters/records.server";
 import { unpublishedDraft } from "@/lib/campaigns/campaign-letters.server";
-import { discardCampaignLetter } from "../../../_components/campaigns/actions";
+import { discardCampaignLetter, watchCampaignNow } from "../../../_components/campaigns/actions";
+import Watching from "../../../_components/email/Watching";
+import { watchersOf } from "@/lib/email/watchers.server";
 import { listAsks } from "@/lib/asks/records.server";
 import { answerLabels } from "@/lib/mailings/fields";
 import { requireStaff } from "@/lib/accounts/auth.server";
@@ -27,18 +29,24 @@ export async function generateMetadata({ params }: Pick<Params, "params">): Prom
  * for a campaign in the code, and its letters, searched and filtered.
  */
 export default async function CampaignPage({ params, searchParams }: Params) {
-  await requireStaff("supporters");
+  const { email } = await requireStaff("supporters");
   const { slug } = await params;
   const campaign = found(await getCampaignSummary(slug));
   const { filter, ...search } = lettersSearch({ ...(await searchParams), campaign: slug });
-  const [letters, { versions, changed }, asks, draft] = await Promise.all([
+  const [letters, { versions, changed }, asks, draft, watchers] = await Promise.all([
     listLetters(filter),
     campaignVersions(slug),
     listAsks(),
     unpublishedDraft(slug),
+    watchersOf({ campaign: slug }),
   ]);
   return (
-    <Page kind="record" under="campaigns" here={campaign.title}>
+    <Page
+      kind="record"
+      under="campaigns"
+      here={campaign.title}
+      corner={<Watching watchers={watchers} you={email} name="slug" value={slug} action={watchCampaignNow} />}
+    >
       <CampaignView
         campaign={campaign}
         versions={versions}

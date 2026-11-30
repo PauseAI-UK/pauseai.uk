@@ -6,6 +6,7 @@ import type { Group } from "../_components/types";
 import { campaignNameGallery } from "@/app/(staff)/staff/_components/CampaignName.gallery";
 import { emailBlockFiltersGallery } from "@/app/(staff)/staff/_components/email/EmailBlockFilters.gallery";
 import { unblockFormGallery } from "@/app/(staff)/staff/_components/email/UnblockForm.gallery";
+import { watchingGallery } from "@/app/(staff)/staff/_components/email/Watching.gallery";
 import { blocksTableGallery } from "@/app/(staff)/staff/_components/oversight/BlocksTable.gallery";
 import { blockHistoryGallery } from "@/app/(staff)/staff/_components/oversight/BlockHistory.gallery";
 import { bounceReasonGallery } from "@/app/(staff)/staff/_components/email/BounceReason.gallery";
@@ -36,6 +37,7 @@ export const staffLetters: Group = {
     ...letterChangesGallery,
     ...mailFoldGallery,
     ...bounceReasonGallery,
+    ...watchingGallery,
     ...blocksTableGallery,
     ...blockHistoryGallery,
     ...unblockFormGallery,

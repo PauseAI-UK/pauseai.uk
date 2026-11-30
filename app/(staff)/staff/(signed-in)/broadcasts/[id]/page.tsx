@@ -7,6 +7,9 @@ import { type ParamValue } from "@/lib/list-params";
 import BroadcastFor from "../../../_components/broadcasts/BroadcastFor";
 import Page from "../../../_components/ui/Page";
 import { broadcastWriterActions } from "../../../_components/broadcasts/writer-actions";
+import { watchBroadcastNow } from "../../../_components/broadcasts/actions";
+import Watching from "../../../_components/email/Watching";
+import { watchersOf } from "@/lib/email/watchers.server";
 
 type Params = {
   params: Promise<{ id: string }>;
@@ -22,9 +25,18 @@ export async function generateMetadata({ params }: Pick<Params, "params">): Prom
 export default async function BroadcastPage({ params, searchParams }: Params) {
   const { email } = await requireStaff("supporters");
   const id = found(rowId((await params).id));
-  const [data, here] = await Promise.all([broadcastPageData(id, await searchParams, email), broadcastCrumb(id)]);
+  const [data, here, watchers] = await Promise.all([
+    broadcastPageData(id, await searchParams, email),
+    broadcastCrumb(id),
+    watchersOf({ mailing: id }),
+  ]);
   return (
-    <Page kind="record" under="broadcasts" here={found(here)}>
+    <Page
+      kind="record"
+      under="broadcasts"
+      here={found(here)}
+      corner={<Watching watchers={watchers} you={email} name="id" value={id} action={watchBroadcastNow} />}
+    >
       <BroadcastFor data={found(data)} actions={broadcastWriterActions} />
     </Page>
   );

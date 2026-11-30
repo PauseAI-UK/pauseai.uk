@@ -64,3 +64,17 @@ export async function watchersOfAny({
   );
   return rows.map((row) => row.email);
 }
+
+/**
+ * Starts `email` watching `watched`, as they pressed Watch, or stops them
+ * (`on`). Says whether it's still there to watch.
+ */
+export async function changeWatching(watched: Watched, email: string, on: boolean): Promise<boolean> {
+  const [there] = await query(
+    "mailing" in watched ? "SELECT 1 FROM mailings WHERE id = $1" : "SELECT 1 FROM campaigns WHERE slug = $1",
+    [column(watched)[1]],
+  );
+  if (!there) return false;
+  await (on ? watch(watched, email, "pressed watch") : stopWatching(watched, email));
+  return true;
+}
