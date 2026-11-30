@@ -32,7 +32,7 @@ export const waitingRoomCopy = {
     } satisfies Record<WaitingState, string>,
 
     // Under the name of someone who hasn't written since asking to join.
-    noReply: "⁂ No reply yet",
+    noReply: "No reply yet",
     heldWhy: "Why it needs checking",
     // When the check couldn't be asked, or no community link was set.
     heldUnasked: "It couldn't be checked automatically.",
