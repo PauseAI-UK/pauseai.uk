@@ -1270,13 +1270,23 @@ Someone in it (`waiting_room`, one row per number) is in one of four states:
   their reply. They're sent the community's link, and nothing more. If WhatsApp won't
   take it, as it's over a day since they last wrote, it isn't sent, and the
   staff page says so; asking to join again sends it. A later message with a postcode
-  or email updates their entry; anything else goes to staff.
+  or email updates their entry, which answers it; anything else waits for
+  staff, who are emailed it with a link to the waiting room.
 - **dismissed**: by staff, for good. Their messages are kept, unanswered,
   and reach neither the check nor staff.
 
-The waiting room page has a tab for each state, newest first, with a
-count only on those held, as they wait for staff. Each person is a row
-showing their reply, which opens on their chat; rows of those held start
+The waiting room page has a tab for each state, newest first. Held's
+tab, To check, has those let in who are waiting for staff too: their
+newest message came after our newest, as kept, and after they were let
+in and last answered (`dealt_by`, `dealt_at`), as timed. Only To check
+is counted, as it waits for staff. On it, staff can reply to anyone,
+while WhatsApp takes our words, within a day of their newest message;
+someone held is still let in or dismissed, and someone let in can be
+marked as needing nothing more. Someone gone quiet can be followed up
+the same way, within a day of their asking. A reply or Nothing to do answers them,
+recording who did it; a postcode or email the site keeps answers them
+too, with no staff member, unless a message before it waits. Each person is a row
+showing their reply, which opens on their chat; rows of those to check start
 open. Every message both ways is kept (`waiting_room_messages`) and shown
 in the chat in the order they came, as theirs are timed by WhatsApp's
 clock and ours by ours. Someone approved who replied has

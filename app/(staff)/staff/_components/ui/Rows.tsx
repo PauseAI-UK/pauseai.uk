@@ -5,11 +5,20 @@ import styles from "./Rows.module.css";
  * What goes in a card that lists things (docs/style-guide.md, "Staff
  * pages"): rows, each ruled from the next, their parts lined up from row
  * to row. `label` names the list for a screen reader, where the card's
- * title doesn't.
+ * title doesn't. `onPage`, for rows straight on the page, with no card
+ * round them, as a job's log has: a rule over the first and under every one.
  */
-export default function Rows({ label, children }: { label?: string; children: ReactNode }) {
+export default function Rows({
+  label,
+  onPage = false,
+  children,
+}: {
+  label?: string;
+  onPage?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <ul className={styles.rows} aria-label={label}>
+    <ul className={onPage ? `${styles.rows} ${styles.onPage}` : styles.rows} aria-label={label}>
       {children}
     </ul>
   );
@@ -49,7 +58,9 @@ export function Row({
  * A row that folds open on what more there is (`children`): its main line,
  * `title`, which `id` names the row by, its `second` and its `end` are the
  * handle, an arrow before them that turns down while it's `open`. Opened,
- * `children` come under the words, as wide as the row.
+ * `children` come under the words, as wide as the row; or, `half`, where
+ * the page's grid has six columns (ui/Grid), half its width, as a thread
+ * beside its history is, as for a chat to reply under.
  */
 export function FoldRow({
   id,
@@ -57,6 +68,7 @@ export function FoldRow({
   second,
   end,
   open,
+  half = false,
   children,
 }: {
   id: string;
@@ -64,6 +76,7 @@ export function FoldRow({
   second?: ReactNode;
   end?: ReactNode;
   open?: boolean;
+  half?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -78,7 +91,7 @@ export function FoldRow({
           </span>
           {end && <span className={styles.foldEnd}>{end}</span>}
         </summary>
-        <div className={styles.opened}>{children}</div>
+        <div className={half ? `${styles.opened} ${styles.half}` : styles.opened}>{children}</div>
       </details>
     </li>
   );

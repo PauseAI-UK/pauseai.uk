@@ -31,6 +31,8 @@ export function WaitingRoomExample({
               letIn: (form) => (log("letIn")(form), Promise.resolve({ ok: true })),
               dismiss: (form) => (log("dismiss")(form), Promise.resolve({ ok: true })),
               setLink: (form) => (log("setLink")(form), Promise.resolve({ ok: true })),
+              answer: (id, draftId, body) => (log("answer")(id, draftId, body), Promise.resolve({ ok: true })),
+              nothing: (form) => (log("nothing")(form), Promise.resolve({ ok: true })),
             }}
           />
         </>

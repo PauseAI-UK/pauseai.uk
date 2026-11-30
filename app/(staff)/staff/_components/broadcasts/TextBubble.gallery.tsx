@@ -1,7 +1,7 @@
 // TextBubble in the component gallery (app/(tools)/gallery/), in the staff broadcasts group (app/(tools)/gallery/_examples/staff-broadcasts.tsx).
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import { exampleLinkCard, examplePictureId, examplePlace, exampleWhatsAppWords } from "./BroadcastWriter.examples";
-import TextBubble, { ChatBubble, ChatWall, LinkedText, TextMessage, TextWords } from "./TextBubble";
+import TextBubble, { ChatBubble, ChatWall, LinkedText, MessageWords, TextMessage, TextWords } from "./TextBubble";
 import { TEMPLATE_FOOTER } from "@/lib/broadcasts/whatsapp-template";
 
 /** Two reply buttons, and a link button. */
@@ -101,6 +101,28 @@ export const textBubbleGallery: Example[] = [
       {
         label: "A text's words, each web address a link",
         render: () => <LinkedText text="Sign up at https://pauseai.uk/join, or www.example.org." />,
+      },
+    ],
+  },
+  {
+    name: "MessageWords",
+    file: "app/(staff)/staff/_components/broadcasts/TextBubble.tsx",
+    variants: [
+      {
+        label: "A WhatsApp message's words; a photo, said over its caption; and one with no words",
+        render: () => (
+          <ChatWall>
+            <ChatBubble when="07:52">
+              <MessageWords kind={null} body="Is there step-free access? See https://pauseai.uk/march" />
+            </ChatBubble>
+            <ChatBubble when="07:53">
+              <MessageWords kind="image" body="The banner" />
+            </ChatBubble>
+            <ChatBubble when="07:54">
+              <MessageWords kind={null} body={null} />
+            </ChatBubble>
+          </ChatWall>
+        ),
       },
     ],
   },

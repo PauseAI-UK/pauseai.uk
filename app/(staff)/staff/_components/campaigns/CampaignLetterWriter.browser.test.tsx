@@ -91,9 +91,11 @@ describe("CampaignLetterWriter", () => {
     const letter = page.getByRole("textbox", { name: mailingsCopy.mailingPages.letter });
     await letter.click();
     await userEvent.keyboard("{Control>}{End}{/Control} Hello again.");
-    await vi.waitFor(() => expect(actions.save).toHaveBeenCalled(), WAIT);
-    const [, , changes] = actions.save.mock.calls[0] as unknown as [number, number, { body: unknown }];
-    expect(JSON.stringify(changes.body)).toContain("Hello again.");
+    // A slow machine can save partway through the typing, so it's the newest save that has it all.
+    await vi.waitFor(() => {
+      const [, , changes] = actions.save.mock.lastCall as unknown as [number, number, { body: unknown }];
+      expect(JSON.stringify(changes.body)).toContain("Hello again.");
+    }, WAIT);
     await expect.element(preview().getByText("Hello again.", { exact: false })).toBeVisible();
   });
 

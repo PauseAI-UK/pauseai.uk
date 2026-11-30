@@ -18,11 +18,10 @@ import { MailingLetter } from "../mailings/MailingLetter";
 import ReplyActions, { type DealAction } from "./ReplyActions";
 import Alert from "../ui/Alert";
 import ReplyReactions, { OurReaction, standingOf, type ReactAction } from "./ReplyReactions";
-import { ChatBubble, ChatWall, LinkedText, TextWords } from "./TextBubble";
+import { ChatBubble, ChatWall, draftBubble, TextWords, MessageWords } from "./TextBubble";
 import ThreadEmail from "../letters/ThreadEmail";
 import ThreadText from "../letters/ThreadText";
 import { firstNameOf, SITE_ACTOR, TEXT_SENDER_NAME } from "@/lib/broadcasts/broadcasts";
-import { kindWords } from "@/lib/broadcasts/whatsapp-messages";
 import styles from "./MessageCopyView.module.css";
 import answerStyles from "../mailings/AnswerableReply.module.css";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
@@ -53,15 +52,6 @@ function startOf({ to, from }: { to: string; from: string }): AnswerStart {
     cursor: greeting.length + 3,
   };
 }
-
-/** An answer to a text being written: a bubble of ours, with no subject. */
-const textShell = (draft: ReactNode) => (
-  <ChatWall>
-    <ChatBubble who={TEXT_SENDER_NAME} when="" ours>
-      {draft}
-    </ChatBubble>
-  </ChatWall>
-);
 
 /** Who a reply is from: their name as their copy had it, when it's from the address the copy went to. */
 const sender = (reply: BroadcastReply, one: MessageCopy) => {
@@ -158,28 +148,16 @@ export default function Reply({
   const text = one.channel === "text";
   const ours = text ? TEXT_SENDER_NAME : named(one.fromName, one.sentFrom);
   const reaction = reply.kind === "reaction";
-  const kind = kindWords(reply.kind);
-  // A text's words as WhatsApp shows them, each web address a link; an email's as the letter pages show one, its
-  // lists, quotes, bold and italics drawn (ThreadText).
-  const said =
-    reply.text &&
-    (text ? (
-      <p className={styles.text}>
-        <LinkedText text={reply.text} />
-      </p>
-    ) : (
-      <div className={styles.emailText}>
-        <ThreadText text={reply.text} />
-      </div>
-    ));
-  // What they sent: for one that's more than words, what it was, over the words it came with; else its words.
-  const words = kind ? (
-    <>
-      <span className={styles.kind}>{kind}</span>
-      {said}
-    </>
+  // What they sent: a text's as WhatsApp shows it (MessageWords); an email's words as the letter pages show one,
+  // its lists, quotes, bold and italics drawn (ThreadText).
+  const words = text ? (
+    <MessageWords kind={reply.kind} body={reply.text} />
+  ) : reply.text ? (
+    <div className={styles.emailText}>
+      <ThreadText text={reply.text} />
+    </div>
   ) : (
-    said || <Muted>{copy.replies.noText}</Muted>
+    <Muted>{copy.replies.noText}</Muted>
   );
   // A reaction's emoji is on our message it's to (theirReaction), so in the thread it's who reacted and when, as ours
   // on theirs is said; one whose emoji wasn't kept says so; then, on a line under, when they took it back, if they did.
@@ -321,7 +299,8 @@ export default function Reply({
       answer={actions.answer}
       // To someone with "Do not email", a warning that it goes all the same.
       warning={reply.doNotEmail && <Alert tone="amber">{copy.replies.doNotEmail}</Alert>}
-      shell={text ? textShell : undefined}
+      shell={text ? draftBubble : undefined}
+      text={text}
       start={
         signer && !text ? startOf({ to: firstNameOf(one.name) ?? copy.fallbacks.firstName, from: signer }) : undefined
       }

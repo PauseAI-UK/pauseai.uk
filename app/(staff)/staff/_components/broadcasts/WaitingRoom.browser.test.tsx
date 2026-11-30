@@ -3,7 +3,10 @@ import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { refused } from "@/lib/form-result";
 import { cameFromWords, waitingRoomCopy } from "@/lib/broadcasts/waiting-room-copy";
+import { broadcastsCopy } from "@/lib/broadcasts/copy";
+import { kindWords } from "@/lib/broadcasts/whatsapp-messages";
 import { staffTime } from "@/lib/staff-time";
+import { mailingsCopy } from "../mailings/copy";
 import { RefusalPlace } from "../ui/ResultForm";
 import WaitingRoom, { CommunityLinkButton, type WaitingRoomActions } from "./WaitingRoom";
 import { WaitingRoomExample } from "./WaitingRoom.gallery.client";
@@ -15,6 +18,7 @@ import {
   exampleLetIn,
   exampleLetInByStaff,
   exampleLink,
+  exampleQuestion,
 } from "./WaitingRoom.examples";
 
 // The page's address, which the place a page says things at its top reads (RefusalPlace).
@@ -25,12 +29,16 @@ vi.mock("next/navigation", () => ({
 }));
 
 const copy = waitingRoomCopy.page;
+const replies = broadcastsCopy.broadcastPages.replies;
+const answers = mailingsCopy.answers;
 
 /** Actions that each give `answer`, recording their forms. */
 const actions = (answer: Awaited<ReturnType<WaitingRoomActions["letIn"]>> = { ok: true }) => ({
   letIn: vi.fn<WaitingRoomActions["letIn"]>(async () => answer),
   dismiss: vi.fn<WaitingRoomActions["dismiss"]>(async () => ({ ok: true })),
   setLink: vi.fn<WaitingRoomActions["setLink"]>(async () => refused("not-a-link")),
+  answer: vi.fn<WaitingRoomActions["answer"]>(async () => ({ ok: true })),
+  nothing: vi.fn<WaitingRoomActions["nothing"]>(async () => ({ ok: true })),
 });
 
 describe("WaitingRoom", () => {
@@ -41,19 +49,125 @@ describe("WaitingRoom", () => {
         <WaitingRoom state="held" people={[exampleHeld]} counts={exampleCounts} actions={sent} />
       </RefusalPlace>,
     );
-    await expect.element(page.getByRole("link", { name: `${copy.tabs.held} 1` })).toBeVisible();
+    await expect.element(page.getByRole("link", { name: `${copy.tabs.held} 2` })).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: copy.tabs["let-in"], exact: true }))
       .toHaveAttribute("href", "/staff/supporters/waiting-room?show=let-in");
     await expect.element(page.getByRole("listitem", { name: "Sam" })).toBeVisible();
     await expect.element(page.getByText(`07700 900456 · ${cameFromWords("footer")}`, { exact: false })).toBeVisible();
     await expect.element(page.getByText(exampleHeld.heldWhy!, { exact: false })).toBeVisible();
-    await expect.element(page.getByText("voice")).toBeVisible();
+    await expect.element(page.getByText(kindWords("voice")!, { exact: true })).toBeVisible();
     await page.getByRole("button", { name: copy.letIn }).click();
     await expect.poll(() => sent.letIn.mock.calls.length).toBe(1);
     expect(sent.letIn.mock.calls[0][0].get("id")).toBe("1");
     await page.getByRole("button", { name: copy.dismiss }).click();
     await expect.poll(() => sent.dismiss.mock.calls.length).toBe(1);
+  });
+
+  it("says WhatsApp won't take a reply to someone held who last wrote over a day ago, and offers none", async () => {
+    await render(<WaitingRoom state="held" people={[exampleHeld]} counts={exampleCounts} actions={actions()} />);
+    await expect.element(page.getByText(replies.windowClosed)).toBeVisible();
+    expect(page.getByRole("button", { name: answers.reply }).elements()).toHaveLength(0);
+  });
+
+  it("answers someone held, while WhatsApp takes it, sending their id and our words, each reply on the end of the chat", async () => {
+    const sent = actions();
+    const held = { ...exampleHeld, answerable: true };
+    const screen = (person: typeof held) => (
+      <WaitingRoom state="held" people={[person]} counts={exampleCounts} actions={sent} />
+    );
+    const { rerender } = await render(screen(held));
+    // Reply, then, once one has gone, Follow up.
+    for (const [button, words] of [
+      [answers.reply, "What brings you to PauseAI?"],
+      [answers.followUp, "Or just say hi again!"],
+    ]) {
+      await page.getByRole("button", { name: button }).click();
+      await page.getByRole("textbox", { name: answers.answerLabel }).fill(words);
+      await page.getByRole("button", { name: answers.send }).click();
+      await expect.element(page.getByText(words, { exact: true })).toBeVisible();
+    }
+    expect(sent.answer.mock.calls[0][0]).toBe(1);
+    expect(JSON.stringify(sent.answer.mock.calls[0][2])).toContain("What brings you to PauseAI?");
+    // Approve and Reject stay beside Reply.
+    await expect.element(page.getByRole("button", { name: copy.letIn })).toBeVisible();
+    // Once the page loads the chat with them in, each is shown once.
+    const kept = ["What brings you to PauseAI?", "Or just say hi again!"].map((body, i) => ({
+      id: 100 + i,
+      at: held.askedAt,
+      ours: true,
+      kind: null,
+      body,
+    }));
+    await rerender(screen({ ...held, messages: [...held.messages, ...kept] }));
+    expect(page.getByText("Or just say hi again!", { exact: true }).elements()).toHaveLength(1);
+  });
+
+  it("offers Follow up once someone let in is answered from here, and no Nothing to do", async () => {
+    await render(
+      <RefusalPlace>
+        <WaitingRoom state="held" people={[exampleQuestion]} counts={exampleCounts} actions={actions()} />
+      </RefusalPlace>,
+    );
+    await page.getByRole("button", { name: answers.reply }).click();
+    await page.getByRole("textbox", { name: answers.answerLabel }).fill("Yes, PauseAI Leeds meets monthly.");
+    await page.getByRole("button", { name: answers.send }).click();
+    await expect.element(page.getByRole("button", { name: answers.followUp })).toBeVisible();
+    expect(page.getByRole("button", { name: replies.nothing }).elements()).toHaveLength(0);
+  });
+
+  it("offers someone gone quiet Follow up, quiet, after Approve and Reject", async () => {
+    const sent = actions();
+    await render(
+      <WaitingRoom
+        state="asked"
+        people={[{ ...exampleAsked, answerable: true }]}
+        counts={exampleCounts}
+        actions={sent}
+      />,
+    );
+    await page.getByText(copy.noReply).click();
+    await expect.element(page.getByRole("button", { name: copy.letIn })).toBeVisible();
+    await page.getByRole("button", { name: answers.followUp }).click();
+    await page.getByRole("textbox", { name: answers.answerLabel }).fill("Still keen to join?");
+    await page.getByRole("button", { name: answers.send }).click();
+    await expect.poll(() => sent.answer.mock.calls.length).toBe(1);
+  });
+
+  it("leaves the chat as it was when a reply doesn't go", async () => {
+    const sent = { ...actions(), answer: vi.fn<WaitingRoomActions["answer"]>(async () => refused("failed")) };
+    await render(
+      <WaitingRoom
+        state="held"
+        people={[{ ...exampleHeld, answerable: true }]}
+        counts={exampleCounts}
+        actions={sent}
+      />,
+    );
+    await page.getByRole("button", { name: answers.reply }).click();
+    await page.getByRole("textbox", { name: answers.answerLabel }).fill("Hello?");
+    await page.getByRole("button", { name: answers.send }).click();
+    await expect.element(page.getByText(answers.notSent.failed)).toBeVisible();
+    // The words are in the box, still open, and nowhere in the chat.
+    expect(page.getByText("Hello?", { exact: true }).elements()).toHaveLength(1);
+  });
+
+  it("shows someone let in who wrote again among those to check, their row open, with Reply and Nothing to do", async () => {
+    const sent = actions();
+    await render(
+      <RefusalPlace>
+        <WaitingRoom state="held" people={[exampleQuestion]} counts={exampleCounts} actions={sent} />
+      </RefusalPlace>,
+    );
+    // Their row's second line is what they've said since our last message.
+    await expect
+      .element(page.getByText("Thanks! Is there a group that meets in Leeds?", { exact: true }).first())
+      .toBeVisible();
+    await expect.element(page.getByRole("button", { name: answers.reply })).toBeVisible();
+    expect(page.getByRole("button", { name: copy.letIn }).elements()).toHaveLength(0);
+    await page.getByRole("button", { name: replies.nothing }).click();
+    await expect.poll(() => sent.nothing.mock.calls.length).toBe(1);
+    expect(sent.nothing.mock.calls[0][0].get("id")).toBe("6");
   });
 
   it("says why it couldn't let someone in", async () => {
@@ -82,8 +196,9 @@ describe("WaitingRoom", () => {
     );
     await expect.element(page.getByText(copy.letInByCheck(staffTime(exampleLetIn.decidedAt!)))).not.toBeVisible();
     // A closed row's second line is their reply, and opening it shows the rest.
-    await page.getByText("I'm a mum of two and AI scares me. LS6 1AA", { exact: true }).click();
-    await page.getByText("Je suis inquiète.", { exact: true }).click();
+    // A closed row's second line comes before the same words in its chat.
+    await page.getByText("I'm a mum of two and AI scares me. LS6 1AA", { exact: true }).first().click();
+    await page.getByText("Je suis inquiète.", { exact: true }).first().click();
     await expect.element(page.getByText(copy.letInByCheck(staffTime(exampleLetIn.decidedAt!)))).toBeVisible();
     await expect.element(page.getByText(copy.linkNotSent)).toBeVisible();
     await expect.element(page.getByRole("listitem", { name: "06 12 34 56 78" })).not.toBeInTheDocument();
@@ -104,7 +219,7 @@ describe("WaitingRoom", () => {
     await expect.element(page.getByText(copy.heldUnasked, { exact: false })).toBeVisible();
   });
 
-  it("cuts a long reply short on its row, voice messages by their kind", async () => {
+  it("cuts a long reply short on its row, a voice message by what it was", async () => {
     const long = `${"Worried about AI ".repeat(12)}and more`;
     await render(
       <WaitingRoom
@@ -123,7 +238,9 @@ describe("WaitingRoom", () => {
         actions={actions()}
       />,
     );
-    await expect.element(page.getByText(/^voice (Worried about AI ){7}Worried about…$/)).toBeVisible();
+    await expect
+      .element(page.getByText(new RegExp(`^${kindWords("voice")} (Worried about AI )+[A-Za-z ]*…$`)))
+      .toBeVisible();
   });
 
   it("says who dismissed someone, and that there's nobody on an empty tab", async () => {

@@ -36,10 +36,19 @@ const isSendKey = (event: KeyboardEvent) => event.key === "Enter" && (event.meta
 /**
  * Reply, in orange: opens the answer to a reply at the foot of the thread
  * (AnswerableReply). Follow up, under our answer to it (`followUp`).
+ * `quiet`, not orange, where another button is the one to press first.
  */
-export function ReplyButton({ write, followUp = false }: { write: () => void; followUp?: boolean }) {
+export function ReplyButton({
+  write,
+  followUp = false,
+  quiet = false,
+}: {
+  write: () => void;
+  followUp?: boolean;
+  quiet?: boolean;
+}) {
   return (
-    <Button variant="primary" size="small" fit type="button" onClick={write}>
+    <Button variant={quiet ? "ghost" : "primary"} size="small" fit type="button" onClick={write}>
       {followUp ? copy.followUp : copy.reply}
     </Button>
   );
@@ -59,7 +68,9 @@ export function ReplyButton({ write, followUp = false }: { write: () => void; fo
  * open, saying why. Discard closes it, its words gone. `warning` goes over
  * the editor. Send waits for words of the staff member's own, beyond
  * `start`. `opened` shows it being written to begin with, as the gallery
- * does, leaving the cursor where it is.
+ * does, leaving the cursor where it is. An answer to a text (`text`) is
+ * written as WhatsApp's words are, with no links, in a box a line or two
+ * high to start with.
  */
 export default function AnswerableReply({
   replyId,
@@ -71,6 +82,7 @@ export default function AnswerableReply({
   start = { doc: EMPTY_MAILING_DOC as JSONContent },
   warning,
   shell,
+  text = false,
   children,
 }: {
   replyId: number;
@@ -82,6 +94,7 @@ export default function AnswerableReply({
   start?: AnswerStart;
   warning?: ReactNode;
   shell?: (draft: ReactNode) => ReactNode;
+  text?: boolean;
   children: (write: (() => void) | undefined) => ReactNode;
 }) {
   const [first] = useState(start);
@@ -138,6 +151,7 @@ export default function AnswerableReply({
         conditions={[]}
         labelledBy={label}
         plain
+        whatsApp={text}
         autoFocus={pressed && (first.cursor ?? true)}
       />
       <div className={`${styles.buttons} ${styles.draftButtons}`}>

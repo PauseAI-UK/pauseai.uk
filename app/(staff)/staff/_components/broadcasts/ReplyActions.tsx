@@ -18,6 +18,32 @@ const listNames = supportersCopy.supporters.filters.lists;
 export type DealAction = (form: FormData) => Promise<FormResult<"gone">>;
 
 /**
+ * Nothing to do, for a message waiting for staff, a reply to a broadcast or
+ * in the waiting room: it sends `fields`, which say which, to `action`,
+ * refused, at the page's top, for one someone else has dealt with since, or
+ * that's gone.
+ */
+export function NothingToDo({
+  action,
+  fields,
+}: {
+  action: (form: FormData) => Promise<FormResult<"gone">>;
+  fields: Record<string, string>;
+}) {
+  return (
+    <ResultForm action={action} says={copy.refusals.deal} atTop={["gone"]}>
+      {Object.entries(fields).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
+      <SubmitButton variant="ghost" size="small" fit>
+        {copy.replies.nothing}
+      </SubmitButton>
+      <Refusal />
+    </ResultForm>
+  );
+}
+
+/**
  * Under a reply waiting for staff: Reply, while its answer isn't open
  * (`write`), Follow up under our answer (`followUp`); Unsubscribe them, the form a supporter's
  * page has, for the list the email's unsubscribe link stops, from what it
@@ -70,17 +96,7 @@ export default function ReplyActions({
         spaced={false}
         end={text}
         before={write && <ReplyButton write={write} followUp={followUp} />}
-        beside={
-          !answered && (
-            <ResultForm action={deal} says={copy.refusals.deal} atTop={["gone"]}>
-              <input type="hidden" name="replyId" value={replyId} />
-              <SubmitButton variant="ghost" size="small" fit name="decision" value="nothing">
-                {copy.replies.nothing}
-              </SubmitButton>
-              <Refusal />
-            </ResultForm>
-          )
-        }
+        beside={!answered && <NothingToDo action={deal} fields={{ replyId: String(replyId), decision: "nothing" }} />}
       />
     </div>
   );

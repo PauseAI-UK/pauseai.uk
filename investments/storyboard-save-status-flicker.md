@@ -13,3 +13,4 @@ Have the storyboard's settling (`tests/storyboard/settle.ts`) wait until no save
 ## Hits
 
 - 2026-11-28: differed from main in a review of a branch that changes nothing on that page, both viewports
+- 2026-11-30: differed from main again on the phone, in a review of the WhatsApp waiting room's replies, ~2 min

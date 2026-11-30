@@ -65,6 +65,27 @@
   clip-path: polygon(0 0, 100% 0, 0 100%);
 }
 
+/* A WhatsApp message's words (MessageWords): their lines
+   kept, a long address broken to fit; and, for one that's more than
+   words, what it was, in grey, a line of its own over them. */
+.messageText {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.messageKind {
+  display: block;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+/* A bubble with no width of its own to give it, such as our answer being
+   written: as wide as the wall, but for the space on the other side. */
+.wide {
+  align-self: stretch;
+}
+
 /* What's beside their bubble, in the space to its right, level with its middle. */
 .beside {
   position: absolute;

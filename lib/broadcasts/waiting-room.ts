@@ -14,6 +14,9 @@ export function isWaitingState(value: string): value is WaitingState {
   return (WAITING_STATES as readonly string[]).includes(value);
 }
 
+/** The waiting room's staff page; its tabs are `?show=` a state. */
+export const WAITING_ROOM_PATH = "/staff/supporters/waiting-room";
+
 /** The waiting room page's tab its `show` asks for: held, unless it names another. */
 export function waitingStateOf(show: string | undefined): WaitingState {
   return show && isWaitingState(show) ? show : "held";

@@ -5,12 +5,13 @@ import type { FormResult } from "@/lib/form-result";
 import { phoneWords } from "@/lib/phone";
 import { staffTime } from "@/lib/staff-time";
 import { cameFromWords, waitingRoomCopy } from "@/lib/broadcasts/waiting-room-copy";
-import { WAITING_STATES, type WaitingState } from "@/lib/broadcasts/waiting-room";
+import { kindWords } from "@/lib/broadcasts/whatsapp-messages";
+import { WAITING_ROOM_PATH, WAITING_STATES, type WaitingState } from "@/lib/broadcasts/waiting-room";
 import type { CommunityLink, DecisionRefusal, WaitingPerson } from "@/lib/broadcasts/waiting-room.server";
 import CommunityLinkForm from "./CommunityLinkForm";
-import { ChatBubble, ChatWall, LinkedText } from "./TextBubble";
+import WaitingAnswer, { type WaitingAnswerActions } from "./WaitingAnswer";
 import Empty from "../ui/Empty";
-import { Card } from "../ui/Grid";
+import Grid, { Card, Column } from "../ui/Grid";
 import Rows, { FoldRow } from "../ui/Rows";
 import { cutAtWord } from "../ui/Shortened";
 import { Refusal, ResultForm } from "../ui/ResultForm";
@@ -21,11 +22,8 @@ import styles from "./WaitingRoom.module.css";
 
 const copy = waitingRoomCopy.page;
 
-/** Where the page is, and which of its tabs. */
-const WAITING_ROOM_PATH = "/staff/supporters/waiting-room";
-
 /** The Server Actions the page's buttons send. */
-export type WaitingRoomActions = {
+export type WaitingRoomActions = WaitingAnswerActions & {
   letIn: (form: FormData) => Promise<FormResult<DecisionRefusal>>;
   dismiss: (form: FormData) => Promise<FormResult<"gone">>;
   setLink: (form: FormData) => Promise<FormResult<"not-a-link">>;
@@ -33,19 +31,6 @@ export type WaitingRoomActions = {
 
 /** Who someone is: their WhatsApp name, else their number as people here write it. */
 const whoOf = (person: WaitingPerson) => person.profileName || phoneWords(person.number);
-
-/** A chat, as WhatsApp shows it: theirs at the left, ours at the right in green. */
-function WaitingChat({ person }: { person: WaitingPerson }) {
-  return (
-    <ChatWall>
-      {person.messages.map((message) => (
-        <ChatBubble key={message.id} ours={message.ours} when={staffTime(message.at)}>
-          {message.body ? <LinkedText text={message.body} /> : <em>{message.kind}</em>}
-        </ChatBubble>
-      ))}
-    </ChatWall>
-  );
-}
 
 /** Who decided, and when: a staff member, or the check. */
 function Decided({ person }: { person: WaitingPerson }) {
@@ -62,7 +47,7 @@ function Decided({ person }: { person: WaitingPerson }) {
 /** Let in and Dismiss, for someone held or who hasn't replied. */
 function Buttons({ person, actions }: { person: WaitingPerson; actions: WaitingRoomActions }) {
   return (
-    <div className={styles.buttons}>
+    <>
       <ResultForm action={actions.letIn} says={copy.refused} atTop={["gone"]}>
         <input type="hidden" name="id" value={person.id} />
         <SubmitButton variant="primary" size="small">
@@ -77,16 +62,22 @@ function Buttons({ person, actions }: { person: WaitingPerson; actions: WaitingR
         </SubmitButton>
         <Refusal />
       </ResultForm>
-    </div>
+    </>
   );
 }
 
-/** What they've said since the message that asked to join, on one line, cut short where it's long; or that they haven't replied. */
+/**
+ * What they've said since the message that asked to join, or for someone
+ * let in who's waiting for staff, since our last message; on one line, cut
+ * short where it's long; or that they haven't replied.
+ */
 function replyLine(person: WaitingPerson): string {
+  const since = person.toAnswer ? person.messages.findLastIndex((message) => message.ours) + 1 : 0;
   const said = person.messages
+    .slice(since)
     .filter((message) => !message.ours)
-    .slice(1)
-    .map((message) => message.body ?? message.kind)
+    .slice(person.toAnswer ? 0 : 1)
+    .map((message) => [kindWords(message.kind), message.body].filter(Boolean).join(" "))
     .join(" ");
   if (!said) return copy.noReply;
   const short = cutAtWord(said, REPLY_LINE);
@@ -98,9 +89,11 @@ const REPLY_LINE = 140;
 
 /**
  * One person, a row: who, their name a link to their supporter page once
- * they're one, their reply, and when they asked or were decided; opened,
- * where from, their chat, and what's become of them, or the buttons to
- * decide. Rows of those to check start open.
+ * they're one, their reply, and when they asked or were decided; opened, a
+ * box as wide as a broadcast's thread, with where from, their chat, and
+ * what's become of them, or the buttons to decide; and for those to check,
+ * the buttons to answer them, the answer under the chat. Rows of those to
+ * check start open.
  */
 function Person({ person, actions }: { person: WaitingPerson; actions: WaitingRoomActions }) {
   const facts = [
@@ -111,7 +104,8 @@ function Person({ person, actions }: { person: WaitingPerson; actions: WaitingRo
   return (
     <FoldRow
       id={`waiting-${person.id}`}
-      open={person.state === "held"}
+      open={person.state === "held" || person.toAnswer}
+      half
       title={
         person.supporterId ? (
           <StaffLink href={`/staff/supporters/${person.supporterId}`}>{whoOf(person)}</StaffLink>
@@ -122,15 +116,22 @@ function Person({ person, actions }: { person: WaitingPerson; actions: WaitingRo
       second={replyLine(person)}
       end={staffTime(person.decidedAt ?? person.askedAt)}
     >
-      <p className={styles.quiet}>{facts.filter(Boolean).join(" · ")}</p>
-      <WaitingChat person={person} />
-      {person.state === "held" && (
-        <p className={styles.why}>
-          <strong>{copy.heldWhy}:</strong> {person.heldWhy ?? copy.heldUnasked}
-        </p>
-      )}
-      {person.decidedAt ? <Decided person={person} /> : <Buttons person={person} actions={actions} />}
-      {person.state === "let-in" && !person.linkSentAt && <p className={styles.quiet}>{copy.linkNotSent}</p>}
+      <Card>
+        <p className={styles.quiet}>{facts.filter(Boolean).join(" · ")}</p>
+        <WaitingAnswer
+          person={person}
+          actions={actions}
+          decide={!person.decidedAt && <Buttons person={person} actions={actions} />}
+        >
+          {person.state === "held" && (
+            <p className={styles.why}>
+              <strong>{copy.heldWhy}:</strong> {person.heldWhy ?? copy.heldUnasked}
+            </p>
+          )}
+          {person.decidedAt && <Decided person={person} />}
+          {person.state === "let-in" && !person.linkSentAt && <p className={styles.quiet}>{copy.linkNotSent}</p>}
+        </WaitingAnswer>
+      </Card>
     </FoldRow>
   );
 }
@@ -174,7 +175,7 @@ export function CommunityLinkButton({
 /**
  * The WhatsApp waiting room, under its page head, whose button is the
  * community's link (CommunityLinkButton): tabs of who's held, let in,
- * dismissed or hasn't replied, with how many are held where there are
+ * dismissed or hasn't replied, with how many are to check where there are
  * any; and the tab's people, newest first, a row each that opens on their
  * chat, and for those not yet decided, buttons to let them in or dismiss
  * them.
@@ -203,13 +204,15 @@ export default function WaitingRoom({
       {people.length === 0 ? (
         <Empty>{copy.none[state]}</Empty>
       ) : (
-        <Card>
-          <Rows label={copy.tabs[state]}>
-            {people.map((person) => (
-              <Person key={person.id} person={person} actions={actions} />
-            ))}
-          </Rows>
-        </Card>
+        <Grid>
+          <Column span={6}>
+            <Rows label={copy.tabs[state]} onPage>
+              {people.map((person) => (
+                <Person key={person.id} person={person} actions={actions} />
+              ))}
+            </Rows>
+          </Column>
+        </Grid>
       )}
     </>
   );

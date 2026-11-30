@@ -594,7 +594,7 @@ export default function MailingEditor({
         role: "textbox",
         "aria-multiline": "true",
         "aria-labelledby": labelledBy,
-        class: whatsApp ? `${styles.editor} ${styles.short}` : styles.editor,
+        class: [styles.editor, whatsApp && styles.short, whatsApp && plain && styles.answer].filter(Boolean).join(" "),
       },
       handleKeyDown: (_, event) => {
         if (whatsApp || !isLinkKey(event)) return false;

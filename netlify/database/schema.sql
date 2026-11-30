@@ -2977,8 +2977,12 @@ CREATE TABLE public.waiting_room (
     link_sent_at timestamp with time zone,
     checking_sent_at timestamp with time zone,
     entry_id bigint,
+    dealt_by text,
+    dealt_at timestamp with time zone,
     CONSTRAINT waiting_room_came_from_check CHECK ((came_from ~ '^[a-z0-9-]{1,40}$'::text)),
     CONSTRAINT waiting_room_check CHECK (((state = ANY (ARRAY['let-in'::text, 'dismissed'::text])) = (decided_at IS NOT NULL))),
+    CONSTRAINT waiting_room_check1 CHECK (((dealt_by IS NULL) OR (dealt_at IS NOT NULL))),
+    CONSTRAINT waiting_room_dealt_by_check CHECK ((dealt_by = lower(dealt_by))),
     CONSTRAINT waiting_room_state_check CHECK ((state = ANY (ARRAY['asked'::text, 'held'::text, 'let-in'::text, 'dismissed'::text])))
 );
 

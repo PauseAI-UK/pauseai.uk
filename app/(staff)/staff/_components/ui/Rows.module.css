@@ -32,6 +32,23 @@
   padding-bottom: 0;
 }
 
+/* Rows on the page, with no card round them: a rule over the first and
+   under every one, each row as padded as any other. */
+.onPage {
+  border-top: 1px solid var(--border);
+}
+
+.onPage > .row,
+.onPage > .row:first-child,
+.onPage > .row:last-child {
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.onPage > .row + .row {
+  border-top: 0;
+}
+
 /* What leads a row, such as its date: on one line, its figures lined up. */
 .lead {
   grid-column: 1;
@@ -142,6 +159,14 @@ details[open] > .handle::before {
   gap: var(--space-3);
   margin-top: var(--space-3);
   margin-inline-start: calc(1rem + var(--space-3));
+}
+
+/* What a row opens on, `half`: half the page's grid where it has six
+   columns, as a thread beside its history is; the row's width below that. */
+@container (min-width: 62.5rem) {
+  .half {
+    max-width: calc((100cqi - var(--grid-gap)) / 2);
+  }
 }
 
 /* A phone: what ends the row goes under its words, beside the arrow's column. */
