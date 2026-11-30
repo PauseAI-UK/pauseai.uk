@@ -31,7 +31,7 @@ export default function Timeline() {
                 questions to the panel.
               </p>
               <p>
-                <a className="inline-link" href="https://luma.com/pauseai-conf-nov26">
+                <a className="inline-link" href="https://luma.com/pauseai-conf-nov26" target="_blank" rel="noreferrer">
                   See the conference programme.
                 </a>
               </p>
