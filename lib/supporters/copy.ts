@@ -149,7 +149,7 @@ export const supportersCopy = {
         // The short reason under the answer, with when, where it came from in the words of `sources` below, and its
         // topic. CiviCRM gives no dates, so its are when we saw it, which is "by" then.
         reasons: {
-          asked: (when: string, source: string) => `Ticked the box on ${source}, ${when}`,
+          asked: (when: string, source: string) => `Agreed on ${source}, ${when}`,
           "signed-up": (when: string) => `Signed up on a paper form, ${when}`,
           "joined-whatsapp": (when: string) => `In our WhatsApp community, uploaded ${when}`,
           wrote: (when: string, source: string) => `Wrote ${source} before it asked about emails, ${when}`,
