@@ -63,9 +63,9 @@ export const broadcastsCopy = {
       // A part for those who wrote to their MP in a campaign, its menu's group, then each campaign by its title.
       wroteGroup: "wrote to their MP",
       wrote: (campaign: string) => `wrote to their MP in “${campaign}”`,
-      // A part for those who registered for an event, past or to come, its menu's group, then each event.
-      registeredGroup: "registered for",
-      registered: (event: string) => `registered for “${event}”`,
+      // A part for those going to an event, past or to come, its menu's group, then each event.
+      registeredGroup: "going to",
+      registered: (event: string) => `going to “${event}”`,
       // A part for those with an MP, its menu's group, then its one choice.
       mpGroup: "Their MP",
       hasMp: "have an MP",
