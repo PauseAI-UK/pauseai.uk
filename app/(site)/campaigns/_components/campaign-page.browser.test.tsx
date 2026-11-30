@@ -4,7 +4,7 @@ import { page } from "vitest/browser";
 import { campaigns, copy } from "@/lib/content/email-your-mp";
 import CampaignContext from "./CampaignContext";
 import CampaignDocs, { DocCard } from "./CampaignDocs";
-import CampaignHero from "./CampaignHero";
+import CampaignHero, { HeroBand } from "./CampaignHero";
 import { saveLookup } from "./draft.client";
 import EmailYourMpSection from "./EmailYourMpSection";
 
@@ -22,6 +22,17 @@ afterEach(() => {
 });
 
 describe("a campaign page's sections", () => {
+  it("heads a campaign staff made with its title alone, with no room under it before the form's band", async () => {
+    const { container } = await render(
+      <HeroBand alone>
+        <h1>Stop the race</h1>
+      </HeroBand>,
+    );
+    await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("Stop the race");
+    expect(getComputedStyle(container.querySelector("section")!).paddingBottom).toBe("0px");
+    expect(getComputedStyle(container.querySelector("h1")!).marginBottom).toBe("0px");
+  });
+
   it("heads the page, with a button down to the form", async () => {
     await render(<CampaignHero title="Regulate AI developers now" campaignSlug={letterToPm.slug} />);
     await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("Regulate AI developers now");
