@@ -1,211 +1,162 @@
 # Messages to the people going to an event
 
-This plan is a draft. The choices still to make are marked O, so they
-can be answered by ID.
-
 ## In short
 
-PauseCon and the lobbying days need to email the people going to an
-event about that event, with things in each email that are theirs
-alone, such as the link to write to their own MP. Today's broadcasts
-can't do that well: every broadcast goes under a consent list, so it
-misses whoever is going but never opted in to our updates. That's
-nobody at a small event, but 7–29% of the guests of the bigger ones.
+PauseCon and the lobbying days need staff to write to everyone going to
+an event, about that event, with things in each message that are the
+person's own, such as the link to write to their MP.
 
-The messages these workflows send are of three kinds, and only one of
-them is new:
+Nothing does that today. Luma's blasts reach everyone going, but can't
+put anything of the person's own in. Our broadcasts can, but each goes
+under a consent list, so it misses whoever is going and never opted in
+to our updates. That's nobody at a small event, and 7–29% of the guests
+at the big ones we counted.
 
-1. **Automatic emails to one person**, such as "your accommodation is
-   approved". The site sends these already, for other things.
-2. **Emails staff write to everyone going to an event, about it**, such
-   as the venue, the plan for the day, or "write to your MP". This is
-   the new thing: event messages.
-3. **Emails that promote something**, such as "you're coming on
-   Saturday, come on Sunday too". These are marketing, and stay as
-   broadcasts under a consent list, as now.
+So broadcasts get one more list to send to, the people going to events.
+A broadcast to it is an **event message**. It reaches everyone going,
+whatever they've opted out of, and stops when they cancel on Luma. This
+is how Luma's own event emails work.
 
-The recommendation is to build event messages as a new kind of
-broadcast, sent to the people going to the events chosen, with no
-consent list and no unsubscribe of their own, as Luma's own event
-emails work.
+## Which messages this is for
 
-## What the workflows send
+The messages PauseCon and the lobbying days send
+(`plans/pausecon-2027.md` and `plans/parliament-lobbying.md`, #496) are
+of four kinds. Only the third is new.
 
-From `plans/pausecon-2027.md` and `plans/parliament-lobbying.md` (#496),
-and what any event needs:
+| Kind | Examples | How it's sent |
+| --- | --- | --- |
+| Luma's own | You're registered. It starts tomorrow. | Luma, as now |
+| Automatic, to one person | We've got your request for a bed. Your bed is approved. | Built with the feature that needs it, such as accommodation |
+| **Event message** | What to know about Saturday. Write to your MP to ask to meet on the lobbying day. What your MP said. Your group and where to meet. The venue has changed. You haven't told us your nights. | **This plan** |
+| Promotion | You're coming Saturday, come Sunday too. | A broadcast under a consent list, as now, with its Event filter |
 
-| Message | To | Sent when | Kind |
-| --- | --- | --- | --- |
-| You're registered for a part, and reminders before it | each guest | they register; before it starts | Luma sends these |
-| We've got your request for a bed, and will get back to you | the person asking | they send the form | 1 |
-| Your bed is approved: tell us your nights | the person approved | staff approve | 1 |
-| We can't offer you a bed | the person declined | staff decline | 1 |
-| You haven't told us your nights yet | those approved without nights | staff choose to send | 2 |
-| What to know about a part: the venue, times, what to bring | those going to it | staff choose to send | 2 |
-| Write to your MP to ask to meet on the lobbying day, with their own link | those going to the lobby | staff choose to send | 2 |
-| What your MP said, and what happens next, depending on the answer | those going to the lobby | staff choose to send | 2 |
-| Your group and where to meet | those going to the lobby | the day before | 2 |
-| The venue or time has changed, or it's cancelled | those going | when it happens | 2 |
-| You're coming Saturday, come Sunday too | those going to any part | staff choose to send | 3 |
+An event message is only about the event. That's what lets it go to
+people who never opted in, or who opted out.
 
-Asking the lobby's guests to write to their MP is an event message. The
-lobbying day is a meeting with their MP, so asking for that meeting is a
-step of the event they signed up for. Asking about anything else, such
-as a bill, would be campaigning, so marketing (kind 3).
-
-## What the rules say
-
-- **Marketing (PECR).** The ICO counts a service message, one that's
-  administrative and has no promotion in it, as outside the direct
-  marketing rules. Adding promotion, even as a side note, makes it
-  marketing. And it counts promoting a campaigning organisation's aims
-  as marketing too. So an event message must stay about the event: no
-  "and join our next action".
-- **Gmail and Yahoo.** Gmail requires a one-click unsubscribe on
-  marketing and subscribed messages from a sender of 5,000 a day, and
-  says transactional messages are excluded. It also says recipients,
-  not Google, decide what a message is, so an event message that reads
-  as marketing will be reported as spam.
-- **Our lawful basis.** `docs/data-protection.md` already gives running
-  events as why we hold Luma registrations, on legitimate interests.
-  Emailing someone about an event they registered for fits that.
-- **WhatsApp.** Meta needs a person's opt-in before a business messages
-  them, and a phone number given to Luma isn't one. So event messages
-  are email only.
+- The ICO puts a message that's administrative, with no promotion in
+  it, outside the marketing rules. Any promotion in it, even a side
+  note, makes it marketing, and so does promoting a campaign's aims.
+- Asking the lobby's guests to write to their MP for a meeting on the
+  day is a step of the event they signed up for, so it's an event
+  message. Asking them to write about a bill would be campaigning, so
+  promotion.
+- `docs/data-protection.md` already gives running events as why we hold
+  Luma registrations.
 
 Sources: the ICO, [Identify direct
 marketing](https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/direct-marketing-guidance/identify-direct-marketing/)
 and [Political
 campaigning](https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/guidance-for-the-use-of-personal-data-in-political-campaigning-1/political-campaigning-opinion-research-and-direct-marketing/);
-Gmail, [Email sender guidelines
-FAQ](https://support.google.com/mail/answer/14229414).
+Luma, [Unfollowing a
+Host](https://help.luma.com/p/unsubscribing-from-a-host).
 
-## Kind 1: automatic emails to one person
+## Who gets one
 
-These are built with each feature that needs them, as the site's other
-automatic emails are (a letter's confirmation, its relayed replies).
-They need no consent and no unsubscribe, and nothing in this plan. The
-accommodation emails belong to the accommodation feature in
-`plans/pausecon-2027.md`.
+- Everyone going to any of the broadcast's events. Going means approved
+  and still on Luma's guest list, as the Event filter counts it.
+- One copy each, however many of the events they're going to. PauseCon
+  is an event a day, so a message about all of it names each day and
+  goes once.
+- By email, or by text to those whose registration has a phone number.
+  A text needs a template WhatsApp has approved, as every text does.
+- Fewer, if staff add the supporters list's other filters, such as
+  their MP's answer.
+- Not a blocked or bounced address, as for every email.
+- **Opting out doesn't stop it.** Someone who has opted out of
+  everything still gets event messages while they're going, so they
+  hear that the venue changed.
 
-## Kind 2: event messages
+## How someone stops them
 
-### The options
+They cancel on Luma. The import then has them as declined, and the next
+message goes without them. Luma's blasts stop for them too.
 
-**A. Luma's blasts.** Staff write it on the event's page on Luma.
-Nothing to build. Luma sends it to the statuses chosen (Going by
-default), by email, text or push as each guest has set. But it can't
-put anything of the guest's own in it, so no MP link, no "your group",
-and nothing by their MP's answer. And it can be sent only until 7 days
-after the event ends.
+The email looks like a Luma blast in this respect.
 
-**B. Today's broadcasts, under a consent list.** Nothing to build. It
-can put in each person's MP and link, and parts by condition. But it
-reaches only those going who are also on the list: everyone at a small
-event, but 71–93% at the big ones we counted.
+- **Its footer** says why it came and how to stop. As a draft, "You're
+  getting this because you're going to PauseCon: Saturday. Not coming?
+  Cancel there. To reach us, reply." Each event the person is going to
+  is named and linked to its page on Luma.
+- **Under that**, a broadcast's usual unsubscribe link, and its usual
+  one-click header, so Gmail shows its Unsubscribe button. They do what
+  they do now, and opt the person out of our lists. Event messages
+  carry on.
+- **A text's STOP** is the same. It opts them out of our text lists,
+  and event texts carry on while they're going.
+- **A reply** asking to stop reaches staff, as replies do now.
 
-**C. A new kind of broadcast: event messages.** Recommended. Everything
-a broadcast does (fields, parts by condition, the writer, scheduling,
-replies), sent to everyone going to the events chosen, whatever lists
-they're on.
+## What's stored
 
-A and B stay as they are, so staff can still use Luma for a quick note
-after an event.
-
-### Who an event message reaches
-
-- **In:** everyone going to any of the events chosen: approved, and
-  still on Luma's guest list, as the Event filter counts them. One
-  copy each, if they're going to several.
-- **Narrowed by** the supporters list's other filters, as any broadcast
-  is: "has a postcode", their MP's answer, and so on.
-- **Out:** a blocked or bounced address, as for every email.
-
-O2. Someone who opted out of everything. Luma's event emails still go
-to them while they're registered: unsubscribing from a host doesn't
-stop emails about an event you're going to. Should ours?
-
-- **O2a. Send to them.** As Luma does. They chose to come.
-- **O2b. Leave them out.** Safer, as "everything" sounds like
-  everything, but they then miss that the venue changed.
-
-Leaning O2a, with the footer saying how to stop (below).
-
-### Unsubscribing
-
-O3. What an event message's footer offers.
-
-- **O3a. No unsubscribe, as Luma does.** The footer says why it came,
-  and how to stop: "You're getting this because you're going to
-  PauseCon: canvassing. Not coming? Say so on Luma, and these stop."
-  Saying Not Going on Luma marks them declined, and the next email goes
-  without them. A reply asking to stop reaches staff, as replies
-  do now. Nothing new to store. Recommended.
-- **O3b. A one-click unsubscribe from this event's emails.** Stops
-  them for that event alone, leaving their RSVP. Needs a new kind of
-  opt-out, kept per event, its page, and handling in replies.
-- **O3c. The usual one-click unsubscribe**, which opts them out of
-  everything. Simple, but a guest who just wants fewer emails loses our
-  updates too.
-
-### What's stored (C, with O3a)
-
-A new table, `broadcast_events`. One row is one event whose people a
-broadcast goes to.
+One new table, `broadcast_events`. A row is one event a broadcast goes
+to the people going to.
 
 | mailing_id | event_id |
 | --- | --- |
-| 41 | evt-pausecon-canvassing |
-| 41 | evt-pausecon-talks |
-| 41 | evt-pausecon-lobbying |
+| 41 | evt-pausecon-saturday |
+| 41 | evt-pausecon-sunday |
 
-`mailings.audience` gains a third value, `events`, beside `politicians`
-and `supporters`. Such a broadcast has no `topic`, as no list: what
-it's about is its events. A check says it has at least one event before
-it's scheduled.
+Broadcast 41 goes to everyone going on either day.
 
-Not stored:
+`mailings.audience` says who a broadcast is to, and gains a third
+value, `guests`, beside `politicians` and `supporters`. A broadcast to
+guests has no `topic`, as it's under no consent list, and at least one
+row in `broadcast_events` before it can be scheduled. It can be an
+email or a text, and be spread over hours, as a supporters broadcast
+can.
 
-- who it reaches, worked out when it sends from the guest lists, as a
+Not stored, and worked out each time:
+
+- who it reaches, from Luma's guest lists when it sends, as a
   supporters broadcast's is from its filter;
-- each guest's status, which is Luma's, as the import keeps it.
+- who has stopped, which is their status on Luma, as the import keeps
+  it. There's no opt-out of event messages.
 
-O3b would add an opt-out list `event`, with the event's ID on the row.
+## What people see
 
-### What people see
+**The writer's List.** After Email or text, the lists have one more,
+Going to events. It's always there, on a blank new broadcast too.
+Choosing it shows the events in the Event filter's picker.
 
-- **An event's page:** its button reads "Email the 212 going", counting
-  everyone an event message would reach, and opens a new one to that
-  event.
-- **The writer:** the To step has a third choice beside the email and
-  text lists, the people going to events. Choosing it shows the events,
-  with the event's page's already chosen, and a line under them: "Only
-  about these events. Anything else is marketing, and goes under a
-  list." The rest of the writer is as for any broadcast.
-- **The email:** the footer from O3, in place of the lists' unsubscribe
-  link.
-- **The broadcasts list:** shows an event message's events where a
+```
+Email or text   [ Email | Text ]
+
+List   ( Updates ?)  ( Updates + Luma ?)  ( Volunteering ?)  (● Going to events ?)
+
+       Events  [ PauseCon: Saturday ✕ ] [ PauseCon: Sunday ✕ ]  [ + Add event ▾ ]
+
+       212 going. 9 have opted out of everything, and get this too.
+       Only about these events. Anything else goes under another list.
+```
+
+The step before sending says the same count again.
+
+**Where one starts.**
+
+| From | Opens |
+| --- | --- |
+| An event's page, "Email the 212 going" | The writer, Going to events chosen, that event picked |
+| Broadcasts, New broadcast | The writer, no list chosen |
+| The supporters list with an Event filter, "Broadcast to these" | The writer under a consent list, as now, for promotion. Changing its list to Going to events picks the filter's events |
+
+**Elsewhere.**
+
+- The broadcasts list shows an event message's events where another
   broadcast shows its list.
-
-### Size
-
-A migration; who it reaches; the writer's To step; the footer; the
-event page's button; the broadcasts list; tests and flows for each.
-About the size of #514.
-
-## Kind 3: promotion
-
-No change. A broadcast under a consent list, as now. Its Event filter
-can choose those going to Saturday, and its parts can speak to those
-not yet going to Sunday.
+- A supporter's page says when the two disagree, as a draft, "Opted out
+  of everything, but still gets messages about PauseCon: Saturday while
+  going."
 
 ## Personal data
 
-- `docs/data-protection.md`: Luma registrations gain a use, emailing
+- `docs/data-protection.md`: Luma registrations gain a use, writing to
   the people going about the event, on the basis they're already held
   on.
-- The privacy policy: a line saying we email people going to an event
-  about it, until they say they're not going.
-- Erasure: nothing new with O3a. With O3b, the per-event opt-outs stay
-  after erasure, as every opt-out does, to stop us emailing the
-  address.
+- The privacy policy: a line saying we write to people going to an
+  event about it until they cancel.
+- Erasure: nothing new.
+
+## Size
+
+A migration, who a broadcast reaches, the writer's List, the footer,
+the event page's button, the broadcasts list and the supporter's page,
+with tests and flows for each. About the size of #514.
