@@ -3,7 +3,13 @@ import { requireStaff } from "@/lib/accounts/auth.server";
 import { waitingRoomCopy } from "@/lib/broadcasts/waiting-room-copy";
 import { waitingStateOf } from "@/lib/broadcasts/waiting-room";
 import { communityLink, waitingRoom } from "@/lib/broadcasts/waiting-room.server";
-import { dismissNow, letInNow, setLinkNow } from "../../../_components/broadcasts/waiting-room-actions";
+import {
+  answerWaitingNow,
+  dismissNow,
+  letInNow,
+  nothingToDoNow,
+  setLinkNow,
+} from "../../../_components/broadcasts/waiting-room-actions";
 import WaitingRoom, { CommunityLinkButton } from "../../../_components/broadcasts/WaitingRoom";
 import Page from "../../../_components/ui/Page";
 import PageHead from "../../../_components/ui/PageHead";
@@ -25,7 +31,13 @@ export default async function WaitingRoomPage({ searchParams }: { searchParams: 
         state={state}
         people={people}
         counts={counts}
-        actions={{ letIn: letInNow, dismiss: dismissNow, setLink: setLinkNow }}
+        actions={{
+          letIn: letInNow,
+          dismiss: dismissNow,
+          setLink: setLinkNow,
+          answer: answerWaitingNow,
+          nothing: nothingToDoNow,
+        }}
       />
     </Page>
   );

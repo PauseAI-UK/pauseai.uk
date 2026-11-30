@@ -1,7 +1,8 @@
 // Made-up people in the WhatsApp waiting room, for the gallery and the tests
 // (WaitingRoom.gallery.tsx, WaitingRoom.browser.test.tsx): one held, one let
-// in by the check, one let in by staff whose link waits, one dismissed, one
-// who hasn't replied; and the community's link.
+// in by the check, one let in by staff whose link waits, one let in who has
+// written again with a question, one dismissed, one who hasn't replied; and
+// the community's link.
 import { waitingRoomCopy } from "@/lib/broadcasts/waiting-room-copy";
 import type { CommunityLink, WaitingPerson } from "@/lib/broadcasts/waiting-room.server";
 
@@ -27,6 +28,9 @@ const person = (id: number, more: Partial<WaitingPerson>): WaitingPerson => ({
   decidedBy: null,
   decidedAt: null,
   linkSentAt: null,
+  dealtBy: null,
+  toAnswer: false,
+  answerable: false,
   supporterId: null,
   messages: [],
   ...more,
@@ -70,6 +74,24 @@ export const exampleLetInByStaff = person(3, {
   messages: chat([false, "Can I join the WhatsApp group?"], [true, texts.welcome], [false, "Je suis inquiète."]),
 });
 
+export const exampleQuestion = person(6, {
+  profileName: "Priya",
+  number: "+447700900789",
+  state: "let-in",
+  decidedAt: at(3),
+  linkSentAt: at(3),
+  supporterId: 9,
+  toAnswer: true,
+  answerable: true,
+  messages: chat(
+    [false, "Hi PauseAI UK, I'd like to join (parents)"],
+    [true, texts.welcome],
+    [false, "I teach computing and want my students to hear about this"],
+    [true, texts.link(LINK)],
+    [false, "Thanks! Is there a group that meets in Leeds?"],
+  ),
+});
+
 export const exampleDismissed = person(4, {
   profileName: "Crypto Gains",
   state: "dismissed",
@@ -88,4 +110,4 @@ export const exampleAsked = person(5, {
   messages: chat([false, "Hi PauseAI UK, I'd like to join (parents)"], [true, texts.welcome]),
 });
 
-export const exampleCounts = { held: 1, "let-in": 37, dismissed: 9, asked: 5 };
+export const exampleCounts = { held: 2, "let-in": 37, dismissed: 9, asked: 5 };

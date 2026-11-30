@@ -9,6 +9,7 @@ import {
   exampleLetIn,
   exampleLetInByStaff,
   exampleLink,
+  exampleQuestion,
 } from "./WaitingRoom.examples";
 
 export const waitingRoomGallery: Example[] = [
@@ -53,6 +54,33 @@ export const waitingRoomGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <WaitingRoomExample state="held" people={[]} />
+          </StaffPage>
+        ),
+      },
+    ],
+  },
+  {
+    name: "WaitingAnswer",
+    file: "app/(staff)/staff/_components/broadcasts/WaitingAnswer.tsx",
+    variants: [
+      {
+        label:
+          "To check: someone let in who wrote again, with Reply and Nothing to do; someone held, Reply beside Approve and Reject",
+        render: () => (
+          <StaffPage as="div">
+            <WaitingRoomExample
+              state="held"
+              people={[exampleQuestion, { ...exampleHeld, answerable: true }]}
+              link={exampleLink}
+            />
+          </StaffPage>
+        ),
+      },
+      {
+        label: "Someone held who last wrote over a day ago, whom WhatsApp won't let us reply to",
+        render: () => (
+          <StaffPage as="div">
+            <WaitingRoomExample state="held" people={[exampleHeld]} link={exampleLink} />
           </StaffPage>
         ),
       },

@@ -5,14 +5,16 @@ import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
 import { notifications, type Notification } from "@/tests/notifications";
 import { addFormEntry } from "@/lib/supporters/form-entries.server";
-import { broadcastsCopy } from "./copy";
+import { docFromText } from "@/lib/letters/format";
 import { waitingRoomCopy, waitingRoomProblems } from "./waiting-room-copy";
 import {
   communityLink,
   dismiss,
   emailHeld,
+  answerWaiting,
   joiningReason,
   letInByStaff,
+  nothingToDo,
   receiveWaitingRoomMessage,
   setCommunityLink,
   waitingRoom,
@@ -224,7 +226,7 @@ describeWithDatabase("the waiting room", () => {
     expect(said.filter((message) => message.words.startsWith(texts.link(LINK)))).toHaveLength(2);
   });
 
-  it("keeps a postcode or email they send later, and sends staff anything else", async () => {
+  it("keeps a postcode or email they send later, and emails staff anything else, with a link to the waiting room", async () => {
     await setLink();
     await asksAndReplies("I'm worried about where AI is heading");
     await receiveWaitingRoomMessage(from("My postcode is E15 by the way"));
@@ -234,8 +236,11 @@ describeWithDatabase("the waiting room", () => {
     expect(sent).toEqual([]);
     await receiveWaitingRoomMessage(from("When is the next march?"));
     await receiveWaitingRoomMessage(from(null));
-    const email = broadcastsCopy.notifications.whatsAppMessage;
+    const email = waitingRoomCopy.questionEmail;
     expect(sent.map((message) => message.Subject)).toEqual([email.subject(JANE), email.subject(JANE)]);
+    expect(sent[0].TextBody).toContain(
+      email.body(JANE, "When is the next march?", "https://pauseai.uk/staff/supporters/waiting-room"),
+    );
   });
 
   it("says nothing to someone dismissed", async () => {
@@ -340,6 +345,72 @@ describeWithDatabase("staff in the waiting room", () => {
     expect(await joiningReason(people[0].supporterId!)).toEqual({ words: REASON, at: expect.any(Date) });
     expect(await joiningReason(people[0].supporterId! + 1)).toBeUndefined();
     expect((await waitingRoom("asked")).people[0]).toMatchObject({ profileName: "", supporterId: null });
+  });
+
+  /** A message from Jane `minutes` from now, as WhatsApp's clock has it. */
+  const soon = (words: string, minutes: number) => from(words, { at: new Date(Date.now() + minutes * 60_000) });
+
+  it("see someone let in who writes again among those to check, counted, till they answer them", async () => {
+    await setLink();
+    await asksAndReplies(REASON);
+    expect((await waitingRoom("held")).people).toEqual([]);
+    await receiveWaitingRoomMessage(soon("Is there a group in Leeds?", 1));
+    const { people, counts } = await waitingRoom("held");
+    expect(counts.held).toBe(1);
+    expect(people[0]).toMatchObject({ number: JANE, state: "let-in", toAnswer: true, answerable: true });
+    // Her postcode after it doesn't answer her question.
+    await receiveWaitingRoomMessage(soon("LS6 1AA", 2));
+    expect((await waitingRoom("held")).people).toHaveLength(1);
+    expect(
+      await answerWaiting(people[0].id, docFromText("Yes, PauseAI Leeds meets monthly."), "Jo@pauseai.uk"),
+    ).toEqual({
+      sent: true,
+    });
+    expect(said.at(-1)).toEqual({ to: JANE, words: "Yes, PauseAI Leeds meets monthly." });
+    expect((await waitingRoom("held")).people).toEqual([]);
+    const [dealt] = await query<{ by: string }>("SELECT dealt_by AS by FROM waiting_room");
+    expect(dealt.by).toBe("jo@pauseai.uk");
+  });
+
+  it("see someone let in among those to check no more once there's nothing to do, till they write again", async () => {
+    await setLink();
+    await asksAndReplies(REASON);
+    await receiveWaitingRoomMessage(soon("Thanks so much!", 1));
+    const id = await janeId();
+    // Staff press it a few minutes after her message.
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 5 * 60_000 });
+    expect(await nothingToDo(id, "jo@pauseai.uk")).toEqual({ ok: true });
+    vi.useRealTimers();
+    expect((await waitingRoom("held")).people).toEqual([]);
+    await receiveWaitingRoomMessage(soon("One more thing: can I bring a friend?", 10));
+    expect((await waitingRoom("held")).people).toHaveLength(1);
+    expect(await nothingToDo(id + 1, "jo@pauseai.uk")).toEqual({ ok: false, reason: "gone" });
+  });
+
+  it("don't see someone let in who only sends their postcode later", async () => {
+    await setLink();
+    await asksAndReplies("I'm worried about where AI is heading");
+    await receiveWaitingRoomMessage(soon("My postcode is E15", 1));
+    expect((await waitingRoom("held")).people).toEqual([]);
+  });
+
+  it("answer someone held, but not with nothing, outside WhatsApp's day, someone dismissed, or when it fails", async () => {
+    await receiveWaitingRoomMessage(from(JOIN));
+    await receiveWaitingRoomMessage(soon("hi", 0));
+    const id = await janeId();
+    const words = docFromText("Hi Jane, what brings you here?");
+    expect(await answerWaiting(id, docFromText(""), "jo@pauseai.uk")).toEqual({ sent: false, reason: "blank" });
+    expect(await answerWaiting(id, "not a doc", "jo@pauseai.uk")).toEqual({ sent: false, reason: "blank" });
+    expect(await answerWaiting(id + 1, words, "jo@pauseai.uk")).toEqual({ sent: false, reason: "gone" });
+    refusing = true;
+    expect(await answerWaiting(id, words, "jo@pauseai.uk")).toEqual({ sent: false, reason: "failed" });
+    refusing = false;
+    expect(await answerWaiting(id, words, "jo@pauseai.uk")).toEqual({ sent: true });
+    expect(await jane()).toMatchObject({ state: "held" });
+    await query("UPDATE waiting_room_messages SET at = at - interval '2 days' WHERE NOT ours");
+    expect(await answerWaiting(id, words, "jo@pauseai.uk")).toEqual({ sent: false, reason: "window" });
+    await dismiss(id, "jo@pauseai.uk");
+    expect(await answerWaiting(id, words, "jo@pauseai.uk")).toEqual({ sent: false, reason: "gone" });
   });
 
   it("are emailed while anyone is held, at most once a day", async () => {

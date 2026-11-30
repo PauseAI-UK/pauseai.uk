@@ -3,7 +3,9 @@ import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { refused } from "@/lib/form-result";
 import { cameFromWords, waitingRoomCopy } from "@/lib/broadcasts/waiting-room-copy";
+import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import { staffTime } from "@/lib/staff-time";
+import { mailingsCopy } from "../mailings/copy";
 import { RefusalPlace } from "../ui/ResultForm";
 import WaitingRoom, { CommunityLinkButton, type WaitingRoomActions } from "./WaitingRoom";
 import { WaitingRoomExample } from "./WaitingRoom.gallery.client";
@@ -15,6 +17,7 @@ import {
   exampleLetIn,
   exampleLetInByStaff,
   exampleLink,
+  exampleQuestion,
 } from "./WaitingRoom.examples";
 
 // The page's address, which the place a page says things at its top reads (RefusalPlace).
@@ -25,12 +28,16 @@ vi.mock("next/navigation", () => ({
 }));
 
 const copy = waitingRoomCopy.page;
+const replies = broadcastsCopy.broadcastPages.replies;
+const answers = mailingsCopy.answers;
 
 /** Actions that each give `answer`, recording their forms. */
 const actions = (answer: Awaited<ReturnType<WaitingRoomActions["letIn"]>> = { ok: true }) => ({
   letIn: vi.fn<WaitingRoomActions["letIn"]>(async () => answer),
   dismiss: vi.fn<WaitingRoomActions["dismiss"]>(async () => ({ ok: true })),
   setLink: vi.fn<WaitingRoomActions["setLink"]>(async () => refused("not-a-link")),
+  answer: vi.fn<WaitingRoomActions["answer"]>(async () => ({ ok: true })),
+  nothing: vi.fn<WaitingRoomActions["nothing"]>(async () => ({ ok: true })),
 });
 
 describe("WaitingRoom", () => {
@@ -41,7 +48,7 @@ describe("WaitingRoom", () => {
         <WaitingRoom state="held" people={[exampleHeld]} counts={exampleCounts} actions={sent} />
       </RefusalPlace>,
     );
-    await expect.element(page.getByRole("link", { name: `${copy.tabs.held} 1` })).toBeVisible();
+    await expect.element(page.getByRole("link", { name: `${copy.tabs.held} 2` })).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: copy.tabs["let-in"], exact: true }))
       .toHaveAttribute("href", "/staff/supporters/waiting-room?show=let-in");
@@ -54,6 +61,50 @@ describe("WaitingRoom", () => {
     expect(sent.letIn.mock.calls[0][0].get("id")).toBe("1");
     await page.getByRole("button", { name: copy.dismiss }).click();
     await expect.poll(() => sent.dismiss.mock.calls.length).toBe(1);
+  });
+
+  it("says WhatsApp won't take a reply to someone held who last wrote over a day ago, and offers none", async () => {
+    await render(<WaitingRoom state="held" people={[exampleHeld]} counts={exampleCounts} actions={actions()} />);
+    await expect.element(page.getByText(replies.windowClosed)).toBeVisible();
+    expect(page.getByRole("button", { name: answers.reply }).elements()).toHaveLength(0);
+  });
+
+  it("answers someone held, while WhatsApp takes it, sending their id and our words", async () => {
+    const sent = actions();
+    await render(
+      <WaitingRoom
+        state="held"
+        people={[{ ...exampleHeld, answerable: true }]}
+        counts={exampleCounts}
+        actions={sent}
+      />,
+    );
+    await page.getByRole("button", { name: answers.reply }).click();
+    await page.getByRole("textbox", { name: answers.answerLabel }).fill("What brings you to PauseAI?");
+    await page.getByRole("button", { name: answers.send }).click();
+    await expect.poll(() => sent.answer.mock.calls.length).toBe(1);
+    expect(sent.answer.mock.calls[0][0]).toBe(1);
+    expect(JSON.stringify(sent.answer.mock.calls[0][2])).toContain("What brings you to PauseAI?");
+    // Approve and Reject stay beside Reply.
+    await expect.element(page.getByRole("button", { name: copy.letIn })).toBeVisible();
+  });
+
+  it("shows someone let in who wrote again among those to check, their row open, with Reply and Nothing to do", async () => {
+    const sent = actions();
+    await render(
+      <RefusalPlace>
+        <WaitingRoom state="held" people={[exampleQuestion]} counts={exampleCounts} actions={sent} />
+      </RefusalPlace>,
+    );
+    // Their row's second line is what they've said since our last message.
+    await expect
+      .element(page.getByText("Thanks! Is there a group that meets in Leeds?", { exact: true }))
+      .toBeVisible();
+    await expect.element(page.getByRole("button", { name: answers.reply })).toBeVisible();
+    expect(page.getByRole("button", { name: copy.letIn }).elements()).toHaveLength(0);
+    await page.getByRole("button", { name: replies.nothing }).click();
+    await expect.poll(() => sent.nothing.mock.calls.length).toBe(1);
+    expect(sent.nothing.mock.calls[0][0].get("id")).toBe("6");
   });
 
   it("says why it couldn't let someone in", async () => {

@@ -1,6 +1,7 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 import { waitingRoomJoinCopy } from "@/lib/content/whatsapp";
 import { waitingRoomCopy } from "@/lib/broadcasts/waiting-room-copy";
+import { mailingsCopy } from "@/app/(staff)/staff/_components/mailings/copy";
 import { FIXTURE_NOW } from "@/lib/server/fixtures/fixture-env.mjs";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { postWhatsAppWebhook } from "../whatsapp-webhooks";
@@ -18,7 +19,8 @@ export const section: Section = { name: "The WhatsApp waiting room", part: "Publ
 // WhatsApp's webhook brings each message, which the fake Claude checks
 // (lib/server/fixtures/fakes/anthropic.ts: a reply of four words or more
 // passes, a shorter one or one with a link is held); and the staff page,
-// where those held are let in or dismissed, and the community's link set.
+// where those held are let in or dismissed, someone let in who writes again
+// is answered, and the community's link set.
 // Each flow's person has a number of their own, and a flow that needs the
 // community's link sets one first, as staff would: without one, joining is
 // closed.
@@ -147,6 +149,33 @@ test("Held, then let in by staff", async ({ page: browser, request, flowDatabase
   await openWaitingRoom(browser, "let-in");
   await expect(browser.getByRole("listitem", { name: "Alex" })).toBeVisible();
   await frame(browser, "Let in by staff");
+});
+
+test("A question after joining", async ({ page: browser, request, flowDatabase }) => {
+  linkSet(flowDatabase);
+  story("Priya asks to join and says why. The check lets her in, and the community's link goes to her.");
+  await messageUs(request, "447700900324", "Priya", "Hi PauseAI UK, I'd like to join (parents)", -10);
+  await messageUs(request, "447700900324", "Priya", "I teach computing and want my students to hear about this", -8);
+  await expect.poll(() => ourNewest("+447700900324")).toContain(LINK);
+  story("Later she writes again with a question. It's no postcode or email, so it waits for staff.");
+  await messageUs(request, "447700900324", "Priya", "Thanks! Is there a group that meets in Leeds?", 1);
+  await logIn(browser, flowDatabase, ["supporters"]);
+  await openWaitingRoom(browser);
+  const priya = browser.getByRole("listitem", { name: "Priya" });
+  await expect(priya.getByText("Thanks! Is there a group that meets in Leeds?", { exact: true })).toBeVisible();
+  await frame(browser, "Her question, among those to check");
+  story("A staff member replies, in a bubble of ours under her chat.");
+  await priya.getByRole("button", { name: mailingsCopy.answers.reply }).click();
+  await priya
+    .getByRole("textbox", { name: mailingsCopy.answers.answerLabel })
+    .fill("Yes! PauseAI Leeds meets on the first Tuesday of each month.");
+  await frame(browser, "Writing the reply");
+  await priya.getByRole("button", { name: mailingsCopy.answers.send }).click();
+  await expect(browser.getByRole("listitem", { name: "Priya" })).toHaveCount(0);
+  story("The reply goes to her by WhatsApp, and she's no longer among those to check.");
+  await expect.poll(() => ourNewest("+447700900324")).toContain("PauseAI Leeds");
+  await frame(browser, "Nobody left to check");
+  await textFrame(browser, OUR_CHAT, { words: ourNewest("+447700900324") }, "Our reply, in WhatsApp");
 });
 
 test("Dismissing an advert", async ({ page: browser, request, flowDatabase }) => {

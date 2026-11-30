@@ -1,6 +1,5 @@
 import "server-only";
 import { textBackend, textSenderNumber } from "./channels.server";
-import { broadcastsCopy } from "./copy";
 import { keptInWords, type KeptWords } from "./whatsapp-messages";
 import { notifyStaff, staffLink } from "@/lib/email/notifications.server";
 import { refused, type FormResult } from "@/lib/form-result";
@@ -11,9 +10,12 @@ import { query } from "@/lib/server/db.server";
 import { sendText } from "@/lib/server/outside-services/whatsapp.server";
 import { problem } from "@/lib/server/problems.server";
 import { addFormEntry } from "@/lib/supporters/form-entries.server";
+import { checkDoc, isBlank, toText } from "@/lib/letters/format";
+import type { AnswerResult } from "@/lib/mailings/answers";
+import { inWindow } from "./answers.server";
 import { checkReply, type Checked } from "./waiting-room-check.server";
 import { waitingRoomCopy, waitingRoomProblems } from "./waiting-room-copy";
-import { asksToJoin, endsAsTheButtons, inviteLink, type WaitingState } from "./waiting-room";
+import { asksToJoin, endsAsTheButtons, inviteLink, WAITING_ROOM_PATH, type WaitingState } from "./waiting-room";
 
 // The waiting room (docs/domain-concepts.md, "The waiting room"): a message
 // asking to join, from a number we don't have in it, starts a chat, and our
@@ -34,6 +36,12 @@ export type WaitingPerson = {
   decidedBy: string | null;
   decidedAt: Date | null;
   linkSentAt: Date | null;
+  /** Who last answered them, a staff member, by a reply or Nothing to do; none for the site itself, or nobody. */
+  dealtBy: string | null;
+  /** Let in, and waiting for staff: their newest message came after our newest and after they were last answered. */
+  toAnswer: boolean;
+  /** Whether WhatsApp still takes words of ours: within a day of their newest message. */
+  answerable: boolean;
   /** The supporter they became once let in. */
   supporterId: number | null;
   messages: ChatMessage[];
@@ -42,11 +50,29 @@ export type WaitingPerson = {
 /** A message in the chat: theirs, or ours, and when, as WhatsApp's clock or ours says. */
 export type ChatMessage = { id: number; at: Date; ours: boolean; kind: string | null; body: string | null };
 
-type Row = Omit<WaitingPerson, "messages" | "supporterId"> & { checkingSentAt: Date | null; entryId: number | null };
+type Row = Omit<WaitingPerson, "messages" | "supporterId" | "answerable"> & {
+  checkingSentAt: Date | null;
+  entryId: number | null;
+  theirsAt: Date | null;
+};
+
+/** Their newest message's time, of person `w`. */
+const THEIRS_AT = "(SELECT max(m.at) FROM waiting_room_messages m WHERE m.person_id = w.id AND NOT m.ours)";
+
+/**
+ * Whether person `w` is let in and waiting for staff: their newest message
+ * came after our newest, as kept, and after they were let in and last
+ * answered, as timed, as greatest() skips an answer there's none of.
+ */
+const TO_ANSWER = `(w.state = 'let-in'
+  AND (SELECT max(m.id) FROM waiting_room_messages m WHERE m.person_id = w.id AND NOT m.ours)
+    > coalesce((SELECT max(m.id) FROM waiting_room_messages m WHERE m.person_id = w.id AND m.ours), 0)
+  AND ${THEIRS_AT} > greatest(w.decided_at, w.dealt_at))`;
 
 const COLUMNS = `w.id::int AS id, w.number, w.profile_name AS "profileName", w.came_from AS "cameFrom",
   w.asked_at AS "askedAt", w.state, w.held_why AS "heldWhy", w.decided_by AS "decidedBy", w.decided_at AS "decidedAt",
-  w.link_sent_at AS "linkSentAt", w.checking_sent_at AS "checkingSentAt", w.entry_id::int AS "entryId"`;
+  w.link_sent_at AS "linkSentAt", w.checking_sent_at AS "checkingSentAt", w.entry_id::int AS "entryId",
+  w.dealt_by AS "dealtBy", coalesce(${TO_ANSWER}, false) AS "toAnswer", ${THEIRS_AT} AS "theirsAt"`;
 
 async function personBy(where: string, value: string | number): Promise<Row | undefined> {
   const [row] = await query<Row>(`SELECT ${COLUMNS} FROM waiting_room w WHERE ${where} = $1`, [value]);
@@ -161,21 +187,30 @@ async function checkAndDecide(person: Row): Promise<void> {
 }
 
 /**
- * A later message from someone let in: their postcode or email, if it gives
- * one, on the entry they became; else, as it answers nothing of ours, to
- * staff, as any such message is.
+ * A later message from someone let in, which came at `at`: their postcode or
+ * email, if it gives one, on the entry they became, which answers it, unless
+ * a message before it waits for staff; else it waits for staff in the
+ * waiting room, who are emailed it.
  */
-async function laterMessage(person: Row, number: string, kept: KeptWords): Promise<void> {
+async function laterMessage(person: Row, number: string, kept: KeptWords, at: Date): Promise<void> {
   const checked = kept.body ? await checkReply(kept.body) : null;
   if (checked?.postcode || checked?.email) {
     await query(
       "UPDATE form_entries SET postcode = coalesce($2, postcode), email = coalesce($3, email) WHERE id = $1",
       [person.entryId, checked.postcode, checked.email],
     );
+    if (!person.toAnswer) {
+      await query("UPDATE waiting_room SET dealt_by = NULL, dealt_at = $2 WHERE id = $1", [person.id, at]);
+    }
     return;
   }
-  const email = broadcastsCopy.notifications.whatsAppMessage;
-  await notifyStaff(email.subject(number), email.body(number, keptInWords(kept)), null, "staff-alert");
+  const email = waitingRoomCopy.questionEmail;
+  await notifyStaff(
+    email.subject(number),
+    email.body(number, keptInWords(kept), staffLink(WAITING_ROOM_PATH, undefined)),
+    null,
+    "staff-alert",
+  );
 }
 
 /** A message to our number, as the webhook has it: from whom, its ID, when, what it says, and the message of ours it quotes. */
@@ -244,7 +279,7 @@ export async function receiveWaitingRoomMessage(incoming: Incoming): Promise<boo
       break;
     case "let-in":
       if (asksToJoin(words)) await sendLink(person);
-      else await laterMessage(person, number, kept);
+      else await laterMessage(person, number, kept, at);
       break;
     case "dismissed":
       break;
@@ -281,6 +316,31 @@ export async function dismiss(id: number, by: string): Promise<FormResult<"gone"
     [id, by, now()],
   );
   return { ok: true };
+}
+
+/**
+ * Sends staff member `by`'s answer, `body`, to person `id`, someone held or
+ * let in, by WhatsApp, which takes it only within a day of their newest
+ * message; sent, it answers them. Refused if they're neither, or have gone.
+ */
+export async function answerWaiting(id: number, body: unknown, by: string): Promise<AnswerResult> {
+  const doc = checkDoc(body);
+  if (!doc || isBlank(doc)) return { sent: false, reason: "blank" };
+  const person = await personBy("w.id", id);
+  if (!person || (person.state !== "held" && person.state !== "let-in")) return { sent: false, reason: "gone" };
+  if (!person.theirsAt || !inWindow(person.theirsAt)) return { sent: false, reason: "window" };
+  if (!(await say(person, toText(doc)))) return { sent: false, reason: "failed" };
+  await query("UPDATE waiting_room SET dealt_by = $2, dealt_at = $3 WHERE id = $1", [id, by.toLowerCase(), now()]);
+  return { sent: true };
+}
+
+/** Marks someone let in as needing nothing more, by staff member `by`. Refused if they've gone. */
+export async function nothingToDo(id: number, by: string): Promise<FormResult<"gone">> {
+  const [done] = await query(
+    "UPDATE waiting_room SET dealt_by = $2, dealt_at = $3 WHERE id = $1 AND state = 'let-in' RETURNING id",
+    [id, by.toLowerCase(), now()],
+  );
+  return done ? { ok: true } : refused("gone");
 }
 
 /** Sets the community's link, by staff member `by`, as pasted: refused if it isn't an invite link. */
@@ -324,24 +384,35 @@ async function withChats(rows: (Row & { supporterId: number | null })[]): Promis
     decidedBy: row.decidedBy,
     decidedAt: row.decidedAt,
     linkSentAt: row.linkSentAt,
+    dealtBy: row.dealtBy,
+    toAnswer: row.toAnswer,
+    answerable: Boolean(row.theirsAt && inWindow(row.theirsAt)),
     supporterId: row.supporterId,
     messages: byPerson.get(row.id)!,
   }));
 }
 
-/** Everyone in one state, newest first (by when they asked, or were decided), with their chats; and how many are in each state. */
+/**
+ * Everyone on one tab, newest first (by when they asked, or were decided),
+ * with their chats; and how many are on each. Held's tab, To check, has
+ * those let in who are waiting for staff too, by their newest message.
+ */
 export async function waitingRoom(
   state: WaitingState,
 ): Promise<{ people: WaitingPerson[]; counts: Record<WaitingState, number> }> {
+  const onTab = state === "held" ? `(w.state = $1 OR ${TO_ANSWER})` : "w.state = $1";
   const rows = await query<Row & { supporterId: number | null }>(
-    `SELECT ${LISTED} WHERE w.state = $1 ORDER BY coalesce(w.decided_at, w.asked_at) DESC, w.id DESC LIMIT 100`,
+    `SELECT ${LISTED} WHERE ${onTab}
+     ORDER BY CASE WHEN ${TO_ANSWER} THEN ${THEIRS_AT} ELSE coalesce(w.decided_at, w.asked_at) END DESC, w.id DESC
+     LIMIT 100`,
     [state],
   );
   const counted = await query<{ state: WaitingState; n: number }>(
-    "SELECT state, count(*)::int AS n FROM waiting_room GROUP BY state",
+    `SELECT state, count(*)::int AS n FROM waiting_room GROUP BY state
+     UNION ALL SELECT 'held', count(*)::int FROM waiting_room w WHERE ${TO_ANSWER}`,
   );
   const counts = { held: 0, "let-in": 0, dismissed: 0, asked: 0 };
-  for (const { state: each, n } of counted) counts[each] = n;
+  for (const { state: each, n } of counted) counts[each] += n;
   return { people: await withChats(rows), counts };
 }
 
@@ -384,10 +455,5 @@ export async function emailHeld(request?: Request): Promise<boolean> {
     [`%${email.subjectEnd}`, new Date(now().getTime() - HELD_EMAIL_HOURS * 60 * 60 * 1000)],
   );
   if (recent) return false;
-  return notifyStaff(
-    email.subject(held),
-    email.body(held, staffLink("/staff/supporters/waiting-room", request)),
-    null,
-    "staff-alert",
-  );
+  return notifyStaff(email.subject(held), email.body(held, staffLink(WAITING_ROOM_PATH, request)), null, "staff-alert");
 }
