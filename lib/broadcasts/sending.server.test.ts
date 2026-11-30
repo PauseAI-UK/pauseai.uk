@@ -209,8 +209,8 @@ describeWithDatabase("sending broadcasts", () => {
     });
     // Jane is going to a second event of the message's, Sam isn't.
     await query(
-      `UPDATE luma_events SET name = 'Lobby & tea', url = 'https://luma.com/lobby' WHERE id = 'evt-1';
-       INSERT INTO luma_events (id, name, url, start_at, access) VALUES ('evt-2', 'Sunday talks', 'https://luma.com/talks', '2026-10-02T18:00:00Z', 'manage');
+      `UPDATE luma_events SET name = 'Lobby & tea', url = 'lobby' WHERE id = 'evt-1';
+       INSERT INTO luma_events (id, name, url, start_at, access) VALUES ('evt-2', 'Sunday talks', 'talks', '2026-10-02T18:00:00Z', 'manage');
        INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at)
        VALUES ('gst-jane-2', 'evt-2', 'usr-jane', 'approved', '2026-09-21T10:00:00Z')`,
     );

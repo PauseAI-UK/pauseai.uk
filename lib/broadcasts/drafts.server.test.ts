@@ -2035,7 +2035,7 @@ describeWithDatabase("broadcasts to supporters", () => {
       vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
       const read = outbox();
       await addFollower("usr-1", "jane@example.com", "Jane Smith");
-      await query("UPDATE luma_events SET name = 'Lobby & tea', url = 'https://luma.com/lobby' WHERE id = 'evt-1'");
+      await query("UPDATE luma_events SET name = 'Lobby & tea', url = 'lobby' WHERE id = 'evt-1'");
       const draft = (await getWrittenBroadcast((await createBroadcastDraft(JO, TO_EVENT, "email"))!))!;
       const email = { ...draft, subject: "Hi", body: EVENT_WORDS };
       await expect(sendBroadcastTest(email, fakeRecipient([], "email"), "me@pauseai.uk")).resolves.toMatchObject({

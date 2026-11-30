@@ -30,10 +30,10 @@ export const testLinks = (): UnsubscribeLinks => ({
 /** An event someone is going to, as an event message's foot names it: its name, and its page on Luma. */
 export type GoingEvent = { name: string; url: string };
 
-/** Events by ID, as an event message's foot names them, soonest first. */
+/** Events by ID, as an event message's foot names them, soonest first: `luma_events.url` is the end of its page's address. */
 export async function goingEvents(ids: string[]): Promise<(GoingEvent & { id: string })[]> {
   return query<GoingEvent & { id: string }>(
-    "SELECT id, name, url FROM luma_events WHERE id = ANY($1) ORDER BY start_at, id",
+    "SELECT id, name, 'https://luma.com/' || url AS url FROM luma_events WHERE id = ANY($1) ORDER BY start_at, id",
     [ids],
   );
 }
