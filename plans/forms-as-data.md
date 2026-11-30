@@ -115,6 +115,40 @@ migration checks, and stops without changing anything if it finds one.
 An entry saved as not asked, with an email and a number, got no answer
 of any kind.
 
+## Open questions
+
+Each can be answered by its ID. The plan above assumes the recommended
+answer.
+
+**Q5. What a tick covers.** The one rule says a tick covers the number an
+entry holds as well as its email. That's wrong for a form that takes a
+mobile for something else, "to reach you on the day" say, beside a box
+that says "by email". PauseCon's sign-up is one step from that: it takes
+a mobile for the day, and has no box yet.
+
+- O1, recommended. Keep the one rule, with a rule for whoever writes a
+  form: a box on a form that takes a number says email and text, as the
+  march's does. A form that needs otherwise is the exception that takes
+  a migration.
+- O2. Each form says what its tick covers. The database then has to be
+  told for each form that differs, by a migration as today, or by a new
+  column on the entry.
+
+**Q6. Old entries with a number.** The rule is safe only if no Email your
+MP or old letter form entry holds a phone number. The code says none
+does, and the migration stops if one does. A count on production, read
+only, would say for certain before anything is built. Shall I run it?
+
+**Q7. A form for each march.** Each march's sign-up is a form of its own,
+so staff can tell November's sign-ups from April's.
+
+- O3, recommended. Leave it so. With this plan a new march is one entry
+  in the file.
+- O4. One march form, with the march worked out from the Luma event the
+  entry registered for. Nothing names a march then, but every entry kept
+  so far would be renamed, and November's rule about phone numbers would
+  need another way to pick November's out.
+
 ## What this doesn't do
 
 - **A box that means something else**, such as events only, or a form
