@@ -49,6 +49,15 @@ describe("the supporters list", () => {
     await expect.element(page.getByTestId("here")).toBeEmptyDOMElement();
   });
 
+  it("on an event's page, starts an event message to those going, with no Consent filter, saying its channel", async () => {
+    await render(
+      <BroadcastSupporters search={supportersSearch({ event: "evt-1" })} total={212} action={nothing} going="email" />,
+    );
+    await expect.element(button(copy.emailGoing(212))).toBeVisible();
+    expect(document.querySelector<HTMLInputElement>('input[name="event"]')!.value).toBe("evt-1");
+    expect(document.querySelector<HTMLInputElement>('input[name="going"]')!.value).toBe("email");
+  });
+
   it("isn't there while choosing for a draft", async () => {
     const choosing = {
       id: 3,

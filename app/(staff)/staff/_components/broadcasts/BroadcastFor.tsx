@@ -2,7 +2,7 @@ import type { BroadcastPageData } from "@/lib/broadcasts/pages.server";
 import type { SupporterChoices } from "@/lib/supporters/records.server";
 import { type Params } from "@/lib/list-params";
 import { Muted } from "@/components/ui/Text";
-import { broadcastTerms } from "@/lib/broadcasts/broadcasts";
+import { toGoing, type BroadcastTerms } from "@/lib/broadcasts/broadcasts";
 import { listFor } from "@/lib/supporters/contact-permissions";
 import { supportersCopy } from "../supporters/copy";
 import BroadcastView, { type BroadcastAction, type RetimeAction } from "./BroadcastView";
@@ -14,21 +14,34 @@ import { mailingsCopy } from "../mailings/copy";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 
 /**
- * The list everyone a broadcast is to is on, from the supporters list's
- * Consent filter, in few words: the list, then its channel. Apart from the
- * other filters, as it's what lets us send it.
+ * The list everyone a broadcast is to is on, in few words: the list, then
+ * its channel; for an event message, that they're going to events. Apart
+ * from the other filters, as it's what lets us send it.
  */
-export function BroadcastContact({ params }: { params: Params }) {
-  const terms = broadcastTerms(params.contact)!;
-  const list = supportersCopy.supporters.filters.lists[listFor(terms.topics)];
+export function BroadcastContact({ terms }: { terms: BroadcastTerms }) {
+  const list = toGoing(terms)
+    ? supportersCopy.supporters.detail.permissions.going.name
+    : supportersCopy.supporters.filters.lists[listFor(terms.topics)];
   return <>{broadcastsCopy.broadcastPages.onList(list, terms.channel)}</>;
 }
 
-/** Who else a broadcast is to, as pills that can't be changed here: the list's filters but Consent, which BroadcastContact says. */
-export function BroadcastWho({ params, choices }: { params: Params; choices: SupporterChoices }) {
+/**
+ * Who else a broadcast is to, as pills that can't be changed here: the list's filters but Consent, which
+ * BroadcastContact says. With none, everyone on its list; an event message (`eventMessage`) with none has no event
+ * yet, so is to no one, and says nothing here.
+ */
+export function BroadcastWho({
+  params,
+  choices,
+  eventMessage = false,
+}: {
+  params: Params;
+  choices: SupporterChoices;
+  eventMessage?: boolean;
+}) {
   const pills = othersThanConsent(params, choices);
-  if (pills.length === 0) return <Muted>{broadcastsCopy.broadcastPages.everyoneOnList}</Muted>;
-  return <Pills pills={pills} label={mailingsCopy.mailingPages.whoLabel} />;
+  if (pills.length > 0) return <Pills pills={pills} label={mailingsCopy.mailingPages.whoLabel} />;
+  return eventMessage ? null : <Muted>{broadcastsCopy.broadcastPages.everyoneOnList}</Muted>;
 }
 
 /** A broadcast's page, as it stands: a draft, to go on writing; one scheduled, sending or sent, where it's got to. */
@@ -45,13 +58,13 @@ export default function BroadcastFor({
   };
 }) {
   if (data.kind === "draft") {
-    const who = <BroadcastWho params={data.filter.params} choices={data.choices} />;
+    const who = <BroadcastWho params={data.filter.params} choices={data.choices} eventMessage={toGoing(data.draft)} />;
     // A new start on a change of channel, as an email's fields and a text's aren't the same.
     return <ChannelWriter key={data.draft.channel} data={data} draft={data.draft} who={who} actions={actions} />;
   }
   const params = data.written.filter.params;
-  const who = <BroadcastWho params={params} choices={data.choices} />;
-  const contact = <BroadcastContact params={params} />;
+  const who = <BroadcastWho params={params} choices={data.choices} eventMessage={toGoing(data.written)} />;
+  const contact = <BroadcastContact terms={data.written} />;
   return (
     <BroadcastView
       data={data}

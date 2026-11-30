@@ -155,6 +155,17 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
     expect(await broadcastPageData(id, {}, JO)).toMatchObject({ unknown: ["event=gone"], count: 0 });
   });
 
+  it("gives an event message's page how many going it reaches, and how many of them are on none of our lists", async () => {
+    await addFollower("usr-1", "jane@example.com", "Jane");
+    await addFollower("usr-2", "sam@example.com", "Sam");
+    await query("UPDATE luma_people SET contact_since = NULL WHERE user_id = 'usr-2'");
+    const id = (await createBroadcastDraft(JO, { event: "evt-1" }, "email"))!;
+    expect(await broadcastPageData(id, {}, JO)).toMatchObject({ kind: "draft", count: 2, offLists: 1 });
+    // In the list of broadcasts, as many.
+    const { groups } = await broadcastsPage();
+    expect(groups.flatMap((group) => group.mailings).find((one) => one.id === id)).toMatchObject({ to: 2 });
+  });
+
   it("says how what sends a draft email stands: hello@'s Gmail connected or not, and what it can send today", async () => {
     const id = (await createBroadcastDraft(JO, EMAIL_FILTER))!;
     await query("UPDATE mailings SET send_by = 'gmail' WHERE id = $1", [id]);

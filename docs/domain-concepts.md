@@ -616,6 +616,26 @@ job all leave broadcasts out.
   then. Until it's sent, the list of broadcasts and the broadcast's page
   count who the filters find now.
 
+- **An event message** is a broadcast under no consent: the last of the
+  writer's lists, Going to events (`mailings.to_going`, with no topic;
+  `toGoing` in `lib/broadcasts/broadcasts.ts`). It goes to everyone going
+  to the events its Event filter names, approved and still on Luma's guest
+  list, whatever lists they're on and whatever they've opted out of, as
+  it's only about those events and so isn't marketing. With no event
+  chosen it's to no one, and can't be scheduled. An event's staff page has
+  a button that starts one to those going to it.
+  - Who: one copy each, to the address of their Luma account, or for a
+    text the number they gave as they registered, the newest registration
+    first. A blocked address gets none.
+  - Sending doesn't wait for CiviCRM or ask it who has stopped. Just before
+    a copy goes, it's skipped if the address is blocked now, or the person
+    is no longer going (`not-going`), as they cancelled or were declined.
+  - Its foot names the events they're going to, each with its page on
+    Luma, where cancelling stops these, as with Luma's own event emails.
+    It keeps a broadcast's unsubscribe link and one-click header, which
+    stop PauseAI UK Updates and leave event messages coming; a text's
+    "stop" stops every text under a list the same way.
+
 - **Fields and parts.** The fields are First name and Name. No field is one
   that every supporter has, so each has a fallback, and a broadcast can be
   scheduled with a field some recipients lack, unlike a mailing to

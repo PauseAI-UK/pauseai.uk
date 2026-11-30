@@ -14,7 +14,15 @@ import { answerReply, reactToReply, type ReactionResult } from "@/lib/broadcasts
 import type { AnswerResult } from "@/lib/mailings/answers";
 import { redirect } from "next/navigation";
 import { looksLikeEmail } from "@/lib/email-address";
-import { choiceTerms, fakeRecipient, finishFits, finishKept, REACTIONS } from "@/lib/broadcasts/broadcasts";
+import {
+  choiceTerms,
+  fakeRecipient,
+  finishFits,
+  finishKept,
+  REACTIONS,
+  toGoing,
+  type BroadcastChannel,
+} from "@/lib/broadcasts/broadcasts";
 import {
   addAttachment,
   deleteDraft,
@@ -82,13 +90,26 @@ function whoFrom(form: FormData): Params {
 }
 
 /**
+ * The channel of the event message a form asks for, in its `going`, which
+ * the form fills in itself: none without it, and thrown when it's no
+ * channel, as that's a bug in the form or a request made up.
+ */
+function goingFrom(form: FormData): BroadcastChannel | undefined {
+  const going = form.get("going");
+  if (going === null || going === "email" || going === "text") return going ?? undefined;
+  throw new Error("A new broadcast's form came with a channel that's none of ours");
+}
+
+/**
  * Makes a draft to everyone the form's filter finds, and opens it; with no
- * Consent filter answered yes, back to the list.
+ * Consent filter answered yes, back to the list. With the form's `going` a
+ * channel, as an event's page sends, an event message by it to those going
+ * to the filter's events.
  */
 export async function newBroadcast(form: FormData): Promise<never> {
   const { email } = await requireStaff("supporters");
   const params = whoFrom(form);
-  const id = await createBroadcastDraft(email, params);
+  const id = await createBroadcastDraft(email, params, goingFrom(form));
   if (!id) redirect(filtersPath("/staff/supporters", params));
   revalidatePath(LIST);
   redirect(pageOf(id));
@@ -96,12 +117,17 @@ export async function newBroadcast(form: FormData): Promise<never> {
 
 /**
  * Makes a draft to everyone who said yes to `consent`, topics answered
- * yes, as New broadcast's Consent is chosen, and opens it. The Consent is
- * one of the writer's own, so thrown when it's none.
+ * yes, as New broadcast's Consent is chosen, and opens it; or, for those
+ * going to events (goingChoice), an event message with no event chosen yet.
+ * The Consent is one of the writer's own, so thrown when it's none.
  */
 export async function newBroadcastWith(consent: string): Promise<never> {
   const { email } = await requireStaff("supporters");
-  const id = await createBroadcastDraft(email, { contact: consent.split(" ") });
+  const terms = choiceTerms(consent);
+  const id =
+    terms && toGoing(terms)
+      ? await createBroadcastDraft(email, {}, terms.channel)
+      : await createBroadcastDraft(email, { contact: consent.split(" ") });
   if (!id) throw new Error("New broadcast's Consent came as none answered yes");
   revalidatePath(LIST);
   redirect(pageOf(id));

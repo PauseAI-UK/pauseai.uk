@@ -1,22 +1,21 @@
 import "server-only";
-import { supportersSearch, type SupportersSearch } from "@/lib/supporters/list-search";
-import { LIST_TOPICS } from "@/lib/supporters/contact-permissions";
-import { listSupporters } from "@/lib/supporters/records.server";
-import { termsValues } from "./broadcasts";
+import { SUPPORTERS_LIST, supportersSearch, type SupportersSearch } from "@/lib/supporters/list-search";
+import { storedFilter } from "@/lib/stored-filters";
+import { audienceSizes } from "./recipients.server";
 
-// Who a broadcast from an event's staff page goes to: those registered for
-// it, as the supporters list's Event filter counts them, by email, under
-// PauseAI UK Updates including Luma, the list an event's news goes to.
+// Who an event message from an event's staff page goes to: everyone going to
+// it, as the supporters list's Event filter counts them, by email, whatever
+// lists they're on.
 
 /**
- * The supporters list's filters for a broadcast to event `eventId`'s guests,
- * and how many supporters they find, for its button.
+ * The supporters list's filters for an event message to those going to
+ * event `eventId`, and how many it would reach now, for its button.
  */
 export async function eventAudience(eventId: string): Promise<{ search: SupportersSearch; total: number }> {
-  const { filter, ...search } = supportersSearch({
-    event: eventId,
-    contact: termsValues({ channel: "email", topics: LIST_TOPICS["updates-luma"] }),
-  });
-  const { total } = await listSupporters(filter);
+  const params = { event: eventId };
+  const search: SupportersSearch = supportersSearch(params);
+  const [total] = await audienceSizes([
+    { filter: storedFilter(SUPPORTERS_LIST, params), terms: { channel: "email", topics: [] } },
+  ]);
   return { search, total };
 }

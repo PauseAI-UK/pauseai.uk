@@ -179,6 +179,91 @@ describeWithDatabase("sending broadcasts", () => {
     ]);
   });
 
+  /** An event message by email to those going to `events`, due at DUE, scheduled by jo, to go by Gmail; its ID. */
+  async function eventMessage(events: string | string[] = "evt-1"): Promise<number> {
+    const id = (await createBroadcastDraft("jo@pauseai.uk", { event: events }, "email"))!;
+    await query(
+      `UPDATE mailings SET subject = 'The venue', body = $2, due_at = $3, state = 'scheduled', send_by = 'gmail' WHERE id = $1`,
+      [id, JSON.stringify(EVENT_WORDS), DUE],
+    );
+    return id;
+  }
+
+  it("sends an event message to everyone going, opted out or not, with no word from CiviCRM, its foot naming their events", async () => {
+    const gmail = recordGmail();
+    let asked = false;
+    server.use(
+      http.post(CHECK, () => {
+        asked = true;
+        return HttpResponse.json({ values: [] });
+      }),
+    );
+    await addFollower("usr-jane", "jane@example.com", "Jane Smith");
+    await addFollower("usr-sam", "sam@example.com", "Sam Jones");
+    await recordOptOut({
+      address: "sam@example.com",
+      list: "all",
+      source: "link",
+      sourceRef: "x",
+      unsubscribedAt: new Date(),
+    });
+    // Jane is going to a second event of the message's, Sam isn't.
+    await query(
+      `UPDATE luma_events SET name = 'Lobby & tea', url = 'https://luma.com/lobby' WHERE id = 'evt-1';
+       INSERT INTO luma_events (id, name, url, start_at, access) VALUES ('evt-2', 'Sunday talks', 'https://luma.com/talks', '2026-10-02T18:00:00Z', 'manage');
+       INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at)
+       VALUES ('gst-jane-2', 'evt-2', 'usr-jane', 'approved', '2026-09-21T10:00:00Z')`,
+    );
+    const id = await eventMessage(["evt-1", "evt-2"]);
+    // No CiviCRM pull has finished, which one under a list would wait for.
+    expect(await startDueBroadcasts()).toEqual([id]);
+    expect(await sendDueBroadcasts(LATER, 1)).toEqual({ sent: 2, skipped: 0, failed: 0, waiting: 0, left: 0 });
+    expect(asked).toBe(false);
+    expect(await copies()).toEqual([
+      { address: "jane@example.com", status: "sent", skip: null, topics: [], sent: true },
+      { address: "sam@example.com", status: "sent", skip: null, topics: [], sent: true },
+    ]);
+    const jane = gmail.find((email) => email.headers.get("to")!.includes("jane@"))!;
+    const sam = gmail.find((email) => email.headers.get("to")!.includes("sam@"))!;
+    const token = /\/api\/unsubscribe\/([\w-]+)>/.exec(jane.headers.get("list-unsubscribe")!)![1];
+    const link = `https://pauseai.uk/contact-preferences/m/${token}`;
+    expect(jane.text).toContain(
+      emailSettingsCopy.goingFooter.text(
+        "Lobby & tea (https://luma.com/lobby) and Sunday talks (https://luma.com/talks)",
+        link,
+      ),
+    );
+    expect(jane.html).toContain(
+      '<a href="https://luma.com/lobby">Lobby &amp; tea</a> and <a href="https://luma.com/talks">Sunday talks</a>',
+    );
+    expect(jane.html).toContain(`href="${link}"`);
+    expect(sam.text).toContain("going to Lobby & tea (https://luma.com/lobby).");
+    expect(sam.text).not.toContain("Sunday talks");
+    expect((await stateOf(id)).state).toBe("sent");
+  });
+
+  it("skips an event message's copy to someone who has cancelled since, or whose address is blocked since", async () => {
+    recordGmail();
+    await addFollower("usr-jane", "jane@example.com", "Jane Smith");
+    await addFollower("usr-sam", "sam@example.com", "Sam Jones");
+    await addFollower("usr-ann", "ann@example.com", "Ann Lee");
+    await eventMessage();
+    await startDueBroadcasts();
+    await query("UPDATE luma_guests SET approval_status = 'declined' WHERE user_id = 'usr-sam'");
+    await recordProblem({ address: "ann@example.com", messageId: null, kind: "hard", reason: "Gone", canReset: true });
+    expect(await sendDueBroadcasts(LATER, 1)).toMatchObject({ sent: 1, skipped: 2 });
+    expect(await copies()).toMatchObject([
+      { address: "ann@example.com", status: "skipped", skip: "blocked" },
+      { address: "jane@example.com", status: "sent", skip: null },
+      { address: "sam@example.com", status: "skipped", skip: "not-going" },
+    ]);
+    // With every copy skipped, none is left to send.
+    await query("UPDATE luma_guests SET removed_at = now() WHERE user_id = 'usr-jane'");
+    await eventMessage();
+    await startDueBroadcasts();
+    expect(await sendDueBroadcasts(LATER, 1)).toMatchObject({ sent: 0 });
+  });
+
   it("puts their MP's name and a link to write to them, by the copy's own token, in an email's part for those with an MP", async () => {
     await query(
       `INSERT INTO postcode_places (postcode, latitude, longitude, place, country, constituency, constituency_checked)
@@ -1141,6 +1226,34 @@ describeWithDatabase("sending texts", () => {
       { id: "wamid.447700900123" },
     ]);
     expect((await stateOf(id)).state).toBe("sent");
+  });
+
+  it("text an event message to the numbers given by those going, but for one not on WhatsApp, asking CiviCRM nothing", async () => {
+    await addFollower("usr-jane", "jane@example.com", "Jane Smith", { phone: "+447700900123" });
+    await addFollower("usr-bo", "bo@example.com", "Bo Kim", { phone: "+447700900126" });
+    // Stopped every text, which an event message goes past.
+    await recordOptOut({
+      address: "+447700900123",
+      list: "all",
+      way: "text",
+      source: "whatsapp",
+      sourceRef: "x",
+      unsubscribedAt: new Date(),
+    });
+    const sent = whatsApp();
+    const id = await text();
+    await query(
+      `UPDATE mailings SET topic = NULL, to_going = true, filter = '{"list": "supporters", "params": {"event": "evt-1"}}' WHERE id = $1`,
+      [id],
+    );
+    expect(await startDueBroadcasts()).toEqual([id]);
+    await query("INSERT INTO whatsapp_unreachable (number) VALUES ('+447700900126')");
+    expect(await sendDueBroadcasts(LATER)).toMatchObject({ sent: 1, skipped: 1 });
+    expect(sent.map((one) => one.to)).toEqual(["447700900123"]);
+    expect(await copies()).toMatchObject([
+      { address: "+447700900123", status: "sent" },
+      { address: "+447700900126", status: "skipped", skip: "not-on-whatsapp" },
+    ]);
   });
 
   it("checks each number just before it goes: an opt-out since, CiviCRM's Do not SMS, or not on WhatsApp skips it", async () => {

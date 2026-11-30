@@ -5,7 +5,7 @@ import type { FormResult } from "@/lib/form-result";
 import { storedFilter } from "@/lib/stored-filters";
 import { type SupportersSearch, SUPPORTERS_LIST } from "@/lib/supporters/list-search";
 import { valuesOf } from "@/lib/list-params";
-import { broadcastTerms } from "@/lib/broadcasts/broadcasts";
+import { broadcastTerms, type BroadcastChannel } from "@/lib/broadcasts/broadcasts";
 import { supporterFiltersOf } from "../supporters/SupportersTable";
 import list from "../politicians/PoliticiansList.module.css";
 import { Refusal, ResultForm } from "../ui/ResultForm";
@@ -26,6 +26,9 @@ function WhoFields({ search }: { search: SupportersSearch }) {
  * Broadcast to N supporters, in the list's count row, counting everyone the
  * filters find, with a Consent filter answered yes: it makes a draft to them
  * and opens the writer. Without one, or while choosing for a draft, none.
+ * With `going` a channel, as on an event's page, it's there whatever the
+ * Consent, and makes an event message by that channel to those going to the
+ * filters' events, `total` being how many that reaches.
  * Its action always goes somewhere else (`action`), so it's refused for
  * nothing; if it throws, the button says so under itself.
  */
@@ -34,19 +37,22 @@ export function BroadcastSupporters({
   total,
   action,
   choosing,
+  going,
 }: {
   search: SupportersSearch;
   total: number;
   action: (form: FormData) => Promise<FormResult<never>>;
   /** The draft the list is choosing for, whose way on is the bar at the foot. */
   choosing?: ChoosingBroadcast;
+  going?: BroadcastChannel;
 }) {
-  if (choosing || !broadcastTerms(search.contact)) return null;
+  if (choosing || !(going || broadcastTerms(search.contact))) return null;
   return (
     <ResultForm action={action} says={{}}>
       <WhoFields search={search} />
+      {going && <input type="hidden" name="going" value={going} />}
       <SubmitButton variant="primary" size="small" fit>
-        {copy.broadcastButton(total)}
+        {going ? copy.emailGoing(total) : copy.broadcastButton(total)}
       </SubmitButton>
       <Refusal />
     </ResultForm>

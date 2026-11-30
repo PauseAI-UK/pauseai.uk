@@ -177,6 +177,85 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
     expect(email.recipients.map((one) => [one.id, one.name])).toEqual([[nobody, null]]);
   });
 
+  const GOING = { channel: "email" as const, topics: [] };
+  const TO_EVENT = { list: "supporters" as const, params: { event: "evt-1" } };
+
+  /** Blocks an address, as one that bounced is. */
+  const block = (address: string) =>
+    query(
+      `WITH p AS (INSERT INTO email_problems (address, kind, at, can_reset) VALUES ($1, 'hard', '2026-10-13T00:00:00Z', false) RETURNING id)
+       INSERT INTO email_blocks (address, problem_id) SELECT $1, id FROM p`,
+      [address],
+    );
+
+  it("sends an event message to everyone going to its events, whatever they've said, but for a blocked address", async () => {
+    const jane = await addFollower("usr-1", "jane@example.com", "Jane Smith");
+    // Never followed the calendar, so on none of our lists.
+    const pat = await addFollower("usr-2", "pat@example.com", "Pat Brown");
+    await query("UPDATE luma_people SET contact_since = NULL WHERE user_id = 'usr-2'");
+    // Opted out of everything.
+    const sam = await addFollower("usr-3", "sam@example.com", "Sam Jones");
+    await query(
+      `INSERT INTO opt_outs (address, list, source, source_ref, unsubscribed_at)
+       VALUES ('sam@example.com', 'all', 'link', 'msg-1', '2026-10-01T00:00:00Z')`,
+    );
+    await addFollower("usr-4", "bob@example.com", "Bob");
+    await block("bob@example.com");
+    await addFollower("usr-5", "ann@example.com", "Ann");
+    await query("UPDATE luma_guests SET approval_status = 'declined' WHERE user_id = 'usr-5'");
+    await refreshSupportersList();
+
+    const { recipients, offLists } = await supporterAudience(TO_EVENT, GOING);
+    expect(recipients.map((one) => [one.id, one.address, one.topics]).sort()).toEqual(
+      [
+        [jane, "jane@example.com", []],
+        [pat, "pat@example.com", []],
+        [sam, "sam@example.com", []],
+      ].sort(),
+    );
+    expect(recipients.find((one) => one.id === jane)!.meets).toContain(registeredFor("evt-1"));
+    // Pat and Sam, whom no broadcast under a list reaches.
+    expect(offLists).toBe(2);
+    // Under a list, nobody is off it.
+    expect((await supporterAudience(TO_EVENT, EMAIL)).offLists).toBe(0);
+  });
+
+  it("sends an event message to no one until it has an event, and narrows it by the list's other filters", async () => {
+    await addFollower("usr-1", "jane@example.com", "Jane Smith");
+    await addFollower("usr-2", "sam@example.com", "Sam Jones");
+    expect((await supporterAudience(FILTER, GOING)).recipients).toEqual([]);
+    // An event it leaves out is none to go to.
+    expect((await supporterAudience({ list: "supporters", params: { event: "!evt-1" } }, GOING)).recipients).toEqual(
+      [],
+    );
+    const narrowed = await supporterAudience({ list: "supporters", params: { event: "evt-1", q: "jane" } }, GOING);
+    expect(narrowed.recipients.map((one) => one.name)).toEqual(["Jane Smith"]);
+  });
+
+  it("sends an event message once to someone going to two events, to their newest registration's address that isn't blocked", async () => {
+    const jane = await addFollower("usr-1", "old@example.com", "Jane Smith");
+    await addFollower("usr-2", "new@example.com", "Jane Smith");
+    await query(
+      `INSERT INTO luma_events (id, name, url, start_at, access) VALUES ('evt-2', 'evt-2', 'evt-2', '2026-10-02T18:00:00Z', 'manage');
+       UPDATE luma_guests SET event_id = 'evt-2', registered_at = '2026-09-25T10:00:00Z' WHERE user_id = 'usr-2';
+       UPDATE supporter_links SET supporter_id = ${jane} WHERE luma_user_id = 'usr-2'`,
+    );
+    await refreshSupportersList();
+    const both = { list: "supporters" as const, params: { event: ["evt-1", "evt-2"] } };
+    expect((await supporterAudience(both, GOING)).recipients.map((one) => [one.id, one.address])).toEqual([
+      [jane, "new@example.com"],
+    ]);
+    await block("new@example.com");
+    expect((await supporterAudience(both, GOING)).recipients.map((one) => one.address)).toEqual(["old@example.com"]);
+  });
+
+  it("texts an event message to the number each gave as they registered, and to none who gave none", async () => {
+    await addFollower("usr-1", "jane@example.com", "Jane", { phone: "07700 900001" });
+    await addFollower("usr-2", "sam@example.com", "Sam");
+    const { recipients } = await supporterAudience(TO_EVENT, { channel: "text", topics: [] });
+    expect(recipients.map((one) => one.address)).toEqual(["+447700900001"]);
+  });
+
   it("counts several broadcasts' recipients at once, as each one's own count does", async () => {
     await addFollower("usr-1", "jane@example.com", "Jane Smith", { phone: "07700 900001" });
     await addFollower("usr-2", "sam@example.com", "Sam Jones");
@@ -187,11 +266,15 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
       { filter: FILTER, terms: { channel: "text" as const, topics: ["events" as const] } },
       { filter: { list: "supporters" as const, params: { q: "jane" } }, terms: EMAIL },
       { filter: { list: "supporters" as const, params: { q: "nobody" } }, terms: EMAIL },
+      // An event message, which reaches Pat too; and one with no event yet.
+      { filter: TO_EVENT, terms: GOING },
+      { filter: FILTER, terms: GOING },
+      { filter: { list: "supporters" as const, params: { q: "sam" } }, terms: EMAIL },
     ];
     const one = await Promise.all(
       broadcasts.map(async ({ filter, terms }) => (await supporterAudience(filter, terms)).recipients.length),
     );
-    expect(one).toEqual([2, 1, 1, 0]);
+    expect(one).toEqual([2, 1, 1, 0, 3, 0, 1]);
     expect(await audienceSizes(broadcasts)).toEqual(one);
     expect(await audienceSizes([])).toEqual([]);
   });

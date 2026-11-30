@@ -12,6 +12,7 @@ import { BASE, expect, frame, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
 import { eventsCopy } from "@/app/(staff)/staff/_components/events/copy";
 import { supportersCopy } from "@/app/(staff)/staff/_components/supporters/copy";
+import { broadcastsCopy } from "@/lib/broadcasts/copy";
 
 export const section: Section = { name: "Events and their owners", part: "Staff pages", order: 120 };
 
@@ -215,11 +216,12 @@ test("An event's page", async ({ page, request, flowDatabase }) => {
   await page.keyboard.press("Escape");
 
   story(
-    "The button over the guests makes a new broadcast by email to those registered who may hear our updates, the declined left out, and opens it to write.",
+    "The button over the guests counts everyone going, whatever lists they're on, the declined left out. It starts an event message to them, an email about this event, and opens it to write.",
   );
-  await guests.getByRole("button", { name: /^Broadcast to/ }).click();
+  await guests.getByRole("button", { name: broadcastsCopy.broadcastPages.emailGoing(4) }).click();
   await expect(page).toHaveURL(/\/staff\/broadcasts\/\d+$/);
-  await frame(page, "The new broadcast to the protest's guests");
+  await expect(page.getByText(broadcastsCopy.broadcastPages.willGetGoing(4, 2, "email"))).toBeVisible();
+  await frame(page, "The new event message to those going to the protest");
 });
 
 /**

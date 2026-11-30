@@ -9,7 +9,7 @@ export const broadcastSupportersGallery: Example[] = [
     file: "app/(staff)/staff/_components/broadcasts/BroadcastSupporters.tsx",
     variants: [
       {
-        label: "With a Consent filter answered yes; without one there's none",
+        label: "With a Consent filter answered yes; without one there's none, but on an event's page, to those going",
         render: () => (
           <StaffPage as="div">
             <BroadcastSupportersExample />

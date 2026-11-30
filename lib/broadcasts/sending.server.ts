@@ -2,9 +2,12 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { FAILURES_TO_STOP } from "./days";
 import {
+  eventsOf,
   mpLinkCampaign,
+  registeredFor,
   REST_MINUTES,
   sendingStopsAt,
+  toGoing,
   waitEndsAt,
   waitStopsAt,
   type BroadcastChannel,
@@ -19,13 +22,14 @@ import { staffTime } from "@/lib/staff-time";
 import { logChange } from "@/lib/server/audit.server";
 import { ON_VARIANT, SEND_AGAIN, TOPICS_OF } from "./drafts.server";
 import { broadcastEmailChannel, textBackend } from "./channels.server";
-import { supporterAudience } from "./recipients.server";
+import { blockedAddresses, supporterAudience } from "./recipients.server";
+import { GOING } from "@/lib/supporters/records.server";
 import { query } from "@/lib/server/db.server";
 import { hashOf } from "@/lib/supporters/email-settings.server";
 import { gmailAccount } from "@/lib/email/gmail-accounts.server";
 import { paced, type ChannelMessage, type ChannelResult } from "@/lib/letters/channels.server";
 import { attachmentsOf } from "@/lib/mailings/drafts.server";
-import { broadcastEmail, copyLinks } from "./email-message.server";
+import { broadcastEmail, copyLinks, goingEvents, type GoingEvent } from "./email-message.server";
 import { withWriteLinks } from "./write-links.server";
 import { newMessageId } from "@/lib/server/mime.server";
 import { notifyStaff, staffLink } from "@/lib/email/notifications.server";
@@ -310,7 +314,8 @@ export async function startDueBroadcasts(): Promise<number[]> {
       await query("UPDATE mailings SET waiting_since = NULL, wait_reason = NULL WHERE id = $1", [broadcast.id]);
       broadcast.waitingSince = null;
     }
-    if (!fresh) {
+    // An event message is under no consent, so it needn't wait for CiviCRM's news of who has stopped.
+    if (!fresh && !toGoing(broadcast)) {
       await wait(broadcast, "pull");
       continue;
     }
@@ -352,8 +357,31 @@ async function answers(copies: Copy[]): Promise<Map<number, "yes" | "blocked" | 
   );
 }
 
+/**
+ * Each copy of an event message's answer now: no for an email address
+ * blocked since it was scheduled, or someone no longer going to any of its
+ * events, as they cancelled or were declined. What they've said yes or no
+ * to isn't asked.
+ */
+async function goingAnswers(broadcast: Due, copies: Copy[]): Promise<Map<number, "yes" | "blocked" | "not-going">> {
+  const [blocked, going] = await Promise.all([
+    broadcast.channel === "email" ? blockedAddresses(copies.map((copy) => copy.address)) : new Set<string>(),
+    query<{ id: number }>(
+      `SELECT c.id::int AS id FROM broadcast_messages c
+       WHERE c.id = ANY($1::bigint[]) AND EXISTS (
+         SELECT 1 FROM luma_guests g JOIN supporter_links k ON k.luma_user_id = g.user_id
+         WHERE k.supporter_id = c.supporter_id AND g.event_id = ANY($2) AND ${GOING})`,
+      [copies.map((copy) => copy.id), eventsOf(broadcast.filter.params)],
+    ),
+  ]);
+  const still = new Set(going.map((row) => row.id));
+  return new Map(
+    copies.map((copy) => [copy.id, blocked.has(copy.address) ? "blocked" : still.has(copy.id) ? "yes" : "not-going"]),
+  );
+}
+
 /** Why a copy didn't go. */
-type SkipReason = "blocked" | "unsubscribed" | "no-permission" | "suppressed" | "not-on-whatsapp";
+type SkipReason = "blocked" | "unsubscribed" | "no-permission" | "suppressed" | "not-on-whatsapp" | "not-going";
 
 async function skip(id: number, reason: SkipReason): Promise<void> {
   await query(
@@ -380,16 +408,26 @@ async function suppressions(values: string[], of: "email" | "phone"): Promise<Su
  * and its files, its unsubscribe link at its foot and in its headers, and
  * its links to write to their MP by the same token.
  */
-function copyMessage(broadcast: Sending, copy: Copy, linkToken: string, attachments: Attachment[]): ChannelMessage {
+function copyMessage(
+  broadcast: Sending,
+  copy: Copy,
+  linkToken: string,
+  attachments: Attachment[],
+  events: (GoingEvent & { id: string })[] | undefined,
+): ChannelMessage {
   return {
     ...broadcastEmail(
       broadcast,
       { address: copy.address, values: withWriteLinks(copy.mergeValues, linkToken) },
       copyLinks(linkToken),
       attachments,
+      // Those of an event message's events they were going to when it started, which its foot names.
+      events?.filter((event) => copy.mergeValues.meets.includes(registeredFor(event.id))),
     ),
     copyId: copy.id,
     messageId: copy.rfcMessageId,
+    // An event message goes whatever they've opted out of, "Do not email" too.
+    ...(events && { transactional: true }),
   };
 }
 
@@ -706,7 +744,8 @@ async function checkCopies(
   copies: Copy[],
   run: BroadcastRun,
 ): Promise<Copy[] | undefined> {
-  const said = await answers(copies);
+  const eventMessage = toGoing(broadcast);
+  const said = eventMessage ? await goingAnswers(broadcast, copies) : await answers(copies);
   const going: Copy[] = [];
   for (const copy of copies) {
     const answer = said.get(copy.id)!;
@@ -717,6 +756,15 @@ async function checkCopies(
     }
   }
   if (going.length === 0) return [];
+  // An event message is under no consent, so CiviCRM isn't asked who has stopped: only a text's number must be on WhatsApp.
+  if (eventMessage) {
+    const off = broadcast.channel === "text" ? await unreachable(going.map((copy) => copy.address)) : new Set<string>();
+    for (const copy of going.filter((one) => off.has(one.address))) {
+      await skip(copy.id, "not-on-whatsapp");
+      run.skipped++;
+    }
+    return going.filter((copy) => !off.has(copy.address));
+  }
   let suppressed: Suppressions;
   try {
     suppressed = await sender.ask(going);
@@ -802,6 +850,7 @@ async function emailSender(broadcast: Sending, gapOverride?: number): Promise<Co
   const gap = gapOverride ?? gapMs;
   const pacedChannel = paced(channel, gap);
   const attachments = await attachmentsOf(broadcast.id);
+  const events = toGoing(broadcast) ? await goingEvents(eventsOf(broadcast.filter.params)) : undefined;
   return {
     gap,
     ready: async () => broadcast.sendBy !== "gmail" || Boolean(await gmailAccount(broadcast.sentFrom)),
@@ -813,7 +862,7 @@ async function emailSender(broadcast: Sending, gapOverride?: number): Promise<Co
       ),
     blocked: blockedEmails,
     send: async (copy) =>
-      pacedChannel.send(copyMessage(broadcast, copy, await newToken(copy), attachments), "broadcast"),
+      pacedChannel.send(copyMessage(broadcast, copy, await newToken(copy), attachments, events), "broadcast"),
   };
 }
 

@@ -488,6 +488,8 @@ describeWithDatabase("send to an address with “Do not email”", () => {
     const email = { From: "a@notify.pauseai.uk", To: "jo@example.org", Subject: "S", TextBody: "T" };
     expect(await send(email, "mailing")).toEqual({ sent: false, reason: "blocked" });
     expect(await send(email, "preferences-link")).toMatchObject({ sent: true });
+    // An event message's copy, a broadcast to someone going to the event it's about.
+    expect(await send(email, "broadcast", null, { transactional: true })).toMatchObject({ sent: true });
   });
 });
 

@@ -9,7 +9,8 @@ export const broadcastConsentGallery: Example[] = [
     file: "app/(staff)/staff/_components/broadcasts/BroadcastConsent.tsx",
     variants: [
       {
-        label: "Said yes to: none chosen yet, then one with words of its own, so only by email",
+        label:
+          "Said yes to: none chosen yet, then one with words of its own, so only by email, then those going to events",
         render: () => (
           <StaffPage as="div">
             <BroadcastConsentExample />

@@ -231,6 +231,25 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/staff/broadcasts");
   });
 
+  it("makes an event message from an event's page's form, to those going, whatever the Consent, and throws on a channel that's none", async () => {
+    const to = await expectRedirect(() => newBroadcast(form({ event: "evt-1", going: "email" })));
+    const id = Number(to.split("/").at(-1));
+    expect(await getWrittenBroadcast(id)).toMatchObject({
+      channel: "email",
+      topics: [],
+      filter: { params: { event: "evt-1" } },
+    });
+    await expect(newBroadcast(form({ event: "evt-1", going: "post" }))).rejects.toThrow(
+      "a channel that's none of ours",
+    );
+  });
+
+  it("makes an event message with no event yet, under New broadcast's list of those going, and opens it", async () => {
+    const to = await expectRedirect(() => newBroadcastWith("text:going"));
+    const id = Number(to.split("/").at(-1));
+    expect(await getWrittenBroadcast(id)).toMatchObject({ channel: "text", topics: [], filter: { params: {} } });
+  });
+
   it("copies a broadcast to a new draft and opens it, and says one has gone", async () => {
     const id = await draft();
     const to = await expectRedirect(() => copyBroadcastNow(form({ id: String(id) })));

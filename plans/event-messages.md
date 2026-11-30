@@ -87,22 +87,32 @@ The email looks like a Luma blast in this respect.
 
 ## What's stored
 
-One new table, `broadcast_events`. A row is one event a broadcast goes
-to the people going to.
+No new table. An event message is a row of `mailings`, as every
+broadcast is, with two things that mark it.
 
-| mailing_id | event_id |
-| --- | --- |
-| 41 | evt-pausecon-saturday |
-| 41 | evt-pausecon-sunday |
+- **`to_going`**, a new column, true for an event message. It then has
+  no `topic`, as it's under no consent list. A broadcast to supporters
+  has a topic or `to_going`, never both.
+- **Its events** are its Event filter's, in `filter`, where a
+  broadcast's other filters are. The supporters list's Event filter
+  already takes several events and counts only those going.
 
-Broadcast 41 goes to everyone going on either day.
+| id | audience | channel | topic | to_going | filter |
+| --- | --- | --- | --- | --- | --- |
+| 41 | supporters | email | | true | event: PauseCon Saturday, PauseCon Sunday |
+| 42 | supporters | email | newsletter | false | event: PauseCon Saturday |
 
-`mailings.audience` says who a broadcast is to, and gains a third
-value, `guests`, beside `politicians` and `supporters`. A broadcast to
-guests has no `topic`, as it's under no consent list, and at least one
-row in `broadcast_events` before it can be scheduled. It can be an
-email or a text, and be spread over hours, as a supporters broadcast
-can.
+Broadcast 41 is an event message to everyone going on either day.
+Broadcast 42 is promotion, to those going on Saturday who are on
+Updates.
+
+A table of a broadcast's events would have kept the same events as the
+filter does, with rules to keep the two in step, so there isn't one. The
+audience stays `supporters`, as those going are supporters, and every
+page and job that handles a broadcast handles an event message.
+
+A copy not sent because the person cancelled after it was scheduled is
+skipped as `not-going`, a new reason beside `blocked` and the others.
 
 Not stored, and worked out each time:
 
@@ -114,21 +124,26 @@ Not stored, and worked out each time:
 ## What people see
 
 **The writer's List.** After Email or text, the lists have one more,
-Going to events. It's always there, on a blank new broadcast too.
-Choosing it shows the events in the Event filter's picker.
+Going to events, with a ? saying what it means. It's always there, on a
+blank new broadcast too. Under the list, the events show as the Event
+filter's pill, with the count of those going and what an event message
+may be about.
 
 ```
 Email or text   [ Email | Text ]
 
 List   ( Updates ?)  ( Updates + Luma ?)  ( Volunteering ?)  (● Going to events ?)
 
-       Events  [ PauseCon: Saturday ✕ ] [ PauseCon: Sunday ✕ ]  [ + Add event ▾ ]
+       [ Event: PauseCon Saturday or PauseCon Sunday ]   [ Change who ]
 
-       212 going. 9 have opted out of everything, and get this too.
+       212 people going will be emailed, 9 of them on none of our lists.
        Only about these events. Anything else goes under another list.
 ```
 
-The step before sending says the same count again.
+With no event yet, the button reads Choose events, and the draft says
+to choose one before it can be scheduled. The button opens the
+supporters list, choosing for the draft, where the Event filter picks
+them.
 
 **Where one starts.**
 
@@ -136,15 +151,20 @@ The step before sending says the same count again.
 | --- | --- |
 | An event's page, "Email the 212 going" | The writer, Going to events chosen, that event picked |
 | Broadcasts, New broadcast | The writer, no list chosen |
-| The supporters list with an Event filter, "Broadcast to these" | The writer under a consent list, as now, for promotion. Changing its list to Going to events picks the filter's events |
+| The supporters list with an Event filter, "Broadcast to these" | The writer under a consent list, as now, for promotion. Changing its list to Going to events keeps the filter's events |
 
-**Elsewhere.**
+**Elsewhere.** A broadcast's page, once scheduled or sent, says "Going
+to events, by email" where another says its list.
 
-- The broadcasts list shows an event message's events where another
-  broadcast shows its list.
-- A supporter's page says when the two disagree, as a draft, "Opted out
-  of everything, but still gets messages about PauseCon: Saturday while
-  going."
+## Left to do
+
+- The events picked in the writer itself, as chips with Add event,
+  rather than on the supporters list.
+- A supporter's page saying when they've opted out of everything but
+  still get messages about an event while going.
+- The step before sending saying again how many are on none of our
+  lists.
+- The words: every line of copy here is a draft.
 
 ## Personal data
 
@@ -157,6 +177,5 @@ The step before sending says the same count again.
 
 ## Size
 
-A migration, who a broadcast reaches, the writer's List, the footer,
-the event page's button, the broadcasts list and the supporter's page,
-with tests and flows for each. About the size of #514.
+A migration, who a broadcast reaches, how it sends, the writer's List,
+the footer and the event page's button, with tests and flows for each.

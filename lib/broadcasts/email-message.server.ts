@@ -2,6 +2,8 @@ import "server-only";
 import { emailSettingsCopy } from "@/lib/content/email-settings";
 import { checkMailingDoc, type MailingRecipientValues } from "@/lib/mailings/doc";
 import { emailFor } from "@/lib/mailings/drafts.server";
+import { escapeHtml } from "@/lib/letters/format";
+import { query } from "@/lib/server/db.server";
 import { siteUrl } from "@/lib/site-url.server";
 import type { ChannelMessage } from "@/lib/letters/channels.server";
 import type { Attachment } from "@/lib/server/outside-services/postmark.server";
@@ -25,25 +27,62 @@ export const testLinks = (): UnsubscribeLinks => ({
   oneClick: siteUrl("/api/unsubscribe/test-copy", undefined).toString(),
 });
 
+/** An event someone is going to, as an event message's foot names it: its name, and its page on Luma. */
+export type GoingEvent = { name: string; url: string };
+
+/** Events by ID, as an event message's foot names them, soonest first. */
+export async function goingEvents(ids: string[]): Promise<(GoingEvent & { id: string })[]> {
+  return query<GoingEvent & { id: string }>(
+    "SELECT id, name, url FROM luma_events WHERE id = ANY($1) ORDER BY start_at, id",
+    [ids],
+  );
+}
+
+/** Names as a list in words: "A", "A and B", "A, B and C". */
+function inWords(names: string[]): string {
+  const last = names[names.length - 1];
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} ${emailSettingsCopy.listAnd} ${last}` : last;
+}
+
+/**
+ * An email's foot, plain and as HTML: for a broadcast under a consent list,
+ * that they said we could email them; for an event message, the events
+ * they're `going` to, each with its page on Luma, where cancelling stops
+ * these. Either way with the link to unsubscribe from our lists.
+ */
+function footerOf(links: UnsubscribeLinks, going: GoingEvent[] | undefined): { text: string; html: string } {
+  const { footer, goingFooter } = emailSettingsCopy;
+  if (!going) return { text: footer.text(links.settings), html: footer.html(links.settings) };
+  return {
+    text: goingFooter.text(inWords(going.map((event) => goingFooter.eventText(event.name, event.url))), links.settings),
+    html: goingFooter.html(
+      inWords(going.map((event) => `<a href="${escapeHtml(event.url)}">${escapeHtml(event.name)}</a>`)),
+      links.settings,
+    ),
+  };
+}
+
 /**
  * A broadcast's email as one person gets it: its words for them and its
  * files, from its sender, with its unsubscribe links at its foot and in its
- * headers.
+ * headers. An event message's foot names the events they're `going` to
+ * (footerOf).
  */
 export function broadcastEmail(
   broadcast: { subject: string; body: unknown; sentFrom: string; fromName: string },
   to: { address: string; values: MailingRecipientValues & { name: string | null } },
   links: UnsubscribeLinks,
   attachments: Attachment[],
+  going?: GoingEvent[],
 ): ChannelMessage {
   const { html, text } = emailFor({ subject: broadcast.subject, body: checkMailingDoc(broadcast.body)! }, to.values);
-  const footer = emailSettingsCopy.footer;
+  const footer = footerOf(links, going);
   return {
     from: { name: broadcast.fromName, address: broadcast.sentFrom },
     to: { name: to.values.name, address: to.address },
     subject: broadcast.subject,
-    text: `${text}\n\n--\n${footer.text(links.settings)}`,
-    html: `${html}<hr><p style="font-size:13px;color:#666">${footer.html(links.settings)}</p>`,
+    text: `${text}\n\n--\n${footer.text}`,
+    html: `${html}<hr><p style="font-size:13px;color:#666">${footer.html}</p>`,
     attachments,
     headers: [
       { Name: "List-Unsubscribe", Value: `<${links.oneClick}>` },

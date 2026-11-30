@@ -68,6 +68,12 @@ export type SendOptions = {
   stream?: PostmarkStream;
   /** The copy of a broadcast it is, kept with the try. */
   copyId?: number;
+  /**
+   * Whether it's about something the person signed up to, whatever its
+   * purpose, so it goes even to an address with "Do not email", as
+   * TRANSACTIONAL's do: an event message's copy, to someone going.
+   */
+  transactional?: boolean;
 };
 
 /**
@@ -228,7 +234,16 @@ export async function sendWith(
   written: Email,
   purpose: Purpose,
   letterId: number | null = null,
-  { backend = { name: "postmark" }, sender, messageId, raw, threadId: joins, stream, copyId }: SendOptions = {},
+  {
+    backend = { name: "postmark" },
+    sender,
+    messageId,
+    raw,
+    threadId: joins,
+    stream,
+    copyId,
+    transactional = TRANSACTIONAL.has(purpose),
+  }: SendOptions = {},
 ): Promise<SendResult> {
   const email = withHtml(written);
   const address = bareAddress(email.To);
@@ -254,7 +269,7 @@ export async function sendWith(
         copyId ?? null,
       ],
     );
-  if ((await isBlocked(address)) || (!TRANSACTIONAL.has(purpose) && (await doesNotEmail(address)))) {
+  if ((await isBlocked(address)) || (!transactional && (await doesNotEmail(address)))) {
     await log("refused");
     return { sent: false, reason: "blocked" };
   }

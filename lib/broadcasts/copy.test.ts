@@ -52,6 +52,10 @@ describe("the words of messages to supporters", () => {
     expect(copy.schedule(1, "email")).not.toEqual(copy.schedule(2, "email"));
     expect(copy.willGet(1, "email")).toBe("1 supporter will be emailed.");
     expect(copy.willGet(2, "text")).toBe("2 supporters will be texted.");
+    // An event message's: how many going, by its channel, and how many only it reaches, if any.
+    expect(copy.willGetGoing(212, 9, "email")).toMatch(/212 people going will be emailed.* 9 /);
+    expect(copy.willGetGoing(1, 0, "text")).toMatch(/1 person going will be texted\.$/);
+    expect(copy.emailGoing(212)).toContain("212");
   });
 
   it("count a template's variants, one and many, as they go for approval", () => {

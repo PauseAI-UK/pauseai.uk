@@ -83,6 +83,16 @@ export const broadcastsCopy = {
     previewNew: "Preview and approval",
     willGet: (n: number, channel: "email" | "text") =>
       `${count(n, "supporter", "supporters")} will be ${channel === "email" ? "emailed" : "texted"}.`,
+    // The same for an event message, which goes to everyone going: how many, and how many of them are on none of
+    // our lists by its channel, whom no other broadcast reaches.
+    willGetGoing: (n: number, offLists: number, channel: "email" | "text") =>
+      `⁂ ${count(n, "person", "people")} going will be ${channel === "email" ? "emailed" : "texted"}${
+        offLists > 0 ? `, ${offLists} of them on none of our lists` : ""
+      }.`,
+    // Under it: what an event message may say, as it goes to people who never said we could write to them.
+    onlyAboutEvents: "⁂ Only about these events. Anything else is marketing, and goes under another list.",
+    // The button to the supporters list, for an event message with no event yet.
+    chooseEvents: "⁂ Choose events",
     // In its place, beside a spinner, while who it goes to is being worked out afresh.
     counting: "Counting who it will go to",
     // Write.
@@ -269,6 +279,8 @@ export const broadcastsCopy = {
       // Under Schedule, once, when the Preview section says what's wrong under Send for approval.
       "fix-preview": "Fix errors in Preview section above first.",
       "unknown-filter": "The filter has values that have changed or are no longer supported.",
+      // An event message with no event chosen.
+      "no-events": "⁂ Choose an event first.",
       "no-recipients": "There's nobody to send to.",
       "no-subject": "Fill in the subject.",
       "no-letter": "Write the email.",
@@ -549,6 +561,8 @@ export const broadcastsCopy = {
     },
     // Under To, the list everyone it's to is on, as the Consent filter names it, then the channel.
     onList: (list: string, channel: "email" | "text") => `${list}, by ${channel === "email" ? "email" : "text"}`,
+    // An event's page's button, counting everyone an event message to it would reach.
+    emailGoing: (n: number) => `⁂ Email the ${n} going`,
     // In To, when Consent is the only filter.
     everyoneOnList: "Everyone on the list",
     // Beside it, to the supporters list to filter them; once filtered, the mailings' "Change who".
@@ -564,6 +578,8 @@ export const broadcastsCopy = {
         blocked: "their address is blocked",
         unsubscribed: "they asked us to stop",
         "no-permission": "their consent ended",
+        // An event message's copy, to someone who cancelled or was declined after it was scheduled.
+        "not-going": "⁂ they're no longer going",
         "not-on-whatsapp": "they're not on WhatsApp",
         "bad-number": "their number isn't written in full, with + and its country code",
         suppressed: "PauseAI Global says not to email them",

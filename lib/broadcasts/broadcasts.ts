@@ -15,7 +15,7 @@ import { phoneWords } from "@/lib/phone";
 import { staffDate } from "@/lib/staff-time";
 import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
 import { site } from "@/lib/content/site";
-import { anyAndNone, valuesOf, type ParamValue } from "@/lib/list-params";
+import { anyAndNone, valuesOf, type Params, type ParamValue } from "@/lib/list-params";
 import type { SortColumns } from "@/lib/staff-sort";
 import { broadcastsCopy } from "./copy";
 import {
@@ -60,9 +60,28 @@ export type BroadcastChannel = "email" | "text";
 /**
  * What a broadcast is, fixed when it's made: its channel, and the topics
  * whose yes by it it goes under, one or more, in TOPICS' order: a yes to any
- * of them is enough.
+ * of them is enough. Under none, it's an event message (toGoing).
  */
 export type BroadcastTerms = { channel: BroadcastChannel; topics: Topic[] };
+
+/**
+ * Whether a broadcast is an event message: under no consent list, to
+ * everyone going to the events its Event filter names, whatever they've
+ * said yes or no to, as it's only about those events. `mailings.to_going`
+ * keeps it.
+ */
+export function toGoing(terms: Pick<BroadcastTerms, "topics">): boolean {
+  return terms.topics.length === 0;
+}
+
+/**
+ * The events an event message goes to those going to: its Event filter's
+ * values in the supporters list's `params`, but for those it leaves out, as
+ * the list reads them (supportersSearch).
+ */
+export function eventsOf(params: Params): string[] {
+  return anyAndNone(valuesOf(params.event), (values) => values)[0] ?? [];
+}
 
 /** A new email's words: the greeting to their first name, a line to write on, and the signature. */
 export const BROADCAST_START: MailingDoc = greetingLetter(
@@ -102,7 +121,8 @@ export function broadcastTerms(contact: ParamValue | undefined): BroadcastTerms 
 /**
  * The Consent filter's values for a broadcast's terms, which broadcastTerms
  * reads back: its list's one value, or a value for each topic for terms
- * that are no one list, as a broadcast from before the lists may be.
+ * that are no one list, as a broadcast from before the lists may be. None
+ * for an event message, which is under no consent.
  */
 export function termsValues(terms: BroadcastTerms): string[] {
   const way = terms.channel === "email" ? "email" : "text";
@@ -110,14 +130,20 @@ export function termsValues(terms: BroadcastTerms): string[] {
   return list ? [listValue(list, way)] : terms.topics.map((topic) => `${way}:${topic}:yes`);
 }
 
-/** A broadcast's terms as one choice in the writer, its Consent filter's values with a space between. */
+/** The writer's choice of those going to events, by a channel: no Consent filter's value, so told from one. */
+export function goingChoice(channel: BroadcastChannel): string {
+  return `${channel}:going`;
+}
+
+/** A broadcast's terms as one choice in the writer: its Consent filter's values with a space between, or those going. */
 export function consentChoice(terms: BroadcastTerms): string {
-  return termsValues(terms).join(" ");
+  return toGoing(terms) ? goingChoice(terms.channel) : termsValues(terms).join(" ");
 }
 
 /** The terms of a choice in the writer, as consentChoice writes it. */
 export function choiceTerms(choice: string): BroadcastTerms | undefined {
-  return broadcastTerms(choice.split(" "));
+  const channel = (["email", "text"] as const).find((one) => goingChoice(one) === choice);
+  return channel ? { channel, topics: [] } : broadcastTerms(choice.split(" "));
 }
 
 /** `days` after a time. */
@@ -572,6 +598,7 @@ export function firstWords(doc: MailingDoc, labels: Record<string, string>): str
 
 export type BroadcastScheduleProblem =
   | "unknown-filter"
+  | "no-events"
   | "no-recipients"
   | "no-subject"
   | "no-letter"
@@ -607,6 +634,8 @@ export type SchedulingBroadcast = {
   finishMinutes: number | null;
   /** How many it goes to. */
   recipients: number;
+  /** Whether it's an event message with no event chosen, so to no one yet. */
+  noEvents: boolean;
   /** How many of them have no MP, so nothing for a field about their MP. */
   withoutMp: number;
   /** The values of its filter the site no longer knows. */
@@ -768,7 +797,9 @@ export function broadcastScheduleProblems(broadcast: SchedulingBroadcast): Broad
   // In the order of the page's sections: who it's to, what's written, who it's from, then WhatsApp's approval, then when.
   const checks: [BroadcastScheduleProblem, boolean][] = [
     ["unknown-filter", broadcast.unknown.length > 0],
-    ["no-recipients", broadcast.recipients === 0],
+    // With no event chosen it goes to no one, which choosing one may mend: said as that alone.
+    ["no-events", broadcast.noEvents],
+    ["no-recipients", broadcast.recipients === 0 && !broadcast.noEvents],
     ["no-subject", email && !broadcast.subject.trim()],
     ["no-letter", email && blank],
     // Empty words: a template to choose, or, with one chosen or New template open, words to write.

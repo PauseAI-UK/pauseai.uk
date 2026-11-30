@@ -175,10 +175,12 @@ export function listsOn(permissions: readonly ContactPermission[]): { list: List
 /**
  * What an email's unsubscribe link stops, from the topics its copy went
  * under: PauseAI UK Updates for one to either Updates list, which leaves Luma's
- * own calendar alone; else what it went under, Volunteering.
+ * own calendar alone, and for an event message, which went under none; else
+ * what it went under, Volunteering.
  */
 export function unsubscribeTopics(topics: readonly Topic[]): Topic[] {
-  return topics.some((topic) => topic === "newsletter" || topic === "events") ? ["newsletter"] : [...topics];
+  const updates = topics.length === 0 || topics.some((topic) => topic === "newsletter" || topic === "events");
+  return updates ? ["newsletter"] : [...topics];
 }
 
 /** A list's form value by a way: a yes to each of its topics that goes by it, joined by spaces. */

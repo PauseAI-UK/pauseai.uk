@@ -65,6 +65,7 @@ import {
   hasWords,
   BROADCAST_START,
   consentChoice,
+  eventsOf,
   textCost,
   sameTemplate,
   sameWords,
@@ -74,6 +75,7 @@ import {
   sendingDays,
   TEXT_SENDER_NAME,
   type BroadcastSendBy,
+  toGoing,
 } from "@/lib/broadcasts/broadcasts";
 import {
   DraftTitle,
@@ -915,6 +917,9 @@ export default function BroadcastWriter({
   const textParts = !textVersion && (
     <ConditionMenu not={false} conditions={data.conditions} recipients={data.count} choose={addVersion} />
   );
+  // An event message: to those going to its Event filter's events, so with none chosen, to no one yet.
+  const eventMessage = toGoing(draft);
+  const noEvents = eventMessage && eventsOf(data.filter.params).length === 0;
   const problems = broadcastScheduleProblems({
     channel: draft.channel,
     subject: values.subject,
@@ -923,6 +928,7 @@ export default function BroadcastWriter({
     dueAt: values.dueAt,
     finishMinutes: values.finishMinutes,
     recipients: data.count,
+    noEvents,
     withoutMp: data.fields.find((field) => field.id === MP_NAME)?.lacking ?? 0,
     writing: words !== "none",
     unknown: data.unknown,
@@ -1247,9 +1253,11 @@ export default function BroadcastWriter({
                     toList();
                   }}
                 >
-                  {othersThanConsent(data.filter.params, data.choices).length > 0
-                    ? mailingsCopy.mailingPages.changeWho
-                    : copy.narrowDown}
+                  {noEvents
+                    ? copy.chooseEvents
+                    : othersThanConsent(data.filter.params, data.choices).length > 0
+                      ? mailingsCopy.mailingPages.changeWho
+                      : copy.narrowDown}
                 </ButtonAnchor>
               </div>
               {data.unknown.length > 0 && (
@@ -1263,11 +1271,14 @@ export default function BroadcastWriter({
                     <span className={own.counting}>
                       <IconText icon={<span className={own.spinner} aria-hidden="true" />}>{copy.counting}</IconText>
                     </span>
+                  ) : eventMessage ? (
+                    copy.willGetGoing(data.count, data.offLists, draft.channel)
                   ) : (
                     copy.willGet(data.count, draft.channel)
                   )}
                 </p>
               )}
+              {eventMessage && <Muted>{copy.onlyAboutEvents}</Muted>}
             </>,
           )}
         </Card>

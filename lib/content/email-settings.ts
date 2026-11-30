@@ -104,6 +104,16 @@ export const emailSettingsCopy = {
     html: (link: string) =>
       `You get this because you said PauseAI UK could email you. <a href="${link}">Unsubscribe or change what we send you</a>.`,
   },
+  // At the foot of every copy of an event message, over the same link: why it came, each event they're going to
+  // named, with its page on Luma, where they cancel to stop these; then the link, which stops our other emails.
+  goingFooter: {
+    text: (events: string, link: string) =>
+      `⁂ You're getting this because you're going to ${events}. Not coming? Cancel on the event's page, and these stop. To reach us, reply to this email.\n\nTo stop PauseAI UK's other emails, or change what we send you: ${link}`,
+    html: (events: string, link: string) =>
+      `⁂ You're getting this because you're going to ${events}. Not coming? Cancel on the event's page, and these stop. To reach us, reply to this email.<br><a href="${link}">Stop PauseAI UK's other emails, or change what we send you</a>.`,
+    // An event in that list, in a plain email: its name, then its page.
+    eventText: (name: string, url: string) => `${name} (${url})`,
+  },
   // A text's foot, a grey line under its words, the same on every text, so any template can go under any topics. A
   // reply of "stop" to it stops the topics the text went under. WhatsApp takes at most 60 characters.
   textFooter: "Reply STOP to stop these texts",

@@ -43,13 +43,11 @@ export function personListName(list: List): string {
   return list === "updates-luma" ? copy.lumaOnly.name : supportersCopy.supporters.filters.lists[list];
 }
 
-/**
- * What's behind a list's "?": its name, who it's for, then what put them on
- * it, for a list that says; on a person's (`person`), Luma only's, for inc. Luma.
- */
-function ListDetails({ list, person = false }: { list: List; person?: boolean }) {
-  const name = person ? personListName(list) : supportersCopy.supporters.filters.lists[list];
-  const details = person && list === "updates-luma" ? copy.lumaOnly : copy.details[list];
+/** What a list is, behind its "?": who it's for, and what put them on it, for a list that says. */
+type Details = { about: string; on: string[] };
+
+/** What's behind a list's "?": its `name`, who it's for, then what put them on it. */
+function ListDetails({ name, details }: { name: string; details: Details }) {
   return (
     <>
       <strong className={styles.topicTitle}>{copy.topicTitle(name)}</strong>
@@ -68,23 +66,41 @@ function ListDetails({ list, person = false }: { list: List; person?: boolean })
   );
 }
 
+/** A list's name and details: on a person's page (`person`), Luma only's, for inc. Luma. */
+function listDetails(list: List, person = false): { name: string; details: Details } {
+  return {
+    name: person ? personListName(list) : supportersCopy.supporters.filters.lists[list],
+    details: person && list === "updates-luma" ? copy.lumaOnly : copy.details[list],
+  };
+}
+
+/** A "?" that opens what a list means, in a bubble of its own. */
+function DetailsHelp({ name, details }: { name: string; details: Details }) {
+  const id = `list-help-${useId()}`;
+  return (
+    <>
+      <HelpButton bubble={id} name={copy.listHelp(name)}>
+        ?
+      </HelpButton>
+      <BubbleBox id={id} className={styles.popover}>
+        <ListDetails name={name} details={details} />
+      </BubbleBox>
+    </>
+  );
+}
+
 /**
  * A "?" that opens what one list means, as its row's "?" says it, beside
  * where it's chosen: a broadcast's list, and each in the Consent filter's
  * menus. Each has its own bubble, as one list can be in several menus at once.
  */
 export function ListHelp({ list }: { list: List }) {
-  const id = `list-help-${useId()}`;
-  return (
-    <>
-      <HelpButton bubble={id} name={copy.listHelp(supportersCopy.supporters.filters.lists[list])}>
-        ?
-      </HelpButton>
-      <BubbleBox id={id} className={styles.popover}>
-        <ListDetails list={list} />
-      </BubbleBox>
-    </>
-  );
+  return <DetailsHelp {...listDetails(list)} />;
+}
+
+/** The same "?" for those going to events, a broadcast's list that's under no consent. */
+export function GoingHelp() {
+  return <DetailsHelp name={copy.going.name} details={copy.going} />;
 }
 
 /**
@@ -218,7 +234,7 @@ function ListRow({ list, permissions }: { list: List; permissions: ContactPermis
         </span>
       ))}
       <BubbleBox id={id} className={styles.popover}>
-        <ListDetails list={list} person />
+        <ListDetails {...listDetails(list, true)} />
       </BubbleBox>
     </li>
   );

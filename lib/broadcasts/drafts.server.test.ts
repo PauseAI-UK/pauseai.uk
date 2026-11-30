@@ -1961,6 +1961,92 @@ describeWithDatabase("broadcasts to supporters", () => {
     expect(gmail[0].text.trim()).toMatch(/ https:\/\/pauseai\.uk\/contact-preferences$/);
   });
 
+  describe("an event message", () => {
+    const TO_EVENT = { event: "evt-1" };
+
+    it("is made by a channel, under no consent, keeping the filter without any answered yes, and is copied as one", async () => {
+      const id = (await createBroadcastDraft(
+        JO,
+        { ...TO_EVENT, contact: ["email:events:yes", "!email:newsletter:yes"] },
+        "email",
+      ))!;
+      expect(await getWrittenBroadcast(id)).toMatchObject({
+        channel: "email",
+        topics: [],
+        sentFrom: "hello@pauseai.uk",
+        filter: { list: "supporters", params: { ...TO_EVENT, contact: "!email:newsletter:yes" } },
+      });
+      expect(await query("SELECT to_going, topic, also_topics FROM mailings WHERE id = $1", [id])).toEqual([
+        { to_going: true, topic: null, also_topics: [] },
+      ]);
+      // With no event yet, from New broadcast, and by text.
+      const blank = (await createBroadcastDraft(JO, {}, "text"))!;
+      expect(await getWrittenBroadcast(blank)).toMatchObject({ channel: "text", topics: [], filter: { params: {} } });
+      const copy = (await copyBroadcast(id, JO))!;
+      expect(await getWrittenBroadcast(copy)).toMatchObject({
+        channel: "email",
+        topics: [],
+        filter: { params: { ...TO_EVENT, contact: "!email:newsletter:yes" } },
+      });
+    });
+
+    it("keeps a new filter only while it's under no consent", async () => {
+      const id = (await createBroadcastDraft(JO, TO_EVENT, "email"))!;
+      expect(await changeBroadcastFilter(id, { event: ["evt-1", "evt-2"], near: "LS1" })).toBe(true);
+      expect((await getWrittenBroadcast(id))!.filter.params).toEqual({ event: ["evt-1", "evt-2"], near: "LS1" });
+      // Those a consent leaves out narrow it; one answered yes would put it under a list.
+      expect(await changeBroadcastFilter(id, { ...TO_EVENT, contact: "!email:newsletter:yes" })).toBe(true);
+      expect(await changeBroadcastFilter(id, { ...TO_EVENT, ...EMAIL_FILTER })).toBe(false);
+    });
+
+    it("becomes a broadcast under a list, and one becomes an event message, by a change of Consent, keeping its other filters", async () => {
+      const id = await draftOf({ ...EMAIL_FILTER, ...TO_EVENT });
+      expect(await changeBroadcastConsent(id, "email:going", JO)).toEqual(expect.any(Number));
+      expect(await getWrittenBroadcast(id)).toMatchObject({
+        channel: "email",
+        topics: [],
+        filter: { params: TO_EVENT },
+      });
+      expect(await query("SELECT to_going, topic FROM mailings WHERE id = $1", [id])).toEqual([
+        { to_going: true, topic: null },
+      ]);
+      // To a text, as it has no words of its own.
+      expect(await changeBroadcastConsent(id, "text:going", JO)).toEqual(expect.any(Number));
+      expect(await getWrittenBroadcast(id)).toMatchObject({ channel: "text", topics: [] });
+      expect(await changeBroadcastConsent(id, EMAIL_FILTER.contact, JO)).toEqual(expect.any(Number));
+      expect(await getWrittenBroadcast(id)).toMatchObject({
+        channel: "email",
+        topics: ["events"],
+        filter: { params: { ...EMAIL_FILTER, ...TO_EVENT } },
+      });
+      expect(await query("SELECT to_going FROM mailings WHERE id = $1", [id])).toEqual([{ to_going: false }]);
+    });
+
+    it("isn't scheduled with no event chosen, and is with one, to everyone going", async () => {
+      await addFollower("usr-1", "jane@example.com", "Jane Smith");
+      const id = (await createBroadcastDraft(JO, {}, "email"))!;
+      const version = await readied(id, { subject: "The venue", body: EVENT_WORDS });
+      expect(await scheduleBroadcast(id, version, JO)).toEqual({ scheduled: false, problems: ["no-events"] });
+      expect(await changeBroadcastFilter(id, TO_EVENT)).toBe(true);
+      expect(await scheduleBroadcast(id, version + 1, JO)).toEqual({ scheduled: true });
+    });
+
+    it("tests with a foot naming every event of its, each with its page on Luma", async () => {
+      vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
+      const read = outbox();
+      await addFollower("usr-1", "jane@example.com", "Jane Smith");
+      await query("UPDATE luma_events SET name = 'Lobby & tea', url = 'https://luma.com/lobby' WHERE id = 'evt-1'");
+      const draft = (await getWrittenBroadcast((await createBroadcastDraft(JO, TO_EVENT, "email"))!))!;
+      const email = { ...draft, subject: "Hi", body: EVENT_WORDS };
+      await expect(sendBroadcastTest(email, fakeRecipient([], "email"), "me@pauseai.uk")).resolves.toMatchObject({
+        sent: true,
+      });
+      const [sent] = read();
+      expect(sent.TextBody).toContain("Lobby & tea (https://luma.com/lobby)");
+      expect(sent.HtmlBody).toContain('<a href="https://luma.com/lobby">Lobby &amp; tea</a>');
+    });
+  });
+
   it("leaves a saved draft's filter alone for saveDraft", async () => {
     const id = await draftOf(EMAIL_FILTER);
     await saveDraft(id, 1, { subject: "Hi" });

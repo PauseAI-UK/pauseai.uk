@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 /**
  * One of our events: what the events list says of it, with the Edit the
  * list has for its owner and doc, and for staff who see
- * supporters, its guests on Luma and the button to email those registered.
+ * supporters, its guests on Luma and the button to email those going.
  */
 export default async function EventPage({ params }: Params) {
   const staff = await requireStaff();
@@ -37,7 +37,9 @@ export default async function EventPage({ params }: Params) {
           {...event}
           now={now()}
           edit={<EventEdit event={event.event} staff={await staffEmails()} save={saveEventNow} />}
-          broadcast={<BroadcastSupporters search={audience.search} total={audience.total} action={newBroadcast} />}
+          broadcast={
+            <BroadcastSupporters search={audience.search} total={audience.total} action={newBroadcast} going="email" />
+          }
         />
       </EventsEditing>
     </Page>

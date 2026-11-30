@@ -77,6 +77,11 @@ export default function PrivacyPolicy() {
         and postcode. If you unsubscribe from the calendar&apos;s emails, Luma tells us, so we never email that address
         about events.
       </p>
+      <p>
+        ⁂ While you&apos;re registered for one of our events, we may email or text you about that event, such as where
+        to meet or a change of venue, whatever else you&apos;ve asked us not to send. Cancelling your place on Luma
+        stops these.
+      </p>
 
       <h2>Supporters and political opinions</h2>
       <p>

@@ -7,11 +7,12 @@ import { nothing } from "./BroadcastView.gallery.client";
 
 const yes = supportersSearch({ contact: "email:newsletter:yes", near: "LS1" });
 
-/** Broadcast to N supporters, with a Consent filter answered yes. */
+/** Broadcast to N supporters, with a Consent filter answered yes; then an event's page's, to those going to it. */
 export function BroadcastSupportersExample() {
   return (
     <>
       <BroadcastSupporters search={yes} total={430} action={nothing} />
+      <BroadcastSupporters search={supportersSearch({ event: "evt-1" })} total={212} action={nothing} going="email" />
     </>
   );
 }

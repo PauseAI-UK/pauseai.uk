@@ -189,11 +189,11 @@ test("New broadcast, from the Broadcasts page", async ({ page, request, flowData
   await frame(page, "New broadcast, email or text to choose");
   story("Text shows the lists by text, and the greyed writer below becomes a text's.");
   await channel.getByRole("radio", { name: copy.channels.text }).click();
-  await expect(lists.getByRole("radio")).toHaveCount(3);
+  await expect(lists.getByRole("radio")).toHaveCount(4);
   await frame(page, "The lists by text, and a text's writer");
   story("Email does the same by email.");
   await channel.getByRole("radio", { name: copy.channels.email }).click();
-  await expect(lists.getByRole("radio")).toHaveCount(3);
+  await expect(lists.getByRole("radio")).toHaveCount(4);
   await frame(page, "The lists by email, and an email's writer");
   story("Choosing one makes the draft, to everyone on the list. Change who can narrow them, but needn't.");
   await lists
@@ -1623,6 +1623,110 @@ test("A text partly sent", async ({ page, request, flowDatabase }) => {
   await page.goto(`${BASE}/staff/broadcasts`);
   await expect(page.getByText(copy.paused.word, { exact: true })).toBeVisible();
   await frame(page, "The list, with the text waiting");
+});
+
+/** The fixture's protest, on Luma, and how many are going to it: four, two of them on none of our lists. */
+const PROTEST = "evt-fixture-london-protest";
+const GOING = 4;
+const GOING_OFF_LISTS = 2;
+const going = supportersCopy.supporters.detail.permissions.going;
+
+test("An event message", async ({ page, request, flowDatabase }) => {
+  story(
+    "Staff need to tell everyone going to the protest where to meet. A broadcast under a list would miss those going who never asked for our updates. So from New broadcast, by email, they choose the last list, Going to events. Its ? says what it is.",
+  );
+  await importLuma(request, BASE);
+  connectGmail(flowDatabase, HELLO);
+  await logIn(page, flowDatabase);
+  await page.goto(`${BASE}/staff/broadcasts/new`);
+  await page
+    .getByRole("radiogroup", { name: copy.consentChannel })
+    .getByRole("radio", { name: copy.channels.email })
+    .click();
+  const lists = page.getByRole("group", { name: copy.facts.list });
+  const bubble = await openBubble(
+    lists.getByRole("button", { name: supportersCopy.supporters.detail.permissions.listHelp(going.name) }),
+  );
+  await expect(bubble.getByText(going.about)).toBeVisible();
+  await frame(page, "The lists, with what Going to events means");
+  await page.keyboard.press("Escape");
+
+  story("Choosing it makes the draft. It has no event yet, so it's to no one, and says to choose one.");
+  await lists.getByRole("radio", { name: going.name, exact: true }).click();
+  await expect(page).toHaveURL(/\/staff\/broadcasts\/\d+$/);
+  await expect(page.getByText(copy.willGetGoing(0, 0, "email"))).toBeVisible();
+  await expect(page.getByText(copy.problems["no-events"])).toBeVisible();
+  await frame(page, "The new event message, with no event yet");
+
+  story("Choose events opens the supporters list, choosing for the draft. Its Event filter picks the protest.");
+  const draft = page.url();
+  await page.getByRole("link", { name: copy.chooseEvents }).click();
+  const bar = page.getByRole("region", { name: copy.choosingLabel });
+  await expect(bar).toBeVisible();
+  const url = new URL(page.url());
+  url.searchParams.set("event", PROTEST);
+  await page.goto(url.toString());
+  await expect(bar.getByRole("button", { name: copy.useThese(GOING) })).toBeVisible();
+  await frame(page, "The list, with those going to the protest", { window: true });
+
+  story(
+    "Use these goes back to the draft. It counts everyone going, and says how many of them are on none of our lists, whom no other broadcast reaches. Under that, it says what an event message may be about.",
+  );
+  await bar.getByRole("button", { name: copy.useThese(GOING) }).click();
+  await expect(page).toHaveURL(draft);
+  await expect(page.getByText(copy.willGetGoing(GOING, GOING_OFF_LISTS, "email"))).toBeVisible();
+  await expect(page.getByText(copy.onlyAboutEvents)).toBeVisible();
+  await expect(page.getByText(copy.problems["no-events"])).toHaveCount(0);
+  await frame(page, "The event message, to everyone going to the protest");
+
+  story(
+    "They write it, and send themselves a test. Its foot names the event, with its page on Luma, and says cancelling there stops these.",
+  );
+  await page.getByLabel(copy.subject).fill("Where to meet on Saturday");
+  const words = page.getByRole("textbox", { name: copy.emailLabel });
+  await caretInEmpty(words, 1);
+  await savedAfter(page, () => page.keyboard.type("We meet at the statue at 12:45."));
+  const preview = page.getByRole("region", { name: copy.sections.preview });
+  await preview.getByRole("button", { name: copy.sendTest }).click();
+  await expect(preview.getByText(copy.testSent(staffEmail()))).toBeVisible();
+  const email = newestEmail((one) => one.To.includes(`<${staffEmail()}>`))!;
+  expect(email.TextBody).toContain("https://luma.com/fixture-london-protest");
+  await emailFrame(page, email, "The test copy, with an event message's foot");
+
+  story("They pick a time and schedule it, to all four.");
+  await savedAfter(page, () => page.getByLabel(mailingCopy.hour, { exact: false }).selectOption("14"));
+  const send = page.getByRole("region", { name: copy.sections.send });
+  await send.getByRole("button", { name: copy.schedule(GOING, "email") }).click();
+  await expect(page.getByRole("button", { name: mailingCopy.unschedule })).toBeVisible();
+  await frame(page, "The event message, scheduled");
+});
+
+test("An event message goes", async ({ page, request, flowDatabase }) => {
+  story(
+    "An event message's time has come. The hourly sending sends a copy to everyone still going to the protest, without asking PauseAI Global's records who has opted out. Sam never asked for our updates, and gets it all the same, as he's going.",
+  );
+  await importLuma(request, BASE);
+  connectGmail(flowDatabase, HELLO);
+  const [id] = runSql(
+    flowDatabase,
+    `INSERT INTO mailings (title, subject, audience, channel, to_going, filter, body, created_by, sent_from, from_name, due_at, state)
+     VALUES ('Where to meet', 'Where to meet', 'supporters', 'email', true, '{"list": "supporters", "params": {"event": "${PROTEST}"}}',
+       '${WORDS}', 'jo@pauseai.uk', 'hello@pauseai.uk', 'PauseAI UK', now() - interval '1 hour', 'scheduled')
+     RETURNING id`,
+  );
+  await runSending(request);
+  const email = newestEmail((one) => one.Subject === "Where to meet" && one.To.endsWith("<sam.fixture@example.com>"))!;
+  await emailFrame(page, email, "Sam's copy");
+
+  story(
+    "Its page says it went to those going to events, by email, and lists the four it went to. Dee, who declined, isn't one.",
+  );
+  await logIn(page, flowDatabase);
+  await page.goto(`${BASE}/staff/broadcasts/${id}`);
+  await expect(page.getByRole("heading", { name: copy.recipientsTitle })).toBeVisible();
+  await expect(page.getByText(copy.onList(going.name, "email"))).toBeVisible();
+  await expect(page.getByText("Dee Clined")).toHaveCount(0);
+  await frame(page, "The event message, sent");
 });
 
 /** An email to those who follow the calendar, scheduled for an hour ago, as scheduling leaves one; its ID. */

@@ -2,7 +2,6 @@ import { expect, it } from "vitest";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { linkSupporters } from "@/lib/supporters/records.server";
-import { broadcastTerms } from "./broadcasts";
 import { eventAudience } from "./event-audience.server";
 
 /** A Luma user registered for `event` with `status`, following our calendar unless `follows` is false. */
@@ -27,7 +26,7 @@ async function guest(id: string, event: string, status: string, follows = true) 
 describeWithDatabase("eventAudience", () => {
   useTestDatabase();
 
-  it("finds the event's guests who are going and may be emailed our updates including Luma", async () => {
+  it("finds everyone going to the event, whether or not they follow our calendar", async () => {
     await guest("usr-going", "evt-1", "approved");
     await guest("usr-also-going", "evt-1", "approved");
     await guest("usr-waiting", "evt-1", "waitlist");
@@ -37,8 +36,9 @@ describeWithDatabase("eventAudience", () => {
     await linkSupporters();
 
     const { search, total } = await eventAudience("evt-1");
-    expect(total).toBe(2);
+    expect(total).toBe(3);
     expect(search.event).toEqual(["evt-1"]);
-    expect(broadcastTerms(search.contact)).toEqual({ channel: "email", topics: ["newsletter", "events"] });
+    // Under no consent: an event message's filter has none.
+    expect(search.contact).toEqual([]);
   });
 });

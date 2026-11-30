@@ -243,6 +243,8 @@ export type BroadcastWriterData = {
   unknown: string[];
   /** How many it goes to; its preview is for someone made up (fakeRecipient), so none of them is sent. */
   count: number;
+  /** How many of them are on none of our lists by its channel, for an event message, which reaches them all the same. */
+  offLists: number;
   fields: MailingChoice[];
   conditions: MailingChoice[];
   /** How what sends an email stands, for the draft as stored (broadcastSender). */
@@ -314,6 +316,7 @@ async function writerData(draft: WrittenBroadcast, me: string): Promise<Broadcas
     choices,
     unknown,
     count: audience.recipients.length,
+    offLists: audience.offLists,
     fields: audience.fields,
     conditions: audience.conditions,
     sender,
@@ -379,6 +382,7 @@ export async function newBroadcastPageData(
       choices,
       unknown: [],
       count: 0,
+      offLists: 0,
       ...broadcastChoices([], parts),
       sender,
       me,

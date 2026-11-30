@@ -299,4 +299,11 @@ describeWithDatabase("replies to texts", () => {
       { list: "volunteering", way: "text", source: "reply" },
     ]);
   });
+
+  it("records a reply to an event message's text, which went under no topic, as a stop of Updates by text", async () => {
+    const reply = await textReply("1 hour");
+    await query("UPDATE broadcast_messages SET topics = '{}'");
+    expect(await dealWithReply(reply, "topics", JO)).toBe(true);
+    expect(await query("SELECT list, way FROM opt_outs")).toEqual([{ list: "newsletter", way: "text" }]);
+  });
 });

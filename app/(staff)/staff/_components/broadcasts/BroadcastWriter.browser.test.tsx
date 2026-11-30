@@ -119,6 +119,7 @@ const takenBack = { ...waitingDraft, variant: { ...sentTemplate.default, status:
 
 describe("BroadcastWriter's Consent", () => {
   const lists = supportersCopy.supporters.filters.lists;
+  const going = supportersCopy.supporters.detail.permissions.going;
   const LUMA = "email:newsletter:yes email:events:yes";
   // Email or text, one of two lozenges; Said yes to, one of the channel's lists, a lozenge each.
   const group = (name: string) => page.getByRole("radiogroup", { name }).last();
@@ -140,6 +141,8 @@ describe("BroadcastWriter's Consent", () => {
       [lists.updates, true, false],
       [lists["updates-luma"], false, false],
       [lists.volunteering, false, false],
+      // Last, under no consent: those going to events.
+      [going.name, false, false],
     ]);
     // One list at a time, with what each means beside them.
     expect(page.getByRole("button", { name: staffVocabulary.filters.addChoice }).query()).toBeNull();
@@ -150,6 +153,36 @@ describe("BroadcastWriter's Consent", () => {
         }),
       )
       .toBeVisible();
+  });
+
+  it("makes a draft an event message by the list of those going, and on one, says who gets it and what it may say", async () => {
+    const actions = await renderWriter();
+    await choose(copy.facts.list, going.name);
+    await vi.waitFor(() => expect(actions.changeConsent).toHaveBeenCalledWith(3, "email:going"), WAIT);
+    expect(page.getByText(copy.onlyAboutEvents).query()).toBeNull();
+    await page.getByRole("button", { name: supportersCopy.supporters.detail.permissions.listHelp(going.name) }).click();
+    await expect.element(page.getByText(going.about)).toBeVisible();
+  });
+
+  it("counts everyone going for an event message, and those of them on none of our lists, and asks for an event while it has none", async () => {
+    const toEvent = { list: "supporters" as const, params: { event: "evt-1" } };
+    const draft = { ...exampleBroadcastEmail, topics: [], filter: toEvent };
+    await renderWriter({ draft, data: { ...exampleBroadcastData, filter: toEvent, count: 212, offLists: 9 } });
+    expect(radios(copy.facts.list).map(([, on]) => on)).toEqual([false, false, false, true]);
+    await expect.element(page.getByText(copy.willGetGoing(212, 9, "email"))).toBeVisible();
+    await expect.element(page.getByText(copy.onlyAboutEvents)).toBeVisible();
+    await expect.element(page.getByRole("link", { name: mailingsCopy.mailingPages.changeWho })).toBeVisible();
+    expect(page.getByText(copy.problems["no-events"]).query()).toBeNull();
+  });
+
+  it("asks an event message with no event to choose one, by the button to the list and where it says what stops it", async () => {
+    const none = { list: "supporters" as const, params: {} };
+    const draft = { ...exampleBroadcastEmail, topics: [], filter: none };
+    await renderWriter({ draft, data: { ...exampleBroadcastData, filter: none, count: 0, offLists: 0 } });
+    await expect.element(page.getByRole("link", { name: copy.chooseEvents })).toBeVisible();
+    await expect.element(page.getByText(copy.problems["no-events"])).toBeVisible();
+    await expect.element(page.getByText(copy.willGetGoing(0, 0, "email"))).toBeVisible();
+    expect(page.getByText(copy.problems["no-recipients"]).query()).toBeNull();
   });
 
   it("swaps its list for another, but not for the one it has", async () => {
@@ -171,7 +204,7 @@ describe("BroadcastWriter's Consent", () => {
         },
       },
     });
-    expect(radios(copy.facts.list).map(([, on]) => on)).toEqual([false, false, false]);
+    expect(radios(copy.facts.list).map(([, on]) => on)).toEqual([false, false, false, false]);
     await choose(copy.facts.list, lists.volunteering);
     await vi.waitFor(() => expect(actions.changeConsent).toHaveBeenCalledWith(3, "email:volunteering:yes"), WAIT);
   });
@@ -185,6 +218,7 @@ describe("BroadcastWriter's Consent", () => {
           lists.updates,
           lists["updates-luma"],
           lists.volunteering,
+          going.name,
         ]),
       WAIT,
     );
@@ -207,7 +241,10 @@ describe("BroadcastWriter's Consent", () => {
     actions.changeConsent.mockResolvedValue({ ok: false, reason: "gone" });
     await choose(copy.facts.list, lists.volunteering);
     await expect.poll(() => toldPage.mock.calls, WAIT).toEqual([[copy.refusals.draft.gone]]);
-    await vi.waitFor(() => expect(radios(copy.facts.list).map(([, on]) => on)).toEqual([true, false, false]), WAIT);
+    await vi.waitFor(
+      () => expect(radios(copy.facts.list).map(([, on]) => on)).toEqual([true, false, false, false]),
+      WAIT,
+    );
     expect(page.getByText(mailingsCopy.mailingPages.saveStates.conflict).query()).toBeNull();
     expect(page.getByText(staffVocabulary.notDone).query()).toBeNull();
   });
@@ -217,7 +254,10 @@ describe("BroadcastWriter's Consent", () => {
     actions.changeConsent.mockResolvedValue({ ok: false, reason: "conflict" });
     await choose(copy.facts.list, lists.volunteering);
     await expect.element(page.getByText(mailingsCopy.mailingPages.saveStates.conflict), WAIT).toBeVisible();
-    await vi.waitFor(() => expect(radios(copy.facts.list).map(([, on]) => on)).toEqual([true, false, false]), WAIT);
+    await vi.waitFor(
+      () => expect(radios(copy.facts.list).map(([, on]) => on)).toEqual([true, false, false, false]),
+      WAIT,
+    );
     expect(toldPage).not.toHaveBeenCalled();
   });
 
@@ -226,7 +266,10 @@ describe("BroadcastWriter's Consent", () => {
     actions.changeConsent.mockRejectedValueOnce(thrown());
     await choose(copy.facts.list, lists.volunteering);
     await expect.element(page.getByRole("alert").filter({ hasText: staffVocabulary.notDone }), WAIT).toBeVisible();
-    await vi.waitFor(() => expect(radios(copy.facts.list).map(([, on]) => on)).toEqual([true, false, false]), WAIT);
+    await vi.waitFor(
+      () => expect(radios(copy.facts.list).map(([, on]) => on)).toEqual([true, false, false, false]),
+      WAIT,
+    );
     // The next one tried takes it away.
     await choose(copy.facts.list, lists.volunteering);
     await vi.waitFor(() => expect(actions.changeConsent).toHaveBeenCalledTimes(2), WAIT);
@@ -345,7 +388,7 @@ describe("BroadcastWriter's Consent", () => {
       () => expect(actions.changeConsent).toHaveBeenCalledWith(3, "text:newsletter:yes text:events:yes"),
       WAIT,
     );
-    expect(radios(copy.facts.list).map(([, on]) => on)).toEqual([false, true, false]);
+    expect(radios(copy.facts.list).map(([, on]) => on)).toEqual([false, true, false, false]);
     await expect.element(page.getByText(mailingsCopy.mailingPages.savePill.calculating)).toBeVisible();
     expect(page.getByText(copy.problems["no-consent"]).query()).toBeNull();
     expect(page.getByText("Who").element().closest("[inert]")).not.toBeNull();
