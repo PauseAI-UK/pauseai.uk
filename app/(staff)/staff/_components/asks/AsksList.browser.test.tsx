@@ -25,13 +25,13 @@ describe("AsksList", () => {
     // Its date, what they were asked to do, those invited then its answers in the kind's order, as its page's
     // columns are, and how it stands.
     const first = text(exampleAsks[0].title);
-    expect(first).toContain(asksCopy.asks.askedThem("event"));
+    expect(first).toContain(`${copy.toDoWhen.event} 1 Nov 2026`);
+    expect(first).not.toContain(copy.askedThem("event"));
     expect(first).toContain(`20 ${copy.page.replied}`);
     expect(first).toContain(`40 ${copy.page.lettersWord(40)}`);
     expect(first).toContain(
       `${lozenge(asksCopy.invited.event, 132)}${lozenge(asksCopy.statuses.going, 3)}${lozenge(asksCopy.statuses.other, 1)}${lozenge(asksCopy.statuses.declined, 50)}`,
     );
-    expect(first).toContain("1 Nov 2026");
     expect(first).toContain(`186 ${copy.page.writtenTo}`);
     // No answers, nobody written to, nor any way of asking.
     expect(text(exampleAsks[2].title)).toContain(`0 ${copy.page.replied}`);
@@ -47,8 +47,8 @@ describe("AsksList", () => {
         .all()
         .map((link) => link.element().getAttribute("href")),
     ).not.toContain("/staff/campaigns/open-letter");
-    // No date; a letter, and each campaign and mailing that asked it leads to its own page.
-    expect(text(exampleAsks[3].title)).toContain(asksCopy.asks.askedThem("letter"));
+    // A letter, the months of its letters; each campaign and mailing that asked it leads to its own page.
+    expect(text(exampleAsks[3].title)).toContain(`${copy.toDoWhen.letter} Jun–Nov 2026`);
     expect(
       row(exampleAsks[3].title)
         .getByRole("link")

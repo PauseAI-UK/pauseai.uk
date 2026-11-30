@@ -11,7 +11,6 @@ import Counts from "../ui/Counts";
 import Empty from "../ui/Empty";
 import Grid, { Card } from "../ui/Grid";
 import StaffLink from "../ui/StaffLink";
-import { askedLine } from "./AskLine";
 import AskKindIcon from "./AskKindIcon";
 import IconText from "../ui/IconText";
 import AskWays from "./AskWays";
@@ -108,7 +107,7 @@ export default function AskView({ ask }: { ask: AskPageData }) {
     <div className={styles.page}>
       <Band
         title={
-          // Its kind's picture first, as a broadcast's title has its channel's; the Asked fact says it in words.
+          // Its kind's picture first, as a broadcast's title has its channel's; the fact under it says it in words, with its date.
           <IconText tall icon={<AskKindIcon kind={ask.kind} size="1em" />}>
             {ask.title}
           </IconText>
@@ -119,8 +118,7 @@ export default function AskView({ ask }: { ask: AskPageData }) {
           </StaffLink>
         }
       >
-        <BandFact label={page.asked}>{askedLine(ask)}</BandFact>
-        <BandFact label={ask.kind === "letter" ? page.when : page.on}>{askPeriod(ask)}</BandFact>
+        <BandFact label={copy.toDoWhen[ask.kind]}>{askPeriod(ask)}</BandFact>
         <BandFact label={page.readIt[ask.kind]}>
           {ask.url &&
             (ask.url.startsWith("/") ? (

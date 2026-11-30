@@ -29,9 +29,11 @@ describe("AskView", () => {
     expect(parseFloat(getComputedStyle(title).fontSize)).toBe(48);
   });
 
-  it("leads with what they were asked, then its answers, then how we asked and its counts", async () => {
+  it("leads with what they were asked to do and when, then its answers, then how we asked and its counts", async () => {
     await render(<AskView ask={exampleAskPage} />);
-    expect(document.body.textContent).toContain(asksCopy.asks.askedThem("letter"));
+    // Said once, with its date: not "Asked them to sign" as well.
+    expect(document.body.textContent).toContain(asksCopy.asks.toDoWhen.letter);
+    expect(document.body.textContent).not.toContain(asksCopy.asks.askedThem("letter"));
     await expect.element(link(exampleAskPage.ways[0].title)).toHaveAttribute("href", exampleAskPage.ways[0].href);
     // Each kind under its own heading, with how many letters each sent.
     await says(asksCopy.asks.waysOf.campaign);
@@ -45,12 +47,12 @@ describe("AskView", () => {
 
   it("gives a letter the months of its letters, or with none the month typed, and an event its day", async () => {
     const { rerender } = await render(<AskView ask={exampleAskPage} />);
-    await says(words.when);
+    await says(asksCopy.asks.toDoWhen.letter);
     await says("Jun–Nov 2026");
     await rerender(<AskView ask={{ ...exampleAskPage, date: "2026-06-01", firstLetter: null, lastLetter: null }} />);
     await says("Jun 2026");
     await rerender(<AskView ask={{ ...exampleAskPage, kind: "event", date: "2026-11-01" }} />);
-    await says(words.on);
+    await says(asksCopy.asks.toDoWhen.event);
     await says("1 Nov 2026");
   });
 

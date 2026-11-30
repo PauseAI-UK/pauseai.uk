@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AskWithCounts } from "./records.server";
-import { askGroups, askPeriod } from "./ask-groups";
+import { askedWhen, askGroups, askPeriod } from "./ask-groups";
 import { asksCopy } from "./copy";
 
 const ask = (fields: Partial<AskWithCounts>) =>
@@ -25,6 +25,14 @@ describe("askPeriod", () => {
   it("gives a letter with no letters the month typed for it, if any", () => {
     expect(askPeriod(ask({ date: "2025-02-06" }))).toBe("Feb 2025");
     expect(askPeriod(ask({}))).toBe("");
+  });
+});
+
+describe("askedWhen", () => {
+  it("says what they were asked to do before its date, and nothing with no date", () => {
+    expect(askedWhen(ask({ kind: "event", date: "2026-11-01" }))).toBe(`${asksCopy.asks.toDoWhen.event} 1 Nov 2026`);
+    expect(askedWhen(ask({ date: "2025-02-06" }))).toBe(`${asksCopy.asks.toDoWhen.letter} Feb 2025`);
+    expect(askedWhen(ask({}))).toBe("");
   });
 });
 

@@ -110,9 +110,6 @@ export const asksCopy = {
     noAsk: "No ask",
     // An ask's own page.
     page: {
-      asked: "Asked",
-      when: "When",
-      on: "On",
       readIt: { letter: "Read it", event: "Find out more" } as Record<string, string>,
       writtenTo: "written to",
       lettersWord: (n: number) => plural(n, "letter", "letters"),
@@ -127,6 +124,9 @@ export const asksCopy = {
       noWay: "No mailing or campaign has put this.",
       letters: (n: number) => count(n, "letter", "letters"),
     },
+    // What they were asked to do, and when, as its date says: over its title on the list of asks, and on its own
+    // page, the words over the date. An event's is its day; a letter's the months its letters went in.
+    toDoWhen: { event: "⁂ Attend on", letter: "⁂ Sign, asked in" } as Record<string, string>,
     // Over an ask's title on a politician's page, leading into it: what they were asked to do.
     askedThem: (kind: string) => `Asked them to ${kind === "letter" ? "sign" : "attend"}`,
     // Over the campaigns and mailings that asked it, on the list of asks.
