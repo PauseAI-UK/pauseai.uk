@@ -17,16 +17,15 @@ needs a migration.
 - **A broadcast**, to supporters. Today it has fields for the reader's
   name and for their MP's name and constituency. A part can be for those
   who have an MP, wrote in a campaign, or registered for an event. After,
-  it also has their MP's party, and a part can depend on where their MP
-  stands on an ask.
+  a part can also depend on where their MP stands on an ask.
 - **A mailing**, to politicians. Today it has fields for the politician's
   salutation, name, constituency, party and house. A part can be for
   those who gave one answer to an ask, such as Signed. After, a part can
   be for any level of the politicians list's Ask filter.
 - **A campaign's letter**, from a supporter to their MP. Today it has
   fields for the MP's salutation, name and constituency, and for the
-  sender's name. Its parts are a mailing's. After, it also has the MP's
-  party, and its parts can be for any level, as a mailing's can.
+  sender's name. Its parts are a mailing's. After, its parts can be for
+  any level, as a mailing's can.
 
 The levels are the ones the politicians list shows under an ask:
 
@@ -73,11 +72,11 @@ filter, such as Party, becomes a condition by giving it the words a part's
 box needs.
 
 **A politician's fields are written once.** Each letter offers the ones
-it has a use for. A mailing has all five. A campaign's letter leaves out
-the house, as an MP's is always the Commons. A broadcast leaves out the
-house and the salutation, which is for writing to the politician, not
-about them. Today each letter has its own list, its own labels and its
-own code to fill them in.
+it offers today, so no letter gains a field. A mailing has all five:
+salutation, name, constituency, party and house. A campaign's letter has
+the MP's salutation, name and constituency. A broadcast has the name and
+constituency of the reader's MP. Today each letter has its own list, its
+own labels and its own code to fill them in.
 
 ## Except
 
@@ -102,8 +101,7 @@ Nothing that's saved today changes.
   `frontier-ai-letter:replied`, `:invited`, `:asked` and `:never`.
 - **Fields** keep their names. A field about the letter's reader has a
   plain name, and a field about anyone else says who they are, as
-  `docs/domain-concepts.md` says ("A field's name says whose it is"). The
-  broadcast's new field follows it: `mpParty`.
+  `docs/domain-concepts.md` says ("A field's name says whose it is").
 - **Who meets a condition** isn't saved. It's worked out when the editor
   opens and when copies are made. As now, a copy keeps what its reader
   met when it was made.
@@ -145,8 +143,9 @@ Each works by itself.
 - **Conditions from the lists' filters.** The lists work out who meets a
   condition. Broadcasts gain the conditions about the reader's MP, and
   mailings and campaign's letters gain the other levels.
-- **One set of politician fields.** A broadcast and a campaign's letter
-  each gain the MP's party.
+- **One set of politician fields.** Nothing staff would notice. The three
+  lists of fields, their labels and the code that fills them in become
+  one.
 
 ## To settle
 
