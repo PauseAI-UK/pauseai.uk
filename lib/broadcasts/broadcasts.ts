@@ -742,6 +742,8 @@ export function approvalProblems(problems: BroadcastScheduleProblem[]): Broadcas
 
 /** What the preview says, under Send test: what there's nothing to test without, and what's wrong with what's written. */
 const PREVIEW_PROBLEMS: BroadcastScheduleProblem[] = [
+  // An event message's foot names its events, so with none there's no copy to test.
+  "no-events",
   "no-subject",
   "no-letter",
   "no-template",

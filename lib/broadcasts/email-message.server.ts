@@ -68,8 +68,8 @@ function footerOf(links: UnsubscribeLinks, going: GoingEvent[] | undefined): { t
 /**
  * A broadcast's email as one person gets it: its words for them and its
  * files, from its sender, with its unsubscribe links at its foot and in its
- * headers. An event message's foot names the events they're `going` to
- * (footerOf).
+ * headers. An event message's foot has no link: it names the events they're
+ * `going` to, one at least (footerOf).
  */
 export function broadcastEmail(
   broadcast: { subject: string; body: unknown; sentFrom: string; fromName: string },

@@ -632,6 +632,12 @@ describe("broadcastScheduleProblems", () => {
 
   it("says an event message has no event yet, rather than that there's nobody to send to", () => {
     expect(broadcastScheduleProblems({ ...good, recipients: 0, noEvents: true })).toEqual(["no-events"]);
+    // Said under Send test, as there's no copy to test till its foot has an event to name.
+    expect(problemPlaces(["no-events", "no-time"], false)).toEqual({
+      approval: [],
+      preview: ["no-events"],
+      send: ["fix-preview", "no-time"],
+    });
   });
 
   it("wants a text to have a template and no subject", () => {

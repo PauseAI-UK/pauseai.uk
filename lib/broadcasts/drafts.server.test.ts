@@ -2041,6 +2041,11 @@ describeWithDatabase("broadcasts to supporters", () => {
       await expect(sendBroadcastTest(email, fakeRecipient([], "email"), "me@pauseai.uk")).resolves.toMatchObject({
         sent: true,
       });
+      // With no event chosen, there's no foot to write, so no test goes.
+      const none = (await getWrittenBroadcast((await createBroadcastDraft(JO, {}, "email"))!))!;
+      await expect(
+        sendBroadcastTest({ ...none, subject: "Hi", body: EVENT_WORDS }, fakeRecipient([], "email"), "me@pauseai.uk"),
+      ).resolves.toBeUndefined();
       const [sent] = read();
       expect(sent.TextBody).toContain("Lobby & tea (https://luma.com/lobby)");
       expect(sent.HtmlBody).toContain('<a href="https://luma.com/lobby">Lobby &amp; tea</a>');

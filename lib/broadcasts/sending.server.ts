@@ -406,7 +406,8 @@ async function suppressions(values: string[], of: "email" | "phone"): Promise<Su
 /**
  * A copy's message, as its person gets it: the broadcast's words for them
  * and its files, its unsubscribe link at its foot and in its headers, and
- * its links to write to their MP by the same token.
+ * its links to write to their MP by the same token. An event message's foot
+ * names its `events` they're going to, in the link's place.
  */
 function copyMessage(
   broadcast: Sending,

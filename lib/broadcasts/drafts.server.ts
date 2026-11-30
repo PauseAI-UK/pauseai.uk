@@ -1484,7 +1484,8 @@ export async function reviewTemplate(variantId: number, review: TemplateReview):
  * nothing (testLinks); a text by the backend, only on an approved template,
  * as WhatsApp sends no other. Its links to write to their MP are to this
  * site, as a real copy's are, with a code no copy has, so they fill nothing
- * in. Undefined when it can't go.
+ * in. Undefined when it can't go, as an event message's can't with no event
+ * chosen.
  */
 export async function sendBroadcastTest(
   broadcast: WrittenBroadcast,
@@ -1492,6 +1493,9 @@ export async function sendBroadcastTest(
   to: string,
 ): Promise<ChannelResult | undefined> {
   const filled = withWriteLinks(recipient, EXAMPLE_LINK_CODE);
+  // An event message's foot names its events: with none chosen yet, there's no copy to test.
+  const events = toGoing(broadcast) ? await goingEvents(eventsOf(broadcast.filter.params)) : undefined;
+  if (events?.length === 0) return undefined;
   if (broadcast.channel === "email") {
     const sender = { sentFrom: BROADCAST_SENDER.email, fromName: BROADCAST_SENDER.name };
     const message = broadcastEmail(
@@ -1500,7 +1504,7 @@ export async function sendBroadcastTest(
       testLinks(),
       await attachmentsOf(broadcast.id),
       // An event message's test names all its events, as someone going to each would see.
-      toGoing(broadcast) ? await goingEvents(eventsOf(broadcast.filter.params)) : undefined,
+      events,
     );
     return broadcastEmailChannel(broadcast.sendBy).channel.send(message, "mailing-test");
   }
