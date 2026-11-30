@@ -459,6 +459,10 @@ test("A template's words edited as a new one, and an unused one deleted", async 
   await page.keyboard.press("End");
   await savedAfter(page, () => page.keyboard.type(" Follow the signs."));
   await expect(approval).toBeEnabled();
+  // The preview shows the words once it has caught up with them.
+  await expect(
+    page.getByRole("region", { name: copy.previewNew, exact: false }).getByText(/Follow the signs\./),
+  ).toBeVisible();
   await approval.scrollIntoViewIfNeeded();
   await frame(page, "Changed, to send for approval", { window: true });
   story(
