@@ -71,13 +71,20 @@ Five things are wrong with this.
    letter, with their own names and labels. In a saved broadcast `name` is
    the reader's name, and in a saved mailing it's the MP's.
 5. **The conditions menu doesn't fit a phone.** It opens as two boxes side
-   by side, 43rem wide in all, which is wider than a phone's screen. In
-   main's storyboard, the phone frame taken with this menu open doesn't
-   show the menu at all, though the desktop frame does. That's in the flow
-   "An email asking readers to write to their MP". I haven't found out
-   where the menu goes. A campaign's letter has no frame of the menu on
-   either size. The lists' filter menus are one box, and their phone
-   frames fit.
+   by side, 43rem wide in all, which is wider than a phone's screen. The
+   storyboard's phone frames show what happens.
+   - On a campaign's letter, the menu's counts are cut off at the right.
+     Once an ask is opened, its answers fill the screen and push the menu
+     off the right edge.
+   - In a broadcast, the frame taken with the menu open doesn't show the
+     menu at all, though the desktop frame does. That's in the flow "An
+     email asking readers to write to their MP". I haven't found out where
+     the menu goes.
+
+   On a desktop, a campaign's letter cuts the menu's counts off as well,
+   and an ask's answers open over the sidebar. #525 changes which way the
+   menu reaches there. The lists' filter menus are one box, and their
+   phone frames fit.
 
 ## What changes
 
@@ -262,9 +269,9 @@ privacy policy to say so first.
 Each works by itself and can merge before the next starts.
 
 - **The menu.** The conditions menu becomes one box that works like
-  "+ Filter", with today's conditions. The storyboard gets a frame of the
-  menu open on a phone, in a broadcast and in a campaign's letter. No
-  migration.
+  "+ Filter", with today's conditions. The storyboard's frames of the menu
+  open, in a broadcast and in a campaign's letter, show all of it on a
+  phone. No migration.
 - **Conditions from the lists' filters.** The lists work out who meets a
   condition. Broadcasts gain the MP's conditions for the reader's MP, and
   mailings and campaign's letters gain the hierarchy's other levels. The
