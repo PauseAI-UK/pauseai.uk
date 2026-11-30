@@ -160,6 +160,48 @@ every event. Before building it I'd measure it on made-up data of
 production's size. If it's slow, the menu would count a group's choices
 only when the group is opened.
 
+### Except
+
+"Everyone except…" opens the same choices as "+ Only those who…", with the
+same hierarchy. A part made with it goes to every reader the choice
+doesn't find, as it does today, and as Except does on the lists. It's
+saved as today, with `!` before the condition's name. For the Frontier AI
+letter, in a mailing:
+
+| Everyone except… | Who gets the part                                                                |
+| ---------------- | -------------------------------------------------------------------------------- |
+| Signed           | those who declined, gave another reply, haven't replied, or were never asked     |
+| Any reply        | those who haven't replied, and those never asked                                 |
+| Everyone asked   | those never asked, the same as "Only those who…" with Never asked                |
+| Never asked      | everyone asked, the same as "Only those who…" with Everyone asked                |
+
+So two of the levels can each be said two ways, which does no harm.
+
+A part has one condition, and a part can't be inside another. So one part
+can't be for those who were asked and haven't signed, because Except with
+Signed takes in those never asked too. The lists can find them, by ticking
+several answers. A part that ticks several levels is left for later.
+
+**A condition about the reader's MP never takes in a reader with no MP.**
+In a broadcast, some readers have no MP we know of. "Only those whose MP
+signed" doesn't find them. Except, read literally, would. But a part about
+someone's MP almost always names the MP, and the site refuses to schedule
+a field about an MP where a reader without one would see it. Staff
+couldn't get round that, as a part can't also say "and has an MP".
+
+So Except, with a condition about the reader's MP, goes to the readers
+whose MP the choice doesn't find, and never to a reader with no MP. Its
+box says who that is in its own words, such as "Only for those whose MP
+hasn't signed the Frontier AI letter". A field about the reader's MP can
+then go in any part whose condition is about their MP, where today it can
+go only in the part for those who have one. Readers with no MP are still
+reached with "Except those who have an MP".
+
+This is the one rule the code that keeps or drops a part has to learn. A
+reader meets Except with an MP's condition when they have an MP and that
+MP doesn't meet it. In a mailing or a campaign's letter every reader is an
+MP, so nothing changes there.
+
 ### The conditions menu works like "+ Filter"
 
 The editor keeps its two buttons, "+ Only those who…" and "Everyone
