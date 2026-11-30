@@ -166,7 +166,7 @@ export const emailSettingsCopy = {
     // The "?" beside a topic's name on a phone, which opens why in a bubble.
     ask: "Why?",
     reasons: {
-      asked: (source: string) => `you ticked the box ${source}.`,
+      asked: (source: string) => `you agreed ${source}.`,
       chose: () => "you turned them on here.",
       "signed-up": (source: string) => `you gave us your details ${source}.`,
       "joined-whatsapp": () => "you joined our WhatsApp community.",
