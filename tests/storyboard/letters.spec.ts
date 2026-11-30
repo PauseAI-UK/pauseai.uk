@@ -109,6 +109,16 @@ test("Correspondence", async ({ page, flowDatabase }) => {
   await expect(page.getByRole("row").nth(1)).toContainText("Jane Smith");
   await frame(page, "Those replied to");
 
+  story("Its Download menu downloads just those, each row with a link to its page.");
+  const menu = await openBubble(page.getByRole("button", { name: staffVocabulary.lists.download }));
+  const csv = menu.getByRole("link", { name: staffVocabulary.lists.formats.csv });
+  const download = await (await page.request.get(`${BASE}${await csv.getAttribute("href")}`)).text();
+  expect(download).toContain("Jane Smith");
+  expect(download).not.toContain("A letter about the march");
+  expect(download).toMatch(/\/staff\/letters\/\d+/);
+  await frame(page, "The downloads of those replied to", { window: true });
+  await page.keyboard.press("Escape");
+
   story("The dashboard's supporter emails tile counts only Jane's, and opens only hers.");
   await page.goto(`${BASE}/staff`);
   const tile = page.locator('a[href="/staff/emails?type=campaign&sent=7"]');

@@ -1103,7 +1103,7 @@ that drives it or why nothing does.
   - Sent emails, as an admin, searched and filtered, and closed without the permission;
   - a new ask, changed and deleted.
 - `letters.spec.ts`: Letters and their bounces:
-  - Correspondence: a test MP's left out, then shown with Test politician chosen; a supporter's and a mailing's, one with its reply in its link; sorted by topic; those replied to; and the dashboard's tile;
+  - Correspondence: a test MP's left out, then shown with Test politician chosen; a supporter's and a mailing's, one with its reply in its link; sorted by topic; those replied to, and their download; and the dashboard's tile;
   - the letters list (one sent, one bounced), filtered by status, then by campaign, then either of two campaigns, then reset and sorted by sender;
   - a letter with only an automatic reply and one with a written reply: the Replied column, the Status filter's options, and the list filtered by what came back;
   - a supporter's letter's page, with no Gmail search as its text is there, and the MP's answer to its campaign's ask set from it;
