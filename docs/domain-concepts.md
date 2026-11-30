@@ -719,7 +719,7 @@ job all leave broadcasts out.
   WhatsApp decides, they can't be changed, only withdrawn; the text can be
   scheduled meanwhile, and goes once they're approved. When words are sent
   for approval, and when WhatsApp decides, an email with the words goes to
-  whoever sent them and to the notification inbox. A variant has no parts
+  the watchers of each broadcast with them and to the notification inbox. A variant has no parts
   that only some people get, as its words are the same for everyone who
   gets it. New words go to
   WhatsApp (`createTemplate`) as a marketing template in British English,
@@ -775,7 +775,7 @@ job all leave broadcasts out.
   hours rather than stalling it for days. A "not now" that passes by itself
   never counts: the broadcast rests through it as long as it lasts, within
   its seven days, and goes on after. Once it has sent nothing for six hours
-  that way (`mailings.held_back_since`), whoever scheduled it is told, once
+  that way (`mailings.held_back_since`), its watchers are told, once
   (`held_back_told`), with what the channel last said. Resume ends a rest
   and the count. A
   copy a stopped run left `sending` for
@@ -845,7 +845,7 @@ job all leave broadcasts out.
 
 - **Waiting for CiviCRM.** Nothing goes unchecked. A broadcast
   waits while no CiviCRM pull has completed for a day, or CiviCRM doesn't
-  answer its check; whoever scheduled it and the notification inbox are
+  answer its check; its watchers and the notification inbox are
   emailed once, with what CiviCRM's check said as it failed (`wait_failure`),
   and its page says since when and why, what the check last said, and when it stops if
   CiviCRM doesn't come back: three days on, or sooner if its seven run out
@@ -867,7 +867,7 @@ job all leave broadcasts out.
   days into sending, or one still sending, at a day's limit of emails, seven
   days after its time (`SENDING_DAYS`, both in `lib/broadcasts/days.ts`, which the
   pages' words take their numbers from), stops: its copies not yet gone
-  are cancelled, and whoever scheduled it and the notification inbox are
+  are cancelled, and its watchers and the notification inbox are
   emailed why and how many it didn't reach (`wait_reason`: `civicrm`,
   `pull` or `limit`). Its seven days are the most it has, waiting or not:
   one still waiting for CiviCRM when they run out stops then, saying so
@@ -940,8 +940,8 @@ job all leave broadcasts out.
 - **Texts left waiting** (`lib/broadcasts/text-alerts.server.ts`). WhatsApp
   takes words of ours only within a day of the person's message, and
   nothing else tells staff of a reply to a text. So the `send-mailings`
-  job emails the notification inbox, copied to whoever made the
-  broadcast, about each reply to a text that has waited for staff two
+  job emails the notification inbox, copied to the broadcast's
+  watchers, about each reply to a text that has waited for staff two
   hours or more (`ALERT_AFTER_HOURS`) while there's still time to answer
   it: one email a broadcast, each reply with the hours left and a link to
   its Thread. Each reply is named once (`broadcast_replies.alerted_at`).
@@ -2474,6 +2474,17 @@ new to a new account too, and to a fresh development database, whose
 accounts start with no rows. A permission gained opens pages that are new
 to that person. The layout is kept between pages, so the tag goes at the
 next full page load.
+
+### Watching
+
+Staff watch the broadcasts and mailings they work on, and an email to
+staff about one is copied to everyone watching it
+(`lib/mailings/watchers.server.ts`). Making one, sending a text's words
+for approval, scheduling or resuming it, and answering a reply to it on
+the site each start someone watching (`watchers`, one row per person and
+mailing, with what started it), unless they are already. Only a staff
+account watches, so a job's actions start no one, and removing an account
+ends its watching.
 
 ## The public site's content
 

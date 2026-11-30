@@ -16,6 +16,7 @@ import { forgetNumbers } from "./channels.server";
 import { recordGmail } from "@/tests/gmail-sends";
 import { notifications, NOTIFICATIONS, type Notification } from "@/tests/notifications";
 import { createBroadcastDraft, resumeBroadcast } from "./drafts.server";
+import { watch } from "@/lib/mailings/watchers.server";
 import { sendDueBroadcasts, startDueBroadcasts, stopTextsOn } from "./sending.server";
 import { HAS_MP, MP_NAME, mpLink, registeredFor } from "./broadcasts";
 import { keepPicture } from "./text-pictures.server";
@@ -62,7 +63,13 @@ function postmark(refuse: (email: Sent) => boolean = () => false) {
   return sent;
 }
 
-/** A broadcast by email under `contact`, due at DUE, scheduled by jo, to go by Gmail unless `sendBy` says; its ID. */
+/** Sam watching broadcast `id`, as scheduling it starts them doing. */
+async function scheduledBySam(id: number): Promise<void> {
+  await query("INSERT INTO staff_accounts (email, added_by) VALUES ('sam@pauseai.uk', 'test') ON CONFLICT DO NOTHING");
+  await watch(id, "sam@pauseai.uk", "scheduled");
+}
+
+/** A broadcast by email under `contact`, due at DUE, made by jo and scheduled by Sam, to go by Gmail unless `sendBy` says; its ID. */
 async function broadcast(contact: string | string[] = "email:events:yes", sendBy = "gmail"): Promise<number> {
   const id = (await createBroadcastDraft("jo@pauseai.uk", { contact }))!;
   await query(
@@ -70,9 +77,7 @@ async function broadcast(contact: string | string[] = "email:events:yes", sendBy
      WHERE id = $1`,
     [id, JSON.stringify(EVENT_WORDS), DUE, sendBy],
   );
-  await query("INSERT INTO audit_log (actor, action, details) VALUES ('sam@pauseai.uk', 'schedule broadcast', $1)", [
-    JSON.stringify({ id, recipients: 1 }),
-  ]);
+  await scheduledBySam(id);
   return id;
 }
 
@@ -422,7 +427,7 @@ describeWithDatabase("sending broadcasts", () => {
     expect(gmail).toHaveLength(1);
   });
 
-  it("stops one still waiting three days after its time, and tells whoever scheduled it", async () => {
+  it("stops one still waiting three days after its time, and tells its watchers", async () => {
     const sent = notifications();
     await addFollower("usr-jane", "jane@example.com", "Jane Smith");
     const id = await broadcast();
@@ -1215,9 +1220,7 @@ describeWithDatabase("sending texts", () => {
        WHERE id = $1`,
       [id, JSON.stringify(EVENT_WORDS), DUE, template],
     );
-    await query("INSERT INTO audit_log (actor, action, details) VALUES ('sam@pauseai.uk', 'schedule broadcast', $1)", [
-      JSON.stringify({ id, recipients: 1 }),
-    ]);
+    await scheduledBySam(id);
     return id;
   }
 
@@ -1480,7 +1483,7 @@ describeWithDatabase("sending texts", () => {
     expect(sent.filter((email) => email.Subject.startsWith("Not sent yet"))).toHaveLength(2);
   });
 
-  it("never sends one WhatsApp hasn't approved by when it stops trying, telling whoever scheduled it", async () => {
+  it("never sends one WhatsApp hasn't approved by when it stops trying, telling its watchers", async () => {
     await addFollower("usr-jane", "jane@example.com", "Jane Smith", { phone: "+447700900123" });
     const sent = notifications();
     await pulled();
@@ -1513,7 +1516,7 @@ describeWithDatabase("sending texts", () => {
     expect(asked).toEqual([]);
   });
 
-  it("stops one whose template WhatsApp has paused, telling whoever scheduled it", async () => {
+  it("stops one whose template WhatsApp has paused, telling its watchers", async () => {
     await addFollower("usr-jane", "jane@example.com", "Jane Smith", { phone: "+447700900123" });
     const sent = notifications();
     await pulled();

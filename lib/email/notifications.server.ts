@@ -53,15 +53,15 @@ export const replyToAll = (...lines: (string | null | undefined)[]) => lines.fil
 /**
  * Emails the notification inbox `subject` and `text`, as a staff alert or
  * report (`purpose`), logged against `letterId` if it's about one letter,
- * and copied to `cc`, a staff member it's about, if any. A reply goes to
- * them all. Says whether it went.
+ * and copied to `cc`, the staff it's about, such as a broadcast's watchers.
+ * A reply goes to them all. Says whether it went.
  */
 export async function notifyStaff(
   subject: string,
   text: string,
   letterId: number | null = null,
   purpose: Extract<Purpose, "staff-alert" | "staff-report"> = "staff-alert",
-  cc?: string,
+  cc: string[] = [],
 ): Promise<boolean> {
   const inbox = config.notificationInbox;
   if (!inbox) {
@@ -69,7 +69,7 @@ export async function notifyStaff(
     return false;
   }
   const to = nameLine(emailCopy.inboxNames.notifications, inbox);
-  const copied = cc && (await staffAddressLine(cc));
+  const copied = (await Promise.all(cc.map(staffAddressLine))).join(", ");
   const result = await sendWith(
     sendHooks,
     {

@@ -13,6 +13,7 @@ import { gmailMessageHeaders } from "@/lib/server/outside-services/gmail.server"
 import { replyToCheck } from "@/lib/letters/copy-states";
 import type { AnswerResult } from "./answers";
 import { mailingProblems } from "./copy";
+import { watch } from "./watchers.server";
 
 // What staff do with a politician's reply to a mailing's letter, on the
 // letter's page. A reply waits for them (replyToCheck in
@@ -78,6 +79,7 @@ export async function markNothingToDo(replyId: number, by: string): Promise<bool
 /** A reply to answer, as kept, with what the answer names: our letter's Message-ID. */
 type Answering = {
   letterId: number;
+  mailingId: number;
   account: string;
   threadId: string;
   rfcMessageId: string | null;
@@ -109,7 +111,7 @@ export async function answerLetterReply(
   const doc = checkDoc(body);
   if (!doc || isBlank(doc)) return { sent: false, reason: "blank" };
   const [reply] = await query<Answering>(
-    `SELECT r.letter_id::int AS "letterId", r.account, r.gmail_thread_id AS "threadId",
+    `SELECT r.letter_id::int AS "letterId", p.mailing_id::int AS "mailingId", r.account, r.gmail_thread_id AS "threadId",
        r.rfc_message_id AS "rfcMessageId", r.from_address AS to, r.from_name AS "toName", r.subject,
        coalesce(nullif(m.from_name, ''), (SELECT a.gmail_name FROM staff_accounts a WHERE a.email = r.account))
          AS "fromName",
@@ -162,6 +164,7 @@ export async function answerLetterReply(
     // It went: if it can't be put on the letter, the reply still waits, and staff are told to check before sending again.
     record: async (sent) => {
       await logChange(by, "answer letter reply", { replyId, letterId: reply.letterId, answerId: answer.id });
+      await watch(reply.mailingId, by, "answered");
       const token = await gmailAccess(reply.account);
       await keepReply(reply.account, token, reply.letterId, await gmailMessageHeaders(token, sent.id, KEPT_HEADERS), {
         fromUs: true,

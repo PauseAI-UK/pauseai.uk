@@ -62,10 +62,13 @@ describeWithDatabase("answers to replies", () => {
 
   it("go by Gmail from the mailbox the reply came to, in its thread, naming our email and the reply", async () => {
     await connectTestGmail(HELLO);
+    await query("INSERT INTO staff_accounts (email, added_by) VALUES ($1, 'test')", [JO]);
     const sends = gmailTakes();
     const { copy, reply } = await replied();
     await query(`UPDATE broadcast_messages SET merge_values = '{"name": "Jane Smith"}'`);
     expect(await answerReply(reply, DRAFT, words("Thanks, Jane."), "Jo@PauseAI.uk")).toEqual({ sent: true });
+    // Answering starts Jo watching the broadcast.
+    expect(await query("SELECT email, why FROM watchers")).toEqual([{ email: JO, why: "answered" }]);
     expect(sends).toHaveLength(1);
     expect(sends[0].threadId).toBe("t-reply");
     expect(sends[0].raw).toContain("From: PauseAI UK <hello@pauseai.uk>");

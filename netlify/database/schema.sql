@@ -3064,6 +3064,19 @@ CREATE SEQUENCE public.waiting_room_messages_id_seq
 ALTER SEQUENCE public.waiting_room_messages_id_seq OWNED BY public.waiting_room_messages.id;
 
 --
+-- Name: watchers; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.watchers (
+    mailing_id bigint NOT NULL,
+    email text NOT NULL,
+    why text NOT NULL,
+    since timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT watchers_email_check CHECK ((email = lower(email))),
+    CONSTRAINT watchers_why_check CHECK ((why = ANY (ARRAY['created'::text, 'submitted'::text, 'scheduled'::text, 'answered'::text, 'pressed watch'::text])))
+);
+
+--
 -- Name: whatsapp_erased; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -4030,6 +4043,13 @@ ALTER TABLE ONLY public.waiting_room
     ADD CONSTRAINT waiting_room_pkey PRIMARY KEY (id);
 
 --
+-- Name: watchers watchers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.watchers
+    ADD CONSTRAINT watchers_pkey PRIMARY KEY (mailing_id, email);
+
+--
 -- Name: whatsapp_erased whatsapp_erased_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4580,6 +4600,12 @@ CREATE INDEX unmatched_mail_waiting ON public.unmatched_mail USING btree (found_
 CREATE INDEX waiting_room_messages_person ON public.waiting_room_messages USING btree (person_id, id);
 
 --
+-- Name: watchers_email; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX watchers_email ON public.watchers USING btree (email);
+
+--
 -- Name: whatsapp_templates_conditional_variant; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -5065,6 +5091,20 @@ ALTER TABLE ONLY public.waiting_room
 
 ALTER TABLE ONLY public.waiting_room_messages
     ADD CONSTRAINT waiting_room_messages_person_id_fkey FOREIGN KEY (person_id) REFERENCES public.waiting_room(id) ON DELETE CASCADE;
+
+--
+-- Name: watchers watchers_email_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.watchers
+    ADD CONSTRAINT watchers_email_fkey FOREIGN KEY (email) REFERENCES public.staff_accounts(email) ON DELETE CASCADE;
+
+--
+-- Name: watchers watchers_mailing_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.watchers
+    ADD CONSTRAINT watchers_mailing_id_fkey FOREIGN KEY (mailing_id) REFERENCES public.mailings(id) ON DELETE CASCADE;
 
 --
 -- Name: whatsapp_templates whatsapp_templates_conditional_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
