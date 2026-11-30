@@ -652,9 +652,8 @@ holds it.
   parameter, conditions compose with `sql.and`, `sql.or` and `sql.where`,
   and text that isn't a value goes in with `sql.raw`. Never count `$n` by
   hand. Tables follow "SQL", below.
-- **Migrations** are new files in `netlify/database/migrations/`, each
-  named on the last line of `netlify/database/migrations.txt`. Netlify
-  applies them before each publish. Each is backward compatible (expand,
+- **Migrations** are new files in `netlify/database/migrations/`, which
+  Netlify applies before each publish. Each is backward compatible (expand,
   then contract), works with or without a transaction, and is never
   edited once pushed (AGENTS.md, "Migrations are fixed once pushed";
   `docs/development.md`, "Adding a migration"). A change to what tables

@@ -239,15 +239,14 @@ That records 0001 to 0011 as applied, then applies the rest.
    `0003_what_it_does.sql`. It must be backward compatible (expand, then
    contract), and work with or without a transaction around it
    (`docs/code-structure.md`, "Migrations").
-2. Add its name as the last line of `netlify/database/migrations.txt`,
-   the list of every migration ("The list of migrations", below).
-3. `npm run db:schema` rewrites `netlify/database/schema.sql`, the whole
-   schema as the migrations leave it. It needs `pg_dump` 18.
-4. `npm run db:migrate` applies it to your dev database.
-5. Commit the migration, the list and `schema.sql` together. The PR then
-   shows both the migration and what it does to the schema. A unit test
-   fails while `schema.sql` is out of date.
-6. Give the PR the `migration` label, so the open PRs whose merge order
+2. `npm run db:schema` rewrites `netlify/database/schema.sql`, the whole
+   schema as the migrations leave it, and `netlify/database/migrations.txt`
+   ("The list of migrations", below). It needs `pg_dump` 18.
+3. `npm run db:migrate` applies it to your dev database.
+4. Commit the migration with both files. The PR then shows both the
+   migration and what it does to the schema. A unit test fails while
+   `schema.sql` is out of date.
+5. Give the PR the `migration` label, so the open PRs whose merge order
    matters can be seen at a glance.
 
 Once pushed, a migration can't change. Netlify applies it to the PR's
@@ -280,33 +279,23 @@ which fails the deploy. So:
 - The gate and the pre-push hook check the same against `origin/main` as
   last fetched, and warn of an open PR with the same number (from `gh`).
 - They and `npm run worktree` say the number to take next.
-- All three fail if the list of migrations isn't right (below).
+- All three fail while the list of migrations is out of date (below).
 
 Gaps in the numbers are fine.
 
 #### The list of migrations
 
-`netlify/database/migrations.txt` names every migration, a line each, in
-the order of their numbers. A new migration's name goes on its last line.
+`netlify/database/migrations.txt` names every migration, a line each in
+order. `npm run db:schema` writes it.
 
-It's there to make git conflict. CI checks a PR's numbers when the PR is
-pushed, and nothing checks them again when another PR merges, as main
-doesn't need a branch to be up to date. Without the list, two PRs that
-each add a migration would both pass and both merge, and Netlify would
-refuse the second on main's deploy. With it, both add a line at the same
-place, so once one merges the other conflicts with main, and GitHub won't
-merge it until someone has looked.
+It's there so that two PRs that each add a migration conflict, as each
+adds a last line. Without it both could merge, since nothing checks a PR's
+numbers again when another PR merges, and Netlify would refuse the second
+on main's deploy.
 
-When a PR conflicts there, rebase it onto `origin/main`, keeping main's
-lines and putting the branch's after them:
-
-- if the branch's numbers still come after main's last, that's all;
-- if main has taken or passed one, the branch's migrations are renumbered
-  as above, which for pushed ones takes a new branch and PR.
-
-Then run `node scripts/migration-order.mjs`, which says which it is. It
-fails while the list and the folder differ: a migration the list leaves
-out, a name with no file, or a line not numbered after the one before.
+When a PR conflicts there, rebase it onto `origin/main` and run
+`npm run db:schema` again. `scripts/migration-order.mjs` then says whether
+its numbers still come after main's or need renumbering, as above.
 
 ### Collation
 

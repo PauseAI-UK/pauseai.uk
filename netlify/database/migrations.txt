@@ -1,9 +1,9 @@
-# Every migration in netlify/database/migrations/, a line each, in the order
-# of their numbers. A new one's name goes on the last line.
+# Every migration in netlify/database/migrations/, a line each, in order.
+# Don't edit it by hand: `npm run db:schema` writes it.
 #
-# A merge conflict here means another migration merged first. Keep main's
-# lines, put this branch's after them, and check the numbers still rise
-# (docs/development.md, "The list of migrations").
+# It's here so that two pull requests that each add a migration conflict, as
+# each adds a last line. To settle a conflict, rebase and run that command
+# again (docs/development.md, "The list of migrations").
 0001_politicians_and_staff.sql
 0002_letters.sql
 0003_test_mps.sql
