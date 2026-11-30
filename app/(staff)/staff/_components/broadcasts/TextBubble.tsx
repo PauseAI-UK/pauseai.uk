@@ -1,10 +1,12 @@
 import { Fragment, type ReactNode } from "react";
-import { FIELD_WORDS } from "@/lib/broadcasts/broadcasts";
+import { FIELD_WORDS, TEXT_SENDER_NAME } from "@/lib/broadcasts/broadcasts";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import type { LinkCard } from "@/lib/broadcasts/link-card";
 import type { TextButton, TextPlace } from "@/lib/broadcasts/text-parts";
 import type { Receipt } from "@/lib/broadcasts/receipts";
 import type { MailingBlock, MailingInline } from "@/lib/mailings/doc";
+import { Muted } from "@/components/ui/Text";
+import { kindWords } from "@/lib/broadcasts/whatsapp-messages";
 import IconText from "../ui/IconText";
 import letter from "../mailings/MailingLetter.module.css";
 import PlaceMap from "./PlaceMap";
@@ -42,6 +44,7 @@ function Ticks({ receipt }: { receipt: "sent" | "delivered" | "read" }) {
  * `beside` it, in the space to its right, and our emoji on it (`badge`), at
  * its foot, as WhatsApp shows a reaction. A text's buttons are in it, at its
  * foot (BubbleButtons). One as a phone shows it (`phone`) is a phone's width.
+ * One `wide` is as wide as its wall lets it be, for what has no width of its own.
  */
 export function ChatBubble({
   who,
@@ -52,6 +55,7 @@ export function ChatBubble({
   badge,
   buttons = [],
   phone = false,
+  wide = false,
   children,
 }: {
   who?: string;
@@ -62,9 +66,16 @@ export function ChatBubble({
   badge?: string;
   buttons?: TextButton[];
   phone?: boolean;
+  wide?: boolean;
   children: ReactNode;
 }) {
-  const classes = [styles.bubble, ours && styles.ours, badge && styles.badged, phone && styles.phoneBubble]
+  const classes = [
+    styles.bubble,
+    ours && styles.ours,
+    badge && styles.badged,
+    phone && styles.phoneBubble,
+    wide && styles.wide,
+  ]
     .filter(Boolean)
     .join(" ");
   return (
@@ -117,6 +128,42 @@ export function LinkedText({ text }: { text: string }) {
   }
   parts.push(text.slice(at));
   return <>{parts}</>;
+}
+
+/**
+ * A WhatsApp message's words, as a reply to a broadcast or in the waiting
+ * room's chat: for one that's more than words, such as a photo, what it
+ * was, over the words it came with; else its words, each web address a
+ * link; or, with neither, that it has no words.
+ */
+export function MessageWords({ kind, body }: { kind: string | null; body: string | null }) {
+  const what = kindWords(kind);
+  if (!what && !body) return <Muted>{words.replies.noText}</Muted>;
+  return (
+    <>
+      {what && <span className={styles.messageKind}>{what}</span>}
+      {body && (
+        <p className={styles.messageText}>
+          <LinkedText text={body} />
+        </p>
+      )}
+    </>
+  );
+}
+
+/**
+ * Our answer to a text being written (AnswerableReply's `shell`): a bubble
+ * of ours on its own wall, as wide as the wall lets it be, as the editor in
+ * it has no width of its own to give it.
+ */
+export function draftBubble(draft: ReactNode) {
+  return (
+    <ChatWall>
+      <ChatBubble who={TEXT_SENDER_NAME} when="" ours wide>
+        {draft}
+      </ChatBubble>
+    </ChatWall>
+  );
 }
 
 /** The wall a text conversation's bubbles sit on. */

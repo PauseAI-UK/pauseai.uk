@@ -5,6 +5,7 @@ import type { FormResult } from "@/lib/form-result";
 import { phoneWords } from "@/lib/phone";
 import { staffTime } from "@/lib/staff-time";
 import { cameFromWords, waitingRoomCopy } from "@/lib/broadcasts/waiting-room-copy";
+import { kindWords } from "@/lib/broadcasts/whatsapp-messages";
 import { WAITING_ROOM_PATH, WAITING_STATES, type WaitingState } from "@/lib/broadcasts/waiting-room";
 import type { CommunityLink, DecisionRefusal, WaitingPerson } from "@/lib/broadcasts/waiting-room.server";
 import CommunityLinkForm from "./CommunityLinkForm";
@@ -76,7 +77,7 @@ function replyLine(person: WaitingPerson): string {
     .slice(since)
     .filter((message) => !message.ours)
     .slice(person.toAnswer ? 0 : 1)
-    .map((message) => message.body ?? message.kind)
+    .map((message) => [kindWords(message.kind), message.body].filter(Boolean).join(" "))
     .join(" ");
   if (!said) return copy.noReply;
   const short = cutAtWord(said, REPLY_LINE);

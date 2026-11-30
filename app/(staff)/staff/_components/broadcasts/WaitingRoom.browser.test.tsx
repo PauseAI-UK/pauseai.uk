@@ -4,6 +4,7 @@ import { page } from "vitest/browser";
 import { refused } from "@/lib/form-result";
 import { cameFromWords, waitingRoomCopy } from "@/lib/broadcasts/waiting-room-copy";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
+import { kindWords } from "@/lib/broadcasts/whatsapp-messages";
 import { staffTime } from "@/lib/staff-time";
 import { mailingsCopy } from "../mailings/copy";
 import { RefusalPlace } from "../ui/ResultForm";
@@ -55,7 +56,7 @@ describe("WaitingRoom", () => {
     await expect.element(page.getByRole("listitem", { name: "Sam" })).toBeVisible();
     await expect.element(page.getByText(`07700 900456 · ${cameFromWords("footer")}`, { exact: false })).toBeVisible();
     await expect.element(page.getByText(exampleHeld.heldWhy!, { exact: false })).toBeVisible();
-    await expect.element(page.getByText("voice")).toBeVisible();
+    await expect.element(page.getByText(kindWords("voice")!, { exact: true })).toBeVisible();
     await page.getByRole("button", { name: copy.letIn }).click();
     await expect.poll(() => sent.letIn.mock.calls.length).toBe(1);
     expect(sent.letIn.mock.calls[0][0].get("id")).toBe("1");
@@ -98,7 +99,7 @@ describe("WaitingRoom", () => {
     );
     // Their row's second line is what they've said since our last message.
     await expect
-      .element(page.getByText("Thanks! Is there a group that meets in Leeds?", { exact: true }))
+      .element(page.getByText("Thanks! Is there a group that meets in Leeds?", { exact: true }).first())
       .toBeVisible();
     await expect.element(page.getByRole("button", { name: answers.reply })).toBeVisible();
     expect(page.getByRole("button", { name: copy.letIn }).elements()).toHaveLength(0);
@@ -133,8 +134,9 @@ describe("WaitingRoom", () => {
     );
     await expect.element(page.getByText(copy.letInByCheck(staffTime(exampleLetIn.decidedAt!)))).not.toBeVisible();
     // A closed row's second line is their reply, and opening it shows the rest.
-    await page.getByText("I'm a mum of two and AI scares me. LS6 1AA", { exact: true }).click();
-    await page.getByText("Je suis inquiète.", { exact: true }).click();
+    // A closed row's second line comes before the same words in its chat.
+    await page.getByText("I'm a mum of two and AI scares me. LS6 1AA", { exact: true }).first().click();
+    await page.getByText("Je suis inquiète.", { exact: true }).first().click();
     await expect.element(page.getByText(copy.letInByCheck(staffTime(exampleLetIn.decidedAt!)))).toBeVisible();
     await expect.element(page.getByText(copy.linkNotSent)).toBeVisible();
     await expect.element(page.getByRole("listitem", { name: "06 12 34 56 78" })).not.toBeInTheDocument();
@@ -155,7 +157,7 @@ describe("WaitingRoom", () => {
     await expect.element(page.getByText(copy.heldUnasked, { exact: false })).toBeVisible();
   });
 
-  it("cuts a long reply short on its row, voice messages by their kind", async () => {
+  it("cuts a long reply short on its row, a voice message by what it was", async () => {
     const long = `${"Worried about AI ".repeat(12)}and more`;
     await render(
       <WaitingRoom
@@ -174,7 +176,9 @@ describe("WaitingRoom", () => {
         actions={actions()}
       />,
     );
-    await expect.element(page.getByText(/^voice (Worried about AI ){7}Worried about…$/)).toBeVisible();
+    await expect
+      .element(page.getByText(new RegExp(`^${kindWords("voice")} (Worried about AI )+[A-Za-z ]*…$`)))
+      .toBeVisible();
   });
 
   it("says who dismissed someone, and that there's nobody on an empty tab", async () => {

@@ -4,10 +4,21 @@ import { page } from "vitest/browser";
 import { TEMPLATE_FOOTER } from "@/lib/broadcasts/whatsapp-template";
 import { exampleLinkCard, examplePictureId, examplePlace, exampleWhatsAppWords } from "./BroadcastWriter.examples";
 import { textBubbleGallery } from "./TextBubble.gallery";
-import TextBubble, { ChatBubble, LinkedText, type TextDoc } from "./TextBubble";
+import TextBubble, { ChatBubble, LinkedText, MessageWords, type TextDoc } from "./TextBubble";
+import { kindWords } from "@/lib/broadcasts/whatsapp-messages";
 import type { LinkCard } from "@/lib/broadcasts/link-card";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import type { Receipt } from "@/lib/broadcasts/receipts";
+
+describe("MessageWords", () => {
+  it("says what a message that's more than words was, over its words; and that one with neither has no words", async () => {
+    await render(<MessageWords kind="image" body="At the march" />);
+    await expect.element(page.getByText(kindWords("image")!)).toBeVisible();
+    await expect.element(page.getByText("At the march")).toBeVisible();
+    await render(<MessageWords kind={null} body={null} />);
+    await expect.element(page.getByText(broadcastsCopy.broadcastPages.replies.noText)).toBeVisible();
+  });
+});
 
 describe("LinkedText", () => {
   it("makes each web address a link, as WhatsApp does, leaving a sentence's end out of it", async () => {
