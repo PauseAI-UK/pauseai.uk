@@ -255,10 +255,13 @@ test("Seeing all the details", { tag: "@phone" }, async ({ page }) => {
 
 test("The march in the track record", { tag: "@phone" }, async ({ page }) => {
   story(
-    "Someone opens the track record. It starts with the November 2026 march: how many marched and where, and the film of the day, to play.",
+    "Someone opens the track record. They see the parliamentary conference and its programme, then the march that took place two days earlier.",
   );
   await page.goto(`${BASE}/track-record`);
   await hydrated(page);
+  const conference = page.locator("#can-politics-keep-pace-with-ai");
+  await expect(conference.getByRole("link", { name: "See the conference programme." })).toBeVisible();
+  await frame(page, "The parliamentary conference and its programme", { of: conference });
   const entry = page.locator("#march-against-ai-extinction");
   await expect(entry.getByRole("heading", { level: 3 })).toHaveText("March Against AI Extinction");
   await expect(entry.locator("video")).toHaveAttribute("poster", novemberMarchFilm.poster);
