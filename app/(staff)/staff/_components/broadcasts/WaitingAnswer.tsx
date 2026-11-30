@@ -59,16 +59,18 @@ export default function WaitingAnswer({
     );
   }
   return (
-    <AnswerableReply replyId={person.id} from="" to="" subject="" answer={actions.answer} shell={draftBubble}>
+    <AnswerableReply replyId={person.id} from="" to="" subject="" answer={actions.answer} shell={draftBubble} text>
       {(write) => (
         <>
           <WaitingChat person={person} />
           {children}
           {!person.answerable && <Muted>{replies.windowClosed}</Muted>}
           <div className={styles.buttons}>
-            {person.answerable && write && <ReplyButton write={write} />}
+            {/* Beside Approve and Reject, Reply comes last, and quieter, as deciding comes first. */}
             {decide}
+            {person.toAnswer && person.answerable && write && <ReplyButton write={write} />}
             {person.toAnswer && <NothingToDo action={actions.nothing} fields={{ id: String(person.id) }} />}
+            {!person.toAnswer && person.answerable && write && <ReplyButton write={write} quiet />}
           </div>
         </>
       )}

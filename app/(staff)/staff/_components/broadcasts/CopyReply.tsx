@@ -300,6 +300,7 @@ export default function Reply({
       // To someone with "Do not email", a warning that it goes all the same.
       warning={reply.doNotEmail && <Alert tone="amber">{copy.replies.doNotEmail}</Alert>}
       shell={text ? draftBubble : undefined}
+      text={text}
       start={
         signer && !text ? startOf({ to: firstNameOf(one.name) ?? copy.fallbacks.firstName, from: signer }) : undefined
       }
