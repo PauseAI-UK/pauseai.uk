@@ -223,13 +223,14 @@ export default function MailingWriter({
     actions,
   });
   // Change who, from its click while the draft's saved until the list comes.
-  const [choosing, choose] = useLeaving();
+  const [choosing, choose, stayChoosing] = useLeaving();
   // The link to add an ask, likewise, until the ask's page comes.
-  const [asking, goToAsk] = useLeaving();
-  // Goes to another page once what's typed is saved, so going there loses none of it.
+  const [asking, goToAsk, stayAsking] = useLeaving();
+  // Goes to another page once what's typed is saved, so going there loses none of it; stays while it won't save.
   const [leaveSaved] = useSave(async (href: string) => {
-    await saveNow();
-    leavePage(href);
+    if (await saveNow()) return leavePage(href);
+    stayChoosing();
+    stayAsking();
   });
   // What a call to the server that threw answers: nothing on a page too old to ask, which the draft says (stale);
   // anything else is thrown on.
@@ -247,7 +248,7 @@ export default function MailingWriter({
   // too old to ask, by the draft.
   const [leaveOut, leavingOut, notLeftOut] = useSave(
     async (ids: number[]) => {
-      await saveNow();
+      if (!(await saveNow())) return undefined;
       return actions.leaveOut(id, ids).catch(orOutdated);
     },
     {
@@ -495,8 +496,8 @@ export default function MailingWriter({
             fromName={values.fromName}
             needs={problems.filter((problem) => TEST_NEEDS.includes(problem)).map((problem) => copy.problems[problem])}
             sendTest={async (recipient, to) => {
-              // The test is of the draft as saved, so what's typed goes first.
-              await saveNow();
+              // The test is of the draft as saved, so what's typed goes first, and none goes while it won't save.
+              if (!(await saveNow())) return undefined;
               return actions.sendTest(id, recipient, to).catch(orOutdated);
             }}
           />

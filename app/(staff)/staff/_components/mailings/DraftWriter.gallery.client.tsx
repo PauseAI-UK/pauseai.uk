@@ -6,8 +6,8 @@ import { DraftTitle, DueSection, ProblemList, ScheduleButton } from "./DraftWrit
 import Numbered from "../ui/Numbered";
 import { Logged } from "@/app/(tools)/gallery/_components/wiring";
 
-/** A Server Action that does nothing. */
-const nothing = async () => {};
+/** A draft's save with nothing to save: all saved. */
+const saved = async () => true;
 
 /** A draft's title, with whether it's saved, and a numbered section's title. */
 export function DraftTitleExample() {
@@ -34,14 +34,14 @@ export function DraftFootExample() {
           <ScheduleButton
             label="Schedule 412 emails"
             disabled={false}
-            saveNow={nothing}
+            saveNow={saved}
             schedule={refused}
             stale={unstable_isUnrecognizedActionError}
           />
           <ScheduleButton
             label="Schedule 412 emails"
             disabled
-            saveNow={nothing}
+            saveNow={saved}
             schedule={refused}
             stale={unstable_isUnrecognizedActionError}
           />

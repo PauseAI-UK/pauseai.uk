@@ -5,16 +5,17 @@ import { useCallback, useEffect, useState, type RefObject } from "react";
 /**
  * For a button that leaves the page, whose next page can take a while:
  * whether it's on its way, from `leave()` until this page shows again, as
- * when the browser's Back brings it back from the next. For its `pending`.
+ * when the browser's Back brings it back from the next, or `stay()`, for
+ * one that found it couldn't go after all. For its `pending`.
  */
-export function useLeaving(): [leaving: boolean, leave: () => void] {
+export function useLeaving(): [leaving: boolean, leave: () => void, stay: () => void] {
   const [leaving, setLeaving] = useState(false);
   useEffect(() => {
     const shown = () => setLeaving(false);
     window.addEventListener("pageshow", shown);
     return () => window.removeEventListener("pageshow", shown);
   }, []);
-  return [leaving, useCallback(() => setLeaving(true), [])];
+  return [leaving, useCallback(() => setLeaving(true), []), useCallback(() => setLeaving(false), [])];
 }
 
 /**
