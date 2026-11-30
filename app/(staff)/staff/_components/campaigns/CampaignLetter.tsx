@@ -11,7 +11,7 @@ import type { CampaignVersion } from "@/lib/campaigns/campaigns.server";
 import { staffDate } from "@/lib/staff-time";
 import MailEmail from "../mailings/MailEmail";
 import { MailingLetter } from "../mailings/MailingLetter";
-import styles from "../mailings/CampaignLetter.module.css";
+import styles from "./CampaignLetter.module.css";
 import { mailingsCopy } from "../mailings/copy";
 import { campaignsCopy } from "./copy";
 
