@@ -74,9 +74,25 @@ describe("WaitingRoom", () => {
     const count = () => page.getByRole("navigation", { name: copy.tabsLabel }).getByText(String(exampleCounts.held));
     await expect.element(count()).toHaveAttribute("data-tone", "orange");
     await rerender(
-      <WaitingRoom state="held" people={[exampleHeld]} counts={exampleCounts} yours={false} actions={actions()} />,
+      <WaitingRoom
+        state="held"
+        people={[exampleHeld]}
+        counts={exampleCounts}
+        waiting={{ yours: 0, others: 2 }}
+        actions={actions()}
+      />,
     );
     await expect.element(count()).toHaveAttribute("data-tone", "grey");
+    await rerender(
+      <WaitingRoom
+        state="held"
+        people={[exampleHeld]}
+        counts={exampleCounts}
+        waiting={{ yours: 1, others: 1 }}
+        actions={actions()}
+      />,
+    );
+    await expect.element(count()).toHaveAttribute("data-tone", "orange");
   });
 
   it("says WhatsApp won't take a reply to someone held who last wrote over a day ago, and offers none", async () => {

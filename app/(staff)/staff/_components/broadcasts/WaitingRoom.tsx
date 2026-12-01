@@ -7,6 +7,7 @@ import { staffTime } from "@/lib/staff-time";
 import { cameFromWords, waitingRoomCopy } from "@/lib/broadcasts/waiting-room-copy";
 import { kindWords } from "@/lib/broadcasts/whatsapp-messages";
 import { WAITING_ROOM_PATH, WAITING_STATES, type WaitingState } from "@/lib/broadcasts/waiting-room";
+import type { Waiting } from "@/lib/email/notification-kinds";
 import type { CommunityLink, DecisionRefusal, WaitingPerson } from "@/lib/broadcasts/waiting-room.server";
 import CommunityLinkForm from "./CommunityLinkForm";
 import WaitingAnswer, { type WaitingAnswerActions } from "./WaitingAnswer";
@@ -188,14 +189,18 @@ export default function WaitingRoom({
   state,
   people,
   counts,
-  yours = true,
+  waiting,
   actions,
 }: {
   state: WaitingState;
   people: WaitingPerson[];
   counts: Record<WaitingState, number>;
-  /** Whether those to check are the viewer's, as the sidebar counts them: their count is orange if so, else grey. */
-  yours?: boolean;
+  /**
+   * How many wait on the waiting room for the viewer and for others, as the
+   * sidebar counts them: those to check are counted in orange if any are the
+   * viewer's, else grey. None, as in the gallery, is the viewer's.
+   */
+  waiting?: Waiting;
   actions: WaitingRoomActions;
 }) {
   const tabs = WAITING_STATES.map((key) => ({
@@ -204,7 +209,7 @@ export default function WaitingRoom({
     href: key === "held" ? WAITING_ROOM_PATH : `${WAITING_ROOM_PATH}?show=${key}`,
     // Only those to check are counted, as they wait for staff; none, no count.
     badge: key === "held" ? counts.held || undefined : undefined,
-    badgeTone: yours ? ("orange" as const) : ("grey" as const),
+    badgeTone: !waiting || waiting.yours > 0 ? ("orange" as const) : ("grey" as const),
   }));
   return (
     <>

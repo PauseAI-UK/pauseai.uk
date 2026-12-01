@@ -130,7 +130,7 @@ const TEXTS_ENOUGH = 50;
 const TEXTS_DELIVERED_SHARE = 0.5;
 
 /** How long the oldest letter the letters inbox can send may wait to go before the letters queue is bad. */
-export const LETTERS_LATE_HOURS = 3;
+const LETTERS_LATE_HOURS = 3;
 
 /**
  * The letters queue's answer, from when the oldest letter that can be sent

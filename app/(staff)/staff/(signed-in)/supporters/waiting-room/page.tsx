@@ -36,8 +36,7 @@ export default async function WaitingRoomPage({ searchParams }: { searchParams: 
         state={state}
         people={people}
         counts={counts}
-        // Orange as the sidebar's count is, when those to check are the viewer's.
-        yours={(waiting.waitingRoom?.yours ?? 0) > 0}
+        waiting={waiting.waitingRoom}
         actions={{
           letIn: letInNow,
           dismiss: dismissNow,
