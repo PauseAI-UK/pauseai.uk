@@ -36,14 +36,14 @@ export const civicrmFake: Fake = ({ hostname, pathname, searchParams }, init) =>
     });
   }
   if (hostname === "crm.pauseai.info" && pathname === "/civicrm/ajax/api4/PauseaiChapterContact/updateSubscriptions") {
-    // Every opt-out is accepted. A lift of "No bulk emails" is refused for an address that isn't a UK contact's.
+    // Every opt-out is accepted. A lift of "No bulk emails" is refused for an address that no contact of the chapter has.
     const { events = [] } = JSON.parse(new URLSearchParams(String(init?.body)).get("params") ?? "{}") as {
       events?: { event_id: string; email: string; change: string }[];
     };
     return json({
       values: events.map((event) =>
         event.change === "allow_bulk_email" && !civicrmContacts.values.some((one) => one.email === event.email)
-          ? { event_id: event.event_id, status: "refused", reason: "not_in_uk" }
+          ? { event_id: event.event_id, status: "refused", reason: "not_in_chapter" }
           : { event_id: event.event_id, status: "accepted" },
       ),
     });
