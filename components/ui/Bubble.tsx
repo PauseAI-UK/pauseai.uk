@@ -10,6 +10,71 @@ const SCROLL_MARGIN = 16;
 /** Room kept above a bubble for its button, with nothing to keep in view: a staff button's height, and the gap. */
 const BUTTON_ROOM = 56;
 
+/** How long a mouse rests on a hover bubble's button before it opens, so passing over it doesn't. */
+const HOVER_OPENS = 250;
+
+/** How long a hover bubble stays open after the mouse leaves it and its button, to cross the gap between them. */
+const HOVER_CLOSES = 300;
+
+/**
+ * Opens bubble `box` while a mouse rests on `button` or on it, and closes
+ * it a moment after the mouse leaves both. A click on the button while
+ * it's open that way keeps it open, as a click opens it for good; a touch
+ * or a key works as on any bubble.
+ */
+function useHover(button: RefObject<HTMLButtonElement | null>, box: RefObject<HTMLElement | null>, on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    const trigger = button.current!;
+    const bubble = box.current!;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // Whether it's open only while the mouse is over it, which a click turns into open for good.
+    let byHover = false;
+    const later = (then: () => void, wait: number) => {
+      clearTimeout(timer);
+      timer = setTimeout(then, wait);
+    };
+    const enter = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
+      if (bubble.matches(":popover-open")) return clearTimeout(timer);
+      later(() => {
+        bubble.showPopover();
+        byHover = true;
+      }, HOVER_OPENS);
+    };
+    const leave = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
+      if (!bubble.matches(":popover-open")) return clearTimeout(timer);
+      if (byHover) later(() => bubble.hidePopover(), HOVER_CLOSES);
+    };
+    const click = (event: MouseEvent) => {
+      if (!byHover) return;
+      // The button would toggle it shut; the click keeps it open instead.
+      event.preventDefault();
+      clearTimeout(timer);
+      byHover = false;
+    };
+    const toggled = (event: Event) => {
+      if ((event as ToggleEvent).newState === "closed") byHover = false;
+    };
+    for (const element of [trigger, bubble]) {
+      element.addEventListener("pointerenter", enter);
+      element.addEventListener("pointerleave", leave);
+    }
+    trigger.addEventListener("click", click);
+    bubble.addEventListener("toggle", toggled);
+    return () => {
+      clearTimeout(timer);
+      for (const element of [trigger, bubble]) {
+        element.removeEventListener("pointerenter", enter);
+        element.removeEventListener("pointerleave", leave);
+      }
+      trigger.removeEventListener("click", click);
+      bubble.removeEventListener("toggle", toggled);
+    };
+  }, [button, box, on]);
+}
+
 /**
  * A bubble that a button opens, for a form or a few words on the thing
  * beside it (docs/style-guide.md, "Staff pages"): a popover, so a click
@@ -92,7 +157,9 @@ export function BubbleBox({
  * A button that opens a bubble (BubbleBox) under it, holding `children`;
  * `above` it, for a button at the foot of the window, such as in a bar
  * held there. `trigger` is the button's class, for how it looks, and
- * `name` its accessible name, where its label is only a glyph.
+ * `name` its accessible name, where its label is only a glyph. With
+ * `hover`, a mouse resting on the button opens it too, for a few words
+ * worth a glance, and it closes when the mouse leaves (useHover).
  */
 export default function Bubble({
   id,
@@ -101,6 +168,7 @@ export default function Bubble({
   name,
   className,
   above = false,
+  hover = false,
   children,
 }: {
   id: string;
@@ -109,15 +177,23 @@ export default function Bubble({
   name?: string;
   className?: string;
   above?: boolean;
+  hover?: boolean;
   children: ReactNode;
 }) {
   const button = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLElement>(null);
+  useHover(button, box, hover);
   return (
     <>
       <button ref={button} type="button" className={trigger} aria-label={name} {...bubbleTrigger(id)}>
         {label}
       </button>
-      <BubbleBox id={id} className={[className, above && styles.above].filter(Boolean).join(" ")} keep={button}>
+      <BubbleBox
+        id={id}
+        className={[className, above && styles.above].filter(Boolean).join(" ")}
+        ref={box}
+        keep={button}
+      >
         {children}
       </BubbleBox>
     </>

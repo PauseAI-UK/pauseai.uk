@@ -33,8 +33,8 @@ export const emailCopy = {
     // The list's name, for a screen reader.
     label: "⁂ Waiting for someone",
     dismiss: "⁂ Dismiss",
-    // The pill before its title: how many things it counts, in the sidebar count's colour. Pressing it opens a
-    // bubble of who it's for, each with why, as the Watch button's does.
+    // The pill before its title: how many things it counts, in the sidebar count's colour. Hovering over it or
+    // pressing it opens a bubble of who it's for, each with why, as the Watch button's does.
     whose: {
       // The pill's name for a screen reader, which the number alone wouldn't say.
       name: (count: number, yours: boolean) => `⁂ ${count} waiting${yours ? " for you" : ""}. Who it's for`,

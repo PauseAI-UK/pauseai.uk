@@ -16,8 +16,8 @@ const copy = emailCopy.notificationStrips;
 
 /**
  * How many things a strip counts, in the sidebar count's colour, orange if
- * it's yours. Pressing it opens a bubble of who it's for, each with why,
- * as the Watch button's does.
+ * it's yours. Resting a mouse on it, or pressing it, opens a bubble of
+ * who it's for, each with why, the Watch button's list.
  */
 function Whose({ id, yours, count, people }: Pick<NotificationStrip, "id" | "yours" | "count" | "people">) {
   return (
@@ -27,6 +27,7 @@ function Whose({ id, yours, count, people }: Pick<NotificationStrip, "id" | "you
       name={copy.whose.name(count, yours)}
       className={watchingStyles.bubble}
       label={<Badge tone={yours ? "orange" : "grey"}>{count}</Badge>}
+      hover
     >
       <div className={watchingStyles.box}>
         <WatcherList watchers={people} heading={emailCopy.watching.heading} none={copy.whose.anyone} />
