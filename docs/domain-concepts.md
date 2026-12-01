@@ -1226,22 +1226,59 @@ else in it.
 
 One person filling in one of our forms once (`form_entries`): their name,
 email, address, city and postcode as they gave them, their phone number in
-international format ("Phone numbers", below), the box to hear from us
-(`contact_consent`), where they came from (`utm_source`) and when.
-`form` says which form: `email-your-mp`, a march's sign-up (`march-2026-11`, `march-2027-04`), `paper-signup`
-("Paper sign-ups", below), `whatsapp-community` ("WhatsApp groups", below),
-`whatsapp-join` ("The waiting room", below), or `web-form` for pauseai.info's
-old letter form. Every entry has an email but a WhatsApp member's, which has
-a number instead, and one let in from the waiting room, which has a number
-and may have an email. An entry with no email is linked to its supporter by
-its number.
+international format ("Phone numbers", below), whether they said yes to
+hearing from us (`contact_consent`), where they came from (`utm_source`)
+and when. `form` says which form:
+
+- `email-your-mp`;
+- a march's sign-up, named for its month (`march-2026-11`, `march-2027-04`);
+- `paper-signup` ("Paper sign-ups", below);
+- `whatsapp-community` ("WhatsApp groups", below);
+- `whatsapp-join` ("The waiting room", below);
+- `web-form`, pauseai.info's old letter form, and `web-form-before-box`,
+  its letters from before it had a consent box, 23 September 2026.
+
+An entry has an email, a number or both. One with no email is linked to
+its supporter by its number: a WhatsApp member's, and one let in from the
+waiting room who gave no email.
 What only some forms make hangs off the entry, one to one. A letter's sender,
 for one, is the entry its `letters_from_supporters` row points at.
 
+Each form's code decides what makes an entry a yes. On Email your MP and a
+march's sign-up it's a box, and a box left unticked is a no. A paper
+sign-up, the waiting room and an upload of the WhatsApp community have no
+box: signing up is the yes. So was writing a letter on pauseai.info's form
+before it had a box.
+
+What a yes then means is the form's row of `forms`, one row a form, which
+the consent rules read ("Whether we'd contact someone", below), so they
+name no form:
+
+- `yes_email` and `yes_text`: whether a yes covers PauseAI UK Updates by
+  email, to the entry's email, and by text, to its number. A form that asks
+  nothing about hearing from us has neither, and its entries give no
+  answer;
+- `yes_reason`: the reason the yes has, which chooses its words on a
+  supporter's page and the contact preferences page: `asked`, `signed-up`,
+  `wrote` or `joined-whatsapp`;
+- `number_gives_event_texts`: whether a number given on it is a yes to
+  texts about events, whatever the entry said to Updates. April 2027's
+  march asks for it "for text updates about events";
+- `stop_always_wins`: whether an opt-out of Updates texts beats its yes,
+  however old the opt-out. The WhatsApp community's uploads aren't dated
+  when their members joined.
+
+A form whose questions change, so that a yes means something else, becomes
+a new form, as each march's sign-up is its own, and its old entries keep
+what they meant.
+
 A new form needs:
 
-- a value in the `CHECK` on `form`;
-- a label in the staff interface's `sources`;
+- a row of `forms`, added by a migration;
+- an entry in `FORMS` (`lib/supporters/forms.ts`): its name for staff and
+  every phrase that mentions it, which the lists of forms and of their
+  words are made from. `netlify/database/check-constraints.test.ts` fails
+  while a form is in one and not the other;
 - if it makes more than an entry, a child table pointing at `form_entries`,
   as `form_entry_luma` holds what Luma said to a form that registers people
   for an event.
@@ -1523,9 +1560,7 @@ Where they come from:
 - **Our forms.** Each form entry is a record ("Form entries", above). Its
   source in `supporter_identity`, `supporter_activity` and
   `supporter_contact` is its form, so staff see which form it was. A letter
-  is activity of the entry that sent it. pauseai.info's old form got its
-  consent box on 23 September 2026, so an entry from before then counts as
-  a no.
+  is activity of the entry that sent it.
 - **CiviCRM.** Global's UK chapter contacts, pulled hourly ("CiviCRM",
   below), are the members: a member is a contact the latest complete pull
   returns. Each gives its name, city, postcode, number, the day it joined
@@ -1876,12 +1911,14 @@ A consent is a topic, what we'd send, by a way (`CONSENTS` in
 `lib/supporters/contact-permissions.ts`): email to an address, or a text (WhatsApp too)
 or a call to a number. The topics:
 
-- **Newsletter**, PauseAI UK Updates: a box ticked on one of our forms, for
-  email, and for texts on the march's, which says "by email, text and
-  phone"; a paper sign-up, where writing an address or a number down is
-  joining; a letter on pauseai.info's earlier form before it had a consent
-  box (23 September 2026), for email; a WhatsApp member's number, for
-  texts, unless a stop of newsletter texts is in force, however old; every
+- **Newsletter**, PauseAI UK Updates: a yes on one of our forms, by each
+  way its form's row says a yes covers ("Form entries", above). That's a
+  box ticked, for email, and for texts on the march's, which says "by
+  email, text and phone"; a paper sign-up, where writing an address or a
+  number down is joining; a letter on pauseai.info's earlier form before it
+  had a consent box (23 September 2026), for email; a WhatsApp member's
+  number, for texts, unless a stop of newsletter texts is in force, however
+  old. And every
   UK chapter member in CiviCRM, for email, as giving their details to the
   UK chapter is the yes, unless they unsubscribed from its `newsletter`
   list; and every volunteer, by email and text (below).
@@ -1889,7 +1926,8 @@ or a call to a number. The topics:
   event does too, for email. A number given at a Luma registration has the
   answer of the account that gave it, for texts; a number given on a
   march's sign-up, which asks for it "for text updates about events", is a
-  yes for texts, as the email registered is for email. November 2026's
+  yes for texts (its form's `number_gives_event_texts`), as the email
+  registered is for email. November 2026's
   sign-up asked for a number for the day alone, so its numbers have no yes
   from that. A no to the newsletter is a no to events too.
 - **Volunteering**: CiviCRM's `volunteer_updates` list, for email; and a

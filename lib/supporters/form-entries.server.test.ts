@@ -48,15 +48,19 @@ type Row = Record<string, unknown>;
 
 /**
  * A view's rows as the migrations should leave them: a letter's source is its form, and an opt-out from the
- * calendar's emails is from events. Supporter 2 is Wendy, who wrote through the old form.
+ * calendar's emails is from events. Supporter 2 is Wendy, who wrote through the old form before it had a consent
+ * box, which is a form of its own.
  */
 const renamed = (rows: Row[]): Row[] =>
   rows.map((row) => ({
     ...row,
-    ...(row.source === "letter" && { source: row.id === 2 ? "web-form" : "email-your-mp" }),
+    ...(row.source === "letter" && { source: row.id === 2 ? "web-form-before-box" : "email-your-mp" }),
+    ...(row.source === "web-form" && { source: "web-form-before-box" }),
     ...(row.title === "luma-calendar" && { title: "events" }),
     ...(Array.isArray(row.sources) && {
-      sources: (row.sources as string[]).map((s) => (s === "letter" ? "email-your-mp" : s)).sort(),
+      sources: (row.sources as string[])
+        .map((s) => ({ letter: "email-your-mp", "web-form": "web-form-before-box" })[s] ?? s)
+        .sort(),
     }),
   }));
 
@@ -136,7 +140,8 @@ describeWithDatabase("migration 0043_form_entries", MAKES_DATABASES, () => {
 
     expect(migrate(db.url, { appliedUpTo: "0042" })).toContain("0043_form_entries");
 
-    // An entry per letter, with the letter's ID and date, its sender as given, blanks as nothing.
+    // An entry per letter, with the letter's ID and date, its sender as given, blanks as nothing. Wendy's, from
+    // before the old form had a box, is that form's, where writing is the yes.
     expect(
       await query(
         `SELECT id::int AS id, form, created_at, name, email, phone, address, city, postcode, contact_consent, utm_source
@@ -145,7 +150,7 @@ describeWithDatabase("migration 0043_form_entries", MAKES_DATABASES, () => {
     ).toEqual([
       {
         id: wendy,
-        form: "web-form",
+        form: "web-form-before-box",
         created_at: new Date("2025-07-20T09:00:00Z"),
         name: "Wendy Webform",
         email: "wendy@example.com",
@@ -153,7 +158,7 @@ describeWithDatabase("migration 0043_form_entries", MAKES_DATABASES, () => {
         address: null,
         city: null,
         postcode: null,
-        contact_consent: false,
+        contact_consent: true,
         utm_source: null,
       },
       {
@@ -241,7 +246,7 @@ describeWithDatabase("migration 0043_form_entries", MAKES_DATABASES, () => {
         send: "yes",
         reason: "wrote",
         at: new Date("2025-07-20T09:00:00Z"),
-        source: "web-form",
+        source: "web-form-before-box",
       },
     ]);
 
@@ -322,6 +327,93 @@ describeWithDatabase("migration 0044_form_entry_luma", MAKES_DATABASES, () => {
     // What Luma said goes with its entry.
     await query("DELETE FROM form_entries WHERE id = $1", [sam]);
     expect(await query("SELECT * FROM form_entry_luma")).toEqual([]);
+  });
+});
+
+describeWithDatabase("migration 0175_forms", MAKES_DATABASES, () => {
+  const db = useDatabaseUpTo("0174");
+
+  /** Every consent answer, with a letter from before pauseai.info's form had a box under the form it was kept as. */
+  const answers = () =>
+    query(
+      `SELECT address, way, topic, kind, send, reason, at, replace(source, 'web-form-before-box', 'web-form') AS source
+       FROM consent_answers ORDER BY 1, 2, 3, 4, 5, 6, 7, 8`,
+    );
+
+  it("gives each entry the consent answers its form's name gave it, from its form's row", async () => {
+    // Each form the rules named, a yes and a no, with an email, a number or both, before and after pauseai.info's
+    // form got its box: but as the forms are, so no number on the two letter forms, and a WhatsApp member a yes
+    // with a number alone.
+    await query(
+      `INSERT INTO form_entries (form, created_at, name, email, phone, contact_consent)
+       SELECT f, d::timestamptz, 'X', CASE WHEN e THEN f || '-' || row_number() OVER () || '@example.com' END,
+         CASE WHEN p THEN '+4477009' || lpad((row_number() OVER ())::text, 5, '0') END, c
+       FROM unnest(ARRAY['email-your-mp', 'web-form', 'march-2026-11', 'march-2027-04', 'paper-signup',
+           'whatsapp-community', 'whatsapp-join']) f,
+         unnest(ARRAY['2026-09-01', '2026-11-01']) d, unnest(ARRAY[true, false]) e, unnest(ARRAY[true, false]) p,
+         unnest(ARRAY[true, false]) c
+       WHERE (e OR (p AND f = 'whatsapp-join')) AND NOT (f IN ('email-your-mp', 'web-form') AND p)
+         AND f <> 'whatsapp-community'`,
+    );
+    // A WhatsApp member in two uploads, and one who had stopped our texts before the upload: a stop always wins.
+    await query(
+      `INSERT INTO form_entries (form, created_at, name, phone, contact_consent) VALUES
+         ('whatsapp-community', '2026-11-16', 'Jane', '+447700900901', true),
+         ('whatsapp-community', '2026-11-20', 'Jane', '+447700900901', true),
+         ('whatsapp-community', '2026-11-16', 'Sam', '+447700900902', true)`,
+    );
+    await query(
+      `INSERT INTO opt_outs (address, list, source, source_ref, unsubscribed_at, way)
+       VALUES ('+447700900902', 'newsletter', 'whatsapp', 'stop-1', '2026-01-01', 'text')`,
+    );
+    const before = await answers();
+    // Each kind of answer a form gives is among them.
+    expect(new Set(before.map((row) => row.reason))).toEqual(
+      new Set(["asked", "declined", "signed-up", "wrote", "joined-whatsapp", "gave-number", "unsubscribed"]),
+    );
+
+    expect(migrate(db.url, { appliedUpTo: "0174" })).toContain("0175_forms");
+
+    expect(await answers()).toEqual(before);
+    // The letters from before the box are a form of their own, and a yes; one that had a tick all the same stays.
+    expect(
+      await query(
+        `SELECT form, contact_consent AS yes, count(*)::int AS entries FROM form_entries
+         WHERE form LIKE 'web-form%' GROUP BY 1, 2 ORDER BY 1, 2`,
+      ),
+    ).toEqual([
+      { form: "web-form", yes: false, entries: 1 },
+      { form: "web-form", yes: true, entries: 2 },
+      { form: "web-form-before-box", yes: true, entries: 1 },
+    ]);
+  });
+
+  it("takes an entry for a form with a row, with an email or a number, and no other", async () => {
+    await expect(
+      query(
+        "INSERT INTO form_entries (form, name, email, contact_consent) VALUES ('no-such-form', 'X', 'x@example.com', true)",
+      ),
+    ).rejects.toThrow(/form_entries_form_fkey/);
+    await expect(
+      query("INSERT INTO form_entries (form, name, contact_consent) VALUES ('march-2027-04', 'X', true)"),
+    ).rejects.toThrow(/form_entries_email_check/);
+    // A form whose yes covers nothing: its entries give no answer, for a yes or a no, and a number on it with no
+    // email is kept.
+    await query(
+      "INSERT INTO forms (form, yes_email, yes_text, yes_reason) VALUES ('asks-nothing', false, false, 'asked')",
+    );
+    await query(
+      `INSERT INTO form_entries (form, name, email, phone, contact_consent) VALUES
+         ('asks-nothing', 'X', 'nothing@example.com', '+447700900903', true),
+         ('asks-nothing', 'X', NULL, '+447700900904', false)`,
+    );
+    expect(await query("SELECT 1 FROM consent_answers WHERE source = 'asks-nothing'")).toEqual([]);
+    // A yes that a stop always beats is by text alone.
+    await expect(
+      query(
+        "INSERT INTO forms (form, yes_email, yes_text, yes_reason, stop_always_wins) VALUES ('undated', true, true, 'asked', true)",
+      ),
+    ).rejects.toThrow(/forms_check/);
   });
 });
 

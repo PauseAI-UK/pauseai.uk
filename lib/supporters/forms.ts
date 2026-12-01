@@ -1,7 +1,13 @@
 // Our forms: each one's name, as a form entry's `form` has it, and every phrase
 // that mentions it, for staff and for the person (docs/domain-concepts.md,
 // "Form entries"). Every list of the forms and of their words is made from
-// this one.
+// this one. What a yes on a form means is its row of the `forms` table, which
+// the consent rules read: a form is in both, or
+// netlify/database/check-constraints.test.ts fails.
+import type { Reason } from "./contact-permissions";
+
+/** The reasons a form's yes can have in the consent answers (forms.yes_reason), each with its words on the pages. */
+export const FORM_YES_REASONS = ["asked", "signed-up", "wrote", "joined-whatsapp"] as const satisfies readonly Reason[];
 
 /** A form's phrases. */
 export type FormWords = {
@@ -26,10 +32,11 @@ const MARCH_SIGNUP = {
 };
 
 /**
- * The forms, in the order the dashboard's chart stacks them: Email your MP,
- * pauseai.info's old letter form, each march's sign-up, a paper sign-up, an
- * upload of our WhatsApp community as an admin exports it, and its waiting
- * room, which is joining the community too, as the person sees it.
+ * The forms: Email your MP, pauseai.info's old letter form, each march's
+ * sign-up, a paper sign-up, an upload of our WhatsApp community as an admin
+ * exports it, and its waiting room, which is joining the community too, as
+ * the person sees it. The dashboard's chart stacks them in this order and
+ * colours each by its place, so a new form goes last.
  */
 export const FORMS = {
   "email-your-mp": {
@@ -64,6 +71,13 @@ export const FORMS = {
     from: "our WhatsApp waiting room",
     firstCame: "first came via WhatsApp waiting room",
     when: "when you joined our WhatsApp community",
+  },
+  // pauseai.info's letters from before its form had a consent box, 23 September 2026, when writing was the yes.
+  "web-form-before-box": {
+    name: "⁂ pauseai.info letter, before it asked about emails",
+    from: "their pauseai.info letter",
+    firstCame: "first came by writing to their MP on pauseai.info",
+    when: "when you wrote to your MP",
   },
 } as const satisfies Record<string, FormWords>;
 

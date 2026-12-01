@@ -214,8 +214,7 @@ CREATE TABLE public.form_entries (
     contact_consent boolean NOT NULL,
     utm_source text,
     bulk_notice_at timestamp with time zone,
-    CONSTRAINT form_entries_email_check CHECK (((email IS NOT NULL) OR ((form = ANY (ARRAY['whatsapp-community'::text, 'whatsapp-join'::text])) AND (phone IS NOT NULL)))),
-    CONSTRAINT form_entries_form_check CHECK ((form = ANY (ARRAY['email-your-mp'::text, 'web-form'::text, 'march-2026-11'::text, 'march-2027-04'::text, 'paper-signup'::text, 'whatsapp-community'::text, 'whatsapp-join'::text]))),
+    CONSTRAINT form_entries_email_check CHECK (((email IS NOT NULL) OR (phone IS NOT NULL))),
     CONSTRAINT form_entries_phone_check CHECK ((NOT (((phone)::public.phone)::text IS DISTINCT FROM phone)))
 );
 
@@ -1364,6 +1363,22 @@ ALTER TABLE public.civicrm_updates ALTER COLUMN id ADD GENERATED ALWAYS AS IDENT
 );
 
 --
+-- Name: forms; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.forms (
+    form text NOT NULL,
+    yes_email boolean NOT NULL,
+    yes_text boolean NOT NULL,
+    yes_reason text NOT NULL,
+    number_gives_event_texts boolean DEFAULT false NOT NULL,
+    stop_always_wins boolean DEFAULT false NOT NULL,
+    CONSTRAINT forms_check CHECK (((NOT stop_always_wins) OR (yes_text AND (NOT yes_email)))),
+    CONSTRAINT forms_form_check CHECK ((form <> ''::text)),
+    CONSTRAINT forms_yes_reason_check CHECK ((yes_reason = ANY (ARRAY['asked'::text, 'signed-up'::text, 'wrote'::text, 'joined-whatsapp'::text])))
+);
+
+--
 -- Name: preference_choices; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1416,28 +1431,24 @@ UNION ALL
     'newsletter'::text AS topic,
     'said'::text AS kind,
     'yes'::text AS send,
-        CASE
-            WHEN (f.form = 'paper-signup'::text) THEN 'signed-up'::text
-            ELSE 'asked'::text
-        END AS reason,
+    m.yes_reason AS reason,
     f.created_at AS at,
     f.form AS source
-   FROM public.form_entries f
-  WHERE (f.contact_consent AND (f.email IS NOT NULL))
+   FROM (public.form_entries f
+     JOIN public.forms m ON ((m.form = f.form)))
+  WHERE (f.contact_consent AND m.yes_email AND (f.email IS NOT NULL))
 UNION ALL
  SELECT f.phone AS address,
     'text'::text AS way,
     'newsletter'::text AS topic,
     'said'::text AS kind,
     'yes'::text AS send,
-        CASE
-            WHEN (f.form = 'paper-signup'::text) THEN 'signed-up'::text
-            ELSE 'asked'::text
-        END AS reason,
+    m.yes_reason AS reason,
     f.created_at AS at,
     f.form AS source
-   FROM public.form_entries f
-  WHERE (f.contact_consent AND ((f.form = ANY (ARRAY['paper-signup'::text, 'whatsapp-join'::text])) OR (f.form ~~ 'march-%'::text)) AND (f.phone IS NOT NULL))
+   FROM (public.form_entries f
+     JOIN public.forms m ON ((m.form = f.form)))
+  WHERE (f.contact_consent AND m.yes_text AND (NOT m.stop_always_wins) AND (f.phone IS NOT NULL))
 UNION ALL
  SELECT lower(TRIM(BOTH FROM f.email)) AS address,
     'email'::text AS way,
@@ -1447,8 +1458,9 @@ UNION ALL
     'declined'::text AS reason,
     f.created_at AS at,
     f.form AS source
-   FROM public.form_entries f
-  WHERE ((NOT f.contact_consent) AND (f.email IS NOT NULL) AND (NOT ((f.form = 'web-form'::text) AND (f.created_at < '2026-09-23 00:00:00+00'::timestamp with time zone))))
+   FROM (public.form_entries f
+     JOIN public.forms m ON ((m.form = f.form)))
+  WHERE ((NOT f.contact_consent) AND m.yes_email AND (f.email IS NOT NULL))
 UNION ALL
  SELECT f.phone AS address,
     'text'::text AS way,
@@ -1458,33 +1470,24 @@ UNION ALL
     'declined'::text AS reason,
     f.created_at AS at,
     f.form AS source
-   FROM public.form_entries f
-  WHERE ((NOT f.contact_consent) AND ((f.form = ANY (ARRAY['paper-signup'::text, 'whatsapp-join'::text])) OR (f.form ~~ 'march-%'::text)) AND (f.phone IS NOT NULL))
-UNION ALL
- SELECT lower(TRIM(BOTH FROM f.email)) AS address,
-    'email'::text AS way,
-    'newsletter'::text AS topic,
-    'said'::text AS kind,
-    'yes'::text AS send,
-    'wrote'::text AS reason,
-    f.created_at AS at,
-    f.form AS source
-   FROM public.form_entries f
-  WHERE ((f.form = 'web-form'::text) AND (f.created_at < '2026-09-23 00:00:00+00'::timestamp with time zone) AND (NOT f.contact_consent) AND (f.email IS NOT NULL))
+   FROM (public.form_entries f
+     JOIN public.forms m ON ((m.form = f.form)))
+  WHERE ((NOT f.contact_consent) AND m.yes_text AND (f.phone IS NOT NULL))
 UNION ALL
  SELECT f.phone AS address,
     'text'::text AS way,
     'newsletter'::text AS topic,
     'said'::text AS kind,
     'yes'::text AS send,
-    'joined-whatsapp'::text AS reason,
+    m.yes_reason AS reason,
     min(f.created_at) AS at,
-    'whatsapp-community'::text AS source
-   FROM public.form_entries f
-  WHERE ((f.form = 'whatsapp-community'::text) AND (f.phone IS NOT NULL) AND (NOT (EXISTS ( SELECT 1
+    f.form AS source
+   FROM (public.form_entries f
+     JOIN public.forms m ON ((m.form = f.form)))
+  WHERE (f.contact_consent AND m.yes_text AND m.stop_always_wins AND (f.phone IS NOT NULL) AND (NOT (EXISTS ( SELECT 1
            FROM public.opt_outs o
           WHERE ((o.way = 'text'::text) AND (o.address = f.phone) AND (o.list = 'newsletter'::text) AND (o.resubscribed_at IS NULL))))))
-  GROUP BY f.phone
+  GROUP BY f.phone, f.form, m.yes_reason
 UNION ALL
  SELECT p.address,
     p.way,
@@ -1645,8 +1648,9 @@ UNION ALL
     'gave-number'::text AS reason,
     f.created_at AS at,
     f.form AS source
-   FROM public.form_entries f
-  WHERE ((f.form ~~ 'march-%'::text) AND (f.form <> 'march-2026-11'::text) AND (f.phone IS NOT NULL));
+   FROM (public.form_entries f
+     JOIN public.forms m ON ((m.form = f.form)))
+  WHERE (m.number_gives_event_texts AND (f.phone IS NOT NULL));
 
 --
 -- Name: email_blocks; Type: TABLE; Schema: public; Owner: -
@@ -3536,6 +3540,13 @@ ALTER TABLE ONLY public.form_entry_luma
     ADD CONSTRAINT form_entry_luma_pkey PRIMARY KEY (entry_id);
 
 --
+-- Name: forms forms_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.forms
+    ADD CONSTRAINT forms_pkey PRIMARY KEY (form);
+
+--
 -- Name: import_runs import_runs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4897,6 +4908,13 @@ ALTER TABLE ONLY public.event_owners
 
 ALTER TABLE ONLY public.event_owners
     ADD CONSTRAINT event_owners_owner_fkey FOREIGN KEY (owner) REFERENCES public.staff_accounts(email) ON DELETE CASCADE;
+
+--
+-- Name: form_entries form_entries_form_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.form_entries
+    ADD CONSTRAINT form_entries_form_fkey FOREIGN KEY (form) REFERENCES public.forms(form);
 
 --
 -- Name: form_entry_luma form_entry_luma_entry_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -

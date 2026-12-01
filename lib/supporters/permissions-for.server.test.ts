@@ -242,13 +242,14 @@ describeWithDatabase("permissionsFor", () => {
   });
 
   it("says yes to the newsletter for a letter on pauseai.info's earlier form before it had a consent box", async () => {
-    await formEntry("early@example.com", "web-form", null, false, "2026-09-22T00:00:00Z");
+    // Writing was the yes on the form as it was then; on the form with a box, an unticked box is a no.
+    await formEntry("early@example.com", "web-form-before-box", null, true, "2026-09-22T00:00:00Z");
     await formEntry("late@example.com", "web-form", null, false, "2026-09-23T00:00:00Z");
     expect(await answer("early@example.com", "newsletter")).toEqual([
       "yes",
       "wrote",
       "2026-09-22T00:00:00.000Z",
-      "web-form",
+      "web-form-before-box",
     ]);
     expect((await answer("late@example.com", "newsletter"))?.slice(0, 2)).toEqual(["no", "declined"]);
   });
