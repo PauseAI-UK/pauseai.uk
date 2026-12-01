@@ -10,7 +10,7 @@ export const waitingRoomCopy = {
   // What our number says to them, in the chat.
   texts: {
     welcome:
-      "Welcome to PauseAI UK! We're the civic movement dedicated to averting the risks of superhuman AI.\n\nTo screen out bots, could you briefly introduce yourself and say why you're interested in PauseAI UK? Then we'll send you the link to our WhatsApp community.\n\nIf you tell us your postcode and email, we'll keep you up to date about future campaigns, including with your MP.",
+      "Welcome to PauseAI UK! We're the civic movement dedicated to averting the risks of superintelligent AI.\n\nTo screen out bots, could you briefly introduce yourself and say why you're interested in PauseAI UK? Then we'll send you the link to our WhatsApp community.\n\nIf you tell us your postcode and email, we'll keep you up to date about future campaigns, including with your MP.",
     link: (link: string) => `Thanks, and welcome! Here's the link to join our WhatsApp community: ${link}`,
     // Once, to someone whose reply is only a postcode or email, before anyone checks it.
     askWhy:

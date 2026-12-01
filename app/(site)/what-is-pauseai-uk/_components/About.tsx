@@ -19,12 +19,12 @@ export default function About() {
           </p>
 
           <p>
-            PauseAI is focused on the risk of potential future <strong>superhuman AI</strong>. This focus is the thing
-            that is unique about PauseAI UK and distinguishes us from other movements in the UK.
+            PauseAI is focused on the risk of potential future <strong>superintelligent AI</strong>. This focus is the
+            thing that is unique about PauseAI UK and distinguishes us from other movements in the UK.
           </p>
 
           <p>
-            <b>Human extinction</b> is at the top of our list of concerns around superhuman AI, but there are many
+            <b>Human extinction</b> is at the top of our list of concerns around superintelligent AI, but there are many
             others including:
           </p>
           <ul className={styles.list}>
@@ -37,8 +37,8 @@ export default function About() {
           <p>
             This focus is narrower than all possible concerns about AI in general. The advantage of having a very narrow
             focus is that is makes it easier for people with a wide range of beliefs to collaborate, because we
-            don&rsquo;t have to agree on everything. We just have to agree that superhuman AI is a big risk and that we
-            should regulate, slow down and pause to ensure AI development is safe and equitable.
+            don&rsquo;t have to agree on everything. We just have to agree that superintelligent AI is a big risk and
+            that we should regulate, slow down and pause to ensure AI development is safe and equitable.
           </p>
 
           <p>
@@ -60,10 +60,10 @@ export default function About() {
 
           <p>The hope is that when you go to a PauseAI event, you go in with the understanding:</p>
           <ol className={styles.list}>
-            <li>The focus is on superhuman AI.</li>
+            <li>The focus is on superintelligent AI.</li>
             <li>
-              Anyone concerned about superhuman AI is welcome, including those who are even more concerned about the
-              current harms of AI, or the climate, or any other issue.
+              Anyone concerned about superintelligent AI is welcome, including those who are even more concerned about
+              the current harms of AI, or the climate, or any other issue.
             </li>
           </ol>
 

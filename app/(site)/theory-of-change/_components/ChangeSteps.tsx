@@ -18,16 +18,16 @@ export default function ChangeSteps() {
             on PauseAI Global&rsquo;s website outlines our primary policy goal. In brief, we are aiming for a global
             pause on AI development regulated by an international AI Safety Agency (AISA) that is responsible for
             determining when more powerful AI systems can be safely developed. Any sufficiently large group of countries
-            would be empowered to veto the deployment of a superhuman AI system to ensure that, if some countries feel
-            that they will be excluded from the benefits of AI, they have a strong negotiating position with which to
-            demand their fair share. Or, if a group of democratic countries believe that an authoritarian country will
-            deploy AI to oppress its own people, they can push for a deployment that empowers all citizens in every
+            would be empowered to veto the deployment of a superintelligent AI system to ensure that, if some countries
+            feel that they will be excluded from the benefits of AI, they have a strong negotiating position with which
+            to demand their fair share. Or, if a group of democratic countries believe that an authoritarian country
+            will deploy AI to oppress its own people, they can push for a deployment that empowers all citizens in every
             country.
           </p>
           <p>
             Before safe AI is technically feasible, it is in the interest of all major powers to enforce the agreement
-            globally. Once AI alignment is solved, AISA will control any superhuman AI prior to deployment and be able
-            to use it to enforce the agreement.
+            globally. Once AI alignment is solved, AISA will control any superintelligent AI prior to deployment and be
+            able to use it to enforce the agreement.
           </p>
           <p>
             Such an agreement is possible to enforce due to the{" "}
@@ -160,9 +160,9 @@ export default function ChangeSteps() {
           </p>
           <p>
             At some point a significant, but not existential, AI catastrophe thrusts AI risks into the public
-            consciousness and highlights the imminence of superhuman AI. Millions of British citizens become viscerally
-            aware of the looming threat to their lives. PauseAI UK immediately announces a new protest and volunteers
-            spread the signup page in their networks.
+            consciousness and highlights the imminence of superintelligent AI. Millions of British citizens become
+            viscerally aware of the looming threat to their lives. PauseAI UK immediately announces a new protest and
+            volunteers spread the signup page in their networks.
           </p>
           <p>
             PauseAI UK organises a march in Westminster with 1 million attendees and dominates headlines in the British
@@ -185,11 +185,12 @@ export default function ChangeSteps() {
             />
           </figure>
           <p>
-            PauseAI UK positions itself as a movement focused on the risks of human-level and superhuman AI, rather than
-            the current harms of AI. This allows us to direct our efforts towards the most severe issues, while also
-            letting us scale faster than movements focused on the existing harms of AI. PauseAI&rsquo;s strong SEO and
-            name recognition are crucial assets because we automatically grow when more people become concerned about AI
-            risk. This turns AI companies and the progress of AI itself into our most effective marketing tool.
+            PauseAI UK positions itself as a movement focused on the risks of human-level and superintelligent AI,
+            rather than the current harms of AI. This allows us to direct our efforts towards the most severe issues,
+            while also letting us scale faster than movements focused on the existing harms of AI. PauseAI&rsquo;s
+            strong SEO and name recognition are crucial assets because we automatically grow when more people become
+            concerned about AI risk. This turns AI companies and the progress of AI itself into our most effective
+            marketing tool.
           </p>
           <p>
             A large fraction of our members have never been involved in grassroots advocacy before and we see this as a
@@ -245,11 +246,11 @@ export default function ChangeSteps() {
           </p>
           <p>
             We model the population as a bell curve with respect to the level of evidence that each person requires to
-            become concerned about superhuman AI. As AI improves, we expect the fraction of the curve that has crossed
-            the threshold of concern to increase accordingly. If capabilities continue to progress exponentially, the
-            number of people worried about the situation will also grow commensurately. However, that concern does not
-            automatically translate into well-coordinated action. Our job is to provide the infrastructure and guidance
-            to turn that energy into impact.
+            become concerned about superintelligent AI. As AI improves, we expect the fraction of the curve that has
+            crossed the threshold of concern to increase accordingly. If capabilities continue to progress
+            exponentially, the number of people worried about the situation will also grow commensurately. However, that
+            concern does not automatically translate into well-coordinated action. Our job is to provide the
+            infrastructure and guidance to turn that energy into impact.
           </p>
           <p>
             We do not think that convincing more of the public to be concerned about AI risks is our comparative

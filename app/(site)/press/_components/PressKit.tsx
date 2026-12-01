@@ -29,11 +29,11 @@ export default function PressKit({ coverage }: { coverage: CoverageItem[] }) {
           <section className={styles.section} id="boilerplate">
             <h2>Boilerplate</h2>
             <p>
-              PauseAI UK is the civic movement dedicated to averting the risks of superhuman AI. Volunteers organise
-              across local groups in London, Scotland, Oxford, Leicester, Manchester, and the West of England, engaging
-              MPs, joining conferences in the UK and European Parliaments, and marching in protests to push for a global
-              pause on the development of AI systems more powerful than humans. PauseAI UK is strictly non-violent and
-              is operated by Safe AI Alliance Ltd, a private company limited by guarantee.
+              PauseAI UK is the civic movement dedicated to averting the risks of superintelligent AI. Volunteers
+              organise across local groups in London, Scotland, Oxford, Leicester, Manchester, and the West of England,
+              engaging MPs, joining conferences in the UK and European Parliaments, and marching in protests to push for
+              a global pause on the development of AI systems more powerful than humans. PauseAI UK is strictly
+              non-violent and is operated by Safe AI Alliance Ltd, a private company limited by guarantee.
             </p>
             <p>
               Read more on our <a href="/what-is-pauseai-uk/">what is PauseAI UK</a>,{" "}

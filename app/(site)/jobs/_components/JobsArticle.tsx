@@ -17,10 +17,10 @@ export default function JobsArticle() {
             />
           </div>
           <p>
-            We are the UK&rsquo;s civic movement dedicated to averting the risks of superhuman AI. We help citizens
-            organise to take collective actions and make their voice heard. Our volunteers engage with their MPs about
-            AI safety, march in protests, join conferences about AI safety in the European and UK Parliaments and gather
-            signatures for open letters.
+            We are the UK&rsquo;s civic movement dedicated to averting the risks of superintelligent AI. We help
+            citizens organise to take collective actions and make their voice heard. Our volunteers engage with their
+            MPs about AI safety, march in protests, join conferences about AI safety in the European and UK Parliaments
+            and gather signatures for open letters.
           </p>
           <p>
             If you&rsquo;re interested in joining our mission as a paid member of staff or contractor, please apply

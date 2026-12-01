@@ -4,7 +4,7 @@ import PageHero from "@/components/ui/PageHero";
 
 export const metadata = pageMetadata({
   title: "What is PauseAI UK?",
-  description: "We are the civic movement dedicated to averting the risks of superhuman AI.",
+  description: "We are the civic movement dedicated to averting the risks of superintelligent AI.",
   path: "/what-is-pauseai-uk",
   absoluteTitle: true,
   openGraph: { title: "What is PauseAI UK?" },
@@ -16,7 +16,7 @@ export default function WhatIsPauseAIUKPage() {
       <main>
         <PageHero
           title="What is PauseAI UK?"
-          lede="We are the civic movement dedicated to averting the risks of superhuman AI."
+          lede="We are the civic movement dedicated to averting the risks of superintelligent AI."
           tight
           longLede
         />
