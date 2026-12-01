@@ -165,7 +165,7 @@ export default function LetterPreview({ campaign, turnstileSiteKey }: Props) {
         <Button
           variant="primary"
           type="button"
-          onClick={send}
+          onClick={() => void send()}
           disabled={Boolean(turnstileSiteKey) && !turnstileToken}
           pending={sending}
         >

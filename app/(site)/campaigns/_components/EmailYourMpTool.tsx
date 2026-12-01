@@ -144,7 +144,7 @@ export default function EmailYourMpTool({ campaign, showTestMps }: Props) {
 
   return (
     <Column>
-      <form className={styles.lookup} onSubmit={lookUp} noValidate>
+      <form className={styles.lookup} onSubmit={(e) => void lookUp(e)} noValidate>
         <Field className={styles.lookupWide} label={<Required>{copy.lookup.nameLabel}</Required>}>
           <TextInput
             name="name"

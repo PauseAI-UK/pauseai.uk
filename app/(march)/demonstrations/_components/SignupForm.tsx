@@ -90,7 +90,12 @@ export default function SignupForm({
   }
 
   return (
-    <form className={m("signup")} method="post" onSubmit={handleSubmit} {...cardMotionProps(motion, onLeft)}>
+    <form
+      className={m("signup")}
+      method="post"
+      onSubmit={(e) => void handleSubmit(e)}
+      {...cardMotionProps(motion, onLeft)}
+    >
       <div className={m("signup-top")}>
         <p className={m("signup-head")}>{copy.head}</p>
         <SignupCount count={signups} />

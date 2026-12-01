@@ -294,9 +294,9 @@ export default function DesignControls({
       </ControlsSection>
 
       <ControlsSection heading={`${n(4)}. Photo (optional)`}>
-        <PhotoLibrary current={design.photo?.source} onPick={onLibraryPhoto} />
+        <PhotoLibrary current={design.photo?.source} onPick={(item) => void onLibraryPhoto(item)} />
         <Hint>Or upload your own:</Hint>
-        <FileInput accept="image/*" aria-label="Upload a photo" onChange={(e) => onPhoto(e.target.files![0])} />
+        <FileInput accept="image/*" aria-label="Upload a photo" onChange={(e) => void onPhoto(e.target.files![0])} />
         {design.photo && (
           <div>
             <Hint>

@@ -77,7 +77,7 @@ export default function CopyLinkButton({
         variant="ghost"
         type="button"
         className={[styles.labelled, className].filter(Boolean).join(" ")}
-        onClick={handleCopy}
+        onClick={() => void handleCopy()}
         aria-label={name}
         title={name}
       >
@@ -91,7 +91,7 @@ export default function CopyLinkButton({
       look="outline"
       size={small ? 28 : 32}
       className={className}
-      onClick={handleCopy}
+      onClick={() => void handleCopy()}
       aria-label={name}
       title={name}
     >

@@ -25,7 +25,7 @@ export default function FooterQr() {
 
   return (
     <>
-      <button type="button" className={styles.button} aria-label="Show QR code larger" onClick={open}>
+      <button type="button" className={styles.button} aria-label="Show QR code larger" onClick={() => void open()}>
         {/* A QR code (Lucide's, ISC licence). */}
         <svg
           viewBox="0 0 24 24"

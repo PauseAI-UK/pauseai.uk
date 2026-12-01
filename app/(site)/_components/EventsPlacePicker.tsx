@@ -117,7 +117,7 @@ export default function EventsPlacePicker({
         </svg>
         {locating ? copy.locating : copy.useLocation}
       </Button>
-      <FilterForm onSubmit={lookUp}>
+      <FilterForm onSubmit={(e) => void lookUp(e)}>
         <Field label={copy.postcodeLabel} className={styles.postcode}>
           <TextInput
             value={postcode}

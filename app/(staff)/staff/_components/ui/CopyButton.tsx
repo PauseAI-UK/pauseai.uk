@@ -48,7 +48,7 @@ export default function CopyButton({
   }
   return (
     <span className={styles.copy}>
-      <Button variant="ghost" size="small" fit type="button" onClick={copy}>
+      <Button variant="ghost" size="small" fit type="button" onClick={() => void copy()}>
         {done ? (
           <span className={styles.done}>
             <TickIcon />

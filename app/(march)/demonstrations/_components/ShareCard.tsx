@@ -224,17 +224,17 @@ export default function ShareCard({
       <div className={m("share-main")}>
         {canNativeShare ? (
           <>
-            <button type="button" className={m("btn share-primary")} onClick={handleNativeShare}>
+            <button type="button" className={m("btn share-primary")} onClick={() => void handleNativeShare()}>
               <Icon name="share" />
               <span>{copy.share}</span>
             </button>
-            <button type="button" className={m("share-secondary")} onClick={handleCopy}>
+            <button type="button" className={m("share-secondary")} onClick={() => void handleCopy()}>
               {copyLabel}
             </button>
           </>
         ) : (
           // No share sheet, so copying takes the main button.
-          <button type="button" className={m("btn share-primary")} onClick={handleCopy}>
+          <button type="button" className={m("btn share-primary")} onClick={() => void handleCopy()}>
             {copyLabel}
           </button>
         )}

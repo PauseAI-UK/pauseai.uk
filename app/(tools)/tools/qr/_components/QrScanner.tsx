@@ -332,7 +332,7 @@ export default function QrScanner({ onResult }: Props) {
         <Button type="button" variant="ghost" size="small" onClick={() => fileRef.current!.click()} pending={busy}>
           Use a photo
         </Button>
-        <input ref={fileRef} type="file" accept="image/*" hidden onChange={onPhoto} />
+        <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => void onPhoto(e)} />
       </div>
       {message && <FieldError announce="status">{message}</FieldError>}
 
@@ -360,7 +360,7 @@ export default function QrScanner({ onResult }: Props) {
             className={styles.crop}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
+            onPointerUp={() => void onPointerUp()}
             onPointerCancel={() => {
               dragStart.current = null;
               setBox(null);

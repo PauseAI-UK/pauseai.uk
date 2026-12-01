@@ -551,14 +551,18 @@ export default function GalleryStudio() {
           </div>
         )}
         <PreviewActions>
-          <DownloadButton onClick={onDownloadForPlatforms} disabled={!ready || platforms.size === 0} pending={busy}>
+          <DownloadButton
+            onClick={() => void onDownloadForPlatforms()}
+            disabled={!ready || platforms.size === 0}
+            pending={busy}
+          >
             Download slides
           </DownloadButton>
           <ProjectMenu
             noun="project"
             onSave={onSaveProject}
-            onOpen={onOpenProject}
-            onReset={onReset}
+            onOpen={(file) => void onOpenProject(file)}
+            onReset={() => void onReset()}
             saveDisabled={!restored}
           />
           {message && <StatusMessage onUndo={message === RESET_MESSAGE ? undoReset : null}>{message}</StatusMessage>}
@@ -653,7 +657,7 @@ export default function GalleryStudio() {
         </ControlsSection>
 
         <ControlsSection heading="5. Photo">
-          <PhotoLibrary current={photo?.source} onPick={onLibraryPhoto} />
+          <PhotoLibrary current={photo?.source} onPick={(item) => void onLibraryPhoto(item)} />
           <Hint>Or upload your own. Pick several to fill a slide each:</Hint>
           <FileInput
             accept="image/*"
