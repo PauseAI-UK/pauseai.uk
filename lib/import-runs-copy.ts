@@ -27,7 +27,7 @@ export const importRunsCopy = {
     importFailed: {
       title: (job: string) => `The import '${job}' failed`,
       detail: "Fix the problem and get the run to work to clear this notification.",
-      error: (error: string) => `⁂ Error: "${error}"`,
+      error: (error: string) => `Error: "${error}"`,
     },
     importProblems: {
       title: (job: string) => `The import '${job}' had problems`,
