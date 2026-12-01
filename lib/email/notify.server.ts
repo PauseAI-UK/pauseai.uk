@@ -4,6 +4,7 @@ import { query } from "@/lib/server/db.server";
 import type { ImportJob } from "@/lib/import-runs";
 import {
   NOTIFICATION_KINDS,
+  type NotificationKind,
   type NotificationKindName,
   type NotificationPage,
   type Waiting,
@@ -26,7 +27,7 @@ type About =
   | { job: ImportJob };
 
 /** What a notification holds that no table does: a job's name, and counts. */
-type Facts = { job?: ImportJob; replies?: number; finds?: number };
+type Facts = { job?: ImportJob; replies?: number; finds?: number; messages?: number };
 
 /** An open notification, as a kind's code reads it. */
 export type OpenNotification = {
@@ -285,7 +286,8 @@ export async function stripsOf(kinds: OpenKind[], email: string): Promise<Notifi
   const strips = await Promise.all(
     rows.map(async (row): Promise<NotificationStrip[]> => {
       const open = kinds.find((one) => one.kind === row.kind)!;
-      const declared: { sort: string; red: boolean; counts?: "replies" | "finds" } = NOTIFICATION_KINDS[row.kind];
+      const declared: { sort: string; red: boolean; counts?: NotificationKind["counts"] } =
+        NOTIFICATION_KINDS[row.kind];
       const words = await wordsOf(open, row);
       if (!words) return [];
       return [

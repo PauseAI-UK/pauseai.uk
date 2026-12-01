@@ -13,7 +13,7 @@ export type NotificationPage = StaffPageId | "me";
 /** The categories staff deal with. */
 type NotificationCategory = "broadcasts" | "supporters" | "letters" | "press" | "events" | "technical";
 
-type NotificationKind = {
+export type NotificationKind = {
   category: NotificationCategory;
   /** A to do needs someone to act, and ends when that's done; news says something happened. */
   sort: "to do" | "news";
@@ -21,7 +21,7 @@ type NotificationKind = {
   mustReach: boolean;
   page: NotificationPage;
   /** The fact that says how many things one counts in the sidebar, where it's more than one. */
-  counts?: "replies" | "finds";
+  counts?: "replies" | "finds" | "messages";
 };
 
 export const NOTIFICATION_KINDS = {
@@ -46,7 +46,14 @@ export const NOTIFICATION_KINDS = {
     counts: "replies",
   },
   /** Mail in the letters inbox a read of Gmail couldn't account for, for staff to deal with by hand. */
-  "letters-not-understood": { category: "letters", sort: "news", red: false, mustReach: false, page: "emails" },
+  "letters-not-understood": {
+    category: "letters",
+    sort: "news",
+    red: false,
+    mustReach: false,
+    page: "emails",
+    counts: "messages",
+  },
   /** An event of ours the Luma import couldn't tell how to tag, for someone to tag on Luma. */
   "event-untagged": { category: "events", sort: "to do", red: false, mustReach: false, page: "events" },
   /** The press survey's finds waiting for staff to judge. */

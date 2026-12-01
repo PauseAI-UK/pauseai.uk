@@ -53,7 +53,11 @@ export const lettersNotUnderstood = defineKind({
   sweep: async () => undefined,
 });
 
-/** Opens the notification of mail not understood, after a read that found some, linking to the site `request` came to. */
+/**
+ * Opens the notification of mail not understood, after a read that found
+ * some, counting the messages the newest read found, or, while it's open,
+ * updates how many; linking to the site `request` came to.
+ */
 export async function notifyNotUnderstood(request: Request | undefined): Promise<void> {
-  await notify(lettersNotUnderstood, { job: JOB }, {}, request);
+  await notify(lettersNotUnderstood, { job: JOB }, { messages: (await lines()).length }, request);
 }
