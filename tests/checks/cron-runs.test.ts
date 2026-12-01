@@ -9,11 +9,16 @@ import { featureLibFolders } from "../../eslint.config.mjs";
 // emailed about, and what it reports with problem() has a run to go on.
 // Without it, a failure reaches only Netlify's logs. Every job runs through
 // lib/jobs/jobs.server.ts, so this fails on any server module it imports (from
-// lib/server/ or a feature's lib/ folder), but for types and the import
-// log's own, that doesn't call asRun.
+// lib/server/ or a feature's lib/ folder) that doesn't call asRun, but for
+// types and what runs a job's function (RUNNERS). Each job's route,
+// app/api/cron/<job>/route.ts, runs what lib/jobs/jobs.server.ts says runs
+// it, word for word, importing only jobRoute and that job's module, so
+// that a storyboard flow that runs one job reaches no other.
 
 const ROOT = join(__dirname, "..", "..");
 const JOBS = "lib/jobs/jobs.server.ts";
+// What runs a job's function, rather than being one.
+const RUNNERS = ["lib/server/import-runs.server.ts", "lib/jobs/job-run.server.ts"];
 const SERVER = ["lib/server", ...featureLibFolders()];
 
 /** The server modules `source`, at `file`, imports, as paths from the root: lib/server's and the features'. */
@@ -54,17 +59,27 @@ describe("jobs", () => {
     ]);
   });
 
-  it("the cron route runs its job through lib/jobs/jobs.server.ts", () => {
-    const route = "app/api/cron/[job]/route.ts";
-    expect(serverImports(route, parse(route, readFileSync(join(ROOT, route), "utf8")))).toContain(JOBS);
+  it("each job's route runs what lib/jobs/jobs.server.ts says runs it", () => {
+    const runs = Object.fromEntries(
+      [...readFileSync(join(ROOT, JOBS), "utf8").matchAll(/^ {2}"([a-z-]+)": (.+),$/gm)].map(([, job, run]) => [
+        job,
+        run,
+      ]),
+    );
+    expect(Object.keys(runs)).toContain("import-luma");
+    for (const [job, run] of Object.entries(runs)) {
+      const file = `app/api/cron/${job}/route.ts`;
+      const route = readFileSync(join(ROOT, file), "utf8");
+      expect(route, job).toContain(`export const POST = jobRoute("${job}", ${run});`);
+      expect(parse(file, route).statements.filter(ts.isImportDeclaration), job).toHaveLength(2);
+    }
   });
 
   it("every job runs as a run of the import log", () => {
     const modules = serverImports(JOBS, parse(JOBS, readFileSync(join(ROOT, JOBS), "utf8")));
     expect(modules).toContain("lib/events/luma-import.server.ts");
     const outside = modules.filter(
-      (module) =>
-        module !== "lib/server/import-runs.server.ts" && !readFileSync(join(ROOT, module), "utf8").includes("asRun("),
+      (module) => !RUNNERS.includes(module) && !readFileSync(join(ROOT, module), "utf8").includes("asRun("),
     );
     expect(outside, "run the job inside asRun(), so it, its failures and its problems are kept").toEqual([]);
   });

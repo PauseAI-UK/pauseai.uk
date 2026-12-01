@@ -5,7 +5,7 @@ import { query } from "@/lib/server/db.server";
 import { startRunning } from "@/lib/server/import-runs.server";
 import { listRuns, runningNow } from "@/lib/server/import-run-lists.server";
 import { connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { POST } from "./route";
+import { JOBS } from "@/lib/import-runs";
 
 beforeEach(() => {
   vi.stubEnv("CRON_SECRET", "s3cret");
@@ -16,15 +16,24 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllEnvs());
 
-const call = (job: string, authorization = "Bearer s3cret", body?: string) =>
-  POST(new Request(`https://pauseai.uk/api/cron/${job}`, { method: "POST", headers: { authorization }, body }), {
-    params: Promise.resolve({ job }),
-  });
+// Each job's own route, by its name.
+const ROUTES = import.meta.glob<{ POST: (request: Request) => Promise<Response> }>("./*/route.ts");
+
+/** A POST to the job's route, as the background function makes it. */
+async function call(job: string, authorization = "Bearer s3cret", body?: string) {
+  const { POST } = await ROUTES[`./${job}/route.ts`]();
+  return POST(new Request(`https://pauseai.uk/api/cron/${job}`, { method: "POST", headers: { authorization }, body }));
+}
 
 /** A call to tidy the logs, with `body`. */
 const tidy = (body: string) => call("tidy-logs", undefined, body);
 
 const answer = async (job: string) => (await call(job)).json();
+
+it("has a route for each job, and none for anything else", () => {
+  const jobs = Object.keys(ROUTES).map((path) => path.split("/")[1]);
+  expect(jobs.sort()).toEqual(Object.keys(JOBS).sort());
+});
 
 describeWithDatabase("POST /api/cron/<job>", () => {
   useTestDatabase();
@@ -166,15 +175,8 @@ describeWithDatabase("POST /api/cron/<job>", () => {
     expect(await query("SELECT count(*)::int AS n FROM import_runs")).toEqual([{ n: 0 }]);
   });
 
-  it("runs no job that isn't one, running nothing", async () => {
-    expect((await call("nothing")).status).toBe(404);
-    expect((await call("toString")).status).toBe(404);
-    expect(await query("SELECT count(*)::int AS n FROM import_runs")).toEqual([{ n: 0 }]);
-  });
-
-  it("refuses anyone without the secret, before saying whether the job exists", async () => {
+  it("refuses anyone without the secret", async () => {
     expect((await call("import-parliament", "Bearer guess")).status).toBe(401);
-    expect((await call("nothing", "Bearer guess")).status).toBe(401);
     expect(await query("SELECT count(*)::int AS n FROM import_runs")).toEqual([{ n: 0 }]);
   });
 });
