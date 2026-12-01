@@ -10,7 +10,7 @@ import type { FoundBy } from "./block-filters";
 import type { Purpose } from "./email.server";
 
 /** After a bounce alert, for a bounce read from a Gmail mailbox: a link to it there; nothing for one Postmark reported. */
-const bounceLine = (link: string | undefined) => (link ? `\n\nThe bounce, in Gmail:\n${link}` : "");
+const bounceLine = (link: string | undefined) => (link ? `\n\nView the bounce message in Gmail:\n${link}` : "");
 
 export const emailCopy = {
   // The pages of blocked addresses (/staff/politicians/addresses-to-fix and
