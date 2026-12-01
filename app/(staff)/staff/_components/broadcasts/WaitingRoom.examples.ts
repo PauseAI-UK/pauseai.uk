@@ -1,8 +1,8 @@
 // Made-up people in the WhatsApp waiting room, for the gallery and the tests
 // (WaitingRoom.gallery.tsx, WaitingRoom.browser.test.tsx): one held, one let
 // in by the check, one let in by staff whose link waits, one let in who has
-// written again with a question, one dismissed, one who hasn't replied; and
-// the community's link.
+// written again with a question, one dismissed, one who hasn't replied, one
+// held whom staff have asked why; and the community's link.
 import { waitingRoomCopy } from "@/lib/broadcasts/waiting-room-copy";
 import type { CommunityLink, WaitingPerson } from "@/lib/broadcasts/waiting-room.server";
 
@@ -30,6 +30,7 @@ const person = (id: number, more: Partial<WaitingPerson>): WaitingPerson => ({
   linkSentAt: null,
   dealtBy: null,
   toAnswer: false,
+  waitsOnThem: false,
   answerable: false,
   supporterId: null,
   messages: [],
@@ -108,6 +109,22 @@ export const exampleDismissed = person(4, {
 export const exampleAsked = person(5, {
   state: "asked",
   messages: chat([false, "Hi PauseAI UK, I'd like to join (parents)"], [true, texts.welcome]),
+});
+
+export const exampleAskedWhy = person(7, {
+  profileName: "Alex",
+  number: "+447700900654",
+  cameFrom: "london",
+  heldWhy: "It gives no reason for joining.",
+  dealtBy: "jo@pauseai.uk",
+  waitsOnThem: true,
+  answerable: true,
+  messages: chat(
+    [false, "Hi PauseAI UK, I'd like to join (london)"],
+    [true, texts.welcome],
+    [false, "hi"],
+    [true, "Hi Alex! What brings you to PauseAI UK?"],
+  ),
 });
 
 export const exampleCounts = { held: 2, "let-in": 37, dismissed: 9, asked: 5 };

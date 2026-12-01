@@ -1339,11 +1339,17 @@ Someone in it (`waiting_room`, one row per number) is in one of four states:
 
 - **asked**: welcomed by our number, which asked why they're interested,
   and for their postcode and email if they like. They wrote first, so we
-  can answer in words of our own for a day, with no template.
+  can answer in words of our own for a day, with no template. A reply
+  that's only a postcode or email gets one message asking why, unless
+  we've said something since the welcome, and they stay asked; their next
+  reply goes to the check with it.
 - **held**: their reply went to the check, which held it, or couldn't be
   asked, or there was no community link to send. Staff are emailed once a
   day while anyone is (by the sending job), and decide on the waiting room
-  page, under Supporters. Writing again gets one "someone will check".
+  page, under Supporters. Each message they write after goes to the check
+  again, with all they've said since asking to join: one that passes lets
+  them in; otherwise the check's new why replaces the old, and the first
+  gets one "someone will check".
 - **let-in**: their reply passed the check (Claude Haiku, leniently: any
   sincere reason passes, an empty one, an advert or gibberish is held;
   `lib/broadcasts/waiting-room-check.server.ts`), or staff let them in.
@@ -1361,8 +1367,11 @@ Someone in it (`waiting_room`, one row per number) is in one of four states:
 The waiting room page has a tab for each state, newest first. Held's
 tab, To check, has those let in who are waiting for staff too: their
 newest message came after our newest, as kept, and after they were let
-in and last answered (`dealt_by`, `dealt_at`), as timed. Only To check
-is counted, as it waits for staff. On it, staff can reply to anyone,
+in and last answered (`dealt_by`, `dealt_at`), as timed. Someone held
+whom staff have answered since their newest message is on Gone quiet
+instead, as it's their turn, and isn't in the daily email; writing again
+puts them back on To check, or lets them in. Only To check is counted,
+as it waits for staff. On it, staff can reply to anyone,
 while WhatsApp takes our words, within a day of their newest message;
 someone held is still let in or dismissed, and someone let in can be
 marked as needing nothing more. Someone gone quiet can be followed up

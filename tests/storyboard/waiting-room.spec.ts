@@ -132,11 +132,13 @@ test("Held, then let in by staff", async ({ page: browser, request, flowDatabase
   story('Alex asks to join, then answers only "hi". The check holds that for a person.');
   await messageUs(request, "447700900322", "Alex", "Hi PauseAI UK, I'd like to join (footer)", -15);
   await messageUs(request, "447700900322", "Alex", "hi", -12);
-  story("Alex writes again. Our number says, once, that someone will check.");
-  await messageUs(request, "447700900322", "Alex", "hello? I want to help with the campaign", -5);
+  story(
+    "Alex writes again. The check reads both messages, still holds them, and our number says, once, that someone will check.",
+  );
+  await messageUs(request, "447700900322", "Alex", "hello?", -5);
   await expect.poll(() => ourNewest("+447700900322")).toBe(texts.checking);
   await textFrame(browser, OUR_CHAT, { words: ourNewest("+447700900322") }, "We'll check");
-  story("Staff find Alex held, with why, and the second message that makes the case. They let Alex in.");
+  story("Staff find Alex held, with why. They know Alex from a meeting, so they let Alex in.");
   await logIn(browser, flowDatabase, ["supporters"]);
   await openWaitingRoom(browser);
   const alex = browser.getByRole("listitem", { name: "Alex" });
@@ -149,6 +151,48 @@ test("Held, then let in by staff", async ({ page: browser, request, flowDatabase
   await openWaitingRoom(browser, "let-in");
   await expect(browser.getByRole("listitem", { name: "Alex" })).toBeVisible();
   await frame(browser, "Let in by staff");
+});
+
+test("Asked why, after only a postcode", async ({ page: browser, request, flowDatabase }) => {
+  linkSet(flowDatabase);
+  story("Becky asks to join, and answers with her postcode and email alone. Our number asks her why she's interested.");
+  await messageUs(request, "447700900325", "Becky", "Hi PauseAI UK, I'd like to join (london)", -15);
+  await messageUs(request, "447700900325", "Becky", "EN3 5SF becky@example.com", -14);
+  await expect.poll(() => ourNewest("+447700900325")).toBe(texts.askWhy);
+  await textFrame(browser, OUR_CHAT, { words: ourNewest("+447700900325") }, "Asking her why");
+  story("She says why. The check reads all she's said, lets her in, and the community's link goes to her.");
+  await messageUs(request, "447700900325", "Becky", "I've taught in London schools for 20 years and AI scares me", -12);
+  await expect.poll(() => ourNewest("+447700900325")).toContain(LINK);
+  await textFrame(browser, OUR_CHAT, { words: ourNewest("+447700900325") }, "The link to the community");
+});
+
+test("Held, asked by staff, then let in by the check", async ({ page: browser, request, flowDatabase }) => {
+  linkSet(flowDatabase);
+  story('Sam asks to join, then answers only "hi". The check holds it, and staff ask Sam why.');
+  await messageUs(request, "447700900326", "Sam", "Hi PauseAI UK, I'd like to join (footer)", -15);
+  await messageUs(request, "447700900326", "Sam", "hi", -12);
+  await logIn(browser, flowDatabase, ["supporters"]);
+  await openWaitingRoom(browser);
+  const sam = browser.getByRole("listitem", { name: "Sam" });
+  await sam.getByRole("button", { name: mailingsCopy.answers.reply }).click();
+  await sam
+    .getByRole("textbox", { name: mailingsCopy.answers.answerLabel })
+    .fill("Hi Sam! What brings you to PauseAI UK?");
+  await sam.getByRole("button", { name: mailingsCopy.answers.send }).click();
+  await expect(sam.getByText("What brings you to PauseAI UK?", { exact: false })).toBeVisible();
+  story("It's Sam's turn now, so Sam has gone quiet, off those to check, till Sam answers.");
+  await openWaitingRoom(browser);
+  await expect(browser.getByRole("listitem", { name: "Sam" })).toHaveCount(0);
+  await openWaitingRoom(browser, "asked");
+  await expect(browser.getByRole("listitem", { name: "Sam" })).toBeVisible();
+  await frame(browser, "Gone quiet, waiting on Sam's answer");
+  story("Sam answers. The check reads all Sam has said, lets Sam in, and the community's link goes to Sam.");
+  await messageUs(request, "447700900326", "Sam", "Sorry! A friend told me about the march and I want to help", 1);
+  await expect.poll(() => ourNewest("+447700900326")).toContain(LINK);
+  await textFrame(browser, OUR_CHAT, { words: ourNewest("+447700900326") }, "The link to the community");
+  await openWaitingRoom(browser, "let-in");
+  await expect(browser.getByRole("listitem", { name: "Sam" })).toBeVisible();
+  await frame(browser, "Let in by the check");
 });
 
 test("A question after joining", async ({ page: browser, request, flowDatabase }) => {

@@ -9,9 +9,9 @@ import { waitingRoomCopy, waitingRoomProblems } from "./waiting-room-copy";
 // the old waiting room group's, from short sincere ones to adverts and
 // gibberish. Claude Haiku, as anthropic.server.ts asks it, is enough.
 
-/** What the check says of a reply. */
+/** What the check says of a reply: pass, hold for staff, or only a postcode or email, with no reason yet. */
 export type Checked = {
-  verdict: "pass" | "hold";
+  verdict: "pass" | "hold" | "details";
   /** One sentence for staff on why. */
   reason: string;
   /** A UK postcode, whole or its first half alone, if they gave one. */
@@ -35,12 +35,14 @@ Hold, for a person to check:
 
 Our people will read every reply you hold, so when unsure, hold.
 
+Say "details" instead when the reply is only a postcode, an email address or both, with nothing about who they are or why they're joining. We'll ask them why.
+
 Also pull out, only if they gave them: their UK postcode, whole ("LS6 1AA") or its first half alone ("LS6", "E15"), and their email address. An MP's or a town's name is not a postcode.`;
 
 const SCHEMA = {
   type: "object",
   properties: {
-    verdict: { type: "string", enum: ["pass", "hold"] },
+    verdict: { type: "string", enum: ["pass", "hold", "details"] },
     reason: { type: "string", description: "One short sentence for staff on why." },
     postcode: { type: ["string", "null"] },
     email: { type: ["string", "null"] },

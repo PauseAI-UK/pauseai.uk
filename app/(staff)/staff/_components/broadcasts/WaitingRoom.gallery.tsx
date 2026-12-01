@@ -4,6 +4,7 @@ import StaffPage from "../ui/StaffPage";
 import { CommunityLinkButtonExample, WaitingRoomExample } from "./WaitingRoom.gallery.client";
 import {
   exampleAsked,
+  exampleAskedWhy,
   exampleDismissed,
   exampleHeld,
   exampleLetIn,
@@ -33,10 +34,10 @@ export const waitingRoomGallery: Example[] = [
         ),
       },
       {
-        label: "Someone who hasn't replied",
+        label: "Gone quiet: someone who hasn't replied, and someone held whom staff have asked why",
         render: () => (
           <StaffPage as="div">
-            <WaitingRoomExample state="asked" people={[exampleAsked]} link={exampleLink} />
+            <WaitingRoomExample state="asked" people={[exampleAskedWhy, exampleAsked]} link={exampleLink} />
           </StaffPage>
         ),
       },

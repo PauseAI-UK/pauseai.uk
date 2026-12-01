@@ -93,7 +93,7 @@ const REPLY_LINE = 140;
  * box as wide as a broadcast's thread, with where from, their chat, and
  * what's become of them, or the buttons to decide; and for those to check,
  * the buttons to answer them, the answer under the chat. Rows of those to
- * check start open.
+ * check start open; not those held whom staff have answered, gone quiet.
  */
 function Person({ person, actions }: { person: WaitingPerson; actions: WaitingRoomActions }) {
   const facts = [
@@ -104,7 +104,7 @@ function Person({ person, actions }: { person: WaitingPerson; actions: WaitingRo
   return (
     <FoldRow
       id={`waiting-${person.id}`}
-      open={person.state === "held" || person.toAnswer}
+      open={(person.state === "held" && !person.waitsOnThem) || person.toAnswer}
       half
       title={
         person.supporterId ? (

@@ -10,8 +10,9 @@ import { json, type Fake } from "../fake";
 // a site named as an outlet on the list is that outlet.
 // Asked about a reply to the WhatsApp waiting room (lib/broadcasts/waiting-room-check.server.ts),
 // it holds one with a link, or of fewer than four words, as an advert or an
-// empty answer, and passes the rest; and pulls out a postcode, whole or its
-// first half, and an email, as written.
+// empty answer, says one that's only a postcode or email is details, and
+// passes the rest; and pulls out a postcode, whole or its first half, and an
+// email, as written.
 
 type Candidate = { id: string; page?: { excerpts: string[]; captions: string[] } };
 
@@ -49,19 +50,32 @@ function sourcesAnswer(content: string) {
 const POSTCODE = /\b[A-Z]{1,2}\d[A-Z\d]?(?: ?\d[A-Z]{2})?\b/;
 const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
 
+/** A reply's words once its postcodes, emails and the words that name them are taken out. */
+const besidesDetails = (reply: string) =>
+  reply
+    .replace(new RegExp(EMAIL, "g"), "")
+    .replace(new RegExp(POSTCODE, "g"), "")
+    .replace(/\b(?:my|post ?code|e-?mail|is|and)\b/gi, "")
+    .replace(/[^\p{L}\p{N}]+/gu, "");
+
 /** The check of a reply to the waiting room, as Claude gives it. */
 function replyChecked(content: string) {
   const reply = /<reply>\n?([\s\S]*?)\n?<\/reply>/.exec(content)?.[1] ?? "";
+  const postcode = POSTCODE.exec(reply)?.[0] ?? null;
+  const email = EMAIL.exec(reply)?.[0] ?? null;
+  const details = (postcode || email) && !besidesDetails(reply);
   const held = /https?:|www\./i.test(reply)
     ? "It's an advert with a link."
-    : reply.split(/\s+/).filter(Boolean).length < 4
-      ? "It gives no reason for joining."
-      : null;
+    : details
+      ? "It gives only a postcode and email."
+      : reply.split(/\s+/).filter(Boolean).length < 4
+        ? "It gives no reason for joining."
+        : null;
   return {
-    verdict: held ? "hold" : "pass",
+    verdict: details ? "details" : held ? "hold" : "pass",
     reason: held ?? "A sincere reason for joining.",
-    postcode: POSTCODE.exec(reply)?.[0] ?? null,
-    email: EMAIL.exec(reply)?.[0] ?? null,
+    postcode,
+    email,
   };
 }
 
