@@ -9,3 +9,8 @@
 export function gmailMessageLink(mailbox: string, gmailMessageId: string): string {
   return `https://mail.google.com/mail/?${new URLSearchParams({ authuser: mailbox })}#all/${gmailMessageId}`;
 }
+
+/** A link to `mailbox`'s inbox, for someone signed in to that account, by `authuser` as gmailMessageLink() is. */
+export function gmailMailboxLink(mailbox: string): string {
+  return `https://mail.google.com/mail/?${new URLSearchParams({ authuser: mailbox })}#inbox`;
+}

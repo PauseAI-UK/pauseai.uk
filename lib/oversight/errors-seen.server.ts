@@ -5,15 +5,15 @@ import type { Instrumentation } from "next";
 import { after } from "next/server";
 import type { BrowserErrorBody } from "@/lib/browser-errors";
 import { type ErrorKind, isBrowserKind, steadyPath, steadyWords } from "./error-key";
-import { ERRORS_LIST } from "./list-search";
 import { browserVersionOf } from "@/lib/user-agent";
 import { config } from "@/lib/server/config.server";
 import { query } from "@/lib/server/db.server";
-import { notifyStaff, staffLink } from "@/lib/email/notifications.server";
+import { inFlowDatabase } from "@/lib/server/flow-database.server";
+import { notify } from "@/lib/email/notify.server";
+import { errorSeenKind } from "./error-notifications.server";
 import type { ReportedProblem } from "@/lib/problems";
 import { describeError, problem } from "@/lib/server/problems.server";
 import { serverProblems } from "@/lib/server/copy";
-import { oversightCopy } from "./copy";
 
 // What goes wrong on the site outside a job's run, kept so that it reaches
 // someone: an error the server throws in a page, a route handler, a Server
@@ -27,7 +27,7 @@ import { oversightCopy } from "./copy";
 // tidying deletes one not seen for a month. A job's failures are
 // its run's (lib/server/import-runs.server.ts), not these.
 
-/** How many emails about errors go in an hour, the browser's counted apart; one more then says there are many. */
+/** How many emails about errors go in an hour, the browser's counted apart; past them, an error opens without one. */
 export const SERVER_EMAILS_AN_HOUR = 5;
 export const BROWSER_EMAILS_AN_HOUR = 3;
 /** How many new errors from browsers are kept in an hour, as anyone can post one. */
@@ -140,48 +140,36 @@ function emailed({ kind, words }: Happening): boolean {
 }
 
 /**
- * Emails the notification inbox about the row, if it's new or a day has
- * passed since it was last due an email, and the hour's emails haven't run
- * out. The row is taken before anything is sent, so two requests failing at
- * once send one email. A browser's error is described by its page alone, as
- * its words are whatever was posted.
+ * Opens the row's notification, or keeps it open, emailed if it's new or a
+ * day has passed since it was last due an email, and the hour's emails
+ * haven't run out; otherwise quietly, as for a browser's error that isn't
+ * emailed at all, or with no notification inbox, which takes no row for an
+ * email, so one goes once there is. The row is taken before anything is
+ * sent, so two requests failing at once send one email.
  */
 async function tell(id: number, happening: Happening): Promise<void> {
-  if (!emailed(happening) || !config.notificationInbox) return;
-  const [taken] = await query<{ first: boolean; since: number; count: number; hour: number }>(
-    `WITH was AS (SELECT alerted_at, alerted_count FROM errors_seen WHERE id = $1 FOR UPDATE),
-       took AS (
-         UPDATE errors_seen e SET alerted_at = now(), alerted_count = e.count FROM was
-         WHERE e.id = $1 AND (was.alerted_at IS NULL OR was.alerted_at <= now() - interval '1 day')
-         RETURNING was.alerted_at IS NULL AS first, e.count - was.alerted_count AS since, e.count)
-     SELECT took.first, took.since, took.count,
-       (SELECT count(*)::int FROM errors_seen o
-        WHERE o.id <> $1 AND o.alerted_at > now() - interval '1 hour'
-          AND (o.kind IN ('browser-page', 'browser-other')) = $2) AS hour
-     FROM took`,
-    [id, isBrowserKind(happening.kind)],
-  );
-  if (!taken) return;
-  const browser = isBrowserKind(happening.kind);
-  const limit = browser ? BROWSER_EMAILS_AN_HOUR : SERVER_EMAILS_AN_HOUR;
-  if (taken.hour > limit) return;
-  const copy = oversightCopy.errorsSeen.email;
-  if (taken.hour === limit) {
-    const many = browser ? copy.manyBrowser : copy.many;
-    await notifyStaff(many.subject, many.body(staffLink(ERRORS_LIST.path, undefined)));
-    return;
-  }
-  const where = [oversightCopy.errorsSeen.kinds[happening.kind], happening.route].filter(Boolean).join(" ");
-  const link = staffLink(`${ERRORS_LIST.path}/${id}`, undefined);
-  const { first, since, count: total } = taken;
-  const { words } = happening;
-  if (browser) {
-    const body = first ? copy.browser.first(where, link) : copy.browser.again(where, since, total, link);
-    await notifyStaff(copy.browser.subject(happening.route), body);
-  } else {
-    const body = first ? copy.server.first(where, words, link) : copy.server.again(where, words, since, total, link);
-    await notifyStaff(copy.server.subject(words), body);
-  }
+  const [taken] =
+    emailed(happening) && config.notificationInbox
+      ? await query<{ first: boolean; since: number; hour: number }>(
+          `WITH was AS (SELECT alerted_at, alerted_count FROM errors_seen WHERE id = $1 FOR UPDATE),
+           took AS (
+             UPDATE errors_seen e SET alerted_at = now(), alerted_count = e.count FROM was
+             WHERE e.id = $1 AND (was.alerted_at IS NULL OR was.alerted_at <= now() - interval '1 day')
+             RETURNING was.alerted_at IS NULL AS first, e.count - was.alerted_count AS since)
+         SELECT took.first, took.since,
+           (SELECT count(*)::int FROM errors_seen o
+            WHERE o.id <> $1 AND o.alerted_at > now() - interval '1 hour'
+              AND (o.kind IN ('browser-page', 'browser-other')) = $2) AS hour
+         FROM took`,
+          [id, isBrowserKind(happening.kind)],
+        )
+      : [];
+  const limit = isBrowserKind(happening.kind) ? BROWSER_EMAILS_AN_HOUR : SERVER_EMAILS_AN_HOUR;
+  const email = taken !== undefined && taken.hour < limit;
+  await notify(errorSeenKind, { error: id }, taken?.first === false ? { happenings: taken.since } : {}, undefined, {
+    quiet: !email,
+    again: email,
+  });
 }
 
 /**
@@ -191,14 +179,17 @@ async function tell(id: number, happening: Happening): Promise<void> {
  */
 async function keep(happening: Happening): Promise<void> {
   if (config.nodeEnv === "development") return;
-  await keeping.run(true, async () => {
-    try {
-      const id = await count(happening);
-      if (id !== undefined) await tell(id, happening);
-    } catch (error) {
-      problem(serverProblems.errorNotKept(), error);
-    }
-  });
+  // Named once, as Next may end the request's scope while the error is kept.
+  await inFlowDatabase(() =>
+    keeping.run(true, async () => {
+      try {
+        const id = await count(happening);
+        if (id !== undefined) await tell(id, happening);
+      } catch (error) {
+        problem(serverProblems.errorNotKept(), error);
+      }
+    }),
+  );
 }
 
 /** Keeps an error the server threw: Next's onRequestError (instrumentation.ts). */

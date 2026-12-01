@@ -1,5 +1,4 @@
 import "server-only";
-import { watchersOfAny } from "@/lib/email/watchers.server";
 import { randomBytes } from "node:crypto";
 import { FAILURES_TO_STOP } from "./days";
 import {
@@ -10,7 +9,6 @@ import {
   REST_MINUTES,
   sendingStopsAt,
   toGoing,
-  waitEndsAt,
   waitStopsAt,
   type BroadcastChannel,
   type BroadcastSendBy,
@@ -26,7 +24,6 @@ import {
 } from "@/lib/mailings/doc";
 import { now } from "@/lib/now";
 import type { StoredFilter } from "@/lib/stored-filters";
-import { staffTime } from "@/lib/staff-time";
 import { logChange } from "@/lib/server/audit.server";
 import { ON_VARIANT, SEND_AGAIN, TOPICS_OF } from "./drafts.server";
 import { broadcastEmailChannel, textBackend } from "./channels.server";
@@ -40,7 +37,8 @@ import { attachmentsOf } from "@/lib/mailings/drafts.server";
 import { broadcastEmail, copyLinks, goingEvents, type GoingEvent } from "./email-message.server";
 import { withWriteLinks } from "./write-links.server";
 import { newMessageId } from "@/lib/server/mime.server";
-import { notifyStaff, staffLink } from "@/lib/email/notifications.server";
+import { ended, notifyAfresh } from "@/lib/email/notify.server";
+import { broadcastGaveUp, broadcastWaiting } from "./broadcast-notifications.server";
 import { recordOptOut, type OptOut } from "@/lib/supporters/opt-outs.server";
 import {
   checkSuppression,
@@ -54,7 +52,7 @@ import { type KeptError, keptError, problem } from "@/lib/server/problems.server
 import { recordWhatsAppStop } from "./whatsapp-stops.server";
 import { templateParams, textResult, textsLeftToday } from "./whatsapp-texts.server";
 import { markUnreachable, unreachable } from "./unreachable.server";
-import { broadcastProblems, broadcastsCopy } from "./copy";
+import { broadcastProblems } from "./copy";
 import type { TextPlace } from "./text-parts";
 import { pictureAddress } from "./text-pictures.server";
 import { emailProblems } from "@/lib/email/copy";
@@ -174,20 +172,8 @@ async function giveUp(broadcast: Due, reason: StopReason): Promise<void> {
     [broadcast.id, reason, now()],
   );
   await logChange(JOB, "stop broadcast", { id: broadcast.id, was: broadcast.state });
-  const email = broadcastsCopy.notifications.broadcastGaveUp;
-  await notifyStaff(
-    email.subject(broadcast.title, reason),
-    email.body(
-      broadcast.title,
-      reason,
-      notReached,
-      staffLink(`/staff/broadcasts/${broadcast.id}`, undefined),
-      broadcast.channel,
-    ),
-    null,
-    "staff-alert",
-    await watchersOfAny({ mailings: [broadcast.id] }),
-  );
+  await ended("broadcast-waiting", { mailing: broadcast.id });
+  await notifyAfresh(broadcastGaveUp, { mailing: broadcast.id }, { people: notReached }, undefined);
 }
 
 /**
@@ -227,20 +213,7 @@ async function wait(broadcast: Due, reason: WaitReason, failure?: KeptError): Pr
     [broadcast.id, reason, began, failure ? JSON.stringify(failure) : null],
   );
   if (broadcast.waitingSince) return;
-  const email = broadcastsCopy.notifications.broadcastWaiting;
-  await notifyStaff(
-    email.subject(broadcast.title),
-    email.body(
-      broadcast.title,
-      reason,
-      failure?.said ?? null,
-      staffTime(approval ? sendingStopsAt(broadcast) : waitEndsAt(began, broadcast)),
-      staffLink(`/staff/broadcasts/${broadcast.id}`, undefined),
-    ),
-    null,
-    "staff-alert",
-    await watchersOfAny({ mailings: [broadcast.id] }),
-  );
+  await notifyAfresh(broadcastWaiting, { mailing: broadcast.id }, {}, undefined);
 }
 
 /** A broadcast's terms, as its row keeps them. */
@@ -490,21 +463,7 @@ async function heldBack(broadcast: Sending, said: string): Promise<void> {
     [broadcast.id],
   );
   if (telling.length === 0) return;
-  const email = broadcastsCopy.notifications.broadcastHeldBack;
-  await notifyStaff(
-    email.subject(broadcast.title),
-    email.body(
-      broadcast.title,
-      broadcast.channel,
-      staffTime(since),
-      said,
-      staffTime(sendingStopsAt(broadcast)),
-      staffLink(`/staff/broadcasts/${broadcast.id}`, undefined),
-    ),
-    null,
-    "staff-alert",
-    await watchersOfAny({ mailings: [broadcast.id] }),
-  );
+  await notifyAfresh(broadcastWaiting, { mailing: broadcast.id }, { said }, undefined);
 }
 
 /** Notes that a broadcast held back (heldBack) has sent a copy, so it isn't any more. */

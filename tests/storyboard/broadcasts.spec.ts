@@ -17,7 +17,14 @@ import { BASE, expect, expectConsole, frame, story, test } from "./fixtures";
 import { newestText, OUR_CHAT, shownText, templateSent, textFrame } from "./whatsapp-steps";
 import { TEMPLATE_FOOTER } from "@/lib/broadcasts/whatsapp-template";
 import type { Section } from "./report/frames";
-import { messageFrom, postWhatsAppWebhook, reactionFrom, statusOf, templateStatus } from "../whatsapp-webhooks";
+import {
+  messageFrom,
+  numberDowngraded,
+  postWhatsAppWebhook,
+  reactionFrom,
+  statusOf,
+  templateStatus,
+} from "../whatsapp-webhooks";
 import { supportersCopy } from "@/app/(staff)/staff/_components/supporters/copy";
 import { mailingsCopy } from "@/app/(staff)/staff/_components/mailings/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
@@ -557,7 +564,7 @@ test("A text on new words", async ({ page, request, flowDatabase }) => {
   await frame(page, "The list, the draft waiting for WhatsApp");
   story("Whoever sent them, and the notification inbox, get the words by email.");
   const sent = newestEmail((one) => one.Cc === staffEmail())!;
-  expect(sent.Subject).toBe(broadcastsCopy.notifications.templateSubmitted.subject("March day: where to meet"));
+  expect(sent.Subject).toBe(broadcastsCopy.notifications.templateSubmitted.title("March day: where to meet"));
   await emailFrame(page, sent, "The email saying they've gone for approval");
   await page.goto(draftPage);
   await templateBox(page).scrollIntoViewIfNeeded();
@@ -574,7 +581,7 @@ test("A text on new words", async ({ page, request, flowDatabase }) => {
   await frame(page, "Rejected, and what to do");
   story("The list says so too, until the words go for approval again or a template is chosen.");
   await page.goto(`${BASE}/staff/broadcasts`);
-  await expect(page.getByText(copy.standing.rejected)).toBeVisible();
+  await expect(page.getByText(copy.standing.rejected, { exact: true })).toBeVisible();
   await frame(page, "The list, the draft WhatsApp rejected");
 });
 
@@ -626,7 +633,7 @@ test("A text scheduled before WhatsApp approves it", async ({ page, request, flo
   runSql(flowDatabase, `UPDATE mailings SET due_at = now() - interval '1 hour' WHERE id = ${id}`);
   await runSending(request);
   const waiting = newestEmail(
-    (one) => one.Subject === broadcastsCopy.notifications.broadcastWaiting.subject("March day: where to meet"),
+    (one) => one.Subject === broadcastsCopy.notifications.broadcastWaiting.title("March day: where to meet"),
   )!;
   await emailFrame(page, waiting, "The email: its time came before WhatsApp approved it");
   story(
@@ -635,7 +642,7 @@ test("A text scheduled before WhatsApp approves it", async ({ page, request, flo
   const [name] = runSql(flowDatabase, "SELECT meta_name FROM whatsapp_template_variants WHERE status = 'pending'");
   await postWhatsAppWebhook(request, BASE, templateStatus(name!, "REJECTED", "INVALID_FORMAT"));
   const rejected = newestEmail(
-    (one) => one.Subject === broadcastsCopy.notifications.templateRejected.subject("March day: where to meet"),
+    (one) => one.Subject === broadcastsCopy.notifications.templateRejected.title("March day: where to meet"),
   )!;
   await emailFrame(page, rejected, "The email: rejected, and a draft again");
 });
@@ -651,7 +658,7 @@ test("A text WhatsApp never approves", async ({ page, request, flowDatabase }) =
   await runSending(request);
   story("It stopped trying, and was never sent. Whoever scheduled it, and the notification inbox, are told.");
   const told = newestEmail(
-    (one) => one.Subject === broadcastsCopy.notifications.broadcastGaveUp.subject("PauseCon doors", "approval"),
+    (one) => one.Subject === broadcastsCopy.notifications.broadcastGaveUp.title("PauseCon doors", "approval"),
   )!;
   await emailFrame(page, told, "The email: never sent");
   await logIn(page, flowDatabase);
@@ -661,6 +668,54 @@ test("A text WhatsApp never approves", async ({ page, request, flowDatabase }) =
   await page.goto(`${BASE}/staff/broadcasts`);
   await expect(page.getByText(copy.standing.gaveUp.approval!(0, TEXTABLE))).toBeVisible();
   await frame(page, "The list, the text never sent");
+});
+
+test("WhatsApp pauses a template", async ({ page, request, flowDatabase }) => {
+  story(
+    "A text on an approved template is due. WhatsApp pauses the template, as people blocked or reported texts on it, and its webhook tells the site.",
+  );
+  await importLuma(request, BASE);
+  await importCivicrm(request, BASE);
+  addDueText(flowDatabase, "PauseCon doors", staffEmail());
+  await postWhatsAppWebhook(request, BASE, templateStatus("flow_text_1", "PAUSED"));
+  story(
+    "The text stops. The notification inbox is emailed that the template was paused, copied to whoever watches a text on it, as the one who scheduled it does.",
+  );
+  const paused = newestEmail(
+    (one) => one.Subject === broadcastsCopy.notifications.templatePaused.title("PauseCon doors"),
+  )!;
+  expect(paused.Cc).toContain(staffEmail());
+  await emailFrame(page, paused, "The email: the template paused");
+  story("The list of broadcasts says so at its top, and that the text stopped, till someone dismisses each.");
+  await logIn(page, flowDatabase);
+  await page.goto(`${BASE}/staff/broadcasts`);
+  const strips = page.getByRole("list", { name: emailPages.notificationStrips.label });
+  await expect(strips).toContainText(broadcastsCopy.notifications.templatePaused.title("PauseCon doors"));
+  await expect(strips).toContainText(broadcastsCopy.notifications.broadcastGaveUp.title("PauseCon doors", "template"));
+  await frame(page, "The list, with the template paused and the text stopped");
+});
+
+test("WhatsApp lowers our number's limit", async ({ page, request, flowDatabase }) => {
+  story(
+    "WhatsApp lowers how many people our number can text a day, for its quality, and its webhook tells the site. Everyone who deals with broadcasts must hear of it.",
+  );
+  await postWhatsAppWebhook(request, BASE, numberDowngraded());
+  const title = broadcastsCopy.notifications.whatsAppAlert.title("phone_number_quality_update");
+  const alert = newestEmail((one) => one.Subject === title)!;
+  await emailFrame(page, alert, "The email, with what WhatsApp said");
+  story("It's news at the top of the list of broadcasts, with a button to WhatsApp Manager.");
+  await logIn(page, flowDatabase);
+  await page.goto(`${BASE}/staff/broadcasts`);
+  const strip = page
+    .getByRole("list", { name: emailPages.notificationStrips.label })
+    .getByRole("listitem")
+    .filter({ hasText: title });
+  await expect(strip).toBeVisible();
+  await frame(page, "The news on the list");
+  story("Someone has read it, and dismisses it. It's gone for everyone.");
+  await strip.getByRole("button", { name: emailPages.notificationStrips.dismiss }).click();
+  await expect(strip).toBeHidden();
+  await frame(page, "Dismissed");
 });
 
 test("A text's preview, as WhatsApp shows it", async ({ page, request, flowDatabase }) => {
@@ -758,7 +813,7 @@ test("WhatsApp approves new words", async ({ page, request, flowDatabase }) => {
   );
   await postWhatsAppWebhook(request, BASE, templateStatus(name!, "APPROVED"));
   const told = newestEmail(
-    (one) => one.Subject === broadcastsCopy.notifications.templateApproved.subject("PauseCon doors"),
+    (one) => one.Subject === broadcastsCopy.notifications.templateApproved.title("PauseCon doors"),
   )!;
   await emailFrame(page, told, "The email saying WhatsApp approved them");
   story("The list says the draft is approved, with a green dot, so it's plain it's ready to schedule.");
@@ -1914,7 +1969,7 @@ test("An email that takes more than a day", async ({ page, request, flowDatabase
   runSql(flowDatabase, `UPDATE mailings SET due_at = due_at - interval '${SENDING_DAYS} days' WHERE id = ${id}`);
   await runSending(request);
   const told = newestEmail(
-    (one) => one.Subject === broadcastsCopy.notifications.broadcastGaveUp.subject("Leafleting on Sunday", "limit"),
+    (one) => one.Subject === broadcastsCopy.notifications.broadcastGaveUp.title("Leafleting on Sunday", "limit"),
   )!;
   await emailFrame(page, told, "The email saying it stopped");
   await page.goto(`${BASE}/staff/broadcasts/${id}`);
@@ -1935,7 +1990,7 @@ test("A broadcast waiting for CiviCRM", async ({ page, request, flowDatabase }) 
   const id = addDue(flowDatabase, "Social on Friday", staffEmail());
   await runSending(request);
   const told = newestEmail(
-    (one) => one.Subject === broadcastsCopy.notifications.broadcastWaiting.subject("Social on Friday"),
+    (one) => one.Subject === broadcastsCopy.notifications.broadcastWaiting.title("Social on Friday"),
   )!;
   await emailFrame(page, told, "The email saying it waits");
   story("Its page says why it waits, and the day it will give up if it still can't go.");

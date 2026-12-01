@@ -62,16 +62,18 @@ test("A staff page breaks", async ({ page, flowDatabase }) => {
     "The notification inbox is emailed, as it's an error that hasn't been seen before. The email gives the error without its numbers and names, and a link to it.",
   );
   const words = "relation <text> does not exist";
-  const email = await notified(errors.email.server.subject(words));
+  const email = await notified(errors.notification.server.title(words));
   expect(email.TextBody).toContain(`${errors.kinds.render} /staff/politicians/[id]`);
   await emailFrame(page, email, "The email to the notification inbox");
 
   story("They press Try again, and it fails again. That's counted, and no second email goes.");
   await page.getByRole("button", { name: shellCopy.error.retry }).click();
   await expect.poll(() => kept(flowDatabase, "render")).toEqual({ count: 2, alerted: true });
-  expect((await notified(errors.email.server.subject(words))).MessageId).toBe(email.MessageId);
+  expect((await notified(errors.notification.server.title(words))).MessageId).toBe(email.MessageId);
 
-  story("An admin opens Errors. The error is first, as it's the one seen most recently.");
+  story(
+    "An admin opens Errors. The error is first, as it's the one seen most recently, and the menu counts it beside Errors till it's marked done.",
+  );
   await page.goto(`${BASE}/staff/errors`);
   await expect(page.getByRole("heading", { level: 1, name: shellCopy.nav.errors })).toBeVisible();
   await settled(page);
@@ -100,7 +102,7 @@ test("A page breaks in someone's browser", async ({ page, flowDatabase }) => {
   story(
     "The notification inbox is emailed. The email says which page, but quotes nothing of the error, as anyone can post one.",
   );
-  const email = await notified(errors.email.browser.subject("/broken"));
+  const email = await notified(errors.notification.browser.title("/broken"));
   expect(email.TextBody).toContain(`${errors.kinds["browser-page"]} /broken`);
   expect(email.TextBody).not.toContain("Asked to break");
   await emailFrame(page, email, "The email to the notification inbox");
@@ -211,7 +213,7 @@ test("The spam check can't be reached", async ({ page, flowDatabase }) => {
 
   story("The notification inbox is emailed about it, once.");
   const words = serverProblems.turnstileDown().what;
-  const email = await notified(errors.email.server.subject(words));
+  const email = await notified(errors.notification.server.title(words));
   await emailFrame(page, email, "The email to the notification inbox");
 
   story("An admin opens it from Errors: what went wrong in our words, then the error behind it.");

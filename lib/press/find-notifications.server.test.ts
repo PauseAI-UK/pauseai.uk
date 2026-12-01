@@ -39,6 +39,8 @@ describeWithDatabase("press finds waiting", () => {
         mailingId: null,
         lumaEventId: null,
         gmailAccount: null,
+        templateId: null,
+        errorId: null,
         facts: {},
       }),
     ).toBeNull();

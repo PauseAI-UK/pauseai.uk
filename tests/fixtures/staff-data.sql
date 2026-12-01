@@ -1749,5 +1749,27 @@ SELECT 'job-failed', jsonb_build_object('job', job), at
 FROM (SELECT DISTINCT ON (job) job, status, at FROM import_runs
       WHERE result->>'stoppedBy' IS DISTINCT FROM 'running' ORDER BY job, at DESC, id DESC) newest
 WHERE status = 'failed';
+-- Each error still to do; templates WhatsApp is deciding on, approved with a
+-- draft on it, and rejected; a broadcast that gave up; what WhatsApp said of
+-- our number; and the mail in policy@ that matched nothing.
+INSERT INTO notifications (kind, error_id, opened_at)
+SELECT 'error-seen', id, first_seen FROM errors_seen WHERE done_at IS NULL;
+INSERT INTO notifications (kind, template_id, facts, opened_at)
+SELECT DISTINCT ON (t.id) CASE v.status WHEN 'pending' THEN 'template-submitted' WHEN 'rejected' THEN 'template-rejected'
+    ELSE 'template-approved' END,
+  t.id, CASE WHEN v.status = 'pending' THEN '{}'::jsonb ELSE jsonb_build_object('variant', v.id) END,
+  coalesce(v.approved_at, v.rejected_at, v.created_at)
+FROM whatsapp_templates t JOIN whatsapp_template_variants v ON v.id = t.default_variant_id
+WHERE v.status IN ('pending', 'rejected')
+   OR (v.status = 'approved' AND EXISTS (SELECT 1 FROM mailings m WHERE m.template_id = t.id AND m.state = 'draft'))
+ORDER BY t.id;
+INSERT INTO notifications (kind, mailing_id, facts, opened_at)
+SELECT 'broadcast-gave-up', id, '{"people": 12}', waiting_since FROM mailings
+WHERE audience = 'supporters' AND title = 'Volunteer evening';
+INSERT INTO notifications (kind, facts, opened_at) VALUES
+  ('whatsapp-alert', '{"alert": {"field": "phone_number_quality_update",
+     "value": {"display_phone_number": "447700900000", "event": "DOWNGRADE", "current_limit": "TIER_1K"}}}',
+   now() - interval '5 hours'),
+  ('unmatched-mail', '{"messages": 1}', now() - interval '2 days');
 INSERT INTO notification_sends (notification_id, channel, recipient, sent_at)
 SELECT id, 'email', 'fixture-notifications@pauseai.uk', opened_at FROM notifications;

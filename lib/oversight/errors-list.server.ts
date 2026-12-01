@@ -1,6 +1,8 @@
 import "server-only";
 import { query } from "@/lib/server/db.server";
+import { ended, notify } from "@/lib/email/notify.server";
 import type { ErrorKind } from "./error-key";
+import { errorSeenKind } from "./error-notifications.server";
 
 // The errors kept (./errors-seen.server.ts), as staff read them on
 // /staff/errors and mark them done, and as the log's retention tidies them.
@@ -57,12 +59,18 @@ export async function errorSeen(id: string): Promise<ErrorSeen | undefined> {
   return row;
 }
 
-/** Marks an error done, as the admin `by`, or with `by` null, to do again. It stays done until it happens again. */
+/**
+ * Marks an error done, as the admin `by`, ending its notification; or with
+ * `by` null, to do again, opening it again without an email. It stays done
+ * until it happens again.
+ */
 export async function setErrorDone(id: number, by: string | null): Promise<void> {
   await query(
     `UPDATE errors_seen SET done_at = CASE WHEN $2::text IS NULL THEN NULL ELSE now() END, done_by = $2 WHERE id = $1`,
     [id, by],
   );
+  if (by) await ended("error-seen", { error: id });
+  else await notify(errorSeenKind, { error: id }, {}, undefined, { quiet: true });
 }
 
 /** Deletes the errors not seen for a month. Returns how many went. */

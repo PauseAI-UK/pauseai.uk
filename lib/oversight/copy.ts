@@ -111,35 +111,27 @@ export const oversightCopy = {
       doneBy: (by: string, at: string) => `Marked done by ${by}, ${at}.`,
       undo: "Mark not done",
     },
-    // The emails. `where` is the kind and the route; `words` the error's, with what varies taken out.
-    email: {
+    // The notification of an error, emailed to staff: its title, then a line saying whether it's new or how often
+    // it's happened since the last email, then `where` (the kind and the route) and, for the server's, its
+    // `words`, with what varies taken out, on lines of their own. Its strip isn't shown, as the Errors page lists
+    // them.
+    notification: {
       // An error on the server, or a problem.
       server: {
-        subject: (words: string) => `Error on pauseai.uk server: ${words}`,
-        first: (where: string, words: string, link: string) =>
-          `Something new went wrong on pauseai.uk.\n\n${where}\n${words}\n\nYou'll be emailed about it again at most once a day. More info: ${link}`,
-        again: (where: string, words: string, since: number, total: number, link: string) =>
-          `This is still going wrong on pauseai.uk. ${count(since, "more time", "more times")} since the last email about it, ${total} in all.\n\n${where}\n${words}\n\nMore info: ${link}`,
+        title: (words: string) => `Error on pauseai.uk server: ${words}`,
+        first: "Something new went wrong on pauseai.uk. You'll be emailed about it again at most once a day.",
+        again: (since: number, total: number) =>
+          `This is still going wrong on pauseai.uk. ${count(since, "more time", "more times")} since the last email about it, ${total} in all.`,
       },
       // An error in a visitor's browser that lost them the page. Its words aren't quoted, as anyone can post them.
       browser: {
-        subject: (page: string) => `Browser error on pauseai.uk: ${page}`,
-        first: (where: string, link: string) =>
-          `A page fell over in someone's browser, in a way that hasn't been seen in the last month.\n\n${where}\n\nYou'll be emailed about it again at most once a day. More info: ${link}`,
-        again: (where: string, since: number, total: number, link: string) =>
-          `A page is still falling over in people's browsers. ${count(since, "more time", "more times")} since the last email about it, ${total} in all.\n\n${where}\n\nMore info: ${link}`,
+        title: (page: string) => `Browser error on pauseai.uk: ${page}`,
+        first:
+          "A page fell over in someone's browser, in a way that hasn't been seen in the last month. You'll be emailed about it again at most once a day.",
+        again: (since: number, total: number) =>
+          `A page is still falling over in people's browsers. ${count(since, "more time", "more times")} since the last email about it, ${total} in all.`,
       },
-      // In place of an hour's sixth email about the server's errors, or fourth about the browser's; then no more that hour.
-      many: {
-        subject: "Many new server errors on pauseai.uk",
-        body: (link: string) =>
-          `Several different things have gone wrong on the site in the last hour, so no more emails about new errors will be sent for now.\n\nMore info: ${link}`,
-      },
-      manyBrowser: {
-        subject: "Many new browser errors on pauseai.uk",
-        body: (link: string) =>
-          `Pages have fallen over in people's browsers in several different ways in the last hour, so no more emails about new ones will be sent for now.\n\nMore info: ${link}`,
-      },
+      action: "More info",
     },
   },
   changes: {

@@ -18,14 +18,11 @@ import {
   quotedNames,
   type PoliticianBook,
 } from "./one-off";
-import { gmailMessageLink } from "@/lib/email/gmail-links";
-import { now } from "@/lib/now";
 import type { Permission } from "@/lib/accounts/permissions";
 import { query, type Queryable } from "@/lib/server/db.server";
 import { messageContent } from "./threads.server";
 import { wholeTextOf } from "@/lib/email-parsing/mime.server";
 import { decodeWords, fromAddress, messageIds, parseMime } from "@/lib/email-parsing/mime.server";
-import { notifyStaff, staffLink } from "@/lib/email/notifications.server";
 import { deleteLetterReply, saveLetterReply } from "@/lib/server/outside-services/blobs.server";
 import {
   GmailError,
@@ -42,7 +39,7 @@ import { keepReply, letterAnswered, noteAutoReply, postmarkMessageId } from "./r
 import { isMachineReply } from "@/lib/email-parsing/subjects";
 import { forwardedMessages } from "@/lib/email-parsing/forwards";
 import { replyParts } from "@/lib/email-parsing/reply-text";
-import { letterProblems, lettersCopy } from "./copy";
+import { letterProblems } from "./copy";
 
 // One-off emails: threads with a politician that aren't a letter of a campaign
 // or mailing, read from a mailbox and kept whole, in Netlify Blobs with a row
@@ -318,62 +315,6 @@ export async function keepIfPoliticianThread(
     id,
   ]);
   return "unmatched";
-}
-
-/** A day between reports. */
-const REPORT_EVERY_MS = 24 * 60 * 60_000;
-
-/** The most one report lists, as each is read again from Gmail. The rest wait for the next. */
-const REPORT_AT_MOST = 100;
-
-/**
- * Emails the notification inbox the new mail that matched nothing, oldest
- * first, by sender and subject, read again from Gmail as only its ID is kept:
- * at most once a day, whether the last try's email went or not, and saying how
- * many more wait. `token` gives the access token of an account. Says how many
- * it listed.
- */
-export async function reportUnmatchedMail(token: (account: string) => Promise<string>): Promise<number> {
-  const [last] = await query<{ at: Date | null }>(
-    "SELECT greatest(max(reported_at), max(tried_at)) AS at FROM unmatched_mail",
-  );
-  if (last.at && now().getTime() - last.at.getTime() < REPORT_EVERY_MS) return 0;
-  await query("UPDATE unmatched_mail SET tried_at = now() WHERE reported_at IS NULL");
-  const batch = await query<{ account: string; id: string; waiting: number }>(
-    `SELECT account, gmail_message_id AS id, count(*) OVER ()::int AS waiting FROM unmatched_mail
-     WHERE reported_at IS NULL ORDER BY found_at, gmail_message_id LIMIT $1`,
-    [REPORT_AT_MOST],
-  );
-  if (!batch.length) return 0;
-  const lines: string[] = [];
-  for (const { account, id } of batch) {
-    const message = await gmailMessageHeaders(await token(account), id, ["From", "Subject"]).catch(unlessGone);
-    if (message) {
-      lines.push(
-        `- ${headerText(message.headers, "from")}: ${headerText(message.headers, "subject")} ${gmailMessageLink(account, id)}`,
-      );
-    }
-  }
-  const words = lettersCopy.oneOff.unmatchedAlert;
-  const more = batch[0].waiting - batch.length;
-  // Marked reported only once the email has gone, so a batch the email failed for is reported next time.
-  if (
-    lines.length &&
-    !(await notifyStaff(
-      words.subject(lines.length),
-      words.body(more ? [...lines, words.more(more)] : lines, staffLink("/staff/emails?type=one-off", undefined)),
-      null,
-      "staff-report",
-    ))
-  ) {
-    return 0;
-  }
-  await query(
-    `UPDATE unmatched_mail SET reported_at = now()
-     WHERE (account, gmail_message_id) IN (SELECT * FROM unnest($1::text[], $2::text[]))`,
-    [batch.map((row) => row.account), batch.map((row) => row.id)],
-  );
-  return lines.length;
 }
 
 /** A row of the one-off emails' list. `hidden` for staff who can't see a thread with someone else in it: no name or subject reaches them. */

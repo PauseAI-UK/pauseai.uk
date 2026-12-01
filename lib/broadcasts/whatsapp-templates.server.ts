@@ -3,9 +3,10 @@ import { reviewTemplate } from "./drafts.server";
 import { textBackend } from "./channels.server";
 import { stopTextsOn } from "./sending.server";
 import { query } from "@/lib/server/db.server";
-import { notifyStaff } from "@/lib/email/notifications.server";
+import { notifyAfresh } from "@/lib/email/notify.server";
+import { sweepBroadcastNotifications, templateStopped } from "./broadcast-notifications.server";
 import { listTemplates } from "@/lib/server/outside-services/whatsapp.server";
-import { broadcastProblems, broadcastsCopy } from "./copy";
+import { broadcastProblems } from "./copy";
 import { orFallback } from "@/lib/server/outside-services/fallback.server";
 
 // What WhatsApp decides of our templates, told by its webhook
@@ -41,6 +42,7 @@ export async function applyTemplateStatus(
     await query("UPDATE whatsapp_template_variants SET status = 'approved', stopped_at = NULL WHERE id = $1", [
       template.id,
     ]);
+    await sweepBroadcastNotifications();
     return true;
   }
   if (status === "REJECTED") {
@@ -52,8 +54,13 @@ export async function applyTemplateStatus(
       status.toLowerCase(),
     ]);
     const stopped = await stopTextsOn(template.id);
-    const email = broadcastsCopy.notifications.templatePaused;
-    await notifyStaff(email.subject(template.name), email.body(template.name, stopped), null, "staff-alert");
+    const templates = await query<{ id: number }>(
+      "SELECT id::int AS id FROM whatsapp_templates WHERE $1 IN (default_variant_id, conditional_variant_id) ORDER BY id",
+      [template.id],
+    );
+    for (const { id } of templates) {
+      await notifyAfresh(templateStopped, { template: id }, { variant: template.id, texts: stopped }, undefined);
+    }
     return true;
   }
   return false;

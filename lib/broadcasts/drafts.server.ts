@@ -1,14 +1,19 @@
 import "server-only";
-import { checkMailingDoc, isBlankMailing, letterFor, type MailingDoc } from "@/lib/mailings/doc";
-import { watch, watchersOf, watchersOfAny } from "@/lib/email/watchers.server";
-import { toText } from "@/lib/letters/format";
+import { notifyAfresh } from "@/lib/email/notify.server";
+import {
+  sweepBroadcastNotifications,
+  templateApproved,
+  templateRejected,
+  templateSubmitted,
+} from "./broadcast-notifications.server";
+import { checkMailingDoc, isBlankMailing, type MailingDoc } from "@/lib/mailings/doc";
+import { watch } from "@/lib/email/watchers.server";
 import { storedFilter } from "@/lib/stored-filters";
 import { type Params } from "@/lib/list-params";
 import {
   approvalProblems,
   BROADCAST_FIELDS,
   fakeRecipient,
-  FIELDS_AS_WORDS,
   hasField,
   HAS_MP,
   EXAMPLE_LINK_CODE,
@@ -20,7 +25,6 @@ import {
   finishFits,
   sendingStopsAt,
   isAvailableSendBy,
-  rejectionWords,
   sameTemplate,
   sameWords,
   termsValues,
@@ -84,7 +88,6 @@ import { TEMPLATE_FOOTER, templateText } from "./whatsapp-template";
 import { broadcastParts, supporterAudience } from "./recipients.server";
 import { pictureAddress, pictureOf } from "./text-pictures.server";
 import { config } from "@/lib/server/config.server";
-import { notifyStaff, staffLink } from "@/lib/email/notifications.server";
 import { supportersFilterProblems } from "@/lib/supporters/filter-problems.server";
 import { consentLeftOut, type Topic } from "@/lib/supporters/contact-permissions";
 import { broadcastProblems, broadcastsCopy } from "./copy";
@@ -1119,12 +1122,6 @@ export async function resumeBroadcast(id: number, by: string): Promise<boolean> 
   });
 }
 
-/** A template's words for an email: its fields as words, such as {First name}. */
-const templateWords = (body: MailingDoc): string => toText(letterFor(body, FIELDS_AS_WORDS));
-
-/** Where a draft text is, for a link in an email. */
-const draftLink = (id: number): string => staffLink(`/staff/broadcasts/${id}`, undefined);
-
 /** Why WhatsApp didn't take new words: its own reason, or null when it gave none or wasn't reached. */
 export type TemplateNotTaken = { failed: string | null };
 
@@ -1302,21 +1299,14 @@ export async function submitTemplate(id: number, by: string): Promise<TemplateSu
   }
   // The drafts they were sent from are done with; one WhatsApp rejected is kept, as what it rejected.
   await sweepDraftTemplates();
-  const email = broadcastsCopy.notifications.templateSubmitted;
   for (const variant of result.made) {
     const named = (
       await query<{ name: string }>("SELECT name FROM whatsapp_template_variants WHERE id = $1", [variant.id])
     )[0].name;
     await logChange(by, "submit broadcast template", { id, name: named });
-    await watch({ mailing: id }, by, "submitted");
-    await notifyStaff(
-      email.subject(named),
-      email.body(by, templateWords(variant.body), draftLink(id)),
-      null,
-      "staff-alert",
-      (await watchersOf({ mailing: id })).map((watcher) => watcher.email),
-    );
   }
+  await watch({ mailing: id }, by, "submitted");
+  await notifyAfresh(templateSubmitted, { template: result.template }, {}, undefined);
   return "submitted";
 }
 
@@ -1442,11 +1432,11 @@ export type TemplateReview = { approved: true } | { approved: false; reason: str
  */
 export async function reviewTemplate(variantId: number, review: TemplateReview): Promise<boolean> {
   const reviewed = await transaction(async (db) => {
-    const [variant] = await query<{ name: string; body: MailingDoc; createdBy: string | null }>(
+    const [variant] = await query(
       `UPDATE whatsapp_template_variants SET status = $2,
          approved_at = CASE WHEN $2 = 'approved' THEN now() END,
          rejected_at = CASE WHEN $2 = 'rejected' THEN now() END, rejected_reason = $3
-       WHERE id = $1 AND status = 'pending' RETURNING name, body, created_by AS "createdBy"`,
+       WHERE id = $1 AND status = 'pending' RETURNING 1`,
       [variantId, review.approved ? "approved" : "rejected", review.approved ? null : review.reason],
       db,
     );
@@ -1462,29 +1452,23 @@ export async function reviewTemplate(variantId: number, review: TemplateReview):
         );
     for (const { id } of unscheduled)
       await logChange(JOB_REVIEW, "unschedule broadcast", { id, templateId: variantId }, db);
-    return { variant, unscheduled: unscheduled.length };
+    return { unscheduled: unscheduled.length };
   });
   if (!reviewed) return false;
-  const { variant, unscheduled } = reviewed;
-  const texts = await query<{ id: number }>(`SELECT id::int AS id FROM mailings WHERE ${ON_VARIANT} ORDER BY id`, [
-    variantId,
-  ]);
-  const words = templateWords(variant.body);
-  const links = texts.map((text) => draftLink(text.id));
-  const copy = broadcastsCopy.notifications;
-  const [subject, body] = review.approved
-    ? [copy.templateApproved.subject(variant.name), copy.templateApproved.body(words, links)]
-    : [
-        copy.templateRejected.subject(variant.name),
-        copy.templateRejected.body(rejectionWords(review.reason), words, links, unscheduled),
-      ];
-  await notifyStaff(
-    subject,
-    body,
-    null,
-    "staff-alert",
-    await watchersOfAny({ mailings: texts.map((text) => text.id) }),
+  const { unscheduled } = reviewed;
+  const templates = await query<{ id: number }>(
+    `SELECT id::int AS id FROM whatsapp_templates WHERE ${HAS_VARIANT} ORDER BY id`,
+    [variantId],
   );
+  for (const { id } of templates) {
+    await notifyAfresh(
+      review.approved ? templateApproved : templateRejected,
+      { template: id },
+      review.approved ? { variant: variantId } : { variant: variantId, texts: unscheduled },
+      undefined,
+    );
+  }
+  await sweepBroadcastNotifications();
   return true;
 }
 

@@ -97,6 +97,8 @@ describeWithDatabase("mail in the letters inbox not understood", () => {
         mailingId: null,
         lumaEventId: null,
         gmailAccount: null,
+        templateId: null,
+        errorId: null,
         facts: {},
       }),
     ).toBeNull();

@@ -27,6 +27,14 @@ export const templateStatus = (name: string, event: string, reason = "NONE") =>
     reason,
   });
 
+/** WhatsApp lowering our number's limit on how many people it can text a day, for its quality. */
+export const numberDowngraded = () =>
+  webhook("phone_number_quality_update", {
+    display_phone_number: "447700900000",
+    event: "DOWNGRADE",
+    current_limit: "TIER_1K",
+  });
+
 /**
  * A message to us from `number` (digits alone), quoting our text `quoted`:
  * words, a press of its button, or a photo with a caption.

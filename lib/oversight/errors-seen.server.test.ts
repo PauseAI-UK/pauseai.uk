@@ -26,6 +26,18 @@ vi.mock("next/server", async (importActual) => ({
 }));
 
 const copy = oversightCopy.errorsSeen;
+const notice = copy.notification;
+
+/** An error's email, as its notification makes it: the line saying what it is, then where and what, then the link. */
+const body = (detail: string, extra: string[], link: string) =>
+  [detail, "", ...extra, "", `${notice.action}: ${link}`].join("\n");
+
+/** The open notifications of errors, each by its error's words and the times since its last email. */
+const open = () =>
+  query<{ words: string; happenings: number | null }>(
+    `SELECT e.words, (n.facts->>'happenings')::int AS happenings FROM notifications n JOIN errors_seen e ON e.id = n.error_id
+     WHERE n.kind = 'error-seen' AND n.ended_at IS NULL ORDER BY n.id`,
+  );
 const FIREFOX = "Mozilla/5.0 (X11; Linux x86_64; rv:131.0) Gecko/20100101 Firefox/131.0";
 
 /** What Next hands onRequestError besides the error. */
@@ -160,12 +172,13 @@ describeWithDatabase("errors the server throws", () => {
     expect(sent).toEqual([
       expect.objectContaining({
         To: toNotifications(),
-        Subject: copy.email.server.subject("No politician <n>"),
-        TextBody: copy.email.server.first(place, "No politician <n>", link),
+        Subject: notice.server.title("No politician <n>"),
+        TextBody: body(notice.server.first, [place, "No politician <n>"], link),
       }),
     ]);
     expect(sent[0].TextBody).not.toContain("4127");
     expect(await rows()).toEqual([expect.objectContaining({ count: 2, alerted: true })]);
+    expect(await open()).toEqual([{ words: "No politician <n>", happenings: null }]);
   });
 
   it("emails again once a day has passed, saying how many more times", async () => {
@@ -178,14 +191,14 @@ describeWithDatabase("errors the server throws", () => {
     const [{ id }] = await query<{ id: number }>("SELECT id::int AS id FROM errors_seen");
     expect(sent.map((email) => email.TextBody)).toEqual([
       expect.any(String),
-      copy.email.server.again(
-        `${copy.kinds.render} /staff/politicians/[id]`,
-        "It broke",
-        2,
-        3,
+      body(
+        notice.server.again(2, 3),
+        [`${copy.kinds.render} /staff/politicians/[id]`, "It broke"],
         `https://pauseai.uk/staff/errors/${id}`,
       ),
     ]);
+    // The one notification, emailed again.
+    expect(await open()).toEqual([{ words: "It broke", happenings: 2 }]);
   });
 
   it("sends one email when the same new error is thrown twice at once", async () => {
@@ -199,25 +212,23 @@ describeWithDatabase("errors the server throws", () => {
     expect(await rows()).toEqual([expect.objectContaining({ count: 3 })]);
   });
 
-  it("stops at the hour's emails, says there are many, then sends no more", async () => {
+  it("stops at the hour's emails, opening the rest without one", async () => {
     const sent = notifications();
     for (let n = 0; n < SERVER_EMAILS_AN_HOUR + 3; n++) await thrown(new Error(`Broke in way ${"x".repeat(n + 1)}`));
-    expect(sent.map((email) => email.Subject)).toEqual([
-      ...Array.from({ length: SERVER_EMAILS_AN_HOUR }, (_, n) =>
-        copy.email.server.subject(`Broke in way ${"x".repeat(n + 1)}`),
-      ),
-      copy.email.many.subject,
-    ]);
-    expect(sent.at(-1)?.TextBody).toBe(copy.email.many.body("https://pauseai.uk/staff/errors"));
+    expect(sent.map((email) => email.Subject)).toEqual(
+      Array.from({ length: SERVER_EMAILS_AN_HOUR }, (_, n) => notice.server.title(`Broke in way ${"x".repeat(n + 1)}`)),
+    );
+    expect(await open()).toHaveLength(SERVER_EMAILS_AN_HOUR + 3);
     // An hour on, the next new one is emailed about.
     await query("UPDATE errors_seen SET alerted_at = alerted_at - interval '61 minutes'");
     await thrown(new Error("Broke later"));
-    expect(sent.at(-1)?.Subject).toBe(copy.email.server.subject("Broke later"));
+    expect(sent.at(-1)?.Subject).toBe(notice.server.title("Broke later"));
   });
 
-  it("emails no one where there's no notification inbox, and takes no row for an email", async () => {
+  it("opens one quietly where there's no notification inbox, and takes no row for an email", async () => {
     await thrown(new Error("Nobody to tell"));
     expect(await rows()).toEqual([expect.objectContaining({ count: 1, alerted: false })]);
+    expect(await open()).toEqual([{ words: "Nobody to tell", happenings: null }]);
   });
 
   it("keeps nothing in development, where the error is on the screen", async () => {
@@ -267,8 +278,8 @@ describeWithDatabase("problems reported outside a run", () => {
       expect.objectContaining({ code: "letters.unread", count: 1 }),
     ]);
     expect(sent.map((email) => email.Subject)).toEqual([
-      copy.email.server.subject("Gmail wouldn't give message abc"),
-      copy.email.server.subject("Gmail wouldn't give message abc"),
+      notice.server.title("Gmail wouldn't give message abc"),
+      notice.server.title("Gmail wouldn't give message abc"),
     ]);
   });
 
@@ -327,24 +338,25 @@ describeWithDatabase("errors from browsers", () => {
     const link = `https://pauseai.uk/staff/errors/${id}`;
     expect(sent).toEqual([
       expect.objectContaining({
-        Subject: copy.email.browser.subject("/staff/politicians/<n>"),
-        TextBody: copy.email.browser.first(place, link),
+        Subject: notice.browser.title("/staff/politicians/<n>"),
+        TextBody: body(notice.browser.first, [place], link),
       }),
     ]);
     expect(sent[0].TextBody).not.toContain("evil");
+    // What isn't emailed about still waits, quietly.
+    expect(await open()).toHaveLength(2);
     await query("UPDATE errors_seen SET alerted_at = alerted_at - interval '2 days'");
     await keepBrowserError(report("Click here: evil"), FIREFOX);
-    expect(sent.at(-1)?.TextBody).toBe(copy.email.browser.again(place, 1, 2, link));
+    expect(sent.at(-1)?.TextBody).toBe(body(notice.browser.again(1, 2), [place], link));
   });
 
   it("has an hour's emails of its own, so a flood from browsers leaves the server's", async () => {
     const sent = notifications();
     for (let n = 0; n < BROWSER_EMAILS_AN_HOUR + 2; n++)
       await keepBrowserError(report(`Fell over ${"x".repeat(n + 1)}`), null);
-    expect(sent.map((email) => email.Subject).slice(BROWSER_EMAILS_AN_HOUR)).toEqual([copy.email.manyBrowser.subject]);
-    expect(sent.at(-1)?.TextBody).toBe(copy.email.manyBrowser.body("https://pauseai.uk/staff/errors"));
+    expect(sent).toHaveLength(BROWSER_EMAILS_AN_HOUR);
     await thrown(new Error("The server's own"));
-    expect(sent.at(-1)?.Subject).toBe(copy.email.server.subject("The server's own"));
+    expect(sent.at(-1)?.Subject).toBe(notice.server.title("The server's own"));
   });
 
   it("keeps only so many new ones an hour, but still counts those it has", async () => {
@@ -415,13 +427,18 @@ describeWithDatabase("the list of errors", () => {
 
     await setErrorDone(fixed.id, "jo@pauseai.uk");
     expect(await words(false)).toEqual(["Still going"]);
+    // Marking it done ends its notification; to do again opens it without an email.
+    expect(await open()).toEqual([{ words: "Still going", happenings: null }]);
     expect(await listErrorsSeen(1, true)).toEqual(expect.objectContaining({ total: 1 }));
     expect(await errorSeen(String(fixed.id))).toEqual(
       expect.objectContaining({ doneAt: expect.any(Date), doneBy: "jo@pauseai.uk" }),
     );
 
+    const sent = notifications();
     await setErrorDone(fixed.id, null);
     expect(await errorSeen(String(fixed.id))).toEqual(expect.objectContaining({ doneAt: null, doneBy: null }));
+    expect((await open()).map((one) => one.words)).toEqual(["Still going", "Fixed now"]);
+    expect(sent).toEqual([]);
     expect(await words(true)).toEqual([]);
 
     // Done again, then it happens again: it's to do, counted as before.
@@ -431,6 +448,7 @@ describeWithDatabase("the list of errors", () => {
     expect(await errorSeen(String(fixed.id))).toEqual(
       expect.objectContaining({ count: 2, doneAt: null, doneBy: null }),
     );
+    expect((await open()).map((one) => one.words)).toEqual(["Still going", "Fixed now"]);
   });
 
   it("is tidied of those not seen for a month", async () => {

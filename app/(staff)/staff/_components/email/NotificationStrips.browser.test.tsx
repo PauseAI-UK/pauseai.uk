@@ -29,6 +29,21 @@ describe("NotificationStrips", () => {
     expect(strips.nth(1).element().querySelector("svg")).toBeNull();
   });
 
+  it("opens a button to another site in a new tab, with the arrow that says it leaves, and a staff page's in this one", async () => {
+    const [replies] = exampleStrips;
+    const away = {
+      ...replies,
+      id: 9,
+      action: "WhatsApp Manager",
+      href: "https://business.facebook.com/wa/manage/home/",
+    };
+    await render(<NotificationStrips strips={[replies, away]} dismiss={async () => ({ ok: true })} />);
+    const out = page.getByRole("link", { name: "WhatsApp Manager" });
+    await expect.element(out).toHaveAttribute("target", "_blank");
+    await expect.element(out).toHaveAttribute("href", away.href);
+    await expect.element(page.getByRole("link", { name: replies.action })).not.toHaveAttribute("target");
+  });
+
   it("opens who a strip is for from its pill: each address with why, or that nobody watches it", async () => {
     await render(<NotificationStrips strips={exampleStrips} dismiss={async () => ({ ok: true })} />);
     await page.getByRole("button", { name: copy.whose.name(2, true) }).click();

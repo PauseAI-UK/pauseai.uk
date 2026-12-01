@@ -4,6 +4,7 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { FormResult } from "@/lib/form-result";
 import type { NotificationStrip } from "@/lib/email/notify.server";
 import { staffMemberText } from "@/lib/staff-member";
+import ExternalLink from "../ui/ExternalLink";
 import StaffLink from "../ui/StaffLink";
 import Strip from "../ui/Strip";
 import Badge from "../ui/Badge";
@@ -14,6 +15,9 @@ import WatcherList from "./WatcherList";
 import { emailCopy } from "./copy";
 
 const copy = emailCopy.notificationStrips;
+
+/** Each strip's button's look, whether it goes to a staff page or leaves the site. */
+const BUTTON = buttonClass({ variant: "primary", size: "small", fit: true });
 
 /**
  * How many things a strip counts, in the sidebar count's colour: orange,
@@ -57,9 +61,16 @@ function OneStrip({
         icon={false}
         action={
           <span className={styles.buttons}>
-            <StaffLink className={buttonClass({ variant: "primary", size: "small", fit: true })} href={strip.href}>
-              {strip.action}
-            </StaffLink>
+            {strip.href.startsWith("/") ? (
+              <StaffLink className={BUTTON} href={strip.href}>
+                {strip.action}
+              </StaffLink>
+            ) : (
+              // Luma, Gmail or WhatsApp Manager, in a new tab.
+              <ExternalLink className={BUTTON} href={strip.href}>
+                {strip.action}
+              </ExternalLink>
+            )}
             {strip.news && (
               <ResultForm action={dismiss} says={copy.refusals} atTop={["gone"]}>
                 <input type="hidden" name="id" value={strip.id} />

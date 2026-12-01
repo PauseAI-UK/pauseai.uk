@@ -718,8 +718,9 @@ job all leave broadcasts out.
   writer, each variant that's a draft or that WhatsApp rejected. Until
   WhatsApp decides, they can't be changed, only withdrawn; the text can be
   scheduled meanwhile, and goes once they're approved. When words are sent
-  for approval, and when WhatsApp decides, an email with the words goes to
-  the watchers of each broadcast with them and to the notification inbox. A variant has no parts
+  for approval, and when WhatsApp decides, a notification about its template
+  says so, with the words, on Broadcasts and by email to the watchers of
+  each broadcast on it ("Notifications"). A variant has no parts
   that only some people get, as its words are the same for everyone who
   gets it. New words go to
   WhatsApp (`createTemplate`) as a marketing template in British English,
@@ -845,8 +846,8 @@ job all leave broadcasts out.
 
 - **Waiting for CiviCRM.** Nothing goes unchecked. A broadcast
   waits while no CiviCRM pull has completed for a day, or CiviCRM doesn't
-  answer its check; its watchers and the notification inbox are
-  emailed once, with what CiviCRM's check said as it failed (`wait_failure`),
+  answer its check; a notification tells its watchers, once, with what
+  CiviCRM's check said as it failed (`wait_failure`),
   and its page says since when and why, what the check last said, and when it stops if
   CiviCRM doesn't come back: three days on, or sooner if its seven run out
   first (`waitEndsAt`). It goes by itself
@@ -867,8 +868,8 @@ job all leave broadcasts out.
   days into sending, or one still sending, at a day's limit of emails, seven
   days after its time (`SENDING_DAYS`, both in `lib/broadcasts/days.ts`, which the
   pages' words take their numbers from), stops: its copies not yet gone
-  are cancelled, and its watchers and the notification inbox are
-  emailed why and how many it didn't reach (`wait_reason`: `civicrm`,
+  are cancelled, and a notification tells its watchers why and how many it
+  didn't reach (`wait_reason`: `civicrm`,
   `pull` or `limit`). Its seven days are the most it has, waiting or not:
   one still waiting for CiviCRM when they run out stops then, saying so
   (`late`), not that it was too large. A text stops too when WhatsApp
@@ -1212,10 +1213,10 @@ else in it.
   Everyone else copies policy@ into their own emails with politicians.
 - **Mail that matches nothing,** in policy@ and the group's archive, isn't kept
   unless its thread comes to be kept. Only its Gmail ID is (`unmatched_mail`). The
-  site uses the ID to read the message's sender and subject again from Gmail, and
-  lists them in an email to the notification inbox. That email goes at most once a
-  day, whether or not the last try's email went (`tried_at`). It lists the oldest
-  100 at a time and says how many more wait.
+  site counts it into a notification, news on Correspondence, and uses the ID to
+  read the message's sender and subject again from Gmail as the notification's
+  email is sent, listing the oldest 100 and saying how many more there are
+  ("Notifications").
 - **Who sees what.** Staff without `supporters` see the name and text of a thread
   only if everyone on it, its senders and its To and Cc, is a politician, on a
   parliament's domain, or at PauseAI (`threadsWithSomeoneElse()`). Anyone else on
@@ -2010,26 +2011,15 @@ When something needs a person, the site emails the notification inbox,
 `NOTIFICATION_INBOX` (`notifyStaff` in `lib/email/notifications.server.ts`), once
 each time it happens, with a link to where to deal with it:
 
-- each notification, once, when it opens ("Notifications", below): a
-  politician's address blocked, replies waiting on a mailing or a
-  broadcast, a body's import held, a job failing or having a problem its
-  run before didn't, and mail in the letters inbox it can't relay;
+- each notification, once, when it opens ("Notifications", below), and
+  an error that goes on happening again, at most once a day;
 - a Gmail account the read every 5 minutes couldn't read, after a run that could
   (`lib/jobs/gmail-reading.server.ts`); one Google disconnected has its own;
-- Google disconnecting a Gmail account (`lib/email/gmail-accounts.server.ts`);
 - letters to MPs waiting over three hours to go, until those it named
-  have gone (`LATE_HOURS` in `lib/letters/sending.server.ts`);
-- once a day at most, a report of the supporters' copies that bounced
-  since the last, each address's domain and what its server said, and
-  how many replies to them are held (`lib/letters/held-replies.server.ts`), to
-  see whether the form should check addresses harder;
-- an error outside an import's run, when it's new and at most once a day
-  while it goes on, and a spam check refusing letter after letter
-  ("Errors", below).
+  have gone (`LATE_HOURS` in `lib/letters/sending.server.ts`).
 
-Others are told where they happen, above: an event to tag ("Supporters"),
-mail that matches nothing ("One-off emails") and a WhatsApp template sent or
-decided on ("Broadcasts to supporters").
+A WhatsApp message that answers nothing, and the waiting room's people to
+check, are told where they happen ("Broadcasts to supporters").
 
 The backup Worker emails its own problems, to its `ALERT_TO`
 (`backup/README.md`).
@@ -2229,11 +2219,12 @@ time would fill the list and the inbox. A row counts its happenings, and
 keeps the newest as it was thrown, with its stack trace and, for a
 browser's, the browser's name and version.
 
-**Who's told.** The notification inbox is emailed about a new error, and
-at most once a day while it goes on, saying how many more times. The row
-is taken before the email is sent, so two requests failing at once send
-one. At most `SERVER_EMAILS_AN_HOUR` go in an hour, then one saying there
-are many, then none until the hour is up. An email holds the error's words
+**Who's told.** Each error to do is a notification, counted beside Errors
+("Notifications"). It's emailed when it's new, and at most once a day
+while it goes on, saying how many more times. The row is taken before the
+email is sent, so two requests failing at once send one. At most
+`SERVER_EMAILS_AN_HOUR` go in an hour; past that, a new error opens its
+notification without an email, until the hour is up. An email holds the error's words
 with what varies taken out, never as thrown, as what's sent to Gmail can't
 be erased from here. What a browser throws that doesn't lose the page is
 kept and never emailed about, as much of it isn't ours (extensions, in-app
@@ -2496,7 +2487,10 @@ Something that needs staff is a notification (`notifications`), kept open
 until it's no longer true. A feature opens one with `notify()`
 (`lib/email/notify.server.ts`), which emails it once to the notification
 inbox, copied to the staff it's for (`notification_sends` records each, so
-a send that failed is tried again). Each kind is declared in
+a send that failed is tried again). It can open one quietly, without an
+email, or email one already open again (`Sending`); `notifyAfresh()` ends
+the one open and opens it anew, for a kind each happening of which is
+news. Each kind is declared in
 `lib/email/notification-kinds.ts`, with the page it waits on; the feature
 that opens it says when it's still true, and gives its words
 (`OpenKind`). Every quarter hour, the sending job ends those that aren't
@@ -2509,8 +2503,11 @@ button, by its label and where it goes. The email's subject is the title,
 and its body the detail, then any extra lines only the email carries (an
 error's text, the messages or finds, a second link), then the button as a
 labelled link (`emailOf`). What the words need is looked up by what the
-notification is about, its blocked address, mailing, event, Gmail or job
-(`lib/email/notification-lookups.server.ts`). A lookup or a kind's words
+notification is about, its blocked address, mailing, event, Gmail,
+template, error or job, or nothing, for a kind open once
+(`lib/email/notification-lookups.server.ts`, or the kind's own). A kind can
+add lines worked out only as the email is sent (`emailLines`), such as
+each message's sender read from Gmail. A lookup or a kind's words
 come back as nothing once it's no longer true, so its strip goes before
 the sweep ends it.
 
@@ -2520,8 +2517,9 @@ something they watch. A kind that counts things, such as replies, counts
 each. Each notification is a strip at the top of its page
 (`NotificationStrips`), with the same pill, in its kind's colour: red for
 something broken or stopped, amber to decide or look into, blue to check.
-News has Dismiss. Press finds alone
-have none, as the Press page is the list of them.
+News has Dismiss. Press finds and errors alone
+have none, as the Press and Errors pages are the lists of them. A strip's
+button never goes to the page it's on.
 
 The kinds, each declared with its page:
 
@@ -2552,6 +2550,27 @@ The kinds, each declared with its page:
   (`lib/email/gmail-notifications.server.ts`), and the account's; the
   letters or policy inbox's is its own kind, red, on Scheduled jobs. Open
   until it's connected again.
+- **An error seen**, on Errors (`lib/oversight/error-notifications.server.ts`):
+  open till an admin marks it done, and again when it happens again, or
+  quietly by Mark not done. It's emailed when it's new, then at most once a
+  day while it goes on, with how often since; past the hour's limit
+  (`SERVER_EMAILS_AN_HOUR`, `BROWSER_EMAILS_AN_HOUR`), it opens without an
+  email, as does a browser's error that's never emailed.
+- **A broadcast waiting or held back**, and **a broadcast that gave up**,
+  news on Broadcasts (`lib/broadcasts/broadcast-notifications.server.ts`):
+  the first open till it sends or stops, the second till it's resumed or
+  dismissed. They're the broadcast's watchers'.
+- **A WhatsApp template sent for approval, approved, rejected, or paused**,
+  news on Broadcasts, each about its template, and so the watchers' of the
+  broadcasts on it: open till WhatsApp decides, while a draft on it waits
+  to be scheduled, till it's sent again, and till WhatsApp allows it
+  again. Each decision opens one afresh.
+- **What WhatsApp says of our number or account**, news on Broadcasts
+  that must reach, with what it said as it said it. Each opens afresh.
+- **Mail that matched nothing** in a shared mailbox, news on Correspondence
+  (`lib/letters/unmatched-notifications.server.ts`), counting the messages
+  since the last one ended. The email lists each by sender and subject,
+  read from Gmail as it's sent.
 
 ## The public site's content
 

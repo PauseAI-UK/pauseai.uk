@@ -9,10 +9,11 @@ import { stopAnswer } from "./whatsapp-template";
 import { textBackend } from "./channels.server";
 import { holdCopy } from "./sending.server";
 import { query, transaction } from "@/lib/server/db.server";
-import { config } from "@/lib/server/config.server";
 import { newNumberLink } from "@/lib/supporters/email-settings.server";
 import { notifyStaff } from "@/lib/email/notifications.server";
-import { managerLink, sendText } from "@/lib/server/outside-services/whatsapp.server";
+import { notifyAfresh } from "@/lib/email/notify.server";
+import { whatsAppAlert } from "./broadcast-notifications.server";
+import { sendText } from "@/lib/server/outside-services/whatsapp.server";
 import { problem } from "@/lib/server/problems.server";
 import { numberOf, recordWhatsAppResume, recordWhatsAppStop, stoppedTopics } from "./whatsapp-stops.server";
 import { WHATSAPP_ERRORS } from "./whatsapp-texts.server";
@@ -337,9 +338,7 @@ async function applyChange(field: string, value: Record<string, unknown>): Promi
       await applyTemplateStatus(String(value.message_template_name), "", null, String(value.new_category)),
     );
   } else if (ALERTS.includes(field)) {
-    const email = broadcastsCopy.notifications.whatsAppAlert;
-    const body = email.body(field, JSON.stringify(value, null, 2), managerLink(config.whatsappAccountId));
-    await notifyStaff(email.subject(field), body, null, "staff-alert");
+    await notifyAfresh(whatsAppAlert, { nothing: true }, { alert: { field, value } }, undefined);
     applied++;
   }
   return applied;

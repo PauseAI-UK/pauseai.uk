@@ -33,6 +33,17 @@ const CHECK = "https://crm.pauseai.info/civicrm/ajax/api4/PauseaiChapterContact/
 const DUE = "2026-11-02T09:00:00Z";
 const LATER = Date.parse("2099-01-01T00:00:00Z");
 
+/** What the email of a broadcast that gave up starts with: why it stopped, then how many it didn't reach. */
+const gaveUpText = (
+  title: string,
+  reason: Parameters<typeof broadcastsCopy.notifications.broadcastGaveUp.detail>[1],
+  notReached: number,
+  channel: "email" | "text",
+) => {
+  const words = broadcastsCopy.notifications.broadcastGaveUp;
+  return `${words.detail(title, reason, channel)}\n\n${words.notReached(notReached)}`;
+};
+
 type Sent = {
   To: string;
   From: string;
@@ -417,7 +428,7 @@ describeWithDatabase("sending broadcasts", () => {
       expect.objectContaining({
         To: expect.stringContaining(`<${NOTIFICATIONS}>`),
         Cc: "sam@pauseai.uk",
-        Subject: broadcastsCopy.notifications.broadcastWaiting.subject("See you there"),
+        Subject: broadcastsCopy.notifications.broadcastWaiting.title("See you there"),
       }),
     ]);
     await pulled();
@@ -439,15 +450,13 @@ describeWithDatabase("sending broadcasts", () => {
     await startDueBroadcasts();
     expect(await stateOf(id)).toEqual({ state: "cancelled", waiting: true, reason: "pull", gaveUp: true });
     expect(sent.map((email) => email.Subject)).toEqual([
-      broadcastsCopy.notifications.broadcastWaiting.subject("See you there"),
-      broadcastsCopy.notifications.broadcastGaveUp.subject("See you there", "pull"),
+      broadcastsCopy.notifications.broadcastWaiting.title("See you there"),
+      broadcastsCopy.notifications.broadcastGaveUp.title("See you there", "pull"),
     ]);
     // It says when it stops: three days from when it began to wait.
     expect(sent[0].TextBody).toContain(staffTime(new Date("2026-11-05T10:18:00Z")));
     // It never started, so who it didn't reach is everyone it would go to.
-    expect(sent[1].TextBody).toContain(
-      broadcastsCopy.notifications.broadcastGaveUp.body("See you there", "pull", 1, "", "email").trim(),
-    );
+    expect(sent[1].TextBody).toContain(gaveUpText("See you there", "pull", 1, "email"));
     expect(await query("SELECT details FROM audit_log WHERE action = 'stop broadcast'")).toEqual([
       { details: { id, was: "scheduled" } },
     ]);
@@ -558,7 +567,7 @@ describeWithDatabase("sending broadcasts", () => {
       status: 503,
     });
     expect(sent.map((email) => email.Subject)).toEqual([
-      broadcastsCopy.notifications.broadcastWaiting.subject("See you there"),
+      broadcastsCopy.notifications.broadcastWaiting.title("See you there"),
     ]);
     expect(sent[0].TextBody).toContain("CiviCRM said: CiviCRM request failed with status 503: Down");
     // CiviCRM answers again: it goes, and waits no more.
@@ -582,9 +591,7 @@ describeWithDatabase("sending broadcasts", () => {
     await inRun(() => sendDueBroadcasts(LATER, 0));
     expect(await stateOf(id)).toEqual({ state: "cancelled", waiting: true, reason: "civicrm", gaveUp: true });
     expect((await copies()).map((copy) => copy.status)).toEqual(["cancelled", "cancelled"]);
-    expect(sent.at(-1)!.TextBody).toContain(
-      broadcastsCopy.notifications.broadcastGaveUp.body("See you there", "civicrm", 2, "", "email").trim(),
-    );
+    expect(sent.at(-1)!.TextBody).toContain(gaveUpText("See you there", "civicrm", 2, "email"));
   });
 
   it("goes on waiting, not stopping, when CiviCRM first fails days into sending: its three days run from then", async () => {
@@ -606,7 +613,7 @@ describeWithDatabase("sending broadcasts", () => {
     expect(await stateOf(id)).toEqual({ state: "sending", waiting: true, reason: "civicrm", gaveUp: false });
     expect((await copies()).map((copy) => copy.status).sort()).toEqual(["scheduled", "sent"]);
     expect(sent.map((email) => email.Subject)).toEqual([
-      broadcastsCopy.notifications.broadcastWaiting.subject("See you there"),
+      broadcastsCopy.notifications.broadcastWaiting.title("See you there"),
     ]);
     expect(sent[0].TextBody).toContain(staffTime(new Date("2026-11-08T10:18:00Z")));
     // Three days of that stops it.
@@ -723,8 +730,8 @@ describeWithDatabase("sending broadcasts", () => {
       "failed",
     ]);
     const words = broadcastsCopy.notifications.broadcastGaveUp;
-    expect(sent.at(-1)!.Subject).toBe(words.subject("See you there", "failing"));
-    expect(sent.at(-1)!.TextBody).toContain(words.body("See you there", "failing", 6, "", "email").trim());
+    expect(sent.at(-1)!.Subject).toBe(words.title("See you there", "failing"));
+    expect(sent.at(-1)!.TextBody).toContain(gaveUpText("See you there", "failing", 6, "email"));
   });
 
   it("marks one by Postmark sent once every copy has gone, though Postmark has said nothing of them yet", async () => {
@@ -816,7 +823,7 @@ describeWithDatabase("sending broadcasts", () => {
     const id = await broadcast();
     await startDueBroadcasts();
     const heldBack = () =>
-      sent.filter((email) => email.Subject === broadcastsCopy.notifications.broadcastHeldBack.subject("See you there"));
+      sent.filter((email) => email.Subject === broadcastsCopy.notifications.broadcastHeldBack.title("See you there"));
     // Ten tries, far more than would stop it for failing, and nobody fails.
     for (let tries = 0; tries < 10; tries++) {
       expect(await inRun(() => sendDueBroadcasts(LATER, 0))).toMatchObject({ sent: 0, failed: 0, left: 2 });
@@ -1038,9 +1045,7 @@ describeWithDatabase("sending broadcasts", () => {
     expect(await sendDueBroadcasts(LATER, 0)).toMatchObject({ sent: 0, left: 0 });
     expect(await stateOf(id)).toEqual({ state: "cancelled", waiting: true, reason: "limit", gaveUp: true });
     expect((await copies()).map((copy) => copy.status).sort()).toEqual(["cancelled", "sent"]);
-    expect(sent.at(-1)!.TextBody).toContain(
-      broadcastsCopy.notifications.broadcastGaveUp.body("See you there", "limit", 1, "", "email").trim(),
-    );
+    expect(sent.at(-1)!.TextBody).toContain(gaveUpText("See you there", "limit", 1, "email"));
   });
 
   it("stops one at its own finish, sooner than seven days, and one never started by then", async () => {
@@ -1057,7 +1062,7 @@ describeWithDatabase("sending broadcasts", () => {
     vi.setSystemTime(new Date("2026-11-03T09:00:00Z"));
     await sendDueBroadcasts(LATER, 0);
     expect(await stateOf(id)).toMatchObject({ state: "cancelled", reason: "limit", gaveUp: true });
-    expect(sent.at(-1)!.Subject).toBe(broadcastsCopy.notifications.broadcastGaveUp.subject("See you there", "limit"));
+    expect(sent.at(-1)!.Subject).toBe(broadcastsCopy.notifications.broadcastGaveUp.title("See you there", "limit"));
     // Scheduled, it never started by its finish, so it stopped trying with it.
     const late = await broadcast();
     await query("UPDATE mailings SET finish_minutes = 15 WHERE id = $1", [late]);
@@ -1096,8 +1101,8 @@ describeWithDatabase("sending broadcasts", () => {
     await inRun(() => sendDueBroadcasts(LATER, 0));
     expect(await stateOf(id)).toEqual({ state: "cancelled", waiting: true, reason: "late", gaveUp: true });
     const words = broadcastsCopy.notifications.broadcastGaveUp;
-    expect(sent.at(-1)!.Subject).toBe(words.subject("See you there", "late"));
-    expect(sent.at(-1)!.TextBody).toContain(words.body("See you there", "late", 1, "", "email").trim());
+    expect(sent.at(-1)!.Subject).toBe(words.title("See you there", "late"));
+    expect(sent.at(-1)!.TextBody).toContain(gaveUpText("See you there", "late", 1, "email"));
   });
 
   it("puts back the copies it took and has no time left to send", async () => {
@@ -1433,8 +1438,8 @@ describeWithDatabase("sending texts", () => {
     await pulled();
     expect(await sendDueBroadcasts(LATER)).toMatchObject({ sent: 0, left: 0 });
     const words = broadcastsCopy.notifications.broadcastGaveUp;
-    const told = sent.find((email) => email.Subject === words.subject("March day", "limit"))!;
-    expect(told.TextBody).toContain(words.body("March day", "limit", 1, "", "text").trim());
+    const told = sent.find((email) => email.Subject === words.title("March day", "limit"))!;
+    expect(told.TextBody).toContain(gaveUpText("March day", "limit", 1, "text"));
     expect(told.TextBody).not.toContain(words.whyGmailLimit);
   });
 
@@ -1447,23 +1452,23 @@ describeWithDatabase("sending texts", () => {
     expect(await startDueBroadcasts()).toEqual([]);
     expect(await stateOf(id)).toEqual({ state: "scheduled", waiting: true, reason: "approval", gaveUp: false });
     const words = broadcastsCopy.notifications.broadcastWaiting;
-    const told = sent.filter((email) => email.Subject === words.subject("March day"));
+    const told = sent.filter((email) => email.Subject === words.title("March day"));
     expect(told).toHaveLength(1);
     // It's waited for till it stops trying, seven days after its time.
     expect(told[0].TextBody).toContain(
-      words.body(
-        "March day",
-        "approval",
-        null,
-        staffTime(new Date("2026-11-09T09:00:00Z")),
-        `https://pauseai.uk/staff/broadcasts/${id}`,
-      ),
+      [
+        words.detail("March day", "approval"),
+        "",
+        ...words.extra("approval", null, staffTime(new Date("2026-11-09T09:00:00Z"))),
+        "",
+        `${broadcastsCopy.notifications.seeBroadcast}: https://pauseai.uk/staff/broadcasts/${id}`,
+      ].join("\n"),
     );
     // Days on, still waiting, it says nothing more, and doesn't stop as a wait for CiviCRM would.
     vi.setSystemTime(new Date("2026-11-06T10:18:00Z"));
     await pulled();
     expect(await startDueBroadcasts()).toEqual([]);
-    expect(sent.filter((email) => email.Subject === words.subject("March day"))).toHaveLength(1);
+    expect(sent.filter((email) => email.Subject === words.title("March day"))).toHaveLength(1);
     // Approved, it waits for nothing, and goes.
     await query("UPDATE whatsapp_template_variants SET status = 'approved', approved_at = now()");
     expect(await startDueBroadcasts()).toEqual([id]);
@@ -1494,7 +1499,7 @@ describeWithDatabase("sending texts", () => {
     expect(await startDueBroadcasts()).toEqual([]);
     expect(await stateOf(id)).toEqual({ state: "cancelled", waiting: true, reason: "approval", gaveUp: true });
     const words = broadcastsCopy.notifications.broadcastGaveUp;
-    const told = sent.find((email) => email.Subject === words.subject("March day", "approval"))!;
+    const told = sent.find((email) => email.Subject === words.title("March day", "approval"))!;
     expect(told.TextBody).toContain(words.whyApproval);
     expect(await copies()).toEqual([]);
   });
@@ -1525,7 +1530,7 @@ describeWithDatabase("sending texts", () => {
     expect(await sendDueBroadcasts(LATER)).toMatchObject({ sent: 0 });
     expect(await stateOf(id)).toMatchObject({ state: "cancelled", gaveUp: true, reason: "template" });
     expect(sent.map((email) => email.Subject)).toContain(
-      broadcastsCopy.notifications.broadcastGaveUp.subject("March day", "template"),
+      broadcastsCopy.notifications.broadcastGaveUp.title("March day", "template"),
     );
   });
 

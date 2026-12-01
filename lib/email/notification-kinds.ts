@@ -61,6 +61,31 @@ export const NOTIFICATION_KINDS = {
   },
   /** An event of ours the Luma import couldn't tell how to tag, for someone to tag on Luma. */
   "event-untagged": { category: "events", sort: "to do", tone: "blue", mustReach: false, page: "events" },
+  /** A text's new words sent to WhatsApp for approval: open till WhatsApp decides. */
+  "template-submitted": { category: "broadcasts", sort: "news", tone: "blue", mustReach: false, page: "broadcasts" },
+  /** WhatsApp approved a template: open while a draft on it waits to be scheduled. */
+  "template-approved": { category: "broadcasts", sort: "news", tone: "blue", mustReach: false, page: "broadcasts" },
+  /** WhatsApp rejected a template: open till it's sent again, or deleted. */
+  "template-rejected": { category: "broadcasts", sort: "news", tone: "red", mustReach: false, page: "broadcasts" },
+  /** WhatsApp paused or disabled a template for its quality, stopping the texts on it: open till it allows it again. */
+  "template-stopped": { category: "broadcasts", sort: "news", tone: "red", mustReach: false, page: "broadcasts" },
+  /** A broadcast that was due waits, or its sender keeps holding it back: open till it sends or stops. */
+  "broadcast-waiting": { category: "broadcasts", sort: "news", tone: "amber", mustReach: false, page: "broadcasts" },
+  /** A broadcast that stopped before everyone got it. */
+  "broadcast-gave-up": { category: "broadcasts", sort: "news", tone: "red", mustReach: false, page: "broadcasts" },
+  /** Something WhatsApp says of our number's quality or limit, a template's quality, or our account. */
+  "whatsapp-alert": { category: "broadcasts", sort: "news", tone: "amber", mustReach: true, page: "broadcasts" },
+  /** Mail in a shared mailbox that matches no politician or thread, for staff to deal with in Gmail. */
+  "unmatched-mail": {
+    category: "letters",
+    sort: "news",
+    tone: "blue",
+    mustReach: false,
+    page: "emails",
+    counts: "messages",
+  },
+  /** An error seen on the site, open till an admin marks it done. Its page lists them, so it shows no strip. */
+  "error-seen": { category: "technical", sort: "to do", tone: "red", mustReach: true, page: "errors" },
   /** The press survey's finds waiting for staff to judge. */
   "press-finds": { category: "press", sort: "to do", tone: "blue", mustReach: false, page: "press", counts: "finds" },
   /** A body's import of its members held for staff to apply or discard. */
