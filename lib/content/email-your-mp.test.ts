@@ -16,7 +16,7 @@ describe("Email your MP campaigns", () => {
   });
 
   it("are each named in campaigns.ts, in the same order", () => {
-    expect(campaigns.map(({ slug, title }) => ({ slug, title }))).toEqual(CAMPAIGN_NAMES);
+    expect(campaigns.map(({ slug, title, ask }) => ({ slug, title, ...(ask ? { ask } : {}) }))).toEqual(CAMPAIGN_NAMES);
   });
 
   it("attach PDFs that exist, with thumbnails", () => {

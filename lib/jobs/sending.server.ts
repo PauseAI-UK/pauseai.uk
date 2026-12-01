@@ -9,7 +9,7 @@ import { sendDueLetters, startDueMailings } from "@/lib/mailings/sending.server"
 import { sendDueBroadcasts, startDueBroadcasts } from "@/lib/broadcasts/sending.server";
 import { checkTemplates } from "@/lib/broadcasts/whatsapp-templates.server";
 import { broadcastReplies } from "@/lib/broadcasts/reply-notifications.server";
-import { waitingRoomWaits } from "@/lib/broadcasts/waiting-room.server";
+import { waitingRoomWaits } from "@/lib/broadcasts/waiting-room-count.server";
 import { sweepNotifications } from "@/lib/email/notify.server";
 import { errorSeenKind } from "@/lib/oversight/error-notifications.server";
 import { BROADCAST_KINDS } from "@/lib/broadcasts/broadcast-notifications.server";
@@ -33,7 +33,7 @@ const JOB = "send-mailings";
  * (whatsapp-templates.server.ts), then the broadcasts to supporters due and their
  * copies (lib/broadcasts/sending.server.ts), then the day's email about
  * who's held in the WhatsApp waiting room
- * (lib/broadcasts/waiting-room.server.ts), then the notifications
+ * (lib/broadcasts/waiting-room-count.server.ts), then the notifications
  * (sweepNotifications in lib/email/notify.server.ts), for its budget (JOBS) in all, short of what Netlify
  * gives a function, so a slow last send still finishes. The background
  * function that runs every job (netlify/functions/run-job-background) runs it again until

@@ -2603,7 +2603,7 @@ The kinds, each declared with its page:
   email, as does a browser's error that's never emailed.
 - **People in the waiting room to check**, counted beside Waiting room, with
   no strip, as the page lists them (`waitingRoomWaits` in
-  `lib/broadcasts/waiting-room.server.ts`): one, open while anyone is on
+  `lib/broadcasts/waiting-room-count.server.ts`): one, open while anyone is on
   To check, counted again whenever someone writes or staff act. It's emailed
   when someone first waits, then again every 12 hours while anyone still
   does (`REMIND_HOURS`).
