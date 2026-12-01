@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { serverProblems } from "@/lib/server/copy";
+import { placesProblems } from "@/lib/server/outside-services/places-copy";
 import { SHORT_MAPS_LINK } from "@/lib/server/fixtures/places";
 import { inRun } from "@/lib/server/run-store.server";
 import { findPlaces } from "./places.server";
@@ -35,7 +35,7 @@ describe("findPlaces from words", () => {
   it("gives none when Photon can't be asked, and reports it", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     server.use(http.get(SEARCH, () => new HttpResponse(null, { status: 500 })));
-    expect(await found("Parliament Square")).toEqual({ places: [], problems: [serverProblems.photonDown().code] });
+    expect(await found("Parliament Square")).toEqual({ places: [], problems: [placesProblems.photonDown().code] });
   });
 });
 
@@ -94,7 +94,7 @@ describe("findPlaces from a Google Maps link", () => {
     server.use(http.get(REVERSE, () => HttpResponse.error()));
     expect(await found("https://www.google.com/maps/place/Big+Ben/@51.5005,-0.1268,17z")).toEqual({
       places: [{ name: "Big Ben", address: "", latitude: 51.5005, longitude: -0.1268 }],
-      problems: [serverProblems.photonDown().code],
+      problems: [placesProblems.photonDown().code],
     });
   });
 
@@ -138,7 +138,7 @@ describe("findPlaces from a Google Maps link", () => {
     server.use(http.get(SHORT_MAPS_LINK, () => new HttpResponse(null, { status: 500 })));
     expect(await found(SHORT_MAPS_LINK)).toEqual({
       places: [],
-      problems: [serverProblems.mapsLinkUnfollowed().code],
+      problems: [placesProblems.mapsLinkUnfollowed().code],
     });
   });
 });

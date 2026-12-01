@@ -8,7 +8,7 @@ import { outsideFetch, type Outside } from "./outside-fetch.server";
 import { orFallback } from "./fallback.server";
 import { type FailureKind, kindOfStatus, OutsideFailure, outsideJson } from "./outside-failure.server";
 import { fieldText, parseJsonIfAny, readJsonIfAny } from "../json.server";
-import { serverProblems } from "@/lib/server/copy";
+import { gmailProblems } from "@/lib/server/outside-services/gmail-copy";
 
 const GMAIL: Outside = { service: "gmail", fake: googleFake };
 
@@ -393,7 +393,7 @@ export async function gmailMessageHeaders(
  * say, as the email has gone all the same.
  */
 export async function gmailMessageId(accessToken: string, id: string): Promise<string | undefined> {
-  return orFallback(serverProblems.messageIdUnknown(), undefined, async () => {
+  return orFallback(gmailProblems.messageIdUnknown(), undefined, async () => {
     const message = await gmailMessageHeaders(accessToken, id, ["Message-ID"]);
     return messageIds(message.headers.get("message-id"))[0];
   });

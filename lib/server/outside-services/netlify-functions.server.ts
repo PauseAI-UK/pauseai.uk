@@ -7,7 +7,7 @@ import { orFallback } from "./fallback.server";
 import { refusal } from "./outside-failure.server";
 import { noFake } from "@/lib/server/fixtures/fakes/none";
 import { outsideFetch, type Outside } from "./outside-fetch.server";
-import { serverProblems } from "@/lib/server/copy";
+import { netlifyFunctionProblems } from "@/lib/server/outside-services/netlify-functions-copy";
 
 const NETLIFY: Outside = { service: "netlify", fake: noFake };
 
@@ -39,7 +39,7 @@ export async function startJobFunction(start: JobStart): Promise<void> {
  */
 export async function startLumaImport(): Promise<void> {
   if (!hasJobFunction()) return;
-  await orFallback(serverProblems.lumaImportNotStarted(), undefined, () =>
+  await orFallback(netlifyFunctionProblems.lumaImportNotStarted(), undefined, () =>
     startJobFunction({ job: "import-luma", startedBy: NIGHTLY }),
   );
 }

@@ -5,7 +5,7 @@ import { orFallback } from "./fallback.server";
 import { outsideJson } from "./outside-failure.server";
 import { lumaFake } from "@/lib/server/fixtures/fakes/luma";
 import { outsideFetch, type Outside } from "./outside-fetch.server";
-import { serverProblems } from "@/lib/server/copy";
+import { lumaProblems } from "@/lib/server/outside-services/luma-copy";
 
 const LUMA: Outside = { service: "luma", fake: lumaFake };
 
@@ -63,7 +63,7 @@ function going(data: ApiEvent): EventGoing | null {
  * Luma errs.
  */
 export async function getPublicEvent(eventId: string): Promise<PublicEvent | null> {
-  return orFallback(serverProblems.lumaGuestsDown(), null, async () => {
+  return orFallback(lumaProblems.lumaGuestsDown(), null, async () => {
     const res = await outsideFetch(
       LUMA,
       `https://api.lu.ma/event/get?${new URLSearchParams({ event_api_id: eventId })}`,

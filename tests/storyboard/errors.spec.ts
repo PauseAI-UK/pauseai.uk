@@ -14,7 +14,7 @@ import { emailFrame } from "./email-frame";
 import { BASE, expect, expectConsole, frame, madeUpAddress, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
-import { serverProblems } from "@/lib/server/copy";
+import { turnstileProblems } from "@/lib/server/outside-services/turnstile-copy";
 import { oversightCopy } from "@/lib/oversight/copy";
 
 export const section: Section = { name: "Errors", part: "Staff pages", order: 135 };
@@ -212,7 +212,7 @@ test("The spam check can't be reached", async ({ page, flowDatabase }) => {
   await frame(page, "What Jane is told");
 
   story("The notification inbox is emailed about it, once.");
-  const words = serverProblems.turnstileDown().what;
+  const words = turnstileProblems.turnstileDown().what;
   const email = await notified(errors.notification.server.title(words));
   await emailFrame(page, email, "The email to the notification inbox");
 

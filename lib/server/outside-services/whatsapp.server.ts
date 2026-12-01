@@ -6,7 +6,7 @@ import { kindOfStatus, OutsideFailure } from "./outside-failure.server";
 import { GRAPH_VERSION } from "./graph-api";
 import { whatsAppFake } from "@/lib/server/fixtures/fakes/whatsapp";
 import { outsideFetch, type Outside } from "./outside-fetch.server";
-import { serverProblems } from "@/lib/server/copy";
+import { whatsAppProblems } from "@/lib/server/outside-services/whatsapp-copy";
 
 const WHATSAPP: Outside = { service: "whatsapp", fake: whatsAppFake };
 
@@ -112,7 +112,7 @@ export type BusinessNumber = { id: string; number: string; dailyLimit: number | 
  * which is reported.
  */
 async function messagingLimit(keys: WhatsAppKeys, numberId: string): Promise<string> {
-  return orFallback(serverProblems.whatsAppLimitUnknown(), "", async () => {
+  return orFallback(whatsAppProblems.whatsAppLimitUnknown(), "", async () => {
     const data = await graph(keys, `${numberId}?fields=whatsapp_business_manager_messaging_limit`);
     return typeof data.whatsapp_business_manager_messaging_limit === "string"
       ? data.whatsapp_business_manager_messaging_limit
