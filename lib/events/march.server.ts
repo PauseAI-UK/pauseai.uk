@@ -1,6 +1,7 @@
 import "server-only";
 import { config } from "@/lib/server/config.server";
 import type { FeaturedGuest } from "@/lib/going";
+import type { FormName } from "@/lib/supporters/forms";
 import { getEventGuestCount } from "@/lib/server/outside-services/luma-guests.server";
 import { getEventGoing } from "@/lib/server/outside-services/luma-public.server";
 
@@ -11,7 +12,7 @@ import { getEventGoing } from "@/lib/server/outside-services/luma-public.server"
 const MARCH_EVENT_ID = "evt-KUmBRhl5Kha9DKj";
 
 /** The form its sign-ups are kept as (form_entries.form). */
-export const MARCH_FORM = "march-2027-04";
+export const MARCH_FORM = "march-2027-04" satisfies FormName;
 
 /**
  * "Luma API Testing" (https://luma.com/qry332td), a test event on the PauseAI

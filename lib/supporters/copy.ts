@@ -3,6 +3,7 @@
 // their consents and history, and the problems their contact preferences
 // report. The staff pages' own are in app/(staff)/staff/_components/supporters/copy.ts.
 import type { List, Reason, Topic, Way } from "./contact-permissions";
+import { formOf, formWords } from "./forms";
 import { count, plural } from "@/lib/content/plural";
 import { defineProblems } from "@/lib/problems";
 
@@ -92,17 +93,8 @@ export const supportersCopy = {
     subscriptions: {
       listBy: (list: string, ways: string[]) => `${list} by ${ways.join(", ").toLowerCase()}`,
     },
-    sources: {
-      luma: "Luma",
-      "email-your-mp": "Letter",
-      "web-form": "pauseai.info letter",
-      "march-2026-11": "November 2026 march sign-up",
-      "march-2027-04": "April 2027 march sign-up",
-      "paper-signup": "Paper sign-up",
-      "whatsapp-community": "WhatsApp community",
-      "whatsapp-join": "WhatsApp waiting room",
-      civicrm: "Member",
-    } as Record<string, string>,
+    // Where a supporter came from: one of our forms, by its name (./forms.ts), Luma or CiviCRM.
+    sources: { luma: "Luma", ...formWords("name"), civicrm: "Member" } as Record<string, string>,
     // In a supporter's history, what an opt-out was from.
     lists: {
       newsletter: "Updates",
@@ -149,10 +141,10 @@ export const supportersCopy = {
         // The short reason under the answer, with when, where it came from in the words of `sources` below, and its
         // topic. CiviCRM gives no dates, so its are when we saw it, which is "by" then.
         reasons: {
-          asked: (when: string, source: string) => `Agreed on ${source}, ${when}`,
-          "signed-up": (when: string) => `Signed up on a paper form, ${when}`,
-          "joined-whatsapp": (when: string) => `In our WhatsApp community, uploaded ${when}`,
-          wrote: (when: string, source: string) => `Wrote ${source} before it asked about emails, ${when}`,
+          // A yes on one of our forms, in the form's own words (./forms.ts): "Agreed on…" is for a source the
+          // forms don't list.
+          asked: (when: string, source: string, _topic?: Topic, from?: string | null) =>
+            formOf(from)?.yes(when) ?? `Agreed on ${source}, ${when}`,
           member: (when: string) => `A member of the UK chapter in CiviCRM, since ${when}`,
           subscribed: (when: string) => `On volunteer list in CiviCRM, ${when}`,
           following: (when: string) => `Follows the Luma calendar, since ${when}`,
@@ -175,17 +167,11 @@ export const supportersCopy = {
           "not-volunteer": (when: string) => `Gave it when joining, not as a volunteer, ${when}`,
           "not-following": () => "Not a follower of the Luma calendar",
           left: (when: string, source: string) => `No longer shared with us by ${source}, ${when}`,
-        } as Record<Reason, (when: string, source: string, topic?: Topic) => string>,
+        } as Record<Reason, (when: string, source: string, topic?: Topic, from?: string | null) => string>,
         // Where an answer came from, by its source: a form, Luma, its webhook or its list of the calendar's
         // contacts, or CiviCRM.
         sources: {
-          "email-your-mp": "their letter to their MP",
-          "web-form": "their pauseai.info letter",
-          "march-2026-11": "the march sign-up",
-          "march-2027-04": "the march sign-up",
-          "paper-signup": "a paper sign-up form",
-          "whatsapp-community": "our WhatsApp community",
-          "whatsapp-join": "our WhatsApp waiting room",
+          ...formWords("from"),
           luma: "Luma",
           "luma-webhook": "Luma",
           "luma-contacts": "Luma",
@@ -300,14 +286,8 @@ export const supportersCopy = {
       // Under when they were active, how they first came, by the source of their first record.
       firstCame: {
         civicrm: "first came by joining PauseAI",
-        "email-your-mp": "first came by writing to their MP",
-        "web-form": "first came by writing to their MP on pauseai.info",
         luma: "first came through Luma",
-        "march-2026-11": "first came by signing up for the march",
-        "march-2027-04": "first came by signing up for the march",
-        "paper-signup": "first came on a paper sign-up form",
-        "whatsapp-community": "first came via WhatsApp community",
-        "whatsapp-join": "first came via WhatsApp waiting room",
+        ...formWords("firstCame"),
       } as Record<string, string>,
       eventsCounted: (n: number) => plural(n, "event", "events"),
       lettersCounted: (n: number) => plural(n, "letter to an MP", "letters to MPs"),

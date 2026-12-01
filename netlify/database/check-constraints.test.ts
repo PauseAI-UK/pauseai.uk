@@ -10,6 +10,7 @@ import { COUNTRIES } from "@/lib/politicians/filters";
 import { query } from "@/lib/server/db.server";
 import type { Backend, ProblemKind, Purpose } from "@/lib/email/email.server";
 import type { EntryLuma } from "@/lib/supporters/form-entries.server";
+import { FORM_NAMES } from "@/lib/supporters/forms";
 import type { ImportList } from "@/lib/events/luma-import.server";
 import { GUEST_STATUSES } from "@/lib/events/guests";
 import type { mailingChannel } from "@/lib/mailings/channels.server";
@@ -180,7 +181,6 @@ const UNLISTED = [
   "broadcast_messages.skip_reason",
   "broadcast_messages.status",
   "email_sends.outcome",
-  "form_entries.form",
   "letter_relays.status",
   "letters.kind",
   "letters_from_supporters.copy_state",
@@ -214,5 +214,12 @@ describeWithDatabase("the CHECKs that list a column's values", () => {
       Object.entries(LISTED).map(([column, values]) => [column, [...values].sort()]),
     );
     expect(inDatabase).toEqual(inTypeScript);
+  });
+
+  // A form's words are in the code and what its yes means in its row, so a form in one and not the other would
+  // have entries with no words, or words with no entries.
+  it("has a row of forms for each form the code lists", async () => {
+    const rows = await query<{ form: string }>("SELECT form FROM forms ORDER BY form");
+    expect(rows.map((row) => row.form)).toEqual([...FORM_NAMES].sort());
   });
 });

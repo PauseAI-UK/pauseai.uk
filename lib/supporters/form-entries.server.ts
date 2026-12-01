@@ -1,14 +1,12 @@
 import "server-only";
 import { query, transaction } from "@/lib/server/db.server";
+import type { FormName } from "./forms";
 import { linkSupporters } from "./records.server";
 import type { PhoneNumber } from "@/lib/phone";
 
 // Keeping a form entry: one person filling in one of our forms once
 // (form_entries; docs/domain-concepts.md, "Form entries"), and its sender
 // linked to a supporter in the same transaction.
-
-/** The forms whose entries this keeps; Email your MP's are kept with their letter (./mp-letters.ts). */
-export type EntryForm = "march-2026-11" | "march-2027-04" | "whatsapp-join";
 
 export type FormEntry = {
   name: string;
@@ -26,7 +24,7 @@ export type FormEntry = {
 export type EntryLuma = { eventId: string; status: "added" | "skipped" | "not-configured" | "failed" };
 
 /** Keeps an entry, and what Luma said if the form registers for an event, and links its supporter. Returns its ID. */
-export async function addFormEntry(form: EntryForm, entry: FormEntry, luma?: EntryLuma): Promise<number> {
+export async function addFormEntry(form: FormName, entry: FormEntry, luma?: EntryLuma): Promise<number> {
   return transaction(async (db) => {
     const [{ id }] = await query<{ id: number }>(
       `INSERT INTO form_entries (form, name, email, phone, city, postcode, contact_consent, utm_source)

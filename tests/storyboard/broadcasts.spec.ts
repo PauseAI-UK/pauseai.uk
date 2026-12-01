@@ -9,7 +9,7 @@ import { connectGmail } from "./gmail-steps";
 import { addStaffAccount, logInAsStaff, watchedBy } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { importCivicrm, importLuma } from "./supporter-steps";
-import { caretAtStart, caretInEmpty } from "./editor-steps";
+import { caretAtEnd, caretAtStart, caretInEmpty } from "./editor-steps";
 import { emailFrame } from "./email-frame";
 import { holdActions } from "./loading-steps";
 import { hydrated, inView, openBubble, reload } from "./settle";
@@ -465,8 +465,7 @@ test("A template's words edited as a new one, and an unused one deleted", async 
   await inView(page.getByLabel(copy.templateName));
   await frame(page, "Its words as a new template", { window: true });
   story("Once they've changed, they're new words, and Send for approval is under the preview.");
-  await page.getByRole("textbox", { name: copy.templateWords }).click();
-  await page.keyboard.press("End");
+  await caretAtEnd(page.getByRole("textbox", { name: copy.templateWords }));
   await savedAfter(page, () => page.keyboard.type(" Follow the signs."));
   await expect(approval).toBeEnabled();
   // The preview shows the words once it has caught up with them.
@@ -1048,6 +1047,7 @@ test("A text with a variant for some", async ({ page, request, flowDatabase }) =
     .locator("summary", { hasText: copy.conditions.registeredGroup })
     .click();
   await page.getByLabel(staffVocabulary.filters.narrow).fill("protest");
+  await inView(page.getByLabel(staffVocabulary.filters.narrow));
   await frame(page, "Any event, searched", { window: true });
   story(
     "Choosing one splits the text in two: a variant for those who registered, and one for everyone else, a tab each, worded as the preview's toggle is, with how many each goes to. Both start as copies of what was written.",
@@ -1091,8 +1091,7 @@ test("A text with a variant for some", async ({ page, request, flowDatabase }) =
   const why = page.getByText(broadcastsCopy.notifications.templateRejectedWhy.reasons.INVALID_FORMAT, { exact: false });
   await inView(why);
   await frame(page, "The variant WhatsApp rejected, and why", { window: true });
-  await words.click();
-  await page.keyboard.press("End");
+  await caretAtEnd(words);
   await savedAfter(page, () => page.keyboard.type(" Bring a friend."));
   await preview.getByRole("button", { name: copy.submitTemplate }).click();
   await expect(why).not.toBeVisible();

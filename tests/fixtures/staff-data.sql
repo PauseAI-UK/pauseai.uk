@@ -649,8 +649,8 @@ INSERT INTO letter_events (letter_id, at, status, details) SELECT id, now() - in
 
 -- Letters supporters sent through pauseai.info's old form, as they were
 -- copied from Airtable: to the letter to the PM, with
--- consent; to the liability letter, before the form asked, so no; and to the
--- DeepMind letter, saying no. No address, and no address of their own.
+-- consent; and to the liability and DeepMind letters, before the form asked,
+-- when writing was the yes. No address, and no address of their own.
 CREATE TEMP TABLE seed_web_form (airtable_id text, politician text, campaign text, sender text, email text, postcode text, consent boolean, subject text, sent interval) ON COMMIT DROP;
 INSERT INTO seed_web_form VALUES
   ('recWebWendyFrontier', 'recPlaceholder', 'pauseai-info-frontier-ai', 'Wendy Webform', 'Wendy.Webform@example.com', 'EC1A 1BB', true, 'Please sign the letter on frontier AI', '31 days'),
@@ -662,7 +662,11 @@ INSERT INTO letters (id, kind, notable_person_id, status, created_at, sent_at) O
 SELECT w.id, 'supporter', n.id, 'sent', now() - w.sent, now() - w.sent + interval '1 minute'
 FROM seeded_web_form w JOIN notable_people n ON n.airtable_id = w.politician;
 INSERT INTO form_entries (id, form, created_at, name, email, postcode, contact_consent) OVERRIDING SYSTEM VALUE
-SELECT w.id, 'web-form', l.created_at, w.sender, w.email, w.postcode, w.consent FROM seeded_web_form w JOIN letters l ON l.id = w.id;
+SELECT w.id, CASE WHEN b.before_box THEN 'web-form-before-box' ELSE 'web-form' END, l.created_at, w.sender, w.email,
+  w.postcode, w.consent OR b.before_box
+FROM seeded_web_form w JOIN letters l ON l.id = w.id
+  -- The form had no consent box before 23 September 2026: a letter from then is a form of its own, and a yes.
+  CROSS JOIN LATERAL (SELECT l.created_at < '2026-09-23' AND NOT w.consent AS before_box) b;
 INSERT INTO letters_from_supporters (id, entry_id, campaign, subject, airtable_id)
 SELECT w.id, w.id, w.campaign, w.subject, w.airtable_id FROM seeded_web_form w JOIN letters l ON l.id = w.id;
 SELECT setval(pg_get_serial_sequence('form_entries', 'id'), (SELECT max(id) FROM form_entries));

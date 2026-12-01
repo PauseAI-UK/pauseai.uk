@@ -75,7 +75,7 @@ const inWords = (topics: Topic[]): string =>
  */
 const reasonWords = (answer: ContactPermission): string => {
   const reason = answer.reason === "subscribed" ? "volunteered" : answer.reason;
-  return copy.why.reasons[reason]?.(copy.sourceWords(answer.source)) ?? "";
+  return copy.why.reasons[reason]?.(copy.sourceWords(answer.source), answer.source) ?? "";
 };
 
 /**

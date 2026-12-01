@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { FORMS } from "@/lib/supporters/forms";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { exampleBlockedPermissions, exampleMemberDetails, exampleSupporterDetails } from "./SupportersTable.examples";
@@ -31,7 +32,7 @@ describe("PermissionTiles", () => {
     expect(answers(lumaOnly).map((a) => (a as HTMLElement).dataset.send)).toEqual(["no"]);
     // Why, where from and when, under each.
     expect(reasons(lumaOnly)).toEqual([copy.reasons.unsubscribed("12 Oct 2026", copy.sources.luma)]);
-    expect(reasons(updates)).toEqual([copy.reasons.asked("15 Oct 2026", copy.sources["email-your-mp"])]);
+    expect(reasons(updates)).toEqual([FORMS["email-your-mp"].yes("15 Oct 2026")]);
     // Green we can, plain we can't: the colour on the answer alone.
     expect(updates.querySelector("[class*=green]")).not.toBeNull();
     expect(lumaOnly.querySelector("[class*=green]")).toBeNull();
@@ -136,10 +137,10 @@ describe("PermissionTiles", () => {
     // Newsletter answers alone: Updates' row, and none for Luma alone.
     expect(rows().map(head)).toEqual([`${lists.updates}?`]);
     expect(reasons(rows()[0])).toEqual([
-      copy.reasons.asked("16 Oct 2026", copy.sources["march-2026-11"]),
+      // A yes in its form's own words; a no in the one sentence, with where.
+      FORMS["march-2026-11"].yes("16 Oct 2026"),
       copy.reasons.declined("16 Oct 2026", copy.sources["email-your-mp"]),
-      // pauseai.info's box, whose words we don't have.
-      copy.reasons.asked("16 Oct 2026", copy.sources["web-form"]),
+      FORMS["web-form"].yes("16 Oct 2026"),
       copy.reasons.asked("16 Oct 2026", copy.otherSource),
       copy.reasons.asked("16 Oct 2026", copy.otherSource),
     ]);
@@ -262,14 +263,14 @@ describe("PermissionTiles", () => {
         permissions={[
           { ...jane, at: null },
           { ...jane, address: "b@example.com", source: null },
-          { ...jane, address: "c@example.com", reason: "signed-up", source: "paper-signup" },
+          { ...jane, address: "c@example.com", source: "paper-signup" },
         ]}
       />,
     );
     expect(reasons(rows()[0])).toEqual([
-      copy.reasons.asked("", copy.sources["email-your-mp"]),
+      FORMS["email-your-mp"].yes(""),
       copy.reasons.asked("15 Oct 2026", copy.otherSource),
-      copy.reasons["signed-up"]("15 Oct 2026", copy.sources["paper-signup"]),
+      FORMS["paper-signup"].yes("15 Oct 2026"),
     ]);
   });
 });

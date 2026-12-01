@@ -18,7 +18,8 @@ import type {
   SupporterRow,
   SupporterSummary,
 } from "./supporters";
-import { MARCH_SOURCES, SUPPORTERS_PAGE_SIZE, WHATSAPP_SOURCES } from "./supporters";
+import { MARCH_FORMS, WHATSAPP_FORMS } from "./forms";
+import { SUPPORTERS_PAGE_SIZE } from "./supporters";
 import { channelOf, type Channel, type ContactPermission } from "./contact-permissions";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { permissionsFor } from "./permissions-for.server";
@@ -215,9 +216,9 @@ const BADGE_CONDITIONS: Record<SupporterBadge, string> = {
   lumaContact: LUMA_CONTACT,
   registered: "s.events > 0",
   letter: "s.letters > 0",
-  march: `s.sources && ARRAY[${MARCH_SOURCES.map((source) => `'${source}'`).join(", ")}]`,
+  march: `s.sources && ARRAY[${MARCH_FORMS.map((source) => `'${source}'`).join(", ")}]`,
   paper: "'paper-signup' = ANY(s.sources)",
-  whatsapp: `s.sources && ARRAY[${WHATSAPP_SOURCES.map((source) => `'${source}'`).join(", ")}]`,
+  whatsapp: `s.sources && ARRAY[${WHATSAPP_FORMS.map((source) => `'${source}'`).join(", ")}]`,
 };
 
 export type SupportersPage = {

@@ -31,7 +31,7 @@ const DATABASE_HOOK = 60_000;
 /**
  * The tables not truncated before each test: those whose rows the migrations
  * seed, which tests read and leave alone (the asks and campaigns, and their
- * statuses), and those emptied by a DELETE instead: the mailings, and the
+ * statuses, and the forms), and those emptied by a DELETE instead: the mailings, and the
  * campaigns' letters, of only those a test wrote, and the WhatsApp templates and their variants, as
  * truncating them would take the imported mailings that refer to them. Every
  * other table in the database is truncated, but the press survey's one row,
@@ -43,6 +43,7 @@ const SEEDED = [
   "asks",
   "campaigns",
   "campaign_letters",
+  "forms",
   "mailings",
   "whatsapp_templates",
   "whatsapp_template_variants",

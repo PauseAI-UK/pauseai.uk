@@ -1,8 +1,10 @@
 // Every word of the contact preferences page (/contact-preferences) and the emails
 // that link to it: how PauseAI UK contacts someone, by email, text or call,
 // why, and how to change it. Plain and short: what each choice does, the truth of it, nothing more.
+// A form's own phrases are with the form (lib/supporters/forms.ts).
 
 import type { Reason, Topic, Way } from "@/lib/supporters/contact-permissions";
+import { formOf, formWords } from "@/lib/supporters/forms";
 
 /** A date as the page says it: 2 November 2026. */
 export function settingsDate(date: Date | null): string {
@@ -46,20 +48,9 @@ const stopped = {
 const pressed = (box: { title: string; body: string; button: string }): string =>
   `${box.title}. ${box.body} [${box.button}]`;
 
-/** A march's sign-up, whichever march it was for. */
-const MARCH_SIGNUP = "when you signed up for the March Against AI Extinction";
-
-/** Where a yes or an opt-out came from, as the page tells the person: the form, or how they did it. */
+/** Where a yes or an opt-out came from, as the page tells the person: the form (lib/supporters/forms.ts), or how they did it. */
 const sources: Record<string, string> = {
-  "march-2026-11": MARCH_SIGNUP,
-  "march-2027-04": MARCH_SIGNUP,
-  "email-your-mp": "when you wrote to your MP",
-  "web-form": "when you wrote to your MP",
-  "paper-signup": "on a paper sign-up form",
-  // An upload of the community's members, as an admin exports them from WhatsApp.
-  "whatsapp-community": "when you joined our WhatsApp community",
-  // Approved in the WhatsApp waiting room, which is joining the community too, as they see it.
-  "whatsapp-join": "when you joined our WhatsApp community",
+  ...formWords("when"),
   civicrm: "with PauseAI Global",
   luma: "on Luma",
   "luma-webhook": "in a Luma email",
@@ -90,11 +81,7 @@ export const emailSettingsCopy = {
     subject: "You asked to hear from PauseAI UK",
     body: (where: string, link: string, days: number) =>
       `You ticked the box to hear from PauseAI UK on ${where}. But you've asked PauseAI not to send you bulk email, so we won't send you anything yet.\n\nIf you'd like our emails, you can change that here:\n\n${link}\n\nThe link works for ${days} days. If you'd rather not hear from us, do nothing: we won't email you about this again.`,
-    where: {
-      "march-2026-11": "the March Against AI Extinction sign-up",
-      "march-2027-04": "the March Against AI Extinction sign-up",
-      "email-your-mp": "our Email your MP form",
-    } as Record<string, string>,
+    where: formWords("where"),
     paper: (where: string, date: string) => `a paper form at ${where} on ${date}`,
   },
   // At the foot of every copy of a broadcast, with its own link to the page, which opens with an Unsubscribe button.
@@ -177,19 +164,17 @@ export const emailSettingsCopy = {
     // The "?" beside a topic's name on a phone, which opens why in a bubble.
     ask: "Why?",
     reasons: {
-      asked: (source: string) => `you agreed ${source}.`,
+      // A yes on one of our forms, in the form's own words: "you agreed…" is for a source the forms don't list.
+      asked: (source: string, from?: string | null) => formOf(from)?.yesToThem ?? `you agreed ${source}.`,
       chose: () => "you turned them on here.",
-      "signed-up": (source: string) => `you gave us your details ${source}.`,
-      "joined-whatsapp": () => "you joined our WhatsApp community.",
       subscribed: () => "you're on PauseAI UK's list with PauseAI Global.",
       following: () => "you follow our calendar on Luma.",
       "gave-number": (source: string) => `you gave your number for texts about events ${source}.`,
       volunteered: () => "you said you'd like to volunteer.",
       member: () => "you're a member of PauseAI UK.",
-      wrote: () => "you wrote to your MP with us.",
       unsubscribed: (source: string) => `you unsubscribed ${source}.`,
       declined: (source: string) => `you left the box unticked ${source}.`,
-    } as Partial<Record<Reason, (source: string) => string>>,
+    } as Partial<Record<Reason, (source: string, from?: string | null) => string>>,
   },
   sourceWords: from,
   // What's kept beside a box ticked on the page, as what the person said yes to: the topic as the page shows it, and the box.

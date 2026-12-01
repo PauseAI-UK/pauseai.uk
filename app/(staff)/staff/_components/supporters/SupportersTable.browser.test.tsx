@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { FORMS } from "@/lib/supporters/forms";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 import { registrationStatus, type SupporterRow } from "@/lib/supporters/supporters";
@@ -270,9 +271,7 @@ describe("the supporters list's Consent reason column", () => {
     expect(column(contact)!.text!(jane)).toBe(`${unsubscribed}; ${unsubscribed}`);
     expect(column(["email:events"])!.text!(jane)).toBe(unsubscribed);
     // A yes has its reason too.
-    expect(column(["email:newsletter:yes"])!.text!(jane)).toBe(
-      reasons.reasons.asked("15 Oct 2026", reasons.sources["email-your-mp"]),
-    );
+    expect(column(["email:newsletter:yes"])!.text!(jane)).toBe(FORMS["email-your-mp"].yes("15 Oct 2026"));
     // A blocked address's: what blocked it.
     expect(column(contact)!.text!({ ...jane, permissions: exampleBlockedPermissions })).toBe(
       reasons.blockedBecause.complaint("5 Oct 2026"),

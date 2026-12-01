@@ -266,7 +266,8 @@ describe.skipIf(process.env.NETLIFY === "true")("copying a database", () => {
           "{luma}",
           "{march-2026-11}",
           "{paper-signup}",
-          "{web-form}",
+          "{web-form,web-form-before-box}",
+          "{web-form-before-box}",
         ]);
         // Letters in every state, and every kind of event about them.
         expect(runSql(name, "SELECT DISTINCT status FROM letters ORDER BY 1")).toEqual([
@@ -393,9 +394,7 @@ describe.skipIf(process.env.NETLIFY === "true")("copying a database", () => {
           "yes asked",
           "yes following",
           "yes member",
-          "yes signed-up",
           "yes subscribed",
-          "yes wrote",
         ]);
         // Every way a broadcast's copy can go, and each agrees with its supporter's consent now: a copy still
         // to send says yes; one skipped as blocked or unsubscribed, bounced, or stopped after it arrived says
