@@ -25,7 +25,7 @@ import { requireStaff } from "@/lib/accounts/auth.server";
 import { staffBack } from "@/lib/staff-back";
 import { storedFilter } from "@/lib/stored-filters";
 import { POLITICIANS_LIST } from "@/lib/politicians/list-search";
-import { pageOf, toPoliticians } from "./action-checks";
+import { pageOf, toPoliticians } from "./action-checks.server";
 
 /** Politicians' IDs, as a component passes them: thrown when they aren't that (ownNumber). */
 function ownPoliticians(value: unknown): number[] {

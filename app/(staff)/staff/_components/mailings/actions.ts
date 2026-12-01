@@ -31,7 +31,7 @@ import { requireStaff } from "@/lib/accounts/auth.server";
 import { changeWatching } from "@/lib/email/watchers.server";
 import { now } from "@/lib/now";
 import { sendsAt } from "@/lib/staff-time";
-import { pageOf, toPoliticians } from "./action-checks";
+import { pageOf, toPoliticians } from "./action-checks.server";
 
 /** What draft `id` has attached, with the version that adding or taking off a file just made of it. */
 async function attachedAt(id: number, version: number) {
