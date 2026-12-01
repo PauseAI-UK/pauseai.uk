@@ -14,7 +14,7 @@ export const waitingRoomCopy = {
     link: (link: string) => `Thanks, and welcome! Here's the link to join our WhatsApp community: ${link}`,
     // Once, to someone whose reply is only a postcode or email, before anyone checks it.
     askWhy:
-      "⁂ Thanks! Could you also tell us a little about yourself and why you'd like to join? Then we'll send you the link.",
+      "Thanks! Could you also tell us a little about yourself and why you'd like to join? Then we'll send you the link.",
     // Once, to someone to check who writes again.
     checking: "Thanks, someone will check and get back to you soon.",
   },
