@@ -337,7 +337,7 @@ describe("SignupUploadPreview", () => {
 
   it("shows what would happen now, if things changed", async () => {
     const changed = { ...exampleSignupPlan, rows: exampleSignupPlan.rows.slice(1) };
-    await show({ finish: async () => ({ ok: true, changed }) });
+    await show({ finish: async () => ({ ok: false, reason: "changed", plan: changed }) });
     await button().click();
     await expect.element(page.getByText(words.changed)).toBeVisible();
     await expect.element(page.getByRole("button", { name: words.importNow(2, 0) })).toBeVisible();
@@ -345,7 +345,7 @@ describe("SignupUploadPreview", () => {
 
   it("keeps saying things changed when the preview runs again, until something else is chosen", async () => {
     const changed = { ...exampleSignupPlan, rows: exampleSignupPlan.rows.slice(1) };
-    const finish = async () => ({ ok: true as const, changed });
+    const finish = async () => ({ ok: false as const, reason: "changed" as const, plan: changed });
     const view = await show({ finish });
     await button().click();
     await expect.element(page.getByText(words.changed)).toBeVisible();

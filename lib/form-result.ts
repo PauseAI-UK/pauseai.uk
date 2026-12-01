@@ -12,8 +12,14 @@
  */
 export type Code<Codes extends string> = string extends Codes ? never : Codes;
 
-/** A form refused, and why. */
-export type Refused<Reason extends string> = { ok: false; reason: Code<Reason> };
+/**
+ * A form refused, and why, with `Detail`: what else the form needs to say
+ * it, such as the words an outside service gave, or what's changed since.
+ */
+export type Refused<Reason extends string, Detail extends object = object> = {
+  ok: false;
+  reason: Code<Reason>;
+} & Detail;
 
 /**
  * A form refused for what's in its fields: which ones, each with what's
@@ -25,12 +31,26 @@ export type RefusedFields<Reason extends string, Fields extends Record<string, s
 
 /**
  * What a form's server code answers: done, with `More` for the form, or
- * refused for one of `Reason`. With no reason (`never`), it's only ever done.
+ * refused for one of `Reason`, with `Details` for the reasons that carry
+ * more, by reason. With no reason (`never`), it's only ever done.
  */
-export type FormResult<Reason extends string, More extends object = object> =
-  ({ ok: true } & More) | ([Reason] extends [never] ? never : Refused<Reason>);
+export type FormResult<
+  Reason extends string,
+  More extends object = object,
+  Details extends { [R in Reason]?: object } = object,
+> = ({ ok: true } & More) | ([Reason] extends [never] ? never : RefusedFor<Reason, Details>);
 
-/** Refuses a form, for `reason`. */
-export function refused<const Reason extends string>(reason: Code<Reason>): Refused<Reason> {
-  return { ok: false, reason };
+/** A refusal for each of `Reason`, each with its `Details`, if it has any. */
+type RefusedFor<Reason extends string, Details> = [keyof Details] extends [never]
+  ? Refused<Reason>
+  : Reason extends keyof Details
+    ? Refused<Reason, NonNullable<Details[Reason]>>
+    : Refused<Reason>;
+
+/** Refuses a form, for `reason`, with `detail` for the form to say it with. */
+export function refused<const Reason extends string, const Detail extends object = object>(
+  reason: Code<Reason>,
+  detail?: Detail,
+): Refused<Reason, Detail> {
+  return { ...(detail as Detail), ok: false, reason };
 }

@@ -37,7 +37,7 @@ export function broadcastActions(log: (name: string) => (...args: unknown[]) => 
     deleteDraft: logged("deleteBroadcastDraft", { ok: true as const }),
     changeConsent: logged("changeBroadcastConsentNow", { ok: true as const, version: 5 }),
     create: logged("newBroadcastWith", { ok: true as const }),
-    submitTemplate: logged("submitTemplateNow", { ok: true as const, taken: true as const }),
+    submitTemplate: logged("submitTemplateNow", { ok: true as const }),
     withdrawTemplate: logged("withdrawTemplateNow", { ok: true as const }),
     deleteTemplate: logged("deleteTemplateNow", { ok: true as const }),
     linkCard: logged("linkCardFor", { ok: true as const, card: exampleLinkCard }),

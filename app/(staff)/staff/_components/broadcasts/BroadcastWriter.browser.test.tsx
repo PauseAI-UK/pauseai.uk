@@ -57,11 +57,11 @@ function fakeActions() {
     attach: action(() => ({ ok: true, version: ++version, attachments: [] })),
     detach: action(() => ({ ok: true, version: ++version, attachments: [] })),
     sendTest: action(() => ({ ok: true, to: "me@pauseai.uk" })),
-    schedule: action(() => ({ ok: true, scheduled: true })),
+    schedule: action(() => ({ ok: true })),
     deleteDraft: vi.fn(async () => ({ ok: true })),
     changeConsent: action(() => ({ ok: true, version: ++version })),
     create: vi.fn(async () => ({ ok: true })),
-    submitTemplate: action(() => ({ ok: true, taken: true })),
+    submitTemplate: action(() => ({ ok: true })),
     withdrawTemplate: action(() => ({ ok: true })),
     deleteTemplate: action(() => ({ ok: true })),
     linkCard: vi.fn(async (url: string) => ({
@@ -1151,10 +1151,10 @@ describe("BroadcastWriter, by text", () => {
     await expect.element(button(copy.submitTemplate)).toBeEnabled();
     expect(navigation.pushed).toEqual([]);
     // WhatsApp didn't take them: its reason, or that it gave none.
-    actions.submitTemplate.mockResolvedValue({ ok: true, taken: false, said: "Invalid parameter" });
+    actions.submitTemplate.mockResolvedValue({ ok: false, reason: "not-taken", said: "Invalid parameter" });
     await button(copy.submitTemplate).click();
     await expect.element(page.getByRole("alert")).toHaveTextContent(copy.submitFailed("Invalid parameter"));
-    actions.submitTemplate.mockResolvedValue({ ok: true, taken: false, said: null });
+    actions.submitTemplate.mockResolvedValue({ ok: false, reason: "not-taken", said: null });
     await button(copy.submitTemplate).click();
     await expect.element(page.getByRole("alert")).toHaveTextContent(copy.submitFailed(null));
     // The action itself broke.
@@ -1165,7 +1165,7 @@ describe("BroadcastWriter, by text", () => {
     // Sent: the draft is brought back as sent, at its top, where a strip says so; it goes nowhere else.
     const refreshes = navigation.refreshes;
     window.scrollTo({ top: 400, behavior: "instant" });
-    actions.submitTemplate.mockResolvedValue({ ok: true, taken: true });
+    actions.submitTemplate.mockResolvedValue({ ok: true });
     await button(copy.submitTemplate).click();
     await vi.waitFor(() => expect(navigation.refreshes).toBe(refreshes + 1), WAIT);
     expect(window.scrollY).toBe(0);
@@ -1185,7 +1185,7 @@ describe("BroadcastWriter, by text", () => {
     const actions = await renderWriter({
       draft: { ...exampleBroadcastText, title: "Hi there", body: exampleTextWords },
     });
-    actions.schedule.mockResolvedValue({ ok: true, scheduled: false, said: "Bad" });
+    actions.schedule.mockResolvedValue({ ok: false, reason: "not-taken", said: "Bad" });
     await button(copy.schedule(412, "text")).click();
     await expect.element(page.getByRole("alert")).toHaveTextContent(copy.submitFailed("Bad"));
     await expect.element(button(copy.schedule(412, "text"))).toBeEnabled();

@@ -248,6 +248,9 @@ async function finishWhatsappUpload(plan: SignupPlan, by: string): Promise<{ upl
 /** A file gone in, by its upload's ID; or one that can no longer go in as shown, with what it would do now. */
 export type SignupUploadDone = { uploadId: number } | { changed: SignupPlan };
 
+/** What the import's action answers with its refusal when the file can no longer go in as shown: what it would do now. */
+export type SignupUploadChanged = { changed: { plan: SignupPlan } };
+
 /** What finishing a file came to: that, or why it can't be read or its choices don't fit it. */
 export type SignupUploadFinished = SignupUploadDone | SignupUploadRefused;
 

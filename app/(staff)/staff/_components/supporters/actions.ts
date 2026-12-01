@@ -15,7 +15,7 @@ import type { SignupPlan, SignupUploadInput } from "@/lib/supporters/signup-csv"
 import {
   finishSignupUpload,
   planSignupUpload,
-  type SignupUploadDone,
+  type SignupUploadChanged,
   type SignupUploadRefused,
 } from "@/lib/supporters/signup-uploads.server";
 
@@ -62,13 +62,17 @@ export async function previewSignupUpload(
   return "ok" in plan ? badChoice(plan) : { ok: true, plan };
 }
 
-/** Imports a file, if it would still do what `signature`'s preview showed; if not, answers what it would do now. */
+/**
+ * Imports a file, if it would still do what `signature`'s preview showed; if
+ * not, it's refused as "changed", with what it would do now.
+ */
 export async function importSignupUpload(
   input: SignupUploadInput,
   signature: string,
-): Promise<FormResult<"bad-choice", SignupUploadDone>> {
+): Promise<FormResult<"bad-choice" | "changed", { uploadId: number }, SignupUploadChanged>> {
   const { email } = await requireStaff("supporters");
   const finished = await finishSignupUpload(input, signature, email);
   revalidatePath("/staff/supporters");
-  return "ok" in finished ? badChoice(finished) : { ok: true, ...finished };
+  if ("ok" in finished) return badChoice(finished);
+  return "changed" in finished ? refused("changed", { plan: finished.changed }) : { ok: true, ...finished };
 }

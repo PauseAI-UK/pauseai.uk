@@ -39,12 +39,7 @@ import {
   type MailingDoc,
 } from "@/lib/mailings/doc";
 import { named } from "@/lib/email-parsing/addresses";
-import type {
-  BroadcastScheduled,
-  TemplateDeleteResult,
-  TemplateRefusal,
-  TemplateTaken,
-} from "@/lib/broadcasts/drafts.server";
+import type { NotTaken, TemplateDeleteResult, TemplateRefusal } from "@/lib/broadcasts/drafts.server";
 import type {
   TemplateUses,
   WhatsAppTemplate,
@@ -176,7 +171,10 @@ export type BroadcastWriterActions = DraftActions & {
   /** Sends `to` a test copy, filled in for a made-up recipient meeting `meets` (fakeRecipient); says where it went. */
   sendTest: (id: number, meets: string[], to: string) => Promise<FormResult<"gone" | "not-sent", { to: string }>>;
   /** Schedules it; not scheduled as WhatsApp didn't take the new words scheduling sends it, says what WhatsApp said. */
-  schedule: (id: number, version: number) => Promise<FormResult<SaveRefusal | TemplateRefusal, BroadcastScheduled>>;
+  schedule: (
+    id: number,
+    version: number,
+  ) => Promise<FormResult<SaveRefusal | TemplateRefusal | "not-taken", object, NotTaken>>;
   /** Deletes the draft, and goes to the list of broadcasts. */
   deleteDraft: (form: FormData) => Promise<FormResult<never>>;
   /** Changes the Consent a draft goes under; says the draft's version it made. */
@@ -184,7 +182,7 @@ export type BroadcastWriterActions = DraftActions & {
   /** Makes a draft under a Consent, from New broadcast, and opens it. */
   create: (consent: string) => Promise<FormResult<never>>;
   /** Sends a text's new words to WhatsApp for approval, by the name they're given; says whether it took them. */
-  submitTemplate: (id: number) => Promise<FormResult<TemplateRefusal, TemplateTaken>>;
+  submitTemplate: (id: number) => Promise<FormResult<TemplateRefusal | "not-taken", object, NotTaken>>;
   /** Takes them back, so they can be changed. */
   withdrawTemplate: (id: number) => Promise<FormResult<"gone">>;
   /** Deletes an approved template no broadcast has, from WhatsApp too. */
@@ -727,8 +725,10 @@ export default function BroadcastWriter({
       done: (result) => {
         // An outdated page says so over the draft, not here.
         if (!result) return;
-        if (!result.ok) return setSubmitError(copy.submitRefused[result.reason]);
-        if (!result.taken) return setSubmitError(copy.submitFailed(result.said));
+        if (!result.ok)
+          return setSubmitError(
+            result.reason === "not-taken" ? copy.submitFailed(result.said) : copy.submitRefused[result.reason],
+          );
         // It stays on the draft, brought back as sent, its top in view, where a strip says it's waiting for WhatsApp.
         setSubmitted(true);
         router.refresh();
@@ -1109,9 +1109,10 @@ export default function BroadcastWriter({
     if (!result.ok) {
       if (result.reason === "gone" || result.reason === "not-draft") tell(copy.refusals.draft.gone);
       else if (result.reason === "conflict") conflicted();
+      else if (result.reason === "not-taken") setScheduleError(copy.submitFailed(result.said));
       else setScheduleError(copy.submitRefused[result.reason]);
-    } else if (!result.scheduled) setScheduleError(copy.submitFailed(result.said));
-    return { ok: result.ok && result.scheduled };
+    }
+    return { ok: result.ok };
   };
   const wordsEditor = (labelledBy: string) => (
     // Made anew with what a reload kept, as it reads its words once.

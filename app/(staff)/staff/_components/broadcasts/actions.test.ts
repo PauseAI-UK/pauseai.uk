@@ -402,10 +402,10 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
     vi.mocked(scheduleBroadcast).mockResolvedValueOnce({ scheduled: false, submit: "already" });
     expect(await scheduleBroadcastNow(id, 3)).toEqual({ ok: false, reason: "already" });
     vi.mocked(scheduleBroadcast).mockResolvedValueOnce({ scheduled: false, submit: { failed: "Bad" } });
-    expect(await scheduleBroadcastNow(id, 3)).toEqual({ ok: true, scheduled: false, said: "Bad" });
+    expect(await scheduleBroadcastNow(id, 3)).toEqual({ ok: false, reason: "not-taken", said: "Bad" });
     expect((await getWrittenBroadcast(id))!.state).toBe("draft");
     vi.mocked(revalidatePath).mockClear();
-    expect(await scheduleBroadcastNow(id, 3)).toEqual({ ok: true, scheduled: true });
+    expect(await scheduleBroadcastNow(id, 3)).toEqual({ ok: true });
     expect(revalidatePath.mock.calls).toEqual([["/staff/broadcasts"]]);
     expect(await scheduleBroadcastNow(id, 3)).toEqual({ ok: false, reason: "not-draft" });
   });
@@ -484,9 +484,9 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
     const id = await draft(TEXT);
     await saveBroadcast(id, 1, { body: EVENT_WORDS, title: "See you there.", dueAt: FUTURE });
     vi.mocked(submitTemplate).mockResolvedValueOnce({ failed: "Bad" });
-    expect(await submitTemplateNow(id)).toEqual({ ok: true, taken: false, said: "Bad" });
+    expect(await submitTemplateNow(id)).toEqual({ ok: false, reason: "not-taken", said: "Bad" });
     // As fixture builds' WhatsApp takes them.
-    expect(await submitTemplateNow(id)).toEqual({ ok: true, taken: true });
+    expect(await submitTemplateNow(id)).toEqual({ ok: true });
     expect((await getWrittenBroadcast(id))!.variant).toMatchObject({ status: "pending" });
   });
 
