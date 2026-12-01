@@ -10,10 +10,10 @@ export const accountsNoticeGallery: Example[] = [
     file: "app/(staff)/staff/_components/accounts/AccountsNotice.tsx",
     variants: [
       {
-        label: "Just after a removal: what it leaves them",
+        label: "A change refused: the last admin",
         render: () => (
           <StaffPage as="div">
-            <AccountsNotice notice="removed" />
+            <AccountsNotice notice="last-admin" />
           </StaffPage>
         ),
       },
