@@ -8,7 +8,7 @@ import { send } from "@/lib/email/sending.server";
 import { notifyDomain } from "@/lib/server/outside-services/postmark.server";
 import { replyToAll, staffLink } from "@/lib/email/notifications.server";
 import { staffAddressLine } from "@/lib/email/staff-address.server";
-import { eventsCopy } from "./copy";
+import { eventEmailsCopy } from "./sent-copy";
 
 // Who on staff owns each of our events on Luma (event_owners), and the link
 // to its Google Doc (event_docs), which anyone can set. Only our own events:
@@ -37,7 +37,7 @@ async function tellOwner(
   const to = owner;
   const cc = previous && previous !== owner ? previous : null;
   const events = await listEvents(ids);
-  const copy = eventsCopy.events.ownerEmail;
+  const copy = eventEmailsCopy.ownerEmail;
   const filter = events.length === 1 ? ["q", events[0].name] : ["owner", owner];
   const link = staffLink(`/staff/events?${new URLSearchParams([filter])}`, undefined);
   const toLine = await staffAddressLine(to);

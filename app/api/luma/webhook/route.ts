@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { type LumaWebhook, recordLumaWebhook, signedByLuma } from "@/lib/events/luma-webhooks.server";
 import { note, problem } from "@/lib/server/problems.server";
 import { parseJsonIfAny } from "@/lib/server/json.server";
-import { eventProblems } from "@/lib/events/copy";
+import { eventProblems } from "@/lib/events/sent-copy";
 
 /**
  * Luma's webhook: someone unsubscribed from the calendar's emails, or

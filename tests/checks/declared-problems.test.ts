@@ -5,8 +5,8 @@ import { parse, siteSources } from "./server-code";
 // A problem is one a feature has declared (defineProblems in lib/problems.ts),
 // so it has a code, which a run's alert knows it by, and values that the
 // types keep free of names and addresses. This holds what the types can't:
-// that two features don't declare under one name, so no two problems share a
-// code; and that each declared problem is reported somewhere, so the list of
+// that no two problems share a code, though a feature may declare its
+// problems in several files; and that each declared problem is reported somewhere, so the list of
 // what can go wrong stays true.
 
 type Declaration = { feature: string; name: string; problems: string[] };
@@ -75,13 +75,13 @@ describe("declared problems", { timeout: 60_000 }, () => {
     expect([...calls(source)]).toEqual(["letterProblems.notSent"]);
   });
 
-  it("no two features declare under one name, and every declared problem is reported somewhere", () => {
+  it("no two problems share a code, and every declared problem is reported somewhere", () => {
     const sources = siteSources();
     const declared = sources.flatMap(declarations);
-    const features = declared.map(({ feature }) => feature);
+    const codes = declared.flatMap(({ feature, problems }) => problems.map((problem) => `${feature}.${problem}`));
     expect(
-      features.filter((feature, at) => features.indexOf(feature) !== at),
-      "a problem's code is its feature's name and its own, so two declarations under one name could clash",
+      codes.filter((code, at) => codes.indexOf(code) !== at),
+      "a problem's code is its feature's name and its own, so each name is used once in a feature",
     ).toEqual([]);
     const called = new Set(sources.flatMap((source) => [...calls(source)]));
     const unused = declared.flatMap(({ name, problems }) =>

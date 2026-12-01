@@ -4,7 +4,7 @@ import { stripeFake } from "@/lib/server/fixtures/fakes/stripe";
 import { outsideFetch, type Outside } from "./outside-fetch.server";
 import { orFallback } from "./fallback.server";
 import { outsideJson } from "./outside-failure.server";
-import { serverProblems } from "@/lib/server/copy";
+import { stripeProblems } from "@/lib/server/outside-services/stripe-copy";
 
 const STRIPE: Outside = { service: "stripe", fake: stripeFake };
 
@@ -46,7 +46,7 @@ export async function getThankedDonors(): Promise<ThankedDonor[]> {
   const key = config.stripeWallOfThanksKey;
   if (!key) return [];
 
-  return orFallback(serverProblems.stripeDown(), [], async () => {
+  return orFallback(stripeProblems.stripeDown(), [], async () => {
     const sessions = await list<CheckoutSession>(key, "checkout/sessions", { status: "complete" });
     if (!sessions) return [];
     const payments = (await list<PaymentIntent>(key, "payment_intents", {})) ?? [];

@@ -20,7 +20,7 @@ import SupporterDetails from "../../../_components/supporters/SupporterDetails";
 import { supporterOneOffs } from "@/lib/letters/one-off-emails.server";
 import { OneOffTable } from "../../../_components/letters/OneOffList";
 import Page from "../../../_components/ui/Page";
-import { joiningReason } from "@/lib/broadcasts/waiting-room.server";
+import { joiningReason } from "@/lib/broadcasts/waiting-room-reply.server";
 
 type Params = { params: Promise<{ id: string }> };
 

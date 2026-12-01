@@ -1,5 +1,5 @@
 import "server-only";
-import { serverProblems } from "@/lib/server/copy";
+import { placesProblems } from "@/lib/server/outside-services/places-copy";
 import { orFallback } from "@/lib/server/outside-services/fallback.server";
 import { whereLinkLeads } from "@/lib/server/outside-services/google-maps.server";
 import { photonAt, searchPhoton } from "@/lib/server/outside-services/photon.server";
@@ -15,12 +15,12 @@ const HOPS = 3;
 
 /** The places that match some words, or none when Photon can't be asked. */
 async function search(words: string): Promise<Place[]> {
-  return orFallback(serverProblems.photonDown(), [], () => searchPhoton(words));
+  return orFallback(placesProblems.photonDown(), [], () => searchPhoton(words));
 }
 
 /** The full link a short one leads to, or null when it leads nowhere or Google can't be asked. */
 async function followed(link: string): Promise<string | null> {
-  return orFallback(serverProblems.mapsLinkUnfollowed(), null, async () => {
+  return orFallback(placesProblems.mapsLinkUnfollowed(), null, async () => {
     let at: string | null = link;
     for (let hop = 0; at && isShortMapsLink(at) && hop < HOPS; hop++) at = await whereLinkLeads(at);
     return at;
@@ -35,7 +35,7 @@ async function followed(link: string): Promise<string | null> {
  * empty when Photon knows none or can't be asked, for staff to fill in.
  */
 async function placeAt(point: Point, linkName: string | undefined): Promise<Place> {
-  const found = await orFallback(serverProblems.photonDown(), null, () => photonAt(point.latitude, point.longitude));
+  const found = await orFallback(placesProblems.photonDown(), null, () => photonAt(point.latitude, point.longitude));
   const address = found?.address ?? "";
   const name = linkName?.split(",")[0].trim() || found?.name || address.split(",")[0];
   return { name, address, ...point };

@@ -6,9 +6,10 @@ import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
 import { startRunning } from "@/lib/server/import-runs.server";
 import type { KeptError } from "@/lib/server/problems.server";
-import { ANOTHER_RUNNING, runJob } from "@/lib/jobs/jobs.server";
+import { runJob } from "@/lib/jobs/jobs.server";
+import { ANOTHER_RUNNING } from "@/lib/jobs/job-run.server";
 import { importLuma } from "./luma-import.server";
-import { eventProblems } from "./copy";
+import { eventProblems } from "./sent-copy";
 import { outsideId } from "@/lib/problems";
 import { supporterProblems } from "@/lib/supporters/copy";
 

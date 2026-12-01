@@ -6,7 +6,7 @@ import { outsideJson } from "./outside-failure.server";
 import { turnstileFake } from "@/lib/server/fixtures/fakes/turnstile";
 import { outsideFetch, type Outside } from "./outside-fetch.server";
 import { note, problem } from "../problems.server";
-import { serverProblems } from "@/lib/server/copy";
+import { turnstileProblems } from "@/lib/server/outside-services/turnstile-copy";
 
 const TURNSTILE: Outside = { service: "turnstile", fake: turnstileFake };
 
@@ -35,16 +35,16 @@ async function verifyTurnstile(token: string | undefined): Promise<SpamReason | 
   }
   if (!secret) {
     if (isDev()) return undefined;
-    problem(serverProblems.turnstileUnset());
+    problem(turnstileProblems.turnstileUnset());
     return "spam-unavailable";
   }
   if (!isDev() && TEST_SECRET.test(secret)) {
-    problem(serverProblems.turnstileTestKey());
+    problem(turnstileProblems.turnstileTestKey());
     return "spam-misconfigured";
   }
   if (!token) return "spam-wait";
 
-  return orFallback(serverProblems.turnstileDown(), "spam-unreachable" as const, async () => {
+  return orFallback(turnstileProblems.turnstileDown(), "spam-unreachable" as const, async () => {
     const res = await outsideFetch(TURNSTILE, VERIFY_URL, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },

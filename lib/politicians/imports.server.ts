@@ -425,6 +425,13 @@ export async function importPoliticians(body: Body, startedBy: string): Promise<
   return done;
 }
 
+/** A body's import as a scheduled run answers it: its status and how many changed. */
+export async function importBodyCounts(body: Body, startedBy: string) {
+  const { status, result } = await importPoliticians(body, startedBy);
+  const { added, changed, left } = result.changes;
+  return { status, added: added.length, changed: changed.length, left: left.length };
+}
+
 /** Whether a job is a body's import. */
 export function isPoliticianImport(job: string): job is PoliticianImportJob {
   return Object.hasOwn(BODY_OF, job);

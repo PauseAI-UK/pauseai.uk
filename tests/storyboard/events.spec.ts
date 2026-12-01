@@ -12,6 +12,7 @@ import { BASE, expect, frame, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
 import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
 import { eventsCopy } from "@/app/(staff)/staff/_components/events/copy";
+import { eventEmailsCopy } from "@/lib/events/sent-copy";
 import { supportersCopy } from "@/app/(staff)/staff/_components/supporters/copy";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 
@@ -105,12 +106,12 @@ test("Tagging new events on Luma", async ({ page, request, flowDatabase }) => {
   const oxford = page.getByRole("row").filter({ hasText: "Pub social in the city" });
   await expect(oxford.getByText("Oxford", { exact: true }).last()).toBeVisible();
   await expect(page.getByRole("list", { name: emailCopy.notificationStrips.label })).toContainText(
-    copy.untagged.title(unclear),
+    eventEmailsCopy.untagged.title(unclear),
   );
   await frame(page, "The new events, one tagged, the other to tag");
 
   story("The notification inbox is asked to look at it, once.");
-  const asked = newestEmail((one) => one.Subject === copy.untagged.title(unclear))!;
+  const asked = newestEmail((one) => one.Subject === eventEmailsCopy.untagged.title(unclear))!;
   expect(asked.To).toBe(TO_NOTIFICATIONS);
   await emailFrame(page, asked, "The email asking about the other");
 });

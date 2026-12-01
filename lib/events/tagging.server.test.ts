@@ -4,7 +4,7 @@ import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
 import { query } from "@/lib/server/db.server";
 import { tagUpcomingEvents } from "./tagging.server";
-import { eventProblems } from "./copy";
+import { eventProblems } from "./sent-copy";
 import { publicText } from "@/lib/problems";
 
 // Luma's binding as it is, with listing and applying tags stood in for, so a test can have each throw what Luma never would.

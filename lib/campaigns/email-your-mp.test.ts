@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { campaignBySlug, campaignForAsk, campaigns } from "@/lib/content/email-your-mp";
+import { campaignBySlug, campaigns } from "@/lib/content/email-your-mp";
 import { exampleLetters } from "@/app/(site)/campaigns/_components/draft.examples";
 import {
   addressLines,
@@ -50,12 +50,6 @@ describe("campaigns", () => {
   it("leaves campaigns nobody has done out of the staff interface, which records their asks", () => {
     expect(trackedCampaigns).toEqual([letterToPm]);
     expect(trackedAsks).toEqual(["frontier-ai-letter"]);
-  });
-
-  it("finds the campaign that makes an ask", () => {
-    expect(campaignForAsk("frontier-ai-letter")).toBe(letterToPm);
-    expect(campaignForAsk("controlai-letter")).toBeUndefined();
-    expect(campaignForAsk("deepmind-letter")).toBeUndefined();
   });
 
   it("ends with a campaign nobody has done, so there's always one to move on to", () => {

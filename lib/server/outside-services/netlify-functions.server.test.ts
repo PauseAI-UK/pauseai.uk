@@ -2,7 +2,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/tests/fixtures/msw";
 import { startLumaImport } from "./netlify-functions.server";
-import { serverProblems } from "@/lib/server/copy";
+import { netlifyFunctionProblems } from "@/lib/server/outside-services/netlify-functions-copy";
 
 const BACKGROUND = "https://pauseai.uk/.netlify/functions/run-job-background";
 
@@ -43,7 +43,7 @@ describe("startLumaImport", () => {
     vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
     vi.stubEnv("CRON_SECRET", "secret");
     await startLumaImport();
-    expect(error).toHaveBeenCalledWith(serverProblems.lumaImportNotStarted().what, "Netlify answered 401");
+    expect(error).toHaveBeenCalledWith(netlifyFunctionProblems.lumaImportNotStarted().what, "Netlify answered 401");
   });
 
   it("never throws when it can't start it, as the next scheduled run does it anyway", async () => {

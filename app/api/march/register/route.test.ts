@@ -5,6 +5,7 @@ import { describeWithDatabase, useTestDatabase, withDatabaseDown } from "@/tests
 import { server } from "@/tests/fixtures/msw";
 import { POST } from "./route";
 import { serverProblems } from "@/lib/server/copy";
+import { lumaProblems } from "@/lib/server/outside-services/luma-copy";
 
 /** Posts a body, JSON unless it's a string already, and reads the answer. */
 async function registerForMarch(body: unknown) {
@@ -145,7 +146,7 @@ describeWithDatabase("POST /api/march/register", () => {
       reason: "luma-failed",
     });
     expect(console.error).toHaveBeenCalledWith(
-      serverProblems.lumaRefusedGuest().what,
+      lumaProblems.lumaRefusedGuest().what,
       'Luma answered 500: {"message":"Fixture failure"}',
     );
   });

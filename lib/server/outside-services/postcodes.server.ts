@@ -5,7 +5,7 @@ import { postcodesFake } from "@/lib/server/fixtures/fakes/postcodes";
 import { outsideFetch, type Outside } from "./outside-fetch.server";
 import { orFallback } from "./fallback.server";
 import { outsideJson, refusal } from "./outside-failure.server";
-import { serverProblems } from "@/lib/server/copy";
+import { postcodesProblems } from "@/lib/server/outside-services/postcodes-copy";
 
 const POSTCODES: Outside = { service: "postcodes", fake: postcodesFake };
 
@@ -32,7 +32,7 @@ function constituencyOf(result: Record<string, unknown> | undefined): PostcodeCo
 }
 
 export async function constituencyForPostcode(postcode: string): Promise<ConstituencyResult> {
-  return orFallback(serverProblems.postcodesDown(), { ok: false, reason: "failed" }, async () => {
+  return orFallback(postcodesProblems.postcodesDown(), { ok: false, reason: "failed" }, async () => {
     const res = await outsideFetch(POSTCODES, `https://api.postcodes.io/postcodes/${encodeURIComponent(postcode)}`);
     if (res.status === 404) return { ok: false, reason: "not-found" };
     if (!res.ok) return { ok: false, reason: "failed" };
@@ -59,7 +59,7 @@ export type PostcodePlaceResult = FormResult<"not-found" | "failed", { place: Pl
  */
 export async function placeForPostcode(postcode: string): Promise<PostcodePlaceResult> {
   const code = postcode.trim();
-  return orFallback(serverProblems.postcodesDown(), { ok: false, reason: "failed" }, async () => {
+  return orFallback(postcodesProblems.postcodesDown(), { ok: false, reason: "failed" }, async () => {
     const full = await placeAt(`postcodes/${encodeURIComponent(code)}`, code);
     if (full.ok || full.reason === "failed") return full;
     return await placeAt(`outcodes/${encodeURIComponent(code)}`, code);
@@ -184,7 +184,7 @@ export async function placeFor(text: string): Promise<FoundPlace | null | "faile
   const postcode = await placeForPostcode(text);
   if (postcode.ok) return { ...postcode.place, place: postcode.name, country: null };
   if (postcode.reason === "failed") return "failed";
-  return orFallback(serverProblems.postcodesDown(), "failed", async () => {
+  return orFallback(postcodesProblems.postcodesDown(), "failed", async () => {
     return await placeNamed(text.trim());
   });
 }

@@ -7,7 +7,7 @@ import { OutsideFailure, outsideJson, refusal } from "./outside-failure.server";
 import { lumaFake } from "@/lib/server/fixtures/fakes/luma";
 import { outsideFetch, type Outside } from "./outside-fetch.server";
 import { problem } from "../problems.server";
-import { serverProblems } from "@/lib/server/copy";
+import { lumaProblems } from "@/lib/server/outside-services/luma-copy";
 
 const LUMA: Outside = { service: "luma", fake: lumaFake };
 
@@ -72,7 +72,7 @@ export async function getSourceCounts(
   since?: Date,
   until?: Date,
 ): Promise<SourceCounts | null> {
-  return orFallback(serverProblems.lumaGuestsDown(), null, async () => {
+  return orFallback(lumaProblems.lumaGuestsDown(), null, async () => {
     const entries: GuestEntry[] = [];
     let cursor: string | undefined;
     do {
@@ -112,7 +112,7 @@ const GUEST_COUNT_REVALIDATE = 60;
 export async function getEventGuestCount(eventId: string): Promise<number | null> {
   const key = config.lumaApiKey;
   if (!key) return null;
-  return orFallback(serverProblems.lumaGuestsDown(), null, async () => {
+  return orFallback(lumaProblems.lumaGuestsDown(), null, async () => {
     const res = await outsideFetch(
       LUMA,
       `https://public-api.luma.com/v1/events/get?${new URLSearchParams({ event_id: eventId })}`,
@@ -221,7 +221,7 @@ export async function addLumaGuest(
     return skipped ? { status: "skipped" } : { status: "added" };
   } catch (error) {
     // Whatever went wrong, the visitor is told it failed: a bug of ours here is reported like Luma failing.
-    problem(serverProblems.lumaRefusedGuest(), error);
+    problem(lumaProblems.lumaRefusedGuest(), error);
     return { status: "failed" };
   }
 }
@@ -266,7 +266,7 @@ async function addBatch(
   guests: { name: string; email: string }[],
   key: string,
 ): Promise<Set<string> | "failed"> {
-  return orFallback(serverProblems.lumaRefusedGuest(), "failed", async () => {
+  return orFallback(lumaProblems.lumaRefusedGuest(), "failed", async () => {
     const res = await outsideFetch(LUMA, ADD_GUESTS_URL, {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json", "x-luma-api-key": key },
