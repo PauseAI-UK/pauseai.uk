@@ -33,6 +33,15 @@ export const NOTIFICATION_KINDS = {
     page: "mailings",
     counts: "replies",
   },
+  /** Replies to a broadcast, by email or text, waiting for staff to answer them, or say there's nothing to do. */
+  "broadcast-replies": {
+    category: "broadcasts",
+    sort: "to do",
+    red: false,
+    mustReach: false,
+    page: "broadcasts",
+    counts: "replies",
+  },
 } as const satisfies Record<string, NotificationKind>;
 
 export type NotificationKindName = keyof typeof NOTIFICATION_KINDS;

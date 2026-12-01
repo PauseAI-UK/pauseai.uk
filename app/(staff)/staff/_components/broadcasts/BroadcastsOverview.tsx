@@ -49,7 +49,15 @@ const LOOK: OverviewLook<BroadcastSummary> = {
     broadcast.channel === "text" ? textSender(broadcast.fromName!, broadcast.sentFrom!) : undefined,
 };
 
-/** The list of broadcasts, emails and texts together, as the list of mailings is, each row with its channel. */
-export default function BroadcastsOverview({ groups, now }: { groups: MailingGroup<BroadcastSummary>[]; now: string }) {
-  return <MailingsOverview groups={groups} now={now} look={LOOK} />;
+/** The list of broadcasts, emails and texts together, as the list of mailings is, each row with its channel, and with replies `waiting` marked. */
+export default function BroadcastsOverview({
+  groups,
+  now,
+  waiting,
+}: {
+  groups: MailingGroup<BroadcastSummary>[];
+  now: string;
+  waiting?: Record<string, "yours" | "others">;
+}) {
+  return <MailingsOverview groups={groups} now={now} look={LOOK} waiting={waiting} />;
 }

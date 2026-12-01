@@ -1,7 +1,7 @@
 import "server-only";
 import { query } from "@/lib/server/db.server";
 import { staffLink } from "@/lib/email/notifications.server";
-import { ended, notify, type OpenKind } from "@/lib/email/notify.server";
+import { countedReplies, type OpenKind } from "@/lib/email/notify.server";
 import { replyToCheck } from "@/lib/letters/copy-states";
 import { mailingsCopy } from "./copy";
 
@@ -37,13 +37,5 @@ export async function countMailingReplies(request: Request | undefined): Promise
      FROM letter_replies r JOIN letters_from_pauseai p ON p.id = r.letter_id JOIN mailings m ON m.id = p.mailing_id
      WHERE ${replyToCheck("m.ask")} GROUP BY m.id ORDER BY m.id`,
   );
-  for (const { mailingId, replies } of waiting) {
-    await notify(mailingReplies, { mailing: mailingId }, { replies }, request);
-  }
-  const open = await query<{ mailingId: number }>(
-    `SELECT mailing_id::int AS "mailingId" FROM notifications
-     WHERE kind = 'mailing-replies' AND ended_at IS NULL AND mailing_id <> ALL($1::bigint[]) ORDER BY mailing_id`,
-    [waiting.map((mailing) => mailing.mailingId)],
-  );
-  for (const { mailingId } of open) await ended("mailing-replies", { mailing: mailingId });
+  await countedReplies(mailingReplies, waiting, request);
 }

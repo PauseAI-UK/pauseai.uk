@@ -1734,5 +1734,10 @@ WHERE NOT r.from_us AND NOT r.from_supporter
   AND NOT EXISTS (SELECT 1 FROM ask_statuses s JOIN letters sl ON sl.notable_person_id = s.notable_person_id
     WHERE sl.id = r.letter_id AND s.ask = m.ask AND s.updated_at >= r.at AND s.updated_by LIKE '%@%')
 GROUP BY m.id;
+INSERT INTO notifications (kind, mailing_id, facts, opened_at)
+SELECT 'broadcast-replies', c.mailing_id, jsonb_build_object('replies', count(*)), min(r.received_at)
+FROM broadcast_replies r JOIN broadcast_messages c ON c.id = r.message_id
+WHERE r.outcome IS NULL AND NOT r.automatic
+GROUP BY c.mailing_id;
 INSERT INTO notification_sends (notification_id, channel, recipient, sent_at)
 SELECT id, 'email', 'fixture-notifications@pauseai.uk', opened_at FROM notifications;

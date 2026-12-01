@@ -29,7 +29,6 @@ import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
 import { emailCopy } from "@/lib/email/copy";
 import { emailCopy as emailPages } from "@/app/(staff)/staff/_components/email/copy";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
-import { dashboardCopy } from "@/app/(staff)/staff/_components/dashboard/copy";
 
 export const section: Section = { name: "Broadcasts to supporters", part: "Staff pages", order: 45 };
 
@@ -1300,25 +1299,28 @@ test("A reply to a text left waiting", async ({ page, request, flowDatabase }) =
   await expect(page.getByRole("button", { name: watching.name(true, 3) })).toBeVisible();
   await frame(page, "Sam watching too");
   story(
-    "A supporter answers it, and two hours on nobody has dealt with their reply. WhatsApp lets us answer only within a day, so the next sending run emails the notification inbox about it, copied to everyone watching.",
+    "A supporter answers it. WhatsApp lets us answer only within a day, so the notification inbox gets an email at once, copied to everyone watching.",
   );
   await postWhatsAppWebhook(
     request,
     BASE,
     messageFrom(sent.number, "wamid.flow-waiting", sent.wamid, { text: "Is there step-free access?" }),
   );
-  runSql(
-    flowDatabase,
-    `UPDATE broadcast_replies SET received_at = received_at - interval '3 hours' WHERE provider_message_id = 'wamid.flow-waiting'`,
-  );
-  await runSending(request);
-  const words = broadcastsCopy.notifications.textsWaiting;
-  // No other flow leaves a text reply waiting, so this subject is this flow's.
+  const words = broadcastsCopy.notifications.repliesWaiting;
+  // No other flow's broadcast has this title, so this subject is this flow's.
   const alert = newestEmail((email) => email.Subject === words.subject(1, "PauseCon doors"))!;
   expect(alert.Cc).toContain(SAM);
   expect(alert.Cc).toContain("jo@pauseai.uk");
   expect(alert.Cc).toContain(staffEmail());
   await emailFrame(page, alert, "The email staff get, copied to the three watching");
+  story(
+    "On Broadcasts, the text wears a pill saying a reply waits, and the sidebar counts it beside Broadcasts, both orange, as Sam watches it.",
+  );
+  await page.goto(`${BASE}/staff/broadcasts`);
+  const row = page.getByRole("listitem").filter({ hasText: "PauseCon doors" });
+  await expect(row.getByText(staffVocabulary.waiting, { exact: true })).toBeVisible();
+  await expect(page.getByRole("img", { name: shellCopy.nav.waiting.yours(1) }).first()).toBeAttached();
+  await frame(page, "Broadcasts, with a reply waiting");
 });
 
 test("A reaction to a text, and a photo", async ({ page, request, flowDatabase }) => {
@@ -2141,9 +2143,9 @@ test("An answer written in Gmail", async ({ page, request, flowDatabase }) => {
   await frame(page, "The answer from Gmail, in the thread");
 });
 
-test("Replies waiting, a line for each broadcast", async ({ page, request, flowDatabase }) => {
+test("Replies waiting on two broadcasts", async ({ page, request, flowDatabase }) => {
   story(
-    "Replies to two broadcasts wait for staff: two to an email, one to a text. The dashboard has a line for each broadcast, its own count, and a button to its replies.",
+    "Replies to two broadcasts wait for staff: two to an email, one to a text. The next sending run counts them, and on Broadcasts each wears a pill saying replies wait, while the sidebar counts all three beside Broadcasts. They're grey, as the staff member watches neither.",
   );
   await importLuma(request, BASE);
   const email = addSent(flowDatabase, "email", "Thank you for marching");
@@ -2162,14 +2164,14 @@ test("Replies waiting, a line for each broadcast", async ({ page, request, flowD
     `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, provider_message_id, body, automatic)
      VALUES (${text.copy}, '2026-10-15T11:00:00Z', '+447700900123', '', 'wamid.flow-wait', 'Where do we meet?', false)`,
   );
+  await runSending(request);
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff`);
-  const seeReplies = page.getByRole("link", { name: dashboardCopy.home.dashboard.actions.broadcastRepliesButton });
-  await expect(seeReplies).toHaveCount(2);
-  await frame(page, "A line for each broadcast with replies waiting");
-  story("Each button opens that broadcast, at its copies to look at.");
-  await seeReplies.last().click();
-  await expect(page).toHaveURL(`${BASE}/staff/broadcasts/${text.id}?tab=look`);
+  await page.goto(`${BASE}/staff/broadcasts`);
+  await expect(page.getByText(staffVocabulary.waiting, { exact: true })).toHaveCount(2);
+  await expect(page.getByRole("img", { name: shellCopy.nav.waiting.others(3) }).first()).toBeAttached();
+  await frame(page, "Broadcasts, a pill on each with replies waiting");
+  story("The text's page, at its copies to look at, has the one reply waiting.");
+  await page.goto(`${BASE}/staff/broadcasts/${text.id}?tab=look`);
   await frame(page, "The text's replies to look at");
 });
 

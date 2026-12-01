@@ -53,23 +53,16 @@ function Action({ action }: { action: DashboardAction }) {
             words.lettersInboxButton,
             importPath("read-gmail"),
           ]
-        : action.kind === "broadcast-replies"
-          ? [
-              words.broadcastReplies(action.count, action.title),
-              words.broadcastRepliesDetail,
-              words.broadcastRepliesButton,
-              `/staff/broadcasts/${action.broadcastId}?tab=look`,
-            ]
-          : [
-              words.failedImport(importRunsCopy.jobTitles[action.job]),
-              words.failedImportDetail(action.error, staffTime(action.at)),
-              words.seeRun,
-              importPath(action.job),
-            ];
+        : [
+            words.failedImport(importRunsCopy.jobTitles[action.job]),
+            words.failedImportDetail(action.error, staffTime(action.at)),
+            words.seeRun,
+            importPath(action.job),
+          ];
   return (
     <li>
       <Strip
-        tone={action.kind === "held-import" || action.kind === "broadcast-replies" ? "amber" : "red"}
+        tone={action.kind === "held-import" ? "amber" : "red"}
         action={
           <StaffLink className={buttonClass({ variant: "primary", size: "small", fit: true })} href={href}>
             {button}
@@ -226,10 +219,7 @@ export default function StaffDashboard({
   dashboard: Dashboard;
   permissions: readonly Permission[];
 }) {
-  // Replies are supporters', for staff who may see them.
-  const actions = dashboard.actions.filter(
-    (action) => action.kind !== "broadcast-replies" || permissions.includes("supporters"),
-  );
+  const actions = dashboard.actions;
   return (
     <>
       {actions.length > 0 && (

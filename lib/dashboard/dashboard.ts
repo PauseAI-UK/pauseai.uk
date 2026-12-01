@@ -69,9 +69,7 @@ export const METRIC_LINKS: Record<
 export type DashboardAction =
   | { kind: "held-import"; job: PoliticianImportJob; at: Date; added: number; left: number; changed: number }
   | { kind: "failed-import"; job: ImportJob; at: Date; error: string }
-  | { kind: "letters-inbox"; inbox: string; count: number; at: Date }
-  /** Replies to one broadcast waiting for staff: the broadcast, its title, and how many. */
-  | { kind: "broadcast-replies"; count: number; broadcastId: number; title: string };
+  | { kind: "letters-inbox"; inbox: string; count: number; at: Date };
 
 export type Dashboard = {
   /** The window's length in days. */

@@ -934,19 +934,14 @@ job all leave broadcasts out.
   (`reaction_to`): the text, or our answer, whose start its bubble quotes.
   One taken back, or with another put in its place, is marked removed
   (`removed_at`) and stays in the thread. The broadcast's page counts replies, and those to look at in
-  amber, which come first among its recipients; the staff home says how
-  many wait. A message from the mailbox's own address in the thread is an
+  amber, which come first among its recipients; a notification counts
+  how many wait (`lib/broadcasts/reply-notifications.server.ts`). A message from the mailbox's own address in the thread is an
   answer of ours sent from its Gmail, and isn't kept as a reply.
-- **Texts left waiting** (`lib/broadcasts/text-alerts.server.ts`). WhatsApp
-  takes words of ours only within a day of the person's message, and
-  nothing else tells staff of a reply to a text. So the `send-mailings`
-  job emails the notification inbox, copied to the broadcast's
-  watchers, about each reply to a text that has waited for staff two
-  hours or more (`ALERT_AFTER_HOURS`) while there's still time to answer
-  it: one email a broadcast, each reply with the hours left and a link to
-  its Thread. Each reply is named once (`broadcast_replies.alerted_at`).
-  A reply to an email gets no email: the staff home lists it, and there's
-  no hurry.
+- **Replies waiting** (`lib/broadcasts/reply-notifications.server.ts`).
+  Each broadcast with replies waiting for staff, by email or text, has a
+  notification counting them, emailed to the notification inbox and the
+  broadcast's watchers when the first waits, as WhatsApp takes words of
+  ours only within a day of the person's message.
 - **Answers** (`lib/broadcasts/answers.server.ts`). Staff answer a reply on
   its Thread page: Reply, first of its buttons, opens a draft after it,
   which Send reply or Cmd+Enter (Ctrl+Enter off a Mac) sends. It goes by Gmail

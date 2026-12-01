@@ -89,6 +89,28 @@ export async function ended(kind: NotificationKindName, about: About): Promise<v
 }
 
 /**
+ * Makes the notifications of `open`'s kind about mailings `counted`, and no
+ * others: opens or updates one for each, with how many replies wait, and
+ * ends those of mailings not among them. For a kind counted afresh each
+ * time, such as a mailing's or a broadcast's replies.
+ */
+export async function countedReplies(
+  open: OpenKind,
+  counted: { mailingId: number; replies: number }[],
+  request: Request | undefined,
+): Promise<void> {
+  for (const { mailingId, replies } of counted) {
+    await notify(open, { mailing: mailingId }, { replies }, request);
+  }
+  const gone = await query<{ mailingId: number }>(
+    `SELECT mailing_id::int AS "mailingId" FROM notifications
+     WHERE kind = $1 AND ended_at IS NULL AND mailing_id <> ALL($2::bigint[]) ORDER BY mailing_id`,
+    [open.kind, counted.map((mailing) => mailing.mailingId)],
+  );
+  for (const { mailingId } of gone) await ended(open.kind, { mailing: mailingId });
+}
+
+/**
  * Emails an open notification to everyone it hasn't reached: the
  * notification inbox, and the staff it's for on Cc. Each is marked sent
  * once it's gone.

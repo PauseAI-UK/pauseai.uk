@@ -11,6 +11,7 @@
 import { revalidatePath } from "next/cache";
 import { dealWithReply, type ReplyDecision } from "@/lib/broadcasts/replies.server";
 import { answerReply, reactToReply, type ReactionResult } from "@/lib/broadcasts/answers.server";
+import { countBroadcastReplies } from "@/lib/broadcasts/reply-notifications.server";
 import type { AnswerResult } from "@/lib/mailings/answers";
 import { redirect } from "next/navigation";
 import { looksLikeEmail } from "@/lib/email-address";
@@ -160,7 +161,8 @@ const DECISIONS: readonly ReplyDecision[] = ["topics", "bulk", "nothing"];
 /**
  * A reply's buttons on its Thread: records it as an opt-out, of what its
  * email went under or of all bulk email, or as nothing to do, as the staff
- * member; then its page is shown afresh. Refused for one that isn't waiting
+ * member; then the replies waiting are counted again, and its page is
+ * shown afresh. Refused for one that isn't waiting
  * any more, as someone has recorded it since, or it's gone.
  */
 export async function dealWithReplyNow(form: FormData): Promise<FormResult<"gone">> {
@@ -169,6 +171,7 @@ export async function dealWithReplyNow(form: FormData): Promise<FormResult<"gone
   const decision = DECISIONS.find((one) => one === form.get("decision"));
   if (!decision) throw new Error("A reply's form came without what to record it as");
   const dealt = await dealWithReply(replyId, decision, email);
+  if (dealt) await countBroadcastReplies(undefined);
   revalidatePath(LIST, "layout");
   return dealt ? { ok: true } : refused("gone");
 }
@@ -191,6 +194,7 @@ export async function answerReplyNow(
   if (!DRAFT_ID.test(draftId)) throw new Error("An answer came without its draft's ID");
   const result = await answerReply(replyId, draftId, body, email);
   if (!result.sent) return refused(result.reason);
+  await countBroadcastReplies(undefined);
   revalidatePath(LIST, "layout");
   return { ok: true };
 }
@@ -211,6 +215,7 @@ export async function reactToReplyNow(
   }
   const result = await reactToReply(replyId, emoji, email);
   if (!result.sent) return refused(result.reason);
+  await countBroadcastReplies(undefined);
   revalidatePath(LIST, "layout");
   return { ok: true };
 }
