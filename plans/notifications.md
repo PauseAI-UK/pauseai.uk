@@ -144,7 +144,9 @@ What the table can't say:
 
 Whatever a row is about that's in a table is a column with a foreign key.
 `facts` holds only what has no table, such as a job's name, and what the
-words need, such as counts.
+words need, such as counts. Each column, value and channel below is added
+by the migration of the first kind that uses it, and joins the open-once
+index then; the first PR's has `blocked_address` alone.
 
 ### `watchers`: one person watching one broadcast, mailing or campaign
 
@@ -327,14 +329,18 @@ the site working. New words are placeholders until someone writes them.
    campaign's or mailing's letters (an MP's address bouncing, the daily
    bounce reports) Cc the watchers of the campaigns or mailings in them.
    _Done when_ `scheduler()` is gone.
-2. **Every notification.** First a politician's address, end to end:
-   `notifications`, `notification_sends`, `notify()`, `ended()`, Dismiss,
-   the sweep, the email, strips and sidebar counts. Then the other kinds
-   with a strip today, then those that only email, a category at a time,
-   with their _new_ buttons, the "letters-queue" health check, and stray
-   messages in the waiting room. Every email also goes to the notification
-   inbox, as nobody has said yet what they deal with. Each kind has a flow
-   that pictures its email, with who it goes to, and its strip or count;
+2. **Every notification**, in three PRs:
+   1. A politician's address, end to end: `notifications`,
+      `notification_sends`, `notify()`, `ended()`, Dismiss, the sweep, the
+      email, strips and sidebar counts. Its migration has both tables.
+   2. Every other kind, ending `needsAPerson()` and `notifyStaff()`.
+   3. What's new: stray messages in the waiting room, its reminder every
+      12 hours, the _new_ buttons and checks, and the "letters-queue"
+      health check.
+
+   Every email also goes to the notification inbox, as nobody has said yet
+   what they deal with. Each kind has a flow that pictures its email, with
+   who it goes to, and its strip or count;
    each flow seeds its rows as the site would leave them, watchers and staff
    accounts too, and the fixture data has watchers and open notifications
    of each kind, so the served site shows them. _Done when_ the dashboard

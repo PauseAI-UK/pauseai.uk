@@ -3,7 +3,6 @@ import { query } from "@/lib/server/db.server";
 import { reportSupporterBounces, tellOfficesOfHeldReplies } from "./held-replies.server";
 import { cannotSend, noticeToSender, RESEND_DAYS, sendCopy, sendLetter } from "./sending.server";
 import { notifyStaff, staffLink } from "@/lib/email/notifications.server";
-import { reportMailingBounces } from "./mailing-bounces.server";
 import { resendAfterFix, sendRelay, uncertainRelays } from "./relays.server";
 import { lettersCopy } from "./copy";
 
@@ -119,8 +118,7 @@ export type LetterQueueRun = { sent: number; left: number };
  * have waited too long (tellOfLateLetters), linking from `request`'s site;
  * tells senders of what bounced too long ago to go again (tellOfNotResent);
  * tells MPs' offices of replies held a day for a supporter's bouncing
- * address; and, once a day, reports how often that happens (held-replies.server.ts)
- * and which MPs' addresses bounced a mailing (reportMailingBounces).
+ * address; and, once a day, reports how often that happens (held-replies.server.ts).
  */
 export async function sendLetterQueue(until: number, request?: Request): Promise<LetterQueueRun> {
   await uncertainRelays();
@@ -143,6 +141,5 @@ export async function sendLetterQueue(until: number, request?: Request): Promise
   await tellOfNotResent();
   await tellOfficesOfHeldReplies();
   await reportSupporterBounces(request);
-  await reportMailingBounces(request);
   return { sent, left: Number(left) };
 }

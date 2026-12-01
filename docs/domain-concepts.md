@@ -2006,10 +2006,10 @@ When something needs a person, the site emails the notification inbox,
 `NOTIFICATION_INBOX` (`notifyStaff` in `lib/email/notifications.server.ts`), once
 each time it happens, with a link to where to deal with it:
 
-- an MP's address bouncing a letter or relay, or anything else blocking the
-  address of a politician in office (`lib/email/delivery-problems.server.ts`);
-- once a day at most, the politicians in office whose addresses bounced a
-  mailing's letter, or complained of it, since the last (`reportMailingBounces`);
+- the address of a politician in office being blocked, by a bounce of
+  anything sent to it or a complaint: a notification ("Notifications",
+  below), copied to the watchers of each mailing and campaign with letters
+  held for it;
 - mail in the letters inbox it can't relay (`lib/jobs/gmail-reading.server.ts`);
 - a job failing, or having a problem, that its run before didn't (`alertIfNew` in
   `lib/server/import-runs.server.ts`; "Imports", below);
@@ -2486,10 +2486,33 @@ and publishing a campaign's letter each start someone watching
 unless they are already. Only a staff account watches, so a job's actions
 start no one, and removing an account ends its watching.
 
-A campaign's watchers are copied into the emails about its letters: an
-MP's address bouncing one, and the day's report of supporters' copies
-that bounced. A mailing's are copied into the day's report of MPs'
-addresses that bounced its letters.
+A campaign's or mailing's watchers are told of a politician's address
+blocked while letters in it are held for that address, and a campaign's
+are copied into the day's report of supporters' copies that bounced.
+
+### Notifications
+
+Something that needs staff is a notification (`notifications`), kept open
+until it's no longer true. A feature opens one with `notify()`
+(`lib/email/notify.server.ts`), which emails it once to the notification
+inbox, copied to the staff it's for (`notification_sends` records each, so
+a send that failed is tried again). Each kind is declared in
+`lib/email/notification-kinds.ts`, with the page it waits on; the feature
+that opens it says how its email reads and whether each one open is still
+true. Every quarter hour, the sending job ends those that aren't and tries
+again what failed to send (`sweepNotifications`, called by
+`lib/jobs/sending.server.ts` with every kind).
+
+The sidebar counts what waits beside each page: orange for the staff
+member's own, grey for others'. A notification is someone's if it's about
+something they watch. Where the page lists the things itself, each waiting
+row wears the same pill.
+
+Today one kind is a notification: a politician in office whose address is
+blocked. It waits on Addresses to fix until the address is unblocked,
+which deletes the block, or the politician's address changes. It's theirs
+who watch a mailing or campaign with letters held for the address:
+waiting for it, refused by it, or bounced from it.
 
 ## The public site's content
 

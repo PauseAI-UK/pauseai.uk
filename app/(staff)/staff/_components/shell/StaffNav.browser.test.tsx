@@ -161,4 +161,50 @@ describe("StaffNav's marks", () => {
     expect(tagged.map((a) => a.getAttribute("href"))).toContain("/staff/campaigns");
     expect(tagged.map((a) => a.getAttribute("href"))).not.toContain("/staff/supporters");
   });
+
+  it("counts what waits beside each page: theirs in orange, then others' after a plus in grey, or grey alone; theirs again in the phone's bar", async () => {
+    await render(
+      <StaffNav
+        email="jo@pauseai.uk"
+        permissions={[]}
+        current="mailings"
+        waiting={{
+          mailings: { yours: 3, others: 2 },
+          mpEmails: { yours: 0, others: 1 },
+          broadcasts: { yours: 5, others: 0 },
+        }}
+      />,
+    );
+    const nav = document.querySelector("nav")!;
+    const mailings = nav.querySelector('a[href="/staff/mailings"]')!;
+    expect(
+      [...mailings.querySelectorAll("[role=img]")].map((pill) => [
+        pill.textContent,
+        pill.getAttribute("aria-label"),
+        pill.getAttribute("data-tone"),
+      ]),
+    ).toEqual([
+      ["3", shellCopy.nav.waiting.yours(3), "orange"],
+      ["+2", shellCopy.nav.waiting.others(2), "grey"],
+    ]);
+    const addresses = nav.querySelector('a[href="/staff/politicians/addresses-to-fix"]')!;
+    expect(
+      [...addresses.querySelectorAll("[role=img]")].map((pill) => [pill.textContent, pill.getAttribute("data-tone")]),
+    ).toEqual([["1", "grey"]]);
+    // Broadcasts isn't theirs to see, so its 5 aren't counted in the bar's 3.
+    const bar = nav.querySelector("summary")!;
+    expect([...bar.querySelectorAll("[role=img]")].map((pill) => pill.textContent)).toEqual(["3"]);
+  });
+
+  it("counts nothing in the phone's bar when nothing waiting is theirs", async () => {
+    await render(
+      <StaffNav
+        email="jo@pauseai.uk"
+        permissions={[]}
+        current="mailings"
+        waiting={{ mailings: { yours: 0, others: 2 } }}
+      />,
+    );
+    expect(document.querySelector("nav summary [role=img]")).toBeNull();
+  });
 });

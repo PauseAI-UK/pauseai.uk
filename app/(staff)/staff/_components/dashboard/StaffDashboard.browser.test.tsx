@@ -11,7 +11,6 @@ import { supportersCopy } from "../supporters/copy";
 import { lettersCopy } from "../letters/copy";
 import { dashboardCopy } from "./copy";
 import { importRunsCopy } from "@/lib/import-runs-copy";
-import { staffVocabulary } from "@/lib/staff-vocabulary";
 
 const [pm, bill] = campaigns;
 
@@ -43,38 +42,18 @@ describe("StaffDashboard", () => {
     await expect.element(page.getByRole("list", { name: copy.actionsTitle })).not.toBeInTheDocument();
   });
 
-  it("lists politicians' replies to mailings to look at, amber, for every staff member", async () => {
-    const dashboard = {
-      ...exampleQuietDashboard,
-      actions: [{ kind: "mailing-replies" as const, count: 3, mailingId: 21, title: "Edinburgh" }],
-    };
-    await render(<StaffDashboard dashboard={dashboard} permissions={[]} />);
-    const items = page.getByRole("list", { name: copy.actionsTitle }).getByRole("listitem").all();
-    expect(items.map((item) => item.element().textContent)).toEqual([
-      `${copy.actions.broadcastReplies(3, "Edinburgh")}${copy.actions.mailingRepliesDetail}${copy.actions.broadcastRepliesButton}`,
-    ]);
-    expect(items[0].element().firstElementChild!.className).toMatch(/amber/);
-    await expect
-      .element(page.getByRole("link", { name: copy.actions.broadcastRepliesButton }))
-      .toHaveAttribute("href", "/staff/mailings/21?tab=look");
-  });
-
   it("lists what needs a person as a strip each, red when broken and amber when waiting, a button each, or nothing", async () => {
     const { rerender } = await render(<StaffDashboard dashboard={exampleDashboard} permissions={[]} />);
     const list = page.getByRole("list", { name: copy.actionsTitle });
     const items = list.getByRole("listitem").all();
     expect(items.map((item) => item.element().textContent)).toEqual([
       `${copy.actions.heldImport(importRunsCopy.jobTitles["import-parliament"], 24)}${copy.actions.heldImportDetail}${copy.actions.decide}`,
-      `${copy.actions.blockedMp("Bouncy McTestface MP")} ${staffVocabulary.politicianFlags.test}${copy.actions.blockedMpDetail}${copy.actions.openMp}`,
       `${copy.actions.failedImport(importRunsCopy.jobTitles["import-controlai"])}${copy.actions.failedImportDetail("No PDF linked", "21 Oct 2026, 03:00")}${copy.actions.seeRun}`,
       `${lettersCopy.lettersInbox.alert.subject(2, "fixture-letters@pauseai.uk")}${copy.actions.lettersInboxDetail("21 Oct 2026, 04:20")}${copy.actions.lettersInboxButton}`,
     ]);
     await expect
       .element(page.getByRole("link", { name: copy.actions.decide }))
       .toHaveAttribute("href", "/staff/scheduled-jobs/parliament");
-    await expect
-      .element(page.getByRole("link", { name: copy.actions.openMp }))
-      .toHaveAttribute("href", "/staff/politicians/7");
     await expect
       .element(page.getByRole("link", { name: copy.actions.seeRun }))
       .toHaveAttribute("href", "/staff/scheduled-jobs/controlai");
@@ -84,8 +63,8 @@ describe("StaffDashboard", () => {
     // No heading: the strips speak for themselves. Each its icon first; the held import amber, the rest red.
     expect(page.getByRole("heading", { name: copy.actionsTitle }).all()).toHaveLength(0);
     const strips = items.map((item) => item.element().firstElementChild!);
-    expect(strips.map((strip) => strip.firstElementChild!.tagName.toLowerCase())).toEqual(["svg", "svg", "svg", "svg"]);
-    expect(strips.map((strip) => strip.className.match(/amber|red/)?.[0])).toEqual(["amber", "red", "red", "red"]);
+    expect(strips.map((strip) => strip.firstElementChild!.tagName.toLowerCase())).toEqual(["svg", "svg", "svg"]);
+    expect(strips.map((strip) => strip.className.match(/amber|red/)?.[0])).toEqual(["amber", "red", "red"]);
     expect(getComputedStyle(strips[0]).borderLeftWidth).toBe("0px");
     // Each title stands out from its detail; the buttons are the small light ones, all alike.
     const [title, detail] = [...strips[0].querySelector("div")!.children].map((el) => getComputedStyle(el));

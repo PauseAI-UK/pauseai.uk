@@ -15,6 +15,8 @@ export const staffVocabulary = {
   mpChoice: (name: string, constituency: string) => `${name}, ${constituency}`,
   // A staff page's title in the window's tab: its own, then the interface's.
   tabTitle: (title: string) => `${title} - ${META_TITLE}`,
+  // Before something waiting as a notification for someone to deal with, such as a blocked address or a mailing.
+  waiting: "⁂ Waiting",
   // How long from now till something, as dueIn() reckons it: within the hour in minutes, within two days in hours,
   // then in days; or that it's due, its time come.
   dueIn: {

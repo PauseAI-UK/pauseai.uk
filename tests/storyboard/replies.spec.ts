@@ -319,7 +319,7 @@ test("Jane's letter bounces", async ({ page, request, flowDatabase }) => {
   deliver(flowDatabase, bounceOf(sentIds(flowDatabase, id, "letter")[0], BOUNCY_ADDRESS));
   expect(await readInbox(request)).toMatchObject({ bounces: 1, notUnderstood: [] });
   const alert = newestEmail(
-    (email) => email.To === TO_NOTIFICATIONS && email.Subject === lettersCopy.alert.subject(bouncy.name),
+    (email) => email.To === TO_NOTIFICATIONS && email.Subject === emailCopy.alert.addressBlocked.subject(bouncy.name),
   )!;
   await emailFrame(page, alert, "The email staff get");
   story("Jane is told, in the thread of her copy, that her letter hasn't reached her MP.");

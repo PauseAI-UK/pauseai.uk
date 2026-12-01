@@ -8,7 +8,6 @@ import { watch } from "@/lib/email/watchers.server";
 import { handleDeliveryProblem, unblock } from "./delivery-problems.server";
 import type { DeliveryProblem, Purpose } from "@/lib/email/email.server";
 import { emailCopy } from "@/lib/email/copy";
-import { lettersCopy } from "@/lib/letters/copy";
 
 /** Postmark's webhook call, which on Netlify arrives on the netlify.app host. */
 const REQUEST = new Request("https://main--pauseaiuk.netlify.app/api/postmark/bounce", { method: "POST" });
@@ -59,7 +58,7 @@ describeWithDatabase("handleDeliveryProblem", () => {
   const letter = async () => (await query<{ status: string }>("SELECT status FROM letters"))[0].status;
   const events = () => query("SELECT status, details FROM letter_events");
 
-  it("marks a mailing's letter that bounced, leaving staff to the day's report", async () => {
+  it("marks a mailing's letter that bounced, and tells staff of the MP's address", async () => {
     const mp = await addTestMp();
     const [{ id }] = await query<{ id: number }>(
       "INSERT INTO letters (kind, notable_person_id, status) VALUES ('pauseai', $1, 'sent') RETURNING id::int AS id",
@@ -73,22 +72,24 @@ describeWithDatabase("handleDeliveryProblem", () => {
     await handleDeliveryProblem(BOUNCE, REQUEST);
     expect(await letter()).toBe("bounced");
     expect(await events()).toMatchObject([{ status: "bounced" }]);
-    expect(sent).toEqual([]);
+    expect(sent).toMatchObject([{ Subject: emailCopy.alert.addressBlocked.subject("Testy McTestface MP") }]);
   });
 
   it.each(["office-notice", null] as const)(
-    "emails staff of a politician's address blocked by an email of purpose %s, which has no hook to tell them",
+    "emails staff of a politician's address blocked by an email of purpose %s, with the bounce in Gmail if it was read from a mailbox",
     async (purpose) => {
       if (purpose) await sentEmail(purpose);
       else await addTestMp();
       const sent = postmark();
       // Read from a Gmail mailbox, or, from Gmail but its mailbox not known, as Postmark's are.
-      const gmail = purpose ? { gmailMessageId: "g1", gmailAccount: "jo@pauseai.uk" } : { gmailMessageId: "g1" };
+      const gmail = purpose
+        ? { gmailMessageId: "g1", gmailAccount: "jo@pauseai.uk", details: { account: "jo@pauseai.uk" } }
+        : { gmailMessageId: "g1" };
       await handleDeliveryProblem(
         { ...BOUNCE, ...gmail, address: `"Test" <${BOUNCE.address.toUpperCase()}>` },
         REQUEST,
       );
-      const words = emailCopy.alert.notALetter;
+      const words = emailCopy.alert.addressBlocked;
       expect(sent).toMatchObject([{ Subject: words.subject("Testy McTestface MP") }]);
       expect(sent[0].TextBody).toBe(
         words.body(
@@ -166,8 +167,8 @@ describeWithDatabase("handleDeliveryProblem", () => {
       expect.objectContaining({
         To: toNotifications("notifications@pauseai.uk"),
         Cc: "jo@pauseai.uk",
-        Subject: lettersCopy.alert.subject("Testy McTestface MP"),
-        TextBody: lettersCopy.alert.body(
+        Subject: emailCopy.alert.addressBlocked.subject("Testy McTestface MP"),
+        TextBody: emailCopy.alert.addressBlocked.body(
           "Testy McTestface MP",
           "test-mp@parliament.example",
           "Unknown user",

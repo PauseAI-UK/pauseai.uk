@@ -1,20 +1,19 @@
 import "server-only";
 import { config } from "@/lib/server/config.server";
 import { siteUrlIfKnown } from "@/lib/site-url.server";
-import { query } from "@/lib/server/db.server";
 import type { RunAlert } from "@/lib/server/import-runs.server";
-import { sendWith, type Purpose, type SendHooks } from "./email.server";
+import { sendWith, type Purpose } from "./email.server";
 import { nameLine, notifyDomain } from "@/lib/server/outside-services/postmark.server";
 import { problem } from "@/lib/server/problems.server";
 import { staffAddressLine } from "./staff-address.server";
 import { emailCopy, emailProblems } from "./copy";
 
 // Emails to the notification inbox (NOTIFICATION_INBOX): something on the
-// site needs a person. An MP's address bouncing, mail in the letters inbox
-// it can't relay, an import failing or held, a Gmail account Google has
-// disconnected, letters waiting too long to go. Each is sent once for each
-// time it happens, by the code that finds it. Nothing is sent where the
-// variable isn't set.
+// site needs a person. Mail in the letters inbox it can't relay, an import
+// failing or held, a Gmail account Google has disconnected, letters waiting
+// too long to go, and each notification (notify.server.ts). Each is sent
+// once for each time it happens, by the code that finds it. Nothing is sent
+// where the variable isn't set.
 
 /**
  * The address of `path` on the site, for a link in a notification: from
@@ -32,15 +31,6 @@ export function staffLink(path: string, request: Request | undefined): string {
  */
 export const alertStaffOfRun: RunAlert = async ({ subject, path, body }) => {
   await notifyStaff(subject, body(staffLink(path, undefined)));
-};
-
-/**
- * What sending does about an address the provider's refusal just blocked:
- * tells staff if it's a politician's (alertIfPoliticianBlocked). For every
- * email, notifications' own and those sent by send() (sending.server.ts).
- */
-export const sendHooks: SendHooks = {
-  blocked: (address, reason) => alertIfPoliticianBlocked(address, reason, undefined),
 };
 
 /**
@@ -71,7 +61,8 @@ export async function notifyStaff(
   const to = nameLine(emailCopy.inboxNames.notifications, inbox);
   const copied = (await Promise.all(cc.map(staffAddressLine))).join(", ");
   const result = await sendWith(
-    sendHooks,
+    // Nothing more to do about a staff address the provider refuses, as it's never a politician's.
+    {},
     {
       From: `PauseAI UK <noreply@${notifyDomain()}>`,
       To: to,
@@ -85,26 +76,4 @@ export async function notifyStaff(
     letterId,
   );
   return result.sent;
-}
-
-/**
- * Tells the notification inbox of an address just blocked, if it's that of
- * a politician in office, whom the dashboard then shows as waiting on a person.
- * `bounce` links to the bounce in Gmail, for one read from there.
- */
-export async function alertIfPoliticianBlocked(
-  address: string,
-  reason: string,
-  request: Request | undefined,
-  bounce?: string,
-): Promise<void> {
-  const politicians = await query<{ name: string }>(
-    "SELECT name FROM notable_people WHERE lower(email) = $1 AND status = 'in_office' ORDER BY id",
-    [address],
-  );
-  const words = emailCopy.alert.notALetter;
-  const link = staffLink("/staff/politicians/addresses-to-fix", request);
-  for (const { name } of politicians) {
-    await notifyStaff(words.subject(name), words.body(name, address, reason, link, bounce));
-  }
 }

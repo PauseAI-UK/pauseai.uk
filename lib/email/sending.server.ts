@@ -1,7 +1,7 @@
 import "server-only";
 import { sendWith, type Purpose, type SendOptions, type SendResult } from "./email.server";
 import { gmailAccess } from "./gmail-access.server";
-import { sendHooks } from "./notifications.server";
+import { sendHooks } from "./address-notifications.server";
 import type { Email } from "@/lib/server/outside-services/postmark.server";
 
 // send(): how the site's code sends an email, by Postmark or by a staff

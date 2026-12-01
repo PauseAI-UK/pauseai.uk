@@ -57,13 +57,6 @@ export const exampleDashboard: Dashboard = {
       changed: 3,
     },
     {
-      kind: "blocked-mp",
-      politicianId: 7,
-      name: "Bouncy McTestface MP",
-      isTest: true,
-      at: new Date("2026-10-19T09:30:00.000Z"),
-    },
-    {
       kind: "failed-import",
       job: "import-controlai",
       at: new Date("2026-10-21T02:00:00.000Z"),

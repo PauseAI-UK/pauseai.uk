@@ -68,13 +68,10 @@ export const METRIC_LINKS: Record<
 /** Something waiting for a person, with where its button goes. */
 export type DashboardAction =
   | { kind: "held-import"; job: PoliticianImportJob; at: Date; added: number; left: number; changed: number }
-  | { kind: "blocked-mp"; politicianId: number; name: string; isTest: boolean; at: Date }
   | { kind: "failed-import"; job: ImportJob; at: Date; error: string }
   | { kind: "letters-inbox"; inbox: string; count: number; at: Date }
   /** Replies to one broadcast waiting for staff: the broadcast, its title, and how many. */
-  | { kind: "broadcast-replies"; count: number; broadcastId: number; title: string }
-  /** Politicians' replies to one mailing waiting for staff: the mailing, its title, and how many. */
-  | { kind: "mailing-replies"; count: number; mailingId: number; title: string };
+  | { kind: "broadcast-replies"; count: number; broadcastId: number; title: string };
 
 export type Dashboard = {
   /** The window's length in days. */

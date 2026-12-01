@@ -111,13 +111,10 @@ export const emailCopy = {
       unblocked: (by: string) => `Unblocked by ${by}`,
     },
   },
-  // The email staff get when a politician's address is blocked by an email that wasn't a letter or a relay, or one
-  // the site can't place (a letter's own is lettersCopy.alert). Postmark's reason sometimes ends in a full stop and
-  // sometimes doesn't.
+  // The email staff get when a politician's address is blocked (address-notifications.server.ts). Postmark's reason
+  // sometimes ends in a full stop and sometimes doesn't.
   alert: {
-    bounceLine,
-    // An email to an MP that wasn't a letter or a relay, or one the site can't place.
-    notALetter: {
+    addressBlocked: {
       subject: (mp: string) => `An email to ${mp} bounced`,
       body: (mp: string, address: string, reason: string, link: string, bounce?: string) =>
         `An email to ${mp} (${address}) didn't arrive. The mail server said: “${reason.replace(/\.+$/, "")}.”\n\nNothing more will be sent to that address until it's unblocked here:\n${link}${bounceLine(bounce)}`,

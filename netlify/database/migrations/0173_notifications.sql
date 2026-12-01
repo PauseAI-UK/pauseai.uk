@@ -1,0 +1,65 @@
+-- Something that needs staff, or that they'd want to know: a notification.
+-- `kind` is declared in code (lib/email/notification-kinds.ts), which says
+-- its category, page and sort. What it's about is a column of its own with
+-- a foreign key, at most one set: a blocked address, or a mailing. `facts`
+-- holds what its words need that no table does, such as how many replies
+-- wait, never a person's name or address. One kind about one thing is open
+-- once: opening it again updates it. It ends when it's done.
+
+CREATE TABLE notifications (
+  id bigserial PRIMARY KEY,
+  kind text NOT NULL,
+  blocked_address text REFERENCES email_blocks (address) ON DELETE CASCADE,
+  mailing_id bigint REFERENCES mailings ON DELETE CASCADE,
+  facts jsonb NOT NULL DEFAULT '{}',
+  opened_at timestamptz NOT NULL DEFAULT now(),
+  ended_at timestamptz,
+  ended_how text CHECK (ended_how IN ('done')),
+  CHECK (num_nonnulls(blocked_address, mailing_id) <= 1),
+  CHECK ((ended_at IS NULL) = (ended_how IS NULL))
+);
+
+-- One open of each kind about each thing.
+CREATE UNIQUE INDEX notifications_open ON notifications (kind, blocked_address, mailing_id) NULLS NOT DISTINCT
+  WHERE ended_at IS NULL;
+
+-- What unblocking an address, or deleting a mailing, cascades to.
+CREATE INDEX notifications_blocked_address ON notifications (blocked_address) WHERE blocked_address IS NOT NULL;
+CREATE INDEX notifications_mailing ON notifications (mailing_id) WHERE mailing_id IS NOT NULL;
+
+-- One notification sent to one place, so nothing goes twice; one whose
+-- `sent_at` is empty failed, and is tried again.
+CREATE TABLE notification_sends (
+  notification_id bigint NOT NULL REFERENCES notifications ON DELETE CASCADE,
+  channel text NOT NULL CHECK (channel IN ('email')),
+  recipient text NOT NULL,
+  sent_at timestamptz,
+  PRIMARY KEY (notification_id, channel, recipient)
+);
+
+-- Every politician in office whose address is blocked now waits as a
+-- notification, as the dashboard showed them. Each was emailed when it was
+-- blocked, so none has a send to make.
+INSERT INTO notifications (kind, blocked_address, opened_at)
+SELECT DISTINCT ON (b.address) 'address-blocked', b.address, p.at
+FROM email_blocks b
+  JOIN email_problems p ON p.id = b.problem_id
+  JOIN notable_people n ON lower(n.email) = b.address AND n.status = 'in_office'
+ORDER BY b.address;
+
+-- Every mailing with politicians' replies waiting for staff, and how many,
+-- as the dashboard showed them (replyToCheck in lib/letters/copy-states.ts).
+-- None was emailed, and none is now.
+INSERT INTO notifications (kind, mailing_id, facts, opened_at)
+SELECT 'mailing-replies', m.id, jsonb_build_object('replies', count(*)), min(r.at)
+FROM letter_replies r
+  JOIN letters_from_pauseai p ON p.id = r.letter_id
+  JOIN mailings m ON m.id = p.mailing_id
+WHERE NOT r.from_us AND NOT r.from_supporter
+  AND NOT EXISTS (SELECT 1 FROM letter_events e WHERE e.letter_id = r.letter_id AND e.status = 'auto_reply'
+    AND e.details->>'gmailMessageId' = r.gmail_message_id)
+  AND NOT EXISTS (SELECT 1 FROM letter_replies d WHERE d.letter_id = r.letter_id AND (d.at, d.id) >= (r.at, r.id)
+    AND (d.from_us OR d.dealt_at IS NOT NULL))
+  AND NOT EXISTS (SELECT 1 FROM ask_statuses s JOIN letters sl ON sl.notable_person_id = s.notable_person_id
+    WHERE sl.id = r.letter_id AND s.ask = m.ask AND s.updated_at >= r.at AND s.updated_by LIKE '%@%')
+GROUP BY m.id;

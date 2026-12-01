@@ -18,7 +18,7 @@ import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
 import { politiciansCopy } from "@/app/(staff)/staff/_components/politicians/copy";
 import { mailingsCopy } from "@/app/(staff)/staff/_components/mailings/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
-import { dashboardCopy } from "@/app/(staff)/staff/_components/dashboard/copy";
+import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { asksCopy } from "@/lib/asks/copy";
 
 export const section: Section = { name: "Mailings", part: "Staff pages", order: 40 };
@@ -581,7 +581,7 @@ test("A run stops while sending", async ({ page, request, flowDatabase }) => {
 
 test("A mailing's letters bounce", async ({ page, request, flowDatabase }) => {
   story(
-    "A mailing has been sent, and two politicians' addresses bounce its letters. Each is blocked, and nobody is emailed yet.",
+    "A mailing has been sent, and two politicians' addresses bounce its letters. Each is blocked, and staff get an email for each, copied to Jo, who made the mailing, so watches it.",
   );
   await importPoliticians(request, BASE, flowDatabase);
   await logIn(page, flowDatabase);
@@ -616,25 +616,19 @@ test("A mailing's letters bounce", async ({ page, request, flowDatabase }) => {
     expect(await bounce.json()).toEqual({ recorded: true });
   }
   const [[, , name]] = letters;
-  expect(
-    newestEmail((email) => email.To === TO_NOTIFICATIONS && email.Subject === lettersCopy.alert.subject(name)),
-  ).toBeUndefined();
-  story("The dashboard already shows both, waiting for someone to fix their addresses.");
-
-  await page.goto(`${BASE}/staff`);
-  await expect(page.getByText(dashboardCopy.home.dashboard.actions.blockedMp(name))).toBeVisible();
-  await frame(page, "The dashboard");
+  const alert = newestEmail(
+    (email) => email.To === TO_NOTIFICATIONS && email.Subject === emailCopy.alert.addressBlocked.subject(name),
+  )!;
+  expect(alert.Cc).toContain("jo@pauseai.uk");
+  await emailFrame(page, alert, "The email staff get about the first, copied to the mailing's watcher");
   story(
-    "Within the hour, the notification inbox gets the day's report, with each politician, their address and what its server said.",
+    "Addresses to fix lists both, waiting. They're Jo's, not this staff member's, so the rows and the sidebar's count are grey.",
   );
 
-  await runQueue(request);
-  const words = lettersCopy.notifications.mailingBounces;
-  const report = newestEmail(
-    (email) =>
-      email.To === TO_NOTIFICATIONS && email.Subject === words.subject(2) && email.TextBody.includes(`- ${name} (`),
-  )!;
-  await emailFrame(page, report, "The report to the notification inbox");
+  await page.goto(`${BASE}/staff/politicians/addresses-to-fix`);
+  await expect(page.getByRole("row").filter({ hasText: staffVocabulary.waiting })).toHaveCount(2);
+  await expect(page.getByRole("img", { name: shellCopy.nav.waiting.others(2) }).first()).toBeAttached();
+  await frame(page, "Addresses to fix");
 });
 
 test("A stopped mailing", async ({ page, request, flowDatabase }) => {
@@ -903,18 +897,31 @@ function pollyReplied(database: string, mailbox: string): { mailing: string; let
 
 test("A politician's reply to check", async ({ page, request, flowDatabase }) => {
   story(
-    "Polly Placeholder answered a mailing's letter, which went from your own Gmail. Nobody has dealt with her reply, so the staff home lists it, with how many wait.",
+    "Polly Placeholder answered a mailing's letter, which went from your own Gmail. Nobody has dealt with her reply. The site counts the replies waiting each time it reads Gmail or sends, and the first time, staff get an email, copied to Jo, who made the mailing and so watches it.",
   );
   await importPoliticians(request, BASE, flowDatabase);
   // Their account, with their Gmail connected, as they'd connect it on /staff/me.
   connectGmail(flowDatabase, staffEmail());
   const { mailing, letter } = pollyReplied(flowDatabase, staffEmail());
-  await logInAsStaff(page, BASE, staffEmail(), "/staff");
-  const strip = page.getByRole("listitem").filter({ hasText: '"Edinburgh follow-up"' });
-  await expect(strip).toBeVisible();
-  await frame(page, "The staff home, with a reply to check");
-  story("See replies opens the mailing's letters with a reply to check. Hers is in blue.");
-  await strip.getByRole("link", { name: dashboardCopy.home.dashboard.actions.broadcastRepliesButton }).click();
+  await runQueue(request);
+  const alert = newestEmail(
+    (email) =>
+      email.To === TO_NOTIFICATIONS &&
+      email.Subject === mailingsCopy.replyNotification.subject(1, "Edinburgh follow-up"),
+  )!;
+  expect(alert.Cc).toContain("jo@pauseai.uk");
+  expect(alert.TextBody).toContain(`/staff/mailings/${mailing}?tab=look`);
+  await emailFrame(page, alert, "The email staff get, copied to the mailing's watcher");
+  story(
+    "On Mailings, the mailing wears a pill saying a reply waits, and the sidebar counts it beside Mailings. Both are grey, as it's Jo's, not theirs.",
+  );
+  await logInAsStaff(page, BASE, staffEmail(), "/staff/mailings");
+  const row = page.getByRole("listitem").filter({ hasText: "Edinburgh follow-up" });
+  await expect(row.getByText(staffVocabulary.waiting, { exact: true })).toBeVisible();
+  await expect(page.getByRole("img", { name: shellCopy.nav.waiting.others(1) }).first()).toBeAttached();
+  await frame(page, "Mailings, with a reply to check");
+  story("Its count of letters to check opens the mailing's letters with a reply to check. Hers is in blue.");
+  await row.getByRole("link", { name: `1 ${stateWords.counts.look}` }).click();
   await expect(page).toHaveURL(`${BASE}/staff/mailings/${mailing}?tab=look`);
   await expect(page.getByRole("row").filter({ hasText: "Polly Placeholder" })).toBeVisible();
   await frame(page, "The mailing's replies to check");
@@ -933,9 +940,12 @@ test("A politician's reply to check", async ({ page, request, flowDatabase }) =>
   await editor.pressSequentially("Dear Ms Placeholder, thank you. Would Tuesday at 2pm suit you?");
   await editor.evaluate((box) => box.scrollIntoView({ block: "end", behavior: "instant" }));
   await frame(page, "Writing an answer", { window: true });
-  story("Sent, it's in the thread, saying who sent it, and her letter is no longer to check.");
+  story(
+    "Sent, it's in the thread, saying who sent it, and her letter is no longer to check. Nothing waits on Mailings now, so the sidebar's count goes.",
+  );
   await page.getByRole("button", { name: answers.send }).click();
   await expect(page.getByText(answers.sentBy(staffEmail()))).toBeVisible();
+  await expect(page.getByRole("img", { name: shellCopy.nav.waiting.others(1) })).toHaveCount(0);
   await frame(page, "The answer, sent");
 });
 

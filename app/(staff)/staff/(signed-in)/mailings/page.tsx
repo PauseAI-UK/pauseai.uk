@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { mailingsPage } from "@/lib/mailings/records.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
+import { waitingOf } from "@/lib/email/notify.server";
 import { newMailing } from "../../_components/mailings/actions";
 import MailingsOverview from "../../_components/mailings/MailingsOverview";
 import Page from "../../_components/ui/Page";
@@ -12,8 +13,10 @@ import { politiciansCopy } from "../../_components/politicians/copy";
 
 export const metadata: Metadata = { title: mailingsCopy.mailings.title };
 
+/** The mailings, each with replies waiting marked, and the button for a new one. */
 export default async function MailingsPage() {
-  await requireStaff();
+  const { email } = await requireStaff();
+  const [overview, waiting] = await Promise.all([mailingsPage(), waitingOf("mailing-replies", email)]);
   return (
     <Page kind="month-list">
       <PageHead
@@ -30,7 +33,7 @@ export default async function MailingsPage() {
       >
         {mailingsCopy.mailings.title}
       </PageHead>
-      <MailingsOverview {...await mailingsPage()} />
+      <MailingsOverview {...overview} waiting={waiting} />
     </Page>
   );
 }

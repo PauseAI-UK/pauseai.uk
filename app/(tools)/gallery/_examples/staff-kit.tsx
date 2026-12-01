@@ -17,6 +17,8 @@ import { externalLinkGallery } from "@/app/(staff)/staff/_components/ui/External
 import { openInGmailGallery } from "@/app/(staff)/staff/_components/ui/OpenInGmail.gallery";
 import { helpButtonGallery } from "@/app/(staff)/staff/_components/ui/HelpButton.gallery";
 import { testTagGallery } from "@/app/(staff)/staff/_components/ui/TestTag.gallery";
+import { badgeGallery } from "@/app/(staff)/staff/_components/ui/Badge.gallery";
+import { waitingGallery } from "@/app/(staff)/staff/_components/ui/Waiting.gallery";
 import { staffMemberGallery } from "@/app/(staff)/staff/_components/ui/StaffMember.gallery";
 import { formPendingGallery } from "@/app/(staff)/staff/_components/ui/FormPending.gallery";
 import { navFoldGallery } from "@/app/(staff)/staff/_components/ui/NavFold.gallery";
@@ -79,6 +81,8 @@ export const staffKit: Group = {
     ...openInGmailGallery,
     ...helpButtonGallery,
     ...testTagGallery,
+    ...badgeGallery,
+    ...waitingGallery,
     ...staffMemberGallery,
     ...formPendingGallery,
     ...navFoldGallery,

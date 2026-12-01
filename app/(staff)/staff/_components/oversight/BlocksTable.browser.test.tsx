@@ -281,4 +281,23 @@ describe("each list's download values and contact cards", () => {
     // A number as kept, in international format.
     expect(values(columns, exampleNumber).address).toBe("+447700900123");
   });
+
+  it("marks an address waiting as a notification before whose it is: orange as theirs, grey as someone else's", async () => {
+    const theirs = listed(exampleBlock);
+    const others = listed({ ...exampleComplaint, address: "other@parliament.uk" });
+    await render(
+      <BlocksTable
+        list={{ total: 2, blocks: [theirs, others] }}
+        page={1}
+        of={BLOCKED_ADDRESSES_LIST}
+        search={BLOCKED_ADDRESSES_LIST.read({})}
+        unblock={action().fn}
+        letterLinks
+        waiting={{ [theirs.address]: "yours", "other@parliament.uk": "others" }}
+      />,
+    );
+    const pill = (address: string) => rowOf(address).getByText(staffVocabulary.waiting, { exact: true });
+    await expect.element(pill(theirs.address)).toHaveAttribute("data-tone", "orange");
+    await expect.element(pill("other@parliament.uk")).toHaveAttribute("data-tone", "grey");
+  });
 });

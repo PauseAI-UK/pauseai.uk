@@ -2379,6 +2379,53 @@ ALTER TABLE public.notes ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
 );
 
 --
+-- Name: notification_sends; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.notification_sends (
+    notification_id bigint NOT NULL,
+    channel text NOT NULL,
+    recipient text NOT NULL,
+    sent_at timestamp with time zone,
+    CONSTRAINT notification_sends_channel_check CHECK ((channel = 'email'::text))
+);
+
+--
+-- Name: notifications; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.notifications (
+    id bigint NOT NULL,
+    kind text NOT NULL,
+    blocked_address text,
+    mailing_id bigint,
+    facts jsonb DEFAULT '{}'::jsonb NOT NULL,
+    opened_at timestamp with time zone DEFAULT now() NOT NULL,
+    ended_at timestamp with time zone,
+    ended_how text,
+    CONSTRAINT notifications_check CHECK ((num_nonnulls(blocked_address, mailing_id) <= 1)),
+    CONSTRAINT notifications_check1 CHECK (((ended_at IS NULL) = (ended_how IS NULL))),
+    CONSTRAINT notifications_ended_how_check CHECK ((ended_how = 'done'::text))
+);
+
+--
+-- Name: notifications_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.notifications_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+--
+-- Name: notifications_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.notifications_id_seq OWNED BY public.notifications.id;
+
+--
 -- Name: one_off_erased; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -3184,6 +3231,12 @@ CREATE TABLE public.whatsapp_unreachable (
 ALTER TABLE ONLY public.campaign_letters ALTER COLUMN id SET DEFAULT nextval('public.campaign_letters_id_seq'::regclass);
 
 --
+-- Name: notifications id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notifications ALTER COLUMN id SET DEFAULT nextval('public.notifications_id_seq'::regclass);
+
+--
 -- Name: press_coverage id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -3714,6 +3767,20 @@ ALTER TABLE ONLY public.notable_people
 
 ALTER TABLE ONLY public.notes
     ADD CONSTRAINT notes_pkey PRIMARY KEY (id);
+
+--
+-- Name: notification_sends notification_sends_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notification_sends
+    ADD CONSTRAINT notification_sends_pkey PRIMARY KEY (notification_id, channel, recipient);
+
+--
+-- Name: notifications notifications_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notifications
+    ADD CONSTRAINT notifications_pkey PRIMARY KEY (id);
 
 --
 -- Name: one_off_erased one_off_erased_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4436,6 +4503,24 @@ CREATE INDEX notes_notable_person ON public.notes USING btree (notable_person_id
 CREATE INDEX notes_supporter ON public.notes USING btree (supporter_id) WHERE (supporter_id IS NOT NULL);
 
 --
+-- Name: notifications_blocked_address; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX notifications_blocked_address ON public.notifications USING btree (blocked_address) WHERE (blocked_address IS NOT NULL);
+
+--
+-- Name: notifications_mailing; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX notifications_mailing ON public.notifications USING btree (mailing_id) WHERE (mailing_id IS NOT NULL);
+
+--
+-- Name: notifications_open; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX notifications_open ON public.notifications USING btree (kind, blocked_address, mailing_id) NULLS NOT DISTINCT WHERE (ended_at IS NULL);
+
+--
 -- Name: one_off_erased_rfc; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4945,6 +5030,27 @@ ALTER TABLE ONLY public.notes
 
 ALTER TABLE ONLY public.notes
     ADD CONSTRAINT notes_supporter_id_fkey FOREIGN KEY (supporter_id) REFERENCES public.supporters(id) ON DELETE CASCADE;
+
+--
+-- Name: notification_sends notification_sends_notification_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notification_sends
+    ADD CONSTRAINT notification_sends_notification_id_fkey FOREIGN KEY (notification_id) REFERENCES public.notifications(id) ON DELETE CASCADE;
+
+--
+-- Name: notifications notifications_blocked_address_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notifications
+    ADD CONSTRAINT notifications_blocked_address_fkey FOREIGN KEY (blocked_address) REFERENCES public.email_blocks(address) ON DELETE CASCADE;
+
+--
+-- Name: notifications notifications_mailing_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notifications
+    ADD CONSTRAINT notifications_mailing_id_fkey FOREIGN KEY (mailing_id) REFERENCES public.mailings(id) ON DELETE CASCADE;
 
 --
 -- Name: one_off_messages one_off_messages_thread_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -

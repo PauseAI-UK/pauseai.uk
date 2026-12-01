@@ -23,7 +23,6 @@ import Strip from "../ui/Strip";
 import Tabs from "../ui/Tabs";
 import Sparkline from "./Sparkline";
 import StackedBars from "./StackedBars";
-import TestTag from "../ui/TestTag";
 import styles from "./StaffDashboard.module.css";
 import { buttonClass } from "@/components/ui/Button";
 import { Muted } from "@/components/ui/Text";
@@ -47,51 +46,30 @@ function Action({ action }: { action: DashboardAction }) {
           words.decide,
           importPath(action.job),
         ]
-      : action.kind === "blocked-mp"
+      : action.kind === "letters-inbox"
         ? [
-            <>
-              {words.blockedMp(action.name)}
-              <TestTag isTest={action.isTest} />
-            </>,
-            words.blockedMpDetail,
-            words.openMp,
-            `/staff/politicians/${action.politicianId}`,
+            lettersCopy.lettersInbox.alert.subject(action.count, action.inbox),
+            words.lettersInboxDetail(staffTime(action.at)),
+            words.lettersInboxButton,
+            importPath("read-gmail"),
           ]
-        : action.kind === "letters-inbox"
+        : action.kind === "broadcast-replies"
           ? [
-              lettersCopy.lettersInbox.alert.subject(action.count, action.inbox),
-              words.lettersInboxDetail(staffTime(action.at)),
-              words.lettersInboxButton,
-              importPath("read-gmail"),
+              words.broadcastReplies(action.count, action.title),
+              words.broadcastRepliesDetail,
+              words.broadcastRepliesButton,
+              `/staff/broadcasts/${action.broadcastId}?tab=look`,
             ]
-          : action.kind === "broadcast-replies"
-            ? [
-                words.broadcastReplies(action.count, action.title),
-                words.broadcastRepliesDetail,
-                words.broadcastRepliesButton,
-                `/staff/broadcasts/${action.broadcastId}?tab=look`,
-              ]
-            : action.kind === "mailing-replies"
-              ? [
-                  words.broadcastReplies(action.count, action.title),
-                  words.mailingRepliesDetail,
-                  words.broadcastRepliesButton,
-                  `/staff/mailings/${action.mailingId}?tab=look`,
-                ]
-              : [
-                  words.failedImport(importRunsCopy.jobTitles[action.job]),
-                  words.failedImportDetail(action.error, staffTime(action.at)),
-                  words.seeRun,
-                  importPath(action.job),
-                ];
+          : [
+              words.failedImport(importRunsCopy.jobTitles[action.job]),
+              words.failedImportDetail(action.error, staffTime(action.at)),
+              words.seeRun,
+              importPath(action.job),
+            ];
   return (
     <li>
       <Strip
-        tone={
-          action.kind === "held-import" || action.kind === "broadcast-replies" || action.kind === "mailing-replies"
-            ? "amber"
-            : "red"
-        }
+        tone={action.kind === "held-import" || action.kind === "broadcast-replies" ? "amber" : "red"}
         action={
           <StaffLink className={buttonClass({ variant: "primary", size: "small", fit: true })} href={href}>
             {button}

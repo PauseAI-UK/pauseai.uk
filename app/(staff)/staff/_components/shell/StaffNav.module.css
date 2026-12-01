@@ -328,6 +328,14 @@ button.page:hover {
   vertical-align: middle;
 }
 
+/* How many notifications wait on a page, after its name: small pills, a little apart, on its lowercase letters. */
+.waiting {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-left: var(--space-1);
+  vertical-align: middle;
+}
+
 .newDot {
   display: none;
 }

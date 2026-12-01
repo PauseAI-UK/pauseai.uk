@@ -1710,3 +1710,29 @@ INSERT INTO watchers (mailing_id, email, why, since)
 SELECT m.id, m.created_by, 'created', m.created_at FROM mailings m JOIN staff_accounts s ON s.email = m.created_by;
 INSERT INTO watchers (campaign_slug, email, why, since)
 SELECT c.slug, c.created_by, 'created', c.created_at FROM campaigns c JOIN staff_accounts s ON s.email = c.created_by;
+
+-- What waits for staff, as notifications, as the site leaves them: each
+-- politician in office whose address is blocked, and each mailing with
+-- politicians' replies waiting (replyToCheck in lib/letters/copy-states.ts),
+-- each sent to the notification inbox when it opened.
+INSERT INTO notifications (kind, blocked_address, opened_at)
+SELECT DISTINCT ON (b.address) 'address-blocked', b.address, p.at
+FROM email_blocks b
+  JOIN email_problems p ON p.id = b.problem_id
+  JOIN notable_people n ON lower(n.email) = b.address AND n.status = 'in_office'
+ORDER BY b.address;
+INSERT INTO notifications (kind, mailing_id, facts, opened_at)
+SELECT 'mailing-replies', m.id, jsonb_build_object('replies', count(*)), min(r.at)
+FROM letter_replies r
+  JOIN letters_from_pauseai p ON p.id = r.letter_id
+  JOIN mailings m ON m.id = p.mailing_id
+WHERE NOT r.from_us AND NOT r.from_supporter
+  AND NOT EXISTS (SELECT 1 FROM letter_events e WHERE e.letter_id = r.letter_id AND e.status = 'auto_reply'
+    AND e.details->>'gmailMessageId' = r.gmail_message_id)
+  AND NOT EXISTS (SELECT 1 FROM letter_replies d WHERE d.letter_id = r.letter_id AND (d.at, d.id) >= (r.at, r.id)
+    AND (d.from_us OR d.dealt_at IS NOT NULL))
+  AND NOT EXISTS (SELECT 1 FROM ask_statuses s JOIN letters sl ON sl.notable_person_id = s.notable_person_id
+    WHERE sl.id = r.letter_id AND s.ask = m.ask AND s.updated_at >= r.at AND s.updated_by LIKE '%@%')
+GROUP BY m.id;
+INSERT INTO notification_sends (notification_id, channel, recipient, sent_at)
+SELECT id, 'email', 'fixture-notifications@pauseai.uk', opened_at FROM notifications;

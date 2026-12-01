@@ -18,9 +18,6 @@ export const dashboardCopy = {
         heldImportDetail:
           "That's a lot of politicians, or someone's name has changed, so please check it, and apply or discard it.",
         decide: "Review import",
-        blockedMp: (name: string) => `${name}'s email is bouncing`,
-        blockedMpDetail: "Find a working email for this MP if it has changed, or unblock if working now.",
-        openMp: "Fix MP email",
         failedImport: (job: string) => `Import '${job}' failed`,
         failedImportDetail: (error: string, at: string) => `Error: "${error}" · ${at}`,
         seeRun: "See failed run",
@@ -33,9 +30,6 @@ export const dashboardCopy = {
         broadcastReplies: (n: number, title: string) => `${count(n, "reply", "replies")} to "${title}" to check`,
         broadcastRepliesDetail: "Answer them promptly, and record anyone asking to stop as an opt-out.",
         broadcastRepliesButton: "See replies",
-        // Politicians' replies to one mailing waiting for someone to answer them or record their answer to its ask: a
-        // line each mailing, its title and button as a broadcast's.
-        mailingRepliesDetail: "Answer them, or record what they said about the ask.",
       },
       // The windows: each a tab, its length in days; "Show" is the tabs' name, read out by a screen reader.
       window: (days: number) => `${days} days`,

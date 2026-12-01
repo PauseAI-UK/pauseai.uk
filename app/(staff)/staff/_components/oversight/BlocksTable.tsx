@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import StaffLink from "../ui/StaffLink";
 import ChannelIcon from "@/components/ui/ChannelIcon";
 import type { Block } from "@/lib/oversight/blocks.server";
@@ -13,6 +14,7 @@ import { staffDate, staffTime } from "@/lib/staff-time";
 import Reason, { problemSource, REASON_LENGTH } from "../email/BounceReason";
 import Shortened, { cutAtWord } from "../ui/Shortened";
 import { UnblockBubble, type Unblock } from "../email/UnblockForm";
+import Waiting from "../ui/Waiting";
 import IconText from "../ui/IconText";
 import ListFrame, { type ListColumn } from "../ui/ListFrame";
 import SortHeading from "../ui/SortHeading";
@@ -74,9 +76,14 @@ function reasonWords(block: Block): string {
  * which one (a letter linked with `letterLinks`, a broadcast's copy
  * always); how many emails or texts haven't gone since;
  * since when; and with `unblock`, the row's buttons: its history and the
- * way to unblock it, which a download leaves out.
+ * way to unblock it, which a download leaves out. An address `waiting` as a
+ * notification wears its pill before whose it is.
  */
-export function blockColumns(letterLinks: boolean, unblock?: Unblock): ListColumn<Block>[] {
+export function blockColumns(
+  letterLinks: boolean,
+  unblock?: Unblock,
+  waiting: Record<string, "yours" | "others"> = {},
+): ListColumn<Block>[] {
   const columns: ListColumn<Block>[] = [
     {
       key: "address",
@@ -90,6 +97,13 @@ export function blockColumns(letterLinks: boolean, unblock?: Unblock): ListColum
       words: "name",
       text: (b) => [...b.politicians.map((p) => p.name), ...b.supporters.map(supporterName)].join("; "),
       cell: (b) => [
+        ...(waiting[b.address]
+          ? [
+              <Fragment key="waiting">
+                <Waiting whose={waiting[b.address]} />{" "}
+              </Fragment>,
+            ]
+          : []),
         ...b.politicians.map((p, i) => (
           <span key={`p${p.id}`}>
             {i > 0 && ", "}
@@ -172,6 +186,7 @@ export default function BlocksTable({
   page,
   unblock,
   letterLinks,
+  waiting,
 }: {
   list: { total: number; blocks: Block[] };
   of: typeof BLOCKED_ADDRESSES_LIST;
@@ -179,12 +194,14 @@ export default function BlocksTable({
   page: number;
   unblock: Unblock;
   letterLinks: boolean;
+  /** The addresses waiting as notifications, and whose each is. */
+  waiting?: Record<string, "yours" | "others">;
 }) {
   // Its URL from the first page: a link to another page or a sort sets its own.
   const kept = { ...search, page: "" };
   const { sort, dir, ...filtering } = kept;
   const current = of.sort({ sort, dir });
-  const columns = blockColumns(letterLinks, unblock).map((column) =>
+  const columns = blockColumns(letterLinks, unblock, waiting).map((column) =>
     Object.hasOwn(of.columns, column.key)
       ? {
           ...column,

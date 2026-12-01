@@ -1,0 +1,41 @@
+import type { StaffPageId } from "@/lib/staff-sections";
+
+// Every kind of notification, and what's the same for each one of it: its
+// category, whether it's a to do or news, whether it's red, for something
+// broken, whether it must reach whoever deals with its category, and the
+// page it shows on. The rest is the feature's that opens it: its words, and
+// whether it's still true (OpenKind in notify.server.ts). Declared here, below
+// every feature, so the sidebar can count them without reaching any.
+
+/** The categories staff deal with. */
+type NotificationCategory = "broadcasts" | "supporters" | "letters" | "press" | "events" | "technical";
+
+type NotificationKind = {
+  category: NotificationCategory;
+  /** A to do needs someone to act, and ends when that's done; news says something happened. */
+  sort: "to do" | "news";
+  red: boolean;
+  mustReach: boolean;
+  page: StaffPageId;
+  /** The fact that says how many things one counts in the sidebar, where it's more than one. */
+  counts?: "replies";
+};
+
+export const NOTIFICATION_KINDS = {
+  /** A politician in office whose address is blocked, so nothing reaches them until it's changed or unblocked. */
+  "address-blocked": { category: "letters", sort: "to do", red: true, mustReach: true, page: "mpEmails" },
+  /** Politicians' replies to a mailing waiting for staff to answer them, or say there's nothing to do. */
+  "mailing-replies": {
+    category: "letters",
+    sort: "to do",
+    red: false,
+    mustReach: false,
+    page: "mailings",
+    counts: "replies",
+  },
+} as const satisfies Record<string, NotificationKind>;
+
+export type NotificationKindName = keyof typeof NOTIFICATION_KINDS;
+
+/** How many notifications wait on a page: those that are yours, and everyone else's. */
+export type Waiting = { yours: number; others: number };

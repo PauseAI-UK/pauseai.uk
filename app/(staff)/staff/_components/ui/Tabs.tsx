@@ -1,3 +1,4 @@
+import Badge from "./Badge";
 import StaffLink from "./StaffLink";
 import styles from "./Tabs.module.css";
 
@@ -15,7 +16,11 @@ export default function Tabs({ label, tabs, current }: { label: string; tabs: Ta
       {tabs.map((tab) => (
         <StaffLink key={tab.key} href={tab.href} aria-current={tab.key === current ? "page" : undefined}>
           {tab.label}
-          {tab.badge !== undefined && <span className={styles.badge}>{tab.badge}</span>}
+          {tab.badge !== undefined && (
+            <span className={styles.badge}>
+              <Badge>{tab.badge}</Badge>
+            </span>
+          )}
         </StaffLink>
       ))}
     </nav>

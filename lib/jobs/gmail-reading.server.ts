@@ -1,4 +1,5 @@
 import "server-only";
+import { countMailingReplies } from "@/lib/mailings/reply-notifications.server";
 import { config } from "@/lib/server/config.server";
 import { importPath } from "@/lib/import-runs";
 import type { GmailRead, GmailReadResult } from "@/lib/import-run-types";
@@ -390,6 +391,8 @@ async function readAll(request: Request | undefined): Promise<Ran<GmailReadResul
     });
   }
   await reportUnmatchedMail(gmailAccess);
+  // Replies to mailings may have come, or been answered in Gmail.
+  await countMailingReplies(request);
   const searched = search.searched || search.waiting ? { searched: search } : {};
   return { status: found || search.kept ? "ok" : "unchanged", result: { accounts, ...searched } };
 }
