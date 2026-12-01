@@ -46,13 +46,20 @@ describe("TimelineEntry and Shot", () => {
     expect(container.querySelectorAll("ol > li").length).toBeGreaterThan(5);
   });
 
-  it("starts with the November 2026 march, its film to play and a link to its page", async () => {
+  it("opens with the parliamentary conference, followed by the November march and its film", async () => {
     const { container } = await render(<Timeline />);
-    const first = container.querySelector("ol > li")!;
-    expect(first.id).toBe("march-against-ai-extinction");
-    expect(first.querySelector("h3")!.textContent).toBe("March Against AI Extinction");
-    expect(first.querySelector(`a[href="${novemberMarch.path}"]`)).not.toBeNull();
-    const film = first.querySelector("video")!;
+    const [conference, march] = container.querySelectorAll("ol > li");
+    expect(conference.querySelector("h3")!.textContent).toBe("Can Politics Keep Pace with AI?");
+    expect(conference.querySelector("aside")!.textContent).toBe("November2026");
+    const paragraphs = conference.querySelectorAll("p");
+    expect(paragraphs).toHaveLength(3);
+    const programme = paragraphs[2].querySelector("a:only-child")!;
+    expect(programme.textContent).toBe("See the conference programme.");
+    expect(programme.getAttribute("href")).toBe("https://luma.com/pauseai-conf-nov26");
+    expect(march.id).toBe("march-against-ai-extinction");
+    expect(march.querySelector("h3")!.textContent).toBe("March Against AI Extinction");
+    expect(march.querySelector(`a[href="${novemberMarch.path}"]`)).not.toBeNull();
+    const film = march.querySelector("video")!;
     expect(film.getAttribute("src")).toBe(novemberMarchFilm.src);
     expect(film.getAttribute("aria-label")).toBe(novemberMarchFilm.label);
   });
