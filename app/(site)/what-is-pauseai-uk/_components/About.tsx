@@ -73,7 +73,8 @@ export default function About() {
             <p>
               PauseAI UK is operated by <strong>Safe AI Alliance Ltd</strong>, a private company limited by guarantee
               registered in England and Wales, company number <strong>17137345</strong>. Registered office: 128 City
-              Road, London EC1V 2NX, United Kingdom.
+              Road, London EC1V 2NX, United Kingdom. ⁂ We are not a charity, because charities are restricted in the
+              political campaigning they can do.
             </p>
           </SmallPrint>
         </section>
