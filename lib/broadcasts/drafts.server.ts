@@ -1,6 +1,11 @@
 import "server-only";
 import { notifyAfresh } from "@/lib/email/notify.server";
-import { templateApproved, templateRejected, templateSubmitted } from "./broadcast-notifications.server";
+import {
+  sweepBroadcastNotifications,
+  templateApproved,
+  templateRejected,
+  templateSubmitted,
+} from "./broadcast-notifications.server";
 import { checkMailingDoc, isBlankMailing, type MailingDoc } from "@/lib/mailings/doc";
 import { watch } from "@/lib/email/watchers.server";
 import { storedFilter } from "@/lib/stored-filters";
@@ -1463,6 +1468,7 @@ export async function reviewTemplate(variantId: number, review: TemplateReview):
       undefined,
     );
   }
+  await sweepBroadcastNotifications();
   return true;
 }
 

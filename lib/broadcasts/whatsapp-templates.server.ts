@@ -4,7 +4,7 @@ import { textBackend } from "./channels.server";
 import { stopTextsOn } from "./sending.server";
 import { query } from "@/lib/server/db.server";
 import { notifyAfresh } from "@/lib/email/notify.server";
-import { templateStopped } from "./broadcast-notifications.server";
+import { sweepBroadcastNotifications, templateStopped } from "./broadcast-notifications.server";
 import { listTemplates } from "@/lib/server/outside-services/whatsapp.server";
 import { broadcastProblems } from "./copy";
 import { orFallback } from "@/lib/server/outside-services/fallback.server";
@@ -42,6 +42,7 @@ export async function applyTemplateStatus(
     await query("UPDATE whatsapp_template_variants SET status = 'approved', stopped_at = NULL WHERE id = $1", [
       template.id,
     ]);
+    await sweepBroadcastNotifications();
     return true;
   }
   if (status === "REJECTED") {

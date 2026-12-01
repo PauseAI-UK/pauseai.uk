@@ -4,15 +4,7 @@ import { broadcastsPage } from "@/lib/broadcasts/pages.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { stripsOf } from "@/lib/email/notify.server";
 import { broadcastReplies } from "@/lib/broadcasts/reply-notifications.server";
-import {
-  broadcastGaveUp,
-  broadcastWaiting,
-  templateApproved,
-  templateRejected,
-  templateStopped,
-  templateSubmitted,
-  whatsAppAlert,
-} from "@/lib/broadcasts/broadcast-notifications.server";
+import { BROADCAST_KINDS } from "@/lib/broadcasts/broadcast-notifications.server";
 import BroadcastsOverview from "../../_components/broadcasts/BroadcastsOverview";
 import { dismissNotificationNow } from "../../_components/oversight/actions";
 import NotificationStrips from "../../_components/email/NotificationStrips";
@@ -33,19 +25,7 @@ export default async function BroadcastsPage() {
   const { email } = await requireStaff("supporters");
   const [overview, strips] = await Promise.all([
     broadcastsPage(),
-    stripsOf(
-      [
-        broadcastReplies,
-        broadcastWaiting,
-        broadcastGaveUp,
-        templateSubmitted,
-        templateApproved,
-        templateRejected,
-        templateStopped,
-        whatsAppAlert,
-      ],
-      email,
-    ),
+    stripsOf([broadcastReplies, ...BROADCAST_KINDS], email),
   ]);
   return (
     <Page kind="month-list">

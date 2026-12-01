@@ -710,7 +710,7 @@ export const broadcastsCopy = {
     templateSubmitted: {
       title: (name: string) => `WhatsApp template sent for approval: ${name}`,
       detail: (by: string) =>
-        `${by} sent this copy to WhatsApp for approval as a new template. WhatsApp usually decides within 24 hours, and you'll be emailed when it does.`,
+        `⁂ ${by} sent this copy to WhatsApp for approval as a new template. WhatsApp usually decides within 24 hours.`,
       action: "⁂ See the text",
     },
     // WhatsApp approved a template, as a notification while a draft on it waits: the words, then a link to each text
@@ -763,7 +763,7 @@ export const broadcastsCopy = {
     whatsAppAlert: {
       title: (what: string) => `WhatsApp: ${what}`,
       detail: (what: string) => `WhatsApp sent this about our number or account (${what}). Check WhatsApp Manager.`,
-      action: "⁂ Open WhatsApp Manager",
+      action: "⁂ WhatsApp Manager",
     },
   },
 };

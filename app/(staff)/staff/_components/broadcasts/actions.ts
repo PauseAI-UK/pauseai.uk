@@ -8,6 +8,7 @@
 // itself, an ID or a fixed choice, is thrown on when it isn't that, after
 // requireStaff(); a broadcast that's gone, or has moved on so the change
 // can't be made, is a reason.
+import { sweepBroadcastNotifications } from "@/lib/broadcasts/broadcast-notifications.server";
 import { revalidatePath } from "next/cache";
 import { dealWithReply, type ReplyDecision } from "@/lib/broadcasts/replies.server";
 import { answerReply, reactToReply, type ReactionResult } from "@/lib/broadcasts/answers.server";
@@ -335,6 +336,7 @@ export async function scheduleBroadcastNow(
 ): Promise<FormResult<SaveRefusal | TemplateRefusal, BroadcastScheduled>> {
   const { email } = await requireStaff("supporters");
   const result = await scheduleBroadcast(ownNumber(id, "its ID"), ownNumber(version, "its version"), email);
+  await sweepBroadcastNotifications();
   revalidatePath(LIST);
   if (result.scheduled) return { ok: true, scheduled: true };
   revalidatePath(pageOf(id));
@@ -349,6 +351,7 @@ export async function scheduleBroadcastNow(
 export async function submitTemplateNow(id: number): Promise<FormResult<TemplateRefusal, TemplateTaken>> {
   const { email } = await requireStaff("supporters");
   const result = await submitTemplate(ownNumber(id, "its ID"), email);
+  await sweepBroadcastNotifications();
   revalidatePath(LIST);
   revalidatePath(pageOf(id));
   if (result === "submitted") return { ok: true, taken: true };
@@ -364,6 +367,7 @@ export async function submitTemplateNow(id: number): Promise<FormResult<Template
 export async function withdrawTemplateNow(id: number): Promise<FormResult<"gone">> {
   const { email } = await requireStaff("supporters");
   const withdrawn = await withdrawTemplate(ownNumber(id, "its ID"), email);
+  await sweepBroadcastNotifications();
   revalidatePath(pageOf(id));
   return withdrawn ? { ok: true } : refused("gone");
 }
@@ -374,6 +378,7 @@ export async function deleteTemplateNow(
 ): Promise<FormResult<Exclude<TemplateDeleteResult, "deleted">>> {
   const { email } = await requireStaff("supporters");
   const result = await deleteApprovedTemplate(ownNumber(templateId, "a template's ID"), email);
+  await sweepBroadcastNotifications();
   revalidatePath(LIST, "layout");
   return result === "deleted" ? { ok: true } : refused(result);
 }
@@ -400,6 +405,7 @@ export async function deleteBroadcastDraft(form: FormData): Promise<never> {
     await deleteDraft(id, email);
     // Its template, if it was still being written, goes with it.
     await sweepDraftTemplates();
+    await sweepBroadcastNotifications();
   }
   revalidatePath(LIST);
   redirect(LIST);
@@ -414,6 +420,7 @@ export async function stopBroadcastNow(form: FormData): Promise<FormResult<"gone
   const { email } = await requireStaff("supporters");
   const id = ownId(form);
   const stopped = await stopBroadcast(id, email);
+  await sweepBroadcastNotifications();
   revalidatePath(LIST);
   revalidatePath(pageOf(id));
   return stopped ? { ok: true } : refused("gone");
@@ -445,6 +452,7 @@ export async function resumeBroadcastNow(form: FormData): Promise<FormResult<"go
   const { email } = await requireStaff("supporters");
   const id = ownId(form);
   const resumed = await resumeBroadcast(id, email);
+  await sweepBroadcastNotifications();
   revalidatePath(LIST);
   revalidatePath(pageOf(id));
   return resumed ? { ok: true } : refused("gone");

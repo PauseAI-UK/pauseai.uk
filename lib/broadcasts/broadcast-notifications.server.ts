@@ -2,7 +2,7 @@ import "server-only";
 import { config } from "@/lib/server/config.server";
 import { query } from "@/lib/server/db.server";
 import { staffLink } from "@/lib/email/notifications.server";
-import { defineKind, endWhenGone, type OpenNotification } from "@/lib/email/notify.server";
+import { defineKind, endWhenGone, sweepNotifications, type OpenNotification } from "@/lib/email/notify.server";
 import type { MailingDoc } from "@/lib/mailings/doc";
 import { managerLink } from "@/lib/server/outside-services/whatsapp.server";
 import { staffTime } from "@/lib/staff-time";
@@ -253,3 +253,22 @@ export const whatsAppAlert = defineKind({
   }),
   sweep: async () => undefined,
 });
+
+/** Every kind about a broadcast or a template but its replies, which are counted apart. */
+export const BROADCAST_KINDS = [
+  broadcastWaiting,
+  broadcastGaveUp,
+  templateSubmitted,
+  templateApproved,
+  templateRejected,
+  templateStopped,
+  whatsAppAlert,
+];
+
+/**
+ * Ends at once the broadcasts' and templates' notifications an action has
+ * made no longer true, such as an approved template's once its last draft
+ * is scheduled, so the sidebar's count goes with the strip rather than at
+ * the next sweep.
+ */
+export const sweepBroadcastNotifications = () => sweepNotifications(BROADCAST_KINDS, undefined);

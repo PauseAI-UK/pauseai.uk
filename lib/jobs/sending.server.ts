@@ -12,15 +12,7 @@ import { broadcastReplies } from "@/lib/broadcasts/reply-notifications.server";
 import { emailHeld } from "@/lib/broadcasts/waiting-room.server";
 import { sweepNotifications } from "@/lib/email/notify.server";
 import { errorSeenKind } from "@/lib/oversight/error-notifications.server";
-import {
-  broadcastGaveUp,
-  broadcastWaiting,
-  templateApproved,
-  templateRejected,
-  templateStopped,
-  templateSubmitted,
-  whatsAppAlert,
-} from "@/lib/broadcasts/broadcast-notifications.server";
+import { BROADCAST_KINDS } from "@/lib/broadcasts/broadcast-notifications.server";
 import { unmatchedMail } from "@/lib/letters/unmatched-notifications.server";
 import { addressBlocked } from "@/lib/email/address-notifications.server";
 import { mailingReplies } from "@/lib/mailings/reply-notifications.server";
@@ -75,13 +67,7 @@ export async function runSending(startedBy: string, request?: Request): Promise<
         gmailDisconnected,
         inboxDisconnected,
         errorSeenKind,
-        broadcastWaiting,
-        broadcastGaveUp,
-        templateSubmitted,
-        templateApproved,
-        templateRejected,
-        templateStopped,
-        whatsAppAlert,
+        ...BROADCAST_KINDS,
         unmatchedMail,
       ],
       request,
