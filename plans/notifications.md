@@ -319,33 +319,30 @@ CREATE TABLE notification_settings (
 Each is a few PRs, with its flows in the storyboard, and each PR leaves
 the site working. New words are placeholders until someone writes them.
 
-1. **Watching.** `watchers`, `watch()` and the Watch button. The migration
-   starts each broadcast and mailing with everyone today's emails Cc: its
-   creator (`mailings.created_by`), its last scheduler (the audit log's
-   "schedule broadcast") and its template's submitter
-   (`whatsapp_templates.created_by`); and each campaign with its maker
-   and its letter's last publisher; but for anyone who's no longer staff.
-   Today's emails about a broadcast Cc every watcher, and those about a
-   campaign's or mailing's letters (an MP's address bouncing, the daily
-   bounce reports) Cc the watchers of the campaigns or mailings in them.
-   _Done when_ `scheduler()` is gone.
-2. **Every notification**, in three PRs:
-   1. A politician's address, end to end: `notifications`,
-      `notification_sends`, `notify()`, `ended()`, Dismiss, the sweep, the
-      email, strips and sidebar counts. Its migration has both tables.
-   2. Every other kind, ending `needsAPerson()` and `notifyStaff()`.
-   3. What's new: stray messages in the waiting room, its reminder every
-      12 hours, the _new_ buttons and checks, and the "letters-queue"
+Watching is done (`docs/domain-concepts.md`, "Watching"), and so are the
+notifications, strips, Dismiss and sidebar counts, with these kinds: a
+politician's address, replies on a mailing or broadcast, an import held,
+a job's run failed or with new problems, letters-inbox mail not
+understood, an event to tag, press finds, and a Gmail disconnected
+(`docs/domain-concepts.md`, "Notifications").
+
+2. **Every notification.** What's left, in two PRs:
+   1. The rest that only email, ending `notifyStaff()`: the broadcasts'
+      templates submitted, approved, rejected, dropping or stopped, a
+      broadcast waiting, held back or giving up, and WhatsApp's account
+      alerts; errors seen; and the two daily letters reports, of mail
+      matching nothing and of supporters' copies bounced.
+   2. What's new: stray messages in the waiting room, its reminder every
+      12 hours, the template quality check, and the "letters-queue"
       health check.
 
    Every email also goes to the notification inbox, as nobody has said yet
    what they deal with. Each kind has a flow that pictures its email, with
-   who it goes to, and its strip or count;
-   each flow seeds its rows as the site would leave them, watchers and staff
-   accounts too, and the fixture data has watchers and open notifications
-   of each kind, so the served site shows them. _Done when_ the dashboard
-   has no strips, `needsAPerson()` and `notifyStaff()` are gone, and every
-   flow that shows a staff email shows it reaching the right people.
+   who it goes to, and its strip or count; each flow seeds its rows as the
+   site would leave them, watchers and staff accounts too, and the fixture
+   data has open notifications of each kind, so the served site shows
+   them. _Done when_ `notifyStaff()` is gone, and every flow that shows a
+   staff email shows it reaching the right people.
 3. **What you deal with, and what reaches you.** `deals_with`,
    `notification_settings`, Your account and the Accounts column. _Done
    when_ nothing emails the notification inbox and `NOTIFICATION_INBOX` is
