@@ -102,8 +102,9 @@ export async function atRest(page: Page): Promise<void> {
           document
             .getAnimations()
             .some((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity) ||
-          // A save under way (ui/SaveState) turns to Saved, or not, as soon as the site answers.
-          document.querySelector('[data-state="saving"]') !== null;
+          // A save under way (ui/SaveState) turns to Saved, or not, as soon as the site answers. One shown
+          // as it is for good, as the gallery shows each state (data-fixed-state), is never under way.
+          document.querySelector('[data-state="saving"]:not([data-fixed-state] *)') !== null;
         // The page's height to a fraction of a pixel: scrollHeight is whole,
         // so a part that is still growing by less than a pixel didn't change
         // it, and a frame caught what's below it a pixel off.
