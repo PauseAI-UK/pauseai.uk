@@ -13,7 +13,8 @@ import { gmailReadingState } from "@/lib/email/gmail-accounts.server";
 import { gmailAccess, saveGmailName, saveHistoryId } from "@/lib/email/gmail-access.server";
 import { asRun, type Ran } from "@/lib/server/import-runs.server";
 import { keepsPoliticianThreads } from "@/lib/letters/one-off";
-import { keepIfPoliticianThread, reportUnmatchedMail } from "@/lib/letters/one-off-emails.server";
+import { keepIfPoliticianThread } from "@/lib/letters/one-off-emails.server";
+import { reportUnmatchedMail } from "@/lib/letters/unmatched-notifications.server";
 import { searchAddedAddresses } from "@/lib/politicians/aliases.server";
 import { readBounce } from "@/lib/email-parsing/bounces";
 import { fromAddress, messageIds } from "@/lib/email-parsing/mime.server";
@@ -369,7 +370,7 @@ async function readAll(request: Request | undefined): Promise<Ran<GmailReadResul
     // Its notification tells staff of it, once the run is kept (readGmail).
     problem(jobProblems.notUnderstood({ count: notUnderstood }), undefined, { told: true });
   }
-  await reportUnmatchedMail(gmailAccess);
+  await reportUnmatchedMail();
   // Replies to mailings and broadcasts may have come, or been answered in Gmail.
   await countMailingReplies(request);
   await countBroadcastReplies(request);

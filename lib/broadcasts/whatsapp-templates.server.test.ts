@@ -28,6 +28,13 @@ async function template(name: string, status = "pending", meta: string | null = 
   return id;
 }
 
+/** A draft text on template `id`, as one sent for approval is: the text's ID. */
+async function draftOn(id: number): Promise<number> {
+  const text = (await createBroadcastDraft("jo@pauseai.uk", { contact: "text:events:yes" }))!;
+  await query("UPDATE mailings SET title = 'March day', template_id = $2 WHERE id = $1", [text, id]);
+  return text;
+}
+
 /** A template's variant as kept: its status, category, and whether it's stopped. */
 const stateOf = async (id: number) =>
   (
@@ -40,14 +47,13 @@ const stateOf = async (id: number) =>
 describeWithDatabase("what WhatsApp decides of our templates", () => {
   useTestDatabase();
 
-  it("approves one waiting, with the category WhatsApp gave it, emailing who sent it", async () => {
+  it("approves one waiting, with the category WhatsApp gave it, emailing the inbox", async () => {
     const sent = notifications();
     const id = await template("march");
+    await draftOn(id);
     expect(await applyTemplateStatus("march_1", "APPROVED", null, "MARKETING")).toBe(true);
     expect(await stateOf(id)).toEqual({ status: "approved", category: "MARKETING", stopped: false });
-    expect(sent.map((email) => email.Subject)).toEqual([
-      broadcastsCopy.notifications.templateApproved.subject("march"),
-    ]);
+    expect(sent.map((email) => email.Subject)).toEqual([broadcastsCopy.notifications.templateApproved.title("march")]);
     // Told again, nothing changes.
     expect(await applyTemplateStatus("march_1", "APPROVED", null)).toBe(false);
   });
@@ -79,15 +85,14 @@ describeWithDatabase("what WhatsApp decides of our templates", () => {
   it("rejects one waiting, keeping WhatsApp's code for why and emailing it in plain words, but not one it has decided already", async () => {
     const sent = notifications();
     const id = await template("march");
+    await draftOn(id);
     expect(await applyTemplateStatus("march_1", "REJECTED", "PROMOTIONAL")).toBe(true);
     expect(
       await query(`SELECT status, rejected_reason AS reason FROM whatsapp_template_variants WHERE ${ITS_VARIANT}`, [
         id,
       ]),
     ).toEqual([{ status: "rejected", reason: "PROMOTIONAL" }]);
-    expect(sent.map((email) => email.Subject)).toEqual([
-      broadcastsCopy.notifications.templateRejected.subject("march"),
-    ]);
+    expect(sent.map((email) => email.Subject)).toEqual([broadcastsCopy.notifications.templateRejected.title("march")]);
     expect(sent[0]!.TextBody).toContain(words.reasons.PROMOTIONAL);
     const approved = await template("social", "approved");
     expect(await applyTemplateStatus("social_1", "REJECTED", null)).toBe(false);
@@ -110,8 +115,8 @@ describeWithDatabase("what WhatsApp decides of our templates", () => {
       { state: "cancelled", reason: "template" },
     ]);
     expect(sent.map((email) => email.Subject)).toEqual([
-      broadcastsCopy.notifications.broadcastGaveUp.subject("March day", "template"),
-      broadcastsCopy.notifications.templatePaused.subject("march"),
+      broadcastsCopy.notifications.broadcastGaveUp.title("March day", "template"),
+      broadcastsCopy.notifications.templatePaused.title("march"),
     ]);
     // Paused, it can't be paused again; approved again, it can be sent on.
     expect(await applyTemplateStatus("march_1", "PAUSED", null)).toBe(false);

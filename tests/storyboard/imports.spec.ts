@@ -518,7 +518,7 @@ test("Keeping Joseph's threads", async ({ page, flowDatabase }) => {
 
 test("Mail that matches nothing", async ({ page, request, flowDatabase }) => {
   story(
-    "Mail in policy@ that isn't about a politician isn't kept, but staff get a list of it, once a day, by sender and subject, each with a link to it in policy@'s Gmail.",
+    "Mail in policy@ that isn't about a politician isn't kept, but staff are told of it, as news on Correspondence, and by email, which lists each message by sender and subject, with a link to it in policy@'s Gmail.",
   );
   await importPoliticians(request, BASE, flowDatabase);
   connectPolicyMailboxes(flowDatabase);
@@ -526,10 +526,15 @@ test("Mail that matches nothing", async ({ page, request, flowDatabase }) => {
   runSql(flowDatabase, "INSERT INTO unmatched_mail (account, gmail_message_id) VALUES ('policy@pauseai.uk', '0b02')");
   await page.goto(`${BASE}${importPath("read-gmail")}`);
   await page.getByRole("button", { name: jobsCopy.gmailReading.readNow }).click();
-  const subject = lettersCopy.oneOff.unmatchedAlert.subject(1);
+  const subject = emailCopy.notificationCount(lettersCopy.oneOff.unmatchedAlert.title, 1);
   await expect.poll(() => newestEmail((email) => email.Subject === subject)).toBeTruthy();
   const report = newestEmail((email) => email.Subject === subject)!;
   expect(report.TextBody).toContain("Are you hiring?");
   expect(report.TextBody).toContain("https://mail.google.com/mail/?authuser=policy%40pauseai.uk#all/0b02");
   await emailFrame(page, report, "The email staff get");
+
+  story("Correspondence shows it too, with a button to open policy@ in Gmail, till someone dismisses it.");
+  await page.goto(`${BASE}/staff/emails`);
+  await expect(page.getByText(lettersCopy.oneOff.unmatchedAlert.title)).toBeVisible();
+  await frame(page, "The news on Correspondence");
 });

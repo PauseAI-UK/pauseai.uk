@@ -75,6 +75,9 @@ const HELLO = "hello@pauseai.uk";
 const FUTURE = new Date("2099-01-01T09:18:00.000Z");
 /** EVENT_WORDS as an email about a template says them, its fields as words. */
 const SAID = toText(letterFor(EVENT_WORDS, FIELDS_AS_WORDS));
+/** A notification's email text, as emailOf makes it: its detail, its extra lines, then its button's words and link. */
+const emailText = (detail: string, extra: string[], action: string, path: string) =>
+  [detail, "", ...extra, "", `${action}: https://pauseai.uk${path}`].join("\n");
 const EMAIL_FILTER = { contact: "email:events:yes" };
 const TEXT_FILTER = { contact: "text:events:yes" };
 const PLACE = { name: "Parliament Square", address: "London SW1P 3JX", latitude: 51.5, longitude: -0.127 };
@@ -481,8 +484,8 @@ describeWithDatabase("broadcasts to supporters", () => {
       expect.objectContaining({
         To: toNotifications(),
         Cc: `${JO}, ${SAM}`,
-        Subject: words.subject("See you there."),
-        TextBody: words.body(SAM, SAID, `https://pauseai.uk/staff/broadcasts/${id}`),
+        Subject: words.title("See you there."),
+        TextBody: emailText(words.detail(SAM), [SAID], words.action, `/staff/broadcasts/${id}`),
       }),
     ]);
     // Once only, and the words stay as sent.
@@ -1092,12 +1095,18 @@ describeWithDatabase("broadcasts to supporters", () => {
         textVersion: { variant: { id: theirs, status: "rejected" } },
       });
       const words = broadcastsCopy.notifications;
+      const link = `/staff/broadcasts/${id}`;
       expect(sent()[0].TextBody).toBe(
-        words.templateRejected.body(
-          words.templateRejectedWhy.reasons.SCAM!,
-          toText(letterFor(SATURDAY, FIELDS_AS_WORDS)),
-          [`https://pauseai.uk/staff/broadcasts/${id}`],
-          1,
+        emailText(
+          words.templateRejected.detail(words.templateRejectedWhy.reasons.SCAM!),
+          [
+            words.templateRejected.unscheduled(1),
+            words.templateRejected.change,
+            toText(letterFor(SATURDAY, FIELDS_AS_WORDS)),
+            `https://pauseai.uk${link}`,
+          ],
+          words.seeBroadcast,
+          link,
         ),
       );
     });
@@ -1585,7 +1594,7 @@ describeWithDatabase("broadcasts to supporters", () => {
     });
   });
 
-  it("records WhatsApp's decision, emailing the inbox and the watchers of the texts on them", async () => {
+  it("records WhatsApp's decision, emailing the inbox and the watchers of the texts on them, and nobody of one no text uses", async () => {
     vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
     await saveStaffAccount(JO, ["supporters"], "test");
     await addFollower("usr-1", "jane@example.com", "Jane", { phone: "07700 900001" });
@@ -1594,14 +1603,19 @@ describeWithDatabase("broadcasts to supporters", () => {
     await submitTemplate(id, JO);
     const template = (await getWrittenBroadcast(id))!.variant!.id;
     const sent = outbox();
-    const link = `https://pauseai.uk/staff/broadcasts/${id}`;
+    const link = `/staff/broadcasts/${id}`;
     const words = broadcastsCopy.notifications;
     expect(await reviewTemplate(template, { approved: true })).toBe(true);
     expect(sent()).toEqual([
       expect.objectContaining({
         Cc: JO,
-        Subject: words.templateApproved.subject("See you there."),
-        TextBody: words.templateApproved.body(SAID, [link]),
+        Subject: words.templateApproved.title("See you there."),
+        TextBody: emailText(
+          words.templateApproved.detail,
+          [SAID, `https://pauseai.uk${link}`],
+          words.seeBroadcast,
+          link,
+        ),
       }),
     ]);
     expect(await scheduleBroadcast(id, version, JO)).toEqual({ scheduled: true });
@@ -1610,11 +1624,8 @@ describeWithDatabase("broadcasts to supporters", () => {
 
     const other = await addVariant("Made in WhatsApp Manager", { status: "pending", createdBy: null });
     expect(await reviewTemplate(other, { approved: false, reason: "SCAM" })).toBe(true);
-    expect(sent()[1]).toMatchObject({
-      Subject: words.templateRejected.subject("Made in WhatsApp Manager"),
-      TextBody: words.templateRejected.body(words.templateRejectedWhy.reasons.SCAM!, SAID, [], 0),
-    });
-    expect(sent()[1].Cc).toBeUndefined();
+    // On no template a text uses, so there's no one to tell.
+    expect(sent()).toHaveLength(1);
     // WhatsApp's code is kept, and put in words where it's shown.
     expect(
       await query("SELECT status, rejected_reason FROM whatsapp_template_variants WHERE id = $1", [other]),
@@ -1634,12 +1645,13 @@ describeWithDatabase("broadcasts to supporters", () => {
     expect(await reviewTemplate(template, { approved: false, reason: "SCAM" })).toBe(true);
     expect(await getWrittenBroadcast(id)).toMatchObject({ state: "draft", waitingSince: null, waitReason: null });
     const words = broadcastsCopy.notifications;
+    const link = `/staff/broadcasts/${id}`;
     expect(sent()[0].TextBody).toBe(
-      words.templateRejected.body(
-        words.templateRejectedWhy.reasons.SCAM!,
-        SAID,
-        [`https://pauseai.uk/staff/broadcasts/${id}`],
-        1,
+      emailText(
+        words.templateRejected.detail(words.templateRejectedWhy.reasons.SCAM!),
+        [words.templateRejected.unscheduled(1), words.templateRejected.change, SAID, `https://pauseai.uk${link}`],
+        words.seeBroadcast,
+        link,
       ),
     );
     expect(await query("SELECT actor, details FROM audit_log WHERE action = 'unschedule broadcast'")).toEqual([

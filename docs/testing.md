@@ -1036,7 +1036,7 @@ that drives it or why nothing does.
   - an email from a stranger, a forged reply and spam: none is relayed, and the run fails, listing them;
   - the letter bouncing: staff are alerted and the supporter is told, then it's sent again once the address is unblocked;
   - a bounced letter a week on: the supporter is told it won't be sent, and unblocking the address sends nothing;
-  - the supporter's own address bouncing: the next reply is held, the day's report of supporters' bounces goes to the notification inbox, and the MP's office is told a day on;
+  - the supporter's own address bouncing: the next reply is held, staff are emailed of supporters' bounces and see it as news on Campaigns, and the MP's office is told a day on;
   - a letter over the daily limit: it's queued, the notification inbox is emailed once it has waited three hours, and it's sent after a relay that was waiting;
   - a letter with a paragraph of the supporter's own and a sentence cut, shown as only its changes, with the rest folded, and as sent;
   - a reply to an old letter, through Postmark, forwarded and kept whole on the letter's page;
@@ -1089,7 +1089,7 @@ that drives it or why nothing does.
   - a Gmail that Google disconnects, with the notification inbox emailed;
   - the letters inbox's own page, back from connecting its Gmail;
   - what Joseph's own page says once his mailbox is connected and kept;
-  - the daily email to staff listing mail in policy@ that matched nothing;
+  - mail in policy@ that matched nothing: the email to staff listing it, and the news on Correspondence;
   - a held import a colleague decides meanwhile.
 - `staff-campaigns.spec.ts`: Campaigns, asks and sent emails:
   - campaigns: the list by the month of each one's last letter, a campaign's page with its versions, its counts choosing its letters, and `/staff/letters` redirecting;
@@ -1168,6 +1168,8 @@ that drives it or why nothing does.
   - a text on new words, sent for WhatsApp's approval from under the preview, locked till it decides, then rejected by its webhook;
   - a text on new words scheduled before WhatsApp approves them, which sends them for approval: how long it keeps trying, why at length from its ?, and 12 hours chosen in the writer; its page waiting for WhatsApp, with Change the times; the list; the email when its time comes first; then rejected by its webhook, a draft again, with the email saying so;
   - a text WhatsApp never approved by when it keeps trying until, stopped and never sent, with the email saying so, its page and the list;
+  - a template WhatsApp pauses, by its webhook: the email copied to who scheduled a text on it, and the list's strips for the template and the text it stopped;
+  - WhatsApp lowering our number's limit, by its webhook: the email, the news on the list, and Dismiss;
   - a text's preview as WhatsApp shows it: the card for its link, read from the page, and its words folded at five lines, opened by Read more;
   - a text whose first link is to Google Maps, warned of under the preview, then not once another link comes first;
   - a new template WhatsApp won't take, too long, with its reason in a red alert under the button;

@@ -612,23 +612,41 @@ export const broadcastsCopy = {
   },
   // The emails to staff (lib/email/notifications.server.ts).
   notifications: {
+    // The button on every broadcast's notification, to its page.
+    seeBroadcast: "⁂ See the broadcast",
     // A broadcast that can't go, as CiviCRM didn't answer its check, no pull has completed for a day, or WhatsApp
-    // hasn't approved a text's template, to whoever scheduled it and the inbox, once: it goes by itself when it can,
-    // or stops at `stops`.
+    // hasn't approved a text's template, as a notification till it sends or stops: why, then what happens next,
+    // with when it stops (`stops`).
     broadcastWaiting: {
-      subject: (title: string) => `Not sent yet: ${title}`,
-      body: (
-        title: string,
-        reason: "civicrm" | "pull" | "approval",
-        said: string | null,
-        stops: string,
-        link: string,
-      ) =>
+      title: (title: string) => `Not sent yet: ${title}`,
+      detail: (title: string, reason: "civicrm" | "pull" | "approval") =>
         reason === "approval"
-          ? `“${title}” was due to go, but WhatsApp hasn't approved its template yet.\n\nIt will send as soon as WhatsApp approves it. If that hasn't happened by ${stops}, it will be stopped without sending, and you'll get another email.\n\n${link}`
+          ? `“${title}” was due to go, but WhatsApp hasn't approved its template yet.`
+          : `“${title}” was due to go, but hasn't been sent.`,
+      extra: (reason: "civicrm" | "pull" | "approval", said: string | null, stops: string) =>
+        reason === "approval"
+          ? [
+              `It will send as soon as WhatsApp approves it. If that hasn't happened by ${stops}, it will be stopped without sending, and you'll get another email.`,
+            ]
           : reason === "civicrm"
-            ? `“${title}” was due to go, but hasn't been sent.\n\nWe check everyone with CiviCRM before sending to them, and the check failed. CiviCRM said: ${said ?? "nothing"}\n\nIt will send as soon as the check works. If that hasn't happened by ${stops}, it will be stopped, and you'll get another email.\n\n${link}`
-            : `“${title}” was due to go, but hasn't been sent.\n\nWe check every address with CiviCRM before emailing it, and our import from CiviCRM hasn't worked for a day.\n\nYou don't need to do anything. It will send as soon as CiviCRM is back. If that hasn't happened by ${stops}, it will be stopped, and you'll get another email.\n\n${link}`,
+            ? [
+                `We check everyone with CiviCRM before sending to them, and the check failed. CiviCRM said: ${said ?? "nothing"}`,
+                `It will send as soon as the check works. If that hasn't happened by ${stops}, it will be stopped, and you'll get another email.`,
+              ]
+            : [
+                "We check every address with CiviCRM before emailing it, and our import from CiviCRM hasn't worked for a day.",
+                `You don't need to do anything. It will send as soon as CiviCRM is back. If that hasn't happened by ${stops}, it will be stopped, and you'll get another email.`,
+              ],
+    },
+    // A broadcast whose Gmail, Postmark or WhatsApp has said at every try since `since` that it can't send for now,
+    // as at a limit or down, as a notification till it sends or stops: it goes on by itself, or stops at `stops`.
+    broadcastHeldBack: {
+      title: (title: string) => `Held back: ${title}`,
+      detail: (title: string, channel: "email" | "text", since: string, said: string) =>
+        `“${title}” hasn't sent anything since ${since}: ${channel === "text" ? "WhatsApp" : "what sends it"} keeps saying it can't send for now. It last said: ${said}`,
+      extra: (stops: string) => [
+        `It will carry on by itself once it can. If it hasn't all gone by ${stops}, it will be stopped, and you'll get another email.`,
+      ],
     },
     // Replies to a broadcast, by email or text, waiting for staff, as a notification (reply-notifications.server.ts):
     // the broadcast's title, as the pill before it says how many; what to do; the button, to its replies to check.
@@ -638,16 +656,9 @@ export const broadcastsCopy = {
         "Answer them promptly, and record anyone asking to stop as an opt-out. WhatsApp rules mean we must answer within 24 hours.",
       action: "See replies",
     },
-    // A broadcast whose Gmail, Postmark or WhatsApp has said at every try since `since` that it can't send for now,
-    // as at a limit or down, to whoever scheduled it and the inbox, once: it goes on by itself, or stops at `stops`.
-    broadcastHeldBack: {
-      subject: (title: string) => `Held back: ${title}`,
-      body: (title: string, channel: "email" | "text", since: string, said: string, stops: string, link: string) =>
-        `“${title}” hasn't sent anything since ${since}: ${channel === "text" ? "WhatsApp" : "what sends it"} keeps saying it can't send for now. It last said: ${said}\n\nIt will carry on by itself once it can. If it hasn't all gone by ${stops}, it will be stopped, and you'll get another email.\n\n${link}`,
-    },
     // A broadcast that waited too long and stopped, to whoever scheduled it and the inbox: how many it didn't reach.
     broadcastGaveUp: {
-      subject: (title: string, reason: "civicrm" | "pull" | "approval" | "limit" | "template" | "late" | "failing") =>
+      title: (title: string, reason: "civicrm" | "pull" | "approval" | "limit" | "template" | "late" | "failing") =>
         reason === "template"
           ? `Stopped, as WhatsApp paused the template it used: ${title}`
           : reason === "failing"
@@ -673,11 +684,9 @@ export const broadcastsCopy = {
       whyApproval: "WhatsApp didn't approve its template before it stopped trying, so it was never sent.",
       // Why, for one so many of whose copies failed one after another (FAILURES_TO_STOP): something may be wrong with what sends it.
       whyFailing: `The last ${FAILURES_TO_STOP} messages we tried to send all failed, so something may be fundamentally wrong. Check each copy and fix any problem before sending again.`,
-      body: (
+      detail: (
         title: string,
         reason: "civicrm" | "pull" | "approval" | "limit" | "template" | "late" | "failing",
-        notReached: number,
-        link: string,
         channel: "email" | "text",
       ) => {
         const words = broadcastsCopy.notifications.broadcastGaveUp;
@@ -690,20 +699,25 @@ export const broadcastsCopy = {
           civicrm: `CiviCRM couldn't be reached for ${daysInWords(WAIT_DAYS)}, and we don't email anyone without checking with it first.`,
           pull: `CiviCRM couldn't be reached for ${daysInWords(WAIT_DAYS)}, and we don't email anyone without checking with it first.`,
         }[reason];
-        return `“${title}” has been stopped. ${why}\n\n${count(notReached, "person", "people")} didn't get it. ${words.resume}\n\n${link}`;
+        return `“${title}” has been stopped. ${why}`;
       },
+      // How many it didn't reach, and how to send to them.
+      notReached: (n: number) =>
+        `${count(n, "person", "people")} didn't get it. ${broadcastsCopy.notifications.broadcastGaveUp.resume}`,
     },
-    // A text's new words sent to WhatsApp for approval, to who sent them and the inbox: the words, and the text.
+    // A text's new words sent to WhatsApp for approval, as a notification till WhatsApp decides: who sent them,
+    // then the words of each template sent.
     templateSubmitted: {
-      subject: (name: string) => `WhatsApp template sent for approval: ${name}`,
-      body: (by: string, words: string, link: string) =>
-        `${by} sent this copy to WhatsApp for approval as a new template. WhatsApp usually decides within 24 hours, and you'll be emailed when it does.\n\n${words}\n\nThe text: ${link}`,
+      title: (name: string) => `WhatsApp template sent for approval: ${name}`,
+      detail: (by: string) =>
+        `${by} sent this copy to WhatsApp for approval as a new template. WhatsApp usually decides within 24 hours, and you'll be emailed when it does.`,
+      action: "⁂ See the text",
     },
-    // WhatsApp approved or rejected a template, to who sent it and the inbox: why, the words, and the texts on it.
+    // WhatsApp approved a template, as a notification while a draft on it waits: the words, then a link to each text
+    // on it.
     templateApproved: {
-      subject: (name: string) => `WhatsApp approved the template: ${name}`,
-      body: (words: string, links: string[]) =>
-        `WhatsApp approved this copy, so a text on it can be scheduled now.\n\n${words}\n\n${links.join("\n")}`,
+      title: (name: string) => `WhatsApp approved the template: ${name}`,
+      detail: "WhatsApp approved this copy, so a text on it can be scheduled now.",
     },
     // Why WhatsApp rejected a template, by its code, in plain words with what to do
     // (https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-review).
@@ -718,31 +732,38 @@ export const broadcastsCopy = {
       } as Record<string, string>,
       other: (code: string) => `“${code}”, a reason we don't know.`,
     },
-    // WhatsApp paused or disabled a template for its quality, as people blocked or reported texts on it, to
-    // whoever sent it and the inbox: and how many texts on it that stopped.
     // A WhatsApp message that answers no text of ours, to the inbox: who from, and its words.
     whatsAppMessage: {
       subject: (number: string) => `A WhatsApp message from ${number}`,
       body: (number: string, words: string) =>
         `${number} sent this to our WhatsApp number. It answers no broadcast message of ours, so sending it here.\n\n${words}`,
     },
-    // Something WhatsApp says of our number, a template's quality or our account, to the inbox, as it says it.
-    whatsAppAlert: {
-      subject: (what: string) => `WhatsApp: ${what}`,
-      // With a link to our account in WhatsApp Manager, on its own line.
-      body: (what: string, details: string, manager: string) =>
-        `WhatsApp sent this about our number or account (${what}). Check WhatsApp Manager.\n${manager}\n\n${details}`,
-    },
+    // WhatsApp paused or disabled a template for its quality, as people blocked or reported texts on it, as a
+    // notification till it allows it again: how many texts on it stopped.
     templatePaused: {
-      subject: (name: string) => `WhatsApp paused the template: ${name}`,
-      body: (name: string, stopped: number) =>
+      title: (name: string) => `WhatsApp paused the template: ${name}`,
+      detail: (name: string, stopped: number) =>
         `WhatsApp paused or disabled “${name}”, as people blocked, reported or didn't read texts on it. ${count(stopped, "text", "texts")} on it stopped. Write a new template with different words before texting again.`,
     },
-    // With how many texts on it were scheduled, and are drafts again.
+    // WhatsApp rejected a template, as a notification till it's sent again: why, then how many texts on it were
+    // scheduled and are drafts again, what to do, the words, and a link to each text on it.
     templateRejected: {
-      subject: (name: string) => `WhatsApp rejected the template: ${name}`,
-      body: (reason: string, words: string, links: string[], unscheduled: number) =>
-        `WhatsApp rejected the template with ${reason}\n\n${unscheduled ? `${plural(unscheduled, "The broadcast using it was scheduled, so it's a draft again.", `${unscheduled} broadcasts using it were scheduled, so they're drafts again.`)}\n\n` : ""}Change it, and send it for approval again.\n\n${words}\n\n${links.join("\n")}`,
+      title: (name: string) => `WhatsApp rejected the template: ${name}`,
+      detail: (reason: string) => `WhatsApp rejected the template with ${reason}`,
+      unscheduled: (unscheduled: number) =>
+        plural(
+          unscheduled,
+          "The broadcast using it was scheduled, so it's a draft again.",
+          `${unscheduled} broadcasts using it were scheduled, so they're drafts again.`,
+        ),
+      change: "Change it, and send it for approval again.",
+    },
+    // Something WhatsApp says of our number, a template's quality or our account, as news: what, then what it said,
+    // as it said it. The button opens our account in WhatsApp Manager.
+    whatsAppAlert: {
+      title: (what: string) => `WhatsApp: ${what}`,
+      detail: (what: string) => `WhatsApp sent this about our number or account (${what}). Check WhatsApp Manager.`,
+      action: "⁂ Open WhatsApp Manager",
     },
   },
 };

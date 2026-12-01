@@ -11,6 +11,18 @@ import { checkTemplates } from "@/lib/broadcasts/whatsapp-templates.server";
 import { broadcastReplies } from "@/lib/broadcasts/reply-notifications.server";
 import { emailHeld } from "@/lib/broadcasts/waiting-room.server";
 import { sweepNotifications } from "@/lib/email/notify.server";
+import { errorSeenKind } from "@/lib/oversight/error-notifications.server";
+import {
+  broadcastGaveUp,
+  broadcastWaiting,
+  templateApproved,
+  templateRejected,
+  templateStopped,
+  templateSubmitted,
+  whatsAppAlert,
+} from "@/lib/broadcasts/broadcast-notifications.server";
+import { unmatchedMail } from "@/lib/letters/unmatched-notifications.server";
+import { copiesBounced } from "@/lib/letters/held-replies.server";
 import { addressBlocked } from "@/lib/email/address-notifications.server";
 import { mailingReplies } from "@/lib/mailings/reply-notifications.server";
 import { importHeld } from "@/lib/politicians/import-notifications.server";
@@ -63,6 +75,16 @@ export async function runSending(startedBy: string, request?: Request): Promise<
         pressFinds,
         gmailDisconnected,
         inboxDisconnected,
+        errorSeenKind,
+        broadcastWaiting,
+        broadcastGaveUp,
+        templateSubmitted,
+        templateApproved,
+        templateRejected,
+        templateStopped,
+        whatsAppAlert,
+        unmatchedMail,
+        copiesBounced,
       ],
       request,
     );

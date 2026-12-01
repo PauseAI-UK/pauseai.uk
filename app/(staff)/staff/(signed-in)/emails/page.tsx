@@ -4,6 +4,7 @@ import { oneOffInbox } from "@/lib/letters/one-off-emails.server";
 import { canSeeSupporters, requireStaff } from "@/lib/accounts/auth.server";
 import { stripsOf } from "@/lib/email/notify.server";
 import { lettersNotUnderstood } from "@/lib/jobs/inbox-notifications.server";
+import { unmatchedMail } from "@/lib/letters/unmatched-notifications.server";
 import { allLettersSearch, type AllLettersSearch } from "@/lib/letters/list-search";
 import { type ParamValue } from "@/lib/list-params";
 import AllLetters from "../../_components/letters/AllLetters";
@@ -26,7 +27,7 @@ export default async function AllEmailsPage({
   const [found, people, strips] = await Promise.all([
     listAllLetters(filter, supporters),
     emailPeople(supporters),
-    stripsOf([lettersNotUnderstood], staff.email),
+    stripsOf([lettersNotUnderstood, unmatchedMail], staff.email),
   ]);
   return (
     <Page kind="list">

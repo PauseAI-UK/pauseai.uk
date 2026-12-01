@@ -272,12 +272,15 @@ export const lettersCopy = {
     // On a politician's and a supporter's page.
     onPageTitle: "One-off emails",
     unmatchedAlert: {
-      subject: (n: number) => `${count(n, "email", "emails")} in policy@ matched no politician`,
-      body: (lines: string[], link: string) =>
-        // Each line its sender, subject and a link to it in Gmail, which opens for someone signed in to its mailbox.
-        `Some emails arrived in the policy@ inbox and weren't kept, because they didn't match a politician. Work out who they're from, and widen the rule or add exceptions.\n\n${lines.join("\n")}\n\n${link}`,
-      // After the list, when a report is full: how many wait for the next one.
-      more: (n: number) => `And ${n} more, in the next report.`,
+      title: "⁂ Check emails in policy@ that matched no politician",
+      detail:
+        "Some emails arrived in the policy@ inbox and weren't kept, because they didn't match a politician. Work out who they're from, and widen the rule or add exceptions.",
+      // The button, to the mailbox in Gmail, which opens for someone signed in to it.
+      action: "⁂ Open policy@ in Gmail",
+      // A line of the email for each: its sender, subject and a link to it in Gmail.
+      line: (from: string, subject: string, link: string) => `- ${from}: ${subject} ${link}`,
+      // After the list, when it's full: how many more there are.
+      more: (n: number) => `⁂ And ${n} more.`,
     },
   },
   // How a copy of something sent to many went, a broadcast's to a supporter or a letter to a politician, in states
@@ -390,9 +393,13 @@ export const lettersCopy = {
     // Once a day at most: the supporters' copies that bounced since the last, so their MP's replies can't be
     // passed on; how many replies are held; each address's domain and what its server said.
     supporterBounces: {
-      subject: (n: number) => `${n} supporters' ${plural(n, "address", "addresses")} bounced`,
-      body: (n: number, held: number, lines: string[], link: string) =>
-        `${n} supporters' copies of their letters bounced since the last report, so their MPs' replies can't be passed on to them. ${count(held, "reply is", "replies are")} held. Each address's domain, and what its server said:\n\n${lines.join("\n")}\n\nBlocked addresses: ${link}`,
+      title: "⁂ Supporters' addresses bounced",
+      detail: (held: number) =>
+        `⁂ Supporters' copies of their letters bounced, so their MPs' replies can't be passed on to them. ${count(held, "reply is", "replies are")} held.`,
+      action: "Blocked addresses",
+      // Over the list in the email; then a line for each.
+      each: "Each address's domain, and what its server said:",
+      line: (domain: string, reason: string) => `- ${domain}: ${reason}`,
     },
     // Letters to MPs have waited LATE_HOURS to go: how many, why, and the queued letters.
     lettersWaiting: {

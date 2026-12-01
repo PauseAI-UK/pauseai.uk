@@ -19,16 +19,43 @@ import type { WatchReason } from "./watchers";
 // it with ended(); the scheduled sending lets each kind end those no longer
 // true, then sends what failed to go (sweepNotifications).
 
-/** What a notification is about: a blocked address, a mailing, an event on Luma, a staff account's Gmail, or a job. */
+/**
+ * What a notification is about: a blocked address, a mailing, an event on
+ * Luma, a staff account's Gmail, a WhatsApp template, an error seen on the
+ * site, or a job; or nothing, for a kind open once, such as WhatsApp's alerts.
+ */
 type About =
   | { blockedAddress: string }
   | { mailing: number }
   | { lumaEvent: string }
   | { gmailAccount: string }
-  | { job: ImportJob };
+  | { template: number }
+  | { error: number }
+  | { job: ImportJob }
+  | { nothing: true };
 
-/** What a notification holds that no table does: a job's name, and counts. */
-type Facts = { job?: ImportJob; replies?: number; finds?: number; messages?: number };
+/** Something WhatsApp says of our number, a template's quality or our account: which field, and what it said. */
+export type WhatsAppAlert = { field: string; value: Record<string, unknown> };
+
+/**
+ * What a notification holds that no table does: a job's name, counts, IDs
+ * and codes, never a person's name or address. `variant` is the template's
+ * variant WhatsApp decided on; `happenings`, how many times an error happened
+ * since it was last emailed; `said`, what a broadcast's sender last said.
+ */
+type Facts = {
+  job?: ImportJob;
+  replies?: number;
+  finds?: number;
+  messages?: number;
+  copies?: number;
+  variant?: number;
+  texts?: number;
+  people?: number;
+  happenings?: number;
+  said?: string;
+  alert?: WhatsAppAlert;
+};
 
 /** An open notification, as a kind's code reads it. */
 export type OpenNotification = {
@@ -37,6 +64,8 @@ export type OpenNotification = {
   mailingId: number | null;
   lumaEventId: string | null;
   gmailAccount: string | null;
+  templateId: number | null;
+  errorId: number | null;
   facts: Facts;
 };
 
@@ -61,6 +90,8 @@ export type OpenKind<Thing = unknown> = {
   look(open: OpenNotification): Promise<Thing | null | undefined>;
   /** Its words, or null for one no longer true. */
   words(thing: Thing, facts: Facts): NotificationWords | null;
+  /** Lines only the email carries that are worked out as it's sent, such as each message's sender read from Gmail. */
+  emailLines?(thing: Thing, open: OpenNotification): Promise<string[]>;
   /** Ends those of `open` no longer true, and may open or update others. */
   sweep: (open: OpenNotification[], request: Request | undefined) => Promise<void>;
 };
@@ -68,10 +99,33 @@ export type OpenKind<Thing = unknown> = {
 /** A kind, with what its lookup finds as what its words take. */
 export const defineKind = <Thing>(kind: OpenKind<Thing>): OpenKind => kind;
 
-/** The words of `notification`, of `open`'s kind, or null for one no longer true. */
-async function wordsOf(open: OpenKind, notification: OpenNotification): Promise<NotificationWords | null> {
+/**
+ * A sweep that ends each open notification of `kind` that `look` finds
+ * nothing for, `about` saying what it's about: for a kind whose lookup
+ * comes back null once it's no longer true.
+ */
+export const endWhenGone =
+  (kind: NotificationKindName, look: OpenKind["look"], about: (open: OpenNotification) => About) =>
+  async (open: OpenNotification[]): Promise<void> => {
+    for (const notification of open) {
+      if (!(await look(notification))) await ended(kind, about(notification));
+    }
+  };
+
+/**
+ * The words of `notification`, of `open`'s kind, or null for one no longer
+ * true; with `email`, any lines its kind works out as it's sent after the
+ * rest of its extra lines.
+ */
+async function wordsOf(
+  open: OpenKind,
+  notification: OpenNotification,
+  email = false,
+): Promise<NotificationWords | null> {
   const thing = await open.look(notification);
-  return thing ? open.words(thing, notification.facts) : null;
+  const words = thing ? open.words(thing, notification.facts) : null;
+  if (!words || !email || !open.emailLines) return words;
+  return { ...words, extra: [...(words.extra ?? []), ...(await open.emailLines(thing, notification))] };
 }
 
 /**
@@ -99,14 +153,32 @@ function countOf(kind: NotificationKindName, facts: Facts): number | undefined {
   return declared.counts && facts[declared.counts];
 }
 
-/** The columns `about` sets: the blocked address, the mailing, the event, the Gmail, and the job, a fact. */
-const columns = (about: About): [string | null, number | null, string | null, string | null, string | null] => [
+/**
+ * The columns `about` sets: the blocked address, the mailing, the event, the
+ * Gmail, the template, the error, and the job, a fact.
+ */
+const columns = (about: About) => [
   "blockedAddress" in about ? about.blockedAddress : null,
   "mailing" in about ? about.mailing : null,
   "lumaEvent" in about ? about.lumaEvent : null,
   "gmailAccount" in about ? about.gmailAccount : null,
+  "template" in about ? about.template : null,
+  "error" in about ? about.error : null,
   "job" in about ? about.job : null,
 ];
+
+/** The columns that say what a notification is about, as `columns()` gives their values. */
+const ABOUT = "blocked_address, mailing_id, luma_event_id, gmail_account, template_id, error_id";
+
+/**
+ * The supporters' copies of letters that bounced, `e` their events and `s`
+ * their letters, that the notification `n` of them counts: those since the
+ * one before it ended, or for the first, in the day before it opened.
+ */
+export const COPIES_BOUNCED = `letter_events e JOIN letters_from_supporters s ON s.id = e.letter_id
+  WHERE e.status = 'copy_bounced' AND e.at > coalesce(
+    (SELECT max(b.ended_at) FROM notifications b WHERE b.kind = 'copies-bounced' AND b.id < n.id),
+    n.opened_at - interval '1 day')`;
 
 /**
  * The letters in `from`, mailings' or supporters', held for the address of
@@ -117,16 +189,20 @@ const held = (from: string) => `${from} JOIN letters l USING (id) JOIN notable_p
 
 /**
  * The staff whose the notification `n` is, once each, with why: the
- * watchers of its mailing, and of each mailing or campaign with letters
- * held for its address, each by why they started watching and when; and a
- * person's own Gmail's account, with neither. The letters and policy
- * inboxes' Gmail is for whoever can log in as them, so it's nobody's.
+ * watchers of its mailing, of the broadcasts on its template, of each
+ * mailing or campaign with letters held for its address, and of each
+ * campaign whose supporters' copies it counts bouncing, each by why they
+ * started watching and when; and a person's own Gmail's account, with
+ * neither. The letters and policy inboxes' Gmail is for whoever can log in
+ * as them, so it's nobody's.
  */
 const WHO = `SELECT DISTINCT ON (email) email, why, since FROM (
     SELECT w.email, w.why, w.since FROM watchers w
     WHERE w.mailing_id = n.mailing_id
+       OR w.mailing_id IN (SELECT t.id FROM mailings t WHERE t.template_id = n.template_id)
        OR w.mailing_id IN (SELECT p.mailing_id FROM ${held("letters_from_pauseai p")})
        OR w.campaign_slug IN (SELECT s.campaign FROM ${held("letters_from_supporters s")})
+       OR (n.kind = 'copies-bounced' AND w.campaign_slug IN (SELECT s.campaign FROM ${COPIES_BOUNCED}))
     UNION ALL SELECT n.gmail_account, NULL, NULL WHERE n.kind = 'gmail-disconnected'
   ) each ORDER BY email, since NULLS LAST`;
 
@@ -134,32 +210,50 @@ const WHO = `SELECT DISTINCT ON (email) email, why, since FROM (
 const WHOSE = `SELECT who.email FROM (${WHO}) who`;
 
 const SELECT_OPEN = `n.id::int AS id, n.blocked_address AS "blockedAddress", n.mailing_id::int AS "mailingId",
-  n.luma_event_id AS "lumaEventId", n.gmail_account AS "gmailAccount", n.facts`;
+  n.luma_event_id AS "lumaEventId", n.gmail_account AS "gmailAccount", n.template_id::int AS "templateId",
+  n.error_id::int AS "errorId", n.facts`;
+
+/**
+ * How a notification is emailed: by default, once, when it opens. `quiet`
+ * opens it without an email, as an error past the hour's limit does, and
+ * leaves one open as it is;
+ * `again` emails one already open once more, to everyone it's for now, as
+ * an error that goes on happening is each day.
+ */
+type Sending = { quiet?: boolean; again?: boolean };
 
 /**
  * Opens a notification of `open`'s kind about `about`, with `facts`, and
  * emails it to the notification inbox, copied to the staff it's for,
  * linking to the site `request` came to. One open already takes the new
- * `facts`, and isn't sent again.
+ * `facts`, and isn't sent again unless `sending` says so.
  */
-export async function notify(open: OpenKind, about: About, facts: Facts, request: Request | undefined): Promise<void> {
+export async function notify(
+  open: OpenKind,
+  about: About,
+  facts: Facts,
+  request: Request | undefined,
+  sending: Sending = {},
+): Promise<void> {
   const [notification] = await query<OpenNotification & { opened: boolean }>(
-    `INSERT INTO notifications AS n (kind, blocked_address, mailing_id, luma_event_id, gmail_account, facts)
-     VALUES ($1, $2, $3, $4, $5, $7::jsonb || CASE WHEN $6::text IS NULL THEN '{}' ELSE jsonb_build_object('job', $6::text) END)
-     ON CONFLICT (kind, blocked_address, mailing_id, luma_event_id, gmail_account, (facts ->> 'job'))
+    `INSERT INTO notifications AS n (kind, ${ABOUT}, facts)
+     VALUES ($1, $2, $3, $4, $5, $6, $7,
+       $9::jsonb || CASE WHEN $8::text IS NULL THEN '{}' ELSE jsonb_build_object('job', $8::text) END)
+     ON CONFLICT (kind, ${ABOUT}, (facts ->> 'job'))
        WHERE ended_at IS NULL
-       DO UPDATE SET facts = EXCLUDED.facts
+       DO UPDATE SET facts = CASE WHEN $10 THEN n.facts ELSE EXCLUDED.facts END
      RETURNING ${SELECT_OPEN}, xmax = 0 AS opened`,
-    [open.kind, ...columns(about), facts],
+    [open.kind, ...columns(about), facts, !!sending.quiet],
   );
-  if (!notification.opened) return;
+  if (sending.quiet || !(notification.opened || sending.again)) return;
   const whose = await query<{ email: string }>(
     `SELECT DISTINCT whose.email FROM notifications n, LATERAL (${WHOSE}) whose WHERE n.id = $1 ORDER BY whose.email`,
     [notification.id],
   );
   const recipients = [config.notificationInbox, ...whose.map((row) => row.email)].filter((to): to is string => !!to);
   await query(
-    `INSERT INTO notification_sends (notification_id, channel, recipient) SELECT $1, 'email', unnest($2::text[])`,
+    `INSERT INTO notification_sends (notification_id, channel, recipient) SELECT $1, 'email', unnest($2::text[])
+     ON CONFLICT (notification_id, channel, recipient) DO UPDATE SET sent_at = NULL`,
     [notification.id, recipients],
   );
   await send(open, notification, request);
@@ -171,9 +265,25 @@ export async function ended(kind: NotificationKindName, about: About): Promise<v
     `UPDATE notifications SET ended_at = now(), ended_how = 'done'
      WHERE kind = $1 AND ended_at IS NULL AND blocked_address IS NOT DISTINCT FROM $2
        AND mailing_id IS NOT DISTINCT FROM $3 AND luma_event_id IS NOT DISTINCT FROM $4
-       AND gmail_account IS NOT DISTINCT FROM $5 AND facts ->> 'job' IS NOT DISTINCT FROM $6`,
+       AND gmail_account IS NOT DISTINCT FROM $5 AND template_id IS NOT DISTINCT FROM $6
+       AND error_id IS NOT DISTINCT FROM $7 AND facts ->> 'job' IS NOT DISTINCT FROM $8`,
     [kind, ...columns(about)],
   );
+}
+
+/**
+ * Opens a notification of `open`'s kind about `about` afresh, ending the one
+ * open, so each time it happens is emailed: a template's new decision, a
+ * broadcast giving up again, a new alert from WhatsApp.
+ */
+export async function notifyAfresh(
+  open: OpenKind,
+  about: About,
+  facts: Facts,
+  request: Request | undefined,
+): Promise<void> {
+  await ended(open.kind, about);
+  await notify(open, about, facts, request);
 }
 
 /**
@@ -210,7 +320,7 @@ async function send(open: OpenKind, notification: OpenNotification, request: Req
     [notification.id],
   );
   const cc = rows.map((row) => row.recipient).filter((recipient) => recipient !== config.notificationInbox);
-  const words = await wordsOf(open, notification);
+  const words = await wordsOf(open, notification, true);
   if (!words) return;
   const message = emailOf(words, countOf(open.kind, notification.facts), request);
   if (!(await notifyStaff(message.subject, message.text, null, "staff-alert", cc))) return;

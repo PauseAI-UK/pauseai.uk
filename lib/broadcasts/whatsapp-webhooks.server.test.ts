@@ -541,7 +541,7 @@ describeWithDatabase("WhatsApp's webhook", () => {
     expect(await recordWhatsAppWebhook(hook("phone_number_quality_update", value))).toBe(1);
     expect(sent).toEqual([
       expect.objectContaining({
-        Subject: broadcastsCopy.notifications.whatsAppAlert.subject("phone_number_quality_update"),
+        Subject: broadcastsCopy.notifications.whatsAppAlert.title("phone_number_quality_update"),
         TextBody: expect.stringContaining('"event": "DOWNGRADE"'),
       }),
     ]);

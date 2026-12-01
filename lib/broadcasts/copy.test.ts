@@ -3,9 +3,9 @@ import { mailingsCopy } from "@/lib/mailings/copy";
 import { broadcastsCopy } from "./copy";
 
 it("names WhatsApp as what holds back a text, and what sends it for an email", () => {
-  const { body } = broadcastsCopy.notifications.broadcastHeldBack;
-  expect(body("Rain", "text", "10:18", "Rate limit hit", "Mon", "")).toContain("WhatsApp");
-  expect(body("Rain", "email", "10:18", "Quota", "Mon", "")).not.toContain("WhatsApp");
+  const { detail } = broadcastsCopy.notifications.broadcastHeldBack;
+  expect(detail("Rain", "text", "10:18", "Rate limit hit")).toContain("WhatsApp");
+  expect(detail("Rain", "email", "10:18", "Quota")).not.toContain("WhatsApp");
 });
 
 it("ends WhatsApp's reason for refusing a template with one full stop, whether its own has one or not", () => {
@@ -16,9 +16,9 @@ it("ends WhatsApp's reason for refusing a template with one full stop, whether i
 
 it("says why a broadcast waits", () => {
   const waiting = broadcastsCopy.notifications.broadcastWaiting;
-  expect(waiting.body("Hi", "civicrm", "Down", "3 Nov", "link")).toContain("CiviCRM said: Down");
-  expect(waiting.body("Hi", "civicrm", null, "3 Nov", "link")).toContain("CiviCRM said: nothing");
-  expect(waiting.body("Hi", "pull", null, "3 Nov", "link")).toContain("our import from CiviCRM hasn't worked");
+  expect(waiting.extra("civicrm", "Down", "3 Nov").join("\n")).toContain("CiviCRM said: Down");
+  expect(waiting.extra("civicrm", null, "3 Nov").join("\n")).toContain("CiviCRM said: nothing");
+  expect(waiting.extra("pull", null, "3 Nov").join("\n")).toContain("our import from CiviCRM hasn't worked");
   const pages = broadcastsCopy.broadcastPages;
   expect(pages.waiting("civicrm", "5 Nov", "Down")).toContain("It last said: Down.");
   // What CiviCRM said ends a sentence of ours, so its own full stop isn't doubled.

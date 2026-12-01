@@ -117,6 +117,8 @@ const OWN_CATCHES = [
   "lib/letters/letters-inbox-reading.server.ts",
   // By the error's status, passes over a message deleted since, and reports one Gmail can't serve.
   "lib/letters/one-off-emails.server.ts",
+  // Passes over a message deleted since it was found (unlessGone), and throws any other failure on.
+  "lib/letters/unmatched-notifications.server.ts",
   // Keeps errors, keepCaught() among them: a failure to keep one is reported, never kept in turn.
   "lib/oversight/errors-seen.server.ts",
   // Marks an address searched after any failure but Gmail's rate limit, which stops the search till next time.

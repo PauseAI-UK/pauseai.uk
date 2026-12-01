@@ -733,7 +733,10 @@ export function rejectionWords(code: string | null): string {
 }
 
 /** A text's words as WhatsApp would see them, its fields as words, to compare. */
-const wordsToCompare = (body: MailingDoc): string => toText(letterFor(body, FIELDS_AS_WORDS)).trim();
+const wordsToCompare = (body: MailingDoc): string => templateWords(body).trim();
+
+/** A text's words as a template's, its fields as words, for staff to read in an email. */
+export const templateWords = (body: MailingDoc): string => toText(letterFor(body, FIELDS_AS_WORDS));
 
 /** Whether `body`, new words, says what one of `templates`' words does already: no new template, so nothing to approve. */
 export function sameWords(body: MailingDoc, templates: MailingDoc[]): boolean {

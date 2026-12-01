@@ -7,7 +7,18 @@ import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { query } from "@/lib/server/db.server";
 import { watch } from "./watchers.server";
 import { addressBlocked, notifyIfPoliticianBlocked } from "./address-notifications.server";
-import { defineKind, notify, stripsOf, sweepNotifications, waitingByPage } from "./notify.server";
+import { addTemplate } from "@/tests/broadcast-fixtures";
+import {
+  defineKind,
+  endWhenGone,
+  ended,
+  notify,
+  notifyAfresh,
+  stripsOf,
+  sweepNotifications,
+  waitingByPage,
+  type OpenNotification,
+} from "./notify.server";
 import { emailCopy } from "./copy";
 
 const ADDRESS = "test-mp@parliament.example";
@@ -189,5 +200,112 @@ describeWithDatabase("notifications", () => {
       [`Mailing ${watched}`, true, 1],
       [`Mailing ${other}`, false, 2],
     ]);
+  });
+
+  it("is for the watchers of the broadcasts on a template it's about", async () => {
+    const sent = notifications();
+    for (const email of [JO, SAM]) await saveStaffAccount(email, [], "test");
+    const template = await addTemplate("event_invite");
+    const [{ text }] = await query<{ text: number }>(
+      `INSERT INTO mailings (title, audience, channel, filter, body, created_by, state, template_id, topic)
+       VALUES ('Invite', 'supporters', 'text', '{}', '{}', $1, 'draft', $2, 'events') RETURNING id::int AS text`,
+      [SAM, template],
+    );
+    await watch({ mailing: text }, SAM, "created");
+    const kind = defineKind({
+      kind: "template-approved",
+      look: async ({ templateId }) => templateId,
+      words: (id) => ({ title: `Template ${id}`, detail: "Approved", action: "See", href: "/staff/broadcasts" }),
+      sweep: async () => undefined,
+    });
+    await notify(kind, { template }, {}, undefined);
+    expect(sent.map((email) => [email.Subject, email.Cc])).toEqual([[`Template ${template}`, SAM]]);
+    expect((await stripsOf([kind], SAM)).map((strip) => strip.people)).toEqual([[{ email: SAM, why: "created" }]]);
+    expect(await waitingByPage(JO)).toEqual({ broadcasts: { yours: 0, others: 1 } });
+  });
+
+  it("opens one quietly, leaving one open as it is, and emails one open again to everyone it's for", async () => {
+    const sent = notifications();
+    await query(
+      "INSERT INTO errors_seen (id, key, kind, route, name, words, latest_words) OVERRIDING SYSTEM VALUE VALUES (7, 'k', 'route', '/api', 'Error', 'W', 'W')",
+    );
+    const kind = defineKind({
+      kind: "error-seen",
+      look: async ({ errorId, facts }) => ({ errorId, facts }),
+      words: ({ errorId }, facts) => ({
+        title: `Error ${errorId}`,
+        detail: `Since: ${facts.happenings ?? "new"}`,
+        action: "See",
+        href: "/staff/errors",
+      }),
+      sweep: async () => undefined,
+    });
+    const facts = async () => (await query<{ facts: object }>("SELECT facts FROM notifications"))[0].facts;
+    await notify(kind, { error: 7 }, { happenings: 1 }, undefined, { quiet: true });
+    expect(sent).toEqual([]);
+    expect(await sends()).toEqual([]);
+    await notify(kind, { error: 7 }, { happenings: 5 }, undefined, { quiet: true });
+    expect(await facts()).toEqual({ happenings: 1 });
+    // Not quiet: the new facts, and with `again`, an email though it was open.
+    await notify(kind, { error: 7 }, { happenings: 2 }, undefined);
+    expect(sent).toEqual([]);
+    await notify(kind, { error: 7 }, { happenings: 3 }, undefined, { again: true });
+    await notify(kind, { error: 7 }, { happenings: 4 }, undefined, { again: true });
+    expect(sent.map((email) => email.TextBody.split("\n")[0])).toEqual(["Since: 3", "Since: 4"]);
+    expect(await sends()).toEqual([{ recipient: NOTIFICATIONS, sent: true }]);
+    expect(await query("SELECT 1 FROM notifications")).toHaveLength(1);
+  });
+
+  it("opens one about nothing afresh, ending the one open, so each is emailed; and ends one its lookup no longer finds", async () => {
+    const sent = notifications();
+    const look = async ({ facts }: Pick<OpenNotification, "facts">) => facts.alert;
+    const kind = defineKind({
+      kind: "whatsapp-alert",
+      look,
+      words: (alert) => ({ title: alert.field, detail: "", action: "See", href: "https://example.org" }),
+      sweep: endWhenGone("whatsapp-alert", look, () => ({ nothing: true })),
+    });
+    await notifyAfresh(kind, { nothing: true }, { alert: { field: "first", value: {} } }, undefined);
+    await notifyAfresh(kind, { nothing: true }, { alert: { field: "second", value: {} } }, undefined);
+    expect(sent.map((email) => email.Subject)).toEqual(["first", "second"]);
+    expect(
+      await query("SELECT facts->'alert'->>'field' AS field, ended_how AS how FROM notifications ORDER BY id"),
+    ).toEqual([
+      { field: "first", how: "done" },
+      { field: "second", how: null },
+    ]);
+    // Still found, the sweep leaves it; once not, it ends it.
+    await sweepNotifications([kind], undefined);
+    expect(await query("SELECT 1 FROM notifications WHERE ended_at IS NULL")).toHaveLength(1);
+    await query("UPDATE notifications SET facts = '{}'");
+    await sweepNotifications([kind], undefined);
+    expect(await query("SELECT 1 FROM notifications WHERE ended_at IS NULL")).toEqual([]);
+    // Ending one that isn't open changes nothing.
+    await ended("whatsapp-alert", { nothing: true });
+  });
+
+  it("adds a kind's email lines after its other extra lines, in the email alone", async () => {
+    const sent = notifications();
+    const kind = defineKind({
+      kind: "unmatched-mail",
+      look: async () => "found",
+      words: () => ({ title: "Mail", detail: "Detail", action: "Open", href: "https://example.org", extra: ["Extra"] }),
+      emailLines: async (found) => [`Read ${found}`],
+      sweep: async () => undefined,
+    });
+    const plain = defineKind({
+      kind: "copies-bounced",
+      look: async () => "found",
+      words: () => ({ title: "Bounced", detail: "Detail", action: "Open", href: "https://example.org" }),
+      emailLines: async () => ["Only line"],
+      sweep: async () => undefined,
+    });
+    await notify(kind, { nothing: true }, { messages: 1 }, undefined);
+    await notify(plain, { nothing: true }, {}, undefined);
+    expect(sent.map((email) => email.TextBody)).toEqual([
+      ["Detail", "", "Extra", "Read found", "", "Open: https://example.org"].join("\n"),
+      ["Detail", "", "Only line", "", "Open: https://example.org"].join("\n"),
+    ]);
+    expect(JSON.stringify(await stripsOf([kind, plain], JO))).not.toContain("Read found");
   });
 });

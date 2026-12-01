@@ -400,12 +400,18 @@ test("Jane's address bounces", async ({ page, request, flowDatabase }) => {
   await frame(page, "The letter's history");
 
   story(
-    "Within the hour, the notification inbox gets the day's report of supporters' addresses that bounced, with each one's domain and what its server said, to see whether the form should check addresses harder.",
+    "Within the hour, staff are told that supporters' addresses bounced, by email to the notification inbox, with each one's domain and what its server said, to see whether the form should check addresses harder.",
   );
   await runQueue(request);
   const bounces = lettersCopy.notifications.supporterBounces;
-  const report = newestEmail((email) => email.To === TO_NOTIFICATIONS && email.Subject === bounces.subject(1))!;
-  await emailFrame(page, report, "The report to the notification inbox");
+  const subject = emailCopy.notificationCount(bounces.title, 1);
+  const report = newestEmail((email) => email.To === TO_NOTIFICATIONS && email.Subject === subject)!;
+  await emailFrame(page, report, "The email to the notification inbox");
+
+  story("It's news on Campaigns too, with a button to Blocked addresses, till someone dismisses it.");
+  await page.goto(`${BASE}/staff/campaigns`);
+  await expect(page.getByText(bounces.title)).toBeVisible();
+  await frame(page, "The news on Campaigns");
 
   story(
     "A day on, the reply is still held, as nobody has unblocked her address. The MP's office is told, once, from Jane's proxy, in the thread of their reply, as a bounce would have told them.",

@@ -9,7 +9,6 @@ import {
   useTestDatabase,
 } from "@/tests/database";
 import { stubLettersInboxEnv } from "@/tests/gmail-sends";
-import { notifications } from "@/tests/notifications";
 import { query } from "@/lib/server/db.server";
 import { eraseSupporter } from "@/lib/erasure/erase.server";
 import { addFormEntry } from "@/lib/supporters/form-entries.server";
@@ -22,12 +21,11 @@ import {
   ONE_OFF_HEADERS,
   oneOffInbox,
   politicianOneOffs,
-  reportUnmatchedMail,
   supporterOneOffs,
 } from "./one-off-emails.server";
 import { gmailMessageHeaders, type GmailMessageHeaders } from "@/lib/server/outside-services/gmail.server";
 import { politicianBook } from "./book.server";
-import { letterProblems, lettersCopy } from "./copy";
+import { letterProblems } from "./copy";
 import { outsideId } from "@/lib/problems";
 
 const GMAIL = "https://gmail.googleapis.com/gmail/v1/users/me";
@@ -608,122 +606,6 @@ describeWithDatabase("one-off emails", () => {
       `SELECT from_address AS "from", subject, to_line AS "to", rfc_message_id AS rfc FROM one_off_messages`,
     );
     expect(row).toEqual({ from: "", subject: "", to: "", rfc: null });
-  });
-
-  describe("the daily report of what matched nothing", () => {
-    const token = async (account: string) => `fixture-access:${account}`;
-    const notes: string[] = [];
-    beforeEach(() => {
-      notes.length = 0;
-      vi.stubEnv("NOTIFICATION_INBOX", "notify@pauseai.uk");
-      vi.stubEnv("POSTMARK_SERVER_TOKEN", "t");
-    });
-    const add = (id: string, reported: string | null = null) =>
-      query(
-        "INSERT INTO unmatched_mail (account, gmail_message_id, reported_at) VALUES ('policy@pauseai.uk', $1, $2)",
-        [id, reported],
-      );
-
-    it("leaves the batch unreported when the email can't go, to report it next time", async () => {
-      await add("r3");
-      server.use(
-        http.get(`${GMAIL}/messages/r3`, () =>
-          HttpResponse.json({
-            id: "r3",
-            threadId: "t",
-            labelIds: [],
-            internalDate: "1",
-            payload: {
-              headers: [
-                { name: "From", value: "a@example.org" },
-                { name: "Subject", value: "Hi" },
-              ],
-            },
-          }),
-        ),
-      );
-      vi.stubEnv("NOTIFICATION_INBOX", "");
-      vi.spyOn(console, "error").mockImplementation(() => {});
-      expect(await reportUnmatchedMail(token)).toBe(0);
-      expect(await query("SELECT gmail_message_id AS id FROM unmatched_mail WHERE reported_at IS NULL")).toEqual([
-        { id: "r3" },
-      ]);
-      // Not tried again for a day, however often Gmail is read.
-      const asked = vi.fn();
-      server.events.on("request:start", asked);
-      expect(await reportUnmatchedMail(token)).toBe(0);
-      expect(asked).not.toHaveBeenCalled();
-      server.events.removeListener("request:start", asked);
-      vi.stubEnv("NOTIFICATION_INBOX", "notify@pauseai.uk");
-      await query("UPDATE unmatched_mail SET tried_at = now() - interval '2 days'");
-      expect(await reportUnmatchedMail(token)).toBe(1);
-    });
-
-    it("lists the oldest in a report, says how many more wait, and leaves those for the next", async () => {
-      await query(
-        `INSERT INTO unmatched_mail (account, gmail_message_id, found_at)
-         SELECT 'policy@pauseai.uk', 'm' || n, now() - n * interval '1 minute' FROM generate_series(1, 102) n`,
-      );
-      server.use(
-        http.get(`${GMAIL}/messages/:id`, ({ params }) =>
-          HttpResponse.json({
-            id: params.id,
-            threadId: "t",
-            labelIds: [],
-            internalDate: "1",
-            payload: { headers: [] },
-          }),
-        ),
-      );
-      const sent = notifications();
-      expect(await reportUnmatchedMail(token)).toBe(100);
-      expect(sent.map((email) => email.TextBody).join()).toContain(lettersCopy.oneOff.unmatchedAlert.more(2));
-      expect(
-        await query("SELECT gmail_message_id AS id FROM unmatched_mail WHERE reported_at IS NULL ORDER BY id"),
-      ).toEqual([{ id: "m1" }, { id: "m2" }]);
-    });
-
-    it("copes with a message with no sender or subject", async () => {
-      await add("r2");
-      server.use(
-        http.get(`${GMAIL}/messages/r2`, () =>
-          HttpResponse.json({ id: "r2", threadId: "t", labelIds: [], internalDate: "1", payload: { headers: [] } }),
-        ),
-      );
-      expect(await reportUnmatchedMail(token)).toBe(1);
-    });
-
-    it("lists each by sender and subject, with a link to it in its mailbox, once", async () => {
-      await add("r1");
-      mailbox({ id: "r1", from: "Sue <sue@example.com>", subject: "Hiring?" });
-      const sent = notifications();
-      expect(await reportUnmatchedMail(token)).toBe(1);
-      expect(sent[0].TextBody).toContain(
-        "- Sue <sue@example.com>: Hiring? https://mail.google.com/mail/?authuser=policy%40pauseai.uk#all/r1",
-      );
-      const [{ subject }] = await query<{ subject: string }>(
-        "SELECT subject FROM email_sends WHERE purpose = 'staff-report'",
-      );
-      expect(subject).toContain("1");
-      expect(await reportUnmatchedMail(token)).toBe(0);
-    });
-
-    it("waits a day from the last", async () => {
-      await add("r0", new Date().toISOString());
-      await add("r1");
-      mailbox({ id: "r1", from: "Sue <sue@example.com>" });
-      expect(await reportUnmatchedMail(token)).toBe(0);
-      await query("UPDATE unmatched_mail SET reported_at = now() - interval '2 days' WHERE gmail_message_id = 'r0'");
-      expect(await reportUnmatchedMail(token)).toBe(1);
-    });
-
-    it("reports none with none, and leaves out what's gone since", async () => {
-      expect(await reportUnmatchedMail(token)).toBe(0);
-      await add("gone");
-      server.use(http.get(`${GMAIL}/messages/gone`, () => new HttpResponse("{}", { status: 404 })));
-      expect(await reportUnmatchedMail(token)).toBe(0);
-      expect(await query("SELECT 1 FROM unmatched_mail WHERE reported_at IS NULL")).toEqual([]);
-    });
   });
 });
 

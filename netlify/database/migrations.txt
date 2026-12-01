@@ -170,3 +170,4 @@
 0171_watchers.sql
 0172_asks_have_a_date.sql
 0173_notifications.sql
+0174_notifications_of_templates_and_errors.sql

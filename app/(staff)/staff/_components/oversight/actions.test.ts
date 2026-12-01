@@ -51,6 +51,7 @@ describeWithDatabase("oversight's Server Actions", () => {
       "INSERT INTO errors_seen (key, kind, route, name, words, latest_words) VALUES ('k', 'route', '/api', 'Error', 'W', 'W')",
     );
     const done = () => query('SELECT done_by AS "doneBy", done_at IS NOT NULL AS "done" FROM errors_seen');
+    const open = () => query("SELECT 1 FROM notifications WHERE kind = 'error-seen' AND ended_at IS NULL");
     // Without admin, nothing changes.
     expect(await expectRedirect(() => setErrorDoneNow(form({ id: "1", done: "yes" })))).toBe("/staff");
     await saveStaffAccount("jo@pauseai.uk", ["admin"], "test");
@@ -59,9 +60,13 @@ describeWithDatabase("oversight's Server Actions", () => {
     expect(revalidatePath).not.toHaveBeenCalled();
     expect(await expectRedirect(() => setErrorDoneNow(form({ id: "1", done: "yes" })))).toBe("/staff/errors");
     expect(await done()).toEqual([{ doneBy: "jo@pauseai.uk", done: true }]);
+    // Done ends its notification; to do again opens it, with no email.
+    expect(await open()).toEqual([]);
     expect(revalidatePath).toHaveBeenCalledWith("/staff/errors", "layout");
     expect(await setErrorDoneNow(form({ id: "1", done: "" }))).toEqual({ ok: true });
     expect(await done()).toEqual([{ doneBy: null, done: false }]);
+    expect(await open()).toHaveLength(1);
+    expect(await query("SELECT 1 FROM notification_sends")).toEqual([]);
   });
 
   it("unblockAddress unblocks an address, with the note, and refreshes every staff page", async () => {
