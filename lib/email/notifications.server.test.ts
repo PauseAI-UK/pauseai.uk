@@ -3,7 +3,7 @@ import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { NOTIFICATIONS, notifications, toNotifications } from "@/tests/notifications";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { query } from "@/lib/server/db.server";
-import { notifyStaff, staffLink } from "./notifications.server";
+import { emailNotification, staffLink } from "./notifications.server";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -15,12 +15,12 @@ it("links to the site where the build knows its address, and gives the path wher
   expect(staffLink("/staff/letters", undefined)).toBe("/staff/letters");
 });
 
-describeWithDatabase("notifyStaff", () => {
+describeWithDatabase("emailNotification", () => {
   useTestDatabase();
 
   it("emails the notification inbox, logged as a staff alert, and nothing where it isn't set", async () => {
     const sent = notifications();
-    expect(await notifyStaff("Subject", "Body")).toBe(true);
+    expect(await emailNotification("Subject", "Body")).toBe(true);
     // A reply goes to the inbox, not noreply.
     expect(sent).toEqual([
       expect.objectContaining({
@@ -34,7 +34,7 @@ describeWithDatabase("notifyStaff", () => {
       { purpose: "staff-alert", address: NOTIFICATIONS, letter_id: null },
     ]);
     vi.stubEnv("NOTIFICATION_INBOX", "");
-    expect(await notifyStaff("Subject", "Body")).toBe(false);
+    expect(await emailNotification("Subject", "Body")).toBe(false);
     expect(sent).toHaveLength(1);
   });
 
@@ -43,7 +43,7 @@ describeWithDatabase("notifyStaff", () => {
     await saveStaffAccount("jo@pauseai.uk", [], "test");
     await saveStaffAccount("sam@pauseai.uk", [], "test");
     await query("UPDATE staff_accounts SET gmail_name = 'Jo Bloggs' WHERE email = 'jo@pauseai.uk'");
-    await notifyStaff("Subject", "Body", null, "staff-alert", ["jo@pauseai.uk", "sam@pauseai.uk"]);
+    await emailNotification("Subject", "Body", ["jo@pauseai.uk", "sam@pauseai.uk"]);
     // A reply goes to them all.
     expect(sent).toEqual([
       expect.objectContaining({

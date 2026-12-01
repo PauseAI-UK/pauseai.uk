@@ -239,7 +239,28 @@ export const templateStopped = defineKind({
   sweep: endWhenGone("template-stopped", stopped, ({ templateId }) => ({ template: templateId! })),
 });
 
-/** Something WhatsApp says of our number, a template's quality or our account, as it said it. Only Dismiss ends it. */
+/** The variant whose quality dropped, while WhatsApp still allows it, and it's still the template's. */
+const lowQuality = decided(["approved"]);
+
+/**
+ * WhatsApp's quality score for a template dropped, to medium or low, as
+ * people blocked, reported or didn't read texts on it: a warning before it
+ * pauses it. Open till the score is back to high (applyTemplateQuality),
+ * or WhatsApp pauses it, when its stop takes over.
+ */
+export const templateQuality = defineKind({
+  kind: "template-quality",
+  look: lowQuality,
+  words: ({ template, variant }, { quality }) => ({
+    title: words.templateQuality.title(variant.name),
+    detail: words.templateQuality.detail(quality === "RED"),
+    action: words.updateTemplate,
+    href: broadcastPath(template.texts[0]),
+  }),
+  sweep: endWhenGone("template-quality", lowQuality, ({ templateId }) => ({ template: templateId! })),
+});
+
+/** Something WhatsApp says of our number or our account, as it said it. Only Dismiss ends it. */
 export const whatsAppAlert = defineKind({
   kind: "whatsapp-alert",
   look: async ({ facts }) => facts.alert,
@@ -261,6 +282,7 @@ export const BROADCAST_KINDS = [
   templateApproved,
   templateRejected,
   templateStopped,
+  templateQuality,
   whatsAppAlert,
 ];
 

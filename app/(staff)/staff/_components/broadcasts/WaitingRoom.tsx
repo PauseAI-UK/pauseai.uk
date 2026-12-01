@@ -44,7 +44,7 @@ function Decided({ person }: { person: WaitingPerson }) {
   );
 }
 
-/** Let in and Dismiss, for someone held or who hasn't replied. */
+/** Let in and Dismiss, for someone held or who hasn't replied; not a stray number, which hasn't asked to join. */
 function Buttons({ person, actions }: { person: WaitingPerson; actions: WaitingRoomActions }) {
   return (
     <>
@@ -76,7 +76,8 @@ function replyLine(person: WaitingPerson): string {
   const said = person.messages
     .slice(since)
     .filter((message) => !message.ours)
-    .slice(person.toAnswer ? 0 : 1)
+    // Not the message that asked to join; a stray number's first is what it said.
+    .slice(person.toAnswer || person.state === "stray" ? 0 : 1)
     .map((message) => [kindWords(message.kind), message.body].filter(Boolean).join(" "))
     .join(" ");
   if (!said) return copy.noReply;
@@ -121,7 +122,9 @@ function Person({ person, actions }: { person: WaitingPerson; actions: WaitingRo
         <WaitingAnswer
           person={person}
           actions={actions}
-          decide={!person.decidedAt && <Buttons person={person} actions={actions} />}
+          decide={
+            (person.state === "held" || person.state === "asked") && <Buttons person={person} actions={actions} />
+          }
         >
           {person.state === "held" && (
             <p className={styles.why}>

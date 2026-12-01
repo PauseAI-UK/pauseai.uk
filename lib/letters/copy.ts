@@ -4,7 +4,7 @@
 // something sent to many went, and the problems and notifications of
 // sending letters. The staff pages' own are in
 // app/(staff)/staff/_components/letters/copy.ts.
-import { count, plural } from "@/lib/content/plural";
+import { count } from "@/lib/content/plural";
 import { emailCopy } from "@/lib/email/copy";
 import { defineProblems, type SafeText } from "@/lib/problems";
 
@@ -387,15 +387,6 @@ export const lettersCopy = {
       "not-sent:left-office": "Not sent: left office",
       "not-sent:no-email": "Not sent: no email address",
     } as Record<string, string>,
-  },
-  // The emails to staff (lib/email/notifications.server.ts).
-  notifications: {
-    // Letters to MPs have waited LATE_HOURS to go: how many, why, and the queued letters.
-    lettersWaiting: {
-      subject: (n: number, hours: number) => `${count(n, "letter", "letters")} to MPs waiting over ${hours} hours`,
-      body: (n: number, hours: number, why: string, link: string) =>
-        `${plural(n, "A letter", `${n} letters`)} to MPs ${plural(n, "has", "have")} waited over ${hours} hours to go. Why: ${why}.\n\nThe letters waiting: ${link}`,
-    },
   },
 };
 

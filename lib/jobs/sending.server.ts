@@ -9,7 +9,7 @@ import { sendDueLetters, startDueMailings } from "@/lib/mailings/sending.server"
 import { sendDueBroadcasts, startDueBroadcasts } from "@/lib/broadcasts/sending.server";
 import { checkTemplates } from "@/lib/broadcasts/whatsapp-templates.server";
 import { broadcastReplies } from "@/lib/broadcasts/reply-notifications.server";
-import { emailHeld } from "@/lib/broadcasts/waiting-room.server";
+import { waitingRoomWaits } from "@/lib/broadcasts/waiting-room.server";
 import { sweepNotifications } from "@/lib/email/notify.server";
 import { errorSeenKind } from "@/lib/oversight/error-notifications.server";
 import { BROADCAST_KINDS } from "@/lib/broadcasts/broadcast-notifications.server";
@@ -44,14 +44,13 @@ export async function runSending(startedBy: string, request?: Request): Promise<
   const { result } = await asRun(JOB, startedBy, alertStaffOfRun, async () => {
     const until = Date.now() + JOBS[JOB].budgetMs;
     await uncertainLetters();
-    const queue = await sendLetterQueue(until, request);
+    const queue = await sendLetterQueue(until);
     const started = await startDueMailings();
     const result: SendingResult = { started, ...(await sendDueLetters({ until })), queue };
     // What WhatsApp has decided of our templates first, so a text on one it has paused doesn't go.
     await checkTemplates();
     const broadcasts = { started: await startDueBroadcasts(), ...(await sendDueBroadcasts(until)) };
     result.broadcasts = broadcasts;
-    await emailHeld(request);
     // Every kind of notification the features open.
     await sweepNotifications(
       [
@@ -67,6 +66,7 @@ export async function runSending(startedBy: string, request?: Request): Promise<
         gmailDisconnected,
         inboxDisconnected,
         errorSeenKind,
+        waitingRoomWaits,
         ...BROADCAST_KINDS,
         unmatchedMail,
       ],

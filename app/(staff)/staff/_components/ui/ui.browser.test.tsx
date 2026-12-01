@@ -478,9 +478,10 @@ describe("Bubble", () => {
     // A touch passes it by.
     button.element().dispatchEvent(new PointerEvent("pointerenter", { pointerType: "touch" }));
     button.element().dispatchEvent(new PointerEvent("pointerleave", { pointerType: "touch" }));
-    // Passing over closed, it stays closed.
-    await userEvent.hover(button);
-    await userEvent.hover(page.getByText("Elsewhere"));
+    // Passing over closed, it stays closed: the mouse in and out at once, as a pointer moved by a test may take
+    // longer than the bubble waits to open.
+    button.element().dispatchEvent(new PointerEvent("pointerenter", { pointerType: "mouse" }));
+    button.element().dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse" }));
     await new Promise((done) => setTimeout(done, 400));
     expect(isOpen()).toBe(false);
     // Resting on it opens it, and it stays open over the bubble.

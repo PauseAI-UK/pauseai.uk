@@ -10,6 +10,7 @@ import {
   broadcastGaveUp,
   broadcastWaiting,
   templateApproved,
+  templateQuality,
   templateRejected,
   templateStopped,
   templateSubmitted,
@@ -269,6 +270,27 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     expect(await opened()).toHaveLength(1);
     await query("UPDATE whatsapp_template_variants SET status = 'approved', approved_at = now(), stopped_at = NULL");
     await sweepNotifications([templateStopped], undefined);
+    expect(await opened()).toEqual([]);
+  });
+
+  it("names a template whose quality dropped, medium or low, till WhatsApp pauses it", async () => {
+    notifications();
+    const template = await addTemplate("march", { status: "approved" });
+    const { first } = await variantsOf(template);
+    const text = await textOn(template, "draft");
+    const found = (await templateQuality.look(open({ templateId: template }, { variant: first, quality: "RED" })))!;
+    expect(templateQuality.words(found, { quality: "RED" })).toEqual({
+      title: words.templateQuality.title("march"),
+      detail: words.templateQuality.detail(true),
+      action: words.updateTemplate,
+      href: `/staff/broadcasts/${text}`,
+    });
+    expect(templateQuality.words(found, { quality: "YELLOW" })?.detail).toBe(words.templateQuality.detail(false));
+    await notify(templateQuality, { template }, { variant: first, quality: "YELLOW" }, undefined);
+    await sweepNotifications([templateQuality], undefined);
+    expect(await opened()).toHaveLength(1);
+    await query("UPDATE whatsapp_template_variants SET status = 'paused', stopped_at = now()");
+    await sweepNotifications([templateQuality], undefined);
     expect(await opened()).toEqual([]);
   });
 

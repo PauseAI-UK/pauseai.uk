@@ -1,5 +1,5 @@
 // The WhatsApp waiting room's words (docs/domain-concepts.md, "The waiting room"):
-// what our number says in the chat, the staff page's, the daily email of
+// what our number says in the chat, the staff page's, the notification of
 // who's to check, and the problems it reports. The /whatsapp page's are
 // with the site's (lib/content/whatsapp.ts).
 import { count } from "@/lib/content/plural";
@@ -26,12 +26,15 @@ export const waitingRoomCopy = {
       "let-in": "Approved",
       dismissed: "Rejected",
       asked: "Gone quiet",
+      // Numbers that wrote to us without answering a text or asking to join, once they've been answered.
+      stray: "⁂ Other messages",
     } satisfies Record<WaitingState, string>,
     none: {
       held: "Nobody to check.",
       "let-in": "Nobody approved yet.",
       dismissed: "Nobody rejected.",
       asked: "Nobody has gone quiet.",
+      stray: "⁂ No other messages.",
     } satisfies Record<WaitingState, string>,
 
     // Under the name of someone who hasn't written since asking to join.
@@ -61,19 +64,13 @@ export const waitingRoomCopy = {
       "no-link": "Set the community link first.",
     },
   },
-  // At once, when someone let in writes something that isn't a postcode or email: their number, then their words.
-  questionEmail: {
-    subject: (number: string) => `A message in the WhatsApp waiting room from ${number}`,
-    body: (number: string, words: string, link: string) =>
-      `${number}, who we let into our WhatsApp community, sent us this. Reply to them, or mark that nothing needs doing, in the waiting room. WhatsApp lets us reply only within a day of their message.\n\n${words}\n\n${link}`,
-  },
-  // Once a day, while anyone held is to check: not those staff have answered, till they write again.
-  heldEmail: {
-    // How every subject ends, which says whether one went lately.
-    subjectEnd: "to check in the WhatsApp waiting room",
-    subject: (held: number) => `${count(held, "person", "people")} ${waitingRoomCopy.heldEmail.subjectEnd}`,
-    body: (held: number, link: string) =>
-      `${count(held, "person is", "people are")} waiting in the WhatsApp waiting room for someone to approve or reject them.\n\n${link}`,
+  // The notification of everyone in To check, emailed when someone first waits and every 12 hours while anyone
+  // does; the waiting room lists them, so it shows no strip. `people` is how many.
+  notification: {
+    title: "⁂ Check the WhatsApp waiting room",
+    detail: (people: number) =>
+      `⁂ ${count(people, "person is", "people are")} waiting in the WhatsApp waiting room to be approved, rejected or answered. WhatsApp lets us reply only within a day of their message.`,
+    action: "⁂ Open the waiting room",
   },
 };
 

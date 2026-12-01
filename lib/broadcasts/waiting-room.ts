@@ -6,8 +6,12 @@ import type { SpamReason } from "@/lib/content/spam-check";
 // /whatsapp page types for them, and how a message is known to be one
 // asking to join.
 
-/** Where someone is: welcomed with no reply yet, held for staff, let in, or dismissed for good. */
-export const WAITING_STATES = ["held", "let-in", "dismissed", "asked"] as const;
+/**
+ * Where someone is: welcomed with no reply yet, held for staff, let in,
+ * dismissed for good; or stray, having written to our number without
+ * answering a text or asking to join.
+ */
+export const WAITING_STATES = ["held", "let-in", "dismissed", "asked", "stray"] as const;
 export type WaitingState = (typeof WAITING_STATES)[number];
 
 export function isWaitingState(value: string): value is WaitingState {

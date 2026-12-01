@@ -103,10 +103,3 @@ export function kindWords(kind: string | null): string | null {
   const replies = broadcastsCopy.broadcastPages.replies;
   return replies.kinds[kind] ?? replies.kindOther(kind);
 }
-
-/** A kept message as plain words, for an email to staff: what it was, then its words. */
-export function keptInWords({ kind, body }: KeptWords): string {
-  const replies = broadcastsCopy.broadcastPages.replies;
-  const what = kind === "reaction" ? replies.reacted : kindWords(kind);
-  return [what, body].filter(Boolean).join("\n");
-}

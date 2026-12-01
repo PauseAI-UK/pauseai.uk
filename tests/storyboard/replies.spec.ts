@@ -459,13 +459,16 @@ test("The daily limit", async ({ page, request, flowDatabase }) => {
   await expect(entries.first()).toContainText(history.reasons.daily_limit);
   await frame(page, "Sam's letter, waiting");
   story(
-    "Three hours on, Sam's letter is still waiting, so the notification inbox gets an email: how many letters are waiting, and why.",
+    "Three hours on, Sam's letter is still waiting, so the health check of sending goes red, which the outside monitor posts in Discord.",
   );
-  runSql(flowDatabase, `UPDATE letters SET created_at = now() - interval '3 hours 10 minutes' WHERE id = ${sams}`);
-  await runQueue(request);
-  const waiting = lettersCopy.notifications.lettersWaiting;
-  const notice = newestEmail((email) => email.To === TO_NOTIFICATIONS && email.Subject === waiting.subject(1, 3))!;
-  await emailFrame(page, notice, "The email to the notification inbox");
+  // By the fixture's clock, as the site's is.
+  runSql(
+    flowDatabase,
+    `UPDATE letters SET created_at = fixture.now() - interval '3 hours 10 minutes' WHERE id = ${sams}`,
+  );
+  const health = await request.get(`${BASE}/api/health/technical/sending`);
+  expect(health.status()).toBe(503);
+  expect((await health.json()).checks["letters-queue"]).toEqual({ status: "bad", hoursWaited: 3, limitHours: 3 });
   story(
     "The next day, the hourly job sends what's waiting: the MP's second reply to Jane first, then Sam's letter and his copy.",
   );

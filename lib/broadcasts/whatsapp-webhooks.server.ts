@@ -10,7 +10,6 @@ import { textBackend } from "./channels.server";
 import { holdCopy } from "./sending.server";
 import { query, transaction } from "@/lib/server/db.server";
 import { newNumberLink } from "@/lib/supporters/email-settings.server";
-import { notifyStaff } from "@/lib/email/notifications.server";
 import { notifyAfresh } from "@/lib/email/notify.server";
 import { whatsAppAlert } from "./broadcast-notifications.server";
 import { sendText } from "@/lib/server/outside-services/whatsapp.server";
@@ -18,10 +17,10 @@ import { problem } from "@/lib/server/problems.server";
 import { numberOf, recordWhatsAppResume, recordWhatsAppStop, stoppedTopics } from "./whatsapp-stops.server";
 import { WHATSAPP_ERRORS } from "./whatsapp-texts.server";
 import { markUnreachable } from "./unreachable.server";
-import { applyTemplateStatus } from "./whatsapp-templates.server";
-import { keptInWords, messageWords, type WhatsAppMessage } from "./whatsapp-messages";
-import { broadcastProblems, broadcastsCopy } from "./copy";
-import { receiveWaitingRoomMessage } from "./waiting-room.server";
+import { applyTemplateQuality, applyTemplateStatus } from "./whatsapp-templates.server";
+import { messageWords, type WhatsAppMessage } from "./whatsapp-messages";
+import { broadcastProblems } from "./copy";
+import { keepStray, receiveWaitingRoomMessage } from "./waiting-room.server";
 
 // What WhatsApp's webhook tells us (app/api/whatsapp/route.ts), each change
 // by its field: what became of each text sent (delivered, read, failed),
@@ -246,7 +245,8 @@ async function removeReaction(number: string, to: string | null, at: Date): Prom
  * a reply to the copy it answers, if any, and answered; else the waiting
  * room's, if it is (./waiting-room.server.ts), who it's from
  * named `profileName`; else a reply to the copy it answers, kept once, for staff, with its kind where it's more than
- * words; else, as it answers no text, emailed to staff. A reaction answers
+ * words; else, as it answers no text, a stray chat in the waiting room, for
+ * staff to answer there (keepStray). A reaction answers
  * the message it's to, and is a reply as any other, its emoji its words:
  * one in place of another of theirs to the same message removes that one,
  * and one taken back, which has no emoji, is only marked removed.
@@ -268,11 +268,7 @@ async function applyMessage(message: Message, profileName?: string): Promise<boo
   }
   const quoted = reactionTo ?? message.context?.id;
   if (await receiveWaitingRoomMessage({ number, messageId: message.id, at, kept, quoted, profileName })) return true;
-  if (!copyId) {
-    const email = broadcastsCopy.notifications.whatsAppMessage;
-    await notifyStaff(email.subject(number), email.body(number, keptInWords(kept)), null, "staff-alert");
-    return true;
-  }
+  if (!copyId) return keepStray({ number, messageId: message.id, at, kept, profileName });
   return transaction(async (db) => {
     const added = await query(
       `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, provider_message_id, body, automatic,
@@ -311,8 +307,8 @@ async function applyPreference(preference: Preference): Promise<boolean> {
   return preference.value === "resume" && recordWhatsAppResume(number, at);
 }
 
-/** Changes to our number's quality or limit, a template's quality, or our account, which staff should hear of. */
-const ALERTS = ["phone_number_quality_update", "message_template_quality_update", "account_update"];
+/** Changes to our number's quality or limit, or our account, which staff should hear of. */
+const ALERTS = ["phone_number_quality_update", "account_update"];
 
 /** Applies one change a webhook carries; says whether it changed anything. */
 async function applyChange(field: string, value: Record<string, unknown>): Promise<number> {
@@ -337,6 +333,9 @@ async function applyChange(field: string, value: Record<string, unknown>): Promi
     applied += Number(
       await applyTemplateStatus(String(value.message_template_name), "", null, String(value.new_category)),
     );
+  } else if (field === "message_template_quality_update") {
+    // https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/reference/message_template_quality_update
+    applied += Number(await applyTemplateQuality(String(value.message_template_name), String(value.new_quality_score)));
   } else if (ALERTS.includes(field)) {
     await notifyAfresh(whatsAppAlert, { nothing: true }, { alert: { field, value } }, undefined);
     applied++;

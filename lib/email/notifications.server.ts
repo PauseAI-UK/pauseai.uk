@@ -1,18 +1,15 @@
 import "server-only";
 import { config } from "@/lib/server/config.server";
 import { siteUrlIfKnown } from "@/lib/site-url.server";
-import { sendWith, type Purpose } from "./email.server";
+import { sendWith } from "./email.server";
 import { nameLine, notifyDomain } from "@/lib/server/outside-services/postmark.server";
 import { problem } from "@/lib/server/problems.server";
 import { staffAddressLine } from "./staff-address.server";
 import { emailCopy, emailProblems } from "./copy";
 
-// Emails to the notification inbox (NOTIFICATION_INBOX): something on the
-// site needs a person. Mail in the letters inbox it can't relay, an import
-// failing or held, a Gmail account Google has disconnected, letters waiting
-// too long to go, and each notification (notify.server.ts). Each is sent
-// once for each time it happens, by the code that finds it. Nothing is sent
-// where the variable isn't set.
+// A notification's email (notify.server.ts) to the notification inbox
+// (NOTIFICATION_INBOX), copied to the staff it's for; and the links in it.
+// Nothing is sent where the variable isn't set.
 
 /**
  * The address of `path` on the site, for a link in a notification: from
@@ -31,18 +28,11 @@ export function staffLink(path: string, request: Request | undefined): string {
 export const replyToAll = (...lines: (string | null | undefined)[]) => lines.filter(Boolean).join(", ");
 
 /**
- * Emails the notification inbox `subject` and `text`, as a staff alert or
- * report (`purpose`), logged against `letterId` if it's about one letter,
- * and copied to `cc`, the staff it's about, such as a broadcast's watchers.
- * A reply goes to them all. Says whether it went.
+ * Emails a notification, `subject` and `text`, to the notification inbox,
+ * copied to `cc`, the staff it's for, such as a broadcast's watchers. A
+ * reply goes to them all. Says whether it went.
  */
-export async function notifyStaff(
-  subject: string,
-  text: string,
-  letterId: number | null = null,
-  purpose: Extract<Purpose, "staff-alert" | "staff-report"> = "staff-alert",
-  cc: string[] = [],
-): Promise<boolean> {
+export async function emailNotification(subject: string, text: string, cc: string[] = []): Promise<boolean> {
   const inbox = config.notificationInbox;
   if (!inbox) {
     problem(emailProblems.noInbox());
@@ -60,10 +50,10 @@ export async function notifyStaff(
       ReplyTo: replyToAll(to, copied),
       Subject: subject,
       TextBody: text,
-      Tag: purpose,
+      Tag: "staff-alert",
     },
-    purpose,
-    letterId,
+    "staff-alert",
+    null,
   );
   return result.sent;
 }

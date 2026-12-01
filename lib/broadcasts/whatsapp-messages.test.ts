@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { broadcastsCopy } from "./copy";
-import { keptInWords, kindWords, messageWords, type WhatsAppMessage } from "./whatsapp-messages";
+import { kindWords, messageWords, type WhatsAppMessage } from "./whatsapp-messages";
 
 const replies = broadcastsCopy.broadcastPages.replies;
 
@@ -139,14 +139,5 @@ describe("kindWords", () => {
     expect(kindWords("voice")).toBe(replies.kinds.voice);
     expect(kindWords("location")).toBe(replies.kinds.location);
     expect(kindWords("poll")).toBe(replies.kindOther("poll"));
-  });
-});
-
-describe("keptInWords", () => {
-  it("is what a message was, then its words, whichever it has", () => {
-    expect(keptInWords({ kind: null, body: "See you there!" })).toBe("See you there!");
-    expect(keptInWords({ kind: "image", body: "Our banner" })).toBe(`${replies.kinds.image}\nOur banner`);
-    expect(keptInWords({ kind: "voice", body: null })).toBe(replies.kinds.voice);
-    expect(keptInWords({ kind: "reaction", body: "👍" })).toBe(`${replies.reacted}\n👍`);
   });
 });

@@ -20,6 +20,8 @@ import {
   exampleLetInByStaff,
   exampleLink,
   exampleQuestion,
+  exampleStray,
+  exampleStrayWaiting,
 } from "./WaitingRoom.examples";
 
 // The page's address, which the place a page says things at its top reads (RefusalPlace).
@@ -177,6 +179,28 @@ describe("WaitingRoom", () => {
     await page.getByRole("button", { name: replies.nothing }).click();
     await expect.poll(() => sent.nothing.mock.calls.length).toBe(1);
     expect(sent.nothing.mock.calls[0][0].get("id")).toBe("6");
+  });
+
+  it("shows a stray number on its tab by its first message, its chat, and no Approve or Reject, as it hasn't asked to join", async () => {
+    await render(<WaitingRoom state="stray" people={[exampleStray]} counts={exampleCounts} actions={actions()} />);
+    await expect.element(page.getByRole("link", { name: copy.tabs.stray, exact: true })).toBeVisible();
+    await expect.element(page.getByText("Is the march still on if it rains?", { exact: true }).first()).toBeVisible();
+    expect(page.getByRole("button", { name: copy.letIn }).elements()).toHaveLength(0);
+    expect(page.getByRole("button", { name: copy.dismiss }).elements()).toHaveLength(0);
+  });
+
+  it("shows a stray number waiting among those to check, its row open, with Reply and Nothing to do", async () => {
+    const sent = actions();
+    await render(
+      <RefusalPlace>
+        <WaitingRoom state="held" people={[exampleStrayWaiting]} counts={exampleCounts} actions={sent} />
+      </RefusalPlace>,
+    );
+    await expect.element(page.getByRole("button", { name: answers.reply })).toBeVisible();
+    expect(page.getByRole("button", { name: copy.letIn }).elements()).toHaveLength(0);
+    await page.getByRole("button", { name: replies.nothing }).click();
+    await expect.poll(() => sent.nothing.mock.calls.length).toBe(1);
+    expect(sent.nothing.mock.calls[0][0].get("id")).toBe("9");
   });
 
   it("says why it couldn't let someone in", async () => {

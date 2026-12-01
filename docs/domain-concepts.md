@@ -479,7 +479,8 @@ time they're written to, and kept.
   it's at its daily limit (1,950 of Google's 2,000, `LETTERS_DAILY_LIMIT`),
   Gmail failed, or the MP's address is blocked. The sent page says the
   letter will go. The `send-mailings` job, every 15 minutes, works through the queue:
-  relays first, then letters, oldest first, then copies.
+  relays first, then letters, oldest first, then copies. One that can be
+  sent waiting over three hours turns the "letters-queue" health check red.
 
   Each letter keeps the draft the form began with, rebuilt on the server
   (approximate if a deploy changed it since the form opened), and the share
@@ -1371,10 +1372,10 @@ one asking to join: "join" anywhere, or a code in brackets at its end, as
 they may change the typed message before sending. From a number we've sent
 a broadcast, only the button's own message, its code in brackets at its
 end, will do, as their "join" may be a reply to the broadcast, which goes
-to its replies. Anything else that
-answers no text of ours is emailed to staff, as it was.
+to its replies. Anything else that answers no text of ours is a stray
+message, kept in the waiting room too, for staff to answer there.
 
-Someone in it (`waiting_room`, one row per number) is in one of four states:
+Someone in it (`waiting_room`, one row per number) is in one of five states:
 
 - **asked**: welcomed by our number, which asked why they're interested,
   and for their postcode and email if they like. They wrote first, so we
@@ -1383,9 +1384,9 @@ Someone in it (`waiting_room`, one row per number) is in one of four states:
   we've said something since the welcome, and they stay asked; their next
   reply goes to the check with it.
 - **held**: their reply went to the check, which held it, or couldn't be
-  asked, or there was no community link to send. Staff are emailed once a
-  day while anyone is (by the sending job), and decide on the waiting room
-  page, under Supporters. Each message they write after goes to the check
+  asked, or there was no community link to send. Staff decide on the
+  waiting room page, under Supporters, which its notification counts
+  ("Notifications"). Each message they write after goes to the check
   again, with all they've said since asking to join: one that passes lets
   them in; otherwise the check's new why replaces the old, and the first
   gets one "someone will check".
@@ -1399,16 +1400,23 @@ Someone in it (`waiting_room`, one row per number) is in one of four states:
   take it, as it's over a day since they last wrote, it isn't sent, and the
   staff page says so; asking to join again sends it. A later message with a postcode
   or email updates their entry, which answers it; anything else waits for
-  staff, who are emailed it with a link to the waiting room.
+  staff, on To check.
 - **dismissed**: by staff, for good. Their messages are kept, unanswered,
   and reach neither the check nor staff.
+- **stray**: a number not in the waiting room wrote to ours without
+  answering a text or asking to join (`keepStray`). It has no `asked_at`,
+  as it hasn't asked, and no check: its messages wait for staff, as a let
+  in person's do, to reply to or mark Nothing to do. If it later asks to
+  join, it's welcomed, as any new number is, in the same chat, and becomes
+  asked.
 
-The waiting room page has a tab for each state, newest first. Held's
-tab, To check, has those let in who are waiting for staff too: their
+The waiting room page has a tab for each state, newest first; stray's is
+Other messages. Held's tab, To check, has those let in or stray who are
+waiting for staff too: their
 newest message came after our newest, as kept, and after they were let
 in and last answered (`dealt_by`, `dealt_at`), as timed. Someone held
 whom staff have answered since their newest message is on Gone quiet
-instead, as it's their turn, and isn't in the daily email; writing again
+instead, as it's their turn, and isn't counted; writing again
 puts them back on To check, or lets them in. Only To check is counted,
 as it waits for staff. On it, staff can reply to anyone,
 while WhatsApp takes our words, within a day of their newest message;
@@ -2046,19 +2054,17 @@ person's own name on their own address, `"Jane Smith"
 staff: we don't know a staff account's name, nor a shared inbox's, so a
 alert or an event owner's email goes to the address alone.
 
-When something needs a person, the site emails the notification inbox,
-`NOTIFICATION_INBOX` (`notifyStaff` in `lib/email/notifications.server.ts`), once
-each time it happens, with a link to where to deal with it:
+When something needs a person, it's a notification ("Notifications",
+below), emailed once when it opens to the notification inbox,
+`NOTIFICATION_INBOX`, copied to the staff it's for (`emailNotification` in
+`lib/email/notifications.server.ts`), with a link to where to deal with it.
+An error that goes on happening is emailed again at most once a day, and
+the waiting room's every 12 hours while anyone waits in it. A Gmail account
+the read every 5 minutes couldn't read is one of that job's problems.
 
-- each notification, once, when it opens ("Notifications", below), and
-  an error that goes on happening again, at most once a day;
-- a Gmail account the read every 5 minutes couldn't read, after a run that could
-  (`lib/jobs/gmail-reading.server.ts`); one Google disconnected has its own;
-- letters to MPs waiting over three hours to go, until those it named
-  have gone (`LATE_HOURS` in `lib/letters/sending.server.ts`).
-
-A WhatsApp message that answers nothing, and the waiting room's people to
-check, are told where they happen ("Broadcasts to supporters").
+Letters to MPs waiting over three hours to go turn the "letters-queue"
+health check red, which the outside monitor posts in Discord
+(`docs/development.md`, "The health checks").
 
 The backup Worker emails its own problems, to its `ALERT_TO`
 (`backup/README.md`).
@@ -2595,6 +2601,12 @@ The kinds, each declared with its page:
   day while it goes on, with how often since; past the hour's limit
   (`SERVER_EMAILS_AN_HOUR`, `BROWSER_EMAILS_AN_HOUR`), it opens without an
   email, as does a browser's error that's never emailed.
+- **People in the waiting room to check**, counted beside Waiting room, with
+  no strip, as the page lists them (`waitingRoomWaits` in
+  `lib/broadcasts/waiting-room.server.ts`): one, open while anyone is on
+  To check, counted again whenever someone writes or staff act. It's emailed
+  when someone first waits, then again every 12 hours while anyone still
+  does (`REMIND_HOURS`).
 - **A broadcast waiting or held back**, and **a broadcast that gave up**,
   news on Broadcasts (`lib/broadcasts/broadcast-notifications.server.ts`):
   the first open till it sends or stops, the second till it's resumed or

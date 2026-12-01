@@ -10,7 +10,7 @@ import {
   type Waiting,
 } from "./notification-kinds";
 import { emailCopy } from "./copy";
-import { notifyStaff, staffLink } from "./notifications.server";
+import { emailNotification, staffLink } from "./notifications.server";
 import type { WatchReason } from "./watchers";
 
 // Notifications: something that needs staff, kept as a row until it's no
@@ -53,6 +53,8 @@ type Facts = {
   people?: number;
   happenings?: number;
   said?: string;
+  /** WhatsApp's quality score for a template, as it gives it: YELLOW or RED. */
+  quality?: string;
   alert?: WhatsAppAlert;
 };
 
@@ -310,7 +312,7 @@ async function send(open: OpenKind, notification: OpenNotification, request: Req
   const words = await wordsOf(open, notification, true);
   if (!words) return;
   const message = emailOf(words, countOf(open.kind, notification.facts), request);
-  if (!(await notifyStaff(message.subject, message.text, null, "staff-alert", cc))) return;
+  if (!(await emailNotification(message.subject, message.text, cc))) return;
   await query(
     "UPDATE notification_sends SET sent_at = now() WHERE notification_id = $1 AND channel = 'email' AND sent_at IS NULL",
     [notification.id],

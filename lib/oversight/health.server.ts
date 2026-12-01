@@ -1,6 +1,7 @@
 import "server-only";
 import { IMPORT_JOBS, type ImportJob } from "@/lib/import-runs";
 import { query } from "@/lib/server/db.server";
+import { SENDABLE } from "@/lib/letters/sendable";
 import {
   ANSWERED_WITHIN_DAYS,
   BROADCAST_ENOUGH,
@@ -16,6 +17,7 @@ import {
   type HealthGroup,
   hoursBefore,
   lateJob,
+  lettersQueueFound,
   MAILING_ENOUGH,
   MAILING_QUIET_DAYS,
   QUIET_LIMIT_HOURS,
@@ -93,6 +95,18 @@ async function whatsappSending(now: Date): Promise<Found> {
   return textsFound(handed, delivered);
 }
 
+/**
+ * The oldest letter the letters inbox can send hasn't waited too long
+ * (lettersQueueFound): bad when the hourly run isn't sending them, as
+ * when the inbox's Gmail is disconnected or at its limit.
+ */
+async function lettersQueue(now: Date): Promise<Found> {
+  const [{ oldest }] = await query<{ oldest: Date | null }>(
+    `SELECT min(l.created_at) AS oldest FROM letters l WHERE l.id IN (${SENDABLE})`,
+  );
+  return lettersQueueFound(oldest, now);
+}
+
 /** How long since the newest row by `lastSql`, a query of one `last` column, against the check's limit. */
 async function quiet(check: keyof typeof QUIET_LIMIT_HOURS, lastSql: string, now: Date): Promise<Found> {
   const [{ last }] = await query<{ last: Date | null }>(lastSql);
@@ -155,6 +169,7 @@ const CHECKS: Record<HealthCheck, (now: Date) => Promise<Found>> = {
   jobs,
   "email-sending": emailSending,
   "whatsapp-sending": whatsappSending,
+  "letters-queue": lettersQueue,
   "new-civicrm-people": (now) =>
     quiet("new-civicrm-people", "SELECT max(first_seen_at) AS last FROM civicrm_contacts", now),
   "new-luma-sign-ups": (now) => quiet("new-luma-sign-ups", "SELECT max(registered_at) AS last FROM luma_guests", now),

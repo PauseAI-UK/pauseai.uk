@@ -1050,7 +1050,7 @@ that drives it or why nothing does.
   - the letter bouncing: staff are alerted and the supporter is told, then it's sent again once the address is unblocked;
   - a bounced letter a week on: the supporter is told it won't be sent, and unblocking the address sends nothing;
   - the supporter's own address bouncing: the next reply is held, and the MP's office is told a day on;
-  - a letter over the daily limit: it's queued, the notification inbox is emailed once it has waited three hours, and it's sent after a relay that was waiting;
+  - a letter over the daily limit: it's queued, the health check of sending goes red once it has waited three hours, and it's sent after a relay that was waiting;
   - a letter with a paragraph of the supporter's own and a sentence cut, shown as only its changes, with the rest folded, and as sent;
   - a reply to an old letter, through Postmark, forwarded and kept whole on the letter's page;
   - erasing Jane when her kept mail can't be cleared, which the list says.
@@ -1060,7 +1060,7 @@ that drives it or why nothing does.
   - near the device's location, and nothing near;
   - a local group's events, with its venue set or not;
   - the address bar saying which events are shown, and a link to a local group's events or the online ones.
-- `waiting-room.spec.ts`: The WhatsApp waiting room: asking to join at `/whatsapp`, past the spam check; the chat with our number, let in by the check, held then let in by staff, asked why after only a postcode, held and asked by staff (gone quiet) then let in by the check, a question after joining answered, and an advert dismissed; and setting the community's link.
+- `waiting-room.spec.ts`: The WhatsApp waiting room: asking to join at `/whatsapp`, past the spam check; the chat with our number, let in by the check, held then let in by staff, asked why after only a postcode, held and asked by staff (gone quiet) then let in by the check, a question after joining answered, and an advert dismissed; a message that answers nothing, a chat among those to check with no Approve or Reject, answered, then among the other messages; the email to the notification inbox when someone first waits, and the count beside Waiting room; and setting the community's link.
 - `march-signup.spec.ts`: The march sign-up:
   - the next march's page under the site's header, its marker-pen marks drawn;
   - the page of a march that's over, with how many registered and without the form, leading to the next march's;
@@ -1182,6 +1182,7 @@ that drives it or why nothing does.
   - a text on new words scheduled before WhatsApp approves them, which sends them for approval: how long it keeps trying, why at length from its ?, and 12 hours chosen in the writer; its page waiting for WhatsApp, with Change the times; the list; the email when its time comes first; then rejected by its webhook, a draft again, with the email saying so;
   - a text WhatsApp never approved by when it keeps trying until, stopped and never sent, with the email saying so, its page and the list;
   - a template WhatsApp pauses, by its webhook: the email copied to who scheduled a text on it, and the list's strips for the template and the text it stopped;
+  - a template's quality lowered to medium, by its webhook: the email copied to who scheduled a text on it, the list's strip, and the strip gone once the score is high again;
   - WhatsApp lowering our number's limit, by its webhook: the email, the news on the list, and Dismiss;
   - a text's preview as WhatsApp shows it: the card for its link, read from the page, and its words folded at five lines, opened by Read more;
   - a text whose first link is to Google Maps, warned of under the preview, then not once another link comes first;

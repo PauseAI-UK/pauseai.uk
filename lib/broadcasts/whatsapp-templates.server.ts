@@ -3,8 +3,8 @@ import { reviewTemplate } from "./drafts.server";
 import { textBackend } from "./channels.server";
 import { stopTextsOn } from "./sending.server";
 import { query } from "@/lib/server/db.server";
-import { notifyAfresh } from "@/lib/email/notify.server";
-import { sweepBroadcastNotifications, templateStopped } from "./broadcast-notifications.server";
+import { ended, notifyAfresh } from "@/lib/email/notify.server";
+import { sweepBroadcastNotifications, templateQuality, templateStopped } from "./broadcast-notifications.server";
 import { listTemplates } from "@/lib/server/outside-services/whatsapp.server";
 import { broadcastProblems } from "./copy";
 import { orFallback } from "@/lib/server/outside-services/fallback.server";
@@ -12,8 +12,9 @@ import { orFallback } from "@/lib/server/outside-services/fallback.server";
 // What WhatsApp decides of our templates, told by its webhook
 // (whatsapp-webhooks.server.ts), or found by asking it each run of the sending
 // while one waits for it or a text is to go (checkTemplates), in case a
-// webhook went astray: approved or rejected; or, once approved, paused or
-// disabled for its quality, which stops the texts on it, or approved again.
+// webhook went astray: approved or rejected; or, once approved, its quality
+// lowered, a warning; paused or disabled for its quality, which stops the
+// texts on it; or approved again.
 // A template is found by the name WhatsApp has it by: one sent from here
 // has its own (meta_name); one made in WhatsApp Manager is called that here.
 // One staff deleted is passed over, as its name may be WhatsApp's for another.
@@ -61,9 +62,36 @@ export async function applyTemplateStatus(
     for (const { id } of templates) {
       await notifyAfresh(templateStopped, { template: id }, { variant: template.id, texts: stopped }, undefined);
     }
+    // Its quality's warning, if it had one, gives way to the stop.
+    await sweepBroadcastNotifications();
     return true;
   }
   return false;
+}
+
+/**
+ * Applies WhatsApp's new quality score for template `name`: a drop to
+ * medium (YELLOW) or low (RED) tells the watchers of the texts on each
+ * template with it, afresh each time; back to high (GREEN) ends that.
+ * WhatsApp's UNKNOWN, a score still pending, changes nothing. Says whether
+ * it changed anything.
+ */
+export async function applyTemplateQuality(name: string, score: string): Promise<boolean> {
+  if (!["GREEN", "YELLOW", "RED"].includes(score)) return false;
+  const [variant] = await query<{ id: number }>(
+    "SELECT id::int AS id FROM whatsapp_template_variants WHERE coalesce(meta_name, name) = $1 AND status <> 'deleted'",
+    [name],
+  );
+  if (!variant) return false;
+  const templates = await query<{ id: number }>(
+    "SELECT id::int AS id FROM whatsapp_templates WHERE $1 IN (default_variant_id, conditional_variant_id) ORDER BY id",
+    [variant.id],
+  );
+  for (const { id } of templates) {
+    if (score === "GREEN") await ended("template-quality", { template: id });
+    else await notifyAfresh(templateQuality, { template: id }, { variant: variant.id, quality: score }, undefined);
+  }
+  return true;
 }
 
 /**

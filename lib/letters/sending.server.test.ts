@@ -5,7 +5,6 @@ import { docFromMarkup } from "./format";
 import { addTestMp, connectTestGmail, describeWithDatabase, refuseWrites, useTestDatabase } from "@/tests/database";
 import { deliverToLettersInbox, resetLettersInbox } from "@/lib/server/fixtures/letters-inbox";
 import { LETTERS_INBOX, recordGmail, stubLettersInboxEnv, testMail, testProxy } from "@/tests/gmail-sends";
-import { notifications } from "@/tests/notifications";
 import { query } from "@/lib/server/db.server";
 import { recordProblem } from "@/lib/email/email.server";
 import { handleDeliveryProblem, unblock } from "@/lib/oversight/delivery-problems.server";
@@ -14,7 +13,7 @@ import { sendLetterQueue } from "./queue.server";
 import { noticeToSender, sendCopy, sendLetter, threading, uncertainLetters } from "./sending.server";
 import { submitLetter, type LetterForm } from "../../app/api/email-your-mp/letters/mp-letters.server";
 import { relay, resendAfterFix, sendRelay, uncertainRelays } from "./relays.server";
-import { letterProblems, lettersCopy } from "./copy";
+import { letterProblems } from "./copy";
 
 const JANE = "jane@example.com";
 /** Jane as every email to her is addressed: her name and her own address. */
@@ -74,37 +73,6 @@ describeWithDatabase("the letters inbox's queue", () => {
     await connectTestGmail(LETTERS_INBOX);
     return (await query<{ id: number }>("SELECT id::int AS id FROM letters"))[0].id;
   }
-
-  it("tells the notification inbox once letters have waited three hours, and not again while they wait", async () => {
-    const sent = notifications();
-    const id = await queued();
-    await disconnect();
-    // Two hours: not yet.
-    await query("UPDATE letters SET created_at = now() - interval '2 hours'");
-    await sendLetterQueue(Date.now() + 10_000, REQUEST);
-    expect(sent).toEqual([]);
-    await query("UPDATE letters SET created_at = now() - interval '4 hours'");
-    await sendLetterQueue(Date.now() + 10_000, REQUEST);
-    await sendLetterQueue(Date.now() + 10_000, REQUEST);
-    const words = lettersCopy.notifications.lettersWaiting;
-    const why = lettersCopy.letters.detail.reasons.not_connected;
-    expect(sent.map((email) => [email.Subject, email.TextBody])).toEqual([
-      [words.subject(1, 3), words.body(1, 3, why, "https://pauseai.uk/staff/campaigns")],
-    ]);
-    expect(await query("SELECT letter_id::int AS id FROM email_sends WHERE purpose = 'staff-alert'")).toEqual([{ id }]);
-    // Sent, then another waits as long: told again. With room to send, but Gmail failing, it says so.
-    await connectTestGmail(LETTERS_INBOX);
-    await sendLetterQueue(Date.now() + 10_000);
-    expect(await statusOf()).toBe("sent");
-    recordGmail(() => new HttpResponse(null, { status: 503 }));
-    await submitLetter(FORM);
-    await query("UPDATE letters SET created_at = now() - interval '4 hours' WHERE status = 'queued'");
-    await sendLetterQueue(Date.now() + 10_000);
-    expect(sent.map((email) => email.TextBody)).toEqual([
-      expect.anything(),
-      words.body(1, 3, lettersCopy.letters.detail.reasons.failed, "https://pauseai.uk/staff/campaigns"),
-    ]);
-  });
 
   it("sends what's queued in the hourly run, saying how many went and how many are left", async () => {
     await queued();

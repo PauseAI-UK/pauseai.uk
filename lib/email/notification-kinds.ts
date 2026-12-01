@@ -26,7 +26,7 @@ export type NotificationKind = {
   mustReach: boolean;
   page: NotificationPage;
   /** The fact that says how many things one counts in the sidebar, where it's more than one. */
-  counts?: "replies" | "finds" | "messages";
+  counts?: "replies" | "finds" | "messages" | "people";
 };
 
 export const NOTIFICATION_KINDS = {
@@ -69,6 +69,8 @@ export const NOTIFICATION_KINDS = {
   "template-rejected": { category: "broadcasts", sort: "news", tone: "red", mustReach: false, page: "broadcasts" },
   /** WhatsApp paused or disabled a template for its quality, stopping the texts on it: open till it allows it again. */
   "template-stopped": { category: "broadcasts", sort: "news", tone: "red", mustReach: false, page: "broadcasts" },
+  /** WhatsApp's quality score for a template dropped, a warning before it pauses it: open till it's high again. */
+  "template-quality": { category: "broadcasts", sort: "news", tone: "amber", mustReach: false, page: "broadcasts" },
   /** A broadcast that was due waits, or its sender keeps holding it back: open till it sends or stops. */
   "broadcast-waiting": { category: "broadcasts", sort: "news", tone: "amber", mustReach: false, page: "broadcasts" },
   /** A broadcast that stopped before everyone got it. */
@@ -86,6 +88,18 @@ export const NOTIFICATION_KINDS = {
   },
   /** An error seen on the site, open till an admin marks it done. Its page lists them, so it shows no strip. */
   "error-seen": { category: "technical", sort: "to do", tone: "red", mustReach: true, page: "errors" },
+  /**
+   * Everyone in the waiting room's To check, counted: held, or let in or
+   * stray with a message waiting. Its page lists them, so it shows no strip.
+   */
+  "waiting-room": {
+    category: "supporters",
+    sort: "to do",
+    tone: "blue",
+    mustReach: false,
+    page: "waitingRoom",
+    counts: "people",
+  },
   /** The press survey's finds waiting for staff to judge. */
   "press-finds": { category: "press", sort: "to do", tone: "blue", mustReach: false, page: "press", counts: "finds" },
   /** A body's import of its members held for staff to apply or discard. */

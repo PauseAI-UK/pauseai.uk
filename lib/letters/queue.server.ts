@@ -2,9 +2,8 @@ import "server-only";
 import { query } from "@/lib/server/db.server";
 import { tellOfficesOfHeldReplies } from "./held-replies.server";
 import { cannotSend, noticeToSender, RESEND_DAYS, sendCopy, sendLetter } from "./sending.server";
-import { notifyStaff, staffLink } from "@/lib/email/notifications.server";
 import { resendAfterFix, sendRelay, uncertainRelays } from "./relays.server";
-import { lettersCopy } from "./copy";
+import { SENDABLE } from "./sendable";
 
 // The letters inbox's hourly run through what waits to go: relays, letters
 // and copies (sending.server.ts, relays.server.ts), then what it tells staff,
@@ -73,38 +72,6 @@ async function drain(ids: number[], until: number, room: number, send: (id: numb
   return sent;
 }
 
-/** How long a letter to an MP waits to go before the notification inbox is told. */
-const LATE_HOURS = 3;
-
-/** The letters waiting to go, oldest first, but those whose MP's address is blocked, which wait for staff. */
-const SENDABLE = `SELECT l.id::int AS id FROM letters l JOIN letters_from_supporters s USING (id) JOIN notable_people n ON n.id = l.notable_person_id
-     WHERE l.status = 'queued' AND n.email IS NOT NULL
-       AND NOT EXISTS (SELECT 1 FROM email_blocks b WHERE b.address = lower(n.email))`;
-
-/**
- * Emails the notification inbox when letters have waited LATE_HOURS to go:
- * how many, and why. Once: the email is logged against the oldest, and
- * none goes while a letter it was logged against is still waiting.
- */
-async function tellOfLateLetters(request: Request | undefined): Promise<void> {
-  const late = await query<{ id: number }>(
-    `${SENDABLE} AND l.created_at < now() - interval '${LATE_HOURS} hours' ORDER BY l.created_at, l.id`,
-  );
-  if (!late.length) return;
-  const [told] = await query(
-    `SELECT 1 FROM email_sends e JOIN letters l ON l.id = e.letter_id
-     WHERE e.purpose = 'staff-alert' AND e.outcome = 'sent' AND l.status = 'queued'`,
-  );
-  if (told) return;
-  const words = lettersCopy.notifications.lettersWaiting;
-  const why = lettersCopy.letters.detail.reasons[(await cannotSend(2)) ?? "failed"];
-  await notifyStaff(
-    words.subject(late.length, LATE_HOURS),
-    words.body(late.length, LATE_HOURS, why, staffLink("/staff/campaigns", request)),
-    late[0].id,
-  );
-}
-
 /** What a run through the queue sent, and what's left in it. */
 export type LetterQueueRun = { sent: number; left: number };
 
@@ -114,13 +81,13 @@ export type LetterQueueRun = { sent: number; left: number };
  * relays waiting to be tried again, so an MP's reply is never held up
  * behind new letters; then letters, oldest first; then copies. A letter
  * whose MP's address is still blocked is passed over. Stops when the
- * letters inbox can't send. Then tells the notification inbox if letters
- * have waited too long (tellOfLateLetters), linking from `request`'s site;
- * tells senders of what bounced too long ago to go again (tellOfNotResent);
+ * letters inbox can't send; letters waiting too long turn the
+ * "letters-queue" health check red. Then tells senders of what bounced too
+ * long ago to go again (tellOfNotResent);
  * tells MPs' offices of replies held a day for a supporter's bouncing
  * address; and, once a day, reports how often that happens (held-replies.server.ts).
  */
-export async function sendLetterQueue(until: number, request?: Request): Promise<LetterQueueRun> {
+export async function sendLetterQueue(until: number): Promise<LetterQueueRun> {
   await uncertainRelays();
   await resendToChangedAddresses();
   const ids = async (sql: string) => (await query<{ id: number }>(sql)).map((row) => row.id);
@@ -137,7 +104,6 @@ export async function sendLetterQueue(until: number, request?: Request): Promise
        + (SELECT count(*) FROM letters WHERE status = 'queued')
        + (SELECT count(*) FROM letters_from_supporters s JOIN letters l USING (id) WHERE s.copy_state = 'queued' AND l.status = 'sent') AS left`,
   );
-  await tellOfLateLetters(request);
   await tellOfNotResent();
   await tellOfficesOfHeldReplies();
   return { sent, left: Number(left) };

@@ -6,24 +6,39 @@ import { server } from "@/tests/fixtures/msw";
 import { notifications, type Notification } from "@/tests/notifications";
 import { addFormEntry } from "@/lib/supporters/form-entries.server";
 import { docFromText } from "@/lib/letters/format";
+import { addFollower } from "@/tests/broadcast-fixtures";
+import { createBroadcastDraft } from "./drafts.server";
 import { waitingRoomCopy, waitingRoomProblems } from "./waiting-room-copy";
+import { emailCopy } from "@/lib/email/copy";
+import { sweepNotifications } from "@/lib/email/notify.server";
 import {
   communityLink,
+  countWaitingRoom,
   dismiss,
-  emailHeld,
   answerWaiting,
   joiningReason,
+  keepStray,
   letInByStaff,
   nothingToDo,
   receiveWaitingRoomMessage,
+  REMIND_HOURS,
   setCommunityLink,
+  toCheck,
   waitingRoom,
+  waitingRoomWaits,
   type Incoming,
 } from "./waiting-room.server";
 
 const JANE = "+447700900123";
 const LINK = "https://chat.whatsapp.com/TestInvite";
 const texts = waitingRoomCopy.texts;
+const notified = waitingRoomCopy.notification;
+
+/** The waiting room's notification, if it's open: how many it counts. */
+const open = () =>
+  query<{ people: number }>(
+    "SELECT (facts->>'people')::int AS people FROM notifications WHERE kind = 'waiting-room' AND ended_at IS NULL",
+  );
 
 let sent: Notification[];
 /** What WhatsApp was asked to send: to whom, and the words. */
@@ -275,7 +290,7 @@ describeWithDatabase("the waiting room", () => {
     expect(said.filter((message) => message.words.startsWith(texts.link(LINK)))).toHaveLength(2);
   });
 
-  it("keeps a postcode or email they send later, and emails staff anything else, with a link to the waiting room", async () => {
+  it("keeps a postcode or email they send later, and has anything else wait for staff, emailed once as the waiting room's notification", async () => {
     await setLink();
     await asksAndReplies("I'm worried about where AI is heading");
     await receiveWaitingRoomMessage(from("My postcode is E15 by the way"));
@@ -283,13 +298,12 @@ describeWithDatabase("the waiting room", () => {
     await receiveWaitingRoomMessage(from("jane.smith@example.com is my email address, thanks"));
     expect(await entry()).toMatchObject({ postcode: "E15", email: "jane.smith@example.com" });
     expect(sent).toEqual([]);
-    await receiveWaitingRoomMessage(from("When is the next march?"));
-    await receiveWaitingRoomMessage(from(null));
-    const email = waitingRoomCopy.questionEmail;
-    expect(sent.map((message) => message.Subject)).toEqual([email.subject(JANE), email.subject(JANE)]);
-    expect(sent[0].TextBody).toContain(
-      email.body(JANE, "When is the next march?", "https://pauseai.uk/staff/supporters/waiting-room"),
-    );
+    // After she was let in, by WhatsApp's clock.
+    await receiveWaitingRoomMessage(from("When is the next march?", { at: new Date(Date.now() + 60_000) }));
+    await receiveWaitingRoomMessage(from(null, { at: new Date(Date.now() + 2 * 60_000) }));
+    expect(sent.map((message) => message.Subject)).toEqual([emailCopy.notificationCount(notified.title, 1)]);
+    expect(sent[0].TextBody).toContain(notified.detail(1));
+    expect(sent[0].TextBody).toContain(`${notified.action}: https://pauseai.uk/staff/supporters/waiting-room`);
   });
 
   it("says nothing to someone dismissed", async () => {
@@ -380,7 +394,7 @@ describeWithDatabase("staff in the waiting room", () => {
     await asksAndReplies(REASON);
     await receiveWaitingRoomMessage(from(JOIN, { number: "+447700900456", profileName: "" }));
     const { people, counts } = await waitingRoom("let-in");
-    expect(counts).toEqual({ held: 0, "let-in": 1, dismissed: 0, asked: 1 });
+    expect(counts).toEqual({ held: 0, "let-in": 1, dismissed: 0, asked: 1, stray: 0 });
     expect(people).toHaveLength(1);
     expect(people[0]).toMatchObject({ number: JANE, profileName: "Jane", cameFrom: "parents", state: "let-in" });
     expect(people[0].supporterId).toEqual(expect.any(Number));
@@ -473,10 +487,11 @@ describeWithDatabase("staff in the waiting room", () => {
     });
     vi.useRealTimers();
     const quiet = await waitingRoom("asked");
-    expect(quiet.counts).toEqual({ held: 0, "let-in": 0, dismissed: 0, asked: 1 });
+    expect(quiet.counts).toEqual({ held: 0, "let-in": 0, dismissed: 0, asked: 1, stray: 0 });
     expect(quiet.people[0]).toMatchObject({ state: "held", waitsOnThem: true });
     expect((await waitingRoom("held")).people).toEqual([]);
-    expect(await emailHeld()).toBe(false);
+    expect(await toCheck()).toBe(0);
+    expect(await open()).toEqual([]);
     await receiveWaitingRoomMessage(soon("hello", 10));
     expect((await waitingRoom("held")).people[0]).toMatchObject({ state: "held", waitsOnThem: false });
     expect((await waitingRoom("asked")).people).toEqual([]);
@@ -490,15 +505,132 @@ describeWithDatabase("staff in the waiting room", () => {
     expect(await jane()).toMatchObject({ state: "asked" });
   });
 
-  it("are emailed while anyone is held, at most once a day", async () => {
-    expect(await emailHeld()).toBe(false);
+  it("are told by one notification when someone first waits, counting them, again every REMIND_HOURS while anyone does, ended once nobody does", async () => {
+    await countWaitingRoom(undefined);
+    expect(await open()).toEqual([]);
     await asksAndReplies("hi");
-    expect(await emailHeld()).toBe(true);
-    expect(await emailHeld()).toBe(false);
+    expect(await open()).toEqual([{ people: 1 }]);
+    expect(sent.map((message) => message.Subject)).toEqual([emailCopy.notificationCount(notified.title, 1)]);
+    // Another waits: counted, and not emailed while it's open.
+    await receiveWaitingRoomMessage(from(JOIN, { number: "+447700900456" }));
+    await receiveWaitingRoomMessage(from("hello", { number: "+447700900456" }));
+    expect(await open()).toEqual([{ people: 2 }]);
     expect(sent).toHaveLength(1);
-    expect(sent[0].Subject).toBe(waitingRoomCopy.heldEmail.subject(1));
-    expect(sent[0].TextBody).toContain(
-      waitingRoomCopy.heldEmail.body(1, "https://pauseai.uk/staff/supporters/waiting-room"),
+    // Once REMIND_HOURS have passed since it was emailed, the sweep emails it again.
+    await query(`UPDATE notification_sends SET sent_at = sent_at - interval '${REMIND_HOURS - 1} hours'`);
+    await sweepNotifications([waitingRoomWaits], undefined);
+    expect(sent).toHaveLength(1);
+    await query("UPDATE notification_sends SET sent_at = sent_at - interval '1 hour'");
+    await sweepNotifications([waitingRoomWaits], undefined);
+    expect(sent.map((message) => message.Subject)).toEqual([
+      emailCopy.notificationCount(notified.title, 1),
+      emailCopy.notificationCount(notified.title, 2),
+    ]);
+    // Both rejected: nobody waits, so it ends.
+    for (const { id } of await query<{ id: number }>("SELECT id::int AS id FROM waiting_room")) {
+      await dismiss(id, "jo@pauseai.uk");
+    }
+    expect(await open()).toEqual([]);
+    // Its words, though its page lists them, so it shows no strip.
+    expect(waitingRoomWaits.words(3, {})).toEqual({
+      title: notified.title,
+      detail: notified.detail(3),
+      action: notified.action,
+      href: "/staff/supporters/waiting-room",
+    });
+    expect(await waitingRoomWaits.look({} as never)).toBeNull();
+  });
+});
+
+describeWithDatabase("a stray message, answering no text and not asking to join", () => {
+  useTestDatabase();
+
+  const KIM = "+447700900789";
+  /** A message from Kim, who isn't in the waiting room. */
+  const kim = (words: string | null, more: Partial<Incoming> = {}) =>
+    from(words, { number: KIM, profileName: "Kim", ...more });
+  const kims = async () => {
+    const [row] = await query<{ id: number; state: string; askedAt: Date | null; cameFrom: string | null }>(
+      `SELECT id::int AS id, state, asked_at AS "askedAt", came_from AS "cameFrom" FROM waiting_room WHERE number = $1`,
+      [KIM],
     );
+    return row;
+  };
+
+  it("is kept as a stray chat, counted in To check with the time it first wrote, once though WhatsApp sends it twice", async () => {
+    const first = kim("Is the march still on if it rains?");
+    expect(await keepStray(first)).toBe(true);
+    expect(await keepStray(first)).toBe(false);
+    expect(await kims()).toMatchObject({ state: "stray", askedAt: null, cameFrom: null });
+    const { people, counts } = await waitingRoom("held");
+    expect(counts).toMatchObject({ held: 1, stray: 0 });
+    expect(people[0]).toMatchObject({
+      number: KIM,
+      profileName: "Kim",
+      state: "stray",
+      toAnswer: true,
+      askedAt: first.at,
+    });
+    expect(await open()).toEqual([{ people: 1 }]);
+    expect(said).toEqual([]);
+  });
+
+  it("joins its own chat with a later message, which waits for staff till they reply, then waits again", async () => {
+    await keepStray(kim("Hello?", { at: new Date(Date.now() - 60_000) }));
+    // Later messages come through the waiting room, as Kim's in it now.
+    expect(await receiveWaitingRoomMessage(kim("Who is this?", { at: new Date() }))).toBe(true);
+    const { id } = await kims();
+    expect((await waitingRoom("held")).people[0].messages.map((message) => message.body)).toEqual([
+      "Hello?",
+      "Who is this?",
+    ]);
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 60_000 });
+    expect(await answerWaiting(id, docFromText("It's PauseAI UK!"), "jo@pauseai.uk")).toEqual({ sent: true });
+    vi.useRealTimers();
+    expect(said).toEqual([{ to: KIM, words: "It's PauseAI UK!" }]);
+    expect((await waitingRoom("held")).people).toEqual([]);
+    expect((await waitingRoom("stray")).people[0]).toMatchObject({ number: KIM, toAnswer: false });
+    expect(await open()).toEqual([]);
+    await receiveWaitingRoomMessage(kim("Thanks!", { at: new Date(Date.now() + 2 * 60_000) }));
+    expect((await waitingRoom("held")).people[0]).toMatchObject({ number: KIM, toAnswer: true });
+  });
+
+  it("leaves To check with Nothing to do", async () => {
+    await keepStray(kim("👍", { at: new Date(Date.now() - 60_000) }));
+    expect(await nothingToDo((await kims()).id, "jo@pauseai.uk")).toEqual({ ok: true });
+    expect((await waitingRoom("held")).people).toEqual([]);
+    expect((await waitingRoom("stray")).counts.stray).toBe(1);
+  });
+
+  it("is welcomed, in the same chat, when it later asks to join", async () => {
+    await keepStray(kim("Hello?"));
+    const asking = kim(JOIN);
+    await receiveWaitingRoomMessage(asking);
+    expect(await kims()).toMatchObject({ state: "asked", askedAt: asking.at, cameFrom: "parents" });
+    expect(said).toEqual([{ to: KIM, words: texts.welcome }]);
+  });
+
+  it("from someone we've texted, is welcomed only for the button's message, as their \"join\" may be about something else", async () => {
+    const supporter = await addFollower("usr-kim", "kim@example.com", "Kim Lee", { phone: KIM });
+    const text = (await createBroadcastDraft("jo@pauseai.uk", { contact: "text:events:yes" }))!;
+    await query(
+      `INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, sent_at)
+       VALUES ($1, $2, $3, 'sent', now())`,
+      [text, supporter, KIM],
+    );
+    await keepStray(kim("Hello?"));
+    await receiveWaitingRoomMessage(kim("Can I join the march?"));
+    expect(await kims()).toMatchObject({ state: "stray" });
+    await receiveWaitingRoomMessage(kim(JOIN));
+    expect(await kims()).toMatchObject({ state: "asked" });
+  });
+
+  it("can't be approved or rejected, as it hasn't asked to join", async () => {
+    await keepStray(kim("Hello?"));
+    const { id } = await kims();
+    expect(await dismiss(id, "jo@pauseai.uk")).toEqual({ ok: true });
+    await setLink();
+    expect(await letInByStaff(id, "jo@pauseai.uk")).toEqual({ ok: true });
+    expect(await kims()).toMatchObject({ state: "stray" });
   });
 });

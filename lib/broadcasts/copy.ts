@@ -472,8 +472,7 @@ export const broadcastsCopy = {
       kindOther: (type: string) => `Message (${type}), which can't be shown here`,
       // A reaction of theirs to one of our messages, whose emoji is on it, in the thread as who reacted and when
       // (reactedBy): one from before emojis were kept, before when; and, on a line under, when they took it back,
-      // or put another in its place. In words, as a reply's kept, over its emoji.
-      reacted: "Reacted",
+      // or put another in its place.
       reactedNotKept: "A reaction, emoji lost",
       reactionRemoved: (when: string) => `Removed reaction · ${when}`,
       // For a reply to a text: an opt-out of every text, in place of all bulk email; how they told us.
@@ -738,11 +737,14 @@ export const broadcastsCopy = {
       } as Record<string, string>,
       other: (code: string) => `WhatsApp rejected the template, giving its reason as “${code}”.`,
     },
-    // A WhatsApp message that answers no text of ours, to the inbox: who from, and its words.
-    whatsAppMessage: {
-      subject: (number: string) => `A WhatsApp message from ${number}`,
-      body: (number: string, words: string) =>
-        `${number} sent this to our WhatsApp number. It answers no broadcast message of ours, so sending it here.\n\n${words}`,
+    // WhatsApp's quality score for a template dropped, as people blocked, reported or didn't read texts on it, as a
+    // notification till it's high again: whether it's low, or only medium, and what to do before it's paused.
+    templateQuality: {
+      title: (name: string) => `⁂ WhatsApp lowered the template's quality: ${name}`,
+      detail: (low: boolean) =>
+        low
+          ? "⁂ WhatsApp rates the template low quality, as people blocked, reported or didn't read texts on it. It may pause the template soon. Write a new template with different words before texting again."
+          : "⁂ WhatsApp rates the template medium quality, as some people blocked, reported or didn't read texts on it. Consider new words before texting again.",
     },
     // WhatsApp paused or disabled a template for its quality, as people blocked or reported texts on it, as a
     // notification till it allows it again: how many texts on it stopped.
@@ -764,7 +766,7 @@ export const broadcastsCopy = {
           `${unscheduled} broadcasts using it were scheduled, so they're drafts again.`,
         ),
     },
-    // Something WhatsApp says of our number, a template's quality or our account, as news: what, then what it said,
+    // Something WhatsApp says of our number or our account, as news: what, then what it said,
     // as it said it. The button opens our account in WhatsApp Manager.
     whatsAppAlert: {
       title: (what: string) => `WhatsApp: ${what}`,
