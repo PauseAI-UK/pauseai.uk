@@ -550,6 +550,17 @@ describeWithDatabase("runPressSurvey", () => {
     ]);
   });
 
+  it("sets aside a find with the headline of one judged without its address, on the site Google News gave", async () => {
+    await oneFind("Protesters march on Whitehall");
+    await query(
+      `INSERT INTO press_finds (google_link, title, site, reads, state)
+       VALUES ('https://news.google.com/rss/articles/earlier', 'Protesters march on Whitehall', 'examplegazette.co.uk',
+               ${MOST_READS}, 'not ours')`,
+    );
+    notifications();
+    expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ read: 0, known: 1 });
+  });
+
   it("sets aside the second of two finds with one headline on one site read the same night", async () => {
     await oneFind("Protesters march on Whitehall");
     const again = "https://news.google.com/rss/articles/fixture-march-video";
