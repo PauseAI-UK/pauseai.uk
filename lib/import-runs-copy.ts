@@ -2,6 +2,9 @@
 // notifications when a job's run fails or has problems.
 import type { ImportJob } from "@/lib/import-runs";
 
+// How a notification of a job's run gone wrong clears, failed or with problems alike.
+const CLEARS = "Fix the problem and get the run to work to clear this notification.";
+
 export const importRunsCopy = {
   // Each job in the import log, by the title of its card on the Scheduled jobs page and of its own page. A
   // feature's copy that names its job reads its title here.
@@ -26,12 +29,12 @@ export const importRunsCopy = {
   notifications: {
     importFailed: {
       title: (job: string) => `The import '${job}' failed`,
-      detail: "Fix the problem and get the run to work to clear this notification.",
+      detail: CLEARS,
       error: (error: string) => `Error: "${error}"`,
     },
     importProblems: {
       title: (job: string) => `The import '${job}' had problems`,
-      detail: "⁂ This clears when a run reports none of these problems.",
+      detail: CLEARS,
     },
     see: "See its runs",
   },
