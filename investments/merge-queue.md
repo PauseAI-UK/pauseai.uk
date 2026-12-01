@@ -10,6 +10,8 @@ So `npm run build`, which Netlify runs on every deploy, runs the typecheck, the 
 
 ## Fix
 
-Turn on a merge queue, with a `merge_group:` trigger in `ci.yml` (https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue), or at least require branches to be up to date. Then Netlify's build runs `next build` alone, and the tests' skip on Netlify goes. The trigger is a change to `.github/workflows/`, which a maintainer pushes (`ci-workflow-pushes.md`).
+Turn on a merge queue, with a `merge_group:` trigger in `ci.yml` (https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue), or at least require branches to be up to date. Then Netlify's build runs `next build` alone, and the tests' skip on Netlify goes. The trigger is a change to `.github/workflows/`, which a maintainer pushes (AGENTS.md, "A pull request's life").
 
 ## Hits
+
+None yet.
