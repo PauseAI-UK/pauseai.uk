@@ -37,8 +37,8 @@ export const emailCopy = {
     // yours; its button, Show, opens them, and Hide folds them.
     others: {
       summary: (more: boolean, whose: string[]) => `${more ? "More for" : "For"} ${whose.join(", ")}`,
-      show: "⁂ Show",
-      hide: "⁂ Hide",
+      show: "Show",
+      hide: "Hide",
       // Their list's name, for a screen reader.
       label: "⁂ Waiting for others",
     },
