@@ -18,3 +18,4 @@ Run the flow until it differs, read `window.scrollY` before the frame in both, a
 - 2026-11-28: the same flow (desktop), frame 1, a pixel lower than main's, in a review of a branch that changes nothing on that page
 - 2026-11-30: the same flow, frame 1, on both viewports, a pixel lower than main's, in a review of a branch that changes nothing on that page
 - 2026-11-30: the same flow (desktop), frame 1, a pixel off main's in a review of 611 flows on a branch that changes nothing on that page; it matched main in three reruns alone
+- 2026-12-01: the mailings flow "A test copy for someone who's no longer a recipient" (phone), frame 1, a little further down than main's, in #544's review

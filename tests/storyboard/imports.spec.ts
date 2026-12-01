@@ -13,7 +13,7 @@ import { newestEmail } from "./outbox-steps";
 import { importPoliticians } from "./politician-steps";
 import { TO_NOTIFICATIONS } from "./staff-inboxes";
 import { emailFrame } from "./email-frame";
-import { press, reload } from "./settle";
+import { inView, press, reload } from "./settle";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
@@ -64,7 +64,7 @@ test("The Luma import", async ({ page, flowDatabase }) => {
     requests: 30,
   };
   await expect(page.getByText(jobsCopy.luma.result(first))).toBeVisible();
-  await page.getByRole("heading", { name: jobsCopy.luma.title }).scrollIntoViewIfNeeded();
+  await inView(page.getByRole("heading", { name: jobsCopy.luma.title }));
   await frame(page, "The first run");
 
   story("Run again within the hour, it finds nothing new.");
@@ -83,7 +83,7 @@ test("The Luma import", async ({ page, flowDatabase }) => {
   };
   await expect(page.getByText(jobsCopy.luma.result(again))).toBeVisible();
   await expect(page.getByText(jobsCopy.runs.status.unchanged).first()).toBeVisible();
-  await page.getByRole("heading", { name: jobsCopy.luma.title }).scrollIntoViewIfNeeded();
+  await inView(page.getByRole("heading", { name: jobsCopy.luma.title }));
   await frame(page, "The second run");
 });
 
@@ -108,7 +108,7 @@ test("The CiviCRM import", async ({ page, flowDatabase }) => {
     linked: 10,
   };
   await expect(page.getByText(jobsCopy.civicrm.result(first))).toBeVisible();
-  await page.getByRole("heading", { name: jobsCopy.civicrm.title }).scrollIntoViewIfNeeded();
+  await inView(page.getByRole("heading", { name: jobsCopy.civicrm.title }));
   await frame(page, "The first run");
 
   story("Run again, it finds nothing new.");
@@ -117,7 +117,7 @@ test("The CiviCRM import", async ({ page, flowDatabase }) => {
     page.getByText(jobsCopy.civicrm.result({ ...first, added: 0, optOuts: 0, blocked: 0, linked: 0 })),
   ).toBeVisible();
   await expect(page.getByText(jobsCopy.runs.status.unchanged).first()).toBeVisible();
-  await page.getByRole("heading", { name: jobsCopy.civicrm.title }).scrollIntoViewIfNeeded();
+  await inView(page.getByRole("heading", { name: jobsCopy.civicrm.title }));
   await frame(page, "The second run");
 });
 
@@ -139,7 +139,7 @@ test("Reading Gmail", async ({ page, flowDatabase }) => {
   const read = { account: staffEmail(), replies: 0, autoReplies: 0, bounces: 0 };
   await expect(page.getByText(jobsCopy.gmailReading.account(read))).toBeVisible();
   await expect(page.getByText(jobsCopy.runs.status.unchanged).first()).toBeVisible();
-  await page.getByRole("heading", { name: jobsCopy.gmailReading.title }).scrollIntoViewIfNeeded();
+  await inView(page.getByRole("heading", { name: jobsCopy.gmailReading.title }));
   await frame(page, "Gmail, read");
 
   story(

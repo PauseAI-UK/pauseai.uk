@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { march, novemberMarch } from "@/lib/content/march";
 import { marchSignupCopy as copy } from "@/lib/content/march-signup";
 import { BASE, expect, madeUpAddress, frame, story, test } from "./fixtures";
-import { hydrated, layoutSettled, scrollSettled } from "./settle";
+import { hydrated, inView, layoutSettled, scrollSettled } from "./settle";
 import type { Section } from "./report/frames";
 
 export const section: Section = { name: "March sign-up", part: "Public site", order: 40 };
@@ -188,7 +188,7 @@ test("How many have registered", { tag: "@phone" }, async ({ page }) => {
   const hero = page.locator("section").filter({ has: page.getByRole("heading", { level: 1 }) });
   const going = "Join 1,234+ people already registered";
   // On a phone the photo takes the top of the screen, so the count is just below it.
-  await hero.getByText(going).scrollIntoViewIfNeeded();
+  await inView(hero.getByText(going));
   await scrollSettled(page);
   await expect(hero.getByText(going)).toBeInViewport();
   await frame(page, "The count under the buttons", { window: true });
@@ -274,7 +274,7 @@ test("A march that's over", { tag: "@phone" }, async ({ page }) => {
 
   const next = page.getByRole("main").locator(`a[href="${march.path}"]`);
   await expect(next).toHaveCount(2);
-  await next.last().scrollIntoViewIfNeeded();
+  await inView(next.last());
   await scrollSettled(page);
   await expect(page.getByRole("main").locator('a[href="/#join"]')).toBeInViewport();
   await frame(page, "The foot of the page", { window: true });

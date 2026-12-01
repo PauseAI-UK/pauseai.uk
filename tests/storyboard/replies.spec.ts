@@ -22,7 +22,7 @@ import { bouncy, BOUNCY_ADDRESS, WEBHOOK_AUTH } from "./postmark-steps";
 import { POLICY_INBOX, TO_NOTIFICATIONS } from "./staff-inboxes";
 import { fakeTurnstile } from "./turnstile-steps";
 import { editor, newParagraphAboveSignOff } from "./editor-steps";
-import { scrollSettled } from "./settle";
+import { inView, scrollSettled } from "./settle";
 import { supportersCopy } from "@/app/(staff)/staff/_components/supporters/copy";
 import { erasureCopy } from "@/lib/erasure/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
@@ -266,7 +266,7 @@ test("Automatic replies", async ({ page, request, flowDatabase }) => {
   );
   const folded = page.getByRole("article", { name: "Automatic reply: Please back a pause" });
   const fold = folded.getByText(lettersCopy.letterThread.autoInFull);
-  await fold.scrollIntoViewIfNeeded();
+  await inView(fold);
   await expect(folded.getByText("constituency office")).toBeHidden();
   await frame(page, "The acknowledgement, folded");
   story("A click unfolds it.");
@@ -615,7 +615,7 @@ test("A reply to an older letter", async ({ page, request, flowDatabase }) => {
   await expect(thread.getByRole("article").last()).toContainText(
     "Thank you for writing to me about the risks from frontier AI",
   );
-  await thread.getByRole("article").last().scrollIntoViewIfNeeded();
+  await inView(thread.getByRole("article").last());
   await frame(page, "The reply, on the letter's page");
 });
 

@@ -7,7 +7,7 @@ import { FAILING_DIR } from "../checkout.mjs";
 import { emailFrame } from "./email-frame";
 import { logIn } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
-import { openBubble, press } from "./settle";
+import { inView, openBubble, press } from "./settle";
 import { TO_NOTIFICATIONS } from "./staff-inboxes";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
@@ -119,14 +119,14 @@ test("Removing a find, and adding it back", async ({ page, request, flowDatabase
   );
   await page.getByRole("heading", { name: new RegExp(`^${copy.removed.title}`) }).click();
   await expect(card(page, march)).toBeVisible();
-  await card(page, march).scrollIntoViewIfNeeded();
+  await inView(card(page, march));
   await frame(page, "Removed, opened");
 
   story("It was ours after all: Add to /press puts it there from Removed.");
   await press(card(page, march).getByRole("button", { name: copy.waiting.add }));
   const added = under(page, copy.shown.title).getByRole("listitem").filter({ hasText: march });
   await expect(added).toHaveCount(1);
-  await added.scrollIntoViewIfNeeded();
+  await inView(added);
   await frame(page, "On /press, newest first");
 });
 
@@ -150,7 +150,7 @@ test("Editing and removing a piece on /press", async ({ page, flowDatabase }) =>
   await page.getByRole("heading", { name: new RegExp(`^${copy.removed.title}`) }).click();
   const removed = card(page, "Hedging the AI doomsday risk, before it's too late");
   await expect(removed).toBeVisible();
-  await removed.scrollIntoViewIfNeeded();
+  await inView(removed);
   await frame(page, "Removed");
 });
 

@@ -12,7 +12,7 @@ import { importCivicrm, importLuma } from "./supporter-steps";
 import { caretAtStart, caretInEmpty } from "./editor-steps";
 import { emailFrame } from "./email-frame";
 import { holdActions } from "./loading-steps";
-import { hydrated, openBubble, reload, scrollSettled } from "./settle";
+import { hydrated, inView, openBubble, reload, scrollSettled } from "./settle";
 import { BASE, expect, expectConsole, frame, story, test } from "./fixtures";
 import { newestText, OUR_CHAT, shownText, templateSent, textFrame } from "./whatsapp-steps";
 import { TEMPLATE_FOOTER } from "@/lib/broadcasts/whatsapp-template";
@@ -270,7 +270,7 @@ test("A broadcast by email", async ({ page, request, flowDatabase }) => {
   await savedAfter(page, () => page.keyboard.type("See you at the march."));
   const preview = page.getByRole("region", { name: copy.sections.preview });
   await expect(preview.getByText("See you at the march.")).toBeVisible();
-  await preview.getByRole("button", { name: copy.sendTest }).scrollIntoViewIfNeeded();
+  await inView(preview.getByRole("button", { name: copy.sendTest }));
   await frame(page, "The email and its preview", { window: true });
   story("The preview is of someone made up. A case button shows them without a first name, so with the fallback.");
   const noName = preview.getByRole("button", { name: copy.previewCases["has:firstName"] });
@@ -290,7 +290,7 @@ test("A broadcast by email", async ({ page, request, flowDatabase }) => {
   story("They pick 14:03, and see what it'll send and cost, then schedule it.");
   await savedAfter(page, () => page.getByLabel(mailingCopy.hour, { exact: false }).selectOption("14"));
   const send = page.getByRole("region", { name: copy.sections.send });
-  await send.scrollIntoViewIfNeeded();
+  await inView(send);
   await frame(page, "What will go, and what it costs", { window: true });
   await send.getByRole("button", { name: copy.schedule(EMAILABLE, "email") }).click();
   await expect(page.getByRole("button", { name: mailingCopy.unschedule })).toBeVisible();
@@ -333,7 +333,7 @@ test("An email asking readers to write to their MP", async ({ page, request, flo
   const preview = page.getByRole("region", { name: copy.sections.preview });
   const problem = preview.getByText(copy.problems["mp-field-without-mp"]);
   await expect(problem).toBeVisible();
-  await problem.scrollIntoViewIfNeeded();
+  await inView(problem);
   await frame(page, "Not for those with no MP", { window: true });
   story("They put the ask in a part only for those who have an MP.");
   await words.getByText("Could you write to").click();
@@ -345,13 +345,13 @@ test("An email asking readers to write to their MP", async ({ page, request, flo
   await frame(page, "Who the part can be for", { window: true });
   await savedAfter(page, () => forThoseWithAnMp.click());
   await expect(problem).toHaveCount(0);
-  await words.scrollIntoViewIfNeeded();
+  await inView(words);
   await frame(page, "The ask, only for those with an MP", { window: true });
   story(
     "The preview's made-up reader has a made-up MP, and a link to the campaign. Without an MP, the ask isn't there.",
   );
   await expect(preview.getByText("Could you write to Sam Taylor about the bill?", { exact: false })).toBeVisible();
-  await preview.scrollIntoViewIfNeeded();
+  await inView(preview);
   await frame(page, "The preview, for someone with an MP", { window: true });
   const hasMp = preview.getByRole("button", { name: copy.previewCases[HAS_MP] });
   await hasMp.click();
@@ -383,7 +383,7 @@ test("An email for those whose MP hasn't signed", async ({ page, request, flowDa
   const choice = menu.locator("details[open]").getByRole("button", { name: new RegExp(`^${signed}`) });
   await expect(choice).toBeVisible();
   // Its choices in sight, as a phone's box scrolls inside to show them.
-  await choice.scrollIntoViewIfNeeded();
+  await inView(choice);
   await frame(page, "Where their MP stands on the letter", { window: true });
   story(
     "The part's box says who gets it: those with an MP who hasn't signed. A reader with no MP gets neither this part nor its opposite.",
@@ -403,7 +403,7 @@ test("An email for those whose MP hasn't signed", async ({ page, request, flowDa
   await theirMp.click();
   await expect(theirMp).toHaveAttribute("aria-pressed", "false");
   await expect(preview.getByText("Could you ask your MP to sign the letter?")).toBeVisible();
-  await preview.scrollIntoViewIfNeeded();
+  await inView(preview);
   await frame(page, "The preview, for someone whose MP hasn't signed", { window: true });
   story("Whether they have an MP is a button too. Without one, the part isn't there.");
   const hasMp = preview.getByRole("button", { name: copy.previewCases[HAS_MP] });
@@ -438,7 +438,7 @@ test("A text on an approved template", async ({ page, request, flowDatabase }) =
   story("They choose the time.");
   await savedAfter(page, () => page.getByLabel(mailingCopy.hour, { exact: false }).selectOption("14"));
   const send = page.getByRole("region", { name: copy.sections.send });
-  await send.scrollIntoViewIfNeeded();
+  await inView(send);
   await frame(page, "When, and what it costs", { window: true });
   await send.getByRole("button", { name: copy.schedule(TEXTABLE, "text") }).click();
   await expect(page.getByRole("button", { name: mailingCopy.unschedule })).toBeVisible();
@@ -454,7 +454,7 @@ test("A template's words edited as a new one, and an unused one deleted", async 
   await logIn(page, flowDatabase);
   await startFromList(page, TEXT, TEXTABLE);
   await savedAfter(page, () => chooseTemplate(page, "PauseCon room change"));
-  await page.getByRole("button", { name: copy.deleteTemplate }).scrollIntoViewIfNeeded();
+  await inView(page.getByRole("button", { name: copy.deleteTemplate }));
   await frame(page, "A template chosen, with Edit and Delete under it", { window: true });
   story(
     "Edit frees its words to change, under its name numbered. Till they change they're the approved template's still, so there's nothing to send for approval.",
@@ -463,7 +463,7 @@ test("A template's words edited as a new one, and an unused one deleted", async 
   await expect(page.getByLabel(copy.templateName)).toHaveValue(copy.copyName("PauseCon room change", 2));
   const approval = page.getByRole("button", { name: copy.submitTemplate });
   await expect(approval).toHaveCount(0);
-  await page.getByLabel(copy.templateName).scrollIntoViewIfNeeded();
+  await inView(page.getByLabel(copy.templateName));
   await frame(page, "Its words as a new template", { window: true });
   story("Once they've changed, they're new words, and Send for approval is under the preview.");
   await page.getByRole("textbox", { name: copy.templateWords }).click();
@@ -474,13 +474,13 @@ test("A template's words edited as a new one, and an unused one deleted", async 
   await expect(
     page.getByRole("region", { name: copy.previewNew, exact: false }).getByText(/Follow the signs\./),
   ).toBeVisible();
-  await approval.scrollIntoViewIfNeeded();
+  await inView(approval);
   await frame(page, "Changed, to send for approval", { window: true });
   story(
     "While a new template has anything written, the dropdown is greyed, so choosing another can't lose it. They discard it, pressed twice, which frees the dropdown.",
   );
   const discard = page.getByRole("button", { name: copy.discardTemplate });
-  await discard.scrollIntoViewIfNeeded();
+  await inView(discard);
   await frame(page, "The dropdown greyed, with Discard beside it", { window: true });
   await discard.click();
   await savedAfter(page, () => page.getByRole("button", { name: staffVocabulary.deleteItShort }).click());
@@ -540,14 +540,14 @@ test("A text on new words", async ({ page, request, flowDatabase }) => {
   await savedAfter(page, () => page.getByLabel(copy.templateName).fill("March day: where to meet"));
   await savedAfter(page, () => page.getByLabel(mailingCopy.hour, { exact: false }).selectOption("14"));
   const send = page.getByRole("region", { name: copy.sections.send });
-  await send.scrollIntoViewIfNeeded();
+  await inView(send);
   await expect(send.getByText(copy.schedulesForApproval(1))).toBeVisible();
   await frame(page, "New words: Schedule sends them to WhatsApp for approval too", { window: true });
   story(
     "Or they send them on their own first, from under their preview, before the test copy, as a test can't go till WhatsApp approves them.",
   );
   const preview = page.getByRole("region", { name: copy.sections.preview });
-  await preview.getByRole("button", { name: copy.submitTemplate }).scrollIntoViewIfNeeded();
+  await inView(preview.getByRole("button", { name: copy.submitTemplate }));
   await frame(page, "Send for approval, under the preview", { window: true });
   const draftPage = page.url();
   const id = new URL(draftPage).pathname.split("/").at(-1);
@@ -567,7 +567,7 @@ test("A text on new words", async ({ page, request, flowDatabase }) => {
   expect(sent.Subject).toBe(broadcastsCopy.notifications.templateSubmitted.title("March day: where to meet"));
   await emailFrame(page, sent, "The email saying they've gone for approval");
   await page.goto(draftPage);
-  await templateBox(page).scrollIntoViewIfNeeded();
+  await inView(templateBox(page));
   await frame(page, "Its words locked", { window: true });
   story(
     "WhatsApp rejects them, and its webhook tells the site why, as a code. The draft says what it means in plain words, and the words can be changed and sent again.",
@@ -599,7 +599,7 @@ test("A text scheduled before WhatsApp approves it", async ({ page, request, flo
   await savedAfter(page, () => page.getByLabel(copy.templateName).fill("March day: where to meet"));
   await savedAfter(page, () => page.getByLabel(mailingCopy.hour, { exact: false }).first().selectOption("14"));
   const when = page.getByRole("region", { name: copy.sections.when });
-  await when.scrollIntoViewIfNeeded();
+  await inView(when);
   await frame(page, "When, and how long it keeps trying", { window: true });
   story("The ? after it says at length why it keeps trying, and what to choose.");
   await openBubble(when.getByRole("button", { name: copy.whyKeepsTrying }));
@@ -612,7 +612,7 @@ test("A text scheduled before WhatsApp approves it", async ({ page, request, flo
   await frame(page, "Keeps trying for 12 hours", { window: true });
   story("WhatsApp hasn't approved the template, so Schedule says it sends it for approval too.");
   const send = page.getByRole("region", { name: copy.sections.send });
-  await send.scrollIntoViewIfNeeded();
+  await inView(send);
   await frame(page, "Schedule sends the template for approval too", { window: true });
   await send.getByRole("button", { name: copy.schedule(TEXTABLE, "text") }).click();
   story(
@@ -735,7 +735,7 @@ test("A text's preview, as WhatsApp shows it", async ({ page, request, flowDatab
   await savedAfter(page, () => page.getByLabel(copy.templateName).fill("March day: what to bring"));
   const preview = page.getByRole("button", { name: copy.readMore });
   await expect(page.getByText("March Against AI Extinction & for a pause")).toBeVisible();
-  await preview.scrollIntoViewIfNeeded();
+  await inView(preview);
   await frame(page, "The preview: the link's card, and the words folded at Read more", { window: true });
   story("Read more opens the rest, as it does on their phone.");
   await preview.click();
@@ -755,14 +755,14 @@ test("A Google Maps link first in a text", async ({ page, request, flowDatabase 
   await page.keyboard.type("We meet at 11:00 at Parliament Square: https://maps.app.goo.gl/AbCdEfGh12345");
   await savedAfter(page, () => page.getByLabel(copy.templateName).fill("March day: where to meet"));
   const warning = page.getByText(copy.mapsFirst);
-  await warning.scrollIntoViewIfNeeded();
+  await inView(warning);
   await frame(page, "The warning under the preview", { window: true });
   story("With the march's page linked before the map, the warning goes.");
   await caretAtStart(page.getByRole("textbox", { name: copy.templateWords }));
   await savedAfter(page, () => page.keyboard.type("Details: https://pauseai.uk/march "));
   await expect(warning).toBeHidden();
   await expect(page.getByText("March Against AI Extinction & for a pause")).toBeVisible();
-  await page.getByRole("button", { name: copy.submitTemplate }).scrollIntoViewIfNeeded();
+  await inView(page.getByRole("button", { name: copy.submitTemplate }));
   await frame(page, "No warning, the march's page first", { window: true });
 });
 
@@ -782,7 +782,7 @@ test("WhatsApp won't take a new template", async ({ page, request, flowDatabase 
     "WhatsApp refuses it. A red alert under the button gives its reason, and the template stays, to change and send again.",
   );
   await expect(preview.getByRole("alert")).toBeVisible();
-  await preview.getByRole("alert").scrollIntoViewIfNeeded();
+  await inView(preview.getByRole("alert"));
   await frame(page, "WhatsApp's refusal, under the button", { window: true });
 });
 
@@ -824,7 +824,7 @@ test("WhatsApp approves new words", async ({ page, request, flowDatabase }) => {
   await page.goto(`${BASE}/staff/broadcasts/${id}`);
   const send = page.getByRole("region", { name: copy.sections.send });
   await expect(send.getByRole("button", { name: copy.schedule(TEXTABLE, "text") })).toBeEnabled();
-  await send.scrollIntoViewIfNeeded();
+  await inView(send);
   await frame(page, "Approved, ready to schedule", { window: true });
 });
 
@@ -892,7 +892,7 @@ test("A text with a map of where to meet", async ({ page, request, flowDatabase 
   await savedAfter(page, () => page.getByLabel(copy.templateName).fill("March day: where to meet"));
   await savedAfter(page, () => page.getByRole("radio", { name: copy.textTop.place }).click());
   const find = page.getByLabel(copy.placeChooser.find);
-  await find.scrollIntoViewIfNeeded();
+  await inView(find);
   await frame(page, "A place for its top, to find", { window: true });
   story(
     "They paste the short link Google Maps' Share button gives. The site follows it, and finds the place it points at.",
@@ -913,11 +913,11 @@ test("A text with a map of where to meet", async ({ page, request, flowDatabase 
   story("They add a reply button, whose tap comes back as the supporter's reply.");
   await page.getByRole("button", { name: copy.replyButtons.addReply }).click();
   await savedAfter(page, () => page.getByLabel(copy.replyButtons.words).fill("I'm coming"));
-  await page.getByLabel(copy.replyButtons.words).scrollIntoViewIfNeeded();
+  await inView(page.getByLabel(copy.replyButtons.words));
   await frame(page, "Found by name and renamed, and a reply button", { window: true });
   story("The preview shows the map at the top of the text, the place's name and address under it, and the button.");
   const preview = page.getByRole("region", { name: copy.sections.preview });
-  await preview.scrollIntoViewIfNeeded();
+  await inView(preview);
   await expect(preview.getByText("Parliament Square, by the statues")).toBeVisible();
   await frame(page, "The preview, with its map and button", { window: true });
   story(
@@ -946,7 +946,7 @@ test("A text with a picture at its top", async ({ page, request, flowDatabase })
   await savedAfter(page, () => page.getByLabel(copy.templateName).fill("March banner"));
   await savedAfter(page, () => page.getByRole("radio", { name: copy.textTop.picture }).click());
   const add = page.getByRole("button", { name: copy.pictureChooser.choose });
-  await add.scrollIntoViewIfNeeded();
+  await inView(add);
   await frame(page, "A box to drop, paste or add a picture", { window: true });
   story("They add the march's banner. The site keeps it, and it can change after approval, as each text sends it.");
   await savedAfter(page, () =>
@@ -961,7 +961,7 @@ test("A text with a picture at its top", async ({ page, request, flowDatabase })
     "The preview shows the picture over the words, and under it the small card WhatsApp makes for the link: the site's name and its address.",
   );
   const preview = page.getByRole("region", { name: copy.sections.preview });
-  await preview.scrollIntoViewIfNeeded();
+  await inView(preview);
   await expect(preview.locator('img[src^="/api/text-pictures/"]')).toBeVisible();
   await expect(preview.getByText("PauseAI UK", { exact: true })).toBeVisible();
   await frame(page, "The preview, with the picture at its top and the link's small card", { window: true });
@@ -1018,7 +1018,7 @@ test("A template with two variants chosen", async ({ page, request, flowDatabase
   story("Choosing it brings both variants, a tab each, with their words as WhatsApp approved them.");
   await savedAfter(page, () => both.click());
   await expect(page.getByRole("tab").first()).toBeVisible();
-  await page.getByRole("tab").first().scrollIntoViewIfNeeded();
+  await inView(page.getByRole("tab").first());
   await frame(page, "Chosen: a tab for each variant, the London marchers' open", { window: true });
   story("The list of broadcasts marks the draft the same way, beside its title.");
   const draft = page.url();
@@ -1062,14 +1062,14 @@ test("A text with a variant for some", async ({ page, request, flowDatabase }) =
   const who = copy.conditions.registered("PauseAI London: Protest at Parliament");
   const tabs = page.getByRole("tab");
   await expect(tabs.first()).toContainText(who);
-  await tabs.first().scrollIntoViewIfNeeded();
+  await inView(tabs.first());
   await frame(page, "Two variants, a tab each", { window: true });
   story(
     "They give those who registered a reply button. Its words are still everyone else's, and WhatsApp rejects a second template with the same words, so the draft says to change one's before anything is sent.",
   );
   await page.getByRole("button", { name: copy.replyButtons.addReply }).click();
   await savedAfter(page, () => page.getByLabel(copy.replyButtons.words).fill("I'm coming"));
-  await page.getByText(copy.problems["versions-same-words"]).scrollIntoViewIfNeeded();
+  await inView(page.getByText(copy.problems["versions-same-words"]));
   await frame(page, "The same words with a button of its own: stopped", { window: true });
   story("They change the words of the variant for those who registered, who know about the march already.");
   const words = page.getByRole("textbox", { name: copy.templateWords });
@@ -1090,7 +1090,7 @@ test("A text with a variant for some", async ({ page, request, flowDatabase }) =
   await postWhatsAppWebhook(request, BASE, templateStatus(rejected!, "REJECTED", "INVALID_FORMAT"));
   await reload(page);
   const why = page.getByText(broadcastsCopy.notifications.templateRejectedWhy.reasons.INVALID_FORMAT, { exact: false });
-  await why.scrollIntoViewIfNeeded();
+  await inView(why);
   await frame(page, "The variant WhatsApp rejected, and why", { window: true });
   await words.click();
   await page.keyboard.press("End");
@@ -1122,7 +1122,7 @@ test("A conditional variant on an approved template", async ({ page, request, fl
       .click(),
   );
   const tabs = page.getByRole("tab");
-  await tabs.first().scrollIntoViewIfNeeded();
+  await inView(tabs.first());
   await frame(page, "The variant, the same approved words", { window: true });
   story(
     "To say something else to those who registered, staff change their words. Only those go to WhatsApp, as everyone else's are approved.",
@@ -1136,7 +1136,7 @@ test("A conditional variant on an approved template", async ({ page, request, fl
   story("They choose the time. Schedule says it sends the variant's words for approval too.");
   await savedAfter(page, () => page.getByLabel(mailingCopy.hour, { exact: false }).first().selectOption("14"));
   const send = page.getByRole("region", { name: copy.sections.send });
-  await send.scrollIntoViewIfNeeded();
+  await inView(send);
   await expect(send.getByText(copy.schedulesForApproval(1))).toBeVisible();
   await frame(page, "Schedule sends the variant's words too", { window: true });
   story("Or they send them first, from under the preview. The top of the draft says WhatsApp has them.");
@@ -1146,7 +1146,7 @@ test("A conditional variant on an approved template", async ({ page, request, fl
   await expect(withdraw).toBeVisible();
   await frame(page, "The draft, the variant's words sent for approval");
   story("The variant's tab has its words as they went, locked, with the button that takes them back.");
-  await withdraw.scrollIntoViewIfNeeded();
+  await inView(withdraw);
   await frame(page, "The variant's words, locked", { window: true });
   await withdraw.click();
   await page.getByRole("button", { name: copy.withdrawSure }).click();
@@ -1228,16 +1228,16 @@ test("A text with two variants, written, approved and sent", async ({ page, requ
   await savedAfter(page, () => page.getByRole("button", { name: copy.replyButtons.remove, exact: true }).click());
   await page.getByRole("button", { name: copy.replyButtons.addReply }).click();
   await savedAfter(page, () => page.getByLabel(copy.replyButtons.words).fill("I'm coming"));
-  await tabs.first().scrollIntoViewIfNeeded();
+  await inView(tabs.first());
   await frame(page, "For those who registered: a picture, their own words, a reply button", { window: true });
   await tabs.last().click();
   await expect(find).toBeHidden();
-  await tabs.first().scrollIntoViewIfNeeded();
+  await inView(tabs.first());
   await frame(page, "For everyone else: the map, and a link to sign up", { window: true });
   story("The preview's toggle chooses whose copy it shows, as it does for an email's parts.");
   const preview = page.getByRole("region", { name: copy.sections.preview });
   await preview.getByRole("button", { name: who }).click();
-  await preview.scrollIntoViewIfNeeded();
+  await inView(preview);
   await expect(preview.getByText(/Thank you for registering/)).toBeVisible();
   await frame(page, "The preview, for someone who registered", { window: true });
   await preview.getByRole("button", { name: who }).click();
@@ -1257,14 +1257,14 @@ test("A text with two variants, written, approved and sent", async ({ page, requ
   for (const name of sent) await postWhatsAppWebhook(request, BASE, templateStatus(name, "APPROVED"));
   await page.goto(`${BASE}/staff/broadcasts/${id}`);
   await expect(templateBox(page)).toBeVisible();
-  await tabs.first().scrollIntoViewIfNeeded();
+  await inView(tabs.first());
   await frame(page, "Both approved: the template chosen, its words fixed", { window: true });
   story("Scheduled, its page shows both variants, each under who it's for.");
   const send = page.getByRole("region", { name: copy.sections.send });
   await send.getByRole("button", { name: copy.schedule(TEXTABLE_MEMBERS, "text") }).click();
   await expect(page.getByRole("button", { name: mailingCopy.unschedule })).toBeVisible();
   const text = page.getByRole("region", { name: copy.textTitle });
-  await text.scrollIntoViewIfNeeded();
+  await inView(text);
   await frame(page, "Scheduled: the variant for those who registered, then everyone else's", { window: true });
   story("Its time comes, and it goes. Jane registered, so she gets the picture, her words and the reply button.");
   runSql(flowDatabase, `UPDATE mailings SET due_at = now() - interval '1 hour' WHERE id = ${id}`);
@@ -2119,7 +2119,7 @@ test("A reply that asks us to stop", async ({ page, request, flowDatabase }) => 
   );
   await page.goto(`${BASE}/staff/broadcasts/${sent.id}/${sent.copy}`);
   await expect(page.getByText(/could you please stop sending me these/)).toBeVisible();
-  await page.getByRole("button", { name: copy.replies.reply }).scrollIntoViewIfNeeded();
+  await inView(page.getByRole("button", { name: copy.replies.reply }));
   await frame(page, "The reply, with its buttons", { window: true });
   story("Unsubscribe them opens the form a supporter's page has, but needn't ask how they told us: by replying.");
   const words = supportersCopy.supporters.detail.permissions.recordOptOut;
@@ -2154,7 +2154,7 @@ test("Answering a reply", async ({ page, request, flowDatabase }) => {
   const editor = page.getByRole("textbox", { name: copy.replies.answerLabel });
   await expect(editor).toBeFocused();
   await editor.pressSequentially("Thank you for coming! The next march is on 6 December.");
-  await page.getByRole("button", { name: copy.replies.discard }).scrollIntoViewIfNeeded();
+  await inView(page.getByRole("button", { name: copy.replies.discard }));
   await frame(page, "Writing a reply", { window: true });
   story(
     "Send reply sends it by Gmail from hello@, in the same conversation as their reply. It's in the thread, the reply is settled, and the History says who answered. Under our answer, the last message, Follow up writes another.",
@@ -2478,7 +2478,7 @@ test("A reply a colleague deals with first", async ({ page, request, flowDatabas
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/broadcasts/${sent.id}/${sent.copy}`);
   await expect(page.getByText(/See you at the next one/)).toBeVisible();
-  await page.getByRole("button", { name: copy.replies.nothing }).scrollIntoViewIfNeeded();
+  await inView(page.getByRole("button", { name: copy.replies.nothing }));
   await frame(page, "The reply, waiting", { window: true });
   runSql(
     flowDatabase,

@@ -175,6 +175,21 @@ export async function scrollSettled(page: Page): Promise<number> {
 }
 
 /**
+ * Scrolls `element` to the middle of the window, wherever the page was, and
+ * waits for the scroll to rest. A frame of the window after it is in the same
+ * place every run. Playwright's scrollIntoViewIfNeeded does nothing when the
+ * element is already on screen, so a frame after it shows wherever the steps
+ * before left the page, which under a full review's load isn't always the
+ * same place: ESLint keeps it out of tests/storyboard (eslint.config.mjs,
+ * SCROLL_IF_NEEDED_RULE).
+ */
+export async function inView(element: Locator): Promise<void> {
+  await element.waitFor();
+  await element.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await scrollSettled(element.page());
+}
+
+/**
  * Presses `trigger`, which opens a bubble (components/ui/Bubble.tsx), and
  * waits for the page to come to rest. Once open, the bubble scrolls the page
  * to show itself, on its toggle event, a task after the press returns; on a

@@ -12,7 +12,7 @@ import { TO_NOTIFICATIONS } from "./staff-inboxes";
 import { caretAtEnd, caretInLink } from "./editor-steps";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, frame, story, test } from "./fixtures";
-import { openBubble, reload, scrollSettled } from "./settle";
+import { inView, openBubble, reload, scrollSettled } from "./settle";
 import type { Section } from "./report/frames";
 import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
 import { politiciansCopy } from "@/app/(staff)/staff/_components/politicians/copy";
@@ -202,7 +202,7 @@ test("A new mailing", async ({ page, request, flowDatabase }) => {
   const preview = page.getByRole("region", { name: copy.sections.preview });
   await expect(preview.getByText("We hope to see you there.")).toBeVisible();
   await expect(preview.getByText("Dear Ms Example,")).toBeVisible();
-  await preview.getByRole("button", { name: copy.sendTest }).scrollIntoViewIfNeeded();
+  await inView(preview.getByRole("button", { name: copy.sendTest }));
   await frame(page, "The draft and its preview", {
     window: true,
   });
@@ -281,6 +281,7 @@ test("A link, and a part made for everyone", async ({ page, request, flowDatabas
   const cross = letter.getByRole("button", { name: words.forEveryone });
   await expect(cross).toBeVisible();
   await saved();
+  await inView(letter);
   await frame(page, "A part only for some", { window: true });
   story("Selecting a whole line in it shows Remove only those under it too.");
 
@@ -293,6 +294,7 @@ test("A link, and a part made for everyone", async ({ page, request, flowDatabas
   await expect(cross).toHaveCount(0);
   await expect(letter).toContainText("Thank you for your answer.");
   await saved();
+  await inView(letter);
   await frame(page, "The part made for everyone", { window: true });
 });
 
@@ -656,7 +658,7 @@ test("A stopped mailing", async ({ page, request, flowDatabase }) => {
   const row = page.getByRole("listitem").filter({ hasText: "Briefing on the bill" });
   await expect(row.getByRole("link", { name: `1 ${stateWords.counts.error}` })).toBeVisible();
   await expect(row).not.toContainText(stateWords.andFine(5));
-  await row.scrollIntoViewIfNeeded();
+  await inView(row);
   await frame(page, "The stopped mailing, on the mailings page", { window: true });
   story(
     "On its page, the not sent count shows the four that weren't sent, each saying why: one politician left office, one has no address, one address is blocked, and one was never sent as the mailing was stopped first.",

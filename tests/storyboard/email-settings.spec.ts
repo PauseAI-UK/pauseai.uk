@@ -7,7 +7,7 @@ import { importCivicrm, importLuma } from "./supporter-steps";
 import { fakeTurnstile } from "./turnstile-steps";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, expectConsole, frame, story, test } from "./fixtures";
-import { hydrated, openBubble, reload } from "./settle";
+import { hydrated, inView, openBubble, reload } from "./settle";
 import type { Section } from "./report/frames";
 
 export const section: Section = { name: "Contact preferences", part: "Public site", order: 55 };
@@ -176,7 +176,7 @@ test("Coming off our Luma calendar", async ({ page, request, flowDatabase }) => 
   await expect(luma).toBeDisabled();
   await expect(topicCard(page, "events").getByText(copy.lumaOff.body)).toBeVisible();
   await expect(topicCard(page, "newsletter").getByRole("checkbox", { name: copy.ways.email })).toBeChecked();
-  await topicCard(page, "events").scrollIntoViewIfNeeded();
+  await inView(topicCard(page, "events"));
   await frame(page, "Off the Luma calendar, its box locked", { window: true });
 });
 

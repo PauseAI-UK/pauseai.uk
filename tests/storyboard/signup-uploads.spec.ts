@@ -10,6 +10,7 @@ import { BASE, expect, frame, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { supportersCopy } from "@/app/(staff)/staff/_components/supporters/copy";
+import { inView } from "./settle";
 
 export const section: Section = { name: "Import sign-ups", part: "Staff pages", order: 55 };
 
@@ -302,7 +303,7 @@ test("Someone with “No bulk emails” signs up", async ({ page, flowDatabase, 
   await expect(page.getByText(notices, { exact: false })).toBeVisible();
   await previewWorkedOut(page);
   // On a phone the table scrolls sideways: across to what will happen, where the marks are.
-  await page.getByText(copy.preview.happens.notice).scrollIntoViewIfNeeded();
+  await inView(page.getByText(copy.preview.happens.notice));
   await atFoot(page);
   await frame(page, "The preview, marking who's emailed");
   story("Importing sends Rhea the email.");
@@ -359,7 +360,7 @@ test("A local WhatsApp group", async ({ page, flowDatabase }) => {
   await everything.click();
   const town = page.getByRole("row").filter({ hasText: supportersCopy.supporters.detail.held.town });
   await expect(town).toContainText("PauseAI UK Oxford");
-  await town.scrollIntoViewIfNeeded();
+  await inView(town);
   await frame(page, "The group's town, among everything we hold", { window: true });
 });
 

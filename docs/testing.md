@@ -959,6 +959,14 @@ order, alongside the others:
   `tests/storyboard/settle.ts` has:
   - `hydrated`: mounted, fonts in, console quiet;
   - `scrollSettled`: a scroll at rest;
+  - `inView`: scrolls something to the middle of the window, wherever the
+    page was, and waits for it to rest. A frame of the window after it
+    lands in the same place every run. ESLint keeps Playwright's
+    `scrollIntoViewIfNeeded` out of the flows: it does nothing when the
+    thing is on screen already, so the frame shows wherever the steps before
+    left the page, which a full review's load moves. A frame that follows
+    clicks alone, with no scroll, has the same trouble, so a window frame
+    after a click that may scroll the page scrolls with `inView` first;
   - `layoutSettled`: images in, nothing moving;
   - `openBubble`: waits for the page to be at rest, presses the button that
     opens a bubble or a menu, waits for the scroll a bubble starts as it
