@@ -350,5 +350,17 @@ understood, an event to tag, press finds, and a Gmail disconnected
    nothing is emailed to someone who couldn't open its page; a category
    nobody with the permission deals with goes to the admins. _Done when_
    nothing emails the notification inbox and `NOTIFICATION_INBOX` is gone.
-4. **Later, each if still wanted.** Discord. Browser notifications, with a
+4. **One set of words per kind, if wanted.** Each kind's words become a
+   title, one line of detail (what it is, or how it clears) and a link,
+   the same wherever it shows: the strip's title, line and button; the
+   email's subject, its first line and its link; and, once they're built,
+   a browser notification's title, body and click, and a Discord post.
+   What only an email can carry, as the page shows it anyway (an error's
+   text, the list of messages or finds), is extra lines the email adds
+   after them. Title and line are short enough for a browser
+   notification, which cuts long ones, and plain text, with no Markdown,
+   as Discord and browsers each show it differently. Today's emails,
+   carried over as they are, are rewritten to this, a kind at a time, by
+   a person.
+5. **Later, each if still wanted.** Discord. Browser notifications, with a
    table of each browser someone allowed.
