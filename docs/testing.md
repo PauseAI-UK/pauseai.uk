@@ -1340,19 +1340,20 @@ that drives it or why nothing does.
   - `replies`: a reply to an old letter's own address.
 - `/api/signatories`: `staff-navigation`: setting a status, then reading the public list.
 - `/blog/feed.xml`, `/campaigns/briefings/feed.xml`: `public-pages`: each feed, its type and entries, and its link in the head of its section's index and a post's page.
-- `/api/cron/[job]`, each scheduled job's run (`lib/jobs/jobs.server.ts`), Vitest-tested beside it for every job:
-  - `import-parliament`, `import-scottish-parliament`, `import-senedd`, `import-ni-assembly`: `importPoliticians()` in `tests/storyboard/politician-steps.ts`, at the start of the staff flows that need politicians, which then gives them their Airtable records' details; `imports` runs Parliament's again to hold it.
-  - `import-controlai`, `import-controlai-statement`, `import-edm`: Not driven. The `staff-navigation` and `politicians` sections run them through their buttons.
-  - `tidy-logs`: Not driven: nothing a person sees changes but its run on its own page.
-  - `send-mailings`:
+- `/api/cron/<job>`, each scheduled job's run, a route for each (`jobRoute()` in `lib/jobs/job-route.server.ts`), Vitest-tested beside them for every job:
+  - `/api/cron/import-parliament`, `/api/cron/import-scottish-parliament`, `/api/cron/import-senedd`, `/api/cron/import-ni-assembly`: `importPoliticians()` in `tests/storyboard/politician-steps.ts`, at the start of the staff flows that need politicians, which then gives them their Airtable records' details; `imports` runs Parliament's again to hold it.
+  - `/api/cron/import-controlai`, `/api/cron/import-controlai-statement`, `/api/cron/import-edm`: Not driven. The `staff-navigation` and `politicians` sections run them through their buttons.
+  - `/api/cron/tidy-logs`: Not driven: nothing a person sees changes but its run on its own page.
+  - `/api/cron/send-mailings`:
     - `mailings`: a mailing scheduled from your Gmail, then started and sent by the job.
     - `replies`: `runQueue()` in `tests/storyboard/letters-inbox-steps.ts` runs it, for the letters the letters inbox has queued.
-  - `read-gmail`:
+  - `/api/cron/read-gmail`:
     - `replies` and `letters`: `readInbox()` in `tests/storyboard/letters-inbox-steps.ts` runs it, after a flow puts a reply or a bounce in the letters inbox.
     - `imports`: the read that finds Google has disconnected a Gmail. The Gmail page's button runs the same `readGmail()`.
     - `mailings`: not through the route. A staff member's fixture Gmail has no messages to read, so the flow adds the reply that the read would keep.
-  - `import-press`: `press`: `surveyNight()` in `tests/storyboard/press.spec.ts`, before the flows that need finds; the first flow runs it from its page.
-  - `import-luma`: `supporters`: `importLuma()` in `tests/storyboard/supporter-steps.ts` fills a flow's database from the fixture calendar; the `imports` page runs it too.
+  - `/api/cron/import-press`: `press`: `surveyNight()` in `tests/storyboard/press.spec.ts`, before the flows that need finds; the first flow runs it from its page.
+  - `/api/cron/import-luma`: `supporters`: `importLuma()` in `tests/storyboard/supporter-steps.ts` fills a flow's database from the fixture calendar; the `imports` page runs it too.
+  - `/api/cron/import-civicrm`: `supporters`, `broadcasts` and others: `importCivicrm()` in `tests/storyboard/supporter-steps.ts` fills a flow's database with the fixture CiviCRM's contacts.
 - `/api/backup/messages`: Not driven: it's for the backup's container, and shows nothing. Vitest-tested.
 - `/api/csp-report`: Not driven: a browser posts to it only on a CSP violation. Vitest-tested.
 - `/api/health` and `/api/health/[kind]/[group]`: Not driven: they answer the outside monitors, and show no page. Vitest-tested.
