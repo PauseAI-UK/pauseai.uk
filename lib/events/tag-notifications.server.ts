@@ -11,7 +11,7 @@ import { eventsCopy } from "./copy";
 
 const words = eventsCopy.events.untagged;
 
-/** An event to tag: its name, when and where, and links to it and the calendar on Luma. */
+/** An event to tag: its name, when and where, and links to it on Luma and to the calendar, where it's tagged. */
 export const eventUntagged = defineKind({
   kind: "event-untagged",
   look: lumaEvent,
@@ -22,13 +22,12 @@ export const eventUntagged = defineKind({
           title: words.title(event.name),
           detail: words.detail,
           action: words.action,
-          href: event.url,
+          href: LUMA_CALENDAR_MANAGE_URL,
           extra: [
             event.name,
             londonStart(event.startAt),
             event.city ?? eventsCopy.events.online,
-            "",
-            words.calendar(LUMA_CALENDAR_MANAGE_URL),
+            words.page(event.url),
           ],
         },
   /** Ends each tagged, passed, or gone from the calendar. */

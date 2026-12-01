@@ -74,14 +74,14 @@ export const eventsCopy = {
     closeEmailed: "Close",
     cancel: "Cancel",
     // An upcoming event the Luma import couldn't tell the tags of, as a notification (tag-notifications.server.ts):
-    // the event; what to do; for the email, its name, when and where, and the calendar's management page on Luma; the
-    // button, to the event on Luma, where its tags are set.
+    // the event; what to do; for the email, its name, when and where, and its page on Luma; the button, to the
+    // calendar's management page on Luma, the only place its tags are set.
     untagged: {
       title: (name: string) => `Which Luma tag for ${name}?`,
       detail:
         "The Luma import couldn't tell which tag this event should have, so it left it untagged. Set it by hand in Luma.",
-      calendar: (link: string) => `Manage the calendar on Luma: ${link}`,
-      action: "⁂ Tag it on Luma",
+      page: (link: string) => `Event page on Luma: ${link}`,
+      action: "Tag events on Luma",
     },
     // The email when an event's owner changes: to the new owner, whoever chose them, copied to the one before, saying who
     // gave it to them and from whom; or, when the import gives events their owners by the rules, to each new owner,
