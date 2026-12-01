@@ -27,14 +27,14 @@ export const waitingRoomCopy = {
       dismissed: "Rejected",
       asked: "Gone quiet",
       // Numbers that wrote to us without answering a text or asking to join, once they've been answered.
-      stray: "⁂ Other messages",
+      stray: "Stray messages",
     } satisfies Record<WaitingState, string>,
     none: {
       held: "Nobody to check.",
       "let-in": "Nobody approved yet.",
       dismissed: "Nobody rejected.",
       asked: "Nobody has gone quiet.",
-      stray: "⁂ No other messages.",
+      stray: "⁂ No stray messages.",
     } satisfies Record<WaitingState, string>,
 
     // Under the name of someone who hasn't written since asking to join.
