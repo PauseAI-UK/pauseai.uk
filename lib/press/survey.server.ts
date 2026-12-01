@@ -28,7 +28,7 @@ import {
   type Judgement,
 } from "./review";
 import { namesUs, TIER_UNKNOWN, type Tier } from "./sources";
-import { judgeSources, sourcesOf } from "./sources.server";
+import { judgeSources, siteNames, sourcesOf } from "./sources.server";
 import { inWindow, QUERIES, readGoogleNews, windows } from "./search";
 import { couldBeUs, MENTION, PEOPLE, readOrg, type Org } from "./signals";
 import { hostOf, urlKey } from "./urls";
@@ -42,7 +42,8 @@ import { hostOf, urlKey } from "./urls";
 //    reading.
 // 2. Read the unread finds, oldest first, while the call's budget lasts:
 //    decode each Google link to the article's own address, set aside one
-//    already in the coverage or found before, read the page, and note what
+//    already in the coverage or found before, by its address or by its
+//    headline on its site, read the page, and note what
 //    it says of PauseAI. Then ask Claude about the finds read, in one
 //    request, and keep each as waiting for staff or not ours.
 // 3. Once nothing is left unread, email the notification inbox about the
@@ -122,17 +123,39 @@ async function search(until: number, gapMs: number): Promise<{ searched: number;
 }
 
 /**
- * Every article address the coverage and the finds read have, as urlKey
- * compares them. A find still unread may have its address, from a try
- * whose page couldn't be read, and isn't known for it.
+ * The pieces the survey has met, by which a find is known: each address, as
+ * urlKey compares them, and each headline on its site, as headlineKey does.
+ * `siteOf` names a site by its outlet, so a piece on one of an outlet's
+ * sites is known on the others.
  */
-async function knownAddresses(): Promise<Set<string>> {
-  const rows = await query<{ url: string }>(
-    `SELECT url FROM press_coverage WHERE url IS NOT NULL
-     UNION SELECT link->>'url' FROM press_coverage, jsonb_array_elements(links) AS link
-     UNION SELECT url FROM press_finds WHERE url IS NOT NULL AND state <> 'unread'`,
+type Known = { addresses: Set<string>; headlines: Set<string>; siteOf: (site: string) => string };
+
+/** What two finds of one piece on one site share: the site, as `siteOf` names it, and the headline, whatever its case or spacing. */
+const headlineKey = (site: string, title: string): string =>
+  `${site}\n${title.trim().replace(/\s+/g, " ").toLowerCase()}`;
+
+/**
+ * Every piece in the coverage and among the finds decided. A find still
+ * unread may have its address, from a try whose page couldn't be read, and
+ * isn't known for it. Nor is one set aside as known: it was set aside for
+ * another, which is here if it's decided, and which counting it would set
+ * aside in turn if it's still unread.
+ */
+async function knownPieces(): Promise<Known> {
+  const siteOf = await siteNames();
+  const rows = await query<{ url: string | null; title: string; site: string | null }>(
+    `SELECT url, title, NULL AS site FROM press_coverage WHERE url IS NOT NULL
+     UNION SELECT link->>'url', title, NULL FROM press_coverage, jsonb_array_elements(links) AS link
+     UNION SELECT url, title, site FROM press_finds WHERE state NOT IN ('unread', 'known')`,
   );
-  return new Set(rows.flatMap(({ url }) => urlKey(url) ?? []));
+  const known: Known = { addresses: new Set(), headlines: new Set(), siteOf };
+  for (const row of rows) {
+    const address = row.url === null ? undefined : urlKey(row.url, siteOf);
+    if (address) known.addresses.add(address);
+    const site = address ? hostOf(row.url as string) : row.site;
+    if (site) known.headlines.add(headlineKey(siteOf(site), row.title));
+  }
+  return known;
 }
 
 type Unread = {
@@ -204,18 +227,21 @@ async function headlineOnly(find: Unread, url: string, error: OutsideFailure): P
  * Google is turning us away, which says nothing of the find, so it isn't
  * counted as one of its tries.
  */
-async function readOne(find: Unread, known: Set<string>): Promise<Judged | "known" | "failed" | "blocked"> {
+async function readOne(find: Unread, known: Known): Promise<Judged | "known" | "failed" | "blocked"> {
   let url: string | undefined;
   let html: string;
   try {
     url = await articleAddress(find.googleLink);
     // A decoded address is always a web address, so it has a key.
-    const key = urlKey(url) as string;
-    if (known.has(key)) {
+    const address = urlKey(url, known.siteOf) as string;
+    // A site may have one piece at several addresses, such as a video's page and its copy elsewhere on the site.
+    const headline = headlineKey(known.siteOf(hostOf(url)), find.title);
+    if (known.addresses.has(address) || known.headlines.has(headline)) {
       await query("UPDATE press_finds SET state = 'known', url = $2, reads = reads + 1 WHERE id = $1", [find.id, url]);
       return "known";
     }
-    known.add(key);
+    known.addresses.add(address);
+    known.headlines.add(headline);
     ({ url, html } = await newsPage(url));
   } catch (error) {
     if (!(error instanceof OutsideFailure)) throw error;
@@ -273,7 +299,7 @@ async function read(
   gapMs: number,
 ): Promise<Pick<PressSurveyResult, "read" | "known" | "unreadable" | "waiting" | "notOurs">> {
   const counts = { read: 0, known: 0, unreadable: 0, waiting: 0, notOurs: 0 };
-  const known = await knownAddresses();
+  const known = await knownPieces();
   const judged: Judged[] = [];
   const done = new Set<number>();
   while (Date.now() < until - CLAUDE_MS) {
