@@ -34,8 +34,8 @@ export const STILL_TO_GO = new Set(["held", "to-go"]);
 export type SkipReason = "blocked" | "left-office" | "no-email";
 
 /**
- * A letter's states, each counted, the first that applies: a mailing's
- * letter has a reply waiting for staff (MAILING_TO_CHECK); the office marked
+ * A letter's states, each counted, the first that applies: a reply waits
+ * for staff (MAILING_TO_CHECK, CAMPAIGN_TO_CHECK); the office marked
  * it as spam; something broke (Gmail or Postmark refused it, or its send cut
  * off, so it may or may not have gone); it didn't reach them (it bounced);
  * not sent, as expected (no address, left office, address already blocked,
@@ -61,7 +61,7 @@ export function letterState({
   skipReason?: SkipReason | null;
   answered: boolean;
   replied: boolean;
-  /** A mailing's letter with a reply waiting for staff (MAILING_TO_CHECK). */
+  /** A reply waits for staff (MAILING_TO_CHECK, CAMPAIGN_TO_CHECK). */
   toCheck?: boolean;
   /** Whether only an automatic reply came back, which is no reply. */
   autoReplied?: boolean;
@@ -103,16 +103,14 @@ export function letterStateSql(answered: string, toCheck = "false"): string {
 export const CAMPAIGN_ANSWERED = `EXISTS (SELECT 1 FROM ask_statuses st
   WHERE st.notable_person_id = l.notable_person_id AND st.ask = c.ask AND ${answerSql("st.status")})`;
 
-/** A campaign `c`'s letter `l`'s state (letterStateSql). */
-export const CAMPAIGN_LETTER_STATE = letterStateSql(CAMPAIGN_ANSWERED);
-
 /**
- * Whether reply `r` to a mailing's letter, in SQL, waits for staff: the
- * politician's side's, not automatic (an 'auto_reply' event names it), and
- * nothing at or after it deals with it: a message of ours in the thread,
- * Nothing to do pressed on it or a later reply, or a staff member setting
- * the politician's answer to the mailing's ask, `ask`, since it came. An
- * import setting the answer names no staff member, so doesn't count.
+ * Whether reply `r` to a letter, a mailing's or a campaign's, in SQL, waits
+ * for staff: the politician's side's, not automatic (an 'auto_reply' event
+ * names it), and nothing at or after it deals with it: a message of ours in
+ * the thread, Nothing to do pressed on it or a later reply, or a staff
+ * member setting the politician's answer to the mailing's or campaign's
+ * ask, `ask`, since it came. An import setting the answer names no staff
+ * member, so doesn't count, and with no ask only the first two can.
  */
 export const replyToCheck = (ask: string) => `NOT r.from_us AND NOT r.from_supporter
   AND NOT EXISTS (SELECT 1 FROM letter_events e WHERE e.letter_id = r.letter_id AND e.status = 'auto_reply'
@@ -124,3 +122,9 @@ export const replyToCheck = (ask: string) => `NOT r.from_us AND NOT r.from_suppo
 
 /** Whether a mailing `m`'s letter `l` has a reply waiting for staff (replyToCheck), in SQL. */
 export const MAILING_TO_CHECK = `EXISTS (SELECT 1 FROM letter_replies r WHERE r.letter_id = l.id AND ${replyToCheck("m.ask")})`;
+
+/** Whether a campaign `c`'s letter `l` has a reply waiting for staff (replyToCheck), in SQL. */
+export const CAMPAIGN_TO_CHECK = `EXISTS (SELECT 1 FROM letter_replies r WHERE r.letter_id = l.id AND ${replyToCheck("c.ask")})`;
+
+/** A campaign `c`'s letter `l`'s state (letterStateSql). */
+export const CAMPAIGN_LETTER_STATE = letterStateSql(CAMPAIGN_ANSWERED, CAMPAIGN_TO_CHECK);

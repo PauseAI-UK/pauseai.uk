@@ -20,13 +20,15 @@ import type { WatchReason } from "./watchers";
 // true, then sends what failed to go (sweepNotifications).
 
 /**
- * What a notification is about: a blocked address, a mailing, an event on
- * Luma, a staff account's Gmail, a WhatsApp template, an error seen on the
- * site, or a job; or nothing, for a kind open once, such as WhatsApp's alerts.
+ * What a notification is about: a blocked address, a mailing, a campaign,
+ * an event on Luma, a staff account's Gmail, a WhatsApp template, an error
+ * seen on the site, or a job; or nothing, for a kind open once, such as
+ * WhatsApp's alerts.
  */
 type About =
   | { blockedAddress: string }
   | { mailing: number }
+  | { campaign: string }
   | { lumaEvent: string }
   | { gmailAccount: string }
   | { template: number }
@@ -67,6 +69,7 @@ export type OpenNotification = {
   gmailAccount: string | null;
   templateId: number | null;
   errorId: number | null;
+  campaignSlug: string | null;
   facts: Facts;
 };
 
@@ -156,7 +159,7 @@ function countOf(kind: NotificationKindName, facts: Facts): number | undefined {
 
 /**
  * The columns `about` sets: the blocked address, the mailing, the event, the
- * Gmail, the template, the error, and the job, a fact.
+ * Gmail, the template, the error, the campaign, and the job, a fact.
  */
 const columns = (about: About) => [
   "blockedAddress" in about ? about.blockedAddress : null,
@@ -165,11 +168,12 @@ const columns = (about: About) => [
   "gmailAccount" in about ? about.gmailAccount : null,
   "template" in about ? about.template : null,
   "error" in about ? about.error : null,
+  "campaign" in about ? about.campaign : null,
   "job" in about ? about.job : null,
 ];
 
 /** The columns that say what a notification is about, as `columns()` gives their values. */
-const ABOUT = "blocked_address, mailing_id, luma_event_id, gmail_account, template_id, error_id";
+const ABOUT = "blocked_address, mailing_id, luma_event_id, gmail_account, template_id, error_id, campaign_slug";
 
 /**
  * The letters in `from`, mailings' or supporters', held for the address of
@@ -180,7 +184,7 @@ const held = (from: string) => `${from} JOIN letters l USING (id) JOIN notable_p
 
 /**
  * The staff whose the notification `n` is, once each, with why: the
- * watchers of its mailing, of the broadcasts on its template, of each
+ * watchers of its mailing or campaign, of the broadcasts on its template, of each
  * mailing or campaign with letters held for its address, each by why they
  * started watching and when; and a person's own Gmail's account, with
  * neither. The letters and policy inboxes' Gmail is for whoever can log in
@@ -189,6 +193,7 @@ const held = (from: string) => `${from} JOIN letters l USING (id) JOIN notable_p
 const WHO = `SELECT DISTINCT ON (email) email, why, since FROM (
     SELECT w.email, w.why, w.since FROM watchers w
     WHERE w.mailing_id = n.mailing_id
+       OR w.campaign_slug = n.campaign_slug
        OR w.mailing_id IN (SELECT t.id FROM mailings t WHERE t.template_id = n.template_id)
        OR w.mailing_id IN (SELECT p.mailing_id FROM ${held("letters_from_pauseai p")})
        OR w.campaign_slug IN (SELECT s.campaign FROM ${held("letters_from_supporters s")})
@@ -200,7 +205,7 @@ const WHOSE = `SELECT who.email FROM (${WHO}) who`;
 
 const SELECT_OPEN = `n.id::int AS id, n.blocked_address AS "blockedAddress", n.mailing_id::int AS "mailingId",
   n.luma_event_id AS "lumaEventId", n.gmail_account AS "gmailAccount", n.template_id::int AS "templateId",
-  n.error_id::int AS "errorId", n.facts`;
+  n.error_id::int AS "errorId", n.campaign_slug AS "campaignSlug", n.facts`;
 
 /**
  * How a notification is emailed: by default, once, when it opens. `quiet`
@@ -226,11 +231,11 @@ export async function notify(
 ): Promise<void> {
   const [notification] = await query<OpenNotification & { opened: boolean }>(
     `INSERT INTO notifications AS n (kind, ${ABOUT}, facts)
-     VALUES ($1, $2, $3, $4, $5, $6, $7,
-       $9::jsonb || CASE WHEN $8::text IS NULL THEN '{}' ELSE jsonb_build_object('job', $8::text) END)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
+       $10::jsonb || CASE WHEN $9::text IS NULL THEN '{}' ELSE jsonb_build_object('job', $9::text) END)
      ON CONFLICT (kind, ${ABOUT}, (facts ->> 'job'))
        WHERE ended_at IS NULL
-       DO UPDATE SET facts = CASE WHEN $10 THEN n.facts ELSE EXCLUDED.facts END
+       DO UPDATE SET facts = CASE WHEN $11 THEN n.facts ELSE EXCLUDED.facts END
      RETURNING ${SELECT_OPEN}, xmax = 0 AS opened`,
     [open.kind, ...columns(about), facts, !!sending.quiet],
   );
@@ -255,7 +260,8 @@ export async function ended(kind: NotificationKindName, about: About): Promise<v
      WHERE kind = $1 AND ended_at IS NULL AND blocked_address IS NOT DISTINCT FROM $2
        AND mailing_id IS NOT DISTINCT FROM $3 AND luma_event_id IS NOT DISTINCT FROM $4
        AND gmail_account IS NOT DISTINCT FROM $5 AND template_id IS NOT DISTINCT FROM $6
-       AND error_id IS NOT DISTINCT FROM $7 AND facts ->> 'job' IS NOT DISTINCT FROM $8`,
+       AND error_id IS NOT DISTINCT FROM $7 AND campaign_slug IS NOT DISTINCT FROM $8
+       AND facts ->> 'job' IS NOT DISTINCT FROM $9`,
     [kind, ...columns(about)],
   );
 }
@@ -276,25 +282,35 @@ export async function notifyAfresh(
 }
 
 /**
- * Makes the notifications of `open`'s kind about mailings `counted`, and no
- * others: opens or updates one for each, with how many replies wait, and
- * ends those of mailings not among them. For a kind counted afresh each
- * time, such as a mailing's or a broadcast's replies.
+ * Makes the notifications of `open`'s kind about mailings or campaigns
+ * `counted`, and no others: opens or updates one for each, with how many
+ * replies wait, and ends those of mailings or campaigns not among them. For
+ * a kind counted afresh each time, such as a mailing's, a campaign's or a
+ * broadcast's replies.
  */
 export async function countedReplies(
   open: OpenKind,
-  counted: { mailingId: number; replies: number }[],
+  counted: ({ mailingId: number; replies: number } | { campaignSlug: string; replies: number })[],
   request: Request | undefined,
 ): Promise<void> {
-  for (const { mailingId, replies } of counted) {
-    await notify(open, { mailing: mailingId }, { replies }, request);
-  }
-  const gone = await query<{ mailingId: number }>(
-    `SELECT mailing_id::int AS "mailingId" FROM notifications
-     WHERE kind = $1 AND ended_at IS NULL AND mailing_id <> ALL($2::bigint[]) ORDER BY mailing_id`,
-    [open.kind, counted.map((mailing) => mailing.mailingId)],
+  const aboutOf = (one: { mailingId: number } | { campaignSlug: string }): About =>
+    "mailingId" in one ? { mailing: one.mailingId } : { campaign: one.campaignSlug };
+  for (const one of counted) await notify(open, aboutOf(one), { replies: one.replies }, request);
+  const gone = await query<{ mailingId: number | null; campaignSlug: string | null }>(
+    `SELECT mailing_id::int AS "mailingId", campaign_slug AS "campaignSlug" FROM notifications
+     WHERE kind = $1 AND ended_at IS NULL
+       AND ((mailing_id IS NOT NULL AND NOT mailing_id = ANY($2::bigint[]))
+         OR (campaign_slug IS NOT NULL AND NOT campaign_slug = ANY($3::text[])))
+     ORDER BY id`,
+    [
+      open.kind,
+      counted.flatMap((one) => ("mailingId" in one ? [one.mailingId] : [])),
+      counted.flatMap((one) => ("campaignSlug" in one ? [one.campaignSlug] : [])),
+    ],
   );
-  for (const { mailingId } of gone) await ended(open.kind, { mailing: mailingId });
+  for (const { mailingId, campaignSlug } of gone) {
+    await ended(open.kind, mailingId === null ? { campaign: campaignSlug! } : { mailing: mailingId });
+  }
 }
 
 /**

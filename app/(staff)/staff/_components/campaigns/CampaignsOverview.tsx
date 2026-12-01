@@ -17,7 +17,7 @@ const copy = campaignsCopy.campaigns;
 
 /** How a campaign's letters stand, a count for each state, as a mailing's are told (mailingCounts). */
 export function campaignCounts(campaign: CampaignSummary): Count[] {
-  return stateCounts(campaign.states, ["sent", "replied", "answered", "spam", "error", "unreached"]);
+  return stateCounts(campaign.states, ["sent", "replied", "answered", "look", "spam", "error", "unreached"]);
 }
 
 /** How many of a campaign's letters went, whatever came of them. */

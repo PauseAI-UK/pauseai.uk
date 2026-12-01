@@ -173,3 +173,4 @@
 0174_notifications_of_templates_and_errors.sql
 0175_forms.sql
 0176_stray_whatsapp_messages.sql
+0177_notifications_of_campaigns.sql

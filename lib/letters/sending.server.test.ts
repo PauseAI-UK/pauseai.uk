@@ -497,8 +497,9 @@ describeWithDatabase("the letters inbox's queue", () => {
       expect(sent.map((s) => s.headers.get("to"))).toEqual([JANE_LINE]);
       expect(sent[0].text).toBe(copy.notices.bounced("Testy McTestface MP"));
       expect((await events()).slice(-3).map((e) => e.status)).toEqual(["relayed", "relay_bounced", "notice"]);
+      // The bounce's, and the MP's reply to check's.
       expect(await query("SELECT count(*)::int AS n FROM email_sends WHERE purpose = 'staff-alert'")).toEqual([
-        { n: 1 },
+        { n: 2 },
       ]);
       sent.length = 0;
       await unblock(MP, "staff@pauseai.uk", "Fixed by the office");

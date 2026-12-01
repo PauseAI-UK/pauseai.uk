@@ -141,23 +141,20 @@ test("Replies to letters", async ({ page, request, flowDatabase }) => {
   await postReply(request, flowDatabase, samsLetter);
 
   story(
-    "Sam's letter now says Replied. Jane's is still sent, as an automatic reply isn't a reply, and its tag says one came.",
+    "Sam's letter now has a reply for staff to check, as nobody has dealt with it yet. Jane's is still sent, as an automatic reply isn't a reply, and its tag says one came.",
   );
   await reload(page);
   const janes = page.getByRole("row").filter({ hasText: "Jane Smith" });
   const sams = page.getByRole("row").filter({ hasText: "Sam Smith" });
   await expect(janes).toContainText(lettersCopy.copyStates.tags["sent:auto-reply"]!);
-  await expect(sams).toContainText(lettersCopy.copyStates.tags.replied!);
+  await expect(sams).toContainText(lettersCopy.copyStates.tags.look!);
   await frame(page, "The campaign's letters");
-  story("The replied count shows Sam's, as an automatic reply doesn't count.");
-  await page
-    .getByRole("link", { name: /replied/ })
-    .first()
-    .click();
-  await expect(page).toHaveURL(/tab=replied/);
+  story("The count to check shows Sam's, as an automatic reply doesn't count.");
+  await page.getByRole("link", { name: `1 ${lettersCopy.copyStates.counts.look}` }).click();
+  await expect(page).toHaveURL(/tab=look/);
   await expect(sams).toBeVisible();
   await expect(janes).toHaveCount(0);
-  await frame(page, "The letters with a reply");
+  await frame(page, "The letters with a reply to check");
 });
 
 test("A letter's page", async ({ page, flowDatabase }) => {

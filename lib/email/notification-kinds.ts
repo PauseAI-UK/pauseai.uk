@@ -41,6 +41,15 @@ export const NOTIFICATION_KINDS = {
     page: "mailings",
     counts: "replies",
   },
+  /** Politicians' replies to a campaign's letters waiting for staff to record their answer, or say there's nothing to do. */
+  "campaign-replies": {
+    category: "letters",
+    sort: "to do",
+    tone: "blue",
+    mustReach: false,
+    page: "campaigns",
+    counts: "replies",
+  },
   /** Replies to a broadcast, by email or text, waiting for staff to answer them, or say there's nothing to do. */
   "broadcast-replies": {
     category: "broadcasts",

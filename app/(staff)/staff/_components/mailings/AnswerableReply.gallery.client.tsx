@@ -3,7 +3,7 @@
 // AnswerableReply's example, which logs the answer sent (AnswerableReply.gallery.tsx), and the answer MessageCopyView's uses.
 import { Logged } from "@/app/(tools)/gallery/_components/wiring";
 import ThreadEmail from "../letters/ThreadEmail";
-import AnswerableReply, { ReplyButton, type AnswerAction } from "./AnswerableReply";
+import AnswerableReply, { NothingToDo, ReplyButton, type AnswerAction } from "./AnswerableReply";
 
 /** An answer that logs what it'd send, and goes. */
 export const sent =
@@ -46,4 +46,21 @@ export function AnswerableReplyExample({ opened = false }: { opened?: boolean })
 /** Reply, logging its press. */
 export function ReplyButtonExample() {
   return <Logged>{(log) => <ReplyButton write={() => log("write")()} />}</Logged>;
+}
+
+/** Nothing to do, as a reply waiting for staff has it, logged. */
+export function NothingToDoExample() {
+  return (
+    <Logged>
+      {(log) => (
+        <NothingToDo
+          action={(form) => {
+            log("nothing")(form);
+            return Promise.resolve({ ok: true });
+          }}
+          fields={{ id: "6" }}
+        />
+      )}
+    </Logged>
+  );
 }

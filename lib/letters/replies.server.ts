@@ -2,6 +2,7 @@ import "server-only";
 import { gzipSync } from "node:zlib";
 import { decodeWords, fromAddress, messageIds } from "@/lib/email-parsing/mime.server";
 import { query, transaction } from "@/lib/server/db.server";
+import { logChange } from "@/lib/server/audit.server";
 import { sentBy } from "@/lib/email/email.server";
 import { messageContent } from "./threads.server";
 import type { ReplyHandling } from "./records.server";
@@ -310,4 +311,28 @@ export async function claimOneOffs(letterId: number): Promise<number> {
     [threads],
   );
   return moved;
+}
+
+/**
+ * Marks reply `replyId` to one of `kind`'s letters, a mailing's or a
+ * supporter's, and so those before it, as needing nothing (replyToCheck in
+ * copy-states.ts), by staff member `by`. Says whether it did: not for a
+ * message of ours or a supporter's own, one marked already, or one on the
+ * other kind's letter.
+ */
+export async function markNeedsNothing(replyId: number, by: string, kind: "pauseai" | "supporter"): Promise<boolean> {
+  return transaction(async (db) => {
+    const [marked] = await query<{ letterId: number }>(
+      `UPDATE letter_replies r SET dealt_by = $2, dealt_at = now()
+       FROM letters l
+       WHERE r.id = $1 AND l.id = r.letter_id AND l.kind = $3 AND NOT r.from_us AND NOT r.from_supporter
+         AND r.dealt_at IS NULL
+       RETURNING r.letter_id::int AS "letterId"`,
+      [replyId, by.toLowerCase(), kind],
+      db,
+    );
+    if (!marked) return false;
+    await logChange(by, "nothing to do on letter reply", { replyId, letterId: marked.letterId }, db);
+    return true;
+  });
 }

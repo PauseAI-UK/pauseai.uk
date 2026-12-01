@@ -16,6 +16,7 @@ import { campaignsOverviewGallery } from "@/app/(staff)/staff/_components/campai
 import { mailEmailGallery } from "@/app/(staff)/staff/_components/mailings/MailEmail.gallery";
 import { campaignLetterGallery } from "@/app/(staff)/staff/_components/campaigns/CampaignLetter.gallery";
 import { campaignViewGallery } from "@/app/(staff)/staff/_components/campaigns/CampaignView.gallery";
+import { campaignReplyThreadGallery } from "@/app/(staff)/staff/_components/campaigns/CampaignReplyThread.gallery";
 import { letterThreadGallery } from "@/app/(staff)/staff/_components/letters/LetterThread.gallery";
 import { threadEmailGallery } from "@/app/(staff)/staff/_components/letters/ThreadEmail.gallery";
 import { letterChangesGallery } from "@/app/(staff)/staff/_components/letters/LetterChanges.gallery";
@@ -50,6 +51,7 @@ export const staffLetters: Group = {
     ...mailEmailGallery,
     ...campaignLetterGallery,
     ...campaignViewGallery,
+    ...campaignReplyThreadGallery,
     ...oneOffListGallery,
     ...oneOffThreadViewGallery,
     ...allLettersGallery,

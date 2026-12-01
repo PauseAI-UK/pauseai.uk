@@ -87,6 +87,7 @@ const campaignLetterColumns: ListColumn<LetterSummary>[] = [
           status={l.status}
           answered={Boolean(l.answer)}
           replied={Boolean(l.repliedAt)}
+          toCheck={l.toCheck}
           autoReplied={Boolean(l.autoRepliedAt)}
           sentBy={l.backend === "airtable" ? null : l.backend}
         />

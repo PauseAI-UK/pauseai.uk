@@ -3,6 +3,7 @@
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { JSONContent } from "@tiptap/react";
 import { Button } from "@/components/ui/Button";
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import { ErrorText } from "@/components/ui/Text";
 import { useSave } from "@/components/ui/useSave";
 import { answerSubject } from "@/lib/email-parsing/subjects";
@@ -12,6 +13,7 @@ import type { AnswerResult } from "@/lib/mailings/answers";
 import type { FormResult } from "@/lib/form-result";
 import { uuid } from "@/lib/uuid";
 import MailingEditor from "./MailingEditor";
+import { Refusal, ResultForm } from "../ui/ResultForm";
 import ThreadEmail from "../letters/ThreadEmail";
 import styles from "./AnswerableReply.module.css";
 import { mailingsCopy } from "./copy";
@@ -51,6 +53,32 @@ export function ReplyButton({
     <Button variant={quiet ? "ghost" : "primary"} size="small" fit type="button" onClick={write}>
       {followUp ? copy.followUp : copy.reply}
     </Button>
+  );
+}
+
+/**
+ * Nothing to do, for a message waiting for staff: a reply to a mailing's,
+ * a campaign's or a broadcast's letter, or someone in the waiting room. It
+ * sends `fields`, which say which, to `action`, refused, at the page's top,
+ * for one someone else has dealt with since, or that's gone.
+ */
+export function NothingToDo({
+  action,
+  fields,
+}: {
+  action: (form: FormData) => Promise<FormResult<"gone">>;
+  fields: Record<string, string>;
+}) {
+  return (
+    <ResultForm action={action} says={mailingsCopy.refusals.nothingToDo} atTop={["gone"]}>
+      {Object.entries(fields).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
+      <SubmitButton variant="ghost" size="small" fit>
+        {copy.nothing}
+      </SubmitButton>
+      <Refusal />
+    </ResultForm>
   );
 }
 

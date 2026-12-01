@@ -8,7 +8,7 @@ import { gmailMessageLink } from "./gmail-links";
 import type { OpenNotification } from "./notify.server";
 
 // What a notification's words need, looked up by what it's about: its
-// blocked address, mailing, event on Luma, Gmail or job. Each kind picks the
+// blocked address, mailing, campaign, event on Luma, Gmail or job. Each kind picks the
 // lookup of its column (OpenKind in notify.server.ts). Each comes back null
 // once what it's about is gone, so a strip or a retried email before the
 // sweep says nothing.
@@ -50,6 +50,14 @@ export async function mailingOf({ mailingId }: OpenNotification) {
     mailingId,
   ]);
   return mailing;
+}
+
+/** A campaign's slug and title. */
+export async function campaignOf({ campaignSlug }: OpenNotification) {
+  const [campaign] = await query<{ slug: string; title: string }>("SELECT slug, title FROM campaigns WHERE slug = $1", [
+    campaignSlug,
+  ]);
+  return campaign;
 }
 
 /** An event on Luma: its name, when, where, address and tags. Null once it's passed or gone from the calendar. */

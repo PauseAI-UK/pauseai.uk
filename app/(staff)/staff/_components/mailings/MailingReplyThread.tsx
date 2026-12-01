@@ -3,16 +3,14 @@
 // A mailing's letter's thread on its page, on the client, as what opens an
 // answer (AnswerableReply's) is a function its Reply button is given.
 import type { ReactNode } from "react";
-import { SubmitButton } from "@/components/ui/SubmitButton";
 import { Muted } from "@/components/ui/Text";
 import { named } from "@/lib/email-parsing/addresses";
 import type { FormResult } from "@/lib/form-result";
 import type { LetterThread as Thread, ThreadMessage } from "@/lib/letters/threads.server";
 import { staffTime } from "@/lib/staff-time";
-import AnswerableReply, { ReplyButton, type AnswerAction } from "./AnswerableReply";
+import AnswerableReply, { NothingToDo, ReplyButton, type AnswerAction } from "./AnswerableReply";
 import { MailingLetter } from "./MailingLetter";
 import LetterThread from "../letters/LetterThread";
-import { Refusal, ResultForm } from "../ui/ResultForm";
 import styles from "./AnswerableReply.module.css";
 import { mailingsCopy } from "./copy";
 import { StaffSentence } from "../ui/StaffMember";
@@ -22,6 +20,24 @@ import type { Ask } from "@/lib/asks/records.server";
 import type { Politician } from "@/lib/politicians/records.server";
 
 const copy = mailingsCopy.answers;
+
+/** Who dealt with a message of a letter's thread: who said a reply needed nothing, and who sent our answer from its page. */
+export function ReplyDealt({ message }: { message: ThreadMessage }) {
+  return (
+    <>
+      {message.dealtBy && (
+        <p className={styles.dealt}>
+          <StaffSentence words={(who) => copy.nothingDone(who, staffTime(message.dealtAt!))} email={message.dealtBy} />
+        </p>
+      )}
+      {message.sentBy && (
+        <p className={styles.dealt}>
+          <StaffSentence words={copy.sentBy} email={message.sentBy} />
+        </p>
+      )}
+    </>
+  );
+}
 
 /** The reply waiting for staff, the latest of the politician's side's, with the mailbox it came to. */
 export type WaitingReply = { id: number; account: string };
@@ -71,19 +87,7 @@ export default function MailingReplyThread({
     function Foot(message: ThreadMessage) {
       return (
         <>
-          {message.dealtBy && (
-            <p className={styles.dealt}>
-              <StaffSentence
-                words={(who) => copy.nothingDone(who, staffTime(message.dealtAt!))}
-                email={message.dealtBy}
-              />
-            </p>
-          )}
-          {message.sentBy && (
-            <p className={styles.dealt}>
-              <StaffSentence words={copy.sentBy} email={message.sentBy} />
-            </p>
-          )}
+          <ReplyDealt message={message} />
           {message === reply && (
             <div className={`${styles.actions} ${styles.buttons}`}>
               {canAnswer ? (
@@ -92,13 +96,7 @@ export default function MailingReplyThread({
                 <Muted>{copy.answerElsewhere(waiting!.account)}</Muted>
               )}
               {setAnswer}
-              <ResultForm action={deal} says={mailingsCopy.refusals.nothingToDo} atTop={["gone"]}>
-                <input type="hidden" name="replyId" value={message.id} />
-                <SubmitButton variant="ghost" size="small" fit>
-                  {copy.nothing}
-                </SubmitButton>
-                <Refusal />
-              </ResultForm>
+              <NothingToDo action={deal} fields={{ replyId: String(message.id) }} />
             </div>
           )}
         </>

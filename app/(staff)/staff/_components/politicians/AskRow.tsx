@@ -78,8 +78,10 @@ function AnswerForm({ politician, ask, setStatus }: { politician: Politician; as
  * A button that opens the form to set where they stand on an ask staff
  * record, in a bubble under it, as the ask's Edit does, under what they
  * were asked: for setting their answer from a reply, among its buttons.
- * `look` is the button's. Keyed on the answer, so a change made from it
- * closes it and empties the note.
+ * `look` is the button's. Its bubble's id names the politician and the
+ * ask, so several on a page, one for each politician, open their own.
+ * Keyed on the answer, so a change made from it closes it and empties the
+ * note.
  */
 export function SetAnswer({
   politician,
@@ -95,7 +97,7 @@ export function SetAnswer({
   return (
     <Bubble
       key={politician.statuses[ask.slug]?.updatedAt.toISOString() ?? "none"}
-      id={`set-answer-${ask.slug}`}
+      id={`set-answer-${politician.id}-${ask.slug}`}
       label={copy.setAnswer}
       trigger={buttonClass({ variant: look, size: "small", fit: true })}
       className={styles.editPopover}

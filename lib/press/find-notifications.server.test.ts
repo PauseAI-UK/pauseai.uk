@@ -41,6 +41,7 @@ describeWithDatabase("press finds waiting", () => {
         gmailAccount: null,
         templateId: null,
         errorId: null,
+        campaignSlug: null,
         facts: {},
       }),
     ).toBeNull();

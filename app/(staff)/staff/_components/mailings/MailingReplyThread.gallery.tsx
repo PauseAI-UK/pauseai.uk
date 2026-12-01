@@ -1,7 +1,9 @@
 // MailingReplyThread in the component gallery (app/(tools)/gallery/), in the staff mailings group (app/(tools)/gallery/_examples/staff-mailings-events.tsx).
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
+import { ReplyDealt } from "./MailingReplyThread";
 import { MailingReplyThreadExample } from "./MailingReplyThread.gallery.client";
+import { exampleThread } from "../letters/LetterThread.examples";
 
 export const mailingReplyThreadGallery: Example[] = [
   {
@@ -30,6 +32,27 @@ export const mailingReplyThreadGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <MailingReplyThreadExample dealt />
+          </StaffPage>
+        ),
+      },
+    ],
+  },
+  {
+    name: "ReplyDealt",
+    file: "app/(staff)/staff/_components/mailings/MailingReplyThread.tsx",
+    variants: [
+      {
+        label: "Who sent our answer from the page, and who said a reply needed nothing",
+        render: () => (
+          <StaffPage as="div">
+            <ReplyDealt message={{ ...exampleThread.messages[0]!, sentBy: "jo@pauseai.uk" }} />
+            <ReplyDealt
+              message={{
+                ...exampleThread.messages[0]!,
+                dealtBy: "sam@pauseai.uk",
+                dealtAt: new Date("2026-10-11T10:00:00Z"),
+              }}
+            />
           </StaffPage>
         ),
       },

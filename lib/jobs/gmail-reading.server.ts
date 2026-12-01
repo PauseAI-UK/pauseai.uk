@@ -1,5 +1,6 @@
 import "server-only";
 import { countMailingReplies } from "@/lib/mailings/reply-notifications.server";
+import { countCampaignReplies } from "@/lib/campaigns/reply-notifications.server";
 import { countBroadcastReplies } from "@/lib/broadcasts/reply-notifications.server";
 import { notifyNotUnderstood } from "./inbox-notifications.server";
 import { config } from "@/lib/server/config.server";
@@ -371,8 +372,9 @@ async function readAll(request: Request | undefined): Promise<Ran<GmailReadResul
     problem(jobProblems.notUnderstood({ count: notUnderstood }), undefined, { told: true });
   }
   await reportUnmatchedMail();
-  // Replies to mailings and broadcasts may have come, or been answered in Gmail.
+  // Replies to mailings, campaigns and broadcasts may have come, or been answered in Gmail.
   await countMailingReplies(request);
+  await countCampaignReplies(request);
   await countBroadcastReplies(request);
   const searched = search.searched || search.waiting ? { searched: search } : {};
   return { status: found || search.kept ? "ok" : "unchanged", result: { accounts, ...searched } };
