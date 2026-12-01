@@ -17,9 +17,9 @@ export const pressCopy = {
     result: ({ found, read, waiting, left }: { found: number; read: number; waiting: number; left: number }) =>
       `${found} new found, ${read} read, ${waiting} waiting for staff${left > 0 ? `, ${left} left to read` : ""}.`,
   },
-  // The finds waiting for staff to judge, as a notification (find-notifications.server.ts): its title, as the sidebar's count
-  // says how many; what they are;
-  // for the email, each one's outlet and headline, then its address; the button, to the Press page.
+  // The finds waiting for staff to judge, as a notification (find-notifications.server.ts): its title, as the
+  // sidebar's count says how many; what they are; for the email, each one's outlet and headline, then its address;
+  // the button, to the Press page.
   waiting: {
     title: "⁂ Check the press survey's finds",
     detail:
