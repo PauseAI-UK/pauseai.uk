@@ -98,7 +98,11 @@ export async function atRest(page: Page): Promise<void> {
         const moving = document
           .getAnimations()
           .some((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity);
-        const key = `${window.scrollX},${window.scrollY},${document.documentElement.scrollHeight},${window.innerWidth}`;
+        // The page's height to a fraction of a pixel: scrollHeight is whole,
+        // so a part that is still growing by less than a pixel didn't change
+        // it, and a frame caught what's below it a pixel off.
+        const height = document.documentElement.getBoundingClientRect().height;
+        const key = `${window.scrollX},${window.scrollY},${height},${window.innerWidth}`;
         s.same = key === s.key && !s.changed && !moving ? s.same + 1 : 0;
         s.key = key;
         s.changed = false;
@@ -177,15 +181,37 @@ export async function scrollSettled(page: Page): Promise<number> {
 /**
  * Scrolls `element` to the middle of the window, wherever the page was, and
  * waits for the scroll to rest. A frame of the window after it is in the same
- * place every run. Playwright's scrollIntoViewIfNeeded does nothing when the
+ * place every run. It waits for the page to be at rest first: a scroll aimed
+ * while something above still grows lands where the element was, not where
+ * it ends up. It scrolls to a whole pixel, as the middle of an element can be
+ * half of one. Playwright's scrollIntoViewIfNeeded does nothing when the
  * element is already on screen, so a frame after it shows wherever the steps
  * before left the page, which under a full review's load isn't always the
  * same place: ESLint keeps it out of tests/storyboard (eslint.config.mjs,
- * SCROLL_IF_NEEDED_RULE).
+ * SCROLL_INTO_VIEW_RULE), and the DOM's own scrollIntoView too.
  */
-export async function inView(element: Locator): Promise<void> {
+export async function inView(
+  element: Locator,
+  {
+    at = "center",
+    below = 0,
+  }: {
+    /** Where in the window it goes: its middle in the middle, its top at the top, or its foot at the foot. */
+    at?: "center" | "start" | "end";
+    /** How far below the window's top, with `at: "start"`, as under a sticky header. */
+    below?: number;
+  } = {},
+): Promise<void> {
   await element.waitFor();
-  await element.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await atRest(element.page());
+  await element.evaluate(
+    (el, { at, below }) => {
+      // scrollIntoView scrolls any box it's inside too, as a phone's list of choices.
+      el.scrollIntoView({ block: at, behavior: "instant" });
+      window.scrollTo({ top: Math.round(window.scrollY - below), behavior: "instant" });
+    },
+    { at, below },
+  );
   await scrollSettled(element.page());
 }
 

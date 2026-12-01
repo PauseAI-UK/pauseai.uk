@@ -12,7 +12,7 @@ import { TO_NOTIFICATIONS } from "./staff-inboxes";
 import { caretAtEnd, caretInLink } from "./editor-steps";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, frame, story, test } from "./fixtures";
-import { inView, openBubble, reload, scrollSettled } from "./settle";
+import { inView, openBubble, reload } from "./settle";
 import type { Section } from "./report/frames";
 import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
 import { politiciansCopy } from "@/app/(staff)/staff/_components/politicians/copy";
@@ -507,7 +507,7 @@ test("Copying a mailing", async ({ page, request, flowDatabase }) => {
   const answered = page.locator("[data-strip]").filter({ hasText: /already given an answer/ });
   await answered.getByRole("button", { name: copy.whoTheyAre }).click();
   await expect(answered.getByRole("link", { name: "Morag Example" })).toBeVisible();
-  await answered.evaluate((strip) => strip.scrollIntoView({ block: "center", behavior: "instant" }));
+  await inView(answered);
   await frame(page, "Those who already answered, named", { window: true });
   story("Leave them out unticks them. The draft opens again, to the rest, with no warning.");
   const before = await page.getByText(/will be emailed/).innerText();
@@ -757,8 +757,7 @@ test("Sending from your Gmail", async ({ page, request, flowDatabase }) => {
   const preview = page.getByRole("region", { name: copy.sections.preview });
   await expect(preview.getByText(`Sam Example, PauseAI UK <${staffEmail()}>`)).toBeVisible();
   // The same place each run, whatever scroll typing left.
-  await from.evaluate((section) => section.scrollIntoView({ block: "center", behavior: "instant" }));
-  await scrollSettled(page);
+  await inView(from);
   await frame(page, "Sent from, with a name of its own", { window: true });
   story("They schedule it for 14:03, the hour's first run of the sending.");
 
@@ -827,8 +826,7 @@ test("Sending from your Gmail", async ({ page, request, flowDatabase }) => {
   await expect(signature).toBeVisible();
   await expect(page.getByText("We'd love to see you", { exact: false }).last()).toBeVisible();
   // The fold opened, in view whatever the window's height.
-  await signature.evaluate((line) => line.scrollIntoView({ block: "start", behavior: "instant" }));
-  await scrollSettled(page);
+  await inView(signature, { at: "start" });
   await frame(page, "Her signature and the letter she quotes, unfolded");
 });
 
@@ -949,7 +947,7 @@ test("A politician's reply to check", async ({ page, request, flowDatabase }) =>
   const editor = page.getByRole("textbox", { name: answers.answerLabel });
   await expect(editor).toBeFocused();
   await editor.pressSequentially("Dear Ms Placeholder, thank you. Would Tuesday at 2pm suit you?");
-  await editor.evaluate((box) => box.scrollIntoView({ block: "end", behavior: "instant" }));
+  await inView(editor, { at: "end" });
   await frame(page, "Writing an answer", { window: true });
   story(
     "Sent, it's in the thread, saying who sent it, and her letter is no longer to check. Nothing waits on Mailings now, so the sidebar's count goes.",
@@ -989,7 +987,7 @@ test("Setting the answer from a reply", async ({ page, request, flowDatabase }) 
   const words = politiciansCopy.politician;
   const set = page.getByRole("button", { name: words.setAnswer });
   await expect(set).toBeVisible();
-  await set.evaluate((button) => button.scrollIntoView({ block: "center", behavior: "instant" }));
+  await inView(set);
   await frame(page, "Set answer, under her reply", { window: true });
   story("It opens the form, under who asked her what. They pick Going, with a note, and save.");
   await openBubble(set);
@@ -1186,8 +1184,7 @@ test("A test copy for someone who's no longer a recipient", async ({ page, reque
   await sendTest.click();
   await expect(preview.getByText(refusals.test["not-recipient"])).toBeVisible();
   await expect(whose).not.toHaveValue(shown);
-  await sendTest.evaluate((button) => button.scrollIntoView({ block: "center", behavior: "instant" }));
-  await scrollSettled(page);
+  await inView(sendTest);
   await frame(page, "Not sent, said under Send test", { window: true });
 });
 

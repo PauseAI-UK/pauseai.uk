@@ -125,13 +125,20 @@ test("Changing what you get", async ({ page, request, flowDatabase }) => {
   story("At the foot, what PauseAI Global sends, and how to stop everything.");
   await expect(page.getByText(copy.global.body, { exact: false })).toBeVisible();
   // Global's box at the window's top, just below the site's sticky header.
-  await page.getByRole("heading", { name: copy.global.title }).evaluate((heading) => {
-    heading.closest("section")!.scrollIntoView({ block: "start", behavior: "instant" });
-    window.scrollBy({
-      top: -(document.querySelector("header")!.getBoundingClientRect().bottom + 16),
-      behavior: "instant",
-    });
-  });
+  const header = await page
+    .locator("header")
+    .first()
+    .evaluate((bar) => bar.getBoundingClientRect().bottom);
+  await inView(
+    page
+      .locator("section")
+      .filter({ has: page.getByRole("heading", { name: copy.global.title }) })
+      .last(),
+    {
+      at: "start",
+      below: header + 16,
+    },
+  );
   await frame(page, "PauseAI Global's emails, and Stop everything", { window: true });
 });
 
