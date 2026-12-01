@@ -97,7 +97,9 @@ each event isn't stored here: it's Luma's, as the import keeps it.
 The organisers' own doc has the wording. In short:
 
 Form 1: the days, as tick boxes; accommodation, yes or no; name,
-email, mobile and postcode (or country, from abroad); access needs for
+email, mobile and postcode (or country, from abroad); the first line
+of their address, only if they tick the lobby, for their letter to
+their MP (`plans/parliament-lobbying.md`); access needs for
 the events, optional; the code of conduct, to agree to; and a box to
 hear from us, optional and unticked, worded as the march's. Only for
 the panel or accommodation: 18 or over; how they've been involved with
