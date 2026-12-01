@@ -995,8 +995,8 @@ describe("PoliticianDetails", () => {
     expect(sent[0]).toEqual({ politicianId: "7", ask: "frontier-ai-letter", status: "", note: "Their office wrote" });
   });
 
-  it("shows an answer neither yes nor no plainly, and an ask with no date by its title alone", async () => {
-    const bare = { ...ask("go-to-parliament-oct-2026"), date: null };
+  it("shows an answer neither yes nor no plainly", async () => {
+    const bare = ask("go-to-parliament-oct-2026");
     const other = { ...MP.statuses["frontier-ai-letter"], status: "other" as const, date: null };
     await render(
       <PoliticianDetails

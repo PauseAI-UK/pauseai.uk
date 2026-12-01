@@ -22,8 +22,8 @@ export type Ask = {
   slug: string;
   title: string;
   kind: AskKind;
-  /** yyyy-mm-dd, the event's or the letter's, if known. */
-  date: string | null;
+  /** yyyy-mm-dd, the event's or the letter's. */
+  date: string;
   /** Where to read the letter or see the event: a path of ours, or another site's page. */
   url: string | null;
 };
@@ -57,9 +57,9 @@ export type CampaignRow = { slug: string; title: string; ask: string | null };
 
 const ASK_COLUMNS = `a.slug, a.title, a.kind, to_char(a.date, 'YYYY-MM-DD') AS date, a.url`;
 
-/** Every ask, newest first, those without a date last. */
+/** Every ask, newest first. */
 export const listAsks = cache(async function listAsks(): Promise<Ask[]> {
-  return query<Ask>(`SELECT ${ASK_COLUMNS} FROM asks a ORDER BY a.date DESC NULLS LAST, a.title`);
+  return query<Ask>(`SELECT ${ASK_COLUMNS} FROM asks a ORDER BY a.date DESC, a.title`);
 });
 
 /**
@@ -74,7 +74,7 @@ export async function asksWithCounts(): Promise<AskWithCounts[]> {
   return query<AskWithCounts>(
     `SELECT ${ASK_COLUMNS}, ${ANSWER_COUNTS}, ${HOW_ASKED}
      FROM unnest(ARRAY(SELECT slug FROM asks)) k (slug) JOIN asks a ON a.slug = k.slug
-     ORDER BY a.date DESC NULLS LAST, a.title`,
+     ORDER BY a.date DESC, a.title`,
   );
 }
 

@@ -74,7 +74,7 @@ describeWithDatabase("the asks pages' Server Actions", () => {
   it("throws on a form without its kind, or a delete without its slug, which the form fills in itself", async () => {
     await expect(saveAskNow(form({ title: "Winter reception" }))).rejects.toThrow("without its kind");
     // No title, or a link that isn't a whole one: the form's Save is off for both.
-    await expect(saveAskNow(form({ title: "", kind: "event" }))).rejects.toThrow("without its title");
+    await expect(saveAskNow(reception({ title: "" }))).rejects.toThrow("without its title");
     await expect(saveAskNow(reception({ slug: "winter-reception-dec-2026", url: "luma.com/winter" }))).rejects.toThrow(
       "isn't a whole one",
     );
@@ -95,9 +95,7 @@ describeWithDatabase("the asks pages' Server Actions", () => {
       "/staff/asks?notice=gone",
     );
     expect(
-      await expectRedirect(() =>
-        saveAskNow(form({ slug: "winter-reception-dec-2026", title: "Winter", kind: "event" })),
-      ),
+      await expectRedirect(() => saveAskNow(reception({ slug: "winter-reception-dec-2026", title: "Winter" }))),
     ).toBe("/staff/asks?notice=gone");
   });
 });

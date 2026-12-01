@@ -9,35 +9,35 @@ const month = (day: string, year: boolean) =>
 /**
  * When an ask is or ran, in words. An event's day, a real date people need. A
  * letter runs over a time, so its months: from its first letter to its last, or
- * with none on record the month typed for it, if any.
+ * with none on record the month typed for it.
  */
 export function askPeriod(ask: AskWithCounts): string {
-  if (ask.kind === "event") return ask.date ? staffDate(new Date(ask.date)) : "";
+  if (ask.kind === "event") return staffDate(new Date(ask.date));
   const { firstLetter: first, lastLetter: last } = ask;
-  if (!first || !last) return ask.date ? month(ask.date, true) : "";
+  if (!first || !last) return month(ask.date, true);
   if (first.slice(0, 7) === last.slice(0, 7)) return month(first, true);
   const sameYear = first.slice(0, 4) === last.slice(0, 4);
   return `${month(first, !sameYear)}–${month(last, true)}`;
 }
 
-/** What they were asked to do, then when, if we know, as the list of asks has it over a title. */
+/** What they were asked to do, then when, as the list of asks has it over a title. */
 export function askedWhen(ask: AskWithCounts): string {
-  return [asksCopy.asks.askedTo[ask.kind], askPeriod(ask)].filter(Boolean).join(" · ");
+  return `${asksCopy.asks.askedTo[ask.kind]} · ${askPeriod(ask)}`;
 }
 
 /** The day an ask last moved, for ordering: a letter's last letter, or else the day typed for it. */
-const lastDay = (ask: AskWithCounts) => (ask.kind === "letter" && ask.lastLetter) || ask.date || "";
+const lastDay = (ask: AskWithCounts) => (ask.kind === "letter" && ask.lastLetter) || ask.date;
 
 /**
  * The asks list's groups, as their dates mean different things: Coming up, of
  * events today in London or later, a day to work towards, soonest first;
  * then the rest, a day going by, under their months and years
- * (monthsAndYears), and last and with no heading those with no day at all.
+ * (monthsAndYears).
  */
 export function askGroups(asks: AskWithCounts[], now: Date): DatedGroup<AskWithCounts>[] {
   const today = londonDayTime(now).day;
-  const isComing = (ask: AskWithCounts) => ask.kind === "event" && Boolean(ask.date) && ask.date! >= today;
-  const coming = asks.filter(isComing).sort((a, b) => a.date!.localeCompare(b.date!));
+  const isComing = (ask: AskWithCounts) => ask.kind === "event" && ask.date >= today;
+  const coming = asks.filter(isComing).sort((a, b) => a.date.localeCompare(b.date));
   return [
     ...(coming.length > 0 ? [{ key: "coming", heading: asksCopy.asks.comingUp, items: coming }] : []),
     ...monthsAndYears(

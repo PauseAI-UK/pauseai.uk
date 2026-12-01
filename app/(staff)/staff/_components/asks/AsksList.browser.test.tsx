@@ -72,19 +72,17 @@ describe("AsksList", () => {
     expect(page.getByRole("status").query()).toBeNull();
   });
 
-  it("puts events to come under a heading, the rest under their months, and those with no day under none", async () => {
+  it("puts events to come under a heading, and the rest under their months", async () => {
     const copy = asksCopy.asks;
-    const undated = { ...exampleAsksWithCounts[2], date: null };
     await render(
       <AsksList
         now={new Date("2026-10-01T12:00:00Z")}
-        asks={[...exampleAsksWithCounts.slice(0, 2), exampleAsksWithCounts[3], undated]}
+        asks={[...exampleAsksWithCounts.slice(0, 2), exampleAsksWithCounts[3]]}
       />,
     );
     await expect.element(page.getByRole("heading", { level: 2, name: copy.comingUp })).toBeVisible();
     await expect.element(page.getByRole("heading", { level: 3, name: exampleAsks[0].title })).toBeVisible();
     await expect.element(page.getByRole("heading", { level: 2, name: "November 2026" })).toBeVisible();
-    await expect.element(page.getByRole("heading", { level: 2, name: undated.title })).toBeVisible();
     // A letter says the months of its letters.
     expect(document.getElementById(exampleAsks[3].slug)!.textContent).toContain("Jun–Nov 2026");
   });

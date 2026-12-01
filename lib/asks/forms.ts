@@ -18,16 +18,16 @@ export function askFormSearch(params: Record<string, ParamValue>): { back: strin
 export type AskForm = {
   title: string;
   kind: AskKind;
-  date: string | null;
+  date: string;
   url: string | null;
 };
 
 /**
- * An ask's form: a title and a kind, and maybe a date (yyyy-mm-dd), a link
+ * An ask's form: a title, a kind and a date (yyyy-mm-dd), and maybe a link
  * (one of ours, from /, or another site's, https://).
  * All of it is the form's own doing, so anything else is thrown: the kind
  * and the date come from its buttons and its date picker, and its Save is
- * off until there's a title and any link is a whole one.
+ * off until there's a title and a date, and any link is a whole one.
  */
 export function askFrom(form: FormData): AskForm {
   const title = typedText(form, "title");
@@ -35,11 +35,11 @@ export function askFrom(form: FormData): AskForm {
   const date = typedText(form, "date");
   const url = typedText(form, "url");
   if (!Object.hasOwn(ASK_STATUSES, kind)) throw new Error("An ask's form came without its kind");
-  if (date && !(/^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date))))
-    throw new Error("An ask's form came with a date that isn't one");
+  if (!(/^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date))))
+    throw new Error("An ask's form came without a date, or with one that isn't one");
   if (!title) throw new Error("An ask's form came without its title");
   if (url && !url.startsWith("https://")) throw new Error("An ask's form came with a link that isn't a whole one");
-  return { title, kind: kind as AskKind, date: date || null, url: url || null };
+  return { title, kind: kind as AskKind, date, url: url || null };
 }
 
 export type StatusForm = { politicianId: number; ask: string; status: RecordedStatus | null; note: string };

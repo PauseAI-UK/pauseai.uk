@@ -140,10 +140,10 @@ describeWithDatabase("asks and campaigns", () => {
     const many = (await askPageData("deepmind-letter"))!.groups.find((g) => g.key === "declined")!;
     expect([many.total, many.people.length]).toEqual([6, 5]);
     expect(await askPageData("no-such-ask")).toBeUndefined();
-    await addAsk({ title: "Ours", kind: "letter", date: null, url: null }, "jo@pauseai.uk");
-    expect(await askTitle("ours")).toBe("Ours");
+    await addAsk({ title: "Ours", kind: "letter", date: "2026-11-01", url: null }, "jo@pauseai.uk");
+    expect(await askTitle("ours-nov-2026")).toBe("Ours");
     expect(await askTitle("no-such-ask")).toBeUndefined();
-    await deleteAsk("ours", "jo@pauseai.uk");
+    await deleteAsk("ours-nov-2026", "jo@pauseai.uk");
   });
 
   it("sets an event's answers in its columns, going, other and declined, each other with its note", async () => {
@@ -251,10 +251,10 @@ describeWithDatabase("staff's asks", () => {
     });
   });
 
-  it("never gives an ask a slug that starts a broadcast's other conditions", async () => {
-    const event = { title: "Event", kind: "event" as const, date: null, url: null };
-    expect(await addAsk(event, JO)).toEqual({ saved: true, slug: "event-2" });
-    expect(await addAsk(event, JO)).toEqual({ saved: true, slug: "event-3" });
+  it("never gives an ask a slug that starts a broadcast's other conditions, as its date's month follows its title", async () => {
+    const event = { title: "Event", kind: "event" as const, date: "2026-11-01", url: null };
+    expect(await addAsk(event, JO)).toEqual({ saved: true, slug: "event-nov-2026" });
+    expect(await addAsk(event, JO)).toEqual({ saved: true, slug: "event-nov-2026-2" });
   });
 
   it("changes an ask but its slug, one the code names too; its kind only while no one has answered it", async () => {
@@ -316,7 +316,9 @@ describeWithDatabase("migration 0141_ask_invited", MAKES_DATABASES, () => {
 
   it("makes an other answer whose note says only no reply invited, on any ask, in the log too, and no other answer", async () => {
     const conference = "conference-in-parliament-nov-2026";
-    await query("INSERT INTO asks (slug, title, kind) VALUES ($1, 'Conference', 'event')", [conference]);
+    await query("INSERT INTO asks (slug, title, kind, date) VALUES ($1, 'Conference', 'event', '2026-11-01')", [
+      conference,
+    ]);
     const people = await query<{ id: number }>(
       `INSERT INTO notable_people (kind, name) SELECT 'politician', 'Person ' || n FROM generate_series(1, 4) n
        RETURNING id::int AS id`,
