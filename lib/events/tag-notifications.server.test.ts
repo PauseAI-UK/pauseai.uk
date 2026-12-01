@@ -41,7 +41,7 @@ describeWithDatabase("events to tag", () => {
       expect.objectContaining({
         detail: copy.detail,
         action: copy.action,
-        href: "https://luma.com/kent",
+        href: LUMA_CALENDAR_MANAGE_URL,
         tone: "blue",
       }),
       expect.objectContaining({ title: copy.title("A mystery") }),
