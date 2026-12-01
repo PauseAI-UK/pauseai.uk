@@ -20,4 +20,5 @@ export function picturedFlows(branch: Manifest, wanted: Iterable<string>): Set<s
 export function selectFlows(manifest: Manifest, wanted: { has(key: string): boolean }): Manifest;
 export function carryFlows(previous: Manifest, fresh: Manifest): Manifest;
 export function carryable(manifest: Manifest, suite: { has(key: string): boolean }, foreign?: string): Manifest;
+export function sectionArgs(args: string[], sections: string[]): string[];
 export function runFolder(startedAt: string): string;

@@ -14,6 +14,6 @@ The machines differ: within one job nearly every test file or flow runs at the s
 
 **Run only the tests a PR can reach** (Vitest's `--changed`), now that a PR's storyboard can be quicker than its tests. Coverage would then be checked only for the changed files, as `npm run test:changed` does, with main's run checking all of it. Vitest follows imports, so it would miss the tests that read files by path, such as `tests/checks/`.
 
-A change to `.github/workflows/` is pushed by a maintainer (`ci-workflow-pushes.md`).
+A change to `.github/workflows/` is pushed by a maintainer (AGENTS.md, "A pull request's life").
 
 ## Hits

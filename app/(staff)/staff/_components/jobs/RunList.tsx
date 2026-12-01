@@ -4,6 +4,7 @@ import { type LogEntry, runLog } from "@/lib/jobs/run-log";
 import type { RunningJob } from "@/lib/server/import-run-lists.server";
 import { staffClock } from "@/lib/staff-time";
 import Run, { type Decide } from "./Run";
+import fold from "../ui/FoldArrow.module.css";
 import boxes from "./RunBox.module.css";
 import styles from "./RunList.module.css";
 import { jobsCopy } from "./copy";
@@ -36,7 +37,7 @@ function Entry({ entry, decide }: { entry: LogEntry } & Pick<Props, "decide">) {
     );
   return (
     <details className={`${boxes.run} ${styles.quiet}`}>
-      <summary className={boxes.row}>
+      <summary className={`${fold.handle} ${boxes.row}`}>
         <span className={boxes.time}>{range(runs)}</span>
         <span className={boxes.text}>{jobsCopy.runs.stretch(runs.length)}</span>
       </summary>

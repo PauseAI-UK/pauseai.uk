@@ -13,3 +13,4 @@ Make a frame of one example cost the same whatever page it's on: the background 
 ## Hits
 
 - 2026-11-30: staff-broadcasts and staff-mailings-events timed out at about 3.3 minutes in a review of 546 flows, and passed when rerun alone, ~10 min
+- 2026-12-01: staff-kit (desktop) timed out in the gate's determinism check, run beside a review of 838 flows, and passed in its second run, failing the gate with no frame different, ~5 min

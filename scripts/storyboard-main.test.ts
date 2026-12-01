@@ -6,6 +6,7 @@ import {
   listedFlows,
   picturedFlows,
   runFolder,
+  sectionArgs,
   selectFlows,
 } from "./storyboard-main.mjs";
 
@@ -106,5 +107,31 @@ describe("picturedFlows", () => {
     };
     const wanted = ["log in", "redirects", "blank", "absent"].map((flow) => flowKey(run(flow)));
     expect([...picturedFlows(branch, wanted)]).toEqual([flowKey(run("log in"))]);
+  });
+});
+
+describe("sectionArgs", () => {
+  const sections = ["press", "staff-login", "letters"];
+
+  it("makes a section's name its spec's path, so it can't match the checkout's own path", () => {
+    expect(sectionArgs(["press", "letters:42"], sections)).toEqual([
+      "tests/storyboard/press.spec.ts",
+      "tests/storyboard/letters.spec.ts:42",
+    ]);
+  });
+
+  it("passes on options, their values, and paths as they are", () => {
+    const args = ["-g", "press", "--project=phone", "--grep-invert", "login", "tests/storyboard/x.spec.ts", "a.b"];
+    expect(sectionArgs(args, sections)).toEqual(args);
+  });
+
+  it("keeps an option given last without its value", () => {
+    expect(sectionArgs(["-g"], sections)).toEqual(["-g"]);
+  });
+
+  it("refuses a bare word that isn't a section, listing those that are", () => {
+    expect(() => sectionArgs(["pres"], sections)).toThrow(
+      "There's no section called pres. The sections are: letters, press, staff-login.",
+    );
   });
 });

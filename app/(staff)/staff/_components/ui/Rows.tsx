@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import fold from "./FoldArrow.module.css";
 import styles from "./Rows.module.css";
 
 /**
@@ -82,7 +83,7 @@ export function FoldRow({
   return (
     <li className={`${styles.row} ${styles.foldRow}`} aria-labelledby={id}>
       <details open={open}>
-        <summary className={styles.handle}>
+        <summary className={`${fold.handle} ${styles.foldLine}`}>
           <span className={styles.foldWords}>
             <span className={styles.main} id={id}>
               {title}

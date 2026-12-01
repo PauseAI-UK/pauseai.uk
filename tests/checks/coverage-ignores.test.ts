@@ -1,30 +1,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { SKIP_DIRS } from "@/scripts/skip-dirs.mjs";
 
 // The coverage gate allows no exceptions (docs/testing.md): code that can't
 // run in Node is tested in the browser project instead of being skipped. This
 // fails on any coverage-ignore comment in code or tests, so an exception
 // can't slip in quietly.
 const PATTERN = /\b(?:v8|c8|istanbul)\s+ignore\b/;
-
-// Generated, installed or local-only: .claude holds agents' worktrees, whole checkouts of other branches.
-const SKIP_DIRS = new Set([
-  ".claude",
-  ".git",
-  ".next",
-  // A served branch's build (npm run serve).
-  ".next-serve",
-  ".vitest",
-  "node_modules",
-  "coverage",
-  "playwright-report",
-  "test-results",
-  "blob-report",
-  "tmp",
-  // Netlify's build folder, with its plugins' own code.
-  ".netlify",
-]);
 
 const CODE_FILE = /\.[cm]?[jt]sx?$/;
 

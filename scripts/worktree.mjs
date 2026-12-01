@@ -5,7 +5,7 @@
 //   npm run worktree -- --ports    # the ports this checkout's storyboard uses
 //
 // It fetches, adds the worktree under the main checkout's tmp/worktrees/
-// (wherever it's run from), installs the dependencies with `npm ci`, and
+// (wherever it's run from), makes its tmp/, installs the dependencies with `npm ci`, and
 // prints the ports the worktree's storyboard will serve on
 // (tests/checkout.mjs), warning if another worktree has the same, and the
 // number its first migration would take.
@@ -13,7 +13,7 @@
 // The branch tracks nothing, so a plain `git push` can't push to main;
 // push it with `git push -u origin <branch>`.
 import { execFileSync } from "node:child_process";
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, realpathSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkoutPorts, CHECKOUT_DIR } from "../tests/checkout.mjs";
@@ -69,6 +69,8 @@ function main(args) {
 
   execFileSync("git", ["fetch", "origin"], { stdio: "inherit" });
   execFileSync("git", ["worktree", "add", "--no-track", "-b", branch, dir, "origin/main"], { stdio: "inherit" });
+  // Git leaves out what it ignores, and the docs send logs to tmp/ from the first command.
+  mkdirSync(join(dir, "tmp"));
   execFileSync("npm", ["ci", "--prefer-offline", "--no-audit", "--no-fund"], { cwd: dir, stdio: "inherit" });
 
   // As the scripts see them from inside: process.cwd() is the real path.

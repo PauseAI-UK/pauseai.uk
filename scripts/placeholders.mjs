@@ -13,35 +13,15 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+// Every folder .gitignore names, as none of it ships. That takes in .netlify, the Next.js runtime plugin's
+// bundled functions, which copy the whole repo (AGENTS.md included), and .next-serve, a served branch's build.
+import { SKIP_DIRS } from "./skip-dirs.mjs";
 
 /** The placeholder mark, by its code point, so this file doesn't have it. */
 export const MARK = String.fromCodePoint(0x2042);
 
 /** The rule itself has to mention the mark. */
 const ALLOWED = new Set(["AGENTS.md"]);
-
-/**
- * Generated, installed or local-only: never part of what ships. .netlify is
- * the Next.js runtime plugin's bundled functions, which copy the whole repo
- * (AGENTS.md included) into the serverless handler; Netlify's build cache can
- * leave one on disk from an earlier build before this one regenerates it.
- */
-const SKIP_DIRS = new Set([
-  // Agents' worktrees: whole checkouts of other branches.
-  ".claude",
-  ".git",
-  ".netlify",
-  ".next",
-  // What `npm run serve` builds into (scripts/serve.mjs), which keeps a served branch's old copy.
-  ".next-serve",
-  ".vitest",
-  "node_modules",
-  "coverage",
-  "playwright-report",
-  "test-results",
-  "blob-report",
-  "tmp",
-]);
 
 /** Text files only. Images and PDFs are skipped: their bytes could contain the mark's UTF-8 encoding by chance. */
 const TEXT_FILE = /\.(tsx?|mjs|cjs|js|json|md|mdx|css|html|txt|svg|ya?ml|csv|toml)$/;

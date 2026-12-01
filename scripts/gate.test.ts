@@ -13,9 +13,11 @@ import {
   onlyGroups,
   parseArgs,
   passed,
+  runningGate,
   runPlan,
   runStep,
   slowPlan,
+  staleTypesHint,
   statusWriter,
   tail,
   withEnv,
@@ -122,7 +124,7 @@ describe("fastPlan", () => {
       "styles/c.css",
     ]);
     expect(lanes.map(([step]) => [step.id, step.args, step.skip])).toEqual([
-      ["tsc", ["tsc", "--noEmit"], undefined],
+      ["tsc", ["run", "typecheck"], undefined],
       ["eslint", ["eslint", "--max-warnings", "0", "--no-warn-ignored", "lib/a.ts", "scripts/b.mjs"], undefined],
       ["stylelint", ["stylelint", "--allow-empty-input", "styles/c.css"], undefined],
       ["migration-order", ["scripts/migration-order.mjs", "--open-prs"], undefined],
@@ -210,6 +212,54 @@ describe("formatTable", () => {
         "npx stylelint  -     -      no changed CSS",
       ].join("\n"),
     );
+  });
+});
+
+describe("staleTypesHint", () => {
+  it("says the generated types are stale when every error is in them", () => {
+    const log = [
+      ".next/types/validator.ts(12,3): error TS2307: Cannot find module '../../app/old/route.js'.",
+      ".next-serve/dev/types/validator.ts(4,1): error TS2307: Cannot find module '../../../app/old/page.js'.",
+      ".next/types/validator.ts(13,3): error TS2307: Cannot find module '../../app/older/route.js'.",
+    ].join("\n");
+    expect(staleTypesHint(log)).toBe(
+      "Every error is in types a build or `next dev` left (.next/types, .next-serve/dev/types), for code since changed. Remove those folders and run the gate again.",
+    );
+    expect(staleTypesHint(log.split("\n")[0])).toContain("(.next/types), for code since changed. Remove that folder");
+  });
+
+  it("says nothing when an error is in the branch's own code, or there's none", () => {
+    const log = [
+      ".next/types/validator.ts(12,3): error TS2307: Cannot find module.",
+      "lib/a.ts(1,7): error TS2322: Type 'string' is not assignable to type 'number'.",
+    ].join("\n");
+    expect(staleTypesHint(log)).toBeUndefined();
+    expect(staleTypesHint("Generating route types...")).toBeUndefined();
+  });
+});
+
+describe("runningGate", () => {
+  const file = (status: object | string) => {
+    const path = join(mkdtempSync(join(tmpdir(), "gate-")), "status.json");
+    writeFileSync(path, typeof status === "string" ? status : JSON.stringify(status));
+    return path;
+  };
+  const alive = (pid: number) => pid === 4242;
+
+  it("names another gate that hasn't ended and is still running", () => {
+    expect(runningGate(file({ pid: 4242, ended: false }), alive)).toBe(4242);
+  });
+
+  it("names none that ended, was killed, is this one, or left no file", () => {
+    expect(runningGate(file({ pid: 4242, ended: true }), alive)).toBeUndefined();
+    expect(runningGate(file({ pid: 999, ended: false }), alive)).toBeUndefined();
+    expect(runningGate(file({ pid: process.pid, ended: false }), () => true)).toBeUndefined();
+    expect(runningGate(file("{"), alive)).toBeUndefined();
+  });
+
+  it("asks the system whether the process is there by default", () => {
+    expect(runningGate(file({ pid: process.ppid, ended: false }))).toBe(process.ppid);
+    expect(runningGate(file({ pid: 2 ** 22 + 1, ended: false }))).toBeUndefined();
   });
 });
 

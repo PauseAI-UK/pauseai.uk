@@ -139,7 +139,8 @@ export function fastPlan(files) {
       ],
     ],
     [
-      [npx("tsc", "npx tsc --noEmit", ["tsc", "--noEmit"], 5)],
+      // With `next typegen` first, so route types a build left for routes since dropped are written afresh.
+      [npm("tsc", ["run", "typecheck"], 5)],
       [
         npx(
           "eslint",
@@ -281,6 +282,46 @@ export function formatTable(results) {
 export function limitNote(minutes, load = loadavg()[0], cores = availableParallelism()) {
   const note = `stopped at its limit of ${minutes}m`;
   return load > cores ? `${note} with the load at ${Math.round(load)} on ${cores} cores, so perhaps from that` : note;
+}
+
+/**
+ * What to say beside a failed typecheck's log (`log`, its text) when every
+ * error is in files a build or `next dev` generated (`.next/`,
+ * `.next-serve/`): left from code since changed, they're stale, not the
+ * branch's. Undefined otherwise.
+ *
+ * @param {string} log
+ */
+export function staleTypesHint(log) {
+  const files = [...log.matchAll(/^(\S[^(\n]*)\(\d+,\d+\): error/gm)].map((match) => match[1]);
+  const generated = [...new Set(files.map((file) => /^(\.next[^/]*\/(?:dev\/)?types)\//.exec(file)?.[1]))];
+  if (!files.length || generated.includes(undefined)) return undefined;
+  return `Every error is in types a build or \`next dev\` left (${generated.join(", ")}), for code since changed. Remove ${generated.length === 1 ? "that folder" : "those folders"} and run the gate again.`;
+}
+
+/**
+ * The PID of another gate running in this checkout, from its status `file`,
+ * if one is: it hasn't said it ended, and its process is still there. Two in
+ * one checkout empty each other's logs.
+ */
+export function runningGate(file = join(LOG_DIR, "status.json"), alive = processAlive) {
+  try {
+    const { pid, ended } = JSON.parse(readFileSync(file, "utf8"));
+    return !ended && pid !== process.pid && alive(pid) ? pid : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Whether a process `pid` is running. @param {number} pid */
+function processAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    // EPERM: it's there, but someone else's.
+    return error.code === "EPERM";
+  }
 }
 
 /** The last `count` lines of a file. */
@@ -510,7 +551,8 @@ export function passed(results) {
 function heartbeat() {
   const now = Date.now();
   const lines = [...running.values()].map(({ step, log, started }) => {
-    const quiet = now - statSync(log).mtimeMs;
+    // A log something else removed has been quiet since its command started.
+    const quiet = now - (statSync(log, { throwIfNoEntry: false })?.mtimeMs ?? started);
     return `${step.label} ${formatDuration(now - started)}${quiet >= 2 * MINUTE ? ` (log quiet ${formatDuration(quiet)})` : ""}`;
   });
   if (lines.length) console.log(`… still running: ${lines.join("; ")}`);
@@ -522,6 +564,11 @@ async function main(args) {
   const base = git("merge-base", "origin/main", "HEAD").trim();
   const files = changedFiles([git("diff", "--name-only", base), git("ls-files", "--others", "--exclude-standard")]);
   const commit = git("rev-parse", "HEAD").trim();
+  const other = runningGate();
+  if (other)
+    throw new Error(
+      `Another gate is running in this checkout (PID ${other}). Wait for it or stop it, or if that process isn't a gate, remove ${join(LOG_DIR, "status.json")}.`,
+    );
   const kept = options.only ? keptStates(commit) : {};
   // The logs of the steps kept stay with them.
   if (!Object.keys(kept).length) rmSync(LOG_DIR, { recursive: true, force: true });
@@ -556,6 +603,8 @@ async function main(args) {
   for (const { step, code, log } of results) {
     if (code === null || code === 0) continue;
     console.log(`\n✗ ${step.label}, the end of ${log}:\n${tail(log, 30)}`);
+    const hint = step.id === "tsc" || step.id === "typecheck" ? staleTypesHint(readFileSync(log, "utf8")) : undefined;
+    if (hint) console.log(hint);
   }
   console.log(`\n${formatTable(results)}\n`);
   const ok = passed(results);

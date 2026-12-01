@@ -84,8 +84,7 @@ copy waits for approval still has its coverage checked.
   which keeps it out of the live site, stays in. A fake that flows rely on
   still has tests of how it behaves, but none just to reach its lines.
 - **The one rule for pages:** `page.tsx` and `layout.tsx` are outside the
-  report. Async server components can't render in Vitest, and `layout.tsx`
-  needs `next/font`. That's safe only because they have no branches:
+  report, as async server components can't render in Vitest. That's safe only because they have no branches:
   `tests/checks/thin-pages.test.ts` parses every one and fails on `if`,
   `? :`, `&&`, `||`, `??`, `?.`, `switch`, a loop, `try` or a default
   value. A choice a page would make goes in a component or a `lib/`
@@ -1710,9 +1709,13 @@ npm run test:report       # open the last Playwright report
   `node scripts/worktree.mjs --ports` prints this checkout's. Every response from a
   storyboard build names the checkout it was built from (the
   `X-Fixture-Checkout` header, `next.config.ts`), and the storyboard's global
-  setup refuses a server on its port that doesn't name this one. It can't
-  tell a stale build of this checkout from a fresh one, though: after
-  changing code, stop a server you left running.
+  setup refuses a server on its port that doesn't name this one. Before a
+  run, `scripts/fixture-server.mjs` stops this checkout's server if it was
+  built from other code, or if it takes connections and doesn't answer
+  within ten seconds. The server Playwright starts stops itself once
+  Playwright's process has gone, so a run that's killed doesn't leave it
+  holding the port. While a run goes five minutes with no flow finishing,
+  it says so each minute (`tests/storyboard/report/progress.ts`).
 - Run one section with `npm run test:storyboard -- staff-login`, one flow with
   `-g "Logging in with Google"`, or point at another fixture build with `LOCAL_URL`.
 - Browser tests need Chromium: `npm run browsers` (`docs/development.md`, "What you need").
@@ -1726,7 +1729,10 @@ the branch left `origin/main`. That's since the merge base, as a pull
 request compares, and it takes in committed, uncommitted and untracked
 files. Nothing is fetched. Then these run at once:
 
-- `tsc --noEmit`;
+- `npm run typecheck`, whose `next typegen` writes `.next/types` afresh, so
+  route types a build left for routes since dropped don't fail it. If every
+  error is in other generated types (`.next/dev/types`, `.next-serve/`),
+  the gate says they're stale and which folder to remove;
 - ESLint on the changed scripts;
 - Stylelint on the changed CSS;
 - `scripts/migration-order.mjs` (new migrations after main's, the list of
@@ -1771,6 +1777,10 @@ that folder is emptied at the start of each run. A command stopped at its
 limit exits 124, as `timeout` does. If the machine's load was over its
 cores then, the table says so, as the load may have stopped it rather than
 the code: run that check again alone.
+
+One gate runs in a checkout at a time, `--only` included, as each empties
+the other's logs. A gate refuses to start while `tmp/gate/status.json`
+says another hasn't ended and its `pid` is alive, and names that PID.
 
 Once a minute the gate names the commands still running. Once a command's
 log has been quiet for two minutes, the gate also says how long, as that's

@@ -64,12 +64,19 @@ export function serverState(headers, dir, tree) {
   return headers.get(TREE_HEADER) === tree ? "current" : "stale";
 }
 
-/** The headers of the server at `url`, or null if nothing answers there. */
-async function headersAt(url) {
+/** How long a server has to answer before it's taken as hung. */
+const ANSWER_MS = 10_000;
+
+/**
+ * The headers of the server at `url`; null if nothing answers there, or
+ * "hung" if something takes the connection and doesn't answer within
+ * `timeoutMs`, as a server left by a review that was killed can.
+ */
+export async function headersAt(url, timeoutMs = ANSWER_MS) {
   try {
-    return (await fetch(url, { method: "HEAD", redirect: "manual" })).headers;
-  } catch {
-    return null;
+    return (await fetch(url, { method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(timeoutMs) })).headers;
+  } catch (error) {
+    return error.name === "TimeoutError" ? "hung" : null;
   }
 }
 
@@ -118,8 +125,10 @@ export function listenerPids(port, proc = "/proc") {
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
 /**
- * Stops the server at `url` if it's the checkout `dir`'s, built from a tree other than `tree`, and waits until
- * nothing answers there. Returns what the server was (serverState), before any was stopped.
+ * Stops the server at `url` if it's the checkout `dir`'s, built from a tree other than `tree`, or if it doesn't
+ * answer at all ("hung"), and waits until nothing answers there. Returns what the server was (serverState, or
+ * "hung"), before any was stopped. The port is the checkout's own (tests/checkout.mjs), so a server there that
+ * doesn't answer is taken to be its.
  */
 export async function stopStaleServer({
   url = OWN_URL,
@@ -131,15 +140,18 @@ export async function stopStaleServer({
   wait = pause,
   log = console.log,
 } = {}) {
-  const state = serverState(await headers(url), dir, tree);
-  if (state !== "stale") return state;
+  const answer = await headers(url);
+  const state = answer === "hung" ? "hung" : serverState(answer, dir, tree);
+  if (state !== "stale" && state !== "hung") return state;
+  const what =
+    state === "hung"
+      ? `${url} takes connections but doesn't answer, as a server left by a review that was stopped can`
+      : `${url} is serving a build of this checkout from before its last change`;
   const port = new URL(url).port;
   const found = pids(port);
   if (found.length === 0)
-    throw new Error(
-      `${url} is serving a build of this checkout from before its last change, and this can't find its process to stop it. Stop it and run again.`,
-    );
-  log(`▶ ${url} is serving a build of this checkout from before its last change. Stopping it (${found.join(", ")}).`);
+    throw new Error(`${what}, and this can't find its process to stop it. Stop it and run again.`);
+  log(`▶ ${what}. Stopping it (${found.join(", ")}).`);
   for (const [signal, tries] of [
     ["SIGTERM", 50],
     ["SIGKILL", 25],
@@ -152,7 +164,7 @@ export async function stopStaleServer({
       }
     }
     for (let i = 0; i < tries; i++) {
-      if (!(await headers(url))) return state;
+      if (!(await headers(url, 1000))) return state;
       await wait(200);
     }
   }

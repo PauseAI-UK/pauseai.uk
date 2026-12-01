@@ -69,6 +69,60 @@ export function carryable(manifest, suite, foreign) {
   };
 }
 
+/** Playwright's options that take the next argument as their value, unless given as `--option=value`. */
+const TAKES_VALUE = new Set([
+  "-c",
+  "--config",
+  "-g",
+  "--grep",
+  "-gv",
+  "--grep-invert",
+  "-j",
+  "--workers",
+  "--max-failures",
+  "--global-timeout",
+  "--output",
+  "--project",
+  "--repeat-each",
+  "--reporter",
+  "--retries",
+  "--shard",
+  "--test-list",
+  "--test-list-invert",
+  "--timeout",
+  "--trace",
+  "--tsconfig",
+]);
+
+/**
+ * The arguments for `playwright test`, each bare section name among them
+ * (`sections`, the spec files' names) made its spec's path. Playwright reads
+ * a file argument as a regular expression on each spec's whole path, so a
+ * bare `press` would also match every spec in a checkout whose path has
+ * "press" in it, as a worktree named after its branch can. A path, or
+ * anything with a dot or slash, is passed on as it is. Throws on a bare word
+ * that isn't a section, naming those that are.
+ */
+export function sectionArgs(args, sections) {
+  const out = [];
+  for (let at = 0; at < args.length; at++) {
+    const arg = args[at];
+    if (TAKES_VALUE.has(arg)) {
+      out.push(arg, ...args.slice(at + 1, at + 2));
+      at++;
+    } else if (arg.startsWith("-") || /[./]/.test(arg)) {
+      out.push(arg);
+    } else {
+      // A section, with a line after it (press:42), as Playwright takes for a file.
+      const [, name, line = ""] = /^([^:]*)(:.*)?$/.exec(arg);
+      if (!sections.includes(name))
+        throw new Error(`There's no section called ${name}. The sections are: ${[...sections].sort().join(", ")}.`);
+      out.push(`tests/storyboard/${name}.spec.ts${line}`);
+    }
+  }
+  return out;
+}
+
 /** A run's folder name, from when it started: sortable, and safe in a path. */
 export function runFolder(startedAt) {
   return startedAt.replace(/\.\d+Z$/, "").replace(/:/g, "-");

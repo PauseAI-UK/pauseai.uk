@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Lato } from "next/font/google";
 import { preload } from "react-dom";
 import "@/styles/tokens.css";
 import "@/styles/base.css";
@@ -21,17 +20,14 @@ const organizationJsonLd = {
   sameAs: [site.social.instagram, site.social.tiktok, site.social.x, site.social.facebook, site.social.youtube],
 };
 
-const lato = Lato({
-  subsets: ["latin"],
-  weight: ["700", "900"],
-  variable: "--font-display",
-  display: "swap",
-});
-
-// Inter, the text font, is declared in styles/tokens.css, in two files: the
-// Latin one, which every page needs, and one of accented letters, which a
-// browser fetches only for a page that has them.
-const INTER_LATIN = "/fonts/inter-latin-wght-normal.woff2";
+// Inter, the text font, and Lato, the display font, are declared in
+// styles/tokens.css, each in Latin files, which every page needs, and files of
+// accented letters, which a browser fetches only for a page that has them.
+const LATIN_FONTS = [
+  "/fonts/inter-latin-wght-normal.woff2",
+  "/fonts/lato-subset-latin-700.woff2",
+  "/fonts/lato-subset-latin-900.woff2",
+];
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://pauseai.uk"),
@@ -72,9 +68,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const analytics = analyticsEnabled();
   // Fetched with the page rather than once the stylesheet has asked for it. A
   // font is always fetched without credentials, which `crossOrigin` matches.
-  preload(INTER_LATIN, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
+  LATIN_FONTS.forEach((font) => preload(font, { as: "font", type: "font/woff2", crossOrigin: "anonymous" }));
   return (
-    <html lang="en" className={lato.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body suppressHydrationWarning>
         <TagManagerNoscript analytics={analytics} />
         <CookieConsent analytics={analytics}>

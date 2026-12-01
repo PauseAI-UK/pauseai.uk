@@ -18,7 +18,7 @@
 //   npm run storyboard -- --fresh-main      # run main again even if its frames are kept (below)
 //   npm run storyboard -- --this-suite-on-main   # main's frames from this branch's suite, not main's own (below)
 //   npm run storyboard -- --main-server=URL # the same, on a server you started for main
-//   npm run storyboard -- staff-login -g login    # anything else goes to `playwright test`
+//   npm run storyboard -- staff-login -g login    # anything else goes to `playwright test`, a section's name as its spec's path
 //
 // Each run has its own folder, test-results/storyboard/runs/<when>/, with
 // every picture it shows in it (main's as hard links from the store), so a
@@ -95,6 +95,7 @@ import {
   listedFlows,
   picturedFlows,
   runFolder,
+  sectionArgs,
   selectFlows,
 } from "./storyboard-main.mjs";
 import {
@@ -157,6 +158,15 @@ for (const arg of process.argv.slice(2)) {
   else if (arg === "--plan") options.plan = true;
   else if (arg === "--this-suite-on-main") options.thisSuite = true;
   else passThrough.push(arg);
+}
+try {
+  const sections = readdirSync("tests/storyboard")
+    .filter((name) => name.endsWith(".spec.ts"))
+    .map((name) => name.slice(0, -".spec.ts".length));
+  passThrough.splice(0, passThrough.length, ...sectionArgs(passThrough, sections));
+} catch (error) {
+  console.error(`Storyboard: ${error.message}`);
+  process.exit(2);
 }
 // A server someone started for main is driven by this branch's suite: main's own runs on a build it makes itself.
 if (options.mainServer) options.thisSuite = true;

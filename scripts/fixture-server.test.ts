@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { listenerPids, serverState, stopStaleServer, workingTree } from "./fixture-server.mjs";
+import { headersAt, listenerPids, serverState, stopStaleServer, workingTree } from "./fixture-server.mjs";
 
 const dirs: string[] = [];
 function tempDir(): string {
@@ -208,6 +208,34 @@ describe("stopStaleServer", () => {
   it("says so when a server still answers after it's killed", async () => {
     const { stop } = setup(ours(OLD_TREE));
     await expect(stop()).rejects.toThrow("http://localhost:4924 still answers after its server was killed.");
+  });
+
+  it("stops a server on the port that takes connections but doesn't answer", async () => {
+    const { stop, kill, log } = setup("hung" as unknown as Headers, 2);
+    expect(await stop()).toBe("hung");
+    expect(kill.mock.calls).toEqual([
+      [41, "SIGTERM"],
+      [42, "SIGTERM"],
+    ]);
+    expect(log).toHaveBeenCalledWith(
+      "▶ http://localhost:4924 takes connections but doesn't answer, as a server left by a review that was stopped can. Stopping it (41, 42).",
+    );
+  });
+
+  it("says so when it can't find a hung server's process", async () => {
+    const { stop } = setup("hung" as unknown as Headers, Infinity, []);
+    await expect(stop()).rejects.toThrow("doesn't answer, as a server left by a review that was stopped can, and this");
+  });
+
+  it("takes a server that doesn't answer in time as hung", async () => {
+    const server = createServer(() => {});
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    try {
+      expect(await headersAt(`http://127.0.0.1:${(server.address() as { port: number }).port}`, 200)).toBe("hung");
+    } finally {
+      server.closeAllConnections();
+      await new Promise((done) => server.close(done));
+    }
   });
 
   it("says so when it can't find the server's process", async () => {
