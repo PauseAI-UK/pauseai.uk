@@ -1725,7 +1725,10 @@ the branch left `origin/main`. That's since the merge base, as a pull
 request compares, and it takes in committed, uncommitted and untracked
 files. Nothing is fetched. Then these run at once:
 
-- `tsc --noEmit`;
+- `npm run typecheck`, whose `next typegen` writes `.next/types` afresh, so
+  route types a build left for routes since dropped don't fail it. If every
+  error is in other generated types (`.next/dev/types`, `.next-serve/`),
+  the gate says they're stale and which folder to remove;
 - ESLint on the changed scripts;
 - Stylelint on the changed CSS;
 - `scripts/migration-order.mjs` (new migrations after main's, the list of
@@ -1770,6 +1773,10 @@ that folder is emptied at the start of each run. A command stopped at its
 limit exits 124, as `timeout` does. If the machine's load was over its
 cores then, the table says so, as the load may have stopped it rather than
 the code: run that check again alone.
+
+One gate runs in a checkout at a time, `--only` included, as each empties
+the other's logs. A gate refuses to start while `tmp/gate/status.json`
+says another hasn't ended and its `pid` is alive, and names that PID.
 
 Once a minute the gate names the commands still running. Once a command's
 log has been quiet for two minutes, the gate also says how long, as that's

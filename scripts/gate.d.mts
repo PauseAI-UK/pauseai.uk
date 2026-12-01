@@ -26,6 +26,8 @@ export function formatDuration(ms: number): string;
 export function formatTable(results: Result[]): string;
 export function limitNote(minutes: number, load?: number, cores?: number): string;
 export function tail(file: string, count: number): string;
+export function staleTypesHint(log: string): string | undefined;
+export function runningGate(file?: string, alive?: (pid: number) => boolean): number | undefined;
 export function groupState(states: State[]): "waiting" | "running" | "passed" | "failed";
 export function onlyGroups(phases: Step[][][], groups: string[]): Step[][][];
 export function keptStates(commit: string, file?: string): Record<string, State>;
