@@ -13,6 +13,7 @@
 // the page came whole, moves the address, which the flow's browser records.
 import { appendFileSync, mkdirSync } from "node:fs";
 import http from "node:http";
+import { availableParallelism, loadavg } from "node:os";
 import { join } from "node:path";
 import { FLOW_DATABASE_COOKIE, FLOW_DATABASE_PREFIX } from "../lib/server/fixtures/fixture-env.mjs";
 
@@ -31,6 +32,13 @@ if (dir) {
   };
   const emit = http.Server.prototype.emit;
   http.Server.prototype.emit = function (event, request, ...rest) {
+    // A connection that goes wrong, said in the server's log beside the flows' failures, with the machine's load,
+    // so a flow's request that's reset can be told from the server's side.
+    if (event === "clientError") {
+      console.error(
+        `A connection to the fixture server failed: ${request?.code ?? request}, load ${loadavg()[0].toFixed(0)} on ${availableParallelism()} cores`,
+      );
+    }
     if (event === "request") {
       // Whatever goes wrong here, the request is still answered. A flow that finds none of its requests kept
       // records nothing of what it opened, so it's never carried (tests/storyboard/fixtures.ts).

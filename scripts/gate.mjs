@@ -44,7 +44,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { constants } from "node:os";
+import { availableParallelism, constants, loadavg } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { testServerUrl } from "./fresh-database.mjs";
@@ -272,6 +272,17 @@ export function formatTable(results) {
     .join("\n");
 }
 
+/**
+ * What the table says of a command stopped at its limit of `minutes`: with
+ * more running than the machine has cores (the last minute's load average),
+ * that it may be the load, as a check that takes a minute alone can pass a
+ * five-minute limit on a machine that busy.
+ */
+export function limitNote(minutes, load = loadavg()[0], cores = availableParallelism()) {
+  const note = `stopped at its limit of ${minutes}m`;
+  return load > cores ? `${note} with the load at ${Math.round(load)} on ${cores} cores, so perhaps from that` : note;
+}
+
 /** The last `count` lines of a file. */
 export function tail(file, count) {
   return readFileSync(file, "utf8").trimEnd().split("\n").slice(-count).join("\n");
@@ -451,7 +462,7 @@ export function runStep(step, logDir = LOG_DIR, report = () => {}, changed = () 
     };
     child.on("error", (error) => finish(127, error.message));
     child.on("exit", (code, signal) => {
-      if (timedOut) finish(124, `stopped at its limit of ${step.minutes}m`);
+      if (timedOut) finish(124, limitNote(step.minutes));
       else finish(code ?? 128 + constants.signals[signal]);
     });
   });

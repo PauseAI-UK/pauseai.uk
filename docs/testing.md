@@ -1767,7 +1767,9 @@ storyboard builds the site.
 Each command has a time limit, from a minute for the migrations' order to
 thirty for the storyboard. Its output goes to `tmp/gate/<command>.log`, and
 that folder is emptied at the start of each run. A command stopped at its
-limit exits 124, as `timeout` does.
+limit exits 124, as `timeout` does. If the machine's load was over its
+cores then, the table says so, as the load may have stopped it rather than
+the code: run that check again alone.
 
 Once a minute the gate names the commands still running. Once a command's
 log has been quiet for two minutes, the gate also says how long, as that's

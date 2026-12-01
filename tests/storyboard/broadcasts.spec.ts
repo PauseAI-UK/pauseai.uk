@@ -338,7 +338,7 @@ test("An email asking readers to write to their MP", async ({ page, request, flo
   await frame(page, "Not for those with no MP", { window: true });
   story("They put the ask in a part only for those who have an MP.");
   await words.getByText("Could you write to").click();
-  await page.getByRole("button", { name: mailingsCopy.mailingEditor.addOnlyFor }).click();
+  await openBubble(page.getByRole("button", { name: mailingsCopy.mailingEditor.addOnlyFor }));
   const forThoseWithAnMp = page
     .getByRole("group", { name: mailingsCopy.mailingEditor.onlyTitle })
     .getByRole("button", { name: new RegExp(`^${copy.conditions.hasMp}`) });
@@ -1066,11 +1066,12 @@ test("A text with a variant for some", async ({ page, request, flowDatabase }) =
   await page.getByRole("textbox", { name: copy.templateWords }).click();
   await page.keyboard.type("The march is this Saturday at noon. Will you join us?");
   await savedAfter(page, () => page.getByLabel(copy.templateName).fill("March this Saturday"));
-  await page.getByRole("button", { name: mailingsCopy.mailingEditor.addOnlyFor }).click();
-  await page
-    .getByRole("group", { name: mailingsCopy.mailingEditor.onlyTitle })
-    .locator("summary", { hasText: copy.conditions.registeredGroup })
-    .click();
+  await openBubble(page.getByRole("button", { name: mailingsCopy.mailingEditor.addOnlyFor }));
+  await openGroup(
+    page
+      .getByRole("group", { name: mailingsCopy.mailingEditor.onlyTitle })
+      .locator("summary", { hasText: copy.conditions.registeredGroup }),
+  );
   await page.getByLabel(staffVocabulary.filters.narrow).fill("protest");
   await inView(page.getByLabel(staffVocabulary.filters.narrow));
   await frame(page, "Any event, searched", { window: true });
@@ -1132,11 +1133,12 @@ test("A conditional variant on an approved template", async ({ page, request, fl
   await logIn(page, flowDatabase);
   await startFromList(page, TEXT, TEXTABLE);
   await savedAfter(page, () => chooseTemplate(page, "PauseCon room change"));
-  await page.getByRole("button", { name: mailingsCopy.mailingEditor.addOnlyFor }).click();
-  await page
-    .getByRole("group", { name: mailingsCopy.mailingEditor.onlyTitle })
-    .locator("summary", { hasText: copy.conditions.registeredGroup })
-    .click();
+  await openBubble(page.getByRole("button", { name: mailingsCopy.mailingEditor.addOnlyFor }));
+  await openGroup(
+    page
+      .getByRole("group", { name: mailingsCopy.mailingEditor.onlyTitle })
+      .locator("summary", { hasText: copy.conditions.registeredGroup }),
+  );
   await page.getByLabel(staffVocabulary.filters.narrow).fill("protest");
   await savedAfter(page, () =>
     page
@@ -1223,11 +1225,12 @@ test("A text with two variants, written, approved and sent", async ({ page, requ
   story(
     "Then a variant for those who registered, which starts as a copy. They give it the march's picture in place of the map, words of its own, and a reply button in place of the link.",
   );
-  await page.getByRole("button", { name: mailingsCopy.mailingEditor.addOnlyFor }).click();
-  await page
-    .getByRole("group", { name: mailingsCopy.mailingEditor.onlyTitle })
-    .locator("summary", { hasText: copy.conditions.registeredGroup })
-    .click();
+  await openBubble(page.getByRole("button", { name: mailingsCopy.mailingEditor.addOnlyFor }));
+  await openGroup(
+    page
+      .getByRole("group", { name: mailingsCopy.mailingEditor.onlyTitle })
+      .locator("summary", { hasText: copy.conditions.registeredGroup }),
+  );
   await page.getByLabel(staffVocabulary.filters.narrow).fill("protest");
   await savedAfter(page, () =>
     page
