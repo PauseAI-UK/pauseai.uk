@@ -298,9 +298,20 @@ describe("Tabs", () => {
       .toHaveAttribute("href", "/staff/politicians?house=lords");
   });
 
-  it("shows a tab's count after its words, in a pill", async () => {
-    await render(<Tabs label="House" current="" tabs={[{ key: "ticked", label: "Ticked", href: "/x", badge: 4 }]} />);
+  it("shows a tab's count after its words, in a pill, orange, or grey when asked", async () => {
+    await render(
+      <Tabs
+        label="House"
+        current=""
+        tabs={[
+          { key: "ticked", label: "Ticked", href: "/x", badge: 4 },
+          { key: "others", label: "Others", href: "/y", badge: 2, badgeTone: "grey" },
+        ]}
+      />,
+    );
     await expect.element(page.getByRole("link", { name: "Ticked 4" })).toBeVisible();
+    await expect.element(page.getByText("4", { exact: true })).toHaveAttribute("data-tone", "orange");
+    await expect.element(page.getByText("2", { exact: true })).toHaveAttribute("data-tone", "grey");
   });
 });
 

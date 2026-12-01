@@ -67,6 +67,18 @@ describe("WaitingRoom", () => {
     await expect.poll(() => sent.dismiss.mock.calls.length).toBe(1);
   });
 
+  it("counts those to check in orange when they're the viewer's, as the sidebar does, and grey when not", async () => {
+    const { rerender } = await render(
+      <WaitingRoom state="held" people={[exampleHeld]} counts={exampleCounts} actions={actions()} />,
+    );
+    const count = () => page.getByRole("navigation", { name: copy.tabsLabel }).getByText(String(exampleCounts.held));
+    await expect.element(count()).toHaveAttribute("data-tone", "orange");
+    await rerender(
+      <WaitingRoom state="held" people={[exampleHeld]} counts={exampleCounts} yours={false} actions={actions()} />,
+    );
+    await expect.element(count()).toHaveAttribute("data-tone", "grey");
+  });
+
   it("says WhatsApp won't take a reply to someone held who last wrote over a day ago, and offers none", async () => {
     await render(<WaitingRoom state="held" people={[exampleHeld]} counts={exampleCounts} actions={actions()} />);
     await expect.element(page.getByText(replies.windowClosed)).toBeVisible();
@@ -175,7 +187,6 @@ describe("WaitingRoom", () => {
       .element(page.getByText("Thanks! Is there a group that meets in Leeds?", { exact: true }).first())
       .toBeVisible();
     await expect.element(page.getByRole("button", { name: answers.reply })).toBeVisible();
-    await expect.element(page.getByText(copy.strayWhy)).toBeVisible();
     expect(page.getByRole("button", { name: copy.letIn }).elements()).toHaveLength(0);
     await page.getByRole("button", { name: replies.nothing }).click();
     await expect.poll(() => sent.nothing.mock.calls.length).toBe(1);
@@ -198,6 +209,7 @@ describe("WaitingRoom", () => {
       </RefusalPlace>,
     );
     await expect.element(page.getByRole("button", { name: answers.reply })).toBeVisible();
+    await expect.element(page.getByText(copy.strayWhy)).toBeVisible();
     expect(page.getByRole("button", { name: copy.letIn }).elements()).toHaveLength(0);
     await page.getByRole("button", { name: replies.nothing }).click();
     await expect.poll(() => sent.nothing.mock.calls.length).toBe(1);
