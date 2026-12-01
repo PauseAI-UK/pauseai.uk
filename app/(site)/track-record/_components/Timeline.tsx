@@ -13,6 +13,42 @@ export default function Timeline() {
       <div className="container">
         <TimelineList>
           <TimelineEntry
+            id="can-politics-keep-pace-with-ai"
+            month="November"
+            year="2026"
+            title="Can Politics Keep Pace with AI?"
+            dateInTitle
+          >
+            <EntryText>
+              <p>
+                Two days after our March Against AI Extinction, we held a conference at the Palace of Westminster. On 23
+                November, we brought people together to discuss what UK law can do about the risks from the most
+                powerful AI systems.
+              </p>
+              <p>
+                The panel covered how these systems could be used in cyberattacks, what happens if developers lose
+                control of them, and what the UK can learn from legislation elsewhere. The audience then put their
+                questions to the panel.
+              </p>
+              <p>
+                <a className="inline-link" href="https://luma.com/pauseai-conf-nov26" target="_blank" rel="noreferrer">
+                  See the conference programme.
+                </a>
+              </p>
+            </EntryText>
+            <Photos count={1}>
+              <Shot
+                href="/images/parliament-conference-nov-2026/panel.jpg"
+                src="/images/parliament-conference-nov-2026/panel-thumb.jpg"
+                alt="Panellists at microphones in a wood-panelled committee room at the Palace of Westminster"
+                sizes="(max-width: 768px) 100vw, 640px"
+                width={960}
+                height={672}
+              />
+            </Photos>
+          </TimelineEntry>
+
+          <TimelineEntry
             id="march-against-ai-extinction"
             month="November"
             year="2026"
