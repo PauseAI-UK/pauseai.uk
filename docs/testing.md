@@ -983,6 +983,10 @@ order, alongside the others:
     flows, so none finds an open one by its selector instead, but it can't
     tell which buttons open one: pressing one with `click()` is up to the
     flow, and its review, to catch;
+  - `openGroup`: opens a group in a menu by its row, and waits for the
+    scroll that starts. A menu of conditions scrolls the page as a group
+    opens, so a press on a choice before the scroll ends can land on the
+    page under the menu, which closes it;
   - `press`: presses a button once React has taken it over. Use it for the
     first press on a page that has just loaded, where the button submits a
     form (Import now, Save). Pressed before the page has hydrated, the
