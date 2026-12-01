@@ -27,7 +27,7 @@ import { mailingsCopy } from "../mailings/copy";
 import { lettersCopy } from "../letters/copy";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import type { SendingPause } from "@/lib/broadcasts/broadcasts";
-import type { WrittenBroadcast } from "@/lib/broadcasts/drafts.server";
+import type { WrittenBroadcast } from "@/lib/broadcasts/written.server";
 import { BroadcastWaiting, pauseInBrief } from "./BroadcastView";
 import { BroadcastViewExample } from "./BroadcastView.gallery.client";
 

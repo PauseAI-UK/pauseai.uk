@@ -24,13 +24,12 @@ import {
   removeAttachment,
   rescheduleMailing,
   saveDraft,
-  scheduleMailing,
-  sendTestCopy,
   stopMailing,
 } from "./drafts.server";
+import { scheduleMailing, sendTestCopy } from "./draft-sends.server";
 import { politicianAudience } from "./recipients.server";
 import { addTemplate } from "@/tests/broadcast-fixtures";
-import { createBroadcastDraft } from "@/lib/broadcasts/drafts.server";
+import { createBroadcastDraft } from "@/lib/broadcasts/new-draft.server";
 import { mailingsCopy } from "./copy";
 import { watchersOf } from "@/lib/email/watchers.server";
 

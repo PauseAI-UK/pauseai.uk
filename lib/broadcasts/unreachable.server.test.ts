@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { addFollower } from "@/tests/broadcast-fixtures";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { createBroadcastDraft } from "./drafts.server";
+import { createBroadcastDraft } from "./new-draft.server";
 import { forgetUnreachable, markUnreachable, numberBlocks, numberRefusals, unreachable } from "./unreachable.server";
 
 const NUMBER = "+447700900001";

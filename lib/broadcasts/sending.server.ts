@@ -25,8 +25,10 @@ import {
 import { now } from "@/lib/now";
 import type { StoredFilter } from "@/lib/stored-filters";
 import { logChange } from "@/lib/server/audit.server";
-import { ON_VARIANT, SEND_AGAIN, TOPICS_OF } from "./drafts.server";
-import { broadcastEmailChannel, textBackend } from "./channels.server";
+import { ON_VARIANT, SEND_AGAIN } from "./drafts.server";
+import { TOPICS_OF } from "./written.server";
+import { textBackend } from "./channels.server";
+import { broadcastEmailChannel } from "./email-channels.server";
 import { blockedAddresses, supporterAudience } from "./recipients.server";
 import { GOING } from "@/lib/supporters/records.server";
 import { query } from "@/lib/server/db.server";

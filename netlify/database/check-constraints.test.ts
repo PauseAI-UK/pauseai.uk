@@ -16,7 +16,7 @@ import { GUEST_STATUSES } from "@/lib/events/guests";
 import type { mailingChannel } from "@/lib/mailings/channels.server";
 import type { MailingState } from "@/lib/mailings/drafts.server";
 import type { SkipReason } from "@/lib/letters/copy-states";
-import type { WhatsAppVariant } from "@/lib/broadcasts/drafts.server";
+import type { WhatsAppVariant } from "@/lib/broadcasts/written.server";
 import type { AddressSource } from "@/lib/politicians/aliases.server";
 import type { OptOutList, OptOutSource } from "@/lib/supporters/opt-outs.server";
 import type { BroadcastReply } from "@/lib/broadcasts/replies.server";

@@ -9,17 +9,13 @@ import {
   type MailingRecipientValues,
 } from "./doc";
 import { MAX_ATTACHMENT_BYTES } from "./attachments";
-import { scheduleProblems, type ScheduleProblem } from "./schedule";
+import type { ScheduleProblem } from "./schedule";
 import { toHtml, toText } from "@/lib/letters/format";
 import { now } from "@/lib/now";
 import { sendsAt } from "@/lib/staff-time";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
-import { gmailAccount } from "@/lib/email/gmail-accounts.server";
 import { transition } from "@/lib/letters/lifecycle.server";
-import { gmailEmail, mailingChannel, postmarkEmail } from "./channels.server";
-import type { ChannelResult } from "@/lib/letters/channels.server";
-import { politicianAudience, type PoliticianRecipient } from "./recipients.server";
 import type { Attachment } from "@/lib/server/outside-services/postmark.server";
 import type { Choosing } from "@/lib/politicians/filters";
 import {
@@ -35,7 +31,6 @@ import { storedFilter, type Picked, type StoredFilter, type FilterListOf } from 
 import { type Params } from "@/lib/list-params";
 import { sql } from "@/lib/server/sql.server";
 import { checkStoredFilter } from "@/lib/server/stored-filters.server";
-import { politiciansFilterProblems } from "@/lib/politicians/filter-problems.server";
 import { mailingsCopy } from "./copy";
 import { watch } from "@/lib/email/watchers.server";
 
@@ -490,50 +485,6 @@ export async function markCancelled(id: number, db: Queryable): Promise<void> {
 }
 
 /**
- * Schedules a draft at `version`, if nothing stops it: its recipients are
- * fixed, a scheduled PauseAI letter each, keeping the values of its merge
- * fields and the answers they'd given.
- */
-export async function scheduleMailing(
-  id: number,
-  version: number,
-  by: string,
-  channel = mailingChannel("email"),
-): Promise<ScheduleResult> {
-  return transaction(async (db) => {
-    const refused = await lockDraft(id, version, db);
-    if (refused) return { scheduled: false, reason: refused };
-    const mailing = (await getWrittenMailing(id))!;
-    const [audience, unknown] = await Promise.all([
-      politicianAudience(mailing.filter),
-      politiciansFilterProblems(mailing.filter),
-    ]);
-    const problems = scheduleProblems({
-      ...mailing,
-      recipients: audience.recipients.length,
-      lacking: audience.fields.filter((field) => field.lacking).map((field) => field.id),
-      unknown,
-      sends: Boolean(channel?.sendsMailings),
-      connected: Boolean(mailing.sentFrom && (await gmailAccount(mailing.sentFrom))),
-    });
-    if (problems.length) return { scheduled: false, problems };
-    await markScheduled(id, db);
-    await query(
-      `WITH r AS (SELECT * FROM json_to_recordset($2::json) AS r (id bigint, "values" json, meets json)),
-         l AS (INSERT INTO letters (kind, notable_person_id, status) SELECT 'pauseai', r.id, 'scheduled' FROM r
-               RETURNING id, notable_person_id)
-       INSERT INTO letters_from_pauseai (id, mailing_id, merge_values)
-       SELECT l.id, $1, json_build_object('values', r."values", 'meets', r.meets) FROM l JOIN r ON r.id = l.notable_person_id`,
-      [id, JSON.stringify(audience.recipients.map((r) => ({ id: r.id, values: r.values, meets: r.meets })))],
-      db,
-    );
-    await logChange(by, "schedule mailing", { id, recipients: audience.recipients.length }, db);
-    await watch({ mailing: id }, by, "scheduled", db);
-    return { scheduled: true };
-  });
-}
-
-/**
  * Stops a mailing: a scheduled one becomes a draft again, its recipients
  * let go; one sending sends no more. Says whether it stopped.
  */
@@ -592,29 +543,4 @@ export async function rescheduleMailing(id: number, dueAt: Date, by: string): Pr
 export function emailFor(mailing: Pick<WrittenMailing, "subject" | "body">, recipient: MailingRecipientValues) {
   const letter = letterFor(mailing.body, recipient);
   return { subject: mailing.subject, html: toHtml(letter), text: toText(letter) };
-}
-
-/**
- * Sends `to`, an address a staff member gave, one recipient's email of a
- * mailing, as that recipient would get it, attachments and all, whatever
- * the recipient's permissions, addressed to the recipient's name at `to`:
- * by the Gmail it's sent from, in its From name or with none the name the
- * Gmail sends as, as the mailing will go, if that's connected; otherwise by Postmark,
- * from the test copy's own name.
- */
-export async function sendTestCopy(
-  mailing: WrittenMailing,
-  recipient: MailingRecipientValues & Pick<PoliticianRecipient, "name">,
-  to: string,
-): Promise<ChannelResult> {
-  const email = emailFor(mailing, recipient);
-  const gmail = mailing.sentFrom ? await gmailAccount(mailing.sentFrom) : undefined;
-  // From the Gmail, as the mailing will be: in its From name, or with none, the name the Gmail sends as.
-  const from = gmail
-    ? { name: mailing.fromName || gmail.name, address: gmail.email }
-    : { name: mailingsCopy.mailingPages.testFromName, address: to };
-  return (gmail ? gmailEmail : postmarkEmail).send(
-    { from, to: { name: recipient.name, address: to }, ...email, attachments: await attachmentsOf(mailing.id) },
-    "mailing-test",
-  );
 }

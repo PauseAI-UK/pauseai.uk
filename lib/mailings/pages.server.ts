@@ -5,7 +5,6 @@ import type { MailingChoice } from "./fields";
 import type { MailingRecipientValues } from "./doc";
 import { listAsks, type Ask } from "@/lib/asks/records.server";
 import { gmailAccounts, type GmailAccount } from "@/lib/email/gmail-accounts.server";
-import { mailingChannel } from "./channels.server";
 import {
   choosingFor,
   getWrittenMailing,
@@ -100,7 +99,9 @@ async function writerData(filter: StoredFilter, me: string): Promise<WriterData>
     // Never the letters inbox, which sends supporters' letters and nothing else.
     senders: senders.filter((sender) => !isLettersInboxAddress(sender.email)),
     me,
-    sends: Boolean(mailingChannel("email")?.sendsMailings),
+    // A mailing goes by the sender's Gmail, which sends mailings (mailingChannel in ./channels.server.ts, which
+    // the page's test checks against): written here, so that the lists this loads don't reach what sends.
+    sends: true,
   };
 }
 

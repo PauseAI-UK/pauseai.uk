@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Tag from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
-import type { WrittenBroadcast } from "@/lib/broadcasts/drafts.server";
+import type { WrittenBroadcast } from "@/lib/broadcasts/written.server";
 import type { LinkCard } from "@/lib/broadcasts/link-card";
 import type { BroadcastPageData, BroadcastSummary, MessageRecipient } from "@/lib/broadcasts/pages.server";
 import { filtersPath, pageParam, type Params } from "@/lib/list-params";
