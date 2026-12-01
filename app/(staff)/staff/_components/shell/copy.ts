@@ -41,8 +41,8 @@ export const shellCopy = {
     logout: "Log out",
     // Beside a page, how many notifications wait on it, for a screen reader: theirs, and everyone else's.
     waiting: {
-      yours: (n: number) => `⁂ ${count(n, "of yours waits", "of yours wait")}`,
-      others: (n: number) => `⁂ ${count(n, "of others' waits", "of others' wait")}`,
+      yours: (n: number) => `${count(n, "of yours waits", "of yours wait")}`,
+      others: (n: number) => `${count(n, "of others' waits", "of others' wait")}`,
     },
   },
   // Over any page whose button called the server after a deploy that renamed, moved or removed what it calls.
