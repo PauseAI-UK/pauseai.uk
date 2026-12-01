@@ -8,7 +8,7 @@ A branch covered only when a timer or a connection happens to go one way passes 
 
 ## Fix
 
-Run `npm run coverage:timing -- --runs 6 --at-once 2` nightly in CI, failing on any count that's none in one run and some in another, so each one found gets a test that reaches it on purpose. It's a change to `.github/workflows/`, which a maintainer pushes (`ci-workflow-pushes.md`).
+Run `npm run coverage:timing -- --runs 6 --at-once 2` nightly in CI, failing on any count that's none in one run and some in another, so each one found gets a test that reaches it on purpose. It's a change to `.github/workflows/`, which a maintainer pushes (AGENTS.md, "A pull request's life").
 
 ## Hits
 

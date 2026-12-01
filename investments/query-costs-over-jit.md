@@ -8,7 +8,7 @@ CI's Postgres compiles any query the planner prices over 100,000 before running 
 
 ## Fix
 
-1. Run `npm run query-costs` in CI, or as a lane of the gate, failing on any query over the threshold. It takes about as long as the node tests. CI's part is a change to `.github/workflows/`, which a maintainer pushes (`ci-workflow-pushes.md`).
+1. Run `npm run query-costs` in CI, or as a lane of the gate, failing on any query over the threshold. It takes about as long as the node tests. CI's part is a change to `.github/workflows/`, which a maintainer pushes (AGENTS.md, "A pull request's life").
 2. Give the storyboard's fixture server the same `PGOPTIONS`, and list what its flows ran over the threshold.
 
 ## Hits

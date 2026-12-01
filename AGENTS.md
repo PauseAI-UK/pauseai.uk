@@ -81,6 +81,7 @@ A title, then what the change does and why, in plain words, as short paragraphs.
 - When the PR has a conflict with main, rebase onto `origin/main` soon, check the migrations' numbers against main's, rerun the fast checks and push with `--force-with-lease`.
 - Mark it ready (`gh pr ready`) as soon as you're happy with it, and say so: don't ask whether to. You needn't wait for the gate, for CI, or for a review of every flow, if the frames of what changed look right. CI blocks the merge anyway; say what's red and why.
 - After the frames have been looked at, a rebase or a change no one would see (a test, a fix with no visible change) needs no local review: push and let CI's storyboard run the flows it reaches.
+- GitHub refuses a push that changes `.github/workflows/` from an agent's token, as it lacks the `workflow` scope. GitHub refuses the whole push, so keep such a change in the branch's last commit, push the commits before it (`git push origin HEAD~1:<branch>`), and tell the person you're working with, who pushes the rest.
 - Never merge a PR, and never push to main.
 
 ## A bug is reproduced before it's fixed
