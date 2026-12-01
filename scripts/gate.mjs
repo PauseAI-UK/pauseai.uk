@@ -12,7 +12,9 @@
 // checked to come after main's (scripts/migration-order.mjs). If one fails, the gate
 // stops there. Then what .github/workflows/ci.yml runs, in parallel lanes as
 // CI's jobs are: the types then the storyboard (both write .next), the tests with coverage, the linters and the
-// placeholder check one after another, and the backup Worker's package. Not
+// placeholder check one after another, and the backup Worker's package. On a
+// machine with few cores or already busy, the storyboard waits for the rest
+// instead (busyReason). Not
 // `next build`: the storyboard builds the site. Nothing is fetched;
 // origin/main is as last fetched. `npm test` and the storyboard use the
 // checkout's own Postgres, and the backup Worker's tests one of the gate's
@@ -96,12 +98,13 @@ export function changedFiles(outputs, exists = existsSync) {
 
 /**
  * A command the gate runs: `id` names its log, `minutes` is its limit,
- * `required` skips the rest of its lane when it fails, and `skip` says why
+ * `required` skips the rest of its lane when it fails, `needs` names a step
+ * it's skipped without, whatever lane or phase that's in, and `skip` says why
  * it isn't run at all. `postgres` marks one whose tests make databases, to
  * run on the gate's own Postgres, and `env` is what it adds to the
  * environment (`withEnv`).
  *
- * @typedef {{ id: string, label: string, command: string, args: string[], minutes: number, cwd?: string, required?: boolean, skip?: string, postgres?: boolean, env?: Record<string, string> }} Step
+ * @typedef {{ id: string, label: string, command: string, args: string[], minutes: number, cwd?: string, required?: boolean, needs?: string, skip?: string, postgres?: boolean, env?: Record<string, string> }} Step
  */
 
 /** @returns {Step} */
@@ -192,26 +195,45 @@ export const PICTURING = [
   "scripts/storyboard-determinism.mjs",
 ];
 
+/** The fewest cores on which the storyboard runs beside the tests and linters. */
+export const CORES_FOR_ALL_AT_ONCE = 16;
+
 /**
- * What CI runs, as one phase of lanes run at once; and, after the
- * storyboard, when `files` (those changed) include one of PICTURING, the
- * check that no gallery frame depends on where it's drawn
+ * Why the storyboard should wait for the tests and linters, or undefined if
+ * it can run beside them: a machine with few cores, or one already busy
+ * (the last minute's load average over half its cores). The storyboard,
+ * tests and linters at once can take the load to several times the cores,
+ * and then each passes its limit on checks that pass alone.
+ */
+export function busyReason(load = loadavg()[0], cores = availableParallelism()) {
+  if (cores < CORES_FOR_ALL_AT_ONCE) return `only ${cores} cores`;
+  if (load > cores / 2) return `the load is already ${Math.round(load)} on ${cores} cores`;
+  return undefined;
+}
+
+/**
+ * What CI runs, as lanes run at once; and, after the storyboard, when
+ * `files` (those changed) include one of PICTURING, the check that no
+ * gallery frame depends on where it's drawn
  * (scripts/storyboard-determinism.mjs). CI doesn't run that: it takes no
- * pictures.
+ * pictures. The storyboard needs the types to pass. On a `busy` machine
+ * (`busyReason`) it's a phase of its own, after the rest.
  *
- * @param {{ storyboard: boolean }} options
+ * @param {{ storyboard: boolean, busy?: boolean }} options
  * @param {string[]} [files]
  * @returns {Step[][][]}
  */
-export function slowPlan({ storyboard }, files = []) {
+export function slowPlan({ storyboard, busy = false }, files = []) {
   const picturing = files.some((file) => PICTURING.includes(file));
+  const flows = storyboard
+    ? [
+        { ...npm("storyboard", ["run", "storyboard", "--", "--no-open"], 30), needs: "typecheck" },
+        ...(picturing ? [{ ...npm("determinism", ["run", "storyboard:determinism"], 20), needs: "typecheck" }] : []),
+      ]
+    : [];
   return [
     [
-      [
-        npm("typecheck", ["run", "typecheck"], 5, { required: true }),
-        ...(storyboard ? [npm("storyboard", ["run", "storyboard", "--", "--no-open"], 30)] : []),
-        ...(storyboard && picturing ? [npm("determinism", ["run", "storyboard:determinism"], 20)] : []),
-      ],
+      [npm("typecheck", ["run", "typecheck"], 5), ...(busy ? [] : flows)],
       [npm("test", ["test"], 15)],
       [
         npm("lint", ["run", "lint"], 5),
@@ -226,6 +248,7 @@ export function slowPlan({ storyboard }, files = []) {
         npm("backup-typecheck", ["run", "typecheck"], 3, { cwd: "backup" }),
       ],
     ],
+    ...(busy && flows.length ? [[flows]] : []),
   ];
 }
 
@@ -512,25 +535,30 @@ export function runStep(step, logDir = LOG_DIR, report = () => {}, changed = () 
 /**
  * Runs each phase's lanes at once, each lane's steps one after another, the
  * phases in turn. A lane stops at a failed required step, the rest of it
- * marked as skipped.
+ * marked as skipped, and a step whose `needs` ran and failed is skipped too.
+ * One whose `needs` isn't in the plan, as `--only` left it out, runs.
  *
  * @param {Step[][][]} phases
  * @returns {Promise<Result[]>}
  */
 export async function runPlan(phases, logDir = LOG_DIR, report = () => {}, changed = () => {}) {
   const results = [];
+  /** The label of each step that failed, by its id. */
+  const failures = new Map();
   for (const lanes of phases) {
     const done = await Promise.all(
       lanes.map(async (lane) => {
         const laneResults = [];
         let failed;
         for (const step of lane) {
-          if (failed) {
+          const blocked = failed ?? (step.needs ? failures.get(step.needs) : undefined);
+          if (blocked) {
             changed(step, "skipped");
-            laneResults.push({ step, code: null, ms: 0, note: `skipped: ${failed} failed` });
+            laneResults.push({ step, code: null, ms: 0, note: `skipped: ${blocked} failed` });
             continue;
           }
           const result = await runStep(step, logDir, report, changed);
+          if (result.code !== 0) failures.set(step.id, step.label);
           laneResults.push(result);
           if (step.required && result.code !== 0) failed = step.label;
         }
@@ -584,7 +612,11 @@ async function main(args) {
 
   const pick = (phases) => (options.only ? onlyGroups(phases, options.only) : phases);
   const fast = pick(fastPlan(files));
-  let slow = pick(options.fast ? [] : slowPlan(options, files));
+  // Measured before the gate adds to it.
+  const busy = busyReason();
+  let slow = pick(options.fast ? [] : slowPlan({ ...options, busy: Boolean(busy) }, files));
+  if (busy && slow.flat(2).some((step) => step.id === "storyboard"))
+    console.log(`Gate: the storyboard runs after the tests and linters, as ${busy}.`);
   const status = statusWriter([...fast, ...slow].flat(2), commit, undefined, kept);
 
   if (options.only) console.log(`Gate: only ${options.only.join(", ")}`);

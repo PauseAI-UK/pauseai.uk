@@ -1756,6 +1756,13 @@ mistake. `--fast` stops after them anyway.
 - the four linters, then `npm run placeholders`, one after another;
 - the backup Worker's `npm ci`, tests and types.
 
+On a machine with fewer than sixteen cores, or one whose load is already over
+half its cores when the gate starts, such as one serving a branch, the
+storyboard waits instead until the other lanes are done
+(`busyReason` in `scripts/gate.mjs`), and the gate says why. All of them at
+once can take the load to several times the cores, and then checks that
+pass alone stop at their limits.
+
 `npm test` and the storyboard use the checkout's own Postgres ("Where
 Postgres is", above). The backup Worker's tests run on one of the gate's
 own, made the same way, started for the run and thrown away after it, so
@@ -1764,8 +1771,8 @@ names a server, or the gate's own won't start, they use the checkout's,
 and the gate says so. A gate that was killed leaves its server running;
 the next gate stops it.
 
-A lane stops at a failed `typecheck` or backup `npm ci`, as what follows
-needs it. Each linter runs whether or not the one before it passed. A
+The storyboard is skipped after a failed `typecheck`, and the rest of the
+backup lane after a failed backup `npm ci`, as each needs it. Each linter runs whether or not the one before it passed. A
 branch with placeholder copy fails `npm run placeholders` alone, so the
 table still shows whether its tests and coverage pass.
 `--no-storyboard` leaves the storyboard out, for use while making changes.

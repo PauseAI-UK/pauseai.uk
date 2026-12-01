@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  busyReason,
   changedFiles,
   fastPlan,
   formatDuration,
@@ -173,6 +174,14 @@ describe("slowPlan", () => {
   it("leaves out the storyboard when asked", () => {
     const [[types]] = slowPlan({ storyboard: false });
     expect(types.map((step) => step.id)).toEqual(["typecheck"]);
+    expect(slowPlan({ storyboard: false, busy: true })).toHaveLength(1);
+  });
+
+  it("on a busy machine, runs the storyboard after the rest, still needing the types", () => {
+    const [first, after] = slowPlan({ storyboard: true, busy: true }, ["tests/storyboard/frame.ts"]);
+    expect(first[0].map((step) => step.id)).toEqual(["typecheck"]);
+    expect(after).toEqual([[expect.objectContaining({ id: "storyboard", needs: "typecheck" }), expect.anything()]]);
+    expect(after[0][1]).toMatchObject({ id: "determinism", needs: "typecheck" });
   });
 
   it("marks the backup tests alone to run on the gate's own Postgres, as the rest use the checkout's", () => {
@@ -380,6 +389,13 @@ describe("runStep", () => {
     );
   });
 
+  it("holds the storyboard back on a machine with few cores, or one already busy", () => {
+    expect(busyReason(3, 32)).toBeUndefined();
+    expect(busyReason(16.6, 32)).toBe("the load is already 17 on 32 cores");
+    expect(busyReason(0, 14)).toBe("only 14 cores");
+    expect(typeof busyReason()).not.toBe("number");
+  });
+
   it("gives 128 and the signal's number for a command a signal stopped", async () => {
     const result = await runStep(node("killed", "process.kill(process.pid, 'SIGKILL')"), logDir());
     expect(result.code).toBe(128 + 9);
@@ -427,6 +443,27 @@ describe("runPlan", () => {
     ]);
     expect(passed(results)).toBe(false);
     expect(passed(results.slice(3))).toBe(true);
+  });
+
+  it("skips a step whose needs failed in an earlier phase, and runs one whose needs isn't in the plan", async () => {
+    const results = await runPlan(
+      [
+        [[node("types", "process.exit(2)")], [node("test", "")]],
+        [
+          [
+            { ...node("storyboard", ""), needs: "types" },
+            { ...node("alone", ""), needs: "left-out" },
+          ],
+        ],
+      ],
+      mkdtempSync(join(tmpdir(), "gate-")),
+    );
+    expect(results.map(({ step, code, note }) => [step.id, code, note])).toEqual([
+      ["types", 2, undefined],
+      ["test", 0, undefined],
+      ["storyboard", null, "skipped: types failed"],
+      ["alone", 0, undefined],
+    ]);
   });
 
   it("says how each step stands as it goes, one left out after a failed required step as skipped", async () => {
