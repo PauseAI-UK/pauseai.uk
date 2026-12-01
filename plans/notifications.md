@@ -344,8 +344,11 @@ understood, an event to tag, press finds, and a Gmail disconnected
    them. _Done when_ `notifyStaff()` is gone, and every flow that shows a
    staff email shows it reaching the right people.
 3. **What you deal with, and what reaches you.** `deals_with`,
-   `notification_settings`, Your account and the Accounts column. _Done
-   when_ nothing emails the notification inbox and `NOTIFICATION_INBOX` is
-   gone.
+   `notification_settings`, Your account and the Accounts column. Someone
+   can deal with a category only if they can open the page of every kind
+   in it, and losing a permission takes away the categories it gave, so
+   nothing is emailed to someone who couldn't open its page; a category
+   nobody with the permission deals with goes to the admins. _Done when_
+   nothing emails the notification inbox and `NOTIFICATION_INBOX` is gone.
 4. **Later, each if still wanted.** Discord. Browser notifications, with a
    table of each browser someone allowed.
