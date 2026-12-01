@@ -8,6 +8,7 @@ import { type ErrorKind, isBrowserKind, steadyPath, steadyWords } from "./error-
 import { browserVersionOf } from "@/lib/user-agent";
 import { config } from "@/lib/server/config.server";
 import { query } from "@/lib/server/db.server";
+import { inFlowDatabase } from "@/lib/server/flow-database.server";
 import { notify } from "@/lib/email/notify.server";
 import { errorSeenKind } from "./error-notifications.server";
 import type { ReportedProblem } from "@/lib/problems";
@@ -178,14 +179,17 @@ async function tell(id: number, happening: Happening): Promise<void> {
  */
 async function keep(happening: Happening): Promise<void> {
   if (config.nodeEnv === "development") return;
-  await keeping.run(true, async () => {
-    try {
-      const id = await count(happening);
-      if (id !== undefined) await tell(id, happening);
-    } catch (error) {
-      problem(serverProblems.errorNotKept(), error);
-    }
-  });
+  // Named once, as Next may end the request's scope while the error is kept.
+  await inFlowDatabase(() =>
+    keeping.run(true, async () => {
+      try {
+        const id = await count(happening);
+        if (id !== undefined) await tell(id, happening);
+      } catch (error) {
+        problem(serverProblems.errorNotKept(), error);
+      }
+    }),
+  );
 }
 
 /** Keeps an error the server threw: Next's onRequestError (instrumentation.ts). */

@@ -1,4 +1,5 @@
 import "server-only";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { FLOW_DATABASE_COOKIE, FLOW_DATABASE_PREFIX } from "@/lib/server/fixtures/fixture-env.mjs";
 
 // In a fixture build (DATA_FIXTURES=1), the storyboard gives each flow its
@@ -8,8 +9,16 @@ import { FLOW_DATABASE_COOKIE, FLOW_DATABASE_PREFIX } from "@/lib/server/fixture
 
 const FLOW_DATABASE = new RegExp(`^${FLOW_DATABASE_PREFIX}\\w+$`);
 
-/** The database this request's storyboard cookie names, if it's one a flow may use. */
+/** The database named for work that may outlast its request (inFlowDatabase), "" for none. */
+const named = new AsyncLocalStorage<string>();
+
+/**
+ * The database this request's storyboard cookie names, if it's one a flow
+ * may use; inside inFlowDatabase(), the one named as it began.
+ */
 export async function flowDatabase(): Promise<string | undefined> {
+  const pinned = named.getStore();
+  if (pinned !== undefined) return pinned || undefined;
   try {
     const { cookies } = await import("next/headers");
     const value = (await cookies()).get(FLOW_DATABASE_COOKIE)?.value;
@@ -18,4 +27,13 @@ export async function flowDatabase(): Promise<string | undefined> {
     // Outside a request: a unit test, or the build.
     return undefined;
   }
+}
+
+/**
+ * Runs `work` with the flow's database named once, as it begins, so all of
+ * it reaches the same one: work that goes on after its response, such as
+ * keeping an error, can find the request's cookies gone partway.
+ */
+export async function inFlowDatabase<T>(work: () => Promise<T>): Promise<T> {
+  return named.run((await flowDatabase()) ?? "", work);
 }

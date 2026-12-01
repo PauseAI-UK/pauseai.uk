@@ -581,7 +581,7 @@ test("A text on new words", async ({ page, request, flowDatabase }) => {
   await frame(page, "Rejected, and what to do");
   story("The list says so too, until the words go for approval again or a template is chosen.");
   await page.goto(`${BASE}/staff/broadcasts`);
-  await expect(page.getByText(copy.standing.rejected)).toBeVisible();
+  await expect(page.getByText(copy.standing.rejected, { exact: true })).toBeVisible();
   await frame(page, "The list, the draft WhatsApp rejected");
 });
 
