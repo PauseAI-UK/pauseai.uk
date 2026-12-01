@@ -95,6 +95,19 @@ async function renderWriter(props: Partial<Parameters<typeof BroadcastWriter>[0]
 
 const button = (name: string | RegExp) => page.getByRole("button", { name });
 
+/**
+ * Presses a button from the keyboard once it shows: focused, then Enter. A
+ * pointer press goes to wherever the button was when it was aimed, so with
+ * the page still moving under it, it can land on what's there instead (the
+ * preview, or the page itself), which closes a menu or puts a confirming
+ * button back.
+ */
+const pressByKey = async (target: ReturnType<typeof button>) => {
+  await expect.element(target).toBeVisible();
+  (target.element() as HTMLElement).focus();
+  await userEvent.keyboard("{Enter}");
+};
+
 /** A text's words, plain, on one line. */
 const saying = (text: string): MailingDoc => ({
   type: "doc",
@@ -818,7 +831,7 @@ describe("BroadcastWriter, by text", () => {
   const words = () => page.getByRole("button", { name: new RegExp(`^${copy.templateLabel}: `) });
   const pick = async (name: string) => {
     await words().click();
-    await page.getByRole("button", { name, exact: true }).click();
+    await pressByKey(page.getByRole("button", { name, exact: true }));
     // A template titles the page; new words open their editor, with its hint.
     const chosen =
       name === copy.newTemplate ? page.getByText(copy.newTemplateHint) : page.getByRole("heading", { name, level: 1 });
@@ -972,7 +985,7 @@ describe("BroadcastWriter, by text", () => {
     const refreshes = navigation.refreshes;
     await button(copy.deleteTemplate).click();
     expect(actions.deleteTemplate).not.toHaveBeenCalled();
-    await button(staffVocabulary.deleteItShort).click();
+    await pressByKey(button(staffVocabulary.deleteItShort));
     await vi.waitFor(() => expect(actions.deleteTemplate).toHaveBeenCalledWith(6), WAIT);
     // Saved with nothing written before it went.
     expect(actions.save.mock.calls.at(-1)![2]).toMatchObject({
@@ -996,7 +1009,7 @@ describe("BroadcastWriter, by text", () => {
     actions.save.mockRejectedValue(new Error("offline"));
     const refreshes = navigation.refreshes;
     await button(copy.deleteTemplate).click();
-    await button(staffVocabulary.deleteItShort).click();
+    await pressByKey(button(staffVocabulary.deleteItShort));
     await expect.poll(() => actions.save.mock.calls.at(-1)?.[2], WAIT).toMatchObject({ textVersion: null });
     await new Promise((resolve) => setTimeout(resolve, 300));
     expect(actions.deleteTemplate).not.toHaveBeenCalled();
@@ -1013,20 +1026,20 @@ describe("BroadcastWriter, by text", () => {
       actions.deleteTemplate.mockResolvedValueOnce({ ok: false, reason: answer });
       await pick(thanks);
       await button(copy.deleteTemplate).click();
-      await button(staffVocabulary.deleteItShort).click();
+      await pressByKey(button(staffVocabulary.deleteItShort));
       await expect.element(page.getByRole("alert")).toHaveTextContent(words);
     }
     // The action itself broke.
     actions.deleteTemplate.mockRejectedValueOnce(thrown());
     await pick(thanks);
     await button(copy.deleteTemplate).click();
-    await button(staffVocabulary.deleteItShort).click();
+    await pressByKey(button(staffVocabulary.deleteItShort));
     await expect.element(page.getByRole("alert")).toHaveTextContent(copy.deleteRefused.failed);
     // The site has changed under the page: the page says so (SiteUpdated), not here.
     actions.deleteTemplate.mockRejectedValueOnce(gone());
     await pick(thanks);
     await button(copy.deleteTemplate).click();
-    await button(staffVocabulary.deleteItShort).click();
+    await pressByKey(button(staffVocabulary.deleteItShort));
     await expect.element(page.getByText(mailingsCopy.mailingPages.savePill.outdated)).toBeInTheDocument();
     await expect.element(page.getByText(copy.deleteRefused.failed)).not.toBeInTheDocument();
   });
@@ -1061,7 +1074,7 @@ describe("BroadcastWriter, by text", () => {
     await expect.element(words()).toBeDisabled();
     await button(copy.discardTemplate).click();
     expect(page.getByLabelText(copy.templateName).query()).not.toBeNull();
-    await button(staffVocabulary.deleteItShort).click();
+    await pressByKey(button(staffVocabulary.deleteItShort));
     await expect.element(words()).toBeEnabled();
     await expect.element(words()).toHaveAccessibleName(`${copy.templateLabel}: ${copy.pickTemplate}`);
     expect(page.getByLabelText(copy.templateName).query()).toBeNull();
@@ -1433,7 +1446,7 @@ describe("BroadcastWriter, a text's top, buttons and second version", () => {
   const words = () => page.getByRole("button", { name: new RegExp(`^${copy.templateLabel}: `) });
   const pick = async (name: string) => {
     await words().click();
-    await page.getByRole("button", { name, exact: true }).click();
+    await pressByKey(page.getByRole("button", { name, exact: true }));
   };
   const preview = () => page.getByLabelText(/^4/);
   const kind = (name: string) => page.getByRole("radio", { name });

@@ -9,6 +9,7 @@ import {
   formatTable,
   groupState,
   keptStates,
+  limitNote,
   onlyGroups,
   parseArgs,
   passed,
@@ -318,7 +319,15 @@ describe("runStep", () => {
 
   it("stops a command at its limit, exiting 124 as timeout does", async () => {
     const result = await runStep(node("hangs", "setInterval(() => {}, 1000)", { minutes: 0.005 }), logDir());
-    expect(result).toMatchObject({ code: 124, note: "stopped at its limit of 0.005m" });
+    expect(result.code).toBe(124);
+    expect(result.note).toMatch(/^stopped at its limit of 0.005m/);
+  });
+
+  it("says a command stopped at its limit may have been slowed by the load, when the load is over the cores", () => {
+    expect(limitNote(5, 3, 14)).toBe("stopped at its limit of 5m");
+    expect(limitNote(5, 97.6, 14)).toBe(
+      "stopped at its limit of 5m with the load at 98 on 14 cores, so perhaps from that",
+    );
   });
 
   it("gives 128 and the signal's number for a command a signal stopped", async () => {

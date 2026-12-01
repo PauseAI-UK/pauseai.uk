@@ -24,6 +24,7 @@ export function slowPlan(options: { storyboard: boolean }, files?: string[]): St
 export function withEnv(phases: Step[][][], env: Record<string, string>): Step[][][];
 export function formatDuration(ms: number): string;
 export function formatTable(results: Result[]): string;
+export function limitNote(minutes: number, load?: number, cores?: number): string;
 export function tail(file: string, count: number): string;
 export function groupState(states: State[]): "waiting" | "running" | "passed" | "failed";
 export function onlyGroups(phases: Step[][][], groups: string[]): Step[][][];

@@ -61,7 +61,10 @@ const STILL_POLLS = 6;
  * client-side navigation the page can show before its stylesheets arrive.
  * And it has held still for STILL_POLLS polls in a row: the same scroll, the
  * same height, no change to the DOM, and no animation or transition under
- * way (one that repeats for ever, a spinner's, doesn't count). On a busy
+ * way (one that repeats for ever, a spinner's, doesn't count), and no save
+ * that a SaveState says is going: a frame taken as one ends shows Saving on
+ * one run and Saved on the next. One the flow holds the site's answer to
+ * on purpose says Calculating, which this doesn't wait for. On a busy
  * machine what a step sets going can start late, a smooth scroll, a scroll
  * the browser restores after a reload, a sticky bar an IntersectionObserver
  * shows or hides once it notices a scroll, and a shorter wait catches the
@@ -95,9 +98,12 @@ export async function atRest(page: Page): Promise<void> {
           w.__rest = rest;
         }
         const s = w.__rest;
-        const moving = document
-          .getAnimations()
-          .some((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity);
+        const moving =
+          document
+            .getAnimations()
+            .some((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity) ||
+          // A save under way (ui/SaveState) turns to Saved, or not, as soon as the site answers.
+          document.querySelector('[data-state="saving"]') !== null;
         // The page's height to a fraction of a pixel: scrollHeight is whole,
         // so a part that is still growing by less than a pixel didn't change
         // it, and a frame caught what's below it a pixel off.

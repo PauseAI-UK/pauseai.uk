@@ -12,14 +12,16 @@ response broken partway is unlikely. A request sent on a kept-alive socket
 just as the server closes it would do this (Node closes idle ones after 5
 seconds, and `next start` keeps that unless given `--keepAliveTimeout`), but
 a script timing Playwright's request client across that edge, 21 times, saw
-no reset.
+no reset; nor did 500 requests, 20 at once, each after an idle gap within 5ms
+either side of a server's 200ms keep-alive timeout. So the keep-alive race is
+unlikely to be it.
 
 ## Fix
 
-Find what resets it first: run the storyboard's server with
-`--keepAliveTimeout` well over a flow's longest idle gap
-(`scripts/serve-fixture.mjs`) and see whether the reset stops, or catch one
-with the server's socket errors logged.
+Find what resets it first. The fixture server now logs each connection that
+fails, with the machine's load (`scripts/record-requests.mjs`): at the next
+reset, read the `[WebServer]` lines around it. If there are none, the server
+never saw the connection fail, which points at the client or the machine.
 
 ## Hits
 
