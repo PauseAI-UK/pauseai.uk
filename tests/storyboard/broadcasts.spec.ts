@@ -2148,7 +2148,7 @@ test("An answer written in Gmail", async ({ page, request, flowDatabase }) => {
 
 test("Replies waiting on two broadcasts", async ({ page, request, flowDatabase }) => {
   story(
-    "Replies to two broadcasts wait for staff: two to an email, one to a text. The next sending run counts them, and on Broadcasts each wears a pill saying replies wait, while the sidebar counts all three beside Broadcasts. They're grey, as the staff member watches neither.",
+    "Replies to two broadcasts wait for staff: two to an email, one to a text. The next sending run counts them. Jo made both and watches them, not this staff member, so on Broadcasts their strips fold into one grey strip saying they're Jo's, and the sidebar counts all three beside Broadcasts in grey.",
   );
   await importLuma(request, BASE);
   const email = addSent(flowDatabase, "email", "Thank you for marching");
@@ -2170,14 +2170,16 @@ test("Replies waiting on two broadcasts", async ({ page, request, flowDatabase }
   await runSending(request);
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/broadcasts`);
-  // Nobody watches either, so they show to everyone, in grey.
-  await expect(page.getByRole("list", { name: emailPages.notificationStrips.label }).getByRole("listitem")).toHaveCount(
-    2,
-  );
+  const strips = emailPages.notificationStrips;
+  await expect(page.getByText(strips.others.summary(false, ["jo@pauseai.uk"]))).toBeVisible();
   await expect(
     page.getByRole("img", { name: shellCopy.nav.waiting.others(3), includeHidden: true }).first(),
   ).toBeAttached();
-  await frame(page, "Broadcasts, a strip for each with replies waiting");
+  await frame(page, "Broadcasts, Jo's replies folded");
+  story("Show opens them, a strip each, for whoever covers for Jo.");
+  await page.getByText(strips.others.show).click();
+  await expect(page.getByRole("list", { name: strips.others.label }).getByRole("listitem")).toHaveCount(2);
+  await frame(page, "Broadcasts, Jo's replies shown");
   story("The text's page, at its copies to look at, has the one reply waiting.");
   await page.goto(`${BASE}/staff/broadcasts/${text.id}?tab=look`);
   await frame(page, "The text's replies to look at");

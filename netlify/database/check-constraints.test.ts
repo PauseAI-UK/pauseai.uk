@@ -116,6 +116,8 @@ const LISTED: Record<string, readonly string[]> = {
     "AUTHENTICATION",
   ]),
   "notable_people.status": PERSON_STATUSES,
+  // How a notification ended (lib/email/notify.server.ts): done, by what finished it, or dismissed, as news.
+  "notifications.ended_how": ["dismissed", "done"],
   "opt_outs.way": WAYS,
   "opt_outs.list": every<OptOutList>()(["newsletter", "events", "volunteering", "bulk", "all"]),
   "opt_outs.source": every<OptOutSource>()([
