@@ -7,6 +7,7 @@ import { staffClock, staffTime } from "@/lib/staff-time";
 import Actions from "@/components/ui/Actions";
 import { Muted } from "@/components/ui/Text";
 import IconText from "../ui/IconText";
+import fold from "../ui/FoldArrow.module.css";
 import styles from "./RunBox.module.css";
 import { jobsCopy } from "./copy";
 import { StaffSentence } from "../ui/StaffMember";
@@ -102,7 +103,7 @@ export default function RunBox({ run, summary, open, actions, variant = "row", c
     <section className={styles.run} aria-label={String(run.at)}>
       {detail ? (
         <details open={open}>
-          <summary className={styles.row}>{head}</summary>
+          <summary className={`${fold.handle} ${styles.row}`}>{head}</summary>
           <div className={styles.under}>{detail}</div>
         </details>
       ) : (

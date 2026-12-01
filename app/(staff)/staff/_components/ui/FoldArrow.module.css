@@ -1,0 +1,42 @@
+/* A <summary> that folds a row open, its whole row the handle: an arrow at
+   its start pointing to the words, turned down while it's open, darker
+   while the pointer is on the row. The summary lays its row out as a grid
+   whose first column is the arrow's (ui/Rows' FoldRow, a job's runs). */
+.handle {
+  cursor: pointer;
+  list-style: none;
+}
+
+.handle::-webkit-details-marker {
+  display: none;
+}
+
+.handle::before {
+  grid-row: 1;
+  grid-column: 1;
+  align-self: start;
+  justify-self: center;
+  /* On the first line's middle, however many lines the words take. */
+  margin-top: calc((1lh - 0.5rem) / 2);
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 2px solid var(--text-secondary);
+  border-bottom: 2px solid var(--text-secondary);
+  content: "";
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.handle:hover::before {
+  border-color: var(--text);
+}
+
+details[open] > .handle::before {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .handle::before {
+    transition: none;
+  }
+}

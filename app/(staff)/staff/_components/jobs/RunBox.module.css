@@ -1,5 +1,5 @@
 /* A run, a row of its job's page: the arrow that unfolds its detail, if it
-   has any, then the time, how it ended and what it found, in columns, every
+   has any (ui/FoldArrow), then the time, how it ended and what it found, in columns, every
    row's lined up with the others', a rule under each. Its detail and buttons
    come under its words, in their column. */
 .run {
@@ -38,42 +38,6 @@
   display: block;
   margin-top: var(--space-1);
   color: var(--status-amber);
-}
-
-/* A row with detail folds it: the whole row is the handle, the chevron at
-   its start pointing to the words, turned down while it's open, darker
-   while the pointer is on the row. */
-summary.row {
-  cursor: pointer;
-  list-style: none;
-}
-
-summary.row::-webkit-details-marker {
-  display: none;
-}
-
-summary.row::before {
-  grid-row: 1;
-  grid-column: 1;
-  align-self: start;
-  justify-self: center;
-  /* On the first line's middle, however many lines the words take. */
-  margin-top: calc((1lh - 0.5rem) / 2);
-  width: 0.5rem;
-  height: 0.5rem;
-  border-right: 2px solid var(--text-secondary);
-  border-bottom: 2px solid var(--text-secondary);
-  content: "";
-  transform: rotate(-45deg);
-  transition: transform 0.15s ease;
-}
-
-summary.row:hover::before {
-  border-color: var(--text);
-}
-
-details[open] > summary.row::before {
-  transform: rotate(45deg);
 }
 
 /* The detail and buttons, in the words' column. */
@@ -154,11 +118,5 @@ details[open] > summary.row::before {
 
   .under {
     margin-inline-start: calc(var(--fold-column) + var(--space-3));
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  summary.row::before {
-    transition: none;
   }
 }
