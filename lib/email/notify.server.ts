@@ -9,6 +9,7 @@ import {
   type NotificationPage,
   type Waiting,
 } from "./notification-kinds";
+import { emailCopy } from "./copy";
 import { notifyStaff, staffLink } from "./notifications.server";
 import type { WatchReason } from "./watchers";
 
@@ -74,13 +75,28 @@ async function wordsOf(open: OpenKind, notification: OpenNotification): Promise<
 }
 
 /**
- * A notification's email: its title as the subject, then its detail, any
- * extra lines, and its link, labelled, to the site `request` came to.
+ * A notification's email: its title as the subject, with how many things
+ * it counts after it for a kind that counts them, as a strip's pill says;
+ * then its detail, any extra lines, and its link, labelled, to the site
+ * `request` came to.
  */
-export function emailOf(words: NotificationWords, request: Request | undefined): { subject: string; text: string } {
+export function emailOf(
+  words: NotificationWords,
+  count: number | undefined,
+  request: Request | undefined,
+): { subject: string; text: string } {
   const link = words.href.startsWith("/") ? staffLink(words.href, request) : words.href;
   const extra = words.extra?.length ? ["", ...words.extra] : [];
-  return { subject: words.title, text: [words.detail, ...extra, "", `${words.action}: ${link}`].join("\n") };
+  return {
+    subject: count === undefined ? words.title : emailCopy.notificationCount(words.title, count),
+    text: [words.detail, ...extra, "", `${words.action}: ${link}`].join("\n"),
+  };
+}
+
+/** How many things a notification of `kind` counts, for a kind that counts them, as its facts say. */
+function countOf(kind: NotificationKindName, facts: Facts): number | undefined {
+  const declared: NotificationKind = NOTIFICATION_KINDS[kind];
+  return declared.counts && facts[declared.counts];
 }
 
 /** The columns `about` sets: the blocked address, the mailing, the event, the Gmail, and the job, a fact. */
@@ -195,7 +211,7 @@ async function send(open: OpenKind, notification: OpenNotification, request: Req
   const cc = rows.map((row) => row.recipient).filter((recipient) => recipient !== config.notificationInbox);
   const words = await wordsOf(open, notification);
   if (!words) return;
-  const message = emailOf(words, request);
+  const message = emailOf(words, countOf(open.kind, notification.facts), request);
   if (!(await notifyStaff(message.subject, message.text, null, "staff-alert", cc))) return;
   await query(
     "UPDATE notification_sends SET sent_at = now() WHERE notification_id = $1 AND channel = 'email' AND sent_at IS NULL",
@@ -286,8 +302,7 @@ export async function stripsOf(kinds: OpenKind[], email: string): Promise<Notifi
   const strips = await Promise.all(
     rows.map(async (row): Promise<NotificationStrip[]> => {
       const open = kinds.find((one) => one.kind === row.kind)!;
-      const declared: { sort: string; tone: NotificationKind["tone"]; counts?: NotificationKind["counts"] } =
-        NOTIFICATION_KINDS[row.kind];
+      const declared: { sort: string; tone: NotificationKind["tone"] } = NOTIFICATION_KINDS[row.kind];
       const words = await wordsOf(open, row);
       if (!words) return [];
       return [
@@ -299,7 +314,7 @@ export async function stripsOf(kinds: OpenKind[], email: string): Promise<Notifi
           href: words.href,
           tone: declared.tone,
           yours: row.yours,
-          count: (declared.counts && row.facts[declared.counts]) ?? 1,
+          count: countOf(row.kind, row.facts) ?? 1,
           people: row.people,
           news: declared.sort === "news",
         },

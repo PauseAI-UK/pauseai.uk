@@ -43,7 +43,7 @@ export const lettersNotUnderstood = defineKind({
     return found.length > 0 ? found : null;
   },
   words: (found) => ({
-    title: words.title(found.length, lettersInbox()!),
+    title: words.title(lettersInbox()!),
     detail: words.detail,
     action: words.action,
     href: importPath(JOB),

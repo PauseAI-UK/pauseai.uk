@@ -119,6 +119,9 @@ export const emailCopy = {
     bounce: (link: string) => `View the bounce message in Gmail: ${link}`,
     action: "Change the address",
   },
+  // A notification email's subject, for a kind that counts things, such as replies: its title, then how many, as a
+  // strip's pill says it on the page (notify.server.ts).
+  notificationCount: (title: string, count: number) => `${title} (${count})`,
   // The names our own inboxes go by on the emails the site sends them: the
   // notification inbox, and the policy inbox an MP's reply is forwarded to.
   inboxNames: {
