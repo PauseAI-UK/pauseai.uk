@@ -1709,9 +1709,13 @@ npm run test:report       # open the last Playwright report
   `node scripts/worktree.mjs --ports` prints this checkout's. Every response from a
   storyboard build names the checkout it was built from (the
   `X-Fixture-Checkout` header, `next.config.ts`), and the storyboard's global
-  setup refuses a server on its port that doesn't name this one. It can't
-  tell a stale build of this checkout from a fresh one, though: after
-  changing code, stop a server you left running.
+  setup refuses a server on its port that doesn't name this one. Before a
+  run, `scripts/fixture-server.mjs` stops this checkout's server if it was
+  built from other code, or if it takes connections and doesn't answer
+  within ten seconds. The server Playwright starts stops itself once
+  Playwright's process has gone, so a run that's killed doesn't leave it
+  holding the port. While a run goes five minutes with no flow finishing,
+  it says so each minute (`tests/storyboard/report/progress.ts`).
 - Run one section with `npm run test:storyboard -- staff-login`, one flow with
   `-g "Logging in with Google"`, or point at another fixture build with `LOCAL_URL`.
 - Browser tests need Chromium: `npm run browsers` (`docs/development.md`, "What you need").

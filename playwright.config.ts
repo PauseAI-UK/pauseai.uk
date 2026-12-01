@@ -102,7 +102,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `node scripts/serve-fixture.mjs --port ${LOCAL_PORT}`,
+    // The config is read in Playwright's own process: the server stops once that has gone, as when a run is killed.
+    command: `node scripts/serve-fixture.mjs --port ${LOCAL_PORT} --parent ${process.pid}`,
     url: LOCAL_URL,
     reuseExistingServer: !process.env.CI,
     // CI always builds from cold (reuseExistingServer is off there), and a

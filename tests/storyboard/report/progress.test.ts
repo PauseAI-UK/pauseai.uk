@@ -80,4 +80,24 @@ describe("the storyboard's progress", () => {
     // Each write is moved into place, and leaves nothing beside the file.
     expect(readdirSync(join(dir, "test-results"))).toEqual(["storyboard-progress.json"]);
   });
+
+  it("says when no flow has finished for five minutes, until one does", () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    vi.setSystemTime(new Date("2026-11-12T10:00:00Z"));
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const reporter = new ProgressReporter();
+    reporter.onBegin(config, suite(4));
+    vi.advanceTimersByTime(4 * 60_000);
+    expect(log).not.toHaveBeenCalled();
+    reporter.onTestEnd(flow, ended("passed"));
+    vi.advanceTimersByTime(4 * 60_000);
+    expect(log).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(60_000);
+    expect(log).toHaveBeenCalledWith("Storyboard: no flow has finished for 5 minutes (1 of 4 done).");
+    reporter.onEnd();
+    log.mockClear();
+    vi.advanceTimersByTime(10 * 60_000);
+    expect(log).not.toHaveBeenCalled();
+    log.mockRestore();
+  });
 });

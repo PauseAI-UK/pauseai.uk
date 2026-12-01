@@ -39,8 +39,17 @@ export type Progress = {
   ended: boolean;
 };
 
+/**
+ * How long a run goes with no flow finishing before it says so: longer than
+ * any flow's limit, so it's a sign of a run that's stuck, as on a server
+ * that doesn't answer.
+ */
+export const QUIET_MS = 5 * 60_000;
+
 export default class ProgressReporter implements Reporter {
   private file = progressFile();
+  private quiet?: ReturnType<typeof setInterval>;
+  private lastEnded = 0;
   private progress: Progress = {
     kind: process.env.STORYBOARD_SHOTS === "1" ? "review" : "flows",
     side: process.env.STORYBOARD_SIDE === "main-run" ? "main" : "branch",
@@ -65,16 +74,27 @@ export default class ProgressReporter implements Reporter {
     this.progress.startedAt = new Date().toISOString();
     this.progress.total = suite.allTests().length;
     this.write();
+    this.lastEnded = Date.now();
+    this.quiet = setInterval(() => {
+      const minutes = Math.floor((Date.now() - this.lastEnded) / 60_000);
+      if (Date.now() - this.lastEnded >= QUIET_MS)
+        console.log(
+          `Storyboard: no flow has finished for ${minutes} minutes (${this.progress.done} of ${this.progress.total} done).`,
+        );
+    }, 60_000);
+    this.quiet.unref();
   }
 
   // A flow ends once, as none is retried (playwright.config.ts).
   onTestEnd(_test: TestCase, result: TestResult) {
     this.progress.done += 1;
+    this.lastEnded = Date.now();
     if (result.status !== "passed" && result.status !== "skipped") this.progress.failed += 1;
     this.write();
   }
 
   onEnd() {
+    clearInterval(this.quiet);
     this.progress.ended = true;
     this.write();
   }

@@ -3,7 +3,12 @@
 // Playwright's webServer runs it (playwright.config.ts), and so can you, to
 // keep one server up between runs (docs/development.md).
 //
-//   node scripts/serve-fixture.mjs [--port <port>]
+//   node scripts/serve-fixture.mjs [--port <port>] [--parent <pid>]
+//
+// With --parent, as Playwright starts it, it stops its build or server and
+// exits once that process has gone. Playwright stops it at the end of a
+// run, but a run that's killed can't, and a server left behind holds the
+// checkout's port for the next.
 //
 // By default on this checkout's own port (OWN_URL, tests/checkout.mjs). Every
 // response names the checkout it was built from (FIXTURE_CHECKOUT,
@@ -22,8 +27,26 @@ import { CHECKOUT_DIR, OUTBOX_DIR, OWN_URL, REQUESTS_DIR, SERVER_DATABASE } from
 import { fixtureEnv, TEST_MP_EMAIL } from "../lib/server/fixtures/fixture-env.mjs";
 import { workingTree } from "./fixture-server.mjs";
 
-const at = process.argv.indexOf("--port");
-const port = at === -1 ? new URL(OWN_URL).port : process.argv[at + 1];
+const option = (name) => {
+  const at = process.argv.indexOf(name);
+  return at === -1 ? undefined : process.argv[at + 1];
+};
+const port = option("--port") ?? new URL(OWN_URL).port;
+const parent = option("--parent");
+
+/** The build, then the server: what to stop when the parent has gone. */
+let child;
+if (parent) {
+  setInterval(() => {
+    try {
+      process.kill(Number(parent), 0);
+    } catch (error) {
+      if (error.code === "EPERM") return;
+      child?.kill("SIGTERM");
+      process.exit(1);
+    }
+  }, 2000).unref();
+}
 
 const env = {
   ...process.env,
@@ -34,7 +57,10 @@ const env = {
 env.NETLIFY_DB_URL = execFileSync("node", ["scripts/fresh-database.mjs", SERVER_DATABASE, "--test-mp", TEST_MP_EMAIL], {
   encoding: "utf8",
 }).trim();
-execFileSync("npx", ["next", "build"], { stdio: "inherit", env });
+// Spawned, not run synchronously, so the check on the parent runs while it builds.
+child = spawn("node_modules/.bin/next", ["build"], { stdio: "inherit", env });
+const built = await new Promise((done) => child.on("exit", (code) => done(code)));
+if (built !== 0) process.exit(built ?? 1);
 // The server keeps the address of each request a flow makes (scripts/record-requests.mjs). Not the build,
 // which answers none.
 const serving = {
@@ -44,5 +70,5 @@ const serving = {
 };
 // In this script's process group, which Playwright kills whole when the run
 // ends, as Ctrl-C in a terminal does.
-const server = spawn("node_modules/.bin/next", ["start", "--port", port], { env: serving, stdio: "inherit" });
-server.on("exit", (code) => process.exit(code ?? 0));
+child = spawn("node_modules/.bin/next", ["start", "--port", port], { env: serving, stdio: "inherit" });
+child.on("exit", (code) => process.exit(code ?? 0));
