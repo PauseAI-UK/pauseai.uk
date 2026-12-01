@@ -53,6 +53,17 @@ const RELOAD_RULE = {
     "Reload with reload (tests/storyboard/settle.ts), which scrolls to the top first, so the frame lands the same.",
 };
 
+// A flow scrolls to something with inView (tests/storyboard/settle.ts), which
+// puts it in the middle of the window wherever the page was. Playwright's
+// scrollIntoViewIfNeeded does nothing when it's on screen already, so a frame
+// after it showed wherever the steps before left the page, which a full
+// review's load moved by hundreds of pixels now and then.
+const SCROLL_IF_NEEDED_RULE = {
+  selector: "CallExpression[callee.property.name='scrollIntoViewIfNeeded']",
+  message:
+    "Scroll with inView (tests/storyboard/settle.ts), which puts it in the middle of the window every time, so the frame lands the same.",
+};
+
 // A flow puts the caret at the start or end of an editor with caretAtStart or
 // caretAtEnd (tests/storyboard/editor-steps.ts), which wait until it's there.
 // Ctrl+Home pressed by itself, straight after a click, lost to ProseMirror
@@ -697,6 +708,7 @@ const eslintConfig = defineConfig([
         ...OPEN_BUBBLE_RULES,
         CARET_KEYS_RULE,
         RELOAD_RULE,
+        SCROLL_IF_NEEDED_RULE,
       ],
     },
   },
@@ -704,7 +716,14 @@ const eslintConfig = defineConfig([
   {
     files: ["tests/storyboard/editor-steps.ts"],
     rules: {
-      "no-restricted-syntax": ["error", DATABASE_URL_RULE, ...EXTERNAL_LINK_RULES, ...OPEN_BUBBLE_RULES, RELOAD_RULE],
+      "no-restricted-syntax": [
+        "error",
+        DATABASE_URL_RULE,
+        ...EXTERNAL_LINK_RULES,
+        ...OPEN_BUBBLE_RULES,
+        RELOAD_RULE,
+        SCROLL_IF_NEEDED_RULE,
+      ],
     },
   },
   // The bindings' tests, which call outsideFetch and Postmark's binding directly.

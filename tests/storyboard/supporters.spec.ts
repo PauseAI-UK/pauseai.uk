@@ -16,7 +16,7 @@ import { importPoliticians } from "./politician-steps";
 import { importCivicrm, importLuma } from "./supporter-steps";
 import { fakeTurnstile } from "./turnstile-steps";
 import { BASE, expect, madeUpAddress, frame, story, test } from "./fixtures";
-import { openBubble, reload } from "./settle";
+import { inView, openBubble, reload } from "./settle";
 import type { Section } from "./report/frames";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { supportersCopy } from "@/app/(staff)/staff/_components/supporters/copy";
@@ -573,7 +573,7 @@ test("A march sign-up's number, without the box", async ({ page, flowDatabase })
   await phone.fill("07700 900145");
   await expect(page.getByText(form.phoneHint)).toBeVisible();
   await expect(page.getByLabel(form.consent)).not.toBeChecked();
-  await phone.scrollIntoViewIfNeeded();
+  await inView(phone);
   await frame(page, "The form, with her number and the box unticked", { window: true });
   story(
     "On her page, staff see that we may text her number about events, as she gave it for that, and that she isn't on PauseAI UK Updates, as she left the box unticked.",
@@ -738,7 +738,7 @@ test("Their contact preferences, from their page", async ({ page, request, flowD
   await page.goto(`${BASE}/staff/supporters`);
   await page.getByRole("link", { name: "Tom Seed" }).click();
   const dev = page.getByRole("region", { name: supportersCopy.devPreferences.title });
-  await dev.scrollIntoViewIfNeeded();
+  await inView(dev);
   await frame(page, "A link for each address", { window: true });
   await dev.getByRole("link", { name: supportersCopy.devPreferences.preferences("tom.seed@example.com") }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(emailSettingsCopy.settings.title);
@@ -766,7 +766,7 @@ test("Erasing a supporter", async ({ page, request, flowDatabase }) => {
   await page.getByRole("link", { name: "Sam Fixture" }).click();
   await openEverything(page);
   const eraseLink = page.getByRole("link", { name: erasureCopy.erase.title });
-  await eraseLink.scrollIntoViewIfNeeded();
+  await inView(eraseLink);
   await frame(page, "The end of Sam's page");
   story("The erase page's button can't be pressed yet.");
   await eraseLink.click();
@@ -913,12 +913,12 @@ test("Recording an opt-out told to staff", async ({ page, request, flowDatabase 
   await frame(page, "What they opted out of: each list, by each way", { window: true });
   await page.getByRole("button", { name: `${copy.filters.lists.volunteering}, ${copy.filters.ways.email}` }).click();
   await page.getByRole("textbox", { name: words.how }).fill("Asked at the Leeds stall");
-  await page.getByRole("button", { name: words.record }).scrollIntoViewIfNeeded();
+  await inView(page.getByRole("button", { name: words.record }));
   await frame(page, "The form, filled in", { window: true });
   await page.getByRole("button", { name: words.record }).click();
   await expect(page.getByRole("button", { name: words.open })).toBeVisible();
   await expect(page.getByText(said("unsubscribed", "staff"), { exact: false })).toBeVisible();
-  await page.getByRole("heading", { name: copy.detail.listsTitle }).scrollIntoViewIfNeeded();
+  await inView(page.getByRole("heading", { name: copy.detail.listsTitle }));
   await frame(page, "Her consents, volunteering by email off", { window: true });
 });
 
@@ -951,7 +951,7 @@ test("Taking someone only Luma reaches off our emails", async ({ page, request, 
     await expect(page.getByRole("button", { name: words.record })).toHaveCount(0);
   };
   await expect(consents.getByText(luma.on, { exact: true })).toBeVisible();
-  await consents.scrollIntoViewIfNeeded();
+  await inView(consents);
   await frame(page, "Alex's consents: on the Luma calendar, and nothing else", { window: true });
   story(
     "Unsubscribe them offers Updates, which stops our emails and leaves Alex on the calendar, as well as Luma's own messages and every bulk email, which would each take them off it.",
@@ -962,7 +962,7 @@ test("Taking someone only Luma reaches off our emails", async ({ page, request, 
   await record(`${lists.updates}, ${ways.email}`);
   await expect(consents.getByText(said("unsubscribed", "staff"), { exact: false })).toBeVisible();
   await expect(consents.getByText(luma.on, { exact: true })).toBeVisible();
-  await consents.scrollIntoViewIfNeeded();
+  await inView(consents);
   await frame(page, "Off our emails, still on the Luma calendar", { window: true });
   story("Later Alex asks to come off the calendar too. Luma's own messages are what's left to opt out of.");
   await openChoices();
@@ -971,6 +971,6 @@ test("Taking someone only Luma reaches off our emails", async ({ page, request, 
   await expect(consents.getByText(luma.on, { exact: true })).toHaveCount(0);
   await expect(consents.getByText(luma.off, { exact: true })).toBeVisible();
   await expect(consents.getByText(said("unsubscribed", "staff"), { exact: false })).toHaveCount(2);
-  await consents.scrollIntoViewIfNeeded();
+  await inView(consents);
   await frame(page, "Off the Luma calendar too", { window: true });
 });

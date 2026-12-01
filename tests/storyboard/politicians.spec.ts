@@ -6,7 +6,7 @@ import { addFilter, changeFilter } from "./list-steps";
 import { addStaffAccount, logInAsStaff } from "./login-steps";
 import { addPauseaiEmails, importPoliticians, markInvited, PM_LETTER, recordAnswers } from "./politician-steps";
 import { BASE, expect, frame, story, test } from "./fixtures";
-import { openBubble, press, reload, wholePage } from "./settle";
+import { inView, openBubble, press, reload, wholePage } from "./settle";
 import { POLLY_PERSONAL } from "@/lib/server/fixtures/policy-mailbox";
 import { importPath } from "@/lib/import-runs";
 import { STAND_IN_PHOTO } from "@/lib/politicians/photo-hosts";
@@ -606,7 +606,7 @@ test("Pages of politicians, and Download", async ({ page, flowDatabase }) => {
   story("At the foot of the list are the links to the other pages.");
   await page.keyboard.press("Escape");
   const pages = page.getByRole("navigation", { name: staffVocabulary.paging.label });
-  await pages.scrollIntoViewIfNeeded();
+  await inView(pages);
   await frame(page, "The first page's foot");
 
   await pages.getByRole("link", { name: staffVocabulary.paging.next }).click();
@@ -813,7 +813,7 @@ test("Marking a politician", async ({ page, request, flowDatabase }) => {
   const connection = page.getByRole("switch", { name: copy.personalConnection });
   await expect(important).toHaveAttribute("aria-checked", "true");
   await expect(connection).toHaveAttribute("aria-checked", "false");
-  await page.getByRole("heading", { name: copy.marks }).scrollIntoViewIfNeeded();
+  await inView(page.getByRole("heading", { name: copy.marks }));
   await frame(page, "Her marks, an important target");
   await connection.click();
   await expect(connection).toHaveAttribute("aria-checked", "true");
@@ -825,7 +825,7 @@ test("Marking a politician", async ({ page, request, flowDatabase }) => {
   await page.getByRole("heading", { name: copy.recordTitle }).click();
   const record = page.locator("details").filter({ has: page.getByRole("heading", { name: copy.recordTitle }) });
   await expect(record.getByText(staffEmail(), { exact: false }).first()).toBeVisible();
-  await page.getByRole("heading", { name: copy.recordTitle }).scrollIntoViewIfNeeded();
+  await inView(page.getByRole("heading", { name: copy.recordTitle }));
   await frame(page, "The record of changes");
 });
 
@@ -884,7 +884,7 @@ test("Changing an MP's email", async ({ page, request, flowDatabase }) => {
   await page.getByRole("heading", { name: copy.recordTitle }).click();
   const record = page.locator("details").filter({ has: page.getByRole("heading", { name: copy.recordTitle }) });
   await expect(record.getByText("Her office asked us to write here", { exact: false })).toBeVisible();
-  await page.getByRole("heading", { name: copy.recordTitle }).scrollIntoViewIfNeeded();
+  await inView(page.getByRole("heading", { name: copy.recordTitle }));
   await frame(page, "The change in her record");
 });
 

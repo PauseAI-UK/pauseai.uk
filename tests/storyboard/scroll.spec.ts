@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { BASE, expect, expectConsole, frame, story, test } from "./fixtures";
-import { hydrated, layoutSettled, scrollSettled } from "./settle";
+import { hydrated, inView, layoutSettled, scrollSettled } from "./settle";
 import type { Section } from "./report/frames";
 
 export const section: Section = { name: "Scrolling and links", part: "Public site", order: 80 };
@@ -227,7 +227,7 @@ test.describe("in-page scrolling", () => {
     const link = page.getByRole("link", { name: "More ways to get involved" });
     // The link is at the foot of the page, so get there before recording:
     // a click scrolls to it first, and that scroll isn't the one under test.
-    await link.scrollIntoViewIfNeeded();
+    await inView(link);
     const start = Math.round(await scrollSettled(page));
     // Record scrollY every frame across the route change. The window
     // survives a client-side navigation, so the recorder keeps running.

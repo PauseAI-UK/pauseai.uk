@@ -1,6 +1,7 @@
 import { findBriefing } from "@/lib/content/briefings";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
+import { inView } from "./settle";
 
 export const section: Section = { name: "Briefings", part: "Public site", order: 30 };
 
@@ -33,16 +34,16 @@ test("Read a briefing", async ({ page }) => {
   await frame(page, "a briefing, with the week's calendar");
 
   const budget = page.getByRole("table");
-  await budget.scrollIntoViewIfNeeded();
+  await inView(budget);
   await expect(budget.locator("tbody tr")).toHaveCount(13);
   await frame(page, "the budget, by item");
 
   const signatories = page.getByText("Countries backing the Call");
-  await signatories.scrollIntoViewIfNeeded();
+  await inView(signatories);
   await frame(page, "the countries backing the call");
 
   const nextWeek = page.getByRole("heading", { name: "Next week key dates" });
-  await nextWeek.scrollIntoViewIfNeeded();
+  await inView(nextWeek);
   await frame(page, "next week's dates");
 
   await page.getByRole("link", { name: "Source 14" }).click();
@@ -62,7 +63,7 @@ test("A briefing's diagrams and table", async ({ page }) => {
   await frame(page, "the 6th–13th November briefing");
 
   const diagram = page.getByRole("region", { name: /chip pathway/ });
-  await diagram.scrollIntoViewIfNeeded();
+  await inView(diagram);
   await frame(page, "the diagram of Nvidia's chips");
   if (test.info().project.name === "phone") {
     story("On a phone the diagram keeps a width its words can be read at, and scrolls sideways.");
@@ -72,16 +73,16 @@ test("A briefing's diagrams and table", async ({ page }) => {
   }
 
   const table = page.getByRole("table", { name: "What each AI text covers" });
-  await table.scrollIntoViewIfNeeded();
+  await inView(table);
   await expect(table.locator("tbody tr")).toHaveCount(8);
   await frame(page, "what each text covers");
 
   const lawsuit = page.getByRole("heading", { name: /US lawsuit/ });
-  await lawsuit.scrollIntoViewIfNeeded();
+  await inView(lawsuit);
   await frame(page, "the US lawsuit, set apart");
 
   const pace = page.getByRole("region", { name: /METR figure/ });
-  await pace.scrollIntoViewIfNeeded();
+  await inView(pace);
   await frame(page, "the pace of AI research at Anthropic");
 });
 
@@ -92,18 +93,18 @@ test("A briefing's diagram beside its story", async ({ page }) => {
   await frame(page, "the 13th–20th November briefing");
 
   const regulator = page.getByRole("img", { name: /regulator that can act/ });
-  await regulator.scrollIntoViewIfNeeded();
+  await inView(regulator);
   await frame(page, "the diagram of the regulator MPs want, beside the story");
 
   const route = page.getByRole("img", { name: /London march/ });
-  await route.scrollIntoViewIfNeeded();
+  await inView(route);
   await frame(page, "the march's route");
 
   const calls = page.getByText("The report calls for:");
-  await calls.scrollIntoViewIfNeeded();
+  await inView(calls);
   await frame(page, "what California's report calls for, in two columns");
 
   const flags = page.getByRole("img", { name: "China" });
-  await flags.scrollIntoViewIfNeeded();
+  await inView(flags);
   await frame(page, "the US and China flags");
 });
