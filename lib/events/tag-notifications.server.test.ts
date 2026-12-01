@@ -29,8 +29,8 @@ describeWithDatabase("events to tag", () => {
     const sent = notifications();
     await addEvent("kent", "Kent flyering", "Tunbridge Wells");
     await addEvent("mystery", "A mystery", null);
-    await notifyUntagged(["kent", "mystery"]);
-    await notifyUntagged(["kent"]);
+    await notifyUntagged([{ id: "kent" }, { id: "mystery" }]);
+    await notifyUntagged([{ id: "kent" }]);
     const copy = eventsCopy.events.untagged;
     expect(sent.map((email) => email.Subject)).toEqual([copy.title("Kent flyering"), copy.title("A mystery")]);
     expect(sent[0].TextBody).toContain("Tunbridge Wells");

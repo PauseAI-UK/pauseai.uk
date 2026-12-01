@@ -504,7 +504,7 @@ export async function importLuma(startedBy: string, budgetMs: number = JOBS[JOB]
     try {
       const { owners, unclear, ...ran } = await run(budgetMs);
       await ownerEmails(owners);
-      await notifyUntagged(unclear.map((event) => event.id));
+      await notifyUntagged(unclear);
       return ran;
     } catch (error) {
       if (!(error instanceof ContactsPassFailed)) throw error;

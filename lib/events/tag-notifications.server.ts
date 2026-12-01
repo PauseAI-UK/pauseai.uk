@@ -2,7 +2,7 @@ import "server-only";
 import { londonStart } from "@/lib/staff-time";
 import { lumaEvent } from "@/lib/email/notification-lookups.server";
 import { defineKind, ended, notify } from "@/lib/email/notify.server";
-import { LUMA_CALENDAR_MANAGE_URL } from "./tagging.server";
+import { LUMA_CALENDAR_MANAGE_URL, type UnclearEvent } from "./tagging.server";
 import { eventsCopy } from "./copy";
 
 // An event of ours the Luma import couldn't tell how to tag, as a
@@ -39,7 +39,7 @@ export const eventUntagged = defineKind({
   },
 });
 
-/** Opens a notification for each event the import couldn't tell how to tag, by its ID on Luma. */
-export async function notifyUntagged(ids: string[]): Promise<void> {
-  for (const id of ids) await notify(eventUntagged, { lumaEvent: id }, {}, undefined);
+/** Opens a notification for each event the import couldn't tell how to tag. */
+export async function notifyUntagged(events: UnclearEvent[]): Promise<void> {
+  for (const { id } of events) await notify(eventUntagged, { lumaEvent: id }, {}, undefined);
 }
