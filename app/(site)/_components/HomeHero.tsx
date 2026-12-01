@@ -169,7 +169,7 @@ export default function HomeHero() {
               our future
             </h1>
             <p className={styles.lede}>
-              We are the civic movement dedicated to averting the risks of superintelligent artificial intelligence.
+              We are the civic movement dedicated to averting the risks of superintelligent AI.
             </p>
             <div className={styles.actions}>
               <ButtonAnchor variant="primary" href="#join">
