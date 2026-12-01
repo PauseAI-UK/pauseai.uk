@@ -20,6 +20,9 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import ts from "typescript";
+// Coverage's reports among them, which a test run writes and deletes while another test, such as the import-cycle
+// check, may be reading the repo.
+import { SKIP_DIRS } from "./skip-dirs.mjs";
 
 /**
  * Which way of recording what a flow opened its record was made by
@@ -98,22 +101,6 @@ export function readByNoFlow(path) {
   return NOTHING.some((re) => re.test(path));
 }
 
-/**
- * Folders of no source: what's built, installed or thrown away. Coverage's
- * reports among them, which a test run writes and deletes while another
- * test, such as the import-cycle check, may be reading the repo.
- */
-const NOT_SOURCE = new Set([
-  "node_modules",
-  ".git",
-  ".next",
-  ".next-serve",
-  ".netlify",
-  "tmp",
-  "test-results",
-  "playwright-report",
-  "coverage",
-]);
 const CODE = /\.(tsx?|mts|mjs|jsx?|css|json)$/;
 /** Code that's imported, never read as a file: the rest is data (JSON, pictures, fonts, emails, text). */
 const IMPORTED = /\.(tsx?|mts|mjs|jsx?|css)$/;
@@ -125,7 +112,7 @@ function walk(root, dir, out) {
   for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (!NOT_SOURCE.has(entry.name)) walk(root, path, out);
+      if (!SKIP_DIRS.has(entry.name)) walk(root, path, out);
     } else if (CODE.test(entry.name)) out.push(path);
   }
   return out;

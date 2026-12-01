@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFil
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { SKIP_DIRS } from "@/scripts/skip-dirs.mjs";
 
 // The docs name code by its path (`lib/server/db.server.ts`) and cite each other by
 // heading (`docs/testing.md`, "Coverage"). A rename leaves either pointing at
@@ -12,23 +13,6 @@ import { describe, expect, it } from "vitest";
 // checked as well. Names of functions and columns aren't checked.
 
 const ROOT = join(__dirname, "..", "..");
-
-/** Generated, installed or local-only: .claude holds agents' worktrees, whole checkouts of other branches. */
-const SKIP_DIRS = new Set([
-  ".claude",
-  ".git",
-  ".netlify",
-  ".next",
-  // A served branch's build (npm run serve).
-  ".next-serve",
-  ".vitest",
-  "node_modules",
-  "coverage",
-  "playwright-report",
-  "test-results",
-  "blob-report",
-  "tmp",
-]);
 
 /**
  * Markdown whose paths aren't checked: a plan or an investment names files it
