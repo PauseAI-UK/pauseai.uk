@@ -87,7 +87,7 @@ describe("AsksList", () => {
     expect(document.getElementById(exampleAsks[3].slug)!.textContent).toContain("Jun–Nov 2026");
   });
 
-  it("says how a save or delete went, and marks the one a link picked", async () => {
+  it("says a save or delete was done, and marks the one a link picked", async () => {
     const added = { ...exampleAsksWithCounts[0], slug: "winter-reception-dec-2026", title: "Winter reception" };
     const copy = asksCopy.asks;
     const row = () => page.getByRole("listitem").filter({ hasText: "Winter reception" }).first();
@@ -97,9 +97,9 @@ describe("AsksList", () => {
     await expect.element(page.getByRole("status")).toHaveTextContent(copy.notices.deleted);
     await expect.element(row()).not.toHaveAttribute("aria-current");
     await rerender(
-      <AsksList now={new Date("2026-11-06T12:00:00Z")} asks={[added]} notice="in-use" picked={added.slug} />,
+      <AsksList now={new Date("2026-11-06T12:00:00Z")} asks={[added]} notice="nonsense" picked={added.slug} />,
     );
-    await expect.element(page.getByRole("status")).toHaveTextContent(copy.notices["in-use"]);
+    expect(page.getByRole("status").query()).toBeNull();
     await expect.element(row()).toHaveAttribute("aria-current", "true");
     await rerender(<AsksList now={new Date("2026-11-06T12:00:00Z")} asks={[{ ...added, counts: {}, invited: 0 }]} />);
     await expect.element(row().getByText(copy.noAnswers)).toBeVisible();

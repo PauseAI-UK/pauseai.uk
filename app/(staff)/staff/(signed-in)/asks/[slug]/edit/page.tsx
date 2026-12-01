@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: Pick<Params, "params">): Prom
 export default async function AskPage({ params, searchParams }: Params) {
   await requireStaff();
   const ask = found(await askToEdit((await params).slug));
-  const { back, notice } = askFormSearch(await searchParams);
+  const { back } = askFormSearch(await searchParams);
   return (
     <Page
       kind="form"
@@ -30,7 +30,7 @@ export default async function AskPage({ params, searchParams }: Params) {
       here={asksCopy.asks.edit}
     >
       <PageHead>{asksCopy.asks.editTitle(ask.title)}</PageHead>
-      <AskForm ask={ask} back={back} notice={notice} save={saveAskNow} remove={deleteAskNow} />
+      <AskForm ask={ask} back={back} save={saveAskNow} remove={deleteAskNow} />
     </Page>
   );
 }

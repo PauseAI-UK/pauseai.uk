@@ -18,10 +18,10 @@ export const askFormGallery: Example[] = [
         ),
       },
       {
-        label: "One staff added, just saved, which nobody has answered: Delete pressed twice",
+        label: "One staff added, which nobody has answered: Delete pressed twice",
         render: () => (
           <StaffPage as="div">
-            <AskFormExample ask="added" notice="saved" />
+            <AskFormExample ask="added" />
           </StaffPage>
         ),
       },
@@ -29,7 +29,7 @@ export const askFormGallery: Example[] = [
         label: "One politicians have answered: its kind fixed, and it can't be deleted",
         render: () => (
           <StaffPage as="div">
-            <AskFormExample ask="answered" notice="in-use" />
+            <AskFormExample ask="answered" />
           </StaffPage>
         ),
       },

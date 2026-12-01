@@ -6,7 +6,7 @@ import AskForm from "./AskForm";
 import { exampleEditableAsk } from "./AsksList.examples";
 
 /** An ask's form: a new one, one staff added, one answered, or one the code names; saves and deletes logged. */
-export function AskFormExample({ ask, notice = "" }: { ask: "new" | "added" | "answered" | "named"; notice?: string }) {
+export function AskFormExample({ ask }: { ask: "new" | "added" | "answered" | "named" }) {
   const asks = {
     new: null,
     added: exampleEditableAsk,
@@ -23,13 +23,7 @@ export function AskFormExample({ ask, notice = "" }: { ask: "new" | "added" | "a
   return (
     <Logged>
       {(log) => (
-        <AskForm
-          ask={asks[ask]}
-          back="/staff/asks"
-          notice={notice}
-          save={loggedDone(log, "save")}
-          remove={loggedDone(log, "delete")}
-        />
+        <AskForm ask={asks[ask]} back="/staff/asks" save={loggedDone(log, "save")} remove={loggedDone(log, "delete")} />
       )}
     </Logged>
   );

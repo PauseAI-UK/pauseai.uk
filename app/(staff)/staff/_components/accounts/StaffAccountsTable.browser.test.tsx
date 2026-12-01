@@ -218,6 +218,33 @@ describe("StaffAccountsTable", () => {
     expect(form.element().closest("[popover]")!.matches(":popover-open")).toBe(true);
   });
 
+  it("says under the buttons why a save or a removal was refused, for the last admin", async () => {
+    const refuse = vi.fn(() => Promise.resolve({ ok: false as const, reason: "last-admin" as const }));
+    await render(
+      <StaffAccountsTable
+        save={refuse}
+        remove={refuse}
+        endSessions={action().fn}
+        accounts={accounts}
+        you="admin@pauseai.uk"
+        sort={{ key: "lastSeen", dir: "desc" }}
+      />,
+    );
+    const copy = accountsCopy.accounts;
+    // Whoever the row is, the stand-in refuses: the server's refusal is for the last admin.
+    const row = page.getByRole("row").filter({ hasText: "samuel.whitlock@pauseai.uk" });
+    await row.getByRole("button", { name: copy.edit }).click();
+    const form = page.getByRole("form", { name: copy.editLabel("samuel.whitlock@pauseai.uk") });
+    await form.getByRole("checkbox", { name: copy.names.admin }).click();
+    await form.getByRole("button", { name: copy.save }).click();
+    await expect.element(form.getByRole("alert")).toHaveTextContent(copy.lastAdmin);
+    await form.getByRole("button", { name: copy.cancel }).click();
+    await row.getByRole("button", { name: copy.remove }).click();
+    await row.getByRole("button", { name: staffVocabulary.deleteItShort }).click();
+    // Under Remove, the row's last cell; the closed bubble keeps its own.
+    await expect.element(row.getByText(copy.lastAdmin).last()).toBeVisible();
+  });
+
   it("says by a row's button when ending its sessions fails", async () => {
     const { end } = await renderTable();
     end.fn.mockRejectedValueOnce(serverThrew());

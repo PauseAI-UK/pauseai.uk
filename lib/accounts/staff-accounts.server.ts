@@ -106,7 +106,10 @@ export async function admins(db?: Queryable): Promise<string[]> {
  * How a change to an account ended: done, nothing to do, or refused,
  * because it would leave no admin or the address isn't at pauseai.uk.
  */
-export type AccountChange = "changed" | "unchanged" | "last-admin" | "not-pauseai";
+export type AccountChange = "changed" | "unchanged" | AccountRefusal;
+
+/** Why a change to an account was refused: the last admin, or an address not at pauseai.uk. */
+export type AccountRefusal = "last-admin" | "not-pauseai";
 
 function normalise(email: string, permissions: Permission[]): [string, Permission[]] {
   return [email.trim().toLowerCase(), [...new Set(permissions)].sort()];

@@ -52,10 +52,8 @@ describeWithDatabase("staff accounts' Server Actions", () => {
       { email: "samuel.whitlock@pauseai.uk", permissions: ["supporters"], added_by: "jo@pauseai.uk" },
     ]);
     expect(revalidatePath).toHaveBeenCalledWith("/staff/accounts");
-    // The last admin can't lose admin, and the page says so.
-    expect(await expectRedirect(() => saveStaffAccountNow(form({ email: "jo@pauseai.uk" })))).toBe(
-      "/staff/accounts?notice=last-admin",
-    );
+    // The last admin can't lose admin, and the form says so.
+    expect(await saveStaffAccountNow(form({ email: "jo@pauseai.uk" }))).toEqual({ ok: false, reason: "last-admin" });
     // Removed, the page says what that leaves them; one that isn't there, nothing; the last admin, why not.
     expect(await expectRedirect(() => removeStaffAccountNow(form({ email: "samuel.whitlock@pauseai.uk" })))).toBe(
       "/staff/accounts?notice=removed",
@@ -63,17 +61,13 @@ describeWithDatabase("staff accounts' Server Actions", () => {
     expect(await expectRedirect(() => removeStaffAccountNow(form({ email: "samuel.whitlock@pauseai.uk" })))).toBe(
       "/staff/accounts",
     );
-    expect(await expectRedirect(() => removeStaffAccountNow(form({ email: "jo@pauseai.uk" })))).toBe(
-      "/staff/accounts?notice=last-admin",
-    );
+    expect(await removeStaffAccountNow(form({ email: "jo@pauseai.uk" }))).toEqual({ ok: false, reason: "last-admin" });
     expect(await query("SELECT count(*)::int AS n FROM staff_accounts")).toEqual([{ n: 1 }]);
-    // An address not at pauseai.uk is refused, and the page says so.
-    expect(await expectRedirect(() => saveStaffAccountNow(form({ email: "sam@example.com" })))).toBe(
-      "/staff/accounts?notice=not-pauseai",
-    );
+    // An address not at pauseai.uk is refused, and the form says so.
+    expect(await saveStaffAccountNow(form({ email: "sam@example.com" }))).toEqual({ ok: false, reason: "not-pauseai" });
     // So is what's typed for someone new that's no address at all, or nothing.
     for (const typed of [form({ email: "nobody" }), new FormData()]) {
-      expect(await expectRedirect(() => saveStaffAccountNow(typed))).toBe("/staff/accounts?notice=not-pauseai");
+      expect(await saveStaffAccountNow(typed)).toEqual({ ok: false, reason: "not-pauseai" });
     }
     // A row's own address is the form's to fill in: without one, it's a bug in the form.
     await expect(removeStaffAccountNow(form({ email: "nobody" }))).rejects.toThrow(`"email" isn't an address`);

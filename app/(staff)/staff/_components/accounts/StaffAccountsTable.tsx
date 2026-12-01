@@ -9,7 +9,7 @@ import { ACCOUNTS_LIST, type AccountSort } from "@/lib/accounts/list-search";
 import { ADDED_BY_LOGIN, isStaffEmail, PERMISSIONS, type Permission } from "@/lib/accounts/permissions";
 import type { FormResult } from "@/lib/form-result";
 import { sortHref, type SortSpec } from "@/lib/staff-sort";
-import type { StaffAccount } from "@/lib/accounts/staff-accounts.server";
+import type { AccountRefusal, StaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { Muted } from "@/components/ui/Text";
 import { DeleteTwice } from "../ui/DeleteTwice";
@@ -26,9 +26,18 @@ import { accountsCopy } from "./copy";
 
 /**
  * What the accounts page's forms do (accounts/actions.ts): each goes back to
- * the page, which says a change that was refused, so none answers a refusal.
+ * the page, or answers why a change was refused, which the form says.
  */
-type Action = (form: FormData) => Promise<FormResult<never>>;
+type Action = (form: FormData) => Promise<FormResult<AccountRefusal>>;
+
+/** Ending an account's sessions, which is never refused. */
+type EndAction = (form: FormData) => Promise<FormResult<never>>;
+
+/** What a refused change says, where its form is. */
+const REFUSALS: Record<AccountRefusal, string> = {
+  "last-admin": accountsCopy.accounts.lastAdmin,
+  "not-pauseai": accountsCopy.accounts.notPauseai,
+};
 
 /** The form an account's permissions are saved with: whose, and "permission:<name>" for each ticked (lib/staff-forms.ts). */
 function accountForm(email: string, permissions: readonly Permission[]): FormData {
@@ -42,8 +51,8 @@ function accountForm(email: string, permissions: readonly Permission[]): FormDat
  * An account's permissions, by name, and beside them, Edit, which opens a
  * bubble under it, over the table, so the row doesn't move: a box for
  * each, ticked for those it has; Save, off till they differ from what's
- * saved, saves them and closes it, and Cancel closes it as it was. One refused (the last admin) stays as it was saved,
- * and the page says why. A save that fails says so under the buttons, the bubble still open.
+ * saved, saves them and closes it, and Cancel closes it as it was. One refused (the last admin), or a save that fails,
+ * says why under the buttons, the bubble still open.
  */
 function Permissions({ account, save }: { account: StaffAccount; save: Action }) {
   const copy = accountsCopy.accounts;
@@ -66,7 +75,7 @@ function Permissions({ account, save }: { account: StaffAccount; save: Action })
           className={styles.editor}
           aria-label={copy.editLabel(staffMemberText(account.email))}
           action={() => save(accountForm(account.email, ticked)).finally(() => setSends((n) => n + 1))}
-          says={{}}
+          says={REFUSALS}
           done={close}
         >
           <div className={styles.boxes} key={sends}>
@@ -113,7 +122,7 @@ function Permissions({ account, save }: { account: StaffAccount; save: Action })
  * The button that ends every session an account has, beside how many it
  * has open, for a row with any; on your own row, saying they're yours.
  */
-function EndSessionsForm({ account, yours, end }: { account: StaffAccount; yours: boolean; end: Action }) {
+function EndSessionsForm({ account, yours, end }: { account: StaffAccount; yours: boolean; end: EndAction }) {
   const copy = accountsCopy.accounts;
   if (account.sessions === 0) return null;
   return (
@@ -159,7 +168,7 @@ export function AddStaff({ accounts, add }: { accounts: StaffAccount[]; add: Act
       label={copy.addStaff}
       className={styles.addBubble}
     >
-      <ResultForm action={submit} says={{}} onSubmit={check} aria-label={copy.addTitle} className={styles.add}>
+      <ResultForm action={submit} says={REFUSALS} onSubmit={check} aria-label={copy.addTitle} className={styles.add}>
         <label htmlFor="add-staff-email" className={styles.addLabel}>
           {copy.addLabel}
         </label>
@@ -209,7 +218,7 @@ export default function StaffAccountsTable({
   /** Gives an address an account with exactly the permissions in the form, adding it if it has none. */
   save: Action;
   remove: Action;
-  endSessions: Action;
+  endSessions: EndAction;
 }) {
   const copy = accountsCopy.accounts;
   const columns = copy.columns;
@@ -275,7 +284,14 @@ export default function StaffAccountsTable({
                 )}
               </td>
               <td className={frame.end}>
-                <DeleteTwice name="email" value={account.email} label={copy.remove} short action={remove} says={{}} />
+                <DeleteTwice
+                  name="email"
+                  value={account.email}
+                  label={copy.remove}
+                  short
+                  action={remove}
+                  says={REFUSALS}
+                />
               </td>
             </tr>
           ))}
