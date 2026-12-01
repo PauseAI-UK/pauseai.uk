@@ -91,7 +91,7 @@ function AskStanding({ ask }: { ask: AskWithCounts }) {
 }
 
 /** One ask's row: what they were asked to do and when, its title and its answers; the campaigns and mailings that asked it; and how it stands. */
-function AskRow({ ask, picked, Title }: { ask: AskWithCounts; picked: boolean; Title: "h2" | "h3" }) {
+function AskRow({ ask, picked }: { ask: AskWithCounts; picked: boolean }) {
   return (
     <li
       id={ask.slug}
@@ -101,11 +101,11 @@ function AskRow({ ask, picked, Title }: { ask: AskWithCounts; picked: boolean; T
       <div className={styles.what}>
         <span className={styles.asked}>{askedWhen(ask)}</span>
         {/* Its kind's picture before its title, as a broadcast's channel is before its; the line above says it in words, with its date. */}
-        <Title className={styles.title}>
+        <h3 className={styles.title}>
           <IconText tall icon={<AskKindIcon kind={ask.kind} size="1.25em" />}>
             <StaffLink href={askHref(ask.slug)}>{ask.title}</StaffLink>
           </IconText>
-        </Title>
+        </h3>
       </div>
       {ask.ways.length > 0 && (
         <div className={styles.how}>
@@ -154,11 +154,11 @@ export default function AsksList({
         <Grid>
           <div className={`${spanClass(6)} ${styles.groups}`}>
             {askGroups(asks, now).map((group) => (
-              <section key={group.key} className={styles.group} aria-label={group.heading || undefined}>
-                {group.heading && <h2>{group.heading}</h2>}
+              <section key={group.key} className={styles.group} aria-label={group.heading}>
+                <h2>{group.heading}</h2>
                 <ol className={styles.list}>
                   {group.items.map((ask) => (
-                    <AskRow key={ask.slug} ask={ask} picked={ask.slug === picked} Title={group.heading ? "h3" : "h2"} />
+                    <AskRow key={ask.slug} ask={ask} picked={ask.slug === picked} />
                   ))}
                 </ol>
               </section>
