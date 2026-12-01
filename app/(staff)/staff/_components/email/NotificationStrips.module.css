@@ -1,10 +1,48 @@
-/* The strips, a little apart, above what the page lists. */
+/* Yours, then the line that opens others', a little apart, above what the page lists. */
 .strips {
   display: grid;
   gap: var(--space-2);
   margin: 0 0 var(--space-5);
+}
+
+/* The strips of a list, a little apart. */
+.list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Others', folded: one quiet line saying how many, with Show, or Hide once open, and their strips under it. */
+.others {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.others summary {
+  display: flex;
+  gap: var(--space-2);
+  width: fit-content;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+  list-style: none;
+}
+
+.others summary::-webkit-details-marker {
+  display: none;
+}
+
+.show,
+.hide {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.others[open] .show,
+.others:not([open]) .hide {
+  display: none;
 }
 
 /* Whose it is, then what it is, a little apart, centred on the line. */

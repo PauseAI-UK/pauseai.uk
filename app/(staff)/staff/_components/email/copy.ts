@@ -31,11 +31,21 @@ export const emailCopy = {
   // The strips at the top of a page of what waits there for someone (NotificationStrips).
   notificationStrips: {
     // The list's name, for a screen reader.
-    label: "⁂ Waiting for someone",
+    label: "⁂ Waiting for you or anyone",
     dismiss: "⁂ Dismiss",
+    // Others' strips, folded under one line: how many, "more" after yours; Show opens them, Hide folds them.
+    others: {
+      summary: (n: number, more: boolean) => `⁂ ${n} ${more ? "more " : ""}for others`,
+      show: "⁂ Show",
+      hide: "⁂ Hide",
+      // Their list's name, for a screen reader.
+      label: "⁂ Waiting for others",
+    },
     // The pill before its title: how many things it counts, in the sidebar count's colour. Hovering over it or
     // pressing it opens a bubble of who it's for, each with why, as the Watch button's does.
     whose: {
+      // The pill of one that's yours: how many, and that they're yours.
+      yours: (count: number) => `${count} for you`,
       // The pill's name for a screen reader, which the number alone wouldn't say.
       name: (count: number, yours: boolean) => `⁂ ${count} waiting${yours ? " for you" : ""}. Who it's for`,
       // In place of the list, for one about nothing anyone watches.
