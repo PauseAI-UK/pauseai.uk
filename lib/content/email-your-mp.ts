@@ -27,7 +27,7 @@ type CampaignCommon = {
   slug: string;
   /** Its name in the staff interface. */
   title: string;
-  /** What it asks the MP to do, whose answer we record (lib/asks/asks.ts), if anything. */
+  /** What it asks the MP to do, from its name (./campaigns.ts), if anything. */
   ask?: string;
   attachments: Attachment[];
 };
@@ -65,7 +65,6 @@ export type Campaign = CampaignCommon &
 export const campaigns: Campaign[] = [
   {
     ...CAMPAIGN_NAMES[0],
-    ask: FRONTIER_AI_LETTER_ASK,
     done: "signed",
     alreadyDone: "Good news: your MP has already signed the letter to the PM.",
     movedOn:
@@ -97,11 +96,6 @@ export const campaigns: Campaign[] = [
 /** The campaign in the code whose slug this is, if there is one. */
 export function campaignBySlug(slug: string): Campaign | undefined {
   return campaigns.find((campaign) => campaign.slug === slug);
-}
-
-/** The first campaign, in priority order, that makes this ask. */
-export function campaignForAsk(ask: string): Campaign | undefined {
-  return campaigns.find((campaign) => campaign.ask === ask);
 }
 
 /** The campaign for the bill, whose page notes an MP who signed ControlAI's letter. */
