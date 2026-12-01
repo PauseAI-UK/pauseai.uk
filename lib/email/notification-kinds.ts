@@ -19,7 +19,8 @@ export type NotificationKind = {
   /**
    * Its strip's colour, by how much it matters: red for something broken
    * or stopped, amber for something to decide or look into, blue for
-   * something to check, as a reply to check is.
+   * something to check, as a reply to check is. None has an icon, as the
+   * title says what it is.
    */
   tone: "red" | "amber" | "blue";
   mustReach: boolean;
