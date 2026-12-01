@@ -117,7 +117,7 @@ export const emailCopy = {
     address: (address: string) => `⁂ Address: ${address}`,
     said: (reason: string) => `The mail server said: “${reason.replace(/\.+$/, "")}.”`,
     bounce: (link: string) => `View the bounce message in Gmail: ${link}`,
-    action: "⁂ Change the address",
+    action: "Change the address",
   },
   // The names our own inboxes go by on the emails the site sends them: the
   // notification inbox, and the policy inbox an MP's reply is forwarded to.
