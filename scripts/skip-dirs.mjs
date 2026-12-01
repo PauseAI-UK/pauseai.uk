@@ -28,5 +28,7 @@ export function ignoredNames(text) {
 export const SKIP_DIRS = new Set([
   ".git",
   ".claude",
-  ...ignoredNames(readFileSync(join(import.meta.dirname, "..", ".gitignore"), "utf8")),
+  // From the repo root, where every script and test runs. Not import.meta, as Playwright's loader compiles
+  // this to CommonJS (tests/checkout.mjs).
+  ...ignoredNames(readFileSync(join(process.cwd(), ".gitignore"), "utf8")),
 ]);
