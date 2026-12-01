@@ -2,8 +2,12 @@ import Badge from "./Badge";
 import StaffLink from "./StaffLink";
 import styles from "./Tabs.module.css";
 
-/** A tab: its words, and with `badge`, a count after them in an orange pill, for a tab set apart. */
-export type Tab = { key: string; label: string; href: string; badge?: number };
+/**
+ * A tab: its words, and with `badge`, a count after them in a pill, for a
+ * tab set apart: orange, or grey with `badgeTone`, as the sidebar's count of
+ * what waits for someone else is.
+ */
+export type Tab = { key: string; label: string; href: string; badge?: number; badgeTone?: "orange" | "grey" };
 
 /**
  * A row of links, one of which is chosen: views of one list, such as its
@@ -18,7 +22,7 @@ export default function Tabs({ label, tabs, current }: { label: string; tabs: Ta
           {tab.label}
           {tab.badge !== undefined && (
             <span className={styles.badge}>
-              <Badge>{tab.badge}</Badge>
+              <Badge tone={tab.badgeTone}>{tab.badge}</Badge>
             </span>
           )}
         </StaffLink>

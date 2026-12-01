@@ -1411,7 +1411,7 @@ Someone in it (`waiting_room`, one row per number) is in one of five states:
   asked.
 
 The waiting room page has a tab for each state, newest first; stray's is
-Stray messages. Held's tab, To check, has those let in or stray who are
+Other chats. Held's tab, To check, has those let in or stray who are
 waiting for staff too: their
 newest message came after our newest, as kept, and after they were let
 in and last answered (`dealt_by`, `dealt_at`), as timed. Someone held

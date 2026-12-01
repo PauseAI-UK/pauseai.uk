@@ -27,19 +27,21 @@ export const waitingRoomCopy = {
       dismissed: "Rejected",
       asked: "Gone quiet",
       // Numbers that wrote to us without answering a text or asking to join, once they've been answered.
-      stray: "Stray messages",
+      stray: "Other chats",
     } satisfies Record<WaitingState, string>,
     none: {
       held: "Nobody to check.",
       "let-in": "Nobody approved yet.",
       dismissed: "Nobody rejected.",
       asked: "Nobody has gone quiet.",
-      stray: "⁂ No stray messages.",
+      stray: "No other chats.",
     } satisfies Record<WaitingState, string>,
 
     // Under the name of someone who hasn't written since asking to join.
     noReply: "No reply yet",
     heldWhy: "Why it needs checking",
+    // On a stray number's row, where someone held has why: what it is, and what's to do.
+    strayWhy: "Wrote to our number out of context.",
     // When the check couldn't be asked, or no community link was set.
     heldUnasked: "It couldn't be checked automatically.",
     letIn: "Approve",
@@ -67,10 +69,10 @@ export const waitingRoomCopy = {
   // The notification of everyone in To check, emailed when someone first waits and every 12 hours while anyone
   // does; the waiting room lists them, so it shows no strip. `people` is how many.
   notification: {
-    title: "⁂ Check the WhatsApp waiting room",
+    title: "Approve new supporters in the WhatsApp waiting room",
     detail: (people: number) =>
-      `⁂ ${count(people, "person is", "people are")} waiting in the WhatsApp waiting room to be approved, rejected or answered. WhatsApp lets us reply only within a day of their message.`,
-    action: "⁂ Open the waiting room",
+      `${count(people, "person is", "people are")} waiting in the WhatsApp waiting room to be approved, rejected or answered. WhatsApp lets us reply only within a day of their message.`,
+    action: "Open the waiting room",
   },
 };
 

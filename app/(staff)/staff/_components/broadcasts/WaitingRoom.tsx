@@ -131,6 +131,7 @@ function Person({ person, actions }: { person: WaitingPerson; actions: WaitingRo
               <strong>{copy.heldWhy}:</strong> {person.heldWhy ?? copy.heldUnasked}
             </p>
           )}
+          {person.state === "stray" && <p className={styles.why}>{copy.strayWhy}</p>}
           {person.decidedAt && <Decided person={person} />}
           {person.state === "let-in" && !person.linkSentAt && <p className={styles.quiet}>{copy.linkNotSent}</p>}
         </WaitingAnswer>
@@ -187,11 +188,14 @@ export default function WaitingRoom({
   state,
   people,
   counts,
+  yours = true,
   actions,
 }: {
   state: WaitingState;
   people: WaitingPerson[];
   counts: Record<WaitingState, number>;
+  /** Whether those to check are the viewer's, as the sidebar counts them: their count is orange if so, else grey. */
+  yours?: boolean;
   actions: WaitingRoomActions;
 }) {
   const tabs = WAITING_STATES.map((key) => ({
@@ -200,6 +204,7 @@ export default function WaitingRoom({
     href: key === "held" ? WAITING_ROOM_PATH : `${WAITING_ROOM_PATH}?show=${key}`,
     // Only those to check are counted, as they wait for staff; none, no count.
     badge: key === "held" ? counts.held || undefined : undefined,
+    badgeTone: yours ? ("orange" as const) : ("grey" as const),
   }));
   return (
     <>

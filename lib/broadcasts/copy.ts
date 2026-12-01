@@ -740,11 +740,11 @@ export const broadcastsCopy = {
     // WhatsApp's quality score for a template dropped, as people blocked, reported or didn't read texts on it, as a
     // notification till it's high again: whether it's low, or only medium, and what to do before it's paused.
     templateQuality: {
-      title: (name: string) => `⁂ WhatsApp lowered the template's quality: ${name}`,
+      title: (name: string) => `WhatsApp lowered the template's quality: ${name}`,
       detail: (low: boolean) =>
         low
-          ? "⁂ WhatsApp rates the template low quality, as people blocked, reported or didn't read texts on it. It may pause the template soon. Write a new template with different words before texting again."
-          : "⁂ WhatsApp rates the template medium quality, as some people blocked, reported or didn't read texts on it. Consider new words before texting again.",
+          ? "WhatsApp rates the template low quality, as people blocked, reported or didn't read texts on it. It may pause the template soon. Write a new template with different words before texting again."
+          : "WhatsApp rates the template medium quality, as some people blocked, reported or didn't read texts on it. Consider new words before texting again.",
     },
     // WhatsApp paused or disabled a template for its quality, as people blocked or reported texts on it, as a
     // notification till it allows it again: how many texts on it stopped.

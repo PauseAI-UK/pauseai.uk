@@ -175,6 +175,7 @@ describe("WaitingRoom", () => {
       .element(page.getByText("Thanks! Is there a group that meets in Leeds?", { exact: true }).first())
       .toBeVisible();
     await expect.element(page.getByRole("button", { name: answers.reply })).toBeVisible();
+    await expect.element(page.getByText(copy.strayWhy)).toBeVisible();
     expect(page.getByRole("button", { name: copy.letIn }).elements()).toHaveLength(0);
     await page.getByRole("button", { name: replies.nothing }).click();
     await expect.poll(() => sent.nothing.mock.calls.length).toBe(1);
