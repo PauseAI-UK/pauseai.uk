@@ -1,4 +1,5 @@
 import { FIXTURE_NOW } from "@/lib/server/fixtures/fixture-env.mjs";
+import { FORMS } from "@/lib/supporters/forms";
 import { campaigns } from "@/lib/content/email-your-mp";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { emailSettingsCopy } from "@/lib/content/email-settings";
@@ -549,12 +550,7 @@ test("A march sign-up's page", async ({ page, flowDatabase }) => {
   await openEverything(page);
   await expect(page.getByText("LS1 1AA", { exact: true })).toBeVisible();
   // Her email and number in Updates' row, each with its reason.
-  await expect(
-    page.getByText(
-      copy.detail.permissions.reasons.asked("16 Oct 2026", copy.detail.permissions.sources["march-2027-04"]),
-      { exact: false },
-    ),
-  ).toHaveCount(2);
+  await expect(page.getByText(FORMS["march-2027-04"].yes("16 Oct 2026"), { exact: false })).toHaveCount(2);
   await openHistory(page);
   const history = page.getByRole("list", { name: copy.detail.activityTitle });
   await expect(history.getByText(copy.detail.cameFrom("nl"), { exact: false })).toBeVisible();

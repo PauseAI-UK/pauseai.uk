@@ -10,7 +10,7 @@ import { COUNTRIES } from "@/lib/politicians/filters";
 import { query } from "@/lib/server/db.server";
 import type { Backend, ProblemKind, Purpose } from "@/lib/email/email.server";
 import type { EntryLuma } from "@/lib/supporters/form-entries.server";
-import { FORM_NAMES, FORM_YES_REASONS } from "@/lib/supporters/forms";
+import { FORM_NAMES } from "@/lib/supporters/forms";
 import type { ImportList } from "@/lib/events/luma-import.server";
 import { GUEST_STATUSES } from "@/lib/events/guests";
 import type { mailingChannel } from "@/lib/mailings/channels.server";
@@ -90,7 +90,6 @@ const LISTED: Record<string, readonly string[]> = {
   "preference_choices.topic": every<Topic | "bulk">()(["newsletter", "events", "volunteering", "bulk"]),
   "errors_seen.kind": ERROR_KINDS,
   "form_entry_luma.status": every<EntryLuma["status"]>()(["added", "skipped", "not-configured", "failed"]),
-  "forms.yes_reason": FORM_YES_REASONS,
   "import_runs.job": IMPORT_JOBS,
   "import_runs.status": every<ImportRunStatus>()(["ok", "failed", "unchanged", "held", "applied", "discarded"]),
   "letter_events.status": RECORDED_LETTER_EVENTS,

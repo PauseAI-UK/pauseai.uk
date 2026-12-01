@@ -52,9 +52,6 @@ export type Send = "yes" | "no";
 export const REASONS = [
   "asked",
   "chose",
-  "signed-up",
-  "wrote",
-  "joined-whatsapp",
   "member",
   "subscribed",
   "following",

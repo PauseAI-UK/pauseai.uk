@@ -450,7 +450,7 @@ ${"x".repeat(101)},07700900444,`),
     const [permission] = await query<{ send: string; reason: string; source: string }>(
       "SELECT send, reason, source FROM contact_permission('newsletter', 'text', '+447700900123')",
     );
-    expect(permission).toEqual({ send: "yes", reason: "joined-whatsapp", source: "whatsapp-community" });
+    expect(permission).toEqual({ send: "yes", reason: "asked", source: "whatsapp-community" });
     const [line] = await query<{ kind: string; detail: string; href: string }>(
       `SELECT a.kind, a.detail, a.href FROM supporter_activity_form a JOIN form_entries f ON f.id = a.source_id
        WHERE f.phone = '+447700900123'`,

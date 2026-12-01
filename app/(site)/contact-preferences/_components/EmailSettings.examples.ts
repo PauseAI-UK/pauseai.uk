@@ -109,7 +109,7 @@ export const exampleNumber: SettingsView = {
 /** "Do not email" in CiviCRM. */
 export const exampleDoNotEmail = view([
   answer({ send: "no", reason: "do-not-email", source: "civicrm" }),
-  answer({ way: "text", channel: "phone", address: PHONE, reason: "signed-up", source: "paper-signup" }),
+  answer({ way: "text", channel: "phone", address: PHONE, reason: "asked", source: "paper-signup" }),
 ]);
 
 /** Our emails to the address bounced. */

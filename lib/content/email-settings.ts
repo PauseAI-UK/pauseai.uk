@@ -4,7 +4,7 @@
 // A form's own phrases are with the form (lib/supporters/forms.ts).
 
 import type { Reason, Topic, Way } from "@/lib/supporters/contact-permissions";
-import { formWords } from "@/lib/supporters/forms";
+import { formOf, formWords } from "@/lib/supporters/forms";
 
 /** A date as the page says it: 2 November 2026. */
 export function settingsDate(date: Date | null): string {
@@ -164,19 +164,17 @@ export const emailSettingsCopy = {
     // The "?" beside a topic's name on a phone, which opens why in a bubble.
     ask: "Why?",
     reasons: {
-      asked: (source: string) => `you agreed ${source}.`,
+      // A yes on one of our forms, in the form's own words: "you agreed…" is for a source the forms don't list.
+      asked: (source: string, from?: string | null) => formOf(from)?.yesToThem ?? `you agreed ${source}.`,
       chose: () => "you turned them on here.",
-      "signed-up": (source: string) => `you gave us your details ${source}.`,
-      "joined-whatsapp": () => "you joined our WhatsApp community.",
       subscribed: () => "you're on PauseAI UK's list with PauseAI Global.",
       following: () => "you follow our calendar on Luma.",
       "gave-number": (source: string) => `you gave your number for texts about events ${source}.`,
       volunteered: () => "you said you'd like to volunteer.",
       member: () => "you're a member of PauseAI UK.",
-      wrote: () => "you wrote to your MP with us.",
       unsubscribed: (source: string) => `you unsubscribed ${source}.`,
       declined: (source: string) => `you left the box unticked ${source}.`,
-    } as Partial<Record<Reason, (source: string) => string>>,
+    } as Partial<Record<Reason, (source: string, from?: string | null) => string>>,
   },
   sourceWords: from,
   // What's kept beside a box ticked on the page, as what the person said yes to: the topic as the page shows it, and the box.

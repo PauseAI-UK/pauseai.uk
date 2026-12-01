@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { FORMS } from "@/lib/supporters/forms";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { site } from "@/lib/content/site";
@@ -83,7 +84,7 @@ describe("EmailSettings", () => {
     await expect.element(card("events").getByRole("checkbox")).toHaveAttribute("value", LUMA_CHOICE);
     await expect.element(card("events").getByText(copy.about.events)).toBeVisible();
     // Why, always under the boxes on a wide screen; that they never asked, where there's no answer.
-    await expect.element(why("newsletter", copy.why.reasons.asked!(copy.sourceWords("march-2026-11")))).toBeVisible();
+    await expect.element(why("newsletter", FORMS["march-2026-11"].yesToThem)).toBeVisible();
     await expect.element(why("volunteering", copy.why.unasked)).toBeVisible();
     await expect
       .element(card("newsletter").getByRole("button", { name: copy.why.ask, includeHidden: true }))
@@ -97,7 +98,7 @@ describe("EmailSettings", () => {
   it("on a phone, gives why in a bubble its “?” opens, and shows PauseAI Global's emails open", async () => {
     await show(exampleSettings);
     await phone();
-    const reason = copy.why.reasons.asked!(copy.sourceWords("march-2026-11"));
+    const reason = FORMS["march-2026-11"].yesToThem;
     await expect.element(why("newsletter", reason)).not.toBeVisible();
     await card("newsletter").getByRole("button", { name: copy.why.ask }).click();
     await expect.element(whys("newsletter", reason).first()).toBeVisible();
@@ -233,9 +234,7 @@ describe("EmailSettings", () => {
       .element(page.getByRole("link", { name: copy.onlyGlobal.link }))
       .toHaveAttribute("href", copy.onlyGlobal.url);
     await expect.element(page.getByText(copy.numbersStill, { exact: false })).toBeVisible();
-    await expect
-      .element(why("newsletter", copy.why.reasons["signed-up"]!(copy.sourceWords("paper-signup"))))
-      .toBeVisible();
+    await expect.element(why("newsletter", FORMS["paper-signup"].yesToThem)).toBeVisible();
   });
 
   it("says an address is blocked, and how to ask us to lift it", async () => {

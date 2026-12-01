@@ -31,7 +31,7 @@ export function permissionReason(permission: ContactPermission): string {
   const when = permission.at ? staffDate(permission.at) : "";
   if (permission.reason === "blocked") return copy.blockedBecause[permission.source ?? ""]?.(when) ?? "";
   const source = copy.sources[permission.source ?? ""] ?? copy.otherSource;
-  return copy.reasons[permission.reason](when, source, permission.topic);
+  return copy.reasons[permission.reason](when, source, permission.topic, permission.source);
 }
 
 /**

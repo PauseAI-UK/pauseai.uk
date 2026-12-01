@@ -4,27 +4,32 @@
 // this one. What a yes on a form means is its row of the `forms` table, which
 // the consent rules read: a form is in both, or
 // netlify/database/check-constraints.test.ts fails.
-import type { Reason } from "./contact-permissions";
-
-/** The reasons a form's yes can have in the consent answers (forms.yes_reason), each with its words on the pages. */
-export const FORM_YES_REASONS = ["asked", "signed-up", "wrote", "joined-whatsapp"] as const satisfies readonly Reason[];
 
 /** A form's phrases. */
 export type FormWords = {
   /** Its name for staff: in the supporters list, the dashboard's chart and a supporter's history. */
   name: string;
-  /** Where an answer came from, on a supporter's page: "Agreed on the march sign-up". */
+  /** A yes on it, on a supporter's page, with when: "Ticked the box on the march sign-up, 16 Oct 2026". */
+  yes: (when: string) => string;
+  /** A yes on it, as the contact preferences page tells the person, after "Why:". */
+  yesToThem: string;
+  /** Where another answer came from, on a supporter's page: "Left the box unticked on the march sign-up". */
   from: string;
   /** How a supporter whose first record it is first came, at the top of their page. */
   firstCame: string;
-  /** Where the person said something, as the contact preferences page tells them: "you agreed when you signed up for…". */
+  /** Where the person said something else, as the contact preferences page tells them: "you left the box unticked when you signed up for…". */
   when: string;
   /** Where they ticked its box, in the email to someone who has stopped our bulk email: for a form with a box that takes an email. */
   where?: string;
 };
 
+/** A form's phrases that are words alone. */
+type Phrase = "name" | "yesToThem" | "from" | "firstCame" | "when" | "where";
+
 /** A march's sign-up, whichever march it was for, as the person is told of it. */
 const MARCH_SIGNUP = {
+  yes: (when: string) => `Ticked the box on the march sign-up, ${when}`,
+  yesToThem: "you ticked the box when you signed up for the March Against AI Extinction.",
   from: "the march sign-up",
   firstCame: "first came by signing up for the march",
   when: "when you signed up for the March Against AI Extinction",
@@ -41,6 +46,8 @@ const MARCH_SIGNUP = {
 export const FORMS = {
   "email-your-mp": {
     name: "Letter",
+    yes: (when: string) => `Ticked the box on their letter to their MP, ${when}`,
+    yesToThem: "you ticked the box when you wrote to your MP.",
     from: "their letter to their MP",
     firstCame: "first came by writing to their MP",
     when: "when you wrote to your MP",
@@ -48,6 +55,8 @@ export const FORMS = {
   },
   "web-form": {
     name: "pauseai.info letter",
+    yes: (when: string) => `Ticked the box on their pauseai.info letter, ${when}`,
+    yesToThem: "you ticked the box when you wrote to your MP.",
     from: "their pauseai.info letter",
     firstCame: "first came by writing to their MP on pauseai.info",
     when: "when you wrote to your MP",
@@ -56,25 +65,33 @@ export const FORMS = {
   "march-2027-04": { name: "April 2027 march sign-up", ...MARCH_SIGNUP },
   "paper-signup": {
     name: "Paper sign-up",
+    yes: (when: string) => `Signed up on a paper form, ${when}`,
+    yesToThem: "you signed up on a paper form.",
     from: "a paper sign-up form",
     firstCame: "first came on a paper sign-up form",
     when: "on a paper sign-up form",
   },
   "whatsapp-community": {
     name: "WhatsApp community",
+    yes: (when: string) => `In our WhatsApp community, uploaded ${when}`,
+    yesToThem: "you joined our WhatsApp community.",
     from: "our WhatsApp community",
     firstCame: "first came via WhatsApp community",
     when: "when you joined our WhatsApp community",
   },
   "whatsapp-join": {
     name: "WhatsApp waiting room",
+    yes: (when: string) => `Asked to join our WhatsApp community by messaging us, ${when}`,
+    yesToThem: "you messaged us on WhatsApp and asked to join our community.",
     from: "our WhatsApp waiting room",
     firstCame: "first came via WhatsApp waiting room",
     when: "when you joined our WhatsApp community",
   },
   // pauseai.info's letters from before its form had a consent box, 23 September 2026, when writing was the yes.
   "web-form-before-box": {
-    name: "⁂ pauseai.info letter, before it asked about emails",
+    name: "pauseai.info letter, before it asked about emails",
+    yes: (when: string) => `Wrote to their MP on pauseai.info before it asked about emails, ${when}`,
+    yesToThem: "you wrote to your MP with us.",
     from: "their pauseai.info letter",
     firstCame: "first came by writing to their MP on pauseai.info",
     when: "when you wrote to your MP",
@@ -93,7 +110,7 @@ export const MARCH_FORMS: readonly FormName[] = FORM_NAMES.filter((form) => form
 export const WHATSAPP_FORMS: readonly FormName[] = ["whatsapp-community", "whatsapp-join"];
 
 /** One phrase of every form that has it, by the form's name. */
-export function formWords(phrase: keyof FormWords): Record<string, string> {
+export function formWords(phrase: Phrase): Record<string, string> {
   return Object.fromEntries(
     FORM_NAMES.flatMap((form) => {
       const words: FormWords = FORMS[form];
@@ -101,4 +118,9 @@ export function formWords(phrase: keyof FormWords): Record<string, string> {
       return said === undefined ? [] : [[form, said]];
     }),
   );
+}
+
+/** The phrases of the form an answer came from, if its source is one of our forms. */
+export function formOf(source: string | null | undefined): FormWords | undefined {
+  return source && Object.hasOwn(FORMS, source) ? FORMS[source as FormName] : undefined;
 }

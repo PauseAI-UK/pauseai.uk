@@ -8,9 +8,6 @@ CREATE TABLE forms (
   -- and by text, to its number.
   yes_email boolean NOT NULL,
   yes_text boolean NOT NULL,
-  -- The reason its yes has in consent_answers, which chooses the words the
-  -- pages give it.
-  yes_reason text NOT NULL CHECK (yes_reason IN ('asked', 'signed-up', 'wrote', 'joined-whatsapp')),
   -- Whether a number given on it is a yes to texts about events, whatever
   -- the entry said to Updates.
   number_gives_event_texts boolean NOT NULL DEFAULT false,
@@ -26,15 +23,15 @@ CREATE TABLE forms (
 -- updates about events"; November 2026's asked for it for the day alone. A
 -- paper sign-up and the waiting room have no box: signing up is the yes.
 -- The WhatsApp community's uploads aren't dated when their members joined.
-INSERT INTO forms (form, yes_email, yes_text, yes_reason, number_gives_event_texts, stop_always_wins) VALUES
-  ('email-your-mp', true, false, 'asked', false, false),
-  ('web-form', true, false, 'asked', false, false),
-  ('web-form-before-box', true, false, 'wrote', false, false),
-  ('march-2026-11', true, true, 'asked', false, false),
-  ('march-2027-04', true, true, 'asked', true, false),
-  ('paper-signup', true, true, 'signed-up', false, false),
-  ('whatsapp-community', false, true, 'joined-whatsapp', false, true),
-  ('whatsapp-join', true, true, 'asked', false, false);
+INSERT INTO forms (form, yes_email, yes_text, number_gives_event_texts, stop_always_wins) VALUES
+  ('email-your-mp', true, false, false, false),
+  ('web-form', true, false, false, false),
+  ('web-form-before-box', true, false, false, false),
+  ('march-2026-11', true, true, false, false),
+  ('march-2027-04', true, true, true, false),
+  ('paper-signup', true, true, false, false),
+  ('whatsapp-community', false, true, false, true),
+  ('whatsapp-join', true, true, false, false);
 
 -- pauseai.info's letter form had no consent box before 23 September 2026,
 -- and writing was the yes: those letters are a form of their own, whose
@@ -63,11 +60,12 @@ WHERE o.list = 'newsletter' AND o.way IN ('email', 'text') AND o.resubscribed_at
 UNION ALL
 -- A yes on one of our forms, by each way its form's yes covers, and a no,
 -- which only a box left unticked is, by each way a yes would have covered.
-SELECT lower(trim(f.email)), 'email', 'newsletter', 'said', 'yes', m.yes_reason, f.created_at, f.form
+-- The pages give a yes its form's own words, so every form's is one reason.
+SELECT lower(trim(f.email)), 'email', 'newsletter', 'said', 'yes', 'asked', f.created_at, f.form
 FROM form_entries f JOIN forms m ON m.form = f.form
 WHERE f.contact_consent AND m.yes_email AND f.email IS NOT NULL
 UNION ALL
-SELECT f.phone, 'text', 'newsletter', 'said', 'yes', m.yes_reason, f.created_at, f.form
+SELECT f.phone, 'text', 'newsletter', 'said', 'yes', 'asked', f.created_at, f.form
 FROM form_entries f JOIN forms m ON m.form = f.form
 WHERE f.contact_consent AND m.yes_text AND NOT m.stop_always_wins AND f.phone IS NOT NULL
 UNION ALL
@@ -81,12 +79,12 @@ WHERE NOT f.contact_consent AND m.yes_text AND f.phone IS NOT NULL
 UNION ALL
 -- A yes by text on a form whose entries aren't dated when the person said
 -- it: from the first of them, unless they've opted out since, or before.
-SELECT f.phone, 'text', 'newsletter', 'said', 'yes', m.yes_reason, min(f.created_at), f.form
+SELECT f.phone, 'text', 'newsletter', 'said', 'yes', 'asked', min(f.created_at), f.form
 FROM form_entries f JOIN forms m ON m.form = f.form
 WHERE f.contact_consent AND m.yes_text AND m.stop_always_wins AND f.phone IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM opt_outs o WHERE o.way = 'text' AND o.address = f.phone
     AND o.list = 'newsletter' AND o.resubscribed_at IS NULL)
-GROUP BY f.phone, f.form, m.yes_reason
+GROUP BY f.phone, f.form
 UNION ALL
 -- A box ticked on the email settings page.
 SELECT p.address, p.way, p.topic, 'said', 'yes', 'chose', p.chosen_at, 'preferences'

@@ -1258,9 +1258,6 @@ name no form:
   email, to the entry's email, and by text, to its number. A form that asks
   nothing about hearing from us has neither, and its entries give no
   answer;
-- `yes_reason`: the reason the yes has, which chooses its words on a
-  supporter's page and the contact preferences page: `asked`, `signed-up`,
-  `wrote` or `joined-whatsapp`;
 - `number_gives_event_texts`: whether a number given on it is a yes to
   texts about events, whatever the entry said to Updates. April 2027's
   march asks for it "for text updates about events";
@@ -1277,7 +1274,11 @@ A new form needs:
 - a row of `forms`, added by a migration;
 - an entry in `FORMS` (`lib/supporters/forms.ts`): its name for staff and
   every phrase that mentions it, which the lists of forms and of their
-  words are made from. `netlify/database/check-constraints.test.ts` fails
+  words are made from. Two of them are a yes on it in its own words, for
+  staff ("Ticked the box on the march sign-up") and for the person ("you
+  ticked the box when you signed up for the March Against AI Extinction"):
+  every form's yes has the one reason, `asked`, and the pages word it by
+  its form. `netlify/database/check-constraints.test.ts` fails
   while a form is in one and not the other;
 - if it makes more than an entry, a child table pointing at `form_entries`,
   as `form_entry_luma` holds what Luma said to a form that registers people

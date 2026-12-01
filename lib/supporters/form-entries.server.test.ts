@@ -244,7 +244,7 @@ describeWithDatabase("migration 0043_form_entries", MAKES_DATABASES, () => {
         topic: "newsletter",
         address: "wendy@example.com",
         send: "yes",
-        reason: "wrote",
+        reason: "asked",
         at: new Date("2025-07-20T09:00:00Z"),
         source: "web-form-before-box",
       },
@@ -367,14 +367,17 @@ describeWithDatabase("migration 0175_forms", MAKES_DATABASES, () => {
        VALUES ('+447700900902', 'newsletter', 'whatsapp', 'stop-1', '2026-01-01', 'text')`,
     );
     const before = await answers();
-    // Each kind of answer a form gives is among them.
+    // Each kind of answer a form gave is among them: a yes had a reason by its form, which is the one reason now.
+    const yeses = ["signed-up", "wrote", "joined-whatsapp"];
     expect(new Set(before.map((row) => row.reason))).toEqual(
-      new Set(["asked", "declined", "signed-up", "wrote", "joined-whatsapp", "gave-number", "unsubscribed"]),
+      new Set(["asked", "declined", ...yeses, "gave-number", "unsubscribed"]),
     );
 
     expect(migrate(db.url, { appliedUpTo: "0174" })).toContain("0175_forms");
 
-    expect(await answers()).toEqual(before);
+    expect(await answers()).toEqual(
+      before.map((row) => (yeses.includes(row.reason as string) ? { ...row, reason: "asked" } : row)),
+    );
     // The letters from before the box are a form of their own, and a yes; one that had a tick all the same stays.
     expect(
       await query(
@@ -399,9 +402,7 @@ describeWithDatabase("migration 0175_forms", MAKES_DATABASES, () => {
     ).rejects.toThrow(/form_entries_email_check/);
     // A form whose yes covers nothing: its entries give no answer, for a yes or a no, and a number on it with no
     // email is kept.
-    await query(
-      "INSERT INTO forms (form, yes_email, yes_text, yes_reason) VALUES ('asks-nothing', false, false, 'asked')",
-    );
+    await query("INSERT INTO forms (form, yes_email, yes_text) VALUES ('asks-nothing', false, false)");
     await query(
       `INSERT INTO form_entries (form, name, email, phone, contact_consent) VALUES
          ('asks-nothing', 'X', 'nothing@example.com', '+447700900903', true),
@@ -410,9 +411,7 @@ describeWithDatabase("migration 0175_forms", MAKES_DATABASES, () => {
     expect(await query("SELECT 1 FROM consent_answers WHERE source = 'asks-nothing'")).toEqual([]);
     // A yes that a stop always beats is by text alone.
     await expect(
-      query(
-        "INSERT INTO forms (form, yes_email, yes_text, yes_reason, stop_always_wins) VALUES ('undated', true, true, 'asked', true)",
-      ),
+      query("INSERT INTO forms (form, yes_email, yes_text, stop_always_wins) VALUES ('undated', true, true, true)"),
     ).rejects.toThrow(/forms_check/);
   });
 });

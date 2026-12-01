@@ -176,7 +176,7 @@ describeWithDatabase("permissionsFor", () => {
     await formEntry("paper@example.com", "paper-signup", null, true, "2026-11-01T12:00:00Z");
     expect(await answer("paper@example.com", "newsletter")).toEqual([
       "yes",
-      "signed-up",
+      "asked",
       "2026-11-01T12:00:00.000Z",
       "paper-signup",
     ]);
@@ -247,7 +247,7 @@ describeWithDatabase("permissionsFor", () => {
     await formEntry("late@example.com", "web-form", null, false, "2026-09-23T00:00:00Z");
     expect(await answer("early@example.com", "newsletter")).toEqual([
       "yes",
-      "wrote",
+      "asked",
       "2026-09-22T00:00:00.000Z",
       "web-form-before-box",
     ]);
