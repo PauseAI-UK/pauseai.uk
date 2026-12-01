@@ -137,7 +137,7 @@ export const emailCopy = {
       lettersInbox
         ? "Letters to MPs, and the replies to them, wait until it's connected again."
         : "Mailings sent using that mailbox, and replies, will be paused until it's connected again.",
-    action: (account: string) => `⁂ Log in as ${account} and connect it`,
+    action: (account: string) => `Log in as ${account} and connect it`,
   },
   // What the problems of sending something to one person say of it (sendWithCare in send-with-care.server.ts),
   // after its name, which each feature gives: "Letter 12", "Relay 3".
