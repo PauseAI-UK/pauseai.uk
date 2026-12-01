@@ -49,8 +49,8 @@ describe("TimelineEntry and Shot", () => {
   it("opens with the parliamentary conference, followed by the November march and its film", async () => {
     const { container } = await render(<Timeline />);
     const [conference, march] = container.querySelectorAll("ol > li");
-    expect(conference.querySelector("h3")!.textContent).toBe("November 2026 · Can Politics Keep Pace with AI?");
-    expect(conference.querySelector("aside")).toBeNull();
+    expect(conference.querySelector("h3")!.textContent).toBe("Can Politics Keep Pace with AI?");
+    expect(conference.querySelector("aside")!.textContent).toBe("November2026");
     const paragraphs = conference.querySelectorAll("p");
     expect(paragraphs).toHaveLength(3);
     const programme = paragraphs[2].querySelector("a:only-child")!;

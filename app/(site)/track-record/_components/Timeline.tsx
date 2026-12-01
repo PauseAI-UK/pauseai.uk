@@ -17,7 +17,6 @@ export default function Timeline() {
             month="November"
             year="2026"
             title="Can Politics Keep Pace with AI?"
-            dateInTitle
           >
             <EntryText>
               <p>

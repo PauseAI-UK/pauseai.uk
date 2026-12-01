@@ -87,7 +87,6 @@
 }
 
 .body {
-  grid-column: -2 / -1;
   min-width: 0;
 }
 

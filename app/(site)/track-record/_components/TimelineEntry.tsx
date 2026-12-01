@@ -9,7 +9,6 @@ export function TimelineEntry({
   month,
   year,
   title,
-  dateInTitle = false,
   children,
 }: {
   /** The entry's anchor, so it can be linked to as /track-record/#<id>. */
@@ -17,25 +16,18 @@ export function TimelineEntry({
   month: string;
   year: string;
   title: string;
-  /** Put the month and year in the heading instead of the date column. */
-  dateInTitle?: boolean;
   /** The entry's text and photos. */
   children: ReactNode;
 }) {
   return (
     <EntryItem className={styles.entry} id={id}>
-      {!dateInTitle && (
-        <aside className={styles.date}>
-          <span className={styles.month}>{month}</span>
-          <span className={styles.year}>{year}</span>
-        </aside>
-      )}
+      <aside className={styles.date}>
+        <span className={styles.month}>{month}</span>
+        <span className={styles.year}>{year}</span>
+      </aside>
       <div className={styles.body}>
         <div className={styles.heading}>
-          <h3 className={styles.title}>
-            {dateInTitle && `${month} ${year} · `}
-            {title}
-          </h3>
+          <h3 className={styles.title}>{title}</h3>
           <CopyLinkButton href={`/track-record/#${id}`} title="Copy link to this entry" small />
         </div>
         {children}
