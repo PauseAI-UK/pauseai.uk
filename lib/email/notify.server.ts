@@ -258,8 +258,8 @@ export type ForWhom = { email: string; why: WatchReason | null };
 
 export type NotificationStrip = Omit<NotificationWords, "extra"> & {
   id: number;
-  /** Green for news, amber for a to do, red for one about something broken. */
-  tone: "green" | "amber" | "red";
+  /** Its kind's colour: red for something broken or stopped, amber to decide or look into, blue to check. */
+  tone: NotificationKind["tone"];
   /** Whether it's the viewer's. */
   yours: boolean;
   /** How many things it counts, as the sidebar does: 2 replies as 2, or else one. */
@@ -286,7 +286,7 @@ export async function stripsOf(kinds: OpenKind[], email: string): Promise<Notifi
   const strips = await Promise.all(
     rows.map(async (row): Promise<NotificationStrip[]> => {
       const open = kinds.find((one) => one.kind === row.kind)!;
-      const declared: { sort: string; red: boolean; counts?: NotificationKind["counts"] } =
+      const declared: { sort: string; tone: NotificationKind["tone"]; counts?: NotificationKind["counts"] } =
         NOTIFICATION_KINDS[row.kind];
       const words = await wordsOf(open, row);
       if (!words) return [];
@@ -297,7 +297,7 @@ export async function stripsOf(kinds: OpenKind[], email: string): Promise<Notifi
           detail: words.detail,
           action: words.action,
           href: words.href,
-          tone: declared.red ? "red" : declared.sort === "news" ? "green" : "amber",
+          tone: declared.tone,
           yours: row.yours,
           count: (declared.counts && row.facts[declared.counts]) ?? 1,
           people: row.people,

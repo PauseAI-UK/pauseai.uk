@@ -1,9 +1,8 @@
 import type { StaffPageId } from "@/lib/staff-sections";
 
 // Every kind of notification, and what's the same for each one of it: its
-// category, whether it's a to do or news, whether it's red, for something
-// broken, whether it must reach whoever deals with its category, and the
-// page it shows on. The rest is the feature's that opens it: its words, and
+// category, whether it's a to do or news, its strip's colour, whether it
+// must reach whoever deals with its category, and the page it shows on. The rest is the feature's that opens it: its words, and
 // whether it's still true (OpenKind in notify.server.ts). Declared here, below
 // every feature, so the sidebar can count them without reaching any.
 
@@ -17,7 +16,12 @@ export type NotificationKind = {
   category: NotificationCategory;
   /** A to do needs someone to act, and ends when that's done; news says something happened. */
   sort: "to do" | "news";
-  red: boolean;
+  /**
+   * Its strip's colour, by how much it matters: red for something broken
+   * or stopped, amber for something to decide or look into, blue for
+   * something to check, as a reply to check is.
+   */
+  tone: "red" | "amber" | "blue";
   mustReach: boolean;
   page: NotificationPage;
   /** The fact that says how many things one counts in the sidebar, where it's more than one. */
@@ -26,12 +30,12 @@ export type NotificationKind = {
 
 export const NOTIFICATION_KINDS = {
   /** A politician in office whose address is blocked, so nothing reaches them until it's changed or unblocked. */
-  "address-blocked": { category: "letters", sort: "to do", red: true, mustReach: true, page: "mpEmails" },
+  "address-blocked": { category: "letters", sort: "to do", tone: "red", mustReach: true, page: "mpEmails" },
   /** Politicians' replies to a mailing waiting for staff to answer them, or say there's nothing to do. */
   "mailing-replies": {
     category: "letters",
     sort: "to do",
-    red: false,
+    tone: "blue",
     mustReach: false,
     page: "mailings",
     counts: "replies",
@@ -40,7 +44,7 @@ export const NOTIFICATION_KINDS = {
   "broadcast-replies": {
     category: "broadcasts",
     sort: "to do",
-    red: false,
+    tone: "blue",
     mustReach: false,
     page: "broadcasts",
     counts: "replies",
@@ -49,25 +53,25 @@ export const NOTIFICATION_KINDS = {
   "letters-not-understood": {
     category: "letters",
     sort: "news",
-    red: false,
+    tone: "red",
     mustReach: false,
     page: "emails",
     counts: "messages",
   },
   /** An event of ours the Luma import couldn't tell how to tag, for someone to tag on Luma. */
-  "event-untagged": { category: "events", sort: "to do", red: false, mustReach: false, page: "events" },
+  "event-untagged": { category: "events", sort: "to do", tone: "blue", mustReach: false, page: "events" },
   /** The press survey's finds waiting for staff to judge. */
-  "press-finds": { category: "press", sort: "to do", red: false, mustReach: false, page: "press", counts: "finds" },
+  "press-finds": { category: "press", sort: "to do", tone: "blue", mustReach: false, page: "press", counts: "finds" },
   /** A body's import of its members held for staff to apply or discard. */
-  "import-held": { category: "letters", sort: "to do", red: false, mustReach: false, page: "import" },
+  "import-held": { category: "letters", sort: "to do", tone: "amber", mustReach: false, page: "import" },
   /** A scheduled job's newest run failed. */
-  "job-failed": { category: "technical", sort: "to do", red: true, mustReach: true, page: "import" },
+  "job-failed": { category: "technical", sort: "to do", tone: "red", mustReach: true, page: "import" },
   /** A scheduled job's newest run reported problems the run before didn't. */
-  "job-problems": { category: "technical", sort: "to do", red: false, mustReach: false, page: "import" },
+  "job-problems": { category: "technical", sort: "to do", tone: "amber", mustReach: false, page: "import" },
   /** Google disconnected the letters or policy inbox's Gmail: letters wait till someone logs in as it and connects it. */
-  "inbox-disconnected": { category: "technical", sort: "to do", red: true, mustReach: true, page: "import" },
+  "inbox-disconnected": { category: "technical", sort: "to do", tone: "red", mustReach: true, page: "import" },
   /** Google disconnected a staff member's Gmail, so what sends from it waits till they connect it again. */
-  "gmail-disconnected": { category: "technical", sort: "to do", red: true, mustReach: false, page: "me" },
+  "gmail-disconnected": { category: "technical", sort: "to do", tone: "amber", mustReach: false, page: "me" },
 } as const satisfies Record<string, NotificationKind>;
 
 export type NotificationKindName = keyof typeof NOTIFICATION_KINDS;

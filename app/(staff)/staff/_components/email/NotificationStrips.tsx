@@ -37,10 +37,11 @@ function Whose({ id, yours, count, people }: Pick<NotificationStrip, "id" | "you
 }
 
 /**
- * What waits on a page for someone, a strip each, in its tone: green for
- * news, amber for a to do, red for something broken. Each says whose it is
- * in a pill (Whose), then what it is and how it clears, with its
- * button; news has Dismiss too (`dismiss`), which ends it for everyone.
+ * What waits on a page for someone, a strip each, in its kind's colour:
+ * red for something broken or stopped, amber to decide or look into, blue,
+ * without an icon, to check. Each has a pill of how many things it counts
+ * (Whose), then what it is and how it clears, with its button; news has
+ * Dismiss too (`dismiss`), which ends it for everyone.
  * Nothing when nothing waits.
  */
 export default function NotificationStrips({
@@ -57,6 +58,7 @@ export default function NotificationStrips({
         <li key={strip.id}>
           <Strip
             tone={strip.tone}
+            icon={strip.tone !== "blue"}
             action={
               <span className={styles.buttons}>
                 <StaffLink className={buttonClass({ variant: "primary", size: "small", fit: true })} href={strip.href}>

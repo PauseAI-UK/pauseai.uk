@@ -8,7 +8,7 @@ export const exampleStrips: NotificationStrip[] = [
     detail: "Answer them, and record if they responded to the ask.",
     action: "See replies",
     href: "/staff/mailings/1?tab=look",
-    tone: "amber",
+    tone: "blue",
     yours: true,
     count: 2,
     people: [
@@ -35,7 +35,7 @@ export const exampleStrips: NotificationStrip[] = [
     detail: "Open each in Gmail and deal with it by hand: forward it, answer it, or leave it.",
     action: "See emails",
     href: "/staff/scheduled-jobs/gmail",
-    tone: "green",
+    tone: "red",
     yours: false,
     count: 1,
     people: [{ email: "sam@pauseai.uk", why: "answered" }],

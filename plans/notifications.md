@@ -57,8 +57,9 @@ https://claude.ai/artifact/J5XjAQieorWGSetsYjmtNA
   grey "+2", or grey alone. On a phone, the bar shows how many are yours.
 - **Every notification is a strip** at the top of its page, one each, in
   the same shape: its pill, title, a line of detail and a button. Yours come
-  first. News is green, a to do amber, and a to do for something broken
-  red. The strip's pill is the sidebar count's colour, so the number can be
+  first. Each kind has its colour, by how much it matters: red for
+  something broken or stopped, amber to decide or look into, and blue to
+  check, as a reply to check is. The strip's pill is the sidebar count's colour, so the number can be
   matched to the page. Mocked up as artboard G:
   https://claude.ai/artifact/895NgFamAP4ZWLJhbXay5c#artboard-G-strips
 - **The rows below stay as they are**, without a pill of their own: a

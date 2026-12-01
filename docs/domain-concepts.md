@@ -2509,8 +2509,9 @@ The sidebar counts what waits beside each page: orange for the staff
 member's own, grey for others'. A notification is someone's if it's about
 something they watch. A kind that counts things, such as replies, counts
 each. Each notification is a strip at the top of its page
-(`NotificationStrips`), with the same pill: green for news, which has
-Dismiss, amber for a to do, red for something broken. Press finds alone
+(`NotificationStrips`), with the same pill, in its kind's colour: red for
+something broken or stopped, amber to decide or look into, blue to check.
+News has Dismiss. Press finds alone
 have none, as the Press page is the list of them.
 
 The kinds, each declared with its page:
