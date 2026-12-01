@@ -212,11 +212,12 @@ function withHtml(email: Email): Email {
  * through it: how to get a connected Gmail account's access token
  * (gmailAccess in gmail-accounts.server.ts), needed only to send by Gmail; and what
  * to do about an address the provider's refusal just blocked (in
- * notifications.server.ts, which tells staff if it's a politician's).
+ * address-notifications.server.ts, which tells staff if it's a politician's),
+ * needed only where it may be one.
  */
 export type SendHooks = {
   gmailAccess?: (account: string) => Promise<string>;
-  blocked: (address: string, reason: string) => Promise<void>;
+  blocked?: (address: string) => Promise<void>;
 };
 
 /**
@@ -312,7 +313,7 @@ export async function sendWith(
           reason,
           canReset: true,
         } as const;
-        if (await recordProblem(problem)) await hooks.blocked(each, reason);
+        if ((await recordProblem(problem)) && hooks.blocked) await hooks.blocked(each);
       }
       if (inactive.includes(address)) {
         await log("refused");

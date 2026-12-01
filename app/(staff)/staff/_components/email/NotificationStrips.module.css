@@ -1,0 +1,62 @@
+/* Yours, then the line that opens others', a little apart, above what the page lists. */
+.strips {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-5);
+}
+
+/* The strips of a list, a little apart. */
+.list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Others', folded under a strip of their own that opens them, their strips under it. */
+.others {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.others summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.others summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The strip's button says Show, or Hide once open. */
+.others[open] .show,
+.others:not([open]) .hide {
+  display: none;
+}
+
+/* Whose it is, then what it is, a little apart, centred on the line. */
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* The pill that opens who it's for: the pill alone, as a button. */
+.whose {
+  padding: 0;
+  font: inherit;
+  line-height: 1;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+/* Its button, and Dismiss beside it. */
+.buttons {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}

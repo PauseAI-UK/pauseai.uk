@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { mailingsPage } from "@/lib/mailings/records.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
+import { stripsOf } from "@/lib/email/notify.server";
+import { mailingReplies } from "@/lib/mailings/reply-notifications.server";
 import { newMailing } from "../../_components/mailings/actions";
+import { dismissNotificationNow } from "../../_components/oversight/actions";
+import NotificationStrips from "../../_components/email/NotificationStrips";
 import MailingsOverview from "../../_components/mailings/MailingsOverview";
 import Page from "../../_components/ui/Page";
 import PageHead from "../../_components/ui/PageHead";
@@ -12,8 +16,10 @@ import { politiciansCopy } from "../../_components/politicians/copy";
 
 export const metadata: Metadata = { title: mailingsCopy.mailings.title };
 
+/** What waits on the mailings for someone, a strip for each with replies to check; then the mailings, and the button for a new one. */
 export default async function MailingsPage() {
-  await requireStaff();
+  const { email } = await requireStaff();
+  const [overview, strips] = await Promise.all([mailingsPage(), stripsOf([mailingReplies], email)]);
   return (
     <Page kind="month-list">
       <PageHead
@@ -30,7 +36,8 @@ export default async function MailingsPage() {
       >
         {mailingsCopy.mailings.title}
       </PageHead>
-      <MailingsOverview {...await mailingsPage()} />
+      <NotificationStrips strips={strips} dismiss={dismissNotificationNow} />
+      <MailingsOverview {...overview} />
     </Page>
   );
 }

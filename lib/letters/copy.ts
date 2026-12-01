@@ -226,11 +226,15 @@ export const lettersCopy = {
       words: (account: string) =>
         `This opens the thread in that mailbox. If Gmail shows your own inbox, add ${account} as an account in Gmail (your picture at the top right, then Add another account) and try again.`,
     },
-    // The email to the policy inbox after a run with any.
+    // Mail a read couldn't account for, as news (lib/jobs/inbox-notifications.server.ts): which inbox, as the pill
+    // says how many; what to do; for the email, each message, a line, with why and its link in Gmail; the button, to
+    // the run.
     alert: {
-      subject: (n: number, inbox: string) => `${n} MP ${plural(n, "email", "emails")} in ${inbox} not relayed`,
-      body: (inbox: string, lines: string[], runUrl: string) =>
-        `Open each in Gmail and deal with it by hand: forward it, answer it, or leave it.\n\n${lines.join("\n")}\n\nThe run: ${runUrl}`,
+      title: (inbox: string) => `Check MP emails not relayed from ${inbox}`,
+      detail: "Open each in Gmail and deal with it by hand: forward it, answer it, or leave it.",
+      line: (m: { from: string; subject: string; why: string; link: string }) =>
+        `- ${m.from}, "${m.subject}": ${m.why}. ${m.link}`,
+      action: "See emails",
     },
   },
   oneOff: {
@@ -381,23 +385,8 @@ export const lettersCopy = {
       "not-sent:no-email": "Not sent: no email address",
     } as Record<string, string>,
   },
-  // The email staff get when a letter hard-bounces or is complained about (lib/letters/bounces.server.ts).
-  // Postmark's reason sometimes ends in a full stop and sometimes doesn't.
-  alert: {
-    subject: (mp: string) => `A letter to ${mp} bounced`,
-    // The mail server's reason quoted after its own sentence, and the link on a line of its own; then, for a
-    // bounce read from a Gmail mailbox, a link to it there.
-    body: (mp: string, address: string, reason: string, link: string, bounce?: string) =>
-      `A letter to ${mp} (${address}) didn't arrive. The mail server said: “${reason.replace(/\.+$/, "")}.”\n\nNothing more will be sent to that address until it's unblocked here:\n${link}${emailCopy.alert.bounceLine(bounce)}`,
-  },
   // The emails to staff (lib/email/notifications.server.ts).
   notifications: {
-    // Once a day at most: each MP whose address bounced a mailing's letter since the last, and what its server said.
-    mailingBounces: {
-      subject: (n: number) => `${count(n, "MP's address", "MPs' addresses")} bounced a mailing`,
-      body: (lines: string[], link: string) =>
-        `These MPs' addresses bounced letters from a mailing since the last report:\n\n${lines.join("\n")}\n\nNothing more will be sent to them until they're unblocked here:\n${link}`,
-    },
     // Once a day at most: the supporters' copies that bounced since the last, so their MP's replies can't be
     // passed on; how many replies are held; each address's domain and what its server said.
     supporterBounces: {

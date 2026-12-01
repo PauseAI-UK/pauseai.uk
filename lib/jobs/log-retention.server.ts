@@ -5,7 +5,7 @@ import { ADDRESS_ACTIONS } from "@/lib/politicians/address-actions";
 import { auditActions } from "@/lib/server/audit.server";
 import { tidyErrorsSeen } from "@/lib/oversight/errors-list.server";
 import { asRun } from "@/lib/server/import-runs.server";
-import { alertStaffOfRun } from "@/lib/email/notifications.server";
+import { alertStaffOfRun } from "@/lib/email/job-notifications.server";
 import { deleteForgottenDrafts } from "@/lib/mailings/drafts.server";
 import { query } from "@/lib/server/db.server";
 

@@ -55,16 +55,16 @@ https://claude.ai/artifact/J5XjAQieorWGSetsYjmtNA
 - **Sidebar counts** sit beside the page each notification shows on, and
   count the things waiting: 2 replies count 2. Yours are orange, others' a
   grey "+2", or grey alone. On a phone, the bar shows how many are yours.
-- **Every counted thing wears the count's pill**, orange or grey, so the
-  number can be matched to the page. A strip's pill says whose it is ("2
-  yours", "Watched by Sam", "Sam deals with press", "Anyone"), and a row's
-  says "Waiting".
-- **A strip** sits at the top of its page, yours first, and says how it
-  clears. News is green, a to do amber, and a to do for something broken
-  red.
-- **No strip where the page lists the things itself**: Errors, Press,
-  Addresses to fix, a broadcast's replies and the waiting room's To check.
-  Their rows wear the pill.
+- **Every notification is a strip** at the top of its page, one each, in
+  the same shape: its pill, title, a line of detail and a button. Yours come
+  first. Each kind has its colour, by how much it matters: red for
+  something broken or stopped, amber to decide or look into, and blue to
+  check, as a reply to check is. The strip's pill is the sidebar count's colour, so the number can be
+  matched to the page. Mocked up as artboard G:
+  https://claude.ai/artifact/895NgFamAP4ZWLJhbXay5c#artboard-G-strips
+- **The rows below stay as they are**, without a pill of their own: a
+  broadcast's replies have To check, and Scheduled jobs' cards show their
+  errors as they did.
 - **A Watch button** sits in the top right corner of a broadcast's,
   mailing's or campaign's page, beside its other buttons, plain, with the
   number watching: "Watching 2" if you are, "Watch 1" if not. Pressing it
@@ -144,7 +144,9 @@ What the table can't say:
 
 Whatever a row is about that's in a table is a column with a foreign key.
 `facts` holds only what has no table, such as a job's name, and what the
-words need, such as counts.
+words need, such as counts. Each column, value and channel below is added
+by the migration of the first kind that uses it, and joins the open-once
+index then; the first PR's has `blocked_address` alone.
 
 ### `watchers`: one person watching one broadcast, mailing or campaign
 
@@ -317,32 +319,42 @@ CREATE TABLE notification_settings (
 Each is a few PRs, with its flows in the storyboard, and each PR leaves
 the site working. New words are placeholders until someone writes them.
 
-1. **Watching.** `watchers`, `watch()` and the Watch button. The migration
-   starts each broadcast and mailing with everyone today's emails Cc: its
-   creator (`mailings.created_by`), its last scheduler (the audit log's
-   "schedule broadcast") and its template's submitter
-   (`whatsapp_templates.created_by`); and each campaign with its maker
-   and its letter's last publisher; but for anyone who's no longer staff.
-   Today's emails about a broadcast Cc every watcher, and those about a
-   campaign's or mailing's letters (an MP's address bouncing, the daily
-   bounce reports) Cc the watchers of the campaigns or mailings in them.
-   _Done when_ `scheduler()` is gone.
-2. **Every notification.** First a politician's address, end to end:
-   `notifications`, `notification_sends`, `notify()`, `ended()`, Dismiss,
-   the sweep, the email, strips and sidebar counts. Then the other kinds
-   with a strip today, then those that only email, a category at a time,
-   with their _new_ buttons, the "letters-queue" health check, and stray
-   messages in the waiting room. Every email also goes to the notification
-   inbox, as nobody has said yet what they deal with. Each kind has a flow
-   that pictures its email, with who it goes to, and its strip or count;
-   each flow seeds its rows as the site would leave them, watchers and staff
-   accounts too, and the fixture data has watchers and open notifications
-   of each kind, so the served site shows them. _Done when_ the dashboard
-   has no strips, `needsAPerson()` and `notifyStaff()` are gone, and every
-   flow that shows a staff email shows it reaching the right people.
+Watching is done (`docs/domain-concepts.md`, "Watching"), and so are the
+notifications, strips, Dismiss and sidebar counts, with these kinds: a
+politician's address, replies on a mailing or broadcast, an import held,
+a job's run failed or with new problems, letters-inbox mail not
+understood, an event to tag, press finds, and a Gmail disconnected, each
+with one set of words, a title, a line of detail and a button, for its
+email and strip alike (`docs/domain-concepts.md`, "Notifications").
+
+2. **Every notification.** What's left, in two PRs:
+   1. The rest that only email, ending `notifyStaff()`: the broadcasts'
+      templates submitted, approved, rejected, dropping or stopped, a
+      broadcast waiting, held back or giving up, and WhatsApp's account
+      alerts; errors seen; and the two daily letters reports, of mail
+      matching nothing and of supporters' copies bounced.
+   2. What's new: stray messages in the waiting room, its reminder every
+      12 hours, the template quality check, and the "letters-queue"
+      health check.
+
+   Each new kind's words are a title, a line of detail and a button, with
+   extra lines for the email alone, as the built kinds' are. Title and line
+   are short enough for a browser notification, and plain text, with no
+   Markdown. Every email also goes to the notification inbox, as nobody has said yet
+   what they deal with. Each kind has a flow that pictures its email, with
+   who it goes to, and its strip or count; each flow seeds its rows as the
+   site would leave them, watchers and staff accounts too, and the fixture
+   data has open notifications of each kind, so the served site shows
+   them. _Done when_ `notifyStaff()` is gone, and every flow that shows a
+   staff email shows it reaching the right people.
 3. **What you deal with, and what reaches you.** `deals_with`,
-   `notification_settings`, Your account and the Accounts column. _Done
-   when_ nothing emails the notification inbox and `NOTIFICATION_INBOX` is
-   gone.
+   `notification_settings`, Your account and the Accounts column. Someone
+   can deal with a category only if they can open the page of every kind
+   in it, and losing a permission takes away the categories it gave, so
+   nothing is emailed to someone who couldn't open its page; a category
+   nobody with the permission deals with goes to the admins. _Done when_
+   nothing emails the notification inbox and `NOTIFICATION_INBOX` is gone.
 4. **Later, each if still wanted.** Discord. Browser notifications, with a
-   table of each browser someone allowed.
+   table of each browser someone allowed. The sidebar's counts opening a
+   bubble of what waits on that page, as a strip's number does (artboard
+   D3: https://claude.ai/artifact/5Q9xMhu2CbfG9hQM2nth1i#d3).

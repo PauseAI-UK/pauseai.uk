@@ -14,6 +14,7 @@ import { replyToCheck } from "@/lib/letters/copy-states";
 import type { AnswerResult } from "./answers";
 import { mailingProblems } from "./copy";
 import { watch } from "@/lib/email/watchers.server";
+import { countMailingReplies } from "./reply-notifications.server";
 
 // What staff do with a politician's reply to a mailing's letter, on the
 // letter's page. A reply waits for them (replyToCheck in
@@ -57,11 +58,12 @@ export async function replyWaiting(
 
 /**
  * Marks reply `replyId` to a mailing's letter, and so those before it, as
- * needing nothing, by staff member `by`. Says whether it did: not for a
- * message of ours, one marked already, or one on a supporter's letter.
+ * needing nothing, by staff member `by`, and counts the replies waiting
+ * again. Says whether it did: not for a message of ours, one marked
+ * already, or one on a supporter's letter.
  */
 export async function markNothingToDo(replyId: number, by: string): Promise<boolean> {
-  return transaction(async (db) => {
+  const marked = await transaction(async (db) => {
     const [marked] = await query<{ letterId: number }>(
       `UPDATE letter_replies r SET dealt_by = $2, dealt_at = now()
        FROM letters_from_pauseai p
@@ -74,6 +76,8 @@ export async function markNothingToDo(replyId: number, by: string): Promise<bool
     await logChange(by, "nothing to do on letter reply", { replyId, letterId: marked.letterId }, db);
     return true;
   });
+  if (marked) await countMailingReplies(undefined);
+  return marked;
 }
 
 /** A reply to answer, as kept, with what the answer names: our letter's Message-ID. */
@@ -98,7 +102,7 @@ const KEPT_HEADERS = ["From", "To", "Cc", "Reply-To", "Subject", "Message-ID"];
  * mailing's letter, once for each `draftId`: a second press of Send finds it
  * sent, or sending. One that fails is forgotten, so it can be sent again.
  * Sent, it's kept on the letter as ours, which deals with the reply and
- * those before it. A reply staff member `by` can't answer from its mailbox
+ * those before it, and the replies waiting are counted again. A reply staff member `by` can't answer from its mailbox
  * (canAnswerFrom), or not read from Gmail, is gone, as the page offers no
  * answer to it.
  */
@@ -174,6 +178,8 @@ export async function answerLetterReply(
          WHERE a.id = $1 AND r.account = $2 AND r.gmail_message_id = $3`,
         [answer.id, reply.account, sent.id],
       );
+      // Kept, it deals with the reply.
+      await countMailingReplies(undefined);
     },
     // Nothing went: gone, so it can be sent again.
     putBack: async () => {

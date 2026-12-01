@@ -1,0 +1,20 @@
+/* A small pill, bold, its words on one line. */
+.badge {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.badge[data-tone="orange"] {
+  background: var(--accent);
+  color: var(--accent-bg);
+}
+
+.badge[data-tone="grey"] {
+  background: var(--neutral-200);
+  color: var(--text);
+}

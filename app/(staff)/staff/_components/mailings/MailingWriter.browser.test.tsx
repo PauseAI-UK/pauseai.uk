@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { chooseDay } from "@/tests/browser/date-picker";
 import { page, userEvent } from "vitest/browser";
@@ -28,7 +28,12 @@ vi.mock("../ui/ResultForm", async (original) => ({
   ...(await original<typeof import("../ui/ResultForm")>()),
   useTellPage: () => toldPage,
 }));
+// A fixed day before the examples' times, as a draft due in the past is moved on when it's opened.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2026-11-20T10:00:00Z"), toFake: ["Date"] });
+});
 afterEach(() => {
+  vi.useRealTimers();
   leavePage.mockClear();
   toldPage.mockClear();
   sessionStorage.clear();

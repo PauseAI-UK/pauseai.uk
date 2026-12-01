@@ -1,6 +1,9 @@
 // The import log's words (lib/import-runs.ts, lib/server/import-runs.server.ts): each job's title, and the
-// emails to staff when a job's run fails or has problems.
+// notifications when a job's run fails or has problems.
 import type { ImportJob } from "@/lib/import-runs";
+
+// How a notification of a job's run gone wrong clears, failed or with problems alike.
+const CLEARS = "Fix the problem and get the run to work to clear this notification.";
 
 export const importRunsCopy = {
   // Each job in the import log, by the title of its card on the Scheduled jobs page and of its own page. A
@@ -20,19 +23,19 @@ export const importRunsCopy = {
     "send-mailings": "Outgoing messages by Gmail, Postmark and WhatsApp",
     "tidy-logs": "Old logs, drafts and errors",
   } satisfies Record<ImportJob, string>,
-  // The emails to the notification inbox (lib/email/notifications.server.ts) about a job's run.
+  // A job's run going wrong, as a notification (lib/email/job-notifications.server.ts): one that failed, and one
+  // that reported problems its run before didn't. Each one's title, and how it clears; for the email, the error or
+  // each problem, a line; the button, to the job's page.
   notifications: {
-    // An import's run failed, after one that didn't: its title, its error, its page.
-    // A run that went wrong along the way, without failing: each problem, a line.
-    importProblems: {
-      subject: (job: string) => `The import '${job}' had problems`,
-      body: (job: string, problems: string[], link: string) =>
-        `The import '${job}' ran, but:\n\n${problems.join("\n")}\n\nIt will try again at its next run, and you won't be emailed again until it has worked, or something else goes wrong.\n\nIts runs: ${link}`,
-    },
     importFailed: {
-      subject: (job: string) => `The import '${job}' failed`,
-      body: (job: string, error: string, link: string) =>
-        `The import '${job}' failed with the error: "${error}". It will try again at its next run, and you won't be emailed again until it has worked.\n\nIts runs: ${link}`,
+      title: (job: string) => `The import '${job}' failed`,
+      detail: CLEARS,
+      error: (error: string) => `Error: "${error}"`,
     },
+    importProblems: {
+      title: (job: string) => `The import '${job}' had problems`,
+      detail: CLEARS,
+    },
+    see: "See its runs",
   },
 };

@@ -16,6 +16,7 @@ import type { Section } from "./report/frames";
 import { politiciansCopy } from "@/app/(staff)/staff/_components/politicians/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
 import { dashboardCopy } from "@/app/(staff)/staff/_components/dashboard/copy";
+import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
 import { campaignsCopy } from "@/app/(staff)/staff/_components/campaigns/copy";
 import { asksCopy } from "@/lib/asks/copy";
@@ -235,23 +236,31 @@ test("A letter bounces", async ({ page, request, flowDatabase }) => {
   await expect(page.getByRole("button", { name: watching.name(true, 1) })).toBeVisible();
   await frame(page, "Watching the campaign");
   story(
-    "The MP's address bounces Jane's letter. The address is blocked, and the notification inbox gets an email with a link to Addresses to fix, copied to the campaign's watcher.",
+    "The MP's address bounces Jane's letter. The address is blocked, and the notification inbox gets an email with a link to the MP's page, where the address is changed, copied to the campaign's watcher, as the campaign has a letter held for it.",
   );
   await bounceLetter(request, flowDatabase, letterId, BOUNCY_ADDRESS);
 
   const alert = newestEmail(
-    (email) => email.To === TO_NOTIFICATIONS && email.Subject === lettersCopy.alert.subject(bouncy.name),
+    (email) => email.To === TO_NOTIFICATIONS && email.Subject === emailCopy.addressBlocked.title(bouncy.name),
   );
-  expect(alert?.TextBody).toContain(`${BASE}/staff/politicians/addresses-to-fix`);
+  expect(alert?.TextBody).toContain(`${BASE}/staff/politicians/`);
   expect(alert?.Cc).toBe(staffEmail());
   await emailFrame(page, alert!, "The email staff get, copied to the campaign's watcher");
-  story("Addresses to fix lists the address, with the letter that found it out.");
+  story(
+    "Addresses to fix has a strip for it at the top, and lists the address, with the letter that found it out. It waits for the campaign's watcher, so the strip's pill and the sidebar's count beside the page are orange, as theirs.",
+  );
 
   await page.goto(`${BASE}/staff/politicians/addresses-to-fix`);
   const blocked = page.getByRole("table").first().getByRole("row").filter({ hasText: BOUNCY_ADDRESS });
   await expect(blocked.getByRole("link", { name: bouncy.name, exact: true })).toBeVisible();
   await expect(blocked).toContainText(emailCopy.emails.kinds.hard);
-  await frame(page, "Addresses to fix");
+  const strip = page.getByRole("list", { name: emailCopy.notificationStrips.label }).getByRole("listitem");
+  await expect(strip).toContainText(emailCopy.addressBlocked.title(bouncy.name));
+  await expect(strip.getByText(emailCopy.notificationStrips.whose.yours(1))).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: shellCopy.nav.waiting.yours(1), includeHidden: true }).first(),
+  ).toBeAttached();
+  await frame(page, "Addresses to fix, the address waiting");
   story("The letter leads to its own page, which says it bounced, and links to Jane as a supporter.");
 
   // The letter, by whom it was to, cut to its first words with the whole on hover, leads to its own page.
@@ -304,25 +313,26 @@ test("Unblocking an MP's address", async ({ page, request, flowDatabase }) => {
     .getByRole("heading", { name: bouncy.name })
     .evaluate((heading) => heading.scrollIntoView({ block: "center", behavior: "instant" }));
   await frame(page, "The campaign page, for that MP");
-  story("An admin's dashboard says the MP's email is bouncing, with a button to the MP's page.");
+  story(
+    "An admin logs in. Beside Addresses to fix, the sidebar counts the address in grey, as it waits for someone, though not for them: they watch nothing with a letter held for it.",
+  );
 
   await logIn(page, flowDatabase, ["admin"], "/staff");
-  // The home page says the MP's email bounced, first thing, with a button to their page.
-  await expect(page.getByText(dashboardCopy.home.dashboard.actions.blockedMp(bouncy.name))).toBeVisible();
-  await frame(page, "The dashboard");
+  await expect(
+    page.getByRole("img", { name: shellCopy.nav.waiting.others(1), includeHidden: true }).first(),
+  ).toBeAttached();
+  await frame(page, "The dashboard, the address counted in the sidebar");
   story("The politicians list marks the MP's email as blocked.");
-  await page.getByRole("link", { name: dashboardCopy.home.dashboard.actions.openMp }).click();
-  await expect(page.getByRole("heading", { level: 1, name: bouncy.name })).toBeVisible();
 
   await page.goto(`${BASE}/staff/politicians?flag=test`);
   const bouncysRow = page.getByRole("row").filter({ hasText: bouncy.name });
   await expect(bouncysRow).toContainText(politiciansCopy.politicians.emailBlocked);
   await frame(page, "The politicians list");
 
-  story("Addresses to fix lists the address, and leads to the MP.");
+  story("Addresses to fix has a strip for the address, in grey, and lists it, leading to the MP.");
   // The page lists them, and is the way to them.
   await page.goto(`${BASE}/staff/politicians/addresses-to-fix`);
-  await expect(page.getByRole("row").filter({ hasText: bouncy.name })).toBeVisible();
+  await expect(page.getByText(emailCopy.addressBlocked.title(bouncy.name))).toBeAttached();
   await frame(page, "Addresses to fix");
   story("The MP's page says letters to them aren't being sent, why, and what to check.");
 
@@ -338,11 +348,14 @@ test("Unblocking an MP's address", async ({ page, request, flowDatabase }) => {
   // From the top, so the frame is of the whole page, wherever the button left the window.
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await frame(page, "The MP's page, with no note of why");
-  story("They check with the MP's office, then unblock the address, with a note.");
+  story(
+    "They check with the MP's office, then unblock the address, with a note. Nothing waits on Addresses to fix any longer, so the sidebar's count goes.",
+  );
 
   await page.getByLabel(emailCopy.emails.note).fill("Checked with their office");
   await page.getByRole("button", { name: emailCopy.emails.unblock }).click();
   await expect(page.getByLabel(emailCopy.emails.note)).not.toBeVisible();
+  await expect(page.getByRole("img", { name: shellCopy.nav.waiting.others(1), includeHidden: true })).toHaveCount(0);
   // The blocked box goes from above where the button was, and where that leaves the window varied
   // between runs: at the top, the frame is of the whole page.
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));

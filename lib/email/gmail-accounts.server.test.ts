@@ -168,9 +168,12 @@ describeWithDatabase("connected Gmail accounts", () => {
     await connectTestGmail("al@pauseai.uk");
     server.use(http.post(TOKEN, () => HttpResponse.json({ error: "invalid_grant" }, { status: 400 })));
     await expect(gmailAccess("al@pauseai.uk")).rejects.toMatchObject({ revoked: true });
-    const words = emailCopy.notifications.gmailDisconnected;
+    const words = emailCopy.gmailDisconnected;
     expect(sent.map((email) => [email.Subject, email.TextBody])).toEqual([
-      [words.subject("al@pauseai.uk"), words.body("al@pauseai.uk", false, "https://pauseai.uk/staff/me")],
+      [
+        words.title("al@pauseai.uk"),
+        `${words.detail(false)}\n\n${words.action("al@pauseai.uk")}: https://pauseai.uk/staff/me`,
+      ],
     ]);
     expect(await gmailAccounts()).toEqual([]);
     expect(await audit()).toEqual([
@@ -201,9 +204,7 @@ describeWithDatabase("connected Gmail accounts", () => {
     await connectTestGmail("letters@pauseai.uk");
     server.use(http.post(TOKEN, () => HttpResponse.json({ error: "invalid_grant" }, { status: 400 })));
     await expect(gmailAccess("letters@pauseai.uk")).rejects.toMatchObject({ revoked: true });
-    expect(sent[0].TextBody).toBe(
-      emailCopy.notifications.gmailDisconnected.body("letters@pauseai.uk", true, "https://pauseai.uk/staff/me"),
-    );
+    expect(sent[0].TextBody).toContain(emailCopy.gmailDisconnected.detail(true));
   });
 
   it("passes on any other failure to get a token, and stays connected", async () => {

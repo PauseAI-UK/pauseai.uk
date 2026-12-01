@@ -1,0 +1,60 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { notifications } from "@/tests/notifications";
+import { query } from "@/lib/server/db.server";
+import { gmailDisconnected, inboxDisconnected, notifyDisconnected } from "./gmail-notifications.server";
+import { stripsOf, sweepNotifications, waitingByPage } from "./notify.server";
+import { emailCopy } from "./copy";
+
+afterEach(() => vi.unstubAllEnvs());
+
+/** Each open notification's kind and Gmail. */
+const open = () => query("SELECT kind, gmail_account FROM notifications WHERE ended_at IS NULL ORDER BY id");
+
+describeWithDatabase("a Gmail disconnected", () => {
+  useTestDatabase();
+
+  it("is its own account's, or for the letters or policy inbox red on Scheduled jobs, until it's connected again", async () => {
+    notifications();
+    vi.stubEnv("LETTERS_INBOX", "letters@pauseai.uk");
+    vi.stubEnv("POLICY_INBOX", "policy@pauseai.uk");
+    for (const account of ["al@pauseai.uk", "letters@pauseai.uk", "policy@pauseai.uk"]) {
+      // An account Google has disconnected, as forgetting its Gmail leaves it.
+      await query("INSERT INTO staff_accounts (email, added_by) VALUES ($1, 'test')", [account]);
+      await notifyDisconnected(account);
+    }
+    expect(await open()).toEqual([
+      { kind: "gmail-disconnected", gmail_account: "al@pauseai.uk" },
+      { kind: "inbox-disconnected", gmail_account: "letters@pauseai.uk" },
+      { kind: "inbox-disconnected", gmail_account: "policy@pauseai.uk" },
+    ]);
+    // Al's is theirs, beside their own page; the inboxes' are for whoever logs in as them.
+    expect(await waitingByPage("al@pauseai.uk")).toEqual({
+      me: { yours: 1, others: 0 },
+      import: { yours: 0, others: 2 },
+    });
+    expect(await stripsOf([inboxDisconnected], "jo@pauseai.uk")).toEqual([
+      expect.objectContaining({
+        title: emailCopy.gmailDisconnected.title("letters@pauseai.uk"),
+        detail: emailCopy.gmailDisconnected.detail(true),
+        action: emailCopy.gmailDisconnected.action("letters@pauseai.uk"),
+        href: "/staff/me",
+        tone: "red",
+        yours: false,
+        // Nobody's, so it shows to everyone, not folded as the inbox account's.
+        people: [],
+      }),
+      expect.objectContaining({
+        title: emailCopy.gmailDisconnected.title("policy@pauseai.uk"),
+        detail: emailCopy.gmailDisconnected.detail(false),
+      }),
+    ]);
+    // The letters inbox and Al connect theirs again: theirs end at the sweep, and the inbox's strip goes at once.
+    await query(
+      "UPDATE staff_accounts SET gmail_token = 'x', gmail_connected_at = now() WHERE email IN ('al@pauseai.uk', 'letters@pauseai.uk')",
+    );
+    expect((await stripsOf([inboxDisconnected], "jo@pauseai.uk")).length).toBe(1);
+    await sweepNotifications([gmailDisconnected, inboxDisconnected], undefined);
+    expect(await open()).toEqual([{ kind: "inbox-disconnected", gmail_account: "policy@pauseai.uk" }]);
+  });
+});

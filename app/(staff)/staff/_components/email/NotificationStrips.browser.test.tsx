@@ -1,0 +1,83 @@
+import { describe, expect, it, vi } from "vitest";
+import { render } from "vitest-browser-react";
+import { page } from "vitest/browser";
+import type { FormResult } from "@/lib/form-result";
+import NotificationStrips from "./NotificationStrips";
+import { exampleStrips } from "./NotificationStrips.examples";
+import { emailCopy } from "./copy";
+
+const copy = emailCopy.notificationStrips;
+type Action = (form: FormData) => Promise<FormResult<"gone">>;
+
+describe("NotificationStrips", () => {
+  it("shows yours and those nobody watches, each in its colour, with its pill, what it is, how it clears and its button", async () => {
+    await render(<NotificationStrips strips={exampleStrips} dismiss={async () => ({ ok: true })} />);
+    const strips = page.getByRole("list", { name: copy.label }).getByRole("listitem");
+    expect(strips.all()).toHaveLength(2);
+    const [replies, failed] = exampleStrips;
+    await expect.element(strips.nth(0)).toBeVisible();
+    for (const words of [replies.title, replies.detail, replies.action]) {
+      expect(strips.nth(0).element().textContent).toContain(words);
+    }
+    await expect.element(strips.nth(0).getByText(copy.whose.yours(2))).toHaveAttribute("data-tone", "orange");
+    await expect.element(strips.nth(1).getByText("1", { exact: true })).toHaveAttribute("data-tone", "grey");
+    await expect.element(strips.nth(1).getByRole("link", { name: failed.action })).toHaveAttribute("href", failed.href);
+    expect(strips.nth(0).getByRole("button", { name: copy.dismiss }).all()).toHaveLength(0);
+    expect(strips.nth(0).element().firstElementChild!.className).toMatch(/blue/);
+    expect(strips.nth(1).element().firstElementChild!.className).toMatch(/red/);
+    // No icon on any.
+    expect(strips.nth(1).element().querySelector("svg")).toBeNull();
+  });
+
+  it("opens who a strip is for from its pill: each address with why, or that nobody watches it", async () => {
+    await render(<NotificationStrips strips={exampleStrips} dismiss={async () => ({ ok: true })} />);
+    await page.getByRole("button", { name: copy.whose.name(2, true) }).click();
+    const yours = page.getByRole("heading", { name: emailCopy.watching.heading });
+    await expect.element(yours).toBeVisible();
+    const list = yours.element().nextElementSibling!;
+    expect(list.textContent).toBe(
+      `jo@pauseai.uk${emailCopy.watching.why.created}sam@pauseai.uk${emailCopy.watching.why.scheduled}`,
+    );
+    await page
+      .getByRole("button", { name: copy.whose.name(1, false) })
+      .first()
+      .click();
+    await expect.element(page.getByRole("heading", { name: copy.whose.anyone })).toBeVisible();
+  });
+
+  it("folds others' under a strip of whose they are and how many, which Show opens, with Dismiss on news", async () => {
+    const dismiss = vi.fn<Action>(async () => ({ ok: true }));
+    await render(<NotificationStrips strips={exampleStrips} dismiss={dismiss} />);
+    const news = exampleStrips[2];
+    const folded = page.getByRole("group");
+    await expect.element(folded).toBeInTheDocument();
+    expect(folded.element().hasAttribute("open")).toBe(false);
+    expect(folded.element().textContent).toContain(copy.others.summary(true, ["sam@pauseai.uk"]));
+    await page.getByText(copy.others.show).click();
+    const others = page.getByRole("list", { name: copy.others.label });
+    await expect.element(others).toBeVisible();
+    await expect.element(page.getByText(copy.others.hide)).toBeVisible();
+    await others.getByRole("button", { name: copy.dismiss }).click();
+    await vi.waitFor(() => expect(dismiss).toHaveBeenCalledOnce());
+    expect(Object.fromEntries(dismiss.mock.calls[0][0])).toEqual({ id: String(news.id) });
+  });
+
+  it("with only others', shows just their folded strip, saying whose they are", async () => {
+    await render(<NotificationStrips strips={[exampleStrips[2]]} dismiss={async () => ({ ok: true })} />);
+    await expect.element(page.getByRole("list", { name: copy.label })).not.toBeInTheDocument();
+    await expect.element(page.getByRole("group")).toBeInTheDocument();
+    expect(page.getByRole("group").element().textContent).toContain(copy.others.summary(false, ["sam@pauseai.uk"]));
+  });
+
+  it("says a Gmail notification is its account's for their own Gmail", async () => {
+    const own = { ...exampleStrips[1], id: 4, yours: true, people: [{ email: "al@pauseai.uk", why: null }] };
+    await render(<NotificationStrips strips={[own]} dismiss={async () => ({ ok: true })} />);
+    await page.getByRole("button", { name: copy.whose.name(1, true) }).click();
+    await expect.element(page.getByText(copy.whose.ownGmail)).toBeVisible();
+  });
+
+  it("shows nothing when nothing waits", async () => {
+    const { container } = await render(<NotificationStrips strips={[]} dismiss={async () => ({ ok: true })} />);
+    expect(container.textContent).toBe("");
+  });
+});

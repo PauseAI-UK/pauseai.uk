@@ -341,6 +341,13 @@ export const mailingsCopy = {
     // What a problem names our answer as (lib/problems.ts).
     answerTo: (id: number) => `Our reply to reply ${id}`,
   },
+  // Politicians' replies to a mailing waiting for staff, as a notification (reply-notifications.server.ts): the
+  // mailing's title, as the pill before it says how many; what to do; the button, to its letters to look at.
+  replyNotification: {
+    title: (title: string) => `Check "${title}" replies`,
+    detail: "Answer them, and record if they responded to the ask.",
+    action: "See replies",
+  },
 };
 
 // What went wrong without stopping the work (lib/problems.ts): on the job's page and in its email when a run sends

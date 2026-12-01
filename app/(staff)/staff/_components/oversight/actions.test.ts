@@ -7,7 +7,7 @@ import { createSession } from "@/lib/accounts/auth.server";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
-import { setErrorDoneNow, unblockAddress } from "./actions";
+import { dismissNotificationNow, setErrorDoneNow, unblockAddress } from "./actions";
 
 vi.mock("next/headers", () => import("@/tests/next-headers"));
 // revalidatePath needs a Next request; here it only needs to have been asked.
@@ -39,6 +39,7 @@ describeWithDatabase("oversight's Server Actions", () => {
     const attempts = [
       () => unblockAddress(form({ address: "a@example.org", note: "" })),
       () => setErrorDoneNow(form({ id: "1", done: "yes" })),
+      () => dismissNotificationNow(form({ id: "1" })),
     ];
     for (const attempt of attempts) expect(await expectRedirect(attempt)).toBe("/staff/login");
     expect(await statusCount()).toBe(0);
@@ -116,5 +117,15 @@ describeWithDatabase("oversight's Server Actions", () => {
       "Postmark refused to unsuppress the address: 500",
     );
     expect(await isBlocked("a@example.org")).toBe(true);
+  });
+
+  it("dismisses news for everyone, showing the pages afresh; refuses it dismissed already; throws on a form without its ID", async () => {
+    const [{ id }] = await query<{ id: number }>(
+      `INSERT INTO notifications (kind, facts) VALUES ('letters-not-understood', '{"job": "read-gmail"}') RETURNING id::int AS id`,
+    );
+    await expect(dismissNotificationNow(form({}))).rejects.toThrow(/"id" isn't a row's ID/);
+    expect(await dismissNotificationNow(form({ id: String(id) }))).toEqual({ ok: true });
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
+    expect(await dismissNotificationNow(form({ id: String(id) }))).toEqual({ ok: false, reason: "gone" });
   });
 });

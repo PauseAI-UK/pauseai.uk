@@ -1,12 +1,11 @@
 import "server-only";
-import { importPath, type ImportJob } from "@/lib/import-runs";
+import type { ImportJob } from "@/lib/import-runs";
 import type { AnyImportRun, ImportRunStatus } from "@/lib/import-run-types";
 import { query } from "./db.server";
 import { COLUMNS, RUN_LASTS } from "./import-run-lists.server";
 import { type Problem, problemKey, problemSaid } from "@/lib/problems";
 import { keptError } from "./problems.server";
 import { currentRun, inRun } from "./run-store.server";
-import { importRunsCopy } from "@/lib/import-runs-copy";
 
 // One log of every run of every job (lib/import-runs.ts, JOBS). Each run is
 // a row: when, who started it, how it ended, why it failed, what went wrong
@@ -45,19 +44,20 @@ export async function recordFailure(job: ImportJob, startedBy: string, error: un
 export type Ran<Result extends object = object> = { status: Exclude<ImportRunStatus, "failed">; result: Result };
 
 /**
- * What tells staff that a run went wrong: its subject, and its words once
- * the link to `path`, the job's page, is known. The sending layer's is
- * alertStaffOfRun (lib/email/notifications.server.ts), which every job
- * hands to asRun, as the import log is below the sending layer.
+ * What's told of each run of `job` kept: whether it failed, had problems
+ * or went right (`wrong`), and whether that's new, as the run before
+ * didn't. The sending layer's is alertStaffOfRun
+ * (lib/email/job-notifications.server.ts), which every job hands to asRun,
+ * as the import log is below the sending layer.
  */
-export type RunAlert = (alert: { subject: string; path: string; body: (link: string) => string }) => Promise<void>;
+export type RunAlert = (run: { job: ImportJob; wrong: "failed" | "problems" | null; isNew: boolean }) => Promise<void>;
 
 /**
  * Does a job's work as a run, and keeps it: how it ended and what it found,
  * as the work says, with what it reported along the way with problem(). A
  * failure is kept as a failed run, with those problems, and thrown on, for
- * the caller to log. Once it's kept, staff are told, by `alert`, if it
- * failed or had problems that the run before didn't (below).
+ * the caller to log. Once it's kept, `alert` is told how it went, and
+ * whether it failed or had problems that the run before didn't (below).
  */
 export async function asRun<Done extends Ran>(
   job: ImportJob,
@@ -101,7 +101,7 @@ function wentWrong(run: AnyImportRun | undefined): string[] {
 }
 
 /**
- * Tells staff, by `alert`, about run `id` if it went wrong in a way the
+ * Tells `alert` about run `id`, and whether it went wrong in a way the
  * run before didn't: a failure, or a problem by its code. A job failing every
  * hour, or stuck on the same problem, says so once; it says so again once a
  * run has gone right, or when something new goes wrong. A run kept, from
@@ -120,17 +120,26 @@ async function alertIfNew(job: ImportJob, id: number, alert: RunAlert): Promise<
     run.status === "failed"
       ? !already.has("failed")
       : untold(run).some((p) => !already.has(problemKey(p)) && !already.has(p.what));
-  if (!isNew) return;
-  const title = importRunsCopy.jobTitles[job];
-  const path = importPath(job);
-  if (run.status === "failed") {
-    const words = importRunsCopy.notifications.importFailed;
-    await alert({ subject: words.subject(title), path, body: (link) => words.body(title, run.error, link) });
-    return;
-  }
-  const words = importRunsCopy.notifications.importProblems;
-  const problems = untold(run).map((p) => `- ${[p.what, problemSaid(p)].filter(Boolean).join(" ")}`);
-  await alert({ subject: words.subject(title), path, body: (link) => words.body(title, problems, link) });
+  const wrong = run.status === "failed" ? "failed" : untold(run).length ? "problems" : null;
+  await alert({ job, wrong, isNew });
+}
+
+/**
+ * How `job`'s newest run went wrong, a run kept as having stopped because
+ * another was going left out: it failed, with its error, or it reported
+ * problems, each a line of its words and what it said. Null for one that
+ * went right.
+ */
+export async function runWentWrong(job: ImportJob): Promise<{ error: string } | { problems: string[] } | null> {
+  const [run] = await query<AnyImportRun>(
+    `SELECT ${COLUMNS} FROM import_runs WHERE job = $1 AND result->>'stoppedBy' IS DISTINCT FROM 'running'
+     ORDER BY at DESC, id DESC LIMIT 1`,
+    [job],
+  );
+  if (run?.status === "failed") return { error: run.error };
+  const problems = run ? untold(run) : [];
+  if (problems.length === 0) return null;
+  return { problems: problems.map((p) => [p.what, problemSaid(p)].filter(Boolean).join(" ")) };
 }
 
 /**

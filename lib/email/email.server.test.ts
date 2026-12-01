@@ -93,6 +93,14 @@ describeWithDatabase("send", () => {
     expect(await sends()).toMatchObject([{ outcome: "refused" }]);
   });
 
+  it("blocks an address Postmark suppressed with nothing more to do, for an email whose hooks don't ask", async () => {
+    server.use(
+      http.post(POSTMARK, () => HttpResponse.json({ ErrorCode: 406, Message: "Inactive recipient" }, { status: 422 })),
+    );
+    expect(await sendWith({}, EMAIL, "staff-alert")).toEqual({ sent: false, reason: "blocked" });
+    expect(await isBlocked("jo@example.org")).toBe(true);
+  });
+
   it("tells staff, once, when Postmark refuses a politician's address", async () => {
     vi.stubEnv("NOTIFICATION_INBOX", "notifications@pauseai.uk");
     vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
@@ -108,7 +116,7 @@ describeWithDatabase("send", () => {
       }),
     );
     expect(await send({ ...EMAIL, To: email }, "mailing")).toEqual({ sent: false, reason: "blocked" });
-    expect(alerts).toEqual([emailCopy.alert.notALetter.subject("Testy McTestface MP")]);
+    expect(alerts).toEqual([emailCopy.addressBlocked.title("Testy McTestface MP")]);
     expect(await send({ ...EMAIL, To: email }, "mailing")).toEqual({ sent: false, reason: "blocked" });
     expect(alerts).toHaveLength(1);
   });

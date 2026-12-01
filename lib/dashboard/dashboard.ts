@@ -1,5 +1,4 @@
 import type { DashboardWindow } from "@/lib/time-windows";
-import type { ImportJob, PoliticianImportJob } from "@/lib/import-runs";
 import type { Permission } from "@/lib/accounts/permissions";
 import type { SupporterSource } from "@/lib/supporters/supporters";
 
@@ -65,17 +64,6 @@ export const METRIC_LINKS: Record<
   unsubscribes: { href: (days) => `/staff/supporters?unsubscribed=${days}`, permissions: ["supporters"], worse: true },
 };
 
-/** Something waiting for a person, with where its button goes. */
-export type DashboardAction =
-  | { kind: "held-import"; job: PoliticianImportJob; at: Date; added: number; left: number; changed: number }
-  | { kind: "blocked-mp"; politicianId: number; name: string; isTest: boolean; at: Date }
-  | { kind: "failed-import"; job: ImportJob; at: Date; error: string }
-  | { kind: "letters-inbox"; inbox: string; count: number; at: Date }
-  /** Replies to one broadcast waiting for staff: the broadcast, its title, and how many. */
-  | { kind: "broadcast-replies"; count: number; broadcastId: number; title: string }
-  /** Politicians' replies to one mailing waiting for staff: the mailing, its title, and how many. */
-  | { kind: "mailing-replies"; count: number; mailingId: number; title: string };
-
 export type Dashboard = {
   /** The window's length in days. */
   days: DashboardWindow;
@@ -92,7 +80,6 @@ export type Dashboard = {
   series: Record<SeriesMetric, SeriesPoint[]>;
   /** SERIES_POINTS windows of `days`, oldest first, the current one last, of new supporters by their earliest source. */
   supportersBySource: SourcePoint[];
-  actions: DashboardAction[];
 };
 
 /** Where the politicians agreed tile leads: the page of the one politician who agreed in the window, or the list of those who did. */
@@ -134,7 +121,7 @@ export type PoliticiansTiles = Pick<Dashboard, "byCampaign" | "agreedMp"> & {
 /** The events' tiles' numbers (lib/dashboard/events.server.ts). */
 export type EventsTiles = Pick<Dashboard, "series"> & { counts: Record<SectionMetric<"events">, Count> };
 
-/** The dashboard over `span`, from each group of tiles' numbers and what needs a person. */
+/** The dashboard over `span`, from each group of tiles' numbers. */
 export function dashboardOf(
   span: Span,
   {
@@ -142,7 +129,6 @@ export function dashboardOf(
     politicians,
     events,
   }: { supporters: SupportersTiles; politicians: PoliticiansTiles; events: EventsTiles },
-  actions: DashboardAction[],
 ): Dashboard {
   return {
     days: span.days,
@@ -153,6 +139,5 @@ export function dashboardOf(
     agreedMp: politicians.agreedMp,
     series: events.series,
     supportersBySource: supporters.supportersBySource,
-    actions,
   };
 }

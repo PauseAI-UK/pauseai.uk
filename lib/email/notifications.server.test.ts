@@ -3,7 +3,7 @@ import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { NOTIFICATIONS, notifications, toNotifications } from "@/tests/notifications";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { query } from "@/lib/server/db.server";
-import { alertStaffOfRun, notifyStaff, staffLink } from "./notifications.server";
+import { notifyStaff, staffLink } from "./notifications.server";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -36,22 +36,6 @@ describeWithDatabase("notifyStaff", () => {
     vi.stubEnv("NOTIFICATION_INBOX", "");
     expect(await notifyStaff("Subject", "Body")).toBe(false);
     expect(sent).toHaveLength(1);
-  });
-
-  it("emails that a job's run went wrong, with the link to its page", async () => {
-    const sent = notifications();
-    await alertStaffOfRun({
-      subject: "Subject",
-      path: "/staff/scheduled-jobs/luma",
-      body: (link) => `Its runs: ${link}`,
-    });
-    expect(sent).toEqual([
-      expect.objectContaining({
-        To: toNotifications(),
-        Subject: "Subject",
-        TextBody: "Its runs: https://pauseai.uk/staff/scheduled-jobs/luma",
-      }),
-    ]);
   });
 
   it("copies the staff it's about, each by the name their Gmail sends as, if any", async () => {

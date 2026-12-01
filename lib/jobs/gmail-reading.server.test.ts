@@ -630,15 +630,17 @@ describeWithDatabase("reading Gmail", () => {
     );
     const words = importRunsCopy.notifications.importProblems;
     const title = importRunsCopy.jobTitles["read-gmail"];
-    const told = words.body(
-      title,
-      [`- ${jobProblems.couldntRead({ account: staffAccount("al@pauseai.uk") }).what} Gmail answered 500 for /history`],
-      "https://pauseai.uk/staff/scheduled-jobs/gmail",
-    );
+    const told = [
+      words.detail,
+      "",
+      `- ${jobProblems.couldntRead({ account: staffAccount("al@pauseai.uk") }).what} Gmail answered 500 for /history`,
+      "",
+      `${importRunsCopy.notifications.see}: https://pauseai.uk/staff/scheduled-jobs/gmail`,
+    ].join("\n");
     // Its first run, failing: told. Failing again: not.
     await read();
     await read();
-    expect(sent.map((s) => [s.Subject, s.TextBody])).toEqual([[words.subject(title), told]]);
+    expect(sent.map((s) => [s.Subject, s.TextBody])).toEqual([[words.title(title), told]]);
     expect(await latestRun("read-gmail")).toMatchObject({
       status: "ok",
       problems: [
@@ -691,7 +693,7 @@ describeWithDatabase("reading Gmail", () => {
     expect(await query("SELECT email FROM staff_accounts WHERE gmail_token IS NOT NULL")).toEqual([{ email: JO }]);
     expect((await latestRun("read-gmail"))?.problems.map((p) => p.code)).toEqual(["jobs.couldntRead"]);
     // Its own email, that it was disconnected, and not the one for an account that can't be read too.
-    expect(sent.map((s) => s.Subject)).toEqual([emailCopy.notifications.gmailDisconnected.subject("al@pauseai.uk")]);
+    expect(sent.map((s) => s.Subject)).toEqual([emailCopy.gmailDisconnected.title("al@pauseai.uk")]);
   });
 
   it("says each run that the letters or the policy inbox has an account and no Gmail connected, without an email of the run's", async () => {

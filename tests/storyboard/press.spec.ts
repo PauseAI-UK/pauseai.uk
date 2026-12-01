@@ -46,7 +46,7 @@ test("A night's search for coverage", async ({ page, flowDatabase }) => {
   await frame(page, "The survey's run");
 
   story("With nothing left to read, the notification inbox is told of the two, with a link to the Press page.");
-  const email = newestEmail((one) => one.To === TO_NOTIFICATIONS && one.Subject === pressCopy.waitingEmail.subject(2))!;
+  const email = newestEmail((one) => one.To === TO_NOTIFICATIONS && one.Subject === `${pressCopy.waiting.title} (2)`)!;
   expect(email.TextBody).toContain("The Example Gazette: Protesters march on Whitehall");
   await emailFrame(page, email, "The email to the notification inbox");
 

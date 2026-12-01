@@ -34,6 +34,8 @@ import {
 import { politicianAudience } from "@/lib/mailings/recipients.server";
 import { mailingAudience } from "@/lib/mailings/records.server";
 import { answerLetterReply, markNothingToDo } from "@/lib/mailings/replies.server";
+import { countMailingReplies } from "@/lib/mailings/reply-notifications.server";
+import { setAskStatus } from "../politicians/actions";
 import { looksLikeEmail } from "@/lib/email-address";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { changeWatching } from "@/lib/email/watchers.server";
@@ -352,6 +354,18 @@ export async function nothingToDoNow(form: FormData): Promise<FormResult<"gone">
   const marked = await markNothingToDo(ownId(form, "replyId"), email);
   revalidatePath("/staff/mailings", "layout");
   return marked ? { ok: true } : refused("gone");
+}
+
+/**
+ * The politician's answer to the ask, on a mailing's letter's page: sets it
+ * as their page does, then counts the mailings' replies waiting again, as
+ * an answer set deals with a reply.
+ */
+export async function setAskStatusOnMailing(form: FormData): Promise<FormResult<"blank">> {
+  await requireStaff();
+  const result = await setAskStatus(form);
+  if (result.ok) await countMailingReplies(undefined);
+  return result;
 }
 
 /** A draft's own ID, as the page makes it: a UUID. */

@@ -24,7 +24,6 @@ const broadcastProblem: PurposeHook = async (_sent, problem) => {
      SELECT id, $2, jsonb_build_object('reason', $3::text) FROM copy`,
     [problem.messageId, kind, problem.reason],
   );
-  return true;
 };
 
 /** What broadcasts' emails do about a bounce or complaint. */

@@ -28,11 +28,3 @@ it("names the letter, copy, relay or message a problem is about, each with a cod
   expect(new Set(said.map(({ what }) => what)).size).toBe(said.length);
   expect(new Set(said.map(({ code }) => code)).size).toBe(said.length);
 });
-
-it("ends a bounced letter's reason with one full stop, whether Postmark's has one or not", () => {
-  for (const reason of ["Mailbox not found.", "Mailbox not found"]) {
-    expect(lettersCopy.alert.body("Testy MP", "testy@example.org", reason, "https://example.org")).toContain(
-      "The mail server said: “Mailbox not found.”",
-    );
-  }
-});

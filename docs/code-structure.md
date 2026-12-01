@@ -81,7 +81,7 @@ together, and which feature depends on which can be seen and held.
 | `campaigns`   | The Email your MP campaigns on the staff site: their list and pages, each campaign's letter and its versions, and the campaigns staff make                                        |
 | `events`      | Our events: the list, tags, owners, the Luma import and webhooks, the march's and PauseFest's events                                                                              |
 | `erasure`     | Erasing a supporter from every table that holds them                                                                                                                              |
-| `dashboard`   | The staff home: the tiles, each loading its own numbers, and what needs a person                                                                                                  |
+| `dashboard`   | The staff home: the tiles, each loading its own numbers                                                                                                                           |
 | `broadcasts`  | Broadcasts to supporters, by email and WhatsApp: the writer, who they're for, sending, replies and our answers                                                                    |
 | `oversight`   | What staff check the site by: the audit log's page, the emails sent, the errors seen, what each feature's emails do about a bounce, and the health checks an outside monitor asks |
 | `jobs`        | The scheduled jobs: what runs each, the schedule's calls, reading Gmail, sending, the CiviCRM and ControlAI imports, tidying the logs                                             |

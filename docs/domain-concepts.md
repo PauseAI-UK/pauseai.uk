@@ -934,19 +934,14 @@ job all leave broadcasts out.
   (`reaction_to`): the text, or our answer, whose start its bubble quotes.
   One taken back, or with another put in its place, is marked removed
   (`removed_at`) and stays in the thread. The broadcast's page counts replies, and those to look at in
-  amber, which come first among its recipients; the staff home says how
-  many wait. A message from the mailbox's own address in the thread is an
+  amber, which come first among its recipients; a notification counts
+  how many wait (`lib/broadcasts/reply-notifications.server.ts`). A message from the mailbox's own address in the thread is an
   answer of ours sent from its Gmail, and isn't kept as a reply.
-- **Texts left waiting** (`lib/broadcasts/text-alerts.server.ts`). WhatsApp
-  takes words of ours only within a day of the person's message, and
-  nothing else tells staff of a reply to a text. So the `send-mailings`
-  job emails the notification inbox, copied to the broadcast's
-  watchers, about each reply to a text that has waited for staff two
-  hours or more (`ALERT_AFTER_HOURS`) while there's still time to answer
-  it: one email a broadcast, each reply with the hours left and a link to
-  its Thread. Each reply is named once (`broadcast_replies.alerted_at`).
-  A reply to an email gets no email: the staff home lists it, and there's
-  no hurry.
+- **Replies waiting** (`lib/broadcasts/reply-notifications.server.ts`).
+  Each broadcast with replies waiting for staff, by email or text, has a
+  notification counting them, emailed to the notification inbox and the
+  broadcast's watchers when the first waits, as WhatsApp takes words of
+  ours only within a day of the person's message.
 - **Answers** (`lib/broadcasts/answers.server.ts`). Staff answer a reply on
   its Thread page: Reply, first of its buttons, opens a draft after it,
   which Send reply or Cmd+Enter (Ctrl+Enter off a Mac) sends. It goes by Gmail
@@ -2006,16 +2001,12 @@ When something needs a person, the site emails the notification inbox,
 `NOTIFICATION_INBOX` (`notifyStaff` in `lib/email/notifications.server.ts`), once
 each time it happens, with a link to where to deal with it:
 
-- an MP's address bouncing a letter or relay, or anything else blocking the
-  address of a politician in office (`lib/email/delivery-problems.server.ts`);
-- once a day at most, the politicians in office whose addresses bounced a
-  mailing's letter, or complained of it, since the last (`reportMailingBounces`);
-- mail in the letters inbox it can't relay (`lib/jobs/gmail-reading.server.ts`);
-- a job failing, or having a problem, that its run before didn't (`alertIfNew` in
-  `lib/server/import-runs.server.ts`; "Imports", below);
+- each notification, once, when it opens ("Notifications", below): a
+  politician's address blocked, replies waiting on a mailing or a
+  broadcast, a body's import held, a job failing or having a problem its
+  run before didn't, and mail in the letters inbox it can't relay;
 - a Gmail account the read every 5 minutes couldn't read, after a run that could
   (`lib/jobs/gmail-reading.server.ts`); one Google disconnected has its own;
-- a body's import held, when none was (`lib/politicians/imports.server.ts`);
 - Google disconnecting a Gmail account (`lib/email/gmail-accounts.server.ts`);
 - letters to MPs waiting over three hours to go, until those it named
   have gone (`LATE_HOURS` in `lib/letters/sending.server.ts`);
@@ -2486,10 +2477,72 @@ and publishing a campaign's letter each start someone watching
 unless they are already. Only a staff account watches, so a job's actions
 start no one, and removing an account ends its watching.
 
-A campaign's watchers are copied into the emails about its letters: an
-MP's address bouncing one, and the day's report of supporters' copies
-that bounced. A mailing's are copied into the day's report of MPs'
-addresses that bounced its letters.
+A campaign's or mailing's watchers are told of a politician's address
+blocked while letters in it are held for that address, and a campaign's
+are copied into the day's report of supporters' copies that bounced.
+
+### Notifications
+
+Something that needs staff is a notification (`notifications`), kept open
+until it's no longer true. A feature opens one with `notify()`
+(`lib/email/notify.server.ts`), which emails it once to the notification
+inbox, copied to the staff it's for (`notification_sends` records each, so
+a send that failed is tried again). Each kind is declared in
+`lib/email/notification-kinds.ts`, with the page it waits on; the feature
+that opens it says when it's still true, and gives its words
+(`OpenKind`). Every quarter hour, the sending job ends those that aren't
+and tries again what failed to send (`sweepNotifications`, called by
+`lib/jobs/sending.server.ts` with every kind).
+
+A kind's words are one set, in its feature's copy, the same wherever it
+shows: a title, one line of detail (what it is, or how it clears), and a
+button, by its label and where it goes. The email's subject is the title,
+and its body the detail, then any extra lines only the email carries (an
+error's text, the messages or finds, a second link), then the button as a
+labelled link (`emailOf`). What the words need is looked up by what the
+notification is about, its blocked address, mailing, event, Gmail or job
+(`lib/email/notification-lookups.server.ts`). A lookup or a kind's words
+come back as nothing once it's no longer true, so its strip goes before
+the sweep ends it.
+
+The sidebar counts what waits beside each page: orange for the staff
+member's own, grey for others'. A notification is someone's if it's about
+something they watch. A kind that counts things, such as replies, counts
+each. Each notification is a strip at the top of its page
+(`NotificationStrips`), with the same pill, in its kind's colour: red for
+something broken or stopped, amber to decide or look into, blue to check.
+News has Dismiss. Press finds alone
+have none, as the Press page is the list of them.
+
+The kinds, each declared with its page:
+
+- **A politician's address blocked**, on Addresses to fix
+  (`lib/email/address-notifications.server.ts`): open until the address is
+  unblocked, which deletes the block, or the politician's address changes.
+  It's theirs who watch a mailing or campaign with letters held for the
+  address: waiting for it, refused by it, or bounced from it.
+- **Replies waiting on a mailing**, on Mailings, and **on a broadcast**, on
+  Broadcasts (`reply-notifications.server.ts` in each feature): one for
+  each with any, counting them, counted again whenever a reply may have
+  come or been dealt with. They're the watchers'.
+- **An import held**, a body's import of its members, on Scheduled jobs
+  (`lib/politicians/import-notifications.server.ts`): open until applied or
+  discarded.
+- **A job's run failed**, and **a run's new problems**, on Scheduled jobs
+  (`lib/email/job-notifications.server.ts`): the import log tells
+  `alertStaffOfRun` of every run, which ends what a run no longer bears out
+  and opens one afresh for what's newly wrong.
+- **Mail in the letters inbox not understood**, news on Correspondence
+  (`lib/jobs/inbox-notifications.server.ts`): open until dismissed.
+- **An event to tag**, one of ours the Luma import couldn't tell the tags
+  of, on Events (`lib/events/tag-notifications.server.ts`): open until it's
+  tagged on Luma, passes, or leaves the calendar.
+- **Press finds waiting**, on Press (`lib/press/find-notifications.server.ts`):
+  one, counting them, counted again after each survey and each find judged.
+- **A Gmail disconnected**, on the account's own page
+  (`lib/email/gmail-notifications.server.ts`), and the account's; the
+  letters or policy inbox's is its own kind, red, on Scheduled jobs. Open
+  until it's connected again.
 
 ## The public site's content
 

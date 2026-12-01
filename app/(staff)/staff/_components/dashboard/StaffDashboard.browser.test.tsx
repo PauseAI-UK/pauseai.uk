@@ -8,98 +8,12 @@ import StaffDashboard from "./StaffDashboard";
 import { exampleDashboard, exampleQuietDashboard } from "./StaffDashboard.examples";
 import { shellCopy } from "../shell/copy";
 import { supportersCopy } from "../supporters/copy";
-import { lettersCopy } from "../letters/copy";
 import { dashboardCopy } from "./copy";
-import { importRunsCopy } from "@/lib/import-runs-copy";
-import { staffVocabulary } from "@/lib/staff-vocabulary";
 
 const [pm, bill] = campaigns;
 
 describe("StaffDashboard", () => {
   const copy = dashboardCopy.home.dashboard;
-
-  it("lists replies to broadcasts to look at, amber, only for staff who may see supporters", async () => {
-    const dashboard = {
-      ...exampleQuietDashboard,
-      actions: [
-        { kind: "broadcast-replies" as const, count: 2, broadcastId: 13, title: "March" },
-        { kind: "broadcast-replies" as const, count: 1, broadcastId: 14, title: "News" },
-      ],
-    };
-    const { rerender } = await render(<StaffDashboard dashboard={dashboard} permissions={["supporters"]} />);
-    const items = page.getByRole("list", { name: copy.actionsTitle }).getByRole("listitem").all();
-    expect(items.map((item) => item.element().textContent)).toEqual([
-      `${copy.actions.broadcastReplies(2, "March")}${copy.actions.broadcastRepliesDetail}${copy.actions.broadcastRepliesButton}`,
-      `${copy.actions.broadcastReplies(1, "News")}${copy.actions.broadcastRepliesDetail}${copy.actions.broadcastRepliesButton}`,
-    ]);
-    expect(items[0].element().firstElementChild!.className).toMatch(/amber/);
-    expect(
-      page
-        .getByRole("link", { name: copy.actions.broadcastRepliesButton })
-        .all()
-        .map((link) => link.element().getAttribute("href")),
-    ).toEqual(["/staff/broadcasts/13?tab=look", "/staff/broadcasts/14?tab=look"]);
-    await rerender(<StaffDashboard dashboard={dashboard} permissions={[]} />);
-    await expect.element(page.getByRole("list", { name: copy.actionsTitle })).not.toBeInTheDocument();
-  });
-
-  it("lists politicians' replies to mailings to look at, amber, for every staff member", async () => {
-    const dashboard = {
-      ...exampleQuietDashboard,
-      actions: [{ kind: "mailing-replies" as const, count: 3, mailingId: 21, title: "Edinburgh" }],
-    };
-    await render(<StaffDashboard dashboard={dashboard} permissions={[]} />);
-    const items = page.getByRole("list", { name: copy.actionsTitle }).getByRole("listitem").all();
-    expect(items.map((item) => item.element().textContent)).toEqual([
-      `${copy.actions.broadcastReplies(3, "Edinburgh")}${copy.actions.mailingRepliesDetail}${copy.actions.broadcastRepliesButton}`,
-    ]);
-    expect(items[0].element().firstElementChild!.className).toMatch(/amber/);
-    await expect
-      .element(page.getByRole("link", { name: copy.actions.broadcastRepliesButton }))
-      .toHaveAttribute("href", "/staff/mailings/21?tab=look");
-  });
-
-  it("lists what needs a person as a strip each, red when broken and amber when waiting, a button each, or nothing", async () => {
-    const { rerender } = await render(<StaffDashboard dashboard={exampleDashboard} permissions={[]} />);
-    const list = page.getByRole("list", { name: copy.actionsTitle });
-    const items = list.getByRole("listitem").all();
-    expect(items.map((item) => item.element().textContent)).toEqual([
-      `${copy.actions.heldImport(importRunsCopy.jobTitles["import-parliament"], 24)}${copy.actions.heldImportDetail}${copy.actions.decide}`,
-      `${copy.actions.blockedMp("Bouncy McTestface MP")} ${staffVocabulary.politicianFlags.test}${copy.actions.blockedMpDetail}${copy.actions.openMp}`,
-      `${copy.actions.failedImport(importRunsCopy.jobTitles["import-controlai"])}${copy.actions.failedImportDetail("No PDF linked", "21 Oct 2026, 03:00")}${copy.actions.seeRun}`,
-      `${lettersCopy.lettersInbox.alert.subject(2, "fixture-letters@pauseai.uk")}${copy.actions.lettersInboxDetail("21 Oct 2026, 04:20")}${copy.actions.lettersInboxButton}`,
-    ]);
-    await expect
-      .element(page.getByRole("link", { name: copy.actions.decide }))
-      .toHaveAttribute("href", "/staff/scheduled-jobs/parliament");
-    await expect
-      .element(page.getByRole("link", { name: copy.actions.openMp }))
-      .toHaveAttribute("href", "/staff/politicians/7");
-    await expect
-      .element(page.getByRole("link", { name: copy.actions.seeRun }))
-      .toHaveAttribute("href", "/staff/scheduled-jobs/controlai");
-    await expect
-      .element(page.getByRole("link", { name: copy.actions.lettersInboxButton }))
-      .toHaveAttribute("href", "/staff/scheduled-jobs/gmail");
-    // No heading: the strips speak for themselves. Each its icon first; the held import amber, the rest red.
-    expect(page.getByRole("heading", { name: copy.actionsTitle }).all()).toHaveLength(0);
-    const strips = items.map((item) => item.element().firstElementChild!);
-    expect(strips.map((strip) => strip.firstElementChild!.tagName.toLowerCase())).toEqual(["svg", "svg", "svg", "svg"]);
-    expect(strips.map((strip) => strip.className.match(/amber|red/)?.[0])).toEqual(["amber", "red", "red", "red"]);
-    expect(getComputedStyle(strips[0]).borderLeftWidth).toBe("0px");
-    // Each title stands out from its detail; the buttons are the small light ones, all alike.
-    const [title, detail] = [...strips[0].querySelector("div")!.children].map((el) => getComputedStyle(el));
-    expect(Number(title.fontWeight)).toBeGreaterThan(Number(detail.fontWeight));
-    expect(getComputedStyle(list.getByRole("link").first().element()).paddingTop).toBe("4px");
-    const looks = list
-      .getByRole("link")
-      .all()
-      .map((link) => getComputedStyle(link.element()).backgroundColor);
-    expect(new Set(looks).size).toBe(1);
-
-    await rerender(<StaffDashboard dashboard={exampleQuietDashboard} permissions={[]} />);
-    expect(page.getByRole("list", { name: copy.actionsTitle }).all()).toHaveLength(0);
-  });
 
   it("heads the numbers with the windows as tabs", async () => {
     const { rerender } = await render(<StaffDashboard dashboard={exampleDashboard} permissions={[]} />);

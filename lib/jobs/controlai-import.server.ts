@@ -10,7 +10,7 @@ import type { ControlAiImportResult } from "@/lib/import-run-types";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction } from "@/lib/server/db.server";
 import { asRun } from "@/lib/server/import-runs.server";
-import { alertStaffOfRun } from "@/lib/email/notifications.server";
+import { alertStaffOfRun } from "@/lib/email/job-notifications.server";
 import { fetchLetter } from "@/lib/server/outside-services/controlai.server";
 import { now } from "@/lib/now";
 import { londonDayTime } from "@/lib/staff-time";

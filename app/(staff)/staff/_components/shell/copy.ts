@@ -1,4 +1,5 @@
 // The words of the staff pages' frame: the sidebar, with each page's name.
+import { count } from "@/lib/content/plural";
 
 export const shellCopy = {
   nav: {
@@ -38,6 +39,11 @@ export const shellCopy = {
     waitingRoom: "Waiting room",
     mpEmails: "Addresses to fix",
     logout: "Log out",
+    // Beside a page, how many notifications wait on it, for a screen reader: theirs, and everyone else's.
+    waiting: {
+      yours: (n: number) => `${count(n, "of yours waits", "of yours wait")}`,
+      others: (n: number) => `${count(n, "of others' waits", "of others' wait")}`,
+    },
   },
   // Over any page whose button called the server after a deploy that renamed, moved or removed what it calls.
   siteUpdated: {

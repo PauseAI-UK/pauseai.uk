@@ -7,6 +7,8 @@ import { campaignNameGallery } from "@/app/(staff)/staff/_components/CampaignNam
 import { emailBlockFiltersGallery } from "@/app/(staff)/staff/_components/email/EmailBlockFilters.gallery";
 import { unblockFormGallery } from "@/app/(staff)/staff/_components/email/UnblockForm.gallery";
 import { watchingGallery } from "@/app/(staff)/staff/_components/email/Watching.gallery";
+import { watcherListGallery } from "@/app/(staff)/staff/_components/email/WatcherList.gallery";
+import { notificationStripsGallery } from "@/app/(staff)/staff/_components/email/NotificationStrips.gallery";
 import { blocksTableGallery } from "@/app/(staff)/staff/_components/oversight/BlocksTable.gallery";
 import { blockHistoryGallery } from "@/app/(staff)/staff/_components/oversight/BlockHistory.gallery";
 import { bounceReasonGallery } from "@/app/(staff)/staff/_components/email/BounceReason.gallery";
@@ -38,6 +40,8 @@ export const staffLetters: Group = {
     ...mailFoldGallery,
     ...bounceReasonGallery,
     ...watchingGallery,
+    ...watcherListGallery,
+    ...notificationStripsGallery,
     ...blocksTableGallery,
     ...blockHistoryGallery,
     ...unblockFormGallery,

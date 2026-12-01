@@ -1,13 +1,14 @@
 import "server-only";
+import { countMailingReplies } from "@/lib/mailings/reply-notifications.server";
+import { countBroadcastReplies } from "@/lib/broadcasts/reply-notifications.server";
+import { notifyNotUnderstood } from "./inbox-notifications.server";
 import { config } from "@/lib/server/config.server";
-import { importPath } from "@/lib/import-runs";
 import type { GmailRead, GmailReadResult } from "@/lib/import-run-types";
-import { gmailMessageLink } from "@/lib/email/gmail-links";
 import { query } from "@/lib/server/db.server";
 import { handleDeliveryProblem } from "@/lib/oversight/delivery-problems.server";
 import { lettersInbox } from "@/lib/letters/letters-inbox.server";
 import { readLettersInbox } from "@/lib/letters/letters-inbox-reading.server";
-import { alertStaffOfRun, notifyStaff, staffLink } from "@/lib/email/notifications.server";
+import { alertStaffOfRun } from "@/lib/email/job-notifications.server";
 import { gmailReadingState } from "@/lib/email/gmail-accounts.server";
 import { gmailAccess, saveGmailName, saveHistoryId } from "@/lib/email/gmail-access.server";
 import { asRun, type Ran } from "@/lib/server/import-runs.server";
@@ -33,7 +34,6 @@ import { copyAnswered, copyInThread, keepBroadcastReply } from "@/lib/broadcasts
 import { keepGmailAnswer } from "@/lib/broadcasts/answers.server";
 import { isMachineReply } from "@/lib/email-parsing/subjects";
 import { describeError, problem } from "@/lib/server/problems.server";
-import { lettersCopy } from "@/lib/letters/copy";
 import { jobProblems } from "./copy";
 import { staffAccount } from "@/lib/problems";
 
@@ -286,27 +286,6 @@ async function readAccount(account: string, historyId: string, request: Request 
 }
 
 /**
- * Emails the notification inbox once, after a run that found mail in the letters
- * inbox it couldn't account for: each message, with a link to it in Gmail,
- * and a link to the runs. Says whether it went.
- */
-async function alertNotUnderstood(accounts: GmailRead[], request: Request | undefined): Promise<boolean> {
-  const words = lettersCopy.lettersInbox;
-  const lines = accounts
-    .filter((a) => a.notUnderstood)
-    .flatMap((a) =>
-      a.notUnderstood!.map(
-        (m) =>
-          `- ${m.from}, "${m.subject}": ${words.reasons[m.reason]}. ${gmailMessageLink(a.account, m.gmailMessageId)}`,
-      ),
-    );
-  return notifyStaff(
-    words.alert.subject(lines.length, lettersInbox()!),
-    words.alert.body(lettersInbox()!, lines, staffLink(importPath(JOB), request)),
-  );
-}
-
-/**
  * How long the search for addresses staff added may start on another, at
  * the start of a run, so that reading the mailboxes, which can take most of
  * a minute, follows soon after.
@@ -324,6 +303,8 @@ const SEARCH_FOR_MS = 5_000;
  */
 export async function readGmail(startedBy: string, request?: Request): Promise<GmailReadResult> {
   const { result } = await asRun(JOB, startedBy, alertStaffOfRun, () => readAll(request));
+  // Once the run is kept, so the notification's email can list what it found.
+  if (result.accounts.some((account) => account.notUnderstood?.length)) await notifyNotUnderstood(request);
   return result;
 }
 
@@ -385,11 +366,13 @@ async function readAll(request: Request | undefined): Promise<Ran<GmailReadResul
   );
   const notUnderstood = accounts.reduce((n, a) => n + (a.notUnderstood?.length ?? 0), 0);
   if (notUnderstood) {
-    problem(jobProblems.notUnderstood({ count: notUnderstood }), undefined, {
-      told: await alertNotUnderstood(accounts, request),
-    });
+    // Its notification tells staff of it, once the run is kept (readGmail).
+    problem(jobProblems.notUnderstood({ count: notUnderstood }), undefined, { told: true });
   }
   await reportUnmatchedMail(gmailAccess);
+  // Replies to mailings and broadcasts may have come, or been answered in Gmail.
+  await countMailingReplies(request);
+  await countBroadcastReplies(request);
   const searched = search.searched || search.waiting ? { searched: search } : {};
   return { status: found || search.kept ? "ok" : "unchanged", result: { accounts, ...searched } };
 }

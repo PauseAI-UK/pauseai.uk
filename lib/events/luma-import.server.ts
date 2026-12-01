@@ -3,14 +3,15 @@ import { JOBS } from "@/lib/import-runs";
 import type { LumaImportResult } from "@/lib/import-run-types";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { asRun, type Ran } from "@/lib/server/import-runs.server";
-import { alertStaffOfRun } from "@/lib/email/notifications.server";
+import { alertStaffOfRun } from "@/lib/email/job-notifications.server";
 import { offCalendar } from "@/lib/supporters/email-settings.server";
 import { recordContactsPass, stillOnCalendar } from "@/lib/supporters/opt-outs.server";
 import { refreshSupporterFacts, refreshSupportersList } from "@/lib/supporters/facts.server";
 import { lookUpPlaces } from "@/lib/supporters/places.server";
 import { linkSupporters } from "@/lib/supporters/records.server";
 import { assignRuleOwners, ownerEmails } from "./staff-events.server";
-import { tagUpcomingEvents, unclearEventEmails, type UnclearEvent } from "./tagging.server";
+import { tagUpcomingEvents, type UnclearEvent } from "./tagging.server";
+import { notifyUntagged } from "./tag-notifications.server";
 import type { LumaPage } from "@/lib/server/outside-services/luma-api.server";
 import { OutsideFailure } from "@/lib/server/outside-services/outside-failure.server";
 import {
@@ -503,7 +504,7 @@ export async function importLuma(startedBy: string, budgetMs: number = JOBS[JOB]
     try {
       const { owners, unclear, ...ran } = await run(budgetMs);
       await ownerEmails(owners);
-      await unclearEventEmails(unclear);
+      await notifyUntagged(unclear);
       return ran;
     } catch (error) {
       if (!(error instanceof ContactsPassFailed)) throw error;

@@ -1,6 +1,6 @@
 import "server-only";
 import constituencies from "./constituencies.json";
-import { importPath, NEWER_RUN, type PoliticianImportJob } from "@/lib/import-runs";
+import { NEWER_RUN, type PoliticianImportJob } from "@/lib/import-runs";
 import type { PoliticianImportResult } from "@/lib/import-run-types";
 import { ownDomains } from "./domains";
 import {
@@ -30,7 +30,9 @@ import { auditActions, logChange } from "@/lib/server/audit.server";
 import { config } from "@/lib/server/config.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { asRun } from "@/lib/server/import-runs.server";
-import { alertStaffOfRun, notifyStaff, staffLink } from "@/lib/email/notifications.server";
+import { alertStaffOfRun } from "@/lib/email/job-notifications.server";
+import { ended, notify } from "@/lib/email/notify.server";
+import { importHeld } from "./import-notifications.server";
 import { relinkOneOffs } from "@/lib/letters/one-off-relink.server";
 import {
   memberHonours,
@@ -44,8 +46,7 @@ import {
 } from "./official-lists.server";
 import { addPolitician } from "./records.server";
 import { problem } from "@/lib/server/problems.server";
-import { politicianProblems, politiciansCopy } from "./copy";
-import { importRunsCopy } from "@/lib/import-runs-copy";
+import { politicianProblems } from "./copy";
 import { publicText } from "@/lib/problems";
 import { orFallback } from "@/lib/server/outside-services/fallback.server";
 
@@ -347,12 +348,13 @@ export type PoliticianImportOutcome = { status: "applied" | "held" | "unchanged"
 
 /**
  * Reads a body's list and applies it, or holds it if it would change too
- * much, keeping the run either way. `startedBy` is NIGHTLY or the staff
- * member's email.
+ * much, keeping the run either way, and opening a notification for one
+ * newly held. `startedBy` is NIGHTLY or the staff member's email.
  */
 export async function importPoliticians(body: Body, startedBy: string): Promise<PoliticianImportOutcome> {
   const job = BODY_JOBS[body];
-  return asRun(job, startedBy, alertStaffOfRun, async () => {
+  let newlyHeld = false;
+  const done = await asRun(job, startedBy, alertStaffOfRun, async () => {
     const fetched = withoutShared(await FETCH[body]());
     const before = await bodyPoliticians(body);
     const leaving = compareMembers(before, fetched).left;
@@ -362,7 +364,6 @@ export async function importPoliticians(body: Body, startedBy: string): Promise<
     const endings = body === "parliament" && ids.length > 0 ? await parliamentEndings(ids) : new Map<number, Ending>();
     const members = await withSalutations(body, fetched, before);
     const honours = await honoursOf(body, members);
-    let newlyHeld = false;
     const outcome = await transaction(async (db): Promise<PoliticianImportOutcome> => {
       if (body === "parliament") await ensureTestMps(db);
       const ours = await bodyPoliticians(body, db);
@@ -413,18 +414,15 @@ export async function importPoliticians(body: Body, startedBy: string): Promise<
         result: { changes, ...(held ? { members, endings: [...endings] } : {}) },
       };
     });
-    if (newlyHeld) {
-      const words = politiciansCopy.notifications.importHeld;
-      const count = importChangeCount(outcome.result.changes);
-      const title = importRunsCopy.jobTitles[job];
-      await notifyStaff(words.subject(title, count), words.body(title, count, staffLink(importPath(job), undefined)));
-    }
     if (outcome.status !== "held") {
       if (body === "parliament") outcome.result.vacant = await checkSeats();
       outcome.result.relinked = await relinkOneOffs(Date.now() + READ_QUOTES_MS);
     }
     return outcome;
   });
+  // Once the run is kept, so its email can say what it holds.
+  if (newlyHeld) await notify(importHeld, { job }, {}, undefined);
+  return done;
 }
 
 /** Whether a job is a body's import. */
@@ -432,7 +430,7 @@ export function isPoliticianImport(job: string): job is PoliticianImportJob {
   return Object.hasOwn(BODY_OF, job);
 }
 
-/** Applies or discards a held import. False if there's no held import with that ID. */
+/** Applies or discards a held import, which ends its notification. False if there's no held import with that ID. */
 export async function decideHeldImport(id: number, decision: "apply" | "discard", staff: string): Promise<boolean> {
   const decided = await transaction(async (db) => {
     const [held] = await query<{ job: PoliticianImportJob; members: OfficialMember[]; endings: [number, Ending][] }>(
@@ -451,6 +449,9 @@ export async function decideHeldImport(id: number, decision: "apply" | "discard"
     await logChange(staff, `${decision} held politician import`, { id, job: held.job }, db);
     return true;
   });
-  if (decided && decision === "apply") await relinkOneOffs(Date.now() + READ_QUOTES_MS);
-  return decided;
+  if (!decided) return false;
+  const [{ job }] = await query<{ job: PoliticianImportJob }>("SELECT job FROM import_runs WHERE id = $1", [id]);
+  await ended("import-held", { job });
+  if (decision === "apply") await relinkOneOffs(Date.now() + READ_QUOTES_MS);
+  return true;
 }

@@ -5,8 +5,10 @@ import { usePathname } from "next/navigation";
 import { useRef, type ReactNode } from "react";
 import { useFormLeaving } from "@/components/ui/useLeaving";
 import type { Permission } from "@/lib/accounts/permissions";
+import type { NotificationPage, Waiting } from "@/lib/email/notification-kinds";
 import { sectionsFor, staffPageOf, type StaffPageId } from "@/lib/staff-sections";
 import NavIcon from "./NavIcon";
+import Badge from "../ui/Badge";
 import NavFold from "../ui/NavFold";
 import StaffLink from "../ui/StaffLink";
 import styles from "./StaffNav.module.css";
@@ -37,7 +39,27 @@ type Props = {
   current?: StaffPage;
   /** The pages they first saw in the last few days, which show as new. */
   fresh?: StaffPageId[];
+  /** How many notifications wait on each page with any: theirs, and others'. */
+  waiting?: Partial<Record<NotificationPage, Waiting>>;
 };
+
+/**
+ * How many notifications wait on a page: theirs in orange, then everyone
+ * else's in grey, as "+2" after theirs or the number alone.
+ */
+function WaitingCounts({ waiting: { yours, others } }: { waiting: Waiting }) {
+  const words = shellCopy.nav.waiting;
+  return (
+    <span className={styles.waiting}>
+      {yours > 0 && <Badge label={words.yours(yours)}>{yours}</Badge>}
+      {others > 0 && (
+        <Badge tone="grey" label={words.others(others)}>
+          {yours > 0 ? `+${others}` : others}
+        </Badge>
+      )}
+    </span>
+  );
+}
 
 /**
  * The staff interface's navigation: a sidebar with Home, then the pages in
@@ -50,12 +72,14 @@ type Props = {
  * name showing beside its icon on hover. Under Log out, with
  * more than one session open, a faint link to them. Each page shows
  * only to those with its permission (lib/staff-sections.ts); one they first
- * saw in the last few days has a "new" tag, a dot on the folded rail. The pause symbol and name at the top are the
+ * saw in the last few days has a "new" tag, a dot on the folded rail. Beside
+ * a page with notifications waiting, how many (WaitingCounts), and in the
+ * phone's bar, how many are theirs. The pause symbol and name at the top are the
  * way to the home page. It's drawn once, by the signed-in pages' layout, and
  * stays as they change, marking the page the URL is; the phone's dropdown
  * closes when it does.
  */
-export default function StaffNav({ email, permissions = [], current: shown, fresh = [] }: Props) {
+export default function StaffNav({ email, permissions = [], current: shown, fresh = [], waiting = {} }: Props) {
   const path = usePathname();
   const current = shown ?? staffPageAt(path);
   // The pause symbol and the name: the way home, except at home.
@@ -88,7 +112,13 @@ export default function StaffNav({ email, permissions = [], current: shown, fres
       </ul>
     </section>
   );
-  const groups = sectionsFor(permissions).map((section) => (
+  const sections = sectionsFor(permissions);
+  // How many of those on the pages they see are theirs, for the phone's bar.
+  const yours = [...sections.flatMap((section) => section.pages.map((page) => page.id)), "me" as const].reduce(
+    (sum, page) => sum + (waiting[page]?.yours ?? 0),
+    0,
+  );
+  const groups = sections.map((section) => (
     <section key={section.id} className={styles.group}>
       <h2>{shellCopy.nav.sections[section.id]}</h2>
       <ul>
@@ -103,6 +133,7 @@ export default function StaffNav({ email, permissions = [], current: shown, fres
                     {shellCopy.nav.newTag}
                   </span>
                 )}
+                {waiting[page.id] && <WaitingCounts waiting={waiting[page.id]!} />}
               </span>
               {fresh.includes(page.id) && <span className={styles.newDot} aria-hidden="true" />}
             </StaffLink>
@@ -127,6 +158,8 @@ export default function StaffNav({ email, permissions = [], current: shown, fres
             <span className={styles.label}>
               <StaffMember email={email} />
             </span>
+            {/* After the address, which is cut short if it's long, so the count always shows. */}
+            {waiting.me && <WaitingCounts waiting={waiting.me} />}
           </StaffLink>
         </li>
       </ul>
@@ -151,7 +184,10 @@ export default function StaffNav({ email, permissions = [], current: shown, fres
       </div>
       {/* A phone: a dropdown at the right of the bar, the current page with an arrow. */}
       <details key={path} className={styles.menu}>
-        <summary>{current && (current === "me" ? accountsCopy.me.title : shellCopy.nav[current])}</summary>
+        <summary>
+          {current && (current === "me" ? accountsCopy.me.title : shellCopy.nav[current])}
+          {yours > 0 && <WaitingCounts waiting={{ yours, others: 0 }} />}
+        </summary>
         <div>
           {home}
           {groups}

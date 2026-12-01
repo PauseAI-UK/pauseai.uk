@@ -2,14 +2,22 @@ import "server-only";
 import { JOBS } from "@/lib/import-runs";
 import type { SendingResult } from "@/lib/import-run-types";
 import { asRun } from "@/lib/server/import-runs.server";
-import { alertStaffOfRun } from "@/lib/email/notifications.server";
+import { alertStaffOfRun, jobFailed, jobProblems } from "@/lib/email/job-notifications.server";
 import { sendLetterQueue } from "@/lib/letters/queue.server";
 import { uncertainLetters } from "@/lib/letters/sending.server";
 import { sendDueLetters, startDueMailings } from "@/lib/mailings/sending.server";
 import { sendDueBroadcasts, startDueBroadcasts } from "@/lib/broadcasts/sending.server";
 import { checkTemplates } from "@/lib/broadcasts/whatsapp-templates.server";
-import { alertWaitingTexts } from "@/lib/broadcasts/text-alerts.server";
+import { broadcastReplies } from "@/lib/broadcasts/reply-notifications.server";
 import { emailHeld } from "@/lib/broadcasts/waiting-room.server";
+import { sweepNotifications } from "@/lib/email/notify.server";
+import { addressBlocked } from "@/lib/email/address-notifications.server";
+import { mailingReplies } from "@/lib/mailings/reply-notifications.server";
+import { importHeld } from "@/lib/politicians/import-notifications.server";
+import { lettersNotUnderstood } from "./inbox-notifications.server";
+import { eventUntagged } from "@/lib/events/tag-notifications.server";
+import { pressFinds } from "@/lib/press/find-notifications.server";
+import { gmailDisconnected, inboxDisconnected } from "@/lib/email/gmail-notifications.server";
 
 const JOB = "send-mailings";
 
@@ -20,10 +28,10 @@ const JOB = "send-mailings";
  * (lib/letters/queue.server.ts), then the mailings due and their letters
  * (mailing-sending.ts), then what WhatsApp has decided of our templates
  * (whatsapp-templates.server.ts), then the broadcasts to supporters due and their
- * copies (lib/broadcasts/sending.server.ts), then the email to staff about
- * replies to texts left waiting (lib/broadcasts/text-alerts.server.ts),
- * and the day's email about who's held in the WhatsApp waiting room
- * (lib/broadcasts/waiting-room.server.ts), for its budget (JOBS) in all, short of what Netlify
+ * copies (lib/broadcasts/sending.server.ts), then the day's email about
+ * who's held in the WhatsApp waiting room
+ * (lib/broadcasts/waiting-room.server.ts), then the notifications
+ * (sweepNotifications in lib/email/notify.server.ts), for its budget (JOBS) in all, short of what Netlify
  * gives a function, so a slow last send still finishes. The background
  * function that runs every job (netlify/functions/run-job-background) runs it again until
  * it's done. `request` is the job's call, for links in alerts; a staff
@@ -40,8 +48,24 @@ export async function runSending(startedBy: string, request?: Request): Promise<
     await checkTemplates();
     const broadcasts = { started: await startDueBroadcasts(), ...(await sendDueBroadcasts(until)) };
     result.broadcasts = broadcasts;
-    await alertWaitingTexts(request);
     await emailHeld(request);
+    // Every kind of notification the features open.
+    await sweepNotifications(
+      [
+        addressBlocked,
+        mailingReplies,
+        broadcastReplies,
+        importHeld,
+        jobFailed,
+        jobProblems,
+        lettersNotUnderstood,
+        eventUntagged,
+        pressFinds,
+        gmailDisconnected,
+        inboxDisconnected,
+      ],
+      request,
+    );
     const anything =
       started.length + result.sent + result.failed + queue.sent + broadcasts.started.length + broadcasts.sent > 0;
     return { status: anything ? "ok" : "unchanged", result } as const;

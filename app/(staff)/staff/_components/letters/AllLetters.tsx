@@ -188,6 +188,7 @@ export default function AllLetters({
   search,
   supporters,
   inbox,
+  strips,
 }: {
   found: AllLettersFound;
   /** Those the To filter offers. */
@@ -196,6 +197,8 @@ export default function AllLetters({
   supporters: boolean;
   /** Where one-offs are copied to, which the introduction names. */
   inbox: string;
+  /** What waits on the page for someone, under its title (NotificationStrips). */
+  strips?: React.ReactNode;
 }) {
   const { page, ...values } = search;
   const { sort, dir, ...filtering } = values;
@@ -217,6 +220,7 @@ export default function AllLetters({
   return (
     <>
       <PageHead intro={copy.subtitle}>{copy.title}</PageHead>
+      {strips}
       {!supporters && (
         <p>
           <Withheld>{copy.withheld}</Withheld>

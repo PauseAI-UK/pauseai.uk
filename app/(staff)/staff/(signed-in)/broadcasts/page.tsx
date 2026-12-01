@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ui/Button";
 import { broadcastsPage } from "@/lib/broadcasts/pages.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
+import { stripsOf } from "@/lib/email/notify.server";
+import { broadcastReplies } from "@/lib/broadcasts/reply-notifications.server";
 import BroadcastsOverview from "../../_components/broadcasts/BroadcastsOverview";
+import { dismissNotificationNow } from "../../_components/oversight/actions";
+import NotificationStrips from "../../_components/email/NotificationStrips";
 import Page from "../../_components/ui/Page";
 import PageHead from "../../_components/ui/PageHead";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
@@ -10,11 +14,14 @@ import { broadcastsCopy } from "@/lib/broadcasts/copy";
 export const metadata: Metadata = { title: broadcastsCopy.broadcastPages.title };
 
 /**
- * Broadcasts, emails and texts to supporters, together. New broadcast asks
+ * What waits on the broadcasts for someone, a strip for each with replies
+ * to check; then broadcasts, emails and texts to supporters, together. New
+ * broadcast asks
  * which Consent it goes under, as that says how it goes and what it's about.
  */
 export default async function BroadcastsPage() {
-  await requireStaff("supporters");
+  const { email } = await requireStaff("supporters");
+  const [overview, strips] = await Promise.all([broadcastsPage(), stripsOf([broadcastReplies], email)]);
   return (
     <Page kind="month-list">
       <PageHead
@@ -27,7 +34,8 @@ export default async function BroadcastsPage() {
       >
         {broadcastsCopy.broadcastPages.title}
       </PageHead>
-      <BroadcastsOverview {...await broadcastsPage()} />
+      <NotificationStrips strips={strips} dismiss={dismissNotificationNow} />
+      <BroadcastsOverview {...overview} />
     </Page>
   );
 }

@@ -1,11 +1,9 @@
 import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
-import { importPath } from "@/lib/import-runs";
 import {
   type CampaignMetric,
   type Count,
   DASHBOARD_SECTIONS,
   type Dashboard,
-  type DashboardAction,
   type DashboardMetric,
   type DashboardSection,
   isCampaignMetric,
@@ -17,93 +15,19 @@ import {
 import { DASHBOARD_WINDOWS, type DashboardWindow } from "@/lib/time-windows";
 import { SUPPORTER_SOURCES } from "@/lib/supporters/supporters";
 import type { Permission } from "@/lib/accounts/permissions";
-import { staffDate, staffTime } from "@/lib/staff-time";
+import { staffDate } from "@/lib/staff-time";
 import Grid, { spanClass } from "../ui/Grid";
-import Strip from "../ui/Strip";
 import Tabs from "../ui/Tabs";
 import Sparkline from "./Sparkline";
 import StackedBars from "./StackedBars";
-import TestTag from "../ui/TestTag";
 import styles from "./StaffDashboard.module.css";
-import { buttonClass } from "@/components/ui/Button";
 import { Muted } from "@/components/ui/Text";
 import StaffLink from "../ui/StaffLink";
 import { shellCopy } from "../shell/copy";
 import { supportersCopy } from "../supporters/copy";
-import { lettersCopy } from "../letters/copy";
 import { dashboardCopy } from "./copy";
-import { importRunsCopy } from "@/lib/import-runs-copy";
 
 const copy = dashboardCopy.home.dashboard;
-
-/** One thing waiting for a person, as a strip: amber waiting for a decision, red broken; what it is, its detail, and its button. */
-function Action({ action }: { action: DashboardAction }) {
-  const words = copy.actions;
-  const [title, detail, button, href] =
-    action.kind === "held-import"
-      ? [
-          words.heldImport(importRunsCopy.jobTitles[action.job], action.added + action.left + action.changed),
-          words.heldImportDetail,
-          words.decide,
-          importPath(action.job),
-        ]
-      : action.kind === "blocked-mp"
-        ? [
-            <>
-              {words.blockedMp(action.name)}
-              <TestTag isTest={action.isTest} />
-            </>,
-            words.blockedMpDetail,
-            words.openMp,
-            `/staff/politicians/${action.politicianId}`,
-          ]
-        : action.kind === "letters-inbox"
-          ? [
-              lettersCopy.lettersInbox.alert.subject(action.count, action.inbox),
-              words.lettersInboxDetail(staffTime(action.at)),
-              words.lettersInboxButton,
-              importPath("read-gmail"),
-            ]
-          : action.kind === "broadcast-replies"
-            ? [
-                words.broadcastReplies(action.count, action.title),
-                words.broadcastRepliesDetail,
-                words.broadcastRepliesButton,
-                `/staff/broadcasts/${action.broadcastId}?tab=look`,
-              ]
-            : action.kind === "mailing-replies"
-              ? [
-                  words.broadcastReplies(action.count, action.title),
-                  words.mailingRepliesDetail,
-                  words.broadcastRepliesButton,
-                  `/staff/mailings/${action.mailingId}?tab=look`,
-                ]
-              : [
-                  words.failedImport(importRunsCopy.jobTitles[action.job]),
-                  words.failedImportDetail(action.error, staffTime(action.at)),
-                  words.seeRun,
-                  importPath(action.job),
-                ];
-  return (
-    <li>
-      <Strip
-        tone={
-          action.kind === "held-import" || action.kind === "broadcast-replies" || action.kind === "mailing-replies"
-            ? "amber"
-            : "red"
-        }
-        action={
-          <StaffLink className={buttonClass({ variant: "primary", size: "small", fit: true })} href={href}>
-            {button}
-          </StaffLink>
-        }
-      >
-        <span>{title}</span>
-        <span>{detail}</span>
-      </Strip>
-    </li>
-  );
-}
 
 /** The window against the one before: up or down by how many, green when that's good and red when it's bad, or the same. */
 function Change({ count, worse, days }: { count: Count; worse: boolean; days: DashboardWindow }) {
@@ -237,9 +161,8 @@ function Tiles({
 }
 
 /**
- * The home page's dashboard: what needs a person, a strip each, only
- * when something does; the windows as tabs; the window's numbers in three
- * groups, each against the window before.
+ * The home page's dashboard: the windows as tabs; the window's numbers in
+ * three groups, each against the window before.
  */
 export default function StaffDashboard({
   dashboard,
@@ -248,19 +171,8 @@ export default function StaffDashboard({
   dashboard: Dashboard;
   permissions: readonly Permission[];
 }) {
-  // Replies are supporters', for staff who may see them.
-  const actions = dashboard.actions.filter(
-    (action) => action.kind !== "broadcast-replies" || permissions.includes("supporters"),
-  );
   return (
     <>
-      {actions.length > 0 && (
-        <ul className={styles.actions} aria-label={copy.actionsTitle}>
-          {actions.map((action, i) => (
-            <Action key={i} action={action} />
-          ))}
-        </ul>
-      )}
       <Tabs
         label={copy.windows}
         current={String(dashboard.days)}

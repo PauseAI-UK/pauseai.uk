@@ -596,7 +596,7 @@ describeWithDatabase("reading the letters inbox", () => {
     expect(emails).toHaveLength(1);
     expect(emails[0]).toMatchObject({
       To: toNotifications(),
-      Subject: lettersCopy.lettersInbox.alert.subject(2, LETTERS_INBOX),
+      Subject: `${lettersCopy.lettersInbox.alert.title(LETTERS_INBOX)} (2)`,
       Tag: "staff-alert",
     });
     expect(emails[0].TextBody).toContain(

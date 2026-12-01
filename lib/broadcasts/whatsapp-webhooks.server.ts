@@ -1,4 +1,5 @@
 import "server-only";
+import { countBroadcastReplies } from "./reply-notifications.server";
 import { randomUUID } from "node:crypto";
 import { SITE_ACTOR } from "./broadcasts";
 import type { LetterDoc } from "@/lib/letters/format";
@@ -344,7 +345,10 @@ async function applyChange(field: string, value: Record<string, unknown>): Promi
   return applied;
 }
 
-/** Applies every change a webhook carries. Returns how many changed anything. */
+/**
+ * Applies every change a webhook carries, then counts the replies waiting
+ * again, as a message may be one. Returns how many changed anything.
+ */
 export async function recordWhatsAppWebhook(payload: WhatsAppWebhook): Promise<number> {
   let applied = 0;
   for (const entry of payload.entry ?? []) {
@@ -352,5 +356,6 @@ export async function recordWhatsAppWebhook(payload: WhatsAppWebhook): Promise<n
       if (change.field && change.value) applied += await applyChange(change.field, change.value);
     }
   }
+  if (applied) await countBroadcastReplies(undefined);
   return applied;
 }

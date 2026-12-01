@@ -4,7 +4,6 @@ import { query } from "@/lib/server/db.server";
 import { recordFailure, recordRun } from "@/lib/server/import-runs.server";
 import { dashboardOf, spanOf } from "./dashboard";
 import { eventsTiles } from "./events.server";
-import { needsAPerson } from "./needs-a-person.server";
 import { politiciansTiles } from "./politicians.server";
 import { supportersTiles } from "./supporters.server";
 import { now } from "@/lib/now";
@@ -15,13 +14,12 @@ import type { DashboardWindow } from "@/lib/time-windows";
 /** The dashboard over the last `days`, as the page puts it together. */
 async function dashboard(days: DashboardWindow) {
   const span = spanOf(days, now());
-  const [supporters, politicians, events, actions] = await Promise.all([
+  const [supporters, politicians, events] = await Promise.all([
     supportersTiles(span),
     politiciansTiles(span),
     eventsTiles(span),
-    needsAPerson(),
   ]);
-  return dashboardOf(span, { supporters, politicians, events }, actions);
+  return dashboardOf(span, { supporters, politicians, events });
 }
 
 describeWithDatabase("dashboard", () => {
@@ -167,24 +165,6 @@ describeWithDatabase("dashboard", () => {
     expect(result.supportersBySource[7].from).toEqual(result.since);
     expect(result.series.eventRegistrations[0].from).toEqual(new Date("2026-08-26T12:00:00.000Z"));
     expect(result.series.eventRegistrations[7].from).toEqual(result.since);
-    expect(result.actions).toEqual([
-      {
-        kind: "held-import",
-        job: "import-parliament",
-        at: new Date("2026-10-21T00:00:00.000Z"),
-        added: 0,
-        left: 2,
-        changed: 0,
-      },
-      {
-        kind: "blocked-mp",
-        politicianId: real,
-        name: "Polly Placeholder",
-        isTest: false,
-        at: new Date("2026-10-19T09:30:00.000Z"),
-      },
-      { kind: "failed-import", job: "import-luma", at: expect.any(Date), error: "Luma answered 500" },
-    ]);
   });
 
   it("counts over a longer window, with the series in windows of that length", async () => {
@@ -216,97 +196,5 @@ describeWithDatabase("dashboard", () => {
       [peer],
     );
     expect((await dashboard(7)).agreedMp).toBeNull();
-  });
-
-  it("says when the newest read of Gmail left mail in the letters inbox for a person, and not when it left none", async () => {
-    const letters = { account: "letters@pauseai.uk", replies: 0, autoReplies: 0, bounces: 0, relayed: 0, spam: 0 };
-    const stranger = { gmailMessageId: "m1", from: "a@example.com", subject: "Hi", reason: "stranger" };
-    await recordRun("read-gmail", "nightly", "ok", {
-      accounts: [
-        { account: "jo@pauseai.uk", replies: 0, autoReplies: 0, bounces: 0 },
-        { ...letters, notUnderstood: [stranger, { ...stranger, gmailMessageId: "m2" }] },
-      ],
-    });
-    expect((await dashboard(7)).actions).toEqual([
-      { kind: "letters-inbox", inbox: "letters@pauseai.uk", count: 2, at: expect.any(Date) },
-    ]);
-    await recordRun("read-gmail", "nightly", "ok", { accounts: [{ ...letters, notUnderstood: [] }] });
-    expect((await dashboard(7)).actions).toEqual([]);
-    await recordFailure("read-gmail", "nightly", new Error("Gmail down"));
-    expect((await dashboard(7)).actions).toEqual([
-      { kind: "failed-import", job: "read-gmail", at: expect.any(Date), error: "Gmail down" },
-    ]);
-  });
-
-  it("says, for each broadcast with replies waiting for a person, how many, the oldest waiting first", async () => {
-    const broadcast = async (title: string) => {
-      const [{ mailing }] = await query<{ mailing: number }>(
-        `INSERT INTO mailings (title, audience, channel, topic, filter, body, created_by, state)
-         VALUES ($1, 'supporters', 'email', 'newsletter', '{}', '{}', 'jo@pauseai.uk', 'draft') RETURNING id::int AS mailing`,
-        [title],
-      );
-      const [{ copy }] = await query<{ copy: number }>(
-        "INSERT INTO broadcast_messages (mailing_id, status) VALUES ($1, 'sent') RETURNING id::int AS copy",
-        [mailing],
-      );
-      return { mailing, copy };
-    };
-    const news = await broadcast("News");
-    const march = await broadcast("March");
-    const reply = (copy: number, gmail: string, automatic: boolean, outcome: string | null, ago = "0 hours") =>
-      query(
-        `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, account, gmail_message_id,
-           gmail_thread_id, blob_key, automatic, outcome, dealt_by, dealt_at)
-         VALUES ($1, now() - $5::interval, 'jane@example.com', 'Re', 'hello@pauseai.uk', $2, $2, 'k', $3, $4,
-           CASE WHEN $4::text IS NULL THEN NULL ELSE 'jo@pauseai.uk' END, CASE WHEN $4::text IS NULL THEN NULL ELSE now() END)`,
-        [copy, gmail, automatic, outcome, ago],
-      );
-    await reply(news.copy, "g1", true, null);
-    await reply(news.copy, "g2", false, "nothing");
-    expect((await dashboard(7)).actions).toEqual([]);
-    await reply(news.copy, "g3", false, null);
-    await reply(march.copy, "g4", false, null, "2 hours");
-    await reply(march.copy, "g5", false, null);
-    expect((await dashboard(7)).actions).toEqual([
-      { kind: "broadcast-replies", count: 2, broadcastId: march.mailing, title: "March" },
-      { kind: "broadcast-replies", count: 1, broadcastId: news.mailing, title: "News" },
-    ]);
-  });
-
-  it("says, for each mailing with politicians' replies waiting for a person, how many, the oldest waiting first", async () => {
-    const letterIn = async (title: string) => {
-      const politician = await addTestPolitician({ name: `${title} MP`, airtableId: `rec${title}` });
-      const [{ id }] = await query<{ id: number }>(
-        "INSERT INTO letters (kind, notable_person_id, status, sent_at) VALUES ('pauseai', $1, 'sent', now()) RETURNING id::int AS id",
-        [politician],
-      );
-      const [{ mailing }] = await query<{ mailing: number }>(
-        `INSERT INTO mailings (title, audience, channel, filter, created_by, state)
-         VALUES ($1, 'politicians', 'email', '{}', 'jo@pauseai.uk', 'sent')
-         RETURNING id::int AS mailing`,
-        [title],
-      );
-      await query("INSERT INTO letters_from_pauseai (id, mailing_id) VALUES ($1, $2)", [id, mailing]);
-      return { mailing, letter: id };
-    };
-    const edinburgh = await letterIn("Edinburgh");
-    const debate = await letterIn("Debate");
-    const reply = (letter: number, gmail: string, ago: string, fromUs = false) =>
-      query(
-        `INSERT INTO letter_replies (letter_id, account, gmail_message_id, gmail_thread_id, from_address, at, from_us,
-           blob_key, size)
-         VALUES ($1, 'policy@pauseai.uk', $2, 't', 'office@parliament.uk', now() - $3::interval, $4, $2, 1)`,
-        [letter, gmail, ago, fromUs],
-      );
-    // One we answered waits no more.
-    await reply(edinburgh.letter, "g1", "3 hours");
-    await reply(edinburgh.letter, "g2", "2 hours", true);
-    expect(await needsAPerson()).toEqual([]);
-    await reply(edinburgh.letter, "g3", "1 hour");
-    await reply(debate.letter, "g4", "2 hours");
-    expect(await needsAPerson()).toEqual([
-      { kind: "mailing-replies", count: 1, mailingId: debate.mailing, title: "Debate" },
-      { kind: "mailing-replies", count: 1, mailingId: edinburgh.mailing, title: "Edinburgh" },
-    ]);
   });
 });

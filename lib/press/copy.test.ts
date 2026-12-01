@@ -9,21 +9,10 @@ it("sums up a survey's run, saying how many are left to read only when some are"
   expect(pressCopy.job.result({ found: 6, read: 3, waiting: 1, left: 3 })).toMatch(/6.*3.*1.*3 left/);
 });
 
-it("counts the finds waiting in the email's subject, one or more", () => {
-  expect(pressCopy.waitingEmail.subject(1)).toContain("1");
-  expect(pressCopy.waitingEmail.subject(3)).toContain("3");
-  expect(pressCopy.waitingEmail.subject(1).replace("1", "3")).not.toBe(pressCopy.waitingEmail.subject(3));
-});
-
-it("lists each find in the email, then the link to the Press page", () => {
-  const finds = [
-    { outlet: "The Example Gazette", title: "Protesters march", url: "https://www.example.org/a" },
-    { outlet: "Example Weekly", title: "Founder warns", url: "https://www.example.org/b" },
-  ];
-  const lines = pressCopy.waitingEmail.body({ finds, link: "https://pauseai.uk/staff/press" }).split("\n");
-  expect(lines.indexOf("https://www.example.org/a")).toBeLessThan(lines.indexOf("https://www.example.org/b"));
-  expect(lines.some((line) => line.includes("The Example Gazette") && line.includes("Protesters march"))).toBe(true);
-  expect(lines.at(-1)).toBe("https://pauseai.uk/staff/press");
+it("gives each find in the email two lines: its outlet and headline, then its address", () => {
+  expect(
+    pressCopy.waiting.find({ outlet: "The Example Gazette", title: "Protesters march", url: "https://example.org/a" }),
+  ).toEqual(["The Example Gazette: Protesters march", "https://example.org/a"]);
 });
 
 it("words the problems the survey reports, with their values", () => {

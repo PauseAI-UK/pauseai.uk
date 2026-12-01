@@ -2,10 +2,9 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
-import { notifications } from "@/tests/notifications";
 import { query } from "@/lib/server/db.server";
-import { LUMA_CALENDAR_MANAGE_URL, tagUpcomingEvents, unclearEventEmails } from "./tagging.server";
-import { eventProblems, eventsCopy } from "./copy";
+import { tagUpcomingEvents } from "./tagging.server";
+import { eventProblems } from "./copy";
 import { publicText } from "@/lib/problems";
 
 // Luma's binding as it is, with listing and applying tags stood in for, so a test can have each throw what Luma never would.
@@ -102,14 +101,7 @@ describeWithDatabase("tagging upcoming events", () => {
     await addEvent("kent", { name: "Kent flyering", city: "Tunbridge Wells" });
     const { unclear, tagged } = await tagUpcomingEvents();
     expect(tagged).toBe(0);
-    expect(unclear).toEqual([
-      {
-        name: "Kent flyering",
-        startAt: new Date("2030-01-01T18:00:00.000Z"),
-        city: "Tunbridge Wells",
-        url: "https://luma.com/kent",
-      },
-    ]);
+    expect(unclear).toEqual([{ id: "kent" }]);
     expect(applied).toEqual([]);
     expect(await kept("kent")).toEqual({ tags: [], checked: true });
     expect((await tagUpcomingEvents()).unclear).toEqual([]);
@@ -204,24 +196,5 @@ describeWithDatabase("tagging upcoming events", () => {
     expect(errors).not.toHaveBeenCalled();
     expect(await kept("oxford")).toEqual({ tags: [], checked: false });
     errors.mockRestore();
-  });
-
-  it("emails the notification inbox about each unclear event, online ones so named", async () => {
-    const sent = notifications();
-    await unclearEventEmails([
-      {
-        name: "Kent flyering",
-        startAt: new Date("2030-01-01T18:00:00.000Z"),
-        city: "Tunbridge Wells",
-        url: "https://luma.com/k",
-      },
-      { name: "A mystery", startAt: new Date("2030-01-02T18:00:00.000Z"), city: null, url: "https://luma.com/m" },
-    ]);
-    const copy = eventsCopy.events.unclearTagEmail;
-    expect(sent.map((email) => email.Subject)).toEqual([copy.subject("Kent flyering"), copy.subject("A mystery")]);
-    expect(sent[0].TextBody).toContain("Tunbridge Wells");
-    expect(sent[0].TextBody).toContain("https://luma.com/k");
-    expect(sent[0].TextBody).toContain(LUMA_CALENDAR_MANAGE_URL);
-    expect(sent[1].TextBody).toContain(eventsCopy.events.online);
   });
 });

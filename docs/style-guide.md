@@ -589,10 +589,10 @@ it:
 **Strips, not alerts.** A strip does one of these jobs:
 
 - On the page, anything that needs a person is a red or amber strip, with
-  its icon at the left and its button at the right. The home page has one
-  at its top for each such thing, an MP's page has one at its top when
-  their address is blocked, and a form has one for an error after it's
-  sent.
+  its icon at the left and its button at the right; news is green. A page
+  has one at its top for each notification waiting there
+  (`NotificationStrips`), an MP's page has one at its top when their
+  address is blocked, and a form has one for an error after it's sent.
 - Inside a card, a strip is that thing's state: an import job's newest
   run, a campaign's status, a mailing list's answer. A strip that's an
   answer, not a warning, leaves out the icon (`icon={false}`).

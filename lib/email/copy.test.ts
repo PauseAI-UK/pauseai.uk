@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { staffAccount } from "@/lib/problems";
-import { emailProblems } from "./copy";
+import { emailCopy, emailProblems } from "./copy";
 
 it("words the problems sending reports, naming Gmail's account when it went by one", () => {
   expect(emailProblems.sendFailed({ purpose: "mailing" }).what).toContain("mailing");
@@ -11,4 +11,10 @@ it("words the problems sending reports, naming Gmail's account when it went by o
 
 it("names the account whose Gmail token couldn't be revoked", () => {
   expect(emailProblems.tokenNotRevoked({ account: staffAccount("jo@pauseai.uk") }).what).toContain("jo@pauseai.uk");
+});
+
+it("ends a blocked address's reason with one full stop, whether Postmark's has one or not", () => {
+  for (const reason of ["Mailbox not found.", "Mailbox not found"]) {
+    expect(emailCopy.addressBlocked.said(reason)).toBe("The mail server said: “Mailbox not found.”");
+  }
 });

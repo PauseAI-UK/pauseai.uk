@@ -462,6 +462,49 @@ describe("Bubble", () => {
     await page.getByRole("button", { name: "Own" }).click();
     await expect.element(page.getByText("Inside")).toBeVisible();
   });
+
+  it("with hover, opens while a mouse rests on its button or on it, and a click keeps it open; a touch doesn't", async () => {
+    await render(
+      <StaffPage as="div">
+        <Bubble id="hovered" label="Hover me" hover>
+          <p>Who it is for</p>
+        </Bubble>
+        <p>Elsewhere</p>
+      </StaffPage>,
+    );
+    const button = page.getByRole("button", { name: "Hover me" });
+    const bubble = document.getElementById("hovered")!;
+    const isOpen = () => bubble.matches(":popover-open");
+    // A touch passes it by.
+    button.element().dispatchEvent(new PointerEvent("pointerenter", { pointerType: "touch" }));
+    button.element().dispatchEvent(new PointerEvent("pointerleave", { pointerType: "touch" }));
+    // Passing over closed, it stays closed.
+    await userEvent.hover(button);
+    await userEvent.hover(page.getByText("Elsewhere"));
+    await new Promise((done) => setTimeout(done, 400));
+    expect(isOpen()).toBe(false);
+    // Resting on it opens it, and it stays open over the bubble.
+    await userEvent.hover(button);
+    await vi.waitFor(() => expect(isOpen()).toBe(true));
+    await userEvent.hover(page.getByText("Who it is for"));
+    await new Promise((done) => setTimeout(done, 400));
+    expect(isOpen()).toBe(true);
+    // Leaving both closes it.
+    await userEvent.hover(page.getByText("Elsewhere"));
+    await vi.waitFor(() => expect(isOpen()).toBe(false));
+    // A click while it's open that way keeps it, after the mouse goes.
+    await userEvent.hover(button);
+    await vi.waitFor(() => expect(isOpen()).toBe(true));
+    await button.click();
+    await userEvent.hover(page.getByText("Elsewhere"));
+    await new Promise((done) => setTimeout(done, 400));
+    expect(isOpen()).toBe(true);
+    // Escape closes it; a click then opens it as any bubble's does.
+    await userEvent.keyboard("{Escape}");
+    expect(isOpen()).toBe(false);
+    await button.click();
+    expect(isOpen()).toBe(true);
+  });
 });
 
 describe("FilterBar", () => {

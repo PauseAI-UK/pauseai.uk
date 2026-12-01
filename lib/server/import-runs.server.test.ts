@@ -6,10 +6,10 @@ import { defineProblems } from "@/lib/problems";
 import { IMPORT_JOBS } from "@/lib/import-runs";
 import { OutsideFailure } from "./outside-services/outside-failure.server";
 import { problem } from "./problems.server";
-import { asRun, recordFailure, recordRun, startRunning, stopRunning } from "./import-runs.server";
+import { asRun, runWentWrong, recordFailure, recordRun, startRunning, stopRunning } from "./import-runs.server";
 import { latestRun, latestRuns, listRuns, runningJobs, runningNow } from "./import-run-lists.server";
 import { importRunsCopy } from "@/lib/import-runs-copy";
-import { alertStaffOfRun } from "@/lib/email/notifications.server";
+import { alertStaffOfRun } from "@/lib/email/job-notifications.server";
 
 /** Problems as a feature declares them, each with a code of its own. */
 const said = defineProblems("imports", {
@@ -22,6 +22,16 @@ const said = defineProblems("imports", {
   unmatched: (p: { count: number }) => `Messages that matched nothing: ${p.count}`,
 });
 type Said = ReturnType<typeof said.slow>;
+
+const notes = importRunsCopy.notifications;
+
+/** The email of a job's run failed with `error`, linking to its page at `link`. */
+const failedBody = (error: string, link: string) =>
+  [notes.importFailed.detail, "", notes.importFailed.error(error), "", `${notes.see}: ${link}`].join("\n");
+
+/** The email of a job's run with new problems, a line each, linking to its page at `link`. */
+const problemsBody = (lines: string[], link: string) =>
+  [notes.importProblems.detail, "", ...lines, "", `${notes.see}: ${link}`].join("\n");
 
 /** A run's work that ends as it says, with nothing to say of what it found. */
 const ended = (status: "ok" | "unchanged" = "ok") => ({ status, result: {} });
@@ -43,8 +53,8 @@ describeWithDatabase("the import log", () => {
     const words = importRunsCopy.notifications.importFailed;
     const luma = importRunsCopy.jobTitles["import-luma"];
     expect(sent.map((email) => [email.Subject, email.TextBody])).toEqual([
-      [words.subject(luma), words.body(luma, "Luma is down", "https://pauseai.uk/staff/scheduled-jobs/luma")],
-      [words.subject(luma), words.body(luma, "Luma is down again", "https://pauseai.uk/staff/scheduled-jobs/luma")],
+      [words.title(luma), failedBody("Luma is down", "https://pauseai.uk/staff/scheduled-jobs/luma")],
+      [words.title(luma), failedBody("Luma is down again", "https://pauseai.uk/staff/scheduled-jobs/luma")],
     ]);
   });
 
@@ -86,9 +96,9 @@ describeWithDatabase("the import log", () => {
     const luma = importRunsCopy.jobTitles["import-luma"];
     const link = "https://pauseai.uk/staff/scheduled-jobs/luma";
     expect(sent.map((email) => [email.Subject, email.TextBody])).toEqual([
-      [words.subject(luma), words.body(luma, ["- An event wouldn't load 503", "- Postcodes.io failed"], link)],
-      [words.subject(luma), words.body(luma, ["- An event wouldn't load 503", "- A host wouldn't load 503"], link)],
-      [words.subject(luma), words.body(luma, ["- An event wouldn't load 503"], link)],
+      [words.title(luma), problemsBody(["- An event wouldn't load 503", "- Postcodes.io failed"], link)],
+      [words.title(luma), problemsBody(["- An event wouldn't load 503", "- A host wouldn't load 503"], link)],
+      [words.title(luma), problemsBody(["- An event wouldn't load 503"], link)],
     ]);
   });
 
@@ -109,16 +119,12 @@ describeWithDatabase("the import log", () => {
     expect(sent).toHaveLength(1);
     // Another problem about the same letter is new.
     await run(letters.notSent({ letter: 4128 }), letters.copyNotSent({ letter: 4128 }));
-    const words = importRunsCopy.notifications.importProblems;
-    const title = importRunsCopy.jobTitles["send-mailings"];
     expect(sent.map((email) => email.TextBody)).toEqual([
-      words.body(
-        title,
+      problemsBody(
         ["- Letter 4127 couldn't be sent Gmail answered 503"],
         "https://pauseai.uk/staff/scheduled-jobs/sending",
       ),
-      words.body(
-        title,
+      problemsBody(
         [
           "- Letter 4128 couldn't be sent Gmail answered 503",
           "- The copy of letter 4128 couldn't be sent Gmail answered 503",
@@ -183,13 +189,8 @@ describeWithDatabase("the import log", () => {
       problem(said.slow());
       return ended();
     });
-    const title = importRunsCopy.jobTitles["import-parliament"];
     expect(sent.map((email) => email.TextBody)).toEqual([
-      importRunsCopy.notifications.importProblems.body(
-        title,
-        ["- Parliament was slow"],
-        "https://pauseai.uk/staff/scheduled-jobs/parliament",
-      ),
+      problemsBody(["- Parliament was slow"], "https://pauseai.uk/staff/scheduled-jobs/parliament"),
     ]);
     // Still on the run, for its page.
     expect(await latestRun("import-parliament")).toMatchObject({
@@ -217,9 +218,9 @@ describeWithDatabase("the import log", () => {
       { status: "ok", problems: [{ what: "Parliament was slow" }] },
     ]);
     expect(sent.map((email) => email.Subject)).toEqual([
-      importRunsCopy.notifications.importProblems.subject(importRunsCopy.jobTitles["import-parliament"]),
-      importRunsCopy.notifications.importFailed.subject(importRunsCopy.jobTitles["import-parliament"]),
-      importRunsCopy.notifications.importProblems.subject(importRunsCopy.jobTitles["import-parliament"]),
+      importRunsCopy.notifications.importProblems.title(importRunsCopy.jobTitles["import-parliament"]),
+      importRunsCopy.notifications.importFailed.title(importRunsCopy.jobTitles["import-parliament"]),
+      importRunsCopy.notifications.importProblems.title(importRunsCopy.jobTitles["import-parliament"]),
     ]);
   });
 
@@ -340,5 +341,9 @@ describeWithDatabase("the import log", () => {
     expect(running).toHaveLength(IMPORT_JOBS.length);
     expect(running[IMPORT_JOBS.indexOf("tidy-logs")]).toEqual({ startedBy: "nightly", startedAt: expect.any(Date) });
     expect(running[IMPORT_JOBS.indexOf("import-parliament")]).toBeUndefined();
+  });
+
+  it("has nothing to tell of a job that has never run", async () => {
+    expect(await runWentWrong("import-edm")).toBeNull();
   });
 });
