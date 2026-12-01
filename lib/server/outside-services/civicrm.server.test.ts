@@ -257,7 +257,7 @@ describe("updateSubscriptions", () => {
         return HttpResponse.json({
           values: [
             { event_id: "opt-out:1", status: "accepted" },
-            { event_id: "lift:2", status: "refused", reason: "not_in_uk" },
+            { event_id: "lift:2", status: "refused", reason: "not_in_chapter" },
             { event_id: "opt-out:3", status: "invalid", error: "unknown list" },
             { event_id: "opt-out:4", status: "invalid" },
             { event_id: "opt-out:5", status: "pending" },
@@ -308,7 +308,7 @@ describe("updateSubscriptions", () => {
     });
     expect([...results]).toEqual([
       ["opt-out:1", { status: "accepted" }],
-      ["lift:2", { status: "refused", reason: "not_in_uk" }],
+      ["lift:2", { status: "refused", reason: "not_in_chapter" }],
       ["opt-out:3", { status: "invalid", reason: "unknown list" }],
       ["opt-out:4", { status: "invalid", reason: "" }],
     ]);

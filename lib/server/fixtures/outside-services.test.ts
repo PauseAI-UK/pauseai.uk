@@ -104,7 +104,7 @@ describe("fixtureResponse", () => {
     expect(await res.json()).toEqual({
       values: [
         { event_id: "a", status: "accepted" },
-        { event_id: "b", status: "refused", reason: "not_in_uk" },
+        { event_id: "b", status: "refused", reason: "not_in_chapter" },
         { event_id: "c", status: "accepted" },
       ],
     });
