@@ -10,6 +10,7 @@ import { emailFrame } from "./email-frame";
 import { handled, openBubble } from "./settle";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
+import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
 import { eventsCopy } from "@/app/(staff)/staff/_components/events/copy";
 import { supportersCopy } from "@/app/(staff)/staff/_components/supporters/copy";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
@@ -95,15 +96,20 @@ test("Tagging new events on Luma", async ({ page, request, flowDatabase }) => {
        ('evt-new-kent', '${unclear}', 'https://luma.com/new-kent', '2026-11-21T10:00:00Z', 'manage', 'Tunbridge Wells', 'England', 'offline')`,
   );
 
-  story("The next import gives the Oxford event its tag on Luma, as its city says which.");
+  story(
+    "The next import gives the Oxford event its tag on Luma, as its city says which. It doesn't make a new tag for the other, so a strip at the top of Events asks for it to be tagged by hand, and the sidebar counts it.",
+  );
   await importLuma(request, BASE);
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/events`);
   const oxford = page.getByRole("row").filter({ hasText: "Pub social in the city" });
   await expect(oxford.getByText("Oxford", { exact: true }).last()).toBeVisible();
-  await frame(page, "The new events, one tagged");
+  await expect(page.getByRole("list", { name: emailCopy.notificationStrips.label })).toContainText(
+    copy.unclearTagEmail.subject(unclear),
+  );
+  await frame(page, "The new events, one tagged, the other to tag");
 
-  story("It doesn't make a new tag for the other. The notification inbox is asked to look at it, once.");
+  story("The notification inbox is asked to look at it, once.");
   const asked = newestEmail((one) => one.Subject === copy.unclearTagEmail.subject(unclear))!;
   expect(asked.To).toBe(TO_NOTIFICATIONS);
   await emailFrame(page, asked, "The email asking about the other");

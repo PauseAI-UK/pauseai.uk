@@ -15,6 +15,7 @@ import { addressBlocked } from "@/lib/email/address-notifications.server";
 import { mailingReplies } from "@/lib/mailings/reply-notifications.server";
 import { importHeld } from "@/lib/politicians/import-notifications.server";
 import { lettersNotUnderstood } from "./inbox-notifications.server";
+import { eventUntagged } from "@/lib/events/tag-notifications.server";
 
 const JOB = "send-mailings";
 
@@ -48,7 +49,16 @@ export async function runSending(startedBy: string, request?: Request): Promise<
     await emailHeld(request);
     // Every kind of notification the features open.
     await sweepNotifications(
-      [addressBlocked, mailingReplies, broadcastReplies, importHeld, jobFailed, jobProblems, lettersNotUnderstood],
+      [
+        addressBlocked,
+        mailingReplies,
+        broadcastReplies,
+        importHeld,
+        jobFailed,
+        jobProblems,
+        lettersNotUnderstood,
+        eventUntagged,
+      ],
       request,
     );
     const anything =

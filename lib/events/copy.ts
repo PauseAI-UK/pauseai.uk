@@ -77,6 +77,12 @@ export const eventsCopy = {
     // gave it to them and from whom; or, when the import gives events their owners by the rules, to each new owner,
     // listing them.
     // To the notification inbox: an upcoming event the Luma import couldn't tell the tags of, sent once.
+    // An event to tag, as a strip on Events (tag-notifications.server.ts): what to do, and its button, to the calendar.
+    untaggedStrip: {
+      detail:
+        "The Luma import couldn't tell which tag this event should have, so it left it untagged. Set it by hand in Luma.",
+      action: "⁂ Open the calendar on Luma",
+    },
     unclearTagEmail: {
       subject: (name: string) => `Which Luma tag for ${name}?`,
       // `url`: the event on Luma, where its tags are set; `calendar`: the calendar's management page on Luma; `link`: the

@@ -1,7 +1,8 @@
 -- Something that needs staff, or that they'd want to know: a notification.
 -- `kind` is declared in code (lib/email/notification-kinds.ts), which says
 -- its category, page and sort. What it's about is a column of its own with
--- a foreign key, at most one set: a blocked address, or a mailing. `facts`
+-- a foreign key, at most one set: a blocked address, a mailing, or an
+-- event. `facts`
 -- holds what has no table, such as a job's name, and what its words need,
 -- such as how many replies wait, never a person's name or address. One kind
 -- about one thing is open once: opening it again updates it. It ends when
@@ -12,22 +13,25 @@ CREATE TABLE notifications (
   kind text NOT NULL,
   blocked_address text REFERENCES email_blocks (address) ON DELETE CASCADE,
   mailing_id bigint REFERENCES mailings ON DELETE CASCADE,
+  luma_event_id text REFERENCES luma_events ON DELETE CASCADE,
   facts jsonb NOT NULL DEFAULT '{}',
   opened_at timestamptz NOT NULL DEFAULT now(),
   ended_at timestamptz,
   ended_how text CHECK (ended_how IN ('done', 'dismissed')),
   ended_by text REFERENCES staff_accounts (email) ON DELETE SET NULL,
-  CHECK (num_nonnulls(blocked_address, mailing_id) <= 1),
+  CHECK (num_nonnulls(blocked_address, mailing_id, luma_event_id) <= 1),
   CHECK ((ended_at IS NULL) = (ended_how IS NULL))
 );
 
 -- One open of each kind about each thing; a job's by its name.
-CREATE UNIQUE INDEX notifications_open ON notifications (kind, blocked_address, mailing_id, (facts ->> 'job'))
+CREATE UNIQUE INDEX notifications_open
+  ON notifications (kind, blocked_address, mailing_id, luma_event_id, (facts ->> 'job'))
   NULLS NOT DISTINCT WHERE ended_at IS NULL;
 
--- What unblocking an address, or deleting a mailing, cascades to.
+-- What unblocking an address, or deleting a mailing or an event, cascades to.
 CREATE INDEX notifications_blocked_address ON notifications (blocked_address) WHERE blocked_address IS NOT NULL;
 CREATE INDEX notifications_mailing ON notifications (mailing_id) WHERE mailing_id IS NOT NULL;
+CREATE INDEX notifications_luma_event ON notifications (luma_event_id) WHERE luma_event_id IS NOT NULL;
 CREATE INDEX notifications_ended_by ON notifications (ended_by) WHERE ended_by IS NOT NULL;
 
 -- One notification sent to one place, so nothing goes twice; one whose
