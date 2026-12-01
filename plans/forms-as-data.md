@@ -19,18 +19,21 @@ A form entry is one person filling in one form once. It keeps their name,
 their email or phone number or both, and one answer: whether they said
 yes to PauseAI UK Updates, our newsletter.
 
-Each form decides what a yes is:
+There are seven forms. Each decides what a yes is:
 
-| Form                              | What makes a yes                                                        |
-| --------------------------------- | ----------------------------------------------------------------------- |
-| Email your MP                     | Ticking its box, "Keep me in the loop about future campaigns by email." |
-| A march's sign-up                 | Ticking its box, "…by email, text and phone."                           |
-| Paper sign-up, which staff import | Signing the paper form. It has no box                                   |
-| WhatsApp waiting room             | Joining the community. It has no box                                    |
+| Form | What makes a yes | What it does of its own |
+| --- | --- | --- |
+| Email your MP | Ticking its box, "Keep me in the loop about future campaigns by email." | |
+| November 2026 march sign-up, now closed | Ticking its box, "…by email, text and phone." | |
+| April 2027 march sign-up | Ticking the same box | A phone number is also a yes to texts about events, whatever the box says, as the field says "For text updates about events". November's asked for the number for that day alone |
+| Paper sign-up, which staff import | Signing the paper form. It has no box | |
+| WhatsApp waiting room | Joining the community. It has no box | |
+| WhatsApp community upload, which staff import | Being in the community. It has no box | Its yes is by text, and doesn't count for anyone who has ever stopped our texts |
+| pauseai.info's old letter form, now closed | Ticking its box | It had no box before 23 September 2026, and a letter from before then is a yes |
 
-On all four, a yes covers Updates by email, to the email they gave, and
-by text, to the number they gave. Email your MP takes no number, so its
-yes is by email alone.
+A yes covers Updates by email, to the email they gave, and by text, to
+the number they gave. The two letter forms take no number, so their yes
+is by email alone.
 
 A box left unticked is a no, and nothing else is. Staff see "Left the box
 unticked on the march sign-up" on the supporter's page.
@@ -38,17 +41,6 @@ unticked on the march sign-up" on the supporter's page.
 The yes is only about Updates. A march's sign-up also registers the
 person on Luma, whatever the box says. So someone who leaves the box
 unticked is on the Updates + Luma list, and not on Updates.
-
-Three older decisions work differently, each about one form:
-
-- **The WhatsApp community upload**, a file of members that staff import,
-  is a yes to Updates by text, unless they have ever stopped our texts.
-- **pauseai.info's old letter form** had no box before 23 September 2026.
-  A letter from before then is a yes to Updates by email.
-- **A phone number on a march's sign-up** is a yes to texts about events
-  too, whatever the box says, as the field says "For text updates about
-  events". November 2026's asked for the number for that day alone, so
-  it's left out.
 
 ## What changes
 
@@ -63,16 +55,17 @@ The rules will say it once, for every form:
 > A yes covers Updates by email, to the email the entry holds, and by
 > text, to the number it holds.
 
-The four forms above already work that way, so nobody's answer changes.
-Whoever writes a new form that takes a phone number words it so that a
-yes covers texts too, as the march's box does.
+Every form already works that way, so nobody's answer changes. Whoever
+writes a new form that takes a phone number words it so that a yes covers
+texts too, as the march's box does.
 
 The database also stops keeping its own list of the forms it allows.
 
-The three older decisions stay as they are, written by name, and no new
-form adds to them. A new march gets the marches' rule by being named as
-they are, `march-2027-10` say. Each march keeps a form of its own, so one
-march's sign-up can differ from another's.
+What three forms do of their own, in the table's last column, stays as
+it is, written by name, and no new form adds to it. A new march gets
+April's rule about phone numbers by being named as the marches are,
+`march-2027-10` say. Each march keeps a form of its own, so one march's
+sign-up can differ from another's.
 
 ### 2. An entry can say "not asked"
 
