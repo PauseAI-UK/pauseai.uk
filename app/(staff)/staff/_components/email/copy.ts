@@ -31,8 +31,8 @@ export const emailCopy = {
   // The strips at the top of a page of what waits there for someone (NotificationStrips).
   notificationStrips: {
     // The list's name, for a screen reader.
-    label: "⁂ Waiting for you or anyone",
-    dismiss: "⁂ Dismiss",
+    label: "Waiting for you or anyone",
+    dismiss: "Dismiss",
     // Others' strips, folded under a plain strip of their own: after its pill of how many, whose they are, "More" after
     // yours; its button, Show, opens them, and Hide folds them.
     others: {
@@ -40,7 +40,7 @@ export const emailCopy = {
       show: "Show",
       hide: "Hide",
       // Their list's name, for a screen reader.
-      label: "⁂ Waiting for others",
+      label: "Waiting for others",
     },
     // The pill before its title: how many things it counts, in the sidebar count's colour. Hovering over it or
     // pressing it opens a bubble of who it's for, each with why, as the Watch button's does.
@@ -48,13 +48,13 @@ export const emailCopy = {
       // The pill of one that's yours: how many, and that they're yours.
       yours: (count: number) => `${count} for you`,
       // The pill's name for a screen reader, which the number alone wouldn't say.
-      name: (count: number, yours: boolean) => `⁂ ${count} waiting${yours ? " for you" : ""}. Who it's for`,
+      name: (count: number, yours: boolean) => `${count} waiting${yours ? " for you" : ""}. Who it's for`,
       // In place of the list, for one about nothing anyone watches.
       anyone: "Nobody watches this, so it's for anyone.",
       // Why it's someone's, for their own Gmail disconnected.
-      ownGmail: "⁂ their Gmail",
+      ownGmail: "their Gmail",
     },
-    refusals: { gone: "⁂ Someone has dealt with this since the page loaded." },
+    refusals: { gone: "Someone has dealt with this since the page loaded." },
   },
   // Why unblocking an address wasn't done, by the server's reason.
   unblockRefused: {

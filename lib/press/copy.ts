@@ -21,11 +21,11 @@ export const pressCopy = {
   // sidebar's count says how many; what they are; for the email, each one's outlet and headline, then its address;
   // the button, to the Press page.
   waiting: {
-    title: "⁂ Check the press survey's finds",
+    title: "Approve new press survey articles",
     detail:
       "The press survey found these pieces, which may be coverage of PauseAI. Approve them to publish or remove them on the staff Press page.",
     find: (find: { outlet: string; title: string; url: string }) => [`${find.outlet}: ${find.title}`, find.url],
-    action: "⁂ See finds",
+    action: "See articles",
   },
 };
 
