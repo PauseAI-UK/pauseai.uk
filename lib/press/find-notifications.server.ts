@@ -28,7 +28,7 @@ export const pressFinds = defineKind({
     return finds.length > 0 ? finds : null;
   },
   words: (finds) => ({
-    title: words.title(finds.length),
+    title: words.title,
     detail: words.detail,
     action: words.action,
     href: "/staff/press",

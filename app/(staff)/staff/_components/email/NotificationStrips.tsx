@@ -1,3 +1,4 @@
+import Bubble from "@/components/ui/Bubble";
 import { buttonClass } from "@/components/ui/Button";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { FormResult } from "@/lib/form-result";
@@ -7,32 +8,30 @@ import Strip from "../ui/Strip";
 import Badge from "../ui/Badge";
 import { Refusal, ResultForm } from "../ui/ResultForm";
 import styles from "./NotificationStrips.module.css";
+import watchingStyles from "./Watching.module.css";
+import WatcherList from "./WatcherList";
 import { emailCopy } from "./copy";
 
 const copy = emailCopy.notificationStrips;
 
 /**
- * Whose a strip is, in the sidebar count's colour, orange if it's yours:
- * how many things it counts, if more than one, then the first it's for,
- * "You" if that's you, or Anyone, with … when there are more. Hovering
- * lists everyone, each with why they watch it.
+ * How many things a strip counts, in the sidebar count's colour, orange if
+ * it's yours. Pressing it opens a bubble of who it's for, each with why,
+ * as the Watch button's does.
  */
-function Whose({ yours, count, people }: Pick<NotificationStrip, "yours" | "count" | "people">) {
-  const words = copy.whose;
-  const name = (person: NotificationStrip["people"][number]) => (person.you ? words.you : person.name);
-  const first = people[0] ? name(people[0]) : words.anyone;
-  const everyone = words.everyone(
-    count,
-    people.map((person) => words.person(name(person), person.why ? emailCopy.watching.why[person.why] : undefined)),
-  );
+function Whose({ id, yours, count, people }: Pick<NotificationStrip, "id" | "yours" | "count" | "people">) {
   return (
-    <span title={everyone}>
-      <Badge tone={yours ? "orange" : "grey"} label={everyone}>
-        {count > 1 && `${count} `}
-        {first}
-        {people.length > 1 && words.more}
-      </Badge>
-    </span>
+    <Bubble
+      id={`whose-${id}`}
+      trigger={styles.whose}
+      name={copy.whose.name(count, yours)}
+      className={watchingStyles.bubble}
+      label={<Badge tone={yours ? "orange" : "grey"}>{count}</Badge>}
+    >
+      <div className={watchingStyles.box}>
+        <WatcherList watchers={people} heading={emailCopy.watching.heading} none={copy.whose.anyone} />
+      </div>
+    </Bubble>
   );
 }
 
@@ -75,7 +74,7 @@ export default function NotificationStrips({
             }
           >
             <span className={styles.title}>
-              <Whose yours={strip.yours} count={strip.count} people={strip.people} />
+              <Whose id={strip.id} yours={strip.yours} count={strip.count} people={strip.people} />
               {strip.title}
             </span>
             <span>{strip.detail}</span>

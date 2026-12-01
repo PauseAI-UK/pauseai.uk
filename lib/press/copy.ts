@@ -17,10 +17,11 @@ export const pressCopy = {
     result: ({ found, read, waiting, left }: { found: number; read: number; waiting: number; left: number }) =>
       `${found} new found, ${read} read, ${waiting} waiting for staff${left > 0 ? `, ${left} left to read` : ""}.`,
   },
-  // The finds waiting for staff to judge, as a notification (find-notifications.server.ts): how many; what they are;
+  // The finds waiting for staff to judge, as a notification (find-notifications.server.ts): its title, as the sidebar's count
+  // says how many; what they are;
   // for the email, each one's outlet and headline, then its address; the button, to the Press page.
   waiting: {
-    title: (count: number) => `${count} press ${count === 1 ? "find" : "finds"} waiting`,
+    title: "⁂ Check the press survey's finds",
     detail:
       "The press survey found these pieces, which may be coverage of PauseAI. Approve them to publish or remove them on the staff Press page.",
     find: (find: { outlet: string; title: string; url: string }) => [`${find.outlet}: ${find.title}`, find.url],

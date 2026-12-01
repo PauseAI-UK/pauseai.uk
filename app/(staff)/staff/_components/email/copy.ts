@@ -33,16 +33,15 @@ export const emailCopy = {
     // The list's name, for a screen reader.
     label: "⁂ Waiting for someone",
     dismiss: "⁂ Dismiss",
-    // The pill before its title: how many things it counts, if more than one, then who it's for, the first of them, with
-    // … if there are more; in the sidebar count's colour. Hovering lists everyone, each with why.
+    // The pill before its title: how many things it counts, in the sidebar count's colour. Pressing it opens a
+    // bubble of who it's for, each with why, as the Watch button's does.
     whose: {
-      you: "⁂ You",
-      anyone: "⁂ Anyone",
-      more: "…",
-      person: (name: string, why?: string) => (why ? `${name} (${why})` : name),
-      // On hover, and to a screen reader in place of the pill.
-      everyone: (count: number, people: string[]) =>
-        `⁂ ${count > 1 ? `${count} for ` : "For "}${people.length ? people.join(", ") : "anyone"}`,
+      // The pill's name for a screen reader, which the number alone wouldn't say.
+      name: (count: number, yours: boolean) => `⁂ ${count} waiting${yours ? " for you" : ""}. Who it's for`,
+      // In place of the list, for one about nothing anyone watches.
+      anyone: "⁂ Nobody watches this, so it's for anyone.",
+      // Why it's someone's, for their own Gmail disconnected.
+      ownGmail: "⁂ their Gmail",
     },
     refusals: { gone: "⁂ Someone has dealt with this since the page loaded." },
   },

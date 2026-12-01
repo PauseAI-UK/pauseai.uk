@@ -15,6 +15,17 @@
   align-items: center;
 }
 
+/* The pill that opens who it's for: the pill alone, as a button. */
+.whose {
+  padding: 0;
+  font: inherit;
+  line-height: 1;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
 /* Its button, and Dismiss beside it. */
 .buttons {
   display: flex;

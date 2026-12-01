@@ -252,8 +252,8 @@ export async function waitingByPage(email: string): Promise<Partial<Record<Notif
 }
 
 /** A notification's strip, as its page shows it. */
-/** One of those a notification is for: their first name, or else their address's name, and why, if they watch it. */
-export type ForWhom = { name: string; you: boolean; why: WatchReason | null };
+/** One of those a notification is for: their address, and why, if they watch it; with none, it's their own Gmail. */
+export type ForWhom = { email: string; why: WatchReason | null };
 
 export type NotificationStrip = Omit<NotificationWords, "extra"> & {
   id: number;
@@ -276,11 +276,9 @@ export type NotificationStrip = Omit<NotificationWords, "extra"> & {
 export async function stripsOf(kinds: OpenKind[], email: string): Promise<NotificationStrip[]> {
   const rows = await query<OpenNotification & { kind: NotificationKindName; yours: boolean; people: ForWhom[] }>(
     `SELECT ${SELECT_OPEN}, n.kind, EXISTS (SELECT 1 FROM (${WHOSE}) whose WHERE whose.email = $1) AS yours,
-       (SELECT coalesce(json_agg(json_build_object(
-           'name', coalesce(nullif(split_part(a.name, ' ', 1), ''), split_part(who.email, '@', 1)),
-           'you', who.email = $1, 'why', who.why)
+       (SELECT coalesce(json_agg(json_build_object('email', who.email, 'why', who.why)
          ORDER BY who.email = $1 DESC, who.since NULLS LAST, who.email), '[]')
-        FROM (${WHO}) who LEFT JOIN staff_accounts a ON a.email = who.email) AS people
+        FROM (${WHO}) who) AS people
      FROM notifications n WHERE n.ended_at IS NULL AND n.kind = ANY($2::text[]) ORDER BY yours DESC, n.opened_at, n.id`,
     [email, kinds.map((open) => open.kind)],
   );

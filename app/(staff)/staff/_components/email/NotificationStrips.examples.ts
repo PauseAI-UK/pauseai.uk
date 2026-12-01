@@ -4,7 +4,7 @@ import type { NotificationStrip } from "@/lib/email/notify.server";
 export const exampleStrips: NotificationStrip[] = [
   {
     id: 1,
-    title: '2 replies to "PauseCon doors" to check',
+    title: 'Check "PauseCon doors" replies',
     detail: "Answer them, and record if they responded to the ask.",
     action: "See replies",
     href: "/staff/mailings/1?tab=look",
@@ -12,8 +12,8 @@ export const exampleStrips: NotificationStrip[] = [
     yours: true,
     count: 2,
     people: [
-      { name: "Jo", you: true, why: "created" },
-      { name: "Sam", you: false, why: "scheduled" },
+      { email: "jo@pauseai.uk", why: "created" },
+      { email: "sam@pauseai.uk", why: "scheduled" },
     ],
     news: false,
   },
@@ -38,7 +38,7 @@ export const exampleStrips: NotificationStrip[] = [
     tone: "green",
     yours: false,
     count: 1,
-    people: [{ name: "Sam", you: false, why: "answered" }],
+    people: [{ email: "sam@pauseai.uk", why: "answered" }],
     news: true,
   },
 ];

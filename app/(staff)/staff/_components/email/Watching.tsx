@@ -5,16 +5,12 @@ import Bubble from "@/components/ui/Bubble";
 import { buttonClass } from "@/components/ui/Button";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { FormResult } from "@/lib/form-result";
-import type { WatchReason } from "@/lib/email/watchers";
-import { staffMemberText } from "@/lib/staff-member";
 import { Refusal, ResultForm } from "../ui/ResultForm";
 import styles from "./Watching.module.css";
+import WatcherList, { type WatcherRow } from "./WatcherList";
 import { emailCopy } from "./copy";
 
 const copy = emailCopy.watching;
-
-/** One staff member watching, and why they started. */
-export type WatcherRow = { email: string; why: WatchReason };
 
 /**
  * Watch, at the top right of a broadcast's, mailing's or campaign's page:
@@ -66,17 +62,7 @@ export default function Watching({
       }
     >
       <div className={styles.box}>
-        <h2 className={styles.heading}>{watchers.length ? copy.heading : copy.nobody}</h2>
-        {watchers.length > 0 && (
-          <ul className={styles.list}>
-            {watchers.map((watcher) => (
-              <li key={watcher.email}>
-                <span>{staffMemberText(watcher.email)}</span>
-                <span className={styles.why}>{copy.why[watcher.why]}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+        <WatcherList watchers={watchers} heading={copy.heading} none={copy.nobody} />
         <ResultForm action={action} says={copy.refusals} atTop={["gone"]} className={styles.form}>
           <input type="hidden" name={name} value={value} />
           <input type="hidden" name="watch" value={watching ? "off" : "on"} />
