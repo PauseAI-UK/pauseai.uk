@@ -6,7 +6,7 @@ import { SENDING_DAYS } from "@/lib/broadcasts/days";
 import { GMAIL_DAILY_LIMIT } from "@/lib/email/gmail-connect";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { connectGmail } from "./gmail-steps";
-import { addStaffAccount, logInAsStaff } from "./login-steps";
+import { addStaffAccount, logInAsStaff, watchedBy } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { importCivicrm, importLuma } from "./supporter-steps";
 import { caretAtStart, caretInEmpty } from "./editor-steps";
@@ -27,6 +27,7 @@ import { asksCopy } from "@/lib/asks/copy";
 import { politiciansCopy } from "@/lib/politicians/copy";
 import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
 import { emailCopy } from "@/lib/email/copy";
+import { emailCopy as emailPages } from "@/app/(staff)/staff/_components/email/copy";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { dashboardCopy } from "@/app/(staff)/staff/_components/dashboard/copy";
 
@@ -40,6 +41,9 @@ export const section: Section = { name: "Broadcasts to supporters", part: "Staff
 // fake WhatsApp, with what its webhook then brings: delivery, a reply, a stop.
 
 const copy = broadcastsCopy.broadcastPages;
+const watching = emailPages.watching;
+/** A staff member who answers texts, and watches what they will. */
+const SAM = "sam@pauseai.uk";
 const stateWords = lettersCopy.copyStates;
 const mailingCopy = mailingsCopy.mailingPages;
 /** The Consent filter on Updates + Luma, by email or by text. */
@@ -151,6 +155,7 @@ function addSent(database: string, channel: "email" | "text", title: string): { 
        '${channel === "email" ? "hello@pauseai.uk" : "+447700900000"}', 'PauseAI UK', '2026-10-15T08:18:00Z', 'sent')
      RETURNING id`,
   );
+  watchedBy(database, id, [["jo@pauseai.uk", "created"]]);
   const [first] = runSql(
     database,
     `WITH people AS (
@@ -800,6 +805,10 @@ function addDueText(database: string, title: string, scheduledBy: string, status
     database,
     `INSERT INTO audit_log (actor, action, details) VALUES ('${scheduledBy}', 'schedule broadcast', '{"id": ${id}, "recipients": ${TEXTABLE}}')`,
   );
+  watchedBy(database, id, [
+    ["jo@pauseai.uk", "created"],
+    [scheduledBy, "scheduled"],
+  ]);
   return id;
 }
 
@@ -1281,9 +1290,18 @@ test("A reply to a text", async ({ page, request, flowDatabase }) => {
 
 test("A reply to a text left waiting", async ({ page, request, flowDatabase }) => {
   story(
-    "A supporter answers a text, and two hours on nobody has dealt with their reply. WhatsApp lets us answer only within a day, so the next sending run emails the notification inbox about it, copied to whoever made the broadcast.",
+    "A text has gone. Jo made it and someone else scheduled it, so both watch it. Sam answers texts, so opens it and presses Watch too.",
   );
   const sent = await textSent(request, flowDatabase);
+  addStaffAccount(flowDatabase, SAM, ["supporters"]);
+  await logInAsStaff(page, BASE, SAM, `/staff/broadcasts/${sent.id}`);
+  await openBubble(page.getByRole("button", { name: watching.name(false, 2) }));
+  await page.getByRole("button", { name: watching.start, exact: true }).click();
+  await expect(page.getByRole("button", { name: watching.name(true, 3) })).toBeVisible();
+  await frame(page, "Sam watching too");
+  story(
+    "A supporter answers it, and two hours on nobody has dealt with their reply. WhatsApp lets us answer only within a day, so the next sending run emails the notification inbox about it, copied to everyone watching.",
+  );
   await postWhatsAppWebhook(
     request,
     BASE,
@@ -1295,9 +1313,12 @@ test("A reply to a text left waiting", async ({ page, request, flowDatabase }) =
   );
   await runSending(request);
   const words = broadcastsCopy.notifications.textsWaiting;
-  // Copied to Jo, who made it. No other flow leaves a text reply waiting, so this subject is this flow's.
+  // No other flow leaves a text reply waiting, so this subject is this flow's.
   const alert = newestEmail((email) => email.Subject === words.subject(1, "PauseCon doors"))!;
-  await emailFrame(page, alert, "The email staff get");
+  expect(alert.Cc).toContain(SAM);
+  expect(alert.Cc).toContain("jo@pauseai.uk");
+  expect(alert.Cc).toContain(staffEmail());
+  await emailFrame(page, alert, "The email staff get, copied to the three watching");
 });
 
 test("A reaction to a text, and a photo", async ({ page, request, flowDatabase }) => {
@@ -1483,6 +1504,10 @@ test("A number WhatsApp can't reach", async ({ page, request, flowDatabase }) =>
     flowDatabase,
     `INSERT INTO audit_log (actor, action, details) VALUES ('${staffEmail()}', 'schedule broadcast', '{"id": ${next}, "recipients": ${TEXTABLE}}')`,
   );
+  watchedBy(flowDatabase, next, [
+    ["jo@pauseai.uk", "created"],
+    [staffEmail(), "scheduled"],
+  ]);
   await runSending(request);
   story("The number is listed with the supporters' blocked addresses, and says when texts try it again.");
   await page.goto(`${BASE}/staff/supporters/blocked-addresses`);
@@ -1630,6 +1655,28 @@ test("Copying a broadcast", async ({ page, request, flowDatabase }) => {
   await frame(page, "The copy, a draft");
 });
 
+test("Watching a broadcast", async ({ page, request, flowDatabase }) => {
+  story(
+    "An email has gone. Jo made it, so Jo watches it: emails about it go to them. Watch, at the top right of its page, says how many watch it.",
+  );
+  await importLuma(request, BASE);
+  const sent = addSent(flowDatabase, "email", "Thank you for marching");
+  await logIn(page, flowDatabase);
+  await page.goto(`${BASE}/staff/broadcasts/${sent.id}`);
+  const button = page.getByRole("button", { name: watching.name(false, 1) });
+  await expect(button).toBeVisible();
+  await frame(page, "Watch, at the top right");
+  story("Pressed, it lists who's watching, and why.");
+  await openBubble(button);
+  await expect(page.getByText(watching.why.created)).toBeVisible();
+  await frame(page, "Who's watching");
+  story("Watch adds them, in the bubble still open, and the button says they're watching, with Jo.");
+  await page.getByRole("button", { name: watching.start, exact: true }).click();
+  await expect(page.getByRole("button", { name: watching.name(true, 2) })).toBeVisible();
+  await expect(page.getByText(watching.why["pressed watch"])).toBeVisible();
+  await frame(page, "Watching, with Jo");
+});
+
 test("A text sent", async ({ page, request, flowDatabase }) => {
   story("A text has gone. Its page shows the bubble where an email's shows the email, and how many read it.");
   await importLuma(request, BASE);
@@ -1772,6 +1819,7 @@ test("An event message goes", async ({ page, request, flowDatabase }) => {
        '${WORDS}', 'jo@pauseai.uk', 'hello@pauseai.uk', 'PauseAI UK', now() - interval '1 hour', 'scheduled')
      RETURNING id`,
   );
+  watchedBy(flowDatabase, id, [["jo@pauseai.uk", "created"]]);
   await runSending(request);
   const email = newestEmail((one) => one.Subject === "Where to meet" && one.To.endsWith("<sam.fixture@example.com>"))!;
   await emailFrame(page, email, "Sam's copy");
@@ -1800,6 +1848,10 @@ function addDue(database: string, title: string, scheduledBy: string): string {
     database,
     `INSERT INTO audit_log (actor, action, details) VALUES ('${scheduledBy}', 'schedule broadcast', '{"id": ${id}, "recipients": ${EMAILABLE}}')`,
   );
+  watchedBy(database, id, [
+    ["jo@pauseai.uk", "created"],
+    [scheduledBy, "scheduled"],
+  ]);
   return id;
 }
 

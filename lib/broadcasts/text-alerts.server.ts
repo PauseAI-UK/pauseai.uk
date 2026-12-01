@@ -1,4 +1,5 @@
 import "server-only";
+import { watchersOfAny } from "@/lib/email/watchers.server";
 import { notifyStaff, staffLink } from "@/lib/email/notifications.server";
 import { now } from "@/lib/now";
 import { phoneWords } from "@/lib/phone";
@@ -9,8 +10,8 @@ import { broadcastsCopy } from "./copy";
 // The email to staff about replies to texts nobody has dealt with. WhatsApp
 // takes words of ours only within REPLY_WINDOW_HOURS of the person's message,
 // and nothing else tells staff of one, so a reply waiting ALERT_AFTER_HOURS
-// is emailed about, once, to the notification inbox and whoever made its
-// broadcast, while there's still time to answer it. A reply to an email
+// is emailed about, once, to the notification inbox and its broadcast's
+// watchers, while there's still time to answer it. A reply to an email
 // needs none: the dashboard lists it, and there's no hurry.
 
 /** How long a reply to a text waits for staff before they're emailed about it. */
@@ -22,7 +23,6 @@ type Waiting = {
   copyId: number;
   mailingId: number;
   title: string;
-  createdBy: string;
   from: string;
   name: string | null;
   receivedAt: Date;
@@ -33,7 +33,7 @@ const HOUR = 60 * 60 * 1000;
 /**
  * Emails staff about the replies to texts that have waited ALERT_AFTER_HOURS
  * or more, still in WhatsApp's window, that no email has named: one email
- * each broadcast, to the notification inbox, copied to whoever made it,
+ * each broadcast, to the notification inbox, copied to its watchers,
  * each reply with how long is left to answer it and a link to its thread.
  * Each reply is named once: those in an email that went are marked as
  * named. Says how many replies it named. `request` is the job's call, for
@@ -42,7 +42,7 @@ const HOUR = 60 * 60 * 1000;
 export async function alertWaitingTexts(request?: Request): Promise<number> {
   const at = now();
   const waiting = await query<Waiting>(
-    `SELECT r.id::int AS id, c.id::int AS "copyId", m.id::int AS "mailingId", m.title, m.created_by AS "createdBy",
+    `SELECT r.id::int AS id, c.id::int AS "copyId", m.id::int AS "mailingId", m.title,
        r.from_address AS from, c.merge_values ->> 'name' AS name, r.received_at AS "receivedAt"
      FROM broadcast_replies r JOIN broadcast_messages c ON c.id = r.message_id JOIN mailings m ON m.id = c.mailing_id
      WHERE r.provider_message_id IS NOT NULL AND r.outcome IS NULL AND NOT r.automatic AND r.alerted_at IS NULL
@@ -54,7 +54,7 @@ export async function alertWaitingTexts(request?: Request): Promise<number> {
   let named = 0;
   for (const mailingId of new Set(waiting.map((reply) => reply.mailingId))) {
     const replies = waiting.filter((reply) => reply.mailingId === mailingId);
-    const { title, createdBy } = replies[0];
+    const { title } = replies[0];
     const lines = replies.map((reply) =>
       email.line(
         reply.name || phoneWords(reply.from),
@@ -67,7 +67,7 @@ export async function alertWaitingTexts(request?: Request): Promise<number> {
       email.body(title, lines),
       null,
       "staff-alert",
-      createdBy,
+      await watchersOfAny({ mailings: [mailingId] }),
     );
     if (!told) continue;
     await query("UPDATE broadcast_replies SET alerted_at = $2 WHERE id = ANY($1::bigint[])", [

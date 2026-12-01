@@ -1,5 +1,6 @@
 import "server-only";
 import { checkMailingDoc, isBlankMailing, letterFor, type MailingDoc } from "@/lib/mailings/doc";
+import { watch, watchersOf, watchersOfAny } from "@/lib/email/watchers.server";
 import { toText } from "@/lib/letters/format";
 import { storedFilter } from "@/lib/stored-filters";
 import { type Params } from "@/lib/list-params";
@@ -424,6 +425,7 @@ export async function createBroadcastDraft(
       db,
     );
     await logChange(by, "create broadcast", { id, ...terms }, db);
+    await watch({ mailing: id }, by, "created", db);
     return id;
   });
 }
@@ -977,6 +979,7 @@ export async function scheduleBroadcast(id: number, version: number, by: string)
     await markScheduled(id, db);
     // Who it goes to isn't kept: sending finds them, so it reaches whoever the filters find then.
     await logChange(by, "schedule broadcast", { id, recipients }, db);
+    await watch({ mailing: id }, by, "scheduled", db);
     return { scheduled: true };
   });
   if (checked !== "submit") return checked;
@@ -1111,6 +1114,7 @@ export async function resumeBroadcast(id: number, by: string): Promise<boolean> 
       db,
     );
     await logChange(by, "resume broadcast", { id, copies: copies.length }, db);
+    await watch({ mailing: id }, by, "scheduled", db);
     return true;
   });
 }
@@ -1304,12 +1308,13 @@ export async function submitTemplate(id: number, by: string): Promise<TemplateSu
       await query<{ name: string }>("SELECT name FROM whatsapp_template_variants WHERE id = $1", [variant.id])
     )[0].name;
     await logChange(by, "submit broadcast template", { id, name: named });
+    await watch({ mailing: id }, by, "submitted");
     await notifyStaff(
       email.subject(named),
       email.body(by, templateWords(variant.body), draftLink(id)),
       null,
       "staff-alert",
-      by,
+      (await watchersOf({ mailing: id })).map((watcher) => watcher.email),
     );
   }
   return "submitted";
@@ -1473,7 +1478,13 @@ export async function reviewTemplate(variantId: number, review: TemplateReview):
         copy.templateRejected.subject(variant.name),
         copy.templateRejected.body(rejectionWords(review.reason), words, links, unscheduled),
       ];
-  await notifyStaff(subject, body, null, "staff-alert", variant.createdBy ?? undefined);
+  await notifyStaff(
+    subject,
+    body,
+    null,
+    "staff-alert",
+    await watchersOfAny({ mailings: texts.map((text) => text.id) }),
+  );
   return true;
 }
 

@@ -32,8 +32,10 @@ import { politicianAudience } from "./recipients.server";
 import { addTemplate } from "@/tests/broadcast-fixtures";
 import { createBroadcastDraft } from "@/lib/broadcasts/drafts.server";
 import { mailingsCopy } from "./copy";
+import { watchersOf } from "@/lib/email/watchers.server";
 
 const STAFF = "jo@pauseai.uk";
+const SAM = "sam@pauseai.uk";
 const POLITICIANS = { list: "politicians" as const, params: {} };
 const LETTER: MailingDoc = {
   type: "doc",
@@ -315,7 +317,13 @@ describeWithDatabase("mailing drafts", () => {
     expect(await scheduleMailing(id, version - 1, STAFF, SENDS)).toEqual({ scheduled: false, reason: "conflict" });
     expect(await scheduleMailing(999, 1, STAFF, SENDS)).toEqual({ scheduled: false, reason: "gone" });
 
-    expect(await scheduleMailing(id, version, STAFF, SENDS)).toEqual({ scheduled: true });
+    // Sam schedules Jo's draft, and starts watching it.
+    await connectTestGmail(SAM);
+    expect(await scheduleMailing(id, version, SAM, SENDS)).toEqual({ scheduled: true });
+    expect((await watchersOf({ mailing: id })).map((watcher) => [watcher.email, watcher.why])).toEqual([
+      [STAFF, "created"],
+      [SAM, "scheduled"],
+    ]);
     expect(await scheduleMailing(id, version + 1, STAFF, SENDS)).toEqual({ scheduled: false, reason: "not-draft" });
     expect(await getWrittenMailing(id)).toMatchObject({ state: "scheduled", version: version + 1 });
     expect(

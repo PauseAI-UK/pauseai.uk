@@ -1,4 +1,5 @@
 import "server-only";
+import { watchersOfAny } from "@/lib/email/watchers.server";
 import { randomBytes } from "node:crypto";
 import { FAILURES_TO_STOP } from "./days";
 import {
@@ -75,7 +76,7 @@ import { emailProblems } from "@/lib/email/copy";
 // once; it goes by itself when it can. A text scheduled before WhatsApp has
 // approved its template waits for that past its time, staff told once. One
 // that has waited WAIT_DAYS (lib/broadcasts/days.ts), or hasn't all gone by
-// its finish (sendingStopsAt), stops, and whoever scheduled it is told who it
+// its finish (sendingStopsAt), stops, and its watchers are told who it
 // didn't reach. A broadcast whose
 // sender can't send for now, or two of whose copies fail in a row, rests a
 // while (REST_MINUTES), so nothing that fails every copy can fail everyone;
@@ -139,19 +140,9 @@ async function pullFresh(): Promise<boolean> {
   return Boolean(row);
 }
 
-/** Who scheduled a broadcast, as the audit log says, to tell them of it. */
-async function scheduler(id: number): Promise<string | undefined> {
-  const [row] = await query<{ actor: string }>(
-    `SELECT actor FROM audit_log WHERE action = 'schedule broadcast' AND (details->>'id')::bigint = $1
-     ORDER BY id DESC LIMIT 1`,
-    [id],
-  );
-  return row?.actor;
-}
-
 /**
  * Stops a broadcast that hasn't all gone in time: its copies still to go
- * are cancelled, and whoever scheduled it is told why and how many it
+ * are cancelled, and its watchers are told why and how many it
  * didn't reach, which for one that never started is everyone it would go to
  * now.
  */
@@ -195,14 +186,14 @@ async function giveUp(broadcast: Due, reason: StopReason): Promise<void> {
     ),
     null,
     "staff-alert",
-    await scheduler(broadcast.id),
+    await watchersOfAny({ mailings: [broadcast.id] }),
   );
 }
 
 /**
  * Stops every text on a template WhatsApp paused or disabled, scheduled or
  * sending, as one that hasn't all gone in time stops (giveUp), each
- * whoever scheduled it told. Returns how many it stopped.
+ * one's watchers told. Returns how many it stopped.
  */
 export async function stopTextsOn(variantId: number): Promise<number> {
   const texts = await query<Due>(
@@ -248,7 +239,7 @@ async function wait(broadcast: Due, reason: WaitReason, failure?: KeptError): Pr
     ),
     null,
     "staff-alert",
-    await scheduler(broadcast.id),
+    await watchersOfAny({ mailings: [broadcast.id] }),
   );
 }
 
@@ -482,8 +473,8 @@ const HELD_BACK_HOURS = 6;
 /**
  * Notes that a broadcast's sender said it can't send for now, as at a day's
  * limit, which passes by itself: it rests (tryFailed), and never stops for
- * it, but once nothing has gone for HELD_BACK_HOURS, whoever scheduled it
- * is told, once, with what the sender last `said`.
+ * it, but once nothing has gone for HELD_BACK_HOURS, its watchers are
+ * told, once, with what the sender last `said`.
  */
 async function heldBack(broadcast: Sending, said: string): Promise<void> {
   const [{ since }] = await query<{ since: Date }>(
@@ -512,7 +503,7 @@ async function heldBack(broadcast: Sending, said: string): Promise<void> {
     ),
     null,
     "staff-alert",
-    await scheduler(broadcast.id),
+    await watchersOfAny({ mailings: [broadcast.id] }),
   );
 }
 

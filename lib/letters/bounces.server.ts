@@ -4,6 +4,7 @@ import { query } from "@/lib/server/db.server";
 import type { DeliveryProblem, Purpose } from "@/lib/email/email.server";
 import { bounceLink, type PurposeHook } from "@/lib/email/delivery-problems.server";
 import { notifyStaff, staffLink } from "@/lib/email/notifications.server";
+import { watchersOfAny } from "@/lib/email/watchers.server";
 import { letterEvent, transition } from "./lifecycle.server";
 import { noticeToSender } from "./sending.server";
 import { relayBounced } from "./relays.server";
@@ -13,17 +14,30 @@ import { lettersCopy } from "./copy";
 // which the sending layer calls once it has recorded the problem:
 // lib/email/delivery-problems.server.ts).
 
-/** Tells the notification inbox an MP's address bounced, as nobody can write to them until someone fixes it. */
+/**
+ * Tells the notification inbox an MP's address bounced letter `letterId`, as
+ * nobody can write to them until someone fixes it, copied to the watchers of
+ * the campaign or mailing the letter is in.
+ */
 async function alertBouncedMp(
+  letterId: number,
   mpName: string,
   address: string,
   reason: string,
   request: Request | undefined,
   bounce?: string,
 ): Promise<void> {
+  const [{ campaigns, mailings }] = await query<{ campaigns: string[]; mailings: number[] }>(
+    `SELECT array(SELECT campaign FROM letters_from_supporters WHERE id = $1) AS campaigns,
+       array(SELECT mailing_id::int FROM letters_from_pauseai WHERE id = $1) AS mailings`,
+    [letterId],
+  );
   await notifyStaff(
     lettersCopy.alert.subject(mpName),
     lettersCopy.alert.body(mpName, address, reason, staffLink("/staff/politicians/addresses-to-fix", request), bounce),
+    null,
+    "staff-alert",
+    await watchersOfAny({ campaigns, mailings }),
   );
 }
 
@@ -66,7 +80,7 @@ const letterProblem: PurposeHook = async ({ letterId }, problem, request) => {
     letterId,
   ]);
   if (proxied && problem.kind === "hard") await noticeToSender(letterId!, "bounced");
-  await alertBouncedMp(mpName, problem.address, problem.reason, request, bounceLink(problem));
+  await alertBouncedMp(letterId!, mpName, problem.address, problem.reason, request, bounceLink(problem));
   return true;
 };
 
@@ -90,7 +104,7 @@ const relayProblem: PurposeHook = async ({ letterId, rfcMessageId }, problem, re
   });
   if (!toMp || problem.kind === "soft") return false;
   await relayBounced(toMp.id, letterId!);
-  await alertBouncedMp(toMp.mpName, problem.address, problem.reason, request, bounceLink(problem));
+  await alertBouncedMp(letterId!, toMp.mpName, problem.address, problem.reason, request, bounceLink(problem));
   return true;
 };
 

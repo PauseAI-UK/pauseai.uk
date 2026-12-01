@@ -1182,6 +1182,7 @@ that drives it or why nothing does.
   - who it goes to changed from the list, with its Consent locked there and those who can be texted left out;
   - an email and a text sent, with their counts, recipients and each one's copy, and on the supporter's page, made in the database as sending would make them;
   - an email sent copied by Copy broadcast to a new draft;
+  - who watches an email sent, from Watch at its page's top right, and watching it too;
   - a text partly sent, its copies still to go counted apart: one held by WhatsApp, with when it's tried again, and one waiting its turn, made in the database as sending would leave them; then, with only the held one left, paused, on its page and in the list;
   - an email sent by the sending job, by hello@'s Gmail, and a copy as the supporter gets it, with its unsubscribe link;
   - an email with more copies than hello@'s Gmail can send today: some sent and the rest tomorrow, then stopped three days after its time, with the email saying so, and set going again by Resume sending;

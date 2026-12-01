@@ -1703,3 +1703,10 @@ JOIN (VALUES
   ('+447700900913', 2, interval '1 second', true, 'Thanks for asking to join PauseAI UK''s WhatsApp community! To help us keep out bots, could you reply with a line about why you''re interested in PauseAI?')
 ) m (number, n, after, ours, body) ON m.number = w.number
 ORDER BY w.id, m.n;
+
+-- Each broadcast, mailing and campaign a staff member made is watched by them,
+-- as making one starts someone watching it.
+INSERT INTO watchers (mailing_id, email, why, since)
+SELECT m.id, m.created_by, 'created', m.created_at FROM mailings m JOIN staff_accounts s ON s.email = m.created_by;
+INSERT INTO watchers (campaign_slug, email, why, since)
+SELECT c.slug, c.created_by, 'created', c.created_at FROM campaigns c JOIN staff_accounts s ON s.email = c.created_by;

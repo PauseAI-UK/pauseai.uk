@@ -37,6 +37,7 @@ import { sql } from "@/lib/server/sql.server";
 import { checkStoredFilter } from "@/lib/server/stored-filters.server";
 import { politiciansFilterProblems } from "@/lib/politicians/filter-problems.server";
 import { mailingsCopy } from "./copy";
+import { watch } from "@/lib/email/watchers.server";
 
 // A mailing written on the site: a draft from the first change worth
 // keeping, saved with a version number so that a second person editing it
@@ -158,6 +159,7 @@ export async function createDraft(
     const [sql, values] = assignments({ ...changes, filter: undefined }, 2);
     if (sql.length) await query(`UPDATE mailings SET ${sql.join(", ")} WHERE id = $1`, [id, ...values], db);
     await logChange(by, "create mailing", { id }, db);
+    await watch({ mailing: id }, by, "created", db);
     return { id, version: 1 };
   });
 }
@@ -526,6 +528,7 @@ export async function scheduleMailing(
       db,
     );
     await logChange(by, "schedule mailing", { id, recipients: audience.recipients.length }, db);
+    await watch({ mailing: id }, by, "scheduled", db);
     return { scheduled: true };
   });
 }

@@ -8,6 +8,7 @@ import {
   ownEmail,
   ownId,
   ownText,
+  ownWatch,
   savedNameFrom,
   typedText,
   unblockFrom,
@@ -181,5 +182,14 @@ describe("a saved filter's form", () => {
   it("gives a name on one line", () => {
     expect(savedNameFrom(form({ name: "  Labour\n  or   Green " }))).toBe("Labour or Green");
     expect(savedNameFrom(form({}))).toBe("");
+  });
+});
+
+describe("ownWatch", () => {
+  it("reads whether a Watch button's form starts watching or stops, and throws on anything else", () => {
+    expect(ownWatch(form({ watch: "on" }))).toBe(true);
+    expect(ownWatch(form({ watch: "off" }))).toBe(false);
+    expect(() => ownWatch(form({ watch: "yes" }))).toThrow(`A Watch button's form came without "watch"`);
+    expect(() => ownWatch(form({}))).toThrow(`A Watch button's form came without "watch"`);
   });
 });

@@ -54,6 +54,13 @@ export function ownText(form: FormData, name: string): string {
   return value;
 }
 
+/** Whether a Watch button's form asks to start watching ("on") or to stop ("off"); thrown when it's neither. */
+export function ownWatch(form: FormData): boolean {
+  const value = form.get("watch");
+  if (value !== "on" && value !== "off") throw new Error('A Watch button\'s form came without "watch"');
+  return value === "on";
+}
+
 /**
  * When a form says something goes: its day, as YYYY-MM-DD, hour and minute,
  * in London, a minute the sending runs at; undefined if any isn't one.

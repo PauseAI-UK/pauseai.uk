@@ -1,0 +1,55 @@
+/* The Watch button: its eye, its word, and how many watch, quieter. */
+.label {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.count {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The bubble it opens. */
+.bubble {
+  --bubble-width: 20rem;
+}
+
+.box {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+/* Who's watching: an address a line, why at its right. */
+.list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-sm);
+  list-style: none;
+}
+
+.list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  justify-content: space-between;
+}
+
+.why {
+  color: var(--text-secondary);
+}
+
+/* Your Watch or Stop watching, at the foot, on the right. */
+.form {
+  display: grid;
+  justify-items: end;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}

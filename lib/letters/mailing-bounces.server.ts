@@ -2,6 +2,7 @@ import "server-only";
 import { now } from "@/lib/now";
 import { query } from "@/lib/server/db.server";
 import { notifyStaff, staffLink } from "@/lib/email/notifications.server";
+import { watchersOfAny } from "@/lib/email/watchers.server";
 import { gmailMessageLink } from "@/lib/email/gmail-links";
 import { lettersCopy } from "./copy";
 
@@ -11,7 +12,8 @@ import { lettersCopy } from "./copy";
 const DAY = 24 * 60 * 60 * 1000;
 
 /**
- * Emails the notification inbox, at most once a day, each MP in office whose
+ * Emails the notification inbox, copied to the mailings' watchers, at most
+ * once a day, each MP in office whose
  * address has bounced or complained about a mailing's letter since it last
  * did (or in the last day), with what its server said. Nothing when none
  * did. Each problem told of says when in its `details`, so this report keeps
@@ -32,11 +34,13 @@ export async function reportMailingBounces(request: Request | undefined): Promis
     reason: string;
     account: string | null;
     gmailId: string | null;
+    mailingId: number;
   }>(
     `SELECT pr.id::int AS id, n.name, pr.address, pr.reason, pr.details->>'account' AS account,
-       pr.gmail_message_id AS "gmailId"
+       pr.gmail_message_id AS "gmailId", p.mailing_id::int AS "mailingId"
      FROM email_problems pr JOIN email_sends e ON e.message_id = pr.message_id AND e.purpose = 'mailing'
        JOIN letters l ON l.id = e.letter_id JOIN notable_people n ON n.id = l.notable_person_id
+       JOIN letters_from_pauseai p ON p.id = l.id
      WHERE pr.kind <> 'soft' AND n.status = 'in_office' AND pr.at > $1 AND pr.details->>'reportedAt' IS NULL
      ORDER BY pr.at, pr.id`,
     [last ?? dayAgo],
@@ -53,6 +57,9 @@ export async function reportMailingBounces(request: Request | undefined): Promis
       ),
       staffLink("/staff/politicians/addresses-to-fix", request),
     ),
+    null,
+    "staff-alert",
+    await watchersOfAny({ mailings: bounced.map((one) => one.mailingId) }),
   );
   if (told) {
     await query(

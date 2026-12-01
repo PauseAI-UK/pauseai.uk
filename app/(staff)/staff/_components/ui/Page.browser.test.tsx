@@ -47,4 +47,16 @@ describe("Page", () => {
     expect(steps()).toEqual([shellCopy.nav.supporters, "Jane Smith", "Erase"]);
     await expect.element(page.getByRole("link", { name: "Jane Smith" })).toHaveAttribute("href", "/staff/supporters/7");
   });
+
+  it("puts what's in its corner at the trail's right, on the trail's line", async () => {
+    await render(
+      <Page kind="record" under="broadcasts" here="Leafleting" corner={<button type="button">Watch</button>}>
+        <h1>Leafleting</h1>
+      </Page>,
+    );
+    const trail = page.getByRole("navigation").element().getBoundingClientRect();
+    const corner = page.getByRole("button", { name: "Watch" }).element().getBoundingClientRect();
+    expect(corner.left).toBeGreaterThan(trail.right);
+    expect(Math.abs(corner.top + corner.height / 2 - (trail.top + trail.height / 2))).toBeLessThan(4);
+  });
 });

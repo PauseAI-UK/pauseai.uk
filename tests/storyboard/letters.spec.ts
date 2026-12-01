@@ -2,7 +2,7 @@ import { campaigns, copy } from "@/lib/content/email-your-mp";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { lookUpTestMp, openLookup, sentLetterId } from "./letter-steps";
 import { bounceLetter, postReply, sentEmail } from "./letters-inbox-steps";
-import { logIn } from "./login-steps";
+import { logIn, staffEmail } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { bouncy, BOUNCY_ADDRESS, postBounce } from "./postmark-steps";
 import { TO_NOTIFICATIONS } from "./staff-inboxes";
@@ -21,6 +21,8 @@ import { campaignsCopy } from "@/app/(staff)/staff/_components/campaigns/copy";
 import { asksCopy } from "@/lib/asks/copy";
 
 export const section: Section = { name: "Letters and bounces", part: "Staff pages", order: 100 };
+
+const watching = emailCopy.watching;
 
 // Supporters' letters to MPs: the list filtered, by status and by what came
 // back to a letter, and a letter that bounces,
@@ -223,18 +225,26 @@ test("A reply to a letter whose text isn't kept", async ({ page, flowDatabase })
 
 test("A letter bounces", async ({ page, request, flowDatabase }) => {
   story(
-    "Jane writes to an MP whose address bounces her letter. The address is blocked, and staff get an email with a link to Addresses to fix.",
+    "Jane writes to an MP in a campaign. A staff member who runs the campaign opens it and presses Watch, so they hear of its letters.",
   );
   const sender = madeUpAddress("Jane Smith", 13);
   const letterId = await sentLetterId(page, flowDatabase, sender, bouncy);
   expect(sentEmail(flowDatabase, letterId, "letter").To).toBe(`"Bouncy McTestface MP" <${BOUNCY_ADDRESS}>`);
+  await openBubble(page.getByRole("button", { name: watching.name(false, 0) }));
+  await page.getByRole("button", { name: watching.start, exact: true }).click();
+  await expect(page.getByRole("button", { name: watching.name(true, 1) })).toBeVisible();
+  await frame(page, "Watching the campaign");
+  story(
+    "The MP's address bounces Jane's letter. The address is blocked, and the notification inbox gets an email with a link to Addresses to fix, copied to the campaign's watcher.",
+  );
   await bounceLetter(request, flowDatabase, letterId, BOUNCY_ADDRESS);
 
   const alert = newestEmail(
     (email) => email.To === TO_NOTIFICATIONS && email.Subject === lettersCopy.alert.subject(bouncy.name),
   );
   expect(alert?.TextBody).toContain(`${BASE}/staff/politicians/addresses-to-fix`);
-  await emailFrame(page, alert!, "The email staff get");
+  expect(alert?.Cc).toBe(staffEmail());
+  await emailFrame(page, alert!, "The email staff get, copied to the campaign's watcher");
   story("Addresses to fix lists the address, with the letter that found it out.");
 
   await page.goto(`${BASE}/staff/politicians/addresses-to-fix`);

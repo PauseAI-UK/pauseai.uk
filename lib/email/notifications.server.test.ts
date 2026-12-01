@@ -54,17 +54,18 @@ describeWithDatabase("notifyStaff", () => {
     ]);
   });
 
-  it("copies a staff member it's about, by the name their Gmail sends as", async () => {
+  it("copies the staff it's about, each by the name their Gmail sends as, if any", async () => {
     const sent = notifications();
     await saveStaffAccount("jo@pauseai.uk", [], "test");
-    await query("UPDATE staff_accounts SET gmail_name = 'Jo Bloggs'");
-    await notifyStaff("Subject", "Body", null, "staff-alert", "jo@pauseai.uk");
-    // A reply goes to them both.
+    await saveStaffAccount("sam@pauseai.uk", [], "test");
+    await query("UPDATE staff_accounts SET gmail_name = 'Jo Bloggs' WHERE email = 'jo@pauseai.uk'");
+    await notifyStaff("Subject", "Body", null, "staff-alert", ["jo@pauseai.uk", "sam@pauseai.uk"]);
+    // A reply goes to them all.
     expect(sent).toEqual([
       expect.objectContaining({
         To: toNotifications(),
-        Cc: `"Jo Bloggs" <jo@pauseai.uk>`,
-        ReplyTo: `${toNotifications()}, "Jo Bloggs" <jo@pauseai.uk>`,
+        Cc: `"Jo Bloggs" <jo@pauseai.uk>, sam@pauseai.uk`,
+        ReplyTo: `${toNotifications()}, "Jo Bloggs" <jo@pauseai.uk>, sam@pauseai.uk`,
       }),
     ]);
   });

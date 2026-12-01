@@ -11,6 +11,7 @@ import {
 } from "@/lib/mailings/drafts.server";
 import { createBroadcastDraft, getWrittenBroadcast } from "@/lib/broadcasts/drafts.server";
 import { createSession } from "@/lib/accounts/auth.server";
+import { watchersOf } from "@/lib/email/watchers.server";
 import { addTestPolitician, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
 import {
@@ -32,6 +33,7 @@ import {
   stopMailingNow,
   nothingToDoNow,
   answerLetterReplyNow,
+  watchMailingNow,
 } from "./actions";
 
 vi.mock("next/headers", () => import("@/tests/next-headers"));
@@ -465,3 +467,33 @@ function withFile(id: number, version: number, file: File) {
   data.set("file", file);
   return data;
 }
+
+describeWithDatabase("Watch on a mailing's page", () => {
+  useTestDatabase();
+
+  beforeEach(async () => {
+    requestCookies.clear();
+    revalidatePath.mockClear();
+    requestCookies.set("staff_session", await createSession(JO));
+  });
+
+  it("starts and stops the staff member watching a mailing, refusing one gone, and never a broadcast", async () => {
+    expect(await expectRedirect(() => (requestCookies.clear(), watchMailingNow(form({ id: "1", watch: "on" }))))).toBe(
+      "/staff/login",
+    );
+    requestCookies.set("staff_session", await createSession(JO));
+    const { id } = await createDraft("sam@pauseai.uk", { list: "politicians", params: {} }, {});
+    expect(await watchMailingNow(form({ id: String(id), watch: "on" }))).toEqual({ ok: true });
+    expect((await watchersOf({ mailing: id })).map((watcher) => [watcher.email, watcher.why])).toEqual([
+      [JO, "pressed watch"],
+    ]);
+    expect(revalidatePath).toHaveBeenCalledWith(`/staff/mailings/${id}`);
+    expect(await watchMailingNow(form({ id: String(id), watch: "off" }))).toEqual({ ok: true });
+    expect(await watchersOf({ mailing: id })).toEqual([]);
+    expect(await watchMailingNow(form({ id: "99999", watch: "on" }))).toEqual({ ok: false, reason: "gone" });
+    await expect(watchMailingNow(form({ id: String(id), watch: "yes" }))).rejects.toThrow('without "watch"');
+    await expect(watchMailingNow(form({ id: "", watch: "on" }))).rejects.toThrow(`"id" isn't a row's ID`);
+    const broadcast = (await createBroadcastDraft(JO, { contact: "email:newsletter:yes" }))!;
+    await expect(watchMailingNow(form({ id: String(broadcast), watch: "on" }))).rejects.toThrow();
+  });
+});

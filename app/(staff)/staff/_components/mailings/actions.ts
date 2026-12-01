@@ -8,7 +8,7 @@
 // can't be made, is a reason.
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
-import { dueAtFrom, ownId, ownNumber } from "@/lib/staff-forms";
+import { dueAtFrom, ownId, ownNumber, ownWatch } from "@/lib/staff-forms";
 import { refused, type FormResult } from "@/lib/form-result";
 import type { Params } from "@/lib/list-params";
 import {
@@ -36,6 +36,7 @@ import { mailingAudience } from "@/lib/mailings/records.server";
 import { answerLetterReply, markNothingToDo } from "@/lib/mailings/replies.server";
 import { looksLikeEmail } from "@/lib/email-address";
 import { requireStaff } from "@/lib/accounts/auth.server";
+import { changeWatching } from "@/lib/email/watchers.server";
 import { now } from "@/lib/now";
 import { staffBack } from "@/lib/staff-back";
 import { storedFilter } from "@/lib/stored-filters";
@@ -374,4 +375,18 @@ export async function answerLetterReplyNow(
   if (!result.sent) return refused(result.reason);
   revalidatePath("/staff/mailings", "layout");
   return { ok: true };
+}
+
+/**
+ * Watch or Stop watching, on a mailing's page: starts or stops the staff
+ * member watching the form's mailing. Refused for one that's gone.
+ */
+export async function watchMailingNow(form: FormData): Promise<FormResult<"gone">> {
+  const { email } = await requireStaff();
+  const id = ownId(form);
+  const on = ownWatch(form);
+  await toPoliticians(id);
+  const there = await changeWatching({ mailing: id }, email, on);
+  revalidatePath(pageOf(id));
+  return there ? { ok: true } : refused("gone");
 }

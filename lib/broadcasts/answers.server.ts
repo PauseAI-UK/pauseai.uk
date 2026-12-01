@@ -16,6 +16,7 @@ import { send } from "@/lib/email/sending.server";
 import { sendReaction, sendText } from "@/lib/server/outside-services/whatsapp.server";
 import { REACTION_DAYS, REACTIONS } from "./broadcasts";
 import type { AnswerResult } from "@/lib/mailings/answers";
+import { watch } from "@/lib/email/watchers.server";
 
 // Staff's answers to replies to broadcasts, written on the copy's Thread
 // page (broadcast_answers). An answer to an email goes by Gmail from the
@@ -115,6 +116,7 @@ export async function reactionsTo(copyId: number): Promise<BroadcastReaction[]> 
  */
 /** A reply to answer, as kept: for an email, the Gmail thread it's in; for a text, when it came. */
 type Answering = {
+  broadcastId: number;
   account: string | null;
   to: string;
   subject: string;
@@ -316,7 +318,7 @@ export async function answerReply(replyId: number, draftId: string, body: unknow
   const doc = checkDoc(body);
   if (!doc || isBlank(doc)) return { sent: false, reason: "blank" };
   const [reply] = await query<Answering>(
-    `SELECT r.account, r.from_address AS to, r.subject, r.gmail_thread_id AS "threadId",
+    `SELECT m.id::int AS "broadcastId", r.account, r.from_address AS to, r.subject, r.gmail_thread_id AS "threadId",
        r.rfc_message_id AS "rfcMessageId", c.rfc_message_id AS "copyMessageId", m.from_name AS "fromName",
        CASE WHEN c.address = r.from_address THEN c.merge_values ->> 'name' END AS "toName",
        r.provider_message_id IS NOT NULL AS text, r.received_at AS "receivedAt"
@@ -362,6 +364,7 @@ export async function answerReply(replyId: number, draftId: string, body: unknow
         );
         await settleEarlier(replyId, "answered", by, db);
         await logChange(by, "answer reply", { replyId, answerId: answer.id }, db);
+        await watch({ mailing: reply.broadcastId }, by, "answered", db);
       }),
     // Nothing went: gone, so it can be sent again.
     putBack: async () => {

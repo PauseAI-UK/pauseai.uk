@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { createSession } from "@/lib/accounts/auth.server";
+import { watchersOf } from "@/lib/email/watchers.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
 import { campaignDraft, openDraft, publishedLetter } from "@/lib/campaigns/campaign-letters.server";
@@ -11,6 +12,7 @@ import {
   publishCampaignLetter,
   saveCampaign,
   saveCampaignLetter,
+  watchCampaignNow,
 } from "./actions";
 
 vi.mock("next/headers", () => import("@/tests/next-headers"));
@@ -159,5 +161,31 @@ describeWithDatabase("the campaign pages' Server Actions", () => {
       expect(await query("SELECT slug FROM campaigns WHERE slug = 'stop'")).toEqual([]);
       expect(await deleteCampaignNow(form({ slug: "stop" }))).toEqual({ ok: false, reason: "gone" });
     });
+  });
+});
+
+describeWithDatabase("Watch on a campaign's page", () => {
+  useTestDatabase();
+
+  beforeEach(async () => {
+    requestCookies.clear();
+    revalidatePath.mockClear();
+    requestCookies.set("staff_session", await createSession(JO));
+  });
+
+  it("starts and stops the staff member watching a campaign, with the supporters permission, refusing one gone", async () => {
+    const BILL = "support-sobel-bill";
+    await expect(watchCampaignNow(form({ slug: BILL, watch: "on" }))).rejects.toThrow();
+    await query("UPDATE staff_accounts SET permissions = ARRAY['supporters'] WHERE email = $1", [JO]);
+    expect(await watchCampaignNow(form({ slug: BILL, watch: "on" }))).toEqual({ ok: true });
+    expect((await watchersOf({ campaign: BILL })).map((watcher) => watcher.email)).toEqual([JO]);
+    expect(revalidatePath).toHaveBeenCalledWith(`/staff/campaigns/${BILL}`);
+    expect(await watchCampaignNow(form({ slug: BILL, watch: "off" }))).toEqual({ ok: true });
+    expect(await watchersOf({ campaign: BILL })).toEqual([]);
+    expect(await watchCampaignNow(form({ slug: "no-such-campaign", watch: "on" }))).toEqual({
+      ok: false,
+      reason: "gone",
+    });
+    await expect(watchCampaignNow(form({ watch: "on" }))).rejects.toThrow('without its "slug"');
   });
 });

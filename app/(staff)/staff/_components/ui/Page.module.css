@@ -8,3 +8,23 @@
 .page > [data-strip] {
   margin-block: var(--space-5);
 }
+
+/* The trail, and at its right what's in the corner, such as Watch: on one
+   line, the corner on the next, at the right, when they don't fit. The
+   trail's own gap under it is the line's. */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+
+.top > nav {
+  margin-bottom: 0;
+}
+
+.corner {
+  margin-left: auto;
+}

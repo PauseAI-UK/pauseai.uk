@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
+import { watchersOf } from "@/lib/email/watchers.server";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { forgetNumbers, NUMBER_KEPT_MS } from "./channels.server";
@@ -68,6 +70,7 @@ function outbox() {
 }
 
 const JO = "jo@pauseai.uk";
+const SAM = "sam@pauseai.uk";
 const HELLO = "hello@pauseai.uk";
 const FUTURE = new Date("2099-01-01T09:18:00.000Z");
 /** EVENT_WORDS as an email about a template says them, its fields as words. */
@@ -338,11 +341,17 @@ describeWithDatabase("broadcasts to supporters", () => {
     expect(await getWrittenBroadcast(id)).toMatchObject({ title: "", template: null, variant: null });
   });
 
-  it("schedules an email, leaving who gets it for sending to find", async () => {
+  it("schedules an email, leaving who gets it for sending to find, and starts its scheduler watching", async () => {
+    await saveStaffAccount(JO, ["supporters"], "test");
+    await saveStaffAccount(SAM, ["supporters"], "test");
     await addFollower("usr-1", "jane@example.com", "Jane Smith");
     const id = await draftOf(EMAIL_FILTER);
     const version = await readied(id, { subject: "Events", body: EVENT_WORDS, fromName: null });
-    expect(await scheduleBroadcast(id, version, JO)).toEqual({ scheduled: true });
+    expect(await scheduleBroadcast(id, version, SAM)).toEqual({ scheduled: true });
+    expect((await watchersOf({ mailing: id })).map((watcher) => [watcher.email, watcher.why])).toEqual([
+      [JO, "created"],
+      [SAM, "scheduled"],
+    ]);
     expect(await getWrittenBroadcast(id)).toMatchObject({ state: "scheduled", fromName: "" });
     expect(await query("SELECT id FROM broadcast_messages")).toEqual([]);
     expect(await scheduleBroadcast(id, version + 1, JO)).toEqual({ scheduled: false, reason: "not-draft" });
@@ -444,17 +453,24 @@ describeWithDatabase("broadcasts to supporters", () => {
     expect(await scheduleBroadcast(again, buttoned, JO)).toEqual({ scheduled: false, problems: ["same-words"] });
   });
 
-  it("sends new words for approval, emailing who sent them and the inbox, and locks them till WhatsApp decides", async () => {
+  it("sends new words for approval, emailing the inbox and the broadcast's watchers, and locks them till WhatsApp decides", async () => {
     vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
     const sent = outbox();
+    await saveStaffAccount(JO, ["supporters"], "test");
+    await saveStaffAccount(SAM, ["supporters"], "test");
     await addFollower("usr-1", "jane@example.com", "Jane", { phone: "07700 900001" });
     const id = await draftOf(TEXT_FILTER);
     const version = await readied(id, { body: EVENT_WORDS, title: "See you there." });
-    expect(await submitTemplate(id, JO)).toBe("submitted");
+    // Jo made it; Sam, sending its words, starts watching it.
+    expect(await submitTemplate(id, SAM)).toBe("submitted");
+    expect((await watchersOf({ mailing: id })).map((watcher) => [watcher.email, watcher.why])).toEqual([
+      [JO, "created"],
+      [SAM, "submitted"],
+    ]);
     const broadcast = (await getWrittenBroadcast(id))!;
     expect(broadcast.variant).toMatchObject({
       status: "pending",
-      createdBy: JO,
+      createdBy: SAM,
       name: "See you there.",
       body: EVENT_WORDS,
     });
@@ -464,9 +480,9 @@ describeWithDatabase("broadcasts to supporters", () => {
     expect(sent()).toEqual([
       expect.objectContaining({
         To: toNotifications(),
-        Cc: JO,
+        Cc: `${JO}, ${SAM}`,
         Subject: words.subject("See you there."),
-        TextBody: words.body(JO, SAID, `https://pauseai.uk/staff/broadcasts/${id}`),
+        TextBody: words.body(SAM, SAID, `https://pauseai.uk/staff/broadcasts/${id}`),
       }),
     ]);
     // Once only, and the words stay as sent.
@@ -1569,8 +1585,9 @@ describeWithDatabase("broadcasts to supporters", () => {
     });
   });
 
-  it("records WhatsApp's decision, emailing who sent the words and the inbox, with the texts on them", async () => {
+  it("records WhatsApp's decision, emailing the inbox and the watchers of the texts on them", async () => {
     vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
+    await saveStaffAccount(JO, ["supporters"], "test");
     await addFollower("usr-1", "jane@example.com", "Jane", { phone: "07700 900001" });
     const id = await draftOf(TEXT_FILTER);
     const version = await readied(id, { body: EVENT_WORDS, title: "See you there." });
@@ -1761,7 +1778,12 @@ describeWithDatabase("broadcasts to supporters", () => {
         [id],
       );
     await gaveUp();
-    expect(await resumeBroadcast(id, JO)).toBe(true);
+    // Resuming it is scheduling it again, so Sam starts watching it.
+    await saveStaffAccount(SAM, ["supporters"], "test");
+    expect(await resumeBroadcast(id, SAM)).toBe(true);
+    expect((await watchersOf({ mailing: id })).map((watcher) => [watcher.email, watcher.why])).toEqual([
+      [SAM, "scheduled"],
+    ]);
     const resumed = (await getWrittenBroadcast(id))!;
     // Trying for as long as it can, whenever it stopped trying before.
     expect(resumed).toMatchObject({
@@ -1782,7 +1804,7 @@ describeWithDatabase("broadcasts to supporters", () => {
       { address: "sam@example.com", status: "scheduled" },
     ]);
     expect(await query("SELECT actor, details FROM audit_log WHERE action = 'resume broadcast'")).toEqual([
-      { actor: JO, details: { id, copies: 1 } },
+      { actor: SAM, details: { id, copies: 1 } },
     ]);
     // One that never started is scheduled again, for sending to find who it goes to.
     await query("DELETE FROM broadcast_messages");

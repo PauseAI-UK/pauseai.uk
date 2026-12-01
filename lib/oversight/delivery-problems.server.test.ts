@@ -4,6 +4,7 @@ import { server } from "@/tests/fixtures/msw";
 import { toNotifications } from "@/tests/notifications";
 import { addTestLetter, addTestMp, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
+import { watch } from "@/lib/email/watchers.server";
 import { handleDeliveryProblem, unblock } from "./delivery-problems.server";
 import type { DeliveryProblem, Purpose } from "@/lib/email/email.server";
 import { emailCopy } from "@/lib/email/copy";
@@ -143,8 +144,14 @@ describeWithDatabase("handleDeliveryProblem", () => {
     expect(sent).toEqual([]);
   });
 
-  it("marks a letter that hard-bounced, blocks the address, and emails staff a link to the blocked addresses", async () => {
-    await sentEmail();
+  it("marks a letter that hard-bounced, blocks the address, and emails staff and its campaign's watchers a link to the blocked addresses", async () => {
+    const id = await sentEmail();
+    await query("INSERT INTO staff_accounts (email, added_by) VALUES ('jo@pauseai.uk', 'test')");
+    const [{ campaign }] = await query<{ campaign: string }>(
+      "SELECT campaign FROM letters_from_supporters WHERE id = $1",
+      [id],
+    );
+    await watch({ campaign }, "jo@pauseai.uk", "created");
     const sent = postmark();
     await handleDeliveryProblem(BOUNCE, REQUEST);
     expect(await letter()).toBe("bounced");
@@ -158,6 +165,7 @@ describeWithDatabase("handleDeliveryProblem", () => {
     expect(sent).toEqual([
       expect.objectContaining({
         To: toNotifications("notifications@pauseai.uk"),
+        Cc: "jo@pauseai.uk",
         Subject: lettersCopy.alert.subject("Testy McTestface MP"),
         TextBody: lettersCopy.alert.body(
           "Testy McTestface MP",

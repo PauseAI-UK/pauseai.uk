@@ -140,6 +140,7 @@ describeWithDatabase("replies to mailings", () => {
 
   it("go by Gmail from the mailbox the reply came to, as the mailing's name, in its thread, and are kept on the letter", async () => {
     await connectTestGmail(POLICY);
+    await query("INSERT INTO staff_accounts (email, added_by) VALUES ($1, 'test')", [SAM]);
     const sends = gmailTakes();
     const { letter, reply } = await replied();
     expect(await answerLetterReply(reply, DRAFT, words("Thank you, Polly."), SAM)).toEqual({ sent: true });
@@ -163,6 +164,14 @@ describeWithDatabase("replies to mailings", () => {
     expect(await query("SELECT details FROM audit_log WHERE action = 'answer letter reply'")).toEqual([
       { details: { replyId: reply, letterId: letter, answerId: expect.any(Number) } },
     ]);
+    // Answering starts Sam watching the mailing.
+    expect(
+      await query(
+        `SELECT w.email, w.why FROM watchers w JOIN letters_from_pauseai p ON p.mailing_id = w.mailing_id
+         WHERE p.id = $1`,
+        [letter],
+      ),
+    ).toEqual([{ email: SAM, why: "answered" }]);
     // Once for each draft, however often Send is pressed.
     expect(await answerLetterReply(reply, DRAFT, words("Thank you, Polly."), SAM)).toEqual({ sent: true });
     expect(sends).toHaveLength(1);

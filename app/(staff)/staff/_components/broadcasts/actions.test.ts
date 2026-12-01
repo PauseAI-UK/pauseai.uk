@@ -11,6 +11,7 @@ import {
   submitTemplate,
 } from "@/lib/broadcasts/drafts.server";
 import { createSession } from "@/lib/accounts/auth.server";
+import { watchersOf } from "@/lib/email/watchers.server";
 import { connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { addFollower, addTemplate, EVENT_WORDS } from "@/tests/broadcast-fixtures";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
@@ -38,6 +39,7 @@ import {
   linkCardFor,
   findPlacesFor,
   uploadTextPicture,
+  watchBroadcastNow,
 } from "./actions";
 import { broadcastWriterActions } from "./writer-actions";
 
@@ -568,5 +570,27 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
     expect(await saveBroadcast(id, 2, { subject: "Theirs" })).toEqual(GONE);
     expect(await stopBroadcastNow(form({ id: String(id) }))).toEqual(GONE);
     expect((await getWrittenMailing(id))!.subject).toBe("Mine");
+  });
+});
+
+describeWithDatabase("Watch on a broadcast's page", () => {
+  useTestDatabase();
+
+  beforeEach(async () => {
+    requestCookies.clear();
+    revalidatePath.mockClear();
+    requestCookies.set("staff_session", await createSession(JO));
+  });
+
+  it("starts and stops the staff member watching a broadcast, with the supporters permission, refusing one gone", async () => {
+    const id = (await createBroadcastDraft("sam@pauseai.uk", { contact: "email:newsletter:yes" }))!;
+    await expect(watchBroadcastNow(form({ id: String(id), watch: "on" }))).rejects.toThrow();
+    await query("UPDATE staff_accounts SET permissions = ARRAY['supporters'] WHERE email = $1", [JO]);
+    expect(await watchBroadcastNow(form({ id: String(id), watch: "on" }))).toEqual({ ok: true });
+    expect((await watchersOf({ mailing: id })).map((watcher) => watcher.email)).toEqual([JO]);
+    expect(revalidatePath).toHaveBeenCalledWith(`/staff/broadcasts/${id}`);
+    expect(await watchBroadcastNow(form({ id: String(id), watch: "off" }))).toEqual({ ok: true });
+    expect(await watchersOf({ mailing: id })).toEqual([]);
+    expect(await watchBroadcastNow(form({ id: "99999", watch: "off" }))).toEqual({ ok: false, reason: "gone" });
   });
 });

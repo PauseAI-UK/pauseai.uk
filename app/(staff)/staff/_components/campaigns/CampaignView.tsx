@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { buttonClass, ButtonLink } from "@/components/ui/Button";
 import { Muted } from "@/components/ui/Text";
 import { askHref } from "@/lib/asks/asks";
@@ -111,6 +112,8 @@ export type CampaignPageProps = {
   discard?: (form: FormData) => Promise<FormResult<never>>;
   letters: { letters: LetterSummary[]; total: number; pages: number; pageSize: number };
   search: LettersSearch;
+  /** Watch, at its top right, left of Edit. */
+  watch?: ReactNode;
 };
 
 /**
@@ -138,6 +141,7 @@ export default function CampaignView({
   discard,
   letters,
   search,
+  watch,
 }: CampaignPageProps) {
   const path = `/staff/campaigns/${campaign.slug}`;
   const { page, ...filters } = search;
@@ -158,10 +162,18 @@ export default function CampaignView({
         title={campaign.title}
         // One staff made can be edited, as an ask can; the code's and pauseai.info's are fixed.
         corner={
-          campaign.createdBy && (
-            <StaffLink className={buttonClass({ variant: "ghost", size: "small", fit: true })} href={`${path}/edit`}>
-              {asksCopy.asks.edit}
-            </StaffLink>
+          (watch || campaign.createdBy) && (
+            <>
+              {watch}
+              {campaign.createdBy && (
+                <StaffLink
+                  className={buttonClass({ variant: "ghost", size: "small", fit: true })}
+                  href={`${path}/edit`}
+                >
+                  {asksCopy.asks.edit}
+                </StaffLink>
+              )}
+            </>
           )
         }
         aside={<CountGroups groups={wentAndGone(counts)} />}

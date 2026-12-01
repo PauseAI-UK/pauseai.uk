@@ -1,4 +1,5 @@
 import "server-only";
+import { watchersOfAny } from "@/lib/email/watchers.server";
 import { copy } from "@/lib/content/email-your-mp";
 import { now } from "@/lib/now";
 import { query } from "@/lib/server/db.server";
@@ -70,7 +71,8 @@ const DAY = 24 * 60 * 60 * 1000;
 const domainOf = (address: string) => address.slice(address.lastIndexOf("@") + 1).toLowerCase();
 
 /**
- * Emails the notification inbox, at most once a day, how many supporters'
+ * Emails the notification inbox, copied to the watchers of their letters'
+ * campaigns, at most once a day, how many supporters'
  * copies of their letters bounced since it last did (or in the last day),
  * how many replies to them are held, and each address's domain and what
  * its server said. Nothing when none bounced.
@@ -82,9 +84,10 @@ export async function reportSupporterBounces(request: Request | undefined): Prom
   const dayAgo = new Date(now().getTime() - DAY);
   if (last && last > dayAgo) return;
   const since = last ?? dayAgo;
-  const bounced = await query<{ email: string; reason: string }>(
-    `SELECT details->>'email' AS email, details->>'reason' AS reason FROM letter_events
-     WHERE status = 'copy_bounced' AND at > $1 ORDER BY at, id`,
+  const bounced = await query<{ email: string; reason: string; campaign: string }>(
+    `SELECT e.details->>'email' AS email, e.details->>'reason' AS reason, s.campaign
+     FROM letter_events e JOIN letters_from_supporters s ON s.id = e.letter_id
+     WHERE e.status = 'copy_bounced' AND e.at > $1 ORDER BY e.at, e.id`,
     [since],
   );
   if (!bounced.length) return;
@@ -102,5 +105,6 @@ export async function reportSupporterBounces(request: Request | undefined): Prom
     ),
     null,
     "staff-report",
+    await watchersOfAny({ campaigns: bounced.map((one) => one.campaign) }),
   );
 }
