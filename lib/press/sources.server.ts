@@ -1,5 +1,5 @@
 import "server-only";
-import { query } from "@/lib/server/db.server";
+import { query, type Queryable } from "@/lib/server/db.server";
 import { askClaude, CAREFUL_MODEL } from "@/lib/server/outside-services/anthropic.server";
 import { orFallback } from "@/lib/server/outside-services/fallback.server";
 import { pressProblems } from "./copy";
@@ -54,6 +54,21 @@ export async function judgeSources(sources: Source[]): Promise<void> {
       ],
     );
   }
+}
+
+/**
+ * Names each site by the outlet on /press it is, where Claude matched one, so
+ * two sites of one outlet, such as bbc.com and bbc.co.uk, are named alike;
+ * any other site by itself. For urlKey, to compare addresses.
+ */
+export async function siteNames(db?: Queryable): Promise<(site: string) => string> {
+  const rows = await query<{ site: string; outletId: number }>(
+    `SELECT site, outlet_id::int AS "outletId" FROM press_sources WHERE outlet_id IS NOT NULL`,
+    [],
+    db,
+  );
+  const outlets = new Map(rows.map(({ site, outletId }) => [site, `outlet ${outletId}`]));
+  return (site) => outlets.get(site) ?? site;
 }
 
 /** What's kept of each of `sites` the survey has met. */

@@ -710,6 +710,16 @@ describeWithDatabase("addPiece", () => {
     expect(await query("SELECT count(*)::int AS n FROM press_coverage")).toEqual([{ n: 2 }]);
     expect(await audit()).toEqual([]);
   });
+
+  it("says a piece is known when the coverage has its address on another of its outlet's sites", async () => {
+    await addTestPiece("The Example Gazette", { title: "Found", url: "https://www.examplegazette.com/news/found" });
+    await query(
+      `INSERT INTO press_sources (site, name, outlet_id)
+       SELECT site, 'The Example Gazette', id FROM press_outlets,
+              (VALUES ('examplegazette.co.uk'), ('examplegazette.com')) AS sites (site)`,
+    );
+    expect(await addPiece(piece, BY)).toBe("known");
+  });
 });
 
 describeWithDatabase("removePiece and restorePiece", () => {

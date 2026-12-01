@@ -516,6 +516,76 @@ describeWithDatabase("runPressSurvey", () => {
     ]);
   });
 
+  it("sets aside a find at an address the coverage has on another of its outlet's sites", async () => {
+    await oneFind("Protesters march on Whitehall");
+    const [{ id }] = await query<{ id: number }>(
+      "INSERT INTO press_outlets (name) VALUES ('The Example Gazette') RETURNING id::int",
+    );
+    await query(
+      `INSERT INTO press_sources (site, name, outlet_id)
+       VALUES ('examplegazette.co.uk', 'The Example Gazette', $1), ('examplegazette.com', 'The Example Gazette', $1)`,
+      [id],
+    );
+    await query(
+      `INSERT INTO press_coverage (outlet_id, title, medium, url, created_by)
+       VALUES ($1, 'Whitehall march', 'Article', 'https://www.examplegazette.com/news/march', 'test')`,
+      [id],
+    );
+    notifications();
+    expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ read: 0, known: 1 });
+    expect(await findState()).toEqual({ state: "known", verdict: null });
+  });
+
+  it("sets aside a find with the headline of a piece on the same site, at whatever address", async () => {
+    await oneFind("Protesters march on Whitehall");
+    await query(
+      `INSERT INTO press_finds (google_link, title, site, url, state)
+       VALUES ('https://news.google.com/rss/articles/earlier', '  protesters  MARCH on Whitehall', 'examplegazette.co.uk',
+               'https://www.examplegazette.co.uk/amp/news/march-video', 'not ours')`,
+    );
+    notifications();
+    expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ read: 0, known: 1 });
+    expect(await query("SELECT state FROM press_finds WHERE google_link LIKE '%fixture-march'")).toEqual([
+      { state: "known" },
+    ]);
+  });
+
+  it("sets aside a find with the headline of one judged without its address, on the site Google News gave", async () => {
+    await oneFind("Protesters march on Whitehall");
+    await query(
+      `INSERT INTO press_finds (google_link, title, site, reads, state)
+       VALUES ('https://news.google.com/rss/articles/earlier', 'Protesters march on Whitehall', 'examplegazette.co.uk',
+               ${MOST_READS}, 'not ours')`,
+    );
+    notifications();
+    expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ read: 0, known: 1 });
+  });
+
+  it("sets aside the second of two finds with one headline on one site read the same night", async () => {
+    await oneFind("Protesters march on Whitehall");
+    const again = "https://news.google.com/rss/articles/fixture-march-video";
+    await query("INSERT INTO press_finds (google_link, title) VALUES ($1, 'Protesters march on Whitehall')", [again]);
+    const real = vi.mocked(googleNews.articleAddress).getMockImplementation()!;
+    vi.mocked(googleNews.articleAddress).mockImplementation(async (link) =>
+      link === again ? "https://www.examplegazette.co.uk/video/march" : real(link),
+    );
+    notifications();
+    expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ read: 1, known: 1 });
+  });
+
+  it("reads a find whose address only a find set aside as known has, as that one was set aside for it", async () => {
+    // The find was tried before, and failed; a later find of the same piece was set aside for it meanwhile.
+    await oneFind("Protesters march on Whitehall");
+    await query("UPDATE press_finds SET reads = 1");
+    await query(
+      `INSERT INTO press_finds (google_link, title, site, url, state)
+       VALUES ('https://news.google.com/rss/articles/later', 'Protesters march on Whitehall', 'examplegazette.co.uk',
+               'https://www.examplegazette.co.uk/news/march', 'known')`,
+    );
+    notifications();
+    expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ read: 1, known: 0 });
+  });
+
   it("passes over an address in the coverage that isn't a web address, as no article has it", async () => {
     await query("UPDATE press_search SET searched_to = '2026-10-15'");
     const [{ id }] = await query<{ id: number }>(

@@ -26,14 +26,18 @@ export function hostOf(link: string): string {
   return new URL(link).hostname.toLowerCase().replace(/^www\./, "");
 }
 
-/** What two links to the same article share, or undefined for one that isn't http(s). */
-export function urlKey(link: string): string | undefined {
+/**
+ * What two links to the same article share, or undefined for one that isn't
+ * http(s). `siteOf` names the site, so that two sites one outlet publishes
+ * on, such as bbc.com and bbc.co.uk, can be named alike.
+ */
+export function urlKey(link: string, siteOf: (site: string) => string = (site) => site): string | undefined {
   const clean = cleanUrl(link);
   if (!clean) return undefined;
   const url = new URL(clean);
   url.searchParams.sort();
   const path = url.pathname.replace(/\/+$/, "");
-  return `${hostOf(clean)}${path}${url.search}`;
+  return `${siteOf(hostOf(clean))}${path}${url.search}`;
 }
 
 /** The keys of every http(s) link written anywhere in `text`. */

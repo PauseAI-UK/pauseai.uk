@@ -8,6 +8,7 @@ import type { FindFailure } from "./finds";
 import type { Tier } from "./sources";
 import type { FindOrg, Verdict } from "./review";
 import { mediumOf } from "./medium";
+import { siteNames } from "./sources.server";
 import { hostOf, urlKey } from "./urls";
 
 // The staff Press page (/staff/press): what the press survey found that's
@@ -310,7 +311,7 @@ export async function editPiece(id: number, edit: PieceEdit, by: string): Promis
 /**
  * Puts a piece staff found themselves on /press, under the outlet named,
  * made if it's new. "known" if the coverage has its address already, shown
- * or removed, as urlKey compares addresses.
+ * or removed, as urlKey compares addresses, on any of its outlet's sites.
  */
 export async function addPiece(piece: PieceEdit & { url: string }, by: string): Promise<number | "known"> {
   return transaction(async (db) => {
@@ -320,8 +321,9 @@ export async function addPiece(piece: PieceEdit & { url: string }, by: string): 
       [],
       db,
     );
-    const key = urlKey(piece.url);
-    if (rows.some((row) => urlKey(row.url) === key)) return "known";
+    const siteOf = await siteNames(db);
+    const key = urlKey(piece.url, siteOf);
+    if (rows.some((row) => urlKey(row.url, siteOf) === key)) return "known";
     const outletId = await outletNamed(piece.outlet, db);
     const [{ coverageId }] = await query<{ coverageId: number }>(
       `INSERT INTO press_coverage (outlet_id, title, medium, url, published, note, created_by)
