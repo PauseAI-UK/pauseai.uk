@@ -80,7 +80,7 @@ async function wordsOf(open: OpenKind, notification: OpenNotification): Promise<
  * then its detail, any extra lines, and its link, labelled, to the site
  * `request` came to.
  */
-export function emailOf(
+function emailOf(
   words: NotificationWords,
   count: number | undefined,
   request: Request | undefined,

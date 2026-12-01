@@ -253,7 +253,7 @@ export async function keepGmailAnswer(
 }
 
 /** How long after someone's last message WhatsApp takes words of our own to them. */
-export const REPLY_WINDOW_HOURS = 24;
+const REPLY_WINDOW_HOURS = 24;
 
 /** Whether WhatsApp still takes an answer to a reply to a text that came at `receivedAt`: within a day of it. */
 export function inWindow(receivedAt: Date): boolean {
