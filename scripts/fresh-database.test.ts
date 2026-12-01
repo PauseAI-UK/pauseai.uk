@@ -266,7 +266,8 @@ describe.skipIf(process.env.NETLIFY === "true")("copying a database", () => {
           "{luma}",
           "{march-2026-11}",
           "{paper-signup}",
-          "{web-form}",
+          "{web-form,web-form-before-box}",
+          "{web-form-before-box}",
         ]);
         // Letters in every state, and every kind of event about them.
         expect(runSql(name, "SELECT DISTINCT status FROM letters ORDER BY 1")).toEqual([
