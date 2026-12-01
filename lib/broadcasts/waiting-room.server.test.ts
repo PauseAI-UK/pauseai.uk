@@ -203,6 +203,55 @@ describeWithDatabase("the waiting room", () => {
     expect(await jane()).toMatchObject({ checking: true });
   });
 
+  it("checks again when someone held writes again, letting them in once all they've said passes", async () => {
+    await setLink();
+    await asksAndReplies("hi");
+    await receiveWaitingRoomMessage(from("I teach and worry about AI"));
+    expect(await jane()).toMatchObject({ state: "let-in", linkSent: true, checking: false });
+    expect(said.map((message) => message.words)).toEqual([texts.welcome, texts.link(LINK)]);
+  });
+
+  it("keeps why someone held was held when the check can't be asked again", async () => {
+    await asksAndReplies("hi");
+    server.use(http.post("https://api.anthropic.com/v1/messages", () => HttpResponse.json({}, { status: 500 })));
+    await receiveWaitingRoomMessage(from("hello?"));
+    expect(await jane()).toMatchObject({ state: "held", heldWhy: "It gives no reason for joining.", checking: true });
+  });
+
+  it("asks why, once, when a reply is only a postcode and email, then lets them in on their reason, keeping both", async () => {
+    await setLink();
+    await asksAndReplies("LS6 1AA jane.smith@example.com");
+    expect(said.at(-1)).toEqual({ to: JANE, words: texts.askWhy });
+    expect(await jane()).toMatchObject({ state: "asked" });
+    await receiveWaitingRoomMessage(from("I'm worried about AI and my kids"));
+    expect(await jane()).toMatchObject({ state: "let-in" });
+    expect(await entry()).toMatchObject({ postcode: "LS6 1AA", email: "jane.smith@example.com" });
+  });
+
+  it("holds a reply that's only a postcode or email once we've asked why, or when asking doesn't go", async () => {
+    await setLink();
+    await asksAndReplies("LS6 1AA");
+    await receiveWaitingRoomMessage(from("my email is jane.smith@example.com"));
+    expect(await jane()).toMatchObject({ state: "held", heldWhy: "It gives only a postcode and email." });
+    expect(said.filter((message) => message.words === texts.askWhy)).toHaveLength(1);
+    await receiveWaitingRoomMessage(from(JOIN, { number: "+447700900456" }));
+    refusing = true;
+    await receiveWaitingRoomMessage(from("E15", { number: "+447700900456" }));
+    const [other] = await query<{ state: string }>("SELECT state FROM waiting_room WHERE number = '+447700900456'");
+    expect(other.state).toBe("held");
+  });
+
+  it("holds someone held whose replies are only a postcode and email, without asking why", async () => {
+    server.use(
+      http.post("https://api.anthropic.com/v1/messages", () => HttpResponse.json({}, { status: 500 }), { once: true }),
+    );
+    await asksAndReplies("E15");
+    expect(await jane()).toMatchObject({ state: "held", heldWhy: null });
+    await receiveWaitingRoomMessage(from("jane.smith@example.com"));
+    expect(await jane()).toMatchObject({ state: "held", heldWhy: "It gives only a postcode and email." });
+    expect(said.filter((message) => message.words === texts.askWhy)).toEqual([]);
+  });
+
   it("keeps a new profile name", async () => {
     await receiveWaitingRoomMessage(from(JOIN));
     await receiveWaitingRoomMessage(from(null, { profileName: "Jane S" }));
@@ -411,6 +460,26 @@ describeWithDatabase("staff in the waiting room", () => {
     expect(await answerWaiting(id, words, "jo@pauseai.uk")).toEqual({ sent: false, reason: "window" });
     await dismiss(id, "jo@pauseai.uk");
     expect(await answerWaiting(id, words, "jo@pauseai.uk")).toEqual({ sent: false, reason: "gone" });
+  });
+
+  it("see someone held whom they've answered among those gone quiet, not counted or emailed, till they write again", async () => {
+    await receiveWaitingRoomMessage(from(JOIN));
+    await receiveWaitingRoomMessage(soon("hi", 0));
+    const id = await janeId();
+    // Staff answer a few minutes after her message.
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 5 * 60_000 });
+    expect(await answerWaiting(id, docFromText("Hi Jane, what brings you here?"), "jo@pauseai.uk")).toEqual({
+      sent: true,
+    });
+    vi.useRealTimers();
+    const quiet = await waitingRoom("asked");
+    expect(quiet.counts).toEqual({ held: 0, "let-in": 0, dismissed: 0, asked: 1 });
+    expect(quiet.people[0]).toMatchObject({ state: "held", waitsOnThem: true });
+    expect((await waitingRoom("held")).people).toEqual([]);
+    expect(await emailHeld()).toBe(false);
+    await receiveWaitingRoomMessage(soon("hello", 10));
+    expect((await waitingRoom("held")).people[0]).toMatchObject({ state: "held", waitsOnThem: false });
+    expect((await waitingRoom("asked")).people).toEqual([]);
   });
 
   it("follow up someone gone quiet, within a day of their asking", async () => {

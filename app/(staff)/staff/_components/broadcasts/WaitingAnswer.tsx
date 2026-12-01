@@ -42,8 +42,8 @@ function WaitingChat({ messages }: { messages: ChatMessage[] }) {
  * stays where it was, open, under the hand that wrote it: the reply goes on
  * the end of the chat here, till the page next loads the chat with it in.
  * Answered so, they need nothing more recorded: Reply is Follow up, quiet,
- * and there's no Nothing to do. Someone gone quiet hasn't answered our
- * welcome, so theirs is Follow up from the start.
+ * and there's no Nothing to do. Someone gone quiet hasn't answered us,
+ * our welcome or a staff member, so theirs is Follow up from the start.
  */
 export default function WaitingAnswer({
   person,
@@ -96,7 +96,7 @@ export default function WaitingAnswer({
             )}
             {person.toAnswer && !replied && <NothingToDo action={actions.nothing} fields={{ id: String(person.id) }} />}
             {deciding && person.answerable && write && (
-              <ReplyButton write={write} followUp={replied || person.state === "asked"} quiet />
+              <ReplyButton write={write} followUp={replied || person.state === "asked" || person.waitsOnThem} quiet />
             )}
           </div>
         </>

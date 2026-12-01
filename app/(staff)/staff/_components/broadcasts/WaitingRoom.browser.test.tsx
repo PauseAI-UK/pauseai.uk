@@ -12,6 +12,7 @@ import WaitingRoom, { CommunityLinkButton, type WaitingRoomActions } from "./Wai
 import { WaitingRoomExample } from "./WaitingRoom.gallery.client";
 import {
   exampleAsked,
+  exampleAskedWhy,
   exampleCounts,
   exampleDismissed,
   exampleHeld,
@@ -132,6 +133,14 @@ describe("WaitingRoom", () => {
     await page.getByRole("textbox", { name: answers.answerLabel }).fill("Still keen to join?");
     await page.getByRole("button", { name: answers.send }).click();
     await expect.poll(() => sent.answer.mock.calls.length).toBe(1);
+  });
+
+  it("shows someone held whom staff have asked why, gone quiet: their row closed, then Follow up beside Approve", async () => {
+    await render(<WaitingRoom state="asked" people={[exampleAskedWhy]} counts={exampleCounts} actions={actions()} />);
+    await expect.element(page.getByText(exampleAskedWhy.heldWhy!, { exact: false })).not.toBeVisible();
+    await page.getByText("hi", { exact: true }).first().click();
+    await expect.element(page.getByRole("button", { name: copy.letIn })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: answers.followUp })).toBeVisible();
   });
 
   it("leaves the chat as it was when a reply doesn't go", async () => {
