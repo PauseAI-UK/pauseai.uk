@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { notifications, toNotifications } from "@/tests/notifications";
 import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
-import { sweepNotifications, waitingByPage, waitingOf } from "@/lib/email/notify.server";
+import { stripsOf, sweepNotifications, waitingByPage } from "@/lib/email/notify.server";
 import { watch } from "@/lib/email/watchers.server";
 import { query } from "@/lib/server/db.server";
 import { countMailingReplies, mailingReplies } from "./reply-notifications.server";
@@ -70,10 +70,10 @@ describeWithDatabase("mailing replies", () => {
       expect.objectContaining({
         To: toNotifications(),
         Cc: JO,
-        Subject: words.subject(1, "Edinburgh"),
-        TextBody: words.body(`https://pauseai.uk/staff/mailings/${edinburgh.mailing}?tab=look`),
+        Subject: `${words.title("Edinburgh")} (1)`,
+        TextBody: `${words.detail}\n\n${words.action}: https://pauseai.uk/staff/mailings/${edinburgh.mailing}?tab=look`,
       }),
-      expect.objectContaining({ Subject: words.subject(1, "Debate") }),
+      expect.objectContaining({ Subject: `${words.title("Debate")} (1)` }),
     ]);
     // Another reply counts, with no second email; the sidebar counts each reply.
     await reply(debate.letter, "g5", "1 hour");
@@ -85,10 +85,13 @@ describeWithDatabase("mailing replies", () => {
     expect(sent).toHaveLength(2);
     expect(await waitingByPage(JO)).toEqual({ mailings: { yours: 3, others: 0 } });
     expect(await waitingByPage("sam@pauseai.uk")).toEqual({ mailings: { yours: 0, others: 3 } });
-    expect(await waitingOf("mailing-replies", JO)).toEqual({
-      [edinburgh.mailing]: "yours",
-      [debate.mailing]: "yours",
-    });
+    // A strip each, Jo's, counting its replies, leading to its letters to look at.
+    expect(
+      (await stripsOf([mailingReplies], JO)).map((strip) => [strip.title, strip.count, strip.yours, strip.href]),
+    ).toEqual([
+      [words.title("Edinburgh"), 1, true, `/staff/mailings/${edinburgh.mailing}?tab=look`],
+      [words.title("Debate"), 2, true, `/staff/mailings/${debate.mailing}?tab=look`],
+    ]);
     // Answering Edinburgh's ends it, at the sweep.
     await reply(edinburgh.letter, "g6", "0 hours", true);
     await sweepNotifications([mailingReplies], undefined);

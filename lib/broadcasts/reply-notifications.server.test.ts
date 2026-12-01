@@ -69,10 +69,10 @@ describeWithDatabase("broadcast replies", () => {
       expect.objectContaining({
         To: toNotifications(),
         Cc: JO,
-        Subject: words.subject(1, "News"),
-        TextBody: words.body(`https://pauseai.uk/staff/broadcasts/${news.mailing}?tab=look`),
+        Subject: `${words.title("News")} (1)`,
+        TextBody: `${words.detail}\n\n${words.action}: https://pauseai.uk/staff/broadcasts/${news.mailing}?tab=look`,
       }),
-      expect.objectContaining({ Subject: words.subject(2, "March") }),
+      expect.objectContaining({ Subject: `${words.title("March")} (2)` }),
     ]);
     expect(await waitingByPage(JO)).toEqual({ broadcasts: { yours: 3, others: 0 } });
     // Dealing with News's ends it, at the sweep.

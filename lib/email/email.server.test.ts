@@ -116,7 +116,7 @@ describeWithDatabase("send", () => {
       }),
     );
     expect(await send({ ...EMAIL, To: email }, "mailing")).toEqual({ sent: false, reason: "blocked" });
-    expect(alerts).toEqual([emailCopy.alert.addressBlocked.subject("Testy McTestface MP")]);
+    expect(alerts).toEqual([emailCopy.addressBlocked.title("Testy McTestface MP")]);
     expect(await send({ ...EMAIL, To: email }, "mailing")).toEqual({ sent: false, reason: "blocked" });
     expect(alerts).toHaveLength(1);
   });

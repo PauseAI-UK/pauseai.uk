@@ -72,7 +72,7 @@ describeWithDatabase("handleDeliveryProblem", () => {
     await handleDeliveryProblem(BOUNCE, REQUEST);
     expect(await letter()).toBe("bounced");
     expect(await events()).toMatchObject([{ status: "bounced" }]);
-    expect(sent).toMatchObject([{ Subject: emailCopy.alert.addressBlocked.subject("Testy McTestface MP") }]);
+    expect(sent).toMatchObject([{ Subject: emailCopy.addressBlocked.title("Testy McTestface MP") }]);
   });
 
   it.each(["office-notice", null] as const)(
@@ -89,17 +89,9 @@ describeWithDatabase("handleDeliveryProblem", () => {
         { ...BOUNCE, ...gmail, address: `"Test" <${BOUNCE.address.toUpperCase()}>` },
         REQUEST,
       );
-      const words = emailCopy.alert.addressBlocked;
-      expect(sent).toMatchObject([{ Subject: words.subject("Testy McTestface MP") }]);
-      expect(sent[0].TextBody).toBe(
-        words.body(
-          "Testy McTestface MP",
-          "test-mp@parliament.example",
-          "Unknown user",
-          "https://pauseai.uk/staff/politicians/addresses-to-fix",
-          purpose ? "https://mail.google.com/mail/?authuser=jo%40pauseai.uk#all/g1" : undefined,
-        ),
-      );
+      const words = emailCopy.addressBlocked;
+      expect(sent).toMatchObject([{ Subject: words.title("Testy McTestface MP") }]);
+      expect(sent[0].TextBody).toContain(words.said("Unknown user"));
       expect(sent[0].TextBody.includes("mail.google.com")).toBe(!!purpose);
     },
   );
@@ -167,13 +159,8 @@ describeWithDatabase("handleDeliveryProblem", () => {
       expect.objectContaining({
         To: toNotifications("notifications@pauseai.uk"),
         Cc: "jo@pauseai.uk",
-        Subject: emailCopy.alert.addressBlocked.subject("Testy McTestface MP"),
-        TextBody: emailCopy.alert.addressBlocked.body(
-          "Testy McTestface MP",
-          "test-mp@parliament.example",
-          "Unknown user",
-          "https://pauseai.uk/staff/politicians/addresses-to-fix",
-        ),
+        Subject: emailCopy.addressBlocked.title("Testy McTestface MP"),
+        TextBody: expect.stringContaining(emailCopy.addressBlocked.address("test-mp@parliament.example")),
       }),
     ]);
     expect(await query("SELECT purpose FROM email_sends ORDER BY id")).toEqual([

@@ -35,12 +35,19 @@ describeWithDatabase("a Gmail disconnected", () => {
     });
     expect(await stripsOf([inboxDisconnected], "jo@pauseai.uk")).toEqual([
       expect.objectContaining({
-        title: emailCopy.notifications.gmailDisconnected.subject("letters@pauseai.uk"),
-        ...emailCopy.notifications.inboxDisconnectedStrip,
+        title: emailCopy.gmailDisconnected.title("letters@pauseai.uk"),
+        detail: emailCopy.gmailDisconnected.detail(true),
+        action: emailCopy.gmailDisconnected.action("letters@pauseai.uk"),
         href: "/staff/me",
         tone: "red",
+        yours: false,
+        // Nobody's, so it shows to everyone, not folded as the inbox account's.
+        people: [],
       }),
-      expect.objectContaining({ title: emailCopy.notifications.gmailDisconnected.subject("policy@pauseai.uk") }),
+      expect.objectContaining({
+        title: emailCopy.gmailDisconnected.title("policy@pauseai.uk"),
+        detail: emailCopy.gmailDisconnected.detail(false),
+      }),
     ]);
     // The letters inbox and Al connect theirs again: theirs end at the sweep, and the inbox's strip goes at once.
     await query(

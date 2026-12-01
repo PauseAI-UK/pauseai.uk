@@ -9,7 +9,6 @@ import { problem } from "@/lib/server/problems.server";
 import { defineProblems } from "@/lib/problems";
 import { alertStaffOfRun, jobFailed, jobProblems } from "./job-notifications.server";
 import { dismiss, notify, stripsOf, sweepNotifications } from "./notify.server";
-import { emailCopy } from "./copy";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -56,17 +55,18 @@ describeWithDatabase("a job's notifications", () => {
     await notify(jobFailed, { job: "import-luma" }, {}, undefined);
     await notify(jobProblems, { job: "import-luma" }, {}, undefined);
     const title = importRunsCopy.jobTitles["import-luma"];
+    // The run failed, so the problems' strip, no longer true, waits for the sweep with none.
+    const words = importRunsCopy.notifications;
     expect(await stripsOf([jobFailed, jobProblems], "jo@pauseai.uk")).toEqual([
       expect.objectContaining({
-        title: importRunsCopy.notifications.importFailed.subject(title),
-        detail: emailCopy.jobNotifications.failedClears,
-        action: emailCopy.jobNotifications.see,
+        title: words.importFailed.title(title),
+        detail: words.importFailed.detail,
+        action: words.see,
         href: "/staff/scheduled-jobs/luma",
         tone: "red",
-        whose: "others",
+        yours: false,
         news: false,
       }),
-      expect.objectContaining({ tone: "amber", detail: emailCopy.jobNotifications.problemsClears }),
     ]);
     await sweepNotifications([jobFailed, jobProblems], undefined);
     expect(await open()).toEqual(["job-failed"]);

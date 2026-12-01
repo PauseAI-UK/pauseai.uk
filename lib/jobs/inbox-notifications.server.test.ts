@@ -40,7 +40,7 @@ const read = (messages: number) =>
 describeWithDatabase("mail in the letters inbox not understood", () => {
   useTestDatabase();
 
-  it("opens news, emailed once with each message, shown in green until someone dismisses it", async () => {
+  it("opens news, emailed once with each message, shown in red until someone dismisses it", async () => {
     vi.stubEnv("LETTERS_INBOX", LETTERS);
     const sent = notifications();
     await saveStaffAccount(JO, [], "test");
@@ -48,15 +48,17 @@ describeWithDatabase("mail in the letters inbox not understood", () => {
     await notifyNotUnderstood(undefined);
     await notifyNotUnderstood(undefined);
     const words = lettersCopy.lettersInbox;
-    expect(sent).toEqual([expect.objectContaining({ Subject: words.alert.subject(2, LETTERS) })]);
+    expect(sent).toEqual([expect.objectContaining({ Subject: `${words.alert.title(LETTERS)} (2)` })]);
     expect(sent[0].TextBody).toContain(`- a@example.com, "Hi": ${words.reasons.stranger}.`);
     const strips = await stripsOf([lettersNotUnderstood], JO);
     expect(strips).toEqual([
       expect.objectContaining({
-        title: words.alert.subject(2, LETTERS),
-        ...words.strip,
+        title: words.alert.title(LETTERS),
+        detail: words.alert.detail,
+        action: words.alert.action,
         href: "/staff/scheduled-jobs/gmail",
-        tone: "green",
+        tone: "red",
+        count: 2,
         news: true,
       }),
     ]);
@@ -89,17 +91,14 @@ describeWithDatabase("mail in the letters inbox not understood", () => {
 
   it("has no words for an address that's no longer blocked", async () => {
     expect(
-      await addressBlocked.message(
-        {
-          id: 1,
-          blockedAddress: "gone@example.org",
-          mailingId: null,
-          lumaEventId: null,
-          gmailAccount: null,
-          facts: {},
-        },
-        undefined,
-      ),
+      await addressBlocked.look({
+        id: 1,
+        blockedAddress: "gone@example.org",
+        mailingId: null,
+        lumaEventId: null,
+        gmailAccount: null,
+        facts: {},
+      }),
     ).toBeNull();
   });
 });

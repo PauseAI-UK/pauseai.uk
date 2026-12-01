@@ -25,7 +25,7 @@ describeWithDatabase("press finds waiting", () => {
     await addFind("Pause now", null);
     await countPressFinds(undefined);
     await countPressFinds(undefined);
-    expect(sent.map((email) => email.Subject)).toEqual([pressCopy.waitingEmail.subject(2)]);
+    expect(sent.map((email) => email.Subject)).toEqual([`${pressCopy.waiting.title} (2)`]);
     expect(sent[0].TextBody).toContain("The Example Gazette: March on Whitehall");
     expect(sent[0].TextBody).toContain("example-9.co.uk: Pause now");
     expect(await waitingByPage("jo@pauseai.uk")).toEqual({ press: { yours: 0, others: 2 } });
@@ -33,10 +33,14 @@ describeWithDatabase("press finds waiting", () => {
     // Until the sweep, it has no words, as nothing waits.
     const [open] = await query<{ id: number }>("SELECT id::int AS id FROM notifications");
     expect(
-      await pressFinds.message(
-        { id: open.id, blockedAddress: null, mailingId: null, lumaEventId: null, gmailAccount: null, facts: {} },
-        undefined,
-      ),
+      await pressFinds.look({
+        id: open.id,
+        blockedAddress: null,
+        mailingId: null,
+        lumaEventId: null,
+        gmailAccount: null,
+        facts: {},
+      }),
     ).toBeNull();
     await sweepNotifications([pressFinds], undefined);
     expect(await query("SELECT ended_how FROM notifications")).toEqual([{ ended_how: "done" }]);

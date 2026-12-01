@@ -31,18 +31,26 @@ describeWithDatabase("events to tag", () => {
     await addEvent("mystery", "A mystery", null);
     await notifyUntagged(["kent", "mystery"]);
     await notifyUntagged(["kent"]);
-    const copy = eventsCopy.events.unclearTagEmail;
-    expect(sent.map((email) => email.Subject)).toEqual([copy.subject("Kent flyering"), copy.subject("A mystery")]);
+    const copy = eventsCopy.events.untagged;
+    expect(sent.map((email) => email.Subject)).toEqual([copy.title("Kent flyering"), copy.title("A mystery")]);
     expect(sent[0].TextBody).toContain("Tunbridge Wells");
     expect(sent[0].TextBody).toContain("https://luma.com/kent");
     expect(sent[0].TextBody).toContain(LUMA_CALENDAR_MANAGE_URL);
     expect(sent[1].TextBody).toContain(eventsCopy.events.online);
     expect(await stripsOf([eventUntagged], "jo@pauseai.uk")).toEqual([
-      expect.objectContaining({ ...eventsCopy.events.untaggedStrip, href: LUMA_CALENDAR_MANAGE_URL, tone: "amber" }),
-      expect.objectContaining({ title: copy.subject("A mystery") }),
+      expect.objectContaining({
+        detail: copy.detail,
+        action: copy.action,
+        href: "https://luma.com/kent",
+        tone: "blue",
+      }),
+      expect.objectContaining({ title: copy.title("A mystery") }),
     ]);
     // Kent is tagged by hand, and the mystery is gone from the calendar.
     await query("UPDATE luma_events SET tags = '{tag-kent}' WHERE id = 'kent'");
+    expect((await stripsOf([eventUntagged], "jo@pauseai.uk")).map((strip) => strip.title)).toEqual([
+      copy.title("A mystery"),
+    ]);
     await sweepNotifications([eventUntagged], undefined);
     expect(await open()).toEqual(["mystery"]);
     await query("UPDATE luma_events SET removed_at = now() WHERE id = 'mystery'");

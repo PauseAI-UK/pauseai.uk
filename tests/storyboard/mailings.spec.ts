@@ -617,20 +617,25 @@ test("A mailing's letters bounce", async ({ page, request, flowDatabase }) => {
   }
   const [[, , name]] = letters;
   const alert = newestEmail(
-    (email) => email.To === TO_NOTIFICATIONS && email.Subject === emailCopy.alert.addressBlocked.subject(name),
+    (email) => email.To === TO_NOTIFICATIONS && email.Subject === emailCopy.addressBlocked.title(name),
   )!;
   expect(alert.Cc).toContain("jo@pauseai.uk");
   await emailFrame(page, alert, "The email staff get about the first, copied to the mailing's watcher");
   story(
-    "Addresses to fix lists both, waiting. They're Jo's, not this staff member's, so the rows and the sidebar's count are grey.",
+    "Addresses to fix lists both. They're Jo's, not this staff member's, so their strips fold into one grey strip saying so, and the sidebar's count is grey.",
   );
 
   await page.goto(`${BASE}/staff/politicians/addresses-to-fix`);
-  await expect(page.getByRole("row").filter({ hasText: staffVocabulary.waiting })).toHaveCount(2);
+  const strips = emailCopy.notificationStrips;
+  await expect(page.getByText(strips.others.summary(false, ["jo@pauseai.uk"]))).toBeVisible();
   await expect(
     page.getByRole("img", { name: shellCopy.nav.waiting.others(2), includeHidden: true }).first(),
   ).toBeAttached();
   await frame(page, "Addresses to fix");
+  story("Show opens Jo's two, for whoever covers for her.");
+  await page.getByText(strips.others.show).click();
+  await expect(page.getByRole("list", { name: strips.others.label }).getByRole("listitem")).toHaveCount(2);
+  await frame(page, "Addresses to fix, Jo's shown");
 });
 
 test("A stopped mailing", async ({ page, request, flowDatabase }) => {
@@ -909,17 +914,17 @@ test("A politician's reply to check", async ({ page, request, flowDatabase }) =>
   const alert = newestEmail(
     (email) =>
       email.To === TO_NOTIFICATIONS &&
-      email.Subject === mailingsCopy.replyNotification.subject(1, "Edinburgh follow-up"),
+      email.Subject === `${mailingsCopy.replyNotification.title("Edinburgh follow-up")} (1)`,
   )!;
   expect(alert.Cc).toContain("jo@pauseai.uk");
   expect(alert.TextBody).toContain(`/staff/mailings/${mailing}?tab=look`);
   await emailFrame(page, alert, "The email staff get, copied to the mailing's watcher");
   story(
-    "On Mailings, the mailing wears a pill saying a reply waits, and the sidebar counts it beside Mailings. Both are grey, as it's Jo's, not theirs.",
+    "On Mailings, a grey strip at the top says there's one for Jo, folded, as it's hers, not theirs, and the sidebar counts it beside Mailings in grey.",
   );
   await logInAsStaff(page, BASE, staffEmail(), "/staff/mailings");
   const row = page.getByRole("listitem").filter({ hasText: "Edinburgh follow-up" });
-  await expect(row.getByText(staffVocabulary.waiting, { exact: true })).toBeVisible();
+  await expect(page.getByText(emailCopy.notificationStrips.others.summary(false, ["jo@pauseai.uk"]))).toBeVisible();
   await expect(
     page.getByRole("img", { name: shellCopy.nav.waiting.others(1), includeHidden: true }).first(),
   ).toBeAttached();

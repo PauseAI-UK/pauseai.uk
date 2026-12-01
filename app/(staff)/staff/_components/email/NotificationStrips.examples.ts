@@ -1,6 +1,6 @@
 import type { NotificationStrip } from "@/lib/email/notify.server";
 
-/** Replies on a mailing you and Sam watch; a failed job, anyone's; news, with Dismiss. */
+/** Replies on a mailing you and Sam watch; a failed job nobody watches; news that's Sam's, with Dismiss. */
 export const exampleStrips: NotificationStrip[] = [
   {
     id: 1,
@@ -31,13 +31,13 @@ export const exampleStrips: NotificationStrip[] = [
   },
   {
     id: 3,
-    title: "2 MP emails in letters@pauseai.uk not relayed",
+    title: "Check MP emails not relayed from letters@pauseai.uk",
     detail: "Open each in Gmail and deal with it by hand: forward it, answer it, or leave it.",
     action: "See emails",
     href: "/staff/scheduled-jobs/gmail",
     tone: "red",
     yours: false,
-    count: 1,
+    count: 2,
     people: [{ email: "sam@pauseai.uk", why: "answered" }],
     news: true,
   },

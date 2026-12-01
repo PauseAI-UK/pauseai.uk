@@ -119,14 +119,15 @@ const held = (from: string) => `${from} JOIN letters l USING (id) JOIN notable_p
  * The staff whose the notification `n` is, once each, with why: the
  * watchers of its mailing, and of each mailing or campaign with letters
  * held for its address, each by why they started watching and when; and a
- * Gmail's own account, with neither.
+ * person's own Gmail's account, with neither. The letters and policy
+ * inboxes' Gmail is for whoever can log in as them, so it's nobody's.
  */
 const WHO = `SELECT DISTINCT ON (email) email, why, since FROM (
     SELECT w.email, w.why, w.since FROM watchers w
     WHERE w.mailing_id = n.mailing_id
        OR w.mailing_id IN (SELECT p.mailing_id FROM ${held("letters_from_pauseai p")})
        OR w.campaign_slug IN (SELECT s.campaign FROM ${held("letters_from_supporters s")})
-    UNION ALL SELECT n.gmail_account, NULL, NULL WHERE n.gmail_account IS NOT NULL
+    UNION ALL SELECT n.gmail_account, NULL, NULL WHERE n.kind = 'gmail-disconnected'
   ) each ORDER BY email, since NULLS LAST`;
 
 /** The staff whose the notification `n` is. */

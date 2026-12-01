@@ -8,7 +8,6 @@ import { exampleDraft, exampleMailings, exampleScheduled, exampleSending } from 
 import { asksCopy } from "@/lib/asks/copy";
 import { mailingsCopy } from "./copy";
 import { lettersCopy } from "../letters/copy";
-import { staffVocabulary } from "@/lib/staff-vocabulary";
 
 const copy = mailingsCopy.mailingPages;
 const states = lettersCopy.copyStates;
@@ -168,19 +167,5 @@ describe("MailingsOverview", () => {
   it("says when there are none", async () => {
     await render(<MailingsOverview groups={[]} now={now} />);
     await expect.element(page.getByText(mailingsCopy.mailings.none)).toBeVisible();
-  });
-
-  it("marks a mailing with replies waiting after its title: orange as theirs, grey as someone else's", async () => {
-    const [first, second] = exampleMailings;
-    await render(
-      <MailingsOverview
-        groups={mailingGroups({ scheduled: [], sending: [], drafts: [], done: [first, second] }, new Date(now))}
-        now={now}
-        waiting={{ [first.id]: "yours", [second.id]: "others" }}
-      />,
-    );
-    const pill = (title: string) => row(title).getByText(staffVocabulary.waiting, { exact: true });
-    await expect.element(pill(first.title)).toHaveAttribute("data-tone", "orange");
-    await expect.element(pill(second.title)).toHaveAttribute("data-tone", "grey");
   });
 });

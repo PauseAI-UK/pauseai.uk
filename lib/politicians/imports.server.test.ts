@@ -227,17 +227,16 @@ describeWithDatabase("importPoliticians", () => {
     expect((await people()).filter((p) => p.name.startsWith("Many"))).toEqual([]);
     expect((await importPoliticians("parliament", NIGHTLY)).status).toBe("held");
     const title = politiciansCopy.politicianImports.titles["import-parliament"];
-    expect(sent.filter((n) => n.Subject === politiciansCopy.notifications.importHeld.subject(title, 21))).toHaveLength(
-      1,
-    );
+    expect(sent.filter((n) => n.Subject === politiciansCopy.notifications.importHeld.title(title, 21))).toHaveLength(1);
     const open = () => query("SELECT kind, facts FROM notifications WHERE ended_at IS NULL");
     expect(await open()).toEqual([{ kind: "import-held", facts: { job: "import-parliament" } }]);
     // The sweep leaves it while the import is held, and its strip leads to the decision.
     await sweepNotifications([importHeld], undefined);
     expect(await stripsOf([importHeld], JO)).toEqual([
       expect.objectContaining({
-        title: politiciansCopy.notifications.importHeld.subject(title, 21),
-        action: politiciansCopy.notifications.importHeldStrip.action,
+        title: politiciansCopy.notifications.importHeld.title(title, 21),
+        action: politiciansCopy.notifications.importHeld.action,
+        tone: "amber",
         href: "/staff/scheduled-jobs/parliament",
       }),
     ]);
@@ -418,9 +417,7 @@ describeWithDatabase("importPoliticians", () => {
     expect([newest.problems, before.problems]).toEqual([[kept], [kept]]);
     // Staff are emailed about it once, not each night it stays.
     const title = politiciansCopy.politicianImports.titles["import-parliament"];
-    expect(sent.filter((n) => n.Subject === importRunsCopy.notifications.importProblems.subject(title))).toHaveLength(
-      1,
-    );
+    expect(sent.filter((n) => n.Subject === importRunsCopy.notifications.importProblems.title(title))).toHaveLength(1);
   });
 
   it("reports a salutation that doesn't spell the name, and one without the Sir or Dame Wikidata records, peers aside", async () => {

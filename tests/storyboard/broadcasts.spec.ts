@@ -1308,17 +1308,18 @@ test("A reply to a text left waiting", async ({ page, request, flowDatabase }) =
   );
   const words = broadcastsCopy.notifications.repliesWaiting;
   // No other flow's broadcast has this title, so this subject is this flow's.
-  const alert = newestEmail((email) => email.Subject === words.subject(1, "PauseCon doors"))!;
+  const alert = newestEmail((email) => email.Subject === `${words.title("PauseCon doors")} (1)`)!;
   expect(alert.Cc).toContain(SAM);
   expect(alert.Cc).toContain("jo@pauseai.uk");
   expect(alert.Cc).toContain(staffEmail());
   await emailFrame(page, alert, "The email staff get, copied to the three watching");
   story(
-    "On Broadcasts, the text wears a pill saying a reply waits, and the sidebar counts it beside Broadcasts, both orange, as Sam watches it.",
+    "On Broadcasts, a strip at the top says a reply waits on the text, its pill saying it's Sam's, and the sidebar counts it beside Broadcasts, both orange, as Sam watches it.",
   );
   await page.goto(`${BASE}/staff/broadcasts`);
-  const row = page.getByRole("listitem").filter({ hasText: "PauseCon doors" });
-  await expect(row.getByText(staffVocabulary.waiting, { exact: true })).toBeVisible();
+  const strip = page.getByRole("list", { name: emailPages.notificationStrips.label }).getByRole("listitem");
+  await expect(strip).toContainText(words.title("PauseCon doors"));
+  await expect(strip.getByText(emailPages.notificationStrips.whose.yours(1))).toBeVisible();
   await expect(
     page.getByRole("img", { name: shellCopy.nav.waiting.yours(1), includeHidden: true }).first(),
   ).toBeAttached();
@@ -2169,11 +2170,14 @@ test("Replies waiting on two broadcasts", async ({ page, request, flowDatabase }
   await runSending(request);
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/broadcasts`);
-  await expect(page.getByText(staffVocabulary.waiting, { exact: true })).toHaveCount(2);
+  // Nobody watches either, so they show to everyone, in grey.
+  await expect(page.getByRole("list", { name: emailPages.notificationStrips.label }).getByRole("listitem")).toHaveCount(
+    2,
+  );
   await expect(
     page.getByRole("img", { name: shellCopy.nav.waiting.others(3), includeHidden: true }).first(),
   ).toBeAttached();
-  await frame(page, "Broadcasts, a pill on each with replies waiting");
+  await frame(page, "Broadcasts, a strip for each with replies waiting");
   story("The text's page, at its copies to look at, has the one reply waiting.");
   await page.goto(`${BASE}/staff/broadcasts/${text.id}?tab=look`);
   await frame(page, "The text's replies to look at");

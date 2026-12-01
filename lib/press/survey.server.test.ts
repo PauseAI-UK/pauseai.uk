@@ -193,7 +193,7 @@ describeWithDatabase("runPressSurvey", () => {
     ]);
     // Today is searched again tomorrow.
     expect(await searchedTo()).toBe("2026-10-15");
-    expect(sent.map((email) => email.Subject)).toEqual([pressCopy.waitingEmail.subject(2)]);
+    expect(sent.map((email) => email.Subject)).toEqual([`${pressCopy.waiting.title} (2)`]);
     expect(sent[0].TextBody).toContain("The Example Gazette: Protesters march on Whitehall");
     expect(sent[0].TextBody).toContain("https://www.examplegazette.co.uk/news/march");
     expect(sent[0].TextBody).toContain("https://pauseai.uk/staff/press");

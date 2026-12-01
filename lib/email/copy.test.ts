@@ -15,8 +15,6 @@ it("names the account whose Gmail token couldn't be revoked", () => {
 
 it("ends a blocked address's reason with one full stop, whether Postmark's has one or not", () => {
   for (const reason of ["Mailbox not found.", "Mailbox not found"]) {
-    expect(
-      emailCopy.alert.addressBlocked.body("Testy MP", "testy@example.org", reason, "https://example.org"),
-    ).toContain("The mail server said: “Mailbox not found.”");
+    expect(emailCopy.addressBlocked.said(reason)).toBe("The mail server said: “Mailbox not found.”");
   }
 });

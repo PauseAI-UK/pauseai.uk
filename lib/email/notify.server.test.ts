@@ -7,7 +7,7 @@ import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { query } from "@/lib/server/db.server";
 import { watch } from "./watchers.server";
 import { addressBlocked, notifyIfPoliticianBlocked } from "./address-notifications.server";
-import { notify, stripsOf, sweepNotifications, waitingByPage, waitingOf, type OpenKind } from "./notify.server";
+import { defineKind, notify, stripsOf, sweepNotifications, waitingByPage } from "./notify.server";
 import { emailCopy } from "./copy";
 
 const ADDRESS = "test-mp@parliament.example";
@@ -65,19 +65,21 @@ describeWithDatabase("notifications", () => {
     await block(ADDRESS, { account: JO, id: "g1" });
     await notifyIfPoliticianBlocked(ADDRESS, undefined);
     await notifyIfPoliticianBlocked(ADDRESS, undefined);
-    const words = emailCopy.alert.addressBlocked;
+    const words = emailCopy.addressBlocked;
     expect(sent).toEqual([
       expect.objectContaining({
         To: toNotifications(),
         Cc: `${JO}, ${SAM}`,
-        Subject: words.subject("Testy McTestface MP"),
-        TextBody: words.body(
-          "Testy McTestface MP",
-          ADDRESS,
-          "Unknown user",
-          "https://pauseai.uk/staff/politicians/addresses-to-fix",
-          "https://mail.google.com/mail/?authuser=jo%40pauseai.uk#all/g1",
-        ),
+        Subject: words.title("Testy McTestface MP"),
+        TextBody: [
+          words.detail,
+          "",
+          words.address(ADDRESS),
+          words.said("Unknown user"),
+          words.bounce("https://mail.google.com/mail/?authuser=jo%40pauseai.uk#all/g1"),
+          "",
+          `${words.action}: https://pauseai.uk/staff/politicians/${mp}`,
+        ].join("\n"),
       }),
     ]);
     expect(await sends()).toEqual([
@@ -88,8 +90,21 @@ describeWithDatabase("notifications", () => {
     // It waits on Addresses to fix: theirs who watch, and others' for the rest.
     expect(await waitingByPage(JO)).toEqual({ mpEmails: { yours: 1, others: 0 } });
     expect(await waitingByPage(KIM)).toEqual({ mpEmails: { yours: 0, others: 1 } });
-    expect(await waitingOf("address-blocked", SAM)).toEqual({ [ADDRESS]: "yours" });
-    expect(await waitingOf("address-blocked", KIM)).toEqual({ [ADDRESS]: "others" });
+    // Its strip: Sam's and Jo's, each by why they watch, and someone else's for Kim.
+    const [strip] = await stripsOf([addressBlocked], SAM);
+    expect(strip).toMatchObject({
+      title: words.title("Testy McTestface MP"),
+      href: `/staff/politicians/${mp}`,
+      tone: "red",
+      yours: true,
+      count: 1,
+      news: false,
+    });
+    expect(strip.people).toEqual([
+      { email: SAM, why: "created" },
+      { email: JO, why: "created" },
+    ]);
+    expect((await stripsOf([addressBlocked], KIM)).map((one) => one.yours)).toEqual([false]);
   });
 
   it("opens none for an address that isn't blocked, or isn't a politician's in office", async () => {
@@ -123,8 +138,8 @@ describeWithDatabase("notifications", () => {
     ]);
     await sweepNotifications([addressBlocked], undefined);
     expect(sent.map((email) => email.Subject)).toEqual([
-      emailCopy.alert.addressBlocked.subject("Other MP"),
-      emailCopy.alert.addressBlocked.subject("Testy McTestface MP"),
+      emailCopy.addressBlocked.title("Other MP"),
+      emailCopy.addressBlocked.title("Testy McTestface MP"),
     ]);
     expect(await sends()).toEqual([
       { recipient: NOTIFICATIONS, sent: true },
@@ -161,18 +176,18 @@ describeWithDatabase("notifications", () => {
     const watched = await mailingTo(mp, "scheduled");
     const other = await mailingTo(mp, "scheduled", KIM);
     await watch({ mailing: watched }, SAM, "created");
-    // A kind about a mailing with a strip, as one would declare it.
-    const kind: OpenKind = {
+    // A kind about a mailing, as one would declare it.
+    const kind = defineKind({
       kind: "mailing-replies",
-      message: async ({ mailingId }) => ({ subject: `Mailing ${mailingId}`, text: "" }),
+      look: async ({ mailingId }) => mailingId,
+      words: (id) => ({ title: `Mailing ${id}`, detail: "", action: "", href: "" }),
       sweep: async () => undefined,
-      strip: () => ({ detail: "", action: "", href: "" }),
-    };
-    await notify(kind, { mailing: other }, { replies: 1 }, undefined);
+    });
+    await notify(kind, { mailing: other }, { replies: 2 }, undefined);
     await notify(kind, { mailing: watched }, { replies: 1 }, undefined);
-    expect((await stripsOf([kind], SAM)).map((strip) => [strip.title, strip.whose])).toEqual([
-      [`Mailing ${watched}`, "yours"],
-      [`Mailing ${other}`, "others"],
+    expect((await stripsOf([kind], SAM)).map((strip) => [strip.title, strip.yours, strip.count])).toEqual([
+      [`Mailing ${watched}`, true, 1],
+      [`Mailing ${other}`, false, 2],
     ]);
   });
 });
