@@ -4,8 +4,13 @@ import { waitingRoomCopy } from "@/lib/broadcasts/waiting-room-copy";
 import { mailingsCopy } from "@/app/(staff)/staff/_components/mailings/copy";
 import { FIXTURE_NOW } from "@/lib/server/fixtures/fixture-env.mjs";
 import { runSql } from "@/scripts/fresh-database.mjs";
+import { emailCopy } from "@/lib/email/copy";
+import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { postWhatsAppWebhook } from "../whatsapp-webhooks";
+import { emailFrame } from "./email-frame";
 import { logIn } from "./login-steps";
+import { newestEmail } from "./outbox-steps";
+import { TO_NOTIFICATIONS } from "./staff-inboxes";
 import { fakeTurnstile } from "./turnstile-steps";
 import { newestText, OUR_CHAT, textFrame } from "./whatsapp-steps";
 import { BASE, expect, frame, story, test } from "./fixtures";
@@ -227,6 +232,57 @@ test("A question after joining", async ({ page: browser, request, flowDatabase }
   await openWaitingRoom(browser);
   await expect(browser.getByRole("listitem", { name: "Priya" })).toHaveCount(0);
   await frame(browser, "Nobody left to check");
+});
+
+test("A message that answers nothing", async ({ page: browser, request, flowDatabase }) => {
+  story(
+    "Kim messages our number. It answers no text of ours and doesn't ask to join, so it starts a chat in the waiting room, for staff to answer there.",
+  );
+  await messageUs(request, "447700900327", "Kim", "Is the march on Saturday still on if it rains?", -5);
+  await logIn(browser, flowDatabase, ["supporters"]);
+  await openWaitingRoom(browser);
+  const kim = browser.getByRole("listitem", { name: "Kim" });
+  // Kim's message is the row's second line, then the same words in the chat.
+  await expect(kim.getByText("Is the march on Saturday still on if it rains?", { exact: true }).first()).toBeVisible();
+  story("It waits among those to check, with no Approve or Reject, as Kim hasn't asked to join.");
+  await expect(kim.getByRole("button", { name: page.letIn })).toHaveCount(0);
+  await frame(browser, "Kim's message, among those to check");
+  story("A staff member replies from the chat, and it goes to Kim by WhatsApp.");
+  await kim.getByRole("button", { name: mailingsCopy.answers.reply }).click();
+  await kim.getByRole("textbox", { name: mailingsCopy.answers.answerLabel }).fill("Yes, rain or shine! See you there.");
+  await kim.getByRole("button", { name: mailingsCopy.answers.send }).click();
+  await expect.poll(() => newestText("+447700900327")).toMatchObject({ words: "Yes, rain or shine! See you there." });
+  story("Answered, Kim's chat moves to the other messages, till Kim writes again.");
+  await openWaitingRoom(browser);
+  await expect(browser.getByRole("listitem", { name: "Kim" })).toHaveCount(0);
+  await openWaitingRoom(browser, "stray");
+  await expect(browser.getByRole("listitem", { name: "Kim" })).toBeVisible();
+  await frame(browser, "Among the other messages, answered");
+});
+
+// The menu's counts are in the sidebar, which a phone folds away.
+test("Staff told someone waits", { tag: "@desktop-only" }, async ({ page: browser, request, flowDatabase }) => {
+  story(
+    'Lee asks to join, then answers only "hi". The check holds it. Nobody was waiting, so the notification inbox is emailed, once, that someone is.',
+  );
+  await messageUs(request, "447700900328", "Lee", "Hi PauseAI UK, I'd like to join (footer)", -15);
+  await messageUs(request, "447700900328", "Lee", "hi", -12);
+  const subject = emailCopy.notificationCount(waitingRoomCopy.notification.title, 1);
+  await expect
+    .poll(() => newestEmail((email) => email.To === TO_NOTIFICATIONS && email.Subject === subject))
+    .toBeTruthy();
+  const told = newestEmail((email) => email.To === TO_NOTIFICATIONS && email.Subject === subject)!;
+  await emailFrame(browser, told, "The email to the notification inbox");
+  story("Staff see how many wait beside Waiting room in the menu, on every page, till they've dealt with them.");
+  await logIn(browser, flowDatabase, ["supporters"]);
+  await browser.goto(`${BASE}/staff/supporters`);
+  await hydrated(browser);
+  await expect(
+    browser.getByRole("link", { name: shellCopy.nav.waitingRoom }).getByRole("img", {
+      name: shellCopy.nav.waiting.others(1),
+    }),
+  ).toBeVisible();
+  await frame(browser, "The count beside Waiting room");
 });
 
 test("Dismissing an advert", async ({ page: browser, request, flowDatabase }) => {

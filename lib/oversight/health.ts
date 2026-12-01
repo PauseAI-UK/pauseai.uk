@@ -12,7 +12,7 @@ import { type ImportJob, type JobSchedule, jobSchedule, nextRun } from "@/lib/im
  */
 export const HEALTH_GROUPS = {
   "technical/database-and-jobs": ["database", "jobs"],
-  "technical/sending": ["email-sending", "whatsapp-sending"],
+  "technical/sending": ["email-sending", "whatsapp-sending", "letters-queue"],
   "product/sign-ups": ["new-civicrm-people", "new-luma-sign-ups"],
   "product/letters-written": ["letters-written"],
   "product/replies": ["letter-replies", "mailing-replies", "broadcast-replies"],
@@ -128,6 +128,20 @@ export const TEXTS_TO_HOURS = 2;
 const TEXTS_ENOUGH = 50;
 /** The share of the texts that must have been delivered. A broadcast loses a few to numbers that have left WhatsApp. */
 const TEXTS_DELIVERED_SHARE = 0.5;
+
+/** How long the oldest letter the letters inbox can send may wait to go before the letters queue is bad. */
+const LETTERS_LATE_HOURS = 3;
+
+/**
+ * The letters queue's answer, from when the oldest letter that can be sent
+ * was written: bad once it has waited LETTERS_LATE_HOURS, as the hourly
+ * run should have sent it by then. With none waiting, good.
+ */
+export function lettersQueueFound(oldest: Date | null, now: Date): Found {
+  const hoursWaited = oldest && Math.floor((now.getTime() - oldest.getTime()) / HOUR);
+  const late = hoursWaited !== null && hoursWaited >= LETTERS_LATE_HOURS;
+  return { status: late ? "bad" : "ok", hoursWaited, limitHours: LETTERS_LATE_HOURS };
+}
 
 /** WhatsApp sending's answer, from how many texts were handed over in its hours and how many of them arrived. */
 export function textsFound(handed: number, delivered: number): Found {

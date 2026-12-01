@@ -1707,6 +1707,20 @@ JOIN (VALUES
   ('+447700900913', 2, interval '1 second', true, 'Thanks for asking to join PauseAI UK''s WhatsApp community! To help us keep out bots, could you reply with a line about why you''re interested in PauseAI?')
 ) m (number, n, after, ours, body) ON m.number = w.number
 ORDER BY w.id, m.n;
+-- Two numbers that wrote to ours without answering a text or asking to join:
+-- Kim, whom Jo answered, so on Other messages; and Lee, waiting on To check.
+INSERT INTO waiting_room (number, profile_name, state, dealt_by, dealt_at) VALUES
+  ('+447700900914', 'Kim', 'stray', 'jo@pauseai.uk', now() - interval '1 day' + interval '1 hour'),
+  ('+447700900915', 'Lee', 'stray', NULL, NULL);
+INSERT INTO waiting_room_messages (person_id, at, ours, body, provider_message_id)
+SELECT w.id, now() - m.ago, m.ours, m.body, 'fixture-stray-' || w.id || '-' || m.n
+FROM waiting_room w
+JOIN (VALUES
+  ('+447700900914', 1, interval '1 day', false, 'Is the march still on if it rains?'),
+  ('+447700900914', 2, interval '1 day' - interval '1 hour', true, 'Yes, rain or shine! See you there.'),
+  ('+447700900915', 1, interval '2 hours', false, 'Who is this?')
+) m (number, n, ago, ours, body) ON m.number = w.number
+ORDER BY w.id, m.n;
 
 -- Each broadcast, mailing and campaign a staff member made is watched by them,
 -- as making one starts someone watching it.
@@ -1770,10 +1784,17 @@ ORDER BY t.id;
 INSERT INTO notifications (kind, mailing_id, facts, opened_at)
 SELECT 'broadcast-gave-up', id, '{"people": 12}', waiting_since FROM mailings
 WHERE audience = 'supporters' AND title = 'Volunteer evening';
+-- The template of the text sending now, its quality lowered to medium.
+INSERT INTO notifications (kind, template_id, facts, opened_at)
+SELECT 'template-quality', t.id, jsonb_build_object('variant', t.default_variant_id, 'quality', 'YELLOW'),
+  now() - interval '1 day'
+FROM whatsapp_templates t WHERE t.name = 'Our next event is on Saturday.';
 INSERT INTO notifications (kind, facts, opened_at) VALUES
   ('whatsapp-alert', '{"alert": {"field": "phone_number_quality_update",
      "value": {"display_phone_number": "447700900000", "event": "DOWNGRADE", "current_limit": "TIER_1K"}}}',
    now() - interval '5 hours'),
-  ('unmatched-mail', '{"messages": 1}', now() - interval '2 days');
+  ('unmatched-mail', '{"messages": 1}', now() - interval '2 days'),
+  -- Sam, held, and Lee, a stray number waiting: the waiting room's To check.
+  ('waiting-room', '{"people": 2}', now() - interval '3 hours');
 INSERT INTO notification_sends (notification_id, channel, recipient, sent_at)
 SELECT id, 'email', 'fixture-notifications@pauseai.uk', opened_at FROM notifications;

@@ -127,4 +127,26 @@ export const exampleAskedWhy = person(7, {
   ),
 });
 
-export const exampleCounts = { held: 2, "let-in": 37, dismissed: 9, asked: 5 };
+/** A number that wrote without answering a text or asking to join, and was answered. */
+export const exampleStray = person(8, {
+  profileName: "Kim",
+  number: "+447700900321",
+  cameFrom: null,
+  state: "stray",
+  dealtBy: "jo@pauseai.uk",
+  answerable: true,
+  messages: chat([false, "Is the march still on if it rains?"], [true, "Yes, rain or shine! See you there."]),
+});
+
+/** A stray number waiting for staff, among those to check. */
+export const exampleStrayWaiting = person(9, {
+  profileName: "Lee",
+  number: "+447700900654",
+  cameFrom: null,
+  state: "stray",
+  toAnswer: true,
+  answerable: true,
+  messages: chat([false, "Who is this?"]),
+});
+
+export const exampleCounts = { held: 2, "let-in": 37, dismissed: 9, asked: 5, stray: 3 };

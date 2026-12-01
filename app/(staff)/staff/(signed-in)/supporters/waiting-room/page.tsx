@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireStaff } from "@/lib/accounts/auth.server";
+import { waitingByPage } from "@/lib/email/notify.server";
 import { waitingRoomCopy } from "@/lib/broadcasts/waiting-room-copy";
 import { waitingStateOf } from "@/lib/broadcasts/waiting-room";
 import { communityLink, waitingRoom } from "@/lib/broadcasts/waiting-room.server";
@@ -19,9 +20,13 @@ export const metadata: Metadata = { title: shellCopy.nav.waitingRoom };
 
 /** The WhatsApp waiting room: its link, and who's in it, a tab for each state (`show`), held by default. */
 export default async function WaitingRoomPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
-  await requireStaff("supporters");
+  const { email } = await requireStaff("supporters");
   const state = waitingStateOf((await searchParams).show);
-  const [{ people, counts }, link] = await Promise.all([waitingRoom(state), communityLink()]);
+  const [{ people, counts }, link, waiting] = await Promise.all([
+    waitingRoom(state),
+    communityLink(),
+    waitingByPage(email),
+  ]);
   return (
     <Page kind="list">
       <PageHead intro={waitingRoomCopy.page.intro} action={<CommunityLinkButton link={link} setLink={setLinkNow} />}>
@@ -31,6 +36,7 @@ export default async function WaitingRoomPage({ searchParams }: { searchParams: 
         state={state}
         people={people}
         counts={counts}
+        waiting={waiting.waitingRoom}
         actions={{
           letIn: letInNow,
           dismiss: dismissNow,

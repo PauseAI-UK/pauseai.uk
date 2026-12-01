@@ -436,14 +436,19 @@ describeWithDatabase("WhatsApp's webhook", () => {
     ]);
   });
 
-  it("emails staff a message that answers no text of ours", async () => {
-    expect(await recordWhatsAppWebhook(message({ text: { body: "Hello, is this PauseAI?" } }, "447700900999"))).toBe(1);
-    expect(sent).toEqual([
-      expect.objectContaining({
-        Subject: broadcastsCopy.notifications.whatsAppMessage.subject("+447700900999"),
-        TextBody: expect.stringContaining("Hello, is this PauseAI?"),
-      }),
-    ]);
+  it("keeps a message that answers no text of ours as a stray chat in the waiting room, with its sender's name", async () => {
+    const stray = message({ text: { body: "Hello, is this PauseAI?" } }, "447700900999");
+    stray.entry[0].changes[0].value.contacts = [{ wa_id: "447700900999", profile: { name: "Kim" } }];
+    expect(await recordWhatsAppWebhook(stray)).toBe(1);
+    // WhatsApp sending it again keeps it once.
+    await recordWhatsAppWebhook(stray);
+    expect(
+      await query(
+        `SELECT w.state, w.profile_name AS name, w.asked_at AS "askedAt", m.body FROM waiting_room w
+         JOIN waiting_room_messages m ON m.person_id = w.id WHERE w.number = '+447700900999'`,
+      ),
+    ).toEqual([{ state: "stray", name: "Kim", askedAt: null, body: "Hello, is this PauseAI?" }]);
+    expect(sent.map((email) => email.Subject)).not.toContain(expect.stringContaining("+447700900999"));
   });
 
   it("starts the waiting room for a message asking to join, with the name WhatsApp gives its sender, and doesn't email staff", async () => {
@@ -475,8 +480,7 @@ describeWithDatabase("WhatsApp's webhook", () => {
     expect(person).toEqual({ from: "parents" });
   });
 
-  it("emails staff one that's more than words as what it was, then its words", async () => {
-    const replies = broadcastsCopy.broadcastPages.replies;
+  it("keeps one that's more than words in the same stray chat, as what it was with its words", async () => {
     await recordWhatsAppWebhook(message({ type: "image", image: { caption: "Our banner" } }, "447700900999"));
     await recordWhatsAppWebhook(
       message(
@@ -484,9 +488,14 @@ describeWithDatabase("WhatsApp's webhook", () => {
         "447700900999",
       ),
     );
-    expect(sent.map((email) => email.TextBody)).toEqual([
-      expect.stringContaining(`${replies.kinds.image}\nOur banner`),
-      expect.stringContaining(`${replies.reacted}\n👍`),
+    expect(
+      await query(
+        `SELECT m.kind, m.body FROM waiting_room w JOIN waiting_room_messages m ON m.person_id = w.id
+         WHERE w.number = '+447700900999' ORDER BY m.id`,
+      ),
+    ).toEqual([
+      { kind: "image", body: "Our banner" },
+      { kind: "reaction", body: "👍" },
     ]);
   });
 
@@ -535,7 +544,25 @@ describeWithDatabase("WhatsApp's webhook", () => {
     expect(await query("SELECT category FROM whatsapp_template_variants")).toEqual([{ category: "UTILITY" }]);
   });
 
-  it("emails staff what WhatsApp says of our number, a template's quality or our account, linking to it in WhatsApp Manager", async () => {
+  it("applies a template's new quality score, as WhatsApp sends it", async () => {
+    const quality = (score: string) =>
+      hook("message_template_quality_update", {
+        previous_quality_score: "GREEN",
+        new_quality_score: score,
+        message_template_id: 806312974732579,
+        message_template_name: "march_day_1",
+        message_template_language: "en_GB",
+      });
+    expect(await recordWhatsAppWebhook(quality("YELLOW"))).toBe(0);
+    const id = await addTemplate("March day", { status: "approved" });
+    await query("UPDATE whatsapp_template_variants SET meta_name = 'march_day_1' WHERE id = $1", [
+      (await variantsOf(id)).first,
+    ]);
+    expect(await recordWhatsAppWebhook(quality("YELLOW"))).toBe(1);
+    expect(await recordWhatsAppWebhook(quality("UNKNOWN"))).toBe(0);
+  });
+
+  it("emails staff what WhatsApp says of our number or our account, linking to it in WhatsApp Manager", async () => {
     vi.stubEnv("WHATSAPP_ACCOUNT_ID", "1234");
     const value = { display_phone_number: "447700900000", event: "DOWNGRADE", current_limit: "TIER_250" };
     expect(await recordWhatsAppWebhook(hook("phone_number_quality_update", value))).toBe(1);

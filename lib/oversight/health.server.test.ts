@@ -196,6 +196,36 @@ describeWithDatabase("the health checks", () => {
     expect(await found("technical/sending", "whatsapp-sending")).toEqual({ status: "ok", handed: 30, delivered: 30 });
   });
 
+  it("finds the letters queue bad once the oldest letter that can be sent has waited three hours", async () => {
+    expect(await found("technical/sending", "letters-queue")).toEqual({
+      status: "ok",
+      hoursWaited: null,
+      limitHours: 3,
+    });
+    const polly = await addTestPolitician();
+    await addTestLetter({ politicianId: polly, status: "queued", createdAt: ago(2).toISOString() });
+    expect(await found("technical/sending", "letters-queue")).toEqual({ status: "ok", hoursWaited: 2, limitHours: 3 });
+    // One to a blocked address waits for staff, and one sent has gone: neither counts.
+    const blocked = await addTestPolitician({ airtableId: "recBlocked", email: "Blocked@parliament.uk" });
+    await addTestLetter({ politicianId: blocked, status: "queued", createdAt: ago(10).toISOString() });
+    await query(
+      `INSERT INTO email_problems (address, kind, reason, can_reset) VALUES ('blocked@parliament.uk', 'hard', 'No such user', true)`,
+    );
+    await query("INSERT INTO email_blocks (address, problem_id) SELECT address, id FROM email_problems");
+    await addTestLetter({ politicianId: polly, createdAt: ago(20).toISOString(), senderEmail: "sam@example.com" });
+    expect(await found("technical/sending", "letters-queue")).toMatchObject({ status: "ok", hoursWaited: 2 });
+    await addTestLetter({
+      politicianId: polly,
+      status: "queued",
+      createdAt: ago(3).toISOString(),
+      senderEmail: "kim@example.com",
+    });
+    expect(await checkHealth("technical/sending", NOW)).toMatchObject({
+      status: "bad",
+      checks: { "letters-queue": { status: "bad", hoursWaited: 3, limitHours: 3 } },
+    });
+  });
+
   it("finds the sign-ups quiet when no one new has come from CiviCRM or Luma for a day", async () => {
     expect(await checkHealth("product/sign-ups", NOW)).toEqual({
       group: "product/sign-ups",

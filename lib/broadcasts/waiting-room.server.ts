@@ -1,7 +1,7 @@
 import "server-only";
 import { textBackend, textSenderNumber } from "./channels.server";
-import { keptInWords, type KeptWords } from "./whatsapp-messages";
-import { notifyStaff, staffLink } from "@/lib/email/notifications.server";
+import type { KeptWords } from "./whatsapp-messages";
+import { defineKind, ended, notify } from "@/lib/email/notify.server";
 import { refused, type FormResult } from "@/lib/form-result";
 import { now } from "@/lib/now";
 import type { PhoneNumber } from "@/lib/phone";
@@ -32,6 +32,7 @@ export type WaitingPerson = {
   number: string;
   profileName: string;
   cameFrom: string | null;
+  /** When they asked to join; for a stray number, which hasn't, when it first wrote. */
   askedAt: Date;
   state: WaitingState;
   heldWhy: string | null;
@@ -64,20 +65,21 @@ type Row = Omit<WaitingPerson, "messages" | "supporterId" | "answerable"> & {
 const THEIRS_AT = "(SELECT max(m.at) FROM waiting_room_messages m WHERE m.person_id = w.id AND NOT m.ours)";
 
 /**
- * Whether person `w` is let in and waiting for staff: their newest message
- * came after our newest, as kept, and after they were let in and last
- * answered, as timed, as greatest() skips an answer there's none of.
+ * Whether person `w` is let in, or stray, and waiting for staff: their
+ * newest message came after our newest, as kept, and after they were let in
+ * and last answered, as timed, as greatest() skips an answer there's none
+ * of, and a stray number with neither waits.
  */
-const TO_ANSWER = `(w.state = 'let-in'
+const TO_ANSWER = `(w.state IN ('let-in', 'stray')
   AND (SELECT max(m.id) FROM waiting_room_messages m WHERE m.person_id = w.id AND NOT m.ours)
     > coalesce((SELECT max(m.id) FROM waiting_room_messages m WHERE m.person_id = w.id AND m.ours), 0)
-  AND ${THEIRS_AT} > greatest(w.decided_at, w.dealt_at))`;
+  AND ${THEIRS_AT} > coalesce(greatest(w.decided_at, w.dealt_at), '-infinity'))`;
 
 /** Whether person `w` is held and staff have answered them since their newest message, so it's their turn. */
 const WAITS_ON_THEM = `coalesce(w.state = 'held' AND w.dealt_at > ${THEIRS_AT}, false)`;
 
 const COLUMNS = `w.id::int AS id, w.number, w.profile_name AS "profileName", w.came_from AS "cameFrom",
-  w.asked_at AS "askedAt", w.state, w.held_why AS "heldWhy", w.decided_by AS "decidedBy", w.decided_at AS "decidedAt",
+  coalesce(w.asked_at, (SELECT min(m.at) FROM waiting_room_messages m WHERE m.person_id = w.id)) AS "askedAt", w.state, w.held_why AS "heldWhy", w.decided_by AS "decidedBy", w.decided_at AS "decidedAt",
   w.link_sent_at AS "linkSentAt", w.checking_sent_at AS "checkingSentAt", w.entry_id::int AS "entryId",
   w.dealt_by AS "dealtBy", coalesce(${TO_ANSWER}, false) AS "toAnswer", ${WAITS_ON_THEM} AS "waitsOnThem",
   ${THEIRS_AT} AS "theirsAt"`;
@@ -225,7 +227,7 @@ async function checkAndDecide(person: Row): Promise<WaitingState> {
  * A later message from someone let in, which came at `at`: their postcode or
  * email, if it gives one, on the entry they became, which answers it, unless
  * a message before it waits for staff; else it waits for staff in the
- * waiting room, who are emailed it.
+ * waiting room, counted in its notification.
  */
 async function laterMessage(person: Row, number: string, kept: KeptWords, at: Date): Promise<void> {
   const checked = kept.body ? await checkReply(kept.body) : null;
@@ -239,13 +241,6 @@ async function laterMessage(person: Row, number: string, kept: KeptWords, at: Da
     }
     return;
   }
-  const email = waitingRoomCopy.questionEmail;
-  await notifyStaff(
-    email.subject(number),
-    email.body(number, keptInWords(kept), staffLink(WAITING_ROOM_PATH, undefined)),
-    null,
-    "staff-alert",
-  );
 }
 
 /** A message to our number, as the webhook has it: from whom, its ID, when, what it says, and the message of ours it quotes. */
@@ -288,11 +283,12 @@ export async function receiveWaitingRoomMessage(incoming: Incoming): Promise<boo
     // From someone we text, "join" may be a reply about something else, so only the button's message will do.
     if (!endsAsTheButtons(words) && (await textedBefore(number))) return false;
     // Two first messages at once: the second fails here, and WhatsApp sends it again, to find them in it.
-    [person] = await query<Row>(
+    const [{ id }] = await query<{ id: number }>(
       `INSERT INTO waiting_room (number, profile_name, came_from, asked_at) VALUES ($1, $2, $3, $4)
-       RETURNING ${COLUMNS.replaceAll("w.", "")}`,
+       RETURNING id::int AS id`,
       [number, profileName, asked.cameFrom, at],
     );
+    person = (await personBy("w.id", id))!;
     await keepTheirs(person.id, messageId, at, kept);
     await say(person, waitingRoomCopy.texts.welcome);
     return true;
@@ -317,10 +313,49 @@ export async function receiveWaitingRoomMessage(incoming: Incoming): Promise<boo
       if (asksToJoin(words)) await sendLink(person);
       else await laterMessage(person, number, kept, at);
       break;
+    case "stray":
+      await strayMessage(person, words, at);
+      break;
     case "dismissed":
       break;
   }
+  await countWaitingRoom(undefined);
   return true;
+}
+
+/**
+ * A later message from a stray number: if it asks to join, as one from a
+ * new number would, they're welcomed, in the same chat; else it waits for
+ * staff, as its newest message is theirs.
+ */
+async function strayMessage(person: Row, words: string, at: Date): Promise<void> {
+  const asked = asksToJoin(words);
+  if (!asked || (!endsAsTheButtons(words) && (await textedBefore(person.number)))) return;
+  await query("UPDATE waiting_room SET state = 'asked', asked_at = $2, came_from = $3 WHERE id = $1", [
+    person.id,
+    at,
+    asked.cameFrom,
+  ]);
+  await say(person, waitingRoomCopy.texts.welcome);
+}
+
+/**
+ * Keeps a message to our number that answers no text of ours and isn't the
+ * waiting room's (receiveWaitingRoomMessage), from a number not in it, as a
+ * stray chat there, for staff to read and answer. Says whether it was new,
+ * as WhatsApp may send one again.
+ */
+export async function keepStray(incoming: Incoming): Promise<boolean> {
+  const { number, messageId, at, kept, profileName = "" } = incoming;
+  // Two at once: the second's insert finds the first's row.
+  const [{ id }] = await query<{ id: number }>(
+    `INSERT INTO waiting_room (number, profile_name, state) VALUES ($1, $2, 'stray')
+     ON CONFLICT (number) DO UPDATE SET profile_name = waiting_room.profile_name RETURNING id::int AS id`,
+    [number, profileName],
+  );
+  const added = await keepTheirs(id, messageId, at, kept);
+  await countWaitingRoom(undefined);
+  return added;
 }
 
 /** Why staff can't let someone in or dismiss them: they've gone (erased), or there's no link to send. */
@@ -329,16 +364,18 @@ export type DecisionRefusal = "gone" | "no-link";
 /**
  * Lets someone held, or who hasn't replied, in, by staff member `by`: what
  * they gave in the chat, as the check reads it, on the entry they become.
- * Someone decided meanwhile is left as they are.
+ * Someone decided meanwhile, or a stray number, is left as they are.
  */
 export async function letInByStaff(id: number, by: string): Promise<FormResult<DecisionRefusal>> {
   const person = await personBy("w.id", id);
   if (!person) return refused("gone");
-  if (person.state === "let-in" || person.state === "dismissed") return { ok: true };
+  // Decided, or a stray number, which hasn't asked to join.
+  if (person.state !== "held" && person.state !== "asked") return { ok: true };
   if (!(await communityLink())) return refused("no-link");
   const reply = await theirReply(person.id);
   const checked = reply ? await checkReply(reply) : null;
   await letIn(person, by, { postcode: checked?.postcode ?? null, email: checked?.email ?? null });
+  await countWaitingRoom(undefined);
   return { ok: true };
 }
 
@@ -351,6 +388,7 @@ export async function dismiss(id: number, by: string): Promise<FormResult<"gone"
      WHERE id = $1 AND state IN ('asked', 'held')`,
     [id, by, now()],
   );
+  await countWaitingRoom(undefined);
   return { ok: true };
 }
 
@@ -367,16 +405,19 @@ export async function answerWaiting(id: number, body: unknown, by: string): Prom
   if (!person.theirsAt || !inWindow(person.theirsAt)) return { sent: false, reason: "window" };
   if (!(await say(person, toText(doc)))) return { sent: false, reason: "failed" };
   await query("UPDATE waiting_room SET dealt_by = $2, dealt_at = $3 WHERE id = $1", [id, by.toLowerCase(), now()]);
+  await countWaitingRoom(undefined);
   return { sent: true };
 }
 
-/** Marks someone let in as needing nothing more, by staff member `by`. Refused if they've gone. */
+/** Marks someone let in, or a stray number, as needing nothing more, by staff member `by`. Refused if they've gone. */
 export async function nothingToDo(id: number, by: string): Promise<FormResult<"gone">> {
   const [done] = await query(
-    "UPDATE waiting_room SET dealt_by = $2, dealt_at = $3 WHERE id = $1 AND state = 'let-in' RETURNING id",
+    "UPDATE waiting_room SET dealt_by = $2, dealt_at = $3 WHERE id = $1 AND state IN ('let-in', 'stray') RETURNING id",
     [id, by.toLowerCase(), now()],
   );
-  return done ? { ok: true } : refused("gone");
+  if (!done) return refused("gone");
+  await countWaitingRoom(undefined);
+  return { ok: true };
 }
 
 /** Sets the community's link, by staff member `by`, as pasted: refused if it isn't an invite link. */
@@ -447,14 +488,15 @@ export async function waitingRoom(
   const onTab = `${TAB} = $1`;
   const rows = await query<Row & { supporterId: number | null }>(
     `SELECT ${LISTED} WHERE ${onTab}
-     ORDER BY CASE WHEN ${TO_ANSWER} THEN ${THEIRS_AT} ELSE coalesce(w.decided_at, w.asked_at) END DESC, w.id DESC
+     ORDER BY CASE WHEN ${TO_ANSWER} OR w.state = 'stray' THEN ${THEIRS_AT} ELSE coalesce(w.decided_at, w.asked_at) END DESC,
+       w.id DESC
      LIMIT 100`,
     [state],
   );
   const counted = await query<{ state: WaitingState; n: number }>(
     `SELECT ${TAB} AS state, count(*)::int AS n FROM waiting_room w GROUP BY 1`,
   );
-  const counts = { held: 0, "let-in": 0, dismissed: 0, asked: 0 };
+  const counts = { held: 0, "let-in": 0, dismissed: 0, asked: 0, stray: 0 };
   for (const { state: each, n } of counted) counts[each] += n;
   return { people: await withChats(rows), counts };
 }
@@ -479,25 +521,47 @@ export async function joiningReason(supporterId: number): Promise<JoiningReason 
   return { words: await theirReply(person.id), at: person.at };
 }
 
-/** How long after one email of who's held another can go. */
-const HELD_EMAIL_HOURS = 24;
+/**
+ * How many are in To check: those held whom staff haven't answered since
+ * they last wrote, and those let in, or stray, whose newest message waits
+ * for staff (TAB).
+ */
+export async function toCheck(): Promise<number> {
+  const [{ n }] = await query<{ n: number }>(`SELECT count(*)::int AS n FROM waiting_room w WHERE ${TAB} = 'held'`);
+  return n;
+}
+
+/** How long after the waiting room's notification was last emailed it's emailed again, while anyone waits. */
+export const REMIND_HOURS = 12;
+
+const notified = waitingRoomCopy.notification;
+
+/** Everyone in To check, as one notification, counting them. Its page lists them, so it shows no strip. */
+export const waitingRoomWaits = defineKind({
+  kind: "waiting-room",
+  look: async () => (await toCheck()) || null,
+  words: (people) => ({
+    title: notified.title,
+    detail: notified.detail(people),
+    action: notified.action,
+    href: WAITING_ROOM_PATH,
+  }),
+  sweep: (_open, request) => countWaitingRoom(request),
+});
 
 /**
- * Emails staff that people are held in the waiting room, at most once in
- * HELD_EMAIL_HOURS, with a link to it: not those staff have answered, who
- * wait on their answer. `request` is the job's call, for the link. Says
- * whether it emailed.
+ * Counts those in To check: opening the waiting room's notification when
+ * someone first waits, emailed with a link to the site `request` came to;
+ * emailing it again once REMIND_HOURS have passed since it last was, while
+ * anyone still waits; and ending it once nobody does.
  */
-export async function emailHeld(request?: Request): Promise<boolean> {
-  const [{ held }] = await query<{ held: number }>(
-    `SELECT count(*)::int AS held FROM waiting_room w WHERE w.state = 'held' AND NOT ${WAITS_ON_THEM}`,
+export async function countWaitingRoom(request: Request | undefined): Promise<void> {
+  const people = await toCheck();
+  if (!people) return ended("waiting-room", { nothing: true });
+  const [{ last }] = await query<{ last: Date | null }>(
+    `SELECT max(s.sent_at) AS last FROM notifications n JOIN notification_sends s ON s.notification_id = n.id
+     WHERE n.kind = 'waiting-room' AND n.ended_at IS NULL`,
   );
-  if (held === 0) return false;
-  const email = waitingRoomCopy.heldEmail;
-  const [recent] = await query(
-    `SELECT 1 FROM email_sends WHERE purpose = 'staff-alert' AND subject LIKE $1 AND at > $2`,
-    [`%${email.subjectEnd}`, new Date(now().getTime() - HELD_EMAIL_HOURS * 60 * 60 * 1000)],
-  );
-  if (recent) return false;
-  return notifyStaff(email.subject(held), email.body(held, staffLink(WAITING_ROOM_PATH, request)), null, "staff-alert");
+  const due = last !== null && now().getTime() - last.getTime() >= REMIND_HOURS * 60 * 60 * 1000;
+  await notify(waitingRoomWaits, { nothing: true }, { people }, request, { again: due });
 }

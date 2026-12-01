@@ -18,7 +18,7 @@ import { emailProblems } from "./copy";
 import { staffAccount } from "@/lib/problems";
 
 // Every email the site sends goes through sendWith(), whatever it's for:
-// most by send() (sending.server.ts), staff's notifications by notifyStaff()
+// most by send() (sending.server.ts), staff's notifications by emailNotification()
 // (notifications.server.ts). A bounce or complaint is about an address, not about
 // the email that found it out: once an address hard-bounces or complains,
 // nothing is sent to it again until staff unblock it. It goes by Postmark

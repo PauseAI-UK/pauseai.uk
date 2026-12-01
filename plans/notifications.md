@@ -319,34 +319,13 @@ CREATE TABLE notification_settings (
 Each is a few PRs, with its flows in the storyboard, and each PR leaves
 the site working. New words are placeholders until someone writes them.
 
-Watching is done (`docs/domain-concepts.md`, "Watching"), and so are the
-notifications, strips, Dismiss and sidebar counts, with these kinds: a
-politician's address, replies on a mailing or broadcast, an import held,
-a job's run failed or with new problems, letters-inbox mail not
-understood, an event to tag, press finds, and a Gmail disconnected, each
-with one set of words, a title, a line of detail and a button, for its
-email and strip alike (`docs/domain-concepts.md`, "Notifications").
+Watching is done (`docs/domain-concepts.md`, "Watching"), and so is every
+notification: each kind, its strip or sidebar count, Dismiss, and its one
+email to the notification inbox and the staff it's for, each with one set of
+words (`docs/domain-concepts.md`, "Notifications"). Stray WhatsApp messages
+are chats in the waiting room, the "letters-queue" health check is in
+Technical: sending, and `notifyStaff()` is gone. What's left is one PR:
 
-2. **Every notification.** What's left, in two PRs:
-   1. The rest that only email, ending `notifyStaff()`: the broadcasts'
-      templates submitted, approved, rejected, dropping or stopped, a
-      broadcast waiting, held back or giving up, and WhatsApp's account
-      alerts; errors seen; and the two daily letters reports, of mail
-      matching nothing and of supporters' copies bounced.
-   2. What's new: stray messages in the waiting room, its reminder every
-      12 hours, the template quality check, and the "letters-queue"
-      health check.
-
-   Each new kind's words are a title, a line of detail and a button, with
-   extra lines for the email alone, as the built kinds' are. Title and line
-   are short enough for a browser notification, and plain text, with no
-   Markdown. Every email also goes to the notification inbox, as nobody has said yet
-   what they deal with. Each kind has a flow that pictures its email, with
-   who it goes to, and its strip or count; each flow seeds its rows as the
-   site would leave them, watchers and staff accounts too, and the fixture
-   data has open notifications of each kind, so the served site shows
-   them. _Done when_ `notifyStaff()` is gone, and every flow that shows a
-   staff email shows it reaching the right people.
 3. **What you deal with, and what reaches you.** `deals_with`,
    `notification_settings`, Your account and the Accounts column. Someone
    can deal with a category only if they can open the page of every kind
@@ -354,7 +333,3 @@ email and strip alike (`docs/domain-concepts.md`, "Notifications").
    nothing is emailed to someone who couldn't open its page; a category
    nobody with the permission deals with goes to the admins. _Done when_
    nothing emails the notification inbox and `NOTIFICATION_INBOX` is gone.
-4. **Later, each if still wanted.** Discord. Browser notifications, with a
-   table of each browser someone allowed. The sidebar's counts opening a
-   bubble of what waits on that page, as a strip's number does (artboard
-   D3: https://claude.ai/artifact/5Q9xMhu2CbfG9hQM2nth1i#d3).

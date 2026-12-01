@@ -20,6 +20,7 @@ import type { Section } from "./report/frames";
 import {
   messageFrom,
   numberDowngraded,
+  templateQuality,
   postWhatsAppWebhook,
   reactionFrom,
   statusOf,
@@ -691,6 +692,30 @@ test("WhatsApp pauses a template", async ({ page, request, flowDatabase }) => {
   await expect(strips).toContainText(broadcastsCopy.notifications.templatePaused.title("PauseCon doors"));
   await expect(strips).toContainText(broadcastsCopy.notifications.broadcastGaveUp.title("PauseCon doors", "template"));
   await frame(page, "The list, with the template paused and the text stopped");
+});
+
+test("A template's quality drops", async ({ page, request, flowDatabase }) => {
+  story(
+    "A text on an approved template is scheduled. WhatsApp lowers the template's quality score to medium, as some people blocked, reported or didn't read texts on it, and its webhook tells the site. It may pause the template if it drops further.",
+  );
+  addDueText(flowDatabase, "PauseCon doors", staffEmail());
+  await postWhatsAppWebhook(request, BASE, templateQuality("flow_text_1", "YELLOW"));
+  story("Whoever watches a text on it, and the notification inbox, are emailed. The text still sends.");
+  const title = broadcastsCopy.notifications.templateQuality.title("PauseCon doors");
+  const warned = newestEmail((one) => one.Subject === title)!;
+  expect(warned.Cc).toContain(staffEmail());
+  await emailFrame(page, warned, "The email: the template's quality dropped");
+  story("The list of broadcasts says so at its top, with a button to the text, to write it new words.");
+  await logIn(page, flowDatabase);
+  await page.goto(`${BASE}/staff/broadcasts`);
+  const strips = page.getByRole("list", { name: emailPages.notificationStrips.label });
+  await expect(strips).toContainText(title);
+  await frame(page, "The list, with the template's quality dropped");
+  story("WhatsApp's score goes back to high. The warning goes by itself.");
+  await postWhatsAppWebhook(request, BASE, templateQuality("flow_text_1", "GREEN", "YELLOW"));
+  await reload(page);
+  await expect(strips).toBeHidden();
+  await frame(page, "The list, the warning gone");
 });
 
 test("WhatsApp lowers our number's limit", async ({ page, request, flowDatabase }) => {

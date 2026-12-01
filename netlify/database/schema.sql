@@ -3023,7 +3023,7 @@ CREATE TABLE public.waiting_room (
     number public.phone NOT NULL,
     profile_name text DEFAULT ''::text NOT NULL,
     came_from text,
-    asked_at timestamp with time zone NOT NULL,
+    asked_at timestamp with time zone,
     state text DEFAULT 'asked'::text NOT NULL,
     held_why text,
     decided_by text,
@@ -3033,11 +3033,12 @@ CREATE TABLE public.waiting_room (
     entry_id bigint,
     dealt_by text,
     dealt_at timestamp with time zone,
+    CONSTRAINT waiting_room_asked CHECK (((state = 'stray'::text) = (asked_at IS NULL))),
     CONSTRAINT waiting_room_came_from_check CHECK ((came_from ~ '^[a-z0-9-]{1,40}$'::text)),
     CONSTRAINT waiting_room_check CHECK (((state = ANY (ARRAY['let-in'::text, 'dismissed'::text])) = (decided_at IS NOT NULL))),
     CONSTRAINT waiting_room_check1 CHECK (((dealt_by IS NULL) OR (dealt_at IS NOT NULL))),
     CONSTRAINT waiting_room_dealt_by_check CHECK ((dealt_by = lower(dealt_by))),
-    CONSTRAINT waiting_room_state_check CHECK ((state = ANY (ARRAY['asked'::text, 'held'::text, 'let-in'::text, 'dismissed'::text])))
+    CONSTRAINT waiting_room_state_check CHECK ((state = ANY (ARRAY['stray'::text, 'asked'::text, 'held'::text, 'let-in'::text, 'dismissed'::text])))
 );
 
 --

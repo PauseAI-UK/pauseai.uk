@@ -6,7 +6,7 @@ import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
 import { notifications } from "@/tests/notifications";
 import { createBroadcastDraft } from "./drafts.server";
-import { applyTemplateStatus, checkTemplates } from "./whatsapp-templates.server";
+import { applyTemplateQuality, applyTemplateStatus, checkTemplates } from "./whatsapp-templates.server";
 import { broadcastProblems, broadcastsCopy } from "./copy";
 
 const words = broadcastsCopy.notifications.templateRejectedWhy;
@@ -126,6 +126,39 @@ describeWithDatabase("what WhatsApp decides of our templates", () => {
     expect((await stateOf(id)).status).toBe("disabled");
     expect(await applyTemplateStatus("march_1", "REINSTATED", null)).toBe(true);
     expect((await stateOf(id)).status).toBe("approved");
+  });
+
+  it("tells the texts' watchers when a template's quality drops, afresh each time, till it's high again or paused", async () => {
+    const sent = notifications();
+    const id = await template("march", "approved");
+    const text = await draftOn(id);
+    await query("INSERT INTO staff_accounts (email, added_by) VALUES ('sam@pauseai.uk', 'test')");
+    await query("INSERT INTO watchers (mailing_id, email, why) VALUES ($1, 'sam@pauseai.uk', 'scheduled')", [text]);
+    const open = () =>
+      query<{ quality: string }>(
+        "SELECT facts->>'quality' AS quality FROM notifications WHERE kind = 'template-quality' AND ended_at IS NULL",
+      );
+    const quality = broadcastsCopy.notifications.templateQuality;
+    // Pending, or a template it doesn't know, changes nothing.
+    expect(await applyTemplateQuality("march_1", "UNKNOWN")).toBe(false);
+    expect(await applyTemplateQuality("other_1", "RED")).toBe(false);
+    expect(await applyTemplateQuality("march_1", "YELLOW")).toBe(true);
+    expect(sent.map((email) => [email.Subject, email.Cc])).toEqual([[quality.title("march"), "sam@pauseai.uk"]]);
+    expect(sent[0]!.TextBody).toContain(quality.detail(false));
+    expect(sent[0]!.TextBody).toContain(
+      `${broadcastsCopy.notifications.seeBroadcast}: https://pauseai.uk/staff/broadcasts/${text}`,
+    );
+    // Lower again: emailed again, the one before ended.
+    expect(await applyTemplateQuality("march_1", "RED")).toBe(true);
+    expect(sent[1]!.TextBody).toContain(quality.detail(true));
+    expect(await open()).toEqual([{ quality: "RED" }]);
+    // High again: it ends.
+    expect(await applyTemplateQuality("march_1", "GREEN")).toBe(true);
+    expect(await open()).toEqual([]);
+    // Paused while low: the stop takes over.
+    await applyTemplateQuality("march_1", "RED");
+    expect(await applyTemplateStatus("march_1", "PAUSED", null)).toBe(true);
+    expect(await open()).toEqual([]);
   });
 
   it("asks WhatsApp only while a template waits or a text is to go, and applies what it says", async () => {

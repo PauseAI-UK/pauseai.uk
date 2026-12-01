@@ -27,6 +27,16 @@ export const templateStatus = (name: string, event: string, reason = "NONE") =>
     reason,
   });
 
+/** WhatsApp's new quality score for a template, by the name it has it by: GREEN, YELLOW, RED or UNKNOWN. */
+export const templateQuality = (name: string, score: string, before = "GREEN") =>
+  webhook("message_template_quality_update", {
+    previous_quality_score: before,
+    new_quality_score: score,
+    message_template_id: 1,
+    message_template_name: name,
+    message_template_language: "en_GB",
+  });
+
 /** WhatsApp lowering our number's limit on how many people it can text a day, for its quality. */
 export const numberDowngraded = () =>
   webhook("phone_number_quality_update", {

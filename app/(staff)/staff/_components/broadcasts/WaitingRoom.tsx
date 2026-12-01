@@ -7,6 +7,7 @@ import { staffTime } from "@/lib/staff-time";
 import { cameFromWords, waitingRoomCopy } from "@/lib/broadcasts/waiting-room-copy";
 import { kindWords } from "@/lib/broadcasts/whatsapp-messages";
 import { WAITING_ROOM_PATH, WAITING_STATES, type WaitingState } from "@/lib/broadcasts/waiting-room";
+import type { Waiting } from "@/lib/email/notification-kinds";
 import type { CommunityLink, DecisionRefusal, WaitingPerson } from "@/lib/broadcasts/waiting-room.server";
 import CommunityLinkForm from "./CommunityLinkForm";
 import WaitingAnswer, { type WaitingAnswerActions } from "./WaitingAnswer";
@@ -44,7 +45,7 @@ function Decided({ person }: { person: WaitingPerson }) {
   );
 }
 
-/** Let in and Dismiss, for someone held or who hasn't replied. */
+/** Let in and Dismiss, for someone held or who hasn't replied; not a stray number, which hasn't asked to join. */
 function Buttons({ person, actions }: { person: WaitingPerson; actions: WaitingRoomActions }) {
   return (
     <>
@@ -76,7 +77,8 @@ function replyLine(person: WaitingPerson): string {
   const said = person.messages
     .slice(since)
     .filter((message) => !message.ours)
-    .slice(person.toAnswer ? 0 : 1)
+    // Not the message that asked to join; a stray number's first is what it said.
+    .slice(person.toAnswer || person.state === "stray" ? 0 : 1)
     .map((message) => [kindWords(message.kind), message.body].filter(Boolean).join(" "))
     .join(" ");
   if (!said) return copy.noReply;
@@ -121,13 +123,16 @@ function Person({ person, actions }: { person: WaitingPerson; actions: WaitingRo
         <WaitingAnswer
           person={person}
           actions={actions}
-          decide={!person.decidedAt && <Buttons person={person} actions={actions} />}
+          decide={
+            (person.state === "held" || person.state === "asked") && <Buttons person={person} actions={actions} />
+          }
         >
           {person.state === "held" && (
             <p className={styles.why}>
               <strong>{copy.heldWhy}:</strong> {person.heldWhy ?? copy.heldUnasked}
             </p>
           )}
+          {person.state === "stray" && <p className={styles.why}>{copy.strayWhy}</p>}
           {person.decidedAt && <Decided person={person} />}
           {person.state === "let-in" && !person.linkSentAt && <p className={styles.quiet}>{copy.linkNotSent}</p>}
         </WaitingAnswer>
@@ -184,11 +189,18 @@ export default function WaitingRoom({
   state,
   people,
   counts,
+  waiting,
   actions,
 }: {
   state: WaitingState;
   people: WaitingPerson[];
   counts: Record<WaitingState, number>;
+  /**
+   * How many wait on the waiting room for the viewer and for others, as the
+   * sidebar counts them: those to check are counted in orange if any are the
+   * viewer's, else grey. None, as in the gallery, is the viewer's.
+   */
+  waiting?: Waiting;
   actions: WaitingRoomActions;
 }) {
   const tabs = WAITING_STATES.map((key) => ({
@@ -197,6 +209,7 @@ export default function WaitingRoom({
     href: key === "held" ? WAITING_ROOM_PATH : `${WAITING_ROOM_PATH}?show=${key}`,
     // Only those to check are counted, as they wait for staff; none, no count.
     badge: key === "held" ? counts.held || undefined : undefined,
+    badgeTone: !waiting || waiting.yours > 0 ? ("orange" as const) : ("grey" as const),
   }));
   return (
     <>
