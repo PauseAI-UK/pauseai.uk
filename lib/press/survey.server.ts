@@ -1,7 +1,6 @@
 import "server-only";
 import { JOBS } from "@/lib/import-runs";
 import type { PressSurveyResult } from "@/lib/import-run-types";
-import { notifyStaff, staffLink } from "@/lib/email/notifications.server";
 import { alertStaffOfRun } from "@/lib/email/job-notifications.server";
 import { now } from "@/lib/now";
 import { config } from "@/lib/server/config.server";
@@ -14,7 +13,8 @@ import { articleAddress, searchNews } from "@/lib/server/outside-services/google
 import { newsPage } from "@/lib/server/outside-services/news-pages.server";
 import { OutsideFailure } from "@/lib/server/outside-services/outside-failure.server";
 import { publicText } from "@/lib/problems";
-import { pressCopy, pressProblems } from "./copy";
+import { pressProblems } from "./copy";
+import { countPressFinds } from "./find-notifications.server";
 import { MOST_READS } from "./finds";
 import { mediumOf } from "./medium";
 import { excerpts, LEAST_ARTICLE, type Page, readPage } from "./page";
@@ -357,23 +357,16 @@ function decide({
   return !(judgement?.verdict === "not ours" && !namesUs(title, [...PEOPLE.uk, ...PEOPLE.global]) && tier >= 3);
 }
 
-/** Emails the notification inbox about the finds waiting that it hasn't been told of; how many. */
+/**
+ * Marks the finds waiting that staff haven't been told of as told, and
+ * counts those waiting into their notification (countPressFinds), which
+ * tells them; how many it marked.
+ */
 async function tellStaff(request: Request | undefined): Promise<number> {
-  const finds = await query<{ outlet: string; title: string; url: string }>(
-    `UPDATE press_finds SET notified_at = now() WHERE state = 'waiting' AND notified_at IS NULL
-     RETURNING COALESCE(outlet_name, '') AS outlet, title, COALESCE(url, google_link) AS url`,
+  const finds = await query(
+    "UPDATE press_finds SET notified_at = now() WHERE state = 'waiting' AND notified_at IS NULL RETURNING 1",
   );
-  if (finds.length === 0) return 0;
-  const words = pressCopy.waitingEmail;
-  await notifyStaff(
-    words.subject(finds.length),
-    words.body({
-      finds: finds.map((find) => ({ ...find, outlet: find.outlet || hostOf(find.url) })),
-      link: staffLink("/staff/press", request),
-    }),
-    null,
-    "staff-report",
-  );
+  await countPressFinds(request);
   return finds.length;
 }
 

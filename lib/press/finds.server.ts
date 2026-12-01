@@ -1,4 +1,5 @@
 import "server-only";
+import { countPressFinds } from "./find-notifications.server";
 import { changedFields } from "@/lib/field-changes";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
@@ -207,7 +208,7 @@ async function decidable(id: number, db: Queryable): Promise<Find | undefined> {
  * it's neither, as someone added it since the page loaded.
  */
 export async function addFind(id: number, by: string): Promise<boolean> {
-  return transaction(async (db) => {
+  const added = await transaction(async (db) => {
     const find = await decidable(id, db);
     if (!find) return false;
     const outletId = await outletNamed(find.outlet, db);
@@ -225,6 +226,8 @@ export async function addFind(id: number, by: string): Promise<boolean> {
     await logChange(by, "add press find", { findId: id, coverageId, title: find.title, article: find.url }, db);
     return true;
   });
+  if (added) await countPressFinds(undefined);
+  return added;
 }
 
 /**
@@ -257,7 +260,7 @@ export async function editFind(id: number, edit: PieceEdit, by: string): Promise
 
 /** Removes a waiting find: it's kept, as not ours, so it's never found again as new. False if it isn't waiting, as someone decided it since the page loaded. */
 export async function turnDownFind(id: number, by: string): Promise<boolean> {
-  return transaction(async (db) => {
+  const turnedDown = await transaction(async (db) => {
     const [find] = await query<{ title: string }>(
       `UPDATE press_finds SET state = 'not ours', decided_by = $2, decided_at = now()
        WHERE id = $1 AND state = 'waiting' RETURNING title`,
@@ -268,6 +271,8 @@ export async function turnDownFind(id: number, by: string): Promise<boolean> {
     await logChange(by, "remove press find", { findId: id, title: find.title }, db);
     return true;
   });
+  if (turnedDown) await countPressFinds(undefined);
+  return turnedDown;
 }
 
 /** What staff set of a piece on /press. */

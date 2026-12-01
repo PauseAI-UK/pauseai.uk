@@ -16,7 +16,7 @@ import { notifyStaff } from "./notifications.server";
 type About = { blockedAddress: string } | { mailing: number } | { lumaEvent: string } | { job: ImportJob };
 
 /** What a notification holds that no table does: a job's name, and counts. */
-type Facts = { job?: ImportJob; replies?: number };
+type Facts = { job?: ImportJob; replies?: number; finds?: number };
 
 /** An open notification, as a kind's code reads it. */
 export type OpenNotification = {

@@ -16,6 +16,7 @@ import { mailingReplies } from "@/lib/mailings/reply-notifications.server";
 import { importHeld } from "@/lib/politicians/import-notifications.server";
 import { lettersNotUnderstood } from "./inbox-notifications.server";
 import { eventUntagged } from "@/lib/events/tag-notifications.server";
+import { pressFinds } from "@/lib/press/find-notifications.server";
 
 const JOB = "send-mailings";
 
@@ -58,6 +59,7 @@ export async function runSending(startedBy: string, request?: Request): Promise<
         jobProblems,
         lettersNotUnderstood,
         eventUntagged,
+        pressFinds,
       ],
       request,
     );

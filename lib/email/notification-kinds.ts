@@ -18,7 +18,7 @@ type NotificationKind = {
   mustReach: boolean;
   page: StaffPageId;
   /** The fact that says how many things one counts in the sidebar, where it's more than one. */
-  counts?: "replies";
+  counts?: "replies" | "finds";
 };
 
 export const NOTIFICATION_KINDS = {
@@ -46,6 +46,8 @@ export const NOTIFICATION_KINDS = {
   "letters-not-understood": { category: "letters", sort: "news", red: false, mustReach: false, page: "emails" },
   /** An event of ours the Luma import couldn't tell how to tag, for someone to tag on Luma. */
   "event-untagged": { category: "events", sort: "to do", red: false, mustReach: false, page: "events" },
+  /** The press survey's finds waiting for staff to judge. */
+  "press-finds": { category: "press", sort: "to do", red: false, mustReach: false, page: "press", counts: "finds" },
   /** A body's import of its members held for staff to apply or discard. */
   "import-held": { category: "letters", sort: "to do", red: false, mustReach: false, page: "import" },
   /** A scheduled job's newest run failed. */
