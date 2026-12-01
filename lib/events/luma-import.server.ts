@@ -24,7 +24,7 @@ import { getEventHosts, type EventHost } from "@/lib/server/outside-services/lum
 import { type EventGuest, listEventGuests } from "@/lib/server/outside-services/luma-guests.server";
 import { keptError, problem } from "@/lib/server/problems.server";
 import { withNumbersRead, type NumbersRead } from "@/lib/phone";
-import { eventProblems } from "./copy";
+import { eventProblems } from "./sent-copy";
 import { isGuestStatus } from "./guests";
 import { outsideId } from "@/lib/problems";
 

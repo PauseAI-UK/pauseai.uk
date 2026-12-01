@@ -9,7 +9,7 @@ import type { KeptError } from "@/lib/server/problems.server";
 import { runJob } from "@/lib/jobs/jobs.server";
 import { ANOTHER_RUNNING } from "@/lib/jobs/job-run.server";
 import { importLuma } from "./luma-import.server";
-import { eventProblems } from "./copy";
+import { eventProblems } from "./sent-copy";
 import { outsideId } from "@/lib/problems";
 import { supporterProblems } from "@/lib/supporters/copy";
 

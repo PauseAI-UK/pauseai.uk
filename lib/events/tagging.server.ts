@@ -4,7 +4,7 @@ import { tagsForEvent, type EventToTag } from "./tags";
 import { query, type Queryable } from "@/lib/server/db.server";
 import { orFallback } from "@/lib/server/outside-services/fallback.server";
 import { applyEventTag, listEventTags } from "@/lib/server/outside-services/luma-calendar.server";
-import { eventProblems } from "./copy";
+import { eventProblems } from "./sent-copy";
 import { publicText } from "@/lib/problems";
 
 // Tags our upcoming events on Luma, during the Luma import. Each event is

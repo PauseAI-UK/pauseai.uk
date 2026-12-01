@@ -9,7 +9,7 @@ import { EVENTS_PAGE_SIZE } from "./list";
 import { eventsSearch } from "./list-search";
 import { assignRuleOwners, ownerEmails, setEventDoc, setEventOwner } from "./staff-events.server";
 import { eventsPage } from "./list-page.server";
-import { eventsCopy } from "./copy";
+import { eventEmailsCopy } from "./sent-copy";
 
 type Sent = { From: string; To: string; Cc?: string; ReplyTo?: string; Subject: string; TextBody: string; Tag: string };
 
@@ -199,7 +199,7 @@ describeWithDatabase("staff events", () => {
     await addStaff("jo@pauseai.uk", "sean@pauseai.uk", "joseph@pauseai.uk");
     await addEvent("evt-1", "2026-11-10T18:00:00Z");
     const body = (owner: string, previous: string | null, by: string) =>
-      eventsCopy.events.ownerEmail.body({
+      eventEmailsCopy.ownerEmail.body({
         events: [{ name: "Event evt-1", when: "Tue 10 Nov 2026, 18:00", url: "https://luma.com/evt-1" }],
         owner,
         previous,
@@ -214,7 +214,7 @@ describeWithDatabase("staff events", () => {
     expect(sent).toEqual([
       expect.objectContaining({
         To: "sean@pauseai.uk",
-        Subject: eventsCopy.events.ownerEmail.subject(1, "Event evt-1", "sean@pauseai.uk"),
+        Subject: eventEmailsCopy.ownerEmail.subject(1, "Event evt-1", "sean@pauseai.uk"),
         TextBody: body("sean@pauseai.uk", null, "jo@pauseai.uk"),
         Tag: "staff-alert",
       }),
@@ -283,7 +283,7 @@ describeWithDatabase("staff events", () => {
     expect(sent).toEqual([
       expect.objectContaining({
         To: "jo@pauseai.uk",
-        Subject: eventsCopy.events.ownerEmail.subject(1, "Event evt-1", "jo@pauseai.uk"),
+        Subject: eventEmailsCopy.ownerEmail.subject(1, "Event evt-1", "jo@pauseai.uk"),
       }),
     ]);
     expect(sent[0].TextBody).toContain("You took it on");
@@ -370,8 +370,8 @@ describeWithDatabase("staff events", () => {
 
     await ownerEmails(given);
     expect(sent.map((email) => [email.To, email.Subject])).toEqual([
-      ["joseph@pauseai.uk", eventsCopy.events.ownerEmail.subject(2, "Event evt-london", "joseph@pauseai.uk")],
-      ["sean@pauseai.uk", eventsCopy.events.ownerEmail.subject(2, "Event evt-oxford", "sean@pauseai.uk")],
+      ["joseph@pauseai.uk", eventEmailsCopy.ownerEmail.subject(2, "Event evt-london", "joseph@pauseai.uk")],
+      ["sean@pauseai.uk", eventEmailsCopy.ownerEmail.subject(2, "Event evt-oxford", "sean@pauseai.uk")],
     ]);
     expect(sent[0].TextBody).toContain("https://luma.com/evt-london-2");
     // For several, the events page filtered to the owner.

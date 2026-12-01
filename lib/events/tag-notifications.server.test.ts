@@ -6,6 +6,7 @@ import { query } from "@/lib/server/db.server";
 import { eventUntagged, notifyUntagged } from "./tag-notifications.server";
 import { LUMA_CALENDAR_MANAGE_URL } from "./tagging.server";
 import { eventsCopy } from "./copy";
+import { eventEmailsCopy } from "./sent-copy";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -31,7 +32,7 @@ describeWithDatabase("events to tag", () => {
     await addEvent("mystery", "A mystery", null);
     await notifyUntagged([{ id: "kent" }, { id: "mystery" }]);
     await notifyUntagged([{ id: "kent" }]);
-    const copy = eventsCopy.events.untagged;
+    const copy = eventEmailsCopy.untagged;
     expect(sent.map((email) => email.Subject)).toEqual([copy.title("Kent flyering"), copy.title("A mystery")]);
     expect(sent[0].TextBody).toContain("Tunbridge Wells");
     expect(sent[0].TextBody).toContain("https://luma.com/kent");
