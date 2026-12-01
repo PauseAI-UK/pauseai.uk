@@ -1,0 +1,16 @@
+/* The ticks, each with what it opens under it, then Save. */
+.form {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.permission {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.opens {
+  color: var(--text-secondary);
+  font-size: var(--note-font-size);
+}

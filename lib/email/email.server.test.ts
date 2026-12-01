@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { addAdmin } from "@/tests/notifications";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import {
@@ -102,7 +103,8 @@ describeWithDatabase("send", () => {
   });
 
   it("tells staff, once, when Postmark refuses a politician's address", async () => {
-    vi.stubEnv("NOTIFICATION_INBOX", "notifications@pauseai.uk");
+    // The admin is told, as nobody deals with letters.
+    await addAdmin();
     vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
     const mp = await addTestMp();
     const [{ email }] = await query<{ email: string }>("SELECT email FROM notable_people WHERE id = $1", [mp]);

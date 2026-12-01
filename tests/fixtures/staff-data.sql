@@ -21,18 +21,30 @@
 
 -- Besides the migration's admin: Jo, who may see supporters, logged in on
 -- two devices, one session kept; Samuel, who last logged in two days ago
--- and whose link since then expired unused; and an account alone, who has
--- never logged in. The audit log has another, removed last month.
-INSERT INTO staff_accounts (email, permissions, added_by, added_at, last_login_at, last_seen_at) VALUES
-  ('jo@pauseai.uk', '{supporters}', 'admin@pauseai.uk', now() - interval '100 days', now() - interval '3 hours', now() - interval '20 minutes'),
-  ('samuel.whitlock@pauseai.uk', '{}', 'admin@pauseai.uk', now() - interval '100 days', now() - interval '2 days', now() - interval '2 days'),
-  ('policy@pauseai.uk', '{}', 'admin@pauseai.uk', now() - interval '6 days', NULL, NULL);
+-- and whose link since then expired unused; each named by their Google
+-- account; and an account alone, who has never logged in, so has no name.
+-- The audit log has another, removed last month.
+INSERT INTO staff_accounts (email, name, permissions, added_by, added_at, last_login_at, last_seen_at) VALUES
+  ('jo@pauseai.uk', 'Jo Bloggs', '{supporters}', 'admin@pauseai.uk', now() - interval '100 days', now() - interval '3 hours', now() - interval '20 minutes'),
+  ('samuel.whitlock@pauseai.uk', 'Samuel Whitlock', '{}', 'admin@pauseai.uk', now() - interval '100 days', now() - interval '2 days', now() - interval '2 days'),
+  ('policy@pauseai.uk', NULL, '{}', 'admin@pauseai.uk', now() - interval '6 days', NULL, NULL);
 INSERT INTO staff_sessions (token_hash, email, created_at, expires_at, remember, user_agent) VALUES
   ('seed-session-jo-kept', 'jo@pauseai.uk', now() - interval '3 days', now() + interval '27 days', true,
    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15'),
   ('seed-session-jo-phone', 'jo@pauseai.uk', now() - interval '3 hours', now() + interval '21 hours', false,
    'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36'),
   ('seed-session-jo-old', 'jo@pauseai.uk', now() - interval '20 days', now() - interval '19 days', false, NULL);
+
+-- Who's on All for what, besides the admin, whom the migration put on All
+-- for everything: Jo for broadcasts and supporters, Samuel for letters and
+-- press. Jo has asked not to be emailed about supporters.
+INSERT INTO deals_with (email, category) VALUES
+  ('jo@pauseai.uk', 'broadcasts'),
+  ('jo@pauseai.uk', 'supporters'),
+  ('samuel.whitlock@pauseai.uk', 'letters'),
+  ('samuel.whitlock@pauseai.uk', 'press');
+INSERT INTO not_emailed (email, category) VALUES
+  ('jo@pauseai.uk', 'supporters');
 
 -- ---------------------------------------------------------- politicians
 

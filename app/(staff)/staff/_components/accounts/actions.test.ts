@@ -5,7 +5,14 @@ import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { query } from "@/lib/server/db.server";
 import { connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
-import { disconnectMyGmail, endStaffSessionsNow, removeStaffAccountNow, saveStaffAccountNow } from "./actions";
+import {
+  disconnectMyGmail,
+  endStaffSessionsNow,
+  removeStaffAccountNow,
+  saveStaffAccountNow,
+  setMyDealsWith,
+  setMyEmailSettings,
+} from "./actions";
 
 vi.mock("next/headers", () => import("@/tests/next-headers"));
 // revalidatePath needs a Next request; here it only needs to have been asked.
@@ -34,6 +41,9 @@ describeWithDatabase("staff accounts' Server Actions", () => {
       () => removeStaffAccountNow(form({ email: "x@pauseai.uk" })),
       () => saveStaffAccountNow(form({ email: "jo@pauseai.uk", "permission:admin": "on" })),
       () => endStaffSessionsNow(form({ email: "jo@pauseai.uk" })),
+      () => saveStaffAccountNow(form({ email: "jo@pauseai.uk", dealsWith: "on", "category:press": "on" })),
+      () => setMyDealsWith(form({ "category:press": "on" })),
+      () => setMyEmailSettings(form({ "email:press": "nothing" })),
     ];
     for (const attempt of attempts) expect(await expectRedirect(attempt)).toBe("/staff/login");
     expect(await query("SELECT email, permissions FROM staff_accounts")).toEqual([
@@ -104,5 +114,63 @@ describeWithDatabase("staff accounts' Server Actions", () => {
     expect(await expectRedirect(disconnectMyGmail)).toBe("/staff/me?gmail=disconnected");
     expect(await gmailAccounts()).toEqual([]);
     expect(revalidatePath).toHaveBeenCalledWith("/staff/me");
+  });
+
+  it("saveStaffAccountNow sets what a row's account deals with too, when its form says, unless the change was refused", async () => {
+    await saveStaffAccount("sam@pauseai.uk", [], "a");
+    await saveStaffAccount("jo@pauseai.uk", ["admin"], "a");
+    const deals = () => query("SELECT email, category FROM deals_with ORDER BY email, category");
+    // Unchanged permissions, new categories.
+    expect(
+      await expectRedirect(() =>
+        saveStaffAccountNow(form({ email: "sam@pauseai.uk", dealsWith: "on", "category:press": "on" })),
+      ),
+    ).toBe("/staff/accounts");
+    // A permission given, and a category it allows.
+    expect(
+      await expectRedirect(() =>
+        saveStaffAccountNow(
+          form({
+            email: "sam@pauseai.uk",
+            "permission:supporters": "on",
+            dealsWith: "on",
+            "category:broadcasts": "on",
+          }),
+        ),
+      ),
+    ).toBe("/staff/accounts");
+    expect(await deals()).toEqual([{ email: "sam@pauseai.uk", category: "broadcasts" }]);
+    // Refused, as the last admin's: nothing changes, not even what they deal with.
+    expect(
+      await expectRedirect(() =>
+        saveStaffAccountNow(form({ email: "jo@pauseai.uk", dealsWith: "on", "category:press": "on" })),
+      ),
+    ).toBe("/staff/accounts?notice=last-admin");
+    // Without the form saying, what they deal with stays.
+    expect(
+      await expectRedirect(() => saveStaffAccountNow(form({ email: "sam@pauseai.uk", "permission:supporters": "on" }))),
+    ).toBe("/staff/accounts");
+    expect(await deals()).toEqual([{ email: "sam@pauseai.uk", category: "broadcasts" }]);
+    expect(await query("SELECT actor FROM audit_log WHERE action = 'set deals with'")).toEqual([
+      { actor: "jo@pauseai.uk" },
+      { actor: "jo@pauseai.uk" },
+    ]);
+  });
+
+  it("setMyDealsWith and setMyEmailSettings set your own, and redraw the pages", async () => {
+    expect(await setMyDealsWith(form({ "category:letters": "on", "category:events": "on" }))).toEqual({ ok: true });
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
+    expect(await setMyEmailSettings(form({ "email:letters": "nothing", "email:press": "everything" }))).toEqual({
+      ok: true,
+    });
+    expect(revalidatePath).toHaveBeenCalledWith("/staff/me");
+    expect(await query("SELECT category FROM deals_with WHERE email = 'jo@pauseai.uk' ORDER BY category")).toEqual([
+      { category: "events" },
+      { category: "letters" },
+    ]);
+    expect(await query("SELECT category, by_email FROM notification_settings ORDER BY category")).toEqual([
+      { category: "letters", by_email: "nothing" },
+      { category: "press", by_email: "everything" },
+    ]);
   });
 });

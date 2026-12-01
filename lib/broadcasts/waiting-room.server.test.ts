@@ -44,7 +44,6 @@ let said: { to: string; words: string }[];
 let refusing: boolean;
 
 beforeEach(() => {
-  sent = notifications();
   vi.stubEnv("WHATSAPP_TOKEN", "token");
   vi.stubEnv("WHATSAPP_ACCOUNT_ID", "fixture-account");
   vi.stubEnv("ANTHROPIC_API_KEY", "key");
@@ -118,6 +117,10 @@ async function asksAndReplies(reply: string) {
 
 describeWithDatabase("the waiting room", () => {
   useTestDatabase();
+  // After the database is emptied, so it keeps the admin notifications() adds.
+  beforeEach(async () => {
+    sent = await notifications();
+  });
 
   it("welcomes a message asking to join, keeping where they came from and their name", async () => {
     expect(await receiveWaitingRoomMessage(from(JOIN))).toBe(true);
@@ -341,6 +344,10 @@ describeWithDatabase("the waiting room", () => {
 
 describeWithDatabase("staff in the waiting room", () => {
   useTestDatabase();
+  // After the database is emptied, so it keeps the admin notifications() adds.
+  beforeEach(async () => {
+    sent = await notifications();
+  });
 
   const janeId = async () => (await query<{ id: number }>("SELECT id::int AS id FROM waiting_room"))[0].id;
 
@@ -541,6 +548,10 @@ describeWithDatabase("staff in the waiting room", () => {
 
 describeWithDatabase("a stray message, answering no text and not asking to join", () => {
   useTestDatabase();
+  // After the database is emptied, so it keeps the admin notifications() adds.
+  beforeEach(async () => {
+    sent = await notifications();
+  });
 
   const KIM = "+447700900789";
   /** A message from Kim, who isn't in the waiting room. */

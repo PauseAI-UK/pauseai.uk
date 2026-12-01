@@ -30,22 +30,15 @@ describe("config", () => {
   it("gives every address trimmed and lowercased, and none where it's unset or blank", () => {
     vi.stubEnv("POLICY_INBOX", " Policy@Example.org ");
     vi.stubEnv("LETTERS_INBOX", "Letters@Example.org");
-    vi.stubEnv("NOTIFICATION_INBOX", "alerts@example.org");
     vi.stubEnv("TEST_MP_EMAIL", "Test-MP@Example.org\n");
-    expect([config.policyInbox, config.lettersInbox, config.notificationInbox, config.testMpEmail]).toEqual([
+    expect([config.policyInbox, config.lettersInbox, config.testMpEmail]).toEqual([
       "policy@example.org",
       "letters@example.org",
-      "alerts@example.org",
       "test-mp@example.org",
     ]);
     vi.stubEnv("POLICY_INBOX", "  ");
     vi.stubEnv("LETTERS_INBOX", "");
-    vi.stubEnv("NOTIFICATION_INBOX", undefined);
-    expect([config.policyInbox, config.lettersInbox, config.notificationInbox]).toEqual([
-      undefined,
-      undefined,
-      undefined,
-    ]);
+    expect([config.policyInbox, config.lettersInbox]).toEqual([undefined, undefined]);
   });
 
   it("gives the mail domains, or ours where they're unset", () => {

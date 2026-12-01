@@ -1,38 +1,3 @@
-/* A row's permissions, by name, and its Edit button beside them, on one line. */
-.permissionsCell {
-  display: flex;
-  white-space: nowrap;
-  gap: var(--space-2) var(--space-3);
-  align-items: center;
-}
-
-/* The edit bubble's form: the boxes, then Save and Cancel, side by side under them. */
-.editor {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.buttons {
-  display: flex;
-  gap: var(--space-2);
-}
-
-/* The form's checkboxes, one above the other, so the column is as wide as the
-   longest name: boxes that wrap would leave it as wide as both side by side. */
-.boxes {
-  display: grid;
-  gap: var(--space-2);
-  justify-items: start;
-}
-
-/* How many sessions a row has open, and the button beside it that ends them, on one line. */
-.sessions {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-  white-space: nowrap;
-}
-
 /* In Add staff's box: its label, the address of someone to add with Add
    beside it, and under them why it can't be. */
 .add {
@@ -64,27 +29,14 @@
   min-width: 0;
 }
 
-/* What each permission opens, under its heading: its name in bold, and
-   beside it, what it opens, a row each, lined up in two columns. */
-.permissions {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--space-2) var(--space-3);
-  max-width: var(--staff-measure);
-  margin: 0 0 var(--space-4);
-  color: var(--text-secondary);
-  font-size: var(--text-sm);
-}
-
-.permissions > div {
-  display: contents;
-}
-
-.permissions dt {
-  color: var(--text);
+/* A row's name, or address where it has none, the link to their page. */
+.who {
   font-weight: 600;
 }
 
-.permissions dd {
-  margin: 0;
+/* A row's permissions, or what they're notified about, wrapping in a narrow column. */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
 }

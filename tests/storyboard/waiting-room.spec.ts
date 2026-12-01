@@ -10,7 +10,7 @@ import { postWhatsAppWebhook } from "../whatsapp-webhooks";
 import { emailFrame } from "./email-frame";
 import { logIn } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
-import { TO_NOTIFICATIONS } from "./staff-inboxes";
+import { ADMIN, sentTo } from "./staff-inboxes";
 import { fakeTurnstile } from "./turnstile-steps";
 import { newestText, OUR_CHAT, textFrame } from "./whatsapp-steps";
 import { BASE, expect, frame, story, test } from "./fixtures";
@@ -263,16 +263,14 @@ test("A message that answers nothing", async ({ page: browser, request, flowData
 // The menu's counts are in the sidebar, which a phone folds away.
 test("Staff told someone waits", { tag: "@desktop-only" }, async ({ page: browser, request, flowDatabase }) => {
   story(
-    'Lee asks to join, then answers only "hi". The check holds it. Nobody was waiting, so the notification inbox is emailed, once, that someone is.',
+    'Lee asks to join, then answers only "hi". The check holds it. Nobody was waiting, so the admins, as nobody deals with supporters, are emailed, once, that someone is.',
   );
   await messageUs(request, "447700900328", "Lee", "Hi PauseAI UK, I'd like to join (footer)", -15);
   await messageUs(request, "447700900328", "Lee", "hi", -12);
   const subject = emailCopy.notificationCount(waitingRoomCopy.notification.title, 1);
-  await expect
-    .poll(() => newestEmail((email) => email.To === TO_NOTIFICATIONS && email.Subject === subject))
-    .toBeTruthy();
-  const told = newestEmail((email) => email.To === TO_NOTIFICATIONS && email.Subject === subject)!;
-  await emailFrame(browser, told, "The email to the notification inbox");
+  await expect.poll(() => newestEmail((email) => sentTo(email, ADMIN) && email.Subject === subject)).toBeTruthy();
+  const told = newestEmail((email) => sentTo(email, ADMIN) && email.Subject === subject)!;
+  await emailFrame(browser, told, "The email to the admins");
   story("Staff see how many wait beside Waiting room in the menu, on every page, till they've dealt with them.");
   await logIn(browser, flowDatabase, ["supporters"]);
   await browser.goto(`${BASE}/staff/supporters`);

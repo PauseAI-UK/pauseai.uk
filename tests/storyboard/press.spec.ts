@@ -8,7 +8,7 @@ import { emailFrame } from "./email-frame";
 import { logIn } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { inView, openBubble, press } from "./settle";
-import { TO_NOTIFICATIONS } from "./staff-inboxes";
+import { ADMIN, sentTo } from "./staff-inboxes";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
 
@@ -45,10 +45,12 @@ test("A night's search for coverage", async ({ page, flowDatabase }) => {
   await expect(page.getByText(pressCopy.job.result({ found: 6, read: 5, waiting: 2, left: 0 }))).toBeVisible();
   await frame(page, "The survey's run");
 
-  story("With nothing left to read, the notification inbox is told of the two, with a link to the Press page.");
-  const email = newestEmail((one) => one.To === TO_NOTIFICATIONS && one.Subject === `${pressCopy.waiting.title} (2)`)!;
+  story(
+    "With nothing left to read, the admins, as nobody deals with press, are told of the two, with a link to the Press page.",
+  );
+  const email = newestEmail((one) => sentTo(one, ADMIN) && one.Subject === `${pressCopy.waiting.title} (2)`)!;
   expect(email.TextBody).toContain("The Example Gazette: Protesters march on Whitehall");
-  await emailFrame(page, email, "The email to the notification inbox");
+  await emailFrame(page, email, "The email to the admins");
 
   story("On the Press page they wait, each with the LLM's verdict, the passage that names us and why.");
   await page.goto(`${BASE}/staff/press`);

@@ -14,7 +14,7 @@ import {
 import { server } from "@/tests/fixtures/msw";
 import { forgetNumbers } from "./channels.server";
 import { recordGmail } from "@/tests/gmail-sends";
-import { notifications, NOTIFICATIONS, type Notification } from "@/tests/notifications";
+import { ADMIN, notifications, toStaff, type Notification } from "@/tests/notifications";
 import { resumeBroadcast } from "./drafts.server";
 import { createBroadcastDraft } from "./new-draft.server";
 import { watch } from "@/lib/email/watchers.server";
@@ -77,7 +77,9 @@ function postmark(refuse: (email: Sent) => boolean = () => false) {
 
 /** Sam watching broadcast `id`, as scheduling it starts them doing. */
 async function scheduledBySam(id: number): Promise<void> {
-  await query("INSERT INTO staff_accounts (email, added_by) VALUES ('sam@pauseai.uk', 'test') ON CONFLICT DO NOTHING");
+  await query(
+    "INSERT INTO staff_accounts (email, permissions, added_by) VALUES ('sam@pauseai.uk', '{supporters}', 'test') ON CONFLICT DO NOTHING",
+  );
   await watch({ mailing: id }, "sam@pauseai.uk", "scheduled");
 }
 
@@ -418,7 +420,7 @@ describeWithDatabase("sending broadcasts", () => {
   });
 
   it("waits while no CiviCRM pull has finished for a day, telling staff once, and goes once one has", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     const gmail = recordGmail();
     await addFollower("usr-jane", "jane@example.com", "Jane Smith");
     const id = await broadcast();
@@ -427,8 +429,7 @@ describeWithDatabase("sending broadcasts", () => {
     expect(await stateOf(id)).toEqual({ state: "scheduled", waiting: true, reason: "pull", gaveUp: false });
     expect(sent).toEqual([
       expect.objectContaining({
-        To: expect.stringContaining(`<${NOTIFICATIONS}>`),
-        Cc: "sam@pauseai.uk",
+        To: toStaff(ADMIN, "sam@pauseai.uk"),
         Subject: broadcastsCopy.notifications.broadcastWaiting.title("See you there"),
       }),
     ]);
@@ -440,7 +441,7 @@ describeWithDatabase("sending broadcasts", () => {
   });
 
   it("stops one still waiting three days after its time, and tells its watchers", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     await addFollower("usr-jane", "jane@example.com", "Jane Smith");
     const id = await broadcast();
     await startDueBroadcasts();
@@ -544,7 +545,7 @@ describeWithDatabase("sending broadcasts", () => {
   });
 
   it("sends nothing unchecked: CiviCRM not answering has it wait, and say so", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     const gmail = recordGmail();
     await addFollower("usr-jane", "jane@example.com", "Jane Smith");
     server.use(http.post(CHECK, () => new HttpResponse("Down", { status: 503 })));
@@ -580,7 +581,7 @@ describeWithDatabase("sending broadcasts", () => {
   });
 
   it("stops one that started but CiviCRM hasn't answered for three days, telling who it didn't reach", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     await addFollower("usr-jane", "jane@example.com", "Jane Smith");
     await addFollower("usr-sam", "sam@example.com", "Sam");
     server.use(http.post(CHECK, () => new HttpResponse("Down", { status: 503 })));
@@ -596,7 +597,7 @@ describeWithDatabase("sending broadcasts", () => {
   });
 
   it("goes on waiting, not stopping, when CiviCRM first fails days into sending: its three days run from then", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     recordGmail();
     await addFollower("usr-jane", "jane@example.com", "Jane Smith");
     await addFollower("usr-sam", "sam@example.com", "Sam");
@@ -702,7 +703,7 @@ describeWithDatabase("sending broadcasts", () => {
   });
 
   it("stops one whose copies go on failing, five in a row across its rests, telling who scheduled it", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     const refused = recordGmail(() => new HttpResponse("Bad", { status: 400 }));
     for (const name of ["jane", "sam", "pat", "ann", "bo", "cy"]) {
       await addFollower(`usr-${name}`, `${name}@example.com`, name);
@@ -747,7 +748,7 @@ describeWithDatabase("sending broadcasts", () => {
 
   it("never stops one by Postmark for copies it says nothing of, sending the rest and telling nobody", async () => {
     // Every email Postmark takes: the broadcast's copies, and staff's.
-    const all = notifications() as (Notification & { MessageStream: string })[];
+    const all = (await notifications()) as (Notification & { MessageStream: string })[];
     for (const name of ["ann", "bo", "cy", "di", "ed", "fi", "gus"]) {
       await addFollower(`usr-${name}`, `${name}@example.com`, name);
     }
@@ -785,7 +786,7 @@ describeWithDatabase("sending broadcasts", () => {
   });
 
   it("sends, on Resume after it kept failing, to those never tried before those refused, so they can't stop it first", async () => {
-    notifications();
+    await notifications();
     const refused = recordGmail(() => new HttpResponse("Bad", { status: 400 }));
     for (const name of ["ann", "bo", "cy", "di", "ed", "fi", "gus"]) {
       await addFollower(`usr-${name}`, `${name}@example.com`, name);
@@ -815,7 +816,7 @@ describeWithDatabase("sending broadcasts", () => {
   });
 
   it("rests through Gmail's sending limit however long it lasts, telling staff once after six hours, and goes on after", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     let limited = true;
     const limit = () => new HttpResponse("User-rate limit exceeded (Mail sending)", { status: 429 });
     recordGmail(() => (limited ? limit() : undefined));
@@ -850,7 +851,7 @@ describeWithDatabase("sending broadcasts", () => {
   });
 
   it("counts tries refused till someone fixes the account towards stopping, though nobody is failed", async () => {
-    notifications();
+    await notifications();
     const tried = recordGmail(() => new HttpResponse("Invalid Credentials", { status: 401 }));
     for (const name of ["jane", "sam"]) await addFollower(`usr-${name}`, `${name}@example.com`, name);
     await pulled();
@@ -922,7 +923,7 @@ describeWithDatabase("sending broadcasts", () => {
   });
 
   it("waits, failing none, when CiviCRM's answer leaves an address out, which it says it never does", async () => {
-    notifications();
+    await notifications();
     const gmail = recordGmail();
     await addFollower("usr-jane", "jane@example.com", "Jane Smith");
     await addFollower("usr-sam", "sam@example.com", "Sam");
@@ -1029,7 +1030,7 @@ describeWithDatabase("sending broadcasts", () => {
   });
 
   it("stops one that hasn't all gone seven days after its time, not before, telling who it didn't reach and why", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     recordGmail();
     await addFollower("usr-jane", "jane@example.com", "Jane Smith");
     await addFollower("usr-sam", "sam@example.com", "Sam");
@@ -1050,7 +1051,7 @@ describeWithDatabase("sending broadcasts", () => {
   });
 
   it("stops one at its own finish, sooner than seven days, and one never started by then", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     recordGmail();
     await addFollower("usr-jane", "jane@example.com", "Jane Smith");
     await addFollower("usr-sam", "sam@example.com", "Sam");
@@ -1080,7 +1081,7 @@ describeWithDatabase("sending broadcasts", () => {
   });
 
   it("stops one whose seven days run out while CiviCRM is down, saying CiviCRM is why, not its size", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     recordGmail();
     await addFollower("usr-jane", "jane@example.com", "Jane Smith");
     await addFollower("usr-sam", "sam@example.com", "Sam");
@@ -1430,7 +1431,7 @@ describeWithDatabase("sending texts", () => {
 
   it("stops one that hasn't all gone seven days after its time, saying our number's daily limit is why, not Gmail's", async () => {
     await addFollower("usr-jane", "jane@example.com", "Jane Smith", { phone: "+447700900123" });
-    const sent = notifications();
+    const sent = await notifications();
     whatsApp();
     await pulled();
     await text();
@@ -1446,7 +1447,7 @@ describeWithDatabase("sending texts", () => {
 
   it("waits past its time for WhatsApp to approve its template, telling staff once, then goes at once", async () => {
     await addFollower("usr-jane", "jane@example.com", "Jane Smith", { phone: "+447700900123" });
-    const sent = notifications();
+    const sent = await notifications();
     const texted = whatsApp();
     await pulled();
     const id = await text("pending");
@@ -1480,7 +1481,7 @@ describeWithDatabase("sending texts", () => {
 
   it("waits afresh for a CiviCRM pull once its template is approved, telling staff of that", async () => {
     await addFollower("usr-jane", "jane@example.com", "Jane Smith", { phone: "+447700900123" });
-    const sent = notifications();
+    const sent = await notifications();
     const id = await text("pending");
     expect(await startDueBroadcasts()).toEqual([]);
     await query("UPDATE whatsapp_template_variants SET status = 'approved', approved_at = now()");
@@ -1491,7 +1492,7 @@ describeWithDatabase("sending texts", () => {
 
   it("never sends one WhatsApp hasn't approved by when it stops trying, telling its watchers", async () => {
     await addFollower("usr-jane", "jane@example.com", "Jane Smith", { phone: "+447700900123" });
-    const sent = notifications();
+    const sent = await notifications();
     await pulled();
     const id = await text("pending");
     await query("UPDATE mailings SET finish_minutes = 120 WHERE id = $1", [id]);
@@ -1524,7 +1525,7 @@ describeWithDatabase("sending texts", () => {
 
   it("stops one whose template WhatsApp has paused, telling its watchers", async () => {
     await addFollower("usr-jane", "jane@example.com", "Jane Smith", { phone: "+447700900123" });
-    const sent = notifications();
+    const sent = await notifications();
     await pulled();
     const id = await text("paused");
     await startDueBroadcasts();

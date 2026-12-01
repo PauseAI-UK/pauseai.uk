@@ -14,6 +14,8 @@ import { accountsCopy } from "../accounts/copy";
 import { supportersCopy } from "../supporters/copy";
 import { politiciansCopy } from "../politicians/copy";
 import { emailCopy } from "@/lib/email/copy";
+import type { NotificationCategory } from "@/lib/email/notification-kinds";
+import { emailCopy as staffEmailCopy } from "../email/copy";
 import { oversightCopy } from "@/lib/oversight/copy";
 import { asksCopy } from "@/lib/asks/copy";
 
@@ -23,6 +25,11 @@ const copy = oversightCopy.changes;
 function permissionNames(value: unknown): string {
   const list = value as string[];
   return list.length ? list.map((p) => accountsCopy.accounts.names[p] ?? p).join(", ") : copy.noPermissions;
+}
+
+/** Categories of notification as their names, or that there are none. */
+function categoryNames(list: NotificationCategory[]): string {
+  return list.length ? list.map((category) => staffEmailCopy.categories[category]).join(", ") : copy.noCategories;
 }
 
 /** Someone the entry is about: their name linked to their page while they're here; otherwise the name it gave, or their ID. */
@@ -224,6 +231,13 @@ const LEADS: { [A in AuditAction]: LeadOf<A> } = {
     fields: ["email", "from", "to"],
   }),
   "remove staff account": account,
+  "set deals with": (details) => ({
+    parts: [
+      <StaffMember key="email" email={details.email} />,
+      `${categoryNames(details.from)} → ${categoryNames(details.to)}`,
+    ],
+    fields: ["email", "from", "to"],
+  }),
   "block address": address,
   "unblock address": address,
   "record opt-out": address,

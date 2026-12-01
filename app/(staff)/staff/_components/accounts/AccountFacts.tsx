@@ -1,0 +1,46 @@
+import { ADDED_BY_LOGIN } from "@/lib/accounts/permissions";
+import type { StaffAccount } from "@/lib/accounts/staff-accounts.server";
+import type { FormResult } from "@/lib/form-result";
+import { staffDate } from "@/lib/staff-time";
+import { Card } from "../ui/Grid";
+import { DeleteTwice } from "../ui/DeleteTwice";
+import { StaffSentence } from "../ui/StaffMember";
+import When from "../ui/When";
+import styles from "./AccountFacts.module.css";
+import { accountsCopy } from "./copy";
+
+/**
+ * A staff member's account, a card of their page, for an admin: when it was
+ * added and by whom, or that its first login made it; when it last logged
+ * in; since when its Gmail is connected, if it is; then Remove, pressed
+ * twice.
+ */
+export default function AccountFacts({
+  account,
+  remove,
+}: {
+  account: StaffAccount;
+  remove: (form: FormData) => Promise<FormResult<never>>;
+}) {
+  const copy = accountsCopy.account;
+  const words = accountsCopy.accounts;
+  return (
+    <Card look="aside" title={copy.accountTitle} id="account">
+      <ul className={styles.facts}>
+        <li>
+          {copy.added(staffDate(account.addedAt))}{" "}
+          {account.addedBy === ADDED_BY_LOGIN ? (
+            words.addedByLogin
+          ) : (
+            <StaffSentence words={words.addedBy} email={account.addedBy} />
+          )}
+        </li>
+        <li>
+          {copy.lastLogin} {account.lastLoginAt ? <When at={account.lastLoginAt} /> : words.never}
+        </li>
+        {account.gmailConnectedAt && <li>{copy.gmail(staffDate(account.gmailConnectedAt))}</li>}
+      </ul>
+      <DeleteTwice name="email" value={account.email} label={copy.remove} action={remove} says={{}} />
+    </Card>
+  );
+}

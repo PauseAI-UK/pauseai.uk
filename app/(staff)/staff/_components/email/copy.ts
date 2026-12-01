@@ -1,9 +1,19 @@
 // Every word of the sending layer that only the staff pages show, with those
 // the server uses too (lib/email/copy.ts).
 import { emailCopy as wordsTheServerUses } from "@/lib/email/copy";
+import type { NotificationCategory } from "@/lib/email/notification-kinds";
 
 export const emailCopy = {
   ...wordsTheServerUses,
+  // The categories of notification staff deal with, by name: on Your account, Accounts, and the audit log.
+  categories: {
+    broadcasts: "Broadcasts",
+    supporters: "Supporters",
+    letters: "Letters and MPs",
+    events: "Events",
+    press: "Press",
+    technical: "Technical",
+  } satisfies Record<NotificationCategory, string>,
   // The Watch button at the top of a broadcast's, mailing's or campaign's page, and the bubble it opens.
   watching: {
     // The button, with the number watching after it.
@@ -53,6 +63,8 @@ export const emailCopy = {
       anyone: "Nobody watches this, so it's for anyone.",
       // Why it's someone's, for their own Gmail disconnected.
       ownGmail: "their Gmail",
+      // Why it's someone's, as they're notified about all of its category.
+      dealsWith: (category: string) => `notified about all ${category}`,
     },
     refusals: { gone: "Someone has dealt with this since the page loaded." },
   },

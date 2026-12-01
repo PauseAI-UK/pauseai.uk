@@ -300,7 +300,7 @@ test("Logging out everywhere", async ({ page, browser, flowDatabase }) => {
   await expect(sessions.filter({ hasText: accountsCopy.sessions.thisBrowser })).toHaveCount(1);
   await frame(page, "Where you're logged in");
 
-  story("Log out of all of them logs the other browser out too.");
+  story("Log out everywhere logs the other browser out too.");
   await page.getByRole("button", { name: accountsCopy.sessions.logOutEverywhere }).click();
   await expect(page).toHaveURL(`${BASE}/staff/login`);
   await other.goto(`${BASE}/staff`);
@@ -323,28 +323,26 @@ test("Sorting the accounts", async ({ page, flowDatabase }) => {
 
 test("Logging a colleague out", async ({ page, browser, flowDatabase }, testInfo) => {
   story(
-    "An admin opens the accounts page. It shows how each account was added, when it last logged in, and its sessions. Their own row warns that ending its sessions logs them out.",
+    "An admin opens the accounts page. Under each name, it says how many sessions they have open. Edit on a colleague's row says how the account was added and when it last logged in, with a button to end its sessions.",
   );
   const colleague = `colleague-${testInfo.testId.replace(/\W/g, "").slice(-8)}@pauseai.uk`;
   const theirs = await otherBrowser(browser, flowDatabase, colleague);
   await logIn(page, flowDatabase, ["admin"]);
   await page.goto(`${BASE}/staff/accounts`);
   const row = page.getByRole("row").filter({ hasText: colleague });
-  await expect(row).toContainText(accountsCopy.accounts.addedByLogin);
-  // The seeded admin has never logged in; this admin's own row warns that ending its sessions ends theirs.
-  const seeded = page
-    .getByRole("row")
-    .filter({ has: page.getByRole("cell", { name: "admin@pauseai.uk", exact: true }) });
-  await expect(seeded).toContainText(accountsCopy.accounts.never);
-  await expect(page.getByRole("row").filter({ hasText: staffEmail() })).toContainText(
-    accountsCopy.accounts.endMySessions,
+  await expect(row).toContainText(accountsCopy.accounts.sessionsOpen(1));
+  // The seeded admin has never been seen.
+  await expect(page.getByRole("row").filter({ hasText: "admin@pauseai.uk" }).first()).toContainText(
+    accountsCopy.accounts.never,
   );
   await frame(page, "The accounts page");
+  const editor = await openBubble(row.getByRole("button", { name: accountsCopy.accounts.edit }));
+  await expect(editor).toContainText(accountsCopy.accounts.addedByLogin);
+  await frame(page, "Edit on the colleague's row");
 
-  story("They end all of a colleague's sessions, and the colleague is logged out.");
-  await row.getByRole("button", { name: accountsCopy.accounts.endSessions }).click();
-  await expect(row.getByRole("button", { name: accountsCopy.accounts.endSessions })).toHaveCount(0);
-  await expect(row.getByRole("cell").nth(6)).toHaveText("0");
+  story("They end all of the colleague's sessions, and the colleague is logged out.");
+  await editor.getByRole("button", { name: accountsCopy.accounts.endSessions }).click();
+  await expect(row).toContainText(accountsCopy.accounts.sessionsOpen(0));
   await frame(page, "The accounts page, the colleague logged out");
   story("The audit log says who ended whose sessions.");
   await theirs.goto(`${BASE}/staff`);

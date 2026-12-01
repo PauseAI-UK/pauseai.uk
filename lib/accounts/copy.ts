@@ -23,7 +23,7 @@ export const accountsCopy = {
   accounts: {
     title: "Staff accounts",
     // Under the title.
-    intro: "Who can log in and their permissions",
+    intro: "Who can log in, their permissions, and what they're notified about",
     // The table's last row: everyone else at pauseai.uk, who can log in with no permissions; and across the rest of
     // the row, in grey, what that means.
     everyone: "*@pauseai.uk",
@@ -32,33 +32,23 @@ export const accountsCopy = {
       admin: "Admin",
       supporters: "Supporters",
     } as Record<string, string>,
-    // Under the table, a heading, then after each permission's name: what it opens.
-    permissionsKey: "Permissions key",
+    // On a staff member's page, under each permission's name: what it opens.
     opens: {
       supporters: "View information about supporters, include personal details.",
       admin: "Set permissions for staff accounts and view the audit log.",
     } as Record<string, string>,
     columns: {
-      email: "Email",
+      who: "Account",
       name: "Name",
       permissions: "Permissions",
-      added: "Added",
-      lastLogin: "Last login",
+      notifiedAbout: "Notified about all",
       lastSeen: "Last seen",
-      sessions: "Sessions open",
-      gmail: "Gmail",
     },
-    // In the Gmail column: connected, before when; or not.
-    gmailConnected: "Connected",
-    gmailNot: "Not connected",
-    // In the Added column, after when: who added the account, or that its first login did.
+    // On a staff member's page, after when the account was added: who added it, or that its first login did.
     addedBy: (who: string) => `by ${who}`,
     addedByLogin: "by login",
     // For an account that has never logged in or been seen.
     never: "Never",
-    // Beside how many sessions a row has open: ends every one; on your own row, it says they're yours, as it logs you out too.
-    endSessions: "End all",
-    endMySessions: "End all mine",
     // At the top right, the button that opens the field for the address of someone new (its label, read aloud) and its
     // button, which adds them as a row, with no permissions.
     addStaff: "Add staff",
@@ -66,20 +56,18 @@ export const accountsCopy = {
     addLabel: "Email:",
     addTitle: "@pauseai.uk email address",
     add: "Add",
-    // In a row's Permissions cell, after the permissions it has: the button that opens a box for each, and the form's
-    // buttons.
-    edit: "Edit",
-    editLabel: (email: string) => `Edit ${email}'s permissions`,
     save: "Save",
-    cancel: "Cancel",
-    // At a row's right, pressed twice; and just after, over the table till its × closes it, what it leaves them.
-    remove: "Remove",
+    // Just after an account is removed, over the table till its × closes it, what it leaves them.
     removeNote: "They will still be able to log in with basic permissions, unless their Gmail is disabled too.",
     closeRemoved: "Close",
     // Beside Add, or above the table after a Save, when the address isn't at pauseai.uk.
     notPauseai: "Only addresses @pauseai.uk can have an account.",
     // Beside Add, when the address is in the table already.
     alreadyThere: "They're in the table already.",
+    // When a change would leave a part of the site with nobody notified about all of it: someone's permissions, their
+    // account's removal, or their Notifications.
+    lastOnAll:
+      "You're the last one on All for that part of the site, so can't leave it. Put someone else on All first.",
     // When a change would leave no admin.
     lastAdmin: "The last administrator can't be removed or lose permissions to administrate.",
   },

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
+import { addAdmin } from "@/tests/notifications";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
@@ -17,7 +18,6 @@ import {
   startSending,
   variantsOf,
 } from "@/tests/broadcast-fixtures";
-import { toNotifications } from "@/tests/notifications";
 import { getWrittenMailing, saveDraft } from "@/lib/mailings/drafts.server";
 import {
   deleteApprovedTemplate,
@@ -55,13 +55,10 @@ vi.mock("@/lib/server/outside-services/whatsapp.server", async (original) => {
   return { ...real, deleteTemplate: deletesTemplate };
 });
 
-const NOTIFICATIONS = "notifications@example.org";
-
 /** Sends the fixture Postmark's emails to an outbox of their own, and gives what's in it, oldest first. */
 function outbox() {
   const dir = mkdtempSync(join(tmpdir(), "outbox-"));
   vi.stubEnv("OUTBOX_DIR", dir);
-  vi.stubEnv("NOTIFICATION_INBOX", NOTIFICATIONS);
   return () => readOutbox(dir);
 }
 
@@ -452,7 +449,7 @@ describeWithDatabase("broadcasts to supporters", () => {
     expect(await scheduleBroadcast(again, buttoned, JO)).toEqual({ scheduled: false, problems: ["same-words"] });
   });
 
-  it("sends new words for approval, emailing the inbox and the broadcast's watchers, and locks them till WhatsApp decides", async () => {
+  it("sends new words for approval, emailing the broadcast's watchers, and locks them till WhatsApp decides", async () => {
     vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
     const sent = outbox();
     await saveStaffAccount(JO, ["supporters"], "test");
@@ -478,8 +475,7 @@ describeWithDatabase("broadcasts to supporters", () => {
     const words = broadcastsCopy.notifications.templateSubmitted;
     expect(sent()).toEqual([
       expect.objectContaining({
-        To: toNotifications(),
-        Cc: `${JO}, ${SAM}`,
+        To: `${JO}, ${SAM}`,
         Subject: words.title("See you there."),
         TextBody: emailText(words.detail(SAM), [SAID], words.action, `/staff/broadcasts/${id}`),
       }),
@@ -1079,6 +1075,8 @@ describeWithDatabase("broadcasts to supporters", () => {
 
     it("makes a broadcast whose conditional variant WhatsApp rejects a draft again, emailing with it named", async () => {
       vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
+      // Told to the admin, as nobody deals with broadcasts.
+      await addAdmin();
       await addFollower("usr-1", "jane@example.com", "Jane", { phone: "07700 900001" });
       const id = await draftOf(TEXT_FILTER);
       const version = await readied(id, { body: EVENT_WORDS, title: "See you there.", textVersion: versionOf() });
@@ -1589,7 +1587,7 @@ describeWithDatabase("broadcasts to supporters", () => {
     });
   });
 
-  it("records WhatsApp's decision, emailing the inbox and the watchers of the texts on them, and nobody of one no text uses", async () => {
+  it("records WhatsApp's decision, emailing the watchers of the texts on them, and nobody of one no text uses", async () => {
     vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
     await saveStaffAccount(JO, ["supporters"], "test");
     await addFollower("usr-1", "jane@example.com", "Jane", { phone: "07700 900001" });
@@ -1603,7 +1601,7 @@ describeWithDatabase("broadcasts to supporters", () => {
     expect(await reviewTemplate(template, { approved: true })).toBe(true);
     expect(sent()).toEqual([
       expect.objectContaining({
-        Cc: JO,
+        To: JO,
         Subject: words.templateApproved.title("See you there."),
         TextBody: emailText(
           words.templateApproved.detail,
@@ -1629,6 +1627,8 @@ describeWithDatabase("broadcasts to supporters", () => {
 
   it("makes a text scheduled on words WhatsApp rejects a draft again, saying so", async () => {
     vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
+    // Told to the admin, as nobody deals with broadcasts.
+    await addAdmin();
     await addFollower("usr-1", "jane@example.com", "Jane", { phone: "07700 900001" });
     const id = await draftOf(TEXT_FILTER);
     const version = await readied(id, { body: EVENT_WORDS, title: "See you there." });

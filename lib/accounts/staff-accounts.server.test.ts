@@ -40,11 +40,8 @@ describeWithDatabase("staff accounts", () => {
     const emails = async (key: AccountSort, dir: SortDirection) =>
       (await listStaffAccounts({ key, dir })).map((account) => account.email[0]);
     expect((await listStaffAccounts()).map((account) => account.email[0])).toEqual(["a", "b", "c"]);
-    expect(await emails("added", "desc")).toEqual(["b", "a", "c"]);
     expect(await emails("lastSeen", "desc")).toEqual(["c", "b", "a"]);
     expect(await emails("lastSeen", "asc")).toEqual(["b", "c", "a"]);
-    expect(await emails("sessions", "desc")).toEqual(["a", "b", "c"]);
-    expect(await emails("lastLogin", "asc")).toEqual(["a", "b", "c"]);
     expect(await emails("email", "desc")).toEqual(["c", "b", "a"]);
   });
 

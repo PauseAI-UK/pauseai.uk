@@ -48,7 +48,7 @@ describeWithDatabase("mail that matched nothing, as a notification", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it("opens one, emailed with each message by sender and subject and a link to it, once", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     await add("r1", 2);
     await add("r2", 1);
     gmail({ r1: { from: "Sue <sue@example.com>", subject: "Hiring?" }, r2: {} });
@@ -77,7 +77,7 @@ describeWithDatabase("mail that matched nothing, as a notification", () => {
   });
 
   it("counts more into the one open without emailing again, and after Dismiss opens one of the new alone", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     await add("r1");
     gmail({ r1: { from: "a@example.org", subject: "One" }, r2: { from: "b@example.org", subject: "Two" } });
     await reportUnmatchedMail();
@@ -100,7 +100,7 @@ describeWithDatabase("mail that matched nothing, as a notification", () => {
   });
 
   it("lists at most so many, saying how many more, and leaves out what's gone from Gmail", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     await query(
       `INSERT INTO unmatched_mail (account, gmail_message_id, found_at)
        SELECT $1, 'm' || n, now() - n * interval '1 minute' FROM generate_series(1, 102) n`,
@@ -119,7 +119,7 @@ describeWithDatabase("mail that matched nothing, as a notification", () => {
   });
 
   it("shows a strip without its messages, and none once its mail is gone", async () => {
-    notifications();
+    await notifications();
     await add("r1");
     gmail({ r1: { from: "a@example.org", subject: "Secret subject" } });
     await reportUnmatchedMail();

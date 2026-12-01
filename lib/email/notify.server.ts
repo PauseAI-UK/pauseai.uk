@@ -1,9 +1,10 @@
 import "server-only";
-import { config } from "@/lib/server/config.server";
 import { query } from "@/lib/server/db.server";
 import type { ImportJob } from "@/lib/import-runs";
 import {
+  kindPermission,
   NOTIFICATION_KINDS,
+  type NotificationCategory,
   type NotificationKind,
   type NotificationKindName,
   type NotificationPage,
@@ -15,7 +16,8 @@ import type { WatchReason } from "./watchers";
 
 // Notifications: something that needs staff, kept as a row until it's no
 // longer true, shown on its page and counted in the sidebar, and emailed
-// once to the people it's for. A feature opens one with notify() and ends
+// once to the people it's for, by who deals with its category and who
+// asked not to be emailed about it (lib/accounts/deals-with.server.ts). A feature opens one with notify() and ends
 // it with ended(); the scheduled sending lets each kind end those no longer
 // true, then sends what failed to go (sweepNotifications).
 
@@ -183,12 +185,27 @@ const held = (from: string) => `${from} JOIN letters l USING (id) JOIN notable_p
   WHERE lower(np.email) = n.blocked_address AND l.status IN ('queued', 'scheduled', 'not_sent', 'bounced')`;
 
 /**
+ * Each kind, as a table `k`: the page it waits on; the fact that says how
+ * many things it counts, if not one; its category; and the permission its
+ * page needs, "own" for your own account's page.
+ */
+const KINDS = `(VALUES ${(Object.keys(NOTIFICATION_KINDS) as NotificationKindName[])
+  .map((kind) => {
+    const declared: NotificationKind = NOTIFICATION_KINDS[kind];
+    const permission = kindPermission(kind);
+    return `('${kind}', '${declared.page}', ${declared.counts ? `'${declared.counts}'` : "NULL"}, '${declared.category}', ${permission ? `'${permission}'` : "NULL"})`;
+  })
+  .join(", ")}) k (kind, page, counts, category, permission)`;
+
+/**
  * The staff whose the notification `n` is, once each, with why: the
  * watchers of its mailing or campaign, of the broadcasts on its template, of each
  * mailing or campaign with letters held for its address, each by why they
- * started watching and when; and a person's own Gmail's account, with
- * neither. The letters and policy inboxes' Gmail is for whoever can log in
- * as them, so it's nobody's.
+ * started watching and when; a person's own Gmail's account, with neither;
+ * and those who deal with its category, but for a kind on your
+ * own account's page, which is only ever its owner's. The letters and
+ * policy inboxes' Gmail is for whoever can log in as them, so it's
+ * technical's.
  */
 const WHO = `SELECT DISTINCT ON (email) email, why, since FROM (
     SELECT w.email, w.why, w.since FROM watchers w
@@ -198,7 +215,22 @@ const WHO = `SELECT DISTINCT ON (email) email, why, since FROM (
        OR w.mailing_id IN (SELECT p.mailing_id FROM ${held("letters_from_pauseai p")})
        OR w.campaign_slug IN (SELECT s.campaign FROM ${held("letters_from_supporters s")})
     UNION ALL SELECT n.gmail_account, NULL, NULL WHERE n.kind = 'gmail-disconnected'
+    UNION ALL SELECT d.email, 'deals with', NULL FROM ${KINDS} JOIN deals_with d USING (category)
+      WHERE k.kind = n.kind AND k.permission IS DISTINCT FROM 'own'
   ) each ORDER BY email, since NULLS LAST`;
+
+/**
+ * Who the notification $1 is emailed to: of the staff who can open its
+ * page, those whose it is, but for those who asked not to be emailed about
+ * its category.
+ */
+const EMAIL_TO = `SELECT a.email FROM notifications n JOIN ${KINDS} ON k.kind = n.kind CROSS JOIN staff_accounts a
+  WHERE n.id = $1
+    AND CASE k.permission WHEN 'own' THEN a.email = n.gmail_account
+      ELSE k.permission IS NULL OR k.permission = ANY(a.permissions) END
+    AND a.email IN (SELECT who.email FROM (${WHO}) who)
+    AND NOT EXISTS (SELECT 1 FROM not_emailed x WHERE x.email = a.email AND x.category = k.category)
+  ORDER BY a.email`;
 
 /** The staff whose the notification `n` is. */
 const WHOSE = `SELECT who.email FROM (${WHO}) who`;
@@ -218,8 +250,8 @@ type Sending = { quiet?: boolean; again?: boolean };
 
 /**
  * Opens a notification of `open`'s kind about `about`, with `facts`, and
- * emails it to the notification inbox, copied to the staff it's for,
- * linking to the site `request` came to. One open already takes the new
+ * emails it to those it goes to (EMAIL_TO), linking to the site `request`
+ * came to. One open already takes the new
  * `facts`, and isn't sent again unless `sending` says so.
  */
 export async function notify(
@@ -240,11 +272,7 @@ export async function notify(
     [open.kind, ...columns(about), facts, !!sending.quiet],
   );
   if (sending.quiet || !(notification.opened || sending.again)) return;
-  const whose = await query<{ email: string }>(
-    `SELECT DISTINCT whose.email FROM notifications n, LATERAL (${WHOSE}) whose WHERE n.id = $1 ORDER BY whose.email`,
-    [notification.id],
-  );
-  const recipients = [config.notificationInbox, ...whose.map((row) => row.email)].filter((to): to is string => !!to);
+  const recipients = (await query<{ email: string }>(EMAIL_TO, [notification.id])).map((row) => row.email);
   await query(
     `INSERT INTO notification_sends (notification_id, channel, recipient) SELECT $1, 'email', unnest($2::text[])
      ON CONFLICT (notification_id, channel, recipient) DO UPDATE SET sent_at = NULL`,
@@ -314,9 +342,8 @@ export async function countedReplies(
 }
 
 /**
- * Emails an open notification to everyone it hasn't reached: the
- * notification inbox, and the staff it's for on Cc. Each is marked sent
- * once it's gone.
+ * Emails an open notification to the staff it hasn't reached yet, in one
+ * email. Each is marked sent once it's gone.
  */
 async function send(open: OpenKind, notification: OpenNotification, request: Request | undefined): Promise<void> {
   const rows = await query<{ recipient: string }>(
@@ -324,14 +351,16 @@ async function send(open: OpenKind, notification: OpenNotification, request: Req
      ORDER BY recipient`,
     [notification.id],
   );
-  const cc = rows.map((row) => row.recipient).filter((recipient) => recipient !== config.notificationInbox);
+  if (!rows.length) return;
   const words = await wordsOf(open, notification, true);
   if (!words) return;
   const message = emailOf(words, countOf(open.kind, notification.facts), request);
-  if (!(await emailNotification(message.subject, message.text, cc))) return;
+  const to = rows.map((row) => row.recipient);
+  if (!(await emailNotification(message.subject, message.text, to))) return;
   await query(
-    "UPDATE notification_sends SET sent_at = now() WHERE notification_id = $1 AND channel = 'email' AND sent_at IS NULL",
-    [notification.id],
+    `UPDATE notification_sends SET sent_at = now()
+     WHERE notification_id = $1 AND channel = 'email' AND sent_at IS NULL AND recipient = ANY($2::text[])`,
+    [notification.id, to],
   );
 }
 
@@ -361,13 +390,6 @@ const OPEN_FOR = `SELECT n.kind, n.facts,
     EXISTS (SELECT 1 FROM (${WHOSE}) whose WHERE whose.email = $1) AS yours
   FROM notifications n WHERE n.ended_at IS NULL AND n.kind = ANY($2::text[])`;
 
-/** Each kind, the page it waits on, and the fact that says how many things it counts, if not one. */
-const PAGES = `(VALUES ${Object.entries(NOTIFICATION_KINDS)
-  .map(
-    ([kind, declared]) => `('${kind}', '${declared.page}', ${"counts" in declared ? `'${declared.counts}'` : "NULL"})`,
-  )
-  .join(", ")}) k (kind, page, counts)`;
-
 /**
  * How many things wait on each page, for the sidebar: `email`'s, and
  * everyone else's. A notification counts as many as its kind's count
@@ -378,20 +400,25 @@ export async function waitingByPage(email: string): Promise<Partial<Record<Notif
     `SELECT k.page,
        coalesce(sum(coalesce((n.facts ->> k.counts)::int, 1)) FILTER (WHERE n.yours), 0)::int AS yours,
        coalesce(sum(coalesce((n.facts ->> k.counts)::int, 1)) FILTER (WHERE NOT n.yours), 0)::int AS others
-     FROM (${OPEN_FOR}) n JOIN ${PAGES} USING (kind) GROUP BY k.page ORDER BY k.page`,
+     FROM (${OPEN_FOR}) n JOIN ${KINDS} USING (kind) GROUP BY k.page ORDER BY k.page`,
     [email, Object.keys(NOTIFICATION_KINDS)],
   );
   return Object.fromEntries(rows.map(({ page, yours, others }) => [page, { yours, others }]));
 }
 
-/** A notification's strip, as its page shows it. */
-/** One of those a notification is for: their address, and why, if they watch it; with none, it's their own Gmail. */
-export type ForWhom = { email: string; why: WatchReason | null };
+/**
+ * One of those a notification is for: their address, and why: they watch
+ * it, they deal with its category, or with neither, it's their own Gmail.
+ */
+export type ForWhom = { email: string; why: WatchReason | "deals with" | null };
 
+/** A notification's strip, as its page shows it. */
 export type NotificationStrip = Omit<NotificationWords, "extra"> & {
   id: number;
   /** Its kind's colour: red for something broken or stopped, amber to decide or look into, blue to check. */
   tone: NotificationKind["tone"];
+  /** Its kind's category, which those it's for because they're notified about all of it get. */
+  category: NotificationCategory;
   /** Whether it's the viewer's. */
   yours: boolean;
   /** How many things it counts, as the sidebar does: 2 replies as 2, or else one. */
@@ -418,7 +445,7 @@ export async function stripsOf(kinds: OpenKind[], email: string): Promise<Notifi
   const strips = await Promise.all(
     rows.map(async (row): Promise<NotificationStrip[]> => {
       const open = kinds.find((one) => one.kind === row.kind)!;
-      const declared: { sort: string; tone: NotificationKind["tone"] } = NOTIFICATION_KINDS[row.kind];
+      const declared: NotificationKind = NOTIFICATION_KINDS[row.kind];
       const words = await wordsOf(open, row);
       if (!words) return [];
       return [
@@ -429,6 +456,7 @@ export async function stripsOf(kinds: OpenKind[], email: string): Promise<Notifi
           action: words.action,
           href: words.href,
           tone: declared.tone,
+          category: declared.category,
           yours: row.yours,
           count: countOf(row.kind, row.facts) ?? 1,
           people: row.people,

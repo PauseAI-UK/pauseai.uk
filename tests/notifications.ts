@@ -1,24 +1,38 @@
-// The emails to the notification inbox (lib/email/notifications.server.ts), as
-// Postmark gets them, for the tests of what sends them.
+// The emails of notifications to staff (lib/email/notifications.server.ts),
+// as Postmark gets them, for the tests of what sends them.
 import { http, HttpResponse } from "msw";
 import { vi } from "vitest";
 import { server } from "./fixtures/msw";
-import { emailCopy } from "@/lib/email/copy";
+import { query } from "@/lib/server/db.server";
 
-export const NOTIFICATIONS = "notifications@example.org";
+/**
+ * The account every database starts with, an admin, which a test's database
+ * loses with the rest of its rows: notifications() adds it back. Nobody
+ * deals with any category there, so every notification is the admins'.
+ */
+export const ADMIN = "admin@pauseai.uk";
 
-/** The notification inbox as an email to it is addressed: with its name. */
-export const toNotifications = (address = NOTIFICATIONS) => `"${emailCopy.inboxNames.notifications}" <${address}>`;
+/** An email's To line to `staff`, in the order notify() sends them: by address. */
+export const toStaff = (...staff: string[]) => [...staff].sort().join(", ");
+
+/** Gives the test's database its admin, with the supporters permission too, so they can open every page. */
+export async function addAdmin(): Promise<void> {
+  await query(
+    `INSERT INTO staff_accounts (email, permissions, added_by) VALUES ($1, '{admin,supporters}', 'test')
+     ON CONFLICT (email) DO NOTHING`,
+    [ADMIN],
+  );
+}
 
 export type Notification = { To: string; Cc?: string; Subject: string; TextBody: string };
 
 /**
- * Sets the notification inbox, Postmark's token and the site's address,
- * and records every email Postmark is asked to send, in order. Unstub the
- * environment after (vi.unstubAllEnvs).
+ * Gives the test's database its admin (addAdmin); sets Postmark's token and the site's
+ * address; and records every email Postmark is asked to send, in order.
+ * Unstub the environment after (vi.unstubAllEnvs).
  */
-export function notifications(): Notification[] {
-  vi.stubEnv("NOTIFICATION_INBOX", NOTIFICATIONS);
+export async function notifications(): Promise<Notification[]> {
+  await addAdmin();
   vi.stubEnv("POSTMARK_SERVER_TOKEN", "server-token");
   vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
   const sent: Notification[] = [];

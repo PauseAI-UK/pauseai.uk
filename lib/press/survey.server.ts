@@ -46,8 +46,8 @@ import { hostOf, urlKey } from "./urls";
 //    headline on its site, read the page, and note what
 //    it says of PauseAI. Then ask Claude about the finds read, in one
 //    request, and keep each as waiting for staff or not ours.
-// 3. Once nothing is left unread, email the notification inbox about the
-//    finds now waiting that it hasn't been told of.
+// 3. Once nothing is left unread, email staff about the finds now waiting
+//    that they haven't been told of.
 //
 // A call does as much as its budget allows (JOBS), and the background
 // function that runs every job (netlify/functions/run-job-background) calls again while

@@ -261,7 +261,7 @@ Bad,bad,,,,,Y`,
   });
 
   it("emails each new entry with “No bulk emails” how to lift it, once, and marks one with “Do not email”", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     for (const [id, email, noBulk, doNotEmail] of [
       [1, "nb@example.com", true, false],
       [2, "dne@example.com", false, true],

@@ -32,7 +32,7 @@ describeWithDatabase("a job's notifications", () => {
   useTestDatabase();
 
   it("opens one when a run fails, another for new problems, and ends each when a run no longer bears it out", async () => {
-    notifications();
+    await notifications();
     vi.spyOn(console, "error").mockImplementation(() => {});
     await run("failed");
     expect(await open()).toEqual(["job-failed"]);
@@ -46,7 +46,7 @@ describeWithDatabase("a job's notifications", () => {
   });
 
   it("ends at the sweep one whose job's newest run no longer bears it out, and shows each open as a strip", async () => {
-    notifications();
+    await notifications();
     await saveStaffAccount("jo@pauseai.uk", [], "test");
     // A failed run, with both open, as runs kept without telling them leave them for the sweep to catch up with.
     await query(

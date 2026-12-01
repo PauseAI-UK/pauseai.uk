@@ -860,7 +860,7 @@ Set up outside the code:
 
   Until it's connected, letters are kept and wait in the queue. From when it has its staff account, each read of Gmail records that it isn't connected, as it does for `POLICY_INBOX`.
 
-- **The notification inbox:** `NOTIFICATION_INBOX` is where the site emails when something needs a person (`docs/domain-concepts.md`, "Email"). On the live site it's `notification@pauseai.uk`. When it's unset, nothing is sent.
+- **Notifications:** what needs a person is emailed to the staff it's for, by who deals with what (`docs/domain-concepts.md`, "Notifications"), so there's nothing to set.
 - **Staff accounts:** every database starts with one account, `admin@pauseai.uk`, with the admin permission. Anyone else at pauseai.uk gets an account with no permissions on their first login, or an admin adds them on `/staff/accounts`, where permissions are set. What an account opens depends on its permissions:
   - with none, the ordinary pages;
   - with supporters, the supporter pages too;

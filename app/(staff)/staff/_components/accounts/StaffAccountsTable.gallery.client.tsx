@@ -16,54 +16,53 @@ export function AddStaffExample() {
   );
 }
 
-/** The seeded admin, never logged in; an admin looking, logged in twice; and someone their first login added; each row's forms logged. */
+/**
+ * The seeded admin, never seen, notified about technical things; Jo, an
+ * admin, notified about three categories; and someone their first login
+ * added, notified about none.
+ */
 export function StaffAccountsTableExample() {
   return (
-    <Logged>
-      {(log) => (
-        <StaffAccountsTable
-          save={loggedDone(log, "saveStaffAccount")}
-          remove={loggedDone(log, "removeStaffAccount")}
-          endSessions={loggedDone(log, "endStaffSessions")}
-          you="jo@pauseai.uk"
-          sort={{ key: "email", dir: "asc" }}
-          accounts={[
-            {
-              email: "admin@pauseai.uk",
-              name: null,
-              permissions: ["admin"],
-              addedBy: "migration",
-              addedAt: new Date("2026-10-16T12:00:00Z"),
-              lastLoginAt: null,
-              lastSeenAt: null,
-              sessions: 0,
-              gmailConnectedAt: null,
-            },
-            {
-              email: "jo@pauseai.uk",
-              name: "Jo Bloggs",
-              permissions: ["admin"],
-              addedBy: "admin@pauseai.uk",
-              addedAt: new Date("2026-10-20T09:00:00Z"),
-              lastLoginAt: new Date("2026-10-22T08:00:00Z"),
-              lastSeenAt: new Date("2026-10-22T09:15:00Z"),
-              sessions: 2,
-              gmailConnectedAt: new Date("2026-10-21T09:00:00Z"),
-            },
-            {
-              email: "samuel.whitlock@pauseai.uk",
-              name: "Samuel Whitlock",
-              permissions: [],
-              addedBy: "login",
-              addedAt: new Date("2026-10-21T10:30:00Z"),
-              lastLoginAt: new Date("2026-10-21T10:30:00Z"),
-              lastSeenAt: new Date("2026-10-21T11:00:00Z"),
-              sessions: 1,
-              gmailConnectedAt: null,
-            },
-          ]}
-        />
-      )}
-    </Logged>
+    <StaffAccountsTable
+      sort={{ key: "email", dir: "asc" }}
+      accounts={[
+        {
+          email: "admin@pauseai.uk",
+          name: null,
+          permissions: ["admin"],
+          addedBy: "migration",
+          addedAt: new Date("2026-10-16T12:00:00Z"),
+          lastLoginAt: null,
+          lastSeenAt: null,
+          sessions: 0,
+          gmailConnectedAt: null,
+          dealsWith: ["technical"],
+        },
+        {
+          email: "jo@pauseai.uk",
+          name: "Jo Bloggs",
+          permissions: ["admin"],
+          addedBy: "admin@pauseai.uk",
+          addedAt: new Date("2026-10-20T09:00:00Z"),
+          lastLoginAt: new Date("2026-10-22T08:00:00Z"),
+          lastSeenAt: new Date("2026-10-22T09:15:00Z"),
+          sessions: 2,
+          gmailConnectedAt: new Date("2026-10-21T09:00:00Z"),
+          dealsWith: ["broadcasts", "supporters", "letters"],
+        },
+        {
+          email: "samuel.whitlock@pauseai.uk",
+          name: "Samuel Whitlock",
+          permissions: [],
+          addedBy: "login",
+          addedAt: new Date("2026-10-21T10:30:00Z"),
+          lastLoginAt: new Date("2026-10-21T10:30:00Z"),
+          lastSeenAt: new Date("2026-10-21T11:00:00Z"),
+          sessions: 1,
+          gmailConnectedAt: null,
+          dealsWith: [],
+        },
+      ]}
+    />
   );
 }

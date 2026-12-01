@@ -8,7 +8,7 @@ import { fillLetter, lookUpTestMp } from "./letter-steps";
 import { settled } from "./loading-steps";
 import { logIn } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
-import { TO_NOTIFICATIONS } from "./staff-inboxes";
+import { ADMIN, sentTo } from "./staff-inboxes";
 import { fakeTurnstile } from "./turnstile-steps";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, expectConsole, frame, madeUpAddress, story, test } from "./fixtures";
@@ -20,16 +20,16 @@ import { oversightCopy } from "@/lib/oversight/copy";
 export const section: Section = { name: "Errors", part: "Staff pages", order: 135 };
 
 // What happens when something goes wrong outside an import: what the person
-// sees, the email to the notification inbox, and the admins' list of errors.
+// sees, the email to the admins, and the admins' list of errors.
 // The flows on both viewports share the outbox, and an error's email is the
 // same on each, so a flow reads its error's row from its own database to
 // know its email has gone.
 
 const errors = oversightCopy.errorsSeen;
 
-/** The email to the notification inbox with this subject, once it's there. */
+/** The email to the admins with this subject, once it's there, as nobody deals with technical. */
 async function notified(subject: string) {
-  const sent = () => newestEmail((email) => email.To === TO_NOTIFICATIONS && email.Subject === subject);
+  const sent = () => newestEmail((email) => sentTo(email, ADMIN) && email.Subject === subject);
   await expect.poll(sent).toBeTruthy();
   return sent()!;
 }
@@ -59,12 +59,12 @@ test("A staff page breaks", async ({ page, flowDatabase }) => {
   await frame(page, "The page in place of the politician's");
 
   story(
-    "The notification inbox is emailed, as it's an error that hasn't been seen before. The email gives the error without its numbers and names, and a link to it.",
+    "The admins are emailed, as nobody deals with technical things and it's an error that hasn't been seen before. The email gives the error without its numbers and names, and a link to it.",
   );
   const words = "relation <text> does not exist";
   const email = await notified(errors.notification.server.title(words));
   expect(email.TextBody).toContain(`${errors.kinds.render} /staff/politicians/[id]`);
-  await emailFrame(page, email, "The email to the notification inbox");
+  await emailFrame(page, email, "The email to the admins");
 
   story("They press Try again, and it fails again. That's counted, and no second email goes.");
   await page.getByRole("button", { name: shellCopy.error.retry }).click();
@@ -99,13 +99,11 @@ test("A page breaks in someone's browser", async ({ page, flowDatabase }) => {
   await expect(page.getByRole("heading", { level: 1, name: errorPageCopy.title })).toBeVisible();
   await frame(page, "The page in place of the one that broke");
 
-  story(
-    "The notification inbox is emailed. The email says which page, but quotes nothing of the error, as anyone can post one.",
-  );
+  story("The admins are emailed. The email says which page, but quotes nothing of the error, as anyone can post one.");
   const email = await notified(errors.notification.browser.title("/broken"));
   expect(email.TextBody).toContain(`${errors.kinds["browser-page"]} /broken`);
   expect(email.TextBody).not.toContain("Asked to break");
-  await emailFrame(page, email, "The email to the notification inbox");
+  await emailFrame(page, email, "The email to the admins");
 
   story(
     "Another bug throws from a button's click. The page stays as it was, so nobody is emailed, but the error is kept.",
@@ -211,10 +209,10 @@ test("The spam check can't be reached", async ({ page, flowDatabase }) => {
   await expect(page.getByText(spamCheckCopy.refused["spam-unreachable"])).toBeVisible();
   await frame(page, "What Jane is told");
 
-  story("The notification inbox is emailed about it, once.");
+  story("The admins are emailed about it, once.");
   const words = turnstileProblems.turnstileDown().what;
   const email = await notified(errors.notification.server.title(words));
-  await emailFrame(page, email, "The email to the notification inbox");
+  await emailFrame(page, email, "The email to the admins");
 
   story("An admin opens it from Errors: what went wrong in our words, then the error behind it.");
   await logIn(page, flowDatabase, ["admin"]);

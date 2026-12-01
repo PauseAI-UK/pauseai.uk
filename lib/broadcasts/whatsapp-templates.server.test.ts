@@ -4,7 +4,7 @@ import { query } from "@/lib/server/db.server";
 import { addFollower, addTemplate, startSending } from "@/tests/broadcast-fixtures";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
-import { notifications } from "@/tests/notifications";
+import { ADMIN, notifications, toStaff } from "@/tests/notifications";
 import { createBroadcastDraft } from "./new-draft.server";
 import { applyTemplateQuality, applyTemplateStatus, checkTemplates } from "./whatsapp-templates.server";
 import { broadcastProblems, broadcastsCopy } from "./copy";
@@ -47,8 +47,8 @@ const stateOf = async (id: number) =>
 describeWithDatabase("what WhatsApp decides of our templates", () => {
   useTestDatabase();
 
-  it("approves one waiting, with the category WhatsApp gave it, emailing the inbox", async () => {
-    const sent = notifications();
+  it("approves one waiting, with the category WhatsApp gave it, emailing staff", async () => {
+    const sent = await notifications();
     const id = await template("march");
     await draftOn(id);
     expect(await applyTemplateStatus("march_1", "APPROVED", null, "MARKETING")).toBe(true);
@@ -59,7 +59,7 @@ describeWithDatabase("what WhatsApp decides of our templates", () => {
   });
 
   it("keeps a category it gives only if it's one we know", async () => {
-    notifications();
+    await notifications();
     const id = await template("march");
     expect(await applyTemplateStatus("march_1", "", null, "SOMETHING")).toBe(false);
     expect((await stateOf(id)).category).toBeNull();
@@ -68,14 +68,14 @@ describeWithDatabase("what WhatsApp decides of our templates", () => {
   });
 
   it("finds one made in WhatsApp Manager by its own name", async () => {
-    notifications();
+    await notifications();
     const id = await template("write_to_your_mp", "pending", null);
     expect(await applyTemplateStatus("write_to_your_mp", "APPROVED", null)).toBe(true);
     expect((await stateOf(id)).status).toBe("approved");
   });
 
   it("changes nothing for a template it doesn't know, or a status it says nothing by", async () => {
-    notifications();
+    await notifications();
     expect(await applyTemplateStatus("nobody_1", "APPROVED", null)).toBe(false);
     const id = await template("march");
     expect(await applyTemplateStatus("march_1", "FLAGGED", null)).toBe(false);
@@ -83,7 +83,7 @@ describeWithDatabase("what WhatsApp decides of our templates", () => {
   });
 
   it("rejects one waiting, keeping WhatsApp's code for why and emailing it in plain words, but not one it has decided already", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     const id = await template("march");
     await draftOn(id);
     expect(await applyTemplateStatus("march_1", "REJECTED", "PROMOTIONAL")).toBe(true);
@@ -100,7 +100,7 @@ describeWithDatabase("what WhatsApp decides of our templates", () => {
   });
 
   it("pauses or disables one approved, stopping the texts on it and telling staff, and approves it again", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     await addFollower("usr-jane", "jane@example.com", "Jane Smith", { phone: "+447700900123" });
     const id = await template("march", "approved");
     const text = (await createBroadcastDraft("jo@pauseai.uk", { contact: "text:events:yes" }))!;
@@ -129,10 +129,12 @@ describeWithDatabase("what WhatsApp decides of our templates", () => {
   });
 
   it("tells the texts' watchers when a template's quality drops, afresh each time, till it's high again or paused", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     const id = await template("march", "approved");
     const text = await draftOn(id);
-    await query("INSERT INTO staff_accounts (email, added_by) VALUES ('sam@pauseai.uk', 'test')");
+    await query(
+      "INSERT INTO staff_accounts (email, permissions, added_by) VALUES ('sam@pauseai.uk', '{supporters}', 'test')",
+    );
     await query("INSERT INTO watchers (mailing_id, email, why) VALUES ($1, 'sam@pauseai.uk', 'scheduled')", [text]);
     const open = () =>
       query<{ quality: string }>(
@@ -143,7 +145,9 @@ describeWithDatabase("what WhatsApp decides of our templates", () => {
     expect(await applyTemplateQuality("march_1", "UNKNOWN")).toBe(false);
     expect(await applyTemplateQuality("other_1", "RED")).toBe(false);
     expect(await applyTemplateQuality("march_1", "YELLOW")).toBe(true);
-    expect(sent.map((email) => [email.Subject, email.Cc])).toEqual([[quality.title("march"), "sam@pauseai.uk"]]);
+    expect(sent.map((email) => [email.Subject, email.To])).toEqual([
+      [quality.title("march"), toStaff(ADMIN, "sam@pauseai.uk")],
+    ]);
     expect(sent[0]!.TextBody).toContain(quality.detail(false));
     expect(sent[0]!.TextBody).toContain(
       `${broadcastsCopy.notifications.seeBroadcast}: https://pauseai.uk/staff/broadcasts/${text}`,
@@ -162,7 +166,7 @@ describeWithDatabase("what WhatsApp decides of our templates", () => {
   });
 
   it("asks WhatsApp only while a template waits or a text is to go, and applies what it says", async () => {
-    notifications();
+    await notifications();
     let asked = 0;
     server.use(
       http.get(TEMPLATES, () => {

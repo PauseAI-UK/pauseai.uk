@@ -148,7 +148,7 @@ through `outsideFetch` like any other outside service.
     `app/api/email-your-mp/letters/mp-letters.server.test.ts` uses it to check a letter's From, To,
     text and attachments.
   - `notifications()` (`tests/notifications.ts`) records what Postmark is
-    asked to send, for the emails to the notification inbox.
+    asked to send, for the emails to staff about notifications.
 - **Playwright reads an outbox.** With `DATA_FIXTURES=1`, `sendEmail`,
   `sendGmail` and `sendRawGmail` also write each outgoing email to a mail
   file (`.eml`) in `OUTBOX_DIR` (`lib/server/fixtures/outbox.ts`). The flow
@@ -1063,7 +1063,7 @@ that drives it or why nothing does.
   - near the device's location, and nothing near;
   - a local group's events, with its venue set or not;
   - the address bar saying which events are shown, and a link to a local group's events or the online ones.
-- `waiting-room.spec.ts`: The WhatsApp waiting room: asking to join at `/whatsapp`, past the spam check; the chat with our number, let in by the check, held then let in by staff, asked why after only a postcode, held and asked by staff (gone quiet) then let in by the check, a question after joining answered, and an advert dismissed; a message that answers nothing, a chat among those to check with no Approve or Reject, answered, then among the other messages; the email to the notification inbox when someone first waits, and the count beside Waiting room; and setting the community's link.
+- `waiting-room.spec.ts`: The WhatsApp waiting room: asking to join at `/whatsapp`, past the spam check; the chat with our number, let in by the check, held then let in by staff, asked why after only a postcode, held and asked by staff (gone quiet) then let in by the check, a question after joining answered, and an advert dismissed; a message that answers nothing, a chat among those to check with no Approve or Reject, answered, then among the other messages; the email to whoever deals with supporters when someone first waits, and the count beside Waiting room; and setting the community's link.
 - `march-signup.spec.ts`: The march sign-up:
   - the next march's page under the site's header, its marker-pen marks drawn;
   - the page of a march that's over, with how many registered and without the form, leading to the next march's;
@@ -1095,14 +1095,14 @@ that drives it or why nothing does.
   - the "new" tag, on the sidebar and the folded rail, and gone after 3 days.
 - `imports.spec.ts`: The imports staff run and watch:
   - the Scheduled jobs page and each job's own page, with Parliament's import run twice on its page;
-  - a held politician import, of 21 MPs Parliament no longer lists: the notification inbox is emailed, the home has an action for it, and it's discarded, then applied;
+  - a held politician import, of 21 MPs Parliament no longer lists: whoever deals with letters is emailed, the home has an action for it, and it's discarded, then applied;
   - an import held for a renamed politician;
   - the Luma import run twice from its page, the page saying it's running until the run's end shows in its log;
   - the CiviCRM import, skipping an erased contact;
   - the logs of Luma, the Gmail reading and CiviCRM, a row a run under each day, with the newest opened, a row for quiet runs, a problem's amber line and a folded stretch;
   - the connected Gmail read from its page, and the button pressed again while the scheduled read is going;
-  - an import failing, with Luma down for the flow (`lib/server/fixtures/failing-services.ts`), and one with problems, with postcodes.io down: the notification inbox is emailed once, though the import fails twice;
-  - a Gmail that Google disconnects, with the notification inbox emailed;
+  - an import failing, with Luma down for the flow (`lib/server/fixtures/failing-services.ts`), and one with problems, with postcodes.io down: the admins are emailed once, though the import fails twice;
+  - a Gmail that Google disconnects, with its owner emailed;
   - the letters inbox's own page, back from connecting its Gmail;
   - what Joseph's own page says once his mailbox is connected and kept;
   - mail in policy@ that matched nothing: the email to staff listing it, and the news on Correspondence;
@@ -1166,7 +1166,7 @@ that drives it or why nothing does.
   - one sending, and one sent with its failed tab, leading to the bounced letter's page under the mailing;
   - a sent mailing copied by Copy mailing to a new draft, whose Who section warns, in amber strips, of those left out and those who have already answered its ask, named by Who they are, then left out by Leave them out;
   - one whose run stopped while sending, finished by the next run with that letter uncertain, and the letter's page;
-  - a mailing's letters bouncing, the MPs on the dashboard and the day's report to the notification inbox;
+  - a mailing's letters bouncing, the MPs on the dashboard and the email to staff;
   - one stopped part-way, with every way a letter fails on its failed tab, its stopped tab, pressed again for everyone, and its sent tab;
   - one sent from your Gmail in a From name of its own, by the sending job, and the reply read from it;
   - a politician's reply to check: on the dashboard, its button to the mailing's letters to check, the letter's page with Reply and Nothing to do, and an answer written and sent from there, from your own Gmail;
@@ -1214,7 +1214,7 @@ that drives it or why nothing does.
   - one to the newsletter's and events' yeses both, ticked as about our events;
   - a text sent by the sending job, by the fake WhatsApp, then delivered and read by its webhook;
   - a reply to a text by WhatsApp's webhook, as a bubble, answered from its thread by WhatsApp;
-  - a reply to a text left waiting two hours, and the sending job's email to the notification inbox about it;
+  - a reply to a text left waiting two hours, and the sending job's email to staff about it;
   - a reply button tapped, kept as a reply marked as a tap;
   - a reaction to a text by WhatsApp's webhook, as a bubble quoting the text, then taken back, and a photo kept as its caption;
   - our thumbs up on a reply to a text, from the smiley beside it, on its bubble and settling it, then taken away;
@@ -1246,7 +1246,7 @@ that drives it or why nothing does.
   - the lists by owner without online events, on Future then Past;
   - an event earlier today staying on Future and in the lists by owner, and yesterday's on Past.
 - `press.spec.ts`: The press survey and the staff Press page:
-  - a night's search of the fake Google News, run from the job's page: the run, the email to the notification inbox, and the finds waiting;
+  - a night's search of the fake Google News, run from the job's page: the run, the email to whoever deals with press, and the finds waiting;
   - a find added to `/press`, and `/press` with it at the top;
   - a find's outlet, kind and note edited before it's added;
   - a find removed, then added back from Removed;
@@ -1304,7 +1304,7 @@ that drives it or why nothing does.
   - a hundred WhatsApp members at once, with no town;
   - a file chosen for paper, cleared on choosing WhatsApp instead.
 - `errors.spec.ts`: What goes wrong outside an import:
-  - a staff page that throws: the staff error page in its place, beside the navigation, and Try again, the email to the notification inbox, once though it fails twice, the errors list and the error's own page;
+  - a staff page that throws: the staff error page in its place, beside the navigation, and Try again, the email to the admins, once though it fails twice, the errors list and the error's own page;
   - a page breaking in someone's browser, on the fixture build's page that breaks (`/broken`): the site's error page in its place, the email that quotes none of it, and a click that throws, kept without an email;
   - the spam check down for someone sending a letter, with Cloudflare down for the flow: what they're told, the email and the error's page;
   - an error marked done: its page's button, then the list's To do and Done tabs;
@@ -1318,6 +1318,9 @@ that drives it or why nothing does.
   - a supporter's bounced address in Blocked addresses, unblocked, and Addresses to fix with nothing in it;
   - logged in on two browsers, your address in the sidebar leading to your account page, and logging out of both from there;
   - an admin seeing each account's last login, last seen and sessions, and logging a colleague out everywhere.
+- `deals-with.spec.ts`: Who deals with what:
+  - on your own page, ticking a category nobody deals with, and choosing to be emailed nothing about another;
+  - an admin giving someone a category on Accounts, and taking a permission from someone, which takes the categories it gave.
 - `collateral.spec.ts`: The collateral maker, one flow per studio: a single image from a calendar event, a campaign pack, a gallery; each to its downloads.
 - `consent.spec.ts`: Cookie consent remembered across pages, analytics switched off and on, never on the tools.
 - `mobile-nav.spec.ts`: The burger menu on a phone: open, close, dropdowns, navigating, scroll lock released.

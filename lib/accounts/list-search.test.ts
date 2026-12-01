@@ -14,7 +14,9 @@ describe("accountsSearch", () => {
     expect(accountsSearch({}).sort).toEqual({ key: "email", dir: "asc" });
     expect(accountsSearch({ sort: "nonsense" }).sort).toEqual({ key: "email", dir: "asc" });
     expect(accountsSearch({ sort: "lastSeen" }).sort).toEqual({ key: "lastSeen", dir: "desc" });
-    expect(accountsSearch({ sort: "added", dir: "asc" }).sort).toEqual({ key: "added", dir: "asc" });
+    expect(accountsSearch({ sort: "lastSeen", dir: "asc" }).sort).toEqual({ key: "lastSeen", dir: "asc" });
+    // A sort the page no longer offers is by address.
+    expect(accountsSearch({ sort: "added" }).sort).toEqual({ key: "email", dir: "asc" });
   });
 });
 

@@ -19,7 +19,7 @@ import {
 import { logIn } from "./login-steps";
 import { newestEmail, newestEmailTo } from "./outbox-steps";
 import { bouncy, BOUNCY_ADDRESS, WEBHOOK_AUTH } from "./postmark-steps";
-import { POLICY_INBOX, TO_NOTIFICATIONS } from "./staff-inboxes";
+import { ADMIN, POLICY_INBOX, sentTo } from "./staff-inboxes";
 import { fakeTurnstile } from "./turnstile-steps";
 import { editor, newParagraphAboveSignOff } from "./editor-steps";
 import { inView, scrollSettled } from "./settle";
@@ -45,6 +45,7 @@ import { failService } from "@/lib/server/fixtures/failing-services";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
+import { everyStrip } from "./strip-steps";
 
 export const section: Section = { name: "Replies to letters", part: "Staff pages", order: 110 };
 
@@ -251,8 +252,7 @@ test("Automatic replies", async ({ page, request, flowDatabase }) => {
   const line = await readInbox(request);
   expect(line).toMatchObject({ relayed: 3, notUnderstood: [expect.objectContaining({ reason: "over_cap" })] });
   const alert = newestEmail(
-    (email) =>
-      email.To === TO_NOTIFICATIONS && email.Subject === `${lettersCopy.lettersInbox.alert.title(LETTERS_INBOX)} (1)`,
+    (email) => sentTo(email, ADMIN) && email.Subject === `${lettersCopy.lettersInbox.alert.title(LETTERS_INBOX)} (1)`,
   )!;
   expect(alert.TextBody).toContain(lettersCopy.lettersInbox.reasons.over_cap);
   await emailFrame(page, alert, "The email staff get");
@@ -297,8 +297,7 @@ test("Emails that aren't relayed", async ({ page, request, flowDatabase }) => {
   expect((line.notUnderstood as { reason: string }[]).map((m) => m.reason)).toEqual(["stranger", "not_verified"]);
   expect(sentIds(flowDatabase, letterIdOf(flowDatabase, sender), "relay")).toEqual([]);
   const alert = newestEmail(
-    (email) =>
-      email.To === TO_NOTIFICATIONS && email.Subject === `${lettersCopy.lettersInbox.alert.title(LETTERS_INBOX)} (2)`,
+    (email) => sentTo(email, ADMIN) && email.Subject === `${lettersCopy.lettersInbox.alert.title(LETTERS_INBOX)} (2)`,
   )!;
   await emailFrame(page, alert, "The email staff get");
   story("On the Gmail import's page, that run had problems, and lists the two emails.");
@@ -310,8 +309,8 @@ test("Emails that aren't relayed", async ({ page, request, flowDatabase }) => {
     "Correspondence says so too, in a red strip, counted beside the page in the sidebar. It's news, so once someone has dealt with the two in Gmail, Dismiss ends it, for everyone.",
   );
   await page.goto(`${BASE}/staff/emails`);
-  const strip = page.getByRole("list", { name: emailCopy.notificationStrips.label }).getByRole("listitem");
-  await expect(strip).toContainText(lettersCopy.lettersInbox.alert.title(LETTERS_INBOX));
+  const strip = (await everyStrip(page)).filter({ hasText: lettersCopy.lettersInbox.alert.title(LETTERS_INBOX) });
+  await expect(strip).toBeVisible();
   await frame(page, "Correspondence, with the news");
   await strip.getByRole("button", { name: emailCopy.notificationStrips.dismiss }).click();
   await expect(strip).toHaveCount(0);
@@ -325,7 +324,7 @@ test("Jane's letter bounces", async ({ page, request, flowDatabase }) => {
   deliver(flowDatabase, bounceOf(sentIds(flowDatabase, id, "letter")[0], BOUNCY_ADDRESS));
   expect(await readInbox(request)).toMatchObject({ bounces: 1, notUnderstood: [] });
   const alert = newestEmail(
-    (email) => email.To === TO_NOTIFICATIONS && email.Subject === emailCopy.addressBlocked.title(bouncy.name),
+    (email) => sentTo(email, ADMIN) && email.Subject === emailCopy.addressBlocked.title(bouncy.name),
   )!;
   await emailFrame(page, alert, "The email staff get");
   story("Jane is told, in the thread of her copy, that her letter hasn't reached her MP.");

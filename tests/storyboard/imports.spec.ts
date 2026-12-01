@@ -11,7 +11,6 @@ import { connectPolicyMailboxes } from "./gmail-steps";
 import { addStaffAccount, logIn, logInAsStaff, staffEmail } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { importPoliticians } from "./politician-steps";
-import { TO_NOTIFICATIONS } from "./staff-inboxes";
 import { emailFrame } from "./email-frame";
 import { inView, press, reload } from "./settle";
 import { BASE, expect, frame, story, test } from "./fixtures";
@@ -25,6 +24,7 @@ import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
 import { jobsCopy } from "@/app/(staff)/staff/_components/jobs/copy";
 import { politiciansCopy } from "@/app/(staff)/staff/_components/politicians/copy";
 import { staffAccount } from "@/lib/problems";
+import { everyStrip } from "./strip-steps";
 
 export const section: Section = { name: "Imports", part: "Staff pages", order: 130 };
 
@@ -32,9 +32,8 @@ export const section: Section = { name: "Imports", part: "Staff pages", order: 1
 // own page of its runs, an import failing, a Gmail Google disconnects, and a
 // politician import held for a person to decide. Each flow on its own database.
 
-/** The newest email to the notification inbox with `subject`. */
-const notified = (subject: string) =>
-  newestEmail((email) => email.To === TO_NOTIFICATIONS && email.Subject === subject);
+/** The newest email to staff with `subject`. */
+const notified = (subject: string) => newestEmail((email) => email.Subject === subject);
 
 test("The Luma import", async ({ page, flowDatabase }) => {
   story(
@@ -252,14 +251,14 @@ test("Google disconnects a Gmail", async ({ page, request, flowDatabase }) => {
   failService(flowDatabase, "oauth2.googleapis.com", FAILING_DIR);
 
   story(
-    "The next hourly read of Gmail finds out. The site disconnects the account, and the notification inbox gets an email saying who must connect it again.",
+    "The next hourly read of Gmail finds out. The site disconnects the account, and emails its owner to connect it again.",
   );
   const res = await request.post(`${BASE}/api/cron/read-gmail`, {
     headers: { Authorization: "Bearer fixture-cron-secret" },
   });
   expect(res.ok()).toBe(true);
   const words = emailCopy.gmailDisconnected;
-  await emailFrame(page, notified(words.title(staffEmail()))!, "The email to the notification inbox");
+  await emailFrame(page, notified(words.title(staffEmail()))!, "The email to its owner");
 
   story(
     "The Gmail import's page shows that run failed, and why. It also says the letters inbox isn't connected, as every read does until it is.",
@@ -328,7 +327,7 @@ test("An import's runs", async ({ page, request, flowDatabase }) => {
 
 test("An import fails", async ({ page, request, flowDatabase }) => {
   story(
-    "Luma is down. The hourly Luma import fails, and the notification inbox gets an email with the error and a link to the import's runs.",
+    "Luma is down. The hourly Luma import fails, and the admins get an email with the error and a link to the import's runs, as nobody deals with technical things.",
   );
   failService(flowDatabase, "public-api.luma.com", FAILING_DIR);
   const luma = () =>
@@ -336,7 +335,7 @@ test("An import fails", async ({ page, request, flowDatabase }) => {
   expect((await luma()).ok()).toBe(false);
   const words = importRunsCopy.notifications.importFailed;
   const email = notified(words.title(importRunsCopy.jobTitles["import-luma"]))!;
-  await emailFrame(page, email, "The email to the notification inbox");
+  await emailFrame(page, email, "The email to the admins");
 
   story("An hour later it fails again. No second email: there's one until the import has worked.");
   expect((await luma()).ok()).toBe(false);
@@ -344,8 +343,8 @@ test("An import fails", async ({ page, request, flowDatabase }) => {
   story("Scheduled jobs says so at its top in a red strip, which clears once a run works.");
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/scheduled-jobs`);
-  const failed = page.getByRole("list", { name: emailCopy.notificationStrips.label }).getByRole("listitem");
-  await expect(failed).toContainText(words.title(importRunsCopy.jobTitles["import-luma"]));
+  const failed = (await everyStrip(page)).filter({ hasText: words.title(importRunsCopy.jobTitles["import-luma"]) });
+  await expect(failed).toBeVisible();
   await frame(page, "Scheduled jobs, the import failed");
   story("Its button leads to the import's runs.");
   await failed.getByRole("link", { name: importRunsCopy.notifications.see }).click();
@@ -357,7 +356,7 @@ test("An import fails", async ({ page, request, flowDatabase }) => {
 
 test("An import has problems", async ({ page, request, flowDatabase }) => {
   story(
-    "postcodes.io is down. The Luma import still runs, but can't place the new supporters, so it says so in amber under its words, and the notification inbox gets an email saying what went wrong.",
+    "postcodes.io is down. The Luma import still runs, but can't place the new supporters, so it says so in amber under its words, and the admins get an email saying what went wrong.",
   );
   failService(flowDatabase, "api.postcodes.io", FAILING_DIR);
   const luma = () =>
@@ -366,7 +365,7 @@ test("An import has problems", async ({ page, request, flowDatabase }) => {
   const words = importRunsCopy.notifications.importProblems;
   const email = notified(words.title(importRunsCopy.jobTitles["import-luma"]))!;
   expect(email.TextBody).toContain(supporterProblems.placesFailed().what);
-  await emailFrame(page, email, "The email to the notification inbox");
+  await emailFrame(page, email, "The email to the admins");
 
   story("The next run has the same problem. No second email: there's one until the problem has gone.");
   expect((await luma()).ok()).toBe(true);
@@ -404,12 +403,12 @@ test("A held politician import", async ({ page, request, flowDatabase }) => {
 
   // The nightly import, which holds it.
   expect((await parliament()).ok()).toBe(true);
-  story("The notification inbox gets an email about it, once.");
+  story("The admins, as nobody deals with letters, get an email about it, once.");
   const title = importRunsCopy.jobTitles["import-parliament"];
   await emailFrame(
     page,
     notified(politiciansCopy.notifications.importHeld.title(title, 21))!,
-    "The email to the notification inbox",
+    "The email to the admins",
   );
 
   story("The import's page shows the run held, with what it would change.");
@@ -426,10 +425,10 @@ test("A held politician import", async ({ page, request, flowDatabase }) => {
     "Scheduled jobs says so at its top, in a strip with a button back to the decision, and the sidebar counts it beside the page.",
   );
   await page.goto(`${BASE}/staff/scheduled-jobs`);
-  const held = page.getByRole("list", { name: emailCopy.notificationStrips.label }).getByRole("listitem");
-  await expect(held).toContainText(politiciansCopy.notifications.importHeld.title(title, 21));
+  const held = (await everyStrip(page)).filter({ hasText: politiciansCopy.notifications.importHeld.title(title, 21) });
+  await expect(held).toBeVisible();
   await expect(
-    page.getByRole("img", { name: shellCopy.nav.waiting.others(1), includeHidden: true }).first(),
+    page.getByRole("img", { name: shellCopy.nav.waiting.yours(1), includeHidden: true }).first(),
   ).toBeAttached();
   await frame(page, "Scheduled jobs, the import held");
   await held.getByRole("link", { name: politiciansCopy.notifications.importHeld.action }).click();

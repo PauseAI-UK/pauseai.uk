@@ -13,13 +13,15 @@ export const staffEmail = () => `staff-${test.info().testId.replace(/\W/g, "").s
  * Each of `people`, a staff address and why they started, watching
  * mailing `mailing` (a broadcast is one), as acting on it on the site leaves
  * them: for a broadcast or mailing a flow makes in the database. Each gets a
- * staff account if they've none, as only staff watch.
+ * staff account if they've none, as only staff watch, with the supporters
+ * permission, which making or scheduling a broadcast takes.
  */
 export function watchedBy(database: string, mailing: string, people: [email: string, why: string][]) {
   const rows = people.map(([email, why]) => `('${email}', '${why}')`).join(", ");
   runSql(
     database,
-    `INSERT INTO staff_accounts (email, added_by) SELECT email, 'admin@pauseai.uk' FROM (VALUES ${rows}) w (email, why)
+    `INSERT INTO staff_accounts (email, permissions, added_by)
+     SELECT email, '{supporters}', 'admin@pauseai.uk' FROM (VALUES ${rows}) w (email, why)
      ON CONFLICT DO NOTHING;
      INSERT INTO watchers (mailing_id, email, why) SELECT ${mailing}, email, why FROM (VALUES ${rows}) w (email, why)
      ON CONFLICT DO NOTHING`,

@@ -163,8 +163,8 @@ describeWithDatabase("connected Gmail accounts", () => {
     expect(await gmailAccess(JO)).toBe("a2");
   });
 
-  it("disconnects an account whose access Google has revoked, telling the notification inbox once, and refuses one not connected", async () => {
-    const sent = notifications();
+  it("disconnects an account whose access Google has revoked, telling staff once, and refuses one not connected", async () => {
+    const sent = await notifications();
     await connectTestGmail("al@pauseai.uk");
     server.use(http.post(TOKEN, () => HttpResponse.json({ error: "invalid_grant" }, { status: 400 })));
     await expect(gmailAccess("al@pauseai.uk")).rejects.toMatchObject({ revoked: true });
@@ -181,7 +181,7 @@ describeWithDatabase("connected Gmail accounts", () => {
     ]);
     await expect(gmailAccess("al@pauseai.uk")).rejects.toThrow("isn't connected");
     await expect(gmailAccess("nobody@pauseai.uk")).rejects.toThrow("isn't connected");
-    // Two reads at once, both refused, Google answering neither until both have asked: the inbox is told once.
+    // Two reads at once, both refused, Google answering neither until both have asked: staff are told once.
     await connectTestGmail("bo@pauseai.uk");
     let asked = 0;
     let bothAsked = () => {};
@@ -198,8 +198,8 @@ describeWithDatabase("connected Gmail accounts", () => {
     expect(sent).toHaveLength(2);
   });
 
-  it("tells the notification inbox when it's the letters inbox that's disconnected", async () => {
-    const sent = notifications();
+  it("tells staff when it's the letters inbox that's disconnected", async () => {
+    const sent = await notifications();
     vi.stubEnv("LETTERS_INBOX", "letters@pauseai.uk");
     await connectTestGmail("letters@pauseai.uk");
     server.use(http.post(TOKEN, () => HttpResponse.json({ error: "invalid_grant" }, { status: 400 })));

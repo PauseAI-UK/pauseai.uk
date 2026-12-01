@@ -851,7 +851,7 @@ const toSend = (variant: WhatsAppVariant | null | undefined): boolean =>
  * rejected, goes as a new variant, which then waits, and can't be changed
  * till WhatsApp decides or it's withdrawn. Each is called what the template
  * is called, with who it's for after where the template has two. Emails who
- * sent them and the notification inbox the words. Not for a template with
+ * sent them, and whoever deals with broadcasts, the words. Not for a template with
  * nothing to send, nor a broadcast that anything but its time would stop
  * being scheduled, nor one with a picture while the site has no Meta app to
  * upload its example through ("no-app"), which is reported. If WhatsApp
@@ -1069,8 +1069,8 @@ export type TemplateReview = { approved: true } | { approved: false; reason: str
 
 /**
  * Records WhatsApp's decision on a variant waiting for it, as its webhook
- * or a check of its templates tells it, and emails whoever sent it and the
- * notification inbox, with the words and the broadcasts on them. An
+ * or a check of its templates tells it, and emails whoever sent it, and
+ * whoever deals with broadcasts, with the words and the broadcasts on them. An
  * approved variant's broadcasts can be scheduled, and one scheduled goes at
  * its time, or at once if that's passed; a rejected one's words can be
  * changed and sent again, so a broadcast scheduled on it is a draft again,

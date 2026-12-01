@@ -4,17 +4,17 @@ import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { addStaffAccount, logInAsStaff } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
-import { TO_NOTIFICATIONS } from "./staff-inboxes";
+import { ADMIN, sentTo } from "./staff-inboxes";
 import { importLuma } from "./supporter-steps";
 import { emailFrame } from "./email-frame";
 import { handled, openBubble } from "./settle";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
-import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
 import { eventsCopy } from "@/app/(staff)/staff/_components/events/copy";
 import { eventEmailsCopy } from "@/lib/events/sent-copy";
 import { supportersCopy } from "@/app/(staff)/staff/_components/supporters/copy";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
+import { everyStrip } from "./strip-steps";
 
 export const section: Section = { name: "Events and their owners", part: "Staff pages", order: 120 };
 
@@ -105,14 +105,12 @@ test("Tagging new events on Luma", async ({ page, request, flowDatabase }) => {
   await page.goto(`${BASE}/staff/events`);
   const oxford = page.getByRole("row").filter({ hasText: "Pub social in the city" });
   await expect(oxford.getByText("Oxford", { exact: true }).last()).toBeVisible();
-  await expect(page.getByRole("list", { name: emailCopy.notificationStrips.label })).toContainText(
-    eventEmailsCopy.untagged.title(unclear),
-  );
+  await expect((await everyStrip(page)).filter({ hasText: eventEmailsCopy.untagged.title(unclear) })).toBeVisible();
   await frame(page, "The new events, one tagged, the other to tag");
 
-  story("The notification inbox is asked to look at it, once.");
+  story("Nobody deals with events, so the admins are asked to look at it, once.");
   const asked = newestEmail((one) => one.Subject === eventEmailsCopy.untagged.title(unclear))!;
-  expect(asked.To).toBe(TO_NOTIFICATIONS);
+  expect(sentTo(asked, ADMIN)).toBe(true);
   await emailFrame(page, asked, "The email asking about the other");
 });
 

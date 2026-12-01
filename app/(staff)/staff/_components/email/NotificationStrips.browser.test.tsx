@@ -91,6 +91,18 @@ describe("NotificationStrips", () => {
     await expect.element(page.getByText(copy.whose.ownGmail)).toBeVisible();
   });
 
+  it("says a notification is someone's who deals with its category", async () => {
+    const dealt = {
+      ...exampleStrips[1],
+      id: 5,
+      yours: true,
+      people: [{ email: "al@pauseai.uk", why: "deals with" as const }],
+    };
+    await render(<NotificationStrips strips={[dealt]} dismiss={async () => ({ ok: true })} />);
+    await page.getByRole("button", { name: copy.whose.name(1, true) }).click();
+    await expect.element(page.getByText(copy.whose.dealsWith)).toBeVisible();
+  });
+
   it("shows nothing when nothing waits", async () => {
     const { container } = await render(<NotificationStrips strips={[]} dismiss={async () => ({ ok: true })} />);
     expect(container.textContent).toBe("");

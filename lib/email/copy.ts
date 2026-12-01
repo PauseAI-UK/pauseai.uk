@@ -122,10 +122,8 @@ export const emailCopy = {
   // A notification email's subject, for a kind that counts things, such as replies: its title, then how many, as a
   // strip's pill says it on the page (notify.server.ts).
   notificationCount: (title: string, count: number) => `${title} (${count})`,
-  // The names our own inboxes go by on the emails the site sends them: the
-  // notification inbox, and the policy inbox an MP's reply is forwarded to.
+  // The names our own inboxes go by on the emails the site sends them: the policy inbox an MP's reply is forwarded to.
   inboxNames: {
-    notifications: "PauseAI UK notifications",
     policy: "PauseAI UK policy",
   },
   // A connected Gmail Google disconnected, as a notification (gmail-notifications.server.ts): whose; what stops till
@@ -164,8 +162,6 @@ export const emailProblems = defineProblems("email", {
   sendFailed: (p: { purpose: Purpose }) => `An email of type '${p.purpose}' couldn't be sent`,
   sendFailedByGmail: (p: { purpose: Purpose; account: SafeText }) =>
     `An email of type '${p.purpose}, by Gmail as ${p.account}' couldn't be sent`,
-  // Something should have emailed staff, but NOTIFICATION_INBOX isn't set, so nobody heard.
-  noInbox: "NOTIFICATION_INBOX isn't set, so nobody was emailed",
   // An email went, but logging it failed, so the list of sent emails doesn't have it.
   sentUnrecorded: (p: { purpose: Purpose }) => emailCopy.sends.sentUnrecorded(`An email of type '${p.purpose}'`),
 });

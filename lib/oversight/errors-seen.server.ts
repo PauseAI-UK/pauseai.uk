@@ -143,15 +143,13 @@ function emailed({ kind, words }: Happening): boolean {
  * Opens the row's notification, or keeps it open, emailed if it's new or a
  * day has passed since it was last due an email, and the hour's emails
  * haven't run out; otherwise quietly, as for a browser's error that isn't
- * emailed at all, or with no notification inbox, which takes no row for an
- * email, so one goes once there is. The row is taken before anything is
- * sent, so two requests failing at once send one email.
+ * emailed at all. The row is taken before anything is sent, so two requests
+ * failing at once send one email.
  */
 async function tell(id: number, happening: Happening): Promise<void> {
-  const [taken] =
-    emailed(happening) && config.notificationInbox
-      ? await query<{ first: boolean; since: number; hour: number }>(
-          `WITH was AS (SELECT alerted_at, alerted_count FROM errors_seen WHERE id = $1 FOR UPDATE),
+  const [taken] = emailed(happening)
+    ? await query<{ first: boolean; since: number; hour: number }>(
+        `WITH was AS (SELECT alerted_at, alerted_count FROM errors_seen WHERE id = $1 FOR UPDATE),
            took AS (
              UPDATE errors_seen e SET alerted_at = now(), alerted_count = e.count FROM was
              WHERE e.id = $1 AND (was.alerted_at IS NULL OR was.alerted_at <= now() - interval '1 day')
@@ -161,9 +159,9 @@ async function tell(id: number, happening: Happening): Promise<void> {
             WHERE o.id <> $1 AND o.alerted_at > now() - interval '1 hour'
               AND (o.kind IN ('browser-page', 'browser-other')) = $2) AS hour
          FROM took`,
-          [id, isBrowserKind(happening.kind)],
-        )
-      : [];
+        [id, isBrowserKind(happening.kind)],
+      )
+    : [];
   const limit = isBrowserKind(happening.kind) ? BROWSER_EMAILS_AN_HOUR : SERVER_EMAILS_AN_HOUR;
   const email = taken !== undefined && taken.hour < limit;
   await notify(errorSeenKind, { error: id }, taken?.first === false ? { happenings: taken.since } : {}, undefined, {

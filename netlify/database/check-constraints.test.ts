@@ -42,6 +42,7 @@ import { ORGS, VERDICTS } from "@/lib/press/review";
 import { WAITING_STATES } from "@/lib/broadcasts/waiting-room";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import type { WatchReason } from "@/lib/email/watchers";
+import { NOTIFICATION_CATEGORIES, NOTIFICATION_KINDS } from "@/lib/email/notification-kinds";
 
 // A column whose CHECK lists the values it allows lists them in TypeScript
 // too, so a value added to one and not the other fails here rather than when
@@ -173,6 +174,9 @@ const LISTED: Record<string, readonly string[]> = {
   "broadcast_headers.variant": ["default", "conditional"],
   "text_pictures.content_type": PICTURE_TYPES,
   "waiting_room.state": WAITING_STATES,
+  "deals_with.category": NOTIFICATION_CATEGORIES,
+  "not_emailed.category": NOTIFICATION_CATEGORIES,
+  "notifications.kind": Object.keys(NOTIFICATION_KINDS),
 };
 
 /** The columns whose values TypeScript lists nowhere it can be read from, written only as SQL or as a function's own literals. */

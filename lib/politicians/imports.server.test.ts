@@ -220,7 +220,7 @@ describeWithDatabase("importPoliticians", () => {
   it("holds a run that would change too much, emails once, and applies or discards it when staff say", async () => {
     await importPoliticians("parliament", JO);
     commonsHas([DORA, POLLY, MO, ...many(21)]);
-    const sent = notifications();
+    const sent = await notifications();
     const held = await importPoliticians("parliament", NIGHTLY);
     expect(held.status).toBe("held");
     expect(held.result.members).toHaveLength(25);
@@ -394,7 +394,7 @@ describeWithDatabase("importPoliticians", () => {
       { id: dora.id, name: "Ms Dora Dummy", changed: { salutation: ["Ms Dummy", "Mrs Dummy"] } },
     ]);
     await editPoliticianDetails(mo.id, { salutation: "Mo", note: "How he signs" }, JO);
-    const sent = notifications();
+    const sent = await notifications();
     const { result } = await importPoliticians("parliament", NIGHTLY);
     expect(result.changes.changed).toEqual([
       expect.objectContaining({ name: "Ms Dora Dummy", changed: { salutation: ["Mrs Dummy", "Ms Dummy"] } }),

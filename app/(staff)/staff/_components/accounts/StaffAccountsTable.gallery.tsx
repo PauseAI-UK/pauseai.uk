@@ -10,7 +10,8 @@ export const staffAccountsTableGallery: Example[] = [
     file: "app/(staff)/staff/_components/accounts/StaffAccountsTable.tsx",
     variants: [
       {
-        label: "Three accounts, each's permissions by name with Edit, Remove pressed twice, and what removing does",
+        label:
+          "Three accounts, each a link to its page, with its permissions and what it's notified about, and the categories nobody is notified about",
         render: () => (
           <StaffPage as="div">
             <StaffAccountsTableExample />

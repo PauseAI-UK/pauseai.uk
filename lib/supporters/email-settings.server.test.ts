@@ -106,7 +106,7 @@ describeWithDatabase("the contact preferences page", () => {
   useTestDatabase();
 
   it("emails a link to an address we have, once in a few minutes, and nothing to one we don't", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     await jane();
     await emailSettingsLink(" Jane.Smith@example.com ");
     await emailSettingsLink(JANE);
@@ -121,7 +121,7 @@ describeWithDatabase("the contact preferences page", () => {
   });
 
   it("emails an address no more than five links a day, however they're asked for", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     await jane();
     for (let i = 0; i < 6; i++) {
       await emailSettingsLink(JANE);
@@ -134,7 +134,7 @@ describeWithDatabase("the contact preferences page", () => {
   });
 
   it("knows an address by an opt-out of its own, or a CiviCRM contact, too", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     await recordOptOut({
       address: "sam@example.com",
       list: "events",
@@ -158,7 +158,7 @@ describeWithDatabase("the contact preferences page", () => {
   });
 
   it("offers a fresh link once a link has run out, and has no page for a link it never made", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     await jane();
     const token = (await newSettingsLink(JANE)).split("/").at(-1)!;
     await query(
@@ -524,7 +524,7 @@ describeWithDatabase("the contact preferences page", () => {
   });
 
   it("emails someone who ticked a box but has “No bulk emails” how to lift it, once, and nobody else", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     await jane();
     await jane(false);
     const [ticked, unticked] = (await query<{ id: number }>("SELECT id::int AS id FROM form_entries ORDER BY id")).map(
@@ -610,7 +610,7 @@ describeWithDatabase("the contact preferences page", () => {
     ]);
     expect(removed).toEqual([]);
     expect((await settingsFor(JANE)).onLuma).toBe(true);
-    const sent = notifications();
+    const sent = await notifications();
     await resendLink("copy", old);
     expect(sent.map((email) => email.To)).toEqual([JANE]);
   });
