@@ -162,6 +162,8 @@
   font-size: clamp(19px, 1.9vw, 24px);
   /* Wide enough that the lede sets on two lines instead of three. */
   max-width: 740px;
+  /* Lines of about the same length, rather than a word or two alone on the last. */
+  text-wrap: balance;
   line-height: 1.4;
   /* Heavy layered shadow so the lede reads against any photo */
   filter: drop-shadow(0 0 3px rgb(var(--black-rgb) / 1)) drop-shadow(0 0 10px rgb(var(--black-rgb) / 0.95))
