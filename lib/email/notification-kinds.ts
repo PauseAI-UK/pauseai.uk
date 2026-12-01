@@ -66,7 +66,7 @@ export const NOTIFICATION_KINDS = {
   /** WhatsApp approved a template: open while a draft on it waits to be scheduled. */
   "template-approved": { category: "broadcasts", sort: "news", tone: "blue", mustReach: false, page: "broadcasts" },
   /** WhatsApp rejected a template: open till it's sent again, or deleted. */
-  "template-rejected": { category: "broadcasts", sort: "news", tone: "amber", mustReach: false, page: "broadcasts" },
+  "template-rejected": { category: "broadcasts", sort: "news", tone: "red", mustReach: false, page: "broadcasts" },
   /** WhatsApp paused or disabled a template for its quality, stopping the texts on it: open till it allows it again. */
   "template-stopped": { category: "broadcasts", sort: "news", tone: "red", mustReach: false, page: "broadcasts" },
   /** A broadcast that was due waits, or its sender keeps holding it back: open till it sends or stops. */

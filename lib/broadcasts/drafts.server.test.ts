@@ -1101,11 +1101,10 @@ describeWithDatabase("broadcasts to supporters", () => {
           words.templateRejected.detail(words.templateRejectedWhy.reasons.SCAM!),
           [
             words.templateRejected.unscheduled(1),
-            words.templateRejected.change,
             toText(letterFor(SATURDAY, FIELDS_AS_WORDS)),
             `https://pauseai.uk${link}`,
           ],
-          words.seeBroadcast,
+          words.updateTemplate,
           link,
         ),
       );
@@ -1613,7 +1612,7 @@ describeWithDatabase("broadcasts to supporters", () => {
         TextBody: emailText(
           words.templateApproved.detail,
           [SAID, `https://pauseai.uk${link}`],
-          words.seeBroadcast,
+          words.templateApproved.action,
           link,
         ),
       }),
@@ -1649,8 +1648,8 @@ describeWithDatabase("broadcasts to supporters", () => {
     expect(sent()[0].TextBody).toBe(
       emailText(
         words.templateRejected.detail(words.templateRejectedWhy.reasons.SCAM!),
-        [words.templateRejected.unscheduled(1), words.templateRejected.change, SAID, `https://pauseai.uk${link}`],
-        words.seeBroadcast,
+        [words.templateRejected.unscheduled(1), SAID, `https://pauseai.uk${link}`],
+        words.updateTemplate,
         link,
       ),
     );

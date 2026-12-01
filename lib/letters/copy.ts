@@ -272,15 +272,15 @@ export const lettersCopy = {
     // On a politician's and a supporter's page.
     onPageTitle: "One-off emails",
     unmatchedAlert: {
-      title: "⁂ Check emails in policy@ that matched no politician",
+      title: "Check emails in policy@ that matched no politician",
       detail:
         "Some emails arrived in the policy@ inbox and weren't kept, because they didn't match a politician. Work out who they're from, and widen the rule or add exceptions.",
       // The button, to the mailbox in Gmail, which opens for someone signed in to it.
-      action: "⁂ Open policy@ in Gmail",
+      action: "Open policy@ in Gmail",
       // A line of the email for each: its sender, subject and a link to it in Gmail.
       line: (from: string, subject: string, link: string) => `- ${from}: ${subject} ${link}`,
       // After the list, when it's full: how many more there are.
-      more: (n: number) => `⁂ And ${n} more.`,
+      more: (n: number) => `And ${n} more.`,
     },
   },
   // How a copy of something sent to many went, a broadcast's to a supporter or a letter to a politician, in states

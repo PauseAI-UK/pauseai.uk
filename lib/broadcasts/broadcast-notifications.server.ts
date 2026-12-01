@@ -103,7 +103,7 @@ export const broadcastGaveUp = defineKind({
   words: (broadcast, { people }) => ({
     title: words.broadcastGaveUp.title(broadcast.title, broadcast.waitReason!),
     detail: words.broadcastGaveUp.detail(broadcast.title, broadcast.waitReason!, broadcast.channel),
-    action: words.seeBroadcast,
+    action: words.broadcastGaveUp.action,
     href: broadcastPath(broadcast.id),
     extra: [words.broadcastGaveUp.notReached(people ?? 0)],
   }),
@@ -196,7 +196,7 @@ export const templateApproved = defineKind({
   words: ({ template, variant }) => ({
     title: words.templateApproved.title(variant.name),
     detail: words.templateApproved.detail,
-    action: words.seeBroadcast,
+    action: words.templateApproved.action,
     href: broadcastPath(template.drafts[0]),
     extra: [templateWords(variant.body), ...links(template.drafts)],
   }),
@@ -213,11 +213,10 @@ export const templateRejected = defineKind({
   words: ({ template, variant }, { texts }) => ({
     title: words.templateRejected.title(variant.name),
     detail: words.templateRejected.detail(rejectionWords(variant.rejectedReason)),
-    action: words.seeBroadcast,
+    action: words.updateTemplate,
     href: broadcastPath(template.texts[0]),
     extra: [
       ...(texts ? [words.templateRejected.unscheduled(texts)] : []),
-      words.templateRejected.change,
       templateWords(variant.body),
       ...links(template.texts),
     ],
@@ -234,7 +233,7 @@ export const templateStopped = defineKind({
   words: ({ template, variant }, { texts }) => ({
     title: words.templatePaused.title(variant.name),
     detail: words.templatePaused.detail(variant.name, texts ?? 0),
-    action: words.seeBroadcast,
+    action: words.updateTemplate,
     href: broadcastPath(template.texts[0]),
   }),
   sweep: endWhenGone("template-stopped", stopped, ({ templateId }) => ({ template: templateId! })),

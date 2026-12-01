@@ -140,7 +140,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     expect(broadcastGaveUp.words(found, { people: 3 })).toEqual({
       title: words.broadcastGaveUp.title("March day", "limit"),
       detail: words.broadcastGaveUp.detail("March day", "limit", "text"),
-      action: words.seeBroadcast,
+      action: words.broadcastGaveUp.action,
       href: `/staff/broadcasts/${id}`,
       extra: [words.broadcastGaveUp.notReached(3)],
     });
@@ -204,7 +204,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     expect(templateApproved.words(found, {})).toEqual({
       title: words.templateApproved.title("march"),
       detail: words.templateApproved.detail,
-      action: words.seeBroadcast,
+      action: words.templateApproved.action,
       href: `/staff/broadcasts/${draft}`,
       extra: [SAID, `https://pauseai.uk/staff/broadcasts/${draft}`],
     });
@@ -229,11 +229,11 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     expect(templateRejected.words(found, { texts: 2 })).toEqual({
       title: words.templateRejected.title("march"),
       detail: words.templateRejected.detail(rejectionWords("SCAM")),
-      action: words.seeBroadcast,
+      action: words.updateTemplate,
       href: `/staff/broadcasts/${text}`,
-      extra: [words.templateRejected.unscheduled(2), words.templateRejected.change, SAID, link],
+      extra: [words.templateRejected.unscheduled(2), SAID, link],
     });
-    expect(templateRejected.words(found, {})?.extra).toEqual([words.templateRejected.change, SAID, link]);
+    expect(templateRejected.words(found, {})?.extra).toEqual([SAID, link]);
     // A variant it isn't asked about, or one in another state, isn't it.
     expect(await templateRejected.look(open({ templateId: template }, {}))).toBeNull();
     expect(await templateApproved.look(open({ templateId: template }, { variant: first }))).toBeNull();
@@ -260,7 +260,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     expect(templateStopped.words(found, { texts: 1 })).toEqual({
       title: words.templatePaused.title("march"),
       detail: words.templatePaused.detail("march", 1),
-      action: words.seeBroadcast,
+      action: words.updateTemplate,
       href: `/staff/broadcasts/${text}`,
     });
     expect(templateStopped.words(found, {})?.detail).toBe(words.templatePaused.detail("march", 0));

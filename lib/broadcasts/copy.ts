@@ -198,8 +198,7 @@ export const broadcastsCopy = {
     } as Record<string, string>,
     newTemplateHint: "WhatsApp needs to approve the new template before it can go. This takes up to 24 hours.",
     // As the email of it says it (notifications.templateRejected).
-    rejected: (reason: string) =>
-      `WhatsApp rejected the template with ${reason} Change the message and send for approval again.`,
+    rejected: (reason: string) => broadcastsCopy.notifications.templateRejected.detail(reason),
     // Preview.
     chooseTemplate: "Choose a template to see the text here.",
     findRecipient: "Show a fake recipient who…",
@@ -613,7 +612,9 @@ export const broadcastsCopy = {
   // The emails to staff (lib/email/notifications.server.ts).
   notifications: {
     // The button on every broadcast's notification, to its page.
-    seeBroadcast: "⁂ See the broadcast",
+    seeBroadcast: "See the broadcast",
+    // The button on a rejected or paused template's notification, to the broadcast, where its words are changed.
+    updateTemplate: "Update the template",
     // A broadcast that can't go, as CiviCRM didn't answer its check, no pull has completed for a day, or WhatsApp
     // hasn't approved a text's template, as a notification till it sends or stops: why, then what happens next,
     // with when it stops (`stops`).
@@ -701,6 +702,8 @@ export const broadcastsCopy = {
         }[reason];
         return `“${title}” has been stopped. ${why}`;
       },
+      // The button, to its page, where Resume sending is.
+      action: "See the broadcast",
       // How many it didn't reach, and how to send to them.
       notReached: (n: number) =>
         `${count(n, "person", "people")} didn't get it. ${broadcastsCopy.notifications.broadcastGaveUp.resume}`,
@@ -709,28 +712,31 @@ export const broadcastsCopy = {
     // then the words of each template sent.
     templateSubmitted: {
       title: (name: string) => `WhatsApp template sent for approval: ${name}`,
-      detail: (by: string) =>
-        `⁂ ${by} sent this copy to WhatsApp for approval as a new template. WhatsApp usually decides within 24 hours.`,
-      action: "⁂ See the text",
+      detail: (by: string) => `Submitted by ${by}. WhatsApp usually decides within 24 hours.`,
+      // The button, to the broadcast whose words they are, under its preview.
+      action: "See the template",
     },
     // WhatsApp approved a template, as a notification while a draft on it waits: the words, then a link to each text
     // on it.
     templateApproved: {
       title: (name: string) => `WhatsApp approved the template: ${name}`,
       detail: "WhatsApp approved this copy, so a text on it can be scheduled now.",
+      // The button, to the first draft on it.
+      action: "Schedule the broadcast",
     },
-    // Why WhatsApp rejected a template, by its code, in plain words with what to do
+    // Why WhatsApp rejected a template, by its code, in a plain sentence; WhatsApp's code itself only for one we
+    // don't know, so it can be looked up
     // (https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-review).
     templateRejectedWhy: {
       reasons: {
-        ABUSIVE_CONTENT: "“abusive content”. It found the template abusive or against its policies.",
-        INCORRECT_CATEGORY: "“incorrect category”. It thought the template wasn't marketing.",
-        INVALID_FORMAT: "“invalid format”. There was a field at the very start or end, or two fields together.",
-        PROMOTIONAL: "“promotional”. It thought the template was too promotional.",
-        SCAM: "“scam”. It thought the template might be a scam.",
-        TAG_CONTENT_MISMATCH: "“tag content mismatch”. It thought the template wasn't marketing.",
+        ABUSIVE_CONTENT: "WhatsApp found the template abusive or against its policies.",
+        INCORRECT_CATEGORY: "WhatsApp thought the template wasn't marketing.",
+        INVALID_FORMAT: "WhatsApp rejected a field at the very start or end, or two fields together.",
+        PROMOTIONAL: "WhatsApp thought the template was too promotional.",
+        SCAM: "WhatsApp thought the template might be a scam.",
+        TAG_CONTENT_MISMATCH: "WhatsApp thought the template wasn't marketing.",
       } as Record<string, string>,
-      other: (code: string) => `“${code}”, a reason we don't know.`,
+      other: (code: string) => `WhatsApp rejected the template, giving its reason as “${code}”.`,
     },
     // A WhatsApp message that answers no text of ours, to the inbox: who from, and its words.
     whatsAppMessage: {
@@ -749,21 +755,21 @@ export const broadcastsCopy = {
     // scheduled and are drafts again, what to do, the words, and a link to each text on it.
     templateRejected: {
       title: (name: string) => `WhatsApp rejected the template: ${name}`,
-      detail: (reason: string) => `WhatsApp rejected the template with ${reason}`,
+      // Why, in WhatsApp's words made plain (templateRejectedWhy), and what to do. The draft's page says the same.
+      detail: (reason: string) => `${reason} Change the message and send for approval again.`,
       unscheduled: (unscheduled: number) =>
         plural(
           unscheduled,
           "The broadcast using it was scheduled, so it's a draft again.",
           `${unscheduled} broadcasts using it were scheduled, so they're drafts again.`,
         ),
-      change: "Change it, and send it for approval again.",
     },
     // Something WhatsApp says of our number, a template's quality or our account, as news: what, then what it said,
     // as it said it. The button opens our account in WhatsApp Manager.
     whatsAppAlert: {
       title: (what: string) => `WhatsApp: ${what}`,
       detail: (what: string) => `WhatsApp sent this about our number or account (${what}). Check WhatsApp Manager.`,
-      action: "⁂ WhatsApp Manager",
+      action: "WhatsApp Manager",
     },
   },
 };
