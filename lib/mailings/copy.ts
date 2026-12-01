@@ -346,7 +346,7 @@ export const mailingsCopy = {
   replyNotification: {
     title: (title: string) => `Check "${title}" replies`,
     detail: "Answer them, and record if they responded to the ask.",
-    action: "⁂ See replies",
+    action: "See replies",
   },
 };
 
