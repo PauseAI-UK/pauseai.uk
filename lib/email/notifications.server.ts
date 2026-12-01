@@ -1,7 +1,6 @@
 import "server-only";
 import { config } from "@/lib/server/config.server";
 import { siteUrlIfKnown } from "@/lib/site-url.server";
-import type { RunAlert } from "@/lib/server/import-runs.server";
 import { sendWith, type Purpose } from "./email.server";
 import { nameLine, notifyDomain } from "@/lib/server/outside-services/postmark.server";
 import { problem } from "@/lib/server/problems.server";
@@ -23,15 +22,6 @@ import { emailCopy, emailProblems } from "./copy";
 export function staffLink(path: string, request: Request | undefined): string {
   return siteUrlIfKnown(path, request)?.href ?? path;
 }
-
-/**
- * Emails the notification inbox that a job's run went wrong, with the link
- * to its page: what every job hands the import log (asRun in
- * lib/server/import-runs.server.ts), which decides when a run is worth it.
- */
-export const alertStaffOfRun: RunAlert = async ({ subject, path, body }) => {
-  await notifyStaff(subject, body(staffLink(path, undefined)));
-};
 
 /**
  * The Reply-To of a staff email from noreply: everyone it went to, `lines`

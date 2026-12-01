@@ -2,6 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { stripsOf, sweepNotifications } from "@/lib/email/notify.server";
+import { importHeld } from "./import-notifications.server";
 import { notifications } from "@/tests/notifications";
 import { NEWER_RUN, NIGHTLY } from "@/lib/import-runs";
 import type { PoliticianImport } from "@/lib/import-run-types";
@@ -228,10 +230,23 @@ describeWithDatabase("importPoliticians", () => {
     expect(sent.filter((n) => n.Subject === politiciansCopy.notifications.importHeld.subject(title, 21))).toHaveLength(
       1,
     );
+    const open = () => query("SELECT kind, facts FROM notifications WHERE ended_at IS NULL");
+    expect(await open()).toEqual([{ kind: "import-held", facts: { job: "import-parliament" } }]);
+    // The sweep leaves it while the import is held, and its strip leads to the decision.
+    await sweepNotifications([importHeld], undefined);
+    expect(await stripsOf([importHeld], JO)).toEqual([
+      expect.objectContaining({
+        title: politiciansCopy.notifications.importHeld.subject(title, 21),
+        action: politiciansCopy.notifications.importHeldStrip.action,
+        href: "/staff/scheduled-jobs/parliament",
+      }),
+    ]);
     // The newer run replaced the older, which can no longer be applied.
     const [newest, oldest] = await runs("import-parliament");
     expect(await decideHeldImport(oldest.id, "apply", JO)).toBe(false);
     expect(await decideHeldImport(newest.id, "apply", JO)).toBe(true);
+    // Deciding it ends its notification.
+    expect(await open()).toEqual([]);
     expect(await decideHeldImport(newest.id, "apply", JO)).toBe(false);
     expect((await people()).filter((p) => p.name.startsWith("Many"))).toHaveLength(21);
     expect((await runs("import-parliament")).map((r) => [r.status, r.decidedBy])).toEqual([
@@ -252,6 +267,10 @@ describeWithDatabase("importPoliticians", () => {
       ["discarded", NEWER_RUN],
       ["applied", null],
     ]);
+    // Its notification has no strip, as nothing is held, and ends at the sweep.
+    expect(await stripsOf([importHeld], JO)).toEqual([]);
+    await sweepNotifications([importHeld], undefined);
+    expect(await query("SELECT 1 FROM notifications WHERE ended_at IS NULL")).toEqual([]);
   });
 
   it("holds a run that renames someone, or gives an MP a seat no postcode finds", async () => {

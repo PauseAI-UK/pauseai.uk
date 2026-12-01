@@ -42,6 +42,14 @@ export const NOTIFICATION_KINDS = {
     page: "broadcasts",
     counts: "replies",
   },
+  /** Mail in the letters inbox a read of Gmail couldn't account for, for staff to deal with by hand. */
+  "letters-not-understood": { category: "letters", sort: "news", red: false, mustReach: false, page: "emails" },
+  /** A body's import of its members held for staff to apply or discard. */
+  "import-held": { category: "letters", sort: "to do", red: false, mustReach: false, page: "import" },
+  /** A scheduled job's newest run failed. */
+  "job-failed": { category: "technical", sort: "to do", red: true, mustReach: true, page: "import" },
+  /** A scheduled job's newest run reported problems the run before didn't. */
+  "job-problems": { category: "technical", sort: "to do", red: false, mustReach: false, page: "import" },
 } as const satisfies Record<string, NotificationKind>;
 
 export type NotificationKindName = keyof typeof NOTIFICATION_KINDS;

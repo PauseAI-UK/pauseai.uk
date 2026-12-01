@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { dashboardOf, spanOf } from "@/lib/dashboard/dashboard";
 import { eventsTiles } from "@/lib/dashboard/events.server";
-import { needsAPerson } from "@/lib/dashboard/needs-a-person.server";
 import { politiciansTiles } from "@/lib/dashboard/politicians.server";
 import { supportersTiles } from "@/lib/dashboard/supporters.server";
 import { now } from "@/lib/now";
@@ -22,18 +21,14 @@ export default async function StaffHomePage({ searchParams }: { searchParams: Pr
   const { permissions } = await requireStaff();
   const { days } = await searchParams;
   const span = spanOf(dashboardWindow(days), now());
-  const [supporters, politicians, events, actions] = await Promise.all([
+  const [supporters, politicians, events] = await Promise.all([
     supportersTiles(span),
     politiciansTiles(span),
     eventsTiles(span),
-    needsAPerson(),
   ]);
   return (
     <Page kind="board">
-      <StaffHome
-        permissions={permissions}
-        dashboard={dashboardOf(span, { supporters, politicians, events }, actions)}
-      />
+      <StaffHome permissions={permissions} dashboard={dashboardOf(span, { supporters, politicians, events })} />
     </Page>
   );
 }

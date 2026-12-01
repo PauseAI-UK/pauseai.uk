@@ -1,6 +1,7 @@
 import "server-only";
 import { config } from "@/lib/server/config.server";
 import { query } from "@/lib/server/db.server";
+import type { ImportJob } from "@/lib/import-runs";
 import type { StaffPageId } from "@/lib/staff-sections";
 import { NOTIFICATION_KINDS, type NotificationKindName, type Waiting } from "./notification-kinds";
 import { notifyStaff } from "./notifications.server";
@@ -11,28 +12,38 @@ import { notifyStaff } from "./notifications.server";
 // it with ended(); the scheduled sending lets each kind end those no longer
 // true, then sends what failed to go (sweepNotifications).
 
-/** What a notification is about: a blocked address, or a mailing. */
-type About = { blockedAddress: string } | { mailing: number };
+/** What a notification is about: a blocked address, a mailing, or a job. */
+type About = { blockedAddress: string } | { mailing: number } | { job: ImportJob };
 
-/** What a notification's words need that no table holds: counts. */
-type Facts = { replies?: number };
+/** What a notification holds that no table does: a job's name, and counts. */
+type Facts = { job?: ImportJob; replies?: number };
 
 /** An open notification, as a kind's code reads it. */
 export type OpenNotification = { id: number; blockedAddress: string | null; mailingId: number | null; facts: Facts };
 
-/** What a feature gives for a kind it opens: its email, and how the sweep ends those no longer true. */
+/** A kind's strip, for a page that doesn't list its things itself: what it says under its title, and its button. */
+export type StripWords = { detail: string; action: string; href: string };
+
+/** What a feature gives for a kind it opens: its email, how the sweep ends those no longer true, and its strip. */
 export type OpenKind = {
   kind: NotificationKindName;
-  /** Its email, linking to the site `request` came to. */
-  message: (open: OpenNotification, request: Request | undefined) => Promise<{ subject: string; text: string }>;
+  /**
+   * Its email, linking to the site `request` came to; its subject is its
+   * strip's title. Null for one no longer true, which the sweep hasn't
+   * ended yet.
+   */
+  message: (open: OpenNotification, request: Request | undefined) => Promise<{ subject: string; text: string } | null>;
   /** Ends those of `open` no longer true, and may open or update others. */
   sweep: (open: OpenNotification[], request: Request | undefined) => Promise<void>;
+  /** Its strip's words, for a kind with one. */
+  strip?: (open: OpenNotification) => StripWords;
 };
 
-/** The columns `about` sets: the blocked address, and the mailing. */
-const columns = (about: About): [string | null, number | null] => [
+/** The columns `about` sets: the blocked address, the mailing, and the job, a fact. */
+const columns = (about: About): [string | null, number | null, string | null] => [
   "blockedAddress" in about ? about.blockedAddress : null,
   "mailing" in about ? about.mailing : null,
+  "job" in about ? about.job : null,
 ];
 
 /**
@@ -61,8 +72,10 @@ const SELECT_OPEN = `n.id::int AS id, n.blocked_address AS "blockedAddress", n.m
  */
 export async function notify(open: OpenKind, about: About, facts: Facts, request: Request | undefined): Promise<void> {
   const [notification] = await query<OpenNotification & { opened: boolean }>(
-    `INSERT INTO notifications AS n (kind, blocked_address, mailing_id, facts) VALUES ($1, $2, $3, $4)
-     ON CONFLICT (kind, blocked_address, mailing_id) WHERE ended_at IS NULL DO UPDATE SET facts = EXCLUDED.facts
+    `INSERT INTO notifications AS n (kind, blocked_address, mailing_id, facts)
+     VALUES ($1, $2, $3, $5::jsonb || CASE WHEN $4::text IS NULL THEN '{}' ELSE jsonb_build_object('job', $4::text) END)
+     ON CONFLICT (kind, blocked_address, mailing_id, (facts ->> 'job')) WHERE ended_at IS NULL
+       DO UPDATE SET facts = EXCLUDED.facts
      RETURNING ${SELECT_OPEN}, xmax = 0 AS opened`,
     [open.kind, ...columns(about), facts],
   );
@@ -83,7 +96,8 @@ export async function notify(open: OpenKind, about: About, facts: Facts, request
 export async function ended(kind: NotificationKindName, about: About): Promise<void> {
   await query(
     `UPDATE notifications SET ended_at = now(), ended_how = 'done'
-     WHERE kind = $1 AND ended_at IS NULL AND blocked_address IS NOT DISTINCT FROM $2 AND mailing_id IS NOT DISTINCT FROM $3`,
+     WHERE kind = $1 AND ended_at IS NULL AND blocked_address IS NOT DISTINCT FROM $2
+       AND mailing_id IS NOT DISTINCT FROM $3 AND facts ->> 'job' IS NOT DISTINCT FROM $4`,
     [kind, ...columns(about)],
   );
 }
@@ -122,8 +136,8 @@ async function send(open: OpenKind, notification: OpenNotification, request: Req
     [notification.id],
   );
   const cc = rows.map((row) => row.recipient).filter((recipient) => recipient !== config.notificationInbox);
-  const { subject, text } = await open.message(notification, request);
-  if (!(await notifyStaff(subject, text, null, "staff-alert", cc))) return;
+  const message = await open.message(notification, request);
+  if (!message || !(await notifyStaff(message.subject, message.text, null, "staff-alert", cc))) return;
   await query(
     "UPDATE notification_sends SET sent_at = now() WHERE notification_id = $1 AND channel = 'email' AND sent_at IS NULL",
     [notification.id],
@@ -192,4 +206,59 @@ export async function waitingOf(
     [email, [kind]],
   );
   return Object.fromEntries(rows.map((row) => [row.about, row.yours ? "yours" : "others"]));
+}
+
+/** A notification's strip, as its page shows it. */
+export type NotificationStrip = StripWords & {
+  id: number;
+  title: string;
+  /** Green for news, amber for a to do, red for one about something broken. */
+  tone: "green" | "amber" | "red";
+  whose: "yours" | "others";
+  /** News, which has Dismiss. */
+  news: boolean;
+};
+
+/**
+ * The strips of the notifications of `kinds` open now, `email`'s first,
+ * then the oldest first, but those no longer true, which the sweep will end.
+ */
+export async function stripsOf(kinds: OpenKind[], email: string): Promise<NotificationStrip[]> {
+  const rows = await query<OpenNotification & { kind: NotificationKindName; yours: boolean }>(
+    `SELECT ${SELECT_OPEN}, n.kind, EXISTS (SELECT 1 FROM (${WHOSE}) whose WHERE whose.email = $1) AS yours
+     FROM notifications n WHERE n.ended_at IS NULL AND n.kind = ANY($2::text[]) ORDER BY yours DESC, n.opened_at, n.id`,
+    [email, kinds.map((open) => open.kind)],
+  );
+  const strips = await Promise.all(
+    rows.map(async (row): Promise<NotificationStrip[]> => {
+      const open = kinds.find((one) => one.kind === row.kind)!;
+      const declared: { sort: string; red: boolean } = NOTIFICATION_KINDS[row.kind];
+      const message = await open.message(row, undefined);
+      if (!message) return [];
+      return [
+        {
+          id: row.id,
+          title: message.subject,
+          ...open.strip!(row),
+          tone: declared.red ? "red" : declared.sort === "news" ? "green" : "amber",
+          whose: row.yours ? "yours" : "others",
+          news: declared.sort === "news",
+        },
+      ];
+    }),
+  );
+  return strips.flat();
+}
+
+/** Ends news `id` for everyone, as dismissed by `by`. Says whether it was open news to dismiss. */
+export async function dismiss(id: number, by: string): Promise<boolean> {
+  const news = Object.entries(NOTIFICATION_KINDS).flatMap(([kind, declared]) =>
+    (declared.sort as string) === "news" ? [kind] : [],
+  );
+  const dismissed = await query(
+    `UPDATE notifications SET ended_at = now(), ended_how = 'dismissed', ended_by = $2
+     WHERE id = $1 AND ended_at IS NULL AND kind = ANY($3::text[]) RETURNING 1`,
+    [id, by.toLowerCase(), news],
+  );
+  return dismissed.length > 0;
 }

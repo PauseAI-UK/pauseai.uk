@@ -2,7 +2,7 @@ import "server-only";
 import { JOBS } from "@/lib/import-runs";
 import type { SendingResult } from "@/lib/import-run-types";
 import { asRun } from "@/lib/server/import-runs.server";
-import { alertStaffOfRun } from "@/lib/email/notifications.server";
+import { alertStaffOfRun, jobFailed, jobProblems } from "@/lib/email/job-notifications.server";
 import { sendLetterQueue } from "@/lib/letters/queue.server";
 import { uncertainLetters } from "@/lib/letters/sending.server";
 import { sendDueLetters, startDueMailings } from "@/lib/mailings/sending.server";
@@ -13,6 +13,8 @@ import { emailHeld } from "@/lib/broadcasts/waiting-room.server";
 import { sweepNotifications } from "@/lib/email/notify.server";
 import { addressBlocked } from "@/lib/email/address-notifications.server";
 import { mailingReplies } from "@/lib/mailings/reply-notifications.server";
+import { importHeld } from "@/lib/politicians/import-notifications.server";
+import { lettersNotUnderstood } from "./inbox-notifications.server";
 
 const JOB = "send-mailings";
 
@@ -45,7 +47,10 @@ export async function runSending(startedBy: string, request?: Request): Promise<
     result.broadcasts = broadcasts;
     await emailHeld(request);
     // Every kind of notification the features open.
-    await sweepNotifications([addressBlocked, mailingReplies, broadcastReplies], request);
+    await sweepNotifications(
+      [addressBlocked, mailingReplies, broadcastReplies, importHeld, jobFailed, jobProblems, lettersNotUnderstood],
+      request,
+    );
     const anything =
       started.length + result.sent + result.failed + queue.sent + broadcasts.started.length + broadcasts.sent > 0;
     return { status: anything ? "ok" : "unchanged", result } as const;

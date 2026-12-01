@@ -47,23 +47,6 @@ export const exampleDashboard: Dashboard = {
     eventRegistrations: windows([70, 105, 376, 144, 220, 338, 498, 277]),
   },
   supportersBySource: bySource([37, 57, 168, 58, 157, 223, 437, 176]),
-  actions: [
-    {
-      kind: "held-import",
-      job: "import-parliament",
-      at: new Date("2026-10-21T06:21:00.000Z"),
-      added: 0,
-      left: 21,
-      changed: 3,
-    },
-    {
-      kind: "failed-import",
-      job: "import-controlai",
-      at: new Date("2026-10-21T02:00:00.000Z"),
-      error: "No PDF linked",
-    },
-    { kind: "letters-inbox", inbox: "fixture-letters@pauseai.uk", count: 2, at: new Date("2026-10-21T03:20:00.000Z") },
-  ],
 };
 
 /** A quiet month: nothing waiting, nothing counted but a few registrations. */
@@ -86,5 +69,4 @@ export const exampleQuietDashboard: Dashboard = {
     eventRegistrations: windows([0, 2, 0, 1, 3, 0, 4, 4], 30),
   },
   supportersBySource: bySource([0, 0, 0, 0, 0, 0, 2, 0], 30),
-  actions: [],
 };

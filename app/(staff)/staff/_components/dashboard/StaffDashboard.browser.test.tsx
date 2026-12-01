@@ -8,52 +8,12 @@ import StaffDashboard from "./StaffDashboard";
 import { exampleDashboard, exampleQuietDashboard } from "./StaffDashboard.examples";
 import { shellCopy } from "../shell/copy";
 import { supportersCopy } from "../supporters/copy";
-import { lettersCopy } from "../letters/copy";
 import { dashboardCopy } from "./copy";
-import { importRunsCopy } from "@/lib/import-runs-copy";
 
 const [pm, bill] = campaigns;
 
 describe("StaffDashboard", () => {
   const copy = dashboardCopy.home.dashboard;
-
-  it("lists what needs a person as a strip each, red when broken and amber when waiting, a button each, or nothing", async () => {
-    const { rerender } = await render(<StaffDashboard dashboard={exampleDashboard} permissions={[]} />);
-    const list = page.getByRole("list", { name: copy.actionsTitle });
-    const items = list.getByRole("listitem").all();
-    expect(items.map((item) => item.element().textContent)).toEqual([
-      `${copy.actions.heldImport(importRunsCopy.jobTitles["import-parliament"], 24)}${copy.actions.heldImportDetail}${copy.actions.decide}`,
-      `${copy.actions.failedImport(importRunsCopy.jobTitles["import-controlai"])}${copy.actions.failedImportDetail("No PDF linked", "21 Oct 2026, 03:00")}${copy.actions.seeRun}`,
-      `${lettersCopy.lettersInbox.alert.subject(2, "fixture-letters@pauseai.uk")}${copy.actions.lettersInboxDetail("21 Oct 2026, 04:20")}${copy.actions.lettersInboxButton}`,
-    ]);
-    await expect
-      .element(page.getByRole("link", { name: copy.actions.decide }))
-      .toHaveAttribute("href", "/staff/scheduled-jobs/parliament");
-    await expect
-      .element(page.getByRole("link", { name: copy.actions.seeRun }))
-      .toHaveAttribute("href", "/staff/scheduled-jobs/controlai");
-    await expect
-      .element(page.getByRole("link", { name: copy.actions.lettersInboxButton }))
-      .toHaveAttribute("href", "/staff/scheduled-jobs/gmail");
-    // No heading: the strips speak for themselves. Each its icon first; the held import amber, the rest red.
-    expect(page.getByRole("heading", { name: copy.actionsTitle }).all()).toHaveLength(0);
-    const strips = items.map((item) => item.element().firstElementChild!);
-    expect(strips.map((strip) => strip.firstElementChild!.tagName.toLowerCase())).toEqual(["svg", "svg", "svg"]);
-    expect(strips.map((strip) => strip.className.match(/amber|red/)?.[0])).toEqual(["amber", "red", "red"]);
-    expect(getComputedStyle(strips[0]).borderLeftWidth).toBe("0px");
-    // Each title stands out from its detail; the buttons are the small light ones, all alike.
-    const [title, detail] = [...strips[0].querySelector("div")!.children].map((el) => getComputedStyle(el));
-    expect(Number(title.fontWeight)).toBeGreaterThan(Number(detail.fontWeight));
-    expect(getComputedStyle(list.getByRole("link").first().element()).paddingTop).toBe("4px");
-    const looks = list
-      .getByRole("link")
-      .all()
-      .map((link) => getComputedStyle(link.element()).backgroundColor);
-    expect(new Set(looks).size).toBe(1);
-
-    await rerender(<StaffDashboard dashboard={exampleQuietDashboard} permissions={[]} />);
-    expect(page.getByRole("list", { name: copy.actionsTitle }).all()).toHaveLength(0);
-  });
 
   it("heads the numbers with the windows as tabs", async () => {
     const { rerender } = await render(<StaffDashboard dashboard={exampleDashboard} permissions={[]} />);

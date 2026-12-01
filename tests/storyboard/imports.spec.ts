@@ -16,7 +16,7 @@ import { emailFrame } from "./email-frame";
 import { press, reload } from "./settle";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
-import { dashboardCopy } from "@/app/(staff)/staff/_components/dashboard/copy";
+import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { importRunsCopy } from "@/lib/import-runs-copy";
 import { supporterProblems } from "@/lib/supporters/copy";
 import { jobProblems } from "@/lib/jobs/copy";
@@ -336,8 +336,15 @@ test("An import fails", async ({ page, request, flowDatabase }) => {
   story("An hour later it fails again. No second email: there's one until the import has worked.");
   expect((await luma()).ok()).toBe(false);
   expect(notified(words.subject(importRunsCopy.jobTitles["import-luma"]))!.MessageId).toBe(email.MessageId);
+  story("Scheduled jobs says so at its top in a red strip, which clears once a run works.");
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/scheduled-jobs/luma`);
+  await page.goto(`${BASE}/staff/scheduled-jobs`);
+  const failed = page.getByRole("list", { name: emailCopy.notificationStrips.label }).getByRole("listitem");
+  await expect(failed).toContainText(words.subject(importRunsCopy.jobTitles["import-luma"]));
+  await frame(page, "Scheduled jobs, the import failed");
+  story("Its button leads to the import's runs.");
+  await failed.getByRole("link", { name: emailCopy.jobNotifications.see }).click();
+  await expect(page).toHaveURL(`${BASE}/staff/scheduled-jobs/luma`);
   // Each run, and the line under the title, saying how it stands.
   await expect(page.getByText(jobsCopy.runs.status.failed, { exact: true })).toHaveCount(3);
   await frame(page, "The Luma import's runs");
@@ -410,11 +417,15 @@ test("A held politician import", async ({ page, request, flowDatabase }) => {
   expect(inOffice()).toBe(21);
   await frame(page, "The import, held");
 
-  story("The staff dashboard says so first, with a button back to the decision.");
-  await page.goto(`${BASE}/staff`);
-  await expect(page.getByText(dashboardCopy.home.dashboard.actions.heldImport(title, 21))).toBeVisible();
-  await frame(page, "The dashboard");
-  await page.getByRole("link", { name: dashboardCopy.home.dashboard.actions.decide }).click();
+  story(
+    "Scheduled jobs says so at its top, in a strip with a button back to the decision, and the sidebar counts it beside the page.",
+  );
+  await page.goto(`${BASE}/staff/scheduled-jobs`);
+  const held = page.getByRole("list", { name: emailCopy.notificationStrips.label }).getByRole("listitem");
+  await expect(held).toContainText(politiciansCopy.notifications.importHeld.subject(title, 21));
+  await expect(page.getByRole("img", { name: shellCopy.nav.waiting.others(1) }).first()).toBeAttached();
+  await frame(page, "Scheduled jobs, the import held");
+  await held.getByRole("link", { name: politiciansCopy.notifications.importHeldStrip.action }).click();
   await expect(page).toHaveURL(`${BASE}/staff/scheduled-jobs/parliament`);
 
   story("An admin discards it. Nothing changes: all 21 are still in office here.");

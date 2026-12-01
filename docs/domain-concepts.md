@@ -2001,16 +2001,12 @@ When something needs a person, the site emails the notification inbox,
 `NOTIFICATION_INBOX` (`notifyStaff` in `lib/email/notifications.server.ts`), once
 each time it happens, with a link to where to deal with it:
 
-- the address of a politician in office being blocked, by a bounce of
-  anything sent to it or a complaint: a notification ("Notifications",
-  below), copied to the watchers of each mailing and campaign with letters
-  held for it;
-- mail in the letters inbox it can't relay (`lib/jobs/gmail-reading.server.ts`);
-- a job failing, or having a problem, that its run before didn't (`alertIfNew` in
-  `lib/server/import-runs.server.ts`; "Imports", below);
+- each notification, once, when it opens ("Notifications", below): a
+  politician's address blocked, replies waiting on a mailing or a
+  broadcast, a body's import held, a job failing or having a problem its
+  run before didn't, and mail in the letters inbox it can't relay;
 - a Gmail account the read every 5 minutes couldn't read, after a run that could
   (`lib/jobs/gmail-reading.server.ts`); one Google disconnected has its own;
-- a body's import held, when none was (`lib/politicians/imports.server.ts`);
 - Google disconnecting a Gmail account (`lib/email/gmail-accounts.server.ts`);
 - letters to MPs waiting over three hours to go, until those it named
   have gone (`LATE_HOURS` in `lib/letters/sending.server.ts`);
@@ -2500,14 +2496,33 @@ again what failed to send (`sweepNotifications`, called by
 
 The sidebar counts what waits beside each page: orange for the staff
 member's own, grey for others'. A notification is someone's if it's about
-something they watch. Where the page lists the things itself, each waiting
-row wears the same pill.
+something they watch. A kind that counts things, such as replies, counts
+each. Where the page lists the things itself, each waiting row wears the
+same pill; elsewhere each notification is a strip at the top of its page
+(`NotificationStrips`): green for news, which has Dismiss, amber for a to
+do, red for something broken. A kind's email words come back as nothing
+once it's no longer true, so its strip goes before the sweep ends it.
 
-Today one kind is a notification: a politician in office whose address is
-blocked. It waits on Addresses to fix until the address is unblocked,
-which deletes the block, or the politician's address changes. It's theirs
-who watch a mailing or campaign with letters held for the address:
-waiting for it, refused by it, or bounced from it.
+The kinds, each declared with its page:
+
+- **A politician's address blocked**, on Addresses to fix
+  (`lib/email/address-notifications.server.ts`): open until the address is
+  unblocked, which deletes the block, or the politician's address changes.
+  It's theirs who watch a mailing or campaign with letters held for the
+  address: waiting for it, refused by it, or bounced from it.
+- **Replies waiting on a mailing**, on Mailings, and **on a broadcast**, on
+  Broadcasts (`reply-notifications.server.ts` in each feature): one for
+  each with any, counting them, counted again whenever a reply may have
+  come or been dealt with. They're the watchers'.
+- **An import held**, a body's import of its members, on Scheduled jobs
+  (`lib/politicians/import-notifications.server.ts`): open until applied or
+  discarded.
+- **A job's run failed**, and **a run's new problems**, on Scheduled jobs
+  (`lib/email/job-notifications.server.ts`): the import log tells
+  `alertStaffOfRun` of every run, which ends what a run no longer bears out
+  and opens one afresh for what's newly wrong.
+- **Mail in the letters inbox not understood**, news on Correspondence
+  (`lib/jobs/inbox-notifications.server.ts`): open until dismissed.
 
 ## The public site's content
 

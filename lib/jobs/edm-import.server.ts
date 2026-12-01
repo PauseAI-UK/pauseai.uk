@@ -6,7 +6,7 @@ import { BODY_HOUSES } from "@/lib/politicians/import-changes";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction } from "@/lib/server/db.server";
 import { asRun } from "@/lib/server/import-runs.server";
-import { alertStaffOfRun } from "@/lib/email/notifications.server";
+import { alertStaffOfRun } from "@/lib/email/job-notifications.server";
 import { parliamentJson } from "@/lib/server/outside-services/parliament.server";
 import { problem } from "@/lib/server/problems.server";
 import { jobProblems } from "./copy";

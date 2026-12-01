@@ -27,7 +27,7 @@ import { supportersCopy } from "@/app/(staff)/staff/_components/supporters/copy"
 import { erasureCopy } from "@/lib/erasure/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
 import { jobsCopy } from "@/app/(staff)/staff/_components/jobs/copy";
-import { emailCopy } from "@/lib/email/copy";
+import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
 
 /** As much of Tiptap's editor as a flow drives directly. */
 type EditorHandle = {
@@ -306,10 +306,16 @@ test("Emails that aren't relayed", async ({ page, request, flowDatabase }) => {
   await expect(page.getByText(jobsCopy.runs.status.problems, { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: lettersCopy.lettersInbox.openInGmail })).toHaveCount(2);
   await frame(page, "The Gmail import's runs");
-  story("The dashboard says so too, until a run reads the letters inbox without any.");
-  await page.goto(`${BASE}/staff`);
-  await expect(page.getByText(lettersCopy.lettersInbox.alert.subject(2, LETTERS_INBOX))).toBeVisible();
-  await frame(page, "The dashboard");
+  story(
+    "Correspondence says so too, in a green strip, as it's news, counted beside the page in the sidebar. Once someone has dealt with the two in Gmail, Dismiss ends it, for everyone.",
+  );
+  await page.goto(`${BASE}/staff/emails`);
+  const strip = page.getByRole("list", { name: emailCopy.notificationStrips.label }).getByRole("listitem");
+  await expect(strip).toContainText(lettersCopy.lettersInbox.alert.subject(2, LETTERS_INBOX));
+  await frame(page, "Correspondence, with the news");
+  await strip.getByRole("button", { name: emailCopy.notificationStrips.dismiss }).click();
+  await expect(strip).toHaveCount(0);
+  await frame(page, "Correspondence, dismissed");
 });
 
 test("Jane's letter bounces", async ({ page, request, flowDatabase }) => {

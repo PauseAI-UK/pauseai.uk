@@ -5,28 +5,9 @@ export const dashboardCopy = {
   // The home page: the dashboard.
   home: {
     title: "Dashboard",
-    // The dashboard: what needs a person, then the window's numbers in
-    // three groups, each against the window before.
+    // The dashboard: the window's numbers in three groups, each against the
+    // window before.
     dashboard: {
-      // What's waiting for someone, shown only when something is: each kind of item, its detail, and its button.
-      // The list's name, read out by a screen reader; not shown.
-      actionsTitle: "Needs a person",
-      actions: {
-        // A body's import held, as it would change too much: which, and how many politicians.
-        heldImport: (job: string, changes: number) => `${job} would change ${changes} politicians`,
-        // Why it's held, and what to do.
-        heldImportDetail:
-          "That's a lot of politicians, or someone's name has changed, so please check it, and apply or discard it.",
-        decide: "Review import",
-        failedImport: (job: string) => `Import '${job}' failed`,
-        failedImportDetail: (error: string, at: string) => `Error: "${error}" · ${at}`,
-        seeRun: "See failed run",
-        // The newest read of Gmail found mail in the letters inbox it couldn't handle: when, and where it waits.
-        lettersInboxDetail: (at: string) =>
-          `Open each in Gmail and deal with it by hand: forward it, answer it, or leave it. Found ${at}.`,
-        // Its button, to the run's page, which lists each with why it wasn't relayed and a link to it in Gmail.
-        lettersInboxButton: "See emails",
-      },
       // The windows: each a tab, its length in days; "Show" is the tabs' name, read out by a screen reader.
       window: (days: number) => `${days} days`,
       windows: "Show",

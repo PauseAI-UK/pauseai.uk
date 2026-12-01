@@ -6,10 +6,10 @@ import { defineProblems } from "@/lib/problems";
 import { IMPORT_JOBS } from "@/lib/import-runs";
 import { OutsideFailure } from "./outside-services/outside-failure.server";
 import { problem } from "./problems.server";
-import { asRun, recordFailure, recordRun, startRunning, stopRunning } from "./import-runs.server";
+import { asRun, runWentWrong, recordFailure, recordRun, startRunning, stopRunning } from "./import-runs.server";
 import { latestRun, latestRuns, listRuns, runningJobs, runningNow } from "./import-run-lists.server";
 import { importRunsCopy } from "@/lib/import-runs-copy";
-import { alertStaffOfRun } from "@/lib/email/notifications.server";
+import { alertStaffOfRun } from "@/lib/email/job-notifications.server";
 
 /** Problems as a feature declares them, each with a code of its own. */
 const said = defineProblems("imports", {
@@ -340,5 +340,9 @@ describeWithDatabase("the import log", () => {
     expect(running).toHaveLength(IMPORT_JOBS.length);
     expect(running[IMPORT_JOBS.indexOf("tidy-logs")]).toEqual({ startedBy: "nightly", startedAt: expect.any(Date) });
     expect(running[IMPORT_JOBS.indexOf("import-parliament")]).toBeUndefined();
+  });
+
+  it("has nothing to tell of a job that has never run", async () => {
+    expect(await runWentWrong("import-edm")).toBeNull();
   });
 });

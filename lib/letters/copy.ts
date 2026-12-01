@@ -232,6 +232,11 @@ export const lettersCopy = {
       body: (inbox: string, lines: string[], runUrl: string) =>
         `Open each in Gmail and deal with it by hand: forward it, answer it, or leave it.\n\n${lines.join("\n")}\n\nThe run: ${runUrl}`,
     },
+    // Its strip on Correspondence (lib/jobs/inbox-notifications.server.ts): what to do, and its button, to the run.
+    strip: {
+      detail: "Open each in Gmail and deal with it by hand: forward it, answer it, or leave it.",
+      action: "See emails",
+    },
   },
   oneOff: {
     // The page's title, and a thread's way back.

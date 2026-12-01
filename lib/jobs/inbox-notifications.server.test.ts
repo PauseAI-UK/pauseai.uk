@@ -1,0 +1,96 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { http, HttpResponse } from "msw";
+import { server } from "@/tests/fixtures/msw";
+import { notifications } from "@/tests/notifications";
+import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
+import { addressBlocked } from "@/lib/email/address-notifications.server";
+import { dismiss, stripsOf, sweepNotifications } from "@/lib/email/notify.server";
+import { recordRun } from "@/lib/server/import-runs.server";
+import { query } from "@/lib/server/db.server";
+import { lettersCopy } from "@/lib/letters/copy";
+import { lettersNotUnderstood, notifyNotUnderstood } from "./inbox-notifications.server";
+
+const JO = "jo@pauseai.uk";
+const LETTERS = "letters@pauseai.uk";
+
+afterEach(() => vi.unstubAllEnvs());
+
+/** A read of Gmail that left `messages` in the letters inbox it couldn't account for. */
+const read = (messages: number) =>
+  recordRun("read-gmail", "nightly", "ok", {
+    accounts: [
+      {
+        account: LETTERS,
+        replies: 0,
+        autoReplies: 0,
+        bounces: 0,
+        notUnderstood: Array.from({ length: messages }, (_, i) => ({
+          gmailMessageId: `m${i}`,
+          from: "a@example.com",
+          subject: "Hi",
+          reason: "stranger" as const,
+        })),
+      },
+    ],
+  });
+
+describeWithDatabase("mail in the letters inbox not understood", () => {
+  useTestDatabase();
+
+  it("opens news, emailed once with each message, shown in green until someone dismisses it", async () => {
+    vi.stubEnv("LETTERS_INBOX", LETTERS);
+    const sent = notifications();
+    await saveStaffAccount(JO, [], "test");
+    await read(2);
+    await notifyNotUnderstood(undefined);
+    await notifyNotUnderstood(undefined);
+    const words = lettersCopy.lettersInbox;
+    expect(sent).toEqual([expect.objectContaining({ Subject: words.alert.subject(2, LETTERS) })]);
+    expect(sent[0].TextBody).toContain(`- a@example.com, "Hi": ${words.reasons.stranger}.`);
+    const strips = await stripsOf([lettersNotUnderstood], JO);
+    expect(strips).toEqual([
+      expect.objectContaining({
+        title: words.alert.subject(2, LETTERS),
+        ...words.strip,
+        href: "/staff/scheduled-jobs/gmail",
+        tone: "green",
+        news: true,
+      }),
+    ]);
+    // The sweep leaves news open: only Dismiss ends it, once, for everyone.
+    await sweepNotifications([lettersNotUnderstood], undefined);
+    expect(await dismiss(strips[0].id, "Jo@PauseAI.uk")).toBe(true);
+    expect(await dismiss(strips[0].id, JO)).toBe(false);
+    expect(await query("SELECT ended_how, ended_by FROM notifications")).toEqual([
+      { ended_how: "dismissed", ended_by: JO },
+    ]);
+  });
+
+  it("sends nothing, and shows no strip, once no read has anything left to tell of", async () => {
+    vi.stubEnv("LETTERS_INBOX", LETTERS);
+    notifications();
+    // Postmark is down, so it waits to be sent again.
+    server.use(
+      http.post("https://api.postmarkapp.com/email", () => HttpResponse.json({ Message: "Down" }, { status: 500 }), {
+        once: true,
+      }),
+    );
+    await read(1);
+    await notifyNotUnderstood(undefined);
+    await query("DELETE FROM import_runs");
+    const sent = notifications();
+    await sweepNotifications([lettersNotUnderstood], undefined);
+    expect(sent).toEqual([]);
+    expect(await stripsOf([lettersNotUnderstood], JO)).toEqual([]);
+  });
+
+  it("has no words for an address that's no longer blocked", async () => {
+    expect(
+      await addressBlocked.message(
+        { id: 1, blockedAddress: "gone@example.org", mailingId: null, facts: {} },
+        undefined,
+      ),
+    ).toBeNull();
+  });
+});

@@ -1,7 +1,8 @@
 import "server-only";
 import { JOBS } from "@/lib/import-runs";
 import type { PressSurveyResult } from "@/lib/import-run-types";
-import { alertStaffOfRun, notifyStaff, staffLink } from "@/lib/email/notifications.server";
+import { notifyStaff, staffLink } from "@/lib/email/notifications.server";
+import { alertStaffOfRun } from "@/lib/email/job-notifications.server";
 import { now } from "@/lib/now";
 import { config } from "@/lib/server/config.server";
 import { query } from "@/lib/server/db.server";

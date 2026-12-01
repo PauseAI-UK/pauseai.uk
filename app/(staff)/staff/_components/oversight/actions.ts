@@ -1,10 +1,11 @@
 "use server";
 
-// Oversight's Server Actions: unblocking an address, and marking an error done. Each is a public endpoint, so each
+// Oversight's Server Actions: unblocking an address, marking an error done, and dismissing news. Each is a public endpoint, so each
 // calls requireStaff() before anything else (tests/checks/staff-auth.test.ts).
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { FormResult } from "@/lib/form-result";
+import { refused, type FormResult } from "@/lib/form-result";
+import { dismiss } from "@/lib/email/notify.server";
 import { ownId, unblockFrom } from "@/lib/staff-forms";
 import { unblock } from "@/lib/oversight/delivery-problems.server";
 import { isPoliticianAddress } from "@/lib/email/email.server";
@@ -48,4 +49,16 @@ export async function setErrorDoneNow(form: FormData): Promise<FormResult<never>
   revalidatePath(ERRORS_LIST.path, "layout");
   if (done) redirect(ERRORS_LIST.path);
   return { ok: true };
+}
+
+/**
+ * Dismiss, on news's strip on any page: ends it for everyone, as the staff
+ * member, and shows the pages afresh, the sidebar's counts with them.
+ * Refused for one that's ended since the page loaded.
+ */
+export async function dismissNotificationNow(form: FormData): Promise<FormResult<"gone">> {
+  const { email } = await requireStaff();
+  const dismissed = await dismiss(ownId(form), email);
+  revalidatePath("/staff", "layout");
+  return dismissed ? { ok: true } : refused("gone");
 }

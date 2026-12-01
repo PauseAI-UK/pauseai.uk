@@ -7,7 +7,7 @@ import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { query } from "@/lib/server/db.server";
 import { watch } from "./watchers.server";
 import { addressBlocked, notifyIfPoliticianBlocked } from "./address-notifications.server";
-import { sweepNotifications, waitingByPage, waitingOf } from "./notify.server";
+import { notify, stripsOf, sweepNotifications, waitingByPage, waitingOf, type OpenKind } from "./notify.server";
 import { emailCopy } from "./copy";
 
 const ADDRESS = "test-mp@parliament.example";
@@ -152,5 +152,27 @@ describeWithDatabase("notifications", () => {
     await block();
     await notifyIfPoliticianBlocked(ADDRESS, undefined);
     expect(await sends()).toEqual([{ recipient: SAM, sent: false }]);
+  });
+
+  it("shows a strip as theirs who watch what it's about, before others'", async () => {
+    notifications();
+    await saveStaffAccount(SAM, [], "test");
+    const mp = await addTestMp();
+    const watched = await mailingTo(mp, "scheduled");
+    const other = await mailingTo(mp, "scheduled", KIM);
+    await watch({ mailing: watched }, SAM, "created");
+    // A kind about a mailing with a strip, as one would declare it.
+    const kind: OpenKind = {
+      kind: "mailing-replies",
+      message: async ({ mailingId }) => ({ subject: `Mailing ${mailingId}`, text: "" }),
+      sweep: async () => undefined,
+      strip: () => ({ detail: "", action: "", href: "" }),
+    };
+    await notify(kind, { mailing: other }, { replies: 1 }, undefined);
+    await notify(kind, { mailing: watched }, { replies: 1 }, undefined);
+    expect((await stripsOf([kind], SAM)).map((strip) => [strip.title, strip.whose])).toEqual([
+      [`Mailing ${watched}`, "yours"],
+      [`Mailing ${other}`, "others"],
+    ]);
   });
 });

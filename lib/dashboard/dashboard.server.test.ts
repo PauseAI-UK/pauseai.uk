@@ -4,7 +4,6 @@ import { query } from "@/lib/server/db.server";
 import { recordFailure, recordRun } from "@/lib/server/import-runs.server";
 import { dashboardOf, spanOf } from "./dashboard";
 import { eventsTiles } from "./events.server";
-import { needsAPerson } from "./needs-a-person.server";
 import { politiciansTiles } from "./politicians.server";
 import { supportersTiles } from "./supporters.server";
 import { now } from "@/lib/now";
@@ -15,13 +14,12 @@ import type { DashboardWindow } from "@/lib/time-windows";
 /** The dashboard over the last `days`, as the page puts it together. */
 async function dashboard(days: DashboardWindow) {
   const span = spanOf(days, now());
-  const [supporters, politicians, events, actions] = await Promise.all([
+  const [supporters, politicians, events] = await Promise.all([
     supportersTiles(span),
     politiciansTiles(span),
     eventsTiles(span),
-    needsAPerson(),
   ]);
-  return dashboardOf(span, { supporters, politicians, events }, actions);
+  return dashboardOf(span, { supporters, politicians, events });
 }
 
 describeWithDatabase("dashboard", () => {
@@ -167,17 +165,6 @@ describeWithDatabase("dashboard", () => {
     expect(result.supportersBySource[7].from).toEqual(result.since);
     expect(result.series.eventRegistrations[0].from).toEqual(new Date("2026-08-26T12:00:00.000Z"));
     expect(result.series.eventRegistrations[7].from).toEqual(result.since);
-    expect(result.actions).toEqual([
-      {
-        kind: "held-import",
-        job: "import-parliament",
-        at: new Date("2026-10-21T00:00:00.000Z"),
-        added: 0,
-        left: 2,
-        changed: 0,
-      },
-      { kind: "failed-import", job: "import-luma", at: expect.any(Date), error: "Luma answered 500" },
-    ]);
   });
 
   it("counts over a longer window, with the series in windows of that length", async () => {
@@ -209,25 +196,5 @@ describeWithDatabase("dashboard", () => {
       [peer],
     );
     expect((await dashboard(7)).agreedMp).toBeNull();
-  });
-
-  it("says when the newest read of Gmail left mail in the letters inbox for a person, and not when it left none", async () => {
-    const letters = { account: "letters@pauseai.uk", replies: 0, autoReplies: 0, bounces: 0, relayed: 0, spam: 0 };
-    const stranger = { gmailMessageId: "m1", from: "a@example.com", subject: "Hi", reason: "stranger" };
-    await recordRun("read-gmail", "nightly", "ok", {
-      accounts: [
-        { account: "jo@pauseai.uk", replies: 0, autoReplies: 0, bounces: 0 },
-        { ...letters, notUnderstood: [stranger, { ...stranger, gmailMessageId: "m2" }] },
-      ],
-    });
-    expect((await dashboard(7)).actions).toEqual([
-      { kind: "letters-inbox", inbox: "letters@pauseai.uk", count: 2, at: expect.any(Date) },
-    ]);
-    await recordRun("read-gmail", "nightly", "ok", { accounts: [{ ...letters, notUnderstood: [] }] });
-    expect((await dashboard(7)).actions).toEqual([]);
-    await recordFailure("read-gmail", "nightly", new Error("Gmail down"));
-    expect((await dashboard(7)).actions).toEqual([
-      { kind: "failed-import", job: "read-gmail", at: expect.any(Date), error: "Gmail down" },
-    ]);
   });
 });

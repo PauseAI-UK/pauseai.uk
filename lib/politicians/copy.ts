@@ -393,6 +393,12 @@ export const politiciansCopy = {
       body: (job: string, changes: number, link: string) =>
         `${job} would change ${changes} politicians, so it's held until someone checks it. Review it, then apply or discard it:\n\n${link}`,
     },
+    // Its strip on Scheduled jobs (import-notifications.server.ts): why it's held, and what to do; its button.
+    importHeldStrip: {
+      detail:
+        "That's a lot of politicians, or someone's name has changed, so please check it, and apply or discard it.",
+      action: "Review import",
+    },
   },
 };
 

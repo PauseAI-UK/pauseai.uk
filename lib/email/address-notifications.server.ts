@@ -28,6 +28,7 @@ export const addressBlocked: OpenKind = {
        WHERE b.address = $1 ORDER BY p.id LIMIT 1`,
       [blockedAddress],
     );
+    if (!blocked) return null;
     const words = emailCopy.alert.addressBlocked;
     const bounce = blocked.account && blocked.gmailId ? gmailMessageLink(blocked.account, blocked.gmailId) : undefined;
     const link = staffLink("/staff/politicians/addresses-to-fix", request);

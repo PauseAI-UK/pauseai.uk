@@ -1739,5 +1739,15 @@ SELECT 'broadcast-replies', c.mailing_id, jsonb_build_object('replies', count(*)
 FROM broadcast_replies r JOIN broadcast_messages c ON c.id = r.message_id
 WHERE r.outcome IS NULL AND NOT r.automatic
 GROUP BY c.mailing_id;
+-- Every body's import held for a decision, and every job whose newest run
+-- failed, as the dashboard showed them. None is emailed now.
+INSERT INTO notifications (kind, facts, opened_at)
+SELECT DISTINCT ON (job) 'import-held', jsonb_build_object('job', job), at
+FROM import_runs WHERE status = 'held' ORDER BY job, at DESC;
+INSERT INTO notifications (kind, facts, opened_at)
+SELECT 'job-failed', jsonb_build_object('job', job), at
+FROM (SELECT DISTINCT ON (job) job, status, at FROM import_runs
+      WHERE result->>'stoppedBy' IS DISTINCT FROM 'running' ORDER BY job, at DESC, id DESC) newest
+WHERE status = 'failed';
 INSERT INTO notification_sends (notification_id, channel, recipient, sent_at)
 SELECT id, 'email', 'fixture-notifications@pauseai.uk', opened_at FROM notifications;

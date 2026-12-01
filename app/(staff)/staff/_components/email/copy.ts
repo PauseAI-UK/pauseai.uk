@@ -28,6 +28,13 @@ export const emailCopy = {
     stop: "Stop watching",
     refusals: { gone: "It's been deleted since this page loaded." },
   },
+  // The strips at the top of a page of what waits there for someone (NotificationStrips).
+  notificationStrips: {
+    // The list's name, for a screen reader.
+    label: "⁂ Waiting for someone",
+    dismiss: "⁂ Dismiss",
+    refusals: { gone: "⁂ Someone has dealt with this since the page loaded." },
+  },
   // Why unblocking an address wasn't done, by the server's reason.
   unblockRefused: {
     // Under the field that asks why, when it holds nothing but spaces.

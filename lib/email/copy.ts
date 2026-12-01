@@ -120,6 +120,13 @@ export const emailCopy = {
         `An email to ${mp} (${address}) didn't arrive. The mail server said: “${reason.replace(/\.+$/, "")}.”\n\nNothing more will be sent to that address until it's unblocked here:\n${link}${bounceLine(bounce)}`,
     },
   },
+  // A job's run going wrong, as a strip on Scheduled jobs (job-notifications.server.ts): how each clears, and its
+  // button, to the job's page.
+  jobNotifications: {
+    see: "⁂ See its runs",
+    failedClears: "⁂ This clears when a run works. Run it now to try again.",
+    problemsClears: "⁂ This clears when a run reports none of these problems.",
+  },
   // The names our own inboxes go by on the emails the site sends them: the
   // notification inbox, and the policy inbox an MP's reply is forwarded to.
   inboxNames: {

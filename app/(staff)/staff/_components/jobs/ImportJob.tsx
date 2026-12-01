@@ -218,6 +218,7 @@ export function ImportOverview({
   newest,
   running,
   now,
+  strips,
 }: {
   /** Each job's newest run, in IMPORT_JOBS order; undefined for one that has never run. */
   newest: (AnyImportRun | undefined)[];
@@ -225,10 +226,13 @@ export function ImportOverview({
   running: (RunningJob | undefined)[];
   /** The time the page shows, which each job's next run is after. */
   now: Date;
+  /** What waits on the jobs for someone, under the page's title (NotificationStrips). */
+  strips?: React.ReactNode;
 }) {
   return (
     <>
       <PageHead intro={words.pageIntro}>{words.pageTitle}</PageHead>
+      {strips}
       {SCHEDULES.map((schedule) => (
         <Fragment key={schedule}>
           <h2>{words[schedule]}</h2>

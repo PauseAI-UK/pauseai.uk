@@ -2,9 +2,10 @@
 -- `kind` is declared in code (lib/email/notification-kinds.ts), which says
 -- its category, page and sort. What it's about is a column of its own with
 -- a foreign key, at most one set: a blocked address, or a mailing. `facts`
--- holds what its words need that no table does, such as how many replies
--- wait, never a person's name or address. One kind about one thing is open
--- once: opening it again updates it. It ends when it's done.
+-- holds what has no table, such as a job's name, and what its words need,
+-- such as how many replies wait, never a person's name or address. One kind
+-- about one thing is open once: opening it again updates it. It ends when
+-- it's done, or, for news, when someone dismisses it.
 
 CREATE TABLE notifications (
   id bigserial PRIMARY KEY,
@@ -14,18 +15,20 @@ CREATE TABLE notifications (
   facts jsonb NOT NULL DEFAULT '{}',
   opened_at timestamptz NOT NULL DEFAULT now(),
   ended_at timestamptz,
-  ended_how text CHECK (ended_how IN ('done')),
+  ended_how text CHECK (ended_how IN ('done', 'dismissed')),
+  ended_by text REFERENCES staff_accounts (email) ON DELETE SET NULL,
   CHECK (num_nonnulls(blocked_address, mailing_id) <= 1),
   CHECK ((ended_at IS NULL) = (ended_how IS NULL))
 );
 
--- One open of each kind about each thing.
-CREATE UNIQUE INDEX notifications_open ON notifications (kind, blocked_address, mailing_id) NULLS NOT DISTINCT
-  WHERE ended_at IS NULL;
+-- One open of each kind about each thing; a job's by its name.
+CREATE UNIQUE INDEX notifications_open ON notifications (kind, blocked_address, mailing_id, (facts ->> 'job'))
+  NULLS NOT DISTINCT WHERE ended_at IS NULL;
 
 -- What unblocking an address, or deleting a mailing, cascades to.
 CREATE INDEX notifications_blocked_address ON notifications (blocked_address) WHERE blocked_address IS NOT NULL;
 CREATE INDEX notifications_mailing ON notifications (mailing_id) WHERE mailing_id IS NOT NULL;
+CREATE INDEX notifications_ended_by ON notifications (ended_by) WHERE ended_by IS NOT NULL;
 
 -- One notification sent to one place, so nothing goes twice; one whose
 -- `sent_at` is empty failed, and is tried again.
@@ -71,3 +74,14 @@ SELECT 'broadcast-replies', c.mailing_id, jsonb_build_object('replies', count(*)
 FROM broadcast_replies r JOIN broadcast_messages c ON c.id = r.message_id
 WHERE r.outcome IS NULL AND NOT r.automatic
 GROUP BY c.mailing_id;
+
+-- Every body's import held for a decision, and every job whose newest run
+-- failed, as the dashboard showed them. None is emailed now.
+INSERT INTO notifications (kind, facts, opened_at)
+SELECT DISTINCT ON (job) 'import-held', jsonb_build_object('job', job), at
+FROM import_runs WHERE status = 'held' ORDER BY job, at DESC;
+INSERT INTO notifications (kind, facts, opened_at)
+SELECT 'job-failed', jsonb_build_object('job', job), at
+FROM (SELECT DISTINCT ON (job) job, status, at FROM import_runs
+      WHERE result->>'stoppedBy' IS DISTINCT FROM 'running' ORDER BY job, at DESC, id DESC) newest
+WHERE status = 'failed';
