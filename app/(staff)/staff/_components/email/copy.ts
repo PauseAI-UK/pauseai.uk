@@ -36,7 +36,7 @@ export const emailCopy = {
     // Others' strips, folded under a plain strip of their own: after its pill of how many, whose they are, "More" after
     // yours; its button, Show, opens them, and Hide folds them.
     others: {
-      summary: (more: boolean, whose: string[]) => `⁂ ${more ? "More for" : "For"} ${whose.join(", ")}`,
+      summary: (more: boolean, whose: string[]) => `${more ? "More for" : "For"} ${whose.join(", ")}`,
       show: "⁂ Show",
       hide: "⁂ Hide",
       // Their list's name, for a screen reader.
