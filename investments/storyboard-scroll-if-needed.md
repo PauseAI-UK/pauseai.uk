@@ -23,3 +23,4 @@ Before a frame of the window, scroll to a fixed place, as some flows already do:
 - 2026-11-30: `broadcasts.spec.ts`, "An email for those whose MP hasn't signed" (desktop), frame 1, scrolled to a different place than main's in a review of a branch that changes nothing on that page
 - 2026-12-01: `mailings.spec.ts`, "A link, and a part made for everyone" (desktop), frames 3 to 5, in #544's review, which changes nothing on that page: further down than main's
 - 2026-12-01: `mailings.spec.ts`, "A test copy for someone who's no longer a recipient" (phone), frame 1, the same content a little further down than main's, in #544's review
+- 2026-12-01: "A link, and a part made for everyone" frames 3 to 5 (desktop and phone) and "A conditional variant on an approved template" frames 1 and 2 (phone), scrolled to a different place than main's in #545's review of 429 flows, which changes nothing on those pages
