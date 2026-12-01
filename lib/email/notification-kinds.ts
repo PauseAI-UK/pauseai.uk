@@ -26,7 +26,7 @@ export type NotificationKind = {
   mustReach: boolean;
   page: NotificationPage;
   /** The fact that says how many things one counts in the sidebar, where it's more than one. */
-  counts?: "replies" | "finds" | "messages" | "copies";
+  counts?: "replies" | "finds" | "messages";
 };
 
 export const NOTIFICATION_KINDS = {
@@ -83,18 +83,6 @@ export const NOTIFICATION_KINDS = {
     mustReach: false,
     page: "emails",
     counts: "messages",
-  },
-  /**
-   * Supporters' copies of their letters that bounced, and replies to them
-   * held. On Campaigns, as its button goes to Blocked addresses.
-   */
-  "copies-bounced": {
-    category: "letters",
-    sort: "news",
-    tone: "amber",
-    mustReach: false,
-    page: "campaigns",
-    counts: "copies",
   },
   /** An error seen on the site, open till an admin marks it done. Its page lists them, so it shows no strip. */
   "error-seen": { category: "technical", sort: "to do", tone: "red", mustReach: true, page: "errors" },

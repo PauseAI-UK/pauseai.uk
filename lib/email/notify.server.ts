@@ -48,7 +48,6 @@ type Facts = {
   replies?: number;
   finds?: number;
   messages?: number;
-  copies?: number;
   variant?: number;
   texts?: number;
   people?: number;
@@ -171,16 +170,6 @@ const columns = (about: About) => [
 const ABOUT = "blocked_address, mailing_id, luma_event_id, gmail_account, template_id, error_id";
 
 /**
- * The supporters' copies of letters that bounced, `e` their events and `s`
- * their letters, that the notification `n` of them counts: those since the
- * one before it ended, or for the first, in the day before it opened.
- */
-export const COPIES_BOUNCED = `letter_events e JOIN letters_from_supporters s ON s.id = e.letter_id
-  WHERE e.status = 'copy_bounced' AND e.at > coalesce(
-    (SELECT max(b.ended_at) FROM notifications b WHERE b.kind = 'copies-bounced' AND b.id < n.id),
-    n.opened_at - interval '1 day')`;
-
-/**
  * The letters in `from`, mailings' or supporters', held for the address of
  * the notification `n`: waiting for it to work, refused, or bounced from it.
  */
@@ -190,8 +179,7 @@ const held = (from: string) => `${from} JOIN letters l USING (id) JOIN notable_p
 /**
  * The staff whose the notification `n` is, once each, with why: the
  * watchers of its mailing, of the broadcasts on its template, of each
- * mailing or campaign with letters held for its address, and of each
- * campaign whose supporters' copies it counts bouncing, each by why they
+ * mailing or campaign with letters held for its address, each by why they
  * started watching and when; and a person's own Gmail's account, with
  * neither. The letters and policy inboxes' Gmail is for whoever can log in
  * as them, so it's nobody's.
@@ -202,7 +190,6 @@ const WHO = `SELECT DISTINCT ON (email) email, why, since FROM (
        OR w.mailing_id IN (SELECT t.id FROM mailings t WHERE t.template_id = n.template_id)
        OR w.mailing_id IN (SELECT p.mailing_id FROM ${held("letters_from_pauseai p")})
        OR w.campaign_slug IN (SELECT s.campaign FROM ${held("letters_from_supporters s")})
-       OR (n.kind = 'copies-bounced' AND w.campaign_slug IN (SELECT s.campaign FROM ${COPIES_BOUNCED}))
     UNION ALL SELECT n.gmail_account, NULL, NULL WHERE n.kind = 'gmail-disconnected'
   ) each ORDER BY email, since NULLS LAST`;
 

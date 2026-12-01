@@ -390,17 +390,6 @@ export const lettersCopy = {
   },
   // The emails to staff (lib/email/notifications.server.ts).
   notifications: {
-    // Once a day at most: the supporters' copies that bounced since the last, so their MP's replies can't be
-    // passed on; how many replies are held; each address's domain and what its server said.
-    supporterBounces: {
-      title: "⁂ Supporters' addresses bounced",
-      detail: (held: number) =>
-        `⁂ Supporters' copies of their letters bounced, so their MPs' replies can't be passed on to them. ${count(held, "reply is", "replies are")} held.`,
-      action: "Blocked addresses",
-      // Over the list in the email; then a line for each.
-      each: "Each address's domain, and what its server said:",
-      line: (domain: string, reason: string) => `- ${domain}: ${reason}`,
-    },
     // Letters to MPs have waited LATE_HOURS to go: how many, why, and the queued letters.
     lettersWaiting: {
       subject: (n: number, hours: number) => `${count(n, "letter", "letters")} to MPs waiting over ${hours} hours`,

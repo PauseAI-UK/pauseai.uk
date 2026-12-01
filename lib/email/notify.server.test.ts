@@ -294,7 +294,7 @@ describeWithDatabase("notifications", () => {
       sweep: async () => undefined,
     });
     const plain = defineKind({
-      kind: "copies-bounced",
+      kind: "whatsapp-alert",
       look: async () => "found",
       words: () => ({ title: "Bounced", detail: "Detail", action: "Open", href: "https://example.org" }),
       emailLines: async () => ["Only line"],

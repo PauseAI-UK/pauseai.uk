@@ -1,6 +1,6 @@
 import "server-only";
 import { query } from "@/lib/server/db.server";
-import { reportSupporterBounces, tellOfficesOfHeldReplies } from "./held-replies.server";
+import { tellOfficesOfHeldReplies } from "./held-replies.server";
 import { cannotSend, noticeToSender, RESEND_DAYS, sendCopy, sendLetter } from "./sending.server";
 import { notifyStaff, staffLink } from "@/lib/email/notifications.server";
 import { resendAfterFix, sendRelay, uncertainRelays } from "./relays.server";
@@ -140,6 +140,5 @@ export async function sendLetterQueue(until: number, request?: Request): Promise
   await tellOfLateLetters(request);
   await tellOfNotResent();
   await tellOfficesOfHeldReplies();
-  await reportSupporterBounces(request);
   return { sent, left: Number(left) };
 }

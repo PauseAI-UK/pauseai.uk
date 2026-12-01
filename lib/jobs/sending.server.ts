@@ -22,7 +22,6 @@ import {
   whatsAppAlert,
 } from "@/lib/broadcasts/broadcast-notifications.server";
 import { unmatchedMail } from "@/lib/letters/unmatched-notifications.server";
-import { copiesBounced } from "@/lib/letters/held-replies.server";
 import { addressBlocked } from "@/lib/email/address-notifications.server";
 import { mailingReplies } from "@/lib/mailings/reply-notifications.server";
 import { importHeld } from "@/lib/politicians/import-notifications.server";
@@ -84,7 +83,6 @@ export async function runSending(startedBy: string, request?: Request): Promise<
         templateStopped,
         whatsAppAlert,
         unmatchedMail,
-        copiesBounced,
       ],
       request,
     );

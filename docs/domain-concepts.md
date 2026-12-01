@@ -2571,11 +2571,6 @@ The kinds, each declared with its page:
   (`lib/letters/unmatched-notifications.server.ts`), counting the messages
   since the last one ended. The email lists each by sender and subject,
   read from Gmail as it's sent.
-- **Supporters' copies bounced**, news on Campaigns
-  (`lib/letters/held-replies.server.ts`), counting those since the last one
-  ended, with each address's domain and what its server said in the
-  email, and how many replies to them are held. It's the watchers' of
-  their letters' campaigns.
 
 ## The public site's content
 

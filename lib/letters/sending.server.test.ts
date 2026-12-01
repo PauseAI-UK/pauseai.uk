@@ -7,10 +7,6 @@ import { deliverToLettersInbox, resetLettersInbox } from "@/lib/server/fixtures/
 import { LETTERS_INBOX, recordGmail, stubLettersInboxEnv, testMail, testProxy } from "@/tests/gmail-sends";
 import { notifications } from "@/tests/notifications";
 import { query } from "@/lib/server/db.server";
-import { watch } from "@/lib/email/watchers.server";
-import { emailCopy } from "@/lib/email/copy";
-import { dismiss, stripsOf, sweepNotifications } from "@/lib/email/notify.server";
-import { copiesBounced } from "./held-replies.server";
 import { recordProblem } from "@/lib/email/email.server";
 import { handleDeliveryProblem, unblock } from "@/lib/oversight/delivery-problems.server";
 import { readGmail } from "@/lib/jobs/gmail-reading.server";
@@ -391,71 +387,6 @@ describeWithDatabase("the letters inbox's queue", () => {
       await sendLetterQueue(Date.now() + 10_000);
       expect(sent2[0].headers.get("subject")).toBe("Re: Thanks");
       expect(sent2[0].headers.get("in-reply-to")).toBeUndefined();
-    });
-
-    it("tells the notification inbox and the campaign's watchers of supporters' copies that bounced, once for each notification of them", async () => {
-      const reports = notifications();
-      await block(JANE);
-      const id = await replied();
-      await query("INSERT INTO staff_accounts (email, added_by) VALUES ('sam@pauseai.uk', 'test')");
-      const [{ campaign }] = await query<{ campaign: string }>(
-        "SELECT campaign FROM letters_from_supporters WHERE id = $1",
-        [id],
-      );
-      await watch({ campaign }, "sam@pauseai.uk", "published");
-      // None bounced: no notification.
-      await sendLetterQueue(Date.now() + 10_000);
-      expect(reports).toEqual([]);
-      const bounce = (email: string, reason: string) =>
-        query("INSERT INTO letter_events (letter_id, status, details) VALUES ($1, 'copy_bounced', $2)", [
-          id,
-          JSON.stringify({ email, reason }),
-        ]);
-      // One from before the last day isn't counted in the first.
-      await bounce("old@example.net", "Long ago");
-      await query("UPDATE letter_events SET at = at - interval '25 hours' WHERE details->>'reason' = 'Long ago'");
-      await bounce("jane@exampel.com", "No such domain");
-      await sendLetterQueue(Date.now() + 10_000);
-      await bounce("jo@example.org", "Mailbox full");
-      // Counted into the one open, without another email.
-      await sendLetterQueue(Date.now() + 10_000);
-      const words = lettersCopy.notifications.supporterBounces;
-      const link = "https://pauseai.uk/staff/supporters/blocked-addresses";
-      const text = (lines: string[]) =>
-        [words.detail(1), "", words.each, ...lines, "", `${words.action}: ${link}`].join("\n");
-      expect(reports.map((r) => [r.Subject, r.TextBody, r.Cc])).toEqual([
-        [emailCopy.notificationCount(words.title, 1), text(["- exampel.com: No such domain"]), "sam@pauseai.uk"],
-      ]);
-      const open = () =>
-        query<{ id: number; copies: number }>(
-          `SELECT id::int AS id, (facts->>'copies')::int AS copies FROM notifications
-           WHERE kind = 'copies-bounced' AND ended_at IS NULL`,
-        );
-      const [{ id: first }] = await open();
-      expect(await open()).toEqual([{ id: first, copies: 2 }]);
-      // Dismissed, the next counts only those since.
-      await dismiss(first, "sam@pauseai.uk");
-      await sendLetterQueue(Date.now() + 10_000);
-      expect(reports).toHaveLength(1);
-      await bounce("kim@example.com", "Mailbox full");
-      await sendLetterQueue(Date.now() + 10_000);
-      expect(await open()).toEqual([{ id: expect.any(Number), copies: 1 }]);
-      expect(reports.at(-1)!.TextBody).toBe(text(["- example.com: Mailbox full"]));
-      // Its strip, on Campaigns, without the lines.
-      const [strip] = await stripsOf([copiesBounced], "sam@pauseai.uk");
-      expect(strip).toEqual(
-        expect.objectContaining({
-          title: words.title,
-          detail: words.detail(1),
-          href: "/staff/supporters/blocked-addresses",
-          yours: true,
-        }),
-      );
-      // News, which the sweep leaves; with its bounces gone, it shows nothing.
-      await sweepNotifications([copiesBounced], undefined);
-      expect(await open()).toHaveLength(1);
-      await query("DELETE FROM letter_events WHERE status = 'copy_bounced'");
-      expect(await stripsOf([copiesBounced], "sam@pauseai.uk")).toEqual([]);
     });
   });
 
