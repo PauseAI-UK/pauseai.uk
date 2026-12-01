@@ -33,9 +33,10 @@ export const emailCopy = {
     // The list's name, for a screen reader.
     label: "⁂ Waiting for you or anyone",
     dismiss: "⁂ Dismiss",
-    // Others' strips, folded under one line: how many, "more" after yours; Show opens them, Hide folds them.
+    // Others' strips, folded under a plain strip of their own: after its pill of how many, whose they are, "More" after
+    // yours; its button, Show, opens them, and Hide folds them.
     others: {
-      summary: (n: number, more: boolean) => `⁂ ${n} ${more ? "more " : ""}for others`,
+      summary: (more: boolean, whose: string[]) => `⁂ ${more ? "More for" : "For"} ${whose.join(", ")}`,
       show: "⁂ Show",
       hide: "⁂ Hide",
       // Their list's name, for a screen reader.

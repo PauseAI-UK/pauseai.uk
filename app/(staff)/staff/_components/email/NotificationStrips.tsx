@@ -3,6 +3,7 @@ import { buttonClass } from "@/components/ui/Button";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { FormResult } from "@/lib/form-result";
 import type { NotificationStrip } from "@/lib/email/notify.server";
+import { staffMemberText } from "@/lib/staff-member";
 import StaffLink from "../ui/StaffLink";
 import Strip from "../ui/Strip";
 import Badge from "../ui/Badge";
@@ -35,6 +36,11 @@ function Whose({ id, yours, count, people }: Pick<NotificationStrip, "id" | "you
     </Bubble>
   );
 }
+
+/** Everyone `strips` are for, once each, by address, in order. */
+const whoseOf = (strips: NotificationStrip[]) => [
+  ...new Set(strips.flatMap((strip) => strip.people.map((person) => staffMemberText(person.email)))),
+];
 
 /** One notification's strip: its pill and title, its line of detail, and its button; for news, Dismiss too. */
 function OneStrip({
@@ -83,8 +89,9 @@ function OneStrip({
  * how many things it counts (Whose), then what it is and how it clears,
  * with its button; news has Dismiss too (`dismiss`), which ends it for
  * everyone. Yours show, and so do those nobody watches, so nothing is
- * hidden from everyone; others' fold away under one line saying how many,
- * which opens them, for whoever covers for a colleague. Nothing when
+ * hidden from everyone; others' fold away under a strip of their own that
+ * opens them, for whoever covers for a colleague: a plain strip of
+ * how many things they count and whose they are, with Show. Nothing when
  * nothing waits.
  */
 export default function NotificationStrips({
@@ -110,11 +117,20 @@ export default function NotificationStrips({
       )}
       {others.length > 0 && (
         <details className={styles.others}>
-          <summary>
-            {copy.others.summary(others.length, yours.length > 0)}
-            <span className={styles.show}>{copy.others.show}</span>
-            <span className={styles.hide}>{copy.others.hide}</span>
-          </summary>
+          <Strip
+            as="summary"
+            action={
+              <span className={buttonClass({ variant: "ghost", size: "small", fit: true })}>
+                <span className={styles.show}>{copy.others.show}</span>
+                <span className={styles.hide}>{copy.others.hide}</span>
+              </span>
+            }
+          >
+            <span className={styles.title}>
+              <Badge tone="grey">{others.reduce((sum, strip) => sum + strip.count, 0)}</Badge>
+              {copy.others.summary(yours.length > 0, whoseOf(others))}
+            </span>
+          </Strip>
           <ul className={styles.list} aria-label={copy.others.label}>
             {others.map((strip) => (
               <OneStrip key={strip.id} strip={strip} dismiss={dismiss} />

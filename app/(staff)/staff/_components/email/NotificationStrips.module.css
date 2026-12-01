@@ -14,18 +14,13 @@
   list-style: none;
 }
 
-/* Others', folded: one quiet line saying how many, with Show, or Hide once open, and their strips under it. */
+/* Others', folded under a strip of their own that opens them, their strips under it. */
 .others {
   display: grid;
   gap: var(--space-2);
 }
 
 .others summary {
-  display: flex;
-  gap: var(--space-2);
-  width: fit-content;
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
   cursor: pointer;
   list-style: none;
 }
@@ -34,12 +29,7 @@
   display: none;
 }
 
-.show,
-.hide {
-  color: var(--accent);
-  font-weight: 500;
-}
-
+/* The strip's button says Show, or Hide once open. */
 .others[open] .show,
 .others:not([open]) .hide {
   display: none;
