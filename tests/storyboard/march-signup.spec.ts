@@ -45,7 +45,7 @@ async function allMarked(page: Page, count: number) {
   const marks = page.locator("svg.rough-annotation");
   await expect(marks).toHaveCount(count);
   for (const mark of await marks.all()) {
-    await mark.evaluate((svg) => svg.parentElement!.scrollIntoView({ block: "center", behavior: "instant" }));
+    await inView(mark.locator(".."));
     await expect(mark.locator("path").first()).toBeAttached();
   }
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
@@ -96,8 +96,7 @@ async function formAtTop(page: Page): Promise<void> {
  */
 async function messageMidWindow(page: Page): Promise<void> {
   const alert = page.locator("form").getByRole("alert");
-  await alert.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
-  await scrollSettled(page);
+  await inView(alert);
   await expect(alert).toBeInViewport();
 }
 
@@ -109,8 +108,7 @@ async function messageMidWindow(page: Page): Promise<void> {
  */
 async function copyMidWindow(page: Page): Promise<void> {
   const button = page.getByRole("button", { name: copy.share.copy });
-  await button.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
-  await scrollSettled(page);
+  await inView(button);
   await expect(button).toBeInViewport({ ratio: 1 });
 }
 
@@ -296,8 +294,7 @@ test("What we want, highlighted", { tag: "@phone" }, async ({ page }) => {
   );
   await openSignup(page);
   const heading = page.getByRole("heading", { name: "What we want" });
-  await heading.evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
-  await scrollSettled(page);
+  await inView(heading, { at: "start" });
   await expect(heading.locator("svg.rough-annotation path")).toHaveCount(1);
   await frame(page, "What we want, highlighted", { window: true });
 });

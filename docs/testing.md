@@ -959,14 +959,19 @@ order, alongside the others:
   `tests/storyboard/settle.ts` has:
   - `hydrated`: mounted, fonts in, console quiet;
   - `scrollSettled`: a scroll at rest;
-  - `inView`: scrolls something to the middle of the window, wherever the
-    page was, and waits for it to rest. A frame of the window after it
-    lands in the same place every run. ESLint keeps Playwright's
-    `scrollIntoViewIfNeeded` out of the flows: it does nothing when the
-    thing is on screen already, so the frame shows wherever the steps before
-    left the page, which a full review's load moves. A frame that follows
-    clicks alone, with no scroll, has the same trouble, so a window frame
-    after a click that may scroll the page scrolls with `inView` first;
+  - `inView`: scrolls something to the middle of the window, or with `at`
+    its top or foot (`below` leaves room above it, as for a sticky header),
+    wherever the page was. It waits for the page to be still first, lands
+    on a whole pixel, and waits for the scroll to rest, so a frame of the
+    window after it lands in the same place every run. ESLint keeps
+    Playwright's `scrollIntoViewIfNeeded` and the DOM's `scrollIntoView` out
+    of the flows. The first does nothing when the thing is on screen
+    already, so the frame shows wherever the steps before left the page,
+    which a full review's load moves. The second, aimed while something
+    above is still growing by a fraction of a pixel, puts the frame a pixel
+    off now and then. A frame that follows clicks alone, with no scroll, has
+    the same trouble, so a window frame after a click that may scroll the
+    page scrolls with `inView` first;
   - `layoutSettled`: images in, nothing moving;
   - `openBubble`: waits for the page to be at rest, presses the button that
     opens a bubble or a menu, waits for the scroll a bubble starts as it

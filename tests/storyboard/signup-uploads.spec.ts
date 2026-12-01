@@ -137,9 +137,7 @@ test("A big file", async ({ page, flowDatabase, request }) => {
   const importNow = page.getByRole("button", { name: /^Import \d+ people and register \d+ on Luma/ });
   await expect(importNow).toBeEnabled();
   await previewWorkedOut(page);
-  await page
-    .getByRole("heading", { name: copy.steps.check })
-    .evaluate((heading) => heading.scrollIntoView({ block: "center", behavior: "instant" }));
+  await inView(page.getByRole("heading", { name: copy.steps.check }));
   await frame(page, "What will happen, those held back first");
 
   story("Importing them all.");
@@ -393,9 +391,7 @@ test("A big WhatsApp group", async ({ page, flowDatabase, request }) => {
   const importNow = page.getByRole("button", { name: /^Import \d+ people$/ });
   await expect(importNow).toBeEnabled();
   await previewWorkedOut(page);
-  await page
-    .getByRole("heading", { name: copy.steps.check })
-    .evaluate((heading) => heading.scrollIntoView({ block: "center", behavior: "instant" }));
+  await inView(page.getByRole("heading", { name: copy.steps.check }));
   await frame(page, "What will happen to the group, those held back first");
 
   story("Importing them all.");

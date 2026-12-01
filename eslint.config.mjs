@@ -54,14 +54,17 @@ const RELOAD_RULE = {
 };
 
 // A flow scrolls to something with inView (tests/storyboard/settle.ts), which
-// puts it in the middle of the window wherever the page was. Playwright's
+// waits for the page to be at rest, puts it in the same place in the window
+// wherever the page was, and lands on a whole pixel. Playwright's
 // scrollIntoViewIfNeeded does nothing when it's on screen already, so a frame
 // after it showed wherever the steps before left the page, which a full
-// review's load moved by hundreds of pixels now and then.
-const SCROLL_IF_NEEDED_RULE = {
-  selector: "CallExpression[callee.property.name='scrollIntoViewIfNeeded']",
+// review's load moved by hundreds of pixels now and then. The DOM's own
+// scrollIntoView, aimed while something above was still growing by a
+// fraction of a pixel, put the frame a pixel off now and then.
+const SCROLL_INTO_VIEW_RULE = {
+  selector: "CallExpression[callee.property.name=/^scrollIntoView(IfNeeded)?$/]",
   message:
-    "Scroll with inView (tests/storyboard/settle.ts), which puts it in the middle of the window every time, so the frame lands the same.",
+    "Scroll with inView (tests/storyboard/settle.ts), which waits for the page to be still and lands in the same place every time, so the frame does too.",
 };
 
 // A flow puts the caret at the start or end of an editor with caretAtStart or
@@ -708,7 +711,7 @@ const eslintConfig = defineConfig([
         ...OPEN_BUBBLE_RULES,
         CARET_KEYS_RULE,
         RELOAD_RULE,
-        SCROLL_IF_NEEDED_RULE,
+        SCROLL_INTO_VIEW_RULE,
       ],
     },
   },
@@ -722,7 +725,7 @@ const eslintConfig = defineConfig([
         ...EXTERNAL_LINK_RULES,
         ...OPEN_BUBBLE_RULES,
         RELOAD_RULE,
-        SCROLL_IF_NEEDED_RULE,
+        SCROLL_INTO_VIEW_RULE,
       ],
     },
   },

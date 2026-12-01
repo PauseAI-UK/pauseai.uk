@@ -12,7 +12,7 @@ import { importCivicrm, importLuma } from "./supporter-steps";
 import { caretAtStart, caretInEmpty } from "./editor-steps";
 import { emailFrame } from "./email-frame";
 import { holdActions } from "./loading-steps";
-import { hydrated, inView, openBubble, reload, scrollSettled } from "./settle";
+import { hydrated, inView, openBubble, reload } from "./settle";
 import { BASE, expect, expectConsole, frame, story, test } from "./fixtures";
 import { newestText, OUR_CHAT, shownText, templateSent, textFrame } from "./whatsapp-steps";
 import { TEMPLATE_FOOTER } from "@/lib/broadcasts/whatsapp-template";
@@ -392,8 +392,7 @@ test("An email for those whose MP hasn't signed", async ({ page, request, flowDa
   const who = copy.conditions.mpDoesNotStand(letter, signed);
   const box = words.getByText(mailingsCopy.mailingEditor.onlyForLabel(who));
   await expect(box).toBeVisible();
-  await box.evaluate((label) => label.scrollIntoView({ block: "center", behavior: "instant" }));
-  await scrollSettled(page);
+  await inView(box);
   await frame(page, "Only for those whose MP hasn't signed", { window: true });
   story(
     "The preview's made-up reader starts with an MP who signed, so the part isn't there. Unpressing it shows the part.",
@@ -1329,7 +1328,7 @@ test("A reply to a text", async ({ page, request, flowDatabase }) => {
   await expect(editor).toBeFocused();
   await editor.pressSequentially("Yes, there's a lift by the main doors.");
   // The answer at the window's foot.
-  await editor.evaluate((box) => box.scrollIntoView({ block: "end", behavior: "instant" }));
+  await inView(editor, { at: "end" });
   await frame(page, "Writing an answer", { window: true });
   await page.getByRole("button", { name: copy.replies.send }).click();
   await expect(page.getByText(copy.replies.sentBy(staffEmail()))).toBeVisible();
@@ -1497,8 +1496,7 @@ test("Our answer to a text fails", async ({ page, request, flowDatabase }) => {
   // grows under it, so the frame is of a place of its own: why it didn't go, in the middle, once the
   // page has hydrated and done what it does to the scroll.
   await hydrated(page);
-  await undelivered.evaluate((line) => line.scrollIntoView({ block: "center", behavior: "instant" }));
-  await scrollSettled(page);
+  await inView(undelivered);
   await frame(page, "Our answer, which WhatsApp couldn't deliver, and their reply to deal with again", {
     window: true,
   });
@@ -1692,10 +1690,7 @@ test("An email sent", async ({ page, request, flowDatabase }) => {
   const [supporter] = runSql(flowDatabase, `SELECT supporter_id FROM broadcast_messages WHERE id = ${sent.copy}`);
   await page.goto(`${BASE}/staff/supporters/${supporter}`);
   // The heading near the window's top, so the list under it shows.
-  await page.getByRole("heading", { name: copy.supporterTitle }).evaluate((heading) => {
-    heading.scrollIntoView({ block: "start", behavior: "instant" });
-    window.scrollBy({ top: -24, behavior: "instant" });
-  });
+  await inView(page.getByRole("heading", { name: copy.supporterTitle }), { at: "start", below: 24 });
   await frame(page, "On the supporter's page", { window: true });
 });
 

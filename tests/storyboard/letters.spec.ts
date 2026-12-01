@@ -9,7 +9,7 @@ import { TO_NOTIFICATIONS } from "./staff-inboxes";
 import { fakeTurnstile } from "./turnstile-steps";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, madeUpAddress, frame, story, test } from "./fixtures";
-import { openBubble, reload } from "./settle";
+import { inView, openBubble, reload } from "./settle";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { TEST_MPS } from "@/lib/politicians/test-mps";
 import type { Section } from "./report/frames";
@@ -194,7 +194,7 @@ test("A letter's page", async ({ page, flowDatabase }) => {
   await note.fill("Signed, says their reply");
   // The clicks and typing scroll their fields into view, after the bubble's own scroll: the frame is of the
   // bubble, its note in the middle of the window.
-  await note.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await inView(note);
   await frame(page, "Editing the MP's answer", { window: true });
   story("Saved, the letter's tag says the MP answered.");
   await page.getByRole("button", { name: politiciansCopy.politician.save }).click();
@@ -202,7 +202,7 @@ test("A letter's page", async ({ page, flowDatabase }) => {
   await expect(answered).toBeVisible();
   // The edit form closing shortens the page, and where that leaves the window differs between runs:
   // the frame is of the tag, in the middle of the window.
-  await answered.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await inView(answered);
   await frame(page, "The letter, answered");
 });
 
@@ -309,9 +309,7 @@ test("Unblocking an MP's address", async ({ page, request, flowDatabase }) => {
   // The MP's card is under the form: its heading put in the middle of the window, so the frame
   // shows it, wherever the window was. Brought into view only if needed, it stays put when it's in
   // view already, which it is or isn't by where the click left the window.
-  await page
-    .getByRole("heading", { name: bouncy.name })
-    .evaluate((heading) => heading.scrollIntoView({ block: "center", behavior: "instant" }));
+  await inView(page.getByRole("heading", { name: bouncy.name }));
   await frame(page, "The campaign page, for that MP");
   story(
     "An admin logs in. Beside Addresses to fix, the sidebar counts the address in grey, as it waits for someone, though not for them: they watch nothing with a letter held for it.",

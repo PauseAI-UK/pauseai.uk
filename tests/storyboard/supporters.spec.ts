@@ -902,10 +902,7 @@ test("Recording an opt-out told to staff", async ({ page, request, flowDatabase 
   const words = copy.detail.permissions.recordOptOut;
   await page.getByRole("button", { name: words.open }).click();
   // The box near the window's top, so its menu opens below it, as it does wherever it fits.
-  await page
-    .getByRole("button", { name: `${words.what}: ${words.choose}` })
-    .evaluate((box) => box.scrollIntoView({ block: "start", behavior: "instant" }));
-  await page.evaluate(() => window.scrollBy({ top: -80, behavior: "instant" }));
+  await inView(page.getByRole("button", { name: `${words.what}: ${words.choose}` }), { at: "start", below: 80 });
   await page.getByRole("button", { name: `${words.what}: ${words.choose}` }).click();
   await expect(
     page.getByRole("button", { name: `${copy.filters.lists.volunteering}, ${copy.filters.ways.email}` }),
@@ -940,8 +937,7 @@ test("Taking someone only Luma reaches off our emails", async ({ page, request, 
   const openChoices = async () => {
     await page.getByRole("button", { name: words.open }).click();
     const box = page.getByRole("button", { name: `${words.what}: ${words.choose}` });
-    await box.evaluate((one) => one.scrollIntoView({ block: "start", behavior: "instant" }));
-    await page.evaluate(() => window.scrollBy({ top: -80, behavior: "instant" }));
+    await inView(box, { at: "start", below: 80 });
     await box.click();
   };
   const record = async (choice: string) => {

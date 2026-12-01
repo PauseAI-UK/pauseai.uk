@@ -8,7 +8,7 @@ import { fakeTurnstile } from "./turnstile-steps";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, madeUpAddress, frame, story, test } from "./fixtures";
 import { caretAt, caretInLink, editor, newParagraphAboveSignOff, paste, toolbar } from "./editor-steps";
-import { reload, wholePage } from "./settle";
+import { inView, reload, wholePage } from "./settle";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { importLuma } from "./supporter-steps";
 import type { Section } from "./report/frames";
@@ -156,7 +156,7 @@ test("An email for an address", async ({ page }) => {
   await expect(page).toHaveURL(PAGE);
   // Below the button on a phone, so in view for the frame: in the middle of the window, so the frame
   // doesn't depend on where filling in and clicking left the page scrolled.
-  await error.evaluate((alert) => alert.scrollIntoView({ block: "center" }));
+  await inView(error);
   await frame(page, "Asked for her postal address");
 });
 
