@@ -1047,6 +1047,7 @@ test("A text with a variant for some", async ({ page, request, flowDatabase }) =
     .locator("summary", { hasText: copy.conditions.registeredGroup })
     .click();
   await page.getByLabel(staffVocabulary.filters.narrow).fill("protest");
+  await inView(page.getByLabel(staffVocabulary.filters.narrow));
   await frame(page, "Any event, searched", { window: true });
   story(
     "Choosing one splits the text in two: a variant for those who registered, and one for everyone else, a tab each, worded as the preview's toggle is, with how many each goes to. Both start as copies of what was written.",
