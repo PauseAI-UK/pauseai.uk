@@ -341,10 +341,10 @@ export const mailingsCopy = {
     // What a problem names our answer as (lib/problems.ts).
     answerTo: (id: number) => `Our reply to reply ${id}`,
   },
-  // Politicians' replies to a mailing waiting for staff, as a notification (reply-notifications.server.ts): how
-  // many, and the mailing's title; what to do; the button, to its letters to look at.
+  // Politicians' replies to a mailing waiting for staff, as a notification (reply-notifications.server.ts): the
+  // mailing's title, as the pill before it says how many; what to do; the button, to its letters to look at.
   replyNotification: {
-    title: (n: number, title: string) => `${count(n, "reply", "replies")} to "${title}" to check`,
+    title: (title: string) => `Check "${title}" replies`,
     detail: "Answer them, and record if they responded to the ask.",
     action: "⁂ See replies",
   },

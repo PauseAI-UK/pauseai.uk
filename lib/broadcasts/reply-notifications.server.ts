@@ -16,8 +16,8 @@ const words = broadcastsCopy.notifications.repliesWaiting;
 export const broadcastReplies = defineKind({
   kind: "broadcast-replies",
   look: mailingOf,
-  words: (mailing, { replies }) => ({
-    title: words.title(replies!, mailing.title),
+  words: (mailing) => ({
+    title: words.title(mailing.title),
     detail: words.detail,
     action: words.action,
     href: `/staff/broadcasts/${mailing.id}?tab=look`,

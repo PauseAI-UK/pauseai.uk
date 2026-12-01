@@ -631,9 +631,9 @@ export const broadcastsCopy = {
             : `“${title}” was due to go, but hasn't been sent.\n\nWe check every address with CiviCRM before emailing it, and our import from CiviCRM hasn't worked for a day.\n\nYou don't need to do anything. It will send as soon as CiviCRM is back. If that hasn't happened by ${stops}, it will be stopped, and you'll get another email.\n\n${link}`,
     },
     // Replies to a broadcast, by email or text, waiting for staff, as a notification (reply-notifications.server.ts):
-    // how many, and the broadcast's title; what to do; the button, to its replies to check.
+    // the broadcast's title, as the pill before it says how many; what to do; the button, to its replies to check.
     repliesWaiting: {
-      title: (n: number, title: string) => `${count(n, "reply", "replies")} to "${title}" to check`,
+      title: (title: string) => `Check "${title}" replies`,
       detail:
         "Answer them promptly, and record anyone asking to stop as an opt-out. WhatsApp rules mean we must answer within 24 hours.",
       action: "See replies",

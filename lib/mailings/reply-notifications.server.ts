@@ -17,8 +17,8 @@ const words = mailingsCopy.replyNotification;
 export const mailingReplies = defineKind({
   kind: "mailing-replies",
   look: mailingOf,
-  words: (mailing, { replies }) => ({
-    title: words.title(replies!, mailing.title),
+  words: (mailing) => ({
+    title: words.title(mailing.title),
     detail: words.detail,
     action: words.action,
     href: `/staff/mailings/${mailing.id}?tab=look`,
