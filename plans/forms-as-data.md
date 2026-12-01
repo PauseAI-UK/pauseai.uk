@@ -108,15 +108,90 @@ So a form is in two places: its row in the database, for what a yes
 means, and its entry in the code, for its words. A test fails if a form
 is in one and not the other.
 
-## What the one migration does
+## The database changes
 
-- Makes the table, with the eight rows above.
-- Moves the old letters from before 23 September 2026 to their own form.
-- Has the database check an entry's form against the table, in place of
-  the list it keeps today.
-- Lets any form's entry have a phone number and no email. Today only the
-  two WhatsApp forms may, by name.
-- Rewrites the consent rules to read the table.
+One migration makes all of them. It adds one table, changes two checks on
+`form_entries` and one view, and adds no column to any table.
+
+### The new table, `forms`
+
+```sql
+CREATE TABLE forms (
+  -- The form's name, as form_entries.form has it: 'march-2027-04'.
+  form text PRIMARY KEY,
+  -- Whether a yes covers Updates by email, to the entry's email.
+  yes_email boolean NOT NULL,
+  -- Whether a yes covers Updates by text, to the entry's number.
+  yes_text boolean NOT NULL,
+  -- How staff and the person see a yes: "Agreed on…" ('asked'), "Signed up on a paper form" ('signed-up'),
+  -- "Wrote … before it asked about emails" ('wrote') or "In our WhatsApp community" ('joined-whatsapp').
+  yes_reason text NOT NULL CHECK (yes_reason IN ('asked', 'signed-up', 'wrote', 'joined-whatsapp')),
+  -- Whether a phone number alone is a yes to texts about events, whatever the answer to Updates.
+  number_gives_event_texts boolean NOT NULL DEFAULT false,
+  -- Whether any stop of our texts beats the form's yes, however old the stop.
+  stop_always_wins boolean NOT NULL DEFAULT false
+);
+```
+
+Its first rows, the table above as the database holds it:
+
+| `form`                | `yes_email` | `yes_text` | `yes_reason`      | `number_gives_event_texts` | `stop_always_wins` |
+| --------------------- | ----------- | ---------- | ----------------- | -------------------------- | ------------------ |
+| `email-your-mp`       | yes         | no         | `asked`           | no                         | no                 |
+| `march-2026-11`       | yes         | yes        | `asked`           | no                         | no                 |
+| `march-2027-04`       | yes         | yes        | `asked`           | yes                        | no                 |
+| `paper-signup`        | yes         | yes        | `signed-up`       | no                         | no                 |
+| `whatsapp-join`       | yes         | yes        | `asked`           | no                         | no                 |
+| `whatsapp-community`  | no          | yes        | `joined-whatsapp` | no                         | yes                |
+| `web-form`            | yes         | no         | `asked`           | no                         | no                 |
+| `web-form-before-box` | yes         | no         | `wrote`           | no                         | no                 |
+
+The four words a `yes_reason` can be are already the database's, as the
+reason beside each consent answer, and each has its words for staff and
+for the person in the copy.
+
+### `form_entries`
+
+No column is added, removed or renamed. Two of its checks change, and
+some rows.
+
+| What                                  | Today                                                                                    | After                                                              |
+| ------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Which forms an entry may be for       | A check listing the seven names (`form_entries_form_check`)                              | A foreign key: `form` must be a row of `forms`                     |
+| Which entries may have no email       | A check naming the two WhatsApp forms, which must have a number (`form_entries_email_check`) | The same check naming no form: an entry has an email or a number   |
+| Old letters from before 23 September 2026 | `form` is `web-form`, and the yes is saved as no                                     | `form` is `web-form-before-box`, and the yes is saved as yes       |
+
+The last row is this, and nothing else changes in any entry:
+
+```sql
+UPDATE form_entries SET form = 'web-form-before-box', contact_consent = true
+WHERE form = 'web-form' AND created_at < '2026-09-23' AND NOT contact_consent;
+```
+
+The supporters list keeps each supporter's forms, so the migration
+refreshes it afterwards (`supporters_list`).
+
+### The consent rules, `consent_answers`
+
+The view keeps its name and its columns, so nothing that reads it
+changes. Seven of its rules read `form_entries` and name forms. Six
+replace them, each joining an entry to its form's row:
+
+| Rule                                    | Gives                                             | For an entry whose                                                  |
+| --------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------- |
+| A yes by email                          | Updates by email: yes, with the row's `yes_reason` | answer is yes, form has `yes_email`, and email is given             |
+| A yes by text                           | Updates by text: yes, with the row's `yes_reason`  | answer is yes, form has `yes_text`, and number is given             |
+| A no by email                           | Updates by email: "left the box unticked"         | answer is no, form has `yes_email`, and email is given              |
+| A no by text                            | Updates by text: "left the box unticked"          | answer is no, form has `yes_text`, and number is given              |
+| A yes that any stop beats               | Updates by text: yes, unless a stop is in force   | form has `stop_always_wins`, in place of the plain yes by text      |
+| A number that's a yes to event texts    | Events by text: yes, "Gave it on … for texts about events"          | form has `number_gives_event_texts`, and number is given            |
+
+The rule that goes is the one with 23 September 2026 in it.
+
+### What stays as it is
+
+Every other table, and the rest of the view: the rules for opt-outs, the
+contact preferences page, CiviCRM and Luma.
 
 ## What people see
 
