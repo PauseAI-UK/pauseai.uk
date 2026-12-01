@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MailingDoc } from "@/lib/mailings/doc";
 import { cardLinks, pictureSource, textShown, type WrittenText } from "./text-shown";
-import type { WhatsAppVariant } from "./drafts.server";
+import type { WhatsAppVariant } from "./written.server";
 import { TEMPLATE_FOOTER } from "./whatsapp-template";
 
 const PICTURE = "00000000-0000-4000-8000-000000000001";

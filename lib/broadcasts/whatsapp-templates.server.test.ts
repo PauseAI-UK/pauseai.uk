@@ -5,7 +5,7 @@ import { addFollower, addTemplate, startSending } from "@/tests/broadcast-fixtur
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
 import { notifications } from "@/tests/notifications";
-import { createBroadcastDraft } from "./drafts.server";
+import { createBroadcastDraft } from "./new-draft.server";
 import { applyTemplateQuality, applyTemplateStatus, checkTemplates } from "./whatsapp-templates.server";
 import { broadcastProblems, broadcastsCopy } from "./copy";
 

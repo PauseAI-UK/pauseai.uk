@@ -5,7 +5,7 @@ import { canSeeSupporters, requireStaff } from "@/lib/accounts/auth.server";
 import { eventAudience } from "@/lib/broadcasts/event-audience.server";
 import { eventPage } from "@/lib/events/event-page.server";
 import { staffEmails } from "@/lib/events/staff-events-list.server";
-import { newBroadcast } from "../../../_components/broadcasts/actions";
+import { newBroadcast } from "../../../_components/broadcasts/start-actions";
 import { BroadcastSupporters } from "../../../_components/broadcasts/BroadcastSupporters";
 import { saveEventNow } from "../../../_components/events/actions";
 import { EventEdit, EventsEditing } from "../../../_components/events/EventEdit";

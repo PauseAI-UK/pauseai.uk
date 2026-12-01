@@ -1,4 +1,4 @@
-import type { WrittenBroadcast } from "./drafts.server";
+import type { WrittenBroadcast } from "./written.server";
 import { cardLink } from "./link-card";
 import { inOrder } from "./text-parts";
 import { TEMPLATE_FOOTER } from "./whatsapp-template";

@@ -3,13 +3,9 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { query } from "@/lib/server/db.server";
 import { createDraft, getWrittenMailing, saveDraft } from "@/lib/mailings/drafts.server";
-import {
-  createBroadcastDraft,
-  getWrittenBroadcast,
-  scheduleBroadcast,
-  sendBroadcastTest,
-  submitTemplate,
-} from "@/lib/broadcasts/drafts.server";
+import { scheduleBroadcast, sendBroadcastTest, submitTemplate } from "@/lib/broadcasts/drafts.server";
+import { createBroadcastDraft } from "@/lib/broadcasts/new-draft.server";
+import { getWrittenBroadcast } from "@/lib/broadcasts/written.server";
 import { createSession } from "@/lib/accounts/auth.server";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
@@ -19,8 +15,6 @@ import {
   attachToBroadcast,
   deleteBroadcastDraft,
   detachFromBroadcast,
-  keepFilterForBroadcast,
-  newBroadcast,
   changeBroadcastConsentNow,
   dealWithReplyNow,
   reactToReplyNow,
@@ -41,6 +35,7 @@ import {
   uploadTextPicture,
   watchBroadcastNow,
 } from "./actions";
+import { keepFilterForBroadcast, newBroadcast } from "./start-actions";
 import { broadcastWriterActions } from "./writer-actions";
 
 vi.mock("next/headers", () => import("@/tests/next-headers"));

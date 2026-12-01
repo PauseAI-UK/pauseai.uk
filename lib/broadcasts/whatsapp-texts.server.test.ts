@@ -3,7 +3,7 @@ import { query } from "@/lib/server/db.server";
 import type { MailingDoc } from "@/lib/mailings/doc";
 import { addFollower, EVENT_WORDS } from "@/tests/broadcast-fixtures";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { createBroadcastDraft } from "./drafts.server";
+import { createBroadcastDraft } from "./new-draft.server";
 import { filledTemplate, paramName, templateText } from "./whatsapp-template";
 import { metaName, templateParams, textResult, textsLeftToday } from "./whatsapp-texts.server";
 

@@ -7,7 +7,7 @@ import { addFollower, addTemplate, variantsOf } from "@/tests/broadcast-fixtures
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
 import { notifications, type Notification } from "@/tests/notifications";
-import { createBroadcastDraft } from "./drafts.server";
+import { createBroadcastDraft } from "./new-draft.server";
 import { linkPage } from "@/lib/supporters/email-settings.server";
 import { recordWhatsAppWebhook } from "./whatsapp-webhooks.server";
 import { broadcastProblems, broadcastsCopy } from "./copy";

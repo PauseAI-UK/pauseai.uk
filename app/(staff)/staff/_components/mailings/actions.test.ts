@@ -9,7 +9,8 @@ import {
   saveDraft,
   type MailingChanges,
 } from "@/lib/mailings/drafts.server";
-import { createBroadcastDraft, getWrittenBroadcast } from "@/lib/broadcasts/drafts.server";
+import { createBroadcastDraft } from "@/lib/broadcasts/new-draft.server";
+import { getWrittenBroadcast } from "@/lib/broadcasts/written.server";
 import { createSession } from "@/lib/accounts/auth.server";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { countMailingReplies } from "@/lib/mailings/reply-notifications.server";
@@ -18,16 +19,8 @@ import { expectRedirect, requestCookies } from "@/tests/next-headers";
 import {
   attachToMailing,
   copyMailingNow,
-  deleteMailingDraft,
   detachFromMailing,
-  leaveOutOfMailing,
-  newMailing,
-  pasteNames,
-  pickFound,
-  pickMany,
-  pickPolitician,
   rescheduleMailingNow,
-  untickAll,
   saveMailing,
   scheduleMailingNow,
   sendMailingTest,
@@ -37,6 +30,16 @@ import {
   setAskStatusOnMailing,
   watchMailingNow,
 } from "./actions";
+import {
+  deleteMailingDraft,
+  leaveOutOfMailing,
+  newMailing,
+  pasteNames,
+  pickFound,
+  pickMany,
+  pickPolitician,
+  untickAll,
+} from "./pick-actions";
 
 vi.mock("next/headers", () => import("@/tests/next-headers"));
 const { revalidatePath } = vi.hoisted(() => ({ revalidatePath: vi.fn() }));

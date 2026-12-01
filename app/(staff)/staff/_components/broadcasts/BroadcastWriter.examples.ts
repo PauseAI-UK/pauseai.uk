@@ -5,7 +5,7 @@ import type { LetterDoc } from "@/lib/letters/format";
 import type { LinkCard } from "@/lib/broadcasts/link-card";
 import type { MailingDoc } from "@/lib/mailings/doc";
 import { TEMPLATE_FOOTER } from "@/lib/broadcasts/whatsapp-template";
-import type { WhatsAppTemplate, WhatsAppVariant, WrittenBroadcast } from "@/lib/broadcasts/drafts.server";
+import type { WhatsAppTemplate, WhatsAppVariant, WrittenBroadcast } from "@/lib/broadcasts/written.server";
 import type {
   MessageCopy,
   BroadcastPageData,

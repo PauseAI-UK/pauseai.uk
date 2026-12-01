@@ -7,7 +7,7 @@ import { notifications, type Notification } from "@/tests/notifications";
 import { addFormEntry } from "@/lib/supporters/form-entries.server";
 import { docFromText } from "@/lib/letters/format";
 import { addFollower } from "@/tests/broadcast-fixtures";
-import { createBroadcastDraft } from "./drafts.server";
+import { createBroadcastDraft } from "./new-draft.server";
 import { waitingRoomCopy, waitingRoomProblems } from "./waiting-room-copy";
 import { emailCopy } from "@/lib/email/copy";
 import { sweepNotifications } from "@/lib/email/notify.server";

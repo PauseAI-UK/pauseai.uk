@@ -5,7 +5,7 @@ import { consentLeftOut } from "@/lib/supporters/contact-permissions";
 import { eventsOf, termsValues, toGoing, type BroadcastChannel } from "./broadcasts";
 import { broadcastsCopy } from "./copy";
 import { COPY_STATE, COPY_WHY, type CopyState } from "./copy-states.server";
-import { getWrittenBroadcast, type WrittenBroadcast } from "./drafts.server";
+import { getWrittenBroadcast, type WrittenBroadcast } from "./written.server";
 
 // What the supporters' pages show of broadcasts: those a supporter was sent,
 // on their page, and the draft the list is choosing who for. Apart from the

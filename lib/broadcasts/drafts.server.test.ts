@@ -20,18 +20,12 @@ import {
 import { toNotifications } from "@/tests/notifications";
 import { getWrittenMailing, saveDraft } from "@/lib/mailings/drafts.server";
 import {
-  approvedTemplates,
-  getTemplate,
   deleteApprovedTemplate,
   changeBroadcastConsent,
-  changeBroadcastFilter,
   copyBroadcast,
-  createBroadcastDraft,
-  getWrittenBroadcast,
   broadcastChangesFrom,
   reviewTemplate,
   saveBroadcastDraft,
-  sameTerms,
   scheduleBroadcast,
   sendBroadcastTest,
   resumeBroadcast,
@@ -41,6 +35,8 @@ import {
   withdrawTemplate,
   type BroadcastChanges,
 } from "./drafts.server";
+import { changeBroadcastFilter, createBroadcastDraft, sameTerms } from "./new-draft.server";
+import { approvedTemplates, getTemplate, getWrittenBroadcast } from "./written.server";
 import { fakeRecipient, FIELDS_AS_WORDS, registeredFor, TEXT_SENDER_NAME } from "./broadcasts";
 import type { TextVersion } from "./text-parts";
 import { keepPicture } from "./text-pictures.server";

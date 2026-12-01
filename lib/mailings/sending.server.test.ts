@@ -11,7 +11,8 @@ import { query } from "@/lib/server/db.server";
 import { recordProblem } from "@/lib/email/email.server";
 import type { ChannelMessage, MailingChannel } from "@/lib/letters/channels.server";
 import { uncertainLetters } from "@/lib/letters/sending.server";
-import { createDraft, saveDraft, scheduleMailing } from "./drafts.server";
+import { createDraft, saveDraft } from "./drafts.server";
+import { scheduleMailing } from "./draft-sends.server";
 import { sendDueLetters, startDueMailings } from "./sending.server";
 import { mailingProblems } from "./copy";
 

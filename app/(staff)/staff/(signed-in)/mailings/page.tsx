@@ -4,7 +4,7 @@ import { mailingsPage } from "@/lib/mailings/records.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { stripsOf } from "@/lib/email/notify.server";
 import { mailingReplies } from "@/lib/mailings/reply-notifications.server";
-import { newMailing } from "../../_components/mailings/actions";
+import { newMailing } from "../../_components/mailings/pick-actions";
 import { dismissNotificationNow } from "../../_components/oversight/actions";
 import NotificationStrips from "../../_components/email/NotificationStrips";
 import MailingsOverview from "../../_components/mailings/MailingsOverview";

@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { addFollower } from "@/tests/broadcast-fixtures";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { createBroadcastDraft } from "./drafts.server";
+import { createBroadcastDraft } from "./new-draft.server";
 import { numberOf, recordWhatsAppResume, recordWhatsAppStop } from "./whatsapp-stops.server";
 
 const AT = new Date("2026-11-02T10:00:00Z");

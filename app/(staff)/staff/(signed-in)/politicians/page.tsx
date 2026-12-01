@@ -12,7 +12,7 @@ import {
   pickMany,
   pickPolitician,
   untickAll,
-} from "../../_components/mailings/actions";
+} from "../../_components/mailings/pick-actions";
 import { deleteFilter, renameFilter, saveFilter, updateFilter } from "../../saved-filter-actions";
 import { openSavedList } from "../../saved-lists.server";
 import PoliticianFilters, { politicianWords } from "../../_components/politicians/PoliticianFilters";

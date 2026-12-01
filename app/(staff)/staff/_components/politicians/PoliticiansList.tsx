@@ -71,7 +71,7 @@ type Picked = Promise<FormResult<"gone">>;
 /** What the list says, at the page's top, when a change is refused as its draft has gone. */
 const GONE = { gone: mailingCopy.gone };
 
-/** What choosing who a mailing is for does (app/(staff)/staff/_components/mailings/actions.ts), which the page hands in. */
+/** What choosing who a mailing is for does (app/(staff)/staff/_components/mailings/pick-actions.ts), which the page hands in. */
 export type ChoosingActions = {
   /** Ticks a politician for the draft, or unticks them. */
   pick: (mailing: number, politician: number, ticked: boolean) => Picked;

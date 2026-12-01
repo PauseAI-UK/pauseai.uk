@@ -6,7 +6,8 @@ import { recordGmail, stubLettersInboxEnv } from "@/tests/gmail-sends";
 import { query } from "@/lib/server/db.server";
 import { listRuns } from "@/lib/server/import-run-lists.server";
 import { runTidying } from "./log-retention.server";
-import { createDraft, saveDraft, scheduleMailing } from "@/lib/mailings/drafts.server";
+import { createDraft, saveDraft } from "@/lib/mailings/drafts.server";
+import { scheduleMailing } from "@/lib/mailings/draft-sends.server";
 import { runSending } from "./sending.server";
 
 const JO = "jo@pauseai.uk";

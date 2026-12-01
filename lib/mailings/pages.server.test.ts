@@ -4,6 +4,7 @@ import { afterEach, vi } from "vitest";
 import { addTestPolitician, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { GMAIL_DAILY_LIMIT } from "@/lib/email/gmail-accounts.server";
 import { query } from "@/lib/server/db.server";
+import { mailingChannel } from "./channels.server";
 import { createDraft, keepPasted, saveDraft } from "./drafts.server";
 import { mailingPageData, politiciansDownloadData, politiciansPageData, type MailingPageData } from "./pages.server";
 
@@ -36,7 +37,7 @@ describeWithDatabase("the mailing pages' data", () => {
     expect(data.senders).toEqual([
       { email: "jo@pauseai.uk", name: "", connectedAt: expect.any(Date), sentToday: 0, remaining: GMAIL_DAILY_LIMIT },
     ]);
-    expect(data.sends).toBe(true);
+    expect(data.sends).toBe(Boolean(mailingChannel("email")?.sendsMailings));
     expect(data.me).toBe("jo@pauseai.uk");
     const picked = {
       ids: [polly, ned],

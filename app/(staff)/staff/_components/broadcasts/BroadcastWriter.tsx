@@ -41,14 +41,16 @@ import {
 import { named } from "@/lib/email-parsing/addresses";
 import type {
   BroadcastScheduled,
-  WhatsAppTemplate,
-  WhatsAppVariant,
   TemplateDeleteResult,
   TemplateRefusal,
   TemplateTaken,
-  TemplateUses,
-  WrittenBroadcast,
 } from "@/lib/broadcasts/drafts.server";
+import type {
+  TemplateUses,
+  WhatsAppTemplate,
+  WhatsAppVariant,
+  WrittenBroadcast,
+} from "@/lib/broadcasts/written.server";
 import { staffMemberText } from "@/lib/staff-member";
 import type { BroadcastWriterData } from "@/lib/broadcasts/pages.server";
 import { filtersPath } from "@/lib/list-params";

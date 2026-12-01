@@ -29,14 +29,14 @@ import type { LinkCard } from "./link-card";
 import { linkCard } from "@/lib/server/outside-services/link-pages.server";
 import { query } from "@/lib/server/db.server";
 import { channelSends, textSenderNumber } from "./channels.server";
+import { broadcastSender } from "./drafts.server";
 import {
   approvedTemplates,
-  broadcastSender,
   TOPICS_OF,
   getWrittenBroadcast,
   type WhatsAppTemplate,
   type WrittenBroadcast,
-} from "./drafts.server";
+} from "./written.server";
 import {
   audienceSizes,
   broadcastChoices,

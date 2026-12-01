@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { recordProblem, type DeliveryProblem } from "@/lib/email/email.server";
-import { createBroadcastDraft } from "@/lib/broadcasts/drafts.server";
+import { createBroadcastDraft } from "@/lib/broadcasts/new-draft.server";
 import { forgetUnreachable, markUnreachable } from "@/lib/broadcasts/unreachable.server";
 import { addFollower } from "@/tests/broadcast-fixtures";
 import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";

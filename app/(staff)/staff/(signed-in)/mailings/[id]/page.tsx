@@ -9,8 +9,6 @@ import MailingFor from "../../../_components/mailings/MailingFor";
 import Page from "../../../_components/ui/Page";
 import {
   attachToMailing,
-  deleteMailingDraft,
-  leaveOutOfMailing,
   detachFromMailing,
   copyMailingNow,
   rescheduleMailingNow,
@@ -20,6 +18,7 @@ import {
   stopMailingNow,
   watchMailingNow,
 } from "../../../_components/mailings/actions";
+import { deleteMailingDraft, leaveOutOfMailing } from "../../../_components/mailings/pick-actions";
 import Watching from "../../../_components/email/Watching";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { watchPlace } from "@/lib/email/watchers";

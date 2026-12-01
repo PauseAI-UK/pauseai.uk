@@ -16,15 +16,7 @@ import { countBroadcastReplies } from "@/lib/broadcasts/reply-notifications.serv
 import type { AnswerResult } from "@/lib/mailings/answers";
 import { redirect } from "next/navigation";
 import { looksLikeEmail } from "@/lib/email-address";
-import {
-  choiceTerms,
-  fakeRecipient,
-  finishFits,
-  finishKept,
-  REACTIONS,
-  toGoing,
-  type BroadcastChannel,
-} from "@/lib/broadcasts/broadcasts";
+import { choiceTerms, fakeRecipient, finishFits, finishKept, REACTIONS, toGoing } from "@/lib/broadcasts/broadcasts";
 import {
   addAttachment,
   deleteDraft,
@@ -34,11 +26,8 @@ import {
 } from "@/lib/mailings/drafts.server";
 import {
   changeBroadcastConsent,
-  changeBroadcastFilter,
   copyBroadcast,
-  createBroadcastDraft,
   deleteApprovedTemplate,
-  getWrittenBroadcast,
   broadcastChangesFrom,
   resumeBroadcast,
   retimeBroadcast,
@@ -54,6 +43,8 @@ import {
   type TemplateRefusal,
   type TemplateTaken,
 } from "@/lib/broadcasts/drafts.server";
+import { createBroadcastDraft } from "@/lib/broadcasts/new-draft.server";
+import { getWrittenBroadcast } from "@/lib/broadcasts/written.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { changeWatching } from "@/lib/email/watchers.server";
 import type { LinkCard } from "@/lib/broadcasts/link-card";
@@ -63,14 +54,7 @@ import { dueAtFrom, ownId, ownNumber, ownWatch } from "@/lib/staff-forms";
 import { findPlaces } from "@/lib/broadcasts/places.server";
 import { keepPicture, type PictureRefusal } from "@/lib/broadcasts/text-pictures.server";
 import type { Place } from "@/lib/broadcasts/places";
-import { storedFilter } from "@/lib/stored-filters";
-import { filtersPath, type Params } from "@/lib/list-params";
-import { SUPPORTERS_LIST } from "@/lib/supporters/list-search";
-
-const LIST = "/staff/broadcasts";
-
-/** A broadcast's own page. */
-const pageOf = (id: number) => `${LIST}/${id}`;
+import { LIST, pageOf } from "./paths";
 
 /** Why a draft wasn't saved at a version: someone else saved since, it's no longer a draft, or it's gone (SaveResult). */
 type SaveRefusal = Exclude<SaveResult, { saved: true }>["reason"];
@@ -81,41 +65,6 @@ type Files = { version: number; attachments: MailingAttachmentSummary[] };
 /** A save's result, as a form's. */
 function saved(result: SaveResult): FormResult<SaveRefusal, { version: number }> {
   return result.saved ? { ok: true, version: result.version } : refused(result.reason);
-}
-
-/** The form's fields, as the supporters list's parameters that choose who. */
-function whoFrom(form: FormData): Params {
-  const params: Record<string, string[]> = {};
-  for (const [name, value] of form.entries()) {
-    if (typeof value === "string") (params[name] ??= []).push(value);
-  }
-  return storedFilter(SUPPORTERS_LIST, params).params;
-}
-
-/**
- * The channel of the event message a form asks for, in its `going`, which
- * the form fills in itself: none without it, and thrown when it's no
- * channel, as that's a bug in the form or a request made up.
- */
-function goingFrom(form: FormData): BroadcastChannel | undefined {
-  const going = form.get("going");
-  if (going === null || going === "email" || going === "text") return going ?? undefined;
-  throw new Error("A new broadcast's form came with a channel that's none of ours");
-}
-
-/**
- * Makes a draft to everyone the form's filter finds, and opens it; with no
- * Consent filter answered yes, back to the list. With the form's `going` a
- * channel, as an event's page sends, an event message by it to those going
- * to the filter's events.
- */
-export async function newBroadcast(form: FormData): Promise<never> {
-  const { email } = await requireStaff("supporters");
-  const params = whoFrom(form);
-  const id = await createBroadcastDraft(email, params, goingFrom(form));
-  if (!id) redirect(filtersPath("/staff/supporters", params));
-  revalidatePath(LIST);
-  redirect(pageOf(id));
 }
 
 /**
@@ -219,17 +168,6 @@ export async function reactToReplyNow(
   await countBroadcastReplies(undefined);
   revalidatePath(LIST, "layout");
   return { ok: true };
-}
-
-/**
- * Keeps the form's filter for draft `id`, and goes back to it, which shows
- * how it stands if it's no longer a draft to keep one for.
- */
-export async function keepFilterForBroadcast(id: number, form: FormData): Promise<never> {
-  await requireStaff("supporters");
-  await changeBroadcastFilter(ownNumber(id, "its ID"), whoFrom(form));
-  revalidatePath(pageOf(id));
-  redirect(pageOf(id));
 }
 
 /** Saves a draft's changes, if no one else has saved it since `version`. */
