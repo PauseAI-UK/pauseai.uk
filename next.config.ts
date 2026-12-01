@@ -50,7 +50,7 @@ const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' ${[...GA, "https://www.googleadservices.com", "https://googleads.g.doubleclick.net", "https://tally.so", TURNSTILE].join(" ")}`,
   "style-src 'self' 'unsafe-inline'",
-  // next/font self-hosts both Lato and Inter at build time, so no font CDN.
+  // Every font is this site's own (styles/tokens.css), so no font CDN.
   "font-src 'self' data:",
   // blob:/data: cover next/image; EVENT_IMAGE_HOSTS are the Luma event covers, POLITICIAN_PHOTO_HOSTS politicians'
   // photos on their bodies' sites. next/image serves both from this site, but they're listed in case it doesn't.

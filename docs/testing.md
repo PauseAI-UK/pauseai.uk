@@ -84,8 +84,7 @@ copy waits for approval still has its coverage checked.
   which keeps it out of the live site, stays in. A fake that flows rely on
   still has tests of how it behaves, but none just to reach its lines.
 - **The one rule for pages:** `page.tsx` and `layout.tsx` are outside the
-  report. Async server components can't render in Vitest, and `layout.tsx`
-  needs `next/font`. That's safe only because they have no branches:
+  report, as async server components can't render in Vitest. That's safe only because they have no branches:
   `tests/checks/thin-pages.test.ts` parses every one and fails on `if`,
   `? :`, `&&`, `||`, `??`, `?.`, `switch`, a loop, `try` or a default
   value. A choice a page would make goes in a component or a `lib/`
