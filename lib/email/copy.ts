@@ -114,7 +114,7 @@ export const emailCopy = {
   addressBlocked: {
     title: (mp: string) => `An email to ${mp} bounced`,
     detail: "We and supporters can't send mail to this politician until it is changed or unblocked.",
-    address: (address: string) => `⁂ Address: ${address}`,
+    address: (address: string) => `Address: ${address}`,
     said: (reason: string) => `The mail server said: “${reason.replace(/\.+$/, "")}.”`,
     bounce: (link: string) => `View the bounce message in Gmail: ${link}`,
     action: "Change the address",
