@@ -24,3 +24,4 @@ with the server's socket errors logged.
 ## Hits
 
 - 2026-11-17: "A supporter's page" (desktop) failed in the gate with ECONNRESET, and passed five times alone, ~20 min
+- 2026-12-01: "An MP signs" (desktop) failed in CI's storyboard with `apiRequestContext.call: read ECONNRESET` on a branch that changes nothing it reaches, and passed on a rerun of the job, ~15 min
