@@ -39,7 +39,7 @@ export const senderOf = async (channel: BroadcastChannel): Promise<{ sentFrom: s
     : { sentFrom: (await textSenderNumber()) ?? "", fromName: TEXT_SENDER_NAME };
 
 /** The supporters list's `params` as an event message keeps them: without any consent answered yes, as it's under none. */
-export const withoutConsent = (params: Params): Params => ({ ...params, contact: consentLeftOut(params.contact) });
+const withoutConsent = (params: Params): Params => ({ ...params, contact: consentLeftOut(params.contact) });
 
 /**
  * Makes a draft to those the supporters list's `params` find, by `by`, its

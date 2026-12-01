@@ -114,14 +114,14 @@ export type WrittenBroadcast = WrittenMailing & {
 };
 
 /** A variant's columns, from table alias `v`, each named with `prefix` (variantFrom). */
-export const variantColumns = (v: string, prefix: string): string =>
+const variantColumns = (v: string, prefix: string): string =>
   `${v}.id::int AS "${prefix}Id", ${v}.name AS "${prefix}Name", ${v}.body AS "${prefix}Body", ${v}.status AS "${prefix}Status",
    ${v}.category AS "${prefix}Category", ${v}.meta_name AS "${prefix}MetaName", ${v}.created_by AS "${prefix}CreatedBy",
    ${v}.approved_at AS "${prefix}ApprovedAt", ${v}.created_at AS "${prefix}RequestedAt", ${v}.rejected_at AS "${prefix}RejectedAt",
    ${v}.rejected_reason AS "${prefix}RejectedReason", ${v}.footer AS "${prefix}Footer", ${v}.header AS "${prefix}Header",
    ${v}.buttons AS "${prefix}Buttons"`;
 
-export const VARIANT_FIELDS = [
+const VARIANT_FIELDS = [
   "id",
   "name",
   "body",
@@ -139,7 +139,7 @@ export const VARIANT_FIELDS = [
 ] as const;
 
 /** The variant a row has under `prefix` (variantColumns), or none where the row has none there. */
-export function variantFrom(row: Record<string, unknown>, prefix: string): WhatsAppVariant | null {
+function variantFrom(row: Record<string, unknown>, prefix: string): WhatsAppVariant | null {
   if (row[`${prefix}Id`] === null) return null;
   return Object.fromEntries(
     VARIANT_FIELDS.map((name) => [name, row[`${prefix}${name[0].toUpperCase()}${name.slice(1)}`]]),
@@ -147,9 +147,9 @@ export function variantFrom(row: Record<string, unknown>, prefix: string): Whats
 }
 
 /** Whether template `t`, with its variants `d` and `c`, is one WhatsApp has approved every variant of. */
-export const LISTED = "d.status = 'approved' AND (c.id IS NULL OR c.status = 'approved')";
+const LISTED = "d.status = 'approved' AND (c.id IS NULL OR c.status = 'approved')";
 
-export const SELECT_TEMPLATES = `
+const SELECT_TEMPLATES = `
   SELECT t.id::int AS id, t.name, t.condition, t.created_by AS "createdBy",
     ${variantColumns("d", "default")}, ${variantColumns("c", "conditional")},
     CASE WHEN ${LISTED} THEN greatest(d.approved_at, c.approved_at) END AS "approvedAt",
@@ -170,7 +170,7 @@ export const SELECT_TEMPLATES = `
 export type TemplateRow = Omit<WhatsAppTemplate, "default" | "conditional"> & Record<string, unknown>;
 
 /** A template as a row of SELECT_TEMPLATES has it. */
-export function templateFrom(row: TemplateRow): WhatsAppTemplate {
+function templateFrom(row: TemplateRow): WhatsAppTemplate {
   const { id, name, condition, createdBy, approvedAt, lastUsedAt, lastUsedTo, nextScheduledAt, uses } = row;
   return {
     id,
