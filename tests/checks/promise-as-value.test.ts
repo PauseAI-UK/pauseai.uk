@@ -23,7 +23,7 @@ const eslint = new ESLint({
 
 // Typing a file the first time takes a few seconds, more beside the gate's other checks.
 describe("a promise used as a value", { timeout: 60_000 }, () => {
-  it("is refused in Boolean() and on the left of ??, and its awaited value isn't", async () => {
+  it("is refused in Boolean() and on the left of ??, and neither its awaited value nor one that may be text is", async () => {
     const code = [
       'async function later(): Promise<string | undefined> { return "a"; }',
       "const maybe = Math.random() > 1 ? later() : undefined;",
@@ -33,6 +33,9 @@ describe("a promise used as a value", { timeout: 60_000 }, () => {
       "export const known = Boolean(await later());",
       'export const fallback = (await later()) ?? "";',
       'export const plain = Boolean("x");',
+      'const node = Math.random() > 1 ? later() : "text";',
+      'export const mixed = node ?? "";',
+      "export const any = Boolean(node);",
     ];
     const [result] = await eslint.lintText(code.join("\n"), { filePath: "tmp/promise-as-value.ts" });
     expect(result.messages.map((message) => [message.line, message.messageId])).toEqual([

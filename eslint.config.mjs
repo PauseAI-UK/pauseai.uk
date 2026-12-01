@@ -1,6 +1,7 @@
 import { globSync } from "node:fs";
 import { matchesGlob, relative, sep } from "node:path";
 import { defineConfig, globalIgnores } from "eslint/config";
+import ts from "typescript";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
@@ -702,10 +703,18 @@ const TYPED_RULES = {
   "@typescript-eslint/no-floating-promises": "error",
 };
 
-/** Whether `type`, or any part of a union of it, is a promise or another thing with a `then`. */
-function thenable(checker, type) {
-  return type.isUnion() ? type.types.some((part) => thenable(checker, part)) : Boolean(type.getProperty("then"));
+/**
+ * Whether `type` is a promise, or another thing with a `then`, whenever it's
+ * there: every part of a union of it that isn't null or undefined is one. A
+ * union that may be one, such as React's ReactNode, isn't.
+ */
+function thenable(type) {
+  const parts = (type.isUnion() ? type.types : [type]).filter((part) => !(part.flags & NULLISH));
+  return parts.length > 0 && parts.every((part) => Boolean(part.getProperty("then")));
 }
+
+/** TypeScript's flags for null, undefined and void. */
+const NULLISH = ts.TypeFlags.Null | ts.TypeFlags.Undefined | ts.TypeFlags.Void;
 
 // A promise used where its value was meant: `Boolean(promise)` is always
 // true, and `promise ?? fallback` never falls back. Each passes the types, and
@@ -727,10 +736,10 @@ const PROMISE_AS_VALUE = {
     const typeOf = (node) => checker.getTypeAtLocation(services.esTreeNodeToTSNodeMap.get(node));
     return {
       "CallExpression[callee.name='Boolean'][arguments.length=1]"(node) {
-        if (thenable(checker, typeOf(node.arguments[0]))) context.report({ node, messageId: "boolean" });
+        if (thenable(typeOf(node.arguments[0]))) context.report({ node, messageId: "boolean" });
       },
       "LogicalExpression[operator='??']"(node) {
-        if (thenable(checker, typeOf(node.left))) context.report({ node, messageId: "nullish" });
+        if (thenable(typeOf(node.left))) context.report({ node, messageId: "nullish" });
       },
     };
   },
