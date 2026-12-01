@@ -12,7 +12,7 @@ import { TO_NOTIFICATIONS } from "./staff-inboxes";
 import { caretAtEnd, caretInLink } from "./editor-steps";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, frame, story, test } from "./fixtures";
-import { inView, openBubble, reload } from "./settle";
+import { inView, openBubble, openGroup, reload } from "./settle";
 import type { Section } from "./report/frames";
 import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
 import { politiciansCopy } from "@/app/(staff)/staff/_components/politicians/copy";
@@ -272,7 +272,7 @@ test("A link, and a part made for everyone", async ({ page, request, flowDatabas
   await page.keyboard.press("Enter");
   await page.keyboard.type("Thank you for your answer.");
   const menu = await openBubble(page.getByRole("button", { name: words.addOnlyFor }));
-  await menu.locator("summary").first().click();
+  await openGroup(menu.locator("summary").first());
   // Those who gave any reply, as the thank-you is for an answer.
   await menu
     .locator("details[open]")

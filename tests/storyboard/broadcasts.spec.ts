@@ -12,7 +12,7 @@ import { importCivicrm, importLuma } from "./supporter-steps";
 import { caretAtEnd, caretAtStart, caretInEmpty } from "./editor-steps";
 import { emailFrame } from "./email-frame";
 import { holdActions } from "./loading-steps";
-import { hydrated, inView, openBubble, reload } from "./settle";
+import { hydrated, inView, openBubble, openGroup, reload } from "./settle";
 import { BASE, expect, expectConsole, frame, story, test } from "./fixtures";
 import { newestText, OUR_CHAT, shownText, templateSent, textFrame } from "./whatsapp-steps";
 import { TEMPLATE_FOOTER } from "@/lib/broadcasts/whatsapp-template";
@@ -377,10 +377,10 @@ test("An email for those whose MP hasn't signed", async ({ page, request, flowDa
   story(
     "Everyone except… has a row for where the reader's MP stands on an ask, which opens to the asks. Opening one shows the choices the politicians list offers for it, set in under one another.",
   );
-  await page.getByRole("button", { name: mailingsCopy.mailingEditor.except }).click();
+  await openBubble(page.getByRole("button", { name: mailingsCopy.mailingEditor.except }));
   const menu = page.getByRole("group", { name: mailingsCopy.mailingEditor.exceptTitle });
-  await menu.locator("summary", { hasText: copy.conditions.mpAskGroup }).click();
-  await menu.locator("summary", { hasText: letter }).click();
+  await openGroup(menu.locator("summary", { hasText: copy.conditions.mpAskGroup }));
+  await openGroup(menu.locator("summary", { hasText: letter }));
   const choice = menu.locator("details[open]").getByRole("button", { name: new RegExp(`^${signed}`) });
   await expect(choice).toBeVisible();
   // Its choices in sight, as a phone's box scrolls inside to show them.

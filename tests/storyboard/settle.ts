@@ -254,6 +254,24 @@ export async function openBubble(trigger: Locator): Promise<Locator> {
   return open;
 }
 
+/**
+ * Opens a group of a menu's choices by its row (`summary`), and waits for
+ * the scroll that opening starts. A menu of conditions (ConditionMenu)
+ * scrolls the page up as a group opens, on the toggle event a task after the
+ * press, so a press inside it before that scroll ends lands where the choice
+ * was: on the page under the menu, which closes it.
+ */
+export async function openGroup(summary: Locator): Promise<void> {
+  const page = summary.page();
+  await summary.click();
+  await expect(summary.locator("xpath=..")).toHaveAttribute("open", "");
+  // The toggle event's task, and the frame after it.
+  await page.evaluate(
+    () => new Promise<void>((done) => setTimeout(() => requestAnimationFrame(() => setTimeout(done)))),
+  );
+  await scrollSettled(page);
+}
+
 /** The window's property that says openBubble is opening a bubble. */
 export const OPENING_BUBBLE = "__openingBubble";
 
