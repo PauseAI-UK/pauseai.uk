@@ -575,8 +575,8 @@ beside its search logic, or a page's words in a copy file the server
 reads. Split them, so the next change to the narrow part reaches only its
 own flows. Do it on the branch, even when the split itself reaches as many
 flows this time: what it saves is every later review's. Where the split is
-too big for the branch, give it a line in
-`investments/storyboard-reach-imports.md`. Don't move code just to dodge
+too big for the branch, log it in `investments/` (`investments/README.md`).
+Don't move code just to dodge
 the review, though. Putting one definition in two places, or reverting a
 real fix, to keep a file out of the diff leaves the code worse.
 
