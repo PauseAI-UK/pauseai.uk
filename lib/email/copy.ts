@@ -124,7 +124,7 @@ export const emailCopy = {
   // button, to the job's page.
   jobNotifications: {
     see: "⁂ See its runs",
-    failedClears: "⁂ This clears when a run works. Run it now to try again.",
+    failedClears: "Fix the problem and get the run to work to clear this notification.",
     problemsClears: "⁂ This clears when a run reports none of these problems.",
   },
   // The names our own inboxes go by on the emails the site sends them: the

@@ -15,7 +15,7 @@ export const exampleStrips: NotificationStrip[] = [
   {
     id: 2,
     title: "The import 'Luma events' failed",
-    detail: "This clears when a run works. Run it now to try again.",
+    detail: "Fix the problem and get the run to work to clear this notification.",
     action: "See its runs",
     href: "/staff/scheduled-jobs/luma",
     tone: "red",
