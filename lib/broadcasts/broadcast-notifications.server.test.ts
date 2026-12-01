@@ -282,7 +282,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     expect(templateQuality.words(found, { quality: "RED" })).toEqual({
       title: words.templateQuality.title("march"),
       detail: words.templateQuality.detail(true),
-      action: words.updateTemplate,
+      action: words.seeBroadcast,
       href: `/staff/broadcasts/${text}`,
     });
     expect(templateQuality.words(found, { quality: "YELLOW" })?.detail).toBe(words.templateQuality.detail(false));

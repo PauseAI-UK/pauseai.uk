@@ -146,7 +146,7 @@ describeWithDatabase("what WhatsApp decides of our templates", () => {
     expect(sent.map((email) => [email.Subject, email.Cc])).toEqual([[quality.title("march"), "sam@pauseai.uk"]]);
     expect(sent[0]!.TextBody).toContain(quality.detail(false));
     expect(sent[0]!.TextBody).toContain(
-      `${broadcastsCopy.notifications.updateTemplate}: https://pauseai.uk/staff/broadcasts/${text}`,
+      `${broadcastsCopy.notifications.seeBroadcast}: https://pauseai.uk/staff/broadcasts/${text}`,
     );
     // Lower again: emailed again, the one before ended.
     expect(await applyTemplateQuality("march_1", "RED")).toBe(true);

@@ -743,8 +743,8 @@ export const broadcastsCopy = {
       title: (name: string) => `WhatsApp lowered the template's quality: ${name}`,
       detail: (low: boolean) =>
         low
-          ? "WhatsApp rates the template low quality, as people blocked, reported or didn't read texts on it. It may pause the template soon. Write a new template with different words before texting again."
-          : "WhatsApp rates the template medium quality, as some people blocked, reported or didn't read texts on it. Consider new words before texting again.",
+          ? "⁂ WhatsApp rates the template low quality, as people blocked, reported or didn't read texts on it, and may pause it soon. Broadcasts on it still send. To change its words, stop the broadcast, then write a new template."
+          : "⁂ WhatsApp rates the template medium quality, as some people blocked, reported or didn't read texts on it. Broadcasts on it still send. To change its words, stop the broadcast, then write a new template.",
     },
     // WhatsApp paused or disabled a template for its quality, as people blocked or reported texts on it, as a
     // notification till it allows it again: how many texts on it stopped.

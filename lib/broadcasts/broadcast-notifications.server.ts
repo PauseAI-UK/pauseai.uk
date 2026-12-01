@@ -254,7 +254,7 @@ export const templateQuality = defineKind({
   words: ({ template, variant }, { quality }) => ({
     title: words.templateQuality.title(variant.name),
     detail: words.templateQuality.detail(quality === "RED"),
-    action: words.updateTemplate,
+    action: words.seeBroadcast,
     href: broadcastPath(template.texts[0]),
   }),
   sweep: endWhenGone("template-quality", lowQuality, ({ templateId }) => ({ template: templateId! })),
