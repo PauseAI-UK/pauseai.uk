@@ -345,7 +345,7 @@ export const mailingsCopy = {
   // many, and the mailing's title; what to do; the button, to its letters to look at.
   replyNotification: {
     title: (n: number, title: string) => `${count(n, "reply", "replies")} to "${title}" to check`,
-    detail: "⁂ Answer them, or record what they said about the ask.",
+    detail: "Answer them, and record if they responded to the ask.",
     action: "⁂ See replies",
   },
 };

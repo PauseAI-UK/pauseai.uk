@@ -635,8 +635,8 @@ export const broadcastsCopy = {
     repliesWaiting: {
       title: (n: number, title: string) => `${count(n, "reply", "replies")} to "${title}" to check`,
       detail:
-        "⁂ Answer them promptly, and record anyone asking to stop as an opt-out. WhatsApp lets us answer a text only within 24 hours of it.",
-      action: "⁂ See replies",
+        "Answer them promptly, and record anyone asking to stop as an opt-out. WhatsApp rules mean we must answer within 24 hours.",
+      action: "See replies",
     },
     // A broadcast whose Gmail, Postmark or WhatsApp has said at every try since `since` that it can't send for now,
     // as at a limit or down, to whoever scheduled it and the inbox, once: it goes on by itself, or stops at `stops`.

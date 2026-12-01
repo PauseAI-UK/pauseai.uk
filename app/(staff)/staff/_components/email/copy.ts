@@ -33,6 +33,17 @@ export const emailCopy = {
     // The list's name, for a screen reader.
     label: "⁂ Waiting for someone",
     dismiss: "⁂ Dismiss",
+    // The pill before its title: how many things it counts, if more than one, then who it's for, the first of them, with
+    // … if there are more; in the sidebar count's colour. Hovering lists everyone, each with why.
+    whose: {
+      you: "⁂ You",
+      anyone: "⁂ Anyone",
+      more: "…",
+      person: (name: string, why?: string) => (why ? `${name} (${why})` : name),
+      // On hover, and to a screen reader in place of the pill.
+      everyone: (count: number, people: string[]) =>
+        `⁂ ${count > 1 ? `${count} for ` : "For "}${people.length ? people.join(", ") : "anyone"}`,
+    },
     refusals: { gone: "⁂ Someone has dealt with this since the page loaded." },
   },
   // Why unblocking an address wasn't done, by the server's reason.

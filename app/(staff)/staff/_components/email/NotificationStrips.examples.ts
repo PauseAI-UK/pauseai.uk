@@ -1,15 +1,20 @@
 import type { NotificationStrip } from "@/lib/email/notify.server";
 
-/** A held import, yours; a failed job, someone else's; news, with Dismiss. */
+/** Replies on a mailing you and Sam watch; a failed job, anyone's; news, with Dismiss. */
 export const exampleStrips: NotificationStrip[] = [
   {
     id: 1,
-    title: "Parliament would change 21 politicians",
-    detail: "That's a lot of politicians, or someone's name has changed, so please check it, and apply or discard it.",
-    action: "Review import",
-    href: "/staff/scheduled-jobs/parliament",
+    title: '2 replies to "PauseCon doors" to check',
+    detail: "Answer them, and record if they responded to the ask.",
+    action: "See replies",
+    href: "/staff/mailings/1?tab=look",
     tone: "amber",
-    whose: "yours",
+    yours: true,
+    count: 2,
+    people: [
+      { name: "Jo", you: true, why: "created" },
+      { name: "Sam", you: false, why: "scheduled" },
+    ],
     news: false,
   },
   {
@@ -19,7 +24,9 @@ export const exampleStrips: NotificationStrip[] = [
     action: "See its runs",
     href: "/staff/scheduled-jobs/luma",
     tone: "red",
-    whose: "others",
+    yours: false,
+    count: 1,
+    people: [],
     news: false,
   },
   {
@@ -29,7 +36,9 @@ export const exampleStrips: NotificationStrip[] = [
     action: "See emails",
     href: "/staff/scheduled-jobs/gmail",
     tone: "green",
-    whose: "others",
+    yours: false,
+    count: 1,
+    people: [{ name: "Sam", you: false, why: "answered" }],
     news: true,
   },
 ];

@@ -9,6 +9,7 @@ import {
   type Waiting,
 } from "./notification-kinds";
 import { notifyStaff, staffLink } from "./notifications.server";
+import type { WatchReason } from "./watchers";
 
 // Notifications: something that needs staff, kept as a row until it's no
 // longer true, shown on its page and counted in the sidebar, and emailed
@@ -98,14 +99,21 @@ const held = (from: string) => `${from} JOIN letters l USING (id) JOIN notable_p
   WHERE lower(np.email) = n.blocked_address AND l.status IN ('queued', 'scheduled', 'not_sent', 'bounced')`;
 
 /**
- * The staff whose the notification `n` is: the watchers of its mailing, and
- * of each mailing or campaign with letters held for its address.
+ * The staff whose the notification `n` is, once each, with why: the
+ * watchers of its mailing, and of each mailing or campaign with letters
+ * held for its address, each by why they started watching and when; and a
+ * Gmail's own account, with neither.
  */
-const WHOSE = `SELECT w.email FROM watchers w
-  WHERE w.mailing_id = n.mailing_id
-     OR w.mailing_id IN (SELECT p.mailing_id FROM ${held("letters_from_pauseai p")})
-     OR w.campaign_slug IN (SELECT s.campaign FROM ${held("letters_from_supporters s")})
-  UNION SELECT n.gmail_account WHERE n.gmail_account IS NOT NULL`;
+const WHO = `SELECT DISTINCT ON (email) email, why, since FROM (
+    SELECT w.email, w.why, w.since FROM watchers w
+    WHERE w.mailing_id = n.mailing_id
+       OR w.mailing_id IN (SELECT p.mailing_id FROM ${held("letters_from_pauseai p")})
+       OR w.campaign_slug IN (SELECT s.campaign FROM ${held("letters_from_supporters s")})
+    UNION ALL SELECT n.gmail_account, NULL, NULL WHERE n.gmail_account IS NOT NULL
+  ) each ORDER BY email, since NULLS LAST`;
+
+/** The staff whose the notification `n` is. */
+const WHOSE = `SELECT who.email FROM (${WHO}) who`;
 
 const SELECT_OPEN = `n.id::int AS id, n.blocked_address AS "blockedAddress", n.mailing_id::int AS "mailingId",
   n.luma_event_id AS "lumaEventId", n.gmail_account AS "gmailAccount", n.facts`;
@@ -244,11 +252,19 @@ export async function waitingByPage(email: string): Promise<Partial<Record<Notif
 }
 
 /** A notification's strip, as its page shows it. */
+/** One of those a notification is for: their first name, or else their address's name, and why, if they watch it. */
+export type ForWhom = { name: string; you: boolean; why: WatchReason | null };
+
 export type NotificationStrip = Omit<NotificationWords, "extra"> & {
   id: number;
   /** Green for news, amber for a to do, red for one about something broken. */
   tone: "green" | "amber" | "red";
-  whose: "yours" | "others";
+  /** Whether it's the viewer's. */
+  yours: boolean;
+  /** How many things it counts, as the sidebar does: 2 replies as 2, or else one. */
+  count: number;
+  /** Those it's for, the viewer first, then who started watching first. */
+  people: ForWhom[];
   /** News, which has Dismiss. */
   news: boolean;
 };
@@ -258,15 +274,20 @@ export type NotificationStrip = Omit<NotificationWords, "extra"> & {
  * then the oldest first, but those no longer true, which the sweep will end.
  */
 export async function stripsOf(kinds: OpenKind[], email: string): Promise<NotificationStrip[]> {
-  const rows = await query<OpenNotification & { kind: NotificationKindName; yours: boolean }>(
-    `SELECT ${SELECT_OPEN}, n.kind, EXISTS (SELECT 1 FROM (${WHOSE}) whose WHERE whose.email = $1) AS yours
+  const rows = await query<OpenNotification & { kind: NotificationKindName; yours: boolean; people: ForWhom[] }>(
+    `SELECT ${SELECT_OPEN}, n.kind, EXISTS (SELECT 1 FROM (${WHOSE}) whose WHERE whose.email = $1) AS yours,
+       (SELECT coalesce(json_agg(json_build_object(
+           'name', coalesce(nullif(split_part(a.name, ' ', 1), ''), split_part(who.email, '@', 1)),
+           'you', who.email = $1, 'why', who.why)
+         ORDER BY who.email = $1 DESC, who.since NULLS LAST, who.email), '[]')
+        FROM (${WHO}) who LEFT JOIN staff_accounts a ON a.email = who.email) AS people
      FROM notifications n WHERE n.ended_at IS NULL AND n.kind = ANY($2::text[]) ORDER BY yours DESC, n.opened_at, n.id`,
     [email, kinds.map((open) => open.kind)],
   );
   const strips = await Promise.all(
     rows.map(async (row): Promise<NotificationStrip[]> => {
       const open = kinds.find((one) => one.kind === row.kind)!;
-      const declared: { sort: string; red: boolean } = NOTIFICATION_KINDS[row.kind];
+      const declared: { sort: string; red: boolean; counts?: "replies" | "finds" } = NOTIFICATION_KINDS[row.kind];
       const words = await wordsOf(open, row);
       if (!words) return [];
       return [
@@ -277,7 +298,9 @@ export async function stripsOf(kinds: OpenKind[], email: string): Promise<Notifi
           action: words.action,
           href: words.href,
           tone: declared.red ? "red" : declared.sort === "news" ? "green" : "amber",
-          whose: row.yours ? "yours" : "others",
+          yours: row.yours,
+          count: (declared.counts && row.facts[declared.counts]) ?? 1,
+          people: row.people,
           news: declared.sort === "news",
         },
       ];

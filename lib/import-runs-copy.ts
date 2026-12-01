@@ -33,6 +33,6 @@ export const importRunsCopy = {
       title: (job: string) => `The import '${job}' had problems`,
       detail: "⁂ This clears when a run reports none of these problems.",
     },
-    see: "⁂ See its runs",
+    see: "See its runs",
   },
 };

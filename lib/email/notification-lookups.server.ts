@@ -18,18 +18,25 @@ export const POLITICIAN_AT = "JOIN notable_people p ON lower(p.email) = b.addres
 
 /**
  * A blocked address's politician in office, the first if several share it,
- * what the mail server said, and for a bounce read from a Gmail mailbox, a
+ * by their ID and name, what the mail server said, and for a bounce read from a Gmail mailbox, a
  * link to it there. Null once it's unblocked or no politician's in office.
  */
 export async function blockedPolitician({ blockedAddress }: OpenNotification) {
-  const [blocked] = await query<{ name: string; reason: string; account: string | null; gmailId: string | null }>(
-    `SELECT p.name, pr.reason, pr.details->>'account' AS account, pr.gmail_message_id AS "gmailId"
+  const [blocked] = await query<{
+    id: number;
+    name: string;
+    reason: string;
+    account: string | null;
+    gmailId: string | null;
+  }>(
+    `SELECT p.id::int, p.name, pr.reason, pr.details->>'account' AS account, pr.gmail_message_id AS "gmailId"
      FROM email_blocks b JOIN email_problems pr ON pr.id = b.problem_id ${POLITICIAN_AT}
      WHERE b.address = $1 ORDER BY p.id LIMIT 1`,
     [blockedAddress],
   );
   if (!blocked) return null;
   return {
+    id: blocked.id,
     name: blocked.name,
     address: blockedAddress!,
     reason: blocked.reason,

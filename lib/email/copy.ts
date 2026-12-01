@@ -110,14 +110,14 @@ export const emailCopy = {
   },
   // A politician's address blocked, as a notification (address-notifications.server.ts): whose; how it clears; for
   // the email, the address, what the mail server said, and a bounce read from a Gmail mailbox's link there; the
-  // button, to Addresses to fix. Postmark's reason sometimes ends in a full stop and sometimes doesn't.
+  // button, to the politician's page, where the address is changed. Postmark's reason sometimes ends in a full stop and sometimes doesn't.
   addressBlocked: {
     title: (mp: string) => `An email to ${mp} bounced`,
-    detail: "⁂ Nothing more goes to this address until it's changed or unblocked.",
+    detail: "We and supporters can't send mail to this politician until it is changed or unblocked.",
     address: (address: string) => `⁂ Address: ${address}`,
     said: (reason: string) => `The mail server said: “${reason.replace(/\.+$/, "")}.”`,
     bounce: (link: string) => `View the bounce message in Gmail: ${link}`,
-    action: "⁂ Fix the address",
+    action: "⁂ Change the address",
   },
   // The names our own inboxes go by on the emails the site sends them: the
   // notification inbox, and the policy inbox an MP's reply is forwarded to.
