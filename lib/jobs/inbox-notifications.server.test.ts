@@ -16,10 +16,12 @@ const LETTERS = "letters@pauseai.uk";
 
 afterEach(() => vi.unstubAllEnvs());
 
-/** A read of Gmail that left `messages` in the letters inbox it couldn't account for. */
+/** A read of Gmail that left `messages` in the letters inbox it couldn't account for, and nothing in Jo's. */
 const read = (messages: number) =>
   recordRun("read-gmail", "nightly", "ok", {
     accounts: [
+      // An account read with nothing to tell of, which the email leaves out.
+      { account: JO, replies: 0, autoReplies: 0, bounces: 0 },
       {
         account: LETTERS,
         replies: 0,
