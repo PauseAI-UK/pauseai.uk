@@ -2,8 +2,7 @@ import "server-only";
 import { importPath } from "@/lib/import-runs";
 import { importRunsCopy } from "@/lib/import-runs-copy";
 import { query } from "@/lib/server/db.server";
-import { staffLink } from "@/lib/email/notifications.server";
-import { ended, type OpenKind } from "@/lib/email/notify.server";
+import { defineKind, ended } from "@/lib/email/notify.server";
 import { importChangeCount, type ImportChanges } from "./import-changes";
 import { politiciansCopy } from "./copy";
 
@@ -20,24 +19,24 @@ async function heldChanges(job: string): Promise<ImportChanges | undefined> {
   return held?.changes;
 }
 
+const words = politiciansCopy.notifications.importHeld;
+
 /** A body's import held: how many politicians it would change, and a link to review it. */
-export const importHeld: OpenKind = {
+export const importHeld = defineKind({
   kind: "import-held",
-  async message({ facts }, request) {
+  look: async ({ facts }) => {
     const changes = await heldChanges(facts.job!);
-    if (!changes) return null;
-    const words = politiciansCopy.notifications.importHeld;
-    const title = importRunsCopy.jobTitles[facts.job!];
-    const count = importChangeCount(changes);
-    return {
-      subject: words.subject(title, count),
-      text: words.body(title, count, staffLink(importPath(facts.job!), request)),
-    };
+    return changes && { job: facts.job!, changes };
   },
+  words: ({ job, changes }) => ({
+    title: words.title(importRunsCopy.jobTitles[job], importChangeCount(changes)),
+    detail: words.detail,
+    action: words.action,
+    href: importPath(job),
+  }),
   async sweep(open) {
     for (const { facts } of open) {
       if (!(await heldChanges(facts.job!))) await ended("import-held", { job: facts.job! });
     }
   },
-  strip: ({ facts }) => ({ ...politiciansCopy.notifications.importHeldStrip, href: importPath(facts.job!) }),
-};
+});

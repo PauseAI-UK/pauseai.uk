@@ -3,8 +3,7 @@ import { importPath } from "@/lib/import-runs";
 import type { GmailReadResult } from "@/lib/import-run-types";
 import { query } from "@/lib/server/db.server";
 import { gmailMessageLink } from "@/lib/email/gmail-links";
-import { staffLink } from "@/lib/email/notifications.server";
-import { notify, type OpenKind } from "@/lib/email/notify.server";
+import { defineKind, notify } from "@/lib/email/notify.server";
 import { lettersInbox } from "@/lib/letters/letters-inbox.server";
 import { lettersCopy } from "@/lib/letters/copy";
 
@@ -14,6 +13,8 @@ import { lettersCopy } from "@/lib/letters/copy";
 
 const JOB = "read-gmail";
 
+const words = lettersCopy.lettersInbox.alert;
+
 /** The newest read's messages it couldn't account for, a line each: who from, its subject, why, and its link. None for none. */
 async function lines(): Promise<string[]> {
   const [run] = await query<{ result: GmailReadResult }>(
@@ -22,31 +23,35 @@ async function lines(): Promise<string[]> {
      ORDER BY at DESC, id DESC LIMIT 1`,
     [JOB],
   );
-  const words = lettersCopy.lettersInbox;
   return (run?.result.accounts ?? []).flatMap((account) =>
-    (account.notUnderstood ?? []).map(
-      (m) =>
-        `- ${m.from}, "${m.subject}": ${words.reasons[m.reason]}. ${gmailMessageLink(account.account, m.gmailMessageId)}`,
+    (account.notUnderstood ?? []).map((m) =>
+      words.line({
+        from: m.from,
+        subject: m.subject,
+        why: lettersCopy.lettersInbox.reasons[m.reason],
+        link: gmailMessageLink(account.account, m.gmailMessageId),
+      }),
     ),
   );
 }
 
 /** Mail in the letters inbox not understood: each message, with a link to it in Gmail, and a link to the run. */
-export const lettersNotUnderstood: OpenKind = {
+export const lettersNotUnderstood = defineKind({
   kind: "letters-not-understood",
-  async message(_open, request) {
-    const words = lettersCopy.lettersInbox.alert;
+  look: async () => {
     const found = await lines();
-    if (found.length === 0) return null;
-    return {
-      subject: words.subject(found.length, lettersInbox()!),
-      text: words.body(lettersInbox()!, found, staffLink(importPath(JOB), request)),
-    };
+    return found.length > 0 ? found : null;
   },
+  words: (found) => ({
+    title: words.title(found.length, lettersInbox()!),
+    detail: words.detail,
+    action: words.action,
+    href: importPath(JOB),
+    extra: found,
+  }),
   // News, which only Dismiss ends.
   sweep: async () => undefined,
-  strip: () => ({ ...lettersCopy.lettersInbox.strip, href: importPath(JOB) }),
-};
+});
 
 /** Opens the notification of mail not understood, after a read that found some, linking to the site `request` came to. */
 export async function notifyNotUnderstood(request: Request | undefined): Promise<void> {

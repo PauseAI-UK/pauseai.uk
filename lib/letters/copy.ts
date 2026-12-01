@@ -226,15 +226,13 @@ export const lettersCopy = {
       words: (account: string) =>
         `This opens the thread in that mailbox. If Gmail shows your own inbox, add ${account} as an account in Gmail (your picture at the top right, then Add another account) and try again.`,
     },
-    // The email to the policy inbox after a run with any.
+    // Mail a read couldn't account for, as news (lib/jobs/inbox-notifications.server.ts): how many, in which inbox;
+    // what to do; for the email, each message, a line, with why and its link in Gmail; the button, to the run.
     alert: {
-      subject: (n: number, inbox: string) => `${n} MP ${plural(n, "email", "emails")} in ${inbox} not relayed`,
-      body: (inbox: string, lines: string[], runUrl: string) =>
-        `Open each in Gmail and deal with it by hand: forward it, answer it, or leave it.\n\n${lines.join("\n")}\n\nThe run: ${runUrl}`,
-    },
-    // Its strip on Correspondence (lib/jobs/inbox-notifications.server.ts): what to do, and its button, to the run.
-    strip: {
+      title: (n: number, inbox: string) => `${n} MP ${plural(n, "email", "emails")} in ${inbox} not relayed`,
       detail: "Open each in Gmail and deal with it by hand: forward it, answer it, or leave it.",
+      line: (m: { from: string; subject: string; why: string; link: string }) =>
+        `- ${m.from}, "${m.subject}": ${m.why}. ${m.link}`,
       action: "See emails",
     },
   },

@@ -55,16 +55,15 @@ https://claude.ai/artifact/J5XjAQieorWGSetsYjmtNA
 - **Sidebar counts** sit beside the page each notification shows on, and
   count the things waiting: 2 replies count 2. Yours are orange, others' a
   grey "+2", or grey alone. On a phone, the bar shows how many are yours.
-- **Every counted thing wears the count's pill**, orange or grey, so the
-  number can be matched to the page. A strip's pill says whose it is ("2
-  yours", "Watched by Sam", "Sam deals with press", "Anyone"), and a row's
-  says "Waiting".
-- **A strip** sits at the top of its page, yours first, and says how it
-  clears. News is green, a to do amber, and a to do for something broken
-  red.
-- **No strip where the page lists the things itself**: Errors, Press,
-  Addresses to fix, a broadcast's replies and the waiting room's To check.
-  Their rows wear the pill.
+- **Every notification is a strip** at the top of its page, one each, in
+  the same shape: its pill, title, a line of detail and a button. Yours come
+  first. News is green, a to do amber, and a to do for something broken
+  red. The strip's pill is the sidebar count's colour, so the number can be
+  matched to the page. Mocked up as artboard G:
+  https://claude.ai/artifact/895NgFamAP4ZWLJhbXay5c#artboard-G-strips
+- **The rows below stay as they are**, without a pill of their own: a
+  broadcast's replies have To check, and Scheduled jobs' cards show their
+  errors as they did.
 - **A Watch button** sits in the top right corner of a broadcast's,
   mailing's or campaign's page, beside its other buttons, plain, with the
   number watching: "Watching 2" if you are, "Watch 1" if not. Pressing it
@@ -323,8 +322,9 @@ Watching is done (`docs/domain-concepts.md`, "Watching"), and so are the
 notifications, strips, Dismiss and sidebar counts, with these kinds: a
 politician's address, replies on a mailing or broadcast, an import held,
 a job's run failed or with new problems, letters-inbox mail not
-understood, an event to tag, press finds, and a Gmail disconnected
-(`docs/domain-concepts.md`, "Notifications").
+understood, an event to tag, press finds, and a Gmail disconnected, each
+with one set of words, a title, a line of detail and a button, for its
+email and strip alike (`docs/domain-concepts.md`, "Notifications").
 
 2. **Every notification.** What's left, in two PRs:
    1. The rest that only email, ending `notifyStaff()`: the broadcasts'
@@ -336,7 +336,10 @@ understood, an event to tag, press finds, and a Gmail disconnected
       12 hours, the template quality check, and the "letters-queue"
       health check.
 
-   Every email also goes to the notification inbox, as nobody has said yet
+   Each new kind's words are a title, a line of detail and a button, with
+   extra lines for the email alone, as the built kinds' are. Title and line
+   are short enough for a browser notification, and plain text, with no
+   Markdown. Every email also goes to the notification inbox, as nobody has said yet
    what they deal with. Each kind has a flow that pictures its email, with
    who it goes to, and its strip or count; each flow seeds its rows as the
    site would leave them, watchers and staff accounts too, and the fixture
@@ -350,17 +353,5 @@ understood, an event to tag, press finds, and a Gmail disconnected
    nothing is emailed to someone who couldn't open its page; a category
    nobody with the permission deals with goes to the admins. _Done when_
    nothing emails the notification inbox and `NOTIFICATION_INBOX` is gone.
-4. **One set of words per kind, if wanted.** Each kind's words become a
-   title, one line of detail (what it is, or how it clears) and a link,
-   the same wherever it shows: the strip's title, line and button; the
-   email's subject, its first line and its link; and, once they're built,
-   a browser notification's title, body and click, and a Discord post.
-   What only an email can carry, as the page shows it anyway (an error's
-   text, the list of messages or finds), is extra lines the email adds
-   after them. Title and line are short enough for a browser
-   notification, which cuts long ones, and plain text, with no Markdown,
-   as Discord and browsers each show it differently. Today's emails,
-   carried over as they are, are rewritten to this, a kind at a time, by
-   a person.
-5. **Later, each if still wanted.** Discord. Browser notifications, with a
+4. **Later, each if still wanted.** Discord. Browser notifications, with a
    table of each browser someone allowed.

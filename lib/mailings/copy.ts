@@ -341,11 +341,12 @@ export const mailingsCopy = {
     // What a problem names our answer as (lib/problems.ts).
     answerTo: (id: number) => `Our reply to reply ${id}`,
   },
-  // The email staff get when politicians' replies to a mailing first wait for them (reply-notifications.server.ts):
-  // how many, the mailing's title, and a link to its letters to look at.
+  // Politicians' replies to a mailing waiting for staff, as a notification (reply-notifications.server.ts): how
+  // many, and the mailing's title; what to do; the button, to its letters to look at.
   replyNotification: {
-    subject: (n: number, title: string) => `${count(n, "reply", "replies")} to "${title}" to check`,
-    body: (link: string) => `⁂ Answer them, or record what they said about the ask:\n${link}`,
+    title: (n: number, title: string) => `${count(n, "reply", "replies")} to "${title}" to check`,
+    detail: "⁂ Answer them, or record what they said about the ask.",
+    action: "⁂ See replies",
   },
 };
 

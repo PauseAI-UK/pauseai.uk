@@ -385,16 +385,11 @@ export const politiciansCopy = {
   mpNameField: "MP's name",
   // Whether a notable person is in office: the shared words, as asks' pages say it too.
   personStatuses: staffVocabulary.personStatuses,
-  // The emails to the notification inbox (lib/email/notifications.server.ts) about a body's import.
+  // A body's import held, as it would change too much, as a notification (import-notifications.server.ts): which
+  // import, and how many politicians; why it's held, and what to do; the button, to its page.
   notifications: {
-    // A body's import is held, as it would change too much: which import, how many politicians, and its page.
     importHeld: {
-      subject: (job: string, changes: number) => `${job} would change ${changes} politicians`,
-      body: (job: string, changes: number, link: string) =>
-        `${job} would change ${changes} politicians, so it's held until someone checks it. Review it, then apply or discard it:\n\n${link}`,
-    },
-    // Its strip on Scheduled jobs (import-notifications.server.ts): why it's held, and what to do; its button.
-    importHeldStrip: {
+      title: (job: string, changes: number) => `${job} would change ${changes} politicians`,
       detail:
         "That's a lot of politicians, or someone's name has changed, so please check it, and apply or discard it.",
       action: "Review import",

@@ -12,7 +12,6 @@ import { EveryCount, NeedsAndFine } from "./CopyCounts";
 import { stateCounts } from "../letters/CopyStatus";
 import Empty from "../ui/Empty";
 import IconText from "../ui/IconText";
-import Waiting from "../ui/Waiting";
 import Grid, { spanClass } from "../ui/Grid";
 import Progress from "../ui/Progress";
 import styles from "./MailingsOverview.module.css";
@@ -176,22 +175,19 @@ function Standing<T extends MailingBase>({
 }
 
 /**
- * One mailing, a row: when; its title, leading to it, and the pill of
- * replies `waiting` for staff, if any, over who it's from, name and
- * address, the staff member who wrote it, and its ask; how it stands.
+ * One mailing, a row: when; its title, leading to it, over who it's from,
+ * name and address, the staff member who wrote it, and its ask; how it stands.
  */
 function Row<T extends MailingBase>({
   mailing,
   year,
   now,
   look,
-  waiting,
 }: {
   mailing: T;
   year: string;
   now: Date;
   look: OverviewLook<T>;
-  waiting?: "yours" | "others";
 }) {
   const href = `${look.base}/${mailing.id}`;
   const after = look.after?.(mailing);
@@ -201,12 +197,6 @@ function Row<T extends MailingBase>({
         {mailing.title || look.untitled}
       </StaffLink>
       {after && <> {after}</>}
-      {waiting && (
-        <>
-          {" "}
-          <Waiting whose={waiting} />
-        </>
-      )}
     </>
   );
   // Its name, as a mail app shows it, before its address; with no name of its own, the address alone.
@@ -268,19 +258,16 @@ function Row<T extends MailingBase>({
  * done with before, each mailing a row that shows
  * only what matters at its stage. Nothing on it changes a mailing: that's
  * done on the mailing's own page, on purpose. It's as wide as the grid,
- * not the window. A mailing with replies `waiting` for staff, by its ID,
- * wears the pill that says whose they are.
+ * not the window.
  */
 export default function MailingsOverview<T extends MailingBase = MailingSummary>({
   groups,
   now,
   look = MAILINGS_LOOK as unknown as OverviewLook<T>,
-  waiting = {},
 }: {
   groups: MailingGroup<T>[];
   now: string;
   look?: OverviewLook<T>;
-  waiting?: Record<string, "yours" | "others">;
 }) {
   if (groups.length === 0) return <Empty>{look.none}</Empty>;
   const year = now.slice(0, 4);
@@ -293,14 +280,7 @@ export default function MailingsOverview<T extends MailingBase = MailingSummary>
             <h2 id={`mailings-${group.key}`}>{group.heading}</h2>
             <ul className={styles.rows}>
               {group.mailings.map((mailing) => (
-                <Row
-                  key={mailing.id}
-                  mailing={mailing}
-                  year={year}
-                  now={new Date(now)}
-                  look={look}
-                  waiting={waiting[mailing.id]}
-                />
+                <Row key={mailing.id} mailing={mailing} year={year} now={new Date(now)} look={look} />
               ))}
             </ul>
           </section>

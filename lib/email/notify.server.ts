@@ -8,7 +8,7 @@ import {
   type NotificationPage,
   type Waiting,
 } from "./notification-kinds";
-import { notifyStaff } from "./notifications.server";
+import { notifyStaff, staffLink } from "./notifications.server";
 
 // Notifications: something that needs staff, kept as a row until it's no
 // longer true, shown on its page and counted in the sidebar, and emailed
@@ -37,23 +37,49 @@ export type OpenNotification = {
   facts: Facts;
 };
 
-/** A kind's strip, for a page that doesn't list its things itself: what it says under its title, and its button. */
-export type StripWords = { detail: string; action: string; href: string };
+/**
+ * A notification's words, the same wherever it shows: its title, one line
+ * of detail (what it is, or how it clears), and its button or link, by its
+ * label and where it goes, a staff page's path or a page elsewhere, such as
+ * an event on Luma. `extra` is lines only the email carries, as the page
+ * shows them anyway: an error's text, a list of messages or finds, a
+ * second link on a line of its own.
+ */
+export type NotificationWords = { title: string; detail: string; action: string; href: string; extra?: string[] };
 
-/** What a feature gives for a kind it opens: its email, how the sweep ends those no longer true, and its strip. */
-export type OpenKind = {
+/**
+ * What a feature gives for a kind it opens: what its words need, looked up
+ * by what it's about (notification-lookups.server.ts); the words, from its
+ * copy; and how the sweep ends those no longer true.
+ */
+export type OpenKind<Thing = unknown> = {
   kind: NotificationKindName;
-  /**
-   * Its email, linking to the site `request` came to; its subject is its
-   * strip's title. Null for one no longer true, which the sweep hasn't
-   * ended yet.
-   */
-  message: (open: OpenNotification, request: Request | undefined) => Promise<{ subject: string; text: string } | null>;
+  /** What the words need, or null for one no longer true, which the sweep hasn't ended yet. */
+  look(open: OpenNotification): Promise<Thing | null | undefined>;
+  /** Its words, or null for one no longer true. */
+  words(thing: Thing, facts: Facts): NotificationWords | null;
   /** Ends those of `open` no longer true, and may open or update others. */
   sweep: (open: OpenNotification[], request: Request | undefined) => Promise<void>;
-  /** Its strip's words, for a kind with one. */
-  strip?: (open: OpenNotification) => StripWords;
 };
+
+/** A kind, with what its lookup finds as what its words take. */
+export const defineKind = <Thing>(kind: OpenKind<Thing>): OpenKind => kind;
+
+/** The words of `notification`, of `open`'s kind, or null for one no longer true. */
+async function wordsOf(open: OpenKind, notification: OpenNotification): Promise<NotificationWords | null> {
+  const thing = await open.look(notification);
+  return thing ? open.words(thing, notification.facts) : null;
+}
+
+/**
+ * A notification's email: its title as the subject, then its detail, any
+ * extra lines, and its link, labelled, to the site `request` came to.
+ */
+export function emailOf(words: NotificationWords, request: Request | undefined): { subject: string; text: string } {
+  const link = words.href.startsWith("/") ? staffLink(words.href, request) : words.href;
+  const extra = words.extra?.length ? ["", ...words.extra] : [];
+  return { subject: words.title, text: [words.detail, ...extra, "", `${words.action}: ${link}`].join("\n") };
+}
 
 /** The columns `about` sets: the blocked address, the mailing, the event, the Gmail, and the job, a fact. */
 const columns = (about: About): [string | null, number | null, string | null, string | null, string | null] => [
@@ -158,8 +184,10 @@ async function send(open: OpenKind, notification: OpenNotification, request: Req
     [notification.id],
   );
   const cc = rows.map((row) => row.recipient).filter((recipient) => recipient !== config.notificationInbox);
-  const message = await open.message(notification, request);
-  if (!message || !(await notifyStaff(message.subject, message.text, null, "staff-alert", cc))) return;
+  const words = await wordsOf(open, notification);
+  if (!words) return;
+  const message = emailOf(words, request);
+  if (!(await notifyStaff(message.subject, message.text, null, "staff-alert", cc))) return;
   await query(
     "UPDATE notification_sends SET sent_at = now() WHERE notification_id = $1 AND channel = 'email' AND sent_at IS NULL",
     [notification.id],
@@ -188,7 +216,7 @@ export async function sweepNotifications(kinds: OpenKind[], request: Request | u
 }
 
 /** Each open notification of the kinds the code knows, and whether it's `email`'s. */
-const OPEN_FOR = `SELECT n.kind, coalesce(n.blocked_address, n.mailing_id::text, n.luma_event_id, n.gmail_account) AS about, n.facts,
+const OPEN_FOR = `SELECT n.kind, n.facts,
     EXISTS (SELECT 1 FROM (${WHOSE}) whose WHERE whose.email = $1) AS yours
   FROM notifications n WHERE n.ended_at IS NULL AND n.kind = ANY($2::text[])`;
 
@@ -215,25 +243,9 @@ export async function waitingByPage(email: string): Promise<Partial<Record<Notif
   return Object.fromEntries(rows.map(({ page, yours, others }) => [page, { yours, others }]));
 }
 
-/**
- * What each notification of `kind` open is about, its blocked address or
- * mailing as text, and whose it is: `email`'s, or someone else's.
- */
-export async function waitingOf(
-  kind: NotificationKindName,
-  email: string,
-): Promise<Record<string, "yours" | "others">> {
-  const rows = await query<{ about: string; yours: boolean }>(
-    `SELECT about, yours FROM (${OPEN_FOR}) n ORDER BY about`,
-    [email, [kind]],
-  );
-  return Object.fromEntries(rows.map((row) => [row.about, row.yours ? "yours" : "others"]));
-}
-
 /** A notification's strip, as its page shows it. */
-export type NotificationStrip = StripWords & {
+export type NotificationStrip = Omit<NotificationWords, "extra"> & {
   id: number;
-  title: string;
   /** Green for news, amber for a to do, red for one about something broken. */
   tone: "green" | "amber" | "red";
   whose: "yours" | "others";
@@ -255,13 +267,15 @@ export async function stripsOf(kinds: OpenKind[], email: string): Promise<Notifi
     rows.map(async (row): Promise<NotificationStrip[]> => {
       const open = kinds.find((one) => one.kind === row.kind)!;
       const declared: { sort: string; red: boolean } = NOTIFICATION_KINDS[row.kind];
-      const message = await open.message(row, undefined);
-      if (!message) return [];
+      const words = await wordsOf(open, row);
+      if (!words) return [];
       return [
         {
           id: row.id,
-          title: message.subject,
-          ...open.strip!(row),
+          title: words.title,
+          detail: words.detail,
+          action: words.action,
+          href: words.href,
           tone: declared.red ? "red" : declared.sort === "news" ? "green" : "amber",
           whose: row.yours ? "yours" : "others",
           news: declared.sort === "news",

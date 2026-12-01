@@ -73,45 +73,19 @@ export const eventsCopy = {
       `Emailed ${to.join(" and ")} to let them know ${owner} now owns this event.`,
     closeEmailed: "Close",
     cancel: "Cancel",
+    // An upcoming event the Luma import couldn't tell the tags of, as a notification (tag-notifications.server.ts):
+    // the event; what to do; for the email, its name, when and where, and the calendar's management page on Luma; the
+    // button, to the event on Luma, where its tags are set.
+    untagged: {
+      title: (name: string) => `Which Luma tag for ${name}?`,
+      detail:
+        "The Luma import couldn't tell which tag this event should have, so it left it untagged. Set it by hand in Luma.",
+      calendar: (link: string) => `Manage the calendar on Luma: ${link}`,
+      action: "⁂ Tag it on Luma",
+    },
     // The email when an event's owner changes: to the new owner, whoever chose them, copied to the one before, saying who
     // gave it to them and from whom; or, when the import gives events their owners by the rules, to each new owner,
     // listing them.
-    // To the notification inbox: an upcoming event the Luma import couldn't tell the tags of, sent once.
-    // An event to tag, as a strip on Events (tag-notifications.server.ts): what to do, and its button, to the calendar.
-    untaggedStrip: {
-      detail:
-        "The Luma import couldn't tell which tag this event should have, so it left it untagged. Set it by hand in Luma.",
-      action: "⁂ Open the calendar on Luma",
-    },
-    unclearTagEmail: {
-      subject: (name: string) => `Which Luma tag for ${name}?`,
-      // `url`: the event on Luma, where its tags are set; `calendar`: the calendar's management page on Luma; `link`: the
-      // events page.
-      body: ({
-        name,
-        when,
-        place,
-        url,
-        calendar,
-        link,
-      }: {
-        name: string;
-        when: string;
-        place: string;
-        url: string;
-        calendar: string;
-        link: string;
-      }) =>
-        `The Luma import couldn't tell which tag this event should have, so it left it untagged. Set it by hand in Luma.
-
-${name}
-${when}
-${place}
-${url}
-
-Manage the calendar on Luma: ${calendar}
-All events: ${link}`,
-    },
     ownerEmail: {
       subject: (n: number, first: string, owner: string) =>
         plural(n, `You're now owner for ${first}, ${owner}`, `You're now owner for ${n} events, ${owner}`),

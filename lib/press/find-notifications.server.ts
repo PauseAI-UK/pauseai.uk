@@ -1,7 +1,6 @@
 import "server-only";
 import { query } from "@/lib/server/db.server";
-import { staffLink } from "@/lib/email/notifications.server";
-import { ended, notify, type OpenKind } from "@/lib/email/notify.server";
+import { defineKind, ended, notify } from "@/lib/email/notify.server";
 import { pressCopy } from "./copy";
 import { hostOf } from "./urls";
 
@@ -19,23 +18,24 @@ const waiting = () =>
      FROM press_finds WHERE state = 'waiting' ORDER BY id`,
   );
 
+const words = pressCopy.waiting;
+
 /** The finds waiting: each one's outlet, headline and address, and a link to the Press page. */
-export const pressFinds: OpenKind = {
+export const pressFinds = defineKind({
   kind: "press-finds",
-  async message(_open, request) {
+  look: async () => {
     const finds = await waiting();
-    if (finds.length === 0) return null;
-    const words = pressCopy.waitingEmail;
-    return {
-      subject: words.subject(finds.length),
-      text: words.body({
-        finds: finds.map((find) => ({ ...find, outlet: find.outlet || hostOf(find.url) })),
-        link: staffLink("/staff/press", request),
-      }),
-    };
+    return finds.length > 0 ? finds : null;
   },
+  words: (finds) => ({
+    title: words.title(finds.length),
+    detail: words.detail,
+    action: words.action,
+    href: "/staff/press",
+    extra: finds.flatMap((find) => words.find({ ...find, outlet: find.outlet || hostOf(find.url) })),
+  }),
   sweep: (_open, request) => countPressFinds(request),
-};
+});
 
 /**
  * Counts the finds waiting: opening the notification of them, emailed with

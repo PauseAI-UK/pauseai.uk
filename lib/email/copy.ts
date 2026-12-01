@@ -9,9 +9,6 @@ import { defineProblems, type SafeText } from "@/lib/problems";
 import type { FoundBy } from "./block-filters";
 import type { Purpose } from "./email.server";
 
-/** After a bounce alert, for a bounce read from a Gmail mailbox: a link to it there; nothing for one Postmark reported. */
-const bounceLine = (link: string | undefined) => (link ? `\n\nView the bounce message in Gmail:\n${link}` : "");
-
 export const emailCopy = {
   // The pages of blocked addresses (/staff/politicians/addresses-to-fix and
   // /staff/supporters/blocked-addresses), and the bounces and complaints that blocked them. Each page's title and
@@ -111,21 +108,16 @@ export const emailCopy = {
       unblocked: (by: string) => `Unblocked by ${by}`,
     },
   },
-  // The email staff get when a politician's address is blocked (address-notifications.server.ts). Postmark's reason
-  // sometimes ends in a full stop and sometimes doesn't.
-  alert: {
-    addressBlocked: {
-      subject: (mp: string) => `An email to ${mp} bounced`,
-      body: (mp: string, address: string, reason: string, link: string, bounce?: string) =>
-        `An email to ${mp} (${address}) didn't arrive. The mail server said: “${reason.replace(/\.+$/, "")}.”\n\nNothing more will be sent to that address until it's unblocked here:\n${link}${bounceLine(bounce)}`,
-    },
-  },
-  // A job's run going wrong, as a strip on Scheduled jobs (job-notifications.server.ts): how each clears, and its
-  // button, to the job's page.
-  jobNotifications: {
-    see: "⁂ See its runs",
-    failedClears: "Fix the problem and get the run to work to clear this notification.",
-    problemsClears: "⁂ This clears when a run reports none of these problems.",
+  // A politician's address blocked, as a notification (address-notifications.server.ts): whose; how it clears; for
+  // the email, the address, what the mail server said, and a bounce read from a Gmail mailbox's link there; the
+  // button, to Addresses to fix. Postmark's reason sometimes ends in a full stop and sometimes doesn't.
+  addressBlocked: {
+    title: (mp: string) => `An email to ${mp} bounced`,
+    detail: "⁂ Nothing more goes to this address until it's changed or unblocked.",
+    address: (address: string) => `⁂ Address: ${address}`,
+    said: (reason: string) => `The mail server said: “${reason.replace(/\.+$/, "")}.”`,
+    bounce: (link: string) => `View the bounce message in Gmail: ${link}`,
+    action: "⁂ Fix the address",
   },
   // The names our own inboxes go by on the emails the site sends them: the
   // notification inbox, and the policy inbox an MP's reply is forwarded to.
@@ -133,20 +125,16 @@ export const emailCopy = {
     notifications: "PauseAI UK notifications",
     policy: "PauseAI UK policy",
   },
-  // The emails to the notification inbox (lib/email/notifications.server.ts) about a connected Gmail.
-  notifications: {
-    // Google stopped our access to a connected Gmail: whose, what stops, and where to connect it again.
-    // The letters or policy inbox's, as a strip on Scheduled jobs (gmail-notifications.server.ts): what waits, and its
-    // button, to the account page where it's connected.
-    inboxDisconnectedStrip: {
-      detail: "⁂ Letters wait until someone logs in as this inbox and connects its Gmail again.",
-      action: "⁂ Where to connect it",
-    },
-    gmailDisconnected: {
-      subject: (account: string) => `${account}'s Gmail is disconnected`,
-      body: (account: string, lettersInbox: boolean, link: string) =>
-        `Google stopped our access to ${account}'s Gmail. ${lettersInbox ? "Letters to MPs, and the replies to them, wait until it's connected again." : "Mailings sent using that mailbox, and replies, will be paused until it's connected again."} Log in as ${account} and connect it on its account page:\n\n${link}`,
-    },
+  // A connected Gmail Google disconnected, as a notification (gmail-notifications.server.ts): whose; what stops till
+  // it's connected again, letters for the letters inbox and mailings for anyone else's; the button, to the account
+  // page, where it's connected by whoever logs in as it.
+  gmailDisconnected: {
+    title: (account: string) => `${account}'s Gmail is disconnected`,
+    detail: (lettersInbox: boolean) =>
+      lettersInbox
+        ? "Letters to MPs, and the replies to them, wait until it's connected again."
+        : "Mailings sent using that mailbox, and replies, will be paused until it's connected again.",
+    action: (account: string) => `⁂ Log in as ${account} and connect it`,
   },
   // What the problems of sending something to one person say of it (sendWithCare in send-with-care.server.ts),
   // after its name, which each feature gives: "Letter 12", "Relay 3".

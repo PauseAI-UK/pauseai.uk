@@ -1,12 +1,11 @@
 import "server-only";
-import { importPath, type ImportJob } from "@/lib/import-runs";
+import type { ImportJob } from "@/lib/import-runs";
 import type { AnyImportRun, ImportRunStatus } from "@/lib/import-run-types";
 import { query } from "./db.server";
 import { COLUMNS, RUN_LASTS } from "./import-run-lists.server";
 import { type Problem, problemKey, problemSaid } from "@/lib/problems";
 import { keptError } from "./problems.server";
 import { currentRun, inRun } from "./run-store.server";
-import { importRunsCopy } from "@/lib/import-runs-copy";
 
 // One log of every run of every job (lib/import-runs.ts, JOBS). Each run is
 // a row: when, who started it, how it ended, why it failed, what went wrong
@@ -126,30 +125,21 @@ async function alertIfNew(job: ImportJob, id: number, alert: RunAlert): Promise<
 }
 
 /**
- * What staff are told of `job`'s newest run, a run kept as having stopped
- * because another was going left out: that it failed, with its error, or
- * its problems, each by its words and what it said; and its page. Null for
- * one that went right.
+ * How `job`'s newest run went wrong, a run kept as having stopped because
+ * another was going left out: it failed, with its error, or it reported
+ * problems, each a line of its words and what it said. Null for one that
+ * went right.
  */
-export async function runWentWrong(
-  job: ImportJob,
-): Promise<{ subject: string; path: string; body: (link: string) => string } | null> {
+export async function runWentWrong(job: ImportJob): Promise<{ error: string } | { problems: string[] } | null> {
   const [run] = await query<AnyImportRun>(
     `SELECT ${COLUMNS} FROM import_runs WHERE job = $1 AND result->>'stoppedBy' IS DISTINCT FROM 'running'
      ORDER BY at DESC, id DESC LIMIT 1`,
     [job],
   );
-  const title = importRunsCopy.jobTitles[job];
-  const path = importPath(job);
-  if (run?.status === "failed") {
-    const words = importRunsCopy.notifications.importFailed;
-    return { subject: words.subject(title), path, body: (link) => words.body(title, run.error, link) };
-  }
+  if (run?.status === "failed") return { error: run.error };
   const problems = run ? untold(run) : [];
   if (problems.length === 0) return null;
-  const words = importRunsCopy.notifications.importProblems;
-  const lines = problems.map((p) => `- ${[p.what, problemSaid(p)].filter(Boolean).join(" ")}`);
-  return { subject: words.subject(title), path, body: (link) => words.body(title, lines, link) };
+  return { problems: problems.map((p) => [p.what, problemSaid(p)].filter(Boolean).join(" ")) };
 }
 
 /**

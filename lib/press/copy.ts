@@ -17,17 +17,14 @@ export const pressCopy = {
     result: ({ found, read, waiting, left }: { found: number; read: number; waiting: number; left: number }) =>
       `${found} new found, ${read} read, ${waiting} waiting for staff${left > 0 ? `, ${left} left to read` : ""}.`,
   },
-  // The email to the notification inbox once a night's reading is done, if it found pieces that may be ours.
-  waitingEmail: {
-    subject: (count: number) => `${count} press ${count === 1 ? "find" : "finds"} waiting`,
-    // `finds`: each find's outlet, headline and address; `link`: the staff Press page.
-    body: ({ finds, link }: { finds: { outlet: string; title: string; url: string }[]; link: string }) =>
-      [
-        "The press survey found these pieces, which may be coverage of PauseAI. Approve them to publish or remove them on the staff Press page.",
-        "",
-        ...finds.flatMap((find) => [`${find.outlet}: ${find.title}`, find.url, ""]),
-        link,
-      ].join("\n"),
+  // The finds waiting for staff to judge, as a notification (find-notifications.server.ts): how many; what they are;
+  // for the email, each one's outlet and headline, then its address; the button, to the Press page.
+  waiting: {
+    title: (count: number) => `${count} press ${count === 1 ? "find" : "finds"} waiting`,
+    detail:
+      "The press survey found these pieces, which may be coverage of PauseAI. Approve them to publish or remove them on the staff Press page.",
+    find: (find: { outlet: string; title: string; url: string }) => [`${find.outlet}: ${find.title}`, find.url],
+    action: "⁂ See finds",
   },
 };
 

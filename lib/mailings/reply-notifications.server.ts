@@ -1,7 +1,7 @@
 import "server-only";
 import { query } from "@/lib/server/db.server";
-import { staffLink } from "@/lib/email/notifications.server";
-import { countedReplies, type OpenKind } from "@/lib/email/notify.server";
+import { mailingOf } from "@/lib/email/notification-lookups.server";
+import { countedReplies, defineKind } from "@/lib/email/notify.server";
 import { replyToCheck } from "@/lib/letters/copy-states";
 import { mailingsCopy } from "./copy";
 
@@ -11,19 +11,20 @@ import { mailingsCopy } from "./copy";
 // dealt with: after each read of Gmail, Nothing to do, an answer sent, the
 // politician's answer to the ask set from the letter's page, and the sweep.
 
+const words = mailingsCopy.replyNotification;
+
 /** A mailing's waiting replies: how many, its title, and a link to its letters to look at. */
-export const mailingReplies: OpenKind = {
+export const mailingReplies = defineKind({
   kind: "mailing-replies",
-  async message({ mailingId, facts }, request) {
-    const [{ title }] = await query<{ title: string }>("SELECT title FROM mailings WHERE id = $1", [mailingId]);
-    const words = mailingsCopy.replyNotification;
-    return {
-      subject: words.subject(facts.replies!, title),
-      text: words.body(staffLink(`/staff/mailings/${mailingId}?tab=look`, request)),
-    };
-  },
+  look: mailingOf,
+  words: (mailing, { replies }) => ({
+    title: words.title(replies!, mailing.title),
+    detail: words.detail,
+    action: words.action,
+    href: `/staff/mailings/${mailing.id}?tab=look`,
+  }),
   sweep: (_open, request) => countMailingReplies(request),
-};
+});
 
 /**
  * Counts each mailing's replies waiting for staff: opening a notification

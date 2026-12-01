@@ -2489,19 +2489,29 @@ until it's no longer true. A feature opens one with `notify()`
 inbox, copied to the staff it's for (`notification_sends` records each, so
 a send that failed is tried again). Each kind is declared in
 `lib/email/notification-kinds.ts`, with the page it waits on; the feature
-that opens it says how its email reads and whether each one open is still
-true. Every quarter hour, the sending job ends those that aren't and tries
-again what failed to send (`sweepNotifications`, called by
+that opens it says when it's still true, and gives its words
+(`OpenKind`). Every quarter hour, the sending job ends those that aren't
+and tries again what failed to send (`sweepNotifications`, called by
 `lib/jobs/sending.server.ts` with every kind).
+
+A kind's words are one set, in its feature's copy, the same wherever it
+shows: a title, one line of detail (what it is, or how it clears), and a
+button, by its label and where it goes. The email's subject is the title,
+and its body the detail, then any extra lines only the email carries (an
+error's text, the messages or finds, a second link), then the button as a
+labelled link (`emailOf`). What the words need is looked up by what the
+notification is about, its blocked address, mailing, event, Gmail or job
+(`lib/email/notification-lookups.server.ts`). A lookup or a kind's words
+come back as nothing once it's no longer true, so its strip goes before
+the sweep ends it.
 
 The sidebar counts what waits beside each page: orange for the staff
 member's own, grey for others'. A notification is someone's if it's about
 something they watch. A kind that counts things, such as replies, counts
-each. Where the page lists the things itself, each waiting row wears the
-same pill; elsewhere each notification is a strip at the top of its page
-(`NotificationStrips`): green for news, which has Dismiss, amber for a to
-do, red for something broken. A kind's email words come back as nothing
-once it's no longer true, so its strip goes before the sweep ends it.
+each. Each notification is a strip at the top of its page
+(`NotificationStrips`), with the same pill: green for news, which has
+Dismiss, amber for a to do, red for something broken. Press finds alone
+have none, as the Press page is the list of them.
 
 The kinds, each declared with its page:
 
@@ -2523,6 +2533,15 @@ The kinds, each declared with its page:
   and opens one afresh for what's newly wrong.
 - **Mail in the letters inbox not understood**, news on Correspondence
   (`lib/jobs/inbox-notifications.server.ts`): open until dismissed.
+- **An event to tag**, one of ours the Luma import couldn't tell the tags
+  of, on Events (`lib/events/tag-notifications.server.ts`): open until it's
+  tagged on Luma, passes, or leaves the calendar.
+- **Press finds waiting**, on Press (`lib/press/find-notifications.server.ts`):
+  one, counting them, counted again after each survey and each find judged.
+- **A Gmail disconnected**, on the account's own page
+  (`lib/email/gmail-notifications.server.ts`), and the account's; the
+  letters or policy inbox's is its own kind, red, on Scheduled jobs. Open
+  until it's connected again.
 
 ## The public site's content
 
