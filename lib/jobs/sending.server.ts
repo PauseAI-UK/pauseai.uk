@@ -17,6 +17,7 @@ import { importHeld } from "@/lib/politicians/import-notifications.server";
 import { lettersNotUnderstood } from "./inbox-notifications.server";
 import { eventUntagged } from "@/lib/events/tag-notifications.server";
 import { pressFinds } from "@/lib/press/find-notifications.server";
+import { gmailDisconnected, inboxDisconnected } from "@/lib/email/gmail-notifications.server";
 
 const JOB = "send-mailings";
 
@@ -60,6 +61,8 @@ export async function runSending(startedBy: string, request?: Request): Promise<
         lettersNotUnderstood,
         eventUntagged,
         pressFinds,
+        gmailDisconnected,
+        inboxDisconnected,
       ],
       request,
     );

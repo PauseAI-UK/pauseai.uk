@@ -34,7 +34,7 @@ describeWithDatabase("press finds waiting", () => {
     const [open] = await query<{ id: number }>("SELECT id::int AS id FROM notifications");
     expect(
       await pressFinds.message(
-        { id: open.id, blockedAddress: null, mailingId: null, lumaEventId: null, facts: {} },
+        { id: open.id, blockedAddress: null, mailingId: null, lumaEventId: null, gmailAccount: null, facts: {} },
         undefined,
       ),
     ).toBeNull();

@@ -196,6 +196,15 @@ describe("StaffNav's marks", () => {
     expect([...bar.querySelectorAll("[role=img]")].map((pill) => pill.textContent)).toEqual(["3"]);
   });
 
+  it("counts what waits on their own page beside their address, and in the phone's bar", async () => {
+    await render(
+      <StaffNav email="jo@pauseai.uk" permissions={[]} current="me" waiting={{ me: { yours: 1, others: 0 } }} />,
+    );
+    const me = document.querySelector('nav a[href="/staff/me"]')!;
+    expect([...me.querySelectorAll("[role=img]")].map((pill) => pill.textContent)).toEqual(["1"]);
+    expect([...document.querySelectorAll("nav summary [role=img]")].map((pill) => pill.textContent)).toEqual(["1"]);
+  });
+
   it("counts nothing in the phone's bar when nothing waiting is theirs", async () => {
     await render(
       <StaffNav

@@ -1319,7 +1319,9 @@ test("A reply to a text left waiting", async ({ page, request, flowDatabase }) =
   await page.goto(`${BASE}/staff/broadcasts`);
   const row = page.getByRole("listitem").filter({ hasText: "PauseCon doors" });
   await expect(row.getByText(staffVocabulary.waiting, { exact: true })).toBeVisible();
-  await expect(page.getByRole("img", { name: shellCopy.nav.waiting.yours(1) }).first()).toBeAttached();
+  await expect(
+    page.getByRole("img", { name: shellCopy.nav.waiting.yours(1), includeHidden: true }).first(),
+  ).toBeAttached();
   await frame(page, "Broadcasts, with a reply waiting");
 });
 
@@ -2168,7 +2170,9 @@ test("Replies waiting on two broadcasts", async ({ page, request, flowDatabase }
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/broadcasts`);
   await expect(page.getByText(staffVocabulary.waiting, { exact: true })).toHaveCount(2);
-  await expect(page.getByRole("img", { name: shellCopy.nav.waiting.others(3) }).first()).toBeAttached();
+  await expect(
+    page.getByRole("img", { name: shellCopy.nav.waiting.others(3), includeHidden: true }).first(),
+  ).toBeAttached();
   await frame(page, "Broadcasts, a pill on each with replies waiting");
   story("The text's page, at its copies to look at, has the one reply waiting.");
   await page.goto(`${BASE}/staff/broadcasts/${text.id}?tab=look`);

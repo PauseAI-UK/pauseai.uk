@@ -627,7 +627,9 @@ test("A mailing's letters bounce", async ({ page, request, flowDatabase }) => {
 
   await page.goto(`${BASE}/staff/politicians/addresses-to-fix`);
   await expect(page.getByRole("row").filter({ hasText: staffVocabulary.waiting })).toHaveCount(2);
-  await expect(page.getByRole("img", { name: shellCopy.nav.waiting.others(2) }).first()).toBeAttached();
+  await expect(
+    page.getByRole("img", { name: shellCopy.nav.waiting.others(2), includeHidden: true }).first(),
+  ).toBeAttached();
   await frame(page, "Addresses to fix");
 });
 
@@ -918,7 +920,9 @@ test("A politician's reply to check", async ({ page, request, flowDatabase }) =>
   await logInAsStaff(page, BASE, staffEmail(), "/staff/mailings");
   const row = page.getByRole("listitem").filter({ hasText: "Edinburgh follow-up" });
   await expect(row.getByText(staffVocabulary.waiting, { exact: true })).toBeVisible();
-  await expect(page.getByRole("img", { name: shellCopy.nav.waiting.others(1) }).first()).toBeAttached();
+  await expect(
+    page.getByRole("img", { name: shellCopy.nav.waiting.others(1), includeHidden: true }).first(),
+  ).toBeAttached();
   await frame(page, "Mailings, with a reply to check");
   story("Its count of letters to check opens the mailing's letters with a reply to check. Hers is in blue.");
   await row.getByRole("link", { name: `1 ${stateWords.counts.look}` }).click();
@@ -945,7 +949,7 @@ test("A politician's reply to check", async ({ page, request, flowDatabase }) =>
   );
   await page.getByRole("button", { name: answers.send }).click();
   await expect(page.getByText(answers.sentBy(staffEmail()))).toBeVisible();
-  await expect(page.getByRole("img", { name: shellCopy.nav.waiting.others(1) })).toHaveCount(0);
+  await expect(page.getByRole("img", { name: shellCopy.nav.waiting.others(1), includeHidden: true })).toHaveCount(0);
   await frame(page, "The answer, sent");
 });
 

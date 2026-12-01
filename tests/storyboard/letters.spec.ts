@@ -255,7 +255,9 @@ test("A letter bounces", async ({ page, request, flowDatabase }) => {
   await expect(blocked.getByRole("link", { name: bouncy.name, exact: true })).toBeVisible();
   await expect(blocked).toContainText(emailCopy.emails.kinds.hard);
   await expect(blocked.getByText(staffVocabulary.waiting, { exact: true })).toBeVisible();
-  await expect(page.getByRole("img", { name: shellCopy.nav.waiting.yours(1) }).first()).toBeAttached();
+  await expect(
+    page.getByRole("img", { name: shellCopy.nav.waiting.yours(1), includeHidden: true }).first(),
+  ).toBeAttached();
   await frame(page, "Addresses to fix, the address waiting");
   story("The letter leads to its own page, which says it bounced, and links to Jane as a supporter.");
 
@@ -314,7 +316,9 @@ test("Unblocking an MP's address", async ({ page, request, flowDatabase }) => {
   );
 
   await logIn(page, flowDatabase, ["admin"], "/staff");
-  await expect(page.getByRole("img", { name: shellCopy.nav.waiting.others(1) }).first()).toBeAttached();
+  await expect(
+    page.getByRole("img", { name: shellCopy.nav.waiting.others(1), includeHidden: true }).first(),
+  ).toBeAttached();
   await frame(page, "The dashboard, the address counted in the sidebar");
   story("The politicians list marks the MP's email as blocked.");
 
@@ -350,7 +354,7 @@ test("Unblocking an MP's address", async ({ page, request, flowDatabase }) => {
   await page.getByLabel(emailCopy.emails.note).fill("Checked with their office");
   await page.getByRole("button", { name: emailCopy.emails.unblock }).click();
   await expect(page.getByLabel(emailCopy.emails.note)).not.toBeVisible();
-  await expect(page.getByRole("img", { name: shellCopy.nav.waiting.others(1) })).toHaveCount(0);
+  await expect(page.getByRole("img", { name: shellCopy.nav.waiting.others(1), includeHidden: true })).toHaveCount(0);
   // The blocked box goes from above where the button was, and where that leaves the window varied
   // between runs: at the top, the frame is of the whole page.
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));

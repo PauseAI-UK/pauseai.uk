@@ -90,7 +90,14 @@ describeWithDatabase("mail in the letters inbox not understood", () => {
   it("has no words for an address that's no longer blocked", async () => {
     expect(
       await addressBlocked.message(
-        { id: 1, blockedAddress: "gone@example.org", mailingId: null, lumaEventId: null, facts: {} },
+        {
+          id: 1,
+          blockedAddress: "gone@example.org",
+          mailingId: null,
+          lumaEventId: null,
+          gmailAccount: null,
+          facts: {},
+        },
         undefined,
       ),
     ).toBeNull();

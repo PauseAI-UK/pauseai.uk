@@ -136,6 +136,12 @@ export const emailCopy = {
   // The emails to the notification inbox (lib/email/notifications.server.ts) about a connected Gmail.
   notifications: {
     // Google stopped our access to a connected Gmail: whose, what stops, and where to connect it again.
+    // The letters or policy inbox's, as a strip on Scheduled jobs (gmail-notifications.server.ts): what waits, and its
+    // button, to the account page where it's connected.
+    inboxDisconnectedStrip: {
+      detail: "⁂ Letters wait until someone logs in as this inbox and connects its Gmail again.",
+      action: "⁂ Where to connect it",
+    },
     gmailDisconnected: {
       subject: (account: string) => `${account}'s Gmail is disconnected`,
       body: (account: string, lettersInbox: boolean, link: string) =>

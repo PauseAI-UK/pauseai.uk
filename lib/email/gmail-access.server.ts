@@ -1,8 +1,7 @@
 import "server-only";
 import { logChange } from "@/lib/server/audit.server";
 import { query } from "@/lib/server/db.server";
-import { config } from "@/lib/server/config.server";
-import { notifyStaff, staffLink } from "./notifications.server";
+import { notifyDisconnected } from "./gmail-notifications.server";
 import { decryptToken, encryptToken } from "./gmail-tokens.server";
 import { orFallback } from "@/lib/server/outside-services/fallback.server";
 import {
@@ -13,7 +12,7 @@ import {
   GmailError,
   revokeGmail,
 } from "@/lib/server/outside-services/gmail.server";
-import { emailCopy, emailProblems } from "./copy";
+import { emailProblems } from "./copy";
 import { staffAccount } from "@/lib/problems";
 
 // Connecting a staff member's Gmail (./gmail-accounts.server.ts), and
@@ -101,21 +100,14 @@ export async function gmailAccess(account: string): Promise<string> {
   }
 }
 
-/** Where an account connects its Gmail: its own page. */
-const ACCOUNT_PATH = "/staff/me";
-
 /**
  * Forgets `email`'s Gmail, as Google no longer lets us use it, and, the
- * first time, emails the notification inbox: someone has to log in as it
- * and connect it again.
+ * first time, opens its notification: someone has to log in as it and
+ * connect it again.
  */
 async function forgetRevoked(email: string): Promise<void> {
   if ((await forget(email, "google", "access revoked")) === undefined) return;
-  const words = emailCopy.notifications.gmailDisconnected;
-  await notifyStaff(
-    words.subject(email),
-    words.body(email, email === config.lettersInbox, staffLink(ACCOUNT_PATH, undefined)),
-  );
+  await notifyDisconnected(email);
 }
 
 /** Keeps the name `email`'s connected Gmail now sends as, as reading it finds it. */

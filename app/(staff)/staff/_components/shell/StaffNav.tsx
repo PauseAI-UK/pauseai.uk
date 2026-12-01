@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useRef, type ReactNode } from "react";
 import { useFormLeaving } from "@/components/ui/useLeaving";
 import type { Permission } from "@/lib/accounts/permissions";
-import type { Waiting } from "@/lib/email/notification-kinds";
+import type { NotificationPage, Waiting } from "@/lib/email/notification-kinds";
 import { sectionsFor, staffPageOf, type StaffPageId } from "@/lib/staff-sections";
 import NavIcon from "./NavIcon";
 import Badge from "../ui/Badge";
@@ -40,7 +40,7 @@ type Props = {
   /** The pages they first saw in the last few days, which show as new. */
   fresh?: StaffPageId[];
   /** How many notifications wait on each page with any: theirs, and others'. */
-  waiting?: Partial<Record<StaffPageId, Waiting>>;
+  waiting?: Partial<Record<NotificationPage, Waiting>>;
 };
 
 /**
@@ -114,9 +114,10 @@ export default function StaffNav({ email, permissions = [], current: shown, fres
   );
   const sections = sectionsFor(permissions);
   // How many of those on the pages they see are theirs, for the phone's bar.
-  const yours = sections
-    .flatMap((section) => section.pages)
-    .reduce((sum, page) => sum + (waiting[page.id]?.yours ?? 0), 0);
+  const yours = [...sections.flatMap((section) => section.pages.map((page) => page.id)), "me" as const].reduce(
+    (sum, page) => sum + (waiting[page]?.yours ?? 0),
+    0,
+  );
   const groups = sections.map((section) => (
     <section key={section.id} className={styles.group}>
       <h2>{shellCopy.nav.sections[section.id]}</h2>
@@ -157,6 +158,8 @@ export default function StaffNav({ email, permissions = [], current: shown, fres
             <span className={styles.label}>
               <StaffMember email={email} />
             </span>
+            {/* After the address, which is cut short if it's long, so the count always shows. */}
+            {waiting.me && <WaitingCounts waiting={waiting.me} />}
           </StaffLink>
         </li>
       </ul>

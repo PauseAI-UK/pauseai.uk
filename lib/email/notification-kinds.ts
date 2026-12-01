@@ -7,6 +7,9 @@ import type { StaffPageId } from "@/lib/staff-sections";
 // whether it's still true (OpenKind in notify.server.ts). Declared here, below
 // every feature, so the sidebar can count them without reaching any.
 
+/** A page a notification waits on: one in the sidebar's sections, or your own account's. */
+export type NotificationPage = StaffPageId | "me";
+
 /** The categories staff deal with. */
 type NotificationCategory = "broadcasts" | "supporters" | "letters" | "press" | "events" | "technical";
 
@@ -16,7 +19,7 @@ type NotificationKind = {
   sort: "to do" | "news";
   red: boolean;
   mustReach: boolean;
-  page: StaffPageId;
+  page: NotificationPage;
   /** The fact that says how many things one counts in the sidebar, where it's more than one. */
   counts?: "replies" | "finds";
 };
@@ -54,6 +57,10 @@ export const NOTIFICATION_KINDS = {
   "job-failed": { category: "technical", sort: "to do", red: true, mustReach: true, page: "import" },
   /** A scheduled job's newest run reported problems the run before didn't. */
   "job-problems": { category: "technical", sort: "to do", red: false, mustReach: false, page: "import" },
+  /** Google disconnected the letters or policy inbox's Gmail: letters wait till someone logs in as it and connects it. */
+  "inbox-disconnected": { category: "technical", sort: "to do", red: true, mustReach: true, page: "import" },
+  /** Google disconnected a staff member's Gmail, so what sends from it waits till they connect it again. */
+  "gmail-disconnected": { category: "technical", sort: "to do", red: true, mustReach: false, page: "me" },
 } as const satisfies Record<string, NotificationKind>;
 
 export type NotificationKindName = keyof typeof NOTIFICATION_KINDS;

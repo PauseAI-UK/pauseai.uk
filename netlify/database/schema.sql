@@ -2400,12 +2400,13 @@ CREATE TABLE public.notifications (
     blocked_address text,
     mailing_id bigint,
     luma_event_id text,
+    gmail_account text,
     facts jsonb DEFAULT '{}'::jsonb NOT NULL,
     opened_at timestamp with time zone DEFAULT now() NOT NULL,
     ended_at timestamp with time zone,
     ended_how text,
     ended_by text,
-    CONSTRAINT notifications_check CHECK ((num_nonnulls(blocked_address, mailing_id, luma_event_id) <= 1)),
+    CONSTRAINT notifications_check CHECK ((num_nonnulls(blocked_address, mailing_id, luma_event_id, gmail_account) <= 1)),
     CONSTRAINT notifications_check1 CHECK (((ended_at IS NULL) = (ended_how IS NULL))),
     CONSTRAINT notifications_ended_how_check CHECK ((ended_how = ANY (ARRAY['done'::text, 'dismissed'::text])))
 );
@@ -4517,6 +4518,12 @@ CREATE INDEX notifications_blocked_address ON public.notifications USING btree (
 CREATE INDEX notifications_ended_by ON public.notifications USING btree (ended_by) WHERE (ended_by IS NOT NULL);
 
 --
+-- Name: notifications_gmail_account; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX notifications_gmail_account ON public.notifications USING btree (gmail_account) WHERE (gmail_account IS NOT NULL);
+
+--
 -- Name: notifications_luma_event; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4532,7 +4539,7 @@ CREATE INDEX notifications_mailing ON public.notifications USING btree (mailing_
 -- Name: notifications_open; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX notifications_open ON public.notifications USING btree (kind, blocked_address, mailing_id, luma_event_id, ((facts ->> 'job'::text))) NULLS NOT DISTINCT WHERE (ended_at IS NULL);
+CREATE UNIQUE INDEX notifications_open ON public.notifications USING btree (kind, blocked_address, mailing_id, luma_event_id, gmail_account, ((facts ->> 'job'::text))) NULLS NOT DISTINCT WHERE (ended_at IS NULL);
 
 --
 -- Name: one_off_erased_rfc; Type: INDEX; Schema: public; Owner: -
@@ -5065,6 +5072,13 @@ ALTER TABLE ONLY public.notifications
 
 ALTER TABLE ONLY public.notifications
     ADD CONSTRAINT notifications_ended_by_fkey FOREIGN KEY (ended_by) REFERENCES public.staff_accounts(email) ON DELETE SET NULL;
+
+--
+-- Name: notifications notifications_gmail_account_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notifications
+    ADD CONSTRAINT notifications_gmail_account_fkey FOREIGN KEY (gmail_account) REFERENCES public.staff_accounts(email) ON DELETE CASCADE;
 
 --
 -- Name: notifications notifications_luma_event_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -

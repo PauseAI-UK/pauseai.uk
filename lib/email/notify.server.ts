@@ -2,8 +2,12 @@ import "server-only";
 import { config } from "@/lib/server/config.server";
 import { query } from "@/lib/server/db.server";
 import type { ImportJob } from "@/lib/import-runs";
-import type { StaffPageId } from "@/lib/staff-sections";
-import { NOTIFICATION_KINDS, type NotificationKindName, type Waiting } from "./notification-kinds";
+import {
+  NOTIFICATION_KINDS,
+  type NotificationKindName,
+  type NotificationPage,
+  type Waiting,
+} from "./notification-kinds";
 import { notifyStaff } from "./notifications.server";
 
 // Notifications: something that needs staff, kept as a row until it's no
@@ -12,8 +16,13 @@ import { notifyStaff } from "./notifications.server";
 // it with ended(); the scheduled sending lets each kind end those no longer
 // true, then sends what failed to go (sweepNotifications).
 
-/** What a notification is about: a blocked address, a mailing, an event on Luma, or a job. */
-type About = { blockedAddress: string } | { mailing: number } | { lumaEvent: string } | { job: ImportJob };
+/** What a notification is about: a blocked address, a mailing, an event on Luma, a staff account's Gmail, or a job. */
+type About =
+  | { blockedAddress: string }
+  | { mailing: number }
+  | { lumaEvent: string }
+  | { gmailAccount: string }
+  | { job: ImportJob };
 
 /** What a notification holds that no table does: a job's name, and counts. */
 type Facts = { job?: ImportJob; replies?: number; finds?: number };
@@ -24,6 +33,7 @@ export type OpenNotification = {
   blockedAddress: string | null;
   mailingId: number | null;
   lumaEventId: string | null;
+  gmailAccount: string | null;
   facts: Facts;
 };
 
@@ -45,11 +55,12 @@ export type OpenKind = {
   strip?: (open: OpenNotification) => StripWords;
 };
 
-/** The columns `about` sets: the blocked address, the mailing, the event, and the job, a fact. */
-const columns = (about: About): [string | null, number | null, string | null, string | null] => [
+/** The columns `about` sets: the blocked address, the mailing, the event, the Gmail, and the job, a fact. */
+const columns = (about: About): [string | null, number | null, string | null, string | null, string | null] => [
   "blockedAddress" in about ? about.blockedAddress : null,
   "mailing" in about ? about.mailing : null,
   "lumaEvent" in about ? about.lumaEvent : null,
+  "gmailAccount" in about ? about.gmailAccount : null,
   "job" in about ? about.job : null,
 ];
 
@@ -67,10 +78,11 @@ const held = (from: string) => `${from} JOIN letters l USING (id) JOIN notable_p
 const WHOSE = `SELECT w.email FROM watchers w
   WHERE w.mailing_id = n.mailing_id
      OR w.mailing_id IN (SELECT p.mailing_id FROM ${held("letters_from_pauseai p")})
-     OR w.campaign_slug IN (SELECT s.campaign FROM ${held("letters_from_supporters s")})`;
+     OR w.campaign_slug IN (SELECT s.campaign FROM ${held("letters_from_supporters s")})
+  UNION SELECT n.gmail_account WHERE n.gmail_account IS NOT NULL`;
 
 const SELECT_OPEN = `n.id::int AS id, n.blocked_address AS "blockedAddress", n.mailing_id::int AS "mailingId",
-  n.luma_event_id AS "lumaEventId", n.facts`;
+  n.luma_event_id AS "lumaEventId", n.gmail_account AS "gmailAccount", n.facts`;
 
 /**
  * Opens a notification of `open`'s kind about `about`, with `facts`, and
@@ -80,9 +92,10 @@ const SELECT_OPEN = `n.id::int AS id, n.blocked_address AS "blockedAddress", n.m
  */
 export async function notify(open: OpenKind, about: About, facts: Facts, request: Request | undefined): Promise<void> {
   const [notification] = await query<OpenNotification & { opened: boolean }>(
-    `INSERT INTO notifications AS n (kind, blocked_address, mailing_id, luma_event_id, facts)
-     VALUES ($1, $2, $3, $4, $6::jsonb || CASE WHEN $5::text IS NULL THEN '{}' ELSE jsonb_build_object('job', $5::text) END)
-     ON CONFLICT (kind, blocked_address, mailing_id, luma_event_id, (facts ->> 'job')) WHERE ended_at IS NULL
+    `INSERT INTO notifications AS n (kind, blocked_address, mailing_id, luma_event_id, gmail_account, facts)
+     VALUES ($1, $2, $3, $4, $5, $7::jsonb || CASE WHEN $6::text IS NULL THEN '{}' ELSE jsonb_build_object('job', $6::text) END)
+     ON CONFLICT (kind, blocked_address, mailing_id, luma_event_id, gmail_account, (facts ->> 'job'))
+       WHERE ended_at IS NULL
        DO UPDATE SET facts = EXCLUDED.facts
      RETURNING ${SELECT_OPEN}, xmax = 0 AS opened`,
     [open.kind, ...columns(about), facts],
@@ -106,7 +119,7 @@ export async function ended(kind: NotificationKindName, about: About): Promise<v
     `UPDATE notifications SET ended_at = now(), ended_how = 'done'
      WHERE kind = $1 AND ended_at IS NULL AND blocked_address IS NOT DISTINCT FROM $2
        AND mailing_id IS NOT DISTINCT FROM $3 AND luma_event_id IS NOT DISTINCT FROM $4
-       AND facts ->> 'job' IS NOT DISTINCT FROM $5`,
+       AND gmail_account IS NOT DISTINCT FROM $5 AND facts ->> 'job' IS NOT DISTINCT FROM $6`,
     [kind, ...columns(about)],
   );
 }
@@ -175,7 +188,7 @@ export async function sweepNotifications(kinds: OpenKind[], request: Request | u
 }
 
 /** Each open notification of the kinds the code knows, and whether it's `email`'s. */
-const OPEN_FOR = `SELECT n.kind, coalesce(n.blocked_address, n.mailing_id::text, n.luma_event_id) AS about, n.facts,
+const OPEN_FOR = `SELECT n.kind, coalesce(n.blocked_address, n.mailing_id::text, n.luma_event_id, n.gmail_account) AS about, n.facts,
     EXISTS (SELECT 1 FROM (${WHOSE}) whose WHERE whose.email = $1) AS yours
   FROM notifications n WHERE n.ended_at IS NULL AND n.kind = ANY($2::text[])`;
 
@@ -191,8 +204,8 @@ const PAGES = `(VALUES ${Object.entries(NOTIFICATION_KINDS)
  * everyone else's. A notification counts as many as its kind's count
  * says, 2 replies as 2, or else one.
  */
-export async function waitingByPage(email: string): Promise<Partial<Record<StaffPageId, Waiting>>> {
-  const rows = await query<{ page: StaffPageId; yours: number; others: number }>(
+export async function waitingByPage(email: string): Promise<Partial<Record<NotificationPage, Waiting>>> {
+  const rows = await query<{ page: NotificationPage; yours: number; others: number }>(
     `SELECT k.page,
        coalesce(sum(coalesce((n.facts ->> k.counts)::int, 1)) FILTER (WHERE n.yours), 0)::int AS yours,
        coalesce(sum(coalesce((n.facts ->> k.counts)::int, 1)) FILTER (WHERE NOT n.yours), 0)::int AS others

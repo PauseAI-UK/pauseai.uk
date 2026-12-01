@@ -268,9 +268,14 @@ test("Google disconnects a Gmail", async ({ page, request, flowDatabase }) => {
   await expect(page.getByText(jobsCopy.gmailReading.disconnected)).toBeVisible();
   await frame(page, "The Gmail import's page");
 
-  story("Their account page offers to connect their Gmail again.");
+  story(
+    "Their account page offers to connect their Gmail again, and the sidebar counts it beside their address, in orange, as theirs.",
+  );
   await page.goto(`${BASE}/staff/me`);
   await expect(page.getByRole("link", { name: emailCopy.gmail.connect })).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: shellCopy.nav.waiting.yours(1), includeHidden: true }).first(),
+  ).toBeAttached();
   await frame(page, "Their account page");
 });
 
@@ -423,7 +428,9 @@ test("A held politician import", async ({ page, request, flowDatabase }) => {
   await page.goto(`${BASE}/staff/scheduled-jobs`);
   const held = page.getByRole("list", { name: emailCopy.notificationStrips.label }).getByRole("listitem");
   await expect(held).toContainText(politiciansCopy.notifications.importHeld.subject(title, 21));
-  await expect(page.getByRole("img", { name: shellCopy.nav.waiting.others(1) }).first()).toBeAttached();
+  await expect(
+    page.getByRole("img", { name: shellCopy.nav.waiting.others(1), includeHidden: true }).first(),
+  ).toBeAttached();
   await frame(page, "Scheduled jobs, the import held");
   await held.getByRole("link", { name: politiciansCopy.notifications.importHeldStrip.action }).click();
   await expect(page).toHaveURL(`${BASE}/staff/scheduled-jobs/parliament`);
