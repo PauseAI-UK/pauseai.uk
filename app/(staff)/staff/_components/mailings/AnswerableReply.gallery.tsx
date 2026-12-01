@@ -1,7 +1,7 @@
 // AnswerableReply in the component gallery (app/(tools)/gallery/), in the staff mailings group (app/(tools)/gallery/_examples/staff-mailings-events.tsx).
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
-import { AnswerableReplyExample, ReplyButtonExample } from "./AnswerableReply.gallery.client";
+import { AnswerableReplyExample, NothingToDoExample, ReplyButtonExample } from "./AnswerableReply.gallery.client";
 
 export const answerableReplyGallery: Example[] = [
   {
@@ -28,6 +28,20 @@ export const answerableReplyGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <ReplyButtonExample />
+          </StaffPage>
+        ),
+      },
+    ],
+  },
+  {
+    name: "NothingToDo",
+    file: "app/(staff)/staff/_components/mailings/AnswerableReply.tsx",
+    variants: [
+      {
+        label: "Nothing to do, for a message waiting for staff, sending which it is",
+        render: () => (
+          <StaffPage as="div">
+            <NothingToDoExample />
           </StaffPage>
         ),
       },

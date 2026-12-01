@@ -7,8 +7,7 @@ import type { ChatMessage, WaitingPerson } from "@/lib/broadcasts/waiting-room.s
 import { toText, type LetterDoc } from "@/lib/letters/format";
 import { staffTime } from "@/lib/staff-time";
 import type { FormResult } from "@/lib/form-result";
-import AnswerableReply, { ReplyButton, type AnswerAction } from "../mailings/AnswerableReply";
-import { NothingToDo } from "./ReplyActions";
+import AnswerableReply, { NothingToDo, ReplyButton, type AnswerAction } from "../mailings/AnswerableReply";
 import { ChatBubble, ChatWall, draftBubble, MessageWords } from "./TextBubble";
 import styles from "./WaitingRoom.module.css";
 

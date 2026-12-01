@@ -217,8 +217,12 @@ describeWithDatabase("eraseSupporter", () => {
       expect(await query("SELECT 1 FROM letter_replies")).toEqual([]);
       expect(await query("SELECT 1 FROM letter_relays")).toEqual([]);
       expect(await letterReply(key)).toBeUndefined();
-      // Only the letter's own send stays, without its letter; the copy, the relay and the rest go.
-      expect(await query("SELECT purpose FROM email_sends ORDER BY id")).toEqual([{ purpose: "letter" }]);
+      // Only the letter's own send stays, without its letter, and the notification of the MP's reply to check,
+      // which names no one; the copy, the relay and the rest go.
+      expect(await query("SELECT purpose FROM email_sends ORDER BY id")).toEqual([
+        { purpose: "letter" },
+        { purpose: "staff-alert" },
+      ]);
       // In the letters inbox, all of it is in Trash: what was sent, and the office's reply.
       expect(lettersMailbox().messages.every((m) => m.labels.has("TRASH"))).toBe(true);
     });

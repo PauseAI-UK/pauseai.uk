@@ -991,7 +991,7 @@ test("Setting the answer from a reply", async ({ page, request, flowDatabase }) 
   await frame(page, "Set answer, under her reply", { window: true });
   story("It opens the form, under who asked her what. They pick Going, with a note, and save.");
   await openBubble(set);
-  const form = page.locator("#set-answer-edinburgh-conference-2026");
+  const form = page.locator('[id^="set-answer-"][id$="-edinburgh-conference-2026"]');
   await form.getByRole("radio", { name: asksCopy.statuses.going }).click();
   await form.getByLabel(words.note).fill("Said yes in her reply");
   await frame(page, "The answer's form, under her reply", { window: true });

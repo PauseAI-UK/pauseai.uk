@@ -2410,7 +2410,8 @@ CREATE TABLE public.notifications (
     ended_by text,
     template_id bigint,
     error_id bigint,
-    CONSTRAINT notifications_about_one CHECK ((num_nonnulls(blocked_address, mailing_id, luma_event_id, gmail_account, template_id, error_id) <= 1)),
+    campaign_slug text,
+    CONSTRAINT notifications_about_one CHECK ((num_nonnulls(blocked_address, mailing_id, luma_event_id, gmail_account, template_id, error_id, campaign_slug) <= 1)),
     CONSTRAINT notifications_check1 CHECK (((ended_at IS NULL) = (ended_how IS NULL))),
     CONSTRAINT notifications_ended_how_check CHECK ((ended_how = ANY (ARRAY['done'::text, 'dismissed'::text])))
 );
@@ -4524,6 +4525,12 @@ CREATE INDEX notes_supporter ON public.notes USING btree (supporter_id) WHERE (s
 CREATE INDEX notifications_blocked_address ON public.notifications USING btree (blocked_address) WHERE (blocked_address IS NOT NULL);
 
 --
+-- Name: notifications_campaign; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX notifications_campaign ON public.notifications USING btree (campaign_slug) WHERE (campaign_slug IS NOT NULL);
+
+--
 -- Name: notifications_ended_by; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4557,7 +4564,7 @@ CREATE INDEX notifications_mailing ON public.notifications USING btree (mailing_
 -- Name: notifications_open; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX notifications_open ON public.notifications USING btree (kind, blocked_address, mailing_id, luma_event_id, gmail_account, template_id, error_id, ((facts ->> 'job'::text))) NULLS NOT DISTINCT WHERE (ended_at IS NULL);
+CREATE UNIQUE INDEX notifications_open ON public.notifications USING btree (kind, blocked_address, mailing_id, luma_event_id, gmail_account, template_id, error_id, campaign_slug, ((facts ->> 'job'::text))) NULLS NOT DISTINCT WHERE (ended_at IS NULL);
 
 --
 -- Name: notifications_template; Type: INDEX; Schema: public; Owner: -
@@ -5096,6 +5103,13 @@ ALTER TABLE ONLY public.notification_sends
 
 ALTER TABLE ONLY public.notifications
     ADD CONSTRAINT notifications_blocked_address_fkey FOREIGN KEY (blocked_address) REFERENCES public.email_blocks(address) ON DELETE CASCADE;
+
+--
+-- Name: notifications notifications_campaign_slug_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notifications
+    ADD CONSTRAINT notifications_campaign_slug_fkey FOREIGN KEY (campaign_slug) REFERENCES public.campaigns(slug) ON DELETE CASCADE;
 
 --
 -- Name: notifications notifications_ended_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -

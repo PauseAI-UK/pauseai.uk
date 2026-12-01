@@ -24,8 +24,10 @@ import {
   siteCampaign,
   type CampaignFields,
 } from "@/lib/campaigns/made-campaigns.server";
+import { countLetterReplies, markCampaignReplyDone } from "@/lib/campaigns/replies.server";
 import { refused, type FormResult } from "@/lib/form-result";
 import { ownId, ownNumber, ownText, ownWatch } from "@/lib/staff-forms";
+import { setAskStatus } from "../politicians/actions";
 
 /** A campaign whose letter staff write, by its slug, as its letter's page passes it: thrown when it isn't one (ownNumber). */
 async function ownCampaign(slug: unknown): Promise<string> {
@@ -135,4 +137,35 @@ export async function watchCampaignNow(form: FormData): Promise<FormResult<"gone
   const there = await changeWatching({ campaign: slug }, email, ownWatch(form));
   revalidatePath(`/staff/campaigns/${slug}`);
   return there ? { ok: true } : refused("gone");
+}
+
+/**
+ * Nothing to do, under a politician's reply on a campaign's letter's page:
+ * marks it, and those before it, as needing nothing, as the staff member;
+ * then the campaigns' and letters' pages are shown afresh. Refused for a
+ * reply someone has dealt with since the page loaded, or that's gone.
+ */
+export async function nothingToDoOnCampaign(form: FormData): Promise<FormResult<"gone">> {
+  const { email } = await requireStaff("supporters");
+  const marked = await markCampaignReplyDone(ownId(form, "replyId"), email);
+  revalidatePath("/staff/campaigns", "layout");
+  revalidatePath("/staff/letters", "layout");
+  return marked ? { ok: true } : refused("gone");
+}
+
+/**
+ * Set answer, under a politician's reply on a campaign's letter's page, or
+ * the ask's form beside it: sets their answer to the campaign's ask as
+ * their page does, then counts the replies waiting again, a campaign's and
+ * a mailing's, as an answer set deals with every reply of theirs to a
+ * letter with that ask.
+ */
+export async function setAskStatusOnCampaign(form: FormData): Promise<FormResult<"blank">> {
+  await requireStaff("supporters");
+  const result = await setAskStatus(form);
+  if (!result.ok) return result;
+  await countLetterReplies();
+  revalidatePath("/staff/campaigns", "layout");
+  revalidatePath("/staff/letters", "layout");
+  return result;
 }

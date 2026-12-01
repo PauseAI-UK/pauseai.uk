@@ -2,16 +2,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { createSession } from "@/lib/accounts/auth.server";
 import { watchersOf } from "@/lib/email/watchers.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
 import { campaignDraft, openDraft, publishedLetter } from "@/lib/campaigns/campaign-letters.server";
 import {
   deleteCampaignNow,
   discardCampaignLetter,
   newCampaign,
+  nothingToDoOnCampaign,
   publishCampaignLetter,
   saveCampaign,
   saveCampaignLetter,
+  setAskStatusOnCampaign,
   watchCampaignNow,
 } from "./actions";
 
@@ -187,5 +189,59 @@ describeWithDatabase("Watch on a campaign's page", () => {
       reason: "gone",
     });
     await expect(watchCampaignNow(form({ watch: "on" }))).rejects.toThrow('without its "slug"');
+  });
+});
+
+describeWithDatabase("a campaign's replies to check", () => {
+  useTestDatabase();
+
+  beforeEach(async () => {
+    requestCookies.clear();
+    revalidatePath.mockClear();
+    requestCookies.set("staff_session", await createSession(JO));
+    await query("UPDATE staff_accounts SET permissions = ARRAY['supporters'] WHERE email = $1", [JO]);
+  });
+
+  /** An MP's reply to a letter in the regulation campaign, waiting, and the MP. */
+  async function replied(): Promise<{ reply: number; politician: number }> {
+    const politician = await addTestPolitician({ name: "Amy Able MP", airtableId: "recAmy" });
+    const letter = await addTestLetter({ politicianId: politician });
+    const [{ reply }] = await query<{ reply: number }>(
+      `INSERT INTO letter_replies (letter_id, account, from_address, at, from_us, blob_key, size)
+       VALUES ($1, 'letters@pauseai.uk', 'office@parliament.uk', now(), false, 'k', 1) RETURNING id::int AS reply`,
+      [letter],
+    );
+    return { reply, politician };
+  }
+  const open = () => query("SELECT kind FROM notifications WHERE ended_at IS NULL");
+
+  it("need the supporters permission", async () => {
+    await query("UPDATE staff_accounts SET permissions = '{}' WHERE email = $1", [JO]);
+    await expect(nothingToDoOnCampaign(form({ replyId: "1" }))).rejects.toThrow();
+    await expect(setAskStatusOnCampaign(form({}))).rejects.toThrow();
+  });
+
+  it("marks a reply as needing nothing, showing the pages afresh; refuses one dealt with already; throws on a form without its reply", async () => {
+    const { reply } = await replied();
+    await expect(nothingToDoOnCampaign(form({}))).rejects.toThrow(/"replyId" isn't a row's ID/);
+    expect(await nothingToDoOnCampaign(form({ replyId: String(reply) }))).toEqual({ ok: true });
+    expect(revalidatePath).toHaveBeenCalledWith("/staff/campaigns", "layout");
+    expect(await query("SELECT dealt_by FROM letter_replies")).toEqual([{ dealt_by: JO }]);
+    expect(await nothingToDoOnCampaign(form({ replyId: String(reply) }))).toEqual({ ok: false, reason: "gone" });
+  });
+
+  it("sets the MP's answer to the campaign's ask, which ends the notification of their replies; refuses one without a note", async () => {
+    const { politician } = await replied();
+    // Counted by the sweep or a read of Gmail.
+    await query(
+      `INSERT INTO notifications (kind, campaign_slug, facts) VALUES ('campaign-replies', 'regulate-letter-pm', '{"replies": 1}')`,
+    );
+    const answer = { politicianId: String(politician), ask: "frontier-ai-letter", status: "other" };
+    expect(await setAskStatusOnCampaign(form({ ...answer, note: " " }))).toEqual({ ok: false, reason: "blank" });
+    expect(await open()).toEqual([{ kind: "campaign-replies" }]);
+    expect(revalidatePath).not.toHaveBeenCalledWith("/staff/campaigns", "layout");
+    expect(await setAskStatusOnCampaign(form({ ...answer, note: "A party template" }))).toEqual({ ok: true });
+    expect(await open()).toEqual([]);
+    expect(revalidatePath).toHaveBeenCalledWith("/staff/campaigns", "layout");
   });
 });

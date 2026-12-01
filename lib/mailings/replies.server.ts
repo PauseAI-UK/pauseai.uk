@@ -5,10 +5,10 @@ import { gmailAccess } from "@/lib/email/gmail-access.server";
 import { send } from "@/lib/email/sending.server";
 import { sendWithCare } from "@/lib/email/send-with-care.server";
 import { checkDoc, isBlank, toHtml, toText } from "@/lib/letters/format";
-import { keepReply } from "@/lib/letters/replies.server";
+import { keepReply, markNeedsNothing } from "@/lib/letters/replies.server";
 import { logChange } from "@/lib/server/audit.server";
 import { config } from "@/lib/server/config.server";
-import { query, transaction } from "@/lib/server/db.server";
+import { query } from "@/lib/server/db.server";
 import { gmailMessageHeaders } from "@/lib/server/outside-services/gmail.server";
 import { replyToCheck } from "@/lib/letters/copy-states";
 import type { AnswerResult } from "./answers";
@@ -58,24 +58,12 @@ export async function replyWaiting(
 
 /**
  * Marks reply `replyId` to a mailing's letter, and so those before it, as
- * needing nothing, by staff member `by`, and counts the replies waiting
- * again. Says whether it did: not for a message of ours, one marked
- * already, or one on a supporter's letter.
+ * needing nothing, by staff member `by` (markNeedsNothing in
+ * lib/letters/replies.server.ts), and counts the mailings' replies waiting
+ * again. Says whether it did.
  */
 export async function markNothingToDo(replyId: number, by: string): Promise<boolean> {
-  const marked = await transaction(async (db) => {
-    const [marked] = await query<{ letterId: number }>(
-      `UPDATE letter_replies r SET dealt_by = $2, dealt_at = now()
-       FROM letters_from_pauseai p
-       WHERE r.id = $1 AND p.id = r.letter_id AND NOT r.from_us AND r.dealt_at IS NULL
-       RETURNING r.letter_id::int AS "letterId"`,
-      [replyId, by.toLowerCase()],
-      db,
-    );
-    if (!marked) return false;
-    await logChange(by, "nothing to do on letter reply", { replyId, letterId: marked.letterId }, db);
-    return true;
-  });
+  const marked = await markNeedsNothing(replyId, by, "pauseai");
   if (marked) await countMailingReplies(undefined);
   return marked;
 }

@@ -516,6 +516,7 @@ export const FEATURES = {
     "politicians",
     "letters",
     "mailings",
+    "campaigns",
     "broadcasts",
     "oversight",
     "press",

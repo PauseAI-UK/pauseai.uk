@@ -159,9 +159,18 @@ export default function LetterThread({
  * their MP, when it went, with its subject. One from the letters inbox
  * shows its text against the draft it was written from (LetterChanges).
  * For another, whose text the site doesn't have, a note saying so, with
- * `link`, the way to it in Gmail, in its place. Then each message kept, both ways, oldest first.
+ * `link`, the way to it in Gmail, in its place. Then each message kept, both ways, oldest first,
+ * each with what `foot` puts under its words, such as who dealt with it and what to do with it.
  */
-export function SupporterLetterThread({ letter, link }: { letter: SupporterLetterDetails; link?: ReactNode }) {
+export function SupporterLetterThread({
+  letter,
+  link,
+  foot,
+}: {
+  letter: SupporterLetterDetails;
+  link?: ReactNode;
+  foot?: (message: ThreadMessage) => ReactNode;
+}) {
   const sender = named(letter.senderName, letter.senderEmail);
   const mp = named(letter.mpName, letter.mpEmail);
   const { sent } = letter;
@@ -201,6 +210,7 @@ export function SupporterLetterThread({ letter, link }: { letter: SupporterLette
           ) : (
             <MessageText text={message.text} quoted={message.quoted} auto={message.auto} />
           )}
+          {foot?.(message)}
         </ThreadEmail>
       ))}
     </Thread>

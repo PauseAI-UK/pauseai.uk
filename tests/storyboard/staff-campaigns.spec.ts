@@ -7,8 +7,12 @@ import { runSql } from "@/scripts/fresh-database.mjs";
 import { BILL_THANKS, openLookup, sentLetterId, SUBJECTS } from "./letter-steps";
 import { caretInEmpty } from "./editor-steps";
 import { addFilter } from "./list-steps";
-import { openBubble, openGroup } from "./settle";
-import { logIn } from "./login-steps";
+import { runQueue } from "./letters-inbox-steps";
+import { logIn, staffEmail } from "./login-steps";
+import { newestEmail } from "./outbox-steps";
+import { TO_NOTIFICATIONS } from "./staff-inboxes";
+import { emailFrame } from "./email-frame";
+import { inView, openBubble, openGroup } from "./settle";
 import { addPauseaiEmails, importPoliticians, recordAnswers } from "./politician-steps";
 import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
@@ -17,6 +21,8 @@ import { mailingsCopy } from "@/app/(staff)/staff/_components/mailings/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
 import { oversightCopy } from "@/lib/oversight/copy";
 import { campaignsCopy } from "@/app/(staff)/staff/_components/campaigns/copy";
+import { politiciansCopy } from "@/app/(staff)/staff/_components/politicians/copy";
+import { campaignsCopy as notificationWords } from "@/lib/campaigns/copy";
 
 export const section: Section = { name: "Campaigns, asks and sent emails", part: "Staff pages", order: 80 };
 
@@ -62,6 +68,114 @@ test("Campaigns", async ({ page, flowDatabase }) => {
   await expect(page).toHaveURL(/tab=sent/);
   await expect(page.getByRole("heading", { name: lettersCopy.copyStates.tabs.sent })).toBeVisible();
   await frame(page, "The letters sent");
+});
+
+/**
+ * Kim's letter, as Jane's (`jane`) but to Signy McTestface MP, as the form
+ * would have sent it had Kim lived in Signy's seat.
+ */
+function kimsLetter(database: string, jane: string): string {
+  const [id] = runSql(
+    database,
+    `WITH e AS (
+       INSERT INTO form_entries (form, created_at, name, email, address, postcode, contact_consent)
+       SELECT form, created_at, 'Kim Seed', 'kim.seed@example.com', address, postcode, contact_consent FROM form_entries
+       WHERE id = (SELECT entry_id FROM letters_from_supporters WHERE id = ${jane}) RETURNING id),
+     l AS (
+       INSERT INTO letters (kind, notable_person_id, status, created_at, sent_at)
+       SELECT 'supporter', id, 'sent', now(), now() FROM notable_people WHERE name = 'Signy McTestface MP' RETURNING id)
+     INSERT INTO letters_from_supporters (id, entry_id, campaign, subject, postmark_mailbox)
+     SELECT l.id, e.id, s.campaign, s.subject, 'flow-kim' FROM l, e, letters_from_supporters s WHERE s.id = ${jane}
+     RETURNING id`,
+  );
+  return id;
+}
+
+/** An MP's reply to `letter`, as Postmark passes it on, kept as the fixture message `file`. */
+function mpReplied(database: string, letter: string, file: string) {
+  runSql(
+    database,
+    `INSERT INTO letter_replies (letter_id, account, from_address, from_name, subject, at, from_us, blob_key, size)
+     SELECT l.id, 'fixture-letters@pauseai.uk', lower(n.email), n.name, 'Re: ' || s.subject, now(), false,
+       'fixture/${file}.eml.gz', 512
+     FROM letters l JOIN letters_from_supporters s USING (id) JOIN notable_people n ON n.id = l.notable_person_id
+     WHERE l.id = ${letter};
+     UPDATE letters SET replied_at = now() WHERE id = ${letter}`,
+  );
+}
+
+test("MPs' replies to check", async ({ page, request, flowDatabase }) => {
+  const title = "Regulate AI developers now";
+  story(
+    `Jane wrote to Testy McTestface MP in "${title}", and Kim to Signy McTestface MP. Testy sent a template reply; Signy's office sent an acknowledgement. The site relays each to the supporter, and nobody on the staff has dealt with them.`,
+  );
+  const jane = await sentLetterId(page, flowDatabase, madeUpAddress("Jane Smith", 41));
+  const kim = kimsLetter(flowDatabase, jane);
+  mpReplied(flowDatabase, jane, "mp-template");
+  mpReplied(flowDatabase, kim, "office-acknowledgement");
+
+  story(
+    "The site counts the replies waiting each time it reads Gmail or sends, and the first time, staff get an email, copied to Jo, who watches the campaign.",
+  );
+  runSql(
+    flowDatabase,
+    `INSERT INTO staff_accounts (email, added_by) VALUES ('jo@pauseai.uk', 'admin@pauseai.uk') ON CONFLICT DO NOTHING;
+     INSERT INTO watchers (campaign_slug, email, why) VALUES ('regulate-letter-pm', 'jo@pauseai.uk', 'pressed watch')`,
+  );
+  await runQueue(request);
+  const words = notificationWords.replyNotification;
+  const alert = newestEmail((email) => email.To === TO_NOTIFICATIONS && email.Subject === `${words.title(title)} (2)`)!;
+  expect(alert.Cc).toContain("jo@pauseai.uk");
+  expect(alert.TextBody).toContain("/staff/campaigns/regulate-letter-pm?tab=look");
+  await emailFrame(page, alert, "The email staff get, copied to the campaign's watcher");
+
+  story(
+    "On Campaigns, a strip at the top says replies wait, and the campaign's row counts its letters to check, in blue.",
+  );
+  await page.goto(`${BASE}/staff/campaigns`);
+  const row = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: title, exact: true }) });
+  const toCheck = row.getByRole("link", { name: `2 ${lettersCopy.copyStates.counts.look}` });
+  await expect(toCheck).toBeVisible();
+  await frame(page, "Campaigns, with replies to check");
+
+  story("The count opens the campaign's letters with a reply to check, as a mailing's does.");
+  await toCheck.click();
+  await expect(page).toHaveURL(`${BASE}/staff/campaigns/regulate-letter-pm?tab=look`);
+  await expect(page.getByRole("heading", { name: lettersCopy.copyStates.tabs.look })).toBeVisible();
+  const letterOf = (mp: string) =>
+    page.getByRole("row").filter({ hasText: mp }).getByRole("link", { name: staffVocabulary.theLetter });
+  await expect(letterOf("Signy McTestface MP")).toBeVisible();
+  await frame(page, "The campaign's letters to check");
+
+  story(
+    "Kim's letter's page has Set answer and Nothing to do under Signy's reply. It's only an acknowledgement, which doesn't say so in a way the site can tell, so it waits too.",
+  );
+  await letterOf("Signy McTestface MP").click();
+  const nothing = page.getByRole("button", { name: mailingsCopy.answers.nothing });
+  await inView(nothing);
+  await frame(page, "Signy's acknowledgement, waiting", { window: true });
+  story("Nothing to do deals with it, and says who said so.");
+  await nothing.click();
+  await expect(page.getByText(mailingsCopy.answers.nothingDone(staffEmail(), ""))).toBeVisible();
+  await frame(page, "Nothing to do, said");
+
+  story(
+    "Testy's reply, on Jane's letter's page, is a template that doesn't answer the ask. Set answer opens the ask's form under it; they pick Other, with a note, and save.",
+  );
+  await page.goto(`${BASE}/staff/letters/${jane}`);
+  const answers = politiciansCopy.politician;
+  const set = page.getByRole("button", { name: answers.setAnswer });
+  await inView(set);
+  const form = await openBubble(set);
+  await form.getByRole("radio", { name: asksCopy.statuses.other }).click();
+  await form.getByLabel(answers.note).fill("A template that doesn't answer the ask");
+  await frame(page, "Setting Testy's answer", { window: true });
+  story("Saved, the reply is dealt with, and the campaign has no letters left to check.");
+  await form.getByRole("button", { name: answers.save }).click();
+  await expect(page.getByRole("button", { name: answers.setAnswer })).toHaveCount(0);
+  await page.goto(`${BASE}/staff/campaigns/regulate-letter-pm`);
+  await expect(page.getByRole("link", { name: new RegExp(` ${lettersCopy.copyStates.counts.look}$`) })).toHaveCount(0);
+  await frame(page, "No letters left to check");
 });
 
 test("Staff edit a campaign's letter", async ({ page, flowDatabase }) => {

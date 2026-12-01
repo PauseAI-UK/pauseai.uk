@@ -24,6 +24,7 @@ export const exampleLetter: LetterSummary = {
   sentAt: new Date("2026-10-12T09:05:00Z"),
   repliedAt: null,
   autoRepliedAt: null,
+  toCheck: false,
   supporterId: 7,
   events: [
     { at: new Date("2026-10-12T09:10:00Z"), status: "bounced", details: { type: "HardBounce" } },

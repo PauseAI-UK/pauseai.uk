@@ -16,6 +16,7 @@ import { BROADCAST_KINDS } from "@/lib/broadcasts/broadcast-notifications.server
 import { unmatchedMail } from "@/lib/letters/unmatched-notifications.server";
 import { addressBlocked } from "@/lib/email/address-notifications.server";
 import { mailingReplies } from "@/lib/mailings/reply-notifications.server";
+import { campaignReplies } from "@/lib/campaigns/reply-notifications.server";
 import { importHeld } from "@/lib/politicians/import-notifications.server";
 import { lettersNotUnderstood } from "./inbox-notifications.server";
 import { eventUntagged } from "@/lib/events/tag-notifications.server";
@@ -56,6 +57,7 @@ export async function runSending(startedBy: string, request?: Request): Promise<
       [
         addressBlocked,
         mailingReplies,
+        campaignReplies,
         broadcastReplies,
         importHeld,
         jobFailed,

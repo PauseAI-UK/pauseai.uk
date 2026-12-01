@@ -1110,6 +1110,7 @@ that drives it or why nothing does.
   - a held import a colleague decides meanwhile.
 - `staff-campaigns.spec.ts`: Campaigns, asks and sent emails:
   - campaigns: the list by the month of each one's last letter, a campaign's page with its versions, its counts choosing its letters, and `/staff/letters` redirecting;
+  - MPs' replies to a campaign's letters waiting for staff: the email to staff and the campaign's watcher, its count on Campaigns, its "to check" tab with each MP's replies together, Nothing to do on an acknowledgement, and one answer set dealing with an MP's two replies;
   - a campaign's letter edited: its draft opened from the campaign's page, the menu of who a part can be for, with where an MP can stand on an ask open under it, set in as the politicians list sets them, the preview for an MP who signed an ask, the subject saved, published, and a supporter starting from it;
   - a campaign made by staff: New campaign refused without a title, then made, its page on the site not open till its letter is written and published, then a supporter starting from it;
   - a campaign made by staff, edited and renamed, then deleted, pressed twice;

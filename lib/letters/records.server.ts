@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { CAMPAIGN_LETTER_STATE, MAILING_TO_CHECK, type SkipReason } from "./copy-states";
+import { CAMPAIGN_LETTER_STATE, CAMPAIGN_TO_CHECK, MAILING_TO_CHECK, type SkipReason } from "./copy-states";
 import { config } from "@/lib/server/config.server";
 import type { AskStatus } from "@/lib/asks/asks";
 import { answerSql } from "@/lib/asks/invited";
@@ -78,6 +78,8 @@ export type LetterSummary = {
   repliedAt: Date | null;
   /** When an automatic reply, such as an office's acknowledgement, first did. */
   autoRepliedAt: Date | null;
+  /** Whether a reply of theirs waits for staff (CAMPAIGN_TO_CHECK). */
+  toCheck: boolean;
   /** The supporter the sender is, once linked. */
   supporterId: number | null;
   events: LetterEvent[];
@@ -195,7 +197,7 @@ async function letterRows({
     sql`${sql.raw(`SELECT l.id::int AS id, s.campaign, c.title AS "campaignTitle", l.status, f.name AS "senderName", f.email AS "senderEmail",
        n.name AS "mpName", n.id::int AS "politicianId", p.is_test AS "isTest", p.constituency, p.party,
        (SELECT st.status FROM ask_statuses st WHERE st.notable_person_id = n.id AND st.ask = c.ask AND ${answerSql("st.status")}) AS answer, s.own_words AS "ownWords", ${BACKEND} AS backend, l.created_at AS "createdAt", l.sent_at AS "sentAt", l.replied_at AS "repliedAt",
-       ${AUTO_REPLIED_AT} AS "autoRepliedAt",
+       ${AUTO_REPLIED_AT} AS "autoRepliedAt", ${CAMPAIGN_TO_CHECK} AS "toCheck",
        (SELECT k.supporter_id::int FROM supporter_links k WHERE k.form_entry_id = s.entry_id) AS "supporterId",
        coalesce((SELECT json_agg(json_build_object('at', e.at, 'status', e.status, 'details', e.details) ORDER BY e.at DESC, e.id DESC)
                  FROM letter_events e WHERE e.letter_id = l.id), '[]') AS events,

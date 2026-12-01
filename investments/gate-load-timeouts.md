@@ -14,3 +14,5 @@ Have the gate measure the machine before it starts its groups, and run the story
 
 - 2026-11-30: lint and a browser test file timed out in a gate beside a served branch; reran them alone, which passed, ~20 min
 - 2026-11-30: "A broadcast by email" timed out at 60 seconds in a gate whose load average reached 98, and passed in 20 to 37 seconds alone, ~15 min
+- 2026-12-01: two flows (a broadcast's two variants, a mailing's link and part) timed out at a minute in a gate's review of 583 flows, and passed alone in 13 and 34 seconds, ~5 min
+- 2026-12-01: under the same gate's load, a phone frame of Event owners landed 13px off main's scroll, and matched main in two runs alone, ~5 min

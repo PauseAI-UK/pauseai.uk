@@ -99,6 +99,7 @@ describeWithDatabase("mail in the letters inbox not understood", () => {
         gmailAccount: null,
         templateId: null,
         errorId: null,
+        campaignSlug: null,
         facts: {},
       }),
     ).toBeNull();
