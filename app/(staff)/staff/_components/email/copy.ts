@@ -50,7 +50,7 @@ export const emailCopy = {
       // The pill's name for a screen reader, which the number alone wouldn't say.
       name: (count: number, yours: boolean) => `⁂ ${count} waiting${yours ? " for you" : ""}. Who it's for`,
       // In place of the list, for one about nothing anyone watches.
-      anyone: "⁂ Nobody watches this, so it's for anyone.",
+      anyone: "Nobody watches this, so it's for anyone.",
       // Why it's someone's, for their own Gmail disconnected.
       ownGmail: "⁂ their Gmail",
     },
