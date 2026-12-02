@@ -4,7 +4,7 @@ import type { Example } from "@/app/(tools)/gallery/_components/types";
 import { eventsCopy } from "./copy";
 import PageHead from "../ui/PageHead";
 import StaffPage from "../ui/StaffPage";
-import { Doc, EventGroups, EventsIntro, EventTabs, Hosts, Missing, Owner } from "./EventsTable";
+import { Doc, EventGroups, EventMarks, EventsIntro, EventTabs, Hosts, Missing, Owner } from "./EventsTable";
 import { exampleEventsTab } from "./EventsTable.examples";
 import { EventsTableExample } from "./EventsTable.gallery.client";
 
@@ -131,6 +131,28 @@ export const eventsTableGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <PageHead intro={<EventsIntro />}>Events</PageHead>
+          </StaffPage>
+        ),
+      },
+    ],
+  },
+  {
+    name: "EventMarks",
+    file: "app/(staff)/staff/_components/events/EventsTable.tsx",
+    variants: [
+      {
+        label: "Private, its guests needing approval",
+        render: () => (
+          <StaffPage as="div">
+            <EventMarks event={{ removed: false, visibility: "private", requireApproval: true }} />
+          </StaffPage>
+        ),
+      },
+      {
+        label: "For members only, and taken off Luma",
+        render: () => (
+          <StaffPage as="div">
+            <EventMarks event={{ removed: true, visibility: "members-only", requireApproval: false }} />
           </StaffPage>
         ),
       },

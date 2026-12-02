@@ -81,8 +81,8 @@ describeWithDatabase("POST /api/cron/<job>", () => {
 
   it("copies the fixture calendar and says what it did", async () => {
     expect(await answer("import-luma")).toMatchObject({
-      events: 9,
-      eventsSynced: 9,
+      events: 11,
+      eventsSynced: 11,
       eventsLeft: 0,
       people: 6,
       contacts: 3,

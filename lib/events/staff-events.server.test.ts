@@ -131,6 +131,8 @@ describeWithDatabase("staff events", () => {
         city: "London",
         tags: ["London"],
         removed: false,
+        visibility: "public",
+        requireApproval: false,
         going: 2,
         owner: null,
         doc: "https://docs.google.com/document/d/soon",
