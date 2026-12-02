@@ -6,6 +6,8 @@ import { Muted } from "@/components/ui/Text";
 import { site } from "@/lib/content/site";
 import type { EventHost, StaffEvent } from "@/lib/events/staff-events-list.server";
 import { EVENTS_PAGE_SIZE, ownerNeeded, type EventsFound } from "@/lib/events/list";
+import { eventPlace, type EventWhere } from "@/lib/events/place";
+import { BIG_EVENTS_TAG } from "@/lib/events/tags";
 import { EVENT_GROUPINGS, EVENT_SORTS, type EventSort, type EventTab } from "@/lib/events/list-terms";
 import type { EventsSearch } from "@/lib/events/list-search";
 import { among, filtersPath, pageParam, type Params } from "@/lib/list-params";
@@ -102,6 +104,22 @@ export function EventGroups({ search }: { search: EventsSearch }) {
   );
 }
 
+/** An event's marks beside its name: taken off Luma, a big event, not public, and its guests needing approval. */
+export function EventMarks({
+  event,
+}: {
+  event: Pick<StaffEvent, "removed" | "tags" | "visibility" | "requireApproval">;
+}) {
+  return (
+    <>
+      {event.removed && <Tag>{copy.removed}</Tag>}
+      {event.tags.includes(BIG_EVENTS_TAG) && <Tag>{BIG_EVENTS_TAG}</Tag>}
+      {event.visibility !== "public" && <Tag tone="amber">{copy.visibility[event.visibility]}</Tag>}
+      {event.requireApproval && <Tag tone="blue">{copy.requireApproval}</Tag>}
+    </>
+  );
+}
+
 /**
  * What an event lacks, said: an error, in red, with a warning, when it's
  * still to come and on Luma (`needed`), as someone must see to it;
@@ -149,6 +167,20 @@ export function Hosts({ hosts }: { hosts: EventHost[] }) {
   );
 }
 
+/**
+ * Where an event is (lib/events/place.ts), and, with no tag on Luma, saying
+ * so: in red while it's to come, as for no owner, as it should have one.
+ */
+export function Place({ event, needed }: { event: EventWhere; needed: boolean }) {
+  const place = eventPlace(event);
+  return (
+    <span className={styles.inline}>
+      {place}
+      {event.tags.length === 0 && <Missing needed={needed}>{copy.noTag}</Missing>}
+    </span>
+  );
+}
+
 /** The link to an event's Google Doc, opening in a new tab, or a dash: many events never have one. */
 export function Doc({ doc }: { doc: string | null }) {
   if (!doc) return <Muted>–</Muted>;
@@ -158,8 +190,8 @@ export function Doc({ doc }: { doc: string | null }) {
 /**
  * The events list's columns, in the order of a list read by time
  * (docs/style-guide.md, "Lists"): the day it starts; its name, leading to
- * its page, marked when it's been taken off Luma; where it is, and its
- * Luma tags, which often say where too; how many are going; its hosts on
+ * its page, with its marks (EventMarks); where it is, from its city and
+ * its Luma tags; how many are going; its hosts on
  * Luma, for staff who see supporters (`hosts`); then what we add, which
  * its Edit button changes, beside it: its owner and its Google Doc. On the
  * Future tab, one on Luma with no owner is an error. Every column but the tags, the hosts and Edit sorts; by the doc, those with
@@ -198,7 +230,7 @@ function eventColumns(
       cell: (event) => (
         <span className={styles.name}>
           <StaffLink href={eventHref(event.id)}>{event.name}</StaffLink>
-          {event.removed && <Tag>{copy.removed}</Tag>}
+          <EventMarks event={event} />
         </span>
       ),
     },
@@ -207,18 +239,7 @@ function eventColumns(
       label: copy.columns.place,
       heading: heading("place", copy.columns.place),
       short: true,
-      cell: (event) => event.city ?? copy.online,
-    },
-    {
-      key: "tags",
-      label: copy.columns.tags,
-      cell: (event) => (
-        <span className={styles.tags}>
-          {event.tags.map((tag) => (
-            <Tag key={tag}>{tag}</Tag>
-          ))}
-        </span>
-      ),
+      cell: (event) => <Place event={event} needed={needed(event)} />,
     },
     {
       key: "going",

@@ -55,7 +55,7 @@ test("Event owners", async ({ page, request, flowDatabase }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(copy.title);
   await expect(page.getByRole("link", { name: copy.intro.link })).toHaveAttribute("href", site.social.luma);
   const talk = page.getByRole("row").filter({ hasText: "AI risk talk" });
-  await expect(talk.getByRole("cell").nth(5).getByText(copy.noOwner)).toBeVisible();
+  await expect(talk.getByRole("cell").nth(4).getByText(copy.noOwner)).toBeVisible();
   await frame(page, "The events to come");
   story("Sean has an account now. Staff edit the talk, choose Sean as its owner and paste in its Google Doc.");
 
@@ -69,7 +69,7 @@ test("Event owners", async ({ page, request, flowDatabase }) => {
 
   await form.getByRole("button", { name: copy.save }).click();
   await expect(form).not.toBeVisible();
-  await expect(talk.getByRole("cell").nth(5).getByText("sean@pauseai.uk")).toBeVisible();
+  await expect(talk.getByRole("cell").nth(4).getByText("sean@pauseai.uk")).toBeVisible();
   await expect(talk.getByRole("link", { name: copy.doc })).toHaveAttribute(
     "href",
     "https://docs.google.com/document/d/oxford-talk-plan/edit",
@@ -116,7 +116,7 @@ test("Tagging new events on Luma", async ({ page, request, flowDatabase }) => {
 
 test("Past events", async ({ page, request, flowDatabase }) => {
   story(
-    "The Past tab lists events that have happened, latest first. What they lacked, an owner or a doc, is only said, not in red.",
+    "The Past tab lists events that have happened, latest first, a meeting for the calendar's members only among them, marked so. What they lacked, an owner, a doc or a tag, is only said, not in red.",
   );
   await importLuma(request, BASE);
   await logIn(page, flowDatabase);
@@ -124,7 +124,7 @@ test("Past events", async ({ page, request, flowDatabase }) => {
   await page.getByRole("link", { name: copy.tabs.past }).click();
   await expect(page).toHaveURL(`${BASE}/staff/events?when=past`);
   const names = page.locator("tbody tr td:nth-child(2) a");
-  await expect(names).toHaveText(["PauseAI London March", "Glasgow street stall"]);
+  await expect(names).toHaveText(["PauseAI London March", "Glasgow street stall", "Members' meeting"]);
   await frame(page, "Past events");
 
   story("Staff sort them by how many went, most first, then search for Glasgow. They stay on the Past tab.");
@@ -147,9 +147,9 @@ test("Event hosts", async ({ page, request, flowDatabase }) => {
   await logIn(page, flowDatabase, ["supporters"]);
   await page.goto(`${BASE}/staff/events`);
   const protest = page.getByRole("row").filter({ hasText: "Protest at Parliament" });
-  const hosts = protest.getByRole("cell").nth(5);
+  const hosts = protest.getByRole("cell").nth(4);
   await expect(hosts).toHaveText(`Jane Fixture, Sam Fixture, ${supportersCopy.supporters.noName}`);
-  await expect(page.getByRole("row").filter({ hasText: "Leicester" }).getByRole("cell").nth(5)).toHaveText(
+  await expect(page.getByRole("row").filter({ hasText: "Leicester" }).getByRole("cell").nth(4)).toHaveText(
     "Alex Fixture",
   );
   await frame(page, "The events, with their hosts");
@@ -365,13 +365,15 @@ test("Events by tag", async ({ page, flowDatabase }) => {
   ]);
   await frame(page, "Every event to come, by tag");
 
-  story("The Scotland call is in both lists, each saying the other. Its Edit in Online's list opens under that line.");
+  story(
+    "The Scotland call is in both lists, saying the same in each: online, for Scotland. Its Edit in Online's list opens under that line.",
+  );
   const call = (title: string) =>
     eventList(page, new RegExp(`^${title}`))
       .getByRole("listitem")
       .filter({ hasText: "Scotland organisers' call" });
-  await expect(call("Scotland")).toContainText(copy.lists.also("Online"));
-  await expect(call("Online")).toContainText(copy.lists.also("Scotland"));
+  await expect(call("Scotland")).toContainText("Online (Scotland)");
+  await expect(call("Online")).toContainText("Online (Scotland)");
   await openBubble(call("Online").getByRole("button", { name: copy.edit }));
   await expect(call("Online").getByRole("form", { name: copy.editLabel("Scotland organisers' call") })).toBeVisible();
   await frame(page, "The Scotland call's Edit, in Online's list");
@@ -426,7 +428,7 @@ test("An event stays on Future until the end of its day", async ({ page, flowDat
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/events`);
   const today = page.getByRole("row").filter({ hasText: "Breakfast with organisers" });
-  await expect(today.getByRole("cell").nth(5).getByText(copy.noOwner)).toBeVisible();
+  await expect(today.getByRole("cell").nth(4).getByText(copy.noOwner)).toBeVisible();
   await expect(page.getByRole("row").filter({ hasText: "Yesterday's pub social" })).toHaveCount(0);
   await frame(page, "This morning's event, still on Future");
 

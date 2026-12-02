@@ -14,6 +14,7 @@ import {
   type NegatableEventFilter,
 } from "./list-terms";
 import { eventsCopy } from "./copy";
+import { eventPlace, heldOnline } from "./place";
 
 export const EVENTS_PAGE_SIZE = 100;
 
@@ -35,7 +36,7 @@ function valuesFor(event: StaffEvent): Record<NegatableEventFilter, string[]> {
   return {
     owner: [event.owner ?? NO_OWNER],
     tag: event.tags,
-    place: [event.city ?? ONLINE],
+    place: event.city ? [event.city] : heldOnline(event) ? [ONLINE] : [],
   };
 }
 
@@ -59,7 +60,7 @@ const ENGLISH = new Intl.Collator("en-GB");
 function sortValue(event: StaffEvent, key: EventSort): string | number {
   if (key === "going") return event.going;
   if (key === "name") return event.name.toLowerCase();
-  if (key === "place") return (event.city ?? "").toLowerCase();
+  if (key === "place") return (eventPlace(event) ?? "").toLowerCase();
   if (key === "owner") return event.owner ?? "";
   if (key === "doc") return event.doc ?? "";
   return event.startAt.getTime();
@@ -155,14 +156,13 @@ export function eventsByOwner(events: readonly StaffEvent[]): EventList[] {
 
 /**
  * `events` in a list for each of their Luma tags, so one with two is in both:
- * the places, then Big events, Online and those with no tag. One with no tags
- * goes under Online if it has no city.
+ * the places, then Big events, Online and those with no tag.
  */
 export function eventsByTag(events: readonly StaffEvent[]): EventList[] {
   const last = [BIG_EVENTS_TAG, ONLINE_TAG, eventsCopy.events.lists.noTag];
   return listsOf(
     events,
-    (event) => (event.tags.length ? event.tags : [event.city ? eventsCopy.events.lists.noTag : ONLINE_TAG]),
+    (event) => (event.tags.length ? event.tags : [eventsCopy.events.lists.noTag]),
     (title) => last.indexOf(title),
   );
 }

@@ -4,7 +4,7 @@ import type { Example } from "@/app/(tools)/gallery/_components/types";
 import { eventsCopy } from "./copy";
 import PageHead from "../ui/PageHead";
 import StaffPage from "../ui/StaffPage";
-import { Doc, EventGroups, EventsIntro, EventTabs, Hosts, Missing, Owner } from "./EventsTable";
+import { Doc, EventGroups, EventMarks, EventsIntro, EventTabs, Hosts, Missing, Owner, Place } from "./EventsTable";
 import { exampleEventsTab } from "./EventsTable.examples";
 import { EventsTableExample } from "./EventsTable.gallery.client";
 
@@ -131,6 +131,63 @@ export const eventsTableGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <PageHead intro={<EventsIntro />}>Events</PageHead>
+          </StaffPage>
+        ),
+      },
+    ],
+  },
+  {
+    name: "EventMarks",
+    file: "app/(staff)/staff/_components/events/EventsTable.tsx",
+    variants: [
+      {
+        label: "A big event, private, its guests needing approval",
+        render: () => (
+          <StaffPage as="div">
+            <EventMarks
+              event={{ removed: false, tags: ["Big events", "London"], visibility: "private", requireApproval: true }}
+            />
+          </StaffPage>
+        ),
+      },
+      {
+        label: "For members only, and taken off Luma",
+        render: () => (
+          <StaffPage as="div">
+            <EventMarks event={{ removed: true, tags: [], visibility: "members-only", requireApproval: false }} />
+          </StaffPage>
+        ),
+      },
+    ],
+  },
+  {
+    name: "Place",
+    file: "app/(staff)/staff/_components/events/EventsTable.tsx",
+    variants: [
+      {
+        label: "A city its local group's tag doesn't name, the group after it",
+        render: () => (
+          <StaffPage as="div">
+            <Place
+              event={{ name: "Leafleting", city: "Bristol", tags: ["West of England"], locationType: "offline" }}
+              needed
+            />
+          </StaffPage>
+        ),
+      },
+      {
+        label: "A local group's call online",
+        render: () => (
+          <StaffPage as="div">
+            <Place event={{ name: "Call", city: null, tags: ["Online", "Scotland"], locationType: "meet" }} needed />
+          </StaffPage>
+        ),
+      },
+      {
+        label: "No tag, on an event to come: an error",
+        render: () => (
+          <StaffPage as="div">
+            <Place event={{ name: "Stall", city: "Norwich", tags: [], locationType: "offline" }} needed />
           </StaffPage>
         ),
       },

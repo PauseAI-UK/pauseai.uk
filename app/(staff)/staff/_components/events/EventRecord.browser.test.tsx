@@ -29,10 +29,15 @@ describe("EventRecord", () => {
     );
     await expect.element(page.getByRole("heading", { level: 1, name: protest.name })).toBeVisible();
     await expect.element(page.getByText("London", { exact: true })).toBeVisible();
-    await expect.element(page.getByText("Big events, London")).toBeVisible();
+    // Big events, a mark beside the title; London, its place, said once.
+    await expect.element(page.getByText("Big events", { exact: true })).toBeVisible();
+    expect(document.body.textContent).not.toContain(copy.noTag);
     await expect.element(page.getByRole("link", { name: copy.doc })).toHaveAttribute("href", protest.doc!);
     await expect.element(page.getByRole("link", { name: "Jane Smith" }).first()).toBeVisible();
     await expect.element(page.getByRole("link", { name: words.lumaLink })).toHaveAttribute("href", protest.url);
+    await expect
+      .element(page.getByRole("link", { name: copy.editOnLuma }))
+      .toHaveAttribute("href", "https://luma.com/event/manage/evt-protest");
     const counts = document.querySelector("[class*=counts]")!.textContent;
     expect(counts).toContain(`2 ${words.counted.approved}`);
     expect(counts).toContain(`1 ${words.counted.pending_approval}`);
@@ -54,6 +59,11 @@ describe("EventRecord", () => {
     );
     const heading = page.getByRole("heading", { level: 1, name: protest.name }).element().parentElement!;
     expect(heading.querySelector("button")!.textContent).toBe("Edit it");
+    // Beside it, the button to change it on Luma, which opens in a new tab.
+    const luma = heading.querySelector<HTMLAnchorElement>("a")!;
+    expect(luma.textContent).toContain(copy.editOnLuma);
+    expect(luma.getAttribute("href")).toBe("https://luma.com/event/manage/evt-protest");
+    expect(luma.target).toBe("_blank");
   });
 
   it("lists each guest with their status and dates, and the postcode, phone and Came from columns some have", async () => {
@@ -136,7 +146,7 @@ describe("EventRecord", () => {
   it("shows staff who don't see supporters no guests, counts or hosts", async () => {
     await render(
       <EventRecord
-        event={{ ...protest, city: null, hosts: [] }}
+        event={{ ...protest, city: null, locationType: "meet", tags: ["Online"], hosts: [] }}
         guests={null}
         counts={null}
         now={exampleEventsNow}

@@ -27,7 +27,10 @@ type ApiEvent = {
   timezone?: string;
   cover_url?: string;
   location_type?: string;
+  /** "public", "members-only" or "private". */
   visibility?: string;
+  /** Whether the hosts approve each guest. */
+  require_approval?: boolean;
   geo_address_json?: { address?: string; city?: string | null; region?: string | null; country?: string | null } | null;
   coordinate?: { latitude?: number; longitude?: number } | null;
   /** "guests-only" when only those registered should see where it is. */
@@ -121,7 +124,14 @@ function toLumaEvent(event: ApiEvent, url: string, start_at: string): LumaEvent 
   };
 }
 
-/** An event as the import keeps it: the site's shape, plus Luma's ID, whether we manage it, and its tags' names. */
+/** Who can see an event on Luma: anyone, the calendar's members, or only those invited or given its link. */
+export type EventVisibility = "public" | "members-only" | "private";
+
+/**
+ * An event as the import keeps it: the site's shape, plus Luma's ID, whether
+ * we manage it, its tags' names, who can see it and whether guests need
+ * approving.
+ */
 export type CalendarEvent = LumaEvent & {
   id: string;
   /** 'manage' for our own events; 'view' for one another calendar runs, whose guests Luma doesn't show us. */
@@ -129,13 +139,20 @@ export type CalendarEvent = LumaEvent & {
   tags: string[];
   /** When it was made on Luma, if Luma says. */
   createdAt: string | null;
+  visibility: EventVisibility;
+  requireApproval: boolean;
 };
 
+/** Luma's visibility as the import keeps it: one it doesn't know is taken as private, so it's never shown as public. */
+function visibilityOf(visibility: string | undefined): EventVisibility {
+  return visibility === "public" || visibility === "members-only" ? visibility : "private";
+}
+
 /**
- * One page of every public event on our calendar, newest first, managed by us
- * or listed from another calendar, for the import. Throws as lumaList does.
- * With neither `before` nor `after`, Luma lists the past and the future,
- * private events too, though its docs don't say so.
+ * One page of every event on our calendar, public or not, newest first,
+ * managed by us or listed from another calendar, for the import. Throws as
+ * lumaList does. With neither `before` nor `after`, Luma lists the past and
+ * the future, private events too, though its docs don't say so.
  */
 export async function listCalendarEvents(cursor?: string): Promise<LumaPage<CalendarEvent>> {
   const params = new URLSearchParams({
@@ -151,7 +168,7 @@ export async function listCalendarEvents(cursor?: string): Promise<LumaPage<Cale
     ...page,
     entries: page.entries.flatMap((event) => {
       const id = event?.id ?? event?.api_id;
-      if (event?.visibility !== "public" || !id || !event.url || !event.start_at) return [];
+      if (!event || !id || !event.url || !event.start_at) return [];
       return [
         {
           ...toLumaEvent(event, event.url, event.start_at),
@@ -159,6 +176,8 @@ export async function listCalendarEvents(cursor?: string): Promise<LumaPage<Cale
           access: event.access === "view" ? "view" : "manage",
           tags: (event.tags ?? []).flatMap((tag) => (tag?.name ? [tag.name] : [])),
           createdAt: event.created_at ?? null,
+          visibility: visibilityOf(event.visibility),
+          requireApproval: event.require_approval === true,
         },
       ];
     }),

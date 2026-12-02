@@ -7,6 +7,7 @@ import { ownerNeeded } from "@/lib/events/list";
 import type { StaffEvent } from "@/lib/events/staff-events-list.server";
 import { phoneWords } from "@/lib/phone";
 import { staffDate, staffTime } from "@/lib/staff-time";
+import { buttonClass } from "@/components/ui/Button";
 import Band, { BandFact } from "../ui/Band";
 import Counts from "../ui/Counts";
 import details from "../ui/Details.module.css";
@@ -14,8 +15,10 @@ import Empty from "../ui/Empty";
 import ExternalLink from "../ui/ExternalLink";
 import Grid, { Card } from "../ui/Grid";
 import StaffLink from "../ui/StaffLink";
-import { Doc, Hosts, Owner } from "./EventsTable";
+import { Doc, EventMarks, Hosts, Owner, Place } from "./EventsTable";
+import { lumaEditHref } from "@/lib/events/luma-links";
 import { eventsCopy } from "./copy";
+import tableStyles from "./EventsTable.module.css";
 
 const copy = eventsCopy.events;
 const words = eventsCopy.event;
@@ -33,11 +36,12 @@ const OPTIONAL = ["postcode", "phone", "cameFrom"] as const;
 
 /**
  * The band at the top of an event's page: its name, tagged when it's been
- * taken off Luma; when and where it is, its tags, its owner and Google Doc,
+ * taken off Luma; when and where it is, its owner and Google Doc,
  * its hosts for staff who see supporters, and its page on Luma; at the
  * right, how many guests have each status (`counts`), for those who see
  * them. An event still to come with no owner, at `now`, says so in red, as
- * the list does. At its top right, `edit`, the button to change its owner
+ * the list does. At its top right, the button to change it on Luma, its
+ * tags and place among the rest, and `edit`, the button to change its owner
  * and doc.
  */
 function EventBand({
@@ -65,13 +69,24 @@ function EventBand({
     <Band
       className={details.band}
       title={event.name}
-      tag={event.removed && <Tag>{copy.removed}</Tag>}
-      corner={edit}
+      tag={<EventMarks event={event} />}
+      corner={
+        <span className={tableStyles.inline}>
+          <ExternalLink
+            href={lumaEditHref(event.id)}
+            className={buttonClass({ variant: "ghost", size: "small", fit: true })}
+          >
+            {copy.editOnLuma}
+          </ExternalLink>
+          {edit}
+        </span>
+      }
       aside={aside}
     >
       <BandFact label={copy.columns.when}>{staffTime(event.startAt)}</BandFact>
-      <BandFact label={copy.columns.place}>{event.city ?? copy.online}</BandFact>
-      <BandFact label={copy.columns.tags}>{event.tags.join(", ")}</BandFact>
+      <BandFact label={copy.columns.place}>
+        <Place event={event} needed={ownerNeeded(event, now)} />
+      </BandFact>
       <BandFact label={copy.owner}>
         <Owner owner={event.owner} needed={ownerNeeded(event, now)} />
       </BandFact>

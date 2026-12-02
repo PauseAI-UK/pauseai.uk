@@ -1,4 +1,4 @@
-/* An event's name, and its mark when it's been taken off Luma. */
+/* An event's name, and its marks (EventMarks). */
 .name {
   display: flex;
   flex-wrap: wrap;
@@ -7,10 +7,13 @@
   font-weight: 600;
 }
 
-.tags {
+/* Side by side, in a line that wraps: where an event is and No tag; the buttons at its page's top right. */
+.inline {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
+  gap: var(--space-1) var(--space-2);
+  /* Centred, not on the baseline: No tag's warning icon has none, so its foot would set the line's. */
+  align-items: center;
 }
 
 /* The hosts in a line, commas between: never narrower than room for two

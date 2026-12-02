@@ -200,7 +200,7 @@ describe("listCalendarEvents", () => {
   beforeEach(() => vi.stubEnv("LUMA_API_KEY", "k"));
   afterEach(() => vi.unstubAllEnvs());
 
-  it("asks for every event newest first, ours and others', and reads the fixture's public ones with their IDs", async () => {
+  it("asks for every event newest first, ours and others', and reads the fixture's, public or not, with their IDs", async () => {
     let request: Request | undefined;
     server.use(
       http.get(CALENDAR, ({ request: r }) => {
@@ -216,18 +216,24 @@ describe("listCalendarEvents", () => {
     expect(params.get("pagination_limit")).toBe("50");
     expect(params.get("pagination_cursor")).toBeNull();
     expect(params.getAll("access")).toEqual(["manage", "view"]);
-    expect(page.entries).toHaveLength(9);
+    expect(page.entries).toHaveLength(11);
     expect(page.entries[0]).toMatchObject({
       id: "evt-fixture-london-protest",
       url: "fixture-london-protest",
       access: "manage",
       place: { latitude: 51.5007, longitude: -0.1263 },
       tags: ["Big events", "London"],
+      visibility: "public",
+      requireApproval: false,
+    });
+    expect(page.entries.find((e) => e.id === "evt-fixture-private-planning")).toMatchObject({
+      visibility: "private",
+      requireApproval: true,
     });
     expect(page.nextCursor).toBeUndefined();
   });
 
-  it("passes the cursor on, takes api_id and access view, and drops entries that aren't public events", async () => {
+  it("passes the cursor on, takes api_id and access view, reads who can see each, and drops entries that aren't events", async () => {
     let cursor: string | null = null;
     server.use(
       http.get(CALENDAR, ({ request }) => {
@@ -245,6 +251,8 @@ describe("listCalendarEvents", () => {
             },
             { url: "no-id", name: "Y", start_at: "2026-01-01T00:00:00Z", visibility: "public" },
             { id: "evt-private", url: "p", name: "P", start_at: "2026-01-01T00:00:00Z", visibility: "private" },
+            { id: "evt-members", url: "m", name: "M", start_at: "2026-01-01T00:00:00Z", visibility: "members-only" },
+            { id: "evt-unknown", url: "u", name: "U", start_at: "2026-01-01T00:00:00Z", require_approval: true },
             null,
           ],
           has_more: true,
@@ -254,7 +262,13 @@ describe("listCalendarEvents", () => {
     );
     const page = await listCalendarEvents("c2");
     expect(cursor).toBe("c2");
-    expect(page.entries.map((e) => [e.id, e.access, e.tags])).toEqual([["evt-old", "view", ["Online"]]]);
+    expect(page.entries.map((e) => [e.id, e.access, e.tags, e.visibility, e.requireApproval])).toEqual([
+      ["evt-old", "view", ["Online"], "public", false],
+      ["evt-private", "manage", [], "private", false],
+      ["evt-members", "manage", [], "members-only", false],
+      // Luma not saying who can see it, it's taken as private.
+      ["evt-unknown", "manage", [], "private", true],
+    ]);
     expect(page.nextCursor).toBe("c3");
   });
 });

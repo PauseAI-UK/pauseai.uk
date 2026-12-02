@@ -49,18 +49,18 @@ test("The Luma import", async ({ page, flowDatabase }) => {
 
   story("The page shows the run in its log once it has ended, without being reloaded.");
   releaseService(flowDatabase, FAILING_DIR);
-  // The fixture calendar: nine public events and a private one, five guests each over two pages, each event's hosts,
-  // one of them no guest, three contacts.
+  // The fixture calendar: nine public events, a private one and one for members only, five guests each over two
+  // pages, each event's hosts, one of them no guest, three contacts.
   const first = {
-    events: 9,
-    eventsSynced: 9,
+    events: 11,
+    eventsSynced: 11,
     eventsLeft: 0,
-    guestsChanged: 45,
+    guestsChanged: 55,
     people: 6,
     contacts: 3,
     supportersAdded: 7,
     linked: 7,
-    requests: 30,
+    requests: 36,
   };
   await expect(page.getByText(jobsCopy.luma.result(first))).toBeVisible();
   await inView(page.getByRole("heading", { name: jobsCopy.luma.title }));

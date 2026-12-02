@@ -196,9 +196,9 @@ FROM (VALUES
 
 -- ----------------------------------------------------------------- luma
 
--- The fixture calendar's events, past and future, and four more: a talk
--- and a training that are over, a picnic taken off Luma, cancelled, and a
--- partner's event we may only view.
+-- The fixture calendar's events, past and future, public or not, and four
+-- more: a talk and a training that are over, a picnic taken off Luma,
+-- cancelled, and a partner's event we may only view.
 INSERT INTO luma_events (id, name, url, start_at, access, city, latitude, longitude, first_seen_at, changed_at, guests_synced_at, guests_failure) VALUES
   ('evt-fixture-past-glasgow-stall', 'Glasgow street stall', 'fixture-past-glasgow-stall', now() - interval '270 days', 'manage', 'Glasgow', 55.8617, -4.2583, now() - interval '30 days', now() - interval '30 days', now() - interval '1 hour', NULL),
   ('evt-fixture-past-london-march', 'PauseAI London March', 'fixture-past-london-march', now() - interval '250 days', 'manage', 'London', 51.5045, -0.1262, now() - interval '30 days', now() - interval '30 days', now() - interval '1 hour', NULL),
@@ -212,7 +212,15 @@ INSERT INTO luma_events (id, name, url, start_at, access, city, latitude, longit
   ('evt-fixture-bristol-leafleting', 'Leafleting in Bristol', 'fixture-bristol-leafleting', now() + interval '32 days', 'manage', 'Bristol', 51.4545, -2.5879, now() - interval '30 days', now() - interval '5 days', NULL, NULL),
   ('evt-fixture-leicester-meetup', 'PauseAI Leicester meetup', 'fixture-leicester-meetup', now() + interval '36 days', 'manage', 'Leicester', 52.6369, -1.1398, now() - interval '30 days', now() - interval '5 days', NULL, NULL),
   ('evt-seed-cancelled-picnic', 'PauseAI Cambridge picnic', 'seed-cancelled-picnic', now() + interval '10 days', 'manage', 'Cambridge', 52.2053, 0.1218, now() - interval '30 days', now() - interval '3 days', now() - interval '3 days', NULL),
-  ('evt-seed-view-only', 'A partner''s event we can only view', 'seed-view-only', now() + interval '15 days', 'view', 'Leeds', 53.8008, -1.5491, now() - interval '30 days', now() - interval '5 days', now() - interval '1 hour', '{"said": "Luma answered 403: guests are not shared with viewers", "service": "luma", "kind": "unauthorised", "status": 403}');
+  ('evt-seed-view-only', 'A partner''s event we can only view', 'seed-view-only', now() + interval '15 days', 'view', 'Leeds', 53.8008, -1.5491, now() - interval '30 days', now() - interval '5 days', now() - interval '1 hour', '{"said": "Luma answered 403: guests are not shared with viewers", "service": "luma", "kind": "unauthorised", "status": 403}'),
+  ('evt-fixture-private-planning', 'Organisers'' planning call', 'fixture-private-planning', now() + interval '38 days', 'manage', NULL, NULL, NULL, now() - interval '30 days', now() - interval '5 days', NULL, NULL),
+  ('evt-fixture-past-members-meeting', 'Members'' meeting', 'fixture-past-members-meeting', now() - interval '60 days', 'manage', NULL, NULL, NULL, now() - interval '90 days', now() - interval '60 days', now() - interval '1 hour', NULL);
+-- Not open to everyone on Luma: the planning call is private, the meeting
+-- for members only. The planning call's guests need approving, as the
+-- Oxford talk's do.
+UPDATE luma_events SET visibility = 'private', require_approval = true WHERE id = 'evt-fixture-private-planning';
+UPDATE luma_events SET visibility = 'members-only' WHERE id = 'evt-fixture-past-members-meeting';
+UPDATE luma_events SET require_approval = true WHERE id = 'evt-fixture-oxford-talk';
 
 -- The fixture's people and more. Those with contact_since follow the
 -- calendar's emails, and its texts if they gave a number; Pat, Tom and
@@ -398,7 +406,7 @@ INSERT INTO named_places (name, latitude, longitude, place, country) VALUES
   ('leicester', 52.6369, -1.1398, 'Leicester', 'england');
 -- The calendar's tags: big days and online events, which say nothing of where people live.
 UPDATE luma_events SET tags = '{Big events,London}' WHERE id IN ('evt-fixture-past-london-march', 'evt-fixture-london-protest');
-UPDATE luma_events SET tags = '{Online}' WHERE id IN ('evt-seed-online-training', 'evt-fixture-online-intro');
+UPDATE luma_events SET tags = '{Online}' WHERE id IN ('evt-seed-online-training', 'evt-fixture-online-intro', 'evt-fixture-private-planning', 'evt-fixture-past-members-meeting');
 UPDATE luma_events SET tags = '{Scotland}' WHERE id IN ('evt-fixture-past-glasgow-stall', 'evt-fixture-scotland-meeting');
 UPDATE luma_events SET tags = '{Manchester}' WHERE id IN ('evt-seed-manchester-talk', 'evt-fixture-manchester-social');
 UPDATE luma_events SET tags = '{Oxford}' WHERE id = 'evt-fixture-oxford-talk';

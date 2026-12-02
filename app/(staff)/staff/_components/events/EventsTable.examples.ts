@@ -4,8 +4,8 @@ import { eventsSearch } from "@/lib/events/list-search";
 
 // Example events for the events page's gallery entries and browser tests:
 // two to come, one with a Google Doc and several hosts, one linked to their
-// supporter, one not and one with no name, and one with no owner; and
-// three past, one taken off Luma.
+// supporter, one not and one with no name, and one with no owner whose guests
+// need approval; and three past, one private and one taken off Luma.
 
 /** The moment the examples are seen at. */
 export const exampleEventsNow = new Date("2026-11-02T12:00:00.000Z");
@@ -18,8 +18,12 @@ const event = (id: string, more: Partial<SearchedEvent>): SearchedEvent => ({
   url: `https://luma.com/${id}`,
   startAt: new Date("2026-11-21T13:00:00.000Z"),
   city: "London",
+  // Online when it has no city.
+  locationType: more.city === null ? "meet" : "offline",
   tags: ["Big events", "London"],
   removed: false,
+  visibility: "public",
+  requireApproval: false,
   going: 42,
   owner: "joseph@pauseai.uk",
   doc: null,
@@ -45,12 +49,14 @@ export const exampleEvents: SearchedEvent[] = [
     tags: ["Oxford"],
     going: 7,
     owner: null,
+    requireApproval: true,
   }),
   event("evt-training", {
     name: "Lobbying your MP (online training)",
     startAt: new Date("2026-10-29T18:30:00.000Z"),
     city: null,
     tags: ["Online"],
+    visibility: "private",
     going: 18,
     owner: "jo@pauseai.uk",
   }),
@@ -75,7 +81,8 @@ export function exampleEventsTab(params: Parameters<typeof eventsSearch>[0] = {}
 /**
  * Example events to come for the lists by owner and by tag: an owner with more
  * than a list shows before its fold, two with no owner, one with no tag, one online with no tags, and
- * a Scotland call in both Scotland's list and Online's.
+ * a Scotland call for members only, whose guests need approval, in both
+ * Scotland's list and Online's.
  */
 export const exampleEventsToCome: StaffEvent[] = [
   ...[
@@ -113,6 +120,8 @@ export const exampleEventsToCome: StaffEvent[] = [
     startAt: new Date("2026-11-13T19:00:00.000Z"),
     city: null,
     tags: ["Online", "Scotland"],
+    visibility: "members-only",
+    requireApproval: true,
     going: 6,
     owner: "jo@pauseai.uk",
   }),

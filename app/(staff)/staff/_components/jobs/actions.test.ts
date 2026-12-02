@@ -126,7 +126,7 @@ describeWithDatabase("the scheduled jobs' Server Actions", () => {
     await runJobNow("import-luma");
     await afterwards();
     expect(await runs()).toEqual([{ job: "import-luma", status: "ok", startedBy: "jo@pauseai.uk" }]);
-    expect(await query("SELECT count(*)::int AS n FROM luma_events")).toEqual([{ n: 9 }]);
+    expect(await query("SELECT count(*)::int AS n FROM luma_events")).toEqual([{ n: 11 }]);
     expect(revalidatePath).toHaveBeenCalledWith("/staff/scheduled-jobs");
   });
 

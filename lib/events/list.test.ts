@@ -20,8 +20,12 @@ const event = (id: string, more: Partial<SearchedEvent> = {}): SearchedEvent => 
   url: `https://luma.com/${id}`,
   startAt: new Date("2026-12-01T18:00:00.000Z"),
   city: "London",
+  // Online when it has no city.
+  locationType: more.city === null ? "meet" : "offline",
   tags: [],
   removed: false,
+  visibility: "public",
+  requireApproval: false,
   going: 0,
   owner: null,
   doc: null,
@@ -117,6 +121,14 @@ describe("findEvents", () => {
     expect(ids(future({ tag: ["Oxford", "Big"] }))).toEqual(["c", "a"]);
     expect(ids(future({ place: ["online"] }))).toEqual(["b"]);
     expect(ids(future({ place: ["London", "Oxford"] }))).toEqual(["c", "a"]);
+    // One in person whose address Luma doesn't have is in no place, not Online.
+    const noAddress = event("e", { city: null, locationType: "offline", tags: ["Oxford"] });
+    expect(findEvents([noAddress], future({ place: ["online"] }), NOW).events).toEqual([]);
+    expect(findEvents([noAddress], future({ not: { place: ["online"] } }), NOW).events).toEqual([noAddress]);
+    // One with nowhere to say sorts first.
+    const nowhere = event("f", { city: null, locationType: "offline", tags: [] });
+    const sorted = findEvents([noAddress, nowhere], future({ sort: { key: "place", dir: "asc" } }), NOW).events;
+    expect(sorted.map((e) => e.id)).toEqual(["f", "e"]);
     expect(ids(future({ not: { owner: ["none"], tag: ["Oxford"] } }))).toEqual(["b"]);
   });
 
@@ -124,8 +136,8 @@ describe("findEvents", () => {
     const by = (key: EventFilter["sort"]["key"], dir: "asc" | "desc") => ids(future({ sort: { key, dir } }));
     expect(by("name", "asc")).toEqual(["b", "a", "c"]);
     expect(by("name", "desc")).toEqual(["c", "a", "b"]);
-    // Online, with no city, first.
-    expect(by("place", "asc")).toEqual(["b", "c", "a"]);
+    // By what the Place column says: London, Online, Oxford.
+    expect(by("place", "asc")).toEqual(["c", "b", "a"]);
     expect(by("going", "desc")).toEqual(["b", "a", "c"]);
     // No owner first; those with none, by when.
     expect(by("owner", "asc")).toEqual(["c", "a", "b"]);
@@ -254,8 +266,8 @@ describe("eventsByTag", () => {
     ]);
   });
 
-  it("puts one with no tags under Online only if it has no city", () => {
-    expect(titles(eventsByTag([event("a", { city: null, tags: [] })]))).toEqual([["Online", ["a"]]]);
+  it("puts one with no tags under No tag, online or not", () => {
+    expect(titles(eventsByTag([event("a", { city: null, tags: [] })]))).toEqual([["No tag", ["a"]]]);
     expect(titles(eventsByTag([event("a", { city: "Leeds", tags: [] })]))).toEqual([["No tag", ["a"]]]);
   });
 });

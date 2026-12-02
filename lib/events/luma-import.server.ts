@@ -140,14 +140,15 @@ async function saveState(list: ImportList, cursor: string, finished: boolean, db
 /** Upserts an event, listed again if it was removed; returns whether anything was new or different. */
 async function upsertEvent(event: CalendarEvent, db?: Queryable): Promise<boolean> {
   const rows = await query(
-    `INSERT INTO luma_events (id, name, url, start_at, access, city, latitude, longitude, tags, created_at, location_type, region)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+    `INSERT INTO luma_events (id, name, url, start_at, access, city, latitude, longitude, tags, created_at, location_type, region, visibility, require_approval)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
      ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, url = EXCLUDED.url, start_at = EXCLUDED.start_at,
        access = EXCLUDED.access, city = EXCLUDED.city, latitude = EXCLUDED.latitude, longitude = EXCLUDED.longitude,
        tags = EXCLUDED.tags, created_at = EXCLUDED.created_at, location_type = EXCLUDED.location_type, region = EXCLUDED.region,
+       visibility = EXCLUDED.visibility, require_approval = EXCLUDED.require_approval,
        removed_at = NULL, changed_at = now()
-     WHERE (luma_events.name, luma_events.url, luma_events.start_at, luma_events.access, luma_events.city, luma_events.latitude, luma_events.longitude, luma_events.tags, luma_events.created_at, luma_events.location_type, luma_events.region, luma_events.removed_at)
-       IS DISTINCT FROM (EXCLUDED.name, EXCLUDED.url, EXCLUDED.start_at, EXCLUDED.access, EXCLUDED.city, EXCLUDED.latitude, EXCLUDED.longitude, EXCLUDED.tags, EXCLUDED.created_at, EXCLUDED.location_type, EXCLUDED.region, NULL)
+     WHERE (luma_events.name, luma_events.url, luma_events.start_at, luma_events.access, luma_events.city, luma_events.latitude, luma_events.longitude, luma_events.tags, luma_events.created_at, luma_events.location_type, luma_events.region, luma_events.visibility, luma_events.require_approval, luma_events.removed_at)
+       IS DISTINCT FROM (EXCLUDED.name, EXCLUDED.url, EXCLUDED.start_at, EXCLUDED.access, EXCLUDED.city, EXCLUDED.latitude, EXCLUDED.longitude, EXCLUDED.tags, EXCLUDED.created_at, EXCLUDED.location_type, EXCLUDED.region, EXCLUDED.visibility, EXCLUDED.require_approval, NULL)
      RETURNING id`,
     [
       event.id,
@@ -162,6 +163,8 @@ async function upsertEvent(event: CalendarEvent, db?: Queryable): Promise<boolea
       event.createdAt,
       event.location_type ?? null,
       event.geo_address_info?.region ?? null,
+      event.visibility,
+      event.requireApproval,
     ],
     db,
   );
@@ -169,10 +172,9 @@ async function upsertEvent(event: CalendarEvent, db?: Queryable): Promise<boolea
 }
 
 /**
- * The events, newest first: page by page until a page holds nothing new or
- * changed, or on a full pass, to the end, after which events gone from the
- * calendar's list are marked removed. Their guests stay: the list leaves out
- * an event made private as well as one deleted.
+ * The events, public or not, newest first: page by page until a page holds
+ * nothing new or changed, or on a full pass, to the end, after which events
+ * gone from the calendar's list are marked removed. Their guests stay.
  */
 async function importEvents(budget: Budget): Promise<number> {
   const full = await fullPassDue("events", `${FULL_EVENTS_HOURS} hours`);

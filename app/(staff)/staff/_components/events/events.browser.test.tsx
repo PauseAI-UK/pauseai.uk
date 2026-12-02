@@ -57,7 +57,7 @@ const cells = (name: string) =>
   [...row(name).element().querySelectorAll("td")].slice(0, -1).map((td) => td.textContent);
 
 describe("EventsTable", () => {
-  it("lists those to come, soonest first, each with its day, name, place, tags, who's going, owner and doc", async () => {
+  it("lists those to come, soonest first, each with its day, name and marks, place, who's going, owner and doc", async () => {
     await renderTable();
     await expect.element(page.getByText(copy.total(2))).toBeVisible();
     expect(names()).toEqual(["PauseAI London: Protest at Parliament", "AI risk talk"]);
@@ -66,7 +66,6 @@ describe("EventsTable", () => {
       copy.columns.when,
       copy.columns.name,
       copy.columns.place,
-      copy.columns.tags,
       copy.columns.going,
       copy.owner,
       copy.doc,
@@ -74,9 +73,8 @@ describe("EventsTable", () => {
     ]);
     expect(cells("Protest at Parliament")).toEqual([
       "21 Nov 2026",
-      "PauseAI London: Protest at Parliament",
+      "PauseAI London: Protest at ParliamentBig events",
       "London",
-      "Big eventsLondon",
       "42",
       "joseph@pauseai.uk",
       copy.doc,
@@ -89,19 +87,18 @@ describe("EventsTable", () => {
       .element(protest.getByRole("link", { name: copy.doc }))
       .toHaveAttribute("href", "https://docs.google.com/document/d/example-protest-plan/edit");
     // The owner's address, not in bold, may break before its @, so the column takes little room.
-    const cell = protest.getByRole("cell").nth(5).element();
+    const cell = protest.getByRole("cell").nth(4).element();
     expect(cell.querySelector("strong")).toBeNull();
     expect(cell.querySelector("span span")!.innerHTML).toBe("joseph<wbr>@pauseai.uk");
     // To come with no owner: an error. With no doc: only a dash.
-    await expect.element(row("AI risk talk").getByRole("cell").nth(5).getByText(copy.noOwner)).toHaveClass(/missing/);
-    expect(cells("AI risk talk")[6]).toBe("–");
+    await expect.element(row("AI risk talk").getByRole("cell").nth(4).getByText(copy.noOwner)).toHaveClass(/missing/);
+    expect(cells("AI risk talk")[5]).toBe("–");
     // Sorted by when, soonest first: its heading says so, and leads to the other way; the doc's sorts too.
     const when = th(copy.columns.when);
     expect(when.getAttribute("aria-sort")).toBe("ascending");
     expect(when.querySelector("a")!.getAttribute("href")).toBe("/staff/events?sort=start&dir=desc");
     expect(th(copy.columns.going).querySelector("a")!.getAttribute("href")).toBe("/staff/events?sort=going&dir=desc");
     expect(th(copy.doc).querySelector("a")!.getAttribute("href")).toBe("/staff/events?sort=doc&dir=asc");
-    expect(th(copy.columns.tags).querySelector("a")).toBeNull();
     // Only Edit on each; its bubble shut.
     expect(page.getByRole("button", { name: copy.edit, exact: true }).all()).toHaveLength(2);
     expect(open(copy.editLabel("AI risk talk"))).toBe(false);
@@ -111,11 +108,20 @@ describe("EventsTable", () => {
     await renderTable({ when: "past" });
     expect(names()).toEqual(["Lobbying your MP (online training)", "PauseAI London March"]);
     expect(cells("online training")[2]).toBe(copy.online);
-    expect(cells("London March")[6]).toBe("–");
+    expect(cells("London March")[5]).toBe("–");
     const when = th(copy.columns.when);
     expect(when.getAttribute("aria-sort")).toBe("descending");
     // Its links keep the tab.
     expect(when.querySelector("a")!.getAttribute("href")).toBe("/staff/events?when=past&sort=start&dir=asc");
+  });
+
+  it("marks one that isn't public, and one whose guests need approval", async () => {
+    await renderTable({ when: "past" });
+    await expect.element(row("online training").getByText(copy.visibility.private)).toBeVisible();
+    expect(row("London March").element().textContent).not.toContain(copy.visibility.private);
+    await renderTable({});
+    await expect.element(row("AI risk talk").getByText(copy.requireApproval)).toBeVisible();
+    expect(row("Protest").element().textContent).not.toContain(copy.requireApproval);
   });
 
   it("lists only those taken off Luma, when asked, marked, what they lack only said", async () => {
@@ -123,7 +129,12 @@ describe("EventsTable", () => {
     expect(names()).toEqual(["PauseAI Manchester Social"]);
     await expect.element(row("Manchester Social").getByText(copy.removed)).toBeVisible();
     await expect
-      .element(row("Manchester Social").getByRole("cell").nth(5).getByText(copy.noOwner))
+      .element(row("Manchester Social").getByRole("cell").nth(4).getByText(copy.noOwner))
+      .not.toHaveClass(/missing/);
+    // No tag, said only, as it's past.
+    expect(cells("Manchester Social")[2]).toBe(`Manchester${copy.noTag}`);
+    await expect
+      .element(row("Manchester Social").getByRole("cell").nth(2).getByText(copy.noTag))
       .not.toHaveClass(/missing/);
   });
 
@@ -141,7 +152,7 @@ describe("EventsTable", () => {
         hosts={false}
       />,
     );
-    await expect.element(row("Protest").getByRole("cell").nth(5).getByText(copy.noOwner)).not.toHaveClass(/missing/);
+    await expect.element(row("Protest").getByRole("cell").nth(4).getByText(copy.noOwner)).not.toHaveClass(/missing/);
     await expect.element(row("Protest").getByText(copy.removed)).toBeVisible();
   });
 
@@ -158,14 +169,14 @@ describe("EventsTable", () => {
         hosts={false}
       />,
     );
-    await expect.element(row("Protest").getByRole("cell").nth(5).getByText(copy.noOwner)).toHaveClass(/missing/);
+    await expect.element(row("Protest").getByRole("cell").nth(4).getByText(copy.noOwner)).toHaveClass(/missing/);
   });
 
   it("shows each event's hosts before its owner, for staff who see supporters, each linked to their supporter once linked, never by email", async () => {
     await renderTable({}, noAction, true);
     const headings = [...document.querySelectorAll("thead th")].map((th) => th.textContent!.replace(/[▲▼ ]+$/, ""));
-    expect(headings.slice(5, 7)).toEqual([copy.columns.hosts, copy.owner]);
-    const hosts = row("Protest at Parliament").getByRole("cell").nth(5);
+    expect(headings.slice(4, 6)).toEqual([copy.columns.hosts, copy.owner]);
+    const hosts = row("Protest at Parliament").getByRole("cell").nth(4);
     expect(hosts.element().textContent).toBe(`Jane Smith, John Smith, ${supportersCopy.supporters.noName}`);
     await expect
       .element(hosts.getByRole("link", { name: "Jane Smith" }))
@@ -222,6 +233,10 @@ describe("EventsTable", () => {
     // No owner can't be chosen back.
     await expect.element(form.getByRole("option", { name: copy.noOwner })).toBeDisabled();
     await expect.element(doc).toHaveAttribute("placeholder", copy.docPlaceholder);
+    // Its tags, place and the rest are changed on Luma.
+    await expect
+      .element(form.getByRole("link", { name: copy.editOnLuma }))
+      .toHaveAttribute("href", "https://luma.com/event/manage/evt-oxford-talk");
     await expect.element(save).toBeDisabled();
     await doc.fill("https://docs.google.com/document/d/abc/edit");
     await expect.element(save).toBeEnabled();
@@ -237,7 +252,7 @@ describe("EventsTable", () => {
     await expect.element(owner).toHaveValue("");
     await expect.element(save).toBeDisabled();
     // The table didn't change.
-    expect(cells("AI risk talk")[5]).toBe(copy.noOwner);
+    expect(cells("AI risk talk")[4]).toBe(copy.noOwner);
   });
 
   it("begins with the owner and doc it has", async () => {
@@ -330,7 +345,7 @@ describe("EventColumns", () => {
   const lineIn = (title: string, name: string) =>
     [...list(title).querySelectorAll("li")].find((li) => li.textContent!.includes(name))!;
 
-  it("lists by owner, No owner first in red, each with its count, and on each line its tags, or city, or Online", async () => {
+  it("lists by owner, No owner first in red, each with its count, and on each line where it is, and No tag in red", async () => {
     await renderColumns("owner");
     expect(headings()).toEqual(["No owner2", "jo@pauseai.uk2", "joseph@pauseai.uk7"]);
     // Each a card, named by its title; No owner's in red, with its warning.
@@ -343,24 +358,30 @@ describe("EventColumns", () => {
     expect(lineIn("No owner", "AI risk talk").textContent).toMatch(/^\d+ \w+ 2026AI risk talk/);
     expect(lineIn("No owner", "AI risk talk").textContent).toContain("Oxford");
     expect(lineIn("No owner", "Leeds first meet-up").textContent).toContain("Leeds");
-    expect(lineIn("jo@pauseai.uk", "New volunteers' welcome").textContent).toContain("Online");
-    expect(lineIn("jo@pauseai.uk", "Scotland organisers' call").textContent).toContain("Online, Scotland");
+    expect(lineIn("jo@pauseai.uk", "New volunteers' welcome").textContent).toContain(`${copy.online}${copy.noTag}`);
+    expect(lineIn("jo@pauseai.uk", "New volunteers' welcome").querySelector("svg")).not.toBeNull();
+    expect(lineIn("jo@pauseai.uk", "Scotland organisers' call").textContent).toContain("Online (Scotland)");
     expect(lineIn("jo@pauseai.uk", "Scotland organisers' call").textContent).toContain("6 going");
+    expect(lineIn("jo@pauseai.uk", "Scotland organisers' call").textContent).toContain(copy.visibility["members-only"]);
+    expect(lineIn("jo@pauseai.uk", "Scotland organisers' call").textContent).toContain(copy.requireApproval);
     const links = (name: string) =>
-      [...lineIn("joseph@pauseai.uk", name).querySelectorAll("a")].map((a) => a.textContent);
+      // Those on the line, not in its Edit bubble.
+      [...lineIn("joseph@pauseai.uk", name).querySelectorAll("a:not([popover] a)")].map((a) => a.textContent);
     expect(links("London pub social")).toEqual(["London pub social", copy.doc]);
     expect(links("London stall")).toEqual(["London stall"]);
   });
 
   it("lists by tag, an event in a list for each, saying its others and who owns it, in red if no one does", async () => {
     await renderColumns("tag");
-    expect(headings()).toEqual(["London7", "Oxford1", "Scotland1", "Big events1", "Online2", "No tag1"]);
-    expect(lineIn("Scotland", "Scotland organisers' call").textContent).toContain("also Online");
+    expect(headings()).toEqual(["London7", "Oxford1", "Scotland1", "Big events1", "Online1", "No tag2"]);
+    // The same line in each list: where it is, and who owns it; no other tags.
+    expect(lineIn("Scotland", "Scotland organisers' call").textContent).toContain("Online (Scotland)");
+    expect(lineIn("Scotland", "Scotland organisers' call").textContent).not.toContain("also");
     expect(lineIn("Scotland", "Scotland organisers' call").querySelector("strong")!.textContent).toBe("jo@pauseai.uk");
-    expect(lineIn("Online", "Scotland organisers' call").textContent).toContain("also Scotland");
+    expect(lineIn("Online", "Scotland organisers' call").textContent).toContain("Online (Scotland)");
     expect(lineIn("Oxford", "AI risk talk").textContent).toContain(copy.noOwner);
     expect(lineIn("Oxford", "AI risk talk").querySelector("svg")).not.toBeNull();
-    expect(lineIn("Oxford", "AI risk talk").textContent).not.toContain("also");
+    expect(lineIn("Oxford", "AI risk talk").textContent).toContain("Oxford");
     expect(list("No tag").querySelector("h2 svg")).toBeNull();
   });
 
