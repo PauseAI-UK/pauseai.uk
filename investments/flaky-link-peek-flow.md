@@ -12,4 +12,4 @@ Reproduce it with the flow run many times at once on a loaded machine. If the sa
 
 ## Hits
 
-- 2026-12-02: failed in main's run of a review, passed in the branch's, ~10 min
+- 2026-12-02: failed in main's run of a review, passed in the branch's; 30 runs at once after passed too, ~15 min
