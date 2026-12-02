@@ -793,9 +793,10 @@ show(current());
 `;
 }
 
-/** A frame's name on the page: its viewport, section, flow and caption. */
+/** A frame's name on the page: its viewport, section, flow and caption, and the page it shows. */
 export function frameName(frame, names = new Map(sections().map((s) => [s.id, s.name]))) {
-  return `${frame.viewport} › ${names.get(frame.section) ?? frame.section} › ${frame.flow} › ${frame.index}. ${frame.caption}`;
+  const page = frame.path ? ` (${frame.path})` : "";
+  return `${frame.viewport} › ${names.get(frame.section) ?? frame.section} › ${frame.flow} › ${frame.index}. ${frame.caption}${page}`;
 }
 
 /**

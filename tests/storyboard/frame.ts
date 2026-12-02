@@ -34,7 +34,8 @@ import { atRest } from "./settle";
  * the picture of the run it carries the rest from (fillCarried,
  * scripts/storyboard-store.mjs).
  *
- * Each frame also records the placeholders it pictures (placeholdersOnPage), for
+ * Each frame records the path of the page it shows, so a review can name the
+ * page, and the placeholders it pictures (placeholdersOnPage), for
  * `npm run copy` to show the copy waiting for approval where it appears.
  *
  * Every frame first waits for the page to be at rest (atRest, in settle.ts):
@@ -57,6 +58,8 @@ export async function frame(
   const info = test.info();
   const index = info.annotations.filter((a) => a.type === "frame").length + 1;
   info.annotations.push({ type: "frame", description: caption });
+  const { pathname, search } = new URL(page.url());
+  info.annotations.push({ type: "frame path", description: pathname + search });
   // Each said of the frame just recorded (tests/storyboard/report/reporter.ts).
   if (file) info.annotations.push({ type: "frame file", description: file });
   if (carried) info.annotations.push({ type: "frame carried" });

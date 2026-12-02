@@ -1451,6 +1451,15 @@ pages are noindex.
   change reaches, in every group, so a change to a shared component shows
   wherever it's used; it carries the rest of each group ("A gallery flow in
   part", above).
+  Each component is pictured alone on its group's page: `?only=<anchor>`
+  (`/gallery/ui?only=ui--button`) shows that one and none of the rest
+  (`GallerySections`). The flow loads the whole page once, then sets the
+  query in the browser for each component, so nothing is fetched between
+  frames, and every frame's page is as short as its component, however big
+  the group. So it's pictured in view, as a visitor sees it: what an
+  example does once it scrolls into view, such as a highlight drawn or a
+  link Next fetches ahead, is in its frame. A link in an example goes to a
+  page the site has, or Next's fetch of it fails the flow.
   A component above it that changes height doesn't change its frame
   (`alone`, `tests/storyboard/frame.ts`). Before it's pictured, the page is
   moved, by padding on its root, so the component starts on a whole pixel,

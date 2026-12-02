@@ -66,10 +66,8 @@ export const briefingsKit: Group = {
         {
           label: "Two briefings",
           render: () => (
-            <BriefingList
-              briefings={[BRIEFING, { ...BRIEFING, slug: "an-earlier-briefing", title: "An earlier briefing" }]}
-              section={BRIEFINGS}
-            />
+            // Two that are on the site, as Next fetches the page each links to once it's in view.
+            <BriefingList briefings={briefings.slice(0, 2)} section={BRIEFINGS} />
           ),
         },
       ],

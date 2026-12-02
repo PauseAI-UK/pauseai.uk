@@ -44,7 +44,13 @@ const differs = frame({
   mismatch: 0.1234,
   changed: true,
 });
-const added = frame({ index: 2, caption: "Her copy", branch: "branch/frames/a/frame-2.png", changed: true });
+const added = frame({
+  index: 2,
+  caption: "Her copy",
+  path: "/staff/letters/7",
+  branch: "branch/frames/a/frame-2.png",
+  changed: true,
+});
 const gone = frame({ index: 3, caption: "The old notice", main: "main/frames/a/frame-3.png", changed: true });
 const same = frame({ index: 4, branch: "branch/x.png", main: "main/x.png", mismatch: 0 });
 const noise = frame({ index: 5, branch: "branch/y.png", main: "main/y.png", mismatch: 0.0001, noise: true });
@@ -85,6 +91,7 @@ describe("describeChanged", () => {
       "  diff:   /runs/2026-11-09T10-00-00/diff/a-1.png",
       "",
       "new: desktop › letters › The letter bounces › 2. Her copy",
+      "  page:   /staff/letters/7",
       "  branch: /runs/2026-11-09T10-00-00/branch/frames/a/frame-2.png",
       "",
       "gone: desktop › letters › The letter bounces › 3. The old notice",
@@ -107,6 +114,7 @@ describe("describeChanged", () => {
       "Failed: desktop › letters › Automatic replies",
       "",
       "new: desktop › letters › The letter bounces › 2. Her copy",
+      "  page:   /staff/letters/7",
       "  branch: /runs/r/branch/frames/a/frame-2.png",
       "",
       "Main missing (main failed): desktop › letters › Her answer",

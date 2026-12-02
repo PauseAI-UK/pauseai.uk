@@ -26,6 +26,24 @@ import { pathToFileURL } from "node:url";
 import { CHECKOUT_DIR, OUTBOX_DIR, OWN_URL, REQUESTS_DIR, SERVER_DATABASE } from "../tests/checkout.mjs";
 import { fixtureEnv, TEST_MP_EMAIL } from "../lib/server/fixtures/fixture-env.mjs";
 import { workingTree } from "./fixture-server.mjs";
+import { staleTypesHint } from "./gate.mjs";
+
+/**
+ * What to say when the build fails. Next writes its type errors to stdout,
+ * which Playwright doesn't show, so the types are checked again here and
+ * their errors written where it does: to stderr, with what to do when they
+ * are all in types an earlier build left (staleTypesHint).
+ */
+function buildFailure() {
+  let log = "";
+  try {
+    execFileSync("node_modules/.bin/tsc", ["--noEmit", "--pretty", "false"], { encoding: "utf8", stdio: "pipe" });
+  } catch (error) {
+    log = String(error.stdout);
+  }
+  if (!log.trim()) return "The build failed, and not on the types: its output is above.";
+  return [log.trimEnd().split("\n").slice(0, 20).join("\n"), staleTypesHint(log)].filter(Boolean).join("\n");
+}
 
 const option = (name) => {
   const at = process.argv.indexOf(name);
@@ -60,7 +78,10 @@ env.NETLIFY_DB_URL = execFileSync("node", ["scripts/fresh-database.mjs", SERVER_
 // Spawned, not run synchronously, so the check on the parent runs while it builds.
 child = spawn("node_modules/.bin/next", ["build"], { stdio: "inherit", env });
 const built = await new Promise((done) => child.on("exit", (code) => done(code)));
-if (built !== 0) process.exit(built ?? 1);
+if (built !== 0) {
+  console.error(buildFailure());
+  process.exit(built ?? 1);
+}
 // The server keeps the address of each request a flow makes (scripts/record-requests.mjs). Not the build,
 // which answers none.
 const serving = {

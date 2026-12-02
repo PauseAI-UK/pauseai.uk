@@ -65,6 +65,7 @@ export function describeChanged(storyboard, runDir) {
   for (const { kind, frame } of frames) {
     const mismatch = frame.mismatch ? ` (${(frame.mismatch * 100).toFixed(1)}% of pixels)` : "";
     lines.push("", `${kind}: ${where(frame)} › ${frame.index}. ${frame.caption}${mismatch}`);
+    if (frame.path) lines.push(`  page:   ${frame.path}`);
     if (frame.branch) lines.push(`  branch: ${path(frame.branch)}`);
     if (frame.main) lines.push(`  main:   ${path(frame.main)}`);
     if (frame.diff) lines.push(`  diff:   ${path(frame.diff)}`);
