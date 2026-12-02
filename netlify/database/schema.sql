@@ -4218,6 +4218,12 @@ ALTER TABLE ONLY public.whatsapp_unreachable
 CREATE INDEX ask_statuses_ask ON public.ask_statuses USING btree (ask, status);
 
 --
+-- Name: audit_log_address_adds; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX audit_log_address_adds ON public.audit_log USING btree ((((details ->> 'politicianId'::text))::bigint)) WHERE (action = 'add politician address'::text);
+
+--
 -- Name: audit_log_address_blocks; Type: INDEX; Schema: public; Owner: -
 --
 
