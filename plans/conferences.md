@@ -372,7 +372,10 @@ Ask for the latest second form's questions before starting
 - Approve and Decline for a bed, which the site stores.
 - The "bed approved" and "bed declined" emails.
 - The second form. Each person reaches it by a link that identifies
-  them, like the link to write to their MP (#515).
+  them, like the link to write to their MP (#515). Where it asks for
+  their nights, it highlights that Tuesday night is really only for
+  people who can't get home after 5pm, and that its places are very
+  limited.
 - The "accommodation confirmed" email.
 - A field staff can put in an event message that gives each reader a
   link to confirm the hotel.
@@ -518,7 +521,10 @@ want our newsletter. We take their word for the tick. The site doesn't check the
 sign-ups.
 
 The second form asks for their accessibility needs, the nights they'll
-stay, and anyone they'd like to stay with. They must press a button
+stay, and anyone they'd like to stay with. Beside the nights it says
+that Tuesday night, after the lobby ends at 5pm, is really only for
+people who can't get home that evening, and has very limited places.
+They must press a button
 confirming they'll come before they can send it. This is from an early
 draft. The organisers have a finished version, which they'll share
 once the venue and hotel are settled. Phase 4 uses that.

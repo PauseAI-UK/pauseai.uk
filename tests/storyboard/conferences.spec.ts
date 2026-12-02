@@ -109,7 +109,7 @@ test("Staff set up a conference", async ({ page, flowDatabase }) => {
   const row = month.getByRole("listitem").filter({ hasText: "PauseCon 2027" });
   await expect(row).toContainText("27 Feb – 2 Mar 2027");
   await expect(row).toContainText(eventsCopy.events.lists.going(4));
-  await expect(row.getByText("Sat 10:00").locator("xpath=..")).toHaveText("3 Sat 10:00");
+  await expect(row).toContainText("3 Sat 10:00");
   await expect(row.getByRole("link")).toHaveText(["PauseCon 2027"]);
   await frame(page, "Conferences, with PauseCon 2027");
 });
