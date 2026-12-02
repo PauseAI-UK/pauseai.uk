@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { addStaffAccount, logInAsStaff } from "./login-steps";
 import { BASE, expect, frame, story, test } from "./fixtures";
-import { reload } from "./settle";
+import { openBubble, reload } from "./settle";
 import type { Section } from "./report/frames";
 import { accountsCopy } from "@/app/(staff)/staff/_components/accounts/copy";
 import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
@@ -64,7 +64,7 @@ test("Choosing what you're notified about", async ({ page, flowDatabase }) => {
   story(
     'The "i" beside a part\'s name lists the notifications in it. A blocked address is in both Campaigns and Mailings.',
   );
-  await page.getByRole("button", { name: copy.kindsName(categories.campaigns) }).click();
+  await openBubble(page.getByRole("button", { name: copy.kindsName(categories.campaigns) }));
   await expect(page.getByText(copy.kindsHeading(categories.campaigns))).toBeVisible();
   await frame(page, "What's in Campaigns");
   await page.keyboard.press("Escape");
@@ -86,12 +86,12 @@ test("Choosing what you're notified about", async ({ page, flowDatabase }) => {
 
 test("The last one on All can't leave it", async ({ page, flowDatabase }) => {
   story(
-    "The admin is the only one on All for technical things. On their own page they choose Only mine for them, and save. It's refused, as nobody would be notified about a failed job.",
+    "The admin is the only one on All for technical things. On their own page they choose None for them, and save. It's refused, as nobody would be notified about a failed job.",
   );
   colleagues(flowDatabase);
   await logInAsStaff(page, BASE, "admin@pauseai.uk", "/staff/me");
   const notifications = card(page);
-  await notifications.choose(categories.technical, copy.choices.own).click();
+  await notifications.choose(categories.technical, copy.choices.none).click();
   await notifications.save.click();
   await expect(page.getByText(accountsCopy.accounts.lastOnAll)).toBeVisible();
   await frame(page, "Refused, as the last one on All for technical things");

@@ -119,7 +119,8 @@ test("MPs' replies to check", async ({ page, request, flowDatabase }) => {
   );
   runSql(
     flowDatabase,
-    `INSERT INTO staff_accounts (email, added_by) VALUES ('jo@pauseai.uk', 'admin@pauseai.uk') ON CONFLICT DO NOTHING;
+    `INSERT INTO staff_accounts (email, permissions, added_by) VALUES ('jo@pauseai.uk', '{supporters}', 'admin@pauseai.uk')
+       ON CONFLICT DO NOTHING;
      INSERT INTO watchers (campaign_slug, email, why) VALUES ('regulate-letter-pm', 'jo@pauseai.uk', 'pressed watch')`,
   );
   await runQueue(request);

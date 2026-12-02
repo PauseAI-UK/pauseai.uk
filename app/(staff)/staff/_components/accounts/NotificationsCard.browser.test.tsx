@@ -133,6 +133,24 @@ describe("NotificationsCard", () => {
     ]);
   });
 
+  it("shows the choices the page sends it anew, as after a permission taken takes someone off All", async () => {
+    const card = (dealsWith: NotificationCategory[]) => (
+      <NotificationsCard
+        allowed={["mailings", "events"]}
+        dealsWith={dealsWith}
+        others={others}
+        notEmailed={[]}
+        of="jo@pauseai.uk"
+        save={action().fn}
+      />
+    );
+    const { rerender } = await render(card(["events"]));
+    await expect.element(choice("events", copy.choices.all)).toHaveAttribute("aria-checked", "true");
+    await rerender(card([]));
+    await expect.element(choice("events", copy.choices.none)).toHaveAttribute("aria-checked", "true");
+    await expect.element(saveButton()).toBeDisabled();
+  });
+
   it("says under Save that the change would leave a category with nobody on All, keeping the choices", async () => {
     await render(
       <NotificationsCard

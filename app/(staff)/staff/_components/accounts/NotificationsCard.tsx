@@ -18,6 +18,20 @@ import { emailCopy } from "../email/copy";
 import styles from "./NotificationsCard.module.css";
 import { accountsCopy } from "./copy";
 
+type Props = {
+  /** The categories their permissions let them be notified about all of. */
+  allowed: NotificationCategory[];
+  /** The categories they're notified about all of. */
+  dealsWith: NotificationCategory[];
+  /** Everyone else notified about all of each category. */
+  others: Record<NotificationCategory, string[]>;
+  /** The categories they asked not to be emailed about. */
+  notEmailed: NotificationCategory[];
+  /** The address of the staff member whose card it is, for an admin; none for your own. */
+  of?: string;
+  save: Action;
+};
+
 /**
  * Saves the card: done, or refused, as the account has gone since the page
  * loaded, or it would leave a category with nobody on All.
@@ -53,7 +67,7 @@ function PartName({ category }: { category: NotificationCategory }) {
  * means, then a table with a row for each category of notification, its
  * name with an "i" after it that lists what's in it (PartName). Each
  * row says whether they're notified about only their own of it (about
- * mailings, campaigns and broadcasts they watch, or their own Gmail; none, in a
+ * mailings, campaigns and broadcasts they watch; none, in a
  * category with nothing that can be) or all of it; who else gets all of
  * it; and whether it's emailed to them. On a phone, who else gets all is
  * under the category instead, and the choices fit, on a line of their own,
@@ -67,26 +81,13 @@ function PartName({ category }: { category: NotificationCategory }) {
  * whether it's emailed is said, not chosen, as that's theirs to choose; and
  * the form sends their address as "email".
  */
-export default function NotificationsCard({
-  allowed,
-  dealsWith,
-  others,
-  notEmailed,
-  of,
-  save,
-}: {
-  /** The categories their permissions let them be notified about all of. */
-  allowed: NotificationCategory[];
-  /** The categories they're notified about all of. */
-  dealsWith: NotificationCategory[];
-  /** Everyone else notified about all of each category. */
-  others: Record<NotificationCategory, string[]>;
-  /** The categories they asked not to be emailed about. */
-  notEmailed: NotificationCategory[];
-  /** The address of the staff member whose card it is, for an admin; none for your own. */
-  of?: string;
-  save: Action;
-}) {
+export default function NotificationsCard(props: Props) {
+  // Starts afresh whenever what's saved changes, as when a permission taken takes them off All.
+  return <Choices key={JSON.stringify([props.dealsWith, props.notEmailed])} {...props} />;
+}
+
+/** The card itself, its choices starting from what's saved. */
+function Choices({ allowed, dealsWith, others, notEmailed, of, save }: Props) {
   const copy = accountsCopy.notifications;
   const [all, setAll] = useState(dealsWith);
   const [quiet, setQuiet] = useState(notEmailed);
@@ -111,7 +112,6 @@ export default function NotificationsCard({
     <Card span={4} title={copy.title} id="notifications">
       <p className={styles.intro}>{of ? copy.introFor : copy.intro}</p>
       <ResultForm
-        key={JSON.stringify([dealsWith, notEmailed])}
         action={send}
         says={{ gone: accountsCopy.account.gone, last: accountsCopy.accounts.lastOnAll }}
         atTop={["gone"]}

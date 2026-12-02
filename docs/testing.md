@@ -1320,7 +1320,7 @@ that drives it or why nothing does.
   - an admin opening a colleague's page from Staff accounts, with where they're logged in and how the account was added, and logging them out everywhere.
 - `deals-with.spec.ts`: What you're notified about:
   - on your own page, the notifications in a part listed from the "i" beside its name, choosing All for a part of the site, and not to be emailed about another;
-  - the last one on All for a part refused when they choose Only mine;
+  - the last one on All for a part refused when they leave it;
   - an admin choosing All for a part on a colleague's page, and taking a permission from someone, which takes them off All for the parts it opened.
 - `collateral.spec.ts`: The collateral maker, one flow per studio: a single image from a calendar event, a campaign pack, a gallery; each to its downloads.
 - `consent.spec.ts`: Cookie consent remembered across pages, analytics switched off and on, never on the tools.
