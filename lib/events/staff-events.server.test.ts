@@ -129,6 +129,7 @@ describeWithDatabase("staff events", () => {
         url: "https://luma.com/evt-soon",
         startAt: new Date("2026-11-10T18:00:00.000Z"),
         city: "London",
+        locationType: null,
         tags: ["London"],
         removed: false,
         visibility: "public",

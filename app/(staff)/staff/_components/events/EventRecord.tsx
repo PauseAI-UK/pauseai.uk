@@ -14,8 +14,10 @@ import Empty from "../ui/Empty";
 import ExternalLink from "../ui/ExternalLink";
 import Grid, { Card } from "../ui/Grid";
 import StaffLink from "../ui/StaffLink";
-import { Doc, EventMarks, Hosts, Owner } from "./EventsTable";
+import { Doc, EventMarks, Hosts, Owner, Place } from "./EventsTable";
+import { lumaEditHref } from "@/lib/events/luma-links";
 import { eventsCopy } from "./copy";
+import tableStyles from "./EventsTable.module.css";
 
 const copy = eventsCopy.events;
 const words = eventsCopy.event;
@@ -64,8 +66,9 @@ function EventBand({
   return (
     <Band className={details.band} title={event.name} tag={<EventMarks event={event} />} corner={edit} aside={aside}>
       <BandFact label={copy.columns.when}>{staffTime(event.startAt)}</BandFact>
-      <BandFact label={copy.columns.place}>{event.city ?? copy.online}</BandFact>
-      <BandFact label={copy.columns.tags}>{event.tags.join(", ")}</BandFact>
+      <BandFact label={copy.columns.place}>
+        <Place event={event} needed={ownerNeeded(event, now)} />
+      </BandFact>
       <BandFact label={copy.owner}>
         <Owner owner={event.owner} needed={ownerNeeded(event, now)} />
       </BandFact>
@@ -74,7 +77,10 @@ function EventBand({
       </BandFact>
       <BandFact label={copy.columns.hosts}>{event.hosts.length > 0 && <Hosts hosts={event.hosts} />}</BandFact>
       <BandFact label={words.luma}>
-        <ExternalLink href={event.url}>{words.lumaLink}</ExternalLink>
+        <span className={tableStyles.inline}>
+          <ExternalLink href={event.url}>{words.lumaLink}</ExternalLink>
+          <ExternalLink href={lumaEditHref(event.id)}>{copy.editOnLuma}</ExternalLink>
+        </span>
       </BandFact>
     </Band>
   );

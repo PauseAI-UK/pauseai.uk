@@ -25,11 +25,16 @@ export const ONLINE_TAG = "Online";
 export const BIG_EVENTS_TAG = "Big events";
 const NOT_PLACES = [ONLINE_TAG, BIG_EVENTS_TAG];
 
+/** Whether a tag is a place: a local group's. */
+export function isPlaceTag(tag: string): boolean {
+  return !NOT_PLACES.includes(tag);
+}
+
 /** An event as Luma gives it, for telling which tags it should have. */
 export type EventToTag = { name: string; city: string | null; region: string | null; locationType: string };
 
 /** Whether `phrase` is in `text` as whole words, whatever the case. */
-function says(text: string, phrase: string): boolean {
+export function says(text: string, phrase: string): boolean {
   const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}($|[^\\p{L}\\p{N}])`, "iu").test(text);
 }
@@ -40,7 +45,7 @@ function placeTags(text: string, tags: readonly string[]): string[] {
 }
 
 /** How an event is held: online, on a call or saying so in its name; in person; or, with nothing to go on, unknown. */
-function heldHow(event: EventToTag): "online" | "in-person" | "unknown" {
+export function heldHow(event: Pick<EventToTag, "name" | "city" | "locationType">): "online" | "in-person" | "unknown" {
   if (event.city || event.locationType === "offline") return "in-person";
   if (event.locationType !== "unknown" || says(event.name, "online")) return "online";
   return "unknown";
@@ -53,7 +58,7 @@ function heldHow(event: EventToTag): "online" | "in-person" | "unknown" {
  * place tag of a local group's call if its name says.
  */
 export function tagsForEvent(event: EventToTag, tags: readonly string[]): string[] | null {
-  const places = tags.filter((tag) => !NOT_PLACES.includes(tag));
+  const places = tags.filter(isPlaceTag);
   const found = new Set([event.name, event.city ?? "", event.region ?? ""].flatMap((text) => placeTags(text, places)));
   const how = heldHow(event);
   if (found.size > 1 || how === "unknown") return null;

@@ -18,6 +18,8 @@ const event = (id: string, more: Partial<SearchedEvent>): SearchedEvent => ({
   url: `https://luma.com/${id}`,
   startAt: new Date("2026-11-21T13:00:00.000Z"),
   city: "London",
+  // Online when it has no city.
+  locationType: more.city === null ? "meet" : "offline",
   tags: ["Big events", "London"],
   removed: false,
   visibility: "public",

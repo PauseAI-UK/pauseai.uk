@@ -37,9 +37,9 @@ export const eventsCopy = {
     noneFound: "No events match.",
     // Under it, when a search finds none, but would among those taken off Luma, linked to them.
     removedMatches: (n: number) => `${count(n, "match", "matches")} found for events taken off Luma`,
-    // The table's headings; the owner's and Google Doc's are `owner` and `doc` below. Going is how many registered
+    // The table's headings; the owner's and Google Doc's are `owner` and `doc` below. Place is where it is, from its city and its Luma tags. Going is how many registered
     // and were approved. Hosts are its hosts on Luma, for staff who see supporters.
-    columns: { when: "When", name: "Event", tags: "Tags", place: "Place", going: "Going", hosts: "Hosts" },
+    columns: { when: "When", name: "Event", place: "Place", going: "Going", hosts: "Hosts" },
     // The list's search box, and its filters but Owner's: each Luma tag; each city, and Online; and taken off Luma
     // (`removed`), which finds only those, as they're left out otherwise.
     filters: {
@@ -52,6 +52,12 @@ export const eventsCopy = {
     },
     // Where an event online is, in the Place column and filter.
     online: "Online",
+    // In the Place column: its city, or Online, and the local group's tag the city doesn't name.
+    placeWithGroups: (place: string, groups: string) => `${place} (${groups})`,
+    // An event with no tag on Luma, in the Place column: in red, with a warning, on one coming up, as for no owner.
+    noTag: "No tag",
+    // The link to change an event on Luma, its tags and place among the rest: on its page, and in its Edit bubble.
+    editOnLuma: "⁂ Edit on Luma",
     // An event gone from our Luma calendar, kept for its history.
     removed: "Taken off Luma",
     // An event not open to everyone on Luma: one only the calendar's members see, and one only those invited or

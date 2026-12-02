@@ -13,7 +13,7 @@ import { among } from "@/lib/list-params";
 import type { EventsSearch } from "@/lib/events/list-search";
 import AlertIcon from "../ui/AlertIcon";
 import { EventEdit, EventsEditing, type SaveEvent } from "./EventEdit";
-import EventsTable, { eventHref, EventMarks, Missing } from "./EventsTable";
+import EventsTable, { eventHref, EventMarks, Missing, Place } from "./EventsTable";
 import Empty from "../ui/Empty";
 import ExternalLink from "../ui/ExternalLink";
 import Grid, { Card, Column } from "../ui/Grid";
@@ -42,7 +42,7 @@ function Detail({
   list: string;
   needed: boolean;
 }) {
-  if (grouping === "owner") return <span>{event.tags.join(", ") || event.city || copy.online}</span>;
+  if (grouping === "owner") return <Place event={event} needed={needed} />;
   const others = event.tags.filter((tag) => tag !== list);
   return (
     <>

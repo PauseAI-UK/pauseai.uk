@@ -9,7 +9,9 @@ import type { EventSaved } from "@/lib/events/staff-events.server";
 import type { FormResult } from "@/lib/form-result";
 import { GOOGLE_DOC_PATTERN } from "@/lib/staff-forms";
 import Bubble from "@/components/ui/Bubble";
+import ExternalLink from "../ui/ExternalLink";
 import Notice from "../ui/Notice";
+import { lumaEditHref } from "@/lib/events/luma-links";
 import { Refusal, ResultForm } from "../ui/ResultForm";
 import styles from "./EventsTable.module.css";
 import { eventsCopy } from "./copy";
@@ -138,6 +140,7 @@ export function EventEdit({
           </Button>
         </span>
         <Refusal />
+        <ExternalLink href={lumaEditHref(event.id)}>{copy.editOnLuma}</ExternalLink>
       </ResultForm>
     </Bubble>
   );
