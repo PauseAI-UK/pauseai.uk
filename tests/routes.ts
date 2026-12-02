@@ -34,6 +34,9 @@ export const DYNAMIC_EXAMPLES: Record<string, string> = {
   "/staff/campaigns/[slug]/letter": "/staff/campaigns/support-sobel-bill/letter",
   // Jo's campaign, made on the staff site (tests/fixtures/staff-data.sql).
   "/staff/campaigns/[slug]/edit": "/staff/campaigns/ban-superintelligence/edit",
+  // Jo's conference (tests/fixtures/staff-data.sql).
+  "/staff/conferences/[slug]": "/staff/conferences/pausecon-2027",
+  "/staff/conferences/[slug]/edit": "/staff/conferences/pausecon-2027/edit",
   "/staff/one-off/[id]": "/staff/one-off/1",
   // The Postgres error in a staff page (tests/fixtures/staff-data.sql).
   "/staff/errors/[id]": "/staff/errors/1",

@@ -197,52 +197,10 @@ available as a condition inside a broadcast (#536).
 
 ## The tables
 
-The plan adds three tables.
-
-### `conferences`
-
-One row is one conference.
-
-```sql
-CREATE TABLE conferences (
-  id bigserial PRIMARY KEY,
-  -- Used in its web addresses, such as /staff/conferences/pausecon-2027. Never changes.
-  slug text NOT NULL UNIQUE,
-  name text NOT NULL,
-  -- The nights people can ask to stay. Empty if the conference offers no beds.
-  nights date[] NOT NULL DEFAULT '{}',
-  created_by text NOT NULL REFERENCES staff_accounts (email),
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-```
-
-| id  | slug          | name          | nights                               |
-| --- | ------------- | ------------- | ------------------------------------ |
-| 1   | pausecon-2027 | PauseCon 2027 | 26, 27 and 28 Feb, 1 and 2 Mar 2027 |
-
-### `conference_events`
-
-One row says that one Luma event belongs to one conference.
-
-```sql
-CREATE TABLE conference_events (
-  conference_id bigint NOT NULL REFERENCES conferences ON DELETE CASCADE,
-  luma_event_id text NOT NULL REFERENCES luma_events,
-  PRIMARY KEY (conference_id, luma_event_id)
-);
-```
-
-| conference_id | luma_event_id |
-| ------------- | ------------- |
-| 1             | evt-saturday  |
-| 1             | evt-sunday    |
-| 1             | evt-panel     |
-| 1             | evt-monday    |
-| 1             | evt-lobby     |
-
-The table holds nothing else about the event. The event's name, date,
-place, visibility and whether it requires approval are already in
-`luma_events`, which the Luma import fills.
+Two tables are there already: `conferences`, a row for each conference,
+with its slug, name and nights, and `conference_events`, a row for each
+Luma event that belongs to one (`docs/domain-concepts.md`,
+"Conferences"). The plan adds one more.
 
 ### `conference_signups`
 
@@ -258,7 +216,8 @@ CREATE TABLE conference_signups (
   answers jsonb NOT NULL DEFAULT '[]',
   -- Empty if they didn't ask for a bed.
   bed text CHECK (bed IN ('waiting', 'approved', 'declined')),
-  bed_decided_by text REFERENCES staff_accounts (email),
+  -- A staff address, kept as text, as conferences.created_by is, so removing the account leaves the decision.
+  bed_decided_by text,
   bed_decided_at timestamptz,
   -- The nights they chose on the second form. Empty until they send it.
   nights date[],
@@ -338,17 +297,18 @@ person was actually asked.
 **Changes by staff.** Each decision, and each change staff make to a
 sign-up, is recorded in the audit log.
 
-**Other tables.** `watchers` and `notifications` each gain a
-`conference_id` column, so staff can watch a conference and be
-notified about it.
+**Other tables.** `notifications` gains a `conference_id` column, as
+`watchers` has, so staff who watch a conference are notified about it.
 
 ## Phases
 
 Each phase is one pull request, and each needs the one before it, so
-they're built one after another. Phases 1 and 2 must be live when
-sign-ups open at the end of December. Phase 3 should follow within two
-weeks, and phase 4 by mid-January, before we book beds. Until phase 4,
-nobody's bed can be approved.
+they're built one after another. Phase 1 is done: staff can set up
+PauseCon 2027, see its five events on one page, watch it, and write to
+everyone going. Phase 2 must be live when sign-ups open at the end of
+December. Phase 3 should follow within two weeks, and phase 4 by
+mid-January, before we book beds. Until phase 4, nobody's bed can be
+approved.
 
 The Luma import already brings in private events and whether each
 requires approval. The shared code for registering on Luma from a form
@@ -361,17 +321,6 @@ Luma blocks for a whole minute once it's over its limit of 200
 requests, so a retry helps only near the end of a block. The page
 after sending, with its link to each day that didn't register, is what
 covers the rest.
-
-### Phase 1: conferences
-
-- The `conferences` and `conference_events` tables.
-- The Conferences page, the New conference form, and a conference's
-  page showing its events and how many people are going to each.
-- The button that starts an event message to everyone going.
-- Watching a conference.
-
-After this phase, staff can set up PauseCon 2027 and see its five
-events on one page.
 
 ### Phase 2: signing up
 
@@ -468,8 +417,6 @@ flows.
 
 | Phase | Flow                             | What it shows                                                                                         |
 | ----- | -------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| 1     | Staff set up a conference        | The New conference form, with its slug, nights and events, and the conference's page afterwards      |
-| 1     | Writing to everyone going        | The button on the conference's page, and the event message it starts                                  |
 | 2     | Signing up for one day           | Ali's form, the page after sending, and Ali on the conference's page                                  |
 | 2     | Luma doesn't take a day          | The page after sending, with the day that didn't register and its link to Luma                       |
 | 2     | Asking for the panel and a bed   | Jane's form with its extra questions, the page after sending, and Jane's sign-up on a supporter's page |

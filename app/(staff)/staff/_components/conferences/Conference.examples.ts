@@ -33,7 +33,7 @@ const event = (id: string, name: string, startAt: string, more: Partial<Conferen
   ...more,
 });
 
-export const exampleConferenceEvents: ConferenceEvent[] = [
+const exampleConferenceEvents: ConferenceEvent[] = [
   event("evt-saturday", "PauseCon: training and canvassing", "2027-02-27T10:00:00.000Z", { going: 212 }),
   event("evt-sunday", "PauseCon: talks and workshops", "2027-02-28T10:00:00.000Z", { going: 240 }),
   event("evt-panel", "PauseCon: special guest panel", "2027-02-28T18:30:00.000Z", {

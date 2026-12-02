@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Actions from "@/components/ui/Actions";
 import { Checkbox } from "@/components/ui/Controls";
 import { Field, FieldSet, Hint } from "@/components/ui/Field";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -116,9 +117,11 @@ export default function ConferenceForm({
             </FieldSet>
             <Hint>{copy.nightsHint}</Hint>
           </div>
-          <SubmitButton variant="primary" fit>
-            {copy.save}
-          </SubmitButton>
+          <Actions>
+            <SubmitButton variant="primary" fit>
+              {copy.save}
+            </SubmitButton>
+          </Actions>
           <Refusal />
         </ResultForm>
       </Card>
