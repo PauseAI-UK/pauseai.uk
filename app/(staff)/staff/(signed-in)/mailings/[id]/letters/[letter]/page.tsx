@@ -11,11 +11,8 @@ import FindInGmail from "../../../../../_components/letters/FindInGmail";
 import { letterTitle } from "../../../../../_components/letters/LetterHistory";
 import LetterView from "../../../../../_components/letters/LetterView";
 import MailingReplyThread from "../../../../../_components/mailings/MailingReplyThread";
-import {
-  answerLetterReplyNow,
-  nothingToDoNow,
-  setAskStatusOnMailing,
-} from "../../../../../_components/mailings/actions";
+import { answerLetterReplyNow, nothingToDoNow } from "../../../../../_components/mailings/actions";
+import { setAnswerAndCount } from "../../../../../_components/campaigns/actions";
 import Page from "../../../../../_components/ui/Page";
 import AskRow, { AskRows } from "../../../../../_components/politicians/AskRow";
 import { lettersCopy } from "../../../../../_components/letters/copy";
@@ -63,7 +60,7 @@ export default async function MailingLetterPage({ params }: Params) {
         asks={asks}
         answer={(ask) => (
           <AskRows>
-            <AskRow politician={politician} ask={ask} setStatus={setAskStatusOnMailing} />
+            <AskRow politician={politician} ask={ask} setStatus={setAnswerAndCount} />
           </AskRows>
         )}
       >
@@ -74,7 +71,7 @@ export default async function MailingLetterPage({ params }: Params) {
           asked={{
             politician,
             ask: asks.find((one) => one.slug === letter.mailingAsk),
-            setStatus: setAskStatusOnMailing,
+            setStatus: setAnswerAndCount,
           }}
           deal={nothingToDoNow}
           answer={answerLetterReplyNow}

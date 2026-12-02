@@ -218,11 +218,3 @@ export async function dealWithReply(replyId: number, decision: ReplyDecision, by
   await offCalendarAfter(recorded);
   return waiting;
 }
-
-/** How many replies wait for staff, for the staff home. */
-export async function repliesWaiting(): Promise<number> {
-  const [{ n }] = await query<{ n: number }>(
-    "SELECT count(*)::int AS n FROM broadcast_replies WHERE outcome IS NULL AND NOT automatic",
-  );
-  return n;
-}

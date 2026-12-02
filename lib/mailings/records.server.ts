@@ -2,7 +2,8 @@ import "server-only";
 import { ARRIVED, MAILING_FAILED, statusIn } from "@/lib/letters/status";
 import {
   LETTER_STATES,
-  letterStateSql,
+  MAILING_ANSWERED,
+  MAILING_LETTER_STATE,
   MAILING_TO_CHECK,
   type CountedLetterState,
   type SkipReason,
@@ -93,14 +94,6 @@ export type MailingRecipient = {
 export const RECIPIENT_TABS = ["all", ...LETTER_STATES] as const;
 export type RecipientTab = (typeof RECIPIENT_TABS)[number];
 
-/** Whether the politician of the letter `l` has answered the ask `ask`, an SQL expression. */
-const answeredAsk = (ask: string) =>
-  `EXISTS (SELECT 1 FROM ask_statuses st
-    WHERE st.notable_person_id = l.notable_person_id AND st.ask = ${ask} AND ${answerSql("st.status")})`;
-
-/** A mailing's letter's state (letterStateSql), its mailing `m`. */
-const LETTER_STATE = letterStateSql(answeredAsk("m.ask"), MAILING_TO_CHECK);
-
 /** A mailing with a page of its recipients in a tab, of `recipientsTotal`, on `pages` pages of `pageSize`. */
 export type Mailing = MailingSummary & {
   tab: RecipientTab;
@@ -122,11 +115,11 @@ const SELECT_MAILINGS = `
     count(l.id)::int AS "to",
     count(l.id) FILTER (WHERE ${statusIn("l.status", ARRIVED)})::int AS sent,
     count(l.id) FILTER (WHERE ${statusIn("l.status", MAILING_FAILED)})::int AS failed,
-    count(l.id) FILTER (WHERE ${answeredAsk("m.ask")})::int AS answered,
+    count(l.id) FILTER (WHERE ${MAILING_ANSWERED})::int AS answered,
     json_build_object(${LETTER_STATES.map((one) => `'${one}', count(l.id) FILTER (WHERE ls.state = '${one}')`).join(", ")}) AS states
   FROM mailings m LEFT JOIN asks a ON a.slug = m.ask
     LEFT JOIN letters_from_pauseai p ON p.mailing_id = m.id LEFT JOIN letters l ON l.id = p.id
-    LEFT JOIN LATERAL (SELECT ${LETTER_STATE} AS state) ls ON true`;
+    LEFT JOIN LATERAL (SELECT ${MAILING_LETTER_STATE} AS state) ls ON true`;
 
 /** Every mailing to politicians but the drafts, newest first, those not yet sent at the top. */
 export async function listMailings(): Promise<MailingSummary[]> {
@@ -217,7 +210,7 @@ export async function getMailing(id: number, page = 1, tab: RecipientTab = "all"
   if (!mailing) return undefined;
   const from = `FROM letters_from_pauseai p JOIN letters l USING (id) JOIN notable_people n ON n.id = l.notable_person_id
     JOIN mailings m ON m.id = p.mailing_id LEFT JOIN politicians seat ON seat.id = n.id
-    WHERE p.mailing_id = $1 AND ${tab === "all" ? "true" : `(${LETTER_STATE}) = '${tab}'`}`;
+    WHERE p.mailing_id = $1 AND ${tab === "all" ? "true" : `(${MAILING_LETTER_STATE}) = '${tab}'`}`;
   const [recipients, [{ total }]] = await Promise.all([
     query<MailingRecipient>(
       `SELECT l.id::int AS "letterId", n.id::int AS "politicianId", n.name, coalesce(seat.is_test, false) AS "isTest", seat.constituency, seat.party, l.status, l.sent_at AS "sentAt",

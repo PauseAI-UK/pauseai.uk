@@ -13,6 +13,7 @@ import {
   publishCampaignLetter,
   saveCampaign,
   saveCampaignLetter,
+  setAnswerAndCount,
   setAskStatusOnCampaign,
   watchCampaignNow,
 } from "./actions";
@@ -54,6 +55,7 @@ describeWithDatabase("the campaign pages' Server Actions", () => {
       () => saveCampaignLetter(1, 1, { subject: "x" }),
       () => publishCampaignLetter("support-sobel-bill", 1, 1),
       () => discardCampaignLetter("support-sobel-bill", form({ id: "1" })),
+      () => setAnswerAndCount(form({})),
     ]) {
       expect(await expectRedirect(attempt)).toBe("/staff/login");
     }
@@ -243,5 +245,41 @@ describeWithDatabase("a campaign's replies to check", () => {
     expect(await setAskStatusOnCampaign(form({ ...answer, note: "A party template" }))).toEqual({ ok: true });
     expect(await open()).toEqual([]);
     expect(revalidatePath).toHaveBeenCalledWith("/staff/campaigns", "layout");
+  });
+
+  it("sets an answer from a politician's page or a mailing's letter, for any staff member, counting the replies waiting again at once: a campaign's and a mailing's it deals with end; refuses one without a note", async () => {
+    await query("UPDATE staff_accounts SET permissions = '{}' WHERE email = $1", [JO]);
+    const { politician } = await replied();
+    const [{ mailing }] = await query<{ mailing: number }>(
+      `INSERT INTO mailings (title, audience, channel, filter, created_by, state, ask)
+       VALUES ('Frontier', 'politicians', 'email', '{}', 'jo@pauseai.uk', 'sent', 'frontier-ai-letter')
+       RETURNING id::int AS mailing`,
+    );
+    const [{ letter }] = await query<{ letter: number }>(
+      `INSERT INTO letters (kind, notable_person_id, status, sent_at) VALUES ('pauseai', $1, 'sent', now())
+       RETURNING id::int AS letter`,
+      [politician],
+    );
+    await query("INSERT INTO letters_from_pauseai (id, mailing_id) VALUES ($1, $2)", [letter, mailing]);
+    await query(
+      `INSERT INTO letter_replies (letter_id, account, from_address, at, from_us, blob_key, size)
+       VALUES ($1, 'policy@pauseai.uk', 'office@parliament.uk', now() - interval '1 hour', false, 'm', 1)`,
+      [letter],
+    );
+    // Counted by the sweep or a read of Gmail.
+    await query(
+      `INSERT INTO notifications (kind, campaign_slug, mailing_id, facts) VALUES
+         ('campaign-replies', 'regulate-letter-pm', NULL, '{"replies": 1}'), ('mailing-replies', NULL, $1, '{"replies": 1}')`,
+      [mailing],
+    );
+    const answer = { politicianId: String(politician), ask: "frontier-ai-letter", status: "other" };
+    expect(await setAnswerAndCount(form({ ...answer, note: " " }))).toEqual({ ok: false, reason: "blank" });
+    expect(await open()).toHaveLength(2);
+    expect(revalidatePath).not.toHaveBeenCalledWith("/staff/campaigns", "layout");
+    expect(await setAnswerAndCount(form({ ...answer, note: "A party template" }))).toEqual({ ok: true });
+    expect(await open()).toEqual([]);
+    expect(revalidatePath).toHaveBeenCalledWith("/staff/campaigns", "layout");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff/letters", "layout");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff/mailings", "layout");
   });
 });

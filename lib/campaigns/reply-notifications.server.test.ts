@@ -68,8 +68,15 @@ describeWithDatabase("campaign replies", () => {
       // Nobody watches the other, so it goes to the admin alone, on All for campaigns.
       expect.objectContaining({ To: ADMIN }),
     ]);
-    // Another reply counts, with no second email; the sidebar counts each reply.
+    // A second reply on the same letter is still one letter to check, as its tab counts; another letter makes two,
+    // with no second email. The sidebar counts each letter.
     await reply(sobel, "s2", "1 hour");
+    await countCampaignReplies(undefined);
+    expect(await open()).toEqual([
+      { campaign: "regulate-letter-pm", replies: 1 },
+      { campaign: "support-sobel-bill", replies: 1 },
+    ]);
+    await reply(await letterIn("support-sobel-bill", "Cat Cole MP"), "c1", "1 hour");
     await countCampaignReplies(undefined);
     expect(await open()).toEqual([
       { campaign: "regulate-letter-pm", replies: 1 },

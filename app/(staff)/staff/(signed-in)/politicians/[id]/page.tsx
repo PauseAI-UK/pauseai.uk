@@ -11,16 +11,11 @@ import { rowId } from "@/lib/list-params";
 import { politicianAliases } from "@/lib/politicians/aliases.server";
 import { addNoteNow, deleteNoteNow, editNoteNow } from "../../../_components/notes/actions";
 import { unblockAddress } from "../../../_components/oversight/actions";
-import {
-  addAliasNow,
-  editPoliticianNow,
-  removeAliasNow,
-  setAskStatus,
-  setMarkNow,
-} from "../../../_components/politicians/actions";
+import { addAliasNow, editPoliticianNow, removeAliasNow, setMarkNow } from "../../../_components/politicians/actions";
 import { politicianOneOffs } from "@/lib/letters/one-off-emails.server";
 import { politicianMessages } from "@/lib/politicians/correspondence.server";
 import PoliticianDetails from "../../../_components/politicians/PoliticianDetails";
+import { setAnswerAndCount } from "../../../_components/campaigns/actions";
 import Page from "../../../_components/ui/Page";
 
 type Params = { params: Promise<{ id: string }> };
@@ -55,7 +50,7 @@ export default async function PoliticianPage({
       <PoliticianDetails
         politician={politician}
         asks={asks}
-        setStatus={setAskStatus}
+        setStatus={setAnswerAndCount}
         block={block}
         unblock={unblockAddress}
         letters={letters}

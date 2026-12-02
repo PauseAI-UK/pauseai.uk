@@ -57,8 +57,14 @@ describeWithDatabase("broadcast replies", () => {
     await countBroadcastReplies(undefined);
     expect(await open()).toEqual([]);
     await reply(news.copy, "g3", false, null);
+    // Two replies from one person are one person to check, as the broadcast's tab counts them; someone else is another.
     await reply(march.copy, "g4", false, null);
     await reply(march.copy, "g5", false, null);
+    const [{ other }] = await query<{ other: number }>(
+      "INSERT INTO broadcast_messages (mailing_id, status) VALUES ($1, 'sent') RETURNING id::int AS other",
+      [march.mailing],
+    );
+    await reply(other, "g6", false, null);
     await countBroadcastReplies(undefined);
     expect(await open()).toEqual([
       { mailing: news.mailing, replies: 1 },

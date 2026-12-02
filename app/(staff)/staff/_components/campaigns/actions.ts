@@ -154,18 +154,28 @@ export async function nothingToDoOnCampaign(form: FormData): Promise<FormResult<
 }
 
 /**
- * Set answer, under a politician's reply on a campaign's letter's page, or
- * the ask's form beside it: sets their answer to the campaign's ask as
- * their page does, then counts the replies waiting again, a campaign's and
- * a mailing's, as an answer set deals with every reply of theirs to a
- * letter with that ask.
+ * The answer box, on a politician's page and a mailing's letter's: sets
+ * their answer to an ask as setAskStatus does, then counts the replies
+ * waiting again, a campaign's and a mailing's, as an answer deals with every
+ * reply of theirs to a letter with that ask. Here, as campaigns is the
+ * feature that uses both the others.
  */
-export async function setAskStatusOnCampaign(form: FormData): Promise<FormResult<"blank">> {
-  await requireStaff("supporters");
+export async function setAnswerAndCount(form: FormData): Promise<FormResult<"blank">> {
+  await requireStaff();
   const result = await setAskStatus(form);
   if (!result.ok) return result;
   await countLetterReplies();
   revalidatePath("/staff/campaigns", "layout");
   revalidatePath("/staff/letters", "layout");
   return result;
+}
+
+/**
+ * Set answer, under a politician's reply on a campaign's letter's page, or
+ * the ask's form beside it: sets their answer to the campaign's ask as
+ * setAnswerAndCount does, for those with the supporters permission.
+ */
+export async function setAskStatusOnCampaign(form: FormData): Promise<FormResult<"blank">> {
+  await requireStaff("supporters");
+  return setAnswerAndCount(form);
 }

@@ -424,7 +424,7 @@ const OPEN_FOR = `SELECT n.kind, n.facts,
 /**
  * How many things wait on each page, for the sidebar: `email`'s, and
  * everyone else's. A notification counts as many as its kind's count
- * says, 2 replies as 2, or else one.
+ * says, 2 letters with replies to check as 2, or else one.
  */
 export async function waitingByPage(email: string): Promise<Partial<Record<NotificationPage, Waiting>>> {
   const rows = await query<{ page: NotificationPage; yours: number; others: number }>(
@@ -451,7 +451,7 @@ export type NotificationStrip = Omit<NotificationWords, "extra"> & {
   tone: NotificationKind["tone"];
   /** Whether it's the viewer's. */
   yours: boolean;
-  /** How many things it counts, as the sidebar does: 2 replies as 2, or else one. */
+  /** How many things it counts, as the sidebar does: 2 letters with replies to check as 2, or else one. */
   count: number;
   /** Those it's for, the viewer first, then who started watching first. */
   people: ForWhom[];

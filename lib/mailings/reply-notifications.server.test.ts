@@ -76,8 +76,21 @@ describeWithDatabase("mailing replies", () => {
       }),
       expect.objectContaining({ Subject: `${words.title("Debate")} (1)` }),
     ]);
-    // Another reply counts, with no second email; the sidebar counts each reply.
+    // A second reply on the same letter is still one letter to check, as its tab counts; another letter makes two,
+    // with no second email. The sidebar counts each letter.
     await reply(debate.letter, "g5", "1 hour");
+    await countMailingReplies(undefined);
+    expect(await open()).toEqual([
+      { mailing: edinburgh.mailing, replies: 1 },
+      { mailing: debate.mailing, replies: 1 },
+    ]);
+    const another = await addTestPolitician({ name: "Debate Two MP", airtableId: "recDebateTwo", email: null });
+    const [{ id: second }] = await query<{ id: number }>(
+      "INSERT INTO letters (kind, notable_person_id, status, sent_at) VALUES ('pauseai', $1, 'sent', now()) RETURNING id::int AS id",
+      [another],
+    );
+    await query("INSERT INTO letters_from_pauseai (id, mailing_id) VALUES ($1, $2)", [second, debate.mailing]);
+    await reply(second, "g7", "1 hour");
     await countMailingReplies(undefined);
     expect(await open()).toEqual([
       { mailing: edinburgh.mailing, replies: 1 },
