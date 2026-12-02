@@ -5,6 +5,7 @@ import { vi } from "vitest";
 import { server } from "./fixtures/msw";
 import { query } from "@/lib/server/db.server";
 import { NOTIFICATION_CATEGORIES } from "@/lib/email/notification-kinds";
+import { emailCopy } from "@/lib/email/copy";
 
 /**
  * The account every database starts with, an admin, which a test's database
@@ -12,6 +13,10 @@ import { NOTIFICATION_CATEGORIES } from "@/lib/email/notification-kinds";
  * every category, as the migration puts it, so every notification is its.
  */
 export const ADMIN = "admin@pauseai.uk";
+
+/** A notification email's text, `body` with the footer every one ends with, on the site notifications() sets. */
+export const footed = (body: string) =>
+  [body, "", "-- ", emailCopy.notificationFooter("https://pauseai.uk/staff/me#notifications")].join("\n");
 
 /** An email's To line to `staff`, in the order notify() sends them: by address. */
 export const toStaff = (...staff: string[]) => [...staff].sort().join(", ");

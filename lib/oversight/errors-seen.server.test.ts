@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { ADMIN, notifications } from "@/tests/notifications";
+import { ADMIN, footed, notifications } from "@/tests/notifications";
 import { query } from "@/lib/server/db.server";
 import {
   BROWSER_EMAILS_AN_HOUR,
@@ -30,7 +30,7 @@ const notice = copy.notification;
 
 /** An error's email, as its notification makes it: the line saying what it is, then where and what, then the link. */
 const body = (detail: string, extra: string[], link: string) =>
-  [detail, "", ...extra, "", `${notice.action}: ${link}`].join("\n");
+  footed([detail, "", ...extra, "", `${notice.action}: ${link}`].join("\n"));
 
 /** The open notifications of errors, each by its error's words and the times since its last email. */
 const open = () =>

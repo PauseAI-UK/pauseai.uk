@@ -139,7 +139,8 @@ async function wordsOf(
  * A notification's email: its title as the subject, with how many things
  * it counts after it for a kind that counts them, as a strip's pill says;
  * then its detail, any extra lines, and its link, labelled, to the site
- * `request` came to.
+ * `request` came to; and at its foot, under a signature's "-- ", a link to
+ * where you change what you're emailed about.
  */
 function emailOf(
   words: NotificationWords,
@@ -150,7 +151,15 @@ function emailOf(
   const extra = words.extra?.length ? ["", ...words.extra] : [];
   return {
     subject: count === undefined ? words.title : emailCopy.notificationCount(words.title, count),
-    text: [words.detail, ...extra, "", `${words.action}: ${link}`].join("\n"),
+    text: [
+      words.detail,
+      ...extra,
+      "",
+      `${words.action}: ${link}`,
+      "",
+      "-- ",
+      emailCopy.notificationFooter(staffLink("/staff/me#notifications", request)),
+    ].join("\n"),
   };
 }
 

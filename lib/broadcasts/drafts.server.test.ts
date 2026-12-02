@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
-import { addAdmin } from "@/tests/notifications";
+import { addAdmin, footed } from "@/tests/notifications";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
@@ -70,7 +70,7 @@ const FUTURE = new Date("2099-01-01T09:18:00.000Z");
 const SAID = toText(letterFor(EVENT_WORDS, FIELDS_AS_WORDS));
 /** A notification's email text, as emailOf makes it: its detail, its extra lines, then its button's words and link. */
 const emailText = (detail: string, extra: string[], action: string, path: string) =>
-  [detail, "", ...extra, "", `${action}: https://pauseai.uk${path}`].join("\n");
+  footed([detail, "", ...extra, "", `${action}: https://pauseai.uk${path}`].join("\n"));
 const EMAIL_FILTER = { contact: "email:events:yes" };
 const TEXT_FILTER = { contact: "text:events:yes" };
 const PLACE = { name: "Parliament Square", address: "London SW1P 3JX", latitude: 51.5, longitude: -0.127 };

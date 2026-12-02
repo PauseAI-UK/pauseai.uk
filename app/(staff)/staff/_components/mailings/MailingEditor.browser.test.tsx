@@ -369,6 +369,8 @@ describe("MailingEditor", () => {
     expect(onChange).not.toHaveBeenCalled();
     await userEvent.keyboard("{Enter}");
     expect(last(onChange).content![0].content).toEqual([text("Dear "), field("name")]);
+    // Tiptap focuses the editor a frame after the field goes in, which would take a later focus back from the lozenge.
+    await expect.element(editor()).toHaveFocus();
     name.focus();
     await userEvent.keyboard(" ");
     expect(last(onChange).content![0].content).toEqual([text("Dear "), field("name"), field("name")]);
