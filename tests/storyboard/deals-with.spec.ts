@@ -6,6 +6,7 @@ import { reload } from "./settle";
 import type { Section } from "./report/frames";
 import { accountsCopy } from "@/app/(staff)/staff/_components/accounts/copy";
 import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
+import { staffVocabulary } from "@/lib/staff-vocabulary";
 
 export const section: Section = { name: "What you're notified about", part: "Staff pages", order: 141 };
 
@@ -108,7 +109,10 @@ test("An admin sets who's notified about what", async ({ page, flowDatabase }) =
   story(
     "Back on the list, they open Jo's page and untick her supporters permission. She couldn't open the pages of broadcasts or supporters any more, so she's taken off All for them; the admin is still on All for both.",
   );
-  await page.getByRole("link", { name: accountsCopy.accounts.title }).click();
+  await page
+    .getByRole("navigation", { name: staffVocabulary.breadcrumb })
+    .getByRole("link", { name: accountsCopy.accounts.title })
+    .click();
   await page.getByRole("link", { name: "jo@pauseai.uk" }).click();
   const permissions = page.getByRole("region", { name: accountsCopy.account.permissionsTitle });
   await permissions.getByRole("checkbox", { name: accountsCopy.accounts.names.supporters, exact: true }).uncheck();
