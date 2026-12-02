@@ -123,9 +123,9 @@ export const emailCopy = {
   // strip's pill says it on the page (notify.server.ts).
   notificationCount: (title: string, count: number) => `${title} (${count})`,
   // The line at the foot of every notification email, under a signature's "-- ", linking to the Notifications table
-  // on your own account's page (notify.server.ts). One email goes to everyone it's for, so it can't say why it came
-  // to you.
-  notificationFooter: (link: string) => `Change what you're emailed about: ${link}`,
+  // on your own account's page (notify.server.ts): the link after it in the text, the link itself in the HTML. One
+  // email goes to everyone it's for, so it can't say why it came to you.
+  notificationFooter: "Change what you're emailed about",
   // The names our own inboxes go by on the emails the site sends them: the policy inbox an MP's reply is forwarded to.
   inboxNames: {
     policy: "PauseAI UK policy",

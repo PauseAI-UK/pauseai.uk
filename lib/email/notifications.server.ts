@@ -24,10 +24,15 @@ export function staffLink(path: string, request: Request | undefined): string {
 export const replyToAll = (...lines: (string | null | undefined)[]) => lines.filter(Boolean).join(", ");
 
 /**
- * Emails a notification, `subject` and `text`, to `to`, the staff it goes
- * to, in one email, so a reply reaches them all. Says whether it went.
+ * Emails a notification, its `subject`, `text` and `html`, to `to`, the
+ * staff it goes to, in one email, so a reply reaches them all. Its links
+ * stay as written, as Postmark is told not to send them through its own
+ * address. Says whether it went.
  */
-export async function emailNotification(subject: string, text: string, to: string[]): Promise<boolean> {
+export async function emailNotification(
+  { subject, text, html }: { subject: string; text: string; html: string },
+  to: string[],
+): Promise<boolean> {
   const lines = (await Promise.all(to.map(staffAddressLine))).join(", ");
   const result = await sendWith(
     // Nothing more to do about a staff address the provider refuses, as it's never a politician's.
@@ -38,6 +43,8 @@ export async function emailNotification(subject: string, text: string, to: strin
       ReplyTo: replyToAll(lines),
       Subject: subject,
       TextBody: text,
+      HtmlBody: html,
+      TrackLinks: "None",
       Tag: "staff-alert",
     },
     "staff-alert",

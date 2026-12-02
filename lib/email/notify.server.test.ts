@@ -77,6 +77,7 @@ describeWithDatabase("notifications", () => {
     await notifyIfPoliticianBlocked(ADDRESS, undefined);
     await notifyIfPoliticianBlocked(ADDRESS, undefined);
     const words = emailCopy.addressBlocked;
+    const BOUNCE = "https://mail.google.com/mail/?authuser=jo%40pauseai.uk#all/g1";
     expect(sent).toEqual([
       expect.objectContaining({
         To: toStaff(ADMIN, JO, SAM),
@@ -91,7 +92,15 @@ describeWithDatabase("notifications", () => {
           `${words.action}: https://pauseai.uk/staff/politicians/${mp}`,
           "",
           "-- ",
-          emailCopy.notificationFooter("https://pauseai.uk/staff/me#notifications"),
+          `${emailCopy.notificationFooter}: https://pauseai.uk/staff/me#notifications`,
+        ].join("\n"),
+        // In the HTML, its button's words are the link, and the foot is small and grey, under a line.
+        HtmlBody: [
+          `<p>${words.detail}</p>`,
+          `<p>${words.address(ADDRESS)}<br>${words.said("Unknown user")}<br>${words.bounce(`<a href="${BOUNCE}">${BOUNCE}</a>`)}</p>`,
+          `<p><a href="https://pauseai.uk/staff/politicians/${mp}">${words.action}</a></p>`,
+          `<hr style="border:0;border-top:1px solid #dddddd">`,
+          `<p style="color:#666666;font-size:13px"><a href="https://pauseai.uk/staff/me#notifications" style="color:#666666">${emailCopy.notificationFooter}</a></p>`,
         ].join("\n"),
       }),
     ]);

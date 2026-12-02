@@ -11,6 +11,7 @@ import {
   type Waiting,
 } from "./notification-kinds";
 import { emailCopy } from "./copy";
+import { escapeHtml, plainAsHtml } from "./plain-email-html";
 import { emailNotification, staffLink } from "./notifications.server";
 import type { WatchReason } from "./watchers";
 
@@ -138,16 +139,19 @@ async function wordsOf(
 /**
  * A notification's email: its title as the subject, with how many things
  * it counts after it for a kind that counts them, as a strip's pill says;
- * then its detail, any extra lines, and its link, labelled, to the site
- * `request` came to; and at its foot, under a signature's "-- ", a link to
- * where you change what you're emailed about.
+ * then its detail, any extra lines, and its link to the site `request` came
+ * to; and at its foot, under a signature's "-- ", a link to where you change
+ * what you're emailed about. In the text, each link follows its words; in
+ * the HTML, the words are the link, and the foot is small and grey, under a
+ * line.
  */
 function emailOf(
   words: NotificationWords,
   count: number | undefined,
   request: Request | undefined,
-): { subject: string; text: string } {
+): { subject: string; text: string; html: string } {
   const link = words.href.startsWith("/") ? staffLink(words.href, request) : words.href;
+  const settings = staffLink("/staff/me#notifications", request);
   const extra = words.extra?.length ? ["", ...words.extra] : [];
   return {
     subject: count === undefined ? words.title : emailCopy.notificationCount(words.title, count),
@@ -158,7 +162,13 @@ function emailOf(
       `${words.action}: ${link}`,
       "",
       "-- ",
-      emailCopy.notificationFooter(staffLink("/staff/me#notifications", request)),
+      `${emailCopy.notificationFooter}: ${settings}`,
+    ].join("\n"),
+    html: [
+      plainAsHtml([words.detail, ...extra].join("\n")),
+      `<p><a href="${escapeHtml(link)}">${escapeHtml(words.action)}</a></p>`,
+      `<hr style="border:0;border-top:1px solid #dddddd">`,
+      `<p style="color:#666666;font-size:13px"><a href="${escapeHtml(settings)}" style="color:#666666">${escapeHtml(emailCopy.notificationFooter)}</a></p>`,
     ].join("\n"),
   };
 }
@@ -387,7 +397,7 @@ async function send(open: OpenKind, notification: OpenNotification, request: Req
   if (!words) return;
   const message = emailOf(words, countOf(open.kind, notification.facts), request);
   const to = rows.map((row) => row.recipient);
-  if (!(await emailNotification(message.subject, message.text, to))) return;
+  if (!(await emailNotification(message, to))) return;
   await query(
     `UPDATE notification_sends SET sent_at = now()
      WHERE notification_id = $1 AND channel = 'email' AND sent_at IS NULL AND recipient = ANY($2::text[])`,
