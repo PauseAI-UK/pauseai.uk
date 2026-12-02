@@ -2,7 +2,7 @@
 
 // Oversight's Server Actions: unblocking an address, marking an error done, and dismissing news. Each is a public endpoint, so each
 // calls requireStaff() before anything else (tests/checks/staff-auth.test.ts).
-import { revalidatePath } from "next/cache";
+import { refreshStaff } from "../ui/refresh-staff";
 import { redirect } from "next/navigation";
 import { refused, type FormResult } from "@/lib/form-result";
 import { dismiss } from "@/lib/email/notify.server";
@@ -30,7 +30,7 @@ export async function unblockAddress(form: FormData): Promise<FormResult<"blank"
     throw new Error("An address that isn't a politician's came to be unblocked by someone who can't see supporters");
   await unblock(parsed.address, staff.email, parsed.note);
   // The addresses page, the politicians list and their pages all show it.
-  revalidatePath("/staff", "layout");
+  refreshStaff();
   return { ok: true };
 }
 
@@ -46,7 +46,7 @@ export async function setErrorDoneNow(form: FormData): Promise<FormResult<never>
   const done = form.get("done") === "yes";
   await setErrorDone(id, done ? email : null);
   // Its page, and both tabs of the list.
-  revalidatePath(ERRORS_LIST.path, "layout");
+  refreshStaff();
   if (done) redirect(ERRORS_LIST.path);
   return { ok: true };
 }
@@ -59,6 +59,6 @@ export async function setErrorDoneNow(form: FormData): Promise<FormResult<never>
 export async function dismissNotificationNow(form: FormData): Promise<FormResult<"gone">> {
   const { email } = await requireStaff();
   const dismissed = await dismiss(ownId(form), email);
-  revalidatePath("/staff", "layout");
+  refreshStaff();
   return dismissed ? { ok: true } : refused("gone");
 }

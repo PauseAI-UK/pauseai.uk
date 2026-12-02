@@ -368,7 +368,7 @@ export function useDraftWriter<Changes extends object>({
  * Schedule: what's still to be saved, such as a time just chosen, goes
  * first, or it's scheduled without it; one that won't save isn't
  * scheduled, and the button's back. Scheduled, the action brings back
- * the scheduled page (revalidatePath), which takes the writer's place, and
+ * the scheduled page (refreshStaff), which takes the writer's place, and
  * this button with it: as it goes, the window goes to the top, so the new
  * page shows from its top, as a new page would. Till then the button stays
  * pending, and the page where it was. An outdated page (useDraftWriter's

@@ -2,7 +2,7 @@
 
 // The events page's Server Actions. Each is a public endpoint, so each calls
 // requireStaff() before anything else (tests/checks/staff-auth.test.ts).
-import { revalidatePath } from "next/cache";
+import { refreshStaff } from "../ui/refresh-staff";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { type EventSaved, setEventDoc, setEventOwner } from "@/lib/events/staff-events.server";
 import type { FormResult } from "@/lib/form-result";
@@ -20,9 +20,6 @@ export async function saveEventNow(form: FormData): Promise<FormResult<never, Ev
   const parsed = eventFrom(form);
   const emailed = parsed.owner ? await setEventOwner(parsed.eventId, parsed.owner, email) : undefined;
   const doc = await setEventDoc(parsed.eventId, parsed.doc, email);
-  if (emailed || doc) {
-    revalidatePath("/staff/events");
-    revalidatePath(`/staff/events/${parsed.eventId}`);
-  }
+  if (emailed || doc) refreshStaff();
   return { ok: true, emailed: emailed ?? [], owner: parsed.owner };
 }

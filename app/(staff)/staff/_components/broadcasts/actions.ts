@@ -9,7 +9,7 @@
 // requireStaff(); a broadcast that's gone, or has moved on so the change
 // can't be made, is a reason.
 import { sweepBroadcastNotifications } from "@/lib/broadcasts/broadcast-notifications.server";
-import { revalidatePath } from "next/cache";
+import { refreshStaff } from "../ui/refresh-staff";
 import { dealWithReply, type ReplyDecision } from "@/lib/broadcasts/replies.server";
 import { answerReply, reactToReply, type ReactionResult } from "@/lib/broadcasts/answers.server";
 import { countBroadcastReplies } from "@/lib/broadcasts/reply-notifications.server";
@@ -80,7 +80,7 @@ export async function newBroadcastWith(consent: string): Promise<never> {
       ? await createBroadcastDraft(email, {}, terms.channel)
       : await createBroadcastDraft(email, { contact: consent.split(" ") });
   if (!id) throw new Error("New broadcast's Consent came as none answered yes");
-  revalidatePath(LIST);
+  refreshStaff();
   redirect(pageOf(id));
 }
 
@@ -99,7 +99,7 @@ export async function changeBroadcastConsentNow(
   ownNumber(id, "its ID");
   if (!choiceTerms(consent)) throw new Error("A broadcast's Consent came as none of its lists'");
   const changed = await changeBroadcastConsent(id, consent, email);
-  revalidatePath(pageOf(id));
+  refreshStaff();
   if (changed !== false) return { ok: true, version: changed };
   return refused((await getWrittenBroadcast(id))?.state === "draft" ? "conflict" : "gone");
 }
@@ -121,7 +121,7 @@ export async function dealWithReplyNow(form: FormData): Promise<FormResult<"gone
   if (!decision) throw new Error("A reply's form came without what to record it as");
   const dealt = await dealWithReply(replyId, decision, email);
   if (dealt) await countBroadcastReplies(undefined);
-  revalidatePath(LIST, "layout");
+  refreshStaff();
   return dealt ? { ok: true } : refused("gone");
 }
 
@@ -144,7 +144,7 @@ export async function answerReplyNow(
   const result = await answerReply(replyId, draftId, body, email);
   if (!result.sent) return refused(result.reason);
   await countBroadcastReplies(undefined);
-  revalidatePath(LIST, "layout");
+  refreshStaff();
   return { ok: true };
 }
 
@@ -165,7 +165,7 @@ export async function reactToReplyNow(
   const result = await reactToReply(replyId, emoji, email);
   if (!result.sent) return refused(result.reason);
   await countBroadcastReplies(undefined);
-  revalidatePath(LIST, "layout");
+  refreshStaff();
   return { ok: true };
 }
 
@@ -248,7 +248,7 @@ export async function sendBroadcastTestNow(
   }
   const broadcast = await getWrittenBroadcast(ownNumber(id, "its ID"));
   if (!broadcast) {
-    revalidatePath(pageOf(id));
+    refreshStaff();
     return refused("gone");
   }
   const address = to.trim() || (broadcast.channel === "email" ? email : "");
@@ -274,9 +274,8 @@ export async function scheduleBroadcastNow(
   const { email } = await requireStaff("supporters");
   const result = await scheduleBroadcast(ownNumber(id, "its ID"), ownNumber(version, "its version"), email);
   await sweepBroadcastNotifications();
-  revalidatePath(LIST);
+  refreshStaff();
   if (result.scheduled) return { ok: true };
-  revalidatePath(pageOf(id));
   if ("reason" in result) return refused(result.reason);
   if ("problems" in result) return refused("not-ready");
   return typeof result.submit === "object"
@@ -295,8 +294,7 @@ export async function submitTemplateNow(
   const { email } = await requireStaff("supporters");
   const result = await submitTemplate(ownNumber(id, "its ID"), email);
   await sweepBroadcastNotifications();
-  revalidatePath(LIST);
-  revalidatePath(pageOf(id));
+  refreshStaff();
   if (result === "submitted") return { ok: true };
   return typeof result === "object" ? refused("not-taken", { said: result.failed }) : refused(result);
 }
@@ -311,7 +309,7 @@ export async function withdrawTemplateNow(id: number): Promise<FormResult<"gone"
   const { email } = await requireStaff("supporters");
   const withdrawn = await withdrawTemplate(ownNumber(id, "its ID"), email);
   await sweepBroadcastNotifications();
-  revalidatePath(pageOf(id));
+  refreshStaff();
   return withdrawn ? { ok: true } : refused("gone");
 }
 
@@ -322,7 +320,7 @@ export async function deleteTemplateNow(
   const { email } = await requireStaff("supporters");
   const result = await deleteApprovedTemplate(ownNumber(templateId, "a template's ID"), email);
   await sweepBroadcastNotifications();
-  revalidatePath(LIST, "layout");
+  refreshStaff();
   return result === "deleted" ? { ok: true } : refused(result);
 }
 
@@ -350,7 +348,7 @@ export async function deleteBroadcastDraft(form: FormData): Promise<never> {
     await sweepDraftTemplates();
     await sweepBroadcastNotifications();
   }
-  revalidatePath(LIST);
+  refreshStaff();
   redirect(LIST);
 }
 
@@ -364,8 +362,7 @@ export async function stopBroadcastNow(form: FormData): Promise<FormResult<"gone
   const id = ownId(form);
   const stopped = await stopBroadcast(id, email);
   await sweepBroadcastNotifications();
-  revalidatePath(LIST);
-  revalidatePath(pageOf(id));
+  refreshStaff();
   return stopped ? { ok: true } : refused("gone");
 }
 
@@ -378,11 +375,8 @@ export async function copyBroadcastNow(form: FormData): Promise<FormResult<"gone
   const { email } = await requireStaff("supporters");
   const id = ownId(form);
   const copy = await copyBroadcast(id, email);
-  revalidatePath(LIST);
-  if (!copy) {
-    revalidatePath(pageOf(id));
-    return refused("gone");
-  }
+  refreshStaff();
+  if (!copy) return refused("gone");
   redirect(pageOf(copy));
 }
 
@@ -396,8 +390,7 @@ export async function resumeBroadcastNow(form: FormData): Promise<FormResult<"go
   const id = ownId(form);
   const resumed = await resumeBroadcast(id, email);
   await sweepBroadcastNotifications();
-  revalidatePath(LIST);
-  revalidatePath(pageOf(id));
+  refreshStaff();
   return resumed ? { ok: true } : refused("gone");
 }
 
@@ -420,8 +413,7 @@ export async function rescheduleBroadcastNow(form: FormData): Promise<FormResult
   const dueAt = dueAtFrom(form);
   if (form.has("day") && !dueAt) throw new Error("A broadcast's times came with a time that isn't one");
   const retimed = await retimeBroadcast(id, dueAt, finishKept(minutes), email);
-  revalidatePath(LIST);
-  revalidatePath(pageOf(id));
+  refreshStaff();
   if (retimed) return { ok: true };
   const state = (await getWrittenBroadcast(id))?.state;
   return refused(state === "scheduled" || state === "sending" ? "too-soon" : "gone");
@@ -435,6 +427,6 @@ export async function watchBroadcastNow(form: FormData): Promise<FormResult<"gon
   const { email } = await requireStaff("supporters");
   const id = ownId(form);
   const there = await changeWatching({ mailing: id }, email, ownWatch(form));
-  revalidatePath(pageOf(id));
+  refreshStaff();
   return there ? { ok: true } : refused("gone");
 }

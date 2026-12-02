@@ -62,7 +62,7 @@ describeWithDatabase("staff accounts' Server Actions", () => {
       { email: "jo@pauseai.uk", permissions: ["admin"], added_by: "login" },
       { email: "samuel.whitlock@pauseai.uk", permissions: ["supporters"], added_by: "jo@pauseai.uk" },
     ]);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/accounts", "layout");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     // The last admin can't lose admin, and their page says so.
     expect(await expectRedirect(() => saveStaffAccountNow(form({ email: "jo@pauseai.uk" })))).toBe(
       "/staff/accounts/jo%40pauseai.uk?notice=last-admin",
@@ -127,7 +127,7 @@ describeWithDatabase("staff accounts' Server Actions", () => {
     await connectTestGmail("jo@pauseai.uk");
     expect(await expectRedirect(disconnectMyGmail)).toBe("/staff/me?gmail=disconnected");
     expect(await gmailAccounts()).toEqual([]);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/me");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
   it("setNotificationsNow sets what a staff member is on All for and is emailed about, as an admin, refusing for one gone or the last on All", async () => {

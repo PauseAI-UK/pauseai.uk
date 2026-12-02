@@ -4,7 +4,7 @@
 // calls requireStaff() before anything else (tests/checks/staff-auth.test.ts),
 // for the permission of the list its form says it's for; and a filter is only
 // ever found through that list.
-import { revalidatePath } from "next/cache";
+import { refreshStaff } from "./_components/ui/refresh-staff";
 import { redirect } from "next/navigation";
 import { savedParams, urlParams, type SavedFilterRefusal, type SavedListOf } from "@/lib/saved-filters";
 import {
@@ -40,7 +40,7 @@ export async function saveFilter(form: FormData): Promise<FormResult<"blank">> {
   const name = savedNameFrom(form);
   if (!name) return refused("blank");
   const id = await createSavedFilter(list, name, savedParams(list, urlParams(backTo(form, list))), email);
-  revalidatePath(list.path);
+  refreshStaff();
   redirect(loaded(form, list, id));
 }
 
@@ -51,7 +51,7 @@ export async function updateFilter(form: FormData): Promise<FormResult<"gone">> 
   const id = ownId(form);
   const params = savedParams(list, urlParams(backTo(form, list)));
   const found = await updateSavedFilter(list, id, params, email);
-  revalidatePath(list.path);
+  refreshStaff();
   if (!found) return refused("gone");
   redirect(loaded(form, list, id));
 }
@@ -64,7 +64,7 @@ export async function renameFilter(form: FormData): Promise<FormResult<SavedFilt
   const name = savedNameFrom(form);
   if (!name) return refused("blank");
   const found = await renameSavedFilter(list, id, name, email);
-  revalidatePath(list.path);
+  refreshStaff();
   return found ? { ok: true } : refused("gone");
 }
 
@@ -77,6 +77,6 @@ export async function deleteFilter(form: FormData): Promise<never> {
   const { email } = await requireStaff(savedFilterNeeds(form));
   const list = savedListFrom(form);
   await deleteSavedFilter(list, ownId(form), email);
-  revalidatePath(list.path);
+  refreshStaff();
   redirect(backTo(form, list));
 }

@@ -53,8 +53,7 @@ describeWithDatabase("the events page's Server Actions", () => {
       owner: "jo@pauseai.uk",
     });
     expect(await saved()).toEqual([{ owner: "jo@pauseai.uk", url: doc }]);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/events");
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/events/evt-1");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
 
     // The same again changes nothing, and is done all the same.
     revalidatePath.mockClear();
@@ -72,7 +71,7 @@ describeWithDatabase("the events page's Server Actions", () => {
       owner: null,
     });
     expect(await saved()).toEqual([{ owner: "jo@pauseai.uk", url: null }]);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/events");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
   it("saveEventNow throws on a form without its event, or with a link its doc box's pattern never sends", async () => {

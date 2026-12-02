@@ -684,7 +684,7 @@ export default function BroadcastWriter({
     return kept && (kept.ok ? { pictureId: kept.pictureId } : { refused: kept.reason });
   };
   // Choosing a Consent: on New broadcast, makes the draft; on a draft, changes it, what's typed saved either side
-  // of the change (alongside). The change brings the page back with its new counts (revalidatePath): it's under
+  // of the change (alongside). The change brings the page back with its new counts (refreshStaff): it's under
   // way (`calculating`) till they're here. Till then the one picked shows as chosen, and what goes by the counts
   // waits. One that isn't made goes back to the draft's own: for a draft that's gone, or no longer one, the top of
   // the page says so, as its page takes this one's place; for one with words from elsewhere, the draft says it

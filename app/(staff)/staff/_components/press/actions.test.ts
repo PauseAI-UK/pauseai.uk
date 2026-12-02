@@ -46,7 +46,7 @@ async function findAndPiece(): Promise<{ find: string; piece: string }> {
   return { find: String(waiting), piece: String(shown) };
 }
 
-const refreshed = () => expect(revalidatePath.mock.calls.map(([path]) => path)).toEqual(["/staff/press", "/press"]);
+const refreshed = () => expect(revalidatePath.mock.calls).toEqual([["/staff", "layout"], ["/press"]]);
 
 describeWithDatabase("the staff Press page's Server Actions", () => {
   useTestDatabase();

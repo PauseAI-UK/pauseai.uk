@@ -62,7 +62,7 @@ describeWithDatabase("oversight's Server Actions", () => {
     expect(await done()).toEqual([{ doneBy: "jo@pauseai.uk", done: true }]);
     // Done ends its notification; to do again opens it, with no email.
     expect(await open()).toEqual([]);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/errors", "layout");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await setErrorDoneNow(form({ id: "1", done: "" }))).toEqual({ ok: true });
     expect(await done()).toEqual([{ doneBy: null, done: false }]);
     expect(await open()).toHaveLength(1);

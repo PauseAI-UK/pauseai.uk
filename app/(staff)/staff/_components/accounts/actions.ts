@@ -3,7 +3,7 @@
 // Staff accounts' Server Actions: the accounts page's, and your own page's.
 // Each is a public endpoint, so each calls requireStaff() before anything
 // else (tests/checks/staff-auth.test.ts).
-import { revalidatePath } from "next/cache";
+import { refreshStaff } from "../ui/refresh-staff";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { disconnectGmail } from "@/lib/email/gmail-access.server";
@@ -26,7 +26,7 @@ import { accountHref } from "@/lib/accounts/list-search";
  * which has none, or one just removed, to the accounts page, saying so.
  */
 function afterChange(email: string, change: AccountChange | "removed"): never {
-  revalidatePath("/staff/accounts", "layout");
+  refreshStaff();
   if (change === "not-pauseai" || change === "removed") redirect(`/staff/accounts?notice=${change}`);
   const page = accountHref(email);
   redirect(change === "last-admin" || change === "last" ? `${page}?notice=${change}` : page);
@@ -71,7 +71,7 @@ export async function endStaffSessionsNow(form: FormData): Promise<never> {
 async function saveNotifications(address: string, form: FormData, by: string): Promise<FormResult<"gone" | "last">> {
   const change = await setDealsWith(address, categoriesFrom(form), by, emailedFrom(form));
   if (change === "gone" || change === "last") return refused(change);
-  revalidatePath("/staff", "layout");
+  refreshStaff();
   return { ok: true };
 }
 
@@ -91,6 +91,6 @@ export async function setMyNotifications(form: FormData): Promise<FormResult<"go
 export async function disconnectMyGmail(): Promise<never> {
   const { email } = await requireStaff();
   await disconnectGmail(email, email);
-  revalidatePath("/staff/me");
+  refreshStaff();
   redirect("/staff/me?gmail=disconnected");
 }

@@ -3,7 +3,7 @@
 // The supporter pages' Server Actions: recording an opt-out, and uploading
 // sign-ups. Each is a public endpoint, so each calls requireStaff() before
 // anything else (tests/checks/staff-auth.test.ts).
-import { revalidatePath } from "next/cache";
+import { refreshStaff } from "../ui/refresh-staff";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { refused, type FormResult, type Refused } from "@/lib/form-result";
 import { ownId, ownText } from "@/lib/staff-forms";
@@ -39,7 +39,7 @@ export async function recordOptOutNow(form: FormData): Promise<FormResult<"blank
   const recorded = choice ? await recordStaffOptOut(choice, email, { how }) : false;
   if (choice && recorded) await offCalendarAfter([{ ...choice, source: "staff" }]);
   // Their page catches up: with the opt-out, or with whatever made the choice, or them, go.
-  revalidatePath(`/staff/supporters/${id}`);
+  refreshStaff();
   return supporter ? { ok: true, already: !recorded } : refused("gone");
 }
 
@@ -72,7 +72,7 @@ export async function importSignupUpload(
 ): Promise<FormResult<"bad-choice" | "changed", { uploadId: number }, SignupUploadChanged>> {
   const { email } = await requireStaff("supporters");
   const finished = await finishSignupUpload(input, signature, email);
-  revalidatePath("/staff/supporters");
+  refreshStaff();
   if ("ok" in finished) return badChoice(finished);
   return "changed" in finished ? refused("changed", { plan: finished.changed }) : { ok: true, ...finished };
 }

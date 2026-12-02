@@ -115,11 +115,11 @@ describeWithDatabase("the supporter pages' Server Actions", () => {
       ok: false,
       reason: "gone",
     });
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/supporters/999999");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     // A choice that isn't theirs to make is one recorded since the page loaded.
     expect(await record({ choice: "email|newsletter|sam@example.com", how: "At the stall" })).toEqual(already);
     expect(await record({ choice, how: " At the stall " })).toEqual(done);
-    expect(revalidatePath).toHaveBeenCalledWith(`/staff/supporters/${id}`);
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     // Opted out of it, it's no longer offered.
     expect(await record({ choice, how: "Again" })).toEqual(already);
     expect(await query("SELECT address, list, source, recorded_by, how FROM opt_outs")).toEqual([
@@ -152,7 +152,7 @@ describeWithDatabase("the supporter pages' Server Actions", () => {
     expect(await importSignupUpload(input, "another")).toEqual({ ok: false, reason: "changed", plan });
     expect(await importSignupUpload(input, plan.signature)).toEqual({ ok: true, uploadId: expect.any(Number) });
     expect(await query("SELECT uploaded_by FROM signup_uploads")).toEqual([{ uploaded_by: "jo@pauseai.uk" }]);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/supporters");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
   it("the upload's refuse a choice that doesn't fit the file, and throw on a file the form can't read", async () => {

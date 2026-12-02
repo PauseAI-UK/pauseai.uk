@@ -570,8 +570,14 @@ holds it.
     form says so under the field.
   - **The thing has gone since the page loaded**, such as a filter someone
     else deleted. The action answers `"gone"`, having refreshed the page
-    (`revalidatePath`), and the page says so at its top.
+    (`refreshStaff()`), and the page says so at its top.
     Deleting what's already gone is done, and says nothing.
+
+  A staff action refreshes pages with `refreshStaff()`
+  (`app/(staff)/staff/_components/ui/refresh-staff.ts`), never
+  `revalidatePath()` itself: it refreshes every staff page, the sidebar's
+  counts too, which the signed-in layout draws above any one page, and
+  any public page it's given (`tests/checks/staff-refresh.test.ts`).
 
   A visitors' form never throws on bad input: bots post anything, and a
   refusal there is the form working.

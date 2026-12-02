@@ -49,9 +49,9 @@ describeWithDatabase("notes' Server Actions", () => {
     );
     await saveStaffAccount("jo@pauseai.uk", ["supporters"], "a");
     expect(await addNoteNow(form({ politicianId: String(id), body: "Met them" }))).toEqual({ ok: true });
-    expect(revalidatePath).toHaveBeenCalledWith(`/staff/politicians/${id}`);
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await addNoteNow(form({ supporterId: String(supporterId), body: "Keen" }))).toEqual({ ok: true });
-    expect(revalidatePath).toHaveBeenCalledWith(`/staff/supporters/${supporterId}`);
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await editNoteNow(form({ id: "1", body: "Met them twice" }))).toEqual({ ok: true });
     expect(await bodies()).toEqual([
       { body: "Met them twice", written_by: "jo@pauseai.uk" },
@@ -59,7 +59,7 @@ describeWithDatabase("notes' Server Actions", () => {
     ]);
     revalidatePath.mockClear();
     expect(await deleteNoteNow(form({ id: "2" }))).toEqual({ ok: true });
-    expect(revalidatePath).toHaveBeenCalledWith(`/staff/supporters/${supporterId}`);
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await bodies()).toEqual([{ body: "Met them twice", written_by: "jo@pauseai.uk" }]);
   });
 
@@ -93,7 +93,7 @@ describeWithDatabase("notes' Server Actions", () => {
       ok: false,
       reason: "gone",
     });
-    expect(revalidatePath).toHaveBeenCalledWith(`/staff/politicians/${id + 1}`);
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
   it("say a note has gone, to edit, and take deleting it as done, showing every page without it", async () => {

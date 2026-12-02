@@ -51,7 +51,7 @@ describeWithDatabase("the asks pages' Server Actions", () => {
       "/staff/asks?notice=added",
     );
     expect(await expectRedirect(() => saveAskNow(reception()))).toBe("/staff/asks?notice=added");
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/asks");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
   it("saves an ask by its slug, or goes back to its form saying why not", async () => {

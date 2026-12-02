@@ -4,7 +4,7 @@
 // calls requireStaff() before anything else (tests/checks/staff-auth.test.ts).
 // Each that changes what /press shows refreshes it, so the change shows at
 // once. A find or piece decided since the page loaded is "gone".
-import { revalidatePath } from "next/cache";
+import { refreshStaff } from "../ui/refresh-staff";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { refused, type FormResult } from "@/lib/form-result";
 import {
@@ -20,10 +20,8 @@ import {
 import { MEDIA } from "@/lib/press/coverage";
 import { ownId, ownText } from "@/lib/staff-forms";
 
-function refresh(): void {
-  revalidatePath("/staff/press");
-  revalidatePath("/press");
-}
+/** The press pages, staff's and the public one. */
+const refresh = () => refreshStaff("/press");
 
 /** Adds a find, waiting or removed, to /press. */
 export async function addFindNow(form: FormData): Promise<FormResult<"gone">> {

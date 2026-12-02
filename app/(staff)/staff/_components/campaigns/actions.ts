@@ -7,7 +7,7 @@
 // component fills in itself, such as an ID, is thrown on when it isn't that;
 // what staff typed that can't be taken, and a campaign or draft that's
 // gone, is a reason.
-import { revalidatePath } from "next/cache";
+import { refreshStaff } from "../ui/refresh-staff";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { changeWatching } from "@/lib/email/watchers.server";
@@ -58,7 +58,7 @@ export async function newCampaign(form: FormData): Promise<FormResult<"no-title"
   const fields = campaignFields(form);
   if (!fields) return refused("no-title");
   const slug = await createCampaign(fields, email);
-  revalidatePath("/staff/campaigns");
+  refreshStaff();
   redirect(`/staff/campaigns/${slug}`);
 }
 
@@ -74,7 +74,7 @@ export async function saveCampaign(form: FormData): Promise<FormResult<"no-title
   if (!fields) return refused("no-title");
   const result = await editCampaign(slug, fields, email);
   if (!result.saved) return refused(result.reason);
-  revalidatePath("/staff/campaigns", "layout");
+  refreshStaff();
   redirect(`/staff/campaigns/${slug}`);
 }
 
@@ -83,7 +83,7 @@ export async function deleteCampaignNow(form: FormData): Promise<FormResult<"in-
   const { email } = await requireStaff("supporters");
   const result = await deleteCampaign(ownText(form, "slug"), email);
   if (!result.saved) return refused(result.reason);
-  revalidatePath("/staff/campaigns", "layout");
+  refreshStaff();
   redirect("/staff/campaigns");
 }
 
@@ -114,7 +114,7 @@ export async function publishCampaignLetter(
   const campaign = await ownCampaign(slug);
   const result = await publishCampaignDraft(ownNumber(id, "its ID"), ownNumber(version, "its version"), email);
   if (!result.saved) return refused(result.reason);
-  revalidatePath(`/staff/campaigns/${campaign}`);
+  refreshStaff();
   redirect(`/staff/campaigns/${campaign}`);
 }
 
@@ -123,7 +123,7 @@ export async function discardCampaignLetter(slug: string, form: FormData): Promi
   await requireStaff("supporters");
   const campaign = await ownCampaign(slug);
   await discardCampaignDraft(ownId(form));
-  revalidatePath(`/staff/campaigns/${campaign}`);
+  refreshStaff();
   redirect(`/staff/campaigns/${campaign}`);
 }
 
@@ -135,7 +135,7 @@ export async function watchCampaignNow(form: FormData): Promise<FormResult<"gone
   const { email } = await requireStaff("supporters");
   const slug = ownText(form, "slug");
   const there = await changeWatching({ campaign: slug }, email, ownWatch(form));
-  revalidatePath(`/staff/campaigns/${slug}`);
+  refreshStaff();
   return there ? { ok: true } : refused("gone");
 }
 
@@ -148,8 +148,7 @@ export async function watchCampaignNow(form: FormData): Promise<FormResult<"gone
 export async function nothingToDoOnCampaign(form: FormData): Promise<FormResult<"gone">> {
   const { email } = await requireStaff("supporters");
   const marked = await markCampaignReplyDone(ownId(form, "replyId"), email);
-  revalidatePath("/staff/campaigns", "layout");
-  revalidatePath("/staff/letters", "layout");
+  refreshStaff();
   return marked ? { ok: true } : refused("gone");
 }
 
@@ -165,8 +164,7 @@ export async function setAnswerAndCount(form: FormData): Promise<FormResult<"bla
   const result = await setAskStatus(form);
   if (!result.ok) return result;
   await countLetterReplies();
-  revalidatePath("/staff/campaigns", "layout");
-  revalidatePath("/staff/letters", "layout");
+  refreshStaff();
   return result;
 }
 

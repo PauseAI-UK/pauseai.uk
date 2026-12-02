@@ -94,7 +94,7 @@ describeWithDatabase("the saved filters' Server Actions", () => {
       reason: "gone",
     });
     expect(revalidatePath).toHaveBeenCalledTimes(2);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/events");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
   it("take deleting a filter that's gone already as done", async () => {
@@ -114,7 +114,7 @@ describeWithDatabase("the saved filters' Server Actions", () => {
       created_by: JO,
     });
     expect(to).toBe(`/staff/politicians?party=Labour&party=Green&sort=name&mailing=12&pasted=Jo&saved=${saved.id}`);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/politicians");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
   it("go back only to the list's own page", async () => {
@@ -147,7 +147,7 @@ describeWithDatabase("the saved filters' Server Actions", () => {
     const id = await createSavedFilter(SAVED.events, "One", {}, JO);
     expect(await renameFilter(form({ list: "events", id: String(id), name: " Two " }))).toEqual({ ok: true });
     expect(await filters()).toMatchObject([{ name: "Two" }]);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/events");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
   it("delete a filter and go back to the page", async () => {

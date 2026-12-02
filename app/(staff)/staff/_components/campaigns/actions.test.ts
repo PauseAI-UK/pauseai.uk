@@ -96,7 +96,7 @@ describeWithDatabase("the campaign pages' Server Actions", () => {
       await saveCampaignLetter(id, 2, { subject: "Come" });
       await expect(publishCampaignLetter("pauseai-info-liability", id, 3)).rejects.toThrow();
       expect(await expectRedirect(() => publishCampaignLetter(BILL, id, 3))).toBe(`/staff/campaigns/${BILL}`);
-      expect(revalidatePath).toHaveBeenCalledWith(`/staff/campaigns/${BILL}`);
+      expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
       expect(await publishedLetter(BILL)).toMatchObject({ id, subject: "Come" });
     });
 
@@ -133,7 +133,7 @@ describeWithDatabase("the campaign pages' Server Actions", () => {
       expect(
         await expectRedirect(() => newCampaign(form({ title: " Stop the race ", ask: "frontier-ai-letter" }))),
       ).toBe("/staff/campaigns/stop-the-race");
-      expect(revalidatePath).toHaveBeenCalledWith("/staff/campaigns");
+      expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
       expect(await query("SELECT title, ask, created_by FROM campaigns WHERE slug = 'stop-the-race'")).toEqual([
         { title: "Stop the race", ask: "frontier-ai-letter", created_by: JO },
       ]);
@@ -149,7 +149,7 @@ describeWithDatabase("the campaign pages' Server Actions", () => {
       expect(await expectRedirect(() => saveCampaign(form({ slug: "stop", title: "Stop it", ask: "" })))).toBe(
         "/staff/campaigns/stop",
       );
-      expect(revalidatePath).toHaveBeenCalledWith("/staff/campaigns", "layout");
+      expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
       expect(await query("SELECT title FROM campaigns WHERE slug = 'stop'")).toEqual([{ title: "Stop it" }]);
       expect(await saveCampaign(form({ slug: "stop", title: "" }))).toEqual({ ok: false, reason: "no-title" });
       expect(await saveCampaign(form({ slug: "regulate-letter-pm", title: "Mine" }))).toEqual({
@@ -183,7 +183,7 @@ describeWithDatabase("Watch on a campaign's page", () => {
     await query("UPDATE staff_accounts SET permissions = ARRAY['supporters'] WHERE email = $1", [JO]);
     expect(await watchCampaignNow(form({ slug: BILL, watch: "on" }))).toEqual({ ok: true });
     expect((await watchersOf({ campaign: BILL })).map((watcher) => watcher.email)).toEqual([JO]);
-    expect(revalidatePath).toHaveBeenCalledWith(`/staff/campaigns/${BILL}`);
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await watchCampaignNow(form({ slug: BILL, watch: "off" }))).toEqual({ ok: true });
     expect(await watchersOf({ campaign: BILL })).toEqual([]);
     expect(await watchCampaignNow(form({ slug: "no-such-campaign", watch: "on" }))).toEqual({
@@ -227,7 +227,7 @@ describeWithDatabase("a campaign's replies to check", () => {
     const { reply } = await replied();
     await expect(nothingToDoOnCampaign(form({}))).rejects.toThrow(/"replyId" isn't a row's ID/);
     expect(await nothingToDoOnCampaign(form({ replyId: String(reply) }))).toEqual({ ok: true });
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/campaigns", "layout");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await query("SELECT dealt_by FROM letter_replies")).toEqual([{ dealt_by: JO }]);
     expect(await nothingToDoOnCampaign(form({ replyId: String(reply) }))).toEqual({ ok: false, reason: "gone" });
   });
@@ -241,10 +241,10 @@ describeWithDatabase("a campaign's replies to check", () => {
     const answer = { politicianId: String(politician), ask: "frontier-ai-letter", status: "other" };
     expect(await setAskStatusOnCampaign(form({ ...answer, note: " " }))).toEqual({ ok: false, reason: "blank" });
     expect(await open()).toEqual([{ kind: "campaign-replies" }]);
-    expect(revalidatePath).not.toHaveBeenCalledWith("/staff/campaigns", "layout");
+    expect(revalidatePath).not.toHaveBeenCalledWith("/staff", "layout");
     expect(await setAskStatusOnCampaign(form({ ...answer, note: "A party template" }))).toEqual({ ok: true });
     expect(await open()).toEqual([]);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/campaigns", "layout");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
   it("sets an answer from a politician's page or a mailing's letter, for any staff member, counting the replies waiting again at once: a campaign's and a mailing's it deals with end; refuses one without a note", async () => {
@@ -275,11 +275,9 @@ describeWithDatabase("a campaign's replies to check", () => {
     const answer = { politicianId: String(politician), ask: "frontier-ai-letter", status: "other" };
     expect(await setAnswerAndCount(form({ ...answer, note: " " }))).toEqual({ ok: false, reason: "blank" });
     expect(await open()).toHaveLength(2);
-    expect(revalidatePath).not.toHaveBeenCalledWith("/staff/campaigns", "layout");
+    expect(revalidatePath).not.toHaveBeenCalledWith("/staff", "layout");
     expect(await setAnswerAndCount(form({ ...answer, note: "A party template" }))).toEqual({ ok: true });
     expect(await open()).toEqual([]);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/campaigns", "layout");
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/letters", "layout");
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/mailings", "layout");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 });
