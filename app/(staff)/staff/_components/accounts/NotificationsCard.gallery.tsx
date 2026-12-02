@@ -18,7 +18,7 @@ export const notificationsCardGallery: Example[] = [
         ),
       },
       {
-        label: "A staff member's, for an admin: every category, and whether it's emailed said, not chosen",
+        label: "A staff member's, for an admin: every category, and whether each is emailed",
         render: () => (
           <StaffPage as="div">
             <TheirNotificationsExample />

@@ -12,7 +12,7 @@ import {
   endStaffSessionsNow,
   removeStaffAccountNow,
   saveStaffAccountNow,
-  setDealsWithNow,
+  setNotificationsNow,
   setMyNotifications,
 } from "./actions";
 
@@ -43,7 +43,7 @@ describeWithDatabase("staff accounts' Server Actions", () => {
       () => removeStaffAccountNow(form({ email: "x@pauseai.uk" })),
       () => saveStaffAccountNow(form({ email: "jo@pauseai.uk", "permission:admin": "on" })),
       () => endStaffSessionsNow(form({ email: "jo@pauseai.uk" })),
-      () => setDealsWithNow(form({ email: "jo@pauseai.uk", "category:press": "on" })),
+      () => setNotificationsNow(form({ email: "jo@pauseai.uk", "category:press": "on" })),
       () => setMyNotifications(form({ "category:press": "on" })),
     ];
     for (const attempt of attempts) expect(await expectRedirect(attempt)).toBe("/staff/login");
@@ -130,19 +130,29 @@ describeWithDatabase("staff accounts' Server Actions", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/staff/me");
   });
 
-  it("setDealsWithNow sets what a staff member is on All for, as an admin, refusing for one gone or the last on All", async () => {
+  it("setNotificationsNow sets what a staff member is on All for and is emailed about, as an admin, refusing for one gone or the last on All", async () => {
     await saveStaffAccount("sam@pauseai.uk", ["supporters"], "a");
-    const set = (fields: Record<string, string>) => setDealsWithNow(form(fields));
+    const set = (fields: Record<string, string>) => setNotificationsNow(form(fields));
     expect(await expectRedirect(() => set({ email: "sam@pauseai.uk", "category:press": "on" }))).toBe("/staff");
     await saveStaffAccount("jo@pauseai.uk", ["admin"], "a");
-    expect(await set({ email: "Sam@PauseAI.uk", "category:press": "on", "category:mailings": "on" })).toEqual({
-      ok: true,
-    });
+    expect(
+      await set({ email: "Sam@PauseAI.uk", "category:press": "on", "category:mailings": "on", "email:press": "on" }),
+    ).toEqual({ ok: true });
+    // Of the categories Sam's permissions allow, all but press; technical, which they don't, isn't touched.
+    const notEmailed = () => query("SELECT email, category FROM not_emailed ORDER BY category");
+    expect(await notEmailed()).toEqual(
+      ["broadcasts", "campaigns", "events", "mailings", "waiting-room"].map((category) => ({
+        email: "sam@pauseai.uk",
+        category,
+      })),
+    );
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await query("SELECT actor FROM audit_log WHERE action = 'set deals with'")).toEqual([
       { actor: "jo@pauseai.uk" },
     ]);
+    // Refused, it changes what's emailed no more than what's on All.
     expect(await set({ email: "sam@pauseai.uk", "category:mailings": "on" })).toEqual(refused("last"));
+    expect(await notEmailed()).toHaveLength(5);
     expect(await set({ email: "lee@pauseai.uk", "category:mailings": "on" })).toEqual(refused("gone"));
     expect(await query("SELECT category FROM deals_with ORDER BY category")).toEqual([
       { category: "mailings" },
