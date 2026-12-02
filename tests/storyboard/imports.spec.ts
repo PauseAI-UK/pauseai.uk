@@ -60,7 +60,7 @@ test("The Luma import", async ({ page, flowDatabase }) => {
     contacts: 3,
     supportersAdded: 7,
     linked: 7,
-    requests: 30,
+    requests: 36,
   };
   await expect(page.getByText(jobsCopy.luma.result(first))).toBeVisible();
   await inView(page.getByRole("heading", { name: jobsCopy.luma.title }));

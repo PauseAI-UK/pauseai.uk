@@ -10,7 +10,8 @@ import lumaContacts from "../luma-contacts.json";
 /**
  * Events on the calendar that aren't public, which only the import lists, and
  * the staff events pages mark: a private call to come, whose guests need
- * approval, and a past meeting for members only.
+ * approval, and a past meeting for members only. Both are tagged, as the
+ * rest are, so the import's tagging leaves them be.
  */
 const LUMA_HIDDEN_EVENTS = [
   {
@@ -20,6 +21,7 @@ const LUMA_HIDDEN_EVENTS = [
     start_at: "2030-03-20T19:00:00.000Z",
     location_type: "online",
     visibility: "private",
+    tags: [{ id: "tag-fixture-online", name: "Online" }],
     require_approval: true,
     access: "manage",
     platform: "luma",
@@ -33,6 +35,7 @@ const LUMA_HIDDEN_EVENTS = [
     start_at: "2026-01-10T18:00:00.000Z",
     location_type: "online",
     visibility: "members-only",
+    tags: [{ id: "tag-fixture-online", name: "Online" }],
     access: "manage",
     platform: "luma",
     geo_address_json: null,
