@@ -7,6 +7,7 @@ import { RefusalPlace } from "../ui/ResultForm";
 import MailingReplyThread from "./MailingReplyThread";
 import type { AnswerAction } from "./AnswerableReply";
 import {
+  exampleAnsweredThread,
   exampleDealtThread,
   exampleWaitingThread,
   MailingReplyThreadExample,
@@ -36,6 +37,7 @@ describe("MailingReplyThread", () => {
     const props = {
       thread: exampleWaitingThread,
       waiting: { id: 1, account: "jo@pauseai.uk" },
+      latest: { id: 1, account: "jo@pauseai.uk" },
       deal: () => Promise.resolve({ ok: true as const }),
       answer: () => Promise.resolve({ ok: true as const }),
     };
@@ -75,6 +77,7 @@ describe("MailingReplyThread", () => {
         <MailingReplyThread
           thread={exampleWaitingThread}
           waiting={{ id: 1, account: "jo@pauseai.uk" }}
+          latest={{ id: 1, account: "jo@pauseai.uk" }}
           canAnswer
           deal={() => Promise.resolve(refused("gone"))}
           answer={() => Promise.resolve({ ok: true })}
@@ -96,6 +99,7 @@ describe("MailingReplyThread", () => {
       <MailingReplyThread
         thread={exampleWaitingThread}
         waiting={{ id: 1, account: "jo@pauseai.uk" }}
+        latest={{ id: 1, account: "jo@pauseai.uk" }}
         canAnswer
         deal={deal}
         answer={answer}
@@ -124,12 +128,41 @@ describe("MailingReplyThread", () => {
       .toHaveTextContent('deal({"replyId":"1"})');
   });
 
-  it("says who sent our answer from the page and who marked a reply as needing nothing, with no buttons once none waits", async () => {
+  it("says who sent our answer from the page and who marked a reply as needing nothing, with only Reply once none waits", async () => {
     await render(<MailingReplyThreadExample dealt />);
     await expect.element(page.getByText(copy.sentBy("jo@pauseai.uk"))).toBeVisible();
     const [, , marked] = exampleDealtThread.messages;
     await expect.element(page.getByText(copy.nothingDone("sam@pauseai.uk", staffTime(marked.dealtAt!)))).toBeVisible();
     await expect.element(page.getByRole("button", { name: copy.nothing })).not.toBeInTheDocument();
+    // Reply stays, under their reply, the last, though it's been dealt with.
+    await page.getByRole("button", { name: copy.reply }).click();
+    await expect.element(page.getByRole("textbox", { name: copy.answerLabel })).toBeVisible();
+  });
+
+  it("puts Follow up under our answer when it's last, answering their latest reply", async () => {
+    await render(<MailingReplyThreadExample answered />);
+    await expect.element(page.getByRole("button", { name: copy.reply })).not.toBeInTheDocument();
+    await page.getByRole("button", { name: copy.followUp }).click();
+    const editor = page.getByRole("textbox", { name: copy.answerLabel });
+    await editor.fill("Just checking Tuesday still suits.");
+    await page.getByRole("button", { name: copy.send }).click();
+    // To their latest reply, Polly's, the first.
+    await expect
+      .poll(() => page.getByRole("list", { name: "Event log" }).element().textContent)
+      .toContain("answer(1, ");
+  });
+
+  it("offers no Reply to a thread with no reply of theirs", async () => {
+    await render(
+      <MailingReplyThread
+        thread={{ ...exampleAnsweredThread, messages: [] }}
+        waiting={null}
+        latest={null}
+        canAnswer={false}
+        deal={() => Promise.resolve({ ok: true })}
+        answer={() => Promise.resolve({ ok: true })}
+      />,
+    );
     await expect.element(page.getByRole("button", { name: copy.reply })).not.toBeInTheDocument();
   });
 });
