@@ -94,7 +94,7 @@ describeWithDatabase("staff accounts' Server Actions", () => {
   it("saveStaffAccountNow and removeStaffAccountNow say on the page when they'd leave a category with nobody on All", async () => {
     await saveStaffAccount("jo@pauseai.uk", ["admin"], "a");
     await saveStaffAccount("sam@pauseai.uk", ["supporters"], "a");
-    await setDealsWith("sam@pauseai.uk", ["supporters"], "a");
+    await setDealsWith("sam@pauseai.uk", ["waiting-room"], "a");
     expect(await expectRedirect(() => saveStaffAccountNow(form({ email: "sam@pauseai.uk" })))).toBe(
       "/staff/accounts/sam%40pauseai.uk?notice=last",
     );
@@ -135,17 +135,17 @@ describeWithDatabase("staff accounts' Server Actions", () => {
     const set = (fields: Record<string, string>) => setDealsWithNow(form(fields));
     expect(await expectRedirect(() => set({ email: "sam@pauseai.uk", "category:press": "on" }))).toBe("/staff");
     await saveStaffAccount("jo@pauseai.uk", ["admin"], "a");
-    expect(await set({ email: "Sam@PauseAI.uk", "category:press": "on", "category:letters": "on" })).toEqual({
+    expect(await set({ email: "Sam@PauseAI.uk", "category:press": "on", "category:mailings": "on" })).toEqual({
       ok: true,
     });
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await query("SELECT actor FROM audit_log WHERE action = 'set deals with'")).toEqual([
       { actor: "jo@pauseai.uk" },
     ]);
-    expect(await set({ email: "sam@pauseai.uk", "category:letters": "on" })).toEqual(refused("last"));
-    expect(await set({ email: "lee@pauseai.uk", "category:letters": "on" })).toEqual(refused("gone"));
+    expect(await set({ email: "sam@pauseai.uk", "category:mailings": "on" })).toEqual(refused("last"));
+    expect(await set({ email: "lee@pauseai.uk", "category:mailings": "on" })).toEqual(refused("gone"));
     expect(await query("SELECT category FROM deals_with ORDER BY category")).toEqual([
-      { category: "letters" },
+      { category: "mailings" },
       { category: "press" },
     ]);
     // A page's own address is the form's to fill in: without one, it's a bug in the form.
@@ -156,25 +156,26 @@ describeWithDatabase("staff accounts' Server Actions", () => {
     await saveStaffAccount("jo@pauseai.uk", ["supporters"], "a");
     expect(
       await setMyNotifications(
-        form({ "category:letters": "on", "category:events": "on", "email:letters": "on", "email:broadcasts": "on" }),
+        form({ "category:mailings": "on", "category:events": "on", "email:mailings": "on", "email:broadcasts": "on" }),
       ),
     ).toEqual({ ok: true });
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await query("SELECT category FROM deals_with WHERE email = 'jo@pauseai.uk' ORDER BY category")).toEqual([
       { category: "events" },
-      { category: "letters" },
+      { category: "mailings" },
     ]);
     // Of the categories Jo's permissions allow, all but those ticked; technical, which they don't, isn't touched.
     expect(await query("SELECT category FROM not_emailed ORDER BY category")).toEqual([
+      { category: "campaigns" },
       { category: "events" },
       { category: "press" },
-      { category: "supporters" },
+      { category: "waiting-room" },
     ]);
     // Leaving events with nobody is refused, and changes what's emailed no more than what's on All.
     revalidatePath.mockClear();
-    expect(await setMyNotifications(form({ "category:letters": "on" }))).toEqual(refused("last"));
+    expect(await setMyNotifications(form({ "category:mailings": "on" }))).toEqual(refused("last"));
     expect(revalidatePath).not.toHaveBeenCalled();
-    expect(await query("SELECT count(*)::int AS n FROM not_emailed")).toEqual([{ n: 3 }]);
+    expect(await query("SELECT count(*)::int AS n FROM not_emailed")).toEqual([{ n: 4 }]);
     expect(await query("SELECT count(*)::int AS n FROM deals_with")).toEqual([{ n: 2 }]);
   });
 });

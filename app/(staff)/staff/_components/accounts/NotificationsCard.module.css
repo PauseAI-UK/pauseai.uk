@@ -21,6 +21,16 @@
   font-size: var(--note-font-size);
 }
 
+/* The bubble of what's in a part, from the "i" after its name: its heading, then a line for each kind. */
+.bubble {
+  --bubble-width: 20rem;
+}
+
+.kinds {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+}
+
 /* The two choices, on one line. */
 .choice {
   width: max-content;

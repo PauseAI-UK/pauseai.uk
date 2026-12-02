@@ -121,14 +121,14 @@ describe("ChangesTable", () => {
     await render(
       <ChangesTable
         search={changesSearch({})}
-        log={log([entry([], ["letters", "press"]), entry(["press"], [])])}
+        log={log([entry([], ["mailings", "press"]), entry(["press"], [])])}
         page={1}
       />,
     );
     const details = (n: number) => page.getByRole("row").nth(n).getByRole("cell").nth(4).element().textContent;
     const names = staffEmailCopy.categories;
     const none = oversightCopy.changes.noCategories;
-    expect(details(1)).toBe(`sam@pauseai.uk · ${none} → ${names.letters}, ${names.press}`);
+    expect(details(1)).toBe(`sam@pauseai.uk · ${none} → ${names.mailings}, ${names.press}`);
     expect(details(2)).toBe(`sam@pauseai.uk · ${names.press} → ${none}`);
   });
 

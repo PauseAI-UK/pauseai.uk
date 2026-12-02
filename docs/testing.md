@@ -1063,7 +1063,7 @@ that drives it or why nothing does.
   - near the device's location, and nothing near;
   - a local group's events, with its venue set or not;
   - the address bar saying which events are shown, and a link to a local group's events or the online ones.
-- `waiting-room.spec.ts`: The WhatsApp waiting room: asking to join at `/whatsapp`, past the spam check; the chat with our number, let in by the check, held then let in by staff, asked why after only a postcode, held and asked by staff (gone quiet) then let in by the check, a question after joining answered, and an advert dismissed; a message that answers nothing, a chat among those to check with no Approve or Reject, answered, then among the other messages; the email to whoever deals with supporters when someone first waits, and the count beside Waiting room; and setting the community's link.
+- `waiting-room.spec.ts`: The WhatsApp waiting room: asking to join at `/whatsapp`, past the spam check; the chat with our number, let in by the check, held then let in by staff, asked why after only a postcode, held and asked by staff (gone quiet) then let in by the check, a question after joining answered, and an advert dismissed; a message that answers nothing, a chat among those to check with no Approve or Reject, answered, then among the other messages; the email to whoever deals with the waiting room when someone first waits, and the count beside Waiting room; and setting the community's link.
 - `march-signup.spec.ts`: The march sign-up:
   - the next march's page under the site's header, its marker-pen marks drawn;
   - the page of a march that's over, with how many registered and without the form, leading to the next march's;
@@ -1095,7 +1095,7 @@ that drives it or why nothing does.
   - the "new" tag, on the sidebar and the folded rail, and gone after 3 days.
 - `imports.spec.ts`: The imports staff run and watch:
   - the Scheduled jobs page and each job's own page, with Parliament's import run twice on its page;
-  - a held politician import, of 21 MPs Parliament no longer lists: whoever deals with letters is emailed, the home has an action for it, and it's discarded, then applied;
+  - a held politician import, of 21 MPs Parliament no longer lists: whoever deals with technical things is emailed, the home has an action for it, and it's discarded, then applied;
   - an import held for a renamed politician;
   - the Luma import run twice from its page, the page saying it's running until the run's end shows in its log;
   - the CiviCRM import, skipping an erased contact;
@@ -1319,7 +1319,7 @@ that drives it or why nothing does.
   - logged in on two browsers, your address in the sidebar leading to your account page, and logging out of both from there;
   - an admin opening a colleague's page from Staff accounts, with where they're logged in and how the account was added, and logging them out everywhere.
 - `deals-with.spec.ts`: What you're notified about:
-  - on your own page, choosing All for a part of the site, and not to be emailed about another;
+  - on your own page, the notifications in a part listed from the "i" beside its name, choosing All for a part of the site, and not to be emailed about another;
   - the last one on All for a part refused when they choose Only mine;
   - an admin choosing All for a part on a colleague's page, and taking a permission from someone, which takes them off All for the parts it opened.
 - `collateral.spec.ts`: The collateral maker, one flow per studio: a single image from a calendar event, a campaign pack, a gallery; each to its downloads.

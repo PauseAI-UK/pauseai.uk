@@ -1863,7 +1863,7 @@ CREATE VIEW public.contact_unsubscribes AS
 CREATE TABLE public.deals_with (
     email text NOT NULL,
     category text NOT NULL,
-    CONSTRAINT deals_with_category_check CHECK ((category = ANY (ARRAY['broadcasts'::text, 'supporters'::text, 'letters'::text, 'press'::text, 'events'::text, 'technical'::text])))
+    CONSTRAINT deals_with_category_check CHECK ((category = ANY (ARRAY['broadcasts'::text, 'waiting-room'::text, 'campaigns'::text, 'mailings'::text, 'events'::text, 'press'::text, 'technical'::text])))
 );
 
 --
@@ -2355,7 +2355,7 @@ ALTER TABLE public.mailings ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
 CREATE TABLE public.not_emailed (
     email text NOT NULL,
     category text NOT NULL,
-    CONSTRAINT not_emailed_category_check CHECK ((category = ANY (ARRAY['broadcasts'::text, 'supporters'::text, 'letters'::text, 'press'::text, 'events'::text, 'technical'::text])))
+    CONSTRAINT not_emailed_category_check CHECK ((category = ANY (ARRAY['broadcasts'::text, 'waiting-room'::text, 'campaigns'::text, 'mailings'::text, 'events'::text, 'press'::text, 'technical'::text])))
 );
 
 --

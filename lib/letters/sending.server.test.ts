@@ -477,7 +477,7 @@ describeWithDatabase("the letters inbox's queue", () => {
   });
 
   describe("bounces of what the letters inbox sends", () => {
-    // Who staff alerts go to, as nobody deals with letters.
+    // Who staff alerts go to: the admin, on All for every part.
     beforeEach(addAdmin);
     /** Gmail's ID for the newest email of `purpose`, as a bounce names it. */
     const sentId = async (purpose: string, to?: string) =>

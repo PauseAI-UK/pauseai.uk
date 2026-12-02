@@ -24,13 +24,7 @@ const BUTTON = buttonClass({ variant: "primary", size: "small", fit: true });
  * and saying so, if it's yours; grey if not. Resting a mouse on it, or pressing it, opens a bubble of
  * who it's for, each with why, the Watch button's list.
  */
-function Whose({
-  id,
-  yours,
-  count,
-  people,
-  category,
-}: Pick<NotificationStrip, "id" | "yours" | "count" | "people" | "category">) {
+function Whose({ id, yours, count, people }: Pick<NotificationStrip, "id" | "yours" | "count" | "people">) {
   return (
     <Bubble
       id={`whose-${id}`}
@@ -41,12 +35,7 @@ function Whose({
       hover
     >
       <div className={watchingStyles.box}>
-        <WatcherList
-          watchers={people}
-          category={category}
-          heading={emailCopy.watching.heading}
-          none={copy.whose.anyone}
-        />
+        <WatcherList watchers={people} heading={emailCopy.watching.heading} none={copy.whose.anyone} />
       </div>
     </Bubble>
   );
@@ -95,13 +84,7 @@ function OneStrip({
         }
       >
         <span className={styles.title}>
-          <Whose
-            id={strip.id}
-            yours={strip.yours}
-            count={strip.count}
-            people={strip.people}
-            category={strip.category}
-          />
+          <Whose id={strip.id} yours={strip.yours} count={strip.count} people={strip.people} />
           {strip.title}
         </span>
         <span>{strip.detail}</span>

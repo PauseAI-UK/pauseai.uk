@@ -66,7 +66,8 @@ export default async function globalSetup(): Promise<void> {
   runSql(
     TEMPLATE_DATABASE,
     `UPDATE staff_accounts SET permissions = '{admin,supporters}' WHERE email = 'admin@pauseai.uk';
-     INSERT INTO deals_with (email, category) VALUES ('admin@pauseai.uk', 'broadcasts'), ('admin@pauseai.uk', 'supporters')
+     INSERT INTO deals_with (email, category) VALUES ('admin@pauseai.uk', 'broadcasts'), ('admin@pauseai.uk', 'waiting-room'),
+       ('admin@pauseai.uk', 'campaigns')
        ON CONFLICT DO NOTHING`,
   );
   // Letters go from the letters inbox, so every flow has it connected.

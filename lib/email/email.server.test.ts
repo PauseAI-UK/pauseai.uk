@@ -103,7 +103,7 @@ describeWithDatabase("send", () => {
   });
 
   it("tells staff, once, when Postmark refuses a politician's address", async () => {
-    // The admin is told, as nobody deals with letters.
+    // The admin is told, on All for every part.
     await addAdmin();
     vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
     const mp = await addTestMp();

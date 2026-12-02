@@ -3,6 +3,7 @@
 // section logs in with Google itself.
 import type { Page } from "@playwright/test";
 import { DEV_LOGIN_PATH, NEXT_PARAM } from "@/lib/accounts/session";
+import type { NotificationCategory } from "@/lib/email/notification-kinds";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { BASE, test } from "./fixtures";
 
@@ -58,6 +59,19 @@ export async function logInAsStaff(page: Page, base: string, email = "staff@paus
   const landing = new URL(res.headers().location, base);
   if (`${landing.pathname}${landing.search}` !== to) throw new Error(`The dev login on ${base} won't land on ${to}`);
   await page.goto(`${base}${to}`);
+}
+
+/**
+ * Puts `email`, this flow's staff member unless given, on All for each of
+ * `categories`, as they would on Your account, so every notification in
+ * them is theirs.
+ */
+export function putOnAll(database: string, categories: NotificationCategory[], email = staffEmail()) {
+  runSql(
+    database,
+    `INSERT INTO deals_with (email, category) SELECT '${email}', unnest('{${categories.join(",")}}'::text[])
+     ON CONFLICT DO NOTHING`,
+  );
 }
 
 /** Gives this flow's staff member an account, then logs them in, landing on `to` if given (logInAsStaff). */

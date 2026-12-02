@@ -31,16 +31,16 @@ describe("permissionsFrom", () => {
 describe("categoriesFrom", () => {
   it("reads the categories ticked, in their order, and no others", () => {
     expect(
-      categoriesFrom(form({ "category:press": "on", "category:letters": "on", "category:nonsense": "on" })),
-    ).toEqual(["letters", "press"]);
+      categoriesFrom(form({ "category:press": "on", "category:mailings": "on", "category:nonsense": "on" })),
+    ).toEqual(["mailings", "press"]);
     expect(categoriesFrom(form({}))).toEqual([]);
   });
 });
 
 describe("emailedFrom", () => {
   it("reads the categories ticked to be emailed, in their order, and no others", () => {
-    expect(emailedFrom(form({ "email:press": "on", "email:letters": "on", "email:nonsense": "on" }))).toEqual([
-      "letters",
+    expect(emailedFrom(form({ "email:press": "on", "email:mailings": "on", "email:nonsense": "on" }))).toEqual([
+      "mailings",
       "press",
     ]);
     expect(emailedFrom(form({ "category:press": "on" }))).toEqual([]);

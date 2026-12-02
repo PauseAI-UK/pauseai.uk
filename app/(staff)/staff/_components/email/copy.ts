@@ -1,19 +1,47 @@
 // Every word of the sending layer that only the staff pages show, with those
 // the server uses too (lib/email/copy.ts).
 import { emailCopy as wordsTheServerUses } from "@/lib/email/copy";
-import type { NotificationCategory } from "@/lib/email/notification-kinds";
+import type { NotificationCategory, NotificationKindName } from "@/lib/email/notification-kinds";
 
 export const emailCopy = {
   ...wordsTheServerUses,
-  // The categories of notification staff deal with, by name: on Your account, Accounts, and the audit log.
+  // The categories of notification staff deal with, the parts of the site, by name: on Your account, Accounts, and
+  // the audit log.
   categories: {
     broadcasts: "Broadcasts",
-    supporters: "Supporters",
-    letters: "Letters and MPs",
+    "waiting-room": "⁂ Waiting room",
+    campaigns: "⁂ Campaigns",
+    mailings: "⁂ Mailings",
     events: "Events",
     press: "Press",
     technical: "Technical",
   } satisfies Record<NotificationCategory, string>,
+  // Each kind of notification in a few words, listed under its part of the site in the "i" beside the part's name
+  // on Your account. A disconnected Gmail is always its owner's, in no part, so it isn't listed.
+  kinds: {
+    "address-blocked": "⁂ A politician's email address is blocked",
+    "mailing-replies": "⁂ Replies to a mailing to check",
+    "campaign-replies": "⁂ Politicians' replies to a campaign's letters to check",
+    "broadcast-replies": "⁂ Replies to a broadcast to check",
+    "letters-not-understood": "⁂ Mail in the letters inbox the site couldn't handle",
+    "event-untagged": "⁂ An event on Luma the site couldn't tag",
+    "template-submitted": "⁂ A text's words sent to WhatsApp for approval",
+    "template-approved": "⁂ WhatsApp approved a text's words",
+    "template-rejected": "⁂ WhatsApp rejected a text's words",
+    "template-stopped": "⁂ WhatsApp stopped a text's words for their quality",
+    "template-quality": "⁂ WhatsApp's quality score for a text's words dropped",
+    "broadcast-waiting": "⁂ A broadcast that was due is waiting",
+    "broadcast-gave-up": "⁂ A broadcast stopped before everyone got it",
+    "whatsapp-alert": "⁂ A warning from WhatsApp about our number or account",
+    "unmatched-mail": "⁂ Mail in a shared inbox that matches no politician",
+    "error-seen": "⁂ An error on the site",
+    "waiting-room": "⁂ People in the waiting room to check",
+    "press-finds": "⁂ Press coverage the survey found, to judge",
+    "import-held": "⁂ An import of politicians held for staff to apply",
+    "job-failed": "⁂ A scheduled job failed",
+    "job-problems": "⁂ A scheduled job reported new problems",
+    "inbox-disconnected": "⁂ The letters or policy inbox's Gmail disconnected",
+  } satisfies Record<Exclude<NotificationKindName, "gmail-disconnected">, string>,
   // The Watch button at the top of a broadcast's, mailing's or campaign's page, and the bubble it opens.
   watching: {
     // The button, with the number watching after it.

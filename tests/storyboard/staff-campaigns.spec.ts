@@ -115,7 +115,7 @@ test("MPs' replies to check", async ({ page, request, flowDatabase }) => {
   mpReplied(flowDatabase, kim, "office-acknowledgement");
 
   story(
-    "The site counts the replies waiting each time it reads Gmail or sends, and the first time, the admin, on All for letters, and Jo, who watches the campaign, get an email.",
+    "The site counts the replies waiting each time it reads Gmail or sends, and the first time, the admin, on All for campaigns, and Jo, who watches the campaign, get an email.",
   );
   runSql(
     flowDatabase,

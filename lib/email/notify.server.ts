@@ -16,8 +16,9 @@ import type { WatchReason } from "./watchers";
 
 // Notifications: something that needs staff, kept as a row until it's no
 // longer true, shown on its page and counted in the sidebar, and emailed
-// once to the people it's for, by who deals with its category and who
-// asked not to be emailed about it (lib/accounts/deals-with.server.ts). A feature opens one with notify() and ends
+// once to the people it's for, by who deals with its categories and who
+// asked not to be emailed about them (lib/accounts/deals-with.server.ts). A
+// feature opens one with notify() and ends
 // it with ended(); the scheduled sending lets each kind end those no longer
 // true, then sends what failed to go (sweepNotifications).
 
@@ -186,54 +187,75 @@ const held = (from: string) => `${from} JOIN letters l USING (id) JOIN notable_p
 
 /**
  * Each kind, as a table `k`: the page it waits on; the fact that says how
- * many things it counts, if not one; its category; and the permission its
+ * many things it counts, if not one; its categories; and the permission its
  * page needs, "own" for your own account's page.
  */
 const KINDS = `(VALUES ${(Object.keys(NOTIFICATION_KINDS) as NotificationKindName[])
   .map((kind) => {
     const declared: NotificationKind = NOTIFICATION_KINDS[kind];
     const permission = kindPermission(kind);
-    return `('${kind}', '${declared.page}', ${declared.counts ? `'${declared.counts}'` : "NULL"}, '${declared.category}', ${permission ? `'${permission}'` : "NULL"})`;
+    const categories = declared.categories.map((category) => `'${category}'`).join(", ");
+    return `('${kind}', '${declared.page}', ${declared.counts ? `'${declared.counts}'` : "NULL"}, ARRAY[${categories}]::text[], ${permission ? `'${permission}'` : "NULL"})`;
   })
-  .join(", ")}) k (kind, page, counts, category, permission)`;
+  .join(", ")}) k (kind, page, counts, categories, permission)`;
 
 /**
- * The staff whose the notification `n` is, once each, with why: the
- * watchers of its mailing or campaign, of the broadcasts on its template, of each
- * mailing or campaign with letters held for its address, each by why they
- * started watching and when; a person's own Gmail's account, with neither;
- * and those who deal with its category, but for a kind on your
- * own account's page, which is only ever its owner's. The letters and
- * policy inboxes' Gmail is for whoever can log in as them, so it's
- * technical's.
+ * The categories the notification `n`, of the kind `k`, is in: its kind's,
+ * but for one about a blocked address, which is in campaigns if campaign
+ * letters are held for the address, mailings if mailing letters are, and
+ * both if both are or neither is.
  */
-const WHO = `SELECT DISTINCT ON (email) email, why, since FROM (
-    SELECT w.email, w.why, w.since FROM watchers w
+const PARTS = `CASE WHEN n.blocked_address IS NULL THEN k.categories ELSE array_remove(ARRAY[
+    CASE WHEN EXISTS (SELECT 1 FROM ${held("letters_from_supporters s")})
+      OR NOT EXISTS (SELECT 1 FROM ${held("letters_from_pauseai p")}) THEN 'campaigns' END,
+    CASE WHEN EXISTS (SELECT 1 FROM ${held("letters_from_pauseai p")})
+      OR NOT EXISTS (SELECT 1 FROM ${held("letters_from_supporters s")}) THEN 'mailings' END], NULL) END`;
+
+/**
+ * The staff whose the notification `n` is, each as many times as they have
+ * reasons, with the reason and the category it's theirs through: the
+ * watchers of its mailing or campaign, of the broadcasts on its template, of
+ * each mailing or campaign with letters held for its address, each by why
+ * they started watching and when; a person's own Gmail's account, with
+ * neither, through no category; and those who deal with any category it's
+ * in (PARTS).
+ */
+const EACH = `SELECT each.* FROM ${KINDS} CROSS JOIN LATERAL (
+    SELECT w.email, w.why, w.since,
+      CASE WHEN n.blocked_address IS NULL THEN k.categories[1]
+        WHEN w.campaign_slug IS NULL THEN 'mailings' ELSE 'campaigns' END AS part
+    FROM watchers w
     WHERE w.mailing_id = n.mailing_id
        OR w.campaign_slug = n.campaign_slug
        OR w.mailing_id IN (SELECT t.id FROM mailings t WHERE t.template_id = n.template_id)
        OR w.mailing_id IN (SELECT p.mailing_id FROM ${held("letters_from_pauseai p")})
        OR w.campaign_slug IN (SELECT s.campaign FROM ${held("letters_from_supporters s")})
-    UNION ALL SELECT n.gmail_account, NULL, NULL WHERE n.kind = 'gmail-disconnected'
-    UNION ALL SELECT d.email, 'deals with', NULL FROM ${KINDS} JOIN deals_with d USING (category)
-      WHERE k.kind = n.kind AND k.permission IS DISTINCT FROM 'own'
-  ) each ORDER BY email, since NULLS LAST`;
+    UNION ALL SELECT n.gmail_account, NULL, NULL, NULL WHERE n.kind = 'gmail-disconnected'
+    UNION ALL SELECT d.email, 'deals with', NULL, d.category FROM deals_with d WHERE d.category = ANY(${PARTS})
+  ) each WHERE k.kind = n.kind`;
+
+/**
+ * The staff whose the notification `n` is, once each, with why and the
+ * category it's theirs through: the reason they've had longest, a watcher's
+ * before dealing with it.
+ */
+const WHO = `SELECT DISTINCT ON (email) email, why, since, part FROM (${EACH}) each ORDER BY email, since NULLS LAST, part`;
 
 /**
  * Who the notification $1 is emailed to: of the staff who can open its
- * page, those whose it is, but for those who asked not to be emailed about
- * its category.
+ * page, those whose it is through a category they didn't ask not to be
+ * emailed about, or through none, as their own Gmail is.
  */
 const EMAIL_TO = `SELECT a.email FROM notifications n JOIN ${KINDS} ON k.kind = n.kind CROSS JOIN staff_accounts a
   WHERE n.id = $1
     AND CASE k.permission WHEN 'own' THEN a.email = n.gmail_account
       ELSE k.permission IS NULL OR k.permission = ANY(a.permissions) END
-    AND a.email IN (SELECT who.email FROM (${WHO}) who)
-    AND NOT EXISTS (SELECT 1 FROM not_emailed x WHERE x.email = a.email AND x.category = k.category)
+    AND EXISTS (SELECT 1 FROM (${EACH}) each WHERE each.email = a.email
+      AND NOT EXISTS (SELECT 1 FROM not_emailed x WHERE x.email = each.email AND x.category = each.part))
   ORDER BY a.email`;
 
 /** The staff whose the notification `n` is. */
-const WHOSE = `SELECT who.email FROM (${WHO}) who`;
+const WHOSE = `SELECT each.email FROM (${EACH}) each`;
 
 const SELECT_OPEN = `n.id::int AS id, n.blocked_address AS "blockedAddress", n.mailing_id::int AS "mailingId",
   n.luma_event_id AS "lumaEventId", n.gmail_account AS "gmailAccount", n.template_id::int AS "templateId",
@@ -408,17 +430,16 @@ export async function waitingByPage(email: string): Promise<Partial<Record<Notif
 
 /**
  * One of those a notification is for: their address, and why: they watch
- * it, they deal with its category, or with neither, it's their own Gmail.
+ * it, they deal with a category it's in, which `part` names, or with
+ * neither, it's their own Gmail.
  */
-export type ForWhom = { email: string; why: WatchReason | "deals with" | null };
+export type ForWhom = { email: string; why: WatchReason | "deals with" | null; part?: NotificationCategory | null };
 
 /** A notification's strip, as its page shows it. */
 export type NotificationStrip = Omit<NotificationWords, "extra"> & {
   id: number;
   /** Its kind's colour: red for something broken or stopped, amber to decide or look into, blue to check. */
   tone: NotificationKind["tone"];
-  /** Its kind's category, which those it's for because they're notified about all of it get. */
-  category: NotificationCategory;
   /** Whether it's the viewer's. */
   yours: boolean;
   /** How many things it counts, as the sidebar does: 2 replies as 2, or else one. */
@@ -436,7 +457,7 @@ export type NotificationStrip = Omit<NotificationWords, "extra"> & {
 export async function stripsOf(kinds: OpenKind[], email: string): Promise<NotificationStrip[]> {
   const rows = await query<OpenNotification & { kind: NotificationKindName; yours: boolean; people: ForWhom[] }>(
     `SELECT ${SELECT_OPEN}, n.kind, EXISTS (SELECT 1 FROM (${WHOSE}) whose WHERE whose.email = $1) AS yours,
-       (SELECT coalesce(json_agg(json_build_object('email', who.email, 'why', who.why)
+       (SELECT coalesce(json_agg(json_build_object('email', who.email, 'why', who.why, 'part', who.part)
          ORDER BY who.email = $1 DESC, who.since NULLS LAST, who.email), '[]')
         FROM (${WHO}) who) AS people
      FROM notifications n WHERE n.ended_at IS NULL AND n.kind = ANY($2::text[]) ORDER BY yours DESC, n.opened_at, n.id`,
@@ -456,7 +477,6 @@ export async function stripsOf(kinds: OpenKind[], email: string): Promise<Notifi
           action: words.action,
           href: words.href,
           tone: declared.tone,
-          category: declared.category,
           yours: row.yours,
           count: countOf(row.kind, row.facts) ?? 1,
           people: row.people,

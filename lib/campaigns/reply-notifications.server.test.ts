@@ -38,7 +38,7 @@ const open = () =>
 describeWithDatabase("campaign replies", () => {
   useTestDatabase();
 
-  it("opens one for each campaign with replies waiting, emailed once to its watchers and those on All for letters, counting them, and ends it when none wait", async () => {
+  it("opens one for each campaign with replies waiting, emailed once to its watchers and those on All for campaigns, counting them, and ends it when none wait", async () => {
     const sent = await notifications();
     // Campaigns needs the supporters permission, so Jo has it.
     await saveStaffAccount(JO, ["supporters"], "test");
@@ -63,7 +63,7 @@ describeWithDatabase("campaign replies", () => {
         Subject: `${words.title("Regulate AI developers now")} (1)`,
         TextBody: `${words.detail}\n\n${words.action}: https://pauseai.uk/staff/campaigns/regulate-letter-pm?tab=look`,
       }),
-      // Nobody watches the other, so it goes to the admin alone, on All for letters.
+      // Nobody watches the other, so it goes to the admin alone, on All for campaigns.
       expect.objectContaining({ To: ADMIN }),
     ]);
     // Another reply counts, with no second email; the sidebar counts each reply.

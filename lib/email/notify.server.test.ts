@@ -62,7 +62,7 @@ const sends = () =>
 describeWithDatabase("notifications", () => {
   useTestDatabase();
 
-  it("opens one for a blocked politician's address, emailed once to whoever watches a mailing or campaign with a letter held for it, and to the admins, as nobody deals with letters", async () => {
+  it("opens one for a blocked politician's address, emailed once to whoever watches a mailing or campaign with a letter held for it, and to whoever's on All for either", async () => {
     const sent = await notifications();
     for (const email of [JO, SAM, KIM]) await saveStaffAccount(email, [], "test");
     const mp = await addTestMp();
@@ -100,7 +100,7 @@ describeWithDatabase("notifications", () => {
     // It waits on Addresses to fix: theirs who watch, and others' for the rest.
     expect(await waitingByPage(JO)).toEqual({ mpEmails: { yours: 1, others: 0 } });
     expect(await waitingByPage(KIM)).toEqual({ mpEmails: { yours: 0, others: 1 } });
-    // Its strip: Sam's and Jo's, each by why they watch, the admin's as they deal with letters, and someone else's for Kim.
+    // Its strip: Sam's and Jo's, each by why they watch, the admin's as they deal with campaigns, and someone else's for Kim.
     const [strip] = await stripsOf([addressBlocked], SAM);
     expect(strip).toMatchObject({
       title: words.title("Testy McTestface MP"),
@@ -111,9 +111,9 @@ describeWithDatabase("notifications", () => {
       news: false,
     });
     expect(strip.people).toEqual([
-      { email: SAM, why: "created" },
-      { email: JO, why: "created" },
-      { email: ADMIN, why: "deals with" },
+      { email: SAM, why: "created", part: "mailings" },
+      { email: JO, why: "created", part: "campaigns" },
+      { email: ADMIN, why: "deals with", part: "campaigns" },
     ]);
     expect((await stripsOf([addressBlocked], KIM)).map((one) => one.yours)).toEqual([false]);
   });
@@ -184,23 +184,22 @@ describeWithDatabase("notifications", () => {
       return sent.map((email) => email.To);
     };
     const notEmailed = (email: string) =>
-      query("INSERT INTO not_emailed (email, category) VALUES ($1, 'letters')", [email]);
-    // The admin is on All for letters, and nobody else.
+      query("INSERT INTO not_emailed (email, category) VALUES ($1, 'technical')", [email]);
+    // The admin is on All for technical things, and nobody else.
     expect(await told()).toEqual([ADMIN]);
-    await query("INSERT INTO deals_with (email, category) VALUES ($1, 'letters')", [JO]);
+    await query("INSERT INTO deals_with (email, category) VALUES ($1, 'technical')", [JO]);
     expect(await told()).toEqual([toStaff(ADMIN, JO)]);
-    expect((await stripsOf([kind], JO)).map((strip) => [strip.yours, strip.category, strip.people])).toEqual([
+    expect((await stripsOf([kind], JO)).map((strip) => [strip.yours, strip.people])).toEqual([
       [
         true,
-        "letters",
         [
-          { email: JO, why: "deals with" },
-          { email: ADMIN, why: "deals with" },
+          { email: JO, why: "deals with", part: "technical" },
+          { email: ADMIN, why: "deals with", part: "technical" },
         ],
       ],
     ]);
     expect((await stripsOf([kind], KIM)).map((strip) => strip.yours)).toEqual([false]);
-    // Asking not to be emailed about letters, or anything else, leaves it theirs on the page.
+    // Asking not to be emailed about technical things, or anything else, leaves it theirs on the page.
     await notEmailed(ADMIN);
     await query("INSERT INTO not_emailed (email, category) VALUES ($1, 'press')", [JO]);
     expect(await told()).toEqual([JO]);
@@ -227,7 +226,9 @@ describeWithDatabase("notifications", () => {
     // Nor anyone else's own page, so a Gmail's is Sam's alone, though the admin is on All for technical.
     await notify(gmail, { gmailAccount: SAM }, {}, undefined);
     expect(sent.map((email) => email.To)).toEqual([ADMIN, SAM]);
-    expect((await stripsOf([gmail], SAM)).map((strip) => strip.people)).toEqual([[{ email: SAM, why: null }]]);
+    expect((await stripsOf([gmail], SAM)).map((strip) => strip.people)).toEqual([
+      [{ email: SAM, why: null, part: null }],
+    ]);
   });
 
   it("emails a watcher who asked not to be emailed about its category nothing, though it's theirs", async () => {
@@ -235,11 +236,69 @@ describeWithDatabase("notifications", () => {
     await saveStaffAccount(SAM, [], "test");
     const mp = await addTestMp();
     await watch({ mailing: await mailingTo(mp, "scheduled") }, SAM, "created");
-    await query("INSERT INTO not_emailed (email, category) VALUES ($1, 'letters')", [SAM]);
+    await query("INSERT INTO not_emailed (email, category) VALUES ($1, 'mailings')", [SAM]);
     await block();
     await notifyIfPoliticianBlocked(ADDRESS, undefined);
     expect(sent.map((email) => email.To)).toEqual([ADMIN]);
     expect((await stripsOf([addressBlocked], SAM)).map((strip) => strip.yours)).toEqual([true]);
+  });
+
+  it("is in campaigns for a blocked address with campaign letters held, mailings with mailing letters, and both with neither", async () => {
+    const sent = await notifications();
+    // The admin isn't on All for either, so only Jo, for campaigns, and Sam, for mailings, are.
+    await query("DELETE FROM deals_with WHERE email = $1 AND category IN ('campaigns', 'mailings')", [ADMIN]);
+    await saveStaffAccount(JO, ["supporters"], "test");
+    await saveStaffAccount(SAM, [], "test");
+    await query("INSERT INTO deals_with (email, category) VALUES ($1, 'campaigns'), ($2, 'mailings')", [JO, SAM]);
+    const mp = await addTestMp();
+    await block();
+    const whose = async () => {
+      sent.length = 0;
+      await notifyAfresh(addressBlocked, { blockedAddress: ADDRESS }, {}, undefined);
+      const [strip] = await stripsOf([addressBlocked], JO);
+      return [sent.map((email) => email.To), strip.people.map(({ email, part }) => [email, part])];
+    };
+    // Nothing held for it: both.
+    expect(await whose()).toEqual([
+      [toStaff(JO, SAM)],
+      [
+        [JO, "campaigns"],
+        [SAM, "mailings"],
+      ],
+    ]);
+    // A campaign letter held for it: campaigns alone.
+    await addTestLetter({ politicianId: mp, status: "queued", campaign: "regulate-letter-pm" });
+    expect(await whose()).toEqual([[JO], [[JO, "campaigns"]]]);
+    // A mailing's letter held too: both again.
+    await mailingTo(mp, "bounced");
+    expect(await whose()).toEqual([
+      [toStaff(JO, SAM)],
+      [
+        [JO, "campaigns"],
+        [SAM, "mailings"],
+      ],
+    ]);
+    // The mailing's alone: mailings.
+    await query("UPDATE letters SET status = 'sent' WHERE kind = 'supporter'");
+    expect(await whose()).toEqual([[SAM], [[SAM, "mailings"]]]);
+  });
+
+  it("emails someone who has it through a category they're emailed about, though not through another", async () => {
+    const sent = await notifications();
+    await saveStaffAccount(SAM, [], "test");
+    const mp = await addTestMp();
+    // Sam watches a mailing with a letter held for the address, and is on All for campaigns, emailed about mailings
+    // alone; nothing of a campaign is held, so it's in both.
+    await watch({ mailing: await mailingTo(mp, "scheduled") }, SAM, "created");
+    await query("INSERT INTO deals_with (email, category) VALUES ($1, 'campaigns')", [SAM]);
+    await query("INSERT INTO not_emailed (email, category) VALUES ($1, 'campaigns')", [SAM]);
+    await block();
+    await notifyIfPoliticianBlocked(ADDRESS, undefined);
+    expect(sent.map((email) => email.To)).toEqual([toStaff(ADMIN, SAM)]);
+    // Not emailed about mailings either, Sam isn't emailed it.
+    await query("INSERT INTO not_emailed (email, category) VALUES ($1, 'mailings')", [SAM]);
+    await notifyAfresh(addressBlocked, { blockedAddress: ADDRESS }, {}, undefined);
+    expect(sent.map((email) => email.To)).toEqual([toStaff(ADMIN, SAM), ADMIN]);
   });
 
   it("shows a strip as theirs who watch what it's about, before others'", async () => {
@@ -287,9 +346,9 @@ describeWithDatabase("notifications", () => {
     expect(sent.map((email) => [email.Subject, email.To])).toEqual([[`Template ${template}`, toStaff(ADMIN, SAM)]]);
     expect((await stripsOf([kind], SAM)).map((strip) => strip.people)).toEqual([
       [
-        { email: SAM, why: "created" },
-        { email: KIM, why: "pressed watch" },
-        { email: ADMIN, why: "deals with" },
+        { email: SAM, why: "created", part: "broadcasts" },
+        { email: KIM, why: "pressed watch", part: "broadcasts" },
+        { email: ADMIN, why: "deals with", part: "broadcasts" },
       ],
     ]);
     expect(await waitingByPage(JO)).toEqual({ broadcasts: { yours: 0, others: 1 } });

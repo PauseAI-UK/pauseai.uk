@@ -36,15 +36,15 @@ INSERT INTO staff_sessions (token_hash, email, created_at, expires_at, remember,
   ('seed-session-jo-old', 'jo@pauseai.uk', now() - interval '20 days', now() - interval '19 days', false, NULL);
 
 -- Who's on All for what, besides the admin, whom the migration put on All
--- for everything: Jo for broadcasts and supporters, Samuel for letters and
--- press. Jo has asked not to be emailed about supporters.
+-- for everything: Jo for broadcasts and the waiting room, Samuel for
+-- mailings and press. Jo has asked not to be emailed about the waiting room.
 INSERT INTO deals_with (email, category) VALUES
   ('jo@pauseai.uk', 'broadcasts'),
-  ('jo@pauseai.uk', 'supporters'),
-  ('samuel.whitlock@pauseai.uk', 'letters'),
+  ('jo@pauseai.uk', 'waiting-room'),
+  ('samuel.whitlock@pauseai.uk', 'mailings'),
   ('samuel.whitlock@pauseai.uk', 'press');
 INSERT INTO not_emailed (email, category) VALUES
-  ('jo@pauseai.uk', 'supporters');
+  ('jo@pauseai.uk', 'waiting-room');
 
 -- ---------------------------------------------------------- politicians
 

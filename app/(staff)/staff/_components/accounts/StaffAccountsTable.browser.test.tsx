@@ -36,7 +36,7 @@ describe("StaffAccountsTable", () => {
       lastSeenAt: null,
       sessions: 0,
       gmailConnectedAt: new Date("2026-10-21T09:00:00Z"),
-      dealsWith: ["broadcasts", "supporters"],
+      dealsWith: ["broadcasts", "waiting-room"],
     },
     {
       email: "samuel.whitlock@pauseai.uk",
@@ -92,7 +92,7 @@ describe("StaffAccountsTable", () => {
       "jo@pauseai.uk",
       "Jo Bloggs",
       copy.names.supporters,
-      `${names.broadcasts}${names.supporters}`,
+      `${names.broadcasts}${names["waiting-room"]}`,
       copy.never,
     ]);
     expect(cells("samuel.whitlock@pauseai.uk").slice(1, 4)).toEqual(["Samuel Whitlock", "–", "–"]);

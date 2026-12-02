@@ -261,7 +261,8 @@ export function giveAdminSupporters(url) {
     url,
     "-c",
     `UPDATE staff_accounts SET permissions = '{admin,supporters}' WHERE email = 'admin@pauseai.uk';
-     INSERT INTO deals_with (email, category) VALUES ('admin@pauseai.uk', 'broadcasts'), ('admin@pauseai.uk', 'supporters')
+     INSERT INTO deals_with (email, category) VALUES ('admin@pauseai.uk', 'broadcasts'), ('admin@pauseai.uk', 'waiting-room'),
+       ('admin@pauseai.uk', 'campaigns')
        ON CONFLICT DO NOTHING;
      DELETE FROM staff_nav_seen WHERE email = 'admin@pauseai.uk'`,
   );

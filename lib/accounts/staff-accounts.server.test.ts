@@ -163,21 +163,21 @@ describeWithDatabase("staff accounts", () => {
 
   it("never lets the last to deal with a category go, by removal or by losing what it needs, until there's another", async () => {
     await saveStaffAccount("jo@pauseai.uk", ["supporters"], "x");
-    await setDealsWith("jo@pauseai.uk", ["supporters", "press"], "jo@pauseai.uk");
+    await setDealsWith("jo@pauseai.uk", ["waiting-room", "press"], "jo@pauseai.uk");
     expect(await removeStaffAccount("jo@pauseai.uk", "x")).toBe("last");
     expect(await saveStaffAccount("jo@pauseai.uk", [], "x")).toBe("last");
     expect(await accountOf("jo@pauseai.uk")).toEqual({ permissions: ["supporters"] });
     await saveStaffAccount("samuel.whitlock@pauseai.uk", ["supporters"], "x");
-    await setDealsWith("samuel.whitlock@pauseai.uk", ["supporters"], "samuel.whitlock@pauseai.uk");
-    // Losing supporters takes the category it allowed, and leaves press, which needs nothing.
+    await setDealsWith("samuel.whitlock@pauseai.uk", ["waiting-room"], "samuel.whitlock@pauseai.uk");
+    // Losing supporters takes the waiting room, which it allowed, and leaves press, which needs nothing.
     expect(await saveStaffAccount("jo@pauseai.uk", [], "x")).toBe("changed");
     expect(await staffAccount("jo@pauseai.uk")).toMatchObject({ dealsWith: ["press"] });
     expect(await removeStaffAccount("jo@pauseai.uk", "x")).toBe("last");
-    await setDealsWith("samuel.whitlock@pauseai.uk", ["supporters", "press"], "x");
+    await setDealsWith("samuel.whitlock@pauseai.uk", ["waiting-room", "press"], "x");
     expect(await removeStaffAccount("jo@pauseai.uk", "x")).toBe("changed");
     expect(await query("SELECT email, category FROM deals_with ORDER BY category")).toEqual([
       { email: "samuel.whitlock@pauseai.uk", category: "press" },
-      { email: "samuel.whitlock@pauseai.uk", category: "supporters" },
+      { email: "samuel.whitlock@pauseai.uk", category: "waiting-room" },
     ]);
   });
 

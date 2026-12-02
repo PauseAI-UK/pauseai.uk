@@ -14,21 +14,21 @@ export const section: Section = { name: "What you're notified about", part: "Sta
 // whether it's emailed to them: their own choices on Your account, and an
 // admin's on a staff member's page. Each flow on its own database, where the
 // admin is on All for every part, as the migration puts them, Jo for
-// broadcasts and supporters, and Samuel for letters and press
+// broadcasts and the waiting room, and Samuel for mailings and press
 // (colleagues()).
 
 const staffEmail = () => `staff-${test.info().testId.replace(/\W/g, "").slice(-8)}@pauseai.uk`;
 const categories = emailCopy.categories;
 const copy = accountsCopy.notifications;
 
-/** Jo, who can see supporters, on All for broadcasts and supporters, and Samuel, on All for letters and press. */
+/** Jo, who can see supporters, on All for broadcasts and the waiting room, and Samuel, on All for mailings and press. */
 function colleagues(database: string) {
   addStaffAccount(database, "jo@pauseai.uk", ["supporters"]);
   addStaffAccount(database, "samuel.whitlock@pauseai.uk", []);
   runSql(
     database,
-    `INSERT INTO deals_with (email, category) VALUES ('jo@pauseai.uk', 'broadcasts'), ('jo@pauseai.uk', 'supporters'),
-       ('samuel.whitlock@pauseai.uk', 'letters'), ('samuel.whitlock@pauseai.uk', 'press')`,
+    `INSERT INTO deals_with (email, category) VALUES ('jo@pauseai.uk', 'broadcasts'), ('jo@pauseai.uk', 'waiting-room'),
+       ('samuel.whitlock@pauseai.uk', 'mailings'), ('samuel.whitlock@pauseai.uk', 'press')`,
   );
 }
 
@@ -60,6 +60,15 @@ test("Choosing what you're notified about", async ({ page, flowDatabase }) => {
   await expect(notifications.choose(categories.events, copy.choices.none)).toHaveAttribute("aria-checked", "true");
   await expect(notifications.row(categories.technical)).toHaveCount(0);
   await frame(page, "Your account");
+
+  story(
+    'The "i" beside a part\'s name lists the notifications in it. A blocked address is in both Campaigns and Mailings.',
+  );
+  await page.getByRole("button", { name: copy.kindsName(categories.campaigns) }).click();
+  await expect(page.getByText(copy.kindsHeading(categories.campaigns))).toBeVisible();
+  await frame(page, "What's in Campaigns");
+  await page.keyboard.press("Escape");
+  await expect(page.getByText(copy.kindsHeading(categories.campaigns))).toBeHidden();
 
   story(
     "They choose All for Events, and untick Email for Broadcasts, so those count in their sidebar without an email. They save, and reload.",
@@ -107,7 +116,7 @@ test("An admin sets who's notified about what", async ({ page, flowDatabase }) =
   await frame(page, "Samuel on All for Events");
 
   story(
-    "Back on the list, they open Jo's page and untick her supporters permission. She couldn't open the pages of broadcasts or supporters any more, so she's taken off All for them; the admin is still on All for both.",
+    "Back on the list, they open Jo's page and untick her supporters permission. She couldn't open the pages of broadcasts or the waiting room any more, so she's taken off All for them; the admin is still on All for both.",
   );
   await page
     .getByRole("navigation", { name: staffVocabulary.breadcrumb })

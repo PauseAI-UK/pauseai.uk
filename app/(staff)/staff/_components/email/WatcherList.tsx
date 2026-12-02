@@ -6,9 +6,10 @@ import { emailCopy } from "./copy";
 
 /**
  * One staff member something goes to, and why: they watch it, they deal
- * with its category, or with no why, it's about their own Gmail.
+ * with a category it's in, which `part` names, or with no why, it's about
+ * their own Gmail.
  */
-export type WatcherRow = { email: string; why: WatchReason | "deals with" | null };
+export type WatcherRow = { email: string; why: WatchReason | "deals with" | null; part?: NotificationCategory | null };
 
 /**
  * Who something goes to, in a bubble: `heading`, then an address a line,
@@ -17,13 +18,10 @@ export type WatcherRow = { email: string; why: WatchReason | "deals with" | null
  */
 export default function WatcherList({
   watchers,
-  category,
   heading,
   none,
 }: {
   watchers: WatcherRow[];
-  /** What it's about, for those it's for because they're notified about all of it; a strip's, not a Watch button's. */
-  category?: NotificationCategory;
   heading: string;
   none: string;
 }) {
@@ -37,7 +35,7 @@ export default function WatcherList({
               <span>{staffMemberText(watcher.email)}</span>
               <span className={styles.why}>
                 {watcher.why === "deals with"
-                  ? emailCopy.notificationStrips.whose.dealsWith(emailCopy.categories[category!])
+                  ? emailCopy.notificationStrips.whose.dealsWith(emailCopy.categories[watcher.part!])
                   : watcher.why
                     ? emailCopy.watching.why[watcher.why]
                     : emailCopy.notificationStrips.whose.ownGmail}

@@ -1,15 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
+import Bubble from "@/components/ui/Bubble";
 import { Checkbox, Segmented } from "@/components/ui/Controls";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import Table from "@/components/ui/Table";
 import { Muted } from "@/components/ui/Text";
-import { CATEGORIES_WITH_OWN } from "@/lib/accounts/deals-with";
+import { CATEGORIES_WITH_OWN, kindsIn } from "@/lib/accounts/deals-with";
 import { NOTIFICATION_CATEGORIES, type NotificationCategory } from "@/lib/email/notification-kinds";
 import type { FormResult } from "@/lib/form-result";
 import { staffMemberText } from "@/lib/staff-member";
 import { Card } from "../ui/Grid";
+import { helpButtonClass } from "../ui/HelpButton";
+import IconText from "../ui/IconText";
 import { Refusal, ResultForm } from "../ui/ResultForm";
 import { emailCopy } from "../email/copy";
 import styles from "./NotificationsCard.module.css";
@@ -21,9 +24,34 @@ import { accountsCopy } from "./copy";
  */
 type Action = (form: FormData) => Promise<FormResult<"gone" | "last">>;
 
+/** A part's name, with an "i" after it that opens a list of the kinds of notification in it. */
+function PartName({ category }: { category: NotificationCategory }) {
+  const id = `part-${useId()}`;
+  const name = emailCopy.categories[category];
+  const copy = accountsCopy.notifications;
+  return (
+    <IconText
+      after
+      icon={
+        <Bubble id={id} label="i" trigger={helpButtonClass()} name={copy.kindsName(name)} className={styles.bubble}>
+          <strong>{copy.kindsHeading(name)}</strong>
+          <ul className={styles.kinds}>
+            {kindsIn(category).map((kind) => (
+              <li key={kind}>{emailCopy.kinds[kind as keyof typeof emailCopy.kinds]}</li>
+            ))}
+          </ul>
+        </Bubble>
+      }
+    >
+      {name}
+    </IconText>
+  );
+}
+
 /**
  * Someone's notifications, a card two-thirds of the grid wide: what it
- * means, then a table with a row for each category of notification. Each
+ * means, then a table with a row for each category of notification, its
+ * name with an "i" after it that lists what's in it (PartName). Each
  * row says whether they're notified about only their own of it (about
  * mailings, campaigns and broadcasts they watch, or their own Gmail; none, in a
  * category with nothing that can be) or all of it; who else gets all of
@@ -104,7 +132,9 @@ export default function NotificationsCard({
               return (
                 <tr key={category} className={styles.row}>
                   <td className={styles.name}>
-                    <div>{name}</div>
+                    <div>
+                      <PartName category={category} />
+                    </div>
                     <div className={`${styles.note} ${styles.narrow}`}>{whoElse(category)}</div>
                   </td>
                   <td className={styles.choices}>

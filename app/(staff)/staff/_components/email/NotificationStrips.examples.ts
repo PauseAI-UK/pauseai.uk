@@ -9,7 +9,6 @@ export const exampleStrips: NotificationStrip[] = [
     action: "See replies",
     href: "/staff/mailings/1?tab=look",
     tone: "blue",
-    category: "letters",
     yours: true,
     count: 2,
     people: [
@@ -25,10 +24,9 @@ export const exampleStrips: NotificationStrip[] = [
     action: "See its runs",
     href: "/staff/scheduled-jobs/luma",
     tone: "red",
-    category: "technical",
     yours: false,
     count: 1,
-    people: [{ email: "admin@pauseai.uk", why: "deals with" }],
+    people: [{ email: "admin@pauseai.uk", why: "deals with", part: "technical" }],
     news: false,
   },
   {
@@ -38,7 +36,6 @@ export const exampleStrips: NotificationStrip[] = [
     action: "See emails",
     href: "/staff/scheduled-jobs/gmail",
     tone: "red",
-    category: "letters",
     yours: false,
     count: 2,
     people: [{ email: "sam@pauseai.uk", why: "answered" }],

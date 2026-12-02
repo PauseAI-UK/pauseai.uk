@@ -8,7 +8,7 @@ import { FAILING_DIR } from "../checkout.mjs";
 import { failService } from "@/lib/server/fixtures/failing-services";
 import { holdService, releaseService } from "@/lib/server/fixtures/held-services";
 import { connectPolicyMailboxes } from "./gmail-steps";
-import { addStaffAccount, logIn, logInAsStaff, staffEmail } from "./login-steps";
+import { addStaffAccount, logIn, logInAsStaff, putOnAll, staffEmail } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { importPoliticians } from "./politician-steps";
 import { emailFrame } from "./email-frame";
@@ -403,7 +403,7 @@ test("A held politician import", async ({ page, request, flowDatabase }) => {
 
   // The nightly import, which holds it.
   expect((await parliament()).ok()).toBe(true);
-  story("The admin, on All for letters, gets an email about it, once.");
+  story("The admin, on All for technical things, gets an email about it, once.");
   const title = importRunsCopy.jobTitles["import-parliament"];
   await emailFrame(
     page,
@@ -413,6 +413,7 @@ test("A held politician import", async ({ page, request, flowDatabase }) => {
 
   story("The import's page shows the run held, with what it would change.");
   await logIn(page, flowDatabase, ["admin"]);
+  putOnAll(flowDatabase, ["technical"]);
   await page.goto(`${BASE}/staff/scheduled-jobs/parliament`);
   const words = politiciansCopy.politicianImports;
   await expect(page.getByRole("button", { name: words.apply })).toBeVisible();
@@ -522,6 +523,7 @@ test("Mail that matches nothing", async ({ page, request, flowDatabase }) => {
   await importPoliticians(request, BASE, flowDatabase);
   connectPolicyMailboxes(flowDatabase);
   await logIn(page, flowDatabase, ["supporters", "admin"]);
+  putOnAll(flowDatabase, ["technical"]);
   runSql(flowDatabase, "INSERT INTO unmatched_mail (account, gmail_message_id) VALUES ('policy@pauseai.uk', '0b02')");
   await page.goto(`${BASE}${importPath("read-gmail")}`);
   await page.getByRole("button", { name: jobsCopy.gmailReading.readNow }).click();

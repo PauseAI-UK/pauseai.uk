@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { query, transaction } from "@/lib/server/db.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { migrate } from "@/scripts/db-migrate.mjs";
+import { describeWithDatabase, MAKES_DATABASES, useDatabaseUpTo, useTestDatabase } from "@/tests/database";
 import { listStaffAccounts, saveStaffAccount } from "./staff-accounts.server";
 import {
   leavesNobody,
@@ -29,19 +30,20 @@ describeWithDatabase("who deals with what", () => {
     expect(await setDealsWith(" Jo@PauseAI.uk ", ["press", "broadcasts"], JO)).toBe("changed");
     expect(await setDealsWith(JO, ["broadcasts", "press"], JO)).toBe("unchanged");
     await setDealsWith(SAM, ["broadcasts", "press"], SAM);
-    expect(await setDealsWith(JO, ["letters"], ADMIN)).toBe("changed");
+    expect(await setDealsWith(JO, ["campaigns"], ADMIN)).toBe("changed");
     expect((await logged()).filter(({ details }) => (details as { email: string }).email === JO)).toEqual([
       { actor: JO, details: { email: JO, from: [], to: ["broadcasts", "press"] } },
-      { actor: ADMIN, details: { email: JO, from: ["broadcasts", "press"], to: ["letters"] } },
+      { actor: ADMIN, details: { email: JO, from: ["broadcasts", "press"], to: ["campaigns"] } },
     ]);
     expect((await listStaffAccounts()).map(({ email, dealsWith }) => [email, dealsWith])).toEqual([
-      [JO, ["letters"]],
+      [JO, ["campaigns"]],
       [SAM, ["broadcasts", "press"]],
     ]);
     expect(await whoDealsWith()).toEqual({
       broadcasts: [SAM],
-      supporters: [],
-      letters: [JO],
+      "waiting-room": [],
+      campaigns: [JO],
+      mailings: [],
       events: [],
       press: [SAM],
       technical: [],
@@ -51,24 +53,24 @@ describeWithDatabase("who deals with what", () => {
   it("refuses to leave a category with nobody dealing with it, changing nothing, till someone else does", async () => {
     await saveStaffAccount(JO, ["supporters"], ADMIN);
     await saveStaffAccount(SAM, ["supporters"], ADMIN);
-    await setDealsWith(JO, ["letters", "press"], JO);
-    // Dropping press alone leaves it with nobody, so letters stays as it was too.
-    expect(await setDealsWith(JO, ["letters", "events"], JO)).toBe("last");
+    await setDealsWith(JO, ["campaigns", "press"], JO);
+    // Dropping press alone leaves it with nobody, so campaigns stays as it was too.
+    expect(await setDealsWith(JO, ["campaigns", "events"], JO)).toBe("last");
     expect((await whoDealsWith()).events).toEqual([]);
     expect(await logged()).toHaveLength(1);
     await setDealsWith(SAM, ["press"], SAM);
-    expect(await setDealsWith(JO, ["letters", "events"], JO)).toBe("changed");
-    expect(await whoDealsWith()).toMatchObject({ letters: [JO], events: [JO], press: [SAM] });
+    expect(await setDealsWith(JO, ["campaigns", "events"], JO)).toBe("changed");
+    expect(await whoDealsWith()).toMatchObject({ campaigns: [JO], events: [JO], press: [SAM] });
   });
 
   it("says whether someone keeping only some of theirs would leave a category with nobody", async () => {
     await saveStaffAccount(JO, ["supporters"], ADMIN);
     await saveStaffAccount(SAM, [], ADMIN);
-    await setDealsWith(JO, ["letters", "press"], JO);
+    await setDealsWith(JO, ["campaigns", "press"], JO);
     await setDealsWith(SAM, ["press"], SAM);
     const leaves = (email: string, keeps: string[]) =>
       transaction((db) => leavesNobody(email, (category) => keeps.includes(category), db));
-    expect(await leaves(JO, ["letters"])).toBe(false);
+    expect(await leaves(JO, ["campaigns"])).toBe(false);
     expect(await leaves(JO, ["press"])).toBe(true);
     expect(await leaves(SAM, [])).toBe(false);
     // Someone who deals with nothing leaves nothing.
@@ -85,18 +87,29 @@ describeWithDatabase("who deals with what", () => {
   it("takes away the categories a permission gave when it's lost, logging it, and nothing else", async () => {
     await saveStaffAccount(JO, ["supporters", "admin"], ADMIN);
     await saveStaffAccount(SAM, ["supporters"], ADMIN);
-    await setDealsWith(JO, ["supporters", "letters", "technical"], JO);
-    await setDealsWith(SAM, ["supporters", "letters"], SAM);
-    // Supporters and letters both need the supporters permission.
+    await setDealsWith(JO, ["waiting-room", "campaigns", "mailings", "technical"], JO);
+    await setDealsWith(SAM, ["waiting-room", "campaigns"], SAM);
+    // The waiting room and campaigns both need the supporters permission; mailings needs none.
     await saveStaffAccount(JO, ["admin"], ADMIN);
-    expect(await whoDealsWith()).toMatchObject({ supporters: [SAM], letters: [SAM], technical: [JO] });
+    expect(await whoDealsWith()).toMatchObject({
+      "waiting-room": [SAM],
+      campaigns: [SAM],
+      mailings: [JO],
+      technical: [JO],
+    });
     // Losing nothing they deal with takes nothing, and logs nothing more.
     await saveStaffAccount(JO, ["admin", "supporters"], ADMIN);
     expect((await logged()).filter(({ details }) => (details as { email: string }).email === JO)).toEqual([
-      expect.objectContaining({ details: { email: JO, from: [], to: ["supporters", "letters", "technical"] } }),
+      expect.objectContaining({
+        details: { email: JO, from: [], to: ["waiting-room", "campaigns", "mailings", "technical"] },
+      }),
       {
         actor: ADMIN,
-        details: { email: JO, from: ["supporters", "letters", "technical"], to: ["technical"] },
+        details: {
+          email: JO,
+          from: ["waiting-room", "campaigns", "mailings", "technical"],
+          to: ["mailings", "technical"],
+        },
       },
     ]);
   });
@@ -104,8 +117,8 @@ describeWithDatabase("who deals with what", () => {
   it("emails every category by default, keeping a row for each asked not to be, in their order", async () => {
     await saveStaffAccount(JO, [], ADMIN);
     expect(await notEmailedOf(JO)).toEqual([]);
-    await setNotEmailed("Jo@PauseAI.uk", ["press", "letters"]);
-    expect(await notEmailedOf("JO@pauseai.uk")).toEqual(["letters", "press"]);
+    await setNotEmailed("Jo@PauseAI.uk", ["press", "mailings"]);
+    expect(await notEmailedOf("JO@pauseai.uk")).toEqual(["mailings", "press"]);
     await setNotEmailed(JO, ["press", "events"]);
     expect(await query("SELECT email, category FROM not_emailed ORDER BY category")).toEqual([
       { email: JO, category: "events" },
@@ -118,14 +131,65 @@ describeWithDatabase("who deals with what", () => {
   it("gives someone's card what they can deal with, what they do, who else does, and what isn't emailed to them", async () => {
     await saveStaffAccount(JO, ["supporters"], ADMIN);
     await saveStaffAccount(SAM, ["supporters"], ADMIN);
-    await setDealsWith(JO, ["letters"], JO);
-    await setDealsWith(SAM, ["letters", "press"], SAM);
+    await setDealsWith(JO, ["mailings"], JO);
+    await setDealsWith(SAM, ["mailings", "press"], SAM);
     await setNotEmailed(JO, ["press"]);
     expect(await notificationChoices("Jo@pauseai.uk", ["supporters"])).toEqual({
-      allowed: ["broadcasts", "supporters", "letters", "events", "press"],
-      dealsWith: ["letters"],
-      others: { broadcasts: [], supporters: [], letters: [SAM], events: [], press: [SAM], technical: [] },
+      allowed: ["broadcasts", "waiting-room", "campaigns", "mailings", "events", "press"],
+      dealsWith: ["mailings"],
+      others: {
+        broadcasts: [],
+        "waiting-room": [],
+        campaigns: [],
+        mailings: [SAM],
+        events: [],
+        press: [SAM],
+        technical: [],
+      },
       notEmailed: ["press"],
     });
+  });
+});
+
+describeWithDatabase("migration 0179_parts_of_the_site", MAKES_DATABASES, () => {
+  const db = useDatabaseUpTo("0178");
+
+  it("splits letters into mailings, and campaigns for those who can open it; makes supporters the waiting room; and keeps someone on All for each", async () => {
+    // The migrations' admin is on All for letters, events, press and technical; Jo, with the supporters permission, for letters and
+    // supporters; Sam, with none, for letters and press.
+    await query(
+      `INSERT INTO staff_accounts (email, permissions, added_by) VALUES ($1, '{supporters}', 'x'), ($2, '{}', 'x')`,
+      [JO, SAM],
+    );
+    await query(
+      `INSERT INTO deals_with (email, category) VALUES ($1, 'letters'), ($1, 'supporters'), ($2, 'letters'), ($2, 'press')`,
+      [JO, SAM],
+    );
+    await query(`INSERT INTO not_emailed (email, category) VALUES ($1, 'letters'), ($1, 'supporters'), ($2, 'press')`, [
+      JO,
+      SAM,
+    ]);
+    expect(migrate(db.url, { appliedUpTo: "0178" })).toContain("0179_parts_of_the_site");
+    const rows = (table: string) =>
+      query<{ email: string; category: string }>(`SELECT email, category FROM ${table} ORDER BY email, category`);
+    expect(await rows("deals_with")).toEqual([
+      // Nobody could open broadcasts' pages but Jo, who wasn't on All for it, so Jo is now.
+      { email: ADMIN, category: "events" },
+      { email: ADMIN, category: "mailings" },
+      { email: ADMIN, category: "press" },
+      { email: ADMIN, category: "technical" },
+      { email: JO, category: "broadcasts" },
+      { email: JO, category: "campaigns" },
+      { email: JO, category: "mailings" },
+      { email: JO, category: "waiting-room" },
+      { email: SAM, category: "mailings" },
+      { email: SAM, category: "press" },
+    ]);
+    expect(await rows("not_emailed")).toEqual([
+      { email: JO, category: "campaigns" },
+      { email: JO, category: "mailings" },
+      { email: JO, category: "waiting-room" },
+      { email: SAM, category: "press" },
+    ]);
   });
 });

@@ -2533,10 +2533,10 @@ The words, as the pages say them and as the code names them:
 | -------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A notification             | `notifications`, a row                       | Something that needs staff, open till it's no longer true: replies to answer, a job that failed. Shown as a strip at the top of its page, counted in the sidebar, and emailed |
 | A kind                     | `NotificationKindName`                       | What sort of notification: replies on a mailing, a failed job. Each is declared in `lib/email/notification-kinds.ts`                                                          |
-| A part of the site         | a category, `NotificationCategory`           | A group of kinds that one person can look after: Broadcasts, Supporters, Letters and MPs, Events, Press, Technical                                                            |
+| A part of the site         | a category, `NotificationCategory`           | A group of kinds that one person can look after: Broadcasts, Waiting room, Campaigns, Mailings, Events, Press, Technical. The "i" beside each on Your account lists its kinds |
 | Watching, Watch            | `watchers`                                   | Following one mailing, campaign or broadcast, by pressing Watch or by making, sending or answering it. Its notifications are then the watcher's                               |
 | Notified about All, on All | deals with, `deals_with`                     | Taking on a whole part of the site: every notification in it is yours. "Deals with" is the code's name for being on All                                                       |
-| Only mine                  | no `deals_with` row                          | Only the notifications that are yours anyway: about what you watch, or your own Gmail. In Supporters, Events and Press nothing can be, so the pages say None                  |
+| Only mine                  | no `deals_with` row                          | Only the notifications that are yours anyway: about what you watch. In the waiting room, Events, Press and Technical nothing can be, so the pages say None                    |
 | Yours, counted in orange   | a notification is someone's (`WHO`, `yours`) | A notification is yours if you're on All for its part, you watch what it's about, or it's your own Gmail. Others' are counted in grey                                         |
 | Email, ticked              | no `not_emailed` row                         | Whether your notifications in a part are emailed to you too                                                                                                                   |
 
@@ -2637,30 +2637,45 @@ The kinds, each declared with its page:
   since the last one ended. The email lists each by sender and subject,
   read from Gmail as it's sent.
 
-**Who deals with what.** Each kind is in a category: broadcasts,
-supporters, letters, events, press or technical
-(`NOTIFICATION_CATEGORIES`). For each, a staff member is notified about
-only their own (what's about mailings, campaigns and broadcasts they watch, or their
-own Gmail) or all of it, on their own page, and an admin can change it on
-the person's page under Staff accounts, logged as a permission is
-(`deals_with`, `lib/accounts/deals-with.server.ts`). Someone can be on All
-for a category only if they can open the page of every kind in it
-(`canDealWith` in `lib/accounts/deals-with.ts`), so technical needs admin,
-and broadcasts and supporters need supporters. Everything in a category is
-theirs who are on All for it. Someone is always on All for each category:
-the migration put the admins on All for every category they could open,
-and a change that would leave one with nobody is refused, whether to what
-someone's on All for, their permissions or their account's removal
-(`leavesNobody`). A Gmail disconnected is only ever its owner's, as its
-page is their own.
+**Who deals with what.** Each kind is in a category, a part of the site:
+broadcasts, the waiting room, campaigns, mailings, events, press or
+technical (`NOTIFICATION_CATEGORIES`, and each kind's `categories`).
+Broadcasts has a broadcast's replies, the WhatsApp templates' news, a
+broadcast waiting or given up, and what WhatsApp says of our number;
+campaigns, a campaign's replies; mailings, a mailing's; technical, the
+letters inbox's mail not understood, mail that matched nothing, an import
+held, a job's failures and problems, an inbox disconnected and errors.
+For each, a staff member is notified about only their own (what's about
+mailings, campaigns and broadcasts they watch) or all of it, on their own
+page, and an admin can change it on the person's page under Staff
+accounts, logged as a permission is (`deals_with`,
+`lib/accounts/deals-with.server.ts`). Someone can be on All for a category
+only if they can open the page of every kind in it (`canDealWith` in
+`lib/accounts/deals-with.ts`), so technical needs admin, and broadcasts,
+the waiting room and campaigns need supporters. Everything in a category
+is theirs who are on All for it. Someone is always on All for each
+category: the migrations put the admins on All for every category they
+could open, and a change that would leave one with nobody is refused,
+whether to what someone's on All for, their permissions or their
+account's removal (`leavesNobody`). A Gmail disconnected is in no
+category, and only ever its owner's, as its page is their own.
+
+A politician's address blocked is in campaigns, mailings or both, by
+what's held for it (`PARTS` in `lib/email/notify.server.ts`): campaigns
+if a campaign's letters are held for the address, mailings if a
+mailing's are, and both if both are or neither is. So for an MP whose address bounced a
+supporter's letter, it's theirs who are on All for campaigns, and the
+campaign's watchers'.
 
 **Who's emailed.** Each person ticks, for each category, whether it's
 emailed to them; unticked is a row in `not_emailed`. A notification is
 emailed, in one email to them all, to each of the staff it's for who can
-open its page, but for those who unticked its category (`EMAIL_TO` in
-`lib/email/notify.server.ts`). The categories and kinds are held to the
-code's lists by constraints in the database (migration 0177), which a test
-checks.
+open its page, through a category they left ticked (`EMAIL_TO` in
+`lib/email/notify.server.ts`). It's someone's through the category of
+what they watch, or each category it's in that they're on All for; a
+Gmail's is its owner's through none, and so always emailed. The
+categories and kinds are held to the code's lists by constraints in the
+database (migration 0179), which a test checks.
 
 ## The public site's content
 

@@ -42,7 +42,7 @@ describeWithDatabase("a Gmail disconnected", () => {
         tone: "red",
         yours: false,
         // The admin's, not folded as the inbox account's.
-        people: [{ email: ADMIN, why: "deals with" }],
+        people: [{ email: ADMIN, why: "deals with", part: "technical" }],
       }),
       expect.objectContaining({
         title: emailCopy.gmailDisconnected.title("policy@pauseai.uk"),
