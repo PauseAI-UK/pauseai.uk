@@ -31,6 +31,18 @@ describe("AccountPermissions", () => {
     await vi.waitFor(() => expect(save.sent).toEqual([{ email: "alex@pauseai.uk", "permission:admin": "on" }]));
   });
 
+  it("shows Supporters ticked and greyed while Admin is, as admin brings it", async () => {
+    await render(<AccountPermissions email="alex@pauseai.uk" permissions={[]} save={action().fn} />);
+    const supporters = page.getByRole("checkbox", { name: copy.names.supporters });
+    await expect.element(supporters).not.toBeChecked();
+    await page.getByRole("checkbox", { name: copy.names.admin }).click();
+    await expect.element(supporters).toBeChecked();
+    await expect.element(supporters).toBeDisabled();
+    await page.getByRole("checkbox", { name: copy.names.admin }).click();
+    await expect.element(supporters).not.toBeChecked();
+    await expect.element(supporters).toBeEnabled();
+  });
+
   it("says under Save when saving fails, keeping the ticks", async () => {
     const save = action();
     save.fn.mockRejectedValueOnce(Object.assign(new Error("The server threw"), { digest: "1" }));

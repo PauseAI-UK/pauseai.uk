@@ -61,6 +61,14 @@ describeWithDatabase("staff accounts", () => {
       "changed",
     );
     expect(await saveStaffAccount("samuel.whitlock@pauseai.uk", ["supporters"], "jo@pauseai.uk")).toBe("changed");
+    // Admin alone is saved with supporters, which it brings; and so is one kept with admin alone.
+    expect(await saveStaffAccount("kim@pauseai.uk", ["admin"], "jo@pauseai.uk")).toBe("changed");
+    expect(await accountOf("kim@pauseai.uk")).toEqual({ permissions: ["admin", "supporters"] });
+    await query("UPDATE staff_accounts SET permissions = '{admin}' WHERE email = 'kim@pauseai.uk'");
+    expect(await accountOf("kim@pauseai.uk")).toEqual({ permissions: ["admin", "supporters"] });
+    expect(await saveStaffAccount("kim@pauseai.uk", ["admin", "supporters"], "jo@pauseai.uk")).toBe("unchanged");
+    await query("DELETE FROM staff_accounts WHERE email = 'kim@pauseai.uk'");
+    await query("DELETE FROM audit_log WHERE details->>'email' = 'kim@pauseai.uk'");
     const list = await listStaffAccounts();
     expect(list.map((a) => [a.email, a.permissions, a.addedBy])).toEqual([
       ["jo@pauseai.uk", ["admin", "supporters"], "admin@pauseai.uk"],
@@ -185,7 +193,7 @@ describeWithDatabase("staff accounts", () => {
     await saveStaffAccount("jo@pauseai.uk", ["admin"], "x");
     expect(await removeStaffAccount("jo@pauseai.uk", "jo@pauseai.uk")).toBe("last-admin");
     expect(await saveStaffAccount("jo@pauseai.uk", ["supporters"], "jo@pauseai.uk")).toBe("last-admin");
-    expect(await accountOf("jo@pauseai.uk")).toEqual({ permissions: ["admin"] });
+    expect(await accountOf("jo@pauseai.uk")).toEqual({ permissions: ["admin", "supporters"] });
     await saveStaffAccount("samuel.whitlock@pauseai.uk", ["admin"], "jo@pauseai.uk");
     expect(await saveStaffAccount("jo@pauseai.uk", ["supporters"], "jo@pauseai.uk")).toBe("changed");
     expect(await removeStaffAccount("samuel.whitlock@pauseai.uk", "jo@pauseai.uk")).toBe("last-admin");

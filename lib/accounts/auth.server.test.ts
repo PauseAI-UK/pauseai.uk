@@ -23,7 +23,9 @@ vi.mock("@/lib/server/request-timing.server", async (original) => ({
 
 it("lets only staff with the supporters permission see supporters", () => {
   expect(canSeeSupporters({ permissions: ["supporters"] })).toBe(true);
-  expect(canSeeSupporters({ permissions: ["admin"] })).toBe(false);
+  expect(canSeeSupporters({ permissions: [] })).toBe(false);
+  // An admin has every permission.
+  expect(canSeeSupporters({ permissions: ["admin"] })).toBe(true);
 });
 
 describeWithDatabase("staff sessions", () => {
@@ -85,7 +87,7 @@ describeWithDatabase("staff sessions", () => {
     await createSession("jo@pauseai.uk");
     expect(await query("SELECT email, permissions, added_by FROM staff_accounts ORDER BY email")).toEqual([
       { email: "jo@pauseai.uk", permissions: [], added_by: "login" },
-      { email: "samuel.whitlock@pauseai.uk", permissions: ["admin"], added_by: "jo@pauseai.uk" },
+      { email: "samuel.whitlock@pauseai.uk", permissions: ["admin", "supporters"], added_by: "jo@pauseai.uk" },
     ]);
     expect(
       await query("SELECT actor, action, details FROM audit_log WHERE details->>'email' = 'jo@pauseai.uk'"),
@@ -97,7 +99,10 @@ describeWithDatabase("staff sessions", () => {
     requestCookies.set("staff_session", token);
     expect(await requireStaff()).toEqual({ email: "jo@pauseai.uk", token, permissions: [], sessions: 1 });
     expect(await expectRedirect(() => requireStaff("supporters"))).toBe("/staff");
-    await saveStaffAccount("jo@pauseai.uk", ["supporters"], "a");
+    // An admin kept with admin alone has every permission.
+    await query("UPDATE staff_accounts SET permissions = '{admin}' WHERE email = 'jo@pauseai.uk'");
+    expect((await requireStaff("supporters")).permissions).toEqual(["admin", "supporters"]);
+    await query("UPDATE staff_accounts SET permissions = '{supporters}' WHERE email = 'jo@pauseai.uk'");
     expect(await requireStaff("supporters")).toMatchObject({ permissions: ["supporters"] });
     expect(await expectRedirect(() => requireStaff("admin"))).toBe("/staff");
     // A session whose account has gone goes to the login page.

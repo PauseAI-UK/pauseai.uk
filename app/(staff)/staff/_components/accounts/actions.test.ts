@@ -59,7 +59,7 @@ describeWithDatabase("staff accounts' Server Actions", () => {
     await saveStaffAccount("jo@pauseai.uk", ["admin"], "a");
     expect(await expectRedirect(save)).toBe("/staff/accounts/samuel.whitlock%40pauseai.uk");
     expect(await query("SELECT email, permissions, added_by FROM staff_accounts ORDER BY email")).toEqual([
-      { email: "jo@pauseai.uk", permissions: ["admin"], added_by: "login" },
+      { email: "jo@pauseai.uk", permissions: ["admin", "supporters"], added_by: "login" },
       { email: "samuel.whitlock@pauseai.uk", permissions: ["supporters"], added_by: "jo@pauseai.uk" },
     ]);
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");

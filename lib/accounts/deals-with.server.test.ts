@@ -86,19 +86,19 @@ describeWithDatabase("who deals with what", () => {
 
   it("takes away the categories a permission gave when it's lost, logging it, and nothing else", async () => {
     await saveStaffAccount(JO, ["supporters", "admin"], ADMIN);
-    await saveStaffAccount(SAM, ["supporters"], ADMIN);
+    await saveStaffAccount(SAM, ["admin"], ADMIN);
     await setDealsWith(JO, ["waiting-room", "campaigns", "mailings", "technical"], JO);
-    await setDealsWith(SAM, ["waiting-room", "campaigns"], SAM);
-    // The waiting room and campaigns both need the supporters permission; mailings needs none.
-    await saveStaffAccount(JO, ["admin"], ADMIN);
+    await setDealsWith(SAM, ["waiting-room", "campaigns", "technical"], SAM);
+    // The waiting room and campaigns both need the supporters permission, technical admin; mailings needs none.
+    await saveStaffAccount(JO, [], ADMIN);
     expect(await whoDealsWith()).toMatchObject({
       "waiting-room": [SAM],
       campaigns: [SAM],
       mailings: [JO],
-      technical: [JO],
+      technical: [SAM],
     });
-    // Losing nothing they deal with takes nothing, and logs nothing more.
-    await saveStaffAccount(JO, ["admin", "supporters"], ADMIN);
+    // Gaining what they don't deal with takes nothing, and logs nothing more.
+    await saveStaffAccount(JO, ["supporters"], ADMIN);
     expect((await logged()).filter(({ details }) => (details as { email: string }).email === JO)).toEqual([
       expect.objectContaining({
         details: { email: JO, from: [], to: ["campaigns", "waiting-room", "mailings", "technical"] },
@@ -108,7 +108,7 @@ describeWithDatabase("who deals with what", () => {
         details: {
           email: JO,
           from: ["campaigns", "waiting-room", "mailings", "technical"],
-          to: ["mailings", "technical"],
+          to: ["mailings"],
         },
       },
     ]);

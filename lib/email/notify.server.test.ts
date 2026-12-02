@@ -24,6 +24,7 @@ import { emailCopy } from "./copy";
 const ADDRESS = "test-mp@parliament.example";
 const JO = "jo@pauseai.uk";
 const SAM = "sam@pauseai.uk";
+const ALEX = "alex@pauseai.uk";
 const KIM = "kim@pauseai.uk";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -338,8 +339,11 @@ describeWithDatabase("notifications", () => {
   it("is for the watchers of the broadcasts on a template it's about", async () => {
     const sent = await notifications();
     // Broadcasts are for those with the supporters permission: Kim hasn't it, so isn't emailed, though they watch.
+    // Alex, kept as an admin alone, has it, as admin brings every permission.
     for (const email of [JO, SAM]) await saveStaffAccount(email, ["supporters"], "test");
     await saveStaffAccount(KIM, [], "test");
+    await saveStaffAccount(ALEX, [], "test");
+    await query("UPDATE staff_accounts SET permissions = '{admin}' WHERE email = $1", [ALEX]);
     const template = await addTemplate("event_invite");
     const [{ text }] = await query<{ text: number }>(
       `INSERT INTO mailings (title, audience, channel, filter, body, created_by, state, template_id, topic)
@@ -348,6 +352,7 @@ describeWithDatabase("notifications", () => {
     );
     await watch({ mailing: text }, SAM, "created");
     await watch({ mailing: text }, KIM, "pressed watch");
+    await watch({ mailing: text }, ALEX, "pressed watch");
     const kind = defineKind({
       kind: "template-approved",
       look: async ({ templateId }) => templateId,
@@ -355,11 +360,14 @@ describeWithDatabase("notifications", () => {
       sweep: async () => undefined,
     });
     await notify(kind, { template }, {}, undefined);
-    expect(sent.map((email) => [email.Subject, email.To])).toEqual([[`Template ${template}`, toStaff(ADMIN, SAM)]]);
+    expect(sent.map((email) => [email.Subject, email.To])).toEqual([
+      [`Template ${template}`, toStaff(ADMIN, ALEX, SAM)],
+    ]);
     expect((await stripsOf([kind], SAM)).map((strip) => strip.people)).toEqual([
       [
         { email: SAM, why: "created", part: "broadcasts" },
         { email: KIM, why: "pressed watch", part: "broadcasts" },
+        { email: ALEX, why: "pressed watch", part: "broadcasts" },
         { email: ADMIN, why: "deals with", part: "broadcasts" },
       ],
     ]);

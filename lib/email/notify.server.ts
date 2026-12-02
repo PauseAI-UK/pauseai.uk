@@ -262,13 +262,14 @@ const WHO = `SELECT DISTINCT ON (email) email, why, since, part FROM (${EACH}) e
 
 /**
  * Who the notification $1 is emailed to: of the staff who can open its
- * page, those whose it is through a category they didn't ask not to be
+ * page, an admin able to open every one (held() in
+ * lib/accounts/permissions.ts, which this folder can't import), those whose it is through a category they didn't ask not to be
  * emailed about, or through none, as their own Gmail is.
  */
 const EMAIL_TO = `SELECT a.email FROM notifications n JOIN ${KINDS} ON k.kind = n.kind CROSS JOIN staff_accounts a
   WHERE n.id = $1
     AND CASE k.permission WHEN 'own' THEN a.email = n.gmail_account
-      ELSE k.permission IS NULL OR k.permission = ANY(a.permissions) END
+      ELSE k.permission IS NULL OR k.permission = ANY(a.permissions) OR 'admin' = ANY(a.permissions) END
     AND EXISTS (SELECT 1 FROM (${EACH}) each WHERE each.email = a.email
       AND NOT EXISTS (SELECT 1 FROM not_emailed x WHERE x.email = each.email AND x.category = each.part))
   ORDER BY a.email`;
