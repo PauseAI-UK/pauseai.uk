@@ -414,6 +414,9 @@ describe("frameName", () => {
     const names = new Map([["staff-login", "Staff login"]]);
     expect(frameName(frame({}), names)).toBe("desktop › Staff login › Log in › 1. The form");
     expect(frameName(frame({ section: "other" }), names)).toBe("desktop › other › Log in › 1. The form");
+    expect(frameName(frame({ path: "/staff/login?next=%2Fstaff" }), names)).toBe(
+      "desktop › Staff login › Log in › 1. The form (/staff/login?next=%2Fstaff)",
+    );
     expect(frameName(frame({ section: "public-pages", flow: "/", index: 2, caption: "c" }))).toMatch(
       /^desktop › .+ › \/ › 2\. c$/,
     );

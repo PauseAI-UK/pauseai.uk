@@ -97,7 +97,7 @@ export type FlowRun = {
   error?: string;
   /**
    * Each with the lines of the flow's story that come before it (frame.ts's `story`), and the placeholders it
-   * pictures. In the gallery, `file` is the file of the component it pictures. `carried` marks one the run
+   * pictures, and `path`, the page it shows. In the gallery, `file` is the file of the component it pictures. `carried` marks one the run
    * didn't picture, as the change can't reach it, until the review fills in the picture of the run it carries
    * the rest from (fillCarried, scripts/storyboard-store.mjs).
    */
@@ -106,6 +106,7 @@ export type FlowRun = {
     png?: string;
     story?: string[];
     placeholders?: PlaceholderText[];
+    path?: string;
     file?: string;
     carried?: boolean;
   }[];
@@ -138,6 +139,8 @@ export type Frame = {
   /** Its place in the flow, from 1. */
   index: number;
   caption: string;
+  /** The path of the page it shows, with its query: in the flow's own database, so an id in it is that database's. */
+  path?: string;
   /** The lines of the flow's story before it. */
   story?: string[];
   /** The placeholders this branch's picture shows (PlaceholderText). */
@@ -248,6 +251,7 @@ export async function pairRuns(
         viewport: run.viewport,
         index: i + 1,
         caption: f.caption,
+        ...(f.path ? { path: f.path } : {}),
         ...(f.story ? { story: f.story } : {}),
         ...(f.placeholders ? { placeholders: f.placeholders } : {}),
         branch: f.png,
