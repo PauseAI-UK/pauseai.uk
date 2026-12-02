@@ -52,6 +52,17 @@ export async function reload(page: Page): Promise<void> {
   await page.reload();
 }
 
+/**
+ * A form's save has finished: its button is disabled, as one is with nothing
+ * left to save, and no longer busy. A button is disabled while its save is
+ * going too (Button's `pending`), so a reload after toBeDisabled() alone can
+ * come before the save reaches the database, and show what was there before.
+ */
+export async function saved(button: Locator): Promise<void> {
+  await expect(button).toBeDisabled();
+  await expect(button).not.toHaveAttribute("aria-busy", "true");
+}
+
 /** How many polls in a row (50ms apart) the page must hold still to be at rest. */
 const STILL_POLLS = 6;
 

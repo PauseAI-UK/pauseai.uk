@@ -4,7 +4,7 @@ import { server } from "@/tests/fixtures/msw";
 import { addTestPolitician, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { stubLettersInboxEnv } from "@/tests/gmail-sends";
 import { addressForms } from "@/lib/letters/one-off";
-import { query } from "@/lib/server/db.server";
+import { query, transaction } from "@/lib/server/db.server";
 import {
   addPoliticianAddress,
   formExamples,
@@ -15,6 +15,19 @@ import {
 import { politicianProblems } from "./copy";
 
 const GMAIL = "https://gmail.googleapis.com/gmail/v1/users/me";
+
+/** Every query the code under test runs, as it ran them, to see one's plan. */
+const ran = vi.hoisted(() => ({ queries: [] as string[] }));
+vi.mock("@/lib/server/db.server", async (original) => {
+  const db = await original<typeof import("@/lib/server/db.server")>();
+  return {
+    ...db,
+    query: (async (text: string, ...rest: unknown[]) => {
+      ran.queries.push(text);
+      return (db.query as (...args: unknown[]) => unknown)(text, ...rest);
+    }) as typeof db.query,
+  };
+});
 
 it("gives the address forms a politician's name and seat make, in their house's style, if theirs alone", () => {
   const people = [
@@ -222,6 +235,19 @@ describeWithDatabase("a politician's aliases", () => {
       added: false,
       why: "exists",
     });
+  });
+
+  it("finds the note on each added address's entry by an index, not by reading the whole audit log", async () => {
+    const polly = await politician();
+    ran.queries = [];
+    await politicianAliases({ ...polly, email: null });
+    const notes = ran.queries.find((text) => text.includes("'add politician address'"));
+    // With scans of whole tables priced out, as the log's length would price them, the plan shows what else it has.
+    const plan = await transaction(async (db) => {
+      await query("SET LOCAL enable_seqscan = off", [], db);
+      return query<{ "QUERY PLAN": unknown }>(`EXPLAIN (FORMAT JSON) ${notes}`, [polly.id], db);
+    });
+    expect(JSON.stringify(plan)).toContain('"Index Name":"audit_log_address_adds"');
   });
 
   it("searches the kept mailboxes for each added address once, keeping its earlier mail", async () => {

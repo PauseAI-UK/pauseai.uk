@@ -176,3 +176,4 @@
 0177_notifications_of_campaigns.sql
 0178_deals_with.sql
 0179_parts_of_the_site.sql
+0180_audit_log_address_adds.sql

@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { addStaffAccount, logInAsStaff } from "./login-steps";
 import { BASE, expect, frame, story, test } from "./fixtures";
-import { openBubble, reload } from "./settle";
+import { openBubble, reload, saved } from "./settle";
 import type { Section } from "./report/frames";
 import { accountsCopy } from "@/app/(staff)/staff/_components/accounts/copy";
 import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
@@ -78,7 +78,7 @@ test("Choosing what you're notified about", async ({ page, flowDatabase }) => {
   await notifications.email(categories.broadcasts).uncheck();
   await frame(page, "All for Events, Broadcasts not emailed");
   await notifications.save.click();
-  await expect(notifications.save).toBeDisabled();
+  await saved(notifications.save);
   await reload(page);
   await expect(card(page).choose(categories.events, copy.choices.all)).toHaveAttribute("aria-checked", "true");
   await expect(card(page).email(categories.broadcasts)).not.toBeChecked();
@@ -114,7 +114,7 @@ test("An admin sets who's notified about what", async ({ page, flowDatabase }) =
   await notifications.choose(categories.events, copy.choices.all).click();
   await notifications.emailFor(categories.press).uncheck();
   await notifications.save.click();
-  await expect(notifications.save).toBeDisabled();
+  await saved(notifications.save);
   await reload(page);
   await expect(card(page).emailFor(categories.press)).not.toBeChecked();
   await frame(page, "Samuel on All for Events, Press not emailed");

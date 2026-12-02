@@ -110,12 +110,11 @@ describe("planLines", () => {
 });
 
 describe("costReport", () => {
-  it("lists each, or says there's none, naming what ran them", () => {
+  it("lists each, or says there's none", () => {
     expect(costReport([{ query: "SELECT 1", cost: 123_456.7 }])).toBe(
       "Priced over 100,000, the most each cost:\n  123,457  SELECT 1",
     );
-    expect(costReport([])).toBe("No query the tests ran is priced over 100,000.");
-    expect(costReport([], 100_000, "the flows")).toBe("No query the flows ran is priced over 100,000.");
+    expect(costReport([])).toBe("No query the flows ran is priced over 100,000.");
   });
 });
 
@@ -154,13 +153,13 @@ describe("planTracker", () => {
 
 describe("parseArgs", () => {
   it("picks the mode and passes the rest on", () => {
-    expect(parseArgs([])).toEqual({ mode: "tests", rest: [] });
-    expect(parseArgs(["lib/supporters"])).toEqual({ mode: "tests", rest: ["lib/supporters"] });
     expect(parseArgs(["--storyboard", "-g", "Supporters"])).toEqual({ mode: "storyboard", rest: ["-g", "Supporters"] });
     expect(parseArgs(["--full-size", "lib/politicians"])).toEqual({ mode: "full-size", rest: ["lib/politicians"] });
   });
 
-  it("refuses both modes at once, and the full size with no tests named", () => {
+  it("refuses neither mode or both, and the full size with no tests named", () => {
+    expect(parseArgs([])).toHaveProperty("problem");
+    expect(parseArgs(["lib/supporters"])).toHaveProperty("problem");
     expect(parseArgs(["--storyboard", "--full-size", "lib"])).toHaveProperty("problem");
     expect(parseArgs(["--full-size"])).toHaveProperty("problem");
   });

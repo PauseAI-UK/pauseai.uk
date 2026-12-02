@@ -1,7 +1,8 @@
 // Setup for the "node" Vitest project: fixture responses for outside
 // services, and an error for any request without one.
-import { afterAll, afterEach, beforeAll } from "vitest";
+import { afterAll, afterEach, beforeAll, inject } from "vitest";
 import { server } from "./fixtures/msw";
+import { count, JIT_ABOVE_COST, keepTally, priceQueries, tooCostly, type Priced, type Tally } from "./query-costs";
 import { LETTERS_INBOX } from "@/lib/server/fixtures/fixture-env.mjs";
 
 // Unit tests choose their responses through MSW, and their clock with fake
@@ -17,3 +18,28 @@ process.env.LETTERS_INBOX = LETTERS_INBOX;
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
+
+// Every query a test runs is priced, and one over JIT's threshold fails it
+// (tests/query-costs.ts). A query in a file's hooks fails the file. Each
+// file's tally goes to the run's summary (tests/vitest.global-setup.node.ts).
+// Not on Netlify's build, which runs the tests with no Postgres.
+const tallies = inject("queryCostsDir");
+if (tallies) {
+  let tally: Tally = { queries: 0 };
+  let found: Priced[] = [];
+  priceQueries((priced) => {
+    tally = count(tally, priced);
+    if (priced.cost > JIT_ABOVE_COST) found.push(priced);
+  });
+  const fail = () => {
+    if (found.length === 0) return;
+    const costly = found;
+    found = [];
+    throw new Error(tooCostly(costly));
+  };
+  afterEach(fail);
+  afterAll(() => {
+    keepTally(tallies, tally);
+    fail();
+  });
+}
