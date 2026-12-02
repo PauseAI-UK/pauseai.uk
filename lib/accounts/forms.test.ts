@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { categoriesFrom, emailSettingsFrom, permissionsFrom } from "./forms";
+import { categoriesFrom, emailedFrom, permissionsFrom } from "./forms";
 
 function form(fields: Record<string, string | Blob>) {
   const data = new FormData();
@@ -37,13 +37,12 @@ describe("categoriesFrom", () => {
   });
 });
 
-describe("emailSettingsFrom", () => {
-  it("reads each category's choice, leaving out those not sent, and throws on one that isn't a choice", () => {
-    expect(emailSettingsFrom(form({ "email:letters": "everything", "email:press": "yours" }))).toEqual({
-      letters: "everything",
-      press: "yours",
-    });
-    expect(() => emailSettingsFrom(form({ "email:letters": "sometimes" }))).toThrow('"email:letters"');
-    expect(() => emailSettingsFrom(form({ "email:letters": new Blob(["yours"]) }))).toThrow('"email:letters"');
+describe("emailedFrom", () => {
+  it("reads the categories ticked to be emailed, in their order, and no others", () => {
+    expect(emailedFrom(form({ "email:press": "on", "email:letters": "on", "email:nonsense": "on" }))).toEqual([
+      "letters",
+      "press",
+    ]);
+    expect(emailedFrom(form({ "category:press": "on" }))).toEqual([]);
   });
 });

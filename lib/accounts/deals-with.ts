@@ -34,7 +34,7 @@ export function categoriesFor(permissions: readonly Permission[]): NotificationC
 
 /**
  * The categories with notifications that can be someone's without their
- * being notified about all of the category: about a mailing or broadcast
+ * being notified about all of the category: about a mailing, campaign or broadcast
  * they watch, or on their own account's page.
  */
 export const CATEGORIES_WITH_OWN: NotificationCategory[] = NOTIFICATION_CATEGORIES.filter((category) =>

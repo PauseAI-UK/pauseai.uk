@@ -43,7 +43,7 @@ export const accountsCopy = {
       whoElse: "Who else gets all notifications",
       email: "Email",
     },
-    // The choices: only their own (about mailings and broadcasts they watch, or their own Gmail), or all of it. Where
+    // The choices: only their own (about mailings, campaigns and broadcasts they watch, or their own Gmail), or all of it. Where
     // nothing in a category can be someone's own, the first says none.
     choices: { own: "Only mine", none: "None", all: "All" },
     // Its name for a screen reader, which the choices alone wouldn't say.

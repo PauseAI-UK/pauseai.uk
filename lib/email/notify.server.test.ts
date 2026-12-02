@@ -169,7 +169,7 @@ describeWithDatabase("notifications", () => {
     expect(sent).toHaveLength(2);
   });
 
-  it("emails whoever deals with a category, or the admins where nobody does, each by what they asked for", async () => {
+  it("emails whoever's on All for its category, but those who asked not to be emailed about it", async () => {
     const sent = await notifications();
     for (const email of [JO, SAM, KIM]) await saveStaffAccount(email, [], "test");
     const kind = defineKind({
@@ -183,69 +183,63 @@ describeWithDatabase("notifications", () => {
       await notifyAfresh(kind, { nothing: true }, { messages: 1 }, undefined);
       return sent.map((email) => email.To);
     };
-    const asks = (email: string, byEmail: string) =>
-      query(
-        `INSERT INTO notification_settings (email, category, by_email) VALUES ($1, 'letters', $2)
-         ON CONFLICT (email, category) DO UPDATE SET by_email = EXCLUDED.by_email`,
-        [email, byEmail],
-      );
-    // Kim asked for everything about letters, and nobody deals with them, so they're the admin's.
-    await asks(KIM, "everything");
-    expect(await told()).toEqual([toStaff(ADMIN, KIM)]);
-    // Once Jo deals with them, they're Jo's, not the admin's.
+    const notEmailed = (email: string) =>
+      query("INSERT INTO not_emailed (email, category) VALUES ($1, 'letters')", [email]);
+    // The admin is on All for letters, and nobody else.
+    expect(await told()).toEqual([ADMIN]);
     await query("INSERT INTO deals_with (email, category) VALUES ($1, 'letters')", [JO]);
-    expect(await told()).toEqual([toStaff(JO, KIM)]);
-    expect((await stripsOf([kind], JO)).map((strip) => [strip.yours, strip.people])).toEqual([
-      [true, [{ email: JO, why: "deals with" }]],
+    expect(await told()).toEqual([toStaff(ADMIN, JO)]);
+    expect((await stripsOf([kind], JO)).map((strip) => [strip.yours, strip.category, strip.people])).toEqual([
+      [
+        true,
+        "letters",
+        [
+          { email: JO, why: "deals with" },
+          { email: ADMIN, why: "deals with" },
+        ],
+      ],
     ]);
-    // Jo asks for nothing, and Kim too.
-    await asks(JO, "nothing");
-    await asks(KIM, "nothing");
+    expect((await stripsOf([kind], KIM)).map((strip) => strip.yours)).toEqual([false]);
+    // Asking not to be emailed about letters, or anything else, leaves it theirs on the page.
+    await notEmailed(ADMIN);
+    await query("INSERT INTO not_emailed (email, category) VALUES ($1, 'press')", [JO]);
+    expect(await told()).toEqual([JO]);
+    expect((await stripsOf([kind], ADMIN)).map((strip) => strip.yours)).toEqual([true]);
+    // Once nobody's to be emailed, nothing is sent, and nothing waits to be.
+    await notEmailed(JO);
     expect(await told()).toEqual([]);
-    // But what must reach goes to whoever deals with it, whatever they asked for.
-    const mustReach = defineKind({ ...kind, kind: "address-blocked" });
-    await notify(mustReach, { nothing: true }, {}, undefined);
-    expect(sent.map((email) => email.To)).toEqual([JO]);
+    expect(await query("SELECT 1 FROM notification_sends WHERE sent_at IS NULL")).toEqual([]);
   });
 
   it("emails only those who can open its page, and a Gmail's only to its owner", async () => {
     const sent = await notifications();
     for (const email of [SAM, KIM]) await saveStaffAccount(email, [], "test");
-    await query(
-      "INSERT INTO notification_settings (email, category, by_email) VALUES ($1, 'technical', 'everything')",
-      [KIM],
-    );
+    // Kim is on All for technical things, as only a hand in the database could put them, but can't open Errors.
+    await query("INSERT INTO deals_with (email, category) VALUES ($1, 'technical')", [KIM]);
     const errors = defineKind({
       kind: "error-seen",
       look: async () => "found",
       words: () => ({ title: "Error", detail: "", action: "See", href: "/staff/errors" }),
       sweep: async () => undefined,
     });
-    // Kim asked for everything technical, but can't open Errors.
     await notify(errors, { nothing: true }, {}, undefined);
     const gmail = defineKind({ ...errors, kind: "gmail-disconnected" });
-    // Nor anyone else's own page, so a Gmail's is Sam's alone, though the admin deals with technical.
+    // Nor anyone else's own page, so a Gmail's is Sam's alone, though the admin is on All for technical.
     await notify(gmail, { gmailAccount: SAM }, {}, undefined);
     expect(sent.map((email) => email.To)).toEqual([ADMIN, SAM]);
     expect((await stripsOf([gmail], SAM)).map((strip) => strip.people)).toEqual([[{ email: SAM, why: null }]]);
   });
 
-  it("emails the admins what nobody deals with, though they can't open its page", async () => {
+  it("emails a watcher who asked not to be emailed about its category nothing, though it's theirs", async () => {
     const sent = await notifications();
-    await query("UPDATE staff_accounts SET permissions = '{admin}' WHERE email = $1", [ADMIN]);
-    await saveStaffAccount(JO, ["supporters"], "test");
-    const alert = defineKind({
-      kind: "whatsapp-alert",
-      look: async () => "found",
-      words: () => ({ title: "Alert", detail: "", action: "See", href: "/staff/broadcasts" }),
-      sweep: async () => undefined,
-    });
-    // Nobody deals with broadcasts, so the admin gets it, though only those with supporters can open Broadcasts.
-    await notify(alert, { nothing: true }, {}, undefined);
-    // Once Jo deals with broadcasts, it's Jo's alone.
-    await query("INSERT INTO deals_with (email, category) VALUES ($1, 'broadcasts')", [JO]);
-    await notifyAfresh(alert, { nothing: true }, {}, undefined);
-    expect(sent.map((email) => email.To)).toEqual([ADMIN, JO]);
+    await saveStaffAccount(SAM, [], "test");
+    const mp = await addTestMp();
+    await watch({ mailing: await mailingTo(mp, "scheduled") }, SAM, "created");
+    await query("INSERT INTO not_emailed (email, category) VALUES ($1, 'letters')", [SAM]);
+    await block();
+    await notifyIfPoliticianBlocked(ADDRESS, undefined);
+    expect(sent.map((email) => email.To)).toEqual([ADMIN]);
+    expect((await stripsOf([addressBlocked], SAM)).map((strip) => strip.yours)).toEqual([true]);
   });
 
   it("shows a strip as theirs who watch what it's about, before others'", async () => {

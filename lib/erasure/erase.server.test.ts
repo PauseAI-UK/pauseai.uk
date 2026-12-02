@@ -15,6 +15,7 @@ import { importLuma } from "@/lib/events/luma-import.server";
 import { importCivicrm } from "@/lib/jobs/civicrm-import.server";
 import { linkSupporters } from "@/lib/supporters/records.server";
 import { erasureProblems } from "./copy";
+import { addAdmin } from "@/tests/notifications";
 
 beforeEach(() => {
   vi.stubEnv("LUMA_API_KEY", "k");
@@ -181,6 +182,8 @@ describeWithDatabase("eraseSupporter", () => {
       vi.spyOn(console, "error").mockImplementation(() => {});
       await addTestMp();
       await connectTestGmail(LETTERS_INBOX);
+      // On All for letters, so the MP's reply to check is emailed to them.
+      await addAdmin();
     });
     afterEach(() => vi.restoreAllMocks());
 

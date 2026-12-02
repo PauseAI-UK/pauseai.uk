@@ -2,6 +2,8 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { createSession } from "@/lib/accounts/auth.server";
 import { gmailAccounts } from "@/lib/email/gmail-accounts.server";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
+import { setDealsWith } from "@/lib/accounts/deals-with.server";
+import { refused } from "@/lib/form-result";
 import { query } from "@/lib/server/db.server";
 import { connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
@@ -10,8 +12,8 @@ import {
   endStaffSessionsNow,
   removeStaffAccountNow,
   saveStaffAccountNow,
-  setMyDealsWith,
-  setMyEmailSettings,
+  setDealsWithNow,
+  setMyNotifications,
 } from "./actions";
 
 vi.mock("next/headers", () => import("@/tests/next-headers"));
@@ -41,9 +43,8 @@ describeWithDatabase("staff accounts' Server Actions", () => {
       () => removeStaffAccountNow(form({ email: "x@pauseai.uk" })),
       () => saveStaffAccountNow(form({ email: "jo@pauseai.uk", "permission:admin": "on" })),
       () => endStaffSessionsNow(form({ email: "jo@pauseai.uk" })),
-      () => saveStaffAccountNow(form({ email: "jo@pauseai.uk", dealsWith: "on", "category:press": "on" })),
-      () => setMyDealsWith(form({ "category:press": "on" })),
-      () => setMyEmailSettings(form({ "email:press": "nothing" })),
+      () => setDealsWithNow(form({ email: "jo@pauseai.uk", "category:press": "on" })),
+      () => setMyNotifications(form({ "category:press": "on" })),
     ];
     for (const attempt of attempts) expect(await expectRedirect(attempt)).toBe("/staff/login");
     expect(await query("SELECT email, permissions FROM staff_accounts")).toEqual([
@@ -51,33 +52,33 @@ describeWithDatabase("staff accounts' Server Actions", () => {
     ]);
   });
 
-  it("saveStaffAccountNow adds or changes an account and removeStaffAccountNow removes one, as an admin, going back to the page", async () => {
+  it("saveStaffAccountNow adds or changes an account and removeStaffAccountNow removes one, as an admin, going to its page or the list", async () => {
     const save = () =>
       saveStaffAccountNow(form({ email: "Samuel.Whitlock@pauseai.uk", "permission:supporters": "on" }));
     expect(await expectRedirect(save)).toBe("/staff");
     await saveStaffAccount("jo@pauseai.uk", ["admin"], "a");
-    expect(await expectRedirect(save)).toBe("/staff/accounts");
+    expect(await expectRedirect(save)).toBe("/staff/accounts/samuel.whitlock%40pauseai.uk");
     expect(await query("SELECT email, permissions, added_by FROM staff_accounts ORDER BY email")).toEqual([
       { email: "jo@pauseai.uk", permissions: ["admin"], added_by: "login" },
       { email: "samuel.whitlock@pauseai.uk", permissions: ["supporters"], added_by: "jo@pauseai.uk" },
     ]);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/accounts");
-    // The last admin can't lose admin, and the page says so.
+    expect(revalidatePath).toHaveBeenCalledWith("/staff/accounts", "layout");
+    // The last admin can't lose admin, and their page says so.
     expect(await expectRedirect(() => saveStaffAccountNow(form({ email: "jo@pauseai.uk" })))).toBe(
-      "/staff/accounts?notice=last-admin",
+      "/staff/accounts/jo%40pauseai.uk?notice=last-admin",
     );
-    // Removed, the page says what that leaves them; one that isn't there, nothing; the last admin, why not.
+    // Removed, the list says what that leaves them; one that isn't there, the same; the last admin, their page why not.
     expect(await expectRedirect(() => removeStaffAccountNow(form({ email: "samuel.whitlock@pauseai.uk" })))).toBe(
       "/staff/accounts?notice=removed",
     );
     expect(await expectRedirect(() => removeStaffAccountNow(form({ email: "samuel.whitlock@pauseai.uk" })))).toBe(
-      "/staff/accounts",
+      "/staff/accounts?notice=removed",
     );
     expect(await expectRedirect(() => removeStaffAccountNow(form({ email: "jo@pauseai.uk" })))).toBe(
-      "/staff/accounts?notice=last-admin",
+      "/staff/accounts/jo%40pauseai.uk?notice=last-admin",
     );
     expect(await query("SELECT count(*)::int AS n FROM staff_accounts")).toEqual([{ n: 1 }]);
-    // An address not at pauseai.uk is refused, and the page says so.
+    // An address not at pauseai.uk is refused, and the list says so.
     expect(await expectRedirect(() => saveStaffAccountNow(form({ email: "sam@example.com" })))).toBe(
       "/staff/accounts?notice=not-pauseai",
     );
@@ -85,9 +86,22 @@ describeWithDatabase("staff accounts' Server Actions", () => {
     for (const typed of [form({ email: "nobody" }), new FormData()]) {
       expect(await expectRedirect(() => saveStaffAccountNow(typed))).toBe("/staff/accounts?notice=not-pauseai");
     }
-    // A row's own address is the form's to fill in: without one, it's a bug in the form.
+    // A page's own address is the form's to fill in: without one, it's a bug in the form.
     await expect(removeStaffAccountNow(form({ email: "nobody" }))).rejects.toThrow(`"email" isn't an address`);
     expect(await query("SELECT count(*)::int AS n FROM staff_accounts")).toEqual([{ n: 1 }]);
+  });
+
+  it("saveStaffAccountNow and removeStaffAccountNow say on the page when they'd leave a category with nobody on All", async () => {
+    await saveStaffAccount("jo@pauseai.uk", ["admin"], "a");
+    await saveStaffAccount("sam@pauseai.uk", ["supporters"], "a");
+    await setDealsWith("sam@pauseai.uk", ["supporters"], "a");
+    expect(await expectRedirect(() => saveStaffAccountNow(form({ email: "sam@pauseai.uk" })))).toBe(
+      "/staff/accounts/sam%40pauseai.uk?notice=last",
+    );
+    expect(await expectRedirect(() => removeStaffAccountNow(form({ email: "sam@pauseai.uk" })))).toBe(
+      "/staff/accounts/sam%40pauseai.uk?notice=last",
+    );
+    expect(await query("SELECT email FROM deals_with")).toEqual([{ email: "sam@pauseai.uk" }]);
   });
 
   it("endStaffSessionsNow ends an account's sessions, as an admin, going back to the page", async () => {
@@ -98,7 +112,7 @@ describeWithDatabase("staff accounts' Server Actions", () => {
       await query("SELECT count(*)::int AS n FROM staff_sessions WHERE email = 'samuel.whitlock@pauseai.uk'"),
     ).toEqual([{ n: 1 }]);
     await saveStaffAccount("jo@pauseai.uk", ["admin"], "a");
-    expect(await expectRedirect(end)).toBe("/staff/accounts");
+    expect(await expectRedirect(end)).toBe("/staff/accounts/samuel.whitlock%40pauseai.uk");
     expect(
       await query("SELECT count(*)::int AS n FROM staff_sessions WHERE email = 'samuel.whitlock@pauseai.uk'"),
     ).toEqual([{ n: 0 }]);
@@ -116,61 +130,51 @@ describeWithDatabase("staff accounts' Server Actions", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/staff/me");
   });
 
-  it("saveStaffAccountNow sets what a row's account deals with too, when its form says, unless the change was refused", async () => {
-    await saveStaffAccount("sam@pauseai.uk", [], "a");
+  it("setDealsWithNow sets what a staff member is on All for, as an admin, refusing for one gone or the last on All", async () => {
+    await saveStaffAccount("sam@pauseai.uk", ["supporters"], "a");
+    const set = (fields: Record<string, string>) => setDealsWithNow(form(fields));
+    expect(await expectRedirect(() => set({ email: "sam@pauseai.uk", "category:press": "on" }))).toBe("/staff");
     await saveStaffAccount("jo@pauseai.uk", ["admin"], "a");
-    const deals = () => query("SELECT email, category FROM deals_with ORDER BY email, category");
-    // Unchanged permissions, new categories.
-    expect(
-      await expectRedirect(() =>
-        saveStaffAccountNow(form({ email: "sam@pauseai.uk", dealsWith: "on", "category:press": "on" })),
-      ),
-    ).toBe("/staff/accounts");
-    // A permission given, and a category it allows.
-    expect(
-      await expectRedirect(() =>
-        saveStaffAccountNow(
-          form({
-            email: "sam@pauseai.uk",
-            "permission:supporters": "on",
-            dealsWith: "on",
-            "category:broadcasts": "on",
-          }),
-        ),
-      ),
-    ).toBe("/staff/accounts");
-    expect(await deals()).toEqual([{ email: "sam@pauseai.uk", category: "broadcasts" }]);
-    // Refused, as the last admin's: nothing changes, not even what they deal with.
-    expect(
-      await expectRedirect(() =>
-        saveStaffAccountNow(form({ email: "jo@pauseai.uk", dealsWith: "on", "category:press": "on" })),
-      ),
-    ).toBe("/staff/accounts?notice=last-admin");
-    // Without the form saying, what they deal with stays.
-    expect(
-      await expectRedirect(() => saveStaffAccountNow(form({ email: "sam@pauseai.uk", "permission:supporters": "on" }))),
-    ).toBe("/staff/accounts");
-    expect(await deals()).toEqual([{ email: "sam@pauseai.uk", category: "broadcasts" }]);
-    expect(await query("SELECT actor FROM audit_log WHERE action = 'set deals with'")).toEqual([
-      { actor: "jo@pauseai.uk" },
-      { actor: "jo@pauseai.uk" },
-    ]);
-  });
-
-  it("setMyDealsWith and setMyEmailSettings set your own, and redraw the pages", async () => {
-    expect(await setMyDealsWith(form({ "category:letters": "on", "category:events": "on" }))).toEqual({ ok: true });
-    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
-    expect(await setMyEmailSettings(form({ "email:letters": "nothing", "email:press": "everything" }))).toEqual({
+    expect(await set({ email: "Sam@PauseAI.uk", "category:press": "on", "category:letters": "on" })).toEqual({
       ok: true,
     });
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/me");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
+    expect(await query("SELECT actor FROM audit_log WHERE action = 'set deals with'")).toEqual([
+      { actor: "jo@pauseai.uk" },
+    ]);
+    expect(await set({ email: "sam@pauseai.uk", "category:letters": "on" })).toEqual(refused("last"));
+    expect(await set({ email: "lee@pauseai.uk", "category:letters": "on" })).toEqual(refused("gone"));
+    expect(await query("SELECT category FROM deals_with ORDER BY category")).toEqual([
+      { category: "letters" },
+      { category: "press" },
+    ]);
+    // A page's own address is the form's to fill in: without one, it's a bug in the form.
+    await expect(set({ "category:press": "on" })).rejects.toThrow(`"email" isn't an address`);
+  });
+
+  it("setMyNotifications sets what you're on All for, and which of yours aren't emailed, unless it'd leave one with nobody", async () => {
+    await saveStaffAccount("jo@pauseai.uk", ["supporters"], "a");
+    expect(
+      await setMyNotifications(
+        form({ "category:letters": "on", "category:events": "on", "email:letters": "on", "email:broadcasts": "on" }),
+      ),
+    ).toEqual({ ok: true });
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await query("SELECT category FROM deals_with WHERE email = 'jo@pauseai.uk' ORDER BY category")).toEqual([
       { category: "events" },
       { category: "letters" },
     ]);
-    expect(await query("SELECT category, by_email FROM notification_settings ORDER BY category")).toEqual([
-      { category: "letters", by_email: "nothing" },
-      { category: "press", by_email: "everything" },
+    // Of the categories Jo's permissions allow, all but those ticked; technical, which they don't, isn't touched.
+    expect(await query("SELECT category FROM not_emailed ORDER BY category")).toEqual([
+      { category: "events" },
+      { category: "press" },
+      { category: "supporters" },
     ]);
+    // Leaving events with nobody is refused, and changes what's emailed no more than what's on All.
+    revalidatePath.mockClear();
+    expect(await setMyNotifications(form({ "category:letters": "on" }))).toEqual(refused("last"));
+    expect(revalidatePath).not.toHaveBeenCalled();
+    expect(await query("SELECT count(*)::int AS n FROM not_emailed")).toEqual([{ n: 3 }]);
+    expect(await query("SELECT count(*)::int AS n FROM deals_with")).toEqual([{ n: 2 }]);
   });
 });

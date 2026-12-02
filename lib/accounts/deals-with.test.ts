@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { kindPermission } from "@/lib/email/notification-kinds";
-import { canDealWith, categoriesFor, isByEmail, MUST_REACH_CATEGORIES } from "./deals-with";
+import { canDealWith, categoriesFor, CATEGORIES_WITH_OWN } from "./deals-with";
 
 it("gives the permission a kind's page needs: none, one, or its owner's own page", () => {
   expect(kindPermission("press-finds")).toBeUndefined();
@@ -10,18 +10,15 @@ it("gives the permission a kind's page needs: none, one, or its owner's own page
 });
 
 it("lets someone deal with a category only if they can open the page of every kind in it", () => {
-  expect(categoriesFor([])).toEqual(["letters", "press", "events"]);
-  expect(categoriesFor(["supporters"])).toEqual(["broadcasts", "supporters", "letters", "press", "events"]);
+  expect(categoriesFor([])).toEqual(["events", "press"]);
+  // Letters needs supporters for Campaigns.
+  expect(categoriesFor(["supporters"])).toEqual(["broadcasts", "supporters", "letters", "events", "press"]);
   // Technical needs admin for Errors; a Gmail on your own page stops nobody.
-  expect(categoriesFor(["admin"])).toEqual(["letters", "press", "events", "technical"]);
+  expect(categoriesFor(["admin"])).toEqual(["events", "press", "technical"]);
   expect(canDealWith("technical", ["admin", "supporters"])).toBe(true);
   expect(canDealWith("broadcasts", ["admin"])).toBe(false);
 });
 
-it("knows the categories with something that must reach whoever deals with them", () => {
-  expect(MUST_REACH_CATEGORIES).toEqual(["broadcasts", "letters", "technical"]);
-});
-
-it("knows what can be emailed", () => {
-  expect(["nothing", "yours", "everything", "all"].map(isByEmail)).toEqual([true, true, true, false]);
+it("knows the categories with something that can be someone's own: a watched mailing or broadcast, or their Gmail", () => {
+  expect(CATEGORIES_WITH_OWN).toEqual(["broadcasts", "letters", "technical"]);
 });

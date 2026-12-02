@@ -25,7 +25,7 @@ type Action = (form: FormData) => Promise<FormResult<"gone" | "last">>;
  * Someone's notifications, a card two-thirds of the grid wide: what it
  * means, then a table with a row for each category of notification. Each
  * row says whether they're notified about only their own of it (about
- * mailings and broadcasts they watch, or their own Gmail; none, in a
+ * mailings, campaigns and broadcasts they watch, or their own Gmail; none, in a
  * category with nothing that can be) or all of it; who else gets all of
  * it; and whether it's emailed to them. On a phone, who else gets all is
  * under the category instead, and the choices fit, on a line of their own,

@@ -26,6 +26,8 @@ export const DYNAMIC_EXAMPLES: Record<string, string> = {
   "/people/[slug]": `/people/${personSlug(people[0])}`,
   // Without a session this redirects to the login page, which is what the
   // smoke test sees.
+  // Jo's account, on All for broadcasts and supporters, with sessions open (tests/fixtures/staff-data.sql).
+  "/staff/accounts/[email]": "/staff/accounts/jo%40pauseai.uk",
   "/staff/asks/[slug]": "/staff/asks/winter-reception-dec-2026",
   "/staff/asks/[slug]/edit": "/staff/asks/winter-reception-dec-2026/edit",
   "/staff/campaigns/[slug]": "/staff/campaigns/regulate-letter-pm",

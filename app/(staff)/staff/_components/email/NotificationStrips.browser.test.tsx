@@ -9,9 +9,12 @@ import { emailCopy } from "./copy";
 const copy = emailCopy.notificationStrips;
 type Action = (form: FormData) => Promise<FormResult<"gone">>;
 
+/** The examples' replies, yours, and their failed job as one that's nobody's. */
+const yoursAndNobodys = [exampleStrips[0], { ...exampleStrips[1], people: [] }];
+
 describe("NotificationStrips", () => {
-  it("shows yours and those nobody watches, each in its colour, with its pill, what it is, how it clears and its button", async () => {
-    await render(<NotificationStrips strips={exampleStrips} dismiss={async () => ({ ok: true })} />);
+  it("shows yours and those that are nobody's, each in its colour, with its pill, what it is, how it clears and its button", async () => {
+    await render(<NotificationStrips strips={yoursAndNobodys} dismiss={async () => ({ ok: true })} />);
     const strips = page.getByRole("list", { name: copy.label }).getByRole("listitem");
     expect(strips.all()).toHaveLength(2);
     const [replies, failed] = exampleStrips;
@@ -45,7 +48,7 @@ describe("NotificationStrips", () => {
   });
 
   it("opens who a strip is for from its pill: each address with why, or that nobody watches it", async () => {
-    await render(<NotificationStrips strips={exampleStrips} dismiss={async () => ({ ok: true })} />);
+    await render(<NotificationStrips strips={yoursAndNobodys} dismiss={async () => ({ ok: true })} />);
     await page.getByRole("button", { name: copy.whose.name(2, true) }).click();
     const yours = page.getByRole("heading", { name: emailCopy.watching.heading });
     await expect.element(yours).toBeVisible();
@@ -67,7 +70,7 @@ describe("NotificationStrips", () => {
     const folded = page.getByRole("group");
     await expect.element(folded).toBeInTheDocument();
     expect(folded.element().hasAttribute("open")).toBe(false);
-    expect(folded.element().textContent).toContain(copy.others.summary(true, ["sam@pauseai.uk"]));
+    expect(folded.element().textContent).toContain(copy.others.summary(true, ["admin@pauseai.uk", "sam@pauseai.uk"]));
     await page.getByText(copy.others.show).click();
     const others = page.getByRole("list", { name: copy.others.label });
     await expect.element(others).toBeVisible();
@@ -91,7 +94,7 @@ describe("NotificationStrips", () => {
     await expect.element(page.getByText(copy.whose.ownGmail)).toBeVisible();
   });
 
-  it("says a notification is someone's who deals with its category", async () => {
+  it("says a notification is someone's who's notified about all of its category, naming it", async () => {
     const dealt = {
       ...exampleStrips[1],
       id: 5,
@@ -100,7 +103,7 @@ describe("NotificationStrips", () => {
     };
     await render(<NotificationStrips strips={[dealt]} dismiss={async () => ({ ok: true })} />);
     await page.getByRole("button", { name: copy.whose.name(1, true) }).click();
-    await expect.element(page.getByText(copy.whose.dealsWith)).toBeVisible();
+    await expect.element(page.getByText(copy.whose.dealsWith(emailCopy.categories.technical))).toBeVisible();
   });
 
   it("shows nothing when nothing waits", async () => {

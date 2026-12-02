@@ -137,6 +137,10 @@ describeWithDatabase("staff sessions", () => {
         sessionId(current === token ? kept : token),
       ]);
     }
+    // Without a token, as an admin sees someone else's, none is this one, and the order is the tokens'.
+    const theirs = await listSessions("jo@pauseai.uk");
+    expect(theirs.map((s) => s.current)).toEqual([false, false]);
+    expect(theirs.map((s) => s.id)).toEqual([sessionId(token), sessionId(kept)].sort());
     // Ending one: only your own, logged.
     expect(await endSession("samuel.whitlock@pauseai.uk", sessionId(kept))).toBe(false);
     expect(await endSession("Jo@pauseai.uk", sessionId(kept))).toBe(true);

@@ -2640,7 +2640,7 @@ The kinds, each declared with its page:
 **Who deals with what.** Each kind is in a category: broadcasts,
 supporters, letters, events, press or technical
 (`NOTIFICATION_CATEGORIES`). For each, a staff member is notified about
-only their own (what's about mailings and broadcasts they watch, or their
+only their own (what's about mailings, campaigns and broadcasts they watch, or their
 own Gmail) or all of it, on their own page, and an admin can change it on
 the person's page under Staff accounts, logged as a permission is
 (`deals_with`, `lib/accounts/deals-with.server.ts`). Someone can be on All

@@ -7,7 +7,7 @@ import { FieldError } from "@/components/ui/Field";
 import Table from "@/components/ui/Table";
 import Tag from "@/components/ui/Tag";
 import { ACCOUNTS_LIST, accountHref, type AccountSort } from "@/lib/accounts/list-search";
-import { isStaffEmail, type Permission } from "@/lib/accounts/permissions";
+import { isStaffEmail } from "@/lib/accounts/permissions";
 import type { FormResult } from "@/lib/form-result";
 import { sortHref, type SortSpec } from "@/lib/staff-sort";
 import type { StaffAccount } from "@/lib/accounts/staff-accounts.server";
@@ -27,10 +27,9 @@ import { emailCopy } from "../email/copy";
 type Action = (form: FormData) => Promise<FormResult<never>>;
 
 /** The form an account is added with: its address, and no permissions. */
-function accountForm(email: string, permissions: readonly Permission[]): FormData {
+function accountForm(email: string): FormData {
   const form = new FormData();
   form.set("email", email);
-  for (const permission of permissions) form.set(`permission:${permission}`, "on");
   return form;
 }
 
@@ -56,7 +55,7 @@ export function AddStaff({ accounts, add }: { accounts: StaffAccount[]; add: Act
     setProblem(found);
     if (found) event.preventDefault();
   };
-  const submit = (form: FormData) => add(accountForm(address(form), []));
+  const submit = (form: FormData) => add(accountForm(address(form)));
   return (
     <Bubble
       id="add-staff"
