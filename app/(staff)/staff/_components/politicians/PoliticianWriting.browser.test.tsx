@@ -21,7 +21,9 @@ describe("PoliticianEmail", () => {
   it("cuts a long email short, unfolding the whole of it, still a link to write to it", async () => {
     const long = "constituency.office.correspondence@parliament.example.com";
     await render(<PoliticianEmail email={long} />);
-    await expect.element(page.getByText("constituency.office.corresponden", { exact: false }).first()).toBeVisible();
+    await expect
+      .element(page.getByText("constituency.office.correspondence@parli", { exact: false }).first())
+      .toBeVisible();
     await page.getByText("…").click();
     await expect.element(page.getByRole("link", { name: long })).toHaveAttribute("href", `mailto:${long}`);
   });

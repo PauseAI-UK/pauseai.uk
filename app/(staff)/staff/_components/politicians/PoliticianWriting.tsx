@@ -197,7 +197,7 @@ type Line = { key: string; address: string; from: ReactNode; removable?: boolean
  * as a link to it does.
  */
 /** The most of a politician's email their band shows before it's cut short (Shortened). */
-const EMAIL_LENGTH = 32;
+const EMAIL_LENGTH = 40;
 
 /** A politician's email, linked to write to it, cut short where it's long (Shortened), as a few offices' are. */
 export function PoliticianEmail({ email }: { email: string }) {
