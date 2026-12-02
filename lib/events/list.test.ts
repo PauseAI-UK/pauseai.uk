@@ -125,6 +125,10 @@ describe("findEvents", () => {
     const noAddress = event("e", { city: null, locationType: "offline", tags: ["Oxford"] });
     expect(findEvents([noAddress], future({ place: ["online"] }), NOW).events).toEqual([]);
     expect(findEvents([noAddress], future({ not: { place: ["online"] } }), NOW).events).toEqual([noAddress]);
+    // One with nowhere to say sorts first.
+    const nowhere = event("f", { city: null, locationType: "offline", tags: [] });
+    const sorted = findEvents([noAddress, nowhere], future({ sort: { key: "place", dir: "asc" } }), NOW).events;
+    expect(sorted.map((e) => e.id)).toEqual(["f", "e"]);
     expect(ids(future({ not: { owner: ["none"], tag: ["Oxford"] } }))).toEqual(["b"]);
   });
 
