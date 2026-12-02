@@ -232,7 +232,7 @@ describe("staleTypesHint", () => {
       ".next/types/validator.ts(13,3): error TS2307: Cannot find module '../../app/older/route.js'.",
     ].join("\n");
     expect(staleTypesHint(log)).toBe(
-      "Every error is in types a build or `next dev` left (.next/types, .next-serve/dev/types), for code since changed. Remove those folders and run the gate again.",
+      "Every error is in types a build or `next dev` left (.next/types, .next-serve/dev/types), for code since changed. Remove those folders and try again.",
     );
     expect(staleTypesHint(log.split("\n")[0])).toContain("(.next/types), for code since changed. Remove that folder");
   });

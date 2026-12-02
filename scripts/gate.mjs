@@ -319,7 +319,7 @@ export function staleTypesHint(log) {
   const files = [...log.matchAll(/^(\S[^(\n]*)\(\d+,\d+\): error/gm)].map((match) => match[1]);
   const generated = [...new Set(files.map((file) => /^(\.next[^/]*\/(?:dev\/)?types)\//.exec(file)?.[1]))];
   if (!files.length || generated.includes(undefined)) return undefined;
-  return `Every error is in types a build or \`next dev\` left (${generated.join(", ")}), for code since changed. Remove ${generated.length === 1 ? "that folder" : "those folders"} and run the gate again.`;
+  return `Every error is in types a build or \`next dev\` left (${generated.join(", ")}), for code since changed. Remove ${generated.length === 1 ? "that folder" : "those folders"} and try again.`;
 }
 
 /**
