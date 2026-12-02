@@ -12,7 +12,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-2);
-  align-items: baseline;
+  /* Centred, not on the baseline: No tag's warning icon has none, so its foot would set the line's. */
+  align-items: center;
 }
 
 /* The hosts in a line, commas between: never narrower than room for two

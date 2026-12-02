@@ -116,7 +116,7 @@ test("Tagging new events on Luma", async ({ page, request, flowDatabase }) => {
 
 test("Past events", async ({ page, request, flowDatabase }) => {
   story(
-    "The Past tab lists events that have happened, latest first. What they lacked, an owner or a doc, is only said, not in red.",
+    "The Past tab lists events that have happened, latest first, a meeting for the calendar's members only among them, marked so. What they lacked, an owner, a doc or a tag, is only said, not in red.",
   );
   await importLuma(request, BASE);
   await logIn(page, flowDatabase);
@@ -124,7 +124,7 @@ test("Past events", async ({ page, request, flowDatabase }) => {
   await page.getByRole("link", { name: copy.tabs.past }).click();
   await expect(page).toHaveURL(`${BASE}/staff/events?when=past`);
   const names = page.locator("tbody tr td:nth-child(2) a");
-  await expect(names).toHaveText(["PauseAI London March", "Glasgow street stall"]);
+  await expect(names).toHaveText(["PauseAI London March", "Glasgow street stall", "Members' meeting"]);
   await frame(page, "Past events");
 
   story("Staff sort them by how many went, most first, then search for Glasgow. They stay on the Past tab.");
