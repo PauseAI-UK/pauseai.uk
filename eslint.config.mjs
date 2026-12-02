@@ -70,6 +70,22 @@ const SCROLL_INTO_VIEW_RULE = {
     "Scroll with inView (tests/storyboard/settle.ts), which waits for the page to be still and lands in the same place every time, so the frame does too.",
 };
 
+// A flow waits for the thing it's waiting for (tests/storyboard/settle.ts),
+// never for a fixed time: a wait long enough on a quiet machine is too short
+// under a full review's load. A timer with no delay only waits for the tasks
+// already queued, the same on any machine, so it's allowed. A wait a flow
+// makes on purpose, to outlast a delay of the site's own, says why in an
+// eslint-disable comment.
+const FIXED_WAIT_MESSAGE =
+  "Wait for what the page does, not for a time: atRest, scrollSettled, hydrated and the rest in tests/storyboard/settle.ts, or expect.poll.";
+const FIXED_WAIT_RULES = [
+  { selector: "CallExpression[callee.property.name='waitForTimeout']", message: FIXED_WAIT_MESSAGE },
+  {
+    selector: "CallExpression[callee.name='setTimeout'][arguments.length>1]:not([arguments.1.value=0])",
+    message: FIXED_WAIT_MESSAGE,
+  },
+];
+
 // A flow puts the caret at the start or end of an editor with caretAtStart or
 // caretAtEnd (tests/storyboard/editor-steps.ts), which wait until it's there.
 // Ctrl+Home pressed by itself, straight after a click, lost to ProseMirror
@@ -868,6 +884,7 @@ const eslintConfig = defineConfig([
         CARET_KEYS_RULE,
         RELOAD_RULE,
         SCROLL_INTO_VIEW_RULE,
+        ...FIXED_WAIT_RULES,
       ],
     },
   },
@@ -882,6 +899,7 @@ const eslintConfig = defineConfig([
         ...OPEN_BUBBLE_RULES,
         RELOAD_RULE,
         SCROLL_INTO_VIEW_RULE,
+        ...FIXED_WAIT_RULES,
       ],
     },
   },

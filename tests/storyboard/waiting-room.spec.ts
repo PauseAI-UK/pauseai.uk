@@ -184,6 +184,8 @@ test("Held, asked by staff, then let in by the check", async ({ page: browser, r
     .getByRole("textbox", { name: mailingsCopy.answers.answerLabel })
     .fill("Hi Sam! What brings you to PauseAI UK?");
   await sam.getByRole("button", { name: mailingsCopy.answers.send }).click();
+  // The answer box closes once the answer is sent; till then its own words would pass for the sent answer's.
+  await expect(sam.getByRole("textbox", { name: mailingsCopy.answers.answerLabel })).toHaveCount(0);
   await expect(sam.getByText("What brings you to PauseAI UK?", { exact: false })).toBeVisible();
   story("It's Sam's turn now, so Sam has gone quiet, off those to check, till Sam answers.");
   await openWaitingRoom(browser);
@@ -224,6 +226,7 @@ test("A question after joining", async ({ page: browser, request, flowDatabase }
   await frame(browser, "Writing the reply");
   await priya.getByRole("button", { name: mailingsCopy.answers.send }).click();
   story("The reply goes to her by WhatsApp. Her row stays where it was, open, the reply at the end of her chat.");
+  await expect(priya.getByRole("textbox", { name: mailingsCopy.answers.answerLabel })).toHaveCount(0);
   await expect(priya.getByText(reply, { exact: true })).toBeVisible();
   await expect.poll(() => ourNewest("+447700900324")).toContain("PauseAI Leeds");
   await frame(browser, "The reply, at the end of her chat");
