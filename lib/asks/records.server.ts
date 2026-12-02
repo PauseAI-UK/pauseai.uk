@@ -73,7 +73,7 @@ export const listAsks = cache(async function listAsks(): Promise<Ask[]> {
 export async function asksWithCounts(): Promise<AskWithCounts[]> {
   return query<AskWithCounts>(
     `SELECT ${ASK_COLUMNS}, ${ANSWER_COUNTS}, ${HOW_ASKED}
-     FROM unnest(ARRAY(SELECT slug FROM asks)) k (slug) JOIN asks a ON a.slug = k.slug
+     FROM unnest(ARRAY(SELECT slug FROM asks)) k (slug) JOIN asks a ON a.slug = k.slug ${LETTERS_BY_ASK}
      ORDER BY a.date DESC, a.title`,
   );
 }
@@ -92,6 +92,32 @@ const ANSWER_COUNTS = `coalesce((SELECT json_object_agg(c.status, c.count) FROM 
   ) c), '{}') AS counts`;
 
 /**
+ * Every ask's letters, each source grouped by ask once and joined to the
+ * ask `a`, rather than read again for each ask: its letters' first and last
+ * times and how many people who aren't test politicians replied (`h`), and
+ * how many such people a letter put it to (`wt`, askingLetters) and how
+ * many are invited (`inv`, standings). A letter puts its campaign's ask, or
+ * its mailing's.
+ */
+const LETTERS_BY_ASK = `
+  LEFT JOIN (
+    SELECT coalesce(c.ask, m.ask) AS ask, min(coalesce(l.sent_at, l.created_at)) AS first,
+      max(coalesce(l.sent_at, l.created_at)) AS last,
+      (count(DISTINCT l.notable_person_id) FILTER (WHERE l.replied_at IS NOT NULL AND ${notTest("l.notable_person_id")}))::int AS replied
+    FROM letters l
+      LEFT JOIN letters_from_supporters s ON s.id = l.id LEFT JOIN campaigns c ON c.slug = s.campaign
+      LEFT JOIN letters_from_pauseai p ON p.id = l.id LEFT JOIN mailings m ON m.id = p.mailing_id
+    WHERE coalesce(c.ask, m.ask) IS NOT NULL GROUP BY 1
+  ) h ON h.ask = a.slug
+  LEFT JOIN (
+    SELECT w.ask, count(DISTINCT w.id)::int AS people FROM (${askingLetters("true")}) w WHERE ${notTest("w.id")} GROUP BY 1
+  ) wt ON wt.ask = a.slug
+  LEFT JOIN (
+    SELECT i.ask, count(DISTINCT i.id)::int AS people FROM (${standings(() => "true")}) i
+    WHERE i.status = '${INVITED}' AND ${notTest("i.id")} GROUP BY 1
+  ) inv ON inv.ask = a.slug`;
+
+/**
  * One row's first and last letters' days, in London, how many people a letter put it to
  * (askingLetters), those written to who replied, those asked who haven't
  * answered, and the campaigns and mailings that put it: campaigns first,
@@ -99,23 +125,11 @@ const ANSWER_COUNTS = `coalesce((SELECT json_object_agg(c.status, c.count) FROM 
  * test politicians.
  */
 const HOW_ASKED = `
-  (SELECT count(DISTINCT w.id)::int FROM (${askingLetters("true")}) w
-   WHERE w.ask = a.slug AND ${notTest("w.id")}) AS "writtenTo",
-  (SELECT to_char(min(coalesce(l.sent_at, l.created_at)) AT TIME ZONE 'Europe/London', 'YYYY-MM-DD') FROM letters l
-     LEFT JOIN letters_from_supporters s ON s.id = l.id LEFT JOIN campaigns c ON c.slug = s.campaign
-     LEFT JOIN letters_from_pauseai p ON p.id = l.id LEFT JOIN mailings m ON m.id = p.mailing_id
-   WHERE c.ask = a.slug OR m.ask = a.slug) AS "firstLetter",
-  (SELECT to_char(max(coalesce(l.sent_at, l.created_at)) AT TIME ZONE 'Europe/London', 'YYYY-MM-DD') FROM letters l
-     LEFT JOIN letters_from_supporters s ON s.id = l.id LEFT JOIN campaigns c ON c.slug = s.campaign
-     LEFT JOIN letters_from_pauseai p ON p.id = l.id LEFT JOIN mailings m ON m.id = p.mailing_id
-   WHERE c.ask = a.slug OR m.ask = a.slug) AS "lastLetter",
-  (SELECT count(DISTINCT l.notable_person_id)::int FROM letters l
-     LEFT JOIN letters_from_supporters s ON s.id = l.id LEFT JOIN campaigns c ON c.slug = s.campaign
-     LEFT JOIN letters_from_pauseai p ON p.id = l.id LEFT JOIN mailings m ON m.id = p.mailing_id
-   WHERE (c.ask = a.slug OR m.ask = a.slug) AND l.replied_at IS NOT NULL
-     AND ${notTest("l.notable_person_id")}) AS replied,
-  (SELECT count(DISTINCT i.id)::int FROM (${standings(() => "true")}) i
-   WHERE i.ask = a.slug AND i.status = '${INVITED}' AND ${notTest("i.id")}) AS invited,
+  coalesce(wt.people, 0) AS "writtenTo",
+  to_char(h.first AT TIME ZONE 'Europe/London', 'YYYY-MM-DD') AS "firstLetter",
+  to_char(h.last AT TIME ZONE 'Europe/London', 'YYYY-MM-DD') AS "lastLetter",
+  coalesce(h.replied, 0) AS replied,
+  coalesce(inv.people, 0) AS invited,
   (SELECT count(*)::int FROM campaigns c WHERE c.ask = a.slug) AS campaigns,
   (SELECT count(*)::int FROM mailings m WHERE m.ask = a.slug AND m.state <> 'draft') AS mailings,
   (SELECT coalesce(
@@ -198,7 +212,7 @@ export async function askTitle(slug: string): Promise<string | undefined> {
 export async function askPageData(slug: string): Promise<AskPageData | undefined> {
   const [ask] = await query<AskWithCounts>(
     `SELECT ${ASK_COLUMNS}, ${ANSWER_COUNTS}, ${HOW_ASKED}
-     FROM asks a WHERE a.slug = $1`,
+     FROM asks a ${LETTERS_BY_ASK} WHERE a.slug = $1`,
     [slug],
   );
   if (!ask) return undefined;
