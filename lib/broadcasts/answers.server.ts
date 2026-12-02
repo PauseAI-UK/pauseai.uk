@@ -1,6 +1,6 @@
 import "server-only";
 import { sendWithCare } from "@/lib/email/send-with-care.server";
-import { named } from "@/lib/email-parsing/addresses";
+import { mailbox } from "@/lib/email/mailbox";
 import { answerSubject } from "@/lib/email-parsing/subjects";
 import { checkDoc, docFromText, isBlank, toHtml, toText, type LetterDoc } from "@/lib/letters/format";
 import { messageText } from "@/lib/letters/threads.server";
@@ -146,9 +146,9 @@ async function emailAnswer(reply: Answering, doc: LetterDoc): Promise<AnswerSend
     .map((id) => `<${id}>`);
   const result = await send(
     {
-      From: named(reply.fromName, reply.account!),
+      From: mailbox(reply.fromName, reply.account!),
       // Their name, as the copy to them had it, when it's from the address the copy went to.
-      To: named(reply.toName, reply.to),
+      To: mailbox(reply.toName, reply.to),
       Subject: answerSubject(reply.subject),
       TextBody: toText(doc),
       HtmlBody: toHtml(doc),

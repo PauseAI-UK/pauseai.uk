@@ -6,7 +6,7 @@ import { send } from "@/lib/email/sending.server";
 import { letterEvent } from "./lifecycle.server";
 import { cannotSend, lettersBackend, outgoingLetter, threading } from "./sending.server";
 import { mpName, proxyLine } from "./proxies.server";
-import { nameLine } from "@/lib/server/outside-services/postmark.server";
+import { mailbox } from "@/lib/email/mailbox";
 
 // What happens when an MP's office replies to a supporter whose own address
 // bounces: the reply is kept, and its relay held (relays.server.ts), in case staff
@@ -40,7 +40,7 @@ export async function tellOfficesOfHeldReplies(): Promise<void> {
     if (await cannotSend(1)) return;
     const letter = (await outgoingLetter(letterId))!;
     if (!letter.mpEmail || (await isBlocked(letter.mpEmail))) continue;
-    const to = nameLine(mpName(letter.mpName), letter.mpEmail);
+    const to = mailbox(mpName(letter.mpName), letter.mpEmail);
     const result = await send(
       {
         From: proxyLine(letter.senderName, letter.supporterTag),

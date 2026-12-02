@@ -2,7 +2,8 @@ import "server-only";
 import type { Purpose } from "@/lib/email/email.server";
 import { send } from "@/lib/email/sending.server";
 import { sentToday } from "@/lib/email/gmail-accounts.server";
-import { headerName, type Attachment } from "@/lib/server/outside-services/postmark.server";
+import { mailbox } from "@/lib/email/mailbox";
+import type { Attachment } from "@/lib/server/outside-services/postmark.server";
 import { LETTERS_DAILY_LIMIT, lettersInbox } from "./letters-inbox.server";
 
 // How a letter, or any message sent to many, goes out. A channel sends one
@@ -62,16 +63,6 @@ export type ChannelResult =
 /** What a provider reported about a message it sent: its ID, and what happened. */
 export type ChannelReport = { messageId: string; kind: "delivered" | "failed" | "bounced" | "opted-out" | "replied" };
 
-/**
- * Who an email is from or to, as its header says: their name, made safe
- * for it and in quotes, and address; or the address alone, with no name or
- * one that's nothing once made safe, never a stand-in for one.
- */
-export function mailbox({ name, address }: { name: string | null; address: string }): string {
-  const safe = headerName(name ?? "");
-  return safe ? `"${safe}" <${address}>` : address;
-}
-
 export type MailingChannel = {
   /** Whether it sends a scheduled mailing. One that doesn't yet still sends test copies. */
   sendsMailings: boolean;
@@ -94,8 +85,8 @@ export const lettersInboxEmail: MailingChannel = {
   send: (message, purpose) =>
     send(
       {
-        From: `"${headerName(message.from.name)} (via PauseAI)" <${message.from.address}>`,
-        To: mailbox(message.to),
+        From: mailbox(`${message.from.name} (via PauseAI)`, message.from.address),
+        To: mailbox(message.to.name, message.to.address),
         Subject: message.subject,
         TextBody: message.text,
         HtmlBody: message.html,

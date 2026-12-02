@@ -209,13 +209,3 @@ export async function unsuppress(address: string): Promise<void> {
 function log(line: string): void {
   if (config.nodeEnv !== "test") note(line);
 }
-
-/** A display name that can't break out of the From header's quotes. */
-export function headerName(name: string): string {
-  return name.replace(/["\\\r\n<>]/g, "").trim();
-}
-
-/** A person's own address as a To, Cc or Bcc line, with their name: "Jane Smith" <jane.smith@example.com>. */
-export function nameLine(name: string, address: string): string {
-  return `"${headerName(name)}" <${address}>`;
-}

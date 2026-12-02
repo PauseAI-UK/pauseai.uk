@@ -1,9 +1,10 @@
 import "server-only";
 import { send } from "@/lib/email/sending.server";
 import { GMAIL_DAILY_LIMIT, sentToday } from "@/lib/email/gmail-accounts.server";
-import { mailbox, type MailingChannel } from "@/lib/letters/channels.server";
+import type { MailingChannel } from "@/lib/letters/channels.server";
+import { mailbox } from "@/lib/email/mailbox";
 import { deliveryProblem, type PostmarkProblem } from "@/lib/email/postmark-webhooks.server";
-import { headerName, notifyDomain } from "@/lib/server/outside-services/postmark.server";
+import { notifyDomain } from "@/lib/server/outside-services/postmark.server";
 
 // The channels a mailing's messages and a broadcast's go out by, as a
 // letter's do (lib/letters/channels.server.ts): email by Postmark, for test
@@ -19,9 +20,9 @@ export const postmarkEmail: MailingChannel = {
   send: (message, purpose) =>
     send(
       {
-        From: `"${headerName(message.from.name)}" <noreply@${notifyDomain()}>`,
-        ReplyTo: `"${headerName(message.from.name)}" <${message.from.address}>`,
-        To: mailbox(message.to),
+        From: mailbox(message.from.name, `noreply@${notifyDomain()}`),
+        ReplyTo: mailbox(message.from.name, message.from.address),
+        To: mailbox(message.to.name, message.to.address),
         Subject: message.subject,
         TextBody: message.text,
         HtmlBody: message.html,
@@ -51,8 +52,8 @@ export const gmailEmail: MailingChannel = {
     send(
       {
         // Without a name, Gmail sends it in the account's own.
-        From: mailbox(message.from),
-        To: mailbox(message.to),
+        From: mailbox(message.from.name, message.from.address),
+        To: mailbox(message.to.name, message.to.address),
         Subject: message.subject,
         TextBody: message.text,
         HtmlBody: message.html,
@@ -84,8 +85,8 @@ export const postmarkBroadcast: MailingChannel = {
   send: (message, purpose) =>
     send(
       {
-        From: `"${headerName(message.from.name)}" <${message.from.address}>`,
-        To: mailbox(message.to),
+        From: mailbox(message.from.name, message.from.address),
+        To: mailbox(message.to.name, message.to.address),
         Subject: message.subject,
         TextBody: message.text,
         HtmlBody: message.html,
