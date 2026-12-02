@@ -56,8 +56,9 @@ export const eventsCopy = {
     placeWithGroups: (place: string, groups: string) => `${place} (${groups})`,
     // An event with no tag on Luma, in the Place column: in red, with a warning, on one coming up, as for no owner.
     noTag: "No tag",
-    // The link to change an event on Luma, its tags and place among the rest: on its page, and in its Edit bubble.
-    editOnLuma: "⁂ Edit on Luma",
+    // The link to change an event on Luma, its tags and place among the rest: a button at its page's top right, beside
+    // Edit, and a link in its Edit bubble.
+    editOnLuma: "Edit on Luma",
     // An event gone from our Luma calendar, kept for its history.
     removed: "Taken off Luma",
     // An event not open to everyone on Luma: one only the calendar's members see, and one only those invited or

@@ -7,7 +7,7 @@
   font-weight: 600;
 }
 
-/* Side by side, in a line that wraps: where an event is and No tag; its links to Luma, on its page. */
+/* Side by side, in a line that wraps: where an event is and No tag; the buttons at its page's top right. */
 .inline {
   display: flex;
   flex-wrap: wrap;

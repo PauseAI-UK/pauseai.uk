@@ -59,6 +59,11 @@ describe("EventRecord", () => {
     );
     const heading = page.getByRole("heading", { level: 1, name: protest.name }).element().parentElement!;
     expect(heading.querySelector("button")!.textContent).toBe("Edit it");
+    // Beside it, the button to change it on Luma, which opens in a new tab.
+    const luma = heading.querySelector<HTMLAnchorElement>("a")!;
+    expect(luma.textContent).toContain(copy.editOnLuma);
+    expect(luma.getAttribute("href")).toBe("https://luma.com/event/manage/evt-protest");
+    expect(luma.target).toBe("_blank");
   });
 
   it("lists each guest with their status and dates, and the postcode, phone and Came from columns some have", async () => {

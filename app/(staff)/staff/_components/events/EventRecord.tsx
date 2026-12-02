@@ -7,6 +7,7 @@ import { ownerNeeded } from "@/lib/events/list";
 import type { StaffEvent } from "@/lib/events/staff-events-list.server";
 import { phoneWords } from "@/lib/phone";
 import { staffDate, staffTime } from "@/lib/staff-time";
+import { buttonClass } from "@/components/ui/Button";
 import Band, { BandFact } from "../ui/Band";
 import Counts from "../ui/Counts";
 import details from "../ui/Details.module.css";
@@ -35,11 +36,12 @@ const OPTIONAL = ["postcode", "phone", "cameFrom"] as const;
 
 /**
  * The band at the top of an event's page: its name, tagged when it's been
- * taken off Luma; when and where it is, its tags, its owner and Google Doc,
+ * taken off Luma; when and where it is, its owner and Google Doc,
  * its hosts for staff who see supporters, and its page on Luma; at the
  * right, how many guests have each status (`counts`), for those who see
  * them. An event still to come with no owner, at `now`, says so in red, as
- * the list does. At its top right, `edit`, the button to change its owner
+ * the list does. At its top right, the button to change it on Luma, its
+ * tags and place among the rest, and `edit`, the button to change its owner
  * and doc.
  */
 function EventBand({
@@ -64,7 +66,23 @@ function EventBand({
     />
   );
   return (
-    <Band className={details.band} title={event.name} tag={<EventMarks event={event} />} corner={edit} aside={aside}>
+    <Band
+      className={details.band}
+      title={event.name}
+      tag={<EventMarks event={event} />}
+      corner={
+        <span className={tableStyles.inline}>
+          <ExternalLink
+            href={lumaEditHref(event.id)}
+            className={buttonClass({ variant: "ghost", size: "small", fit: true })}
+          >
+            {copy.editOnLuma}
+          </ExternalLink>
+          {edit}
+        </span>
+      }
+      aside={aside}
+    >
       <BandFact label={copy.columns.when}>{staffTime(event.startAt)}</BandFact>
       <BandFact label={copy.columns.place}>
         <Place event={event} needed={ownerNeeded(event, now)} />
@@ -77,10 +95,7 @@ function EventBand({
       </BandFact>
       <BandFact label={copy.columns.hosts}>{event.hosts.length > 0 && <Hosts hosts={event.hosts} />}</BandFact>
       <BandFact label={words.luma}>
-        <span className={tableStyles.inline}>
-          <ExternalLink href={event.url}>{words.lumaLink}</ExternalLink>
-          <ExternalLink href={lumaEditHref(event.id)}>{copy.editOnLuma}</ExternalLink>
-        </span>
+        <ExternalLink href={event.url}>{words.lumaLink}</ExternalLink>
       </BandFact>
     </Band>
   );
