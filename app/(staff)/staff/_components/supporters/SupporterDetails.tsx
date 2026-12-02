@@ -195,10 +195,12 @@ function Subject({ item }: { item: SupporterActivity }) {
     );
   }
   if (item.kind === "form-entry") {
-    // The form, then the link they came by and what Luma said, where there's either.
+    // The form, then the link they came by and what Luma said for each event, where there's either.
+    // Each event has a line of its own once the import copies their registration, so it isn't named here.
     // A paper entry's detail is its upload's note, in staff's own words.
     const detail = item.detail && (item.title === "paper-signup" ? item.detail : copy.detail.cameFrom(item.detail));
-    const said = [detail, item.status && copy.detail.luma[item.status]].filter(Boolean).join(" · ");
+    const lumaSaid = (item.luma ?? []).map(({ status }) => copy.detail.luma[status]);
+    const said = [detail, ...lumaSaid].filter(Boolean).join(" · ");
     return (
       <>
         {copy.sources[item.title ?? ""] ?? item.title}

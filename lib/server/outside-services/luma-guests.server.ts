@@ -3,7 +3,7 @@ import { config } from "@/lib/server/config.server";
 import { tallySources, type GuestEntry, type SourceCounts } from "@/lib/trackers";
 import { LUMA_PAGE_SIZE, lumaList, type LumaPage } from "./luma-api.server";
 import { orFallback } from "./fallback.server";
-import { OutsideFailure, outsideJson, refusal } from "./outside-failure.server";
+import { OutsideFailure, outsideJson, refusal, retryAfterOf } from "./outside-failure.server";
 import { lumaFake } from "@/lib/server/fixtures/fakes/luma";
 import { outsideFetch, type Outside } from "./outside-fetch.server";
 import { problem } from "../problems.server";
@@ -143,10 +143,13 @@ export type EventGuest = {
   utmSource: string | null;
 };
 
+/** A question asking for a postcode, by its label. */
+const POSTCODE_LABEL = /postcode/i;
+
 /** The guest's postcode answer, if the event asked for one and they gave it. */
 function postcodeAnswer(guest: ApiGuest): string | null {
   for (const answer of guest.registration_answers ?? []) {
-    if (!/postcode/i.test(answer.label ?? "")) continue;
+    if (!POSTCODE_LABEL.test(answer.label ?? "")) continue;
     const given = typeof answer.answer === "string" ? answer.answer : answer.value;
     if (typeof given === "string" && given.trim()) return given.trim();
   }
@@ -180,8 +183,21 @@ export async function listEventGuests(eventId: string, cursor?: string): Promise
   };
 }
 
-/** How long adding a guest may take before the sign-up gives up and says so. */
+/** How long adding a guest may take, Luma's answers and any waits included, before the sign-up gives up and says so. */
 const ADD_GUEST_TIMEOUT_MS = 5000;
+
+/**
+ * Someone to register: their name and email, and their answers to the
+ * questions an event may ask, which go to the event that asks them.
+ */
+export type NewGuest = {
+  name: string;
+  email: string;
+  /** For a question whose label contains "postcode". */
+  postcode?: string | null;
+  /** For a question whose label contains "First line of your address". */
+  addressLine?: string | null;
+};
 
 /**
  * What adding a guest came to. "added" means Luma took the request: it adds
@@ -194,43 +210,28 @@ export type LumaAddGuestResult =
 
 /**
  * Registers one guest for an event, through Luma's add-guests call
- * (https://docs.luma.com/reference/post_v1-events-guests-add). Luma then
- * emails them its confirmation. Never throws: every outcome, a missing key,
- * an error, a timeout, comes back as a result, for the caller to tell the
- * visitor.
+ * (https://docs.luma.com/reference/post_v1-events-guests-add), as
+ * addGuests does. Luma then emails them its confirmation, or, for an event
+ * that needs approval, that their request is waiting. Never throws: every
+ * outcome, a missing key, an error, a timeout, comes back as a result, for
+ * the caller to tell the visitor.
  */
 export async function addLumaGuest(
   eventId: string,
-  guest: { name: string; email: string },
+  guest: NewGuest,
   timeoutMs = ADD_GUEST_TIMEOUT_MS,
 ): Promise<LumaAddGuestResult> {
   const key = config.lumaApiKey;
   if (!key) return { status: "not-configured" };
 
   try {
-    const res = await outsideFetch(LUMA, ADD_GUESTS_URL, {
-      method: "POST",
-      headers: { "content-type": "application/json", accept: "application/json", "x-luma-api-key": key },
-      body: JSON.stringify({ event_id: eventId, guests: [{ email: guest.email, name: guest.name }] }),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (!res.ok) throw await guestsRefusal(res);
-    const data = (await outsideJson("luma", res)) as { skipped?: { email?: unknown }[] } | null;
-    const email = guest.email.toLowerCase();
-    const skipped = (data?.skipped ?? []).some((s) => typeof s.email === "string" && s.email.toLowerCase() === email);
-    return skipped ? { status: "skipped" } : { status: "added" };
+    const skipped = await addGuests(eventId, [guest], key, timeoutMs);
+    return skipped.has(guest.email.toLowerCase()) ? { status: "skipped" } : { status: "added" };
   } catch (error) {
     // Whatever went wrong, the visitor is told it failed: a bug of ours here is reported like Luma failing.
     problem(lumaProblems.lumaRefusedGuest(), error);
     return { status: "failed" };
   }
-}
-
-const ADD_GUESTS_URL = "https://public-api.luma.com/v1/events/guests/add";
-
-/** The failure for Luma refusing guests. The start of its body says why: a bad key, an unknown event, a rate limit. */
-async function guestsRefusal(res: Response): Promise<OutsideFailure> {
-  return refusal("luma", res, { said: (await res.text()).slice(0, 300) });
 }
 
 /** How many guests go in one call to Luma, and how long the call may take. */
@@ -239,19 +240,22 @@ const ADD_GUESTS_TIMEOUT_MS = 15000;
 
 /**
  * Registers guests for an event, a batch at a time, with what became of each
- * by their email, lower case. Luma emails each its confirmation. A batch that
- * fails fails for all in it, the others going ahead. Never throws, as
- * addLumaGuest.
+ * by their email, lower case. A batch that fails fails for all in it, the
+ * others going ahead. Never throws, as addLumaGuest.
  */
 export async function addLumaGuests(
   eventId: string,
-  guests: { name: string; email: string }[],
+  guests: NewGuest[],
 ): Promise<Map<string, LumaAddGuestResult["status"]>> {
   const key = config.lumaApiKey;
   const statuses = new Map<string, LumaAddGuestResult["status"]>();
   for (let i = 0; i < guests.length; i += GUESTS_AT_ONCE) {
     const batch = guests.slice(i, i + GUESTS_AT_ONCE);
-    const skipped = key ? await addBatch(eventId, batch, key) : "not-configured";
+    const skipped = key
+      ? await orFallback(lumaProblems.lumaRefusedGuest(), "failed" as const, () =>
+          addGuests(eventId, batch, key, ADD_GUESTS_TIMEOUT_MS),
+        )
+      : "not-configured";
     for (const { email } of batch) {
       const lower = email.toLowerCase();
       statuses.set(lower, typeof skipped === "string" ? skipped : skipped.has(lower) ? "skipped" : "added");
@@ -260,21 +264,100 @@ export async function addLumaGuests(
   return statuses;
 }
 
-/** One call to add guests: the emails Luma skipped, lower case, or that it failed. */
-async function addBatch(
-  eventId: string,
-  guests: { name: string; email: string }[],
-  key: string,
-): Promise<Set<string> | "failed"> {
-  return orFallback(lumaProblems.lumaRefusedGuest(), "failed", async () => {
-    const res = await outsideFetch(LUMA, ADD_GUESTS_URL, {
+const ADD_GUESTS_URL = "https://public-api.luma.com/v1/events/guests/add";
+
+/**
+ * One call to add guests, after asking Luma about the event: each with
+ * their answers to the questions it asks, and, if it needs approval, as
+ * waiting for it, as if they'd registered on its page. Luma adds a guest the
+ * site sends without a status as going, even to an event that needs
+ * approval. Returns the emails Luma skipped, lower case. Throws when Luma
+ * refuses either call or `timeoutMs` passes.
+ */
+async function addGuests(eventId: string, guests: NewGuest[], key: string, timeoutMs: number): Promise<Set<string>> {
+  const deadline = Date.now() + timeoutMs;
+  const event = await eventForGuests(eventId, key, deadline);
+  const res = await lumaRetrying(deadline, (signal) =>
+    outsideFetch(LUMA, ADD_GUESTS_URL, {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json", "x-luma-api-key": key },
-      body: JSON.stringify({ event_id: eventId, guests: guests.map(({ email, name }) => ({ email, name })) }),
-      signal: AbortSignal.timeout(ADD_GUESTS_TIMEOUT_MS),
-    });
-    if (!res.ok) throw await guestsRefusal(res);
-    const data = (await outsideJson("luma", res)) as { skipped?: { email?: unknown }[] } | null;
-    return new Set((data?.skipped ?? []).flatMap((s) => (typeof s.email === "string" ? [s.email.toLowerCase()] : [])));
+      body: JSON.stringify({
+        event_id: eventId,
+        guests: guests.map((guest) => {
+          const answers = answersFor(event.questions, guest);
+          return { email: guest.email, name: guest.name, ...(answers.length > 0 && { registration_answers: answers }) };
+        }),
+        ...(event.requireApproval && { approval_status: "pending_approval" }),
+      }),
+      signal,
+    }),
+  );
+  if (!res.ok) throw await guestsRefusal(res);
+  const data = (await outsideJson("luma", res)) as { skipped?: { email?: unknown }[] } | null;
+  return new Set((data?.skipped ?? []).flatMap((s) => (typeof s.email === "string" ? [s.email.toLowerCase()] : [])));
+}
+
+/** What adding guests needs to know of an event: whether it needs approval, and the questions it asks. */
+type EventForGuests = { requireApproval: boolean; questions: { id: string; label: string }[] };
+
+/** How long Next keeps an event's details for adding guests, in seconds, so a busy form asks Luma about once a minute. */
+const EVENT_REVALIDATE = 60;
+
+/** The event's details for adding guests, from Get Event (https://docs.luma.com/reference/get_v1-events-get). Throws as addGuests does. */
+async function eventForGuests(eventId: string, key: string, deadline: number): Promise<EventForGuests> {
+  const res = await lumaRetrying(deadline, (signal) =>
+    outsideFetch(LUMA, `https://public-api.luma.com/v1/events/get?${new URLSearchParams({ event_id: eventId })}`, {
+      headers: { "x-luma-api-key": key, accept: "application/json" },
+      next: { revalidate: EVENT_REVALIDATE },
+      signal,
+    }),
+  );
+  if (!res.ok) throw await guestsRefusal(res);
+  const data = (await outsideJson("luma", res)) as {
+    require_approval?: unknown;
+    registration_questions?: { id?: unknown; label?: unknown }[] | null;
+  } | null;
+  return {
+    requireApproval: data?.require_approval === true,
+    questions: (data?.registration_questions ?? []).flatMap(({ id, label }) =>
+      typeof id === "string" && typeof label === "string" ? [{ id, label }] : [],
+    ),
+  };
+}
+
+/** A question asking for an address's first line, by its label. */
+const ADDRESS_LABEL = /first line of your address/i;
+
+/**
+ * A guest's answers to an event's questions: their postcode, and the first
+ * line of their address, to each question that asks, where they gave one.
+ * Nothing for a question the event doesn't ask, which Luma would refuse.
+ */
+function answersFor(questions: EventForGuests["questions"], guest: NewGuest) {
+  return questions.flatMap(({ id, label }) => {
+    const value = POSTCODE_LABEL.test(label) ? guest.postcode : ADDRESS_LABEL.test(label) ? guest.addressLine : null;
+    return value?.trim() ? [{ question_id: id, value: value.trim() }] : [];
   });
+}
+
+/** How many times a request Luma refused for its rate limit is sent again. */
+const RATE_LIMIT_RETRIES = 3;
+
+/**
+ * Sends a request to Luma until it isn't refused for its rate limit: again
+ * after the wait its Retry-After asks, a few times, if that wait ends before
+ * `deadline`; else Luma's refusal stands. Each try is given what time is left.
+ */
+async function lumaRetrying(deadline: number, send: (signal: AbortSignal) => Promise<Response>): Promise<Response> {
+  for (let tries = 0; ; tries++) {
+    const res = await send(AbortSignal.timeout(Math.max(0, deadline - Date.now())));
+    const wait = res.status === 429 ? retryAfterOf(res) : undefined;
+    if (wait === undefined || tries === RATE_LIMIT_RETRIES || Date.now() + wait * 1000 >= deadline) return res;
+    await new Promise((resolve) => setTimeout(resolve, wait * 1000));
+  }
+}
+
+/** The failure for Luma refusing guests. The start of its body says why: a bad key, an unknown event, a rate limit. */
+async function guestsRefusal(res: Response): Promise<OutsideFailure> {
+  return refusal("luma", res, { said: (await res.text()).slice(0, 300) });
 }

@@ -308,19 +308,27 @@ describeWithDatabase("migration 0044_form_entry_luma", MAKES_DATABASES, () => {
       "INSERT INTO form_entries (form, name, email, contact_consent) VALUES ('march-2026-11', 'Ali', 'ali@example.com', false)",
     );
     await linkSupporters();
-    expect(await query("SELECT source, kind, title, detail, status FROM supporter_activity ORDER BY at, kind")).toEqual(
-      [
-        {
-          source: "email-your-mp",
-          kind: "letter",
-          title: "regulate-letter-pm",
-          detail: "Polly Placeholder",
-          status: "sent",
-        },
-        { source: "march-2026-11", kind: "form-entry", title: "march-2026-11", detail: "nl", status: "skipped" },
-        { source: "march-2026-11", kind: "form-entry", title: "march-2026-11", detail: null, status: null },
-      ],
-    );
+    expect(
+      await query("SELECT source, kind, title, detail, status, luma FROM supporter_activity ORDER BY at, kind"),
+    ).toEqual([
+      {
+        source: "email-your-mp",
+        kind: "letter",
+        title: "regulate-letter-pm",
+        detail: "Polly Placeholder",
+        status: "sent",
+        luma: null,
+      },
+      {
+        source: "march-2026-11",
+        kind: "form-entry",
+        title: "march-2026-11",
+        detail: "nl",
+        status: null,
+        luma: [{ event: "evt-march", status: "skipped" }],
+      },
+      { source: "march-2026-11", kind: "form-entry", title: "march-2026-11", detail: null, status: null, luma: null },
+    ]);
     await expect(
       query("INSERT INTO form_entry_luma (entry_id, event_id, status) VALUES ($1, 'evt-march', 'maybe')", [sam]),
     ).rejects.toThrow();
@@ -439,9 +447,41 @@ describeWithDatabase("addFormEntry", () => {
     expect(await query("SELECT form, email, phone FROM form_entries WHERE id = $1", [id])).toEqual([
       { form: "march-2026-11", email: "Jane@Example.com", phone: "+447700900000" },
     ]);
-    await addFormEntry("march-2026-11", entry, { eventId: "evt-march", status: "added" });
+    await addFormEntry("march-2026-11", entry, [{ eventId: "evt-march", status: "added" }]);
     expect(await query("SELECT event_id, status FROM form_entry_luma")).toEqual([
       { event_id: "evt-march", status: "added" },
+    ]);
+  });
+
+  it("keeps what Luma said for each event an entry registered them on, as one line of their history", async () => {
+    await query(
+      `INSERT INTO luma_events (id, name, url, start_at, access) VALUES
+         ('evt-sunday', 'PauseCon Sunday', 'sun', '2027-02-28', 'manage'),
+         ('evt-saturday', 'PauseCon Saturday', 'sat', '2027-02-27', 'manage')`,
+    );
+    const entry = {
+      name: "Jane Smith",
+      email: "jane.smith@example.com",
+      phone: null,
+      city: null,
+      postcode: null,
+      consent: false,
+      utmSource: null,
+    };
+    await addFormEntry("march-2026-11", entry, [
+      { eventId: "evt-sunday", status: "added" },
+      { eventId: "evt-saturday", status: "skipped" },
+      { eventId: "evt-not-copied-yet", status: "failed" },
+    ]);
+    expect(await query("SELECT kind, luma FROM supporter_activity")).toEqual([
+      {
+        kind: "form-entry",
+        luma: [
+          { event: "PauseCon Saturday", status: "skipped" },
+          { event: "PauseCon Sunday", status: "added" },
+          { event: "evt-not-copied-yet", status: "failed" },
+        ],
+      },
     ]);
   });
 });

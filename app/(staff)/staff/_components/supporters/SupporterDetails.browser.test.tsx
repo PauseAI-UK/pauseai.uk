@@ -657,7 +657,8 @@ describe("SupporterDetails, a march sign-up", () => {
     campaignTitle: null,
     detail: "nl",
     href: null,
-    status: "skipped",
+    status: null,
+    luma: [{ event: "March Against AI Extinction", status: "skipped" }],
   };
 
   it("says the form in the history, the link they came by and what Luma said, where there's either", async () => {
@@ -668,9 +669,17 @@ describe("SupporterDetails, a march sign-up", () => {
           activity: [
             entry,
             { ...entry, detail: null },
-            { ...entry, detail: null, status: null, title: "a-new-form" },
-            { ...entry, detail: null, status: null, title: null },
-            { ...entry, detail: "Flyering", status: null, title: "paper-signup" },
+            { ...entry, detail: null, luma: null, title: "a-new-form" },
+            { ...entry, detail: null, luma: undefined, title: null },
+            { ...entry, detail: "Flyering", luma: null, title: "paper-signup" },
+            {
+              ...entry,
+              detail: null,
+              luma: [
+                { event: "PauseCon Saturday", status: "added" },
+                { event: "PauseCon Sunday", status: "failed" },
+              ],
+            },
           ],
         }}
       />,
@@ -688,6 +697,7 @@ describe("SupporterDetails, a march sign-up", () => {
       `${copy.detail.kinds["form-entry"]} a-new-form`,
       `${copy.detail.kinds["form-entry"]} `,
       `${copy.detail.kinds["form-entry"]} ${copy.sources["paper-signup"]} · Flyering`,
+      `${form} · ${copy.detail.luma.added} · ${copy.detail.luma.failed}`,
     ]);
   });
 });

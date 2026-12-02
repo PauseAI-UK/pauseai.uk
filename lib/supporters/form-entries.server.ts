@@ -20,11 +20,11 @@ export type FormEntry = {
   utmSource: string | null;
 };
 
-/** What adding them to a Luma event came to, for a form that does. */
+/** What adding them to a Luma event came to, for each event a form registers them on. */
 export type EntryLuma = { eventId: string; status: "added" | "skipped" | "not-configured" | "failed" };
 
-/** Keeps an entry, and what Luma said if the form registers for an event, and links its supporter. Returns its ID. */
-export async function addFormEntry(form: FormName, entry: FormEntry, luma?: EntryLuma): Promise<number> {
+/** Keeps an entry, and what Luma said for each event the form registered them on, and links its supporter. Returns its ID. */
+export async function addFormEntry(form: FormName, entry: FormEntry, luma: EntryLuma[] = []): Promise<number> {
   return transaction(async (db) => {
     const [{ id }] = await query<{ id: number }>(
       `INSERT INTO form_entries (form, name, email, phone, city, postcode, contact_consent, utm_source)
@@ -32,10 +32,11 @@ export async function addFormEntry(form: FormName, entry: FormEntry, luma?: Entr
       [form, entry.name, entry.email, entry.phone, entry.city, entry.postcode, entry.consent, entry.utmSource],
       db,
     );
-    if (luma) {
+    if (luma.length > 0) {
       await query(
-        "INSERT INTO form_entry_luma (entry_id, event_id, status) VALUES ($1, $2, $3)",
-        [id, luma.eventId, luma.status],
+        `INSERT INTO form_entry_luma (entry_id, event_id, status)
+         SELECT $1, unnest($2::text[]), unnest($3::text[])`,
+        [id, luma.map((event) => event.eventId), luma.map((event) => event.status)],
         db,
       );
     }
