@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { ADMIN, notifications, toStaff } from "@/tests/notifications";
+import { ADMIN, footed, notifications, toStaff } from "@/tests/notifications";
 import { addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { stripsOf, sweepNotifications, waitingByPage } from "@/lib/email/notify.server";
@@ -61,7 +61,9 @@ describeWithDatabase("campaign replies", () => {
       expect.objectContaining({
         To: toStaff(ADMIN, JO),
         Subject: `${words.title("Regulate AI developers now")} (1)`,
-        TextBody: `${words.detail}\n\n${words.action}: https://pauseai.uk/staff/campaigns/regulate-letter-pm?tab=look`,
+        TextBody: footed(
+          `${words.detail}\n\n${words.action}: https://pauseai.uk/staff/campaigns/regulate-letter-pm?tab=look`,
+        ),
       }),
       // Nobody watches the other, so it goes to the admin alone, on All for campaigns.
       expect.objectContaining({ To: ADMIN }),

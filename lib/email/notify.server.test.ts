@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { ADMIN, notifications, toStaff } from "@/tests/notifications";
+import { ADMIN, footed, notifications, toStaff } from "@/tests/notifications";
 import { addTestLetter, addTestMp, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { query } from "@/lib/server/db.server";
@@ -89,6 +89,9 @@ describeWithDatabase("notifications", () => {
           words.bounce("https://mail.google.com/mail/?authuser=jo%40pauseai.uk#all/g1"),
           "",
           `${words.action}: https://pauseai.uk/staff/politicians/${mp}`,
+          "",
+          "-- ",
+          emailCopy.notificationFooter("https://pauseai.uk/staff/me#notifications"),
         ].join("\n"),
       }),
     ]);
@@ -433,8 +436,8 @@ describeWithDatabase("notifications", () => {
     await notify(kind, { nothing: true }, { messages: 1 }, undefined);
     await notify(plain, { nothing: true }, {}, undefined);
     expect(sent.map((email) => email.TextBody)).toEqual([
-      ["Detail", "", "Extra", "Read found", "", "Open: https://example.org"].join("\n"),
-      ["Detail", "", "Only line", "", "Open: https://example.org"].join("\n"),
+      footed(["Detail", "", "Extra", "Read found", "", "Open: https://example.org"].join("\n")),
+      footed(["Detail", "", "Only line", "", "Open: https://example.org"].join("\n")),
     ]);
     expect(JSON.stringify(await stripsOf([kind, plain], JO))).not.toContain("Read found");
   });

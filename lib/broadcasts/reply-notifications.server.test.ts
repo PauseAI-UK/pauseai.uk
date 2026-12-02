@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { ADMIN, notifications, toStaff } from "@/tests/notifications";
+import { ADMIN, footed, notifications, toStaff } from "@/tests/notifications";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { sweepNotifications, waitingByPage } from "@/lib/email/notify.server";
@@ -69,7 +69,9 @@ describeWithDatabase("broadcast replies", () => {
       expect.objectContaining({
         To: toStaff(ADMIN, JO),
         Subject: `${words.title("News")} (1)`,
-        TextBody: `${words.detail}\n\n${words.action}: https://pauseai.uk/staff/broadcasts/${news.mailing}?tab=look`,
+        TextBody: footed(
+          `${words.detail}\n\n${words.action}: https://pauseai.uk/staff/broadcasts/${news.mailing}?tab=look`,
+        ),
       }),
       expect.objectContaining({ Subject: `${words.title("March")} (2)` }),
     ]);

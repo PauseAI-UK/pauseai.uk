@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { notifications } from "@/tests/notifications";
+import { footed, notifications } from "@/tests/notifications";
 import { connectTestGmail, describeWithDatabase, TEST_GMAIL_TOKEN_KEY, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { GMAIL_DAILY_LIMIT, gmailAccount, gmailAccounts, gmailReadingState, sentToday } from "./gmail-accounts.server";
@@ -172,7 +172,7 @@ describeWithDatabase("connected Gmail accounts", () => {
     expect(sent.map((email) => [email.Subject, email.TextBody])).toEqual([
       [
         words.title("al@pauseai.uk"),
-        `${words.detail(false)}\n\n${words.action("al@pauseai.uk")}: https://pauseai.uk/staff/me`,
+        footed(`${words.detail(false)}\n\n${words.action("al@pauseai.uk")}: https://pauseai.uk/staff/me`),
       ],
     ]);
     expect(await gmailAccounts()).toEqual([]);

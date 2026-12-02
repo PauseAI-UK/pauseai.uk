@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { notifications } from "@/tests/notifications";
+import { footed, notifications } from "@/tests/notifications";
 import { query } from "./db.server";
 import { defineProblems } from "@/lib/problems";
 import { IMPORT_JOBS } from "@/lib/import-runs";
@@ -27,11 +27,11 @@ const notes = importRunsCopy.notifications;
 
 /** The email of a job's run failed with `error`, linking to its page at `link`. */
 const failedBody = (error: string, link: string) =>
-  [notes.importFailed.detail, "", notes.importFailed.error(error), "", `${notes.see}: ${link}`].join("\n");
+  footed([notes.importFailed.detail, "", notes.importFailed.error(error), "", `${notes.see}: ${link}`].join("\n"));
 
 /** The email of a job's run with new problems, a line each, linking to its page at `link`. */
 const problemsBody = (lines: string[], link: string) =>
-  [notes.importProblems.detail, "", ...lines, "", `${notes.see}: ${link}`].join("\n");
+  footed([notes.importProblems.detail, "", ...lines, "", `${notes.see}: ${link}`].join("\n"));
 
 /** A run's work that ends as it says, with nothing to say of what it found. */
 const ended = (status: "ok" | "unchanged" = "ok") => ({ status, result: {} });

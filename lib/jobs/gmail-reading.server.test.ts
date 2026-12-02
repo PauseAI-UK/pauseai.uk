@@ -6,7 +6,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { NIGHTLY } from "@/lib/import-runs";
 import { LETTERS_INBOX } from "@/lib/server/fixtures/fixture-env.mjs";
-import { notifications } from "@/tests/notifications";
+import { footed, notifications } from "@/tests/notifications";
 import {
   addTestLetter,
   addTestPolitician,
@@ -631,13 +631,15 @@ describeWithDatabase("reading Gmail", () => {
     );
     const words = importRunsCopy.notifications.importProblems;
     const title = importRunsCopy.jobTitles["read-gmail"];
-    const told = [
-      words.detail,
-      "",
-      `- ${jobProblems.couldntRead({ account: staffAccount("al@pauseai.uk") }).what} Gmail answered 500 for /history`,
-      "",
-      `${importRunsCopy.notifications.see}: https://pauseai.uk/staff/scheduled-jobs/gmail`,
-    ].join("\n");
+    const told = footed(
+      [
+        words.detail,
+        "",
+        `- ${jobProblems.couldntRead({ account: staffAccount("al@pauseai.uk") }).what} Gmail answered 500 for /history`,
+        "",
+        `${importRunsCopy.notifications.see}: https://pauseai.uk/staff/scheduled-jobs/gmail`,
+      ].join("\n"),
+    );
     // Its first run, failing: told. Failing again: not.
     await read();
     await read();
