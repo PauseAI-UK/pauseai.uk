@@ -27,10 +27,10 @@
 // the plans from the server's log as they come, statements inside PL/pgSQL
 // functions too, emptying the log as it goes.
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, truncateSync } from "node:fs";
+import { mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, truncateSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { databaseUrl, freshDatabase, runSql } from "./fresh-database.mjs";
 import { postgresDir, startPostgres, stopPostgres } from "./own-postgres.mjs";
@@ -249,6 +249,9 @@ export function ownServerUrl(env) {
   return `postgresql://${encodeURIComponent(env.PGUSER)}@localhost/postgres?host=${encodeURIComponent(env.PGHOST)}&port=${env.PGPORT}`;
 }
 
+/** Where `--full-size` puts the tests' own output. */
+export const TESTS_LOG = "tmp/query-costs/tests.log";
+
 /** The database `--full-size` fills, which each test file copies. */
 export const FULL_DATABASE = "query_costs_full_size";
 
@@ -264,9 +267,10 @@ function freePort() {
   });
 }
 
-/** Runs `command` with `env` added, its output this script's, and returns its exit code. */
-function run(command, args, env) {
-  const child = spawn(command, args, { stdio: "inherit", env: { ...process.env, ...env } });
+/** Runs `command` with `env` added, its output this script's or else to the file `log`, and returns its exit code. */
+function run(command, args, env, log) {
+  const out = log === undefined ? "inherit" : openSync(log, "w");
+  const child = spawn(command, args, { stdio: ["inherit", out, out], env: { ...process.env, ...env } });
   return new Promise((resolve) => child.on("close", (code) => resolve(code ?? 1)));
 }
 
@@ -320,14 +324,20 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     }
     runSql(FULL_DATABASE, "ANALYZE");
     const stop = drain(join(dir, "log"), (text) => tracker.add(text));
-    await run("npx", ["vitest", "run", "--project", "node", ...args.rest], {
-      PGOPTIONS: analyzing(),
-      QUERY_COSTS_TEMPLATE: FULL_DATABASE,
-    });
+    // A file at a time, so each statement's time is its own, not its share of a machine the other files are using.
+    // Into a log of their own: a test that fails on the full tables can print a diff of thousands of rows.
+    console.log(`Running the tests, a file at a time, their output in ${TESTS_LOG}…`);
+    mkdirSync(dirname(TESTS_LOG), { recursive: true });
+    await run(
+      "npx",
+      ["vitest", "run", "--project", "node", "--no-file-parallelism", "--reporter=dot", ...args.rest],
+      { PGOPTIONS: analyzing(), QUERY_COSTS_TEMPLATE: FULL_DATABASE },
+      TESTS_LOG,
+    );
     stop();
     console.log(`\n${slowReport(tracker.found())}`);
     console.log(
-      "\nSome tests fail here, as they were written for an empty database: their queries are planned all the same.",
+      `\nSome tests fail here, as they were written for an empty database: their queries are planned all the same. Each statement's text says whose it is: one with no WHERE on a big table is likely a test's own.`,
     );
     process.exit(0);
   }

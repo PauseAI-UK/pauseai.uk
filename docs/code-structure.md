@@ -844,10 +844,13 @@ npm run query-costs -- --full-size lib/politicians   # the tests that run the qu
 
 It fills a database once (`scripts/query-costs-full-size.sql`), analysed
 as production's tables are, and runs the tests named on copies of it,
-keeping its rows, so the query is planned as the code builds it. Tests
-written for an empty database fail there, but their queries still run. It
-lists each statement over 50 ms, with its plan: each step, the rows it
-gave and its time. A query should read an index rather than scan the
+keeping its rows, so the query is planned as the code builds it. It runs
+them a file at a time, so each time is the statement's own, with their
+output in `tmp/query-costs/tests.log`. Tests written for an empty database
+fail there, but their queries still run. It lists each statement over
+50 ms, with its plan: each step, the rows it gave and its time. Some are
+the tests' own, such as an `UPDATE` with no `WHERE`, which the page never
+runs. A query should read an index rather than scan the
 whole table, and take milliseconds. A new table that keeps growing, or a
 new kind of row a page looks up by its details, gets rows in the fill.
 
