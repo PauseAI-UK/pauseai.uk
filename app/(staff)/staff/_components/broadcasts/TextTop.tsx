@@ -3,6 +3,7 @@
 import { useEffectEvent, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Button } from "@/components/ui/Button";
 import IconButton, { CrossIcon } from "@/components/ui/IconButton";
+import { Tip } from "@/components/ui/Bubble";
 import { Segmented, TextInput } from "@/components/ui/Controls";
 import { Muted } from "@/components/ui/Text";
 import { FieldError } from "@/components/ui/Field";
@@ -138,16 +139,17 @@ function PlaceChooser({
             />
           </div>
           {!disabled && (
-            <IconButton
-              look="outline"
-              size={22}
-              className={styles.remove}
-              aria-label={words.remove}
-              title={words.remove}
-              onClick={() => onChange(null)}
-            >
-              <CrossIcon size={12} />
-            </IconButton>
+            <Tip words={words.remove}>
+              <IconButton
+                look="outline"
+                size={22}
+                className={styles.remove}
+                aria-label={words.remove}
+                onClick={() => onChange(null)}
+              >
+                <CrossIcon size={12} />
+              </IconButton>
+            </Tip>
           )}
         </div>
         {!placeWords(place) && <p className={styles.refusal}>{words.needsWords}</p>}
@@ -266,16 +268,17 @@ function PictureChooser({
           {/* eslint-disable-next-line @next/next/no-img-element -- a staff upload, or an example's data: address, shown as sent */}
           <img className={styles.shown} src={pictureSource(pictureId)} alt={words.shown} />
           {!disabled && (
-            <IconButton
-              look="outline"
-              size={22}
-              className={styles.remove}
-              aria-label={words.remove}
-              title={words.remove}
-              onClick={() => onChange(null)}
-            >
-              <CrossIcon size={12} />
-            </IconButton>
+            <Tip words={words.remove}>
+              <IconButton
+                look="outline"
+                size={22}
+                className={styles.remove}
+                aria-label={words.remove}
+                onClick={() => onChange(null)}
+              >
+                <CrossIcon size={12} />
+              </IconButton>
+            </Tip>
           )}
         </div>
       ) : (

@@ -8,6 +8,7 @@ import BroadcastsOverview from "./BroadcastsOverview";
 import { mailingsCopy } from "../mailings/copy";
 import { lettersCopy } from "../letters/copy";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
+import { tipped, tipOf } from "@/tests/browser/tip";
 
 const copy = broadcastsCopy.broadcastPages;
 const stateWords = lettersCopy.copyStates;
@@ -258,7 +259,9 @@ describe("BroadcastsOverview", () => {
     );
     await render(<BroadcastsOverview groups={groups} now={now} />);
     const row = (title: string) => page.getByRole("listitem").filter({ hasText: title });
-    await expect.element(row("Flyering").getByTitle(copy.twoVariantsFor(who))).toHaveTextContent(copy.twoVariants);
+    const mark = row("Flyering").getByText(copy.twoVariants);
+    await expect.element(mark).toBeVisible();
+    expect(tipOf(tipped(mark.element()))).toBe(copy.twoVariantsFor(who));
     expect(row("Doors").getByText(copy.twoVariants).query()).toBeNull();
   });
 

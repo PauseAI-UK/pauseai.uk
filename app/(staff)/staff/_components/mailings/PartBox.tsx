@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import IconButton, { CrossIcon, iconButtonClass } from "@/components/ui/IconButton";
+import { Tip } from "@/components/ui/Bubble";
 import IconText from "../ui/IconText";
 import styles from "./PartBox.module.css";
 
@@ -24,13 +25,15 @@ export const partButtonWords = styles.words;
 /**
  * A small mark in a part's look, beside the name of something with a part
  * only some recipients get: an icon and a word or two, with who the part is
- * for when the mouse is over it (`title`).
+ * for in its tip (`title`).
  */
 export function PartMark({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (
-    <span className={styles.mark} title={title}>
-      <IconText icon={icon}>{children}</IconText>
-    </span>
+    <Tip words={title} plain>
+      <span className={styles.mark}>
+        <IconText icon={icon}>{children}</IconText>
+      </span>
+    </Tip>
   );
 }
 
@@ -56,15 +59,11 @@ export default function PartBox({
     <div className={styles.box} data-except={except || undefined} data-closable={onRemove ? "" : undefined}>
       <div className={styles.label}>{label}</div>
       {onRemove && (
-        <IconButton
-          look="outline"
-          className={styles.close}
-          aria-label={removeLabel}
-          title={removeLabel}
-          onClick={onRemove}
-        >
-          <CrossIcon size={12} />
-        </IconButton>
+        <Tip words={removeLabel}>
+          <IconButton look="outline" className={styles.close} aria-label={removeLabel} onClick={onRemove}>
+            <CrossIcon size={12} />
+          </IconButton>
+        </Tip>
       )}
       <div className={styles.body}>{children}</div>
     </div>

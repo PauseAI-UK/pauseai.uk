@@ -1,6 +1,18 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from "react";
+import {
+  cloneElement,
+  useEffect,
+  useId,
+  useRef,
+  useSyncExternalStore,
+  type CSSProperties,
+  type ReactElement,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+} from "react";
+import { createPortal } from "react-dom";
 import styles from "./Bubble.module.css";
 import { bubbleTrigger } from "./bubble-trigger";
 
@@ -196,6 +208,120 @@ export default function Bubble({
       >
         {children}
       </BubbleBox>
+    </>
+  );
+}
+
+/** Never anything to hear of: the page's foot is there from the start, once in the browser. */
+const never = () => () => {};
+
+/**
+ * A few words on its one element, `children`, such as an icon's button,
+ * words cut short in a link, or a mark that says more than its words: in
+ * a small bubble pointing to it, which shows once a mouse rests on it
+ * (HOVER_OPENS), while the keyboard's focus is on it or in it, or, for a
+ * `plain` one, a mark that isn't a button or a link, once it's tapped; and
+ * goes when the mouse or the focus leaves, at a press anywhere, or at
+ * Escape. The element is described by the words for a screen reader, and a
+ * plain one is given the focus, so a keyboard reaches the words too.
+ * They're no name: an icon's button still needs its aria-label. The element
+ * is given a ref, so it must take one and have none of its own; the bubble
+ * is at the foot of the page, so nothing is added beside the element.
+ */
+export function Tip({
+  words,
+  plain = false,
+  children,
+}: {
+  words: ReactNode;
+  plain?: boolean;
+  children: ReactElement<{ ref?: Ref<HTMLElement>; style?: CSSProperties }>;
+}) {
+  const id = `tip-${useId().replace(/[^\w-]/g, "")}`;
+  const on = useRef<HTMLElement>(null);
+  const box = useRef<HTMLSpanElement>(null);
+  const page = useSyncExternalStore(
+    never,
+    () => document.body,
+    () => null,
+  );
+  useEffect(() => {
+    const target = on.current!;
+    // At the foot of the page by the time anything shows it, as it's there once the page is in the browser;
+    // gone, though, as its element loses the focus by going too.
+    const tip = () => box.current;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const show = () => {
+      clearTimeout(timer);
+      if (!tip()!.matches(":popover-open")) tip()!.showPopover();
+    };
+    const hide = () => {
+      clearTimeout(timer);
+      if (tip()?.matches(":popover-open")) tip()!.hidePopover();
+    };
+    const enter = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
+      clearTimeout(timer);
+      timer = setTimeout(show, HOVER_OPENS);
+    };
+    const leave = (event: PointerEvent) => {
+      if (event.pointerType === "mouse") hide();
+    };
+    const tap = (event: PointerEvent) => {
+      if (plain && event.pointerType !== "mouse") show();
+    };
+    const focused = () => {
+      if (target.matches(":focus-visible, :has(:focus-visible)")) show();
+    };
+    const pressed = (event: PointerEvent) => {
+      if (event.pointerType === "mouse" || !target.contains(event.target as Node)) hide();
+    };
+    const key = (event: KeyboardEvent) => {
+      if (event.key === "Escape") hide();
+    };
+    target.addEventListener("pointerenter", enter);
+    target.addEventListener("pointerleave", leave);
+    target.addEventListener("pointerup", tap);
+    target.addEventListener("focusin", focused);
+    target.addEventListener("focusout", hide);
+    document.addEventListener("pointerdown", pressed);
+    document.addEventListener("keydown", key);
+    return () => {
+      clearTimeout(timer);
+      target.removeEventListener("pointerenter", enter);
+      target.removeEventListener("pointerleave", leave);
+      target.removeEventListener("pointerup", tap);
+      target.removeEventListener("focusin", focused);
+      target.removeEventListener("focusout", hide);
+      document.removeEventListener("pointerdown", pressed);
+      document.removeEventListener("keydown", key);
+    };
+  }, [plain]);
+  // Its own anchor's name too, for an element a menu of its own already points to.
+  const named = (children.props.style as { anchorName?: string } | undefined)?.anchorName;
+  return (
+    <>
+      {cloneElement(children, {
+        ref: on,
+        "aria-describedby": id,
+        ...(plain && { tabIndex: 0 }),
+        style: { ...children.props.style, anchorName: named ? `${named}, --${id}` : `--${id}` } as CSSProperties,
+      } as Partial<typeof children.props>)}
+      {page &&
+        createPortal(
+          <span
+            ref={box}
+            id={id}
+            popover="manual"
+            role="tooltip"
+            className={`${styles.bubble} ${styles.tip}`}
+            style={{ "--bubble-anchor": `--${id}` } as CSSProperties}
+          >
+            <span className={styles.pointer} aria-hidden="true" />
+            {words}
+          </span>,
+          page,
+        )}
     </>
   );
 }

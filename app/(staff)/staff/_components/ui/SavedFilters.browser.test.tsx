@@ -14,6 +14,7 @@ import FilterBar from "./FilterBar";
 import { savedFiltersProps, type SavedFilterActions } from "./SavedFilters";
 import { eventsCopy } from "@/lib/events/copy";
 import { politiciansCopy } from "@/lib/politicians/copy";
+import { tipOf } from "@/tests/browser/tip";
 
 const copy = staffVocabulary.filters.saved;
 
@@ -127,11 +128,11 @@ describe("SavedFilters' chip", () => {
     await expect.element(page.getByRole("textbox", { name: copy.name })).not.toBeInTheDocument();
   });
 
-  it("loaded and unchanged, is named for the filter, all of it on hover, with Clear filters though no chip's on", async () => {
+  it("loaded and unchanged, is named for the filter, all of it in its tip, with Clear filters though no chip's on", async () => {
     await bar({ saved: "7" }, { rows: [row(7, "Labour only")], loaded: LOADED });
     const button = named("Labour only");
     await expect.element(button).toBeVisible();
-    expect(button.element().querySelector("[title]")?.getAttribute("title")).toBe("Labour only");
+    expect(tipOf(button.element().querySelector("[aria-describedby]")!)).toBe("Labour only");
     await expect.element(page.getByRole("button", { name: copy.save, exact: true })).not.toBeInTheDocument();
     // Clear filters unloads it: it isn't in `keep`.
     await expect
@@ -163,7 +164,7 @@ describe("SavedFilters' chip", () => {
   it("keeps a long name to its longest width, and 'edited' whole", async () => {
     const name = "A very long saved filter name that goes on and on and on and on and on and on";
     await bar({ saved: "7" }, { rows: [row(7, name)], loaded: { ...LOADED, name, edited: true } });
-    const title = named(name).element().querySelector("[title]")!;
+    const title = named(name).element().querySelector("[aria-describedby]")!;
     expect(title.getBoundingClientRect().width).toBeLessThanOrEqual(17 * 16);
     expect(page.getByText(copy.edited).element().scrollWidth).toBeLessThanOrEqual(
       page.getByText(copy.edited).element().clientWidth,

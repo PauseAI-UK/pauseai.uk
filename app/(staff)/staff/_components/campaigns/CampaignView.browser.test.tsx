@@ -150,7 +150,7 @@ describe("CampaignView", () => {
     await expect.element(page.getByRole("heading", { name: lettersCopy.copyStates.tabs.replied })).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: `2 ${lettersCopy.copyStates.counts.replied}` }))
-      .toHaveAttribute("title", copy.showAll);
+      .toHaveAccessibleDescription(copy.showAll);
     await expect.element(page.getByRole("link", { name: staffVocabulary.paging.previous })).toBeVisible();
     await again();
     await render(view(exampleCampaignEmpty, { ...emptyLettersSearch, tab: "changed" }));

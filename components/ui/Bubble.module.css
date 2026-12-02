@@ -69,3 +69,14 @@
     transform: rotate(225deg);
   }
 }
+
+/* A tip: a bubble of a few words, narrower and closer to them, that
+   nothing in it is pressed, so the mouse can pass over it. */
+.tip {
+  --bubble-width: 18rem;
+
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  pointer-events: none;
+}

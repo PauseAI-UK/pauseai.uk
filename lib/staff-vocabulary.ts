@@ -23,7 +23,7 @@ export const staffVocabulary = {
     days: (n: number) => `in ${n} days`,
     now: "due now",
   },
-  // The tooltip on a link out of the site, beside its arrow, which a screen reader reads as its description.
+  // A link out of the site's description, which a screen reader reads, as the arrow after it says so to the eye.
   opensInNewTab: "(opens in a new tab)",
   // The trail above a page's head, as a screen reader names it.
   breadcrumb: "Where this page is",

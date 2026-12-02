@@ -18,10 +18,9 @@ describe("Pills", () => {
     );
     const pills = page.getByRole("list", { name: "Who" }).getByRole("listitem");
     await expect.element(pills.first()).toBeVisible();
-    // The short one is words alone; the long one a button, its whole words its tooltip.
+    // The short one is words alone; the long one a button, which unfolds its whole words.
     await expect.element(pills.nth(1).getByRole("button")).not.toBeInTheDocument();
     const long = page.getByRole("button", { name: LONG });
-    await expect.element(long).toHaveAttribute("title", LONG);
     await expect.element(long).toHaveAttribute("aria-expanded", "false");
     const words = long.element().querySelector("span")!;
     const cutHeight = words.getBoundingClientRect().height;

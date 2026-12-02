@@ -1,6 +1,7 @@
 // Bubble in the component gallery (app/(tools)/gallery/), in the staff interface: its kit (app/(tools)/gallery/_examples/staff-kit.tsx).
 import type { Example } from "@/app/(tools)/gallery/_components/types";
-import Bubble, { BubbleBox } from "@/components/ui/Bubble";
+import Bubble, { BubbleBox, Tip } from "@/components/ui/Bubble";
+import IconButton, { CrossIcon } from "@/components/ui/IconButton";
 import StaffPage from "@/app/(staff)/staff/_components/ui/StaffPage";
 import { bubbleTrigger } from "@/components/ui/bubble-trigger";
 
@@ -35,6 +36,29 @@ export const bubbleGallery: Example[] = [
             <BubbleBox id="example-bubble-box">
               <p>A few words</p>
             </BubbleBox>
+          </StaffPage>
+        ),
+      },
+    ],
+  },
+  {
+    name: "Tip",
+    file: "components/ui/Bubble.tsx",
+    variants: [
+      {
+        label: "A few words on a button with only an icon, and on a mark, shown on hover, focus or a tap",
+        render: () => (
+          <StaffPage as="div">
+            <p>
+              <Tip words="Remove place">
+                <IconButton look="outline" size={22} aria-label="Remove place">
+                  <CrossIcon size={12} />
+                </IconButton>
+              </Tip>{" "}
+              <Tip words="Only for those who signed the Frontier AI letter" plain>
+                <span>Some recipients</span>
+              </Tip>
+            </p>
           </StaffPage>
         ),
       },

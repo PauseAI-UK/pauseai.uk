@@ -14,7 +14,7 @@ import WaitingAnswer, { type WaitingAnswerActions } from "./WaitingAnswer";
 import Empty from "../ui/Empty";
 import Grid, { Card, Column } from "../ui/Grid";
 import Rows, { FoldRow } from "../ui/Rows";
-import { cutAtWord } from "../ui/Shortened";
+import Shortened, { cutAtWord } from "../ui/Shortened";
 import { Refusal, ResultForm } from "../ui/ResultForm";
 import StaffLink from "../ui/StaffLink";
 import { StaffSentence } from "../ui/StaffMember";
@@ -146,6 +146,15 @@ function Person({ person, actions }: { person: WaitingPerson; actions: WaitingRo
  * bubble with the link, who set it and when, or that none is set, and the
  * form to set another.
  */
+/** The most of the community's link its bubble shows before it's cut short (Shortened). */
+const LINK_LENGTH = 40;
+
+/** The community's link, cut short with "…" that unfolds the whole of it where it's long (ui/Shortened). */
+function CommunityAddress({ link }: { link: string }) {
+  const short = cutAtWord(link, LINK_LENGTH);
+  return short ? <Shortened short={short} whole={link} /> : <>{link}</>;
+}
+
 export function CommunityLinkButton({
   link,
   setLink,
@@ -163,8 +172,8 @@ export function CommunityLinkButton({
       <div className={styles.linkBubble}>
         {link && (
           <>
-            <p className={styles.link} title={link.link}>
-              {link.link.replace(/^https:\/\//, "")}
+            <p className={styles.link}>
+              <CommunityAddress link={link.link.replace(/^https:\/\//, "")} />
             </p>
             <p className={styles.quiet}>
               <StaffSentence words={(who) => copy.link.setBy(who, staffTime(link.setAt))} email={link.setBy} />

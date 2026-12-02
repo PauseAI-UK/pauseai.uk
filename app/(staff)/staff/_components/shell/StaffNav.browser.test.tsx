@@ -5,6 +5,7 @@ import StaffNav, { staffPageAt } from "./StaffNav";
 import { navigation } from "@/tests/browser/navigation";
 import { accountsCopy } from "../accounts/copy";
 import { shellCopy } from "./copy";
+import { tipOf } from "@/tests/browser/tip";
 
 describe("StaffNav", () => {
   it("is just the title on the login page", async () => {
@@ -75,7 +76,7 @@ describe("StaffNav", () => {
   it("links your address to your own page, marked when you're on it, there and in the phone's menu", async () => {
     const { rerender } = await render(<StaffNav email="jo@pauseai.uk" permissions={[]} current="home" />);
     const links = () => [...document.querySelectorAll('a[href="/staff/me"]')];
-    expect(links().map((a) => [a.textContent, a.getAttribute("title"), a.getAttribute("aria-current")])).toEqual([
+    expect(links().map((a) => [a.textContent, tipOf(a), a.getAttribute("aria-current")])).toEqual([
       ["jo@pauseai.uk", "jo@pauseai.uk", null],
       ["jo@pauseai.uk", "jo@pauseai.uk", null],
     ]);

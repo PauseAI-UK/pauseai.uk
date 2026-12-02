@@ -42,7 +42,7 @@ function Pill({ word, not }: { word: string; not: boolean }) {
   return (
     <li className={styles.pill} data-open={open || undefined} data-not={not || undefined}>
       {cut ? (
-        <button type="button" className={styles.cut} title={word} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <button type="button" className={styles.cut} aria-expanded={open} onClick={() => setOpen(!open)}>
           {text}
         </button>
       ) : (

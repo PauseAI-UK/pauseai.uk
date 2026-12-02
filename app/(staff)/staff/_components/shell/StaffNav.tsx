@@ -12,6 +12,7 @@ import Badge from "../ui/Badge";
 import NavFold from "../ui/NavFold";
 import StaffLink from "../ui/StaffLink";
 import styles from "./StaffNav.module.css";
+import { Tip } from "@/components/ui/Bubble";
 import StaffMember from "../ui/StaffMember";
 import { staffMemberText } from "@/lib/staff-member";
 import { accountsCopy } from "../accounts/copy";
@@ -148,19 +149,21 @@ export default function StaffNav({ email, permissions = [], current: shown, fres
       <h2>{shellCopy.nav.sections.profile}</h2>
       <ul>
         <li>
-          <StaffLink
-            href={ME_PATH}
-            className={`${styles.page} ${styles.address}`}
-            title={staffMemberText(email)}
-            aria-current={current === "me" ? "page" : undefined}
-          >
-            <NavIcon id="me" />
-            <span className={styles.label}>
-              <StaffMember email={email} />
-            </span>
-            {/* After the address, which is cut short if it's long, so the count always shows. */}
-            {waiting.me && <WaitingCounts waiting={waiting.me} />}
-          </StaffLink>
+          {/* The whole of the address in its tip, as it's cut short if it's long. */}
+          <Tip words={staffMemberText(email)}>
+            <StaffLink
+              href={ME_PATH}
+              className={`${styles.page} ${styles.address}`}
+              aria-current={current === "me" ? "page" : undefined}
+            >
+              <NavIcon id="me" />
+              <span className={styles.label}>
+                <StaffMember email={email} />
+              </span>
+              {/* After the address, so the count always shows. */}
+              {waiting.me && <WaitingCounts waiting={waiting.me} />}
+            </StaffLink>
+          </Tip>
         </li>
       </ul>
     </section>

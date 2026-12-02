@@ -337,6 +337,16 @@ describe("CommunityLinkButton", () => {
     expect(setLink.mock.calls[1][0].get("link")).toBe("https://chat.whatsapp.com/New");
   });
 
+  it("cuts a long link short, with … that unfolds the whole of it", async () => {
+    const long = "https://chat.whatsapp.com/ExampleInviteThatGoesOnAndOnPastTheBubble";
+    await render(<CommunityLinkButton link={{ ...exampleLink, link: long }} setLink={vi.fn()} />);
+    await page.getByRole("button", { name: copy.link.title }).click();
+    const whole = page.getByText(long.replace("https://", ""), { exact: true });
+    await expect.element(whole).not.toBeVisible();
+    await page.getByText("…").click();
+    await expect.element(whole).toBeVisible();
+  });
+
   it("asks for a link while none is set", async () => {
     await render(<CommunityLinkButton setLink={vi.fn()} />);
     await page.getByRole("button", { name: copy.link.set }).click();

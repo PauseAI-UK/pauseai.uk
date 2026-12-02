@@ -131,13 +131,13 @@ describe("MailingEditor", () => {
     expect(last(onChange).content![0].content).toContainEqual(field("name"));
     const ghost = page.getByRole("button", { name: "constituency", exact: true });
     await expect.element(ghost).toHaveAttribute("aria-disabled", "true");
-    await expect.element(ghost).toHaveAttribute("title", copy.lacking(2));
+    await expect.element(ghost).toHaveAccessibleDescription(copy.lacking(2));
     await expect.element(ghost).toHaveAttribute("draggable", "false");
     (ghost.element() as HTMLElement).click();
     expect(JSON.stringify(last(onChange))).not.toContain("constituency");
     await expect
       .element(page.getByRole("button", { name: "salutation", exact: true }))
-      .toHaveAttribute("title", copy.dragHint);
+      .toHaveAccessibleDescription(copy.dragHint);
   });
 
   it("puts in one of a group of fields from its lozenge's menu, titled for the group", async () => {
@@ -164,7 +164,7 @@ describe("MailingEditor", () => {
     const onChange = await renderEditor([paragraph(text("Write to "))], { fields: [...fields, mp], conditions });
     await toEnd();
     const lozenge = page.getByRole("button", { name: "MP's name", exact: true });
-    await expect.element(lozenge).toHaveAttribute("title", copy.dragHint);
+    await expect.element(lozenge).toHaveAccessibleDescription(copy.dragHint);
     await expect.element(lozenge).toHaveAttribute("draggable", "true");
     await lozenge.click();
     expect(last(onChange).content![0].content).toContainEqual(field("mpName"));
@@ -254,7 +254,7 @@ describe("MailingEditor", () => {
       paragraph(text("Dear all")),
       box(paragraph(text("Thank you.")), paragraph(text("See you there."))),
     ]);
-    await expect.element(cross()).toHaveAttribute("title", copy.forEveryone);
+    await expect.element(cross()).toHaveAccessibleDescription(copy.forEveryone);
     // Pressed, the cursor stays where it was, not where the × is.
     await cursorAt("Dear all", "end");
     await cross().click();

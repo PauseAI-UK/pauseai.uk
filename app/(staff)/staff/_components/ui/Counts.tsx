@@ -1,6 +1,7 @@
 import { filtersPath } from "@/lib/list-params";
 import StaffLink from "./StaffLink";
 import styles from "./Counts.module.css";
+import { Tip } from "@/components/ui/Bubble";
 
 /**
  * One count: its number; its label; where it leads; and its tone, the
@@ -26,7 +27,7 @@ export function countsOpening<T extends Count>(path: string, counts: T[]): T[] {
 /**
  * Counts over a list on `path`, each showing those it counts: the one the
  * list is filtered to (`tab`) marked, and pressed again showing everyone, as
- * its `title` (`showEveryone`) says.
+ * its tip (`title`, `showEveryone`) says.
  */
 export function countsFiltering<T extends Count>(path: string, counts: T[], tab: string, showEveryone: string): T[] {
   return counts.map((count) => {
@@ -54,21 +55,30 @@ export default function Counts({ counts, small = false }: { counts: Count[]; sma
         <strong data-zero={!count.n || undefined}>{count.n.toLocaleString("en-GB")}</strong> {count.label}
       </>
     );
-    return count.href ? (
+    const link = count.href && (
       <StaffLink
         key={count.key}
         href={count.href}
         className={styles.count}
         data-tone={tone}
         aria-current={count.current ? "true" : undefined}
-        title={count.title}
       >
         {inner}
       </StaffLink>
-    ) : (
-      <span key={count.key} className={styles.count} data-tone={tone}>
-        {inner}
-      </span>
+    );
+    if (link && count.title) {
+      return (
+        <Tip key={count.key} words={count.title}>
+          {link}
+        </Tip>
+      );
+    }
+    return (
+      link || (
+        <span key={count.key} className={styles.count} data-tone={tone}>
+          {inner}
+        </span>
+      )
     );
   });
   return <div className={small ? `${styles.counts} ${styles.small}` : styles.counts}>{cells}</div>;

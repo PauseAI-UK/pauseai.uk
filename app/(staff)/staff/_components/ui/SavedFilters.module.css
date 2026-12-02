@@ -58,7 +58,7 @@
   color: var(--accent);
 }
 
-/* A long name stops here, its whole self on hover and in the list; "edited" after it is never cut. */
+/* A long name stops here, its whole self in its tip and in the list; "edited" after it is never cut. */
 .name {
   overflow: hidden;
   max-width: 17rem;

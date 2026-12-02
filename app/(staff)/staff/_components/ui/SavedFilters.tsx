@@ -9,7 +9,7 @@ import { filtersPath, type Params } from "@/lib/list-params";
 import { staffDate } from "@/lib/staff-time";
 import Alert from "./Alert";
 import { DeleteTwice } from "./DeleteTwice";
-import Bubble from "@/components/ui/Bubble";
+import Bubble, { Tip } from "@/components/ui/Bubble";
 import ChoiceSearch from "./ChoiceSearch";
 import Empty from "./Empty";
 import Menu, { menuItemClass, menuItemsClass } from "./Menu";
@@ -284,9 +284,14 @@ export default function SavedFilters({ canSave, ...props }: SavedFiltersProps & 
       label={
         <>
           <Bookmark filled={Boolean(loaded)} />
-          <span className={styles.name} title={loaded?.name}>
-            {loaded?.name ?? copy.chip}
-          </span>
+          {/* The whole of a long name in its tip, as the chip cuts it short. */}
+          {loaded ? (
+            <Tip words={loaded.name}>
+              <span className={styles.name}>{loaded.name}</span>
+            </Tip>
+          ) : (
+            <span className={styles.name}>{copy.chip}</span>
+          )}
           {loaded?.edited && <span className={styles.edited}>{copy.edited}</span>}
         </>
       }

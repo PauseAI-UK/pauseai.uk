@@ -84,10 +84,10 @@ describe("BlocksTable", () => {
     await expect
       .element(bounced.getByRole("link", { name: "Bouncy McTestface MP", exact: true }))
       .toHaveAttribute("href", "/staff/politicians/5");
-    // Cut as a reason is, the whole on hover.
+    // Cut as a reason is, the whole in its tip.
     const letter = bounced.getByRole("link", { name: `${copy.letterTo} Bouncy…` });
     await expect.element(letter).toHaveAttribute("href", "/staff/letters/17");
-    await expect.element(letter).toHaveAttribute("title", `${copy.letterTo} Bouncy McTestface MP`);
+    await expect.element(letter).toHaveAccessibleDescription(`${copy.letterTo} Bouncy McTestface MP`);
     await expect.element(bounced.getByRole("cell", { name: "2", exact: true })).toBeVisible();
     // A complaint can't be unblocked; two politicians share its address, and a supporter, after them, linked too.
     const complained = rowOf(exampleComplaint.address);

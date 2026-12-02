@@ -17,6 +17,7 @@ import { conditionLabels, partFor, type MailingChoice } from "@/lib/mailings/fie
 import ConditionMenu from "./ConditionMenu";
 import { menuClass, menuItemClass, menuItemsClass } from "../ui/Menu";
 import styles from "./MailingEditor.module.css";
+import { Tip } from "@/components/ui/Bubble";
 import { partBox } from "./PartBox";
 import { mailingsCopy } from "./copy";
 
@@ -78,16 +79,17 @@ function FieldMenu({
   const keep = (event: React.MouseEvent) => event.preventDefault();
   return (
     <>
-      <button
-        type="button"
-        className={`${styles.fieldLozenge} ${styles.fieldGroup}`}
-        popoverTarget={id}
-        title={fieldHint(fields[0])}
-        onMouseDown={keep}
-        style={{ anchorName: `--${id}` } as React.CSSProperties}
-      >
-        {group}
-      </button>
+      <Tip words={fieldHint(fields[0])}>
+        <button
+          type="button"
+          className={`${styles.fieldLozenge} ${styles.fieldGroup}`}
+          popoverTarget={id}
+          onMouseDown={keep}
+          style={{ anchorName: `--${id}` } as React.CSSProperties}
+        >
+          {group}
+        </button>
+      </Tip>
       <div
         ref={menu}
         id={id}
@@ -374,16 +376,11 @@ function Toolbar({ editor, onLink }: { editor: Editor; onLink?: () => void }) {
   return (
     <div className={styles.toolbar} role="toolbar" aria-label={copy.formatting}>
       {formats(editor, active, onLink).map((mark) => (
-        <button
-          key={mark.title}
-          type="button"
-          title={mark.title}
-          aria-label={mark.title}
-          aria-pressed={mark.pressed}
-          onClick={mark.run}
-        >
-          {mark.label}
-        </button>
+        <Tip key={mark.title} words={mark.title}>
+          <button type="button" aria-label={mark.title} aria-pressed={mark.pressed} onClick={mark.run}>
+            {mark.label}
+          </button>
+        </Tip>
       ))}
     </div>
   );
@@ -494,27 +491,28 @@ function Sidebar({
           .map((field) => (
             <li key={field.id}>
               {/* Not a <button>, which Firefox won't drag: a button's role, focus and keys. */}
-              <span
-                role="button"
-                tabIndex={0}
-                className={styles.fieldLozenge}
-                aria-disabled={!usable(field) || undefined}
-                title={fieldHint(field)}
-                draggable={usable(field)}
-                onDragStart={(event) => {
-                  event.dataTransfer.effectAllowed = "copy";
-                  event.dataTransfer.setData("text/html", `<span data-field="${field.id}">${field.label}</span>`);
-                  event.dataTransfer.setData("text/plain", field.label);
-                }}
-                onClick={() => insert(field)}
-                onKeyDown={(event) => {
-                  if (event.key !== "Enter" && event.key !== " ") return;
-                  event.preventDefault();
-                  insert(field);
-                }}
-              >
-                {field.label}
-              </span>
+              <Tip words={fieldHint(field)}>
+                <span
+                  role="button"
+                  tabIndex={0}
+                  className={styles.fieldLozenge}
+                  aria-disabled={!usable(field) || undefined}
+                  draggable={usable(field)}
+                  onDragStart={(event) => {
+                    event.dataTransfer.effectAllowed = "copy";
+                    event.dataTransfer.setData("text/html", `<span data-field="${field.id}">${field.label}</span>`);
+                    event.dataTransfer.setData("text/plain", field.label);
+                  }}
+                  onClick={() => insert(field)}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter" && event.key !== " ") return;
+                    event.preventDefault();
+                    insert(field);
+                  }}
+                >
+                  {field.label}
+                </span>
+              </Tip>
             </li>
           ))}
         {groups.map((group) => (

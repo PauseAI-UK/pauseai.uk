@@ -5,6 +5,7 @@ import type { TextPlace } from "@/lib/broadcasts/text-parts";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import { tilesAround } from "@/lib/broadcasts/map-tiles";
 import styles from "./PlaceMap.module.css";
+import { Tip } from "@/components/ui/Bubble";
 
 /** Whether a place's map is OpenStreetMap's, or a drawing (BroadcastWriterData.realMaps); a drawing unless a writer says. */
 export const realMapsContext = createContext(false);
@@ -66,14 +67,9 @@ export default function PlaceMap({ place, real: given }: { place: TextPlace; rea
         </svg>
       )}
       <Pin />
-      <a
-        className={styles.cover}
-        href={mapOf(place)}
-        target="_blank"
-        rel="noreferrer"
-        aria-label={words.checkMap}
-        title={words.checkMap}
-      />
+      <Tip words={words.checkMap}>
+        <a className={styles.cover} href={mapOf(place)} target="_blank" rel="noreferrer" aria-label={words.checkMap} />
+      </Tip>
     </div>
   );
 }

@@ -12,6 +12,7 @@ import { phoneWords } from "@/lib/phone";
 import { staffDate, staffTime } from "@/lib/staff-time";
 import Reason, { problemSource, REASON_LENGTH } from "../email/BounceReason";
 import Shortened, { cutAtWord } from "../ui/Shortened";
+import { Tip } from "@/components/ui/Bubble";
 import { UnblockBubble, type Unblock } from "../email/UnblockForm";
 import IconText from "../ui/IconText";
 import ListFrame, { type ListColumn } from "../ui/ListFrame";
@@ -47,15 +48,17 @@ function Cut({ words }: { words: string }) {
 }
 
 /**
- * A link cut as Cut cuts words, but with "…" in the link and the whole on
- * hover, as unfolding inside a link would fight with following it.
+ * A link cut as Cut cuts words, but with "…" in the link and the whole in
+ * its tip, as unfolding inside a link would fight with following it.
  */
 function CutLink({ href, words }: { href: string; words: string }) {
   const short = cutAtWord(words, REASON_LENGTH);
-  return (
-    <StaffLink href={href} title={short ? words : undefined}>
-      {short ? `${short}…` : words}
-    </StaffLink>
+  return short ? (
+    <Tip words={words}>
+      <StaffLink href={href}>{`${short}…`}</StaffLink>
+    </Tip>
+  ) : (
+    <StaffLink href={href}>{words}</StaffLink>
   );
 }
 
