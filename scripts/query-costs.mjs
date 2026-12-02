@@ -2,18 +2,17 @@
 // The plans Postgres makes for the queries the code runs, read from its log
 // through auto_explain (docs/code-structure.md, "How fast a query has to be").
 //
-//   npm run query-costs                              # every node test: the queries priced over JIT's threshold
-//   npm run query-costs -- lib/supporters            # the tests Vitest picks by these
-//   npm run query-costs -- --storyboard              # every flow of the storyboard, the same
+//   npm run query-costs -- --storyboard              # every flow of the storyboard: the queries priced over JIT's threshold
 //   npm run query-costs -- --storyboard -g 'Supporters'   # the flows Playwright picks by these
 //   npm run query-costs -- --full-size lib/politicians    # the tests named, on a database filled to a year's size: each slow statement, its time and plan
 //
 // CI's Postgres compiles a query priced over JIT's threshold before running
 // it, which can take seconds, so a test or flow that runs one times out in CI
-// and passes here in milliseconds. CI runs the first form, and fails on any
-// such query. The storyboard's pages run their queries on fresh databases
-// too, so `--storyboard` runs the flows on a fixture server of its own, as
-// `npm run test:storyboard` does, which builds into .next.
+// and passes here in milliseconds. The node tests fail on such a query
+// themselves (tests/query-costs.ts). The storyboard's pages run their queries
+// in the site's own server, out of the tests' sight, so `--storyboard` runs
+// the flows on a fixture server of its own, as `npm run test:storyboard`
+// does, which builds into .next, and lists those over the threshold.
 //
 // `--full-size` fills a database once (scripts/query-costs-full-size.sql),
 // and each test file named copies it, keeping its rows (tests/database.ts):
@@ -153,9 +152,9 @@ export function planLines(node, depth = 0) {
   return [line, ...(node.Plans ?? []).flatMap((child) => planLines(child, depth + 1))];
 }
 
-/** The report of costlyQueries: `what` ran them. */
-export function costReport(found, threshold = JIT_ABOVE_COST, what = "the tests") {
-  if (found.length === 0) return `No query ${what} ran is priced over ${threshold.toLocaleString("en-GB")}.`;
+/** The report of costlyQueries, of the queries the flows ran. */
+export function costReport(found, threshold = JIT_ABOVE_COST) {
+  if (found.length === 0) return `No query the flows ran is priced over ${threshold.toLocaleString("en-GB")}.`;
   return [
     `Priced over ${threshold.toLocaleString("en-GB")}, the most each cost:`,
     ...found.map(({ query, cost }) => `  ${Math.round(cost).toLocaleString("en-GB")}  ${query.slice(0, 300)}`),
@@ -236,12 +235,16 @@ export function parseArgs(argv) {
   const storyboard = argv.includes("--storyboard");
   const fullSize = argv.includes("--full-size");
   const rest = argv.filter((arg) => arg !== "--storyboard" && arg !== "--full-size");
-  if (storyboard && fullSize) return { problem: "--storyboard and --full-size can't be run together." };
+  if (storyboard === fullSize)
+    return {
+      problem:
+        "Give --storyboard or --full-size, not both. npm test prices the node tests' queries itself (tests/query-costs.ts).",
+    };
   if (fullSize && rest.length === 0)
     return {
       problem: "Name the tests for --full-size, such as lib/politicians: each test file copies the full database.",
     };
-  return { mode: storyboard ? "storyboard" : fullSize ? "full-size" : "tests", rest };
+  return { mode: storyboard ? "storyboard" : "full-size", rest };
 }
 
 /** The URL of the server `env` reaches (postgresEnv), as TEST_DATABASE_URL names a server. */
@@ -297,7 +300,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 
   const fullSize = args.mode === "full-size";
   const tracker = fullSize ? planTracker(slowQueries, "ms") : planTracker(costlyQueries, "cost");
-  let status;
   if (fullSize) {
     console.log(`Filling ${FULL_DATABASE} to a year's size…`);
     freshDatabase(FULL_DATABASE);
@@ -343,21 +345,16 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   }
 
   const stop = drain(join(dir, "log"), (text) => tracker.add(text));
-  if (args.mode === "storyboard") {
-    // A server of its own, on a port of its own, so it's never the checkout's server, built on another Postgres.
-    const port = await freePort();
-    status = await run("npx", ["playwright", "test", ...args.rest], {
-      PGOPTIONS: AUTO_EXPLAIN,
-      LOCAL_URL: `http://localhost:${port}`,
-      OUTBOX_DIR: outbox,
-    });
-  } else {
-    status = await run("npx", ["vitest", "run", "--project", "node", ...args.rest], { PGOPTIONS: AUTO_EXPLAIN });
-  }
+  // A server of its own, on a port of its own, so it's never the checkout's server, built on another Postgres.
+  const port = await freePort();
+  const status = await run("npx", ["playwright", "test", ...args.rest], {
+    PGOPTIONS: AUTO_EXPLAIN,
+    LOCAL_URL: `http://localhost:${port}`,
+    OUTBOX_DIR: outbox,
+  });
   stop();
   const found = tracker.found();
-  console.log(`\n${costReport(found, JIT_ABOVE_COST, args.mode === "storyboard" ? "the flows" : "the tests")}`);
-  if (status !== 0)
-    console.log(`\n${args.mode === "storyboard" ? "A flow" : "A test"} failed, so its queries may be missing.`);
+  console.log(`\n${costReport(found)}`);
+  if (status !== 0) console.log("\nA flow failed, so its queries may be missing.");
   process.exit(status !== 0 || found.length > 0 ? 1 : 0);
 }

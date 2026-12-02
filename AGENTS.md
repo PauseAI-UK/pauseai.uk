@@ -46,7 +46,7 @@ Claude Code's status line ([`statusLine`](https://code.claude.com/docs/en/status
 The branch isn't done until `npm run gate` exits 0. It takes the files changed since the branch left `origin/main`, committed or not, formats them with Prettier and checks them, and stops there if a check fails. Then it runs what CI runs (`.github/workflows/ci.yml`) in parallel, as CI's jobs do:
 
 - the types, then the storyboard: the review (below), of the flows your change can reach, so the gate's run counts as a review and a review's as the gate's;
-- `npm test`, with the coverage gate, then the node tests again for the cost of each query they run (`npm run query-costs`);
+- `npm test`, with the coverage gate, failing on a query too costly for CI's Postgres (`docs/code-structure.md`, "How fast a query has to be");
 - the four linters, then the placeholder check, one after another;
 - the backup Worker's package.
 

@@ -826,6 +826,13 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  // The tests' price on every query listens on their connections (tests/query-costs.ts), connecting nowhere itself.
+  {
+    files: ["tests/query-costs.ts"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [POSTMARK_IMPORT, GMAIL_IMPORT, OUTSIDE_FETCH_IMPORT] }],
+    },
+  },
   // Tests keep to the schema. Component tests link to example.org to exercise
   // a component, not to send anyone there. Only .tsx has JSX, so .ts tests
   // keep the link rules.

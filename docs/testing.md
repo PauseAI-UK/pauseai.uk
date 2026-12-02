@@ -1765,9 +1765,7 @@ mistake. `--fast` stops after them anyway.
   the review, of the flows a change can reach ("Which flows a review
   runs"), so it counts for the review too, and finds nothing to run if one
   has already run on the same code;
-- `npm test`, then `npm run query-costs`, the node tests again with each
-  query's plan logged, failing on any priced over JIT's threshold
-  (`docs/code-structure.md`, "How fast a query has to be");
+- `npm test`;
 - the four linters, then `npm run placeholders`, one after another;
 - the backup Worker's `npm ci`, tests and types.
 
@@ -1824,7 +1822,7 @@ progress"):
 
 A step is `waiting`, `running`, `passed`, `failed` or `skipped`. `groups`
 sums them up as the three things worth watching: the two long ones each on
-its own, `test` (the tests and their query costs) and `flows` (the gate's storyboard, which is the review:
+its own, `test` and `flows` (the gate's storyboard, which is the review:
 the flows this branch's change reaches), and `checks`,
 everything else (the types, the linters, the placeholder check and the
 backup Worker's package), which is quick. A group is failed if any of its

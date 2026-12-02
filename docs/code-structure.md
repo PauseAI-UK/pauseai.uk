@@ -862,10 +862,15 @@ milliseconds. The dev container's Postgres has no JIT
 (`pg_jit_available()` is false), so a query too costly for CI still passes
 there, and the cost is the only warning.
 
-`npm run query-costs` lists every query the node tests run that's priced
-over the threshold, those inside a PL/pgSQL function too, which Postgres
-plans separately. CI runs it, and fails on any. The storyboard's pages
-run their queries on fresh databases too:
+So the node tests price every query they run, those inside a PL/pgSQL
+function too, which Postgres plans separately, and a test that runs one
+over the threshold fails, naming it (`tests/query-costs.ts`). `npm test`
+ends by saying how many it priced and the costliest. auto_explain sends
+each plan back to the test's connection, which takes a Postgres that lets
+the tests' user load it as a connection opens: a superuser, as the
+checkout's own server and `db-test` have. The storyboard's pages run their
+queries on fresh databases too, in the site's own server, out of the
+tests' sight:
 `npm run query-costs -- --storyboard` runs the flows on a fixture server of
 its own and lists theirs. It builds into `.next`, as `npm run test:storyboard`
 does, so run one at a time in a checkout. Run it when a flow is slow or
