@@ -14,7 +14,7 @@ import Empty from "../ui/Empty";
 import ExternalLink from "../ui/ExternalLink";
 import Grid, { Card } from "../ui/Grid";
 import StaffLink from "../ui/StaffLink";
-import { Doc, Hosts, Owner } from "./EventsTable";
+import { Doc, EventMarks, Hosts, Owner } from "./EventsTable";
 import { eventsCopy } from "./copy";
 
 const copy = eventsCopy.events;
@@ -62,13 +62,7 @@ function EventBand({
     />
   );
   return (
-    <Band
-      className={details.band}
-      title={event.name}
-      tag={event.removed && <Tag>{copy.removed}</Tag>}
-      corner={edit}
-      aside={aside}
-    >
+    <Band className={details.band} title={event.name} tag={<EventMarks event={event} />} corner={edit} aside={aside}>
       <BandFact label={copy.columns.when}>{staffTime(event.startAt)}</BandFact>
       <BandFact label={copy.columns.place}>{event.city ?? copy.online}</BandFact>
       <BandFact label={copy.columns.tags}>{event.tags.join(", ")}</BandFact>

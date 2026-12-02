@@ -22,6 +22,8 @@ const event = (id: string, more: Partial<SearchedEvent> = {}): SearchedEvent => 
   city: "London",
   tags: [],
   removed: false,
+  visibility: "public",
+  requireApproval: false,
   going: 0,
   owner: null,
   doc: null,

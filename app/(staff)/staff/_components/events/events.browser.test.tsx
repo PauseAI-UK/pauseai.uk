@@ -118,6 +118,15 @@ describe("EventsTable", () => {
     expect(when.querySelector("a")!.getAttribute("href")).toBe("/staff/events?when=past&sort=start&dir=asc");
   });
 
+  it("marks one that isn't public, and one whose guests need approval", async () => {
+    await renderTable({ when: "past" });
+    await expect.element(row("online training").getByText(copy.visibility.private)).toBeVisible();
+    expect(row("London March").element().textContent).not.toContain(copy.visibility.private);
+    await renderTable({});
+    await expect.element(row("AI risk talk").getByText(copy.requireApproval)).toBeVisible();
+    expect(row("Protest").element().textContent).not.toContain(copy.requireApproval);
+  });
+
   it("lists only those taken off Luma, when asked, marked, what they lack only said", async () => {
     await renderTable({ when: "past", removed: "yes" });
     expect(names()).toEqual(["PauseAI Manchester Social"]);
@@ -346,6 +355,8 @@ describe("EventColumns", () => {
     expect(lineIn("jo@pauseai.uk", "New volunteers' welcome").textContent).toContain("Online");
     expect(lineIn("jo@pauseai.uk", "Scotland organisers' call").textContent).toContain("Online, Scotland");
     expect(lineIn("jo@pauseai.uk", "Scotland organisers' call").textContent).toContain("6 going");
+    expect(lineIn("jo@pauseai.uk", "Scotland organisers' call").textContent).toContain(copy.visibility["members-only"]);
+    expect(lineIn("jo@pauseai.uk", "Scotland organisers' call").textContent).toContain(copy.requireApproval);
     const links = (name: string) =>
       [...lineIn("joseph@pauseai.uk", name).querySelectorAll("a")].map((a) => a.textContent);
     expect(links("London pub social")).toEqual(["London pub social", copy.doc]);

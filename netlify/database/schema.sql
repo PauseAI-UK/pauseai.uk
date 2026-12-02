@@ -311,8 +311,11 @@ CREATE TABLE public.luma_events (
     tags_checked_at timestamp with time zone,
     guests_failure jsonb,
     hosts_failure jsonb,
+    visibility text DEFAULT 'public'::text NOT NULL,
+    require_approval boolean DEFAULT false NOT NULL,
     CONSTRAINT luma_events_access_check CHECK ((access = ANY (ARRAY['manage'::text, 'view'::text]))),
-    CONSTRAINT luma_events_check CHECK (((latitude IS NULL) = (longitude IS NULL)))
+    CONSTRAINT luma_events_check CHECK (((latitude IS NULL) = (longitude IS NULL))),
+    CONSTRAINT luma_events_visibility_check CHECK ((visibility = ANY (ARRAY['public'::text, 'members-only'::text, 'private'::text])))
 );
 
 --

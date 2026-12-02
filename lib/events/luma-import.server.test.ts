@@ -191,11 +191,7 @@ describeWithDatabase("importLuma", () => {
       utm_source: "flyer",
     });
     const luma = fakeLuma({
-      events: [
-        event("evt-live", days(1)),
-        event("evt-old", days(-60), { geo_address_json: null, coordinate: null }),
-        { id: "evt-private", url: "p", name: "P", start_at: days(2), visibility: "private" },
-      ],
+      events: [event("evt-live", days(1)), event("evt-old", days(-60), { geo_address_json: null, coordinate: null })],
       guests: {
         "evt-live": [
           jane,
@@ -520,6 +516,33 @@ describeWithDatabase("importLuma", () => {
     expect(await importLuma("jo@pauseai.uk")).toMatchObject({ events: 1 });
     expect(await query("SELECT created_at FROM luma_events")).toEqual([
       { created_at: new Date("2026-09-01T10:00:00.000Z") },
+    ]);
+  });
+
+  it("keeps events that aren't public, past and to come, with who can see each and whether guests need approving, and counts a change to either", async () => {
+    const luma = fakeLuma({
+      events: [
+        event("evt-public", days(3)),
+        event("evt-private", days(2), { visibility: "private", require_approval: true }),
+        event("evt-members", days(-30), { visibility: "members-only" }),
+      ],
+    });
+    const stored = () =>
+      query("SELECT id, visibility, require_approval FROM luma_events WHERE removed_at IS NULL ORDER BY start_at");
+    await importLuma("jo@pauseai.uk");
+    expect(await stored()).toEqual([
+      { id: "evt-members", visibility: "members-only", require_approval: false },
+      { id: "evt-private", visibility: "private", require_approval: true },
+      { id: "evt-public", visibility: "public", require_approval: false },
+    ]);
+
+    luma.events[0] = event("evt-public", days(3), { visibility: "private" });
+    luma.events[1] = event("evt-private", days(2), { visibility: "private" });
+    expect(await importLuma("jo@pauseai.uk")).toMatchObject({ events: 2 });
+    expect(await stored()).toEqual([
+      { id: "evt-members", visibility: "members-only", require_approval: false },
+      { id: "evt-private", visibility: "private", require_approval: false },
+      { id: "evt-public", visibility: "private", require_approval: false },
     ]);
   });
 

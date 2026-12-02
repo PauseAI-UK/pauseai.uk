@@ -13,7 +13,7 @@ import { among } from "@/lib/list-params";
 import type { EventsSearch } from "@/lib/events/list-search";
 import AlertIcon from "../ui/AlertIcon";
 import { EventEdit, EventsEditing, type SaveEvent } from "./EventEdit";
-import EventsTable, { eventHref, Missing } from "./EventsTable";
+import EventsTable, { eventHref, EventMarks, Missing } from "./EventsTable";
 import Empty from "../ui/Empty";
 import ExternalLink from "../ui/ExternalLink";
 import Grid, { Card, Column } from "../ui/Grid";
@@ -88,6 +88,7 @@ function List({
       lead={<span className={styles.day}>{staffDate(event.startAt)}</span>}
       second={
         <span className={styles.detail}>
+          <EventMarks event={event} />
           <Detail event={event} grouping={grouping} list={list.title} needed={needed(event)} />
           <span>{copy.lists.going(event.going)}</span>
           {event.doc && <ExternalLink href={event.doc}>{copy.doc}</ExternalLink>}

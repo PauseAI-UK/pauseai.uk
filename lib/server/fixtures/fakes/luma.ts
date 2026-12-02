@@ -7,18 +7,38 @@ import lumaContacts from "../luma-contacts.json";
 // Luma's API and its event pages, as a fixture build's calendar, guests,
 // contacts and tags.
 
-/** An event on the calendar that isn't public, which the import leaves out. */
-const LUMA_PRIVATE_EVENT = {
-  id: "evt-fixture-private-planning",
-  url: "https://luma.com/fixture-private-planning",
-  name: "Organisers' planning call",
-  start_at: "2030-03-20T19:00:00.000Z",
-  visibility: "private",
-  access: "manage",
-  platform: "luma",
-  geo_address_json: null,
-  coordinate: null,
-};
+/**
+ * Events on the calendar that aren't public, which only the import lists, and
+ * the staff events pages mark: a private call to come, whose guests need
+ * approval, and a past meeting for members only.
+ */
+const LUMA_HIDDEN_EVENTS = [
+  {
+    id: "evt-fixture-private-planning",
+    url: "https://luma.com/fixture-private-planning",
+    name: "Organisers' planning call",
+    start_at: "2030-03-20T19:00:00.000Z",
+    location_type: "online",
+    visibility: "private",
+    require_approval: true,
+    access: "manage",
+    platform: "luma",
+    geo_address_json: null,
+    coordinate: null,
+  },
+  {
+    id: "evt-fixture-past-members-meeting",
+    url: "https://luma.com/fixture-past-members-meeting",
+    name: "Members' meeting",
+    start_at: "2026-01-10T18:00:00.000Z",
+    location_type: "online",
+    visibility: "members-only",
+    access: "manage",
+    platform: "luma",
+    geo_address_json: null,
+    coordinate: null,
+  },
+];
 
 /** The fixture's hosts, as Luma's event details list them. */
 const LUMA_HOST = {
@@ -43,11 +63,11 @@ function pageOf<T>(entries: T[], cursor: string | null, size: number) {
 export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init) => {
   if (hostname === "public-api.luma.com" && pathname === "/v1/calendars/events/list") {
     // lib/server/outside-services/luma-calendar.server.ts asks for past events with
-    // "before", upcoming with "after"; the import asks for every event, and
-    // gets both, and a private one it must leave out.
+    // "before", upcoming with "after", and keeps the public ones; the import
+    // asks for every event, and gets both, and those that aren't public.
     if (searchParams.has("before")) return json(lumaPast);
     if (searchParams.has("after")) return json(lumaFuture);
-    return json({ entries: [...lumaFuture.entries, ...lumaPast.entries, LUMA_PRIVATE_EVENT], has_more: false });
+    return json({ entries: [...lumaFuture.entries, ...lumaPast.entries, ...LUMA_HIDDEN_EVENTS], has_more: false });
   }
   if (hostname === "public-api.luma.com" && pathname === "/v1/events/guests/list") {
     // The same guests for every event, each guest row's ID made unique to

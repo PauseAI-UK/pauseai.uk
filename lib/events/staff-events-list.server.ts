@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { query } from "@/lib/server/db.server";
+import type { EventVisibility } from "@/lib/server/outside-services/luma-calendar.server";
 
 // Our events on Luma, as the Luma import has them (luma-import.server.ts), for
 // the staff interface's events pages, with who on staff owns each
@@ -27,6 +28,10 @@ export type StaffEvent = {
   tags: string[];
   /** Gone from our Luma calendar, kept for its history. */
   removed: boolean;
+  /** Who can see it on Luma. */
+  visibility: EventVisibility;
+  /** Whether its hosts approve each guest. */
+  requireApproval: boolean;
   /** Registered and approved, and still on its guest list. */
   going: number;
   /** Its owner's staff email, if it has one. */
@@ -41,7 +46,7 @@ export type StaffEvent = {
 export type SearchedEvent = StaffEvent & { hostEmails: string[] };
 
 const SELECT_EVENTS = `SELECT e.id, e.name, 'https://luma.com/' || e.url AS url, e.start_at AS "startAt", e.city, e.tags,
-    e.removed_at IS NOT NULL AS removed,
+    e.removed_at IS NOT NULL AS removed, e.visibility, e.require_approval AS "requireApproval",
     (SELECT count(*)::int FROM luma_guests g WHERE g.event_id = e.id AND g.approval_status = 'approved' AND g.removed_at IS NULL) AS going,
     o.owner, d.url AS doc,
     (SELECT coalesce(json_agg(json_build_object('name', p.name, 'email', p.email, 'supporterId', k.supporter_id)

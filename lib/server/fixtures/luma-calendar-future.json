@@ -113,6 +113,7 @@
       "timezone": "Europe/London",
       "location_type": "offline",
       "visibility": "public",
+      "require_approval": true,
       "access": "manage",
       "platform": "luma",
       "geo_address_json": {

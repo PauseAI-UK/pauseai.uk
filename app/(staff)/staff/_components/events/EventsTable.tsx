@@ -102,6 +102,17 @@ export function EventGroups({ search }: { search: EventsSearch }) {
   );
 }
 
+/** An event's marks beside its name: taken off Luma, not public, and its guests needing approval. */
+export function EventMarks({ event }: { event: Pick<StaffEvent, "removed" | "visibility" | "requireApproval"> }) {
+  return (
+    <>
+      {event.removed && <Tag>{copy.removed}</Tag>}
+      {event.visibility !== "public" && <Tag>{copy.visibility[event.visibility]}</Tag>}
+      {event.requireApproval && <Tag>{copy.requireApproval}</Tag>}
+    </>
+  );
+}
+
 /**
  * What an event lacks, said: an error, in red, with a warning, when it's
  * still to come and on Luma (`needed`), as someone must see to it;
@@ -198,7 +209,7 @@ function eventColumns(
       cell: (event) => (
         <span className={styles.name}>
           <StaffLink href={eventHref(event.id)}>{event.name}</StaffLink>
-          {event.removed && <Tag>{copy.removed}</Tag>}
+          <EventMarks event={event} />
         </span>
       ),
     },
