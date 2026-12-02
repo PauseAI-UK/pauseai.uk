@@ -138,15 +138,14 @@
   line-height: 1.5;
 }
 
-/* How far it went, a sentence after a grey dot, as a mailing's row says where it stands (ui/DatedRows), at the
-   sentence's size, over its answers; at the row's right edge, so they line up there. */
+/* How far it went, a sentence after a grey dot, as a mailing's row says where it stands (ui/DatedRows), over
+   its answers; at the row's right edge, so they line up there. */
 .standing {
   grid-area: standing;
   display: grid;
   gap: var(--space-1);
   justify-items: end;
   min-width: 0;
-  font-size: var(--text-sm);
 }
 
 /* How it stands where it falls, not at the right. */
