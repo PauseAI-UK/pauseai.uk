@@ -123,6 +123,11 @@ export function staffPageHref(id: StaffPageId): string {
   return STAFF_SECTIONS.flatMap((section) => section.pages).find((page) => page.id === id)!.href;
 }
 
+/** The permission a page in the navigation needs, if any. */
+export function staffPagePermission(id: StaffPageId): Permission | undefined {
+  return STAFF_SECTIONS.flatMap((section) => section.pages).find((page) => page.id === id)!.permission;
+}
+
 /** The day a page went live, if its entry says. */
 export function staffPageAdded(id: StaffPageId): string | undefined {
   return STAFF_SECTIONS.flatMap((section) => section.pages).find((page) => page.id === id)!.added;

@@ -8,7 +8,7 @@ import { connectGmail } from "./gmail-steps";
 import { newestEmail } from "./outbox-steps";
 import { addPauseaiEmails, importPoliticians, recordAnswers } from "./politician-steps";
 import { WEBHOOK_AUTH } from "./postmark-steps";
-import { TO_NOTIFICATIONS } from "./staff-inboxes";
+import { ADMIN, sentTo } from "./staff-inboxes";
 import { caretAtEnd, caretInLink } from "./editor-steps";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, frame, story, test } from "./fixtures";
@@ -618,10 +618,8 @@ test("A mailing's letters bounce", async ({ page, request, flowDatabase }) => {
     expect(await bounce.json()).toEqual({ recorded: true });
   }
   const [[, , name]] = letters;
-  const alert = newestEmail(
-    (email) => email.To === TO_NOTIFICATIONS && email.Subject === emailCopy.addressBlocked.title(name),
-  )!;
-  expect(alert.Cc).toContain("jo@pauseai.uk");
+  const alert = newestEmail((email) => sentTo(email, ADMIN) && email.Subject === emailCopy.addressBlocked.title(name))!;
+  expect(sentTo(alert, "jo@pauseai.uk")).toBe(true);
   await emailFrame(page, alert, "The email staff get about the first, copied to the mailing's watcher");
   story(
     "Addresses to fix lists both. They're Jo's, not this staff member's, so their strips fold into one grey strip saying so, and the sidebar's count is grey.",
@@ -913,10 +911,9 @@ test("A politician's reply to check", async ({ page, request, flowDatabase }) =>
   await runQueue(request);
   const alert = newestEmail(
     (email) =>
-      email.To === TO_NOTIFICATIONS &&
-      email.Subject === `${mailingsCopy.replyNotification.title("Edinburgh follow-up")} (1)`,
+      sentTo(email, ADMIN) && email.Subject === `${mailingsCopy.replyNotification.title("Edinburgh follow-up")} (1)`,
   )!;
-  expect(alert.Cc).toContain("jo@pauseai.uk");
+  expect(sentTo(alert, "jo@pauseai.uk")).toBe(true);
   expect(alert.TextBody).toContain(`/staff/mailings/${mailing}?tab=look`);
   await emailFrame(page, alert, "The email staff get, copied to the mailing's watcher");
   story(

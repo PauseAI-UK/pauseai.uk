@@ -618,8 +618,8 @@ describeWithDatabase("reading Gmail", () => {
     ]);
   });
 
-  it("keeps an account it couldn't read as a problem of the run, and tells the notification inbox once until it's read again", async () => {
-    const sent = notifications();
+  it("keeps an account it couldn't read as a problem of the run, and tells staff once until it's read again", async () => {
+    const sent = await notifications();
     await connectTestGmail("al@pauseai.uk", "7");
     vi.spyOn(console, "error").mockImplementation(() => {});
     mailbox({});
@@ -666,7 +666,7 @@ describeWithDatabase("reading Gmail", () => {
   });
 
   it("says an account Google refused was disconnected, and reads the rest", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     // The policy inbox, which the run that finds out says once: as an account it couldn't read.
     vi.stubEnv("POLICY_INBOX", "al@pauseai.uk");
     await connectTestGmail("al@pauseai.uk");
@@ -698,7 +698,7 @@ describeWithDatabase("reading Gmail", () => {
   });
 
   it("says each run that the letters or the policy inbox has an account and no Gmail connected, without an email of the run's", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     vi.stubEnv("POLICY_INBOX", "policy@pauseai.uk");
     vi.spyOn(console, "error").mockImplementation(() => {});
     await connectTestGmail(JO, "8");
@@ -803,8 +803,8 @@ describeWithDatabase("reading Gmail", () => {
     expect((await events()).map((event) => event.status)).toEqual(["auto_reply"]);
   });
 
-  it("tells the notification inbox once of an account it can't read, whatever runs didn't go as it read", async () => {
-    const sent = notifications();
+  it("tells staff once of an account it can't read, whatever runs didn't go as it read", async () => {
+    const sent = await notifications();
     await connectTestGmail("al@pauseai.uk", "7");
     vi.spyOn(console, "error").mockImplementation(() => {});
     mailbox({});

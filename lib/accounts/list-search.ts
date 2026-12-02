@@ -10,7 +10,7 @@ export const ACCOUNTS_LIST = defineStaffList({
   needs: "admin",
   params: { notice: "one", sort: "one", dir: "one" },
   sorts: {
-    columns: { email: "asc", added: "desc", lastLogin: "desc", lastSeen: "desc", sessions: "desc", gmail: "desc" },
+    columns: { email: "asc", lastSeen: "desc" },
     fallback: "email",
   },
 });
@@ -24,7 +24,17 @@ export function accountsSearch(params: Partial<Record<string, ParamValue>>): {
 } {
   const search = ACCOUNTS_LIST.read(params);
   return {
-    notice: ["last-admin", "not-pauseai", "removed"].includes(search.notice) ? search.notice : "",
+    notice: ["last-admin", "last", "not-pauseai", "removed"].includes(search.notice) ? search.notice : "",
     sort: ACCOUNTS_LIST.sort(search),
   };
+}
+
+/** A staff member's page, for admins: their address, which is what names their account. */
+export function accountHref(email: string): string {
+  return `/staff/accounts/${encodeURIComponent(email)}`;
+}
+
+/** The address a staff member's page names, as its URL has it. */
+export function accountFromPath(param: string): string {
+  return decodeURIComponent(param).toLowerCase();
 }

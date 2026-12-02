@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { notifications } from "@/tests/notifications";
+import { ADMIN, notifications } from "@/tests/notifications";
 import { query } from "@/lib/server/db.server";
 import { gmailDisconnected, inboxDisconnected, notifyDisconnected } from "./gmail-notifications.server";
 import { stripsOf, sweepNotifications, waitingByPage } from "./notify.server";
@@ -15,7 +15,7 @@ describeWithDatabase("a Gmail disconnected", () => {
   useTestDatabase();
 
   it("is its own account's, or for the letters or policy inbox red on Scheduled jobs, until it's connected again", async () => {
-    notifications();
+    await notifications();
     vi.stubEnv("LETTERS_INBOX", "letters@pauseai.uk");
     vi.stubEnv("POLICY_INBOX", "policy@pauseai.uk");
     for (const account of ["al@pauseai.uk", "letters@pauseai.uk", "policy@pauseai.uk"]) {
@@ -28,7 +28,7 @@ describeWithDatabase("a Gmail disconnected", () => {
       { kind: "inbox-disconnected", gmail_account: "letters@pauseai.uk" },
       { kind: "inbox-disconnected", gmail_account: "policy@pauseai.uk" },
     ]);
-    // Al's is theirs, beside their own page; the inboxes' are for whoever logs in as them.
+    // Al's is theirs, beside their own page; the inboxes' are technical's, the admin's here, as nobody deals with it.
     expect(await waitingByPage("al@pauseai.uk")).toEqual({
       me: { yours: 1, others: 0 },
       import: { yours: 0, others: 2 },
@@ -41,8 +41,8 @@ describeWithDatabase("a Gmail disconnected", () => {
         href: "/staff/me",
         tone: "red",
         yours: false,
-        // Nobody's, so it shows to everyone, not folded as the inbox account's.
-        people: [],
+        // The admin's, not folded as the inbox account's.
+        people: [{ email: ADMIN, why: "deals with", part: "technical" }],
       }),
       expect.objectContaining({
         title: emailCopy.gmailDisconnected.title("policy@pauseai.uk"),

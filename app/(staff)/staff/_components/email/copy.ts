@@ -1,9 +1,47 @@
 // Every word of the sending layer that only the staff pages show, with those
 // the server uses too (lib/email/copy.ts).
 import { emailCopy as wordsTheServerUses } from "@/lib/email/copy";
+import type { NotificationCategory, NotificationKindName } from "@/lib/email/notification-kinds";
 
 export const emailCopy = {
   ...wordsTheServerUses,
+  // The categories of notification staff deal with, the parts of the site, by name: on Your account, Accounts, and
+  // the audit log.
+  categories: {
+    broadcasts: "Broadcasts",
+    "waiting-room": "Waiting room",
+    campaigns: "Campaigns",
+    mailings: "Mailings",
+    events: "Events",
+    press: "Press",
+    technical: "Technical",
+  } satisfies Record<NotificationCategory, string>,
+  // Each kind of notification in a few words, listed under its part of the site in the "i" beside the part's name
+  // on Your account. A disconnected Gmail is always its owner's, in no part, so it isn't listed.
+  kinds: {
+    "address-blocked": "An email to a politician bounced, and their address was blocked",
+    "mailing-replies": "A politician's reply to a mailing needs checking",
+    "campaign-replies": "An MP's reply to a supporter's letter needs checking",
+    "broadcast-replies": "A reply to a broadcast needs checking",
+    "letters-not-understood": "An email in the letters inbox didn't match any letter",
+    "event-untagged": "The site couldn't tell how to tag a new event on Luma",
+    "template-submitted": "A template was sent to WhatsApp for approval",
+    "template-approved": "WhatsApp approved a template",
+    "template-rejected": "WhatsApp rejected a template",
+    "template-stopped": "WhatsApp paused a template, stopping any broadcasts that use it",
+    "template-quality": "WhatsApp warned that a template's quality was low",
+    "broadcast-waiting": "A broadcast didn't go out when it was due",
+    "broadcast-gave-up": "A broadcast stopped before reaching everyone",
+    "whatsapp-alert": "WhatsApp sent a warning about our number or account",
+    "unmatched-mail": "An email in a shared inbox didn't match any politician",
+    "error-seen": "An error happened on the site",
+    "waiting-room": "Someone joined the waiting room, and needs approving",
+    "press-finds": "The nightly press search found new coverage",
+    "import-held": "An import of politicians changed too many at once, and needs approving",
+    "job-failed": "A scheduled job failed",
+    "job-problems": "A scheduled job's latest run had new problems",
+    "inbox-disconnected": "Google disconnected the letters or policy inbox from the site",
+  } satisfies Record<Exclude<NotificationKindName, "gmail-disconnected">, string>,
   // The Watch button at the top of a broadcast's, mailing's or campaign's page, and the bubble it opens.
   watching: {
     // The button, with the number watching after it.
@@ -53,6 +91,8 @@ export const emailCopy = {
       anyone: "Nobody watches this, so it's for anyone.",
       // Why it's someone's, for their own Gmail disconnected.
       ownGmail: "their Gmail",
+      // Why it's someone's, as they're notified about all of its category.
+      dealsWith: (category: string) => `notified about all ${category}`,
     },
     refusals: { gone: "Someone has dealt with this since the page loaded." },
   },

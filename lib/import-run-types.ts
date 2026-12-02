@@ -93,7 +93,7 @@ export type EdmImport = ImportRun<"import-edm", EdmResult>;
  * week-long windows of Google News it searched and the pieces new to it,
  * then the finds it read, how many it found known, couldn't read, left
  * waiting for staff or set aside, how many are left to read, and how many
- * finds it told the notification inbox of.
+ * finds it told staff of.
  */
 export type PressSurveyResult = {
   searched: number;

@@ -11,6 +11,7 @@ import { accountsCopy } from "../accounts/copy";
 import { supportersCopy } from "../supporters/copy";
 import { politiciansCopy } from "../politicians/copy";
 import { emailCopy } from "@/lib/email/copy";
+import { emailCopy as staffEmailCopy } from "../email/copy";
 import { oversightCopy } from "@/lib/oversight/copy";
 import { asksCopy } from "@/lib/asks/copy";
 
@@ -107,6 +108,28 @@ describe("ChangesTable", () => {
     ]);
     // Its event isn't a staff member.
     expect(details.textContent).toContain("evt-1");
+  });
+
+  it("says what a staff member deals with, before and after, by the categories' names", async () => {
+    const edit = exampleChanges.find((one) => one.action === "edit politician")!;
+    const entry = (from: string[], to: string[]) =>
+      ({
+        ...edit,
+        action: "set deals with",
+        details: { email: "sam@pauseai.uk", from, to },
+      }) as unknown as (typeof exampleChanges)[number];
+    await render(
+      <ChangesTable
+        search={changesSearch({})}
+        log={log([entry([], ["mailings", "press"]), entry(["press"], [])])}
+        page={1}
+      />,
+    );
+    const details = (n: number) => page.getByRole("row").nth(n).getByRole("cell").nth(4).element().textContent;
+    const names = staffEmailCopy.categories;
+    const none = oversightCopy.changes.noCategories;
+    expect(details(1)).toBe(`sam@pauseai.uk · ${none} → ${names.mailings}, ${names.press}`);
+    expect(details(2)).toBe(`sam@pauseai.uk · ${names.press} → ${none}`);
   });
 
   it("leaves a change of nothing out of an entry's fields", async () => {

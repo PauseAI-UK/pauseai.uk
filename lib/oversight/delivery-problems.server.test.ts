@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { toNotifications } from "@/tests/notifications";
+import { ADMIN, addAdmin, toStaff } from "@/tests/notifications";
 import { addTestLetter, addTestMp, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { watch } from "@/lib/email/watchers.server";
@@ -24,13 +24,14 @@ type Sent = { To: string; Subject: string; TextBody: string };
 
 beforeEach(() => {
   vi.stubEnv("POSTMARK_SERVER_TOKEN", "server-token");
-  vi.stubEnv("NOTIFICATION_INBOX", "notifications@pauseai.uk");
   vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
 });
 afterEach(() => vi.unstubAllEnvs());
 
 describeWithDatabase("handleDeliveryProblem", () => {
   useTestDatabase();
+  // Who a notification goes to where nobody deals with its category.
+  beforeEach(addAdmin);
 
   /** Records each email sent through Postmark. */
   function postmark() {
@@ -157,8 +158,7 @@ describeWithDatabase("handleDeliveryProblem", () => {
     expect(await query("SELECT address FROM email_blocks")).toEqual([{ address: "test-mp@parliament.example" }]);
     expect(sent).toEqual([
       expect.objectContaining({
-        To: toNotifications("notifications@pauseai.uk"),
-        Cc: "jo@pauseai.uk",
+        To: toStaff(ADMIN, "jo@pauseai.uk"),
         Subject: emailCopy.addressBlocked.title("Testy McTestface MP"),
         TextBody: expect.stringContaining(emailCopy.addressBlocked.address("test-mp@parliament.example")),
       }),
@@ -197,15 +197,6 @@ describeWithDatabase("handleDeliveryProblem", () => {
     expect(sent).toEqual([]);
   });
 
-  it("tells nobody when there's no notification inbox", async () => {
-    vi.stubEnv("NOTIFICATION_INBOX", "");
-    await sentEmail();
-    const sent = postmark();
-    await handleDeliveryProblem(BOUNCE, REQUEST);
-    expect(await letter()).toBe("bounced");
-    expect(sent).toEqual([]);
-  });
-
   it("leaves letters alone for other emails, ones we didn't send, and a letter since deleted", async () => {
     postmark();
     for (const purpose of ["forwarded-reply", "staff-login", "staff-alert"] as const) {
@@ -230,6 +221,8 @@ describeWithDatabase("handleDeliveryProblem", () => {
 
 describeWithDatabase("unblock", () => {
   useTestDatabase();
+  // Who a notification goes to where nobody deals with its category.
+  beforeEach(addAdmin);
 
   it("sends nothing again for an address it didn't unblock", async () => {
     expect(await unblock("nobody@example.org", "samuel.whitlock@pauseai.uk", "Fixed")).toBe(false);

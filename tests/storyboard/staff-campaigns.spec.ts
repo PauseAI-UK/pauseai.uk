@@ -10,7 +10,7 @@ import { addFilter } from "./list-steps";
 import { runQueue } from "./letters-inbox-steps";
 import { logIn, staffEmail } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
-import { TO_NOTIFICATIONS } from "./staff-inboxes";
+import { ADMIN, sentTo } from "./staff-inboxes";
 import { emailFrame } from "./email-frame";
 import { inView, openBubble, openGroup } from "./settle";
 import { addPauseaiEmails, importPoliticians, recordAnswers } from "./politician-steps";
@@ -115,19 +115,21 @@ test("MPs' replies to check", async ({ page, request, flowDatabase }) => {
   mpReplied(flowDatabase, kim, "office-acknowledgement");
 
   story(
-    "The site counts the replies waiting each time it reads Gmail or sends, and the first time, staff get an email, copied to Jo, who watches the campaign.",
+    "The site counts the replies waiting each time it reads Gmail or sends, and the first time, the admin, on All for campaigns, and Jo, who watches the campaign, get an email.",
   );
   runSql(
     flowDatabase,
-    `INSERT INTO staff_accounts (email, added_by) VALUES ('jo@pauseai.uk', 'admin@pauseai.uk') ON CONFLICT DO NOTHING;
+    `INSERT INTO staff_accounts (email, permissions, added_by) VALUES ('jo@pauseai.uk', '{supporters}', 'admin@pauseai.uk')
+       ON CONFLICT DO NOTHING;
      INSERT INTO watchers (campaign_slug, email, why) VALUES ('regulate-letter-pm', 'jo@pauseai.uk', 'pressed watch')`,
   );
   await runQueue(request);
   const words = notificationWords.replyNotification;
-  const alert = newestEmail((email) => email.To === TO_NOTIFICATIONS && email.Subject === `${words.title(title)} (2)`)!;
-  expect(alert.Cc).toContain("jo@pauseai.uk");
+  const alert = newestEmail((email) => email.Subject === `${words.title(title)} (2)`)!;
+  expect(sentTo(alert, ADMIN)).toBe(true);
+  expect(sentTo(alert, "jo@pauseai.uk")).toBe(true);
   expect(alert.TextBody).toContain("/staff/campaigns/regulate-letter-pm?tab=look");
-  await emailFrame(page, alert, "The email staff get, copied to the campaign's watcher");
+  await emailFrame(page, alert, "The email to the admin and the campaign's watcher");
 
   story(
     "On Campaigns, a strip at the top says replies wait, and the campaign's row counts its letters to check, in blue.",

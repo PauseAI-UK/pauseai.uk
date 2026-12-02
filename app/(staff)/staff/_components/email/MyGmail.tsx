@@ -47,7 +47,7 @@ function KeptNote({ keeps, broadcasts }: { keeps: boolean; broadcasts: boolean }
 }
 
 /**
- * Your Gmail, a card of your own page, a third of its grid, tinted as what's beside your sessions, its title saying whether it's
+ * Your Gmail, a card in your own page's right-hand column, tinted as what's beside your notifications, its title saying whether it's
  * connected, and for the letters inbox, that it sends supporters' letters: how connecting ended, if Google has just sent you back; then,
  * connected, since when and today's sends, whether threads with politicians
  * are kept from it, with Disconnect; or what
@@ -78,7 +78,6 @@ export default function MyGmail({
 }) {
   return (
     <Card
-      span={2}
       look="aside"
       id="gmail"
       title={

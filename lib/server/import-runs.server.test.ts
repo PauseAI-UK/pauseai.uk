@@ -40,8 +40,8 @@ describeWithDatabase("the import log", () => {
   useTestDatabase();
   afterEach(() => vi.unstubAllEnvs());
 
-  it("emails the notification inbox when a job fails, once, until a run of it has worked", async () => {
-    const sent = notifications();
+  it("emails staff when a job fails, once, until a run of it has worked", async () => {
+    const sent = await notifications();
     const fail = (why: string) =>
       asRun("import-luma", "nightly", alertStaffOfRun, async () => {
         throw new Error(why);
@@ -59,7 +59,7 @@ describeWithDatabase("the import log", () => {
   });
 
   it("keeps what a run reports as problems on it, and emails once for each new one, not for the same again", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     vi.spyOn(console, "error").mockImplementation(() => {});
     const run = (whats: Said[], after: Said[] = []) =>
       asRun("import-luma", "nightly", alertStaffOfRun, async () => {
@@ -103,7 +103,7 @@ describeWithDatabase("the import log", () => {
   });
 
   it("doesn't email again about a problem with the same code, whatever it's about this time", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     vi.spyOn(console, "error").mockImplementation(() => {});
     const letters = defineProblems("letters", {
       notSent: (p: { letter: number }) => `Letter ${p.letter} couldn't be sent`,
@@ -141,7 +141,7 @@ describeWithDatabase("the import log", () => {
   });
 
   it("doesn't email about a problem the run before kept by the same sentence, before problems had codes", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     vi.spyOn(console, "error").mockImplementation(() => {});
     // A run as one was kept then: its problem a sentence, with the error's words as `error`.
     await query(
@@ -170,7 +170,7 @@ describeWithDatabase("the import log", () => {
   });
 
   it("doesn't email again about a problem whose count alone has changed", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     vi.spyOn(console, "error").mockImplementation(() => {});
     for (const count of [2, 3]) {
       await asRun("import-parliament", "nightly", alertStaffOfRun, async () => {
@@ -182,7 +182,7 @@ describeWithDatabase("the import log", () => {
   });
 
   it("leaves a problem with an alert of its own out of the email about another", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     vi.spyOn(console, "error").mockImplementation(() => {});
     await asRun("import-parliament", "nightly", alertStaffOfRun, async () => {
       problem(said.disconnected(), undefined, { told: true });
@@ -199,7 +199,7 @@ describeWithDatabase("the import log", () => {
   });
 
   it("emails about a failure after a run with problems, and about problems after a failure, as each is new", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     vi.spyOn(console, "error").mockImplementation(() => {});
     const slow = () =>
       asRun("import-parliament", "nightly", alertStaffOfRun, async () => {
@@ -225,7 +225,7 @@ describeWithDatabase("the import log", () => {
   });
 
   it("keeps how a run ended and what it found, and gives the caller all the work said, emailing nobody when it went well", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     const done = await asRun("import-parliament", "jo@pauseai.uk", alertStaffOfRun, async () => ({
       status: "unchanged" as const,
       result: { problems: [] },
@@ -297,7 +297,7 @@ describeWithDatabase("the import log", () => {
   });
 
   it("throws on, emailing nobody, when a run can't be kept at all", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     // JSON can't hold a BigInt.
     await expect(
       asRun(

@@ -6,6 +6,10 @@ import { keepSignedInGallery } from "@/app/(staff)/staff/_components/accounts/Ke
 import { myGmailGallery } from "@/app/(staff)/staff/_components/email/MyGmail.gallery";
 import { gmailConnectGallery } from "@/app/(staff)/staff/_components/email/GmailConnect.gallery";
 import { staffSessionsGallery } from "@/app/(staff)/staff/_components/accounts/StaffSessions.gallery";
+import { notificationsCardGallery } from "@/app/(staff)/staff/_components/accounts/NotificationsCard.gallery";
+import { accountHeadGallery } from "@/app/(staff)/staff/_components/accounts/AccountHead.gallery";
+import { accountFactsGallery } from "@/app/(staff)/staff/_components/accounts/AccountFacts.gallery";
+import { accountPermissionsGallery } from "@/app/(staff)/staff/_components/accounts/AccountPermissions.gallery";
 import { staffAccountsTableGallery } from "@/app/(staff)/staff/_components/accounts/StaffAccountsTable.gallery";
 import { accountsNoticeGallery } from "@/app/(staff)/staff/_components/accounts/AccountsNotice.gallery";
 import { loginCardGallery } from "@/app/(staff)/staff/_components/accounts/LoginCard.gallery";
@@ -49,6 +53,10 @@ export const staffAdmin: Group = {
     ...myGmailGallery,
     ...gmailConnectGallery,
     ...staffSessionsGallery,
+    ...notificationsCardGallery,
+    ...accountHeadGallery,
+    ...accountPermissionsGallery,
+    ...accountFactsGallery,
     ...staffAccountsTableGallery,
     ...accountsNoticeGallery,
     ...keepSignedInGallery,

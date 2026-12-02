@@ -3,6 +3,7 @@
 // section logs in with Google itself.
 import type { Page } from "@playwright/test";
 import { DEV_LOGIN_PATH, NEXT_PARAM } from "@/lib/accounts/session";
+import type { NotificationCategory } from "@/lib/email/notification-kinds";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { BASE, test } from "./fixtures";
 
@@ -13,13 +14,15 @@ export const staffEmail = () => `staff-${test.info().testId.replace(/\W/g, "").s
  * Each of `people`, a staff address and why they started, watching
  * mailing `mailing` (a broadcast is one), as acting on it on the site leaves
  * them: for a broadcast or mailing a flow makes in the database. Each gets a
- * staff account if they've none, as only staff watch.
+ * staff account if they've none, as only staff watch, with the supporters
+ * permission, which making or scheduling a broadcast takes.
  */
 export function watchedBy(database: string, mailing: string, people: [email: string, why: string][]) {
   const rows = people.map(([email, why]) => `('${email}', '${why}')`).join(", ");
   runSql(
     database,
-    `INSERT INTO staff_accounts (email, added_by) SELECT email, 'admin@pauseai.uk' FROM (VALUES ${rows}) w (email, why)
+    `INSERT INTO staff_accounts (email, permissions, added_by)
+     SELECT email, '{supporters}', 'admin@pauseai.uk' FROM (VALUES ${rows}) w (email, why)
      ON CONFLICT DO NOTHING;
      INSERT INTO watchers (mailing_id, email, why) SELECT ${mailing}, email, why FROM (VALUES ${rows}) w (email, why)
      ON CONFLICT DO NOTHING`,
@@ -56,6 +59,19 @@ export async function logInAsStaff(page: Page, base: string, email = "staff@paus
   const landing = new URL(res.headers().location, base);
   if (`${landing.pathname}${landing.search}` !== to) throw new Error(`The dev login on ${base} won't land on ${to}`);
   await page.goto(`${base}${to}`);
+}
+
+/**
+ * Puts `email`, this flow's staff member unless given, on All for each of
+ * `categories`, as they would on Your account, so every notification in
+ * them is theirs.
+ */
+export function putOnAll(database: string, categories: NotificationCategory[], email = staffEmail()) {
+  runSql(
+    database,
+    `INSERT INTO deals_with (email, category) SELECT '${email}', unnest('{${categories.join(",")}}'::text[])
+     ON CONFLICT DO NOTHING`,
+  );
 }
 
 /** Gives this flow's staff member an account, then logs them in, landing on `to` if given (logInAsStaff). */

@@ -29,6 +29,55 @@ export const accountsCopy = {
     title: "Your account",
     sessionsTitle: "Where you're logged in",
   },
+  // The Notifications card, on your own page and on a staff member's (/staff/accounts/<address>): a row for each
+  // category of notification, saying whether they're notified about only their own or all of it, who else gets all
+  // of it, and whether it's emailed to them, then Save.
+  notifications: {
+    title: "Notifications",
+    intro: "You're notified by the orange numbers in the sidebar, and by email if you choose.",
+    // On a staff member's page, for the admin looking: theirs to choose for them, but email is theirs alone.
+    introFor: "They're notified by the orange numbers in their sidebar, and by email if they choose.",
+    columns: {
+      category: "Part of the site",
+      notified: "Notified about",
+      whoElse: "Who else gets all notifications",
+      email: "Email",
+    },
+    // The choices: only their own (about mailings, campaigns and broadcasts they watch, or their own Gmail), or all of it. Where
+    // nothing in a category can be someone's own, the first says none.
+    choices: { own: "Only mine", none: "None", all: "All" },
+    // Its name for a screen reader, which the choices alone wouldn't say.
+    label: (category: string) => `What you're notified about in ${category}`,
+    // The "i" beside a part's name: its name for a screen reader, and the heading of the list it opens, of the kinds
+    // of notification in the part.
+    kindsName: (category: string) => `What's in ${category}`,
+    kindsHeading: (category: string) => `Notifications in ${category}`,
+    // Who else gets all of a category, when nobody but them does.
+    nobodyElse: "–",
+    // The tick for whether it's emailed, for a screen reader; on a staff member's page, which they chose, as words.
+    emailLabel: (category: string) => `Email me about ${category}`,
+    emailed: "Yes",
+    notEmailed: "No",
+  },
+  // A staff member's page (/staff/accounts/<address>), for admins.
+  account: {
+    // Under their address: their name, if they've one, and when they were last seen.
+    lastSeen: "Last seen",
+    // Their permissions, a tick each with what it opens under it, then Save.
+    permissionsTitle: "Permissions",
+    // Their sessions.
+    sessionsTitle: "Where they're logged in",
+    noSessions: "Nowhere",
+    logOutEverywhere: "Log them out everywhere",
+    // When and by whom the account was added, when it last logged in, its Gmail, then Remove, pressed twice.
+    accountTitle: "Account",
+    added: (when: string) => `Added ${when}`,
+    lastLogin: "Last login",
+    gmail: (when: string) => `Gmail connected since ${when}`,
+    remove: "Remove the account",
+    // At the top of the page, when the account was removed since the page loaded.
+    gone: "This account has been removed since the page loaded.",
+  },
   // Your sessions, on your own page (/staff/me): one row each, and a way to end them all.
   sessions: {
     intro: "You're logged into the PauseAI Staff pages on these devices.",
@@ -40,6 +89,6 @@ export const accountsCopy = {
     thisBrowser: "This browser",
     // In place of the browser and system, when what the browser sent names neither.
     unknown: "Unknown browser",
-    logOutEverywhere: "Log out of all of them",
+    logOutEverywhere: "Log out everywhere",
   },
 };

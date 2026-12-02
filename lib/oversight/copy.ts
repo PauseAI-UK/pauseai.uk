@@ -54,7 +54,7 @@ export const oversightCopy = {
     },
   },
   // What went wrong on the site outside a job's run (lib/oversight/errors-seen.server.ts): the admins' list at
-  // /staff/errors, one error's page, and the emails to the notification inbox.
+  // /staff/errors, one error's page, and the emails to staff about them.
   errorsSeen: {
     // Under the list's heading.
     intro: "Server and browser errors",
@@ -154,6 +154,8 @@ export const oversightCopy = {
     // In the details: someone no longer here (erased, or never named), by their ID.
     gone: (id: string) => `#${id}`,
     noPermissions: "No permissions",
+    // What someone deals with, when it's no category of notification.
+    noCategories: "Nothing",
     // A saved filter saved, changed or deleted: which list it's on, and its ID, never its name.
     savedFilter: (list: string, id: string) => `${list}, saved filter ${id}`,
     // A held MP import decided, linked to the import's page.

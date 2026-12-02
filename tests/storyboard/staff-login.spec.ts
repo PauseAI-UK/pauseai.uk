@@ -146,7 +146,7 @@ test("Staff accounts", async ({ page, flowDatabase }, testInfo) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(accountsCopy.accounts.title);
   await frame(page, "The staff accounts page");
   story("Their name is beside their address, as Google gave it when they logged in.");
-  await expect(page.getByRole("row").filter({ hasText: staffEmail() }).getByRole("cell").nth(1)).toHaveText(
+  await expect(page.getByRole("row").filter({ hasText: staffEmail() }).getByRole("cell").nth(1)).toContainText(
     `Staff ${staffEmail().split("@")[0].slice(6)}`,
   );
   story("Add staff asks for a colleague's address.");
@@ -154,32 +154,33 @@ test("Staff accounts", async ({ page, flowDatabase }, testInfo) => {
   await openBubble(page.getByRole("button", { name: accountsCopy.accounts.addStaff }));
   await page.getByRole("textbox", { name: accountsCopy.accounts.addLabel }).fill(colleague);
   await frame(page, "Add staff");
-  story("Added, the colleague has an account with no permissions.");
+  story("Added, the colleague has an account with no permissions, and its page opens.");
   await page.getByRole("button", { name: accountsCopy.accounts.add, exact: true }).click();
-  const row = page.getByRole("row").filter({ hasText: colleague });
-  await expect(row).toContainText(staffEmail());
-  await frame(page, "The colleague, added");
-  story("Edit shows a box for each permission. They tick Supporters, and save.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(colleague);
+  await frame(page, "The colleague's page");
 
-  // Edit opens a box for each; Save saves those ticked: still there after a reload.
-  await openBubble(row.getByRole("button", { name: accountsCopy.accounts.edit }));
-  const permissions = page.getByRole("form", { name: accountsCopy.accounts.editLabel(colleague) });
-  await permissions.getByRole("checkbox", { name: accountsCopy.accounts.names.supporters }).check();
-  await frame(page, "The colleague's permissions");
-  story("After a reload, the colleague has the Supporters permission.");
+  story("They tick Supporters, and save. After a reload, the colleague has the Supporters permission.");
+  const permissions = page.getByRole("region", { name: accountsCopy.account.permissionsTitle });
+  await permissions.getByRole("checkbox", { name: accountsCopy.accounts.names.supporters, exact: true }).check();
   await permissions.getByRole("button", { name: accountsCopy.accounts.save }).click();
-  await expect(permissions).not.toBeVisible();
+  await expect(permissions.getByRole("button", { name: accountsCopy.accounts.save })).toBeDisabled();
   await reload(page);
-  await expect(row.getByRole("cell").nth(2)).toContainText(accountsCopy.accounts.names.supporters);
+  await expect(
+    page
+      .getByRole("region", { name: accountsCopy.account.permissionsTitle })
+      .getByRole("checkbox", { name: accountsCopy.accounts.names.supporters, exact: true }),
+  ).toBeChecked();
   await frame(page, "The colleague, with Supporters");
-  story("Remove asks to be confirmed.");
 
-  await row.getByRole("button", { name: accountsCopy.accounts.remove }).click();
+  story("Remove the account, in its card, asks to be confirmed.");
+  const account = page.getByRole("region", { name: accountsCopy.account.accountTitle });
+  await account.getByRole("button", { name: accountsCopy.account.remove }).click();
   await frame(page, "Remove, pressed once");
   story(
-    "Confirmed, the colleague is gone. A note says they can still log in with basic permissions, unless their Gmail is disabled too.",
+    "Confirmed, the colleague is gone from Staff accounts. A note says they can still log in with basic permissions, unless their Gmail is disabled too.",
   );
-  await row.getByRole("button", { name: staffVocabulary.deleteItShort }).click();
+  await account.getByRole("button", { name: staffVocabulary.deleteIt }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(accountsCopy.accounts.title);
   await expect(page.getByRole("row").filter({ hasText: colleague })).toHaveCount(0);
   await expect(page.getByRole("status")).toContainText(accountsCopy.accounts.removeNote);
   await frame(page, "The colleague, removed");

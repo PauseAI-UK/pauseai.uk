@@ -29,7 +29,6 @@ const message = (fields: Record<string, unknown>, from = "447700900123") =>
 
 let sent: Notification[];
 beforeEach(() => {
-  sent = notifications();
   vi.stubEnv("WHATSAPP_TOKEN", "token");
   vi.stubEnv("WHATSAPP_ACCOUNT_ID", "fixture-account");
 });
@@ -96,6 +95,10 @@ const stops = async () =>
 
 describeWithDatabase("WhatsApp's webhook", () => {
   useTestDatabase();
+  // After the database is emptied, so it keeps the admin notifications() adds.
+  beforeEach(async () => {
+    sent = await notifications();
+  });
 
   it("keeps a text delivered and read, each once, and nothing of one it doesn't know", async () => {
     const id = await sentCopy();

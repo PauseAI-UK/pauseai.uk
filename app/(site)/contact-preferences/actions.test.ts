@@ -69,7 +69,7 @@ describeWithDatabase("the contact preferences page's actions", () => {
   useTestDatabase();
 
   it("emails a link to an address we have, past the spam check, saying the same whoever's it is", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     await jane();
     expect(await askForLinkNow(form({ email: ` ${JANE} ` }))).toEqual({ ok: true, sent: JANE });
     expect(await askForLinkNow(form({ email: "nobody@example.com" }))).toEqual({
@@ -114,7 +114,7 @@ describeWithDatabase("the contact preferences page's actions", () => {
   });
 
   it("emails a fresh link to the address an old link was for", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     await jane();
     const token = await linkToken();
     await query("UPDATE preference_links SET expires_at = now(), created_at = now() - interval '1 hour'");

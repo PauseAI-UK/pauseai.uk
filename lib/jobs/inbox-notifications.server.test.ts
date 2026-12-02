@@ -42,7 +42,7 @@ describeWithDatabase("mail in the letters inbox not understood", () => {
 
   it("opens news, emailed once with each message, shown in red until someone dismisses it", async () => {
     vi.stubEnv("LETTERS_INBOX", LETTERS);
-    const sent = notifications();
+    const sent = await notifications();
     await saveStaffAccount(JO, [], "test");
     await read(2);
     await notifyNotUnderstood(undefined);
@@ -73,7 +73,7 @@ describeWithDatabase("mail in the letters inbox not understood", () => {
 
   it("sends nothing, and shows no strip, once no read has anything left to tell of", async () => {
     vi.stubEnv("LETTERS_INBOX", LETTERS);
-    notifications();
+    await notifications();
     // Postmark is down, so it waits to be sent again.
     server.use(
       http.post("https://api.postmarkapp.com/email", () => HttpResponse.json({ Message: "Down" }, { status: 500 }), {
@@ -83,7 +83,7 @@ describeWithDatabase("mail in the letters inbox not understood", () => {
     await read(1);
     await notifyNotUnderstood(undefined);
     await query("DELETE FROM import_runs");
-    const sent = notifications();
+    const sent = await notifications();
     await sweepNotifications([lettersNotUnderstood], undefined);
     expect(sent).toEqual([]);
     expect(await stripsOf([lettersNotUnderstood], JO)).toEqual([]);

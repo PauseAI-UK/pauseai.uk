@@ -1857,6 +1857,16 @@ CREATE VIEW public.contact_unsubscribes AS
   WHERE ((o.resubscribed_at IS NULL) AND (p.reason = 'unsubscribed'::text) AND (o.list = ANY (ARRAY['newsletter'::text, 'events'::text, 'volunteering'::text])));
 
 --
+-- Name: deals_with; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.deals_with (
+    email text NOT NULL,
+    category text NOT NULL,
+    CONSTRAINT deals_with_category_check CHECK ((category = ANY (ARRAY['broadcasts'::text, 'waiting-room'::text, 'campaigns'::text, 'mailings'::text, 'events'::text, 'press'::text, 'technical'::text])))
+);
+
+--
 -- Name: email_permissions; Type: VIEW; Schema: public; Owner: -
 --
 
@@ -2339,6 +2349,16 @@ ALTER TABLE public.mailings ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
 );
 
 --
+-- Name: not_emailed; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.not_emailed (
+    email text NOT NULL,
+    category text NOT NULL,
+    CONSTRAINT not_emailed_category_check CHECK ((category = ANY (ARRAY['broadcasts'::text, 'waiting-room'::text, 'campaigns'::text, 'mailings'::text, 'events'::text, 'press'::text, 'technical'::text])))
+);
+
+--
 -- Name: notable_people_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
@@ -2413,7 +2433,8 @@ CREATE TABLE public.notifications (
     campaign_slug text,
     CONSTRAINT notifications_about_one CHECK ((num_nonnulls(blocked_address, mailing_id, luma_event_id, gmail_account, template_id, error_id, campaign_slug) <= 1)),
     CONSTRAINT notifications_check1 CHECK (((ended_at IS NULL) = (ended_how IS NULL))),
-    CONSTRAINT notifications_ended_how_check CHECK ((ended_how = ANY (ARRAY['done'::text, 'dismissed'::text])))
+    CONSTRAINT notifications_ended_how_check CHECK ((ended_how = ANY (ARRAY['done'::text, 'dismissed'::text]))),
+    CONSTRAINT notifications_kind CHECK ((kind = ANY (ARRAY['address-blocked'::text, 'mailing-replies'::text, 'campaign-replies'::text, 'broadcast-replies'::text, 'letters-not-understood'::text, 'event-untagged'::text, 'template-submitted'::text, 'template-approved'::text, 'template-rejected'::text, 'template-stopped'::text, 'template-quality'::text, 'broadcast-waiting'::text, 'broadcast-gave-up'::text, 'whatsapp-alert'::text, 'unmatched-mail'::text, 'error-seen'::text, 'waiting-room'::text, 'press-finds'::text, 'import-held'::text, 'job-failed'::text, 'job-problems'::text, 'inbox-disconnected'::text, 'gmail-disconnected'::text])))
 );
 
 --
@@ -3477,6 +3498,13 @@ ALTER TABLE ONLY public.civicrm_updates
     ADD CONSTRAINT civicrm_updates_pkey PRIMARY KEY (id);
 
 --
+-- Name: deals_with deals_with_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.deals_with
+    ADD CONSTRAINT deals_with_pkey PRIMARY KEY (email, category);
+
+--
 -- Name: email_blocks email_blocks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3755,6 +3783,13 @@ ALTER TABLE ONLY public.mailings
 
 ALTER TABLE ONLY public.named_places
     ADD CONSTRAINT named_places_pkey PRIMARY KEY (name);
+
+--
+-- Name: not_emailed not_emailed_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.not_emailed
+    ADD CONSTRAINT not_emailed_pkey PRIMARY KEY (email, category);
 
 --
 -- Name: notable_people notable_people_airtable_id_key; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4874,6 +4909,13 @@ ALTER TABLE ONLY public.civicrm_updates
     ADD CONSTRAINT civicrm_updates_opt_out_id_fkey FOREIGN KEY (opt_out_id) REFERENCES public.opt_outs(id) ON DELETE CASCADE;
 
 --
+-- Name: deals_with deals_with_email_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.deals_with
+    ADD CONSTRAINT deals_with_email_fkey FOREIGN KEY (email) REFERENCES public.staff_accounts(email) ON DELETE CASCADE;
+
+--
 -- Name: email_blocks email_blocks_problem_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5075,6 +5117,13 @@ ALTER TABLE ONLY public.mailings
 
 ALTER TABLE ONLY public.mailings
     ADD CONSTRAINT mailings_template_id_fkey FOREIGN KEY (template_id) REFERENCES public.whatsapp_templates(id);
+
+--
+-- Name: not_emailed not_emailed_email_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.not_emailed
+    ADD CONSTRAINT not_emailed_email_fkey FOREIGN KEY (email) REFERENCES public.staff_accounts(email) ON DELETE CASCADE;
 
 --
 -- Name: notes notes_notable_person_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -

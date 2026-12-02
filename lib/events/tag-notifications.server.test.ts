@@ -27,7 +27,7 @@ describeWithDatabase("events to tag", () => {
   useTestDatabase();
 
   it("opens one for each event to tag, emailed once with where it is, shown as a strip to the calendar, until it's tagged or passes", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     await addEvent("kent", "Kent flyering", "Tunbridge Wells");
     await addEvent("mystery", "A mystery", null);
     await notifyUntagged([{ id: "kent" }, { id: "mystery" }]);

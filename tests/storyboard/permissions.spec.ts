@@ -300,7 +300,7 @@ test("Logging out everywhere", async ({ page, browser, flowDatabase }) => {
   await expect(sessions.filter({ hasText: accountsCopy.sessions.thisBrowser })).toHaveCount(1);
   await frame(page, "Where you're logged in");
 
-  story("Log out of all of them logs the other browser out too.");
+  story("Log out everywhere logs the other browser out too.");
   await page.getByRole("button", { name: accountsCopy.sessions.logOutEverywhere }).click();
   await expect(page).toHaveURL(`${BASE}/staff/login`);
   await other.goto(`${BASE}/staff`);
@@ -323,29 +323,29 @@ test("Sorting the accounts", async ({ page, flowDatabase }) => {
 
 test("Logging a colleague out", async ({ page, browser, flowDatabase }, testInfo) => {
   story(
-    "An admin opens the accounts page. It shows how each account was added, when it last logged in, and its sessions. Their own row warns that ending its sessions logs them out.",
+    "An admin opens a colleague's page from Staff accounts. It says where they're logged in, how the account was added and when it last logged in.",
   );
   const colleague = `colleague-${testInfo.testId.replace(/\W/g, "").slice(-8)}@pauseai.uk`;
   const theirs = await otherBrowser(browser, flowDatabase, colleague);
   await logIn(page, flowDatabase, ["admin"]);
   await page.goto(`${BASE}/staff/accounts`);
-  const row = page.getByRole("row").filter({ hasText: colleague });
-  await expect(row).toContainText(accountsCopy.accounts.addedByLogin);
-  // The seeded admin has never logged in; this admin's own row warns that ending its sessions ends theirs.
-  const seeded = page
-    .getByRole("row")
-    .filter({ has: page.getByRole("cell", { name: "admin@pauseai.uk", exact: true }) });
-  await expect(seeded).toContainText(accountsCopy.accounts.never);
-  await expect(page.getByRole("row").filter({ hasText: staffEmail() })).toContainText(
-    accountsCopy.accounts.endMySessions,
+  // The seeded admin has never been seen.
+  await expect(page.getByRole("row").filter({ hasText: "admin@pauseai.uk" }).first()).toContainText(
+    accountsCopy.accounts.never,
   );
-  await frame(page, "The accounts page");
+  await frame(page, "Staff accounts");
+  await page.getByRole("link", { name: colleague }).click();
+  const sessions = page.getByRole("region", { name: accountsCopy.account.sessionsTitle });
+  await expect(sessions.getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("region", { name: accountsCopy.account.accountTitle })).toContainText(
+    accountsCopy.accounts.addedByLogin,
+  );
+  await frame(page, "The colleague's page");
 
-  story("They end all of a colleague's sessions, and the colleague is logged out.");
-  await row.getByRole("button", { name: accountsCopy.accounts.endSessions }).click();
-  await expect(row.getByRole("button", { name: accountsCopy.accounts.endSessions })).toHaveCount(0);
-  await expect(row.getByRole("cell").nth(6)).toHaveText("0");
-  await frame(page, "The accounts page, the colleague logged out");
+  story("They log the colleague out everywhere, and the colleague is logged out.");
+  await sessions.getByRole("button", { name: accountsCopy.account.logOutEverywhere }).click();
+  await expect(sessions).toContainText(accountsCopy.account.noSessions);
+  await frame(page, "The colleague, logged in nowhere");
   story("The audit log says who ended whose sessions.");
   await theirs.goto(`${BASE}/staff`);
   await expect(theirs).toHaveURL(`${BASE}/staff/login`);

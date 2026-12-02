@@ -78,7 +78,6 @@ describeWithDatabase("tagging upcoming events", () => {
   beforeEach(() => {
     vi.stubEnv("DEPLOY_CONTEXT", "production");
     vi.stubEnv("LUMA_API_KEY", "key");
-    vi.stubEnv("NOTIFICATION_INBOX", "inbox@example.com");
   });
   afterEach(() => vi.unstubAllEnvs());
 

@@ -146,7 +146,7 @@ describeWithDatabase("runPressSurvey", () => {
 
   it("searches the days since the last search, reads every find, asks Claude, and tells staff of those waiting", async () => {
     await coverageOnPress();
-    const sent = notifications();
+    const sent = await notifications();
     expect(await runPressSurvey("nightly", undefined, 0)).toEqual({
       searched: 3,
       found: 6,
@@ -206,7 +206,7 @@ describeWithDatabase("runPressSurvey", () => {
   it("without Claude's key, sends staff the finds the patterns say could be ours, with no verdict", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     await coverageOnPress();
-    notifications();
+    await notifications();
     const asked = askedClaude();
     await runPressSurvey("nightly", undefined, 0);
     // Nor are the news sites asked about, so they're asked about once there's a key.
@@ -225,7 +225,7 @@ describeWithDatabase("runPressSurvey", () => {
   it("falls back to the patterns, and says so, when Claude fails, leaving the news sites to be asked about again", async () => {
     server.use(http.post("https://api.anthropic.com/v1/messages", () => new HttpResponse("down", { status: 500 })));
     await coverageOnPress();
-    notifications();
+    await notifications();
     expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ waiting: 2, notOurs: 3 });
     expect(await problemCodes()).toEqual(["press.notJudged", "press.sourcesNotJudged"]);
     expect(await query("SELECT site FROM press_sources")).toEqual([]);
@@ -233,7 +233,7 @@ describeWithDatabase("runPressSurvey", () => {
 
   it("asks Claude about each news site once, the first time a find from it is read", async () => {
     await coverageOnPress();
-    notifications();
+    await notifications();
     const asked = askedClaude();
     await runPressSurvey("nightly", undefined, 0);
     // The Japan Times' piece is known already, so it isn't read.
@@ -260,7 +260,7 @@ describeWithDatabase("runPressSurvey", () => {
     await oneFind("Protesters march on Whitehall");
     await gazetteTier(4);
     const asked = askedClaude();
-    notifications();
+    await notifications();
     expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ read: 1, waiting: 0, notOurs: 1 });
     expect(await findState()).toEqual({ state: "not ours", verdict: "ours" });
     // The site was met before, so it isn't asked about.
@@ -273,7 +273,7 @@ describeWithDatabase("runPressSurvey", () => {
     marchPage(
       `<h1>Ministers meet on AI</h1><p>${"Ministers met in London to talk about the safety of AI. ".repeat(12)}</p>`,
     );
-    notifications();
+    await notifications();
     expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ read: 1, notOurs: 1 });
     expect(await findState()).toEqual({ state: "not ours", verdict: "not ours" });
   });
@@ -283,7 +283,7 @@ describeWithDatabase("runPressSurvey", () => {
     await gazetteTier(1);
     // A video's page, say: a line under it, and no more.
     marchPage("<h1>Ministers meet on AI</h1><p>Watch ministers meet in London.</p>");
-    notifications();
+    await notifications();
     expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ read: 1, waiting: 1 });
     expect(await findState()).toEqual({ state: "waiting", verdict: "not ours" });
   });
@@ -294,7 +294,7 @@ describeWithDatabase("runPressSurvey", () => {
       await oneFind("Ministers meet on AI");
       await gazetteTier(tier);
       marchRefused();
-      notifications();
+      await notifications();
       expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ read: 1, waiting: 1 });
       expect(await findState()).toEqual({ state: "waiting", verdict: "not ours" });
     },
@@ -305,7 +305,7 @@ describeWithDatabase("runPressSurvey", () => {
     async (title) => {
       await oneFind(title);
       marchRefused();
-      notifications();
+      await notifications();
       expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ read: 1, waiting: 1 });
       expect(await findState()).toEqual({ state: "waiting", verdict: "not ours" });
     },
@@ -358,7 +358,7 @@ describeWithDatabase("runPressSurvey", () => {
       expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ unreadable: 1, left: 1, told: 0 });
     }
     expect(asked.finds).toEqual([]);
-    const sent = notifications();
+    const sent = await notifications();
     expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ unreadable: 1, left: 0, told: 1 });
     // Its address was never known, so Claude has its headline and Google link, no page, and no site is asked about.
     expect(asked).toEqual({
@@ -394,7 +394,7 @@ describeWithDatabase("runPressSurvey", () => {
     await oneFind("Ministers meet on AI");
     await query("UPDATE press_finds SET reads = $1", [MOST_READS - 1]);
     server.use(http.get("https://www.examplegazette.co.uk/news/march", () => HttpResponse.error()));
-    notifications();
+    await notifications();
     expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ unreadable: 1, notOurs: 1, left: 0 });
     expect(
       await query("SELECT state, verdict, url, site, read_failure->>'service' AS service FROM press_finds"),
@@ -437,7 +437,7 @@ describeWithDatabase("runPressSurvey", () => {
   it("judges a find whose site won't show its page by its headline, keeping why, and removes it when that isn't ours", async () => {
     await oneFind("A find");
     marchRefused();
-    notifications();
+    await notifications();
     expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ read: 1, notOurs: 1, left: 0 });
     expect(
       await query("SELECT url, state, verdict, medium, reads, read_failure->>'kind' AS kind FROM press_finds"),
@@ -481,7 +481,7 @@ describeWithDatabase("runPressSurvey", () => {
         return newsPagesFake(new URL(request.url), undefined, undefined);
       }),
     );
-    notifications();
+    await notifications();
     const first = await runPressSurvey("nightly", undefined, 0);
     expect(first).toMatchObject({ searched: 3, read: 1, told: 0 });
     expect(first.left).toBeGreaterThan(3);
@@ -509,7 +509,7 @@ describeWithDatabase("runPressSurvey", () => {
           ),
       ),
     );
-    notifications();
+    await notifications();
     expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ searched: 1, found: 1, read: 1 });
     expect(await query("SELECT title, outlet_name AS outlet, published FROM press_finds")).toEqual([
       { title: link, outlet: null, published: null },
@@ -531,7 +531,7 @@ describeWithDatabase("runPressSurvey", () => {
        VALUES ($1, 'Whitehall march', 'Article', 'https://www.examplegazette.com/news/march', 'test')`,
       [id],
     );
-    notifications();
+    await notifications();
     expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ read: 0, known: 1 });
     expect(await findState()).toEqual({ state: "known", verdict: null });
   });
@@ -543,7 +543,7 @@ describeWithDatabase("runPressSurvey", () => {
        VALUES ('https://news.google.com/rss/articles/earlier', '  protesters  MARCH on Whitehall', 'examplegazette.co.uk',
                'https://www.examplegazette.co.uk/amp/news/march-video', 'not ours')`,
     );
-    notifications();
+    await notifications();
     expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ read: 0, known: 1 });
     expect(await query("SELECT state FROM press_finds WHERE google_link LIKE '%fixture-march'")).toEqual([
       { state: "known" },
@@ -557,7 +557,7 @@ describeWithDatabase("runPressSurvey", () => {
        VALUES ('https://news.google.com/rss/articles/earlier', 'Protesters march on Whitehall', 'examplegazette.co.uk',
                ${MOST_READS}, 'not ours')`,
     );
-    notifications();
+    await notifications();
     expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ read: 0, known: 1 });
   });
 
@@ -569,7 +569,7 @@ describeWithDatabase("runPressSurvey", () => {
     vi.mocked(googleNews.articleAddress).mockImplementation(async (link) =>
       link === again ? "https://www.examplegazette.co.uk/video/march" : real(link),
     );
-    notifications();
+    await notifications();
     expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ read: 1, known: 1 });
   });
 
@@ -582,7 +582,7 @@ describeWithDatabase("runPressSurvey", () => {
        VALUES ('https://news.google.com/rss/articles/later', 'Protesters march on Whitehall', 'examplegazette.co.uk',
                'https://www.examplegazette.co.uk/news/march', 'known')`,
     );
-    notifications();
+    await notifications();
     expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ read: 1, known: 0 });
   });
 
@@ -599,7 +599,7 @@ describeWithDatabase("runPressSurvey", () => {
     await query(
       "INSERT INTO press_finds (google_link, title) VALUES ('https://news.google.com/rss/articles/fixture-march', 'A find')",
     );
-    notifications();
+    await notifications();
     expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ read: 1, known: 0 });
   });
 
@@ -619,7 +619,7 @@ describeWithDatabase("runPressSurvey", () => {
       ),
     );
     const asked = askedClaude();
-    notifications();
+    await notifications();
     expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ read: 1, waiting: 1 });
     expect(asked.finds).toEqual([
       [expect.objectContaining({ page: { captions: [], excerpts: ["Campaigners from PauseAI UK marched."] } })],
@@ -643,7 +643,7 @@ describeWithDatabase("runPressSurvey", () => {
          ('https://news.google.com/rss/articles/fixture-global', 'Another')`,
     );
     const taken = gapsTaken();
-    notifications();
+    await notifications();
     expect(await runPressSurvey("nightly")).toMatchObject({ read: 2 });
     expect(taken.count).toBe(gaps);
   });
@@ -658,7 +658,7 @@ describeWithDatabase("runPressSurvey", () => {
     vi.mocked(readPage).mockImplementationOnce(() => {
       throw new TypeError("Cannot read properties of null (reading 'tagName')");
     });
-    notifications();
+    await notifications();
     expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ unreadable: 1, read: 1, left: 1 });
     const [failed] = await query<{ state: string; reads: number; url: string; failure: { said: string } }>(
       "SELECT state, reads, url, read_failure AS failure FROM press_finds WHERE title = 'A find'",

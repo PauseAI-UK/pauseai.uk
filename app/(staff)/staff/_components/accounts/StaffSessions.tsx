@@ -1,8 +1,11 @@
 import { SubmitButton } from "@/components/ui/SubmitButton";
+import { Muted } from "@/components/ui/Text";
+import type { FormResult } from "@/lib/form-result";
 import Tag from "@/components/ui/Tag";
 import type { StaffSession } from "@/lib/accounts/auth.server";
 import { browserOf, systemOf } from "@/lib/user-agent";
 import { Card } from "../ui/Grid";
+import { Refusal, ResultForm } from "../ui/ResultForm";
 import Rows, { Row } from "../ui/Rows";
 import When from "../ui/When";
 import styles from "./StaffSessions.module.css";
@@ -12,19 +15,33 @@ import { shellCopy } from "../shell/copy";
 const copy = accountsCopy.sessions;
 
 /**
- * Your own sessions, a card of your page, two-thirds of its grid: what they
- * are, then a row each (ui/Rows): the browser and system it began in, as
- * far as they're known, marked if it's this browser's; under them, a dot
- * between each, when it began, when it ends and, if so, that it's kept
- * signed in; and at its
- * right Log out, which ends that one. Under the rows, the button that ends
- * them all, this one included. Each is a POST to the logout route.
+ * Sessions, a card in a column: your own, or, for an admin, a staff
+ * member's (`of`). Yours: what they are, then a row each (ui/Rows): the
+ * browser and system it began in, as far as they're known, marked if it's
+ * this browser's; under them, a dot between each, when it began, when it
+ * ends and, if so, that it's kept signed in; and at its right Log out,
+ * which ends that one. Under the rows, the button that ends them all, this
+ * one included. Each is a POST to the logout route. A staff member's: the
+ * same rows without Log out, or that they have none, and under them the
+ * button that ends them all, through `of.end`.
  */
-export default function StaffSessions({ sessions }: { sessions: StaffSession[] }) {
+export default function StaffSessions({
+  sessions,
+  of,
+}: {
+  sessions: StaffSession[];
+  /** The staff member whose sessions they are, and what ends them all. */
+  of?: { email: string; end: (form: FormData) => Promise<FormResult<never>> };
+}) {
+  const title = of ? accountsCopy.account.sessionsTitle : accountsCopy.me.sessionsTitle;
   return (
-    <Card span={4} title={accountsCopy.me.sessionsTitle} id="sessions">
-      <p className={styles.intro}>{copy.intro}</p>
-      <Rows label={accountsCopy.me.sessionsTitle}>
+    <Card title={title} id="sessions">
+      {of ? (
+        sessions.length === 0 && <Muted>{accountsCopy.account.noSessions}</Muted>
+      ) : (
+        <p className={styles.intro}>{copy.intro}</p>
+      )}
+      <Rows label={title}>
         {sessions.map((session) => (
           <Row
             key={session.id}
@@ -46,12 +63,14 @@ export default function StaffSessions({ sessions }: { sessions: StaffSession[] }
               </>
             }
             end={
-              <form method="post" action="/staff/api/logout">
-                <input type="hidden" name="session" value={session.id} />
-                <SubmitButton variant="ghost" size="small" fit>
-                  {shellCopy.nav.logout}
-                </SubmitButton>
-              </form>
+              !of && (
+                <form method="post" action="/staff/api/logout">
+                  <input type="hidden" name="session" value={session.id} />
+                  <SubmitButton variant="ghost" size="small" fit>
+                    {shellCopy.nav.logout}
+                  </SubmitButton>
+                </form>
+              )
             }
           >
             <span className={styles.name}>
@@ -61,12 +80,24 @@ export default function StaffSessions({ sessions }: { sessions: StaffSession[] }
           </Row>
         ))}
       </Rows>
-      <form method="post" action="/staff/api/logout">
-        <input type="hidden" name="everywhere" value="1" />
-        <SubmitButton variant="ghost" size="small" fit>
-          {copy.logOutEverywhere}
-        </SubmitButton>
-      </form>
+      {of ? (
+        sessions.length > 0 && (
+          <ResultForm action={of.end} says={{}}>
+            <input type="hidden" name="email" value={of.email} />
+            <SubmitButton variant="ghost" size="small" fit>
+              {accountsCopy.account.logOutEverywhere}
+            </SubmitButton>
+            <Refusal />
+          </ResultForm>
+        )
+      ) : (
+        <form method="post" action="/staff/api/logout">
+          <input type="hidden" name="everywhere" value="1" />
+          <SubmitButton variant="ghost" size="small" fit>
+            {copy.logOutEverywhere}
+          </SubmitButton>
+        </form>
+      )}
     </Card>
   );
 }

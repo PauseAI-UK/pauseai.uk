@@ -1,7 +1,7 @@
 import { gunzipSync } from "node:zlib";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { toNotifications } from "@/tests/notifications";
+import { ADMIN, addAdmin } from "@/tests/notifications";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/lib/content/email-your-mp";
 import { NIGHTLY, runStatus } from "@/lib/import-runs";
@@ -186,6 +186,8 @@ describe("authenticated", () => {
 
 describeWithDatabase("reading the letters inbox", () => {
   useTestDatabase();
+  // Who a notification goes to where nobody deals with its category.
+  beforeEach(addAdmin);
 
   beforeEach(async () => {
     stubLettersInboxEnv();
@@ -595,7 +597,7 @@ describeWithDatabase("reading the letters inbox", () => {
     await read();
     expect(emails).toHaveLength(1);
     expect(emails[0]).toMatchObject({
-      To: toNotifications(),
+      To: ADMIN,
       Subject: `${lettersCopy.lettersInbox.alert.title(LETTERS_INBOX)} (2)`,
       Tag: "staff-alert",
     });

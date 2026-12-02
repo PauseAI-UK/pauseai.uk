@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { notifications, toNotifications } from "@/tests/notifications";
+import { ADMIN, notifications, toStaff } from "@/tests/notifications";
 import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { stripsOf, sweepNotifications, waitingByPage } from "@/lib/email/notify.server";
@@ -48,8 +48,8 @@ const open = () =>
 describeWithDatabase("mailing replies", () => {
   useTestDatabase();
 
-  it("opens one for each mailing with replies waiting, emailed once to the inbox and its watchers, counting them, and ends it when none wait", async () => {
-    const sent = notifications();
+  it("opens one for each mailing with replies waiting, emailed once to its watchers and the admins, counting them, and ends it when none wait", async () => {
+    const sent = await notifications();
     await saveStaffAccount(JO, [], "test");
     const edinburgh = await letterIn("Edinburgh");
     const debate = await letterIn("Debate");
@@ -68,8 +68,7 @@ describeWithDatabase("mailing replies", () => {
     const words = mailingsCopy.replyNotification;
     expect(sent).toEqual([
       expect.objectContaining({
-        To: toNotifications(),
-        Cc: JO,
+        To: toStaff(ADMIN, JO),
         Subject: `${words.title("Edinburgh")} (1)`,
         TextBody: `${words.detail}\n\n${words.action}: https://pauseai.uk/staff/mailings/${edinburgh.mailing}?tab=look`,
       }),

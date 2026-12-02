@@ -2,13 +2,13 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { query } from "@/lib/server/db.server";
+import { notifications } from "@/tests/notifications";
 import { runningNow } from "@/lib/server/import-run-lists.server";
 import { getPolitician } from "@/lib/politicians/records.server";
 import { createSession } from "@/lib/accounts/auth.server";
 import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
 import { decideImport, runJobNow } from "./actions";
-import { emailProblems } from "@/lib/email/copy";
 
 vi.mock("next/headers", () => import("@/tests/next-headers"));
 // revalidatePath needs a Next request; here it only needs to have been asked.
@@ -93,15 +93,18 @@ describeWithDatabase("the scheduled jobs' Server Actions", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/staff/scheduled-jobs/controlai");
     expect(revalidatePath).toHaveBeenCalledWith("/staff");
 
+    await notifications();
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     server.use(http.get("https://controlai.org/uk-pm-letter", () => new HttpResponse(null, { status: 500 })));
     revalidatePath.mockClear();
     // Done all the same: the run's failure is in the job's log, on the page it refreshes.
     expect(await runJobNow("import-controlai")).toEqual({ ok: true });
     await afterwards();
-    // That nobody could be emailed about the failed run, as NOTIFICATION_INBOX isn't set here.
-    expect(error).toHaveBeenCalledTimes(1);
-    expect(error).toHaveBeenCalledWith(emailProblems.noInbox().what);
+    // The failed run goes to the admins, as nobody deals with technical things here.
+    expect(error.mock.calls).toEqual([]);
+    expect(await query("SELECT DISTINCT recipient FROM notification_sends")).toEqual([
+      { recipient: "admin@pauseai.uk" },
+    ]);
     expect(await runs()).toEqual([
       { job: "import-controlai", status: "ok", startedBy: "jo@pauseai.uk" },
       { job: "import-controlai", status: "failed", startedBy: "jo@pauseai.uk" },
@@ -156,13 +159,16 @@ describeWithDatabase("the scheduled jobs' Server Actions", () => {
   });
 
   it("a job's button keeps a failure rather than crashing the page", async () => {
+    await notifications();
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     server.use(http.get("https://business.senedd.wales/*", () => new HttpResponse(null, { status: 500 })));
     await runJobNow("import-senedd");
     await afterwards();
-    // That nobody could be emailed about the failed run, as NOTIFICATION_INBOX isn't set here.
-    expect(error).toHaveBeenCalledTimes(1);
-    expect(error).toHaveBeenCalledWith(emailProblems.noInbox().what);
+    // The failed run goes to the admins, as nobody deals with technical things here.
+    expect(error.mock.calls).toEqual([]);
+    expect(await query("SELECT DISTINCT recipient FROM notification_sends")).toEqual([
+      { recipient: "admin@pauseai.uk" },
+    ]);
     expect(await runs()).toEqual([{ job: "import-senedd", status: "failed", startedBy: "jo@pauseai.uk" }]);
     expect(revalidatePath).toHaveBeenCalledWith("/staff/scheduled-jobs");
   });

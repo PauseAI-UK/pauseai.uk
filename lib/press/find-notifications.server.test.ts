@@ -20,7 +20,7 @@ describeWithDatabase("press finds waiting", () => {
   useTestDatabase();
 
   it("opens one counting the finds waiting, emailed once with each, and ends it once none waits", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     await addFind("March on Whitehall", "The Example Gazette");
     await addFind("Pause now", null);
     await countPressFinds(undefined);

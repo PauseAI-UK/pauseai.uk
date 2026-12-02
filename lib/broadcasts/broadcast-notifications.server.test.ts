@@ -121,7 +121,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
   });
 
   it("finds no wait once a broadcast sends or stops, or for one gone, and the sweep ends it", async () => {
-    notifications();
+    await notifications();
     const going = await broadcast({}, { state: "sending" });
     const stopped = await broadcast({ waiting_since: SINCE, wait_reason: "pull" }, { state: "cancelled" });
     const waits = await broadcast({ waiting_since: SINCE, wait_reason: "pull" });
@@ -133,7 +133,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
   });
 
   it("says why a broadcast gave up and how many it didn't reach, till it's resumed", async () => {
-    notifications();
+    await notifications();
     const id = await broadcast(
       { gave_up: true, wait_reason: "limit", waiting_since: SINCE },
       { channel: "text", state: "cancelled" },
@@ -159,7 +159,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
   });
 
   it("names a template sent for approval, who sent it and its words, till WhatsApp decides", async () => {
-    notifications();
+    await notifications();
     const template = await addTemplate("march", {
       status: "pending",
       condition: registeredFor("evt-1"),
@@ -196,7 +196,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
 
   it("names a template approved, with each draft on it to schedule, till none is a draft", async () => {
     vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
-    notifications();
+    await notifications();
     const template = await addTemplate("march");
     const { first } = await variantsOf(template);
     // One sent isn't a draft to schedule.
@@ -222,7 +222,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
 
   it("names a template rejected and why, with the texts made drafts again or none, till it's sent again", async () => {
     vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
-    notifications();
+    await notifications();
     const template = await addTemplate("march", { status: "rejected", reason: "SCAM" });
     const { first } = await variantsOf(template);
     const text = await textOn(template);
@@ -254,7 +254,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
   });
 
   it("names a template WhatsApp stopped, and how many texts stopped, till it allows it again", async () => {
-    notifications();
+    await notifications();
     const template = await addTemplate("march", { status: "paused" });
     const { first } = await variantsOf(template);
     const text = await textOn(template, "cancelled");
@@ -275,7 +275,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
   });
 
   it("names a template whose quality dropped, medium or low, till WhatsApp pauses it", async () => {
-    notifications();
+    await notifications();
     const template = await addTemplate("march", { status: "approved" });
     const { first } = await variantsOf(template);
     const text = await textOn(template, "draft");
@@ -296,7 +296,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
   });
 
   it("says what WhatsApp said of our number, linking to WhatsApp Manager, till it's dismissed", async () => {
-    notifications();
+    await notifications();
     vi.stubEnv("WHATSAPP_ACCOUNT_ID", "1234");
     const alert = { field: "account_update", value: { event: "DISABLED_UPDATE" } };
     const found = (await whatsAppAlert.look(open({}, { alert })))!;

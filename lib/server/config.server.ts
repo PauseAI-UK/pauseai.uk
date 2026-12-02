@@ -73,10 +73,6 @@ export const config = {
   get lettersInbox(): string | undefined {
     return address(process.env.LETTERS_INBOX);
   },
-  /** Where staff are emailed when something needs a person (lib/email/notifications.server.ts). */
-  get notificationInbox(): string | undefined {
-    return address(process.env.NOTIFICATION_INBOX);
-  },
   /** Where the test MPs' letters go (lib/politicians/imports.server.ts). */
   get testMpEmail(): string | undefined {
     return address(process.env.TEST_MP_EMAIL);

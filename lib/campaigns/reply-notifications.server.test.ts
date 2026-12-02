@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { notifications, toNotifications } from "@/tests/notifications";
+import { ADMIN, notifications, toStaff } from "@/tests/notifications";
 import { addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { stripsOf, sweepNotifications, waitingByPage } from "@/lib/email/notify.server";
@@ -38,9 +38,10 @@ const open = () =>
 describeWithDatabase("campaign replies", () => {
   useTestDatabase();
 
-  it("opens one for each campaign with replies waiting, emailed once to the inbox and its watchers, counting them, and ends it when none wait", async () => {
-    const sent = notifications();
-    await saveStaffAccount(JO, [], "test");
+  it("opens one for each campaign with replies waiting, emailed once to its watchers and those on All for campaigns, counting them, and ends it when none wait", async () => {
+    const sent = await notifications();
+    // Campaigns needs the supporters permission, so Jo has it.
+    await saveStaffAccount(JO, ["supporters"], "test");
     await watch({ campaign: "regulate-letter-pm" }, JO, "pressed watch");
     const regulate = await letterIn("regulate-letter-pm", "Amy Able MP");
     const sobel = await letterIn("support-sobel-bill", "Bob Bell MP");
@@ -58,13 +59,12 @@ describeWithDatabase("campaign replies", () => {
     ]);
     expect(sent).toEqual([
       expect.objectContaining({
-        To: toNotifications(),
-        Cc: JO,
+        To: toStaff(ADMIN, JO),
         Subject: `${words.title("Regulate AI developers now")} (1)`,
         TextBody: `${words.detail}\n\n${words.action}: https://pauseai.uk/staff/campaigns/regulate-letter-pm?tab=look`,
       }),
-      // Nobody watches the other, so it goes to the inbox alone.
-      expect.not.objectContaining({ Cc: expect.anything() }),
+      // Nobody watches the other, so it goes to the admin alone, on All for campaigns.
+      expect.objectContaining({ To: ADMIN }),
     ]);
     // Another reply counts, with no second email; the sidebar counts each reply.
     await reply(sobel, "s2", "1 hour");

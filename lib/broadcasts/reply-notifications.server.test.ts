@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { notifications, toNotifications } from "@/tests/notifications";
+import { ADMIN, notifications, toStaff } from "@/tests/notifications";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { sweepNotifications, waitingByPage } from "@/lib/email/notify.server";
@@ -47,9 +47,9 @@ const open = () =>
 describeWithDatabase("broadcast replies", () => {
   useTestDatabase();
 
-  it("opens one for each broadcast with replies waiting, but for automatic ones and those dealt with, emailed once to the inbox and its watchers, and ends it when none wait", async () => {
-    const sent = notifications();
-    await saveStaffAccount(JO, [], "test");
+  it("opens one for each broadcast with replies waiting, but for automatic ones and those dealt with, emailed once to its watchers and the admins, and ends it when none wait", async () => {
+    const sent = await notifications();
+    await saveStaffAccount(JO, ["supporters"], "test");
     const news = await broadcast("News");
     const march = await broadcast("March");
     await reply(news.copy, "g1", true, null);
@@ -67,8 +67,7 @@ describeWithDatabase("broadcast replies", () => {
     const words = broadcastsCopy.notifications.repliesWaiting;
     expect(sent).toEqual([
       expect.objectContaining({
-        To: toNotifications(),
-        Cc: JO,
+        To: toStaff(ADMIN, JO),
         Subject: `${words.title("News")} (1)`,
         TextBody: `${words.detail}\n\n${words.action}: https://pauseai.uk/staff/broadcasts/${news.mailing}?tab=look`,
       }),

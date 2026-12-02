@@ -13,6 +13,8 @@ describe("AccountsNotice", () => {
     expect(error.element().className).toMatch(/red/);
     await rerender(<AccountsNotice notice="not-pauseai" />);
     await expect.element(page.getByRole("alert")).toHaveTextContent(accountsCopy.accounts.notPauseai);
+    await rerender(<AccountsNotice notice="last" />);
+    await expect.element(page.getByRole("alert")).toHaveTextContent(accountsCopy.accounts.lastOnAll);
     await rerender(<AccountsNotice notice="" />);
     expect(page.getByRole("alert").all()).toHaveLength(0);
     expect(document.querySelector("[role=status]")!.textContent).toBe("");

@@ -528,11 +528,11 @@ time they're written to, and kept.
   cap, or a bounce of nothing we sent or of an address our email didn't go
   to. That mail is labelled "Not
   understood" and left in the inbox. It's a problem of the run, which lists
-  each message with a link to it in Gmail and emails the notification inbox
-  once ("Email", below). Spam to no letter is only counted.
+  each message with a link to it in Gmail and emails staff once
+  ("Notifications", below). Spam to no letter is only counted.
 
 - **Bounces**: when the letter, or a relay to the MP, bounces hard, the
-  site blocks the MP's address, emails the notification inbox, and tells
+  site blocks the MP's address, emails staff ("Notifications", below), and tells
   the supporter, in our own words, in their copy's thread. Once staff
   unblock the address, or the MP's address changes, what bounced goes again
   and the supporter is told (`resendAfterFix`).
@@ -910,11 +910,11 @@ job all leave broadcasts out.
   "unsubscribe", in any case, which the site answers once, in the day
   WhatsApp takes words of ours: what it stopped, and a link to the contact
   preferences page for the number; or,
-  answering no text, is emailed to the notification inbox; a stop or
+  answering no text, becomes a chat in the waiting room; a stop or
   resume in WhatsApp's own setting for marketing messages; what it
   decided of a template, or its category; and anything about our number's
-  quality or limit, a template's quality or our account, emailed to the
-  notification inbox. Each is applied once, however often it's sent.
+  quality or limit, a template's quality or our account, emailed to
+  whoever deals with broadcasts. Each is applied once, however often it's sent.
 - **Replies** (`lib/broadcasts/replies.server.ts`). The read of each
   connected Gmail matches a reply to its copy by the Message-ID it went
   with, before anything else in the mailbox sees it, and keeps it whole
@@ -941,8 +941,8 @@ job all leave broadcasts out.
   answer of ours sent from its Gmail, and isn't kept as a reply.
 - **Replies waiting** (`lib/broadcasts/reply-notifications.server.ts`).
   Each broadcast with replies waiting for staff, by email or text, has a
-  notification counting them, emailed to the notification inbox and the
-  broadcast's watchers when the first waits, as WhatsApp takes words of
+  notification counting them, emailed to the broadcast's watchers and
+  whoever deals with broadcasts when the first waits, as WhatsApp takes words of
   ours only within a day of the person's message.
 - **Answers** (`lib/broadcasts/answers.server.ts`). Staff answer a reply on
   its Thread page: Reply, first of its buttons, opens a draft after it,
@@ -1563,7 +1563,7 @@ Where they come from:
   The import is the one thing that changes Luma's calendar, and only on
   production. An upcoming event with no tags gets the calendar's tags that
   its name, city and region clearly say (`lib/events/tags.ts`). Where they
-  don't, the notification inbox is asked, once. The import makes no new
+  don't, whoever deals with events is asked, once. The import makes no new
   tags.
 
 - **Our forms.** Each form entry is a record ("Form entries", above). Its
@@ -2055,9 +2055,9 @@ staff: we don't know a staff account's name, nor a shared inbox's, so a
 alert or an event owner's email goes to the address alone.
 
 When something needs a person, it's a notification ("Notifications",
-below), emailed once when it opens to the notification inbox,
-`NOTIFICATION_INBOX`, copied to the staff it's for (`emailNotification` in
-`lib/email/notifications.server.ts`), with a link to where to deal with it.
+below), emailed once when it opens to the staff it's for, in one email
+(`emailNotification` in `lib/email/notifications.server.ts`), with a link
+to where to deal with it.
 An error that goes on happening is emailed again at most once a day, and
 the waiting room's every 12 hours while anyone waits in it. A Gmail account
 the read every 5 minutes couldn't read is one of that job's problems.
@@ -2275,8 +2275,7 @@ be erased from here. What a browser throws that doesn't lose the page is
 kept and never emailed about, as much of it isn't ours (extensions, in-app
 browsers), unless its words have earned an email
 (`BROWSER_WORDS_EMAILED`). Nothing is kept in development, where the error
-is on the screen, and nothing is emailed where `NOTIFICATION_INBOX` isn't
-set. Next answers a missing page, a redirect, and a Server Action posted
+is on the screen. Next answers a missing page, a redirect, and a Server Action posted
 by a browser on an older deploy itself, without calling the hook, so none
 of those is kept.
 
@@ -2528,11 +2527,26 @@ are copied into the day's report of supporters' copies that bounced.
 
 ### Notifications
 
+The words, as the pages say them and as the code names them:
+
+| On the pages               | In the code                                  | What it is                                                                                                                                                                    |
+| -------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A notification             | `notifications`, a row                       | Something that needs staff, open till it's no longer true: replies to answer, a job that failed. Shown as a strip at the top of its page, counted in the sidebar, and emailed |
+| A kind                     | `NotificationKindName`                       | What sort of notification: replies on a mailing, a failed job. Each is declared in `lib/email/notification-kinds.ts`                                                          |
+| A part of the site         | a category, `NotificationCategory`           | A group of kinds that one person can look after: Broadcasts, Waiting room, Campaigns, Mailings, Events, Press, Technical. The "i" beside each on Your account lists its kinds |
+| Watching, Watch            | `watchers`                                   | Following one mailing, campaign or broadcast, by pressing Watch or by making, sending or answering it. Its notifications are then the watcher's                               |
+| Notified about All, on All | deals with, `deals_with`                     | Taking on a whole part of the site: every notification in it is yours. "Deals with" is the code's name for being on All                                                       |
+| Only mine                  | no `deals_with` row                          | Only the notifications that are yours anyway: about what you watch. In the waiting room, Events, Press and Technical nothing can be, so the pages say None                    |
+| Yours, counted in orange   | a notification is someone's (`WHO`, `yours`) | A notification is yours if you're on All for its part, you watch what it's about, or it's your own Gmail. Others' are counted in grey                                         |
+| Email, ticked              | no `not_emailed` row                         | Whether your notifications in a part are emailed to you too                                                                                                                   |
+
 Something that needs staff is a notification (`notifications`), kept open
 until it's no longer true. A feature opens one with `notify()`
-(`lib/email/notify.server.ts`), which emails it once to the notification
-inbox, copied to the staff it's for (`notification_sends` records each, so
-a send that failed is tried again). It can open one quietly, without an
+(`lib/email/notify.server.ts`), which emails it once to the staff it goes
+to ("Who's emailed", below; `notification_sends` records each, so a send
+that failed is tried again). What it's about is a column with a foreign
+key; what no table holds, such as a job's name and counts, is in `facts`,
+whose type takes no one's name or address. It can open one quietly, without an
 email, or email one already open again (`Sending`); `notifyAfresh()` ends
 the one open and opens it anew, for a kind each happening of which is
 news. Each kind is declared in
@@ -2558,7 +2572,7 @@ the sweep ends it.
 
 The sidebar counts what waits beside each page: orange for the staff
 member's own, grey for others'. A notification is someone's if it's about
-something they watch. A kind that counts things, such as replies, counts
+something they watch, their own Gmail, or in a category they deal with. A kind that counts things, such as replies, counts
 each. Each notification is a strip at the top of its page
 (`NotificationStrips`), with the same pill, in its kind's colour: red for
 something broken or stopped, amber to decide or look into, blue to check.
@@ -2616,12 +2630,52 @@ The kinds, each declared with its page:
   broadcasts on it: open till WhatsApp decides, while a draft on it waits
   to be scheduled, till it's sent again, and till WhatsApp allows it
   again. Each decision opens one afresh.
-- **What WhatsApp says of our number or account**, news on Broadcasts
-  that must reach, with what it said as it said it. Each opens afresh.
+- **What WhatsApp says of our number or account**, news on Broadcasts,
+  with what it said as it said it. Each opens afresh.
 - **Mail that matched nothing** in a shared mailbox, news on Correspondence
   (`lib/letters/unmatched-notifications.server.ts`), counting the messages
   since the last one ended. The email lists each by sender and subject,
   read from Gmail as it's sent.
+
+**Who deals with what.** Each kind is in a category, a part of the site:
+broadcasts, the waiting room, campaigns, mailings, events, press or
+technical (`NOTIFICATION_CATEGORIES`, and each kind's `categories`).
+Broadcasts has a broadcast's replies, the WhatsApp templates' news, a
+broadcast waiting or given up, and what WhatsApp says of our number;
+campaigns, a campaign's replies; mailings, a mailing's; technical, the
+letters inbox's mail not understood, mail that matched nothing, an import
+held, a job's failures and problems, an inbox disconnected and errors.
+For each, a staff member is notified about only their own (what's about
+mailings, campaigns and broadcasts they watch) or all of it, on their own
+page, and an admin can change it on the person's page under Staff
+accounts, logged as a permission is (`deals_with`,
+`lib/accounts/deals-with.server.ts`). Someone can be on All for a category
+only if they can open the page of every kind in it (`canDealWith` in
+`lib/accounts/deals-with.ts`), so technical needs admin, and broadcasts,
+the waiting room and campaigns need supporters. Everything in a category
+is theirs who are on All for it. Someone is always on All for each
+category: the migrations put the admins on All for every category they
+could open, and a change that would leave one with nobody is refused,
+whether to what someone's on All for, their permissions or their
+account's removal (`leavesNobody`). A Gmail disconnected is in no
+category, and only ever its owner's, as its page is their own.
+
+A politician's address blocked is in campaigns, mailings or both, by
+what's held for it (`PARTS` in `lib/email/notify.server.ts`): campaigns
+if a campaign's letters are held for the address, mailings if a
+mailing's are, and both if both are or neither is. So for an MP whose address bounced a
+supporter's letter, it's theirs who are on All for campaigns, and the
+campaign's watchers'.
+
+**Who's emailed.** Each person ticks, for each category, whether it's
+emailed to them; unticked is a row in `not_emailed`. A notification is
+emailed, in one email to them all, to each of the staff it's for who can
+open its page, through a category they left ticked (`EMAIL_TO` in
+`lib/email/notify.server.ts`). It's someone's through the category of
+what they watch, or each category it's in that they're on All for; a
+Gmail's is its owner's through none, and so always emailed. The
+categories and kinds are held to the code's lists by constraints in the
+database (migration 0179), which a test checks.
 
 ## The public site's content
 

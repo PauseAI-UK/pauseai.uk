@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { notifications, toNotifications } from "@/tests/notifications";
+import { ADMIN, notifications } from "@/tests/notifications";
 import { query } from "@/lib/server/db.server";
 import {
   BROWSER_EMAILS_AN_HOUR,
@@ -95,7 +95,7 @@ describeWithDatabase("errors the server throws", () => {
         latest: "No politician 4128",
         count: 2,
         browser: null,
-        alerted: false,
+        alerted: true,
       },
     ]);
     const [{ stack }] = await query<{ stack: string }>("SELECT latest_stack AS stack FROM errors_seen");
@@ -163,7 +163,7 @@ describeWithDatabase("errors the server throws", () => {
   });
 
   it("emails staff about a new one, with a link to it, and not again that day", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     await thrown(new Error("No politician 4127"));
     await thrown(new Error("No politician 4128"));
     const [{ id }] = await query<{ id: number }>("SELECT id::int AS id FROM errors_seen");
@@ -171,7 +171,7 @@ describeWithDatabase("errors the server throws", () => {
     const place = `${copy.kinds.render} /staff/politicians/[id]`;
     expect(sent).toEqual([
       expect.objectContaining({
-        To: toNotifications(),
+        To: ADMIN,
         Subject: notice.server.title("No politician <n>"),
         TextBody: body(notice.server.first, [place, "No politician <n>"], link),
       }),
@@ -182,7 +182,7 @@ describeWithDatabase("errors the server throws", () => {
   });
 
   it("emails again once a day has passed, saying how many more times", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     await thrown(new Error("It broke"));
     await thrown(new Error("It broke"));
     await query("UPDATE errors_seen SET alerted_at = alerted_at - interval '25 hours'");
@@ -202,7 +202,7 @@ describeWithDatabase("errors the server throws", () => {
   });
 
   it("sends one email when the same new error is thrown twice at once", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     // An error not kept is only reported, so the count below would come up short without saying why.
     const notKept: string[] = [];
     registerProblemKeeper(({ what, said }) => notKept.push(`${what} ${said}`));
@@ -213,7 +213,7 @@ describeWithDatabase("errors the server throws", () => {
   });
 
   it("stops at the hour's emails, opening the rest without one", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     for (let n = 0; n < SERVER_EMAILS_AN_HOUR + 3; n++) await thrown(new Error(`Broke in way ${"x".repeat(n + 1)}`));
     expect(sent.map((email) => email.Subject)).toEqual(
       Array.from({ length: SERVER_EMAILS_AN_HOUR }, (_, n) => notice.server.title(`Broke in way ${"x".repeat(n + 1)}`)),
@@ -223,12 +223,6 @@ describeWithDatabase("errors the server throws", () => {
     await query("UPDATE errors_seen SET alerted_at = alerted_at - interval '61 minutes'");
     await thrown(new Error("Broke later"));
     expect(sent.at(-1)?.Subject).toBe(notice.server.title("Broke later"));
-  });
-
-  it("opens one quietly where there's no notification inbox, and takes no row for an email", async () => {
-    await thrown(new Error("Nobody to tell"));
-    expect(await rows()).toEqual([expect.objectContaining({ count: 1, alerted: false })]);
-    expect(await open()).toEqual([{ words: "Nobody to tell", happenings: null }]);
   });
 
   it("keeps nothing in development, where the error is on the screen", async () => {
@@ -253,7 +247,7 @@ describeWithDatabase("problems reported outside a run", () => {
   useTestDatabase();
 
   it("are one error for each code, whatever its values and words, and emailed about once", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     // One after the other, as the latest words are those counted last, and two started together may be counted in either order.
     keepProblem({ code: "letters.unreadable", values: { message: "abc" }, what: "Gmail wouldn't give message abc" });
     await Promise.all(held.work);
@@ -320,7 +314,7 @@ describeWithDatabase("errors from browsers", () => {
         latest: "can't access property 8 of x",
         count: 2,
         browser: null,
-        alerted: false,
+        alerted: true,
       },
     ]);
     await keepBrowserError(report("can't access property 9 of x"), FIREFOX);
@@ -330,7 +324,7 @@ describeWithDatabase("errors from browsers", () => {
   });
 
   it("emails about a page that fell over, by its page alone, and not about anything else a browser throws", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     await keepBrowserError(report("Click here: evil"), FIREFOX);
     await keepBrowserError(report("ResizeObserver loop", "browser-other"), FIREFOX);
     const [{ id }] = await query<{ id: number }>("SELECT id::int AS id FROM errors_seen ORDER BY id");
@@ -351,7 +345,7 @@ describeWithDatabase("errors from browsers", () => {
   });
 
   it("has an hour's emails of its own, so a flood from browsers leaves the server's", async () => {
-    const sent = notifications();
+    const sent = await notifications();
     for (let n = 0; n < BROWSER_EMAILS_AN_HOUR + 2; n++)
       await keepBrowserError(report(`Fell over ${"x".repeat(n + 1)}`), null);
     expect(sent).toHaveLength(BROWSER_EMAILS_AN_HOUR);
@@ -434,7 +428,7 @@ describeWithDatabase("the list of errors", () => {
       expect.objectContaining({ doneAt: expect.any(Date), doneBy: "jo@pauseai.uk" }),
     );
 
-    const sent = notifications();
+    const sent = await notifications();
     await setErrorDone(fixed.id, null);
     expect(await errorSeen(String(fixed.id))).toEqual(expect.objectContaining({ doneAt: null, doneBy: null }));
     expect((await open()).map((one) => one.words)).toEqual(["Still going", "Fixed now"]);
