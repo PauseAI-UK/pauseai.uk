@@ -40,7 +40,7 @@ function IdForm<Reason extends string>({
 
 /** Delete draft, pressed twice, for draft `id`. A draft has sent nothing, so it isn't kept. */
 export function DeleteDraft<Reason extends string = never>({ id, ...sends }: { id: number } & Sends<Reason>) {
-  return <DeleteTwice name="id" value={String(id)} label={copy.deleteDraft} {...sends} />;
+  return <DeleteTwice name="id" value={String(id)} label={copy.deleteDraft} again={copy.deleteDraftAgain} {...sends} />;
 }
 
 /** Copy mailing or Copy broadcast, `label`, for mailing `id`: quiet, at its page's top right. */

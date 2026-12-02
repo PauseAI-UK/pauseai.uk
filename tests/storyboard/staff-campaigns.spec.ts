@@ -326,9 +326,9 @@ test("Staff edit and delete a campaign", async ({ page, flowDatabase }) => {
   story("Delete asks to be pressed a second time, then the campaign is gone from the list.");
   await page.getByRole("link", { name: asksCopy.asks.edit, exact: true }).click();
   await page.getByRole("button", { name: form.delete }).click();
-  await expect(page.getByRole("button", { name: staffVocabulary.deleteIt })).toBeFocused();
+  await expect(page.getByRole("button", { name: form.deleteAgain })).toBeFocused();
   await frame(page, "Delete, pressed once", { window: true });
-  await page.getByRole("button", { name: staffVocabulary.deleteIt }).click();
+  await page.getByRole("button", { name: form.deleteAgain }).click();
   await expect(page).toHaveURL(`${BASE}/staff/campaigns`);
   await expect(page.getByRole("link", { name: "Ban superintelligence now" })).toHaveCount(0);
   await frame(page, "The list, without it");
@@ -462,9 +462,9 @@ test("A new ask", async ({ page, flowDatabase }) => {
   await page.getByRole("link", { name: "Winter reception" }).click();
   await page.getByRole("link", { name: asks.edit }).click();
   await page.getByRole("button", { name: asks.delete }).click();
-  await expect(page.getByRole("button", { name: staffVocabulary.deleteIt })).toBeFocused();
+  await expect(page.getByRole("button", { name: asks.deleteAgain })).toBeFocused();
   await frame(page, "Delete, pressed once", { window: true });
-  await page.getByRole("button", { name: staffVocabulary.deleteIt }).click();
+  await page.getByRole("button", { name: asks.deleteAgain }).click();
   await expect(page.getByText(asks.notices.deleted)).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "Winter reception" })).toHaveCount(0);
   await frame(page, "The ask, deleted");

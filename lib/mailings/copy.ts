@@ -113,6 +113,8 @@ export const mailingsCopy = {
       outdated: "Not saved. Reload the page first.",
     } as Record<string, string>,
     deleteDraft: "Delete draft",
+    // After Delete draft's first press, asking for a second.
+    deleteDraftAgain: "⁂ Press again to delete the draft",
     // At the top right of a mailing's page: a new draft that copies it.
     copyMailing: "Copy mailing",
     // The numbered sections of a new mailing.

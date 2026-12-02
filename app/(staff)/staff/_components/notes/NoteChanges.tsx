@@ -48,7 +48,14 @@ export default function NoteChanges({
   let buttons: ReactNode;
   if (!editable) {
     buttons = (
-      <DeleteTwice name="id" value={String(note.id)} label={copy.delete} action={remove} says={DELETE_SAYS} short />
+      <DeleteTwice
+        name="id"
+        value={String(note.id)}
+        label={copy.delete}
+        again={copy.deleteAgain}
+        action={remove}
+        says={DELETE_SAYS}
+      />
     );
   } else if (!editing) {
     // Keyed, as is Save, so the button clicked isn't reused as Save, a submit button, which the click would then send.
@@ -70,10 +77,10 @@ export default function NoteChanges({
           name="id"
           value={String(note.id)}
           label={copy.delete}
+          again={copy.deleteAgain}
           action={remove}
           says={DELETE_SAYS}
           danger
-          short
         />
       </>
     );

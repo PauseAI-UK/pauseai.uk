@@ -1,7 +1,6 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
-import { staffVocabulary } from "@/lib/staff-vocabulary";
 import type { StaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { action } from "@/tests/browser/staff";
 import AccountFacts from "./AccountFacts";
@@ -61,7 +60,7 @@ describe("AccountFacts", () => {
     });
     await userEvent.click(page.getByRole("button", { name: copy.remove }));
     expect(remove.sent).toHaveLength(0);
-    await userEvent.click(page.getByRole("button", { name: staffVocabulary.deleteIt }));
+    await userEvent.click(page.getByRole("button", { name: accountsCopy.account.removeAgain }));
     await vi.waitFor(() => expect(remove.sent).toEqual([{ email: "alex@pauseai.uk" }]));
   });
 });

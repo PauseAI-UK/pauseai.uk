@@ -1956,7 +1956,7 @@ or a call to a number. The topics:
 - **Newsletter**, PauseAI UK Updates: a yes on one of our forms, by each
   way its form's row says a yes covers ("Form entries", above). That's a
   box ticked, for email, and for texts on the march's, which says "by
-  email, text and phone"; a paper sign-up, where writing an address or a
+  email and text"; a paper sign-up, where writing an address or a
   number down is joining; a letter on pauseai.info's earlier form before it
   had a consent box (23 September 2026), for email; a WhatsApp member's
   number, for texts, unless a stop of newsletter texts is in force, however

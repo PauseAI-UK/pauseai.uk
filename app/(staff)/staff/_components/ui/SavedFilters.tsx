@@ -235,6 +235,7 @@ function SavedRow({
             value={String(row.id)}
             fields={{ list, back }}
             label={copy.deleteForEveryone}
+            again={copy.deleteForEveryoneAgain}
             menuItem
             action={actions.remove}
             says={{}}

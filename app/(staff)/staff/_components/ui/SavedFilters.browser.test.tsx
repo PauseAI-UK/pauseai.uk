@@ -227,7 +227,7 @@ describe("SavedFilters' list", () => {
 
     // The first press only asks: nothing's sent, and it asks no more once the focus has gone.
     await page.getByRole("button", { name: copy.deleteForEveryone }).click();
-    const again = page.getByRole("button", { name: staffVocabulary.deleteIt });
+    const again = page.getByRole("button", { name: staffVocabulary.filters.saved.deleteForEveryoneAgain });
     await expect.element(again).toHaveFocus();
     expect(did.remove).not.toHaveBeenCalled();
     (again.element() as HTMLElement).blur();
@@ -235,7 +235,7 @@ describe("SavedFilters' list", () => {
     expect(did.remove).not.toHaveBeenCalled();
 
     await page.getByRole("button", { name: copy.deleteForEveryone }).click();
-    await page.getByRole("button", { name: staffVocabulary.deleteIt }).click();
+    await page.getByRole("button", { name: staffVocabulary.filters.saved.deleteForEveryoneAgain }).click();
     await expect.poll(() => (did.remove as ReturnType<typeof vi.fn>).mock.calls.length).toBe(1);
     const removed = (did.remove as ReturnType<typeof vi.fn>).mock.calls[0][0] as FormData;
     expect(removed.get("id")).toBe("2");

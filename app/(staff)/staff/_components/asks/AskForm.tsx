@@ -141,6 +141,7 @@ export default function AskForm({
                   name="slug"
                   value={ask.slug}
                   label={copy.delete}
+                  again={copy.deleteAgain}
                   action={remove}
                   says={copy.refusals}
                   atTop={AT_TOP}

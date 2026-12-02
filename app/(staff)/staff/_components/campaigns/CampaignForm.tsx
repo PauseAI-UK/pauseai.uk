@@ -106,7 +106,14 @@ export default function CampaignForm({
             {copy.save}
           </Button>
           {campaign?.deletable && (
-            <DeleteTwice name="slug" value={campaign.slug} label={copy.delete} action={remove} says={copy.refusals} />
+            <DeleteTwice
+              name="slug"
+              value={campaign.slug}
+              label={copy.delete}
+              again={copy.deleteAgain}
+              action={remove}
+              says={copy.refusals}
+            />
           )}
         </Actions>
         {campaign && !campaign.deletable && <Hint>{copy.notDeletable}</Hint>}

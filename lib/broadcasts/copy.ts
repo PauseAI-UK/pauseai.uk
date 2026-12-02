@@ -191,6 +191,8 @@ export const broadcastsCopy = {
     discardTemplate: "Discard",
     copyName: (name: string, n: number) => `${name} (${n})`,
     deleteTemplate: "Delete template",
+    // After Delete template's first press, asking for a second, in few words, beside the template's other buttons.
+    deleteTemplateAgain: "⁂ Delete the template?",
     deleteRefused: {
       used: "Another broadcast has used this template since, so it wasn't deleted.",
       gone: "This template has already been deleted.",

@@ -5,7 +5,6 @@ import { addStaffAccount, logIn, staffEmail } from "./login-steps";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import { FIXTURE_GOOGLE_ACCOUNT_COOKIE } from "@/lib/accounts/session";
 import { openBubble, reload, saved } from "./settle";
-import { staffVocabulary } from "@/lib/staff-vocabulary";
 import type { Section } from "./report/frames";
 import { accountsCopy } from "@/app/(staff)/staff/_components/accounts/copy";
 import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
@@ -179,7 +178,7 @@ test("Staff accounts", async ({ page, flowDatabase }, testInfo) => {
   story(
     "Confirmed, the colleague is gone from Staff accounts. A note says they can still log in with basic permissions, unless their Gmail is disabled too.",
   );
-  await account.getByRole("button", { name: staffVocabulary.deleteIt }).click();
+  await account.getByRole("button", { name: accountsCopy.account.removeAgain }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(accountsCopy.accounts.title);
   await expect(page.getByRole("row").filter({ hasText: colleague })).toHaveCount(0);
   await expect(page.getByRole("status")).toContainText(accountsCopy.accounts.removeNote);

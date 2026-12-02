@@ -80,7 +80,7 @@ describe("CampaignForm", () => {
       ask: "",
     });
     await page.getByRole("button", { name: copy.delete }).click();
-    await page.getByRole("button", { name: staffVocabulary.deleteIt }).click();
+    await page.getByRole("button", { name: campaignsCopy.campaignForm.deleteAgain }).click();
     await vi.waitFor(() => expect(remove).toHaveBeenCalled());
     expect(remove.mock.calls[0][0].get("slug")).toBe(exampleNewCampaign.slug);
   });

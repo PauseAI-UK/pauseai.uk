@@ -42,6 +42,13 @@ export const dashboardCopy = {
         days === 7
           ? `Bars of ${what} by source, week by week over the last ${points} weeks`
           : `Bars of ${what} by source, ${days} days at a time over the last ${days * points} days`,
+      // The chart's parts that add several sources together, in its legend
+      // and when a bar is pointed at; the others are named as their source is.
+      sourceGroups: {
+        letters: "⁂ Letters to MPs",
+        marches: "⁂ March sign-ups",
+        whatsapp: "⁂ WhatsApp",
+      },
       // A point's label: the window it counts, by the day it begins.
       seriesPoint: (days: number, from: string, n: number) =>
         days === 7 ? `Week beginning ${from}: ${n}` : `${days} days beginning ${from}: ${n}`,

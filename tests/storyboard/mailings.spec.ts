@@ -358,10 +358,10 @@ test("Changing and deleting a draft", async ({ page, request, flowDatabase }) =>
   story("Delete draft asks to be pressed again.");
 
   await page.getByRole("button", { name: copy.deleteDraft }).click();
-  await expect(page.getByRole("button", { name: staffVocabulary.deleteIt })).toBeFocused();
+  await expect(page.getByRole("button", { name: copy.deleteDraftAgain })).toBeFocused();
   await frame(page, "Delete draft, pressed once", { window: true });
   story("Pressed again, the draft is deleted, and gone from the mailings page.");
-  await page.getByRole("button", { name: staffVocabulary.deleteIt }).click();
+  await page.getByRole("button", { name: copy.deleteDraftAgain }).click();
   await expect(page).toHaveURL(`${BASE}/staff/mailings`);
   await expect(page.getByRole("link", { name: "Lords only" })).toHaveCount(0);
   await frame(page, "The mailings page");
@@ -1153,7 +1153,7 @@ test("A draft a colleague schedules meanwhile", async ({ page, request, flowData
   );
   scheduleElsewhere(flowDatabase, await copyIt([sent, reminder]));
   await page.getByRole("button", { name: copy.deleteDraft }).click();
-  await page.getByRole("button", { name: staffVocabulary.deleteIt }).click();
+  await page.getByRole("button", { name: copy.deleteDraftAgain }).click();
   await expect(saidAtTop(page, refusals.deleteDraft["not-draft"])).toBeVisible();
   await expect(page.getByRole("button", { name: copy.unschedule })).toBeVisible();
   await frame(page, "Not deleted, said at the top");

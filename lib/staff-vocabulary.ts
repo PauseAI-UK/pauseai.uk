@@ -29,9 +29,7 @@ export const staffVocabulary = {
   breadcrumb: "Where this page is",
   // Under a form's title: the identifier it gives the thing, in its address, then the identifier (Identified).
   identifier: "Identifier: ",
-  // Any Delete pressed twice (DeleteTwice), after its first press, asking for a second.
-  deleteIt: "Press again to delete it",
-  // The same, short, where there's little room (a note's buttons).
+  // Discard, pressed twice (PressTwice), after its first press, asking for a second, in few words.
   deleteItShort: "Confirm?",
   // Any form (ResultForm), when what it sent never arrived, or the server threw.
   notDone: "That didn’t work. Try again.",
@@ -101,6 +99,8 @@ export const staffVocabulary = {
       rowMenu: (name: string) => `More for ${name}`,
       rename: "Rename",
       deleteForEveryone: "Delete for all",
+      // After Delete for all's first press, asking for a second.
+      deleteForEveryoneAgain: "⁂ Press again to delete it for everyone",
       // Over the list, when a saved filter names something that has gone.
       gone: (what: string) => `Part of this saved filter no longer exists: “${what}”. It has been left out.`,
       // Why a saved filter's form was refused.

@@ -190,7 +190,7 @@ test("Renaming and deleting a saved filter", async ({ page, request, flowDatabas
   await page.getByRole("button", { name: copy.deleteForEveryone }).click();
   await frame(page, "Asking again");
   const deleting = await lockTable(flowDatabase, "saved_filters");
-  const deleteIt = page.getByRole("button", { name: staffVocabulary.deleteIt });
+  const deleteIt = page.getByRole("button", { name: staffVocabulary.filters.saved.deleteForEveryoneAgain });
   await deleteIt.click();
   await expect(deleteIt).toHaveAttribute("aria-busy", "true");
   await frame(page, "Deleting, the menu still up", { window: true });

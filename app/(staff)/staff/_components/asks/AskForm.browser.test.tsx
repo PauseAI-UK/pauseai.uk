@@ -90,7 +90,7 @@ describe("AskForm", () => {
     await page.getByRole("button", { name: copy.save }).click();
     await expect.element(page.getByRole("alert")).toHaveTextContent(copy.refusals["kind-in-use"]);
     await page.getByRole("button", { name: copy.delete }).click();
-    await page.getByRole("button", { name: staffVocabulary.deleteIt }).click();
+    await page.getByRole("button", { name: asksCopy.asks.deleteAgain }).click();
     await expect.element(page.getByText(copy.refusals["in-use"])).toBeVisible();
     // Gone, it's said at the top of the page (RefusalPlace), not here.
     save.mockResolvedValueOnce({ ok: false, reason: "gone" });
@@ -105,7 +105,7 @@ describe("AskForm", () => {
     await expect.element(page.getByText("winter-reception-dec-2026", { exact: true })).toBeVisible();
     await expect.element(field(copy.byKind.event.title)).toHaveValue("Winter reception");
     await page.getByRole("button", { name: copy.delete }).click();
-    await page.getByRole("button", { name: staffVocabulary.deleteIt }).click();
+    await page.getByRole("button", { name: asksCopy.asks.deleteAgain }).click();
     await expect.poll(() => remove.mock.calls.length).toBe(1);
     expect(remove.mock.calls[0][0].get("slug")).toBe("winter-reception-dec-2026");
   });

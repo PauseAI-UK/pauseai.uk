@@ -28,8 +28,11 @@
   border-color: var(--danger);
 }
 
+/* A control that can't be used: the page's colour showing through, a paler border and grey words, so it stands apart from one that's only empty. */
 .control:disabled {
-  opacity: 0.6;
+  border-color: var(--border);
+  background: transparent;
+  color: var(--text-secondary);
   cursor: not-allowed;
 }
 
@@ -87,9 +90,15 @@
   outline-offset: var(--focus-offset);
 }
 
+/* A box that can't be ticked, as a disabled control looks; ticked, it keeps its colour, so what's chosen still shows. */
 .boxed:has(:disabled) {
+  background: transparent;
+  color: var(--text-secondary);
   cursor: not-allowed;
-  opacity: 0.6;
+}
+
+.boxed:has(:disabled:checked) {
+  background: var(--peach);
 }
 
 /* Centred on the first line of the label's words, however many lines they
@@ -164,7 +173,17 @@
   flex: none;
 }
 
+/*
+ * A choice that can't be made: the page's colour showing through, a paler
+ * border and grey words, so it stands apart from one that's only not
+ * chosen. The one chosen keeps its accent border, so what's chosen still shows.
+ */
 .segment:disabled {
-  opacity: 0.6;
+  background: transparent;
+  color: var(--text-secondary);
   cursor: not-allowed;
+}
+
+.segment:disabled:not([aria-checked="true"], [aria-pressed="true"], [aria-current]) {
+  border-color: var(--border);
 }

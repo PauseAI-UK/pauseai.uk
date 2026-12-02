@@ -40,7 +40,14 @@ export default function AccountFacts({
         </li>
         {account.gmailConnectedAt && <li>{copy.gmail(staffDate(account.gmailConnectedAt))}</li>}
       </ul>
-      <DeleteTwice name="email" value={account.email} label={copy.remove} action={remove} says={{}} />
+      <DeleteTwice
+        name="email"
+        value={account.email}
+        label={copy.remove}
+        again={copy.removeAgain}
+        action={remove}
+        says={{}}
+      />
     </Card>
   );
 }
