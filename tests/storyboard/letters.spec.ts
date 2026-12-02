@@ -237,9 +237,11 @@ test("A letter bounces", async ({ page, request, flowDatabase }) => {
   );
   await bounceLetter(request, flowDatabase, letterId, BOUNCY_ADDRESS);
 
-  const alert = newestEmail((email) => email.Subject === emailCopy.addressBlocked.title(bouncy.name));
+  // Sent to this flow's own staff member: other flows bounce letters to the same MP, into the same outbox.
+  const alert = newestEmail(
+    (email) => sentTo(email, staffEmail()) && email.Subject === emailCopy.addressBlocked.title(bouncy.name),
+  );
   expect(alert?.TextBody).toContain(`${BASE}/staff/politicians/`);
-  expect(sentTo(alert!, staffEmail())).toBe(true);
   expect(sentTo(alert!, ADMIN)).toBe(true);
   await emailFrame(page, alert!, "The email staff get, copied to the campaign's watcher");
   story(
