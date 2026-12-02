@@ -121,6 +121,20 @@ describe("findEvents", () => {
     expect(ids(future({ tag: ["Oxford", "Big"] }))).toEqual(["c", "a"]);
     expect(ids(future({ place: ["online"] }))).toEqual(["b"]);
     expect(ids(future({ place: ["London", "Oxford"] }))).toEqual(["c", "a"]);
+    // A local group's tag is a place too, as the Place column says it.
+    const inGroup = event("g", { city: "Bristol", tags: ["West of England", "Big events"] });
+    expect(findEvents([inGroup], future({ place: ["West of England"] }), NOW).events).toEqual([inGroup]);
+    expect(findEvents([inGroup], future({ place: ["Big events"] }), NOW).events).toEqual([]);
+    // Its marks on Luma: who can see it but the public, and whether its guests need approval.
+    const membersOnly = event("m", { visibility: "members-only" });
+    const approved = event("p", { requireApproval: true });
+    const open = event("o");
+    const marked = [membersOnly, approved, open];
+    expect(findEvents(marked, future({ mark: ["members-only", "approval"] }), NOW).events).toEqual([
+      membersOnly,
+      approved,
+    ]);
+    expect(findEvents(marked, future({ not: { mark: ["approval"] } }), NOW).events).toEqual([membersOnly, open]);
     // One in person whose address Luma doesn't have is in no place, not Online.
     const noAddress = event("e", { city: null, locationType: "offline", tags: ["Oxford"] });
     expect(findEvents([noAddress], future({ place: ["online"] }), NOW).events).toEqual([]);

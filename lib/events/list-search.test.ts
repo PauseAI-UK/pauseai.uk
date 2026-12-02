@@ -8,7 +8,7 @@ describe("eventsSearch", () => {
     owner: [],
     tag: [],
     place: [],
-    removed: "",
+    mark: [],
     held: "",
     group: "",
     sort: "",
@@ -41,8 +41,8 @@ describe("eventsSearch", () => {
       sort: { key: "start", dir: "desc" },
     });
     expect(eventsSearch({ when: "someday" }).filter.tab).toBe("future");
-    // Only "yes" finds those taken off Luma.
-    expect(eventsSearch({ removed: "no" }).filter.removed).toBe(false);
+    // Only the mark "removed" finds those taken off Luma; a mark it doesn't know finds nothing more.
+    expect(eventsSearch({ mark: "no" }).filter).toMatchObject({ removed: false, mark: undefined });
   });
 
   it("groups by owner or by tag, on either tab, from group or else view, and not by anything else", () => {
@@ -60,7 +60,7 @@ describe("eventsSearch", () => {
       owner: ["none", "!jo@pauseai.uk"],
       tag: "London",
       place: ["!online"],
-      removed: "yes",
+      mark: ["removed", "private", "!approval", "!removed"],
       sort: "going",
       dir: "asc",
       page: "2",
@@ -72,11 +72,17 @@ describe("eventsSearch", () => {
       owner: ["none"],
       tag: ["London"],
       place: undefined,
+      // Taken off Luma chooses which list it is, not a mark to find or leave out.
+      mark: ["private"],
       removed: true,
-      not: { owner: ["jo@pauseai.uk"], place: ["online"] },
+      not: { owner: ["jo@pauseai.uk"], place: ["online"], mark: ["approval"] },
       sort: { key: "going", dir: "asc" },
       page: 2,
     });
+  });
+
+  it("finds only those taken off Luma, with no other mark to find", () => {
+    expect(eventsSearch({ mark: "removed" }).filter).toMatchObject({ removed: true, mark: undefined, not: undefined });
   });
 });
 

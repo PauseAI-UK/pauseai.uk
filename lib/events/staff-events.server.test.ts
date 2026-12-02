@@ -140,7 +140,7 @@ describeWithDatabase("staff events", () => {
         hosts: [],
       },
     ]);
-    expect((await eventsPage(eventsSearch({ removed: "yes" }).filter, false)).events).toEqual([
+    expect((await eventsPage(eventsSearch({ mark: "removed" }).filter, false)).events).toEqual([
       expect.objectContaining({ id: "evt-later", city: null, removed: true, going: 0 }),
     ]);
     const past = await eventsPage(eventsSearch({ when: "past" }).filter, false);

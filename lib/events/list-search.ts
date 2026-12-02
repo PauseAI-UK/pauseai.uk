@@ -6,7 +6,7 @@ import { among, anyAndNone, firstOf, notOf, pageNumber, type ParamValue } from "
 import { defineStaffList, type SearchOf } from "@/lib/staff-lists";
 import { parseSort } from "@/lib/staff-sort";
 import { listWindow } from "@/lib/time-windows";
-import { EVENT_GROUPINGS, EVENT_SORTS, type EventFilter } from "./list-terms";
+import { EVENT_GROUPINGS, EVENT_MARKS, EVENT_SORTS, type EventFilter, type EventMark } from "./list-terms";
 
 /** The events list. Its sorts are each tab's (EVENT_SORTS in ./list-terms.ts). */
 export const EVENTS_LIST = defineStaffList({
@@ -20,10 +20,10 @@ export const EVENTS_LIST = defineStaffList({
     /** Staff emails, or NO_OWNER. */
     owner: "many",
     tag: "many",
-    /** Cities, or ONLINE. */
+    /** Cities, local groups' tags, or ONLINE. */
     place: "many",
-    /** "yes" for only those taken off Luma; blank leaves them out. */
-    removed: "one",
+    /** EVENT_MARKS: "removed" for only those taken off Luma, which are left out otherwise. */
+    mark: "many",
     /** Those held in the last so many days. */
     held: "one",
     /** "owner" or "tag", for what's found in lists by it; blank for a table. */
@@ -34,7 +34,7 @@ export const EVENTS_LIST = defineStaffList({
     /** The saved filter loaded, by ID. */
     saved: "one",
   },
-  choosing: ["q", "owner", "tag", "place", "removed", "held"],
+  choosing: ["q", "owner", "tag", "place", "mark", "held"],
   kept: ["when", "group"],
 });
 
@@ -54,15 +54,25 @@ export function eventsSearch(params: Partial<Record<string, ParamValue>>): Event
   const [owners, notOwners] = anyAndNone(search.owner, (values) => values);
   const [tags, notTags] = anyAndNone(search.tag, (values) => values);
   const [places, notPlaces] = anyAndNone(search.place, (values) => values);
+  // Taken off Luma is a mark only to choose: it finds those the list leaves out otherwise.
+  const [marks, notMarks] = anyAndNone(search.mark, (values) => among(values, EVENT_MARKS));
+  const onLuma = (chosen?: EventMark[]) => chosen?.filter((mark) => mark !== "removed");
+  const shown = onLuma(marks);
   const filter: EventFilter = {
     tab,
     search: search.q.trim() || undefined,
     owner: owners,
     tag: tags,
     place: places,
-    removed: search.removed === "yes",
+    mark: shown?.length ? (shown as Exclude<EventMark, "removed">[]) : undefined,
+    removed: Boolean(marks?.includes("removed")),
     heldDays: listWindow(search.held),
-    not: notOf({ owner: notOwners, tag: notTags, place: notPlaces }),
+    not: notOf({
+      owner: notOwners,
+      tag: notTags,
+      place: notPlaces,
+      mark: onLuma(notMarks) as Exclude<EventMark, "removed">[] | undefined,
+    }),
     group,
     sort: parseSort(EVENT_SORTS[tab], "start", search.sort, search.dir),
     page: pageNumber(search.page),

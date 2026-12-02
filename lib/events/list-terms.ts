@@ -28,8 +28,16 @@ export const NO_OWNER = "none";
 /** The Place filter's choice for events online, which have no city. */
 export const ONLINE = "online";
 
+/**
+ * The marks the On Luma filter finds, as they're beside an event's name
+ * (EventMarks): taken off Luma, seen only by members or by invitation, and
+ * its guests needing approval.
+ */
+export const EVENT_MARKS = ["removed", "members-only", "private", "approval"] as const;
+export type EventMark = (typeof EVENT_MARKS)[number];
+
 /** The filters of the events list that repeat, which can leave out as well as find. */
-export type NegatableEventFilter = "owner" | "tag" | "place";
+export type NegatableEventFilter = "owner" | "tag" | "place" | "mark";
 
 /** Which events the list shows. A filter that repeats finds those with any of its values. */
 export type EventFilter = {
@@ -40,8 +48,10 @@ export type EventFilter = {
   owner?: string[];
   /** Luma tags. */
   tag?: string[];
-  /** Cities, or ONLINE. */
+  /** Cities, local groups' tags, or ONLINE. */
   place?: string[];
+  /** Those with any of these marks but taken off Luma, which is `removed`. */
+  mark?: Exclude<EventMark, "removed">[];
   /** Only those taken off Luma, or, by default, only those still on it. */
   removed: boolean;
   /** Only those that started in the last so many days. */

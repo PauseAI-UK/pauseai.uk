@@ -39,15 +39,16 @@ export const eventsCopy = {
     // The table's headings; the owner's and Google Doc's are `owner` and `doc` below. Place is where it is, from its city and its Luma tags. Going is how many registered
     // and were approved. Hosts are its hosts on Luma, for staff who see supporters.
     columns: { when: "When", name: "Event", place: "Place", going: "Going", hosts: "Hosts" },
-    // The list's search box, and its filters but Owner's: each Luma tag; each city, and Online; and taken off Luma
-    // (`removed`), which finds only those, as they're left out otherwise.
+    // The list's search box, and its filters but Owner's: each Luma tag but local groups'; each city and local group,
+    // and Online; and On Luma, the marks beside an event's name, taken off Luma among them, which finds only those,
+    // as they're left out otherwise.
     filters: {
       // When it was held: the last so many days.
       held: "Held",
       search: "Name, host or email",
       tag: "Tag",
       place: "Place",
-      removed: { yes: "Yes" } as Record<string, string>,
+      mark: "⁂ On Luma",
     },
     // Where an event online is, in the Place column and filter.
     online: "Online",
