@@ -39,7 +39,7 @@ export function YourNotificationsExample() {
   );
 }
 
-/** The same person's, as an admin sees it: every category, All off for technical, whether it's emailed said. Save logged. */
+/** The same person's, as an admin sees it: every category, All and Email off for technical. Save logged. */
 export function TheirNotificationsExample() {
   return (
     <Logged>
@@ -51,7 +51,7 @@ export function TheirNotificationsExample() {
             others={OTHERS}
             notEmailed={["waiting-room", "broadcasts"]}
             of="alex@pauseai.uk"
-            save={loggedDone(log, "setDealsWith")}
+            save={loggedDone(log, "setNotificationsNow")}
           />
         </Grid>
       )}

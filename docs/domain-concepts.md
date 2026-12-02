@@ -2668,7 +2668,8 @@ supporter's letter, it's theirs who are on All for campaigns, and the
 campaign's watchers'.
 
 **Who's emailed.** Each person ticks, for each category, whether it's
-emailed to them; unticked is a row in `not_emailed`. A notification is
+emailed to them, and an admin can on their page; unticked is a row in
+`not_emailed`. A notification is
 emailed, in one email to them all, to each of the staff it's for who can
 open its page, through a category they left ticked (`EMAIL_TO` in
 `lib/email/notify.server.ts`). It's someone's through the category of

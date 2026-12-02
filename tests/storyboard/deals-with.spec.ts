@@ -46,6 +46,7 @@ function card(page: Page) {
     choose: (category: string, choice: string) =>
       notifications.getByRole("radiogroup", { name: copy.label(category) }).getByRole("radio", { name: choice }),
     email: (category: string) => notifications.getByRole("checkbox", { name: copy.emailLabel(category) }),
+    emailFor: (category: string) => notifications.getByRole("checkbox", { name: copy.emailLabelFor(category) }),
     save: notifications.getByRole("button", { name: accountsCopy.accounts.save }),
   };
 }
@@ -105,15 +106,18 @@ test("An admin sets who's notified about what", async ({ page, flowDatabase }) =
   await expect(samuel).toContainText(categories.press);
   await frame(page, "Staff accounts");
 
-  story("They open Samuel's page, and choose All for Events for him too.");
+  story("They open Samuel's page, choose All for Events for him too, and untick Email for Press.");
   await samuel.getByRole("link", { name: "samuel.whitlock@pauseai.uk" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("samuel.whitlock@pauseai.uk");
   const notifications = card(page);
   await frame(page, "Samuel's page");
   await notifications.choose(categories.events, copy.choices.all).click();
+  await notifications.emailFor(categories.press).uncheck();
   await notifications.save.click();
   await expect(notifications.save).toBeDisabled();
-  await frame(page, "Samuel on All for Events");
+  await reload(page);
+  await expect(card(page).emailFor(categories.press)).not.toBeChecked();
+  await frame(page, "Samuel on All for Events, Press not emailed");
 
   story(
     "Back on the list, they open Jo's page and untick her supporters permission. She couldn't open the pages of broadcasts or the waiting room any more, so she's taken off All for them; the admin is still on All for both.",

@@ -77,8 +77,7 @@ function PartName({ category }: { category: NotificationCategory }) {
  *
  * On your own page (no `of`), its rows are the categories your permissions
  * allow. On a staff member's page, for an admin, every category has a row,
- * All off for those their permissions don't allow;
- * whether it's emailed is said, not chosen, as that's theirs to choose; and
+ * All and the email tick off for those their permissions don't allow, and
  * the form sends their address as "email".
  */
 export default function NotificationsCard(props: Props) {
@@ -103,7 +102,7 @@ function Choices({ allowed, dealsWith, others, notEmailed, of, save }: Props) {
   const send = (form: FormData) => {
     for (const category of all) form.set(`category:${category}`, "on");
     if (of) form.set("email", of);
-    else for (const category of categories.filter((one) => !quiet.includes(one))) form.set(`email:${category}`, "on");
+    for (const category of allowed.filter((one) => !quiet.includes(one))) form.set(`email:${category}`, "on");
     return save(form);
   };
   const whoElse = (category: NotificationCategory) =>
@@ -157,23 +156,16 @@ function Choices({ allowed, dealsWith, others, notEmailed, of, save }: Props) {
                     <Muted>{whoElse(category)}</Muted>
                   </td>
                   <td className={styles.email}>
-                    {of ? (
-                      quiet.includes(category) ? (
-                        copy.notEmailed
-                      ) : (
-                        copy.emailed
-                      )
-                    ) : (
-                      <Checkbox
-                        checked={!quiet.includes(category)}
-                        onChange={(on) => setQuiet(toggled(quiet, category, !on))}
-                      >
-                        <span className={styles.hidden}>{copy.emailLabel(name)}</span>
-                        <span className={styles.narrow} aria-hidden>
-                          {copy.columns.email}
-                        </span>
-                      </Checkbox>
-                    )}
+                    <Checkbox
+                      checked={!quiet.includes(category)}
+                      disabled={!allowed.includes(category)}
+                      onChange={(on) => setQuiet(toggled(quiet, category, !on))}
+                    >
+                      <span className={styles.hidden}>{of ? copy.emailLabelFor(name) : copy.emailLabel(name)}</span>
+                      <span className={styles.narrow} aria-hidden>
+                        {copy.columns.email}
+                      </span>
+                    </Checkbox>
                   </td>
                 </tr>
               );

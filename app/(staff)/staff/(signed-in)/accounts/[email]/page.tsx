@@ -9,7 +9,7 @@ import {
   endStaffSessionsNow,
   removeStaffAccountNow,
   saveStaffAccountNow,
-  setDealsWithNow,
+  setNotificationsNow,
 } from "../../../_components/accounts/actions";
 import AccountFacts from "../../../_components/accounts/AccountFacts";
 import AccountHead from "../../../_components/accounts/AccountHead";
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
  * A staff member's page, for admins, from the accounts page: their
  * address, and under it their name, if they've one, and when they were last
  * seen; then what they're notified
- * about, for the admin to change, and what's emailed to them; and beside
+ * about, and what's emailed to them, for the admin to change; and beside
  * that their permissions, where they're logged in, with the way to log them
  * out of it all, and their account, with Remove.
  */
@@ -47,7 +47,7 @@ export default async function AccountPage({ params, searchParams }: Params) {
       <AccountHead account={account} />
       <AccountsNotice notice={accountsSearch(await searchParams).notice} />
       <Grid>
-        <NotificationsCard {...choices} of={account.email} save={setDealsWithNow} />
+        <NotificationsCard {...choices} of={account.email} save={setNotificationsNow} />
         <Column span={2}>
           <AccountPermissions email={account.email} permissions={account.permissions} save={saveStaffAccountNow} />
           <StaffSessions sessions={sessions} of={{ email: account.email, end: endStaffSessionsNow }} />

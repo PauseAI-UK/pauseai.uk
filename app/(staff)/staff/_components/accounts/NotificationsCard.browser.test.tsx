@@ -87,7 +87,7 @@ describe("NotificationsCard", () => {
     );
   });
 
-  it("shows an admin every category of a staff member's, All off where their permissions don't allow it, and whether it's emailed in words", async () => {
+  it("shows an admin every category of a staff member's, All and Email off where their permissions don't allow it, and saves both", async () => {
     await page.viewport(1280, 800);
     const save = action();
     await render(
@@ -104,13 +104,28 @@ describe("NotificationsCard", () => {
     expect(page.getByRole("radiogroup").all()).toHaveLength(7);
     await expect.element(choice("technical", copy.choices.all)).toBeDisabled();
     await expect.element(choice("events", copy.choices.all)).toBeEnabled();
-    expect(page.getByRole("checkbox").all()).toHaveLength(0);
-    expect(cells("mailings")[3]).toBe(copy.notEmailed);
-    expect(cells("press")[3]).toBe(copy.emailed);
+    const emailed = (category: NotificationCategory) =>
+      page.getByRole("checkbox", { name: copy.emailLabelFor(names[category]) });
+    expect(page.getByRole("checkbox").all()).toHaveLength(7);
+    await expect.element(emailed("mailings")).not.toBeChecked();
+    await expect.element(emailed("press")).toBeChecked();
+    await expect.element(emailed("technical")).toBeDisabled();
+    await expect.element(emailed("press")).toBeEnabled();
     await choice("events", copy.choices.all).click();
+    await emailed("mailings").click();
+    await emailed("press").click();
     await saveButton().click();
+    // Email is sent for the categories their permissions allow, ticked.
     await vi.waitFor(() =>
-      expect(save.sent).toEqual([{ "category:mailings": "on", "category:events": "on", email: "jo@pauseai.uk" }]),
+      expect(save.sent).toEqual([
+        {
+          "category:mailings": "on",
+          "category:events": "on",
+          email: "jo@pauseai.uk",
+          "email:mailings": "on",
+          "email:events": "on",
+        },
+      ]),
     );
   });
 

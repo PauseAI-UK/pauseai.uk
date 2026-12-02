@@ -9,8 +9,8 @@ import { canDealWith, categoriesFor } from "./deals-with";
 // on Your account, and who asked not to be emailed about each
 // (not_emailed). Every notification in a category someone deals with is
 // theirs (lib/email/notify.server.ts). A person, or an admin, sets what they
-// deal with, logged as a permission is; only the person sets whether
-// they're emailed. Someone always deals with each category: a change that
+// deal with, logged as a permission is, and whether they're emailed about
+// each. Someone always deals with each category: a change that
 // would leave one with nobody, by what someone deals with, their
 // permissions or their account's removal, is refused (leavesNobody).
 
@@ -77,9 +77,11 @@ async function replace(
 
 /**
  * Sets what `email` deals with to exactly `categories`, as `by`, logging
- * the change. Says "gone" for an account removed since the page loaded,
- * and "last" for a change that would leave a category with nobody dealing
- * with it, which it doesn't make.
+ * the change, and, given `emailed`, which of the categories their
+ * permissions allow they're emailed about: those, and not the rest. Says
+ * "gone" for an account removed since the page loaded, and "last" for a
+ * change that would leave a category with nobody dealing with it, which it
+ * doesn't make, nor the change to what's emailed.
  * Throws on a category their permissions don't let them deal with, as the
  * form offers none.
  */
@@ -87,6 +89,7 @@ export async function setDealsWith(
   email: string,
   categories: NotificationCategory[],
   by: string,
+  emailed?: NotificationCategory[],
 ): Promise<"changed" | "unchanged" | "gone" | "last"> {
   const address = email.trim().toLowerCase();
   return transaction(async (db) => {
@@ -100,6 +103,10 @@ export async function setDealsWith(
     if (refused) throw new Error(`${address} can't deal with ${refused}`);
     const to = NOTIFICATION_CATEGORIES.filter((category) => categories.includes(category));
     if (await leavesNobody(address, (category) => to.includes(category), db)) return "last";
+    if (emailed) {
+      const quiet = categoriesFor(account.permissions).filter((category) => !emailed.includes(category));
+      await replaceNotEmailed(address, quiet, db);
+    }
     const from = await dealsWithOf(address, db);
     if (from.join() === to.join()) return "unchanged";
     await replace(address, from, to, by, db);
@@ -131,17 +138,19 @@ export async function notEmailedOf(email: string): Promise<NotificationCategory[
   return NOTIFICATION_CATEGORIES.filter((category) => rows.some((row) => row.category === category));
 }
 
+/** Sets the categories `address` isn't emailed about to exactly `categories`, in `db`. */
+async function replaceNotEmailed(address: string, categories: NotificationCategory[], db: Queryable): Promise<void> {
+  await query("DELETE FROM not_emailed WHERE email = $1 AND category <> ALL($2::text[])", [address, categories], db);
+  await query(
+    "INSERT INTO not_emailed (email, category) SELECT $1, unnest($2::text[]) ON CONFLICT DO NOTHING",
+    [address, categories],
+    db,
+  );
+}
+
 /** Sets the categories `email` isn't emailed about to exactly `categories`. */
 export async function setNotEmailed(email: string, categories: NotificationCategory[]): Promise<void> {
-  const address = email.toLowerCase();
-  await transaction(async (db) => {
-    await query("DELETE FROM not_emailed WHERE email = $1 AND category <> ALL($2::text[])", [address, categories], db);
-    await query(
-      "INSERT INTO not_emailed (email, category) SELECT $1, unnest($2::text[]) ON CONFLICT DO NOTHING",
-      [address, categories],
-      db,
-    );
-  });
+  await transaction((db) => replaceNotEmailed(email.toLowerCase(), categories, db));
 }
 
 /** What someone's Notifications card shows: what they deal with, who else does, and what's emailed to them. */

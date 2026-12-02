@@ -15,8 +15,7 @@ import {
 } from "@/lib/accounts/staff-accounts.server";
 import { ownEmail } from "@/lib/staff-forms";
 import { categoriesFrom, emailedFrom, permissionsFrom } from "@/lib/accounts/forms";
-import { setDealsWith, setNotEmailed } from "@/lib/accounts/deals-with.server";
-import { categoriesFor } from "@/lib/accounts/deals-with";
+import { setDealsWith } from "@/lib/accounts/deals-with.server";
 import { type FormResult, refused } from "@/lib/form-result";
 import { accountHref } from "@/lib/accounts/list-search";
 
@@ -63,34 +62,29 @@ export async function endStaffSessionsNow(form: FormData): Promise<never> {
 }
 
 /**
- * A staff member's page: sets what they're notified about all of, as the
- * admin. Refused for an account removed since the page loaded, and for a
- * change that would leave a category with nobody on All.
+ * Saves the Notifications card of `address`, as `by`: which categories
+ * they're notified about all of, and, of those their permissions allow,
+ * which are emailed to them. Refused, changing neither, for an account
+ * removed since the page loaded, and for a change that would leave a
+ * category with nobody on All.
  */
-export async function setDealsWithNow(form: FormData): Promise<FormResult<"gone" | "last">> {
-  const { email } = await requireStaff("admin");
-  const address = ownEmail(form);
-  const change = await setDealsWith(address, categoriesFrom(form), email);
+async function saveNotifications(address: string, form: FormData, by: string): Promise<FormResult<"gone" | "last">> {
+  const change = await setDealsWith(address, categoriesFrom(form), by, emailedFrom(form));
   if (change === "gone" || change === "last") return refused(change);
   revalidatePath("/staff", "layout");
   return { ok: true };
 }
 
-/**
- * Your own page: sets which categories you're notified about all of, and,
- * of those your permissions allow, which you're not emailed about. Refused,
- * changing neither, if it would leave a category with nobody on All.
- */
-export async function setMyNotifications(form: FormData): Promise<FormResult<"last">> {
-  const { email, permissions } = await requireStaff();
-  const emailed = emailedFrom(form);
-  if ((await setDealsWith(email, categoriesFrom(form), email)) === "last") return refused("last");
-  await setNotEmailed(
-    email,
-    categoriesFor(permissions).filter((category) => !emailed.includes(category)),
-  );
-  revalidatePath("/staff", "layout");
-  return { ok: true };
+/** A staff member's page: saves their Notifications card, as the admin. */
+export async function setNotificationsNow(form: FormData): Promise<FormResult<"gone" | "last">> {
+  const { email } = await requireStaff("admin");
+  return saveNotifications(ownEmail(form), form, email);
+}
+
+/** Your own page: saves your Notifications card. */
+export async function setMyNotifications(form: FormData): Promise<FormResult<"gone" | "last">> {
+  const { email } = await requireStaff();
+  return saveNotifications(email, form, email);
 }
 
 /** Disconnects your own Gmail, from your page, going back to it saying so, in place of how connecting went. */

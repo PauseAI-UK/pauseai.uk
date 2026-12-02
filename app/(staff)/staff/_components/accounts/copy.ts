@@ -35,8 +35,8 @@ export const accountsCopy = {
   notifications: {
     title: "Notifications",
     intro: "You're notified by the orange numbers in the sidebar, and by email if you choose.",
-    // On a staff member's page, for the admin looking: theirs to choose for them, but email is theirs alone.
-    introFor: "They're notified by the orange numbers in their sidebar, and by email if they choose.",
+    // On a staff member's page, for the admin looking, who chooses both for them.
+    introFor: "⁂ They're notified by the orange numbers in their sidebar, and by email for each part ticked.",
     columns: {
       category: "Part of the site",
       notified: "Notified about",
@@ -54,10 +54,9 @@ export const accountsCopy = {
     kindsHeading: (category: string) => `Notifications in ${category}`,
     // Who else gets all of a category, when nobody but them does.
     nobodyElse: "–",
-    // The tick for whether it's emailed, for a screen reader; on a staff member's page, which they chose, as words.
+    // The tick for whether it's emailed, for a screen reader: on your own page, and on a staff member's.
     emailLabel: (category: string) => `Email me about ${category}`,
-    emailed: "Yes",
-    notEmailed: "No",
+    emailLabelFor: (category: string) => `⁂ Email them about ${category}`,
   },
   // A staff member's page (/staff/accounts/<address>), for admins.
   account: {
