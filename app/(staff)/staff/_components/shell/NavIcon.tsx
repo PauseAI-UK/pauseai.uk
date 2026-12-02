@@ -45,6 +45,14 @@ const PATHS: Record<StaffPageId | "home" | "me" | "logout", ReactNode> = {
       <path d="M4 10h16M8 3v4M16 3v4" />
     </>
   ),
+  // A name badge on its clip.
+  conferences: (
+    <>
+      <rect x="5" y="7" width="14" height="13" rx="1" />
+      <path d="M9 7V4h6v3M8.5 17c.6-1.6 1.9-2.4 3.5-2.4s2.9.8 3.5 2.4" />
+      <circle cx="12" cy="12" r="1.8" />
+    </>
+  ),
   // A folded newspaper, as the press survey's job has.
   press: (
     <>

@@ -15,6 +15,7 @@ const PAGES: Record<StaffPageName, true> = {
   broadcasts: true,
   sentEmails: true,
   events: true,
+  conferences: true,
   press: true,
   supporterEmails: true,
   politicians: true,

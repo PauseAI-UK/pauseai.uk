@@ -2,16 +2,19 @@ import "server-only";
 import { query, type Queryable } from "@/lib/server/db.server";
 import type { WatchReason, Watched } from "./watchers";
 
-// Who watches a broadcast, mailing or campaign: the staff an email about it
+// Who watches a broadcast, mailing, campaign or conference: the staff an email about it
 // is copied to. Acting on one starts watching it, beside the action's audit
 // log entry.
 
 /** One staff member watching something, and why they started. */
 export type Watcher = { email: string; why: WatchReason; since: Date };
 
-/** The column `watched` is kept in, and its value. */
-const column = (watched: Watched): [string, number | string] =>
-  "mailing" in watched ? ["mailing_id", watched.mailing] : ["campaign_slug", watched.campaign];
+/** The column `watched` is kept in, its value, and the query that finds whether it's still there. */
+function column(watched: Watched): [name: string, value: number | string, there: string] {
+  if ("mailing" in watched) return ["mailing_id", watched.mailing, "SELECT 1 FROM mailings WHERE id = $1"];
+  if ("campaign" in watched) return ["campaign_slug", watched.campaign, "SELECT 1 FROM campaigns WHERE slug = $1"];
+  return ["conference_id", watched.conference, "SELECT 1 FROM conferences WHERE id = $1"];
+}
 
 /**
  * Starts `email` watching `watched` for `why`, unless they are already,
@@ -70,10 +73,8 @@ export async function watchersOfAny({
  * (`on`). Says whether it's still there to watch.
  */
 export async function changeWatching(watched: Watched, email: string, on: boolean): Promise<boolean> {
-  const [there] = await query(
-    "mailing" in watched ? "SELECT 1 FROM mailings WHERE id = $1" : "SELECT 1 FROM campaigns WHERE slug = $1",
-    [column(watched)[1]],
-  );
+  const [, value, stillThere] = column(watched);
+  const [there] = await query(stillThere, [value]);
   if (!there) return false;
   await (on ? watch(watched, email, "pressed watch") : stopWatching(watched, email));
   return true;

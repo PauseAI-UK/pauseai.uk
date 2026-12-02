@@ -1,0 +1,49 @@
+import type { Metadata } from "next";
+import { canSeeSupporters, requireStaff } from "@/lib/accounts/auth.server";
+import { eventAudience } from "@/lib/broadcasts/event-audience.server";
+import { conferencePage } from "@/lib/conferences/records.server";
+import { watchersOf } from "@/lib/email/watchers.server";
+import { found } from "@/lib/found";
+import { now } from "@/lib/now";
+import { newBroadcast } from "../../../_components/broadcasts/start-actions";
+import { BroadcastSupporters } from "../../../_components/broadcasts/BroadcastSupporters";
+import { watchConferenceNow } from "../../../_components/conferences/actions";
+import ConferenceView from "../../../_components/conferences/ConferenceView";
+import Watching from "../../../_components/email/Watching";
+import Page from "../../../_components/ui/Page";
+
+type Params = { params: Promise<{ slug: string }> };
+
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  await requireStaff();
+  return { title: found(await conferencePage((await params).slug)).name };
+}
+
+/**
+ * A conference: its nights and its events, each with how many are going,
+ * with Watch, the way to its form, and for staff who see supporters the
+ * button to email everyone going to any of its events.
+ */
+export default async function ConferencePage({ params }: Params) {
+  const staff = await requireStaff();
+  const conference = found(await conferencePage((await params).slug));
+  const [audience, watchers] = await Promise.all([
+    eventAudience(conference.events.map((event) => event.id)),
+    watchersOf({ conference: conference.id }),
+  ]);
+  return (
+    <Page kind="record" under="conferences" here={conference.name}>
+      <ConferenceView
+        conference={conference}
+        now={now()}
+        people={canSeeSupporters(staff)}
+        watch={
+          <Watching watchers={watchers} you={staff.email} name="id" value={conference.id} action={watchConferenceNow} />
+        }
+        broadcast={
+          <BroadcastSupporters search={audience.search} total={audience.total} action={newBroadcast} going="email" />
+        }
+      />
+    </Page>
+  );
+}

@@ -1378,6 +1378,48 @@ ALTER TABLE public.civicrm_updates ALTER COLUMN id ADD GENERATED ALWAYS AS IDENT
 );
 
 --
+-- Name: conference_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.conference_events (
+    conference_id bigint NOT NULL,
+    luma_event_id text NOT NULL
+);
+
+--
+-- Name: conferences; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.conferences (
+    id bigint NOT NULL,
+    slug text NOT NULL,
+    name text NOT NULL,
+    nights date[] DEFAULT '{}'::date[] NOT NULL,
+    created_by text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT conferences_created_by_check CHECK ((created_by = lower(created_by))),
+    CONSTRAINT conferences_name_check CHECK ((name <> ''::text)),
+    CONSTRAINT conferences_slug_check CHECK ((slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text))
+);
+
+--
+-- Name: conferences_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.conferences_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+--
+-- Name: conferences_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.conferences_id_seq OWNED BY public.conferences.id;
+
+--
 -- Name: forms; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -3165,7 +3207,8 @@ CREATE TABLE public.watchers (
     email text NOT NULL,
     why text NOT NULL,
     since timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT watchers_check CHECK ((num_nonnulls(mailing_id, campaign_slug) = 1)),
+    conference_id bigint,
+    CONSTRAINT watchers_check CHECK ((num_nonnulls(mailing_id, campaign_slug, conference_id) = 1)),
     CONSTRAINT watchers_email_check CHECK ((email = lower(email))),
     CONSTRAINT watchers_why_check CHECK ((why = ANY (ARRAY['created'::text, 'submitted'::text, 'scheduled'::text, 'answered'::text, 'published'::text, 'pressed watch'::text])))
 );
@@ -3274,6 +3317,12 @@ CREATE TABLE public.whatsapp_unreachable (
 --
 
 ALTER TABLE ONLY public.campaign_letters ALTER COLUMN id SET DEFAULT nextval('public.campaign_letters_id_seq'::regclass);
+
+--
+-- Name: conferences id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conferences ALTER COLUMN id SET DEFAULT nextval('public.conferences_id_seq'::regclass);
 
 --
 -- Name: notifications id; Type: DEFAULT; Schema: public; Owner: -
@@ -3511,6 +3560,27 @@ ALTER TABLE ONLY public.civicrm_updates
 
 ALTER TABLE ONLY public.civicrm_updates
     ADD CONSTRAINT civicrm_updates_pkey PRIMARY KEY (id);
+
+--
+-- Name: conference_events conference_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conference_events
+    ADD CONSTRAINT conference_events_pkey PRIMARY KEY (conference_id, luma_event_id);
+
+--
+-- Name: conferences conferences_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conferences
+    ADD CONSTRAINT conferences_pkey PRIMARY KEY (id);
+
+--
+-- Name: conferences conferences_slug_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conferences
+    ADD CONSTRAINT conferences_slug_key UNIQUE (slug);
 
 --
 -- Name: deals_with deals_with_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4178,11 +4248,11 @@ ALTER TABLE ONLY public.waiting_room
     ADD CONSTRAINT waiting_room_pkey PRIMARY KEY (id);
 
 --
--- Name: watchers watchers_mailing_id_campaign_slug_email_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: watchers watchers_watched_email_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.watchers
-    ADD CONSTRAINT watchers_mailing_id_campaign_slug_email_key UNIQUE NULLS NOT DISTINCT (mailing_id, campaign_slug, email);
+    ADD CONSTRAINT watchers_watched_email_key UNIQUE NULLS NOT DISTINCT (mailing_id, campaign_slug, conference_id, email);
 
 --
 -- Name: whatsapp_erased whatsapp_erased_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4801,6 +4871,12 @@ CREATE INDEX waiting_room_messages_person ON public.waiting_room_messages USING 
 CREATE INDEX watchers_campaign ON public.watchers USING btree (campaign_slug) WHERE (campaign_slug IS NOT NULL);
 
 --
+-- Name: watchers_conference; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX watchers_conference ON public.watchers USING btree (conference_id) WHERE (conference_id IS NOT NULL);
+
+--
 -- Name: watchers_email; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4928,6 +5004,20 @@ ALTER TABLE ONLY public.civicrm_updates
 
 ALTER TABLE ONLY public.civicrm_updates
     ADD CONSTRAINT civicrm_updates_opt_out_id_fkey FOREIGN KEY (opt_out_id) REFERENCES public.opt_outs(id) ON DELETE CASCADE;
+
+--
+-- Name: conference_events conference_events_conference_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conference_events
+    ADD CONSTRAINT conference_events_conference_id_fkey FOREIGN KEY (conference_id) REFERENCES public.conferences(id) ON DELETE CASCADE;
+
+--
+-- Name: conference_events conference_events_luma_event_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conference_events
+    ADD CONSTRAINT conference_events_luma_event_id_fkey FOREIGN KEY (luma_event_id) REFERENCES public.luma_events(id) ON DELETE CASCADE;
 
 --
 -- Name: deals_with deals_with_email_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5383,6 +5473,13 @@ ALTER TABLE ONLY public.waiting_room_messages
 
 ALTER TABLE ONLY public.watchers
     ADD CONSTRAINT watchers_campaign_slug_fkey FOREIGN KEY (campaign_slug) REFERENCES public.campaigns(slug) ON DELETE CASCADE;
+
+--
+-- Name: watchers watchers_conference_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.watchers
+    ADD CONSTRAINT watchers_conference_id_fkey FOREIGN KEY (conference_id) REFERENCES public.conferences(id) ON DELETE CASCADE;
 
 --
 -- Name: watchers watchers_email_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -

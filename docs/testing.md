@@ -1253,6 +1253,11 @@ that drives it or why nothing does.
   - the lists by tag, with an event in two lists, each with its own Edit;
   - the lists by owner without online events, on Future then Past;
   - an event earlier today staying on Future and in the lists by owner, and yesterday's on Past.
+- `conferences.spec.ts`: Conferences:
+  - the Conferences page with none, then a new conference's form: its name, the identifier it suggests, its events ticked and the nights they offer;
+  - the conference's page, with each event's guests going and waiting for approval, who's watching it, and the list with it;
+  - a conference edited, a night unticked, and a new one refused for an identifier that's taken;
+  - for staff who see supporters, the button making an event message to everyone going to any of its events.
 - `press.spec.ts`: The press survey and the staff Press page:
   - a night's search of the fake Google News, run from the job's page: the run, the email to whoever deals with press, and the finds waiting;
   - a find added to `/press`, and `/press` with it at the top;

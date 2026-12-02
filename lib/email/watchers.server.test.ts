@@ -80,6 +80,21 @@ describeWithDatabase("watchers", () => {
     expect(await changeWatching({ campaign: "gone" }, JO, true)).toBe(false);
   });
 
+  it("starts a staff member watching a conference, by the button, till it's gone", async () => {
+    await saveStaffAccount(JO, [], "test");
+    const [{ id }] = await query<{ id: number }>(
+      "INSERT INTO conferences (slug, name, created_by) VALUES ('pausecon-2027', 'PauseCon 2027', $1) RETURNING id::int AS id",
+      [JO],
+    );
+    expect(await changeWatching({ conference: id }, JO, true)).toBe(true);
+    expect(await watchersOf({ conference: id })).toEqual([
+      { email: JO, why: "pressed watch", since: expect.any(Date) },
+    ]);
+    expect(await changeWatching({ conference: id }, JO, false)).toBe(true);
+    expect(await watchersOf({ conference: id })).toEqual([]);
+    expect(await changeWatching({ conference: 99999 }, JO, true)).toBe(false);
+  });
+
   it("names everyone watching any of several mailings once each, to copy an email to", async () => {
     await saveStaffAccount(JO, [], "test");
     await saveStaffAccount(SAM, [], "test");

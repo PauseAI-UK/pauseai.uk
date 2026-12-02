@@ -35,10 +35,27 @@ describeWithDatabase("eventAudience", () => {
     await guest("usr-elsewhere", "evt-2", "approved");
     await linkSupporters();
 
-    const { search, total } = await eventAudience("evt-1");
+    const { search, total } = await eventAudience(["evt-1"]);
     expect(total).toBe(3);
     expect(search.event).toEqual(["evt-1"]);
     // Under no consent: an event message's filter has none.
     expect(search.contact).toEqual([]);
+  });
+
+  it("finds everyone going to any of several events, once each, and no one for none", async () => {
+    await guest("usr-one", "evt-1", "approved");
+    await guest("usr-two", "evt-2", "approved");
+    await query(
+      `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at)
+       VALUES ('gst-both', 'evt-2', 'usr-one', 'approved', '2026-11-01T10:00:00Z')`,
+    );
+    await guest("usr-elsewhere", "evt-3", "approved");
+    await linkSupporters();
+
+    const both = await eventAudience(["evt-1", "evt-2"]);
+    expect(both.total).toBe(2);
+    expect(both.search.event).toEqual(["evt-1", "evt-2"]);
+    // As a filter, no events would find every supporter.
+    expect(await eventAudience([])).toMatchObject({ total: 0 });
   });
 });

@@ -15,6 +15,7 @@ export type StaffPageId =
   | "waitingRoom"
   | "campaigns"
   | "events"
+  | "conferences"
   | "press"
   | "supporterEmails"
   | "politicians"
@@ -72,10 +73,11 @@ const STAFF_SECTIONS: readonly StaffSection[] = [
   },
   {
     id: "events",
-    // Our events and who owns each, and our press coverage and the press survey's finds: no one's personal
-    // details, so open to all staff.
+    // Our events and who owns each, our conferences and their events, and our press coverage and the press
+    // survey's finds: no one's personal details, so open to all staff.
     pages: [
       { id: "events", href: "/staff/events" },
+      { id: "conferences", href: "/staff/conferences", added: "2026-12-03" },
       { id: "press", href: "/staff/press", added: "2026-11-25" },
     ],
   },
