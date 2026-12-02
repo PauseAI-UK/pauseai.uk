@@ -835,11 +835,21 @@ written:
   take the page's rows before building their columns, or the columns are
   built for every row the sort reads.
 
-For either, check it before calling it done. Fill a throwaway database to
-about the size the real data will reach in a year (`scripts/fresh-database.mjs`
-with the fixtures, then `generate_series` for the bulk), and run
-`EXPLAIN (ANALYZE)` on the query as the code builds it. It should read an
-index rather than scan the whole table, and take milliseconds.
+For either, check it before calling it done, on a database filled to about
+the size the real data will reach in a year:
+
+```bash
+npm run query-costs -- --full-size lib/politicians   # the tests that run the query
+```
+
+It fills a database once (`scripts/query-costs-full-size.sql`), analysed
+as production's tables are, and runs the tests named on copies of it,
+keeping its rows, so the query is planned as the code builds it. Tests
+written for an empty database fail there, but their queries still run. It
+lists each statement over 50 ms, with its plan: each step, the rows it
+gave and its time. A query should read an index rather than scan the
+whole table, and take milliseconds. A new table that keeps growing, or a
+new kind of row a page looks up by its details, gets rows in the fill.
 
 Also look at the planner's cost on a fresh, never-analysed database, which
 is what the tests' databases are. Above a cost of 100,000
@@ -849,15 +859,15 @@ milliseconds. The dev container's Postgres has no JIT
 (`pg_jit_available()` is false), so a query too costly for CI still passes
 there, and the cost is the only warning.
 
-To see the cost of every query the tests run, including those inside a
-PL/pgSQL function, which Postgres plans separately:
-
-1. `ALTER ROLE dev SET session_preload_libraries = 'auto_explain'`, with
-   `auto_explain.log_min_duration = 0` and
-   `auto_explain.log_nested_statements = on`.
-2. Run the tests.
-3. Read the plans in Postgres's log.
-4. Reset the three settings.
+`npm run query-costs` lists every query the node tests run that's priced
+over the threshold, those inside a PL/pgSQL function too, which Postgres
+plans separately. CI runs it, and fails on any. The storyboard's pages
+run their queries on fresh databases too:
+`npm run query-costs -- --storyboard` runs the flows on a fixture server of
+its own and lists theirs. It builds into `.next`, as `npm run test:storyboard`
+does, so run one at a time in a checkout. Run it when a flow is slow or
+times out in CI and passes here, or before pushing a change to a query a
+page runs that no test does.
 
 The symptom is a test that times out in CI and passes in the dev container
 in milliseconds. The fix is a query the planner prices lower, not turning

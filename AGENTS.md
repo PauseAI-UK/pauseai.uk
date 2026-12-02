@@ -46,7 +46,7 @@ Claude Code's status line ([`statusLine`](https://code.claude.com/docs/en/status
 The branch isn't done until `npm run gate` exits 0. It takes the files changed since the branch left `origin/main`, committed or not, formats them with Prettier and checks them, and stops there if a check fails. Then it runs what CI runs (`.github/workflows/ci.yml`) in parallel, as CI's jobs do:
 
 - the types, then the storyboard: the review (below), of the flows your change can reach, so the gate's run counts as a review and a review's as the gate's;
-- `npm test`, with the coverage gate;
+- `npm test`, with the coverage gate, then the node tests again for the cost of each query they run (`npm run query-costs`);
 - the four linters, then the placeholder check, one after another;
 - the backup Worker's package.
 
@@ -62,7 +62,7 @@ It leaves out `npm run build`, which repeats the unit tests and linters, as the 
 
 What can run at once in one checkout depends on where each builds the site:
 
-- The gate, a storyboard review and `npm run test:storyboard` all build into `.next`, and each would overwrite the others' build. Run one of them at a time in a checkout. Another worktree has its own `.next`.
+- The gate, a storyboard review, `npm run test:storyboard` and `npm run query-costs -- --storyboard` all build into `.next`, and each would overwrite the others' build. Run one of them at a time in a checkout. Another worktree has its own `.next`.
 - A served branch (`npm run serve`) builds into `.next-serve`, so it runs beside any of them. Never stop it for one.
 
 CI runs the storyboard without pictures: every flow on main, and on a pull request only the flows its change can reach and the spot checks (`docs/testing.md`, "Which flows CI runs"). `npm run test:storyboard` runs every flow.

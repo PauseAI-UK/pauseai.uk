@@ -77,6 +77,8 @@ export function useTestDatabase() {
     tables = rows.map((row) => row.name).join(", ");
   }, DATABASE_HOOK);
   beforeEach(async () => {
+    // A template filled to a year's size (`npm run query-costs -- --full-size`) keeps its rows, for its queries to be planned on.
+    if (process.env.QUERY_COSTS_TEMPLATE) return;
     await query(`TRUNCATE ${tables} RESTART IDENTITY CASCADE`);
     // The mailings written here; the imported ones come with the migrations.
     await query("DELETE FROM mailings WHERE body IS NOT NULL");
