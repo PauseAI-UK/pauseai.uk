@@ -374,12 +374,14 @@ describe("EventColumns", () => {
   it("lists by tag, an event in a list for each, saying its others and who owns it, in red if no one does", async () => {
     await renderColumns("tag");
     expect(headings()).toEqual(["London7", "Oxford1", "Scotland1", "Big events1", "Online1", "No tag2"]);
-    expect(lineIn("Scotland", "Scotland organisers' call").textContent).toContain("also Online");
+    // The same line in each list: where it is, and who owns it; no other tags.
+    expect(lineIn("Scotland", "Scotland organisers' call").textContent).toContain("Online (Scotland)");
+    expect(lineIn("Scotland", "Scotland organisers' call").textContent).not.toContain("also");
     expect(lineIn("Scotland", "Scotland organisers' call").querySelector("strong")!.textContent).toBe("jo@pauseai.uk");
-    expect(lineIn("Online", "Scotland organisers' call").textContent).toContain("also Scotland");
+    expect(lineIn("Online", "Scotland organisers' call").textContent).toContain("Online (Scotland)");
     expect(lineIn("Oxford", "AI risk talk").textContent).toContain(copy.noOwner);
     expect(lineIn("Oxford", "AI risk talk").querySelector("svg")).not.toBeNull();
-    expect(lineIn("Oxford", "AI risk talk").textContent).not.toContain("also");
+    expect(lineIn("Oxford", "AI risk talk").textContent).toContain("Oxford");
     expect(list("No tag").querySelector("h2 svg")).toBeNull();
   });
 

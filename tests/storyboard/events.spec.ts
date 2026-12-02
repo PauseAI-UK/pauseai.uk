@@ -365,13 +365,15 @@ test("Events by tag", async ({ page, flowDatabase }) => {
   ]);
   await frame(page, "Every event to come, by tag");
 
-  story("The Scotland call is in both lists, each saying the other. Its Edit in Online's list opens under that line.");
+  story(
+    "The Scotland call is in both lists, saying the same in each: online, for Scotland. Its Edit in Online's list opens under that line.",
+  );
   const call = (title: string) =>
     eventList(page, new RegExp(`^${title}`))
       .getByRole("listitem")
       .filter({ hasText: "Scotland organisers' call" });
-  await expect(call("Scotland")).toContainText(copy.lists.also("Online"));
-  await expect(call("Online")).toContainText(copy.lists.also("Scotland"));
+  await expect(call("Scotland")).toContainText("Online (Scotland)");
+  await expect(call("Online")).toContainText("Online (Scotland)");
   await openBubble(call("Online").getByRole("button", { name: copy.edit }));
   await expect(call("Online").getByRole("form", { name: copy.editLabel("Scotland organisers' call") })).toBeVisible();
   await frame(page, "The Scotland call's Edit, in Online's list");

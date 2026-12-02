@@ -22,38 +22,27 @@ import StaffLink from "../ui/StaffLink";
 import StaffMember from "../ui/StaffMember";
 import { staffDate } from "@/lib/staff-time";
 import styles from "./EventColumns.module.css";
+import tableStyles from "./EventsTable.module.css";
 import { eventsCopy } from "./copy";
 
 const copy = eventsCopy.events;
 
 /**
- * What a line says beyond its list's heading. By owner: its tags, or its city,
- * or that it's online. By tag: who owns it, in red if no one does and one's
- * `needed`, and its other tags.
+ * What a line says under an event's name, whichever list it's in: where it
+ * is, then who owns it, in red if no one does and one's `needed`, except in
+ * a list by owner, whose heading says. With no tag, its place says so.
  */
-function Detail({
-  event,
-  grouping,
-  list,
-  needed,
-}: {
-  event: StaffEvent;
-  grouping: EventGrouping;
-  list: string;
-  needed: boolean;
-}) {
-  if (grouping === "owner") return <Place event={event} needed={needed} />;
-  const others = event.tags.filter((tag) => tag !== list);
+function Detail({ event, grouping, needed }: { event: StaffEvent; grouping: EventGrouping; needed: boolean }) {
   return (
     <>
-      {event.owner ? (
+      <Place event={event} needed={needed} />
+      {grouping === "owner" ? null : event.owner ? (
         <strong>
           <StaffMember email={event.owner} />
         </strong>
       ) : (
         <Missing needed={needed}>{copy.noOwner}</Missing>
       )}
-      {others.length > 0 && <span>{copy.lists.also(others.join(", "))}</span>}
     </>
   );
 }
@@ -88,8 +77,7 @@ function List({
       lead={<span className={styles.day}>{staffDate(event.startAt)}</span>}
       second={
         <span className={styles.detail}>
-          <EventMarks event={event} />
-          <Detail event={event} grouping={grouping} list={list.title} needed={needed(event)} />
+          <Detail event={event} grouping={grouping} needed={needed(event)} />
           <span>{copy.lists.going(event.going)}</span>
           {event.doc && <ExternalLink href={event.doc}>{copy.doc}</ExternalLink>}
         </span>
@@ -100,7 +88,10 @@ function List({
         </span>
       }
     >
-      <StaffLink href={eventHref(event.id)}>{event.name}</StaffLink>
+      <span className={tableStyles.inline}>
+        <StaffLink href={eventHref(event.id)}>{event.name}</StaffLink>
+        <EventMarks event={event} />
+      </span>
     </Row>
   );
   return (

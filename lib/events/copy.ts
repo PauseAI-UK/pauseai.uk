@@ -24,11 +24,10 @@ export const eventsCopy = {
       owner: "By owner",
       tag: "By tag",
     },
-    // In the lists by owner and by tag: the list of those with no tag; the other tags of an event listed under one;
-    // the fold of a list's later events; and how many are going to an event.
+    // In the lists by owner and by tag: the list of those with no tag; the fold of a list's later events; and how
+    // many are going to an event.
     lists: {
       noTag: "No tag",
-      also: (tags: string) => `also ${tags}`,
       more: (n: number) => `${n} more`,
       going: (n: number) => `${n} going`,
     },
