@@ -594,7 +594,7 @@ export const getSupporter = cache(async function getSupporter(given: number): Pr
       [id],
     ),
     query<SupporterActivity>(
-      `SELECT a.source, a.at, a.kind, a.title, c.title AS "campaignTitle", a.detail, a.href, a.status,
+      `SELECT a.source, a.at, a.kind, a.title, c.title AS "campaignTitle", a.detail, a.href, a.status, a.luma,
          e.start_at AS "eventAt", o.how, o.recorded_by AS "recordedBy", o.thread,
          -- The letter it's about: this campaign's to this MP, nearest in time, as a person may write twice.
          CASE WHEN a.kind IN ('letter', 'letter-replied') THEN (

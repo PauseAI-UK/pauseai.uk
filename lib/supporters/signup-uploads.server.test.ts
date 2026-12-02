@@ -215,14 +215,14 @@ Bad,bad,,,,,Y`,
     expect(entry).toMatchObject({ city: null, form: "paper-signup" });
     expect(entry.created_at.toISOString()).toBe("2026-10-10T12:00:00.000Z");
 
-    const [line] = await query<{ detail: string; href: string; status: string; title: string }>(
-      `SELECT a.detail, a.href, a.status, a.title FROM supporter_activity_form a
+    const [line] = await query<{ detail: string; href: string; luma: object; title: string }>(
+      `SELECT a.detail, a.href, a.luma, a.title FROM supporter_activity_form a
        JOIN form_entries f ON f.id = a.source_id WHERE f.email = 'new@example.com'`,
     );
     expect(line).toEqual({
       detail: "Camden",
       href: `/staff/supporters/import/previous/${id}`,
-      status: "added",
+      luma: [{ event: `The ${EVENT}`, status: "added" }],
       title: "paper-signup",
     });
 
@@ -258,6 +258,52 @@ Bad,bad,,,,,Y`,
     expect(again.rows[0]).toMatchObject({ pile: "done", newEntry: false });
     const later = await planOf({ ...upload, signedOn: "2026-10-11" });
     expect(later.rows[0]).toMatchObject({ pile: "going", newEntry: true });
+  });
+
+  it("registers the same forms for another event, keeping what Luma said for each, with the postcode where it's asked", async () => {
+    await event(EVENT);
+    await event("evt-social", "2099-12-01T12:00:00Z");
+    const sent: unknown[] = [];
+    server.use(
+      http.get("https://public-api.luma.com/v1/events/get", ({ request }) =>
+        HttpResponse.json(
+          new URL(request.url).searchParams.get("event_id") === "evt-social"
+            ? { require_approval: true, registration_questions: [{ id: "q-postcode", label: "Postcode" }] }
+            : {},
+        ),
+      ),
+      http.post(ADD, async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json({ skipped: [] });
+      }),
+    );
+    const upload = input("Name,Email,Postcode,Going\nJo,jo@example.com,se15,Y", {
+      eventId: EVENT,
+      eventColumn: "Going",
+    });
+    await imported(upload);
+    expect((await planOf({ ...upload, eventId: "evt-social" })).rows[0]).toMatchObject({
+      pile: "register",
+      newEntry: false,
+    });
+    await imported({ ...upload, eventId: "evt-social" });
+    expect(sent).toEqual([
+      { event_id: EVENT, guests: [{ email: "jo@example.com", name: "Jo" }] },
+      {
+        event_id: "evt-social",
+        guests: [
+          { email: "jo@example.com", name: "Jo", registration_answers: [{ question_id: "q-postcode", value: "SE15" }] },
+        ],
+        approval_status: "pending_approval",
+      },
+    ]);
+    expect(await query("SELECT event_id, status FROM form_entry_luma ORDER BY event_id")).toEqual([
+      { event_id: EVENT, status: "added" },
+      { event_id: "evt-social", status: "added" },
+    ]);
+    // Uploaded again for either, there's nothing left to do.
+    expect((await planOf(upload)).rows[0]).toMatchObject({ pile: "done" });
+    expect((await planOf({ ...upload, eventId: "evt-social" })).rows[0]).toMatchObject({ pile: "done" });
   });
 
   it("emails each new entry with “No bulk emails” how to lift it, once, and marks one with “Do not email”", async () => {

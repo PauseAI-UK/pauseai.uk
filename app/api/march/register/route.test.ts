@@ -40,7 +40,7 @@ afterEach(() => {
 describeWithDatabase("POST /api/march/register", () => {
   useTestDatabase();
 
-  it("adds the person to the march's event, giving Luma only their name and email, and keeps the rest", async () => {
+  it("adds the person to the march's event, giving Luma their name and email, and keeps the rest", async () => {
     let body: unknown;
     server.use(
       http.post(ADD, async ({ request }) => {
@@ -80,6 +80,23 @@ describeWithDatabase("POST /api/march/register", () => {
     expect(await query("SELECT matched_value FROM supporter_links WHERE form_entry_id IS NOT NULL")).toEqual([
       { matched_value: "testy@example.org" },
     ]);
+  });
+
+  it("gives Luma their postcode when the march's event asks for it", async () => {
+    let body: unknown;
+    server.use(
+      http.get("https://public-api.luma.com/v1/events/get", () =>
+        HttpResponse.json({ registration_questions: [{ id: "q-postcode", label: "Your postcode" }] }),
+      ),
+      http.post(ADD, async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ skipped: [] });
+      }),
+    );
+    expect(await registerForMarch({ ...person, postcode: "ls1 1aa" })).toEqual({ ok: true });
+    expect(body).toMatchObject({
+      guests: [{ email: "testy@example.org", registration_answers: [{ question_id: "q-postcode", value: "LS1 1AA" }] }],
+    });
   });
 
   it("adds them to the march itself in production", async () => {

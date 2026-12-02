@@ -299,6 +299,144 @@ describe("addLumaGuest", () => {
     });
   });
 
+  it("sends answers to the questions the event asks for a postcode and an address's first line, and to no other", async () => {
+    vi.stubEnv("LUMA_API_KEY", "key");
+    let sent: unknown;
+    server.use(
+      http.get(EVENT, () =>
+        HttpResponse.json({
+          registration_questions: [
+            { id: "q-postcode", label: "Your Postcode" },
+            { id: "q-address", label: "First line of your address" },
+            { id: "q-why", label: "Why are you coming?" },
+            { id: 7, label: "postcode, with no ID Luma would take" },
+          ],
+        }),
+      ),
+      http.post(ADD, async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ skipped: [] });
+      }),
+    );
+    const jane = { ...guest("jane.smith@example.com"), postcode: " sw1a 1aa ", addressLine: "1 Test Street" };
+    expect(await addLumaGuest("evt-test", jane)).toEqual({ status: "added" });
+    expect(sent).toEqual({
+      event_id: "evt-test",
+      guests: [
+        {
+          email: "jane.smith@example.com",
+          name: "Testy McTestface",
+          registration_answers: [
+            { question_id: "q-postcode", value: "sw1a 1aa" },
+            { question_id: "q-address", value: "1 Test Street" },
+          ],
+        },
+      ],
+    });
+    // A blank or missing answer is no answer.
+    await addLumaGuest("evt-test", { ...guest("jane.smith@example.com"), postcode: " " });
+    expect(sent).toEqual({
+      event_id: "evt-test",
+      guests: [{ email: "jane.smith@example.com", name: "Testy McTestface" }],
+    });
+  });
+
+  it("adds them as waiting for approval to an event that needs it", async () => {
+    vi.stubEnv("LUMA_API_KEY", "key");
+    let sent: unknown;
+    server.use(
+      http.get(EVENT, () => HttpResponse.json({ require_approval: true, registration_questions: null })),
+      http.post(ADD, async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ skipped: [] });
+      }),
+    );
+    expect(await addLumaGuest("evt-test", guest("testy@example.org"))).toEqual({ status: "added" });
+    expect(sent).toMatchObject({ approval_status: "pending_approval" });
+  });
+
+  it("adds them as going when Luma says nothing of the event", async () => {
+    vi.stubEnv("LUMA_API_KEY", "key");
+    let sent: unknown;
+    server.use(
+      http.get(EVENT, () => HttpResponse.json(null)),
+      http.post(ADD, async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ skipped: [] });
+      }),
+    );
+    expect(await addLumaGuest("evt-test", guest("testy@example.org"))).toEqual({ status: "added" });
+    expect(sent).toEqual({ event_id: "evt-test", guests: [{ email: "testy@example.org", name: "Testy McTestface" }] });
+  });
+
+  it("fails without adding them when Luma won't say what the event needs", async () => {
+    vi.stubEnv("LUMA_API_KEY", "key");
+    let added = false;
+    server.use(
+      http.get(EVENT, () => new HttpResponse("Event not found", { status: 404 })),
+      http.post(ADD, () => {
+        added = true;
+        return HttpResponse.json({ skipped: [] });
+      }),
+    );
+    expect(await addingReports(guest("testy@example.org"))).toEqual({
+      result: { status: "failed" },
+      said: ["Luma answered 404: Event not found"],
+    });
+    expect(added).toBe(false);
+  });
+
+  // Luma blocks the key for a minute once it's over its limit, and its Retry-After counts down to the block's end.
+  it("tries again when Luma is over its limit and the wait it asks ends in time", async () => {
+    vi.stubEnv("LUMA_API_KEY", "key");
+    let gets = 0;
+    let posts = 0;
+    const overLimit = () => new HttpResponse("rate limit", { status: 429, headers: { "retry-after": "0" } });
+    server.use(
+      http.get(EVENT, () => (++gets === 1 ? overLimit() : HttpResponse.json({}))),
+      http.post(ADD, () => (++posts < 3 ? overLimit() : HttpResponse.json({ skipped: [] }))),
+    );
+    expect(await addLumaGuest("evt-test", guest("testy@example.org"))).toEqual({ status: "added" });
+    expect([gets, posts]).toEqual([2, 3]);
+  });
+
+  it("gives up when Luma is over its limit a few times running, or asks a wait past the time allowed", async () => {
+    vi.stubEnv("LUMA_API_KEY", "key");
+    let posts = 0;
+    server.use(
+      http.post(ADD, () => {
+        posts++;
+        return new HttpResponse("rate limit", { status: 429, headers: { "retry-after": "0" } });
+      }),
+    );
+    expect((await addingReports(guest("testy@example.org"))).result).toEqual({ status: "failed" });
+    expect(posts).toBe(4);
+
+    posts = 0;
+    server.use(
+      http.post(ADD, () => {
+        posts++;
+        return new HttpResponse("rate limit", { status: 429, headers: { "retry-after": "60" } });
+      }),
+    );
+    expect(await addingReports(guest("testy@example.org"))).toEqual({
+      result: { status: "failed" },
+      said: ["Luma answered 429: rate limit"],
+    });
+    expect(posts).toBe(1);
+
+    // A refusal with no wait given isn't tried again.
+    posts = 0;
+    server.use(
+      http.post(ADD, () => {
+        posts++;
+        return new HttpResponse("rate limit", { status: 429 });
+      }),
+    );
+    expect((await addingReports(guest("testy@example.org"))).result).toEqual({ status: "failed" });
+    expect(posts).toBe(1);
+  });
+
   it("gives up on a Luma that doesn't answer in time", async () => {
     vi.stubEnv("LUMA_API_KEY", "key");
     server.use(http.post(ADD, () => new Promise<Response>(() => {})));

@@ -344,6 +344,8 @@ export const supportersCopy = {
         "not-configured": "not sent to Luma",
         failed: "Luma failed",
       } as Record<string, string>,
+      // For an entry that registered them on several events: each event's name, then what Luma said.
+      lumaFor: (event: string, said: string) => `⁂ ${event}: ${said}`,
       // A registration's status, shown only when it isn't approved.
       statuses: {
         pending_approval: "awaiting approval",

@@ -41,10 +41,14 @@ async function register(input: unknown, request: Request): Promise<MarchRegister
 
   const { registration } = check;
   const event = marchEventId();
-  const result = await addLumaGuest(event, { name: registration.name, email: registration.email });
+  const result = await addLumaGuest(event, {
+    name: registration.name,
+    email: registration.email,
+    postcode: registration.postcode,
+  });
   // Kept even when Luma didn't take them: they gave us their details. If it
   // can't be kept, Luma's answer still stands.
-  await addFormEntry(MARCH_FORM, registration, { eventId: event, status: result.status }).then(
+  await addFormEntry(MARCH_FORM, registration, [{ eventId: event, status: result.status }]).then(
     async (id) => {
       note(`[march] Kept sign-up ${id}: Luma ${result.status}.`);
       await sendBulkNotice(id, emailSettingsCopy.bulkNotice.where[MARCH_FORM], request);

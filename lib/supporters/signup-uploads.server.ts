@@ -327,7 +327,7 @@ export async function finishSignupUpload(
   if (input.eventId && registering.length > 0) {
     const statuses = await addLumaGuests(
       input.eventId,
-      registering.map(({ name, email }) => ({ name, email })),
+      registering.map(({ name, email, postcode }) => ({ name, email, postcode })),
     );
     const said = entries.flatMap((entry) => {
       const status = statuses.get(entry.email);
@@ -336,7 +336,7 @@ export async function finishSignupUpload(
     await query(
       `INSERT INTO form_entry_luma (entry_id, event_id, status)
        SELECT unnest($1::bigint[]), $2, unnest($3::text[])
-       ON CONFLICT (entry_id) DO UPDATE SET event_id = EXCLUDED.event_id, status = EXCLUDED.status`,
+       ON CONFLICT (entry_id, event_id) DO UPDATE SET status = EXCLUDED.status`,
       [said.map((row) => row.id), input.eventId, said.map((row) => row.status)],
     );
     await query(
