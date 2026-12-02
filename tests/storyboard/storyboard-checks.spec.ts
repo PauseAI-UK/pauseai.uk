@@ -6,7 +6,7 @@ import { BASE, EARLY_PRESS, expect, expectConsole, PLAIN_GROUP, story, test } fr
 import { hydrated, openBubble, openGroup, press } from "./settle";
 import type { Section } from "./report/frames";
 
-export const section: Section = { name: "The storyboard's own checks", part: "Tools and checks", order: 40 };
+export const section: Section = { name: "The storyboard's own checks", part: "Tools and checks", order: 25 };
 
 // What the storyboard fails a flow on, as it happens in the browser
 // (tests/storyboard/fixtures.ts, watchConsole): each check here does the
