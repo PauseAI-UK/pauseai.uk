@@ -10,7 +10,7 @@ describeWithDatabase("the change log", () => {
   it("lists changes, newest first, a page at a time", async () => {
     await logChange("jo@pauseai.uk", "create mailing", { id: 1 });
     await addAuditEntry("sync", "second", {});
-    const { changes, pages } = await recentChanges(true);
+    const { changes, pages } = await recentChanges();
     expect(changes.map(({ actor, action, details }) => ({ actor, action, details }))).toEqual([
       { actor: "sync", action: "second", details: {} },
       { actor: "jo@pauseai.uk", action: "create mailing", details: { id: 1 } },
@@ -20,8 +20,8 @@ describeWithDatabase("the change log", () => {
       `INSERT INTO audit_log (actor, action, details) SELECT 'sync', 'filler', '{}' FROM generate_series(1, $1)`,
       [AUDIT_PAGE_SIZE],
     );
-    expect((await recentChanges(true)).changes).toHaveLength(AUDIT_PAGE_SIZE);
-    const last = await recentChanges(true, { page: 2 });
+    expect((await recentChanges()).changes).toHaveLength(AUDIT_PAGE_SIZE);
+    const last = await recentChanges({ page: 2 });
     expect(last.pages).toBe(2);
     expect(last.changes.map((c) => c.action)).toEqual(["second", "create mailing"]);
   });
@@ -35,7 +35,7 @@ describeWithDatabase("the change log", () => {
     await addAuditEntry("jo@pauseai.uk", "view supporter", { id: 1 });
     await addAuditEntry("jo@pauseai.uk", "add note", { noteId: 1, supporterId: 1 });
     await addAuditEntry("jo@pauseai.uk", "erase supporter", { id: 1 });
-    const about = (await recentChanges(true)).changes.map(({ action, politician, supporter }) => [
+    const about = (await recentChanges()).changes.map(({ action, politician, supporter }) => [
       action,
       politician,
       supporter,
@@ -50,36 +50,14 @@ describeWithDatabase("the change log", () => {
     ]);
   });
 
-  it("leaves out what's about a supporter for staff without the permission", async () => {
-    const polly = await addTestPolitician();
-    const [{ email }] = await query<{ email: string }>(
-      "SELECT lower(email) AS email FROM notable_people WHERE id = $1",
-      [polly],
-    );
-    await addAuditEntry("jo@pauseai.uk", "add note", { noteId: 1, supporterId: 1 });
-    await addAuditEntry("jo@pauseai.uk", "add note", { noteId: 2, politicianId: polly });
-    await addAuditEntry("jo@pauseai.uk", "view supporter", { id: 1 });
+  it("gives every entry and everyone in the log, with what they've done, for the filters", async () => {
     await addAuditEntry("jo@pauseai.uk", "erase supporter", { id: 1 });
-    await addAuditEntry("jo@pauseai.uk", "download supporters", { filters: ["jane@example.com"] });
     await addAuditEntry("postmark", "block address", { address: "jane@example.com" });
-    await addAuditEntry("postmark", "block address", { address: email });
-    await addAuditEntry("jo@pauseai.uk", "unblock address", { address: "jane@example.com", note: "Checked" });
-    await addAuditEntry("jo@pauseai.uk", "create broadcast", { id: 1, channel: "email", topic: "events" });
-    await addAuditEntry("jo@pauseai.uk", "change broadcast consent", { id: 1, channel: "email", topic: "newsletter" });
-    await addAuditEntry("jo@pauseai.uk", "schedule broadcast", { id: 1, recipients: 3 });
-    await addAuditEntry("jo@pauseai.uk", "stop broadcast", { id: 1, was: "scheduled" });
-    await addAuditEntry("jo@pauseai.uk", "resume broadcast", { id: 1, copies: 2 });
     await query("DELETE FROM audit_log WHERE action = 'add politician'");
-    const limited = await recentChanges(false);
-    expect(limited.total).toBe(2);
-    expect(limited.changes.map(({ action, details }) => [action, details])).toEqual([
-      ["block address", { address: email }],
-      ["add note", { noteId: 2, politicianId: polly }],
-    ]);
-    expect((await recentChanges(true)).total).toBe(13);
-    expect(await changeChoices(false)).toEqual({
-      actors: expect.arrayContaining(["jo@pauseai.uk", "postmark"]),
-      actions: ["add note", "block address"],
+    expect((await recentChanges()).total).toBe(2);
+    expect(await changeChoices()).toEqual({
+      actors: ["jo@pauseai.uk", "postmark"],
+      actions: ["block address", "erase supporter"],
     });
   });
 
@@ -92,7 +70,7 @@ describeWithDatabase("the change log", () => {
          ('sync', 'sync run', '{}', now() - interval '40 days')`,
     );
     const found = async (filter: ChangesFilter) =>
-      (await recentChanges(true, filter)).changes.map((c) => `${c.actor.split("@")[0]} ${c.action}`);
+      (await recentChanges(filter)).changes.map((c) => `${c.actor.split("@")[0]} ${c.action}`);
     expect(await found({ actor: ["jo@pauseai.uk", "sync"] })).toEqual([
       "jo add note",
       "jo edit event",
@@ -102,7 +80,7 @@ describeWithDatabase("the change log", () => {
     expect(await found({ not: { actor: ["jo@pauseai.uk"] } })).toEqual(["sam add note", "sync sync run"]);
     expect(await found({ not: { action: ["add note"] } })).toEqual(["jo edit event", "sync sync run"]);
     expect(await found({ days: 30 })).toEqual(["jo add note", "jo edit event", "sam add note"]);
-    const { total } = await recentChanges(true, { actor: ["jo@pauseai.uk"], action: ["add note"] });
+    const { total } = await recentChanges({ actor: ["jo@pauseai.uk"], action: ["add note"] });
     expect(total).toBe(1);
     // In the order chosen, the newest first among those the same.
     expect(await found({ sort: { key: "actor", dir: "desc" } })).toEqual([
@@ -139,7 +117,7 @@ describeWithDatabase("the change log", () => {
     await addAuditEntry("jo@pauseai.uk", "edit event", { owner: "morag@pauseai.uk" });
     await addAuditEntry("sam@pauseai.uk", "add note", { noteId: 1, politicianId: polly });
     await addAuditEntry("sam@pauseai.uk", "view supporter", { id: jane });
-    const found = async (search: string) => (await recentChanges(true, { search })).changes.map((c) => c.action);
+    const found = async (search: string) => (await recentChanges({ search })).changes.map((c) => c.action);
     expect(await found("MORAG")).toEqual(["edit event"]);
     expect(await found("sam@")).toEqual(["view supporter", "add note"]);
     expect(await found("edit ev")).toEqual(["edit event"]);

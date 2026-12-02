@@ -4,7 +4,7 @@ import { windowStart } from "@/lib/time-windows";
 import type { SortSpec } from "@/lib/staff-sort";
 import { auditActions, type AuditEntry } from "@/lib/server/audit.server";
 import { query } from "@/lib/server/db.server";
-import { sql } from "@/lib/server/sql.server";
+import { sql, type Sql } from "@/lib/server/sql.server";
 
 // The audit log as its page reads it (lib/server/audit.server.ts writes it):
 // a page of entries, each with whom it's about, and the filters' choices.
@@ -21,33 +21,6 @@ const POLITICIAN_ID = `CASE WHEN a.action = ANY(ARRAY[${auditActions("add politi
 
 /** The ID of the supporter an entry is about. */
 const SUPPORTER_ID = `(CASE WHEN a.action = ${auditActions("view supporter")} THEN a.details->>'id' ELSE a.details->>'supporterId' END)::bigint`;
-
-/**
- * The entries staff without `supporters` see: not those about a supporter or a message to them,
- * nor downloads, whose filters may name one, nor an address that isn't a politician's.
- */
-const WITHOUT_SUPPORTERS = `NOT (
-  action = ANY(ARRAY[${auditActions(
-    "view supporter",
-    "erase supporter",
-    "download supporters",
-    "download letters",
-    "download blocked emails",
-    "create broadcast",
-    "change broadcast consent",
-    "submit broadcast template",
-    "withdraw broadcast template",
-    "delete broadcast template",
-    "schedule broadcast",
-    "stop broadcast",
-    "resume broadcast",
-    "change broadcast times",
-    "unschedule broadcast",
-  )}])
-  OR details ? 'supporterId'
-  OR (action = ANY(ARRAY[${auditActions("block address", "unblock address")}])
-    AND NOT EXISTS (SELECT 1 FROM notable_people n WHERE lower(n.email) = lower(details->>'address')))
-)`;
 
 /** Entries on a page of the audit log. */
 export const AUDIT_PAGE_SIZE = 100;
@@ -72,21 +45,18 @@ const SORT_COLUMNS: Record<ChangeSort, string> = { day: "a.at", actor: "a.actor"
 /** A page of the audit log and how many entries and pages it has. */
 export type ChangesPage = { changes: LoggedChange[]; total: number; pages: number; pageSize: number };
 
-/** Those `supporters` says they may see: every entry, or not those about a supporter. */
-const visibleTo = (supporters: boolean) => (supporters ? "true" : WITHOUT_SUPPORTERS);
-
 /**
  * A page of the entries a filter finds, newest first unless it says
- * otherwise, each with whom it's about, as far as `supporters` says they may
- * see; with a `limit` of null, every one, for a download. Whom it's about is
- * looked up for the page's entries only, not every one before them.
+ * otherwise, each with whom it's about; with a `limit` of null, every one,
+ * for a download. Only admins see the log, and they see every entry. Whom
+ * it's about is looked up for the page's entries only, not every one before
+ * them.
  */
 export async function recentChanges(
-  supporters: boolean,
   { search, actor, action, days, not, sort = { key: "day", dir: "desc" }, page = 1 }: ChangesFilter = {},
   limit: number | null = AUDIT_PAGE_SIZE,
 ): Promise<ChangesPage> {
-  const conditions = [sql.raw(visibleTo(supporters))];
+  const conditions: Sql[] = [];
   if (search) {
     const like = sql`${`%${search}%`}`;
     conditions.push(
@@ -114,12 +84,12 @@ export async function recentChanges(
   return { changes, total, pages: Math.max(1, Math.ceil(total / AUDIT_PAGE_SIZE)), pageSize: AUDIT_PAGE_SIZE };
 }
 
-/** Everyone in the log and everything they've done, of the entries `supporters` says they may see: the log's filters' choices. */
-export async function changeChoices(supporters: boolean): Promise<{ actors: string[]; actions: string[] }> {
+/** Everyone in the log and everything they've done: the log's filters' choices. */
+export async function changeChoices(): Promise<{ actors: string[]; actions: string[] }> {
   const [choices] = await query<{ actors: string[]; actions: string[] }>(
     `SELECT coalesce(array_agg(DISTINCT a.actor ORDER BY a.actor), '{}') AS actors,
        coalesce(array_agg(DISTINCT a.action ORDER BY a.action), '{}') AS actions
-     FROM audit_log a WHERE ${visibleTo(supporters)}`,
+     FROM audit_log a`,
   );
   return choices;
 }

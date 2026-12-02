@@ -14,12 +14,6 @@ const says = (text: string) => expect.poll(() => document.body.textContent).toCo
 const NO_SEARCH = { q: "", purpose: [], outcome: [], backend: [], link: [], sort: "", dir: "", page: "" };
 
 describe("SentEmails", () => {
-  it("says emails to and from supporters are left out, and offers only the kinds shown, without the permission", async () => {
-    const props = { emails: [], total: 0, pages: 1, page: 1, pageSize: 100, search: NO_SEARCH };
-    await render(<SentEmails {...props} supporters={false} />);
-    await says(oversightCopy.sentEmails.withheld);
-  });
-
   it("sorts by each column but its links, keeping the filters, newest first unless another is chosen", async () => {
     const list = (search: Partial<typeof NO_SEARCH>) => (
       <SentEmails

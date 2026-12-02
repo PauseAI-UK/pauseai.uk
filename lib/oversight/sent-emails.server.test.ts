@@ -75,7 +75,7 @@ describeWithDatabase("the sent emails", () => {
       outcome: "sent",
       message_id: "m4",
     });
-    const { emails, total } = await listSentEmails({}, true);
+    const { emails, total } = await listSentEmails({});
     expect(total).toBe(4);
     expect(emails.map((e) => e.purpose)).toEqual(["office-notice", "relay", "letter-copy", "letter"]);
     const politician = { name: "Polly Placeholder", href: `/staff/politicians/${polly}` };
@@ -90,11 +90,6 @@ describeWithDatabase("the sent emails", () => {
     expect(emails[2]).toMatchObject({ to: sender, from: null });
     expect(emails[1]).toMatchObject({ to: sender, from: politician });
     expect(emails[0]).toMatchObject({ to: politician, from: sender });
-    // An admin without supporters sees their name with no link.
-    // Without the permission, none of a supporter's emails, however it's searched.
-    const limited = await listSentEmails({}, false);
-    expect(JSON.stringify(limited)).not.toContain("Sam Sender");
-    expect((await listSentEmails({ search: "Sam" }, false)).total).toBe(0);
   });
 
   it("links a mailing's letter through its mailing, tags an imported one, and a test has no link", async () => {
@@ -124,7 +119,7 @@ describeWithDatabase("the sent emails", () => {
       backend: "gmail",
       sender: "jo@pauseai.uk",
     });
-    const { emails } = await listSentEmails({}, true);
+    const { emails } = await listSentEmails({});
     expect(emails[0]).toMatchObject({
       imported: true,
       fromAddress: "joseph@pauseai.uk",
@@ -161,13 +156,13 @@ describeWithDatabase("the sent emails", () => {
     });
     await log({ purpose: "staff-login", address: "c@example.com", outcome: "sent", message_id: "3", at: "2026-01-01" });
     const list = async (filter: Parameters<typeof listSentEmails>[0]) =>
-      (await listSentEmails(filter, true)).emails.map((e) => e.address);
+      (await listSentEmails(filter)).emails.map((e) => e.address);
     expect(await list({ link: ["letter"] })).toEqual(["a@example.com", "b@example.com"]);
     expect(await list({ link: ["campaign"] })).toEqual(["a@example.com"]);
     expect(await list({ link: ["mailing"] })).toEqual(["b@example.com"]);
     expect(await list({ link: ["campaign", "mailing"] })).toEqual(["a@example.com", "b@example.com"]);
     expect(await list({ not: { link: ["letter"] } })).toEqual(["c@example.com"]);
-    expect((await listSentEmails({ link: ["campaign"] }, true)).total).toBe(1);
+    expect((await listSentEmails({ link: ["campaign"] })).total).toBe(1);
   });
 
   it("matches an address with no letter to one politician or supporter, or says only the address if several", async () => {
@@ -187,7 +182,7 @@ describeWithDatabase("the sent emails", () => {
       message_id: "2",
       at: "2020-01-01",
     });
-    const { emails } = await listSentEmails({}, true);
+    const { emails } = await listSentEmails({});
     expect(emails[0].to).toEqual({ name: "Polly Placeholder", href: `/staff/politicians/${polly}` });
     expect(emails[1].to).toBeNull();
   });
@@ -223,8 +218,8 @@ describeWithDatabase("the sent emails", () => {
     await recordProblem({ address: "b@example.com", messageId: "c1", kind: "complaint", reason: "x", canReset: false });
     await recordProblem({ address: "d@example.com", messageId: "s1", kind: "soft", reason: "x", canReset: true });
     const list = async (filter: Parameters<typeof listSentEmails>[0]) =>
-      (await listSentEmails(filter, true)).emails.map((e) => e.address);
-    const { emails } = await listSentEmails({}, true);
+      (await listSentEmails(filter)).emails.map((e) => e.address);
+    const { emails } = await listSentEmails({});
     expect(emails.map((e) => e.outcome)).toEqual(["sent", "bounced", "complaint", "refused"]);
     expect(emails.map((e) => e.problem)).toEqual([null, "hard", "complaint", null]);
     expect(await list({ search: "bounc" })).toEqual(["a@example.com"]);
@@ -234,7 +229,7 @@ describeWithDatabase("the sent emails", () => {
     expect(await list({ not: { outcome: ["sent", "bounced"] } })).toEqual(["b@example.com", "c@example.com"]);
     expect(await list({ backend: ["gmail"] })).toEqual(["d@example.com"]);
     expect(await list({ not: { backend: ["gmail"] } })).toHaveLength(3);
-    expect((await listSentEmails({ page: 2 }, true)).emails).toEqual([]);
+    expect((await listSentEmails({ page: 2 })).emails).toEqual([]);
     // Sorted, those with nothing to sort by last, whichever way.
     const sorted = (key: SentEmailSort, dir: "asc" | "desc") => list({ sort: { key, dir } });
     expect(await sorted("when", "asc")).toEqual(["c@example.com", "b@example.com", "a@example.com", "d@example.com"]);
@@ -245,11 +240,5 @@ describeWithDatabase("the sent emails", () => {
     expect((await sorted("what", "asc")).slice(0, 2)).toEqual(["d@example.com", "a@example.com"]);
     expect((await sorted("backend", "asc"))[0]).toBe("d@example.com");
     expect((await sorted("from", "asc"))[0]).toBe("d@example.com");
-    // A staff email to someone a supporter shares an address with doesn't name them without the permission.
-    const allowed = await listSentEmails({}, false);
-    expect(allowed.emails.map((e) => e.purpose)).not.toContain("letter");
-    expect(allowed.emails.every((e) => e.to === null || e.to.href === null || e.to.href.includes("politicians"))).toBe(
-      true,
-    );
   });
 });

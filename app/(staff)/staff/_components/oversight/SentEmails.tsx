@@ -14,7 +14,6 @@ import ListFrame, { type ListColumn } from "../ui/ListFrame";
 import PageHead from "../ui/PageHead";
 import Shortened, { cutAtWord } from "../ui/Shortened";
 import StaffLink from "../ui/StaffLink";
-import Withheld from "../ui/Withheld";
 import { shellCopy } from "../shell/copy";
 import { oversightCopy } from "@/lib/oversight/copy";
 
@@ -109,7 +108,6 @@ export default function SentEmails({
   page,
   pageSize,
   search,
-  supporters = true,
 }: {
   emails: SentEmail[];
   total: number;
@@ -117,8 +115,6 @@ export default function SentEmails({
   page: number;
   pageSize: number;
   search: SentEmailsSearch;
-  /** Whether they may see emails to and from supporters; if not, it says they're left out. */
-  supporters?: boolean;
 }) {
   const kept = { ...search, page: "" };
   const { sort, dir, ...filtering } = kept;
@@ -144,16 +140,11 @@ export default function SentEmails({
   return (
     <>
       <PageHead intro={copy.intro}>{shellCopy.nav.sentEmails}</PageHead>
-      {!supporters && (
-        <p>
-          <Withheld>{copy.withheld}</Withheld>
-        </p>
-      )}
       <FilterBar
         path={PATH}
         values={search}
         search={{ name: "q", label: copy.search }}
-        filters={SENT_EMAIL_FILTERS({ supporters })}
+        filters={SENT_EMAIL_FILTERS(undefined)}
       />
       <ListFrame
         count={copy.total(total)}

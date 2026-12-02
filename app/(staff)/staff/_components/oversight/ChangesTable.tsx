@@ -11,7 +11,6 @@ import SortHeading from "../ui/SortHeading";
 import StaffMember from "../ui/StaffMember";
 import { staffMemberText } from "@/lib/staff-member";
 import ListFrame, { type ListColumn } from "../ui/ListFrame";
-import Withheld from "../ui/Withheld";
 import styles from "./ChangesTable.module.css";
 import { oversightCopy } from "@/lib/oversight/copy";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
@@ -63,18 +62,7 @@ export function changeFiltersOf(search: ChangesSearch): Params {
  * what the filters find, in the order chosen, a page of it and the way through
  * the pages. The date, who and what sort it, newest first unless another is chosen.
  */
-export default function ChangesTable({
-  log,
-  search,
-  page,
-  supporters = true,
-}: {
-  log: ChangesPage;
-  search: ChangesSearch;
-  page: number;
-  /** Whether they may see entries about supporters; if not, it says they're left out. */
-  supporters?: boolean;
-}) {
+export default function ChangesTable({ log, search, page }: { log: ChangesPage; search: ChangesSearch; page: number }) {
   const kept = changeFiltersOf(search);
   const current = AUDIT_LOG_LIST.sort(search);
   const columns = changeColumns().map((column) =>
@@ -96,11 +84,6 @@ export default function ChangesTable({
   );
   return (
     <>
-      {!supporters && (
-        <p>
-          <Withheld>{copy.withheld}</Withheld>
-        </p>
-      )}
       <ListFrame
         count={copy.total(log.total)}
         total={log.total}

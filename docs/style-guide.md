@@ -976,8 +976,7 @@ a politician's history with no sender. `Withheld` is never a link, as
 there's nothing to open. Something simply left out, such as a missing
 column or a number that isn't linked, needs no words and no `Withheld`.
 When a list leaves rows out, one `Withheld` line over the list says what
-isn't shown and why: sent emails and the audit log do this for an admin
-without `supporters`.
+isn't shown and why.
 
 **Columns the filters fix** are left out, as in the politicians table: the
 house column under a house tab, the party column with one party found, the

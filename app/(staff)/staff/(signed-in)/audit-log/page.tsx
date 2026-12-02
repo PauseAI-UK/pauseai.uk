@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { changeChoices, recentChanges } from "@/lib/oversight/audit-log.server";
-import { canSeeSupporters, requireStaff } from "@/lib/accounts/auth.server";
+import { requireStaff } from "@/lib/accounts/auth.server";
 import type { ChangesSearch } from "@/lib/oversight/list-search";
 import { type ParamValue } from "@/lib/list-params";
 import { deleteFilter, renameFilter, saveFilter, updateFilter } from "../../saved-filter-actions";
@@ -19,14 +19,14 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   return { title: await (await openSavedList("audit-log", await searchParams)).title(changeWords) };
 }
 
-/** The log, filtered. Whichever filter is on, entries about supporters show only to those who may see them. */
+/** The log, filtered, for admins, who see every entry. */
 export default async function ChangesPage({ searchParams }: Props) {
-  const supporters = canSeeSupporters(await requireStaff("admin"));
+  await requireStaff("admin");
   const {
     saved,
     search: { filter, ...search },
   } = await openSavedList("audit-log", await searchParams);
-  const [log, choices] = await Promise.all([recentChanges(supporters, filter), changeChoices(supporters)]);
+  const [log, choices] = await Promise.all([recentChanges(filter), changeChoices()]);
   return (
     <Page kind="list">
       <PageHead intro={oversightCopy.changes.intro}>{oversightCopy.changes.title}</PageHead>
@@ -36,7 +36,7 @@ export default async function ChangesPage({ searchParams }: Props) {
         saved={saved}
         actions={{ save: saveFilter, update: updateFilter, rename: renameFilter, remove: deleteFilter }}
       />
-      <ChangesTable log={log} search={search} page={filter.page!} supporters={supporters} />
+      <ChangesTable log={log} search={search} page={filter.page!} />
     </Page>
   );
 }

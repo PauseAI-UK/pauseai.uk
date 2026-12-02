@@ -2,7 +2,7 @@
 import { staffMemberText } from "@/lib/staff-member";
 import { WINDOW_OPTIONS } from "@/lib/time-windows";
 import { AUDIT_LOG_LIST, SENT_EMAILS_LIST } from "./list-search";
-import { SENT_EMAIL_LINKS, SENT_EMAILS_WITHOUT_SUPPORTERS } from "./list-search";
+import { SENT_EMAIL_LINKS } from "./list-search";
 import { oversightCopy } from "./copy";
 import { listFilters, choicesOf } from "@/lib/staff-list-filters";
 
@@ -23,17 +23,11 @@ export const CHANGE_FILTERS = listFilters(AUDIT_LOG_LIST, ({ actors, actions }: 
   };
 });
 
-/** The send log's filters, their kinds of email only those a staff member without `supporters` may see. */
-export const SENT_EMAIL_FILTERS = listFilters(SENT_EMAILS_LIST, ({ supporters }: { supporters: boolean }) => {
+/** The send log's filters: each kind of email, way it went, outcome and link. */
+export const SENT_EMAIL_FILTERS = listFilters(SENT_EMAILS_LIST, () => {
   const copy = oversightCopy.sentEmails;
   return {
-    purpose: {
-      label: copy.filters.purpose,
-      oneEach: true,
-      options: choicesOf(copy.purposes).filter(
-        ({ value }) => supporters || SENT_EMAILS_WITHOUT_SUPPORTERS.includes(value),
-      ),
-    },
+    purpose: { label: copy.filters.purpose, oneEach: true, options: choicesOf(copy.purposes) },
     backend: { label: copy.filters.backend, oneEach: true, options: choicesOf(copy.backends) },
     outcome: { label: copy.filters.outcome, oneEach: true, options: choicesOf(copy.outcomes) },
     link: {
