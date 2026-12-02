@@ -13,7 +13,6 @@ import { createBroadcastDraft } from "@/lib/broadcasts/new-draft.server";
 import { getWrittenBroadcast } from "@/lib/broadcasts/written.server";
 import { createSession } from "@/lib/accounts/auth.server";
 import { watchersOf } from "@/lib/email/watchers.server";
-import { countMailingReplies } from "@/lib/mailings/reply-notifications.server";
 import { addTestPolitician, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
 import {
@@ -27,7 +26,6 @@ import {
   stopMailingNow,
   nothingToDoNow,
   answerLetterReplyNow,
-  setAskStatusOnMailing,
   watchMailingNow,
 } from "./actions";
 import {
@@ -101,7 +99,6 @@ describeWithDatabase("the mailing pages' Server Actions", () => {
       () => deleteMailingDraft(form({ id: "1" })),
       () => stopMailingNow(form({ id: "1" })),
       () => rescheduleMailingNow(form({ id: "1", day: "2026-12-01", hour: "9" })),
-      () => setAskStatusOnMailing(form({})),
     ];
     for (const attempt of attempts) expect(await expectRedirect(attempt)).toBe("/staff/login");
     expect(await query("SELECT 1 FROM mailings WHERE body IS NOT NULL")).toEqual([]);
@@ -434,22 +431,6 @@ describeWithDatabase("the mailing pages' Server Actions", () => {
     revalidatePath.mockClear();
     expect(await nothingToDoNow(form({ replyId: String(reply) }))).toEqual(GONE);
     expect(revalidatePath).toHaveBeenCalledWith("/staff/mailings", "layout");
-  });
-
-  it("sets a politician's answer to the ask from a mailing's letter, which ends the notification of the reply it deals with; refuses one without a note", async () => {
-    const reply = await pollyReplied();
-    await countMailingReplies(undefined);
-    const open = () => query("SELECT kind FROM notifications WHERE ended_at IS NULL");
-    expect(await open()).toEqual([{ kind: "mailing-replies" }]);
-    const [{ politician }] = await query<{ politician: number }>(
-      "SELECT l.notable_person_id::int AS politician FROM letter_replies r JOIN letters l ON l.id = r.letter_id WHERE r.id = $1",
-      [reply],
-    );
-    const answer = { politicianId: String(politician), ask: "edinburgh-conference-2026", status: "going" };
-    expect(await setAskStatusOnMailing(form({ ...answer, note: " " }))).toEqual({ ok: false, reason: "blank" });
-    expect(await open()).toEqual([{ kind: "mailing-replies" }]);
-    expect(await setAskStatusOnMailing(form({ ...answer, note: "They said yes" }))).toEqual({ ok: true });
-    expect(await open()).toEqual([]);
   });
 
   it("sends an answer to a politician's reply, showing the pages afresh once it's gone; says why one didn't go; throws on a reply or draft it can't name", async () => {

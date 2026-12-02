@@ -941,7 +941,8 @@ job all leave broadcasts out.
   answer of ours sent from its Gmail, and isn't kept as a reply.
 - **Replies waiting** (`lib/broadcasts/reply-notifications.server.ts`).
   Each broadcast with replies waiting for staff, by email or text, has a
-  notification counting them, emailed to the broadcast's watchers and
+  notification counting the people who sent them, as its Replies to check
+  tab does, emailed to the broadcast's watchers and
   whoever deals with broadcasts when the first waits, as WhatsApp takes words of
   ours only within a day of the person's message.
 - **Answers** (`lib/broadcasts/answers.server.ts`). Staff answer a reply on
@@ -2587,10 +2588,12 @@ The kinds, each declared with its page:
   unblocked, which deletes the block, or the politician's address changes.
   It's theirs who watch a mailing or campaign with letters held for the
   address: waiting for it, refused by it, or bounced from it.
-- **Replies waiting on a mailing**, on Mailings, and **on a broadcast**, on
-  Broadcasts (`reply-notifications.server.ts` in each feature): one for
-  each with any, counting them, counted again whenever a reply may have
-  come or been dealt with. They're the watchers'.
+- **Replies waiting on a mailing**, on Mailings, **on a campaign**, on
+  Campaigns, and **on a broadcast**, on Broadcasts
+  (`reply-notifications.server.ts` in each feature): one for each with any,
+  counting what its tab of replies to check counts, letters or people, not
+  each reply, counted again whenever a reply may have come or been dealt
+  with. They're the watchers'.
 - **An import held**, a body's import of its members, on Scheduled jobs
   (`lib/politicians/import-notifications.server.ts`): open until applied or
   discarded.

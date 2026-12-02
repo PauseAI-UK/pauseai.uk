@@ -128,3 +128,10 @@ export const CAMPAIGN_TO_CHECK = `EXISTS (SELECT 1 FROM letter_replies r WHERE r
 
 /** A campaign `c`'s letter `l`'s state (letterStateSql). */
 export const CAMPAIGN_LETTER_STATE = letterStateSql(CAMPAIGN_ANSWERED, CAMPAIGN_TO_CHECK);
+
+/** Whether the politician of a mailing `m`'s letter `l` has answered the mailing's ask, in SQL. */
+export const MAILING_ANSWERED = `EXISTS (SELECT 1 FROM ask_statuses st
+  WHERE st.notable_person_id = l.notable_person_id AND st.ask = m.ask AND ${answerSql("st.status")})`;
+
+/** A mailing `m`'s letter `l`'s state (letterStateSql). */
+export const MAILING_LETTER_STATE = letterStateSql(MAILING_ANSWERED, MAILING_TO_CHECK);

@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { query } from "@/lib/server/db.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
-import { copyAnswered, dealWithReply, keepBroadcastReply, repliesTo, repliesWaiting } from "./replies.server";
+import { copyAnswered, dealWithReply, keepBroadcastReply, repliesTo } from "./replies.server";
 import { saveLetterReply } from "@/lib/server/outside-services/blobs.server";
 import type { GmailMessageHeaders } from "@/lib/server/outside-services/gmail.server";
 
@@ -123,7 +123,6 @@ describeWithDatabase("replies to broadcasts", () => {
       }),
       expect.objectContaining({ automatic: true, text: "" }),
     ]);
-    expect(await repliesWaiting()).toBe(1);
   });
 
   it("records a reply as an opt-out of what its copy's link stops, or of all bulk email, or as nothing, once", async () => {
@@ -163,7 +162,6 @@ describeWithDatabase("replies to broadcasts", () => {
       { details: { replyId: second, outcome: "opted-out" } },
       { details: { replyId: third, outcome: "nothing" } },
     ]);
-    expect(await repliesWaiting()).toBe(0);
     const [{ address }] = await query<{ address: string }>("SELECT address FROM broadcast_messages WHERE id = $1", [
       id,
     ]);

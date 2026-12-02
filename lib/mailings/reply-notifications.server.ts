@@ -2,14 +2,15 @@ import "server-only";
 import { query } from "@/lib/server/db.server";
 import { mailingOf } from "@/lib/email/notification-lookups.server";
 import { countedReplies, defineKind } from "@/lib/email/notify.server";
-import { replyToCheck } from "@/lib/letters/copy-states";
+import { MAILING_LETTER_STATE } from "@/lib/letters/copy-states";
 import { mailingsCopy } from "./copy";
 
-// Politicians' replies to a mailing waiting for staff (replyToCheck in
-// lib/letters/copy-states.ts), as a notification for each mailing with
-// any, counting them. Counted again whenever a reply may have come or been
-// dealt with: after each read of Gmail, Nothing to do, an answer sent, the
-// politician's answer to the ask set from the letter's page, and the sweep.
+// A mailing's letters with a politician's reply waiting for staff
+// (replyToCheck in lib/letters/copy-states.ts), as a notification for each
+// mailing with any, counting the letters as its tab of those to look at
+// does. Counted again whenever a reply may have come or been dealt with:
+// after each read of Gmail, Nothing to do, an answer sent, the politician's
+// answer to an ask set, and the sweep.
 
 const words = mailingsCopy.replyNotification;
 
@@ -27,7 +28,8 @@ export const mailingReplies = defineKind({
 });
 
 /**
- * Counts each mailing's replies waiting for staff: opening a notification
+ * Counts each mailing's letters with a reply waiting for staff, by the
+ * state its tab counts them by (MAILING_LETTER_STATE): opening a notification
  * for one with any that has none open, emailed with links to the site
  * `request` came to; updating how many for one open; and ending those of
  * mailings with none left.
@@ -35,8 +37,8 @@ export const mailingReplies = defineKind({
 export async function countMailingReplies(request: Request | undefined): Promise<void> {
   const waiting = await query<{ mailingId: number; replies: number }>(
     `SELECT m.id::int AS "mailingId", count(*)::int AS replies
-     FROM letter_replies r JOIN letters_from_pauseai p ON p.id = r.letter_id JOIN mailings m ON m.id = p.mailing_id
-     WHERE ${replyToCheck("m.ask")} GROUP BY m.id ORDER BY m.id`,
+     FROM letters_from_pauseai p JOIN letters l ON l.id = p.id JOIN mailings m ON m.id = p.mailing_id
+     WHERE (${MAILING_LETTER_STATE}) = 'look' GROUP BY m.id ORDER BY m.id`,
   );
   await countedReplies(mailingReplies, waiting, request);
 }
