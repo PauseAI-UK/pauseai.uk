@@ -4,7 +4,7 @@ import { stayOnPage } from "./loading-steps";
 import { addStaffAccount, logIn, staffEmail } from "./login-steps";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import { FIXTURE_GOOGLE_ACCOUNT_COOKIE } from "@/lib/accounts/session";
-import { openBubble, reload } from "./settle";
+import { openBubble, reload, saved } from "./settle";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import type { Section } from "./report/frames";
 import { accountsCopy } from "@/app/(staff)/staff/_components/accounts/copy";
@@ -163,7 +163,7 @@ test("Staff accounts", async ({ page, flowDatabase }, testInfo) => {
   const permissions = page.getByRole("region", { name: accountsCopy.account.permissionsTitle });
   await permissions.getByRole("checkbox", { name: accountsCopy.accounts.names.supporters, exact: true }).check();
   await permissions.getByRole("button", { name: accountsCopy.accounts.save }).click();
-  await expect(permissions.getByRole("button", { name: accountsCopy.accounts.save })).toBeDisabled();
+  await saved(permissions.getByRole("button", { name: accountsCopy.accounts.save }));
   await reload(page);
   await expect(
     page
