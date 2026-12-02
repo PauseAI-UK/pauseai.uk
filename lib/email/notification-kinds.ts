@@ -11,13 +11,14 @@ export type NotificationPage = StaffPageId | "me";
 
 /**
  * The categories staff deal with, the parts of the site on Your account, in
- * the order it lists them. Migration 0179 holds deals_with and not_emailed
- * to the same list.
+ * the order it lists them: their pages' order in the sidebar
+ * (lib/staff-sections.ts), technical things last. Migration 0179 holds
+ * deals_with and not_emailed to the same list.
  */
 export const NOTIFICATION_CATEGORIES = [
+  "campaigns",
   "broadcasts",
   "waiting-room",
-  "campaigns",
   "mailings",
   "events",
   "press",

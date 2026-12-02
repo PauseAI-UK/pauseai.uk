@@ -48,7 +48,7 @@ export function StaffAccountsTableExample() {
           lastSeenAt: new Date("2026-10-22T09:15:00Z"),
           sessions: 2,
           gmailConnectedAt: new Date("2026-10-21T09:00:00Z"),
-          dealsWith: ["broadcasts", "waiting-room", "campaigns", "mailings"],
+          dealsWith: ["campaigns", "broadcasts", "waiting-room", "mailings"],
         },
         {
           email: "samuel.whitlock@pauseai.uk",

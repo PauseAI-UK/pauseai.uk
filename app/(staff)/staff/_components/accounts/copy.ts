@@ -50,8 +50,8 @@ export const accountsCopy = {
     label: (category: string) => `What you're notified about in ${category}`,
     // The "i" beside a part's name: its name for a screen reader, and the heading of the list it opens, of the kinds
     // of notification in the part.
-    kindsName: (category: string) => `⁂ What's in ${category}`,
-    kindsHeading: (category: string) => `⁂ Notifications in ${category}`,
+    kindsName: (category: string) => `What's in ${category}`,
+    kindsHeading: (category: string) => `Notifications in ${category}`,
     // Who else gets all of a category, when nobody but them does.
     nobodyElse: "–",
     // The tick for whether it's emailed, for a screen reader; on a staff member's page, which they chose, as words.

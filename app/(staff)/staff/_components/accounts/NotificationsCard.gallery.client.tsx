@@ -27,7 +27,7 @@ export function YourNotificationsExample() {
       {(log) => (
         <Grid>
           <NotificationsCard
-            allowed={["broadcasts", "waiting-room", "campaigns", "mailings", "press", "events"]}
+            allowed={["campaigns", "broadcasts", "waiting-room", "mailings", "events", "press"]}
             dealsWith={["broadcasts", "waiting-room"]}
             others={OTHERS}
             notEmailed={["waiting-room", "broadcasts"]}
@@ -46,7 +46,7 @@ export function TheirNotificationsExample() {
       {(log) => (
         <Grid>
           <NotificationsCard
-            allowed={["broadcasts", "waiting-room", "campaigns", "mailings", "press", "events"]}
+            allowed={["campaigns", "broadcasts", "waiting-room", "mailings", "events", "press"]}
             dealsWith={["broadcasts", "waiting-room"]}
             others={OTHERS}
             notEmailed={["waiting-room", "broadcasts"]}

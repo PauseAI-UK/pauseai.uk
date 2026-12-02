@@ -22,9 +22,9 @@ it("lets someone deal with a category only if they can open the page of every ki
   expect(categoriesFor([])).toEqual(["mailings", "events", "press"]);
   // Broadcasts, the waiting room and campaigns need supporters.
   expect(categoriesFor(["supporters"])).toEqual([
+    "campaigns",
     "broadcasts",
     "waiting-room",
-    "campaigns",
     "mailings",
     "events",
     "press",
@@ -36,5 +36,5 @@ it("lets someone deal with a category only if they can open the page of every ki
 });
 
 it("knows the categories with something that can be someone's own: a watched broadcast, campaign or mailing", () => {
-  expect(CATEGORIES_WITH_OWN).toEqual(["broadcasts", "campaigns", "mailings"]);
+  expect(CATEGORIES_WITH_OWN).toEqual(["campaigns", "broadcasts", "mailings"]);
 });

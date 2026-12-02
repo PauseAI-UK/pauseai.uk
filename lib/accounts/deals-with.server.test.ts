@@ -101,13 +101,13 @@ describeWithDatabase("who deals with what", () => {
     await saveStaffAccount(JO, ["admin", "supporters"], ADMIN);
     expect((await logged()).filter(({ details }) => (details as { email: string }).email === JO)).toEqual([
       expect.objectContaining({
-        details: { email: JO, from: [], to: ["waiting-room", "campaigns", "mailings", "technical"] },
+        details: { email: JO, from: [], to: ["campaigns", "waiting-room", "mailings", "technical"] },
       }),
       {
         actor: ADMIN,
         details: {
           email: JO,
-          from: ["waiting-room", "campaigns", "mailings", "technical"],
+          from: ["campaigns", "waiting-room", "mailings", "technical"],
           to: ["mailings", "technical"],
         },
       },
@@ -135,7 +135,7 @@ describeWithDatabase("who deals with what", () => {
     await setDealsWith(SAM, ["mailings", "press"], SAM);
     await setNotEmailed(JO, ["press"]);
     expect(await notificationChoices("Jo@pauseai.uk", ["supporters"])).toEqual({
-      allowed: ["broadcasts", "waiting-room", "campaigns", "mailings", "events", "press"],
+      allowed: ["campaigns", "broadcasts", "waiting-room", "mailings", "events", "press"],
       dealsWith: ["mailings"],
       others: {
         broadcasts: [],
