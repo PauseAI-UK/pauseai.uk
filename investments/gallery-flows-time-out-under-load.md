@@ -4,13 +4,17 @@ Size: S. Kind: small fixes.
 
 ## Problem
 
-A gallery flow's time limit is 60 seconds plus 3 for each example on its page (`tests/storyboard/gallery.spec.ts`). Alone, on desktop, a frame of staff-kit (73 examples) takes about 1.3 seconds: half a second waiting for the page to be at rest, which every frame does, a third of a second for the screenshot, and the rest small steps. A review of hundreds of flows more than doubles each frame, so the biggest groups can still pass their limit, failing with no check wrong, and their frames show as gone.
+A gallery flow's time limit is 60 seconds plus 3 for each example on its page (`tests/storyboard/gallery.spec.ts`). Alone, on desktop, a frame of staff-kit (73 examples) takes about 1.3 seconds: half a second waiting for the page to be at rest, which every frame does, and about 0.45 for the screenshot. A review of hundreds of flows more than doubles each frame, so the biggest groups may still pass their limit, failing with no check wrong, and their frames show as gone. Both hits came before a frame cost 1.3 seconds, so this may already be fixed: see whether it's hit again.
 
-The screenshot is the part that still grows with the page: it's a full-page screenshot clipped to the example, as the example is pictured with the page at the top, and Chromium lays out the whole page to take it.
+The screenshot is the part that grows with the page. It's a full-page screenshot clipped to the example, so Chromium lays out the whole page to take it: 85ms on ui's page (13,600px tall), 445ms on staff-kit's (88,800px). Tried and not worth it:
+
+- Without `fullPage`, Playwright refuses a clip outside the window.
+- Scrolling the example into the window needs another wait for the page to be at rest, as a scroll can set it moving, which costs about what it saves.
+- Chromium's own screenshot of just the example's area (`Page.captureScreenshot` with `captureBeyondViewport`) skips Playwright's freezing of animations, so frames could differ between runs.
 
 ## Fix
 
-Picture the example without a full-page screenshot, such as by moving it to the top of the window for the picture, if that leaves its pixels as they are (`npm run storyboard:determinism` checks). Or split the biggest groups (staff-kit, staff-broadcasts, staff-mailings-events) into pages of their own. Raising the limit hides it.
+If it's hit again, split the biggest groups (staff-kit, staff-broadcasts, staff-mailings-events) into pages of their own, so each page is shorter. Raising the limit hides it.
 
 ## Hits
 
