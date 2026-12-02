@@ -67,7 +67,7 @@ describe("onlyGroups", () => {
     const plan = [...fastPlan(["lib/a.ts"]), ...slowPlan({ storyboard: true })];
     const ids = (phases: ReturnType<typeof onlyGroups>) =>
       phases.map((lanes) => lanes.map((lane) => lane.map((step) => step.id)));
-    expect(ids(onlyGroups(plan, ["test"]))).toEqual([[["test"]]]);
+    expect(ids(onlyGroups(plan, ["test"]))).toEqual([[["test", "query-costs"]]]);
     expect(ids(onlyGroups(plan, ["flows"]))).toEqual([[["storyboard"]]]);
     expect(ids(onlyGroups(plan, ["checks"]))).toEqual([
       [["prettier"]],
@@ -147,11 +147,11 @@ describe("fastPlan", () => {
 });
 
 describe("slowPlan", () => {
-  it("runs CI's jobs as lanes at once: the types then the storyboard, the tests, the linters, and the backup Worker", () => {
+  it("runs CI's jobs as lanes at once: the types then the storyboard, the tests then their query costs, the linters, and the backup Worker", () => {
     const [lanes] = slowPlan({ storyboard: true });
     expect(lanes.map((lane) => lane.map((step) => step.label))).toEqual([
       ["npm run typecheck", "npm run storyboard -- --no-open"],
-      ["npm test"],
+      ["npm test", "npm run query-costs"],
       ["npm run lint", "npm run lint:css", "npm run lint:unused", "npm run format:check", "npm run placeholders"],
       ["(backup) npm ci --no-audit --no-fund", "(backup) npm test", "(backup) npm run typecheck"],
     ]);

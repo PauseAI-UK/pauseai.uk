@@ -1,4 +1,5 @@
-import type { Ask, AskPageData, AskWay, AskWithCounts } from "@/lib/asks/records.server";
+import type { Ask } from "@/lib/asks/records.server";
+import type { AskPageData, AskWay, AskWithCounts } from "@/lib/asks/summaries.server";
 import type { EditableAsk } from "./AskForm";
 
 // Fake asks, for the tests and the gallery: the asks as the migrations add

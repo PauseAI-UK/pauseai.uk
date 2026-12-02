@@ -11,7 +11,8 @@
 // then the types, ESLint and Stylelint check them, and new migrations are
 // checked to come after main's (scripts/migration-order.mjs). If one fails, the gate
 // stops there. Then what .github/workflows/ci.yml runs, in parallel lanes as
-// CI's jobs are: the types then the storyboard (both write .next), the tests with coverage, the linters and the
+// CI's jobs are: the types then the storyboard (both write .next), the tests with coverage then their query costs
+// (scripts/query-costs.mjs), the linters and the
 // placeholder check one after another, and the backup Worker's package. On a
 // machine with few cores or already busy, the storyboard waits for the rest
 // instead (busyReason). Not
@@ -234,7 +235,7 @@ export function slowPlan({ storyboard, busy = false }, files = []) {
   return [
     [
       [npm("typecheck", ["run", "typecheck"], 5), ...(busy ? [] : flows)],
-      [npm("test", ["test"], 15)],
+      [npm("test", ["test"], 15), npm("query-costs", ["run", "query-costs"], 10)],
       [
         npm("lint", ["run", "lint"], 5),
         npm("lint-css", ["run", "lint:css"], 3),
@@ -396,7 +397,8 @@ export function groupState(states) {
  *
  * @param {string} id
  */
-const groupOf = (id) => (id === "storyboard" || id === "determinism" ? "flows" : id === "test" ? "test" : "checks");
+const groupOf = (id) =>
+  id === "storyboard" || id === "determinism" ? "flows" : id === "test" || id === "query-costs" ? "test" : "checks";
 
 /**
  * `phases` with only the steps in `groups`, leaving out the lanes and
