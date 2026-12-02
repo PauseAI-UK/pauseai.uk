@@ -240,10 +240,9 @@ CREATE TABLE conference_events (
 | 1             | evt-monday    |
 | 1             | evt-lobby     |
 
-The table holds nothing else about the event. The event's name, date
-and place are already in `luma_events`, which the Luma import fills.
-The import will also record whether each event requires approval, in a
-new column of `luma_events`.
+The table holds nothing else about the event. The event's name, date,
+place, visibility and whether it requires approval are already in
+`luma_events`, which the Luma import fills.
 
 ### `conference_signups`
 
@@ -304,9 +303,8 @@ would give two copies that could disagree.
 existing tables hold them, and they say different things.
 
 - `form_entry_luma` records what the form asked Luma to do when the
-  person signed up, and whether Luma took them. It is written once and
-  never changes. It holds one event per form entry today, so phase 2
-  changes it to hold several.
+  person signed up, and whether Luma took them, a row for each event.
+  It is written once and never changes.
 - `luma_guests` is Luma's own guest list, which the Luma import
   refreshes every five minutes. It changes when someone cancels on
   Luma or staff approve their place.
@@ -352,29 +350,17 @@ sign-ups open at the end of December. Phase 3 should follow within two
 weeks, and phase 4 by mid-January, before we book beds. Until phase 4,
 nobody's bed can be approved.
 
-Two pull requests come first, and can be built at the same time as
-each other and as phase 1.
+The Luma import already brings in private events and whether each
+requires approval. The shared code for registering on Luma from a form
+already registers one form entry for several events, sends the answers
+to the questions on postcode and address, adds a guest as pending to an
+event that requires approval, and tries again when Luma is over its
+limit.
 
-- **Private events.** The Luma import brings in private events and
-  records whether each event requires approval. Phase 1 needs it,
-  because PauseCon's events are private while we test. It is under
-  way.
-- **Registering on Luma from a form.** The shared code that the
-  march's form uses today changes in four ways. Phase 2 needs all
-  four, and the march's form uses them at once.
-  - `form_entry_luma` holds a row for each event, so one form entry
-    can record several.
-  - The site sends Luma the person's answers to the event's own
-    questions, such as the lobby's postcode
-    (`plans/parliament-lobbying.md`, A9).
-  - The site adds a guest as pending when the event requires approval.
-  - Trying Luma again. Luma allows 200 requests a minute, and the Luma
-    import uses about 85 of them each time it runs. A conference
-    sign-up makes a request for each event, so several people signing
-    up in the same minute could go over. When Luma refuses a request
-    for that reason, the site waits a moment and tries again, a few
-    times, before giving up. The 12 march sign-ups that failed, all on
-    2 November, were probably refused this way.
+Luma blocks for a whole minute once it's over its limit of 200
+requests, so a retry helps only near the end of a block. The page
+after sending, with its link to each day that didn't register, is what
+covers the rest.
 
 ### Phase 1: conferences
 
@@ -606,26 +592,13 @@ as the person signs up.
 
 ## To test with Luma
 
-Luma's documentation doesn't answer these, so each needs a test against
-a test event before the phase that relies on it.
+Luma's documentation doesn't say this, so it needs a test against a
+test event before phase 3: when the site approves or declines a
+pending guest, does Luma email them?
 
-- What does Luma answer when we go over its limit of requests, and
-  does it say how long to wait? (Phase 2)
-
-- When the site adds a guest to an event that requires approval, is
-  the guest pending, or does Luma approve them because a host added
-  them? The add-guests call accepts an approval status, which the site
-  would set to pending. (Phase 2)
-- Does Luma accept a guest added by the site to a private event?
-  (Phase 2)
-- If an event has a required question and the site sends no answer to
-  it, does Luma refuse the guest? (Phase 2) The panel's Luma event has
-  one today, a required tick that they've signed up for the march. So
-  the shared code must let a form send an answer to any of an event's
-  questions, matched by its label, and PauseCon's form sends that
-  tick.
-- When the site approves or declines a pending guest, does Luma email
-  them? (Phase 3)
+Luma accepts a guest who leaves a required question unanswered, so the
+form needn't send the panel's tick that they've signed up for the
+march.
 
 ## Data protection
 
