@@ -3,7 +3,7 @@
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
 import ConferencesList from "./ConferencesList";
-import { exampleConferences } from "./Conference.examples";
+import { exampleConferenceNow, exampleConferences } from "./Conference.examples";
 
 export const conferencesListGallery: Example[] = [
   {
@@ -11,10 +11,10 @@ export const conferencesListGallery: Example[] = [
     file: "app/(staff)/staff/_components/conferences/ConferencesList.tsx",
     variants: [
       {
-        label: "One with no events yet, and one with its days",
+        label: "One with no events yet, and one under its month, with how many are going to each event",
         render: () => (
           <StaffPage as="div">
-            <ConferencesList conferences={exampleConferences} />
+            <ConferencesList conferences={exampleConferences} now={exampleConferenceNow.toISOString()} />
           </StaffPage>
         ),
       },
@@ -22,7 +22,7 @@ export const conferencesListGallery: Example[] = [
         label: "With none",
         render: () => (
           <StaffPage as="div">
-            <ConferencesList conferences={[]} />
+            <ConferencesList conferences={[]} now={exampleConferenceNow.toISOString()} />
           </StaffPage>
         ),
       },

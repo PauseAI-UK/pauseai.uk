@@ -101,11 +101,16 @@ test("Staff set up a conference", async ({ page, flowDatabase }) => {
   await frame(page, "Who's watching PauseCon 2027", { window: true });
   await page.keyboard.press("Escape");
 
-  story("The Conferences page lists it now, with the days its events span.");
+  story(
+    "The Conferences page lists it now, under the month it starts in, as the lists of mailings and campaigns are set out. Its row says the days its events span, how many people are going to any of them, each person once, and how many are going to each event. Its name is the way to its page.",
+  );
   await page.goto(`${BASE}/staff/conferences`);
-  const row = page.getByRole("row").filter({ hasText: "PauseCon 2027" });
-  await expect(row.getByRole("cell").first()).toHaveText("27 Feb – 2 Mar 2027");
-  await expect(row.getByRole("cell").nth(2)).toHaveText("5");
+  const month = page.getByRole("region", { name: "February 2027" });
+  const row = month.getByRole("listitem").filter({ hasText: "PauseCon 2027" });
+  await expect(row).toContainText("27 Feb – 2 Mar 2027");
+  await expect(row).toContainText(eventsCopy.events.lists.going(4));
+  await expect(row.getByText("Sat 10:00").locator("xpath=..")).toHaveText("3 Sat 10:00");
+  await expect(row.getByRole("link")).toHaveText(["PauseCon 2027"]);
   await frame(page, "Conferences, with PauseCon 2027");
 });
 
@@ -133,7 +138,7 @@ test("Staff change a conference", async ({ page, flowDatabase }) => {
   await press(page.getByRole("button", { name: form.save }));
   await expect(page).toHaveURL(`${BASE}/staff/conferences/pausecon-2027`);
   await expect(page.getByRole("region", { name: view.eventsTitle }).locator("tbody tr")).toHaveCount(5);
-  await expect(page.getByText("Fri 26 Feb, Sat 27 Feb, Sun 28 Feb, Mon 1 Mar", { exact: true })).toBeVisible();
+  await expect(page.getByText("Fri 26 Feb – Mon 1 Mar", { exact: true })).toBeVisible();
   await frame(page, "PauseCon 2027, changed");
 
   story(

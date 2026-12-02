@@ -1,4 +1,4 @@
-import { londonDayTime, staffDate } from "@/lib/staff-time";
+import { londonDayTime, staffClock, staffDate } from "@/lib/staff-time";
 
 // A conference: a named group of our Luma events that people sign up for
 // together, which can offer beds for some nights. What its form and pages
@@ -35,6 +35,24 @@ export function nightWords(night: string): string {
 }
 
 /**
+ * Some nights, in order, as the staff pages say them: each run of nights
+ * one after another as its first and last, "Fri 26 Feb – Tue 2 Mar", a
+ * night alone as itself, with commas between.
+ */
+export function nightRanges(nights: readonly string[]): string {
+  const runs: string[][] = [];
+  for (const night of nights) {
+    const run = runs[runs.length - 1];
+    const follows = run && nightDate(night).getTime() - nightDate(run[run.length - 1]).getTime() === 86_400_000;
+    if (follows) run.push(night);
+    else runs.push([night]);
+  }
+  return runs
+    .map((run) => (run.length > 1 ? `${nightWords(run[0])} – ${nightWords(run[run.length - 1])}` : nightWords(run[0])))
+    .join(", ");
+}
+
+/**
  * The days a conference's events span, from the day its `first` starts to
  * the day its `last` does, or one day if they're the same, a year they
  * share said once: "27 Feb – 2 Mar 2027".
@@ -43,6 +61,15 @@ export function daysSpanned(first: Date, last: Date): string {
   const [from, to] = [staffDate(first), staffDate(last)];
   if (from === to) return to;
   return `${from.endsWith(to.slice(-5)) ? from.slice(0, -5) : from} – ${to}`;
+}
+
+/**
+ * When one of a conference's events starts, in London, as short as tells
+ * it from the rest, whose dates the conference's own say: "Sat 10:00".
+ */
+export function eventSlot(startAt: Date): string {
+  const weekday = new Date(startAt).toLocaleDateString("en-GB", { weekday: "short", timeZone: "Europe/London" });
+  return `${weekday} ${staffClock(startAt)}`;
 }
 
 /** Whether `night` is a day of the calendar, as yyyy-mm-dd. */

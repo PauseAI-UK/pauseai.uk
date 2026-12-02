@@ -10,9 +10,8 @@ import { dueIn, londonWhenShort, staffDate } from "@/lib/staff-time";
 import { countsOpening, type Count } from "../ui/Counts";
 import { EveryCount, NeedsAndFine } from "./CopyCounts";
 import { stateCounts } from "../letters/CopyStatus";
+import DatedRows, { DatedRow, RowGroup, RowTitle, StandingSentence, type SentenceTone } from "../ui/DatedRows";
 import Empty from "../ui/Empty";
-import IconText from "../ui/IconText";
-import Grid, { spanClass } from "../ui/Grid";
 import Progress from "../ui/Progress";
 import styles from "./MailingsOverview.module.css";
 import { asksCopy } from "@/lib/asks/copy";
@@ -62,8 +61,8 @@ export type OverviewLook<T extends MailingBase> = {
   notFine?: (mailing: T) => string[];
 };
 
-/** Where one stands in a list, as a sentence after a dot in its colour: red for something wrong, blue for going out or waiting, green for ready to go, grey for normal. */
-export type Sentence = { tone: "red" | "blue" | "green" | "grey"; text: string };
+/** Where one stands in a list, as a sentence after a dot in its colour (StandingSentence). */
+export type Sentence = { tone: SentenceTone; text: string };
 
 /** Where a mailing or a broadcast stands: a draft, scheduled, sending, stopped and how far it got, or sent, and to how many. */
 function mailingSentence(mailing: MailingBase): Sentence {
@@ -145,7 +144,7 @@ function Standing<T extends MailingBase>({
 }) {
   const { tone, text } = look.sentence?.(mailing) ?? mailingSentence(mailing);
   return (
-    <span className={styles.stands}>
+    <>
       {mailing.state === "sending" ? (
         <StaffLink href={href} className={styles.bar}>
           <Progress
@@ -154,14 +153,11 @@ function Standing<T extends MailingBase>({
             tone={paused ? "grey" : "blue"}
             label={copy.sentLabel}
           >
-            <span className={styles.sentence}>{text}</span>
+            <StandingSentence>{text}</StandingSentence>
           </Progress>
         </StaffLink>
       ) : (
-        <span className={styles.sentence}>
-          <i className={styles.dot} data-tone={tone} aria-hidden="true" />
-          {text}
-        </span>
+        <StandingSentence tone={tone}>{text}</StandingSentence>
       )}
       {mailing.state !== "draft" &&
         mailing.state !== "scheduled" &&
@@ -170,7 +166,7 @@ function Standing<T extends MailingBase>({
         ) : (
           <NeedsAndFine counts={countsOpening(href, look.counts(mailing))} also={look.notFine?.(mailing)} />
         ))}
-    </span>
+    </>
   );
 }
 
@@ -190,15 +186,6 @@ function Row<T extends MailingBase>({
   look: OverviewLook<T>;
 }) {
   const href = `${look.base}/${mailing.id}`;
-  const after = look.after?.(mailing);
-  const title = (
-    <>
-      <StaffLink href={href} className={styles.title}>
-        {mailing.title || look.untitled}
-      </StaffLink>
-      {after && <> {after}</>}
-    </>
-  );
   // Its name, as a mail app shows it, before its address; with no name of its own, the address alone.
   const from =
     look.from?.(mailing) ??
@@ -211,44 +198,32 @@ function Row<T extends MailingBase>({
   const by = !look.from && mailing.createdBy ? <StaffSentence words={copy.by} email={mailing.createdBy} /> : null;
   const paused = look.paused?.(mailing);
   return (
-    <li className={styles.row}>
-      <span className={styles.when}>
-        <When mailing={mailing} year={year} now={now} paused={paused} />
-      </span>
-      <span className={styles.what}>
-        {/* A list with a mark has it before each title, as an icon is before words (IconText). */}
-        <span className={styles.head}>
-          {look.mark ? (
-            <IconText tall icon={look.mark(mailing)}>
-              {title}
-            </IconText>
-          ) : (
-            title
-          )}
-        </span>
-        <Muted>
-          {look.lead?.(mailing)}
-          {look.lead && from ? " · " : ""}
-          {from}
-          {by && (
-            <>
-              {from ? " · " : ""}
-              {by}
-            </>
-          )}
-          {mailing.ask && (
-            <>
-              {from || by ? " · " : ""}
-              {asksCopy.asks.askTo[mailing.askKind!]}{" "}
-              <StaffLink href={askHref(mailing.ask)}>{mailing.askTitle}</StaffLink>
-            </>
-          )}
-        </Muted>
-      </span>
-      <span className={styles.standing}>
-        <Standing mailing={mailing} href={href} look={look} paused={Boolean(paused)} />
-      </span>
-    </li>
+    <DatedRow
+      when={<When mailing={mailing} year={year} now={now} paused={paused} />}
+      standing={<Standing mailing={mailing} href={href} look={look} paused={Boolean(paused)} />}
+    >
+      <RowTitle href={href} mark={look.mark?.(mailing)} after={look.after?.(mailing)}>
+        {mailing.title || look.untitled}
+      </RowTitle>
+      <Muted>
+        {look.lead?.(mailing)}
+        {look.lead && from ? " · " : ""}
+        {from}
+        {by && (
+          <>
+            {from ? " · " : ""}
+            {by}
+          </>
+        )}
+        {mailing.ask && (
+          <>
+            {from || by ? " · " : ""}
+            {asksCopy.asks.askTo[mailing.askKind!]}{" "}
+            <StaffLink href={askHref(mailing.ask)}>{mailing.askTitle}</StaffLink>
+          </>
+        )}
+      </Muted>
+    </DatedRow>
   );
 }
 
@@ -271,21 +246,15 @@ export default function MailingsOverview<T extends MailingBase = MailingSummary>
 }) {
   if (groups.length === 0) return <Empty>{look.none}</Empty>;
   const year = now.slice(0, 4);
-  // On the grid, all of its row, so the page is no wider than the grid's six columns.
   return (
-    <Grid>
-      <div className={spanClass(6)}>
-        {groups.map((group) => (
-          <section key={group.key} aria-labelledby={`mailings-${group.key}`} className={styles.group}>
-            <h2 id={`mailings-${group.key}`}>{group.heading}</h2>
-            <ul className={styles.rows}>
-              {group.mailings.map((mailing) => (
-                <Row key={mailing.id} mailing={mailing} year={year} now={new Date(now)} look={look} />
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
-    </Grid>
+    <DatedRows>
+      {groups.map((group) => (
+        <RowGroup key={group.key} id={`mailings-${group.key}`} heading={group.heading}>
+          {group.mailings.map((mailing) => (
+            <Row key={mailing.id} mailing={mailing} year={year} now={new Date(now)} look={look} />
+          ))}
+        </RowGroup>
+      ))}
+    </DatedRows>
   );
 }

@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import { buttonClass } from "@/components/ui/Button";
-import { daysSpanned, nightWords } from "@/lib/conferences/conferences";
+import { daysSpanned, nightRanges } from "@/lib/conferences/conferences";
 import type { ConferenceEvent, ConferencePage } from "@/lib/conferences/records.server";
 import { ownerNeeded } from "@/lib/events/list";
 import { staffTime } from "@/lib/staff-time";
 import { EventName, Place } from "../events/EventsTable";
 import Band, { BandFact } from "../ui/Band";
+import Counts from "../ui/Counts";
 import details from "../ui/Details.module.css";
 import Empty from "../ui/Empty";
 import Grid, { Card } from "../ui/Grid";
@@ -17,6 +18,7 @@ import { conferencesCopy } from "./copy";
 
 const copy = conferencesCopy.conference;
 const words = eventsCopy.events.columns;
+const counted = eventsCopy.event.counted;
 
 /**
  * A conference's events' columns, as the events list has them: when each
@@ -45,8 +47,10 @@ function eventColumns(now: Date): ListColumn<ConferenceEvent>[] {
 
 /**
  * A conference's page: the band, with the days its events span, how many
- * it has and the nights it offers beds for, and at its top right `watch`
- * and the way to its form; then a card of its events, each as the events
+ * it has and the nights it offers beds for, at its right how many people
+ * are going to any of them and how many wait for approval, as an event's
+ * band counts its guests, and at its top right `watch` and the way to its
+ * form; then a card of its events, each as the events
  * list has it at `now`, with `broadcast` at its title's right, the button
  * to email everyone going to any of them, for staff who see supporters
  * (`people`).
@@ -82,12 +86,22 @@ export default function ConferenceView({
             </StaffLink>
           </>
         }
+        aside={
+          events.length > 0 && (
+            <Counts
+              counts={[
+                { key: "going", n: conference.going, label: counted.approved, tone: "green" },
+                { key: "pending", n: conference.pending, label: counted.pending_approval, tone: "blue" },
+              ]}
+            />
+          )
+        }
       >
         <BandFact label={copy.when}>
           {events.length > 0 && daysSpanned(events[0].startAt, events[events.length - 1].startAt)}
         </BandFact>
         <BandFact label={copy.events}>{events.length}</BandFact>
-        <BandFact label={copy.nights}>{nights.length > 0 ? nights.map(nightWords).join(", ") : copy.noNights}</BandFact>
+        <BandFact label={copy.nights}>{nights.length > 0 ? nightRanges(nights) : copy.noNights}</BandFact>
       </Band>
       <Grid>
         <Card

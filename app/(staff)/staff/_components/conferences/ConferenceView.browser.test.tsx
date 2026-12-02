@@ -31,7 +31,11 @@ describe("ConferenceView", () => {
     await expect.element(page.getByRole("heading", { level: 1, name: "PauseCon 2027" })).toBeVisible();
     expect(fact(copy.when)).toBe("27 Feb – 28 Feb 2027");
     expect(fact(copy.events)).toBe("3");
-    expect(fact(copy.nights)).toBe("Fri 26 Feb, Sat 27 Feb, Sun 28 Feb");
+    expect(fact(copy.nights)).toBe("Fri 26 Feb – Sun 28 Feb");
+    // At the band's right, how many people are going to any event, and how many wait for approval, as an event's band says.
+    const counts = document.querySelector("[class*=counts]")!.textContent;
+    expect(counts).toContain(`268 ${eventsCopy.event.counted.approved}`);
+    expect(counts).toContain(`31 ${eventsCopy.event.counted.pending_approval}`);
     await expect.element(page.getByRole("button", { name: "Watch it" })).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: copy.edit }))
@@ -72,6 +76,7 @@ describe("ConferenceView", () => {
     await expect.element(page.getByText(copy.noEvents)).toBeVisible();
     expect(fact(copy.nights)).toBe(copy.noNights);
     expect(fact(copy.when)).toBeUndefined();
+    expect(document.querySelector("[class*=counts]")).toBeNull();
     await expect.element(page.getByRole("button", { name: "Email them" })).not.toBeInTheDocument();
   });
 });

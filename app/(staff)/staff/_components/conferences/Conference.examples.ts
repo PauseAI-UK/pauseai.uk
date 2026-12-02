@@ -49,6 +49,8 @@ export const exampleConference: ConferencePage = {
   name: "PauseCon 2027",
   nights: ["2027-02-26", "2027-02-27", "2027-02-28"],
   events: exampleConferenceEvents,
+  going: 268,
+  pending: 31,
 };
 
 /** One just made: no events, and no beds. */
@@ -58,16 +60,19 @@ export const exampleConferenceEmpty: ConferencePage = {
   name: "PauseCon 2028",
   nights: [],
   events: [],
+  going: 0,
+  pending: 0,
 };
 
+/** The conferences as their list has them: one just made, and one with its events and how many are going to each. */
 export const exampleConferences: ConferenceSummary[] = [
-  { slug: "pausecon-2028", name: "PauseCon 2028", events: 0, firstStart: null, lastStart: null },
+  { slug: "pausecon-2028", name: "PauseCon 2028", nights: 0, going: 0, events: [] },
   {
     slug: "pausecon-2027",
     name: "PauseCon 2027",
-    events: 3,
-    firstStart: exampleConferenceEvents[0].startAt,
-    lastStart: exampleConferenceEvents[2].startAt,
+    nights: 3,
+    going: 268,
+    events: exampleConferenceEvents.map(({ id, startAt, going }) => ({ id, startAt, going })),
   },
 ];
 

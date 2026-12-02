@@ -1,8 +1,11 @@
-import { daysSpanned } from "@/lib/conferences/conferences";
+import { Muted } from "@/components/ui/Text";
+import { daysSpanned, eventSlot } from "@/lib/conferences/conferences";
 import type { ConferenceSummary } from "@/lib/conferences/records.server";
+import { monthsAndYears } from "@/lib/dated-groups";
+import Counts from "../ui/Counts";
+import DatedRows, { DatedRow, RowGroup, RowTitle, StandingSentence } from "../ui/DatedRows";
 import Empty from "../ui/Empty";
-import ListFrame, { type ListColumn } from "../ui/ListFrame";
-import StaffLink from "../ui/StaffLink";
+import { eventsCopy } from "../events/copy";
 import { conferencesCopy } from "./copy";
 
 const copy = conferencesCopy.conferences;
@@ -13,44 +16,62 @@ export function conferenceHref(slug: string): string {
 }
 
 /**
- * The conferences' columns, in the order of something that happens on a
- * day (docs/style-guide.md, "Lists"): the days its events span, or that it
- * has none yet; its name, leading to its page; and how many events it has.
+ * One conference, a row: the days its events span, or that it has none
+ * yet; its name, leading to its page, over how many events and nights it
+ * has; and at the right how many people are going to any of them, over a
+ * count for each event of those going to it, named by when it starts.
+ * The counts lead nowhere: the row's one way on is to the conference,
+ * whose page leads to each event.
  */
-const columns: ListColumn<ConferenceSummary>[] = [
-  {
-    key: "when",
-    label: copy.columns.when,
-    short: true,
-    cell: (conference) =>
-      conference.firstStart && conference.lastStart ? (
-        daysSpanned(conference.firstStart, conference.lastStart)
-      ) : (
-        <Empty inline>{copy.noEvents}</Empty>
-      ),
-  },
-  {
-    key: "name",
-    label: copy.columns.name,
-    words: "name",
-    cell: (conference) => <StaffLink href={conferenceHref(conference.slug)}>{conference.name}</StaffLink>,
-  },
-  { key: "events", label: copy.columns.events, short: true, cell: (conference) => conference.events },
-];
-
-/** Every conference, in the list frame, a row each; with none, the frame saying so. */
-export default function ConferencesList({ conferences }: { conferences: ConferenceSummary[] }) {
+function Row({ conference }: { conference: ConferenceSummary }) {
+  const { events } = conference;
   return (
-    <ListFrame
-      count={copy.total(conferences.length)}
-      total={conferences.length}
-      page={1}
-      pages={1}
-      pageSize={conferences.length}
-      columns={columns}
-      rows={conferences}
-      rowKey={(conference) => conference.slug}
-      empty={copy.none}
-    />
+    <DatedRow
+      when={events.length > 0 ? daysSpanned(events[0].startAt, events[events.length - 1].startAt) : copy.noEvents}
+      standing={
+        events.length > 0 && (
+          <>
+            <StandingSentence tone="grey">{eventsCopy.events.lists.going(conference.going)}</StandingSentence>
+            <Counts
+              small
+              counts={events.map((event) => ({ key: event.id, n: event.going, label: eventSlot(event.startAt) }))}
+            />
+          </>
+        )
+      }
+    >
+      <RowTitle href={conferenceHref(conference.slug)}>{conference.name}</RowTitle>
+      <Muted>{copy.made(events.length, conference.nights)}</Muted>
+    </DatedRow>
+  );
+}
+
+/**
+ * The list of conferences, built as the mailings list is: first those with
+ * no events yet, then month and year sections, each conference under the
+ * month its first event starts in, at `now`.
+ */
+export default function ConferencesList({ conferences, now }: { conferences: ConferenceSummary[]; now: string }) {
+  if (conferences.length === 0) return <Empty>{copy.none}</Empty>;
+  const starts = (conference: ConferenceSummary) => conference.events[0].startAt.toISOString();
+  const none = conferences.filter((conference) => conference.events.length === 0);
+  const dated = conferences.filter((conference) => conference.events.length > 0);
+  return (
+    <DatedRows>
+      {none.length > 0 && (
+        <RowGroup>
+          {none.map((conference) => (
+            <Row key={conference.slug} conference={conference} />
+          ))}
+        </RowGroup>
+      )}
+      {monthsAndYears(dated, starts, new Date(now)).map((group) => (
+        <RowGroup key={group.key} id={`conferences-${group.key}`} heading={group.heading}>
+          {group.items.map((conference) => (
+            <Row key={conference.slug} conference={conference} />
+          ))}
+        </RowGroup>
+      ))}
+    </DatedRows>
   );
 }

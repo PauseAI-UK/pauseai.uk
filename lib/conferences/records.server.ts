@@ -13,31 +13,60 @@ import type { ConferenceFields } from "./conferences";
 // time, so a conference's page says what Luma says now. Each conference
 // made or changed is logged, and whoever makes one starts watching it.
 
-/** A conference in the list of them: how many events it has, and when its first and last start, none while it has no events. */
-export type ConferenceSummary = {
-  slug: string;
-  name: string;
-  events: number;
-  firstStart: Date | null;
-  lastStart: Date | null;
-};
+/** A guest who is going: registered and approved, and still on the event's guest list. `g` is their row of luma_guests. */
+const IS_GOING = "g.approval_status = 'approved' AND g.removed_at IS NULL";
 
-/** Every conference, the one whose events start latest first, and before them any with no events yet, newest first. */
+/** One of a conference's events in the list of conferences: when it starts, and how many are going. */
+export type SummaryEvent = { id: string; startAt: Date; going: number };
+
+/**
+ * A conference in the list of them: how many nights it offers beds for,
+ * how many people are going to any of its events, each once, and its
+ * events, soonest first.
+ */
+export type ConferenceSummary = { slug: string; name: string; nights: number; going: number; events: SummaryEvent[] };
+
+/**
+ * Every conference, the one whose events start latest first, and before
+ * them any with no events yet, newest first. There are only ever a few, so
+ * each one's guests are counted for it alone.
+ */
 export async function listConferences(): Promise<ConferenceSummary[]> {
-  return query<ConferenceSummary>(
-    `SELECT c.slug, c.name, count(e.id)::int AS events, min(e.start_at) AS "firstStart", max(e.start_at) AS "lastStart"
+  const rows = await query<Omit<ConferenceSummary, "events"> & { events: (SummaryEvent & { startAt: string })[] }>(
+    `SELECT c.slug, c.name, cardinality(c.nights) AS nights,
+       (SELECT count(DISTINCT g.user_id)::int FROM conference_events ce JOIN luma_guests g ON g.event_id = ce.luma_event_id
+         WHERE ce.conference_id = c.id AND ${IS_GOING}) AS going,
+       (SELECT coalesce(json_agg(json_build_object('id', e.id, 'startAt', e.start_at,
+           'going', (SELECT count(*)::int FROM luma_guests g WHERE g.event_id = e.id AND ${IS_GOING}))
+           ORDER BY e.start_at, e.id), '[]')
+         FROM conference_events ce JOIN luma_events e ON e.id = ce.luma_event_id WHERE ce.conference_id = c.id) AS events
      FROM conferences c
-       LEFT JOIN conference_events ce ON ce.conference_id = c.id
-       LEFT JOIN luma_events e ON e.id = ce.luma_event_id
-     GROUP BY c.id ORDER BY min(e.start_at) DESC NULLS FIRST, c.id DESC`,
+     ORDER BY (SELECT min(e.start_at) FROM conference_events ce JOIN luma_events e ON e.id = ce.luma_event_id
+       WHERE ce.conference_id = c.id) DESC NULLS FIRST, c.id DESC`,
   );
+  return rows.map((row) => ({
+    ...row,
+    events: row.events.map((event) => ({ ...event, startAt: new Date(event.startAt) })),
+  }));
 }
 
 /** One of a conference's events, as the events list has it, with how many guests wait for a host's approval. */
 export type ConferenceEvent = StaffEvent & { pending: number };
 
-/** A conference, for its page: its nights, as yyyy-mm-dd in order, and its events, soonest first. */
-export type ConferencePage = { id: number; slug: string; name: string; nights: string[]; events: ConferenceEvent[] };
+/**
+ * A conference, for its page: its nights, as yyyy-mm-dd in order; its
+ * events, soonest first; and how many people are going to any of them, and
+ * how many wait for a host's approval for any, each person once.
+ */
+export type ConferencePage = {
+  id: number;
+  slug: string;
+  name: string;
+  nights: string[];
+  events: ConferenceEvent[];
+  going: number;
+  pending: number;
+};
 
 type ConferenceRow = { id: number; slug: string; name: string; nights: string[]; events: string[] };
 
@@ -57,11 +86,17 @@ async function conferenceRow(slug: string): Promise<ConferenceRow | undefined> {
 export const conferencePage = cache(async function conferencePage(slug: string): Promise<ConferencePage | undefined> {
   const row = await conferenceRow(slug);
   if (!row) return undefined;
-  const [events, waiting] = await Promise.all([
+  const [events, waiting, [people]] = await Promise.all([
     listEvents(row.events),
     query<{ id: string; pending: number }>(
       `SELECT event_id AS id, count(*)::int AS pending FROM luma_guests
        WHERE event_id = ANY($1) AND approval_status = 'pending_approval' AND removed_at IS NULL GROUP BY event_id`,
+      [row.events],
+    ),
+    query<{ going: number; pending: number }>(
+      `SELECT count(DISTINCT g.user_id) FILTER (WHERE g.approval_status = 'approved')::int AS going,
+         count(DISTINCT g.user_id) FILTER (WHERE g.approval_status = 'pending_approval')::int AS pending
+       FROM luma_guests g WHERE g.event_id = ANY($1) AND g.removed_at IS NULL`,
       [row.events],
     ),
   ]);
@@ -72,6 +107,8 @@ export const conferencePage = cache(async function conferencePage(slug: string):
     name: row.name,
     nights: row.nights,
     events: events.map((event) => ({ ...withoutEmails(event), pending: pending.get(event.id) ?? 0 })),
+    going: people.going,
+    pending: people.pending,
   };
 });
 

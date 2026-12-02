@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { daysSpanned, isConferenceSlug, isNight, nightDate, nightsToOffer, nightWords } from "./conferences";
+import {
+  daysSpanned,
+  eventSlot,
+  isConferenceSlug,
+  isNight,
+  nightDate,
+  nightRanges,
+  nightsToOffer,
+  nightWords,
+} from "./conferences";
 
 describe("isConferenceSlug", () => {
   it("takes lower-case letters and numbers, with single hyphens between", () => {
@@ -27,6 +36,19 @@ describe("a night", () => {
   });
 });
 
+describe("nightRanges", () => {
+  it("says each run of nights in a row as its first and last, and a night alone as itself", () => {
+    expect(nightRanges(["2027-02-26", "2027-02-27", "2027-02-28", "2027-03-01", "2027-03-02"])).toBe(
+      "Fri 26 Feb – Tue 2 Mar",
+    );
+    expect(nightRanges(["2027-02-26", "2027-02-27", "2027-03-01", "2027-03-05", "2027-03-06"])).toBe(
+      "Fri 26 Feb – Sat 27 Feb, Mon 1 Mar, Fri 5 Mar – Sat 6 Mar",
+    );
+    expect(nightRanges(["2027-02-26"])).toBe("Fri 26 Feb");
+    expect(nightRanges([])).toBe("");
+  });
+});
+
 describe("daysSpanned", () => {
   const at = (day: string) => new Date(`${day}T10:00:00Z`);
 
@@ -34,6 +56,14 @@ describe("daysSpanned", () => {
     expect(daysSpanned(at("2027-02-27"), at("2027-02-27"))).toBe("27 Feb 2027");
     expect(daysSpanned(at("2027-02-27"), at("2027-03-02"))).toBe("27 Feb – 2 Mar 2027");
     expect(daysSpanned(at("2026-12-30"), at("2027-01-02"))).toBe("30 Dec 2026 – 2 Jan 2027");
+  });
+});
+
+describe("eventSlot", () => {
+  it("says the weekday and time an event starts, in London", () => {
+    expect(eventSlot(new Date("2027-02-28T18:30:00Z"))).toBe("Sun 18:30");
+    // Summer time: an hour ahead of UTC, and past midnight into the next day.
+    expect(eventSlot(new Date("2027-06-05T23:30:00Z"))).toBe("Sun 00:30");
   });
 });
 

@@ -1726,10 +1726,14 @@ conference. Its form asks for:
 Any staff member can make one and change its name, events and nights.
 Each is logged in the audit log.
 
-Nothing about an event is kept with the conference. Its page
-(`/staff/conferences/<slug>`) reads each event, and how many of its guests
-are going and how many wait for a host's approval, from what the Luma
-import has, as the events list does. For staff who see supporters, its
+Nothing about an event is kept with the conference. The list of
+conferences and a conference's page (`/staff/conferences/<slug>`) read
+each event, and how many of its guests are going and how many wait for a
+host's approval, from what the Luma import has, as the events list does.
+The list is set out as the mailings' is, a row each under the month its
+first event starts in, with how many people are going to any of its
+events, each person once, over a count for each event. For staff who see
+supporters, a conference's
 button makes an event message to everyone going to any of its events,
 once each, as an event's own button does for one event. Whoever makes a
 conference starts watching it ("Watching", below).

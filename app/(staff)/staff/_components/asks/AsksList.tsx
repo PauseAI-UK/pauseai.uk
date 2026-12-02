@@ -6,6 +6,7 @@ import type { AskWithCounts } from "@/lib/asks/summaries.server";
 import AskKindIcon from "./AskKindIcon";
 import IconText from "../ui/IconText";
 import AskWays from "./AskWays";
+import { StandingSentence } from "../ui/DatedRows";
 import Empty from "../ui/Empty";
 import Grid, { spanClass } from "../ui/Grid";
 import Strip from "../ui/Strip";
@@ -81,12 +82,11 @@ function Answers({ ask }: { ask: AskWithCounts }) {
 /** How far an ask has gone, as a sentence after a dot, as a mailing's row says where it stands. */
 function AskStanding({ ask }: { ask: AskWithCounts }) {
   return (
-    <span className={styles.sentence}>
-      <i className={styles.dot} aria-hidden="true" />
+    <StandingSentence tone="grey">
       {askCounts(ask)
         .map((count) => `${count.n.toLocaleString("en-GB")} ${count.label}`)
         .join(" · ")}
-    </span>
+    </StandingSentence>
   );
 }
 

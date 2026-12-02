@@ -6,55 +6,55 @@ import { count } from "@/lib/content/plural";
 export const conferencesCopy = {
   // The conferences page (/staff/conferences): every conference, and the button to make one.
   conferences: {
-    title: "⁂ Conferences",
-    intro: "⁂ Groups of Luma events that people sign up for together",
-    // Over the list, how many there are; and what it says with none.
-    total: (n: number) => `⁂ ${count(n, "conference", "conferences")}`,
-    none: "⁂ No conferences yet.",
-    // The table's headings: the days its events span, its name, and how many events it has.
-    columns: { when: "⁂ When", name: "⁂ Conference", events: "⁂ Events" },
-    // In the When column of one with no events.
-    noEvents: "⁂ No events yet",
+    title: "Conferences",
+    intro: "Multiple events with accommodation",
+    // What the page says with none.
+    none: "No conferences yet.",
+    // At a row's left, for one with no events, where the days they span would be.
+    noEvents: "No events yet",
+    // Under a conference's name: how many events it has, and how many nights it offers beds for.
+    made: (events: number, nights: number) =>
+      `${count(events, "event", "events")} · ${nights > 0 ? count(nights, "night of accommodation", "nights of accommodation") : "no accommodation"}`,
   },
   // A conference's page (/staff/conferences/<slug>): its nights, and its events with how many are going to each.
   conference: {
     // The button at its top right, to its form.
-    edit: "⁂ Edit",
+    edit: "Edit",
     // The band's facts: the days its events span, how many events it has, and the nights it offers beds for.
-    when: "⁂ When",
-    events: "⁂ Events",
-    nights: "⁂ Nights with beds",
-    noNights: "⁂ No beds offered",
+    when: "When",
+    events: "Events",
+    nights: "Accommodation",
+    noNights: "None",
     // The card of its events, and what it says with none.
-    eventsTitle: "⁂ Events",
-    noEvents: "⁂ This conference has no events yet. Edit it to add some.",
+    eventsTitle: "Events",
+    noEvents: "This conference has no events yet. Edit it to add some.",
   },
   // A conference's form, adding one or editing one. The new one's title is the conferences page's button to it, too.
   conferenceForm: {
-    newTitle: "⁂ New conference",
-    editTitle: (name: string) => `⁂ Edit the conference “${name}”`,
-    name: "⁂ Name",
-    nameExample: "⁂ PauseCon 2027",
+    newTitle: "New conference",
+    editTitle: (name: string) => `Edit the conference “${name}”`,
+    name: "Name",
+    nameExample: "Pausetonbury 2027",
     // The slug of a new one, which the name suggests until staff type their own, and what's under its box.
-    slug: "⁂ Identifier",
-    slugHint: "⁂ This appears in the conference's web addresses. It can't be changed later.",
+    slug: "Identifier",
+    slugHint: "This is used in the conference's web address. It can't be changed later.",
     // The tick boxes of our events still to come on Luma, and what's there with none.
-    events: "⁂ Luma events",
-    noEvents: "⁂ There are no events to come on Luma.",
+    events: "Luma events",
+    noEvents: "There are no future events on Luma.",
     // Under the events: what to set on Luma by hand for each, as the site can't.
     reminders:
-      "⁂ Turn off Luma's automatic reminders for each event, or someone coming to them all gets two for every one. On the event's Luma page, open Blasts, then System Messages, then Event Reminders.",
+      "Luma reminds each guest a day before every event and again an hour before, so someone coming to all of these gets lots of mail. To send your own reminders instead, turn Luma's reminders off in each event. On the event's Luma page, open Blasts, then System Messages, then Event Reminders.",
     // The tick boxes of nights, from the night before the first event to the night of the last; and what's there
     // before any event is ticked.
-    nights: "⁂ Nights people can ask for a bed",
-    nightsHint: "⁂ Tick none if the conference offers no beds.",
-    nightsNeedEvents: "⁂ Tick the events first.",
-    save: "⁂ Save conference",
+    nights: "Nights people can ask for a bed",
+    nightsHint: "Choose none if there's no accommodation.",
+    nightsNeedEvents: "Choose the events first.",
+    save: "Save conference",
     refusals: {
-      "no-name": "⁂ Give the conference a name.",
-      "bad-slug": "⁂ Use only lower-case letters, numbers and hyphens in the identifier.",
-      "slug-taken": "⁂ Another conference has this identifier already.",
-      gone: "⁂ This conference has been deleted.",
+      "no-name": "Give the conference a name.",
+      "bad-slug": "Use only lower-case letters, numbers and hyphens in the identifier.",
+      "slug-taken": "Another conference has this identifier already.",
+      gone: "This conference has been deleted.",
     },
   },
 };

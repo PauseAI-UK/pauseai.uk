@@ -6,10 +6,9 @@ import { staffDate } from "@/lib/staff-time";
 import { countsOpening, type Count } from "../ui/Counts";
 import { NeedsAndFine } from "../mailings/CopyCounts";
 import { stateCounts } from "../letters/CopyStatus";
+import DatedRows, { DatedRow, RowGroup, RowTitle, StandingSentence } from "../ui/DatedRows";
 import Empty from "../ui/Empty";
-import Grid, { spanClass } from "../ui/Grid";
 import StaffLink from "../ui/StaffLink";
-import styles from "../mailings/MailingsOverview.module.css";
 import { asksCopy } from "@/lib/asks/copy";
 import { campaignsCopy } from "./copy";
 
@@ -48,35 +47,25 @@ export function letterRange(first: Date, last: Date, year: string): string {
 function Row({ campaign, year }: { campaign: CampaignSummary; year: string }) {
   const href = `/staff/campaigns/${campaign.slug}`;
   return (
-    <li className={styles.row}>
-      <span className={styles.when}>
-        {campaign.firstAt && campaign.lastAt ? letterRange(campaign.firstAt, campaign.lastAt, year) : copy.noLetters}
-      </span>
-      <span className={styles.what}>
-        <StaffLink href={href} className={styles.title}>
-          {campaign.title}
-        </StaffLink>
-        <Muted>
-          {copy.fromSupporters}
-          {campaign.letters > 0 && ` · ${copy.lettersTo(campaign.letters, campaign.politicians)}`}
-          {" · "}
-          <CampaignAsk campaign={campaign} />
-        </Muted>
-      </span>
-      <span className={styles.standing}>
-        {/* How many went, after a dot, as a mailing's row says where it stands; then what needs a look. One with no
-            letters says so at its left, so nothing here. */}
-        <span className={styles.stands}>
-          {campaign.letters > 0 && (
-            <span className={styles.sentence}>
-              <i className={styles.dot} aria-hidden="true" />
-              {copy.sent(went(campaign))}
-            </span>
-          )}
+    <DatedRow
+      when={campaign.firstAt && campaign.lastAt ? letterRange(campaign.firstAt, campaign.lastAt, year) : copy.noLetters}
+      // How many went, after a dot, as a mailing's row says where it stands; then what needs a look. One with no
+      // letters says so at its left, so nothing here.
+      standing={
+        <>
+          {campaign.letters > 0 && <StandingSentence tone="grey">{copy.sent(went(campaign))}</StandingSentence>}
           <NeedsAndFine counts={countsOpening(href, campaignCounts(campaign))} />
-        </span>
-      </span>
-    </li>
+        </>
+      }
+    >
+      <RowTitle href={href}>{campaign.title}</RowTitle>
+      <Muted>
+        {copy.fromSupporters}
+        {campaign.letters > 0 && ` · ${copy.lettersTo(campaign.letters, campaign.politicians)}`}
+        {" · "}
+        <CampaignAsk campaign={campaign} />
+      </Muted>
+    </DatedRow>
   );
 }
 
@@ -93,26 +82,21 @@ export default function CampaignsOverview({ campaigns, now }: { campaigns: Campa
   const none = campaigns.filter((campaign) => !campaign.lastAt);
   const written = campaigns.filter((campaign) => campaign.lastAt);
   return (
-    <Grid>
-      <div className={spanClass(6)}>
-        {none.length > 0 && (
-          <ul className={styles.rows}>
-            {none.map((campaign) => (
-              <Row key={campaign.slug} campaign={campaign} year={year} />
-            ))}
-          </ul>
-        )}
-        {monthsAndYears(written, when, at).map((group) => (
-          <section key={group.key} aria-labelledby={`campaigns-${group.key}`} className={styles.group}>
-            <h2 id={`campaigns-${group.key}`}>{group.heading}</h2>
-            <ul className={styles.rows}>
-              {group.items.map((campaign) => (
-                <Row key={campaign.slug} campaign={campaign} year={year} />
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
-    </Grid>
+    <DatedRows>
+      {none.length > 0 && (
+        <RowGroup>
+          {none.map((campaign) => (
+            <Row key={campaign.slug} campaign={campaign} year={year} />
+          ))}
+        </RowGroup>
+      )}
+      {monthsAndYears(written, when, at).map((group) => (
+        <RowGroup key={group.key} id={`campaigns-${group.key}`} heading={group.heading}>
+          {group.items.map((campaign) => (
+            <Row key={campaign.slug} campaign={campaign} year={year} />
+          ))}
+        </RowGroup>
+      ))}
+    </DatedRows>
   );
 }
