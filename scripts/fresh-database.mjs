@@ -249,16 +249,20 @@ export function addTestMps(url, email) {
 
 /**
  * Gives the migrations' admin account the supporters permission too, so a
- * local database opens every staff page to it. Live databases keep the
- * migration's admin alone. And forgets the pages a migration marked it as
- * having seen, so it starts as a new account does, with only pages that
- * have just gone live marked new.
+ * local database opens every staff page to it, and puts it on All for the
+ * categories of notification that permission opens, as the migration would
+ * have had it had the permission then. Live databases keep the migration's
+ * admin alone. And forgets the pages a migration marked it as having seen,
+ * so it starts as a new account does, with only pages that have just gone
+ * live marked new.
  */
 export function giveAdminSupporters(url) {
   psql(
     url,
     "-c",
     `UPDATE staff_accounts SET permissions = '{admin,supporters}' WHERE email = 'admin@pauseai.uk';
+     INSERT INTO deals_with (email, category) VALUES ('admin@pauseai.uk', 'broadcasts'), ('admin@pauseai.uk', 'supporters')
+       ON CONFLICT DO NOTHING;
      DELETE FROM staff_nav_seen WHERE email = 'admin@pauseai.uk'`,
   );
 }

@@ -45,9 +45,7 @@ test("A night's search for coverage", async ({ page, flowDatabase }) => {
   await expect(page.getByText(pressCopy.job.result({ found: 6, read: 5, waiting: 2, left: 0 }))).toBeVisible();
   await frame(page, "The survey's run");
 
-  story(
-    "With nothing left to read, the admins, as nobody deals with press, are told of the two, with a link to the Press page.",
-  );
+  story("With nothing left to read, the admin, on All for press, is told of the two, with a link to the Press page.");
   const email = newestEmail((one) => sentTo(one, ADMIN) && one.Subject === `${pressCopy.waiting.title} (2)`)!;
   expect(email.TextBody).toContain("The Example Gazette: Protesters march on Whitehall");
   await emailFrame(page, email, "The email to the admins");

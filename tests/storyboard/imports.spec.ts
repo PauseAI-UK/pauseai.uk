@@ -327,7 +327,7 @@ test("An import's runs", async ({ page, request, flowDatabase }) => {
 
 test("An import fails", async ({ page, request, flowDatabase }) => {
   story(
-    "Luma is down. The hourly Luma import fails, and the admins get an email with the error and a link to the import's runs, as nobody deals with technical things.",
+    "Luma is down. The hourly Luma import fails, and the admin, on All for technical things, gets an email with the error and a link to the import's runs.",
   );
   failService(flowDatabase, "public-api.luma.com", FAILING_DIR);
   const luma = () =>
@@ -356,7 +356,7 @@ test("An import fails", async ({ page, request, flowDatabase }) => {
 
 test("An import has problems", async ({ page, request, flowDatabase }) => {
   story(
-    "postcodes.io is down. The Luma import still runs, but can't place the new supporters, so it says so in amber under its words, and the admins get an email saying what went wrong.",
+    "postcodes.io is down. The Luma import still runs, but can't place the new supporters, so it says so in amber under its words, and the admin, on All for technical things, gets an email saying what went wrong.",
   );
   failService(flowDatabase, "api.postcodes.io", FAILING_DIR);
   const luma = () =>
@@ -403,7 +403,7 @@ test("A held politician import", async ({ page, request, flowDatabase }) => {
 
   // The nightly import, which holds it.
   expect((await parliament()).ok()).toBe(true);
-  story("The admins, as nobody deals with letters, get an email about it, once.");
+  story("The admin, on All for letters, gets an email about it, once.");
   const title = importRunsCopy.jobTitles["import-parliament"];
   await emailFrame(
     page,

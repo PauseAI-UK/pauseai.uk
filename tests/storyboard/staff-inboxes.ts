@@ -5,7 +5,7 @@ import type { OutboxEmail } from "@/lib/server/fixtures/outbox";
 /** The policy inbox, where replies to letters sent before the letters inbox go. */
 export const POLICY_INBOX = "policy@example.org";
 
-/** The admin every database starts with, who gets what nobody deals with: everything, in a flow that sets nobody to deal with anything. */
+/** The admin every flow's database starts with, on All for every part of the site, so everything's theirs. */
 export const ADMIN = "admin@pauseai.uk";
 
 /** Whether `email` went to `address`, among those on its To line, with a name or without. */

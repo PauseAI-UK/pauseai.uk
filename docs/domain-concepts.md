@@ -2527,6 +2527,19 @@ are copied into the day's report of supporters' copies that bounced.
 
 ### Notifications
 
+The words, as the pages say them and as the code names them:
+
+| On the pages               | In the code                                  | What it is                                                                                                                                                                    |
+| -------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A notification             | `notifications`, a row                       | Something that needs staff, open till it's no longer true: replies to answer, a job that failed. Shown as a strip at the top of its page, counted in the sidebar, and emailed |
+| A kind                     | `NotificationKindName`                       | What sort of notification: replies on a mailing, a failed job. Each is declared in `lib/email/notification-kinds.ts`                                                          |
+| A part of the site         | a category, `NotificationCategory`           | A group of kinds that one person can look after: Broadcasts, Supporters, Letters and MPs, Events, Press, Technical                                                            |
+| Watching, Watch            | `watchers`                                   | Following one mailing, campaign or broadcast, by pressing Watch or by making, sending or answering it. Its notifications are then the watcher's                               |
+| Notified about All, on All | deals with, `deals_with`                     | Taking on a whole part of the site: every notification in it is yours. "Deals with" is the code's name for being on All                                                       |
+| Only mine                  | no `deals_with` row                          | Only the notifications that are yours anyway: about what you watch, or your own Gmail. In Supporters, Events and Press nothing can be, so the pages say None                  |
+| Yours, counted in orange   | a notification is someone's (`WHO`, `yours`) | A notification is yours if you're on All for its part, you watch what it's about, or it's your own Gmail. Others' are counted in grey                                         |
+| Email, ticked              | no `not_emailed` row                         | Whether your notifications in a part are emailed to you too                                                                                                                   |
+
 Something that needs staff is a notification (`notifications`), kept open
 until it's no longer true. A feature opens one with `notify()`
 (`lib/email/notify.server.ts`), which emails it once to the staff it goes

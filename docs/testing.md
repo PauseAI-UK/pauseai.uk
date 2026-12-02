@@ -1079,7 +1079,7 @@ that drives it or why nothing does.
   - the dev login;
   - the staff home after a first login, which makes an account with no permissions, and its dashboard over 30 days;
   - a staff member's name, from Google, in a bubble from their address;
-  - as an admin, adding an account from Add staff, editing its permissions in a bubble, and removing it with a second press, with the note of what that leaves them;
+  - as an admin, adding an account from Add staff, which opens its page, giving it a permission there, and removing it with a second press, with the note of what that leaves them;
   - every staff page turning a visitor without a session away, and the API changing nothing for them;
   - your own page with your Gmail connected and disconnected, and a wrong Google account;
   - logging out, and noindex.
@@ -1317,10 +1317,11 @@ that drives it or why nothing does.
   - Letters and Blocked addresses closed without `supporters`, and Addresses to fix naming a letter without linking it;
   - a supporter's bounced address in Blocked addresses, unblocked, and Addresses to fix with nothing in it;
   - logged in on two browsers, your address in the sidebar leading to your account page, and logging out of both from there;
-  - an admin seeing each account's last login, last seen and sessions, and logging a colleague out everywhere.
-- `deals-with.spec.ts`: Who deals with what:
-  - on your own page, ticking a category nobody deals with, and choosing to be emailed nothing about another;
-  - an admin giving someone a category on Accounts, and taking a permission from someone, which takes the categories it gave.
+  - an admin opening a colleague's page from Staff accounts, with where they're logged in and how the account was added, and logging them out everywhere.
+- `deals-with.spec.ts`: What you're notified about:
+  - on your own page, choosing All for a part of the site, and not to be emailed about another;
+  - the last one on All for a part refused when they choose Only mine;
+  - an admin choosing All for a part on a colleague's page, and taking a permission from someone, which takes them off All for the parts it opened.
 - `collateral.spec.ts`: The collateral maker, one flow per studio: a single image from a calendar event, a campaign pack, a gallery; each to its downloads.
 - `consent.spec.ts`: Cookie consent remembered across pages, analytics switched off and on, never on the tools.
 - `mobile-nav.spec.ts`: The burger menu on a phone: open, close, dropdowns, navigating, scroll lock released.

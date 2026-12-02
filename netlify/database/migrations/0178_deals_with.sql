@@ -39,7 +39,7 @@ CREATE TABLE not_emailed (
 );
 
 ALTER TABLE notifications ADD CONSTRAINT notifications_kind CHECK (kind IN (
-  'address-blocked', 'mailing-replies', 'broadcast-replies', 'letters-not-understood',
+  'address-blocked', 'mailing-replies', 'campaign-replies', 'broadcast-replies', 'letters-not-understood',
   'event-untagged', 'template-submitted', 'template-approved', 'template-rejected',
   'template-stopped', 'template-quality', 'broadcast-waiting', 'broadcast-gave-up',
   'whatsapp-alert', 'unmatched-mail', 'error-seen', 'waiting-room', 'press-finds',

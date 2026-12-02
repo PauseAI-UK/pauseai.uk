@@ -2434,7 +2434,7 @@ CREATE TABLE public.notifications (
     CONSTRAINT notifications_about_one CHECK ((num_nonnulls(blocked_address, mailing_id, luma_event_id, gmail_account, template_id, error_id, campaign_slug) <= 1)),
     CONSTRAINT notifications_check1 CHECK (((ended_at IS NULL) = (ended_how IS NULL))),
     CONSTRAINT notifications_ended_how_check CHECK ((ended_how = ANY (ARRAY['done'::text, 'dismissed'::text]))),
-    CONSTRAINT notifications_kind CHECK ((kind = ANY (ARRAY['address-blocked'::text, 'mailing-replies'::text, 'broadcast-replies'::text, 'letters-not-understood'::text, 'event-untagged'::text, 'template-submitted'::text, 'template-approved'::text, 'template-rejected'::text, 'template-stopped'::text, 'template-quality'::text, 'broadcast-waiting'::text, 'broadcast-gave-up'::text, 'whatsapp-alert'::text, 'unmatched-mail'::text, 'error-seen'::text, 'waiting-room'::text, 'press-finds'::text, 'import-held'::text, 'job-failed'::text, 'job-problems'::text, 'inbox-disconnected'::text, 'gmail-disconnected'::text])))
+    CONSTRAINT notifications_kind CHECK ((kind = ANY (ARRAY['address-blocked'::text, 'mailing-replies'::text, 'campaign-replies'::text, 'broadcast-replies'::text, 'letters-not-understood'::text, 'event-untagged'::text, 'template-submitted'::text, 'template-approved'::text, 'template-rejected'::text, 'template-stopped'::text, 'template-quality'::text, 'broadcast-waiting'::text, 'broadcast-gave-up'::text, 'whatsapp-alert'::text, 'unmatched-mail'::text, 'error-seen'::text, 'waiting-room'::text, 'press-finds'::text, 'import-held'::text, 'job-failed'::text, 'job-problems'::text, 'inbox-disconnected'::text, 'gmail-disconnected'::text])))
 );
 
 --

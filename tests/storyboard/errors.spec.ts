@@ -27,7 +27,7 @@ export const section: Section = { name: "Errors", part: "Staff pages", order: 13
 
 const errors = oversightCopy.errorsSeen;
 
-/** The email to the admins with this subject, once it's there, as nobody deals with technical. */
+/** The email to the admins with this subject, once it's there, as the admin is on All for technical things. */
 async function notified(subject: string) {
   const sent = () => newestEmail((email) => sentTo(email, ADMIN) && email.Subject === subject);
   await expect.poll(sent).toBeTruthy();
@@ -59,7 +59,7 @@ test("A staff page breaks", async ({ page, flowDatabase }) => {
   await frame(page, "The page in place of the politician's");
 
   story(
-    "The admins are emailed, as nobody deals with technical things and it's an error that hasn't been seen before. The email gives the error without its numbers and names, and a link to it.",
+    "The admin is emailed, as they're on All for technical things and it's an error that hasn't been seen before. The email gives the error without its numbers and names, and a link to it.",
   );
   const words = "relation <text> does not exist";
   const email = await notified(errors.notification.server.title(words));

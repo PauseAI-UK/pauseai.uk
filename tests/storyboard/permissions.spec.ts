@@ -323,27 +323,29 @@ test("Sorting the accounts", async ({ page, flowDatabase }) => {
 
 test("Logging a colleague out", async ({ page, browser, flowDatabase }, testInfo) => {
   story(
-    "An admin opens the accounts page. Under each name, it says how many sessions they have open. Edit on a colleague's row says how the account was added and when it last logged in, with a button to end its sessions.",
+    "An admin opens a colleague's page from Staff accounts. It says where they're logged in, how the account was added and when it last logged in.",
   );
   const colleague = `colleague-${testInfo.testId.replace(/\W/g, "").slice(-8)}@pauseai.uk`;
   const theirs = await otherBrowser(browser, flowDatabase, colleague);
   await logIn(page, flowDatabase, ["admin"]);
   await page.goto(`${BASE}/staff/accounts`);
-  const row = page.getByRole("row").filter({ hasText: colleague });
-  await expect(row).toContainText(accountsCopy.accounts.sessionsOpen(1));
   // The seeded admin has never been seen.
   await expect(page.getByRole("row").filter({ hasText: "admin@pauseai.uk" }).first()).toContainText(
     accountsCopy.accounts.never,
   );
-  await frame(page, "The accounts page");
-  const editor = await openBubble(row.getByRole("button", { name: accountsCopy.accounts.edit }));
-  await expect(editor).toContainText(accountsCopy.accounts.addedByLogin);
-  await frame(page, "Edit on the colleague's row");
+  await frame(page, "Staff accounts");
+  await page.getByRole("link", { name: colleague }).click();
+  const sessions = page.getByRole("region", { name: accountsCopy.account.sessionsTitle });
+  await expect(sessions.getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("region", { name: accountsCopy.account.accountTitle })).toContainText(
+    accountsCopy.accounts.addedByLogin,
+  );
+  await frame(page, "The colleague's page");
 
-  story("They end all of the colleague's sessions, and the colleague is logged out.");
-  await editor.getByRole("button", { name: accountsCopy.accounts.endSessions }).click();
-  await expect(row).toContainText(accountsCopy.accounts.sessionsOpen(0));
-  await frame(page, "The accounts page, the colleague logged out");
+  story("They log the colleague out everywhere, and the colleague is logged out.");
+  await sessions.getByRole("button", { name: accountsCopy.account.logOutEverywhere }).click();
+  await expect(sessions).toContainText(accountsCopy.account.noSessions);
+  await frame(page, "The colleague, logged in nowhere");
   story("The audit log says who ended whose sessions.");
   await theirs.goto(`${BASE}/staff`);
   await expect(theirs).toHaveURL(`${BASE}/staff/login`);

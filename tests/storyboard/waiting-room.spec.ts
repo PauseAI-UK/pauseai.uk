@@ -263,7 +263,7 @@ test("A message that answers nothing", async ({ page: browser, request, flowData
 // The menu's counts are in the sidebar, which a phone folds away.
 test("Staff told someone waits", { tag: "@desktop-only" }, async ({ page: browser, request, flowDatabase }) => {
   story(
-    'Lee asks to join, then answers only "hi". The check holds it. Nobody was waiting, so the admins, as nobody deals with supporters, are emailed, once, that someone is.',
+    'Lee asks to join, then answers only "hi". The check holds it. Nobody was waiting, so the admin, on All for supporters, is emailed, once, that someone is.',
   );
   await messageUs(request, "447700900328", "Lee", "Hi PauseAI UK, I'd like to join (footer)", -15);
   await messageUs(request, "447700900328", "Lee", "hi", -12);

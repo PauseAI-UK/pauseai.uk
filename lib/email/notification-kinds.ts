@@ -32,7 +32,7 @@ export type NotificationKind = {
   /** The fact that says how many things one counts in the sidebar, where it's more than one. */
   counts?: "replies" | "finds" | "messages" | "people";
   /**
-   * Whether one is about a mailing or broadcast, so it's for those watching
+   * Whether one is about a mailing, campaign or broadcast, so it's for those watching
    * it too, not only whoever's notified about all of its category
    * (notify.server.ts, WHO).
    */
@@ -64,9 +64,9 @@ export const NOTIFICATION_KINDS = {
     category: "letters",
     sort: "to do",
     tone: "blue",
-    mustReach: false,
     page: "campaigns",
     counts: "replies",
+    watched: true,
   },
   /** Replies to a broadcast, by email or text, waiting for staff to answer them, or say there's nothing to do. */
   "broadcast-replies": {

@@ -233,7 +233,7 @@ test("A letter bounces", async ({ page, request, flowDatabase }) => {
   await expect(page.getByRole("button", { name: watching.name(true, 1) })).toBeVisible();
   await frame(page, "Watching the campaign");
   story(
-    "The MP's address bounces Jane's letter. The address is blocked, and the admins, as nobody deals with letters, get an email with a link to the MP's page, where the address is changed, as does the campaign's watcher, as the campaign has a letter held for it.",
+    "The MP's address bounces Jane's letter. The address is blocked, and the admin, on All for letters, gets an email with a link to the MP's page, where the address is changed, as does the campaign's watcher, as the campaign has a letter held for it.",
   );
   await bounceLetter(request, flowDatabase, letterId, BOUNCY_ADDRESS);
 
@@ -308,7 +308,7 @@ test("Unblocking an MP's address", async ({ page, request, flowDatabase }) => {
   await inView(page.getByRole("heading", { name: bouncy.name }));
   await frame(page, "The campaign page, for that MP");
   story(
-    "An admin logs in. Nobody deals with letters, so the address is the admins': beside Addresses to fix, the sidebar counts it in orange.",
+    "The admin logs in. They're on All for letters, so the address is theirs: beside Addresses to fix, the sidebar counts it in orange.",
   );
 
   await logIn(page, flowDatabase, ["admin"], "/staff");

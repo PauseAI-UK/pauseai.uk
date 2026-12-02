@@ -7,9 +7,9 @@ import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
 const copy = emailCopy.notificationStrips;
 
 /**
- * Every strip on the page, others' opened with Show first: what's nobody's
- * else is the admins', so to anyone else it's folded away, as it is for
- * someone covering for them.
+ * Every strip on the page, others' opened with Show first: what's someone
+ * else's, such as the admin's, on All for every part of the site, is folded
+ * away for anyone else.
  */
 export async function everyStrip(page: Page): Promise<Locator> {
   const yours = page.getByRole("list", { name: copy.label });

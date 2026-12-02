@@ -4,24 +4,32 @@ import { http, HttpResponse } from "msw";
 import { vi } from "vitest";
 import { server } from "./fixtures/msw";
 import { query } from "@/lib/server/db.server";
+import { NOTIFICATION_CATEGORIES } from "@/lib/email/notification-kinds";
 
 /**
  * The account every database starts with, an admin, which a test's database
- * loses with the rest of its rows: notifications() adds it back. Nobody
- * deals with any category there, so every notification is the admins'.
+ * loses with the rest of its rows: notifications() adds it back, on All for
+ * every category, as the migration puts it, so every notification is its.
  */
 export const ADMIN = "admin@pauseai.uk";
 
 /** An email's To line to `staff`, in the order notify() sends them: by address. */
 export const toStaff = (...staff: string[]) => [...staff].sort().join(", ");
 
-/** Gives the test's database its admin, with the supporters permission too, so they can open every page. */
+/**
+ * Gives the test's database its admin, with the supporters permission too,
+ * so they can open every page, on All for every category.
+ */
 export async function addAdmin(): Promise<void> {
   await query(
     `INSERT INTO staff_accounts (email, permissions, added_by) VALUES ($1, '{admin,supporters}', 'test')
      ON CONFLICT (email) DO NOTHING`,
     [ADMIN],
   );
+  await query("INSERT INTO deals_with (email, category) SELECT $1, unnest($2::text[]) ON CONFLICT DO NOTHING", [
+    ADMIN,
+    NOTIFICATION_CATEGORIES,
+  ]);
 }
 
 export type Notification = { To: string; Cc?: string; Subject: string; TextBody: string };

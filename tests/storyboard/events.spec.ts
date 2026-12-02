@@ -108,7 +108,7 @@ test("Tagging new events on Luma", async ({ page, request, flowDatabase }) => {
   await expect((await everyStrip(page)).filter({ hasText: eventEmailsCopy.untagged.title(unclear) })).toBeVisible();
   await frame(page, "The new events, one tagged, the other to tag");
 
-  story("Nobody deals with events, so the admins are asked to look at it, once.");
+  story("The admin, on All for events, is asked to look at it, once.");
   const asked = newestEmail((one) => one.Subject === eventEmailsCopy.untagged.title(unclear))!;
   expect(sentTo(asked, ADMIN)).toBe(true);
   await emailFrame(page, asked, "The email asking about the other");

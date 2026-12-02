@@ -563,7 +563,7 @@ test("A text on new words", async ({ page, request, flowDatabase }) => {
   await page.goto(`${BASE}/staff/broadcasts`);
   await expect(page.getByText(copy.standing.waiting)).toBeVisible();
   await frame(page, "The list, the draft waiting for WhatsApp");
-  story("Whoever sent them, and the admins, as nobody deals with broadcasts, get the words by email.");
+  story("Whoever sent them, and the admin, on All for broadcasts, get the words by email.");
   const sent = newestEmail(
     (one) => one.Subject === broadcastsCopy.notifications.templateSubmitted.title("March day: where to meet"),
   )!;
@@ -632,7 +632,7 @@ test("A text scheduled before WhatsApp approves it", async ({ page, request, flo
   await expect(page.getByText(copy.standing.waiting)).toBeVisible();
   await frame(page, "The list, the text waiting for WhatsApp");
   story(
-    "Its time comes, and WhatsApp still hasn't decided. It waits, and whoever scheduled it, and the admins, as nobody deals with broadcasts, are told once.",
+    "Its time comes, and WhatsApp still hasn't decided. It waits, and whoever scheduled it, and the admin, on All for broadcasts, are told once.",
   );
   runSql(flowDatabase, `UPDATE mailings SET due_at = now() - interval '1 hour' WHERE id = ${id}`);
   await runSending(request);
@@ -660,9 +660,7 @@ test("A text WhatsApp never approves", async ({ page, request, flowDatabase }) =
   const id = addDueText(flowDatabase, "PauseCon doors", staffEmail(), "pending");
   runSql(flowDatabase, `UPDATE mailings SET due_at = now() - interval '2 hours', finish_minutes = 60 WHERE id = ${id}`);
   await runSending(request);
-  story(
-    "It stopped trying, and was never sent. Whoever scheduled it, and the admins, as nobody deals with broadcasts, are told.",
-  );
+  story("It stopped trying, and was never sent. Whoever scheduled it, and the admin, on All for broadcasts, are told.");
   const told = newestEmail(
     (one) => one.Subject === broadcastsCopy.notifications.broadcastGaveUp.title("PauseCon doors", "approval"),
   )!;
@@ -685,7 +683,7 @@ test("WhatsApp pauses a template", async ({ page, request, flowDatabase }) => {
   addDueText(flowDatabase, "PauseCon doors", staffEmail());
   await postWhatsAppWebhook(request, BASE, templateStatus("flow_text_1", "PAUSED"));
   story(
-    "The text stops. The admins, as nobody deals with broadcasts, are emailed that the template was paused, and so is whoever watches a text on it, as the one who scheduled it does.",
+    "The text stops. The admin, on All for broadcasts, is emailed that the template was paused, and so is whoever watches a text on it, as the one who scheduled it does.",
   );
   const paused = newestEmail(
     (one) => one.Subject === broadcastsCopy.notifications.templatePaused.title("PauseCon doors"),
@@ -711,9 +709,7 @@ test("A template's quality drops", async ({ page, request, flowDatabase }) => {
   );
   addDueText(flowDatabase, "PauseCon doors", staffEmail());
   await postWhatsAppWebhook(request, BASE, templateQuality("flow_text_1", "YELLOW"));
-  story(
-    "Whoever watches a text on it, and the admins, as nobody deals with broadcasts, are emailed. The text still sends.",
-  );
+  story("Whoever watches a text on it, and the admin, on All for broadcasts, are emailed. The text still sends.");
   const title = broadcastsCopy.notifications.templateQuality.title("PauseCon doors");
   const warned = newestEmail((one) => one.Subject === title)!;
   expect(warned.To).toContain(staffEmail());
@@ -733,7 +729,7 @@ test("A template's quality drops", async ({ page, request, flowDatabase }) => {
 
 test("WhatsApp lowers our number's limit", async ({ page, request, flowDatabase }) => {
   story(
-    "WhatsApp lowers how many people our number can text a day, for its quality, and its webhook tells the site. Everyone who deals with broadcasts must hear of it.",
+    "WhatsApp lowers how many people our number can text a day, for its quality, and its webhook tells the site. Everyone on All for broadcasts hears of it.",
   );
   await postWhatsAppWebhook(request, BASE, numberDowngraded());
   const title = broadcastsCopy.notifications.whatsAppAlert.title("phone_number_quality_update");
@@ -842,7 +838,7 @@ test("WhatsApp approves new words", async ({ page, request, flowDatabase }) => {
     `Sent to WhatsApp for approval: ${name}`,
   );
   story(
-    "WhatsApp approves them, and its webhook tells the site. Whoever sent them, and the admins, as nobody deals with broadcasts, are emailed, with a link to the text.",
+    "WhatsApp approves them, and its webhook tells the site. Whoever sent them, and the admin, on All for broadcasts, are emailed, with a link to the text.",
   );
   await postWhatsAppWebhook(request, BASE, templateStatus(name!, "APPROVED"));
   const told = newestEmail(
