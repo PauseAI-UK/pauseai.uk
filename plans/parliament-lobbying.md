@@ -60,7 +60,7 @@ too.
 
 - A9. Our forms send Luma the answers to an event's registration
   questions, so a sign-up on PauseCon's form fills in the lobby's
-  postcode and address questions (`plans/pausecon-2027.md`). Luma
+  postcode and address questions (`plans/conferences.md`). Luma
   takes answers by each question's ID, so the site first reads the
   event's questions (Get Event's `registration_questions`), finds the
   ones whose labels it knows, and sends only those. An event without
@@ -73,6 +73,9 @@ too.
   the link to write to their MP fills it in. With the line in `docs/`
   and the staff page's warning. It can start now, and helps every
   campaign's link.
+- A21. New campaign's form lets staff edit the slug, which is in the
+  campaign's public address, `/campaigns/<slug>`. It's filled in from
+  the title as now, and fixed once the campaign is made.
 - A16. An event's staff page can show its guests grouped by MP, with
   where each MP stands on an ask staff pick. It shows who has which MP,
   not the groups themselves (Q41).
