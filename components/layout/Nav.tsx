@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, type AnchorHTMLAttributes } f
 import { affinityGroups, groups } from "@/lib/content/groups";
 import { site } from "@/lib/content/site";
 import Brand from "./Brand";
+import { landOnFragment } from "./landOnFragment";
 import styles from "./Nav.module.css";
 
 // Each dropdown's links: [href, label].
@@ -87,6 +88,9 @@ export default function Nav() {
     resizeObserver.observe(header.current!);
     return () => resizeObserver.disconnect();
   }, []);
+
+  // A page opened at an anchor (#join) lands on it again once its fonts are in.
+  useEffect(() => landOnFragment(), []);
 
   // A tap outside the dropdowns closes an open one.
   const dropdownItems = useRef<(HTMLDivElement | null)[]>([]);
