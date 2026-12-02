@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { buttonClass } from "@/components/ui/Button";
 import { now } from "@/lib/now";
-import { asksWithCounts } from "@/lib/asks/records.server";
+import { asksWithCounts } from "@/lib/asks/summaries.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { askFormSearch } from "@/lib/asks/forms";
 import { firstOf, type ParamValue } from "@/lib/list-params";

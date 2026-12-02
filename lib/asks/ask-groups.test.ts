@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AskWithCounts } from "./records.server";
+import type { AskWithCounts } from "./summaries.server";
 import { askedWhen, askGroups, askPeriod } from "./ask-groups";
 import { asksCopy } from "./copy";
 

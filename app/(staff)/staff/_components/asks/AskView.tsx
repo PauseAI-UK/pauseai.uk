@@ -4,7 +4,7 @@ import Tag from "@/components/ui/Tag";
 import { askPeriod } from "@/lib/asks/ask-groups";
 import { askAnswersHref, INVITED, type AskKind } from "@/lib/asks/asks";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
-import type { AskAnswerGroup, AskPageData } from "@/lib/asks/records.server";
+import type { AskAnswerGroup, AskPageData } from "@/lib/asks/summaries.server";
 import { answeredOf, ANSWER_TONES, askCounts } from "./AsksList";
 import Band, { BandFact } from "../ui/Band";
 import Counts from "../ui/Counts";

@@ -2,7 +2,7 @@ import Tag, { type TagTone } from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
 import { askAnswersHref, ASK_STATUSES, askHref, INVITED } from "@/lib/asks/asks";
 import { askedWhen, askGroups } from "@/lib/asks/ask-groups";
-import type { AskWithCounts } from "@/lib/asks/records.server";
+import type { AskWithCounts } from "@/lib/asks/summaries.server";
 import AskKindIcon from "./AskKindIcon";
 import IconText from "../ui/IconText";
 import AskWays from "./AskWays";
