@@ -6,10 +6,11 @@ lobbying day. For each supporter:
 
 - They sign up on the day's Luma event, giving their postcode, so we
   know their MP. Someone whose answer finds no MP, such as a visitor
-  from abroad, simply has no MP, and comes along in a group with a
-  constituent. The site needs nothing more about them.
+  from abroad, simply has no MP. They can't meet an MP as a
+  constituent, and help run the day instead, stewarding for instance.
+  The site needs nothing more about them.
 - An event message (#517) asks them to write to their MP on the day's
-  campaign, asking for a meeting. Staff make the campaign and write its
+  campaign, saying they're coming and asking to meet. Staff make the campaign and write its
   letter (#525, #516). Its ask is an event ask, such as "Meet
   constituents in Parliament on 2 March 2027".
 - Staff record each MP's answer from their reply, in the campaign's
@@ -17,11 +18,15 @@ lobbying day. For each supporter:
 - Later event messages say different things depending on where the
   reader's MP stands on the ask (#536), with their MP's name and a link
   to write to them (#515).
-- On the day, they go in groups, by constituency or nearby.
+- On the day, each constituent fills in a green card in Central Lobby,
+  asking their MP to come out and meet them, and Parliament's staff
+  take it to the MP. An MP isn't always free to come out, which is why
+  writing beforehand matters.
 
 An MP's answer is shared by everyone who wrote to them, as an MP who
-agrees to meet meets the group. If an MP will meet some constituents
-and not others, the answer's note says so.
+agrees to come out meets all their constituents who are there. If an
+MP will meet some constituents and not others, the answer's note says
+so.
 
 ## The first line of their address
 
@@ -37,8 +42,10 @@ it asks for the postcode, and so does PauseCon's form 1 for those who
 tick the lobby. The link fills it in. The form still shows it, to
 change or confirm. Where it's missing, the form asks for it first.
 
-PauseCon's lobby event on Luma needs that question added, beside its
-postcode question. That's for whoever runs the event to do in Luma.
+PauseCon's lobby event on Luma has no questions yet. It needs two
+added, one whose label contains "postcode" and one whose label
+contains "First line of your address". That's for whoever runs the
+event to do in Luma.
 
 The Luma question's label is the campaign form's own, "First line of
 your address", and the import takes the answer to any question whose
@@ -101,8 +108,9 @@ to erasure.
 
 ## Open questions
 
-Q41. Groups. How were people put into groups at the last lobbying day,
-and how were they told which group they were in? If the site should
-make the groups, it needs groups it keeps, each with its people and
-perhaps a leader, staff placing each guest in one, and a broadcast
-field for "your group".
+Q41. Groups. PauseCon's page describes each constituent asking for
+their own MP by green card, and doesn't mention groups. Do people need
+putting into groups at all, for instance one group for each MP with a
+leader? If the site should make them, it needs groups it keeps, each
+with its people and perhaps a leader, staff placing each guest in one,
+and a broadcast field for "your group".
