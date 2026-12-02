@@ -2,12 +2,20 @@ import type { ReactNode } from "react";
 import styles from "./Shortened.module.css";
 
 /**
- * Words too long for a cell of a table, cut to their start, `short`, then
- * "…" in a small pill, which unfolds the `whole` of them in its place, and
- * folds it again. `children` follow the words either way: a lozenge that
- * belongs after them.
+ * Words too long for their room, cut to their start, `short`, then "…" in
+ * a small pill, which unfolds the `whole` of them in its place, and folds
+ * it again: the words, or a link of them, such as an email address.
+ * `children` follow the words either way: a lozenge that belongs after them.
  */
-export default function Shortened({ short, whole, children }: { short: string; whole: string; children?: ReactNode }) {
+export default function Shortened({
+  short,
+  whole,
+  children,
+}: {
+  short: string;
+  whole: ReactNode;
+  children?: ReactNode;
+}) {
   return (
     <details className={styles.fold}>
       <summary>

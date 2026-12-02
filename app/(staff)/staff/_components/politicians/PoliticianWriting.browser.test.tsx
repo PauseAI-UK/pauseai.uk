@@ -7,7 +7,7 @@ import { staffDate } from "@/lib/staff-time";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { RefusalPlace } from "../ui/ResultForm";
 import { exampleAliases, examplePolitician } from "./PoliticianTable.examples";
-import { AddressesBubble, type EditAction } from "./PoliticianWriting";
+import { AddressesBubble, PoliticianEmail, type EditAction } from "./PoliticianWriting";
 import { AddressesBubbleExample, SalutationBubbleExample } from "./PoliticianWriting.gallery.client";
 import { politiciansCopy } from "./copy";
 
@@ -16,6 +16,16 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/staff/politicians/7",
   useSearchParams: () => new URLSearchParams(),
 }));
+
+describe("PoliticianEmail", () => {
+  it("cuts a long email short, unfolding the whole of it, still a link to write to it", async () => {
+    const long = "constituency.office.correspondence@parliament.example.com";
+    await render(<PoliticianEmail email={long} />);
+    await expect.element(page.getByText("constituency.office.corresponden", { exact: false }).first()).toBeVisible();
+    await page.getByText("…").click();
+    await expect.element(page.getByRole("link", { name: long })).toHaveAttribute("href", `mailto:${long}`);
+  });
+});
 
 describe("PoliticianWriting's examples in the gallery", () => {
   // Their Server Actions are logged, not sent: pressing each adds its line to the event log.

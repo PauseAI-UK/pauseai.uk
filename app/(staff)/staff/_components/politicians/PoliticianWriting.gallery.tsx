@@ -2,9 +2,29 @@
 // (app/(tools)/gallery/_examples/staff-politicians.tsx).
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
+import { PoliticianEmail } from "./PoliticianWriting";
 import { AddressesBubbleExample, SalutationBubbleExample } from "./PoliticianWriting.gallery.client";
 
 export const politicianWritingGallery: Example[] = [
+  {
+    name: "PoliticianEmail",
+    file: "app/(staff)/staff/_components/politicians/PoliticianWriting.tsx",
+    variants: [
+      {
+        label: "A long one cut short, which unfolds, then a short one whole",
+        render: () => (
+          <StaffPage as="div">
+            <p>
+              <PoliticianEmail email="constituency.office.correspondence@parliament.example.com" />
+            </p>
+            <p>
+              <PoliticianEmail email="jane.smith@example.com" />
+            </p>
+          </StaffPage>
+        ),
+      },
+    ],
+  },
   {
     name: "SalutationBubble",
     file: "app/(staff)/staff/_components/politicians/PoliticianWriting.tsx",

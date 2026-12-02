@@ -34,7 +34,13 @@ import { Muted } from "@/components/ui/Text";
 import ExternalLink from "../ui/ExternalLink";
 import type { PoliticianAliases } from "@/lib/politicians/aliases.server";
 import PoliticianMarks, { type SetMark } from "./PoliticianMarks";
-import { AddressesBubble, SalutationBubble, type AliasActions, type EditAction } from "./PoliticianWriting";
+import {
+  AddressesBubble,
+  PoliticianEmail,
+  SalutationBubble,
+  type AliasActions,
+  type EditAction,
+} from "./PoliticianWriting";
 import { bodyOf, officialProfile } from "@/lib/politicians/official-profiles";
 import { politiciansCopy } from "./copy";
 import { lettersCopy } from "../letters/copy";
@@ -492,7 +498,7 @@ export default function PoliticianDetails({
               open={aliasesOpen}
             />
           ) : politician.email ? (
-            <a href={`mailto:${politician.email}`}>{politician.email}</a>
+            <PoliticianEmail email={politician.email} />
           ) : (
             politiciansCopy.politicians.noEmail
           )

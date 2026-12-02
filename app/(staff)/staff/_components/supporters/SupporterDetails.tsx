@@ -147,12 +147,12 @@ function Subject({ item }: { item: SupporterActivity }) {
             <>
               {" · "}
               {statusOf(item.status)}
-              {item.letterId && (
-                <>
-                  {" · "}
-                  <StaffLink href={`/staff/letters/${item.letterId}`}>{staffVocabulary.theLetter}</StaffLink>
-                </>
-              )}
+            </>
+          )}
+          {item.letterId && (
+            <>
+              {" · "}
+              <StaffLink href={`/staff/letters/${item.letterId}`}>{staffVocabulary.theLetter}</StaffLink>
             </>
           )}
         </Muted>
