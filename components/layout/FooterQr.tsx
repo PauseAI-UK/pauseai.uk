@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { site } from "@/lib/content/site";
 import { displayLink } from "@/lib/collateral/qr";
+import { qrShape, qrSvg } from "@/lib/collateral/qrShape";
 import styles from "./FooterQr.module.css";
 
 /** The footer's QR code icon, which opens a big QR code for this page, in the QR generator's style. */
@@ -10,9 +11,7 @@ export default function FooterQr() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [qr, setQr] = useState<{ src: string; link: string } | null>(null);
 
-  async function open() {
-    // Loaded on first tap, so every page doesn't carry the QR library.
-    const { qrShape, qrSvg } = await import("@/lib/collateral/qrShape");
+  function open() {
     // The live address, without any query, so the code is the same wherever the page is opened.
     const url = site.url + window.location.pathname;
     const svg = qrSvg(qrShape(url, 1000, true), { background: "#FFFFFF", roundedPanel: false });
