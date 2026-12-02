@@ -2233,7 +2233,7 @@ test("An answer written in Gmail", async ({ page, request, flowDatabase }) => {
 
 test("Replies waiting on two broadcasts", async ({ page, request, flowDatabase }) => {
   story(
-    "Replies to two broadcasts wait for staff: two to an email, one to a text. The next sending run counts them. Jo made both and watches them, not this staff member, so on Broadcasts their strips fold into one grey strip saying they're Jo's, and the sidebar counts all three beside Broadcasts in grey.",
+    "Replies to two broadcasts wait for staff: two from one person to an email, one to a text. The next sending run counts the people, as each broadcast's Replies to check tab does. Jo made both and watches them, not this staff member, so on Broadcasts their strips fold into one grey strip saying they're Jo's, and the sidebar counts both people beside Broadcasts in grey.",
   );
   await importLuma(request, BASE);
   const email = addSent(flowDatabase, "email", "Thank you for marching");
@@ -2258,7 +2258,7 @@ test("Replies waiting on two broadcasts", async ({ page, request, flowDatabase }
   const strips = emailPages.notificationStrips;
   await expect(page.getByText(strips.others.summary(false, ["jo@pauseai.uk"]))).toBeVisible();
   await expect(
-    page.getByRole("img", { name: shellCopy.nav.waiting.others(3), includeHidden: true }).first(),
+    page.getByRole("img", { name: shellCopy.nav.waiting.others(2), includeHidden: true }).first(),
   ).toBeAttached();
   await frame(page, "Broadcasts, Jo's replies folded");
   story("Show opens them, a strip each, for whoever covers for Jo.");
