@@ -12,6 +12,7 @@ import {
   listIsRight,
   listOf,
   migrationsOnDisk,
+  missingFromMain,
   openPrs,
   nextFree,
   numberOf,
@@ -193,6 +194,22 @@ describe("check", () => {
     expect(check({ cwd: repo, prs: null }).lines).toContain(
       "Migrations: couldn't ask GitHub for the open pull requests' (gh), so didn't check them.",
     );
+  });
+
+  it("warns when main has migrations the checkout lacks, without failing", () => {
+    git("checkout", "-q", "main");
+    migration("0003_mains.sql");
+    migration("0004_mains_too.sql");
+    git("add", "-A");
+    git("commit", "-q", "-m", "main's");
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    git("checkout", "-q", "feature");
+    const { ok, lines } = check({ cwd: repo });
+    expect(ok).toBe(true);
+    expect(lines).toContain(
+      "Warning: main has migrations this checkout lacks, 0003_mains.sql, 0004_mains_too.sql. A deploy preview's database may have them already, and Netlify fails a deploy that lacks one it has applied: rebase onto origin/main.",
+    );
+    expect(missingFromMain(["0001_a.sql", "notes.md"], [])).toEqual(["0001_a.sql"]);
   });
 
   it("writes the list from the migrations on disk", () => {

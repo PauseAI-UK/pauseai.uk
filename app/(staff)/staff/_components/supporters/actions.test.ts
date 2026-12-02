@@ -149,7 +149,7 @@ describeWithDatabase("the supporter pages' Server Actions", () => {
     const { plan } = (await previewSignupUpload(input)) as { plan: SignupPlan };
     expect(plan.rows.map((row) => row.pile)).toEqual(["none"]);
     // Not what the preview showed: what it would do now, and nothing imported.
-    expect(await importSignupUpload(input, "another")).toEqual({ ok: true, changed: plan });
+    expect(await importSignupUpload(input, "another")).toEqual({ ok: false, reason: "changed", plan });
     expect(await importSignupUpload(input, plan.signature)).toEqual({ ok: true, uploadId: expect.any(Number) });
     expect(await query("SELECT uploaded_by FROM signup_uploads")).toEqual([{ uploaded_by: "jo@pauseai.uk" }]);
     expect(revalidatePath).toHaveBeenCalledWith("/staff/supporters");

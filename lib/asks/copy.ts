@@ -90,17 +90,15 @@ export const asksCopy = {
     save: "Save ask",
     delete: "Delete ask",
     notDeletable: askLimits.notDeletable,
-    // After saving or deleting, or failing to.
-    notices: {
-      added: "Ask added.",
-      saved: "Ask saved.",
-      deleted: "Ask deleted.",
-      // The same as the form says, when a save or a delete is refused for it.
+    // After saving or deleting.
+    notices: { added: "Ask added.", saved: "Ask saved.", deleted: "Ask deleted." } as Record<string, string>,
+    // Why a save or a delete was refused: the same as the form says beforehand, where it can.
+    refusals: {
       named: askLimits.named,
       "kind-in-use": askLimits.kindFixed,
       "in-use": askLimits.notDeletable,
       gone: "That ask has been deleted.",
-    } as Record<string, string>,
+    },
     none: "No asks yet.",
     // Over the list's upcoming events; the rest go under their months and years.
     comingUp: "Coming up",

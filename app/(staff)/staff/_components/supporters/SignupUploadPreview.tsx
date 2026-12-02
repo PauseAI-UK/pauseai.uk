@@ -9,7 +9,7 @@ import { useReadAgain } from "@/components/ui/useReadAgain";
 import { useSave } from "@/components/ui/useSave";
 import { reportBrowserError, thrownByServer } from "@/lib/browser-errors";
 import type { FormResult } from "@/lib/form-result";
-import type { SignupUploadDone } from "@/lib/supporters/signup-uploads.server";
+import type { SignupUploadChanged } from "@/lib/supporters/signup-uploads.server";
 import {
   SIGNUP_PILES,
   signupPileCounts,
@@ -165,7 +165,10 @@ const PREVIEW_DELAY_MS = 400;
  */
 export type SignupUploadActions = {
   preview: (input: SignupUploadInput) => Promise<FormResult<"bad-choice", { plan: SignupPlan }>>;
-  finish: (input: SignupUploadInput, signature: string) => Promise<FormResult<"bad-choice", SignupUploadDone>>;
+  finish: (
+    input: SignupUploadInput,
+    signature: string,
+  ) => Promise<FormResult<"bad-choice" | "changed", { uploadId: number }, SignupUploadChanged>>;
 };
 
 /** What the last step has to show of an input: what it would do, or that it was refused, or that asking failed. */
@@ -226,11 +229,11 @@ export default function SignupUploadPreview({
   const [triedFor, setTriedFor] = useState<SignupUploadInput | null>(null);
   const [importIt, pending, failed] = useSave(finish, {
     done: (finished) => {
-      if (!finished.ok) setOutcome({ of: input!, is: finished.reason });
-      else if ("uploadId" in finished) router.push(signupUploadPath(finished.uploadId));
+      if (finished.ok) router.push(signupUploadPath(finished.uploadId));
+      else if (finished.reason === "bad-choice") setOutcome({ of: input!, is: finished.reason });
       else {
         setChangedFor(input);
-        setOutcome({ of: input!, is: finished.changed });
+        setOutcome({ of: input!, is: finished.plan });
       }
     },
   });

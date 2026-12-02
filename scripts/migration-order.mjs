@@ -14,6 +14,10 @@
 // list, so once the first merges the second conflicts with main, and GitHub
 // won't merge it as it is.
 //
+// It warns, too, when main has migrations this checkout lacks. A deploy
+// preview's database may already have them applied, and Netlify fails a
+// deploy that lacks a migration it has applied, so the branch needs a rebase.
+//
 //   node scripts/migration-order.mjs              check, and say the next free number
 //   node scripts/migration-order.mjs --open-prs   and warn of an open pull request with the same number
 //
@@ -72,6 +76,11 @@ export function orderProblems(main, own) {
     seen.set(numberOf(name), name);
   }
   return problems;
+}
+
+/** Main's migrations that `own` lacks, in order. */
+export function missingFromMain(main, own) {
+  return main.filter((name) => numberOf(name) !== undefined && !own.includes(name)).sort();
 }
 
 /** The list as it should be for the migrations `onDisk`. */
@@ -205,6 +214,11 @@ export function check({ cwd = process.cwd(), prs } = {}) {
         `Number each after the last on main, from ${nextFree(main, own, prs ?? [])}. One that's been pushed can't be renamed: it needs a new branch and pull request (AGENTS.md, "Migrations are fixed once pushed").`,
       ]
     : [`Migrations: ${added.length ? `${added.join(", ")} after main's last` : "none added"}.`];
+  const missing = missingFromMain(main, own);
+  if (missing.length)
+    lines.push(
+      `Warning: main has migrations this checkout lacks, ${missing.join(", ")}. A deploy preview's database may have them already, and Netlify fails a deploy that lacks one it has applied: rebase onto origin/main.`,
+    );
   const listed = listIsRight(cwd);
   if (!listed)
     lines.push(

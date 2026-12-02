@@ -225,8 +225,10 @@ export async function listCampaigns(): Promise<CampaignRow[]> {
 export type AskInput = Omit<Ask, "slug">;
 
 /** Why an ask wasn't saved or deleted: its kind while it has answers, one the code names or one in use, deleted. */
-export type AskChange =
-  { saved: true; slug: string } | { saved: false; reason: "named" | "kind-in-use" | "in-use" | "gone" };
+export type AskRefusal = "named" | "kind-in-use" | "in-use" | "gone";
+
+/** An ask saved or deleted, or why not. */
+export type AskChange = { saved: true; slug: string } | { saved: false; reason: AskRefusal };
 
 /** What refers to an ask: answers to it, and the rest, which are campaigns, mailings and those staff marked invited. */
 async function uses(slug: string, db?: Queryable): Promise<{ answers: number; others: number }> {

@@ -780,15 +780,12 @@ export type TemplateSubmitResult =
 /** Why the site didn't send new words to WhatsApp for approval, as its action answers it: a reason each, which the writer has words for. */
 export type TemplateRefusal = Exclude<TemplateSubmitResult, "submitted" | TemplateNotTaken>;
 
-/** Whether WhatsApp took new words sent for approval, as the action answers it; if not, its own reason (TemplateNotTaken). */
-export type TemplateTaken = { taken: true } | { taken: false; said: string | null };
-
 /**
- * Whether a draft was scheduled, as the action answers it; if not, as
- * WhatsApp didn't take the new words scheduling sends it, its own reason
- * (TemplateNotTaken).
+ * What an action that sends new words to WhatsApp answers with its refusal
+ * when WhatsApp didn't take them: WhatsApp's own reason (TemplateNotTaken),
+ * for the writer to show.
  */
-export type BroadcastScheduled = { scheduled: true } | { scheduled: false; said: string | null };
+export type NotTaken = { "not-taken": { said: string | null } };
 
 /** A variant going to WhatsApp for approval: its ID here, the name WhatsApp has it by, and what it says. */
 type ForApproval = TextTemplateParts & { id: number; metaName: string; pictureId: string | null };

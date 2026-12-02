@@ -1,4 +1,7 @@
+import { globSync } from "node:fs";
+import { matchesGlob, relative, sep } from "node:path";
 import { defineConfig, globalIgnores } from "eslint/config";
+import ts from "typescript";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
@@ -355,6 +358,67 @@ function siteCodeRules({
   };
 }
 
+/** The site's own tests, which siteCodeRules() leaves out. */
+const TESTS = "**/*.test.{ts,tsx}";
+
+/**
+ * What a file is allowed (siteCodeRules()'s options): what every one of
+ * `blocks` whose `files` cover it allows, together. A `service` is the last
+ * one's that names one.
+ *
+ * @param {{ files: string[], [allowance: string]: unknown }[]} blocks
+ * @param {string} file relative to the repo, with forward slashes
+ */
+export function allowancesOf(blocks, file) {
+  const allowed = {};
+  for (const { files, ...allowances } of blocks) {
+    if (!files.some((glob) => matchesGlob(file, glob))) continue;
+    for (const [name, value] of Object.entries(allowances)) if (value) allowed[name] = value;
+  }
+  return allowed;
+}
+
+/** A key that's the same for two files with the same allowances. */
+const allowanceKey = (allowed) =>
+  JSON.stringify(
+    Object.entries(allowed)
+      .map(([name, value]) => [name, name === "service" ? value.name : value])
+      .sort(([a], [b]) => a.localeCompare(b)),
+  );
+
+/**
+ * The configs that give the site's own code siteCodeRules(), each file with
+ * what every block covering it allows (allowancesOf), so a block adds to a
+ * file's allowances and never replaces another's: a list of files drawn from
+ * several blocks can be one more block. The first of `blocks` covers every
+ * file and allows nothing.
+ *
+ * ESLint gives a rule the options of the last config that sets it, so each
+ * file has one config of its own allowances: one for each set of allowances
+ * some file in `files` (the site's code as it is) has, matching every file
+ * with that set, by a function of its path. A file new since, whose set no
+ * other file has, gets the first block's until ESLint loads the config again.
+ *
+ * @param {{ files: string[], [allowance: string]: unknown }[]} blocks
+ * @param {string[]} files relative to `root`, with forward slashes
+ */
+export function siteCodeConfigs(blocks, files, root = import.meta.dirname) {
+  const sets = new Map();
+  for (const file of files) {
+    const allowed = allowancesOf(blocks, file);
+    if (Object.keys(allowed).length) sets.set(allowanceKey(allowed), allowed);
+  }
+  const keyOf = (path) => allowanceKey(allowancesOf(blocks, relative(root, path).split(sep).join("/")));
+  return [
+    { files: blocks[0].files, ignores: [TESTS], rules: siteCodeRules({}) },
+    ...[...sets].map(([key, allowed]) => ({
+      files: [(path) => keyOf(path) === key],
+      ignores: [TESTS],
+      rules: siteCodeRules(allowed),
+    })),
+  ];
+}
+
 // Components show state through what they render. Finding the page's
 // elements and editing them directly goes behind React's back: it can
 // re-render over the change, and the page's state ends up split between
@@ -639,13 +703,63 @@ const TYPED_RULES = {
   "@typescript-eslint/no-floating-promises": "error",
 };
 
+/**
+ * Whether `type` is a promise, or another thing with a `then`, whenever it's
+ * there: every part of a union of it that isn't null or undefined is one. A
+ * union that may be one, such as React's ReactNode, isn't.
+ */
+function thenable(type) {
+  const parts = (type.isUnion() ? type.types : [type]).filter((part) => !(part.flags & NULLISH));
+  return parts.length > 0 && parts.every((part) => Boolean(part.getProperty("then")));
+}
+
+/** TypeScript's flags for null, undefined and void. */
+const NULLISH = ts.TypeFlags.Null | ts.TypeFlags.Undefined | ts.TypeFlags.Void;
+
+// A promise used where its value was meant: `Boolean(promise)` is always
+// true, and `promise ?? fallback` never falls back. Each passes the types, and
+// no-misused-promises, which looks at conditions, not at these. It comes of a
+// function that became async after its callers were written.
+/** @type {import("eslint").Rule.RuleModule} */
+const PROMISE_AS_VALUE = {
+  meta: {
+    type: "problem",
+    messages: {
+      boolean: "This is a promise, so Boolean() of it is always true. Await it first.",
+      nullish: "This is a promise, which is never null or undefined, so ?? never takes the right side. Await it first.",
+    },
+    schema: [],
+  },
+  create(context) {
+    const services = context.sourceCode.parserServices;
+    const checker = services.program.getTypeChecker();
+    const typeOf = (node) => checker.getTypeAtLocation(services.esTreeNodeToTSNodeMap.get(node));
+    return {
+      "CallExpression[callee.name='Boolean'][arguments.length=1]"(node) {
+        if (thenable(typeOf(node.arguments[0]))) context.report({ node, messageId: "boolean" });
+      },
+      "LogicalExpression[operator='??']"(node) {
+        if (thenable(typeOf(node.left))) context.report({ node, messageId: "nullish" });
+      },
+    };
+  },
+};
+
+/**
+ * The site's own rules, under `site/`.
+ *
+ * @type {import("eslint").ESLint.Plugin}
+ */
+export const SITE_PLUGIN = { rules: { "promise-as-value": PROMISE_AS_VALUE } };
+
 // The backup is a package of its own (backup/README.md), with its own way of
 // saying what went wrong, so these leave it out.
 const TYPED_SITE_RULES = {
-  // A promise handed to something that takes none, such as a timer, fails
-  // as silently as one nobody waits for. Not event handlers and other
-  // props, most of which are functions that catch what they throw.
-  "@typescript-eslint/no-misused-promises": ["error", { checksVoidReturn: { attributes: false } }],
+  // A promise handed to something that takes none, such as a timer or a
+  // prop typed to return nothing, fails as silently as one nobody waits for.
+  // An async handler that's meant to run on its own says so:
+  // `onClick={() => void copy()}`.
+  "@typescript-eslint/no-misused-promises": "error",
   // A switch over a set of codes handles every one, or says with a default
   // that the rest are alike, so a new code fails here at each place that
   // must decide what to do about it.
@@ -663,8 +777,42 @@ const TYPED_SITE_RULES = {
 
 /** Every rule that needs the types, off: for linting made-up files, which have none. */
 export const TYPED_RULES_OFF = Object.fromEntries(
-  Object.keys({ ...TYPED_RULES, ...TYPED_SITE_RULES }).map((rule) => [rule, "off"]),
+  [...Object.keys({ ...TYPED_RULES, ...TYPED_SITE_RULES }), "site/promise-as-value"].map((rule) => [rule, "off"]),
 );
+
+// The site's own code, and what each set of its files is allowed
+// (siteCodeRules()'s options). A file gets what every block covering it
+// allows (siteCodeConfigs), so the order doesn't matter, and a list of files
+// can be a block of its own whichever blocks they're in already. The first
+// covers every file and allows nothing.
+const SITE_CODE = [
+  { files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}", "proxy.ts"] },
+  // The server's clock runs in the browser too, where config can't go.
+  { files: ["lib/now.ts"], env: true },
+  // The browser's one way to ask the site's routes, and its telling the site of an error, which outlives the page.
+  { files: ["lib/ask-server.ts", "lib/browser-errors.ts"], fetch: true },
+  { files: ["app/(staff)/**/*.tsx"], staff: true },
+  // The gallery's example of a Server Action the site no longer has, which it asks for by hand.
+  { files: ["app/(staff)/staff/_components/shell/SiteUpdated.gallery.client.tsx"], fetch: true },
+  // The hook itself, whose transition is the one the rest go through.
+  { files: ["components/ui/useSave.ts"], asyncHandlers: true },
+  // The fakes read the fixture build's own settings, as the storyboard loads them outside the site.
+  { files: ["lib/server/fixtures/*.ts", "lib/server/fixtures/fakes/*.ts"], fakes: true, env: true },
+  { files: ["lib/server/config.server.ts"], env: true, siteUrl: true },
+  // Every binding, each service's with its own API below.
+  { files: [`${OUTSIDE}/*.ts`], outsideFetch: true, binding: true },
+  ...SERVICES.map((service) => ({ files: service.files, service })),
+  { files: [`${OUTSIDE}/outside-fetch.server.ts`], fetch: true },
+  // The pool outsideFetch gives fetch for an answer with large headers.
+  { files: [`${OUTSIDE}/large-header-pool.server.ts`], undici: true },
+  // What the provider said of a send that failed, which the letter's or copy's own record keeps for its page.
+  { files: ["lib/email/email.server.ts"], sendEmail: true, describeError: true },
+  // The Errors page's record of an error, and why a mailbox couldn't be read, in the run's own account of it.
+  { files: ["lib/oversight/errors-seen.server.ts", "lib/jobs/gmail-reading.server.ts"], describeError: true },
+  { files: ["lib/site-url.server.ts"], siteUrl: true },
+  { files: ["lib/server/db.server.ts"], database: true },
+  { files: ["lib/server/problems.server.ts"], console: true },
+];
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -747,44 +895,9 @@ const eslintConfig = defineConfig([
     ],
     rules: { "no-restricted-imports": "off", "no-restricted-syntax": "off" },
   },
-  // The site's own code, not its tests. A later block's list replaces an
-  // earlier one's, so each file allowed one of these things comes after.
-  ...[
-    { files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}", "proxy.ts"] },
-    // The server's clock runs in the browser too, where config can't go.
-    { files: ["lib/now.ts"], env: true },
-    // The browser's one way to ask the site's routes, and its telling the site of an error, which outlives the page.
-    { files: ["lib/ask-server.ts", "lib/browser-errors.ts"], fetch: true },
-    { files: ["app/(staff)/**/*.tsx"], staff: true },
-    // The gallery's example of a Server Action the site no longer has, which it asks for by hand.
-    { files: ["app/(staff)/staff/_components/shell/SiteUpdated.gallery.client.tsx"], fetch: true, staff: true },
-    // The hook itself, whose transition is the one the rest go through.
-    { files: ["components/ui/useSave.ts"], asyncHandlers: true },
-    // The server's code: lib/server/, each feature's logic, and what answers a request.
-    {
-      files: [
-        "lib/server/**/*.ts",
-        ...featureLibFolders().map((folder) => `${folder}/**/*.ts`),
-        "app/**/route.ts",
-        "app/**/actions.ts",
-      ],
-    },
-    // The fakes read the fixture build's own settings, as the storyboard loads them outside the site.
-    { files: ["lib/server/fixtures/*.ts", "lib/server/fixtures/fakes/*.ts"], fakes: true, env: true },
-    { files: ["lib/server/config.server.ts"], env: true, siteUrl: true },
-    { files: [`${OUTSIDE}/*.ts`], outsideFetch: true, binding: true },
-    ...SERVICES.map((service) => ({ files: service.files, service, outsideFetch: true, binding: true })),
-    { files: [`${OUTSIDE}/outside-fetch.server.ts`], fetch: true, binding: true },
-    // The pool outsideFetch gives fetch for an answer with large headers.
-    { files: [`${OUTSIDE}/large-header-pool.server.ts`], undici: true, binding: true },
-    // What the provider said of a send that failed, which the letter's or copy's own record keeps for its page.
-    { files: ["lib/email/email.server.ts"], sendEmail: true, describeError: true },
-    // The Errors page's record of an error, and why a mailbox couldn't be read, in the run's own account of it.
-    { files: ["lib/oversight/errors-seen.server.ts", "lib/jobs/gmail-reading.server.ts"], describeError: true },
-    { files: ["lib/site-url.server.ts"], siteUrl: true },
-    { files: ["lib/server/db.server.ts"], database: true },
-    { files: ["lib/server/problems.server.ts"], console: true },
-  ].map(({ files, ...allowed }) => ({ files, ignores: ["**/*.test.{ts,tsx}"], rules: siteCodeRules(allowed) })),
+  // The site's own code, not its tests, each file with what every block
+  // covering it allows (siteCodeConfigs).
+  ...siteCodeConfigs(SITE_CODE, globSync(SITE_CODE[0].files, { cwd: import.meta.dirname, exclude: [TESTS] })),
   {
     files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}"],
     ignores: ["**/*.test.{ts,tsx}", ...UNCONVERTED_DOM_EDITS],
@@ -799,8 +912,10 @@ const eslintConfig = defineConfig([
   {
     files: ["**/*.{ts,tsx}"],
     ignores: ["backup/**"],
+    plugins: { site: SITE_PLUGIN },
     rules: {
       ...TYPED_SITE_RULES,
+      "site/promise-as-value": "error",
       // An error thrown in place of one caught names it as its cause.
       "preserve-caught-error": "error",
     },

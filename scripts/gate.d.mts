@@ -6,6 +6,7 @@ type Step = {
   minutes: number;
   cwd?: string;
   required?: boolean;
+  needs?: string;
   skip?: string;
   postgres?: boolean;
   env?: Record<string, string>;
@@ -20,7 +21,9 @@ export function parseArgs(args: string[]): { fast: boolean; storyboard: boolean;
 export function changedFiles(outputs: string[], exists?: (file: string) => boolean): string[];
 export function fastPlan(files: string[]): Step[][][];
 export const PICTURING: string[];
-export function slowPlan(options: { storyboard: boolean }, files?: string[]): Step[][][];
+export const CORES_FOR_ALL_AT_ONCE: number;
+export function busyReason(load?: number, cores?: number): string | undefined;
+export function slowPlan(options: { storyboard: boolean; busy?: boolean }, files?: string[]): Step[][][];
 export function withEnv(phases: Step[][][], env: Record<string, string>): Step[][][];
 export function formatDuration(ms: number): string;
 export function formatTable(results: Result[]): string;

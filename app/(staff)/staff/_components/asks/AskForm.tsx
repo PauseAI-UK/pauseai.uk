@@ -7,7 +7,7 @@ import { Segmented, TextInput } from "@/components/ui/Controls";
 import DatePicker from "@/components/ui/DatePicker";
 import { Field, FieldError, Hint } from "@/components/ui/Field";
 import { ASK_STATUSES, askSlug, type AskKind } from "@/lib/asks/asks";
-import type { Ask } from "@/lib/asks/records.server";
+import type { Ask, AskRefusal } from "@/lib/asks/records.server";
 import type { FormResult } from "@/lib/form-result";
 import { AskPreview } from "./AskLine";
 import AskKindIcon from "./AskKindIcon";
@@ -15,7 +15,6 @@ import { DeleteTwice } from "../ui/DeleteTwice";
 import Identified from "../ui/Identified";
 import Grid, { Card } from "../ui/Grid";
 import { Refusal, ResultForm } from "../ui/ResultForm";
-import Strip from "../ui/Strip";
 import styles from "./AskForm.module.css";
 import forms from "../ui/StaffForms.module.css";
 import { asksCopy } from "@/lib/asks/copy";
@@ -27,10 +26,13 @@ export type EditableAsk = Ask & { named: boolean; kindFixed: boolean; deletable:
 
 /**
  * What the form's Save and Delete do (asks/actions.ts): each goes to another
- * page, or back to this one saying why not (`notice`), so neither answers a
- * refusal.
+ * page, or answers why not, which the form says in place, or for an ask
+ * deleted meanwhile, at the top of the page.
  */
-type FormAction = (form: FormData) => Promise<FormResult<never>>;
+type FormAction = (form: FormData) => Promise<FormResult<AskRefusal>>;
+
+/** The refusals said at the top of the page, as the ask the form is for is gone. */
+const AT_TOP = ["gone"] as const;
 
 /**
  * Adding an ask, or editing `ask`, beside it as it will show on a
@@ -40,19 +42,17 @@ type FormAction = (form: FormData) => Promise<FormResult<never>>;
  * which goes back to `back`, and beside it Delete, pressed twice, only
  * while nothing refers to the ask and the code doesn't name it. Its slug is
  * said, not changed; its kind is fixed once politicians have answered it.
- * `notice` says how the last save or delete went. A save that fails says so
- * at the form's foot, over Save, with what was typed still there.
+ * A save that's refused says why at the form's foot, over Save, with what
+ * was typed still there, and a delete under Delete.
  */
 export default function AskForm({
   ask,
   back,
-  notice,
   save,
   remove,
 }: {
   ask: EditableAsk | null;
   back: string;
-  notice: string;
   save: FormAction;
   remove: FormAction;
 }) {
@@ -67,11 +67,6 @@ export default function AskForm({
   const badLink = Boolean(url) && !url.startsWith("https://");
   return (
     <>
-      {copy.notices[notice] && (
-        <Strip tone={notice === "added" || notice === "saved" ? "green" : "amber"} announce>
-          {copy.notices[notice]}
-        </Strip>
-      )}
       <div className={styles.form}>
         <Grid>
           <Card span={3}>
@@ -82,7 +77,8 @@ export default function AskForm({
                 setSaving(true);
                 return save(form);
               }}
-              says={{}}
+              says={copy.refusals}
+              atTop={AT_TOP}
             >
               <input type="hidden" name="back" value={back} />
               {ask && <input type="hidden" name="slug" value={ask.slug} />}
@@ -141,7 +137,14 @@ export default function AskForm({
                 {copy.save}
               </Button>
               {ask?.deletable && (
-                <DeleteTwice name="slug" value={ask.slug} label={copy.delete} action={remove} says={{}} />
+                <DeleteTwice
+                  name="slug"
+                  value={ask.slug}
+                  label={copy.delete}
+                  action={remove}
+                  says={copy.refusals}
+                  atTop={AT_TOP}
+                />
               )}
             </Actions>
             {ask && !ask.deletable && <Hint>{ask.named ? copy.named : copy.notDeletable}</Hint>}

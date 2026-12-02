@@ -13,12 +13,14 @@ where there's an npm script. Each file's opening comment has the details.
 | `fresh-database.mjs` | `node scripts/fresh-database.mjs <name> [--test-mp <email>]` | Makes an empty database with the migrations applied and prints its URL. The other database scripts, the tests (`tests/database.ts`) and the Playwright builds use its functions.                                                          |
 | `own-postgres.mjs`   | `npm run db:own [-- psql]`                                   | Starts the checkout's own Postgres, in memory, if it isn't running, and prints the variables that reach it, or opens psql on it. The tests and the storyboard start it the same way; the gate starts one of its own for the backup tests. |
 
+`fixture-urls.mjs`, run with `npm run fixture-urls -- [<words>]`, lists the staff pages of the fake data (`DATA_FIXTURES=1`) by name, with each one's path, such as `/staff/broadcasts/31  We are flyering on Saturday. (text, cancelled)`, so a page can be sent to someone checking work on their own machine. It loads the fake data into a database of the checkout's own, so the ids are those of a development database made from the same fake data. With words, it lists only the pages whose kind, name or path has them in.
+
 `docs/development.md`, section 3, covers using them.
 
 Two more scripts check the migrations:
 
 - `migrations-unchanged.mjs`, run by CI and the pre-push hook, fails if a migration already pushed has changed. It compares with what its arguments name: `--main` for where the branch left origin/main, `--pushed` for the branch on origin, or a commit.
-- `migration-order.mjs`, run by CI, the gate and the pre-push hook, fails if a migration on disk that origin/main doesn't have isn't numbered after main's last, or if two share a number. It also fails while `netlify/database/migrations.txt`, the list of every migration, is out of date. It says the next free number. With `--open-prs` it also warns of an open pull request with one of the same numbers.
+- `migration-order.mjs`, run by CI, the gate and the pre-push hook, fails if a migration on disk that origin/main doesn't have isn't numbered after main's last, or if two share a number. It also fails while `netlify/database/migrations.txt`, the list of every migration, is out of date. It says the next free number, and warns when main has migrations the checkout lacks, as a deploy preview's database may already have them. With `--open-prs` it also warns of an open pull request with one of the same numbers.
 
 ## Storyboard
 

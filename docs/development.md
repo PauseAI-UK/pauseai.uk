@@ -200,6 +200,9 @@ This:
   outbox anyway. The storyboard's flows start without the fake data, from a
   database with only the test MPs.
 
+  `npm run fixture-urls` lists the fake data's staff pages by name, with
+  each one's path, for sending someone to a page on their own machine.
+
 Run `db:reset` again whenever you want a clean database. It wipes
 everything. It refuses a URL that isn't on your own machine, so it can't
 touch the live database.

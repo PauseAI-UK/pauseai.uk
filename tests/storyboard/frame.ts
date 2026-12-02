@@ -88,14 +88,18 @@ async function picture(
   const info = test.info();
   // Images below the fold load first, and the fonts, so the picture is of the
   // finished page; and any smooth scroll (a field scrolled into view, an
-  // anchor) has come to rest, so it's of the place it ends up.
+  // anchor) has come to rest, so it's of the place it ends up. What's made
+  // ready to be drawn is only what's pictured, the element `of` when there is
+  // one, so a frame of one example costs the same however big its page.
+  const root = of ? await of.elementHandle() : null;
   const inWindow = await page
-    .evaluate(async () => {
+    .evaluate(async (root) => {
+      const pictured = root ?? document.body;
       for (const img of document.querySelectorAll("img[loading=lazy]")) img.setAttribute("loading", "eager");
       await document.fonts.ready;
       // A select laid out before its font arrived keeps its text where the
       // fallback font put it, a pixel off, until it's laid out again.
-      for (const select of document.querySelectorAll("select")) {
+      for (const select of pictured.querySelectorAll("select")) {
         const display = select.style.display;
         select.style.display = "none";
         void select.offsetHeight;
@@ -110,13 +114,14 @@ async function picture(
       );
       // Loaded isn't decoded: an image painted before it is can be drawn a
       // shade differently, a few pixels off between runs.
-      await Promise.all([...document.images].map((img) => img.decode().catch(() => {})));
+      const images = [...pictured.querySelectorAll("img")];
+      await Promise.all(images.map((img) => img.decode().catch(() => {})));
       // An image shown small and also, elsewhere, large (the gallery's post
       // cards) can show either file: Chromium takes a larger candidate of a
       // srcset in place of the one it would pick if it has loaded it
       // already, so which it shows turns on which loaded first. Chosen
       // again now, with every image loaded, it takes the larger every time.
-      const chosen = [...document.images].filter((img) => img.hasAttribute("srcset"));
+      const chosen = images.filter((img) => img.hasAttribute("srcset"));
       for (const img of chosen) img.setAttribute("srcset", img.getAttribute("srcset")!);
       // The choice is made a moment after the attribute is set.
       await new Promise((done) => setTimeout(done, 0));
@@ -134,7 +139,7 @@ async function picture(
       // So too a CSS background image (the photo library's thumbnails), which
       // isn't one of the page's images: one of each, loaded and decoded.
       const backgrounds = new Set<string>();
-      for (const el of document.querySelectorAll("body *")) {
+      for (const el of [pictured, ...pictured.querySelectorAll("*")]) {
         for (const [, url] of getComputedStyle(el).backgroundImage.matchAll(/url\("(.+?)"\)/g)) backgrounds.add(url);
       }
       await Promise.all(
@@ -144,6 +149,9 @@ async function picture(
           return img.decode().catch(() => {});
         }),
       );
+      // An element is pictured from the top of the page, which is scrolled
+      // there next, so where a scroll comes to rest is no matter.
+      if (root) return false;
       // At rest means the same place for three ticks in a row (settle.ts,
       // scrollSettled): an anchor's smooth scroll starts a tick or two after
       // the click on a slow machine, and one tick of no movement caught the
@@ -159,18 +167,23 @@ async function picture(
       // lands a pixel off when anything above moves by less than one.
       if (!Number.isInteger(window.scrollY)) window.scrollTo({ top: Math.round(window.scrollY), behavior: "instant" });
       return window.scrollY > 0 || document.querySelector(":popover-open, dialog:modal") !== null;
-    })
+    }, root)
     .catch(() => {
       // An image that never loads, or a page that navigated away: take the picture anyway.
       return false;
     });
   await videoControlsStill(page, Boolean(of) || !(inWindow || windowOnly));
   if (of) {
-    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    const scrolled = await page.evaluate(() => {
+      const was = window.scrollY;
+      window.scrollTo({ top: 0, behavior: "instant" });
+      return was !== 0;
+    });
     // The scroll can set the page going again, as anything an
     // IntersectionObserver shows or hides as it comes into view does, and
-    // the picture is of the page once it's still.
-    await atRest(page);
+    // the picture is of the page once it's still. A page at the top already,
+    // as the gallery's is from one example to the next, was at rest already.
+    if (scrolled) await atRest(page);
     const was = await alone(of);
     // After the scroll and the move, so what's painted is where it will be.
     await repaint(page, hovered);

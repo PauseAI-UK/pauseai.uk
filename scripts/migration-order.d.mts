@@ -7,6 +7,7 @@ export function numberOf(name: string): number | undefined;
 export function prefix(number: number, width?: number): string;
 export function highest(names: string[]): number;
 export function orderProblems(main: string[], own: string[]): string[];
+export function missingFromMain(main: string[], own: string[]): string[];
 export function openPrClashes(added: string[], prs: OpenPr[], branch: string): string[];
 export function nextFree(main: string[], own: string[], prs?: OpenPr[]): string;
 export function migrationsAt(ref: string, cwd?: string): string[];

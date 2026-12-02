@@ -13,11 +13,11 @@ export const metadata: Metadata = { title: asksCopy.asks.newTitle };
 /** A new ask: its form, which goes back to the page it came from, such as a mailing's. */
 export default async function NewAskPage({ searchParams }: { searchParams: Promise<Record<string, ParamValue>> }) {
   await requireStaff();
-  const { back, notice } = askFormSearch(await searchParams);
+  const { back } = askFormSearch(await searchParams);
   return (
     <Page kind="form" under="asks" here={asksCopy.asks.newTitle}>
       <PageHead>{asksCopy.asks.newTitle}</PageHead>
-      <AskForm ask={null} back={back} notice={notice} save={saveAskNow} remove={deleteAskNow} />
+      <AskForm ask={null} back={back} save={saveAskNow} remove={deleteAskNow} />
     </Page>
   );
 }

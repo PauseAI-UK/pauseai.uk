@@ -4,11 +4,13 @@ Size: S. Kind: small fixes.
 
 ## Problem
 
-A gallery flow's time limit is 60 seconds plus 3 for each example on its page (`tests/storyboard/gallery.spec.ts`). A frame's cost grows with the page, as `frame()` does work over the whole page for each one: it waits for the page to be at rest twice, reads every element's background image, checks the dates and icons, and takes a full-page screenshot clipped to the example. Alone, on desktop, ui (23 examples) took 1.2 seconds a frame, staff-broadcasts (46) 1.7 and staff-kit (73) 2.1. So the biggest groups are well inside their limit alone, but a review of hundreds of flows more than doubles each frame, and they pass it, failing with no check wrong, and their frames show as gone.
+A gallery flow's time limit is 60 seconds plus 3 for each example on its page (`tests/storyboard/gallery.spec.ts`). Alone, on desktop, a frame of staff-kit (73 examples) takes about 1.3 seconds: half a second waiting for the page to be at rest, which every frame does, a third of a second for the screenshot, and the rest small steps. A review of hundreds of flows more than doubles each frame, so the biggest groups can still pass their limit, failing with no check wrong, and their frames show as gone.
+
+The screenshot is the part that still grows with the page: it's a full-page screenshot clipped to the example, as the example is pictured with the page at the top, and Chromium lays out the whole page to take it.
 
 ## Fix
 
-Make a frame of one example cost the same whatever page it's on: the background images and the screenshot of just the example, rather than of the whole page. Or split the biggest groups (staff-kit, staff-broadcasts, staff-mailings-events) into pages of their own. Raising the limit hides it.
+Picture the example without a full-page screenshot, such as by moving it to the top of the window for the picture, if that leaves its pixels as they are (`npm run storyboard:determinism` checks). Or split the biggest groups (staff-kit, staff-broadcasts, staff-mailings-events) into pages of their own. Raising the limit hides it.
 
 ## Hits
 

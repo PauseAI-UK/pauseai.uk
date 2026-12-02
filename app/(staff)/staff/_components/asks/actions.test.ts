@@ -66,9 +66,10 @@ describeWithDatabase("the asks pages' Server Actions", () => {
        VALUES ($1, 'winter-reception-dec-2026', 'event', 'going', 'jo@pauseai.uk')`,
       [polly],
     );
-    expect(
-      await expectRedirect(() => saveAskNow(reception({ slug: "winter-reception-dec-2026", kind: "letter" }))),
-    ).toBe("/staff/asks/winter-reception-dec-2026/edit?notice=kind-in-use&back=%2Fstaff%2Fasks");
+    expect(await saveAskNow(reception({ slug: "winter-reception-dec-2026", kind: "letter" }))).toEqual({
+      ok: false,
+      reason: "kind-in-use",
+    });
   });
 
   it("throws on a form without its kind, or a delete without its slug, which the form fills in itself", async () => {
@@ -82,20 +83,17 @@ describeWithDatabase("the asks pages' Server Actions", () => {
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
-  it("deletes an ask, or goes back to its form saying why not, or to the asks if it's gone", async () => {
+  it("deletes an ask, or answers why not, for its form to say", async () => {
     await expectRedirect(() => saveAskNow(reception()));
-    expect(await expectRedirect(() => deleteAskNow(form({ slug: "frontier-ai-letter" })))).toBe(
-      "/staff/asks/frontier-ai-letter/edit?notice=named&back=%2Fstaff%2Fasks",
-    );
+    expect(await deleteAskNow(form({ slug: "frontier-ai-letter" }))).toEqual({ ok: false, reason: "named" });
     expect(await expectRedirect(() => deleteAskNow(form({ slug: "winter-reception-dec-2026" })))).toBe(
       "/staff/asks?notice=deleted",
     );
-    // One already gone, by another tab, has no form to go back to: the asks page says so.
-    expect(await expectRedirect(() => deleteAskNow(form({ slug: "winter-reception-dec-2026" })))).toBe(
-      "/staff/asks?notice=gone",
-    );
-    expect(
-      await expectRedirect(() => saveAskNow(reception({ slug: "winter-reception-dec-2026", title: "Winter" }))),
-    ).toBe("/staff/asks?notice=gone");
+    // One already gone, by another tab: the form says so at the top of its page.
+    expect(await deleteAskNow(form({ slug: "winter-reception-dec-2026" }))).toEqual({ ok: false, reason: "gone" });
+    expect(await saveAskNow(reception({ slug: "winter-reception-dec-2026", title: "Winter" }))).toEqual({
+      ok: false,
+      reason: "gone",
+    });
   });
 });

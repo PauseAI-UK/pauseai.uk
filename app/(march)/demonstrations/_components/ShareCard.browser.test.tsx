@@ -196,7 +196,11 @@ describe("ShareCard", () => {
       await page.getByRole("button", { name: copy.share, exact: true }).click();
       await expect.poll(() => share.mock.calls.length).toBe(2);
       expect(pushed()).toHaveLength(1);
-      await expect.element(page.getByRole("button", { name: copy.copy })).toBeVisible();
+      // Copying, beside it, copies too.
+      const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+      await page.getByRole("button", { name: copy.copy }).click();
+      expect(writeText).toHaveBeenCalledWith(copy.message);
+      await expect.poll(pushed).toEqual([shareEvent("share_sheet"), shareEvent("copy")]);
     } finally {
       delete (navigator as { share?: unknown }).share;
     }

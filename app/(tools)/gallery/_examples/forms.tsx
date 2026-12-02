@@ -403,7 +403,8 @@ export const forms: Group = {
         {
           label: "Calculating, saving, saved, and not saved",
           render: () => (
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-4)" }}>
+            // Each state for good, so the storyboard doesn't wait for Saving to end (tests/storyboard/settle.ts).
+            <div data-fixed-state style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-4)" }}>
               <SaveState state="calculating">Calculating…</SaveState>
               <SaveState state="saving">Saving…</SaveState>
               <SaveState state="saved">Saved</SaveState>

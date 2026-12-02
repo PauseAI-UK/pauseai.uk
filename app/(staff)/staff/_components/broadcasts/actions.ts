@@ -38,10 +38,9 @@ import {
   submitTemplate,
   sweepDraftTemplates,
   withdrawTemplate,
-  type BroadcastScheduled,
   type TemplateDeleteResult,
   type TemplateRefusal,
-  type TemplateTaken,
+  type NotTaken,
 } from "@/lib/broadcasts/drafts.server";
 import { createBroadcastDraft } from "@/lib/broadcasts/new-draft.server";
 import { getWrittenBroadcast } from "@/lib/broadcasts/written.server";
@@ -264,36 +263,42 @@ export async function sendBroadcastTestNow(
 /**
  * Schedules a draft at its version, if nothing stops it. Refused for what
  * stops a save ("conflict", "not-draft", "gone"), for what's wrong with it
- * that its page hasn't caught up with ("not-ready"), and for why its new
- * words didn't go to WhatsApp for approval; not scheduled, its page is shown
- * afresh.
+ * that its page hasn't caught up with ("not-ready"), for why its new words
+ * didn't go to WhatsApp for approval, and for WhatsApp not taking them
+ * ("not-taken", with what it said); not scheduled, its page is shown afresh.
  */
 export async function scheduleBroadcastNow(
   id: number,
   version: number,
-): Promise<FormResult<SaveRefusal | TemplateRefusal, BroadcastScheduled>> {
+): Promise<FormResult<SaveRefusal | TemplateRefusal | "not-taken", object, NotTaken>> {
   const { email } = await requireStaff("supporters");
   const result = await scheduleBroadcast(ownNumber(id, "its ID"), ownNumber(version, "its version"), email);
   await sweepBroadcastNotifications();
   revalidatePath(LIST);
-  if (result.scheduled) return { ok: true, scheduled: true };
+  if (result.scheduled) return { ok: true };
   revalidatePath(pageOf(id));
   if ("reason" in result) return refused(result.reason);
   if ("problems" in result) return refused("not-ready");
   return typeof result.submit === "object"
-    ? { ok: true, scheduled: false, said: result.submit.failed }
+    ? refused("not-taken", { said: result.submit.failed })
     : refused(result.submit);
 }
 
-/** Sends draft text `id`'s new words to WhatsApp for approval, after what's typed is saved. */
-export async function submitTemplateNow(id: number): Promise<FormResult<TemplateRefusal, TemplateTaken>> {
+/**
+ * Sends draft text `id`'s new words to WhatsApp for approval, after what's
+ * typed is saved. Refused for why they didn't go, or for WhatsApp not taking
+ * them ("not-taken", with what it said).
+ */
+export async function submitTemplateNow(
+  id: number,
+): Promise<FormResult<TemplateRefusal | "not-taken", object, NotTaken>> {
   const { email } = await requireStaff("supporters");
   const result = await submitTemplate(ownNumber(id, "its ID"), email);
   await sweepBroadcastNotifications();
   revalidatePath(LIST);
   revalidatePath(pageOf(id));
-  if (result === "submitted") return { ok: true, taken: true };
-  return typeof result === "object" ? { ok: true, taken: false, said: result.failed } : refused(result);
+  if (result === "submitted") return { ok: true };
+  return typeof result === "object" ? refused("not-taken", { said: result.failed }) : refused(result);
 }
 
 /**

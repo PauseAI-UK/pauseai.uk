@@ -125,7 +125,7 @@ function AskRow({ ask, picked }: { ask: AskWithCounts; picked: boolean }) {
  * Every ask, as the list of mailings sets out its rows: events still to come,
  * then the rest under their months and years (askGroups). A row's ID is its
  * slug, so a link can lead to it, the one `picked` tinted; over them, `notice`,
- * how the last save or delete went.
+ * that the last save or delete was done.
  */
 export default function AsksList({
   asks,
@@ -143,7 +143,7 @@ export default function AsksList({
     <>
       {copy.notices[notice] && (
         <div className={styles.notice}>
-          <Strip tone={["added", "saved", "deleted"].includes(notice) ? "green" : "amber"} announce>
+          <Strip tone="green" announce>
             {copy.notices[notice]}
           </Strip>
         </div>

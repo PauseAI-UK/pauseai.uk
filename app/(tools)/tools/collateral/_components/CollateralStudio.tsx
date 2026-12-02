@@ -296,18 +296,18 @@ export default function CollateralStudio({ events }: { events: CalendarEvent[] }
         </PreviewMeta>
         <PreviewActions>
           <Checks issues={issues} />
-          <DownloadButton onClick={onDownloadPng} disabled={!ready} pending={busy === "png"}>
+          <DownloadButton onClick={() => void onDownloadPng()} disabled={!ready} pending={busy === "png"}>
             Download PNG
           </DownloadButton>
           {format.kind === "print" && (
-            <DownloadButton onClick={() => onDownloadPdf(format)} disabled={!ready} pending={busy === "pdf"}>
+            <DownloadButton onClick={() => void onDownloadPdf(format)} disabled={!ready} pending={busy === "pdf"}>
               {`Download print PDF (+${BLEED_MM} mm bleed)`}
             </DownloadButton>
           )}
           <ProjectMenu
             noun="project"
             onSave={onSaveProject}
-            onOpen={onOpenProject}
+            onOpen={(file) => void onOpenProject(file)}
             onReset={onReset}
             saveDisabled={!restored}
           />

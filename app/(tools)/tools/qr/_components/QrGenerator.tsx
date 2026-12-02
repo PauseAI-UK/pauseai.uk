@@ -293,22 +293,22 @@ export default function QrGenerator() {
               type="button"
               variant="primary"
               size="large"
-              onClick={onDownloadPng}
+              onClick={() => void onDownloadPng()}
               disabled={!preview}
               pending={busy}
             >
               Download PNG
             </Button>
-            <Button type="button" variant="ghost" size="large" onClick={onDownloadSvg} disabled={!preview}>
+            <Button type="button" variant="ghost" size="large" onClick={() => void onDownloadSvg()} disabled={!preview}>
               Download SVG
             </Button>
             {handoff === "share" && (
-              <Button type="button" variant="ghost" size="large" onClick={onShare} disabled={!preview}>
+              <Button type="button" variant="ghost" size="large" onClick={() => void onShare()} disabled={!preview}>
                 Share
               </Button>
             )}
             {handoff === "copy" && (
-              <Button type="button" variant="ghost" size="large" onClick={onCopy} disabled={!preview}>
+              <Button type="button" variant="ghost" size="large" onClick={() => void onCopy()} disabled={!preview}>
                 Copy image
               </Button>
             )}

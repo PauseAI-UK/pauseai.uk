@@ -353,13 +353,17 @@ export default function PackStudio({ events }: { events: CalendarEvent[] }) {
           <p className={styles.summary} data-testid="pack-summary">
             {summary}
           </p>
-          <DownloadButton onClick={onDownloadPack} disabled={!ready || formats.length === 0} pending={busy}>
+          <DownloadButton
+            onClick={() => void onDownloadPack()}
+            disabled={!ready || formats.length === 0}
+            pending={busy}
+          >
             {`Download ${count(formats.length, "format", "formats")} (.zip)`}
           </DownloadButton>
           <ProjectMenu
             noun="pack"
             onSave={onSaveProject}
-            onOpen={onOpenProject}
+            onOpen={(file) => void onOpenProject(file)}
             onReset={onReset}
             saveDisabled={!restored}
           />
