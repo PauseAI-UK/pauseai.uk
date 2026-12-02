@@ -95,10 +95,10 @@ export const broadcastsCopy = {
     willGetGoing: (n: number, offLists: number, channel: "email" | "text", events: number) => {
       const about = events === 1 ? "event" : "events";
       const sent = channel === "email" ? "emailed" : "texted";
-      const ours = channel === "email" ? "emails" : "texts";
+      const ours = channel === "email" ? "email" : "text";
       const going = `${count(n, "person", "people")} going to the ${about} will be ${sent}.`;
       if (offLists === 0) return going;
-      return `${going} ${offLists} of them ${offLists === 1 ? "hasn't" : "haven't"} agreed to our ${ours}, so keep this about the ${about}.`;
+      return `${going} ${offLists} of them ${offLists === 1 ? "isn't" : "aren't"} on any of our ${ours} lists, so keep this about the ${about}.`;
     },
     // The button to the supporters list, for an event message with no event yet.
     chooseEvents: "Choose events",
