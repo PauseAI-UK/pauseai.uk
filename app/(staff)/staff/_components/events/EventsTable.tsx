@@ -114,8 +114,8 @@ export function EventMarks({
     <>
       {event.removed && <Tag>{copy.removed}</Tag>}
       {event.tags.includes(BIG_EVENTS_TAG) && <Tag>{BIG_EVENTS_TAG}</Tag>}
-      {event.visibility !== "public" && <Tag>{copy.visibility[event.visibility]}</Tag>}
-      {event.requireApproval && <Tag>{copy.requireApproval}</Tag>}
+      {event.visibility !== "public" && <Tag tone="amber">{copy.visibility[event.visibility]}</Tag>}
+      {event.requireApproval && <Tag tone="blue">{copy.requireApproval}</Tag>}
     </>
   );
 }

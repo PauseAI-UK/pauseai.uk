@@ -62,9 +62,9 @@ export const eventsCopy = {
     removed: "Taken off Luma",
     // An event not open to everyone on Luma: one only the calendar's members see, and one only those invited or
     // given its link see. Beside its name, as for one taken off Luma.
-    visibility: { "members-only": "⁂ Members only", private: "⁂ Private" } as Record<string, string>,
-    // An event whose hosts approve each guest, beside its name.
-    requireApproval: "⁂ Needs approval",
+    visibility: { "members-only": "Member-only", private: "Private" } as Record<string, string>,
+    // An event whose hosts approve each guest, beside its name, as Luma's own pages for hosts say it.
+    requireApproval: "Approval required",
     // No owner: in red, with a warning, on one coming up, as someone must take it; the edit form's select's first choice.
     noOwner: "No owner",
     // An event's Google Doc: the link to it, in its column after the owner; with none, in red, with a warning,
