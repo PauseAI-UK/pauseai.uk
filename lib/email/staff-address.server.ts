@@ -1,6 +1,6 @@
 import "server-only";
 import { query } from "@/lib/server/db.server";
-import { nameLine } from "@/lib/server/outside-services/postmark.server";
+import { mailbox } from "@/lib/email/mailbox";
 
 /**
  * A staff member's address as a To or Cc line, with the name their Gmail
@@ -11,7 +11,7 @@ export async function staffAddressLine(email: string): Promise<string> {
     "SELECT gmail_name AS name FROM staff_accounts WHERE email = $1 AND gmail_name <> ''",
     [email.toLowerCase()],
   );
-  return row ? nameLine(row.name, email) : email;
+  return row ? mailbox(row.name, email) : email;
 }
 
 /**

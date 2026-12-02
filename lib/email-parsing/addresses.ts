@@ -1,6 +1,10 @@
 // Reading and writing who an email is from and to, in the text of its headers.
 
-/** Someone as an email names them: their name and address, or their address alone. */
+/**
+ * Someone as a page shows them: their name and address, or their address
+ * alone. The name isn't quoted, so this is never a header; an email's
+ * headers are written by mailbox() (lib/email/mailbox.ts).
+ */
 export const named = (name: string | null | undefined, address: string | null) =>
   [name, name && address ? `<${address}>` : address].filter(Boolean).join(" ");
 

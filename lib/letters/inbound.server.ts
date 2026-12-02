@@ -8,7 +8,8 @@ import { isBlocked } from "@/lib/email/email.server";
 import { isAutoResponder, type PostmarkProblem } from "@/lib/email/postmark-webhooks.server";
 import { send } from "@/lib/email/sending.server";
 import type { HandlingReason, ReplyHandling } from "./records.server";
-import { lettersDomain, nameLine, notifyDomain, type Attachment } from "@/lib/server/outside-services/postmark.server";
+import { mailbox } from "@/lib/email/mailbox";
+import { lettersDomain, notifyDomain, type Attachment } from "@/lib/server/outside-services/postmark.server";
 import { gzipSync } from "node:zlib";
 import { messageIds } from "@/lib/email-parsing/mime.server";
 import { claimOneOffs, hasMessage } from "./replies.server";
@@ -275,12 +276,12 @@ export async function forwardReply(email: InboundEmail): Promise<string[]> {
     const result = await send(
       {
         From: `PauseAI UK <noreply@${notifyDomain()}>`,
-        To: nameLine(to === letter.senderEmail ? letter.senderName : emailCopy.inboxNames.policy, to),
+        To: mailbox(to === letter.senderEmail ? letter.senderName : emailCopy.inboxNames.policy, to),
         // Answering it reaches whoever wrote, and the letter's address, so it's kept with the letter: each
         // named, whoever wrote as their email named them, the letter's address as the letter's From did.
         ReplyTo: [
-          from && (email.FromFull?.Name ? nameLine(email.FromFull.Name, from) : from),
-          nameLine(letter.senderName, `${letter.mailbox}@${lettersDomain()}`),
+          from && mailbox(email.FromFull?.Name, from),
+          mailbox(letter.senderName, `${letter.mailbox}@${lettersDomain()}`),
         ]
           .filter(Boolean)
           .join(", "),

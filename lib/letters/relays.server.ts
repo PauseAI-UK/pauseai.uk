@@ -21,7 +21,7 @@ import { relayMime } from "@/lib/server/mime.server";
 import { letterReply } from "@/lib/server/outside-services/blobs.server";
 import { letterProblems } from "./copy";
 import { mpName, proxyLine } from "./proxies.server";
-import { nameLine } from "@/lib/server/outside-services/postmark.server";
+import { mailbox } from "@/lib/email/mailbox";
 import { sendWithCare } from "@/lib/email/send-with-care.server";
 
 // Relays: each message the MP's office or the supporter sends through a
@@ -140,7 +140,7 @@ async function sendTakenRelay(
         mpName(letter.mpName),
         "letter" as const,
       ];
-  const toLine = nameLine(toName, to);
+  const toLine = mailbox(toName, to);
   if (!to || isLettersInboxAddress(to) || (await isBlocked(to))) {
     await setStatus(relayId, "held", "blocked");
     await relayEvent(relayId, "relay_held", { to, reason: "blocked" });

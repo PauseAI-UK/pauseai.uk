@@ -65,15 +65,15 @@ describeWithDatabase("answers to replies", () => {
     await query("INSERT INTO staff_accounts (email, added_by) VALUES ($1, 'test')", [JO]);
     const sends = gmailTakes();
     const { copy, reply } = await replied();
-    await query(`UPDATE broadcast_messages SET merge_values = '{"name": "Jane Smith"}'`);
+    await query(`UPDATE broadcast_messages SET merge_values = '{"name": "Smith, Jane"}'`);
     expect(await answerReply(reply, DRAFT, words("Thanks, Jane."), "Jo@PauseAI.uk")).toEqual({ sent: true });
     // Answering starts Jo watching the broadcast.
     expect(await query("SELECT email, why FROM watchers")).toEqual([{ email: JO, why: "answered" }]);
     expect(sends).toHaveLength(1);
     expect(sends[0].threadId).toBe("t-reply");
-    expect(sends[0].raw).toContain("From: PauseAI UK <hello@pauseai.uk>");
-    // To them by name, as their copy had it.
-    expect(sends[0].raw).toContain("To: Jane Smith <jane@example.com>");
+    expect(sends[0].raw).toContain('From: "PauseAI UK" <hello@pauseai.uk>');
+    // To them by name, as their copy had it, quoted, so its comma doesn't read as two addresses.
+    expect(sends[0].raw).toContain('To: "Smith, Jane" <jane@example.com>');
     expect(sends[0].raw).toContain("Subject: Re: News");
     expect(sends[0].raw).toContain("In-Reply-To: <reply-1@mail.example.com>");
     expect(sends[0].raw).toContain("References: <copy-1@pauseai.uk> <reply-1@mail.example.com>");

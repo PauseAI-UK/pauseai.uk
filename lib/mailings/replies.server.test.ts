@@ -143,11 +143,13 @@ describeWithDatabase("replies to mailings", () => {
     await query("INSERT INTO staff_accounts (email, added_by) VALUES ($1, 'test')", [SAM]);
     const sends = gmailTakes();
     const { letter, reply } = await replied();
+    // A name with a comma, as an office's mail app writes it, is quoted, or it reads as two addresses.
+    await query("UPDATE letter_replies SET from_name = 'PLACEHOLDER, Polly'");
     expect(await answerLetterReply(reply, DRAFT, words("Thank you, Polly."), SAM)).toEqual({ sent: true });
     expect(sends).toHaveLength(1);
     expect(sends[0].threadId).toBe("t-1");
-    expect(sends[0].raw).toContain(`From: PauseAI UK <${POLICY}>`);
-    expect(sends[0].raw).toContain("To: Polly Placeholder <polly.placeholder.mp@parliament.uk>");
+    expect(sends[0].raw).toContain(`From: "PauseAI UK" <${POLICY}>`);
+    expect(sends[0].raw).toContain('To: "PLACEHOLDER, Polly" <polly.placeholder.mp@parliament.uk>');
     expect(sends[0].raw).toContain("Subject: Re: Edinburgh");
     expect(sends[0].raw).toContain("In-Reply-To: <reply-1@parliament.uk>");
     expect(sends[0].raw).toContain("References: <letter-1@pauseai.uk> <reply-1@parliament.uk>");
@@ -186,7 +188,7 @@ describeWithDatabase("replies to mailings", () => {
     await query("UPDATE letter_replies SET rfc_message_id = NULL, from_name = ''");
     await query("UPDATE email_sends SET rfc_message_id = NULL");
     await answerLetterReply(reply, DRAFT, words("Hi"), SAM);
-    expect(sends[0].raw).toContain(`From: PauseAI Policy <${POLICY}>`);
+    expect(sends[0].raw).toContain(`From: "PauseAI Policy" <${POLICY}>`);
     expect(sends[0].raw).toContain("To: polly.placeholder.mp@parliament.uk");
     expect(sends[0].raw).not.toContain("In-Reply-To");
   });

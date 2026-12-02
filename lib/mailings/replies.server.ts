@@ -1,5 +1,5 @@
 import "server-only";
-import { named } from "@/lib/email-parsing/addresses";
+import { mailbox } from "@/lib/email/mailbox";
 import { answerSubject } from "@/lib/email-parsing/subjects";
 import { gmailAccess } from "@/lib/email/gmail-access.server";
 import { send } from "@/lib/email/sending.server";
@@ -133,8 +133,8 @@ export async function answerLetterReply(
     send: async () => {
       const sent = await send(
         {
-          From: named(reply.fromName, reply.account),
-          To: named(reply.toName || null, reply.to),
+          From: mailbox(reply.fromName, reply.account),
+          To: mailbox(reply.toName, reply.to),
           Subject: answerSubject(reply.subject),
           TextBody: toText(doc),
           HtmlBody: toHtml(doc),

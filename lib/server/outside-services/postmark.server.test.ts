@@ -6,7 +6,7 @@ import { http, HttpResponse } from "msw";
 import { readOutbox } from "@/lib/server/fixtures/outbox";
 import { server } from "@/tests/fixtures/msw";
 import { OutsideFailure } from "./outside-failure.server";
-import { headerName, PostmarkError, sendEmail, unsuppress } from "./postmark.server";
+import { PostmarkError, sendEmail, unsuppress } from "./postmark.server";
 
 const POSTMARK = "https://api.postmarkapp.com/email";
 const EMAIL = { From: "a@letters.pauseai.uk", To: "b@example.org", Subject: "S", TextBody: "T" };
@@ -255,11 +255,5 @@ describe("unsuppress", () => {
     await expect(unsuppress("a@example.org")).rejects.toThrow("Postmark refused to unsuppress the address: 500");
     vi.stubEnv("POSTMARK_SERVER_TOKEN", "");
     await expect(unsuppress("a@example.org")).rejects.toThrow("POSTMARK_SERVER_TOKEN is not set");
-  });
-});
-
-describe("headerName", () => {
-  it("removes what could break out of a From header", () => {
-    expect(headerName(' Jane "J" <Smith>\r\nBcc: x\\ ')).toBe("Jane J SmithBcc: x");
   });
 });

@@ -13,7 +13,7 @@ import { lettersInbox, proxyAddress } from "./letters-inbox.server";
 import { lettersInboxEmail } from "./channels.server";
 import { letterProblems } from "./copy";
 import { mpName, proxyLine } from "./proxies.server";
-import { nameLine } from "@/lib/server/outside-services/postmark.server";
+import { mailbox } from "@/lib/email/mailbox";
 import { sendWithCare } from "@/lib/email/send-with-care.server";
 
 // Supporters' letters to MPs, sent from the letters inbox
@@ -227,7 +227,7 @@ async function sendTakenCopy(id: number, state: (copyState: string) => Promise<u
   const result = await send(
     {
       From: from,
-      To: nameLine(letter.senderName, letter.senderEmail),
+      To: mailbox(letter.senderName, letter.senderEmail),
       ReplyTo: replyTo,
       Subject: letter.subject,
       // The line set apart from the letter: italic and grey, over a rule; in plain text, over a dash.
@@ -293,7 +293,7 @@ export async function noticeToSender(
   const result = await send(
     {
       From: `"PauseAI" <${lettersInbox()}>`,
-      To: nameLine(letter.senderName, letter.senderEmail),
+      To: mailbox(letter.senderName, letter.senderEmail),
       Subject: `Re: ${letter.subject}`,
       TextBody: copy.notices[notice](mpName(letter.mpName)),
       Headers: threading(await sentMessageId(letterId, "letter-copy")),

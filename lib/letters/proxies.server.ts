@@ -1,7 +1,7 @@
 import "server-only";
 import { query, type Queryable } from "@/lib/server/db.server";
 import { proxyAddress } from "./letters-inbox.server";
-import { headerName } from "@/lib/server/outside-services/postmark.server";
+import { headerName, mailbox } from "@/lib/email/mailbox";
 
 // Proxies: the plus addresses on the letters inbox that a supporter and
 // their MP see each other as (lib/letters/letters-inbox.server.ts). Each has a tag,
@@ -53,7 +53,7 @@ export function mpName(name: string): string {
 
 /** A proxy as a From or To line: "Jane Smith (via PauseAI)" <letters+jane.smith@example.org>. */
 export function proxyLine(name: string, tag: string): string {
-  return `"${headerName(name)} (via PauseAI)" <${proxyAddress(tag)}>`;
+  return mailbox(`${name} (via PauseAI)`, proxyAddress(tag));
 }
 
 /**
