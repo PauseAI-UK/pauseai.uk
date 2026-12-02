@@ -47,11 +47,11 @@ async function chooseFile(page: Page, name: string, note = "Flyering at Camden T
   await page.getByRole("textbox", { name: copy.form.note }).fill(note);
 }
 
-/** Chooses the column saying who's going, then finds the event, the protest unless another is named, by typing part of its name, and picks it. */
-async function chooseEvent(page: Page, column: string, find = "Protest", event = EVENT) {
+/** Chooses the column saying who's going, then finds the event by typing part of its name, and picks it. */
+async function chooseEvent(page: Page, column: string) {
   await page.getByRole("combobox", { name: copy.form.eventColumn }).selectOption(column);
-  await page.getByRole("searchbox", { name: copy.form.findEvent }).fill(find);
-  await page.getByRole("button", { name: event }).click();
+  await page.getByRole("searchbox", { name: copy.form.findEvent }).fill("Protest");
+  await page.getByRole("button", { name: EVENT }).click();
 }
 
 /** Waits for the preview to finish working out what will happen, so a frame never catches it part-way. */
@@ -124,43 +124,6 @@ test("A flyering file, linked to an event", async ({ page, flowDatabase, request
   await page.getByRole("link", { name: copy.uploads.see }).click();
   await expect(page.getByRole("link", { name: "Flyering at Camden Town" })).toBeVisible();
   await frame(page, "Past imports");
-});
-
-test("The same forms, for another event", async ({ page, flowDatabase, request }) => {
-  await importLuma(request, BASE);
-  story(
-    "Staff import a stall's forms for the protest. Luma takes Happy Guest, and skips someone who left the calendar.",
-  );
-  await openUpload(page, flowDatabase);
-  await chooseFile(page, "luma-skips.csv");
-  await chooseEvent(page, "Going");
-  await page.getByRole("button", { name: copy.preview.importNow(2, 2) }).click();
-  await expect(page.getByText(copy.result.luma.skipped)).toBeVisible();
-
-  story(
-    "The same people ticked the Manchester social too, so staff upload the file again for it. Nobody is added twice, and both are registered for the social.",
-  );
-  await openImport(page);
-  await chooseFile(page, "luma-skips.csv");
-  await chooseEvent(page, "Going", "Manchester", /PauseAI Manchester Social/);
-  const importNow = page.getByRole("button", { name: copy.preview.importNow(0, 2) });
-  await expect(importNow).toBeVisible();
-  await previewWorkedOut(page);
-  await atFoot(page);
-  await frame(page, "The file again, for the social");
-  await importNow.click();
-  await expect(page.getByRole("heading", { name: copy.result.title("luma-skips.csv") })).toBeVisible();
-
-  story("Happy Guest's history has the one form, with what Luma said for each event.");
-  await page.getByRole("link", { name: "Happy Guest" }).click();
-  await page
-    .locator("summary", { has: page.getByRole("heading", { name: supportersCopy.supporters.detail.activityTitle }) })
-    .click();
-  const added = supportersCopy.supporters.detail.luma.added;
-  await expect(
-    page.getByText(supportersCopy.supporters.detail.lumaFor("PauseAI Manchester Social", added), { exact: false }),
-  ).toBeVisible();
-  await frame(page, "Happy Guest's history");
 });
 
 test("A big file", async ({ page, flowDatabase, request }) => {

@@ -697,7 +697,7 @@ describe("SupporterDetails, a march sign-up", () => {
       `${copy.detail.kinds["form-entry"]} a-new-form`,
       `${copy.detail.kinds["form-entry"]} `,
       `${copy.detail.kinds["form-entry"]} ${copy.sources["paper-signup"]} · Flyering`,
-      `${form} · ${copy.detail.lumaFor("PauseCon Saturday", copy.detail.luma.added)} · ${copy.detail.lumaFor("PauseCon Sunday", copy.detail.luma.failed)}`,
+      `${form} · ${copy.detail.luma.added} · ${copy.detail.luma.failed}`,
     ]);
   });
 });

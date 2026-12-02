@@ -1305,7 +1305,6 @@ that drives it or why nothing does.
   - rows held back, then fixed and uploaded again;
   - files it refuses;
   - what Luma says;
-  - the same forms uploaded again for another event;
   - what changes before importing;
   - Past imports, and an import's page;
   - someone with "No bulk emails" marked in the preview, with the email they'll get, and someone with "Do not email".
