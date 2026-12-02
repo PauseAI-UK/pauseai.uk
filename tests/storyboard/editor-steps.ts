@@ -57,6 +57,7 @@ async function caretSettled(page: Page, text: string, at?: "start" | "end") {
  */
 async function focusEditor(page: Page, box = editor(page)) {
   await box.focus();
+  // eslint-disable-next-line no-restricted-syntax -- a timer due after ProseMirror's 20ms one, which runs after it on any machine
   await box.evaluate(() => new Promise((done) => setTimeout(done, 25)));
 }
 

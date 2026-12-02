@@ -1,14 +1,14 @@
 // The staff lists' filters, as staff turn them on and change them.
 import type { Page } from "@playwright/test";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
-import { openBubble } from "./settle";
+import { openBubble, openGroup } from "./settle";
 
 /** Turns on a list's filter: + Filter, then the choice under the filter's name. */
 export async function addFilter(page: Page, filter: string, choice: string) {
   const group = (await openBubble(page.getByRole("button", { name: staffVocabulary.filters.add })))
     .locator("details")
     .filter({ has: page.locator("summary", { hasText: new RegExp(`^${filter}$`) }) });
-  await group.locator("summary").click();
+  await openGroup(group.locator("summary"));
   await group.getByRole("link", { name: choice, exact: true }).click();
 }
 

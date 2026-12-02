@@ -29,6 +29,7 @@ test("A slow page", async ({ page }) => {
   // its height.
   const HYDRATION_DELAY_MS = 6000;
   await page.route(/\/_next\/static\/chunks\/.*\.js/, async (route) => {
+    // eslint-disable-next-line no-restricted-syntax -- holds the scripts back on purpose, so hydration comes last
     await new Promise((resolve) => setTimeout(resolve, HYDRATION_DELAY_MS));
     await route.continue();
   });

@@ -6,7 +6,7 @@ import { addFilter, changeFilter } from "./list-steps";
 import { addStaffAccount, logInAsStaff } from "./login-steps";
 import { addPauseaiEmails, importPoliticians, markInvited, PM_LETTER, recordAnswers } from "./politician-steps";
 import { BASE, expect, frame, story, test } from "./fixtures";
-import { inView, openBubble, press, reload, wholePage } from "./settle";
+import { inView, openBubble, openGroup, press, reload, wholePage } from "./settle";
 import { POLLY_PERSONAL } from "@/lib/server/fixtures/policy-mailbox";
 import { importPath } from "@/lib/import-runs";
 import { STAND_IN_PHOTO } from "@/lib/politicians/photo-hosts";
@@ -530,7 +530,7 @@ test("Two asks at once", async ({ page, request, flowDatabase }) => {
   const asks = add
     .locator("details")
     .filter({ has: page.locator("summary", { hasText: new RegExp(`^${politiciansCopy.politicians.ask}$`) }) });
-  await asks.locator("summary").click();
+  await openGroup(asks.locator("summary"));
   // Focused, the link scrolls the menu to it, as a person scrolling it would, rather than the page under it.
   const deepmind = asks.getByRole("link", { name: /DeepMind letter/ });
   await deepmind.focus();

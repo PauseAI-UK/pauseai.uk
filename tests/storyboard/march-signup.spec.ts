@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { march, novemberMarch } from "@/lib/content/march";
 import { marchSignupCopy as copy } from "@/lib/content/march-signup";
 import { BASE, expect, madeUpAddress, frame, story, test } from "./fixtures";
-import { hydrated, inView, layoutSettled, scrollSettled } from "./settle";
+import { atRest, hydrated, inView, layoutSettled, scrollSettled } from "./settle";
 import type { Section } from "./report/frames";
 
 export const section: Section = { name: "March sign-up", part: "Public site", order: 40 };
@@ -85,7 +85,7 @@ async function formAtTop(page: Page): Promise<void> {
       return below;
     });
     await scrollSettled(page);
-    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    await atRest(page);
     expect(await form.evaluate((el) => Math.round(el.getBoundingClientRect().top))).toBe(clearance);
   }).toPass();
 }

@@ -954,7 +954,20 @@ order, alongside the others:
   differently from how the server rendered it looks fine in a picture. A
   flow that brings one about on purpose, such as a request it aborts or
   an error it plants, says so with `expectConsole()`.
-- No fixed waits. A flow waits for the thing it's waiting for.
+- Some of how a flow drives the page fails it too, as each has made a flow
+  flaky. A step can only be told wrong in the browser, so `watchConsole`
+  logs it as a console error: a bubble or menu opened without
+  `openBubble`, a group inside one opened without `openGroup`, and a
+  button or link pressed before React has taken it over (the press needs
+  `press`, or a wait for the page with `hydrated`, first). A flow that
+  does one on purpose says so with `expectConsole()`, as
+  `storyboard-checks.spec.ts` does to check that each is caught.
+- No fixed waits. A flow waits for the thing it's waiting for. ESLint
+  refuses `waitForTimeout`, and a timer with a delay, outside `settle.ts`
+  and `frame.ts`: a wait long enough on a quiet machine is too short under
+  a full review's load. A timer with no delay waits only for the tasks
+  already queued, so it's allowed. One that outlasts a delay of the site's
+  own on purpose says why in an `eslint-disable-next-line` comment.
   `tests/storyboard/settle.ts` has:
   - `hydrated`: mounted, fonts in, console quiet;
   - `scrollSettled`: a scroll at rest;
@@ -979,20 +992,15 @@ order, alongside the others:
     bubble, while the page still scrolls, and a menu opened while the page
     still moves picks above or below its button by where the button was
     then, and keeps that place. ESLint keeps `:popover-open` out of the
-    flows, so none finds an open one by its selector instead, but it can't
-    tell which buttons open one: pressing one with `click()` is up to the
-    flow, and its review, to catch;
+    flows, so none finds an open one by its selector instead;
   - `openGroup`: opens a group in a menu by its row, and waits for the
     scroll that starts. A menu of conditions scrolls the page as a group
     opens, so a press on a choice before the scroll ends can land on the
     page under the menu, which closes it;
-  - `press`: presses a button once React has taken it over. Use it for the
-    first press on a page that has just loaded, where the button submits a
-    form (Import now, Save). Pressed before the page has hydrated, the
-    browser posts the form itself, and the page comes back from the server
-    scrolled somewhere else. No lint rule can tell which buttons submit a
-    form, or whether the page has hydrated, so this too is the flow's to
-    get right;
+  - `press`: presses a button once React has taken it over, for the first
+    press on a page that has just loaded. Pressed before the page has
+    hydrated, a form's button has the browser post the form itself, and
+    the page comes back from the server scrolled somewhere else;
   - `wholePage`: back at the top, and staying there, for a frame after a
     click, typing or going back has left the window somewhere that varies
     between runs. After a reload, too: the browser puts the window back to
@@ -1329,6 +1337,7 @@ that drives it or why nothing does.
 - `scroll.spec.ts`: Anchor links, deep links, the back button, keyboard focus, reduced motion, the footer's cookie link, the embed not scrolling the page, the people page in the stand-in font before Inter arrives.
 - `gallery.spec.ts`: The component gallery ("The component gallery", below): its index and a flow per group, a frame of each component's section, each checked for noindex. CI leaves it out ("Which flows CI runs", above).
 - `redirects.spec.ts`: Every redirect in `next.config.ts`, over HTTP, and that each destination resolves.
+- `storyboard-checks.spec.ts`: The storyboard's own checks in the browser, each set off on purpose: a menu's group opened without `openGroup`, and a button pressed before React took it over.
 - `/api/email-your-mp/lookup`: `campaigns`: the postcode form (`lookUpTestMp` in `tests/storyboard/letter-steps.ts`).
 - `/api/email-your-mp/letters`: `campaigns`: sending the letter (`sendLetter`).
 - `/api/events/place`: `home-events`: events near a postcode.

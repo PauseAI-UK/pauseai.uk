@@ -5,7 +5,7 @@ import { addFilter, changeFilter } from "./list-steps";
 import { holdNextPage, settled } from "./loading-steps";
 import { logIn } from "./login-steps";
 import { BASE, expect, frame, story, test } from "./fixtures";
-import { hydrated, openBubble } from "./settle";
+import { hydrated, openBubble, openGroup } from "./settle";
 import type { Section } from "./report/frames";
 import { oversightCopy } from "@/lib/oversight/copy";
 
@@ -100,7 +100,7 @@ test("Filtering the audit log", { tag: "@phone" }, async ({ page, flowDatabase }
   const group = (await openBubble(page.getByRole("button", { name: filters.except })))
     .locator("details")
     .filter({ has: page.locator("summary", { hasText: new RegExp(`^${copy.action}$`) }) });
-  await group.locator("summary").click();
+  await openGroup(group.locator("summary"));
   await group.getByRole("link", { name: "save filter", exact: true }).click();
   await expect(page.getByRole("button", { name: filters.notChip(copy.action, "save filter") })).toBeVisible();
   await expect.poll(() => whoAndWhat(page)).toEqual([`${SAM} edit event`]);

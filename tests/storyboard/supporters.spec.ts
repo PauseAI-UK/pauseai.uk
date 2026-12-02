@@ -17,7 +17,7 @@ import { importPoliticians } from "./politician-steps";
 import { importCivicrm, importLuma } from "./supporter-steps";
 import { fakeTurnstile } from "./turnstile-steps";
 import { BASE, expect, madeUpAddress, frame, story, test } from "./fixtures";
-import { inView, openBubble, reload } from "./settle";
+import { inView, openBubble, openGroup, reload } from "./settle";
 import type { Section } from "./report/frames";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { supportersCopy } from "@/app/(staff)/staff/_components/supporters/copy";
@@ -172,7 +172,7 @@ test("Supporters not at an event", async ({ page, request, flowDatabase }) => {
   await expect(menu.getByText(staffVocabulary.filters.exceptHeading)).toBeVisible();
   await frame(page, "Except, open");
   story('They choose Event, and type "march" to find it.');
-  await menu.locator("summary", { hasText: new RegExp(`^${copy.filters.event}$`) }).click();
+  await openGroup(menu.locator("summary", { hasText: new RegExp(`^${copy.filters.event}$`) }));
   // Its events show once something's typed in its box.
   await menu.getByRole("searchbox", { name: staffVocabulary.filters.narrow }).fill("march");
   await expect(menu.getByRole("link", { name: march, exact: true })).toBeVisible();
@@ -211,7 +211,7 @@ test("Supporters by MP", async ({ page, request, flowDatabase }) => {
   const mp = politiciansCopy.politician.roles.commons;
   const mo = staffVocabulary.mpChoice("Mo Example", "Manchester Central");
   const menu = await openBubble(page.getByRole("button", { name: staffVocabulary.filters.add }));
-  await menu.locator("summary", { hasText: new RegExp(`^${mp}$`) }).click();
+  await openGroup(menu.locator("summary", { hasText: new RegExp(`^${mp}$`) }));
   // The MPs show once something's typed in the box.
   await menu.getByRole("searchbox", { name: staffVocabulary.filters.narrow }).fill("manc");
   await expect(menu.getByRole("link", { name: mo, exact: true })).toBeVisible();
@@ -231,7 +231,7 @@ test("Supporters by MP", async ({ page, request, flowDatabase }) => {
   );
   await page.goto(`${BASE}/staff/supporters`);
   const add = await openBubble(page.getByRole("button", { name: staffVocabulary.filters.add }));
-  await add.locator("summary", { hasText: new RegExp(`^${mp}$`) }).click();
+  await openGroup(add.locator("summary", { hasText: new RegExp(`^${mp}$`) }));
   await expect(add.getByRole("link", { name: copy.filters.anyMp, exact: true })).toBeVisible();
   await frame(page, "Has any MP, before anything's typed");
   await add.getByRole("link", { name: copy.filters.anyMp, exact: true }).click();
@@ -667,7 +667,7 @@ test("Supporters by subscription", async ({ page, request, flowDatabase }) => {
   await frame(page, "Including Luma");
   story("Except leaves out the volunteers, so they see who gets Updates but isn't a volunteer, to ask them to be one.");
   const except = await openBubble(page.getByRole("button", { name: staffVocabulary.filters.except }));
-  await except.getByText(copy.columns.subscriptions, { exact: true }).click();
+  await openGroup(except.locator("summary", { hasText: new RegExp(`^${copy.columns.subscriptions}$`) }));
   // From the keyboard: on a phone the next group's heading, held at the menu's foot, sits over it.
   await except.getByRole("link", { name: lists.volunteering }).first().focus();
   await page.keyboard.press("Enter");

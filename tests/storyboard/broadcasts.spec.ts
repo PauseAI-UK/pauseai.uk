@@ -1609,7 +1609,7 @@ test("A number WhatsApp can't reach", async ({ page, request, flowDatabase }) =>
   const causes = (await openBubble(page.getByRole("button", { name: staffVocabulary.filters.add })))
     .locator("details")
     .filter({ has: page.locator("summary", { hasText: emailCopy.emails.columns.kind }) });
-  await causes.locator("summary").click();
+  await openGroup(causes.locator("summary"));
   await frame(page, "The causes, by email and text");
   await causes.getByRole("link", { name: emailCopy.emails.kinds["not-on-whatsapp"], exact: true }).click();
   await expect(page).toHaveURL(/kind=not-on-whatsapp/);
@@ -1661,7 +1661,9 @@ test("Changing who a broadcast goes to", async ({ page, request, flowDatabase })
   );
   const { lists } = supportersCopy.supporters.filters;
   const except = await openBubble(page.getByRole("button", { name: staffVocabulary.filters.except }));
-  await except.getByText(supportersCopy.supporters.columns.subscriptions, { exact: true }).click();
+  await openGroup(
+    except.locator("summary", { hasText: new RegExp(`^${supportersCopy.supporters.columns.subscriptions}$`) }),
+  );
   // By text: email's is the broadcast's own, so not offered. From the keyboard: on a phone the next group's
   // heading, held at the menu's foot, sits over it.
   await except.getByRole("link", { name: lists["updates-luma"], exact: true }).focus();

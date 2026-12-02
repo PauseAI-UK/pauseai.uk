@@ -160,7 +160,9 @@ export async function handled(element: Locator): Promise<void> {
  * a form's button posts the form as the browser does without scripts: the
  * press works, but the page comes back from the server and lands where the
  * browser puts it, which differed by hundreds of pixels from where it is
- * when the page's own code handles the press.
+ * when the page's own code handles the press. A press on a button or link
+ * React hasn't taken over fails the flow (logEarlyPresses,
+ * tests/storyboard/fixtures.ts).
  */
 export async function press(button: Locator): Promise<void> {
   await handled(button);
@@ -277,10 +279,13 @@ export async function openBubble(trigger: Locator): Promise<Locator> {
  * the scroll that opening starts. A menu of conditions (ConditionMenu)
  * scrolls the page up as a group opens, on the toggle event a task after the
  * press, so a press inside it before that scroll ends lands where the choice
- * was: on the page under the menu, which closes it.
+ * was: on the page under the menu, which closes it. A group in a bubble
+ * or menu that opens any other way fails the flow (logPlainGroups,
+ * tests/storyboard/fixtures.ts).
  */
 export async function openGroup(summary: Locator): Promise<void> {
   const page = summary.page();
+  await page.evaluate((flag) => ((window as unknown as Record<string, unknown>)[flag] = true), OPENING_GROUP);
   await summary.click();
   await expect(summary.locator("xpath=..")).toHaveAttribute("open", "");
   // The toggle event's task, and the frame after it.
@@ -288,10 +293,14 @@ export async function openGroup(summary: Locator): Promise<void> {
     () => new Promise<void>((done) => setTimeout(() => requestAnimationFrame(() => setTimeout(done)))),
   );
   await scrollSettled(page);
+  await page.evaluate((flag) => delete (window as unknown as Record<string, unknown>)[flag], OPENING_GROUP);
 }
 
 /** The window's property that says openBubble is opening a bubble. */
 export const OPENING_BUBBLE = "__openingBubble";
+
+/** The window's property that says openGroup is opening a group. */
+export const OPENING_GROUP = "__openingGroup";
 
 /**
  * The layout around `selector` has stopped moving: every image is in, and

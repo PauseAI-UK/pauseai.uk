@@ -19,7 +19,7 @@ import { FLOW_DATABASES, LETTERS_INBOX_DIR, LOCAL_URL, REQUESTS_DIR, TEMPLATE_DA
 import { FIXTURE_NOW, FLOW_DATABASE_COOKIE } from "@/lib/server/fixtures/fixture-env.mjs";
 import { historyIdNow } from "@/lib/server/fixtures/inbox-clock";
 import { emptyLettersInbox } from "@/lib/server/fixtures/letters-inbox";
-import { OPENING_BUBBLE } from "./settle";
+import { OPENING_BUBBLE, OPENING_GROUP } from "./settle";
 
 export { expect } from "@playwright/test";
 export { frame, story } from "./frame";
@@ -218,9 +218,80 @@ async function logPlainBubbles(context: BrowserContext) {
   );
 }
 
+/** What a page logs of a group in an open bubble or menu pressed open outside openGroup. */
+export const PLAIN_GROUP = "[group opened outside openGroup]";
+
+/**
+ * Logs, in every page of `context`, each press on the row (`<summary>`) of a
+ * closed group of choices inside an open bubble or menu while openGroup isn't
+ * opening one (OPENING_GROUP, tests/storyboard/settle.ts). A menu can scroll
+ * the page as a group opens, a task after the press, and openGroup waits for
+ * that; a press on a choice before the scroll ends lands on the page under
+ * the menu, which closes it. A group the site opens itself, such as the one
+ * of a filter that's on, is no press of the flow's.
+ */
+async function logPlainGroups(context: BrowserContext) {
+  await context.addInitScript(
+    ([marker, flag]: [string, string]) => {
+      document.addEventListener(
+        "click",
+        (event) => {
+          if (!event.isTrusted || !(event.target instanceof Element)) return;
+          const row = event.target.closest("summary");
+          const group = row?.parentElement;
+          if (!(group instanceof HTMLDetailsElement) || group.open) return;
+          // eslint-disable-next-line no-restricted-syntax -- asks whether the group's bubble is open, as frame.ts does
+          if (!group.closest("[popover]")?.matches(":popover-open")) return;
+          if ((window as unknown as Record<string, unknown>)[flag]) return;
+          console.error(`${marker} "${row!.textContent?.trim()}"`);
+        },
+        true,
+      );
+    },
+    [PLAIN_GROUP, OPENING_GROUP] as [string, string],
+  );
+}
+
+/** What a page logs of a press on a button or link that React hadn't taken over. */
+export const EARLY_PRESS = "[pressed before React took it over]";
+
+/**
+ * Logs, in every page of `context` that runs Next's scripts, each press on a
+ * button or link that React hasn't taken over yet: hydration hasn't given it
+ * its handlers (`__reactProps$`, as `handled` in settle.ts waits for). The
+ * browser handles such a press itself: a form's button posts the form and
+ * the page comes back from the server, and a link loads its page whole,
+ * each landing somewhere else in the window than the page's own code would.
+ * Only presses from outside the page count (`isTrusted`), as a flow's are: a
+ * link the site's code makes and clicks, as for a download, is no press.
+ * Nor do presses in an editor, whose contents React never takes over.
+ */
+async function logEarlyPresses(context: BrowserContext) {
+  await context.addInitScript((marker: string) => {
+    document.addEventListener(
+      "click",
+      (event) => {
+        if (!event.isTrusted || !(event.target instanceof Element)) return;
+        const pressed = event.target.closest(
+          'button, a[href], input[type="submit"], input[type="button"], input[type="image"]',
+        );
+        if (!pressed || !document.querySelector('script[src*="/_next/"]')) return;
+        // What an editor holds is ProseMirror's, never React's: a link in a letter, a part's ×.
+        if (pressed.closest(".ProseMirror")) return;
+        if (Object.keys(pressed).some((key) => key.startsWith("__reactProps$"))) return;
+        const name = (pressed.textContent || pressed.getAttribute("aria-label") || "").trim().slice(0, 60);
+        console.error(`${marker} ${pressed.tagName.toLowerCase()} "${name}" on ${location.pathname}`);
+      },
+      true,
+    );
+  }, EARLY_PRESS);
+}
+
 /**
  * Adds to `problems` what every page of `context` logs that a flow fails
- * on: a bubble opened without openBubble (logPlainBubbles), an uncaught error, a promise failing with nothing waiting on it
+ * on: a bubble opened without openBubble (logPlainBubbles), a group in one
+ * opened without openGroup (logPlainGroups), a press before React took its
+ * button over (logEarlyPresses), an uncaught error, a promise failing with nothing waiting on it
  * (logRejections), a console error from our own code (an embedded site's
  * isn't), and React's hydration messages. A page that doesn't hydrate as it
  * rendered on the server, such as one whose text depends on the browser,
@@ -231,6 +302,8 @@ async function watchConsole(context: BrowserContext, problems: string[]) {
   watched.add(context);
   await logRejections(context);
   await logPlainBubbles(context);
+  await logPlainGroups(context);
+  await logEarlyPresses(context);
   const watch = (page: Page) => {
     page.on("console", (message) => {
       const origin = message.location().url;

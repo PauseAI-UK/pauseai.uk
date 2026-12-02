@@ -7,7 +7,7 @@ import { newestEmail } from "./outbox-steps";
 import { ADMIN, sentTo } from "./staff-inboxes";
 import { importLuma } from "./supporter-steps";
 import { emailFrame } from "./email-frame";
-import { handled, openBubble } from "./settle";
+import { handled, openBubble, openGroup } from "./settle";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
 import { eventsCopy } from "@/app/(staff)/staff/_components/events/copy";
@@ -398,7 +398,7 @@ test("In-person events by owner", async ({ page, flowDatabase }) => {
   const place = (await openBubble(page.getByRole("button", { name: staffVocabulary.filters.except })))
     .locator("details")
     .filter({ has: page.locator("summary", { hasText: new RegExp(`^${copy.filters.place}$`) }) });
-  await place.locator("summary").click();
+  await openGroup(place.locator("summary"));
   await place.getByRole("link", { name: copy.online, exact: true }).click();
   await expect(
     page.getByRole("button", { name: staffVocabulary.filters.notChip(copy.filters.place, copy.online) }),
