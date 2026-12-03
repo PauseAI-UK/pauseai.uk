@@ -45,7 +45,7 @@ export default async function ConferencePage({ params, searchParams }: Params) {
         now={now()}
         people={canSeeSupporters(staff)}
         signups={signups}
-        waiting={waiting && <WaitingList slug={conference.slug} people={waiting} decide={decidePlaceNow} />}
+        waiting={<WaitingList slug={conference.slug} people={waiting} decide={decidePlaceNow} />}
         counts={counts}
         watch={{ watchers, you: staff.email, name: "id", value: conference.id, action: watchConferenceNow }}
         broadcast={

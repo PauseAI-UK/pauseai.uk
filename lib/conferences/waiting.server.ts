@@ -103,9 +103,9 @@ export async function waitingFor(id: number): Promise<WaitingPerson[]> {
   return [...people.values()].sort((a, b) => a.since.getTime() - b.since.getTime());
 }
 
-/** People waiting for staff at conference `id`, for its page: none for staff who don't see supporters (`people`). */
-export async function waitingToShow(id: number, people: boolean): Promise<WaitingPerson[] | null> {
-  return people ? waitingFor(id) : null;
+/** People waiting for staff at conference `id`, for its page: nobody for staff who don't see supporters (`people`). */
+export async function waitingToShow(id: number, people: boolean): Promise<WaitingPerson[]> {
+  return people ? waitingFor(id) : [];
 }
 
 /** The notification of a conference's people waiting for a place: its name and a link to its page. */

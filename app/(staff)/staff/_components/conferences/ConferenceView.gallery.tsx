@@ -46,7 +46,7 @@ export const conferenceViewGallery: Example[] = [
               counts={exampleSignupCounts}
               people={false}
               signups={null}
-              waiting={null}
+              waiting={<WaitingListExample people={[]} />}
               broadcast={<EmailGoingExample />}
             />
           </StaffPage>

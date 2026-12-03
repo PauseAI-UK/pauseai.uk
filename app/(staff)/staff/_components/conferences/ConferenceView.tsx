@@ -138,8 +138,8 @@ export default function ConferenceView({
   people: boolean;
   /** A page of its sign-ups, for staff who see supporters; null for those who don't. */
   signups: SignupsPage | null;
-  /** The list of who waits for staff to decide something (WaitingList), for staff who see supporters; null for those who don't. */
-  waiting: ReactNode | null;
+  /** The list of who waits for staff to decide something (WaitingList), shown to staff who see supporters. */
+  waiting: ReactNode;
   /** How its sign-ups stand, for the band. */
   counts: SignupCounts;
   /** Who's watching, at its top right, then Edit, one line of words (Watching). */
@@ -194,7 +194,7 @@ export default function ConferenceView({
             <Empty>{copy.noEvents}</Empty>
           )}
         </Card>
-        {waiting && (
+        {people && (
           <Card span={6} title={copy.waiting.title} id="conference-waiting">
             {waiting}
           </Card>

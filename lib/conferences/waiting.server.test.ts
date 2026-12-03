@@ -169,7 +169,7 @@ describeWithDatabase("people waiting at a conference", () => {
     expect(jane.since).toEqual(new Date("2026-01-01T10:00:00Z"));
     expect(tom).toMatchObject({ places: [], bed: true, signedUp: true, answers: [] });
     // Staff who don't see supporters see nobody.
-    expect(await waitingToShow(id, false)).toBeNull();
+    expect(await waitingToShow(id, false)).toEqual([]);
     expect(await waitingToShow(id, true)).toEqual(waiting);
   });
 
