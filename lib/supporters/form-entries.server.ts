@@ -1,5 +1,5 @@
 import "server-only";
-import { query, transaction } from "@/lib/server/db.server";
+import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import type { FormName } from "./forms";
 import { linkSupporters } from "./records.server";
 import type { PhoneNumber } from "@/lib/phone";
@@ -13,6 +13,8 @@ export type FormEntry = {
   /** None for someone let in from the WhatsApp waiting room who gave none: the entry is then linked by its number. */
   email: string | null;
   phone: PhoneNumber | null;
+  /** The first line of their address, on a form that asks for it. */
+  address?: string | null;
   city: string | null;
   postcode: string | null;
   /** The box to hear from us. */
@@ -23,13 +25,32 @@ export type FormEntry = {
 /** What adding them to a Luma event came to, for each event a form registers them on. */
 export type EntryLuma = { eventId: string; status: "added" | "skipped" | "not-configured" | "failed" };
 
-/** Keeps an entry, and what Luma said for each event the form registered them on, and links its supporter. Returns its ID. */
-export async function addFormEntry(form: FormName, entry: FormEntry, luma: EntryLuma[] = []): Promise<number> {
-  return transaction(async (db) => {
+/**
+ * Keeps an entry, and what Luma said for each event the form registered them
+ * on, and links its supporter. Returns its ID. In a transaction of its own,
+ * or in `within`, for a form that keeps more with the entry.
+ */
+export async function addFormEntry(
+  form: FormName,
+  entry: FormEntry,
+  luma: EntryLuma[] = [],
+  within?: Queryable,
+): Promise<number> {
+  const add = async (db: Queryable) => {
     const [{ id }] = await query<{ id: number }>(
-      `INSERT INTO form_entries (form, name, email, phone, city, postcode, contact_consent, utm_source)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id::int AS id`,
-      [form, entry.name, entry.email, entry.phone, entry.city, entry.postcode, entry.consent, entry.utmSource],
+      `INSERT INTO form_entries (form, name, email, phone, address, city, postcode, contact_consent, utm_source)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id::int AS id`,
+      [
+        form,
+        entry.name,
+        entry.email,
+        entry.phone,
+        entry.address ?? null,
+        entry.city,
+        entry.postcode,
+        entry.consent,
+        entry.utmSource,
+      ],
       db,
     );
     if (luma.length > 0) {
@@ -42,5 +63,6 @@ export async function addFormEntry(form: FormName, entry: FormEntry, luma: Entry
     }
     await linkSupporters(db);
     return id;
-  });
+  };
+  return within ? add(within) : transaction(add);
 }

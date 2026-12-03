@@ -13,6 +13,7 @@ import type { EntryLuma } from "@/lib/supporters/form-entries.server";
 import { FORM_NAMES } from "@/lib/supporters/forms";
 import type { ImportList } from "@/lib/events/luma-import.server";
 import { GUEST_STATUSES } from "@/lib/events/guests";
+import { BED_STATES } from "@/lib/conferences/conferences";
 import type { mailingChannel } from "@/lib/mailings/channels.server";
 import type { MailingState } from "@/lib/mailings/drafts.server";
 import type { SkipReason } from "@/lib/letters/copy-states";
@@ -65,6 +66,7 @@ const LISTED: Record<string, readonly string[]> = {
   "ask_kind_statuses.kind": Object.keys(ASK_STATUSES),
   "asks.kind": Object.keys(ASK_STATUSES),
   "email_problems.kind": every<ProblemKind>()(["hard", "soft", "complaint", "hold"]),
+  "conference_signups.bed": BED_STATES,
   "civicrm_contacts.intent": INTENTS,
   "civicrm_contacts.newsletter": LIST_STATUSES,
   "civicrm_contacts.volunteer_updates": LIST_STATUSES,
@@ -84,6 +86,7 @@ const LISTED: Record<string, readonly string[]> = {
     "broadcast",
     "preferences-link",
     "bulk-notice",
+    "conference-notice",
     "broadcast-answer",
     "mailing-answer",
   ]),

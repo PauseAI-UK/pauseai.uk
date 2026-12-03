@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import { render } from "vitest-browser-react";
+import { page } from "vitest/browser";
+import { exampleSupporterSignups } from "./Conference.examples";
+import { supportersCopy } from "@/lib/supporters/copy";
+import { eventsCopy } from "../events/copy";
+import { conferencesCopy } from "./copy";
+import SupporterSignups, { BedTag, SignupNights } from "./SupporterSignups";
+
+const copy = conferencesCopy.conference.signups;
+const rows = () =>
+  [...document.querySelectorAll("tbody tr")].map((tr) => [...tr.querySelectorAll("td")].map((td) => td.textContent));
+
+describe("SupporterSignups", () => {
+  it("says each conference they signed up for, with their bed and nights, over the events of it they chose", async () => {
+    const [first, other] = exampleSupporterSignups;
+    // A second sign-up to the first conference, as someone under two addresses has: its bed approved, no nights yet.
+    const again = { ...first, at: new Date("2027-01-05T09:00:00.000Z"), nights: null };
+    const { container } = await render(<SupporterSignups signups={[again, first, other]} />);
+    await expect.element(page.getByRole("heading", { level: 2, name: conferencesCopy.supporter.title })).toBeVisible();
+    // Each sign-up is a part of its own: the conference, leading to its page, with what else the sign-up says.
+    expect([...container.querySelectorAll("section p")].map((p) => p.textContent)).toEqual([
+      `PauseCon 2027 · ${copy.at} 5 Jan 2027 · ${copy.bed}: ${copy.beds.approved} · ${copy.nights}: ${copy.nightsNotSent}`,
+      `PauseCon 2027 · ${copy.at} 2 Jan 2027 · ${copy.bed}: ${copy.beds.approved} · ${copy.nights}: Fri 26 Feb – Sat 27 Feb`,
+      `PauseCon 2026 · ${copy.at} 3 Aug 2026`,
+    ]);
+    await expect
+      .element(page.getByRole("link", { name: "PauseCon 2026" }).first())
+      .toHaveAttribute("href", "/staff/conferences/pausecon-2026");
+    // Under each, the events of it they chose, as their events' card lists events: Luma's status for it, or
+    // what the form asked until the import has it. One they didn't choose isn't listed.
+    const status = eventsCopy.event.statuses;
+    const tables = [...container.querySelectorAll("table")];
+    expect(tables).toHaveLength(3);
+    const headings = supportersCopy.supporters.detail.columns;
+    expect([...tables[1].querySelectorAll("thead th")].map((th) => th.textContent)).toEqual([
+      headings.status,
+      headings.event,
+      headings.eventDate,
+    ]);
+    expect(rows().slice(2)).toEqual([
+      [status.approved, "PauseCon: training and canvassing", "27 Feb 2027, 10:00"],
+      [status.pending_approval, "PauseCon: special guest panel", "28 Feb 2027, 18:30"],
+      [status.approved, "PauseCon 2026", "12 Sept 2026, 11:00"],
+    ]);
+    await expect
+      .element(page.getByRole("link", { name: "PauseCon 2026" }).nth(1))
+      .toHaveAttribute("href", "/staff/events/evt-2026");
+  });
+
+  it("shows nothing for a supporter who has signed up for none", async () => {
+    const { container } = await render(<SupporterSignups signups={[]} />);
+    expect(container.textContent).toBe("");
+  });
+
+  it("says where a bed stands, and nothing for none asked for", async () => {
+    const { container } = await render(
+      <>
+        <BedTag bed="waiting" />
+        <BedTag bed="declined" />
+        <BedTag bed={null} />
+      </>,
+    );
+    expect(container.textContent).toBe(`${copy.beds.waiting}${copy.beds.declined}`);
+  });
+
+  it("says nights aren't sent yet only once the bed is approved", async () => {
+    const { container } = await render(
+      <>
+        <SignupNights bed="approved" nights={null} />
+        <SignupNights bed="waiting" nights={null} />
+        <SignupNights bed={null} nights={null} />
+      </>,
+    );
+    expect(container.textContent).toBe(copy.nightsNotSent);
+  });
+});

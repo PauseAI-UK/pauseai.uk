@@ -12,14 +12,22 @@ export const conferencesCopy = {
     none: "No conferences yet.",
     // At a row's left, for one with no events, where the days they span would be.
     noEvents: "No events yet",
-    // Under a conference's name: how many events it has, and how many nights it offers beds for.
+    // Under a conference's name: how many events it has, and how many nights it offers beds for; then, for one with
+    // events, how many people are going to any of them, in the events' own words.
     made: (events: number, nights: number) =>
       `${count(events, "event", "events")} · ${nights > 0 ? count(nights, "night of accommodation", "nights of accommodation") : "no accommodation"}`,
   },
-  // A conference's page (/staff/conferences/<slug>): its nights, and its events with how many are going to each.
+  // A conference's page (/staff/conferences/<slug>): its nights, its events, and its sign-ups.
   conference: {
     // The button at its top right, to its form.
     edit: "Edit",
+    // At the band's right, each under its number: how many have signed up, how many wait for staff to decide a
+    // place at an event, and how many wait for them to decide a bed, each of those in two rows.
+    counts: {
+      signedUp: "signed up",
+      places: "awaiting approval\nfor an event",
+      beds: "awaiting approval\nfor accommodation",
+    },
     // The band's facts: the days its events span, how many events it has, and the nights it offers beds for.
     when: "When",
     events: "Events",
@@ -28,6 +36,29 @@ export const conferencesCopy = {
     // The card of its events, and what it says with none.
     eventsTitle: "Events",
     noEvents: "This conference has no events yet. Edit it to add some.",
+    // The card of its sign-ups, for staff who see supporters: everyone who has sent its form, and what it says with
+    // none. Its columns, between the name and a column for each event: whether they asked for a bed and where that
+    // stands, the nights they chose, and when they signed up.
+    signups: {
+      title: "Sign-ups",
+      // Over the table, how many there are.
+      count: (n: number) => count(n, "sign-up", "sign-ups"),
+      none: "Nobody has signed up yet.",
+      bed: "Accommodation",
+      nights: "Nights",
+      at: "Signed up",
+      // Where a request for a bed stands.
+      beds: { waiting: "Waiting", approved: "Approved", declined: "Declined" },
+      // In the nights' column, for someone whose bed is approved and who hasn't sent their nights.
+      nightsNotSent: "Not sent yet",
+      // For an event they ticked that Luma didn't take them for.
+      notOnLuma: "Not on Luma",
+    },
+  },
+  // The card of a supporter's sign-ups to conferences, on their page: its title. Its tables' headings are the
+  // conference's own sign-ups' (conference.signups).
+  supporter: {
+    title: "Conferences",
   },
   // A conference's form, adding one or editing one. The new one's title is the conferences page's button to it, too.
   conferenceForm: {

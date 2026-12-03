@@ -7,6 +7,10 @@ import { londonDayTime, staffClock, staffDate } from "@/lib/staff-time";
 /** What staff give a conference: its name, the nights it offers beds for, as yyyy-mm-dd, and its events by Luma's IDs. */
 export type ConferenceFields = { name: string; nights: string[]; events: string[] };
 
+/** Where someone's request for a bed stands: waiting for staff to decide, or what they decided. */
+export const BED_STATES = ["waiting", "approved", "declined"] as const;
+export type BedState = (typeof BED_STATES)[number];
+
 /** The words in a conference's address the code's own pages there have, which no conference takes. */
 const CODE_PAGES = ["new"];
 

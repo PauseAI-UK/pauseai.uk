@@ -44,6 +44,7 @@ export type Purpose =
   | "broadcast"
   | "preferences-link"
   | "bulk-notice"
+  | "conference-notice"
   | "broadcast-answer"
   | "mailing-answer";
 
@@ -175,6 +176,8 @@ const TRANSACTIONAL: ReadonlySet<Purpose> = new Set([
   "mailing-test",
   "preferences-link",
   "bulk-notice",
+  // About the conference they signed up for.
+  "conference-notice",
   // An answer to what the person wrote to us.
   "broadcast-answer",
   "mailing-answer",

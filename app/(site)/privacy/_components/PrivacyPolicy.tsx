@@ -64,10 +64,14 @@ export default function PrivacyPolicy() {
 
       <h2>Signing up</h2>
       <p>
-        When you sign up to a march or on a paper form, we keep the name, email, phone number, city and postcode you
-        give, register you on Luma for the event, and keep you updated on our campaigns if you said yes (legal basis:
-        legitimate interest in running the event, and your consent). When you join our WhatsApp community, we keep your
-        profile name, number, the groups you&apos;re in, and our chat, with any postcode and email you give in it.
+        When you sign up for an event, such as a march or a conference, we keep what you put on the form, such as your
+        name, email, phone number and postcode. We register you on Luma for it, and keep you updated on our campaigns if
+        you said yes (legal basis: legitimate interest in running the event, and your consent). If you tell us about
+        access needs, we use them only to meet them (legal basis: your explicit consent).
+      </p>
+      <p>
+        When you join our WhatsApp community, we keep your profile name, number, the groups you&apos;re in, and our
+        chat, with any postcode and email you give in it.
       </p>
 
       <h2>Events and Luma</h2>

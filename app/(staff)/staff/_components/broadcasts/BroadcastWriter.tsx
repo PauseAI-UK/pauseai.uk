@@ -121,7 +121,7 @@ import NotIcon from "../ui/NotIcon";
 import { partButton, partButtonWords } from "../mailings/PartBox";
 import Strip from "../ui/Strip";
 import { DraftFinish } from "./BroadcastTimes";
-import Numbered from "../ui/Numbered";
+import Numbered from "@/components/ui/Numbered";
 import IconText from "../ui/IconText";
 import { phoneWords } from "@/lib/phone";
 import styles from "../mailings/MailingWriter.module.css";

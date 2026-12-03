@@ -2,14 +2,26 @@ import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import ConferenceView from "./ConferenceView";
-import { exampleConference, exampleConferenceEmpty, exampleConferenceNow } from "./Conference.examples";
+import {
+  exampleConference,
+  exampleConferenceEmpty,
+  exampleConferenceNow,
+  exampleSignupCounts,
+  exampleSignupsPage,
+} from "./Conference.examples";
+import { emailCopy } from "../email/copy";
+import { exampleWatchers } from "../email/Watching.gallery.client";
 import { eventsCopy } from "../events/copy";
+import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { conferencesCopy } from "./copy";
 
 const copy = conferencesCopy.conference;
-const headings = () => [...document.querySelectorAll("thead th")].map((th) => th.textContent);
-const rows = () =>
-  [...document.querySelectorAll("tbody tr")].map((tr) => [...tr.querySelectorAll("td")].map((td) => td.textContent));
+/** A card's table's headings and rows: the events' unless `card` says the sign-ups'. */
+const table = (card = "#conference-events") => document.querySelector(card)!.closest("section")!;
+const headings = (card?: string) => [...table(card).querySelectorAll("thead th")].map((th) => th.textContent);
+const rows = (card?: string) =>
+  [...table(card).querySelectorAll("tbody tr")].map((tr) => [...tr.querySelectorAll("td")].map((td) => td.textContent));
+const SIGNUPS = "#conference-signups";
 /** The band's fact labelled `label`. */
 const fact = (label: string) =>
   [...document.querySelectorAll("dt")].find((dt) => dt.textContent === label)?.nextElementSibling?.textContent;
@@ -19,7 +31,15 @@ const view = (more: Partial<Parameters<typeof ConferenceView>[0]> = {}) => (
     conference={exampleConference}
     now={exampleConferenceNow}
     people
-    watch={<button>Watch it</button>}
+    signups={exampleSignupsPage}
+    counts={exampleSignupCounts}
+    watch={{
+      watchers: exampleWatchers,
+      you: "sam@pauseai.uk",
+      name: "id",
+      value: 1,
+      action: async () => ({ ok: true }),
+    }}
     broadcast={<button>Email them</button>}
     {...more}
   />
@@ -32,11 +52,15 @@ describe("ConferenceView", () => {
     expect(fact(copy.when)).toBe("27 Feb – 28 Feb 2027");
     expect(fact(copy.events)).toBe("3");
     expect(fact(copy.nights)).toBe("Fri 26 Feb – Sun 28 Feb");
-    // At the band's right, how many people are going to any event, and how many wait for approval, as an event's band says.
+    // At the band's right, how its sign-ups stand: how many, and how many wait for a place or a bed.
     const counts = document.querySelector("[class*=counts]")!.textContent;
-    expect(counts).toContain(`268 ${eventsCopy.event.counted.approved}`);
-    expect(counts).toContain(`31 ${eventsCopy.event.counted.pending_approval}`);
-    await expect.element(page.getByRole("button", { name: "Watch it" })).toBeVisible();
+    expect(counts).toContain(`268 ${copy.counts.signedUp}`);
+    expect(counts).toContain(`31 ${copy.counts.places}`);
+    expect(counts).toContain(`12 ${copy.counts.beds}`);
+    // At its top right, who's watching, then Edit, as a campaign's page has them.
+    await expect
+      .element(page.getByRole("button", { name: emailCopy.watching.name(true, exampleWatchers.length) }))
+      .toBeVisible();
     await expect
       .element(page.getByRole("link", { name: copy.edit }))
       .toHaveAttribute("href", "/staff/conferences/pausecon-2027/edit");
@@ -59,16 +83,101 @@ describe("ConferenceView", () => {
       "96",
       "31",
     ]);
+    // An event that needs no approval has a dash where nobody can wait.
+    expect(rows()[0].at(-1)).toBe("–");
     await expect
       .element(page.getByRole("link", { name: "PauseCon: special guest panel" }))
       .toHaveAttribute("href", "/staff/events/evt-panel");
     await expect.element(page.getByRole("button", { name: "Email them" })).toBeVisible();
   });
 
-  it("has no button to email those going for staff who don't see supporters", async () => {
-    await render(view({ people: false }));
+  it("lists its sign-ups, each with where they stand for every event, their bed and their nights", async () => {
+    await render(view());
+    const words = copy.signups;
+    const status = eventsCopy.event.statuses;
+    // Each event's column is headed by its day over its time, with its name as a tip.
+    // Who and when sort the list: when has the arrow of how it's sorted, newest first, then each the arrow a
+    // click on it gives.
+    expect(headings(SIGNUPS)).toEqual([
+      `${eventsCopy.event.columns.name} ▲`,
+      "Sat10:00",
+      "Sun10:00",
+      "Sun18:30",
+      words.bed,
+      words.nights,
+      `${words.at} ▼ ▲`,
+    ]);
+    await expect
+      .element(page.getByRole("link", { name: eventsCopy.event.columns.name, exact: true }))
+      .toHaveAttribute("href", "/staff/conferences/pausecon-2027?sort=name&dir=asc");
+    await expect
+      .element(page.getByRole("link", { name: words.at }))
+      .toHaveAttribute("href", "/staff/conferences/pausecon-2027?sort=at&dir=asc");
+    // Over the table, how many there are; one page of them has no pages to go to.
+    await expect.element(page.getByText(words.count(5))).toBeVisible();
+    expect(page.getByRole("navigation", { name: staffVocabulary.paging.label }).query()).toBeNull();
+    const panel = table(SIGNUPS).querySelectorAll("thead th")[3];
+    expect(panel.querySelector("br")).not.toBeNull();
+    const tip = panel.querySelector("[aria-describedby]")!.getAttribute("aria-describedby")!;
+    await expect.poll(() => document.getElementById(tip)?.textContent).toBe("PauseCon: special guest panel");
+    expect(rows(SIGNUPS)).toEqual([
+      // Just signed up: what the form asked of Luma, and the day Luma didn't take.
+      ["Tom Brown", status.approved, words.notOnLuma, status.pending_approval, words.beds.waiting, "", "4 Jan 2027"],
+      [
+        "Jane Smith",
+        status.approved,
+        "",
+        status.pending_approval,
+        words.beds.approved,
+        "Fri 26 Feb – Sat 27 Feb",
+        "2 Jan 2027",
+      ],
+      ["Ali Khan", "", status.approved, status.waitlist, "", "", "2 Jan 2027"],
+      ["Priya Patel", "", "", status.declined, words.beds.declined, "", "1 Jan 2027"],
+      // A bed approved, and no nights sent yet.
+      ["Sam Jones", status.approved, "", "", words.beds.approved, words.nightsNotSent, "30 Dec 2026"],
+    ]);
+    await expect
+      .element(page.getByRole("link", { name: "Jane Smith" }))
+      .toHaveAttribute("href", "/staff/supporters/14");
+  });
+
+  it("gives the way to the sign-ups' other pages, keeping a sort that isn't the list's own", async () => {
+    const more = { ...exampleSignupsPage, total: 250, page: 2, pages: 3 };
+    const { rerender } = await render(view({ signups: more }));
+    const pages = page.getByRole("navigation", { name: staffVocabulary.paging.label });
+    await expect
+      .element(pages.getByRole("link", { name: staffVocabulary.paging.next }))
+      .toHaveAttribute("href", "/staff/conferences/pausecon-2027?page=3");
+    await expect
+      .element(pages.getByRole("link", { name: staffVocabulary.paging.previous }))
+      .toHaveAttribute("href", "/staff/conferences/pausecon-2027");
+    // Sorted by name, the other pages are too, and name's heading leads the other way.
+    await rerender(view({ signups: { ...more, sort: { key: "name", dir: "asc" } } }));
+    await expect
+      .element(pages.getByRole("link", { name: staffVocabulary.paging.next }))
+      .toHaveAttribute("href", "/staff/conferences/pausecon-2027?sort=name&dir=asc&page=3");
+    await expect
+      .element(page.getByRole("link", { name: eventsCopy.event.columns.name, exact: false }).first())
+      .toHaveAttribute("href", "/staff/conferences/pausecon-2027?sort=name&dir=desc");
+    // Oldest first isn't the list's own sort either.
+    await rerender(view({ signups: { ...more, sort: { key: "at", dir: "asc" } } }));
+    await expect
+      .element(pages.getByRole("link", { name: staffVocabulary.paging.next }))
+      .toHaveAttribute("href", "/staff/conferences/pausecon-2027?sort=at&dir=asc&page=3");
+  });
+
+  it("says so when nobody has signed up", async () => {
+    await render(view({ signups: { ...exampleSignupsPage, signups: [], total: 0 } }));
+    await expect.element(page.getByText(copy.signups.none)).toBeVisible();
+    await expect.element(page.getByText(copy.signups.count(0))).toBeVisible();
+  });
+
+  it("has no button to email those going, and no sign-ups, for staff who don't see supporters", async () => {
+    await render(view({ people: false, signups: null }));
     await expect.element(page.getByRole("heading", { level: 2, name: copy.eventsTitle })).toBeVisible();
     await expect.element(page.getByRole("button", { name: "Email them" })).not.toBeInTheDocument();
+    expect(document.querySelector(SIGNUPS)).toBeNull();
   });
 
   it("says one just made has no events and offers no beds, with no one to email", async () => {

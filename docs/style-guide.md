@@ -204,7 +204,8 @@ take whatever value they need:
   - A small icon before words goes in `IconText` (`ui/IconText.tsx`),
     centred on their lowercase letters wherever they are.
   - Anything as tall as the line goes beside its words in a flex row,
-    `align-items: center` centring it on the line (`ui/Numbered`).
+    `align-items: center` centring it on the line
+    (`components/ui/Numbered.tsx`).
   - Stylelint refuses `vertical-align` but in the files listed as vetted
     in `stylelint.config.mjs` (`VERTICAL_ALIGN_VETTED`), and there only a
     keyword. Adding a file to that list, or changing how one of them lines

@@ -26,8 +26,11 @@ describe("ConferencesList", () => {
     await render(<ConferencesList conferences={exampleConferences} now={NOW} />);
     const words = row("PauseCon 2027").textContent;
     expect(words).toContain("27 Feb – 28 Feb 2027");
-    expect(words).toContain(copy.made(3, 3));
-    expect(words).toContain(eventsCopy.events.lists.going(268));
+    // How many are going is in the line under the name, so the counts at the right sit level with the name.
+    expect(words).toContain(`${copy.made(3, 3)} · ${eventsCopy.events.lists.going(268)}`);
+    expect(row("PauseCon 2027").querySelector("[class*=counts]")!.parentElement!.textContent).not.toContain(
+      eventsCopy.events.lists.going(268),
+    );
     await expect
       .element(page.getByRole("link", { name: "PauseCon 2027" }))
       .toHaveAttribute("href", "/staff/conferences/pausecon-2027");

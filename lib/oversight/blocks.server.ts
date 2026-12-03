@@ -26,6 +26,7 @@ const FOUND_BY_PURPOSE: Record<Purpose, Exclude<FoundBy, "unrecorded">> = {
   "mailing-test": "mailing",
   "mailing-answer": "mailing",
   "bulk-notice": "other",
+  "conference-notice": "other",
   "preferences-link": "other",
   "staff-login": "other",
   "staff-alert": "other",

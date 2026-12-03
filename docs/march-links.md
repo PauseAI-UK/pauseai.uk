@@ -68,7 +68,7 @@ the tag is lost, and the visit counts as untagged.
 ## The sign-up's events
 
 The sign-up sends two events straight to Google Analytics through gtag
-(`app/(march)/demonstrations/_components/analytics.client.ts`).
+(`app/(march)/_components/analytics.client.ts`).
 GA gets page views the same way, set up by `gtag("config", "G-DLLRWZCYD7")`
 in `components/layout/CookieConsent.tsx`. The events:
 

@@ -11,7 +11,7 @@ import { staffNotFoundGallery } from "@/app/(staff)/staff/_components/shell/Staf
 import type { Group } from "../_components/types";
 import { staffPageGallery } from "@/app/(staff)/staff/_components/ui/StaffPage.gallery";
 import { gridGallery } from "@/app/(staff)/staff/_components/ui/Grid.gallery";
-import { numberedGallery } from "@/app/(staff)/staff/_components/ui/Numbered.gallery";
+import { numberedGallery } from "@/components/ui/Numbered.gallery";
 import { staffLinkGallery } from "@/app/(staff)/staff/_components/ui/StaffLink.gallery";
 import { externalLinkGallery } from "@/app/(staff)/staff/_components/ui/ExternalLink.gallery";
 import { openInGmailGallery } from "@/app/(staff)/staff/_components/ui/OpenInGmail.gallery";

@@ -2,14 +2,14 @@ import JsonLd from "@/components/layout/JsonLd";
 import { march, marchEventJsonLd } from "@/lib/content/march";
 import { pageMetadata } from "@/lib/metadata";
 import { getMarchGuests, getMarchSignupCount } from "@/lib/events/march.server";
-import SignupCase from "../_components/SignupCase";
-import SignupDay from "../_components/SignupDay";
-import SignupDemand from "../_components/SignupDemand";
-import MarchSignups from "../_components/MarchSignups";
-import SignupHero from "../_components/SignupHero";
-import SignupPhotos from "../_components/SignupPhotos";
-import SignupRegister from "../_components/SignupRegister";
-import SignupTurnout from "../_components/SignupTurnout";
+import SignupCase from "../../_components/SignupCase";
+import SignupDay from "../../_components/SignupDay";
+import SignupDemand from "../../_components/SignupDemand";
+import MarchSignups from "../../_components/MarchSignups";
+import SignupHero from "../../_components/SignupHero";
+import SignupPhotos from "../../_components/SignupPhotos";
+import SignupRegister from "../../_components/SignupRegister";
+import SignupTurnout from "../../_components/SignupTurnout";
 
 export const metadata = pageMetadata({
   title: `${march.name} — ${march.dateShort}, ${march.city}`,

@@ -1,0 +1,211 @@
+// PauseCon London 2027's sign-up form: its days, and checking what it
+// sends (app/api/pausecon-london-2027/sign-up/route.ts). The checks run on
+// the server, where they count: the route can be posted to directly. What
+// passes is handed to the shared code every conference's form calls
+// (./signups.server.ts).
+import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
+import type { SpamReason } from "@/lib/content/spam-check";
+import type { Refused, RefusedFields } from "@/lib/form-result";
+import { phoneNumber } from "@/lib/phone";
+import { displayPostcode } from "@/lib/postcodes";
+import type { FormName } from "@/lib/supporters/forms";
+import type { NewSignup, SignupAnswer, SignupDayStatus, SignupEvent } from "./signups";
+
+/** The conference's identifier on the staff site, which staff give it as they make it, and its form's name. */
+export const PAUSECON_SLUG = "pausecon-london-2027";
+export const PAUSECON_FORM = "pausecon-london-2027" satisfies FormName;
+
+/** Its public page, and its form's. */
+export const PAUSECON_PATH = "/pausecon-london-2027";
+export const PAUSECON_SIGN_UP_PATH = "/pausecon-london-2027/sign-up";
+
+/** The form's days, in the order their events start: the panel is Sunday's evening, and the lobby Tuesday. */
+export const PAUSECON_DAYS = ["saturday", "sunday", "panel", "monday", "lobby"] as const;
+export type PauseConDay = (typeof PAUSECON_DAYS)[number];
+
+/**
+ * Each day's event, from the conference's events, soonest first: the
+ * first is Saturday's, and so on. Undefined unless there's one for each
+ * day, as before staff have set the conference up.
+ */
+export function pauseConEvents(events: SignupEvent[]): Record<PauseConDay, SignupEvent> | undefined {
+  if (events.length !== PAUSECON_DAYS.length) return undefined;
+  return Object.fromEntries(PAUSECON_DAYS.map((day, i) => [day, events[i]])) as Record<PauseConDay, SignupEvent>;
+}
+
+/** What can be wrong with each answer: the form says each in its own words. */
+export type PauseConFieldsWrong = {
+  days: "missing";
+  bed: "missing";
+  uk: "missing";
+  name: "missing" | "check";
+  email: "missing" | "invalid";
+  phone: "missing" | "invalid";
+  postcode: "missing" | "check";
+  address: "missing" | "check";
+  access: "long";
+  conduct: "missing";
+  adult: "missing" | "under-18";
+  involved: "missing" | "long";
+  concerned: "missing" | "long";
+  why: "missing" | "long";
+  march: "missing";
+};
+
+/** A sign-up the form can't take, with what's wrong with each answer. */
+export type PauseConInvalid = RefusedFields<"invalid", PauseConFieldsWrong>;
+
+/** One day they ticked, with what became of it, and its page on Luma. */
+export type PauseConDayResult = { day: PauseConDay; status: SignupDayStatus; url: string };
+
+/**
+ * What signing up came to, as the route answers it: each day they ticked,
+ * whether they asked for a bed, and whether anything of theirs waits for a
+ * decision; or why not.
+ */
+export type PauseConSignupResult =
+  | { ok: true; days: PauseConDayResult[]; bed: boolean; waiting: boolean }
+  | PauseConInvalid
+  /** Someone has signed up with the email already. */
+  | Refused<"already">
+  /** Staff haven't set the conference up yet. */
+  | Refused<"not-open">
+  | Refused<SpamReason>;
+
+const MAX_NAME_LENGTH = 100;
+/** The longest address SMTP allows. */
+const MAX_EMAIL_LENGTH = 254;
+/** Longer than any real postcode, country, first line of an address or utm_source. */
+const MAX_SHORT_LENGTH = 100;
+/** Room for a few paragraphs. */
+const MAX_LONG_LENGTH = 3000;
+/** Loose: one @, something either side, a dot in the domain, no spaces. Luma checks it properly. */
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Control characters, which a line of text never has. */
+const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
+/** Those a few paragraphs never have: every one but a tab and the ends of lines. */
+const CONTROL_CHARS_BUT_LINES = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
+/** A UK postcode as people type one, with or without its space. */
+const UK_POSTCODE = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i;
+
+/** What's wrong with what was put for a postcode, if anything: it's a UK postcode. */
+function postcodeWrong(value: string): "missing" | "check" | undefined {
+  if (!value) return "missing";
+  return UK_POSTCODE.test(value) ? undefined : "check";
+}
+
+const text = (input: unknown) => (typeof input === "string" ? input.trim() : "");
+
+/** What's wrong with a line of text that must be given, if anything. */
+function lineWrong(value: string, max = MAX_SHORT_LENGTH): "missing" | "check" | undefined {
+  if (!value) return "missing";
+  return value.length > max || CONTROL_CHARS.test(value) ? "check" : undefined;
+}
+
+/** Whether a few paragraphs are too long to keep, or aren't text a person typed. */
+const tooLong = (value: string) => value.length > MAX_LONG_LENGTH || CONTROL_CHARS_BUT_LINES.test(value);
+
+/** What's wrong with a few paragraphs that must be given, if anything. */
+function answerWrong(value: string): "missing" | "long" | undefined {
+  if (!value) return "missing";
+  return tooLong(value) ? "long" : undefined;
+}
+
+/** Leaves out the fields with nothing wrong. */
+function wrongOnly(fields: { [Field in keyof PauseConFieldsWrong]?: PauseConFieldsWrong[Field] | undefined | false }) {
+  return Object.fromEntries(Object.entries(fields).filter(([, wrong]) => wrong)) as PauseConInvalid["fields"];
+}
+
+/**
+ * Checks what the form sent, for `events`, each day's event. A sign-up it
+ * can take is given as the shared code takes one: the events ticked, and
+ * each answer the site only shows beside its question as the form words
+ * it. Someone who ticks the lobby is asked whether they live in the UK,
+ * and one who does must give their postcode and the first line of their
+ * address, which are kept for no one else. The questions about the
+ * person are asked, and must be answered, only when they tick the panel or
+ * ask for a bed; someone who says they're under 18 is refused while they
+ * ask for either.
+ */
+export function checkPauseConSignup(
+  input: unknown,
+  events: Record<PauseConDay, SignupEvent>,
+): { ok: true; signup: NewSignup } | PauseConInvalid {
+  const raw = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
+  const ticked: unknown[] = Array.isArray(raw.days) ? raw.days : [];
+  const days = PAUSECON_DAYS.filter((day) => ticked.includes(day));
+  const bed = raw.bed === "yes" ? true : raw.bed === "no" ? false : undefined;
+  const name = text(raw.name);
+  const email = text(raw.email);
+  const typedPhone = text(raw.phone);
+  const phone = phoneNumber(typedPhone);
+  const where = text(raw.postcode);
+  const address = text(raw.address);
+  const access = text(raw.access);
+  const lobby = days.includes("lobby");
+  // Whether they live in the UK, asked of those coming to the lobby: those who do have an MP to meet there.
+  const uk = raw.uk === "yes" ? true : raw.uk === "no" ? false : undefined;
+  const constituent = lobby && uk === true;
+  // The questions about them: asked for a place at the panel, or a bed.
+  const asked = days.includes("panel") || bed === true;
+  const [involved, concerned, why] = [text(raw.involved), text(raw.concerned), text(raw.why)];
+
+  const fields = wrongOnly({
+    days: days.length === 0 && "missing",
+    bed: bed === undefined && "missing",
+    name: lineWrong(name, MAX_NAME_LENGTH),
+    email: !email
+      ? "missing"
+      : (email.length > MAX_EMAIL_LENGTH || CONTROL_CHARS.test(email) || !EMAIL_PATTERN.test(email)) && "invalid",
+    phone: !typedPhone ? "missing" : !phone && "invalid",
+    uk: lobby && uk === undefined && "missing",
+    ...(constituent && { postcode: postcodeWrong(where), address: lineWrong(address) }),
+    access: tooLong(access) && "long",
+    conduct: raw.conduct !== true && "missing",
+    ...(asked && {
+      adult: raw.adult === "no" ? "under-18" : raw.adult !== "yes" && "missing",
+      involved: answerWrong(involved),
+      concerned: answerWrong(concerned),
+      why: answerWrong(why),
+      march: raw.march !== true && "missing",
+    }),
+  });
+  if (Object.keys(fields).length > 0 || bed === undefined) return { ok: false, reason: "invalid", fields };
+
+  // Their postcode and address are asked of those coming to the lobby who live in the UK, and kept for no one
+  // else, whatever was sent.
+  const postcode = constituent ? displayPostcode(where) : null;
+  const answers: SignupAnswer[] = [
+    {
+      question: `${copy.about.conduct.before}${copy.about.conduct.link}${copy.about.conduct.after}`,
+      answer: copy.events.yes,
+    },
+    ...(lobby ? [{ question: copy.lobby.uk, answer: uk ? copy.events.yes : copy.events.no }] : []),
+    ...(access ? [{ question: copy.about.access, answer: access }] : []),
+    ...(asked
+      ? [
+          { question: copy.more.adult, answer: copy.events.yes },
+          { question: copy.more.involved, answer: involved },
+          { question: copy.more.concerned, answer: concerned },
+          { question: copy.more.why, answer: why },
+          { question: `${copy.more.march.before}${copy.more.march.link}`, answer: copy.events.yes },
+        ]
+      : []),
+  ];
+  const utmSource = text(raw.utmSource);
+  return {
+    ok: true,
+    signup: {
+      name,
+      email,
+      phone,
+      postcode,
+      addressLine: constituent ? address : null,
+      consent: raw.consent === true,
+      utmSource: lineWrong(utmSource) ? null : utmSource,
+      events: days.map((day) => events[day].id),
+      bed,
+      answers,
+    },
+  };
+}

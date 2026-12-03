@@ -11,9 +11,11 @@
   text-decoration: none;
 }
 
-/* Each as wide as its number or label, shrinking to fit a phone. */
+/* Each as wide as its number or label, shrinking to fit a phone. A line
+   break in a label is kept, for one too long for a row. */
 .count {
   display: grid;
+  white-space: pre-line;
   flex: 1 1 auto;
   justify-items: center;
   min-width: 5rem;

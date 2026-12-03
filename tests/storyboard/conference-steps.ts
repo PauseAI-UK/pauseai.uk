@@ -49,13 +49,13 @@ export function addPauseConGuests(database: string, guests: [day: PauseConDay, u
   );
 }
 
-/** PauseCon 2027 itself, made by `by`, who watches it, with all five events and the nights around them. */
+/** PauseCon London 2027 itself, made by `by`, who watches it, with all five events and the nights around them. */
 export function addPauseCon(database: string, by: string) {
   runSql(
     database,
     `WITH made AS (
        INSERT INTO conferences (slug, name, nights, created_by)
-       VALUES ('pausecon-2027', 'PauseCon 2027', '{2027-02-26,2027-02-27,2027-02-28,2027-03-01,2027-03-02}', '${by}')
+       VALUES ('pausecon-london-2027', 'PauseCon London 2027','{2027-02-26,2027-02-27,2027-02-28,2027-03-01,2027-03-02}', '${by}')
        RETURNING id
      ), watching AS (
        INSERT INTO watchers (conference_id, email, why) SELECT id, '${by}', 'created' FROM made

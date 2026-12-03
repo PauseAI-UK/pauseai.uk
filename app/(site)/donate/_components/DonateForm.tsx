@@ -3,12 +3,12 @@
 import { useState } from "react";
 import { ButtonInside } from "@/components/ui/Button";
 import { useLeaving } from "@/components/ui/useLeaving";
+import { ONE_OFF_URL } from "@/lib/content/donate";
 import { navigate } from "@/lib/navigate.client";
 import styles from "./DonateForm.module.css";
 
 type Frequency = "monthly" | "oneoff";
 
-export const ONE_OFF_URL = "https://donate.stripe.com/14AaEY7J69wKgTAaSlcbC02";
 // The single source of truth for the monthly tiers: the amount buttons are
 // derived from these keys below, so a preset can't appear in the UI without a
 // payment link behind it.

@@ -20,8 +20,7 @@ const OWN_CONTROLS: Record<string, string> = {
   "app/(staff)/staff/_components/broadcasts/TextTop.tsx":
     "a place's name and address under its map, words that wrap as WhatsApp's do, not boxes",
   "app/(site)/campaigns/_components/LetterForm.tsx": "the honeypot field, hidden from people for bots to fill",
-  "app/(march)/demonstrations/_components/SignupForm.tsx":
-    "the march sign-up's fields, drawn to match the site's, and its honeypot",
+  "app/(march)/_components/SignupForm.tsx": "the march sign-up's fields, drawn to match the site's, and its honeypot",
   "app/(site)/global-ai-sentiment-2026/_components/CountryExplorer.tsx":
     "the report's own controls, styled as a set with its bespoke dropdown",
   "app/(site)/global-ai-sentiment-2026/_components/DemographicsExplorer.tsx":

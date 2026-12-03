@@ -80,7 +80,7 @@ together, and which feature depends on which can be seen and held.
 | `mailings`    | Mailings to politicians: drafts, the letter and its merge fields, who they're for, schedule, sending                                                                              |
 | `campaigns`   | The Email your MP campaigns on the staff site: their list and pages, each campaign's letter and its versions, and the campaigns staff make                                        |
 | `events`      | Our events: the list, tags, owners, the Luma import and webhooks, the march's and PauseFest's events                                                                              |
-| `conferences` | Conferences: named groups of our events that people sign up for together, their list, pages and form                                                                              |
+| `conferences` | Conferences: named groups of our events that people sign up for together, their list, pages and form, and the sign-ups each conference's public form keeps                        |
 | `erasure`     | Erasing a supporter from every table that holds them                                                                                                                              |
 | `dashboard`   | The staff home: the tiles, each loading its own numbers                                                                                                                           |
 | `broadcasts`  | Broadcasts to supporters, by email and WhatsApp: the writer, who they're for, sending, replies and our answers                                                                    |
@@ -105,7 +105,7 @@ uses only rows below it:
 jobs          every feature whose work a job does
 oversight     asks, supporters, politicians, letters, broadcasts
 broadcasts    asks, supporters, politicians, letters, mailings, campaigns
-conferences   events
+conferences   events, supporters
 events        supporters
 erasure       supporters, letters
 dashboard     asks, supporters, letters
@@ -1063,7 +1063,9 @@ written the same way, so the briefings stay alike:
 
 The marches' pages (`app/(march)/demonstrations/`) are a sub-site in the
 site's style, with a few looks of its own (`docs/style-guide.md`, "The
-briefings and the march"). Each march has a page, named for its month: the
+briefings and the march"). Its layout and components are a folder up, in
+`app/(march)/`, for the pages beside the marches' that share the look.
+Each march has a page, named for its month: the
 next march's is the sign-up, and a past march's a record of it, the same
 sections with how many registered in the end, and without the day's
 details or the form. Each march's
@@ -1072,15 +1074,20 @@ facts are in `lib/content/march.ts`, where `march` is the next one, which
 exceptions:
 
 - **One stylesheet for the sub-site.** Its components, which the marches'
-  pages share, are in `_components/` beside them, and share
-  `_components/march.module.css`, written in the order its rules cascade,
+  pages share, are in `app/(march)/_components/`, and share
+  `march.module.css` there, written in the order its rules cascade,
   and take their classes through `m()` (`_components/classes.ts`). Its
   element styles sit inside `:where(.frame)`, and every page of the
   sub-site is in that frame (`MarchSignupFrame`), so they reach nothing
   outside it. Its orange is `--march-orange` in `styles/tokens.css`; the
   rest are the site's tokens.
-- **Its own fields.** The form's controls are its own, drawn to match the
-  site's, not the kit's (`tests/checks/form-controls.test.ts`).
+- **Its own fields.** The march's form's controls are its own, drawn to
+  match the site's, not the kit's (`tests/checks/form-controls.test.ts`).
+- **PauseCon's pages are in it.** PauseCon London 2027's page and its
+  sign-up form (`app/(march)/pausecon-london-2027/`) share the frame, the
+  bands, the type, the orange button and the hero. What only they have is
+  in a stylesheet of their own beside their components, and the form's
+  fields are the kit's.
 - **A skip link.** Its layout renders the site's `<Nav>` and `<Footer>`,
   with a skip link before the header.
 - **Marker pen.** `Marker` draws a hand-drawn underline, circle or

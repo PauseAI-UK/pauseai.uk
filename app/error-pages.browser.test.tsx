@@ -4,7 +4,7 @@ import { page } from "vitest/browser";
 import ErrorMain from "@/components/layout/ErrorMain";
 import type { reportBrowserError } from "@/lib/browser-errors";
 import { errorPageCopy } from "@/lib/content/error-page";
-import MarchError from "./(march)/demonstrations/error";
+import MarchError from "./(march)/error";
 import SiteError from "./(site)/error";
 import StaffOuterError from "./(staff)/error";
 import SignedInError from "./(staff)/staff/(signed-in)/error";

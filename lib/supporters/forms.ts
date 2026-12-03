@@ -39,8 +39,8 @@ const MARCH_SIGNUP = {
 /**
  * The forms: Email your MP, pauseai.info's old letter form, each march's
  * sign-up, a paper sign-up, an upload of our WhatsApp community as an admin
- * exports it, and its waiting room, which is joining the community too, as
- * the person sees it. The dashboard's chart stacks them in this order and
+ * exports it, its waiting room, which is joining the community too, as
+ * the person sees it, and a conference's sign-up. The dashboard's chart stacks them in this order and
  * colours each by its place, so a new form goes last.
  */
 export const FORMS = {
@@ -96,6 +96,15 @@ export const FORMS = {
     firstCame: "first came by writing to their MP on pauseai.info",
     when: "when you wrote to your MP",
   },
+  "pausecon-london-2027": {
+    name: "PauseCon London 2027 sign-up",
+    yes: (when: string) => `Ticked the box on the PauseCon London 2027 sign-up, ${when}`,
+    yesToThem: "you ticked the box when you signed up for PauseCon London 2027.",
+    from: "the PauseCon London 2027 sign-up",
+    firstCame: "first came by signing up for PauseCon London 2027",
+    when: "when you signed up for PauseCon London 2027",
+    where: "the PauseCon London 2027 sign-up",
+  },
 } as const satisfies Record<string, FormWords>;
 
 /** A form's name, as form_entries.form has it. */
@@ -105,6 +114,9 @@ export const FORM_NAMES = Object.keys(FORMS) as FormName[];
 
 /** The marches' sign-ups, one form a march, each named march-<year>-<month>. */
 export const MARCH_FORMS: readonly FormName[] = FORM_NAMES.filter((form) => form.startsWith("march-"));
+
+/** The conferences' sign-up forms, each conference's own. */
+export const CONFERENCE_FORMS: readonly FormName[] = ["pausecon-london-2027"];
 
 /** Our WhatsApp community's forms: a member in an upload of it, or someone let in from its waiting room. */
 export const WHATSAPP_FORMS: readonly FormName[] = ["whatsapp-community", "whatsapp-join"];

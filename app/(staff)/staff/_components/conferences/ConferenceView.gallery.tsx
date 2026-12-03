@@ -2,10 +2,15 @@
 // and events group (app/(tools)/gallery/_examples/staff-mailings-events.tsx).
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import { EmailGoingExample } from "../broadcasts/BroadcastSupporters.gallery.client";
-import { WatchingExample } from "../email/Watching.gallery.client";
 import StaffPage from "../ui/StaffPage";
 import ConferenceView from "./ConferenceView";
-import { exampleConference, exampleConferenceEmpty, exampleConferenceNow } from "./Conference.examples";
+import {
+  exampleConference,
+  exampleConferenceEmpty,
+  exampleConferenceNow,
+  exampleSignupCounts,
+  exampleSignupsPage,
+} from "./Conference.examples";
 
 export const conferenceViewGallery: Example[] = [
   {
@@ -13,42 +18,45 @@ export const conferenceViewGallery: Example[] = [
     file: "app/(staff)/staff/_components/conferences/ConferenceView.tsx",
     variants: [
       {
-        label: "Its events, one needing approval, with the button to email everyone going",
+        label: "Its events, one needing approval, with the button to email everyone going, and its sign-ups",
         render: () => (
           <StaffPage as="div">
             <ConferenceView
               conference={exampleConference}
               now={exampleConferenceNow}
+              counts={exampleSignupCounts}
               people
-              watch={<WatchingExample />}
+              signups={exampleSignupsPage}
               broadcast={<EmailGoingExample />}
             />
           </StaffPage>
         ),
       },
       {
-        label: "For staff who don't see supporters: no button to email them",
+        label: "For staff who don't see supporters: no button to email them, and no sign-ups",
         render: () => (
           <StaffPage as="div">
             <ConferenceView
               conference={exampleConference}
               now={exampleConferenceNow}
+              counts={exampleSignupCounts}
               people={false}
-              watch={null}
+              signups={null}
               broadcast={<EmailGoingExample />}
             />
           </StaffPage>
         ),
       },
       {
-        label: "Just made: no events, and no beds",
+        label: "Just made: no events, no beds, and nobody signed up",
         render: () => (
           <StaffPage as="div">
             <ConferenceView
               conference={exampleConferenceEmpty}
               now={exampleConferenceNow}
+              counts={exampleSignupCounts}
               people
-              watch={null}
+              signups={{ ...exampleSignupsPage, signups: [], total: 0 }}
               broadcast={<EmailGoingExample />}
             />
           </StaffPage>

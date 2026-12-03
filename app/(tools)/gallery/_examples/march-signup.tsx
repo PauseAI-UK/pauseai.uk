@@ -1,23 +1,24 @@
 // The marches' pages, the next march's sign-up and a past march's record
-// (app/(march)/demonstrations/_components/), each in the sub-site's frame,
+// (app/(march)/_components/), each in the sub-site's frame,
 // which gives it its type and colours.
 import type { ReactNode } from "react";
-import HeroFacts from "@/app/(march)/demonstrations/_components/HeroFacts";
-import HeroFilm from "@/app/(march)/demonstrations/_components/HeroFilm";
-import MarchOver from "@/app/(march)/demonstrations/_components/MarchOver";
-import MarchSignupFrame from "@/app/(march)/demonstrations/_components/MarchSignupFrame";
-import MarchSignups from "@/app/(march)/demonstrations/_components/MarchSignups";
-import Marker from "@/app/(march)/demonstrations/_components/Marker";
-import PastHero from "@/app/(march)/demonstrations/_components/PastHero";
-import SignupCount from "@/app/(march)/demonstrations/_components/SignupCount";
-import SignupCase from "@/app/(march)/demonstrations/_components/SignupCase";
-import SignupDay from "@/app/(march)/demonstrations/_components/SignupDay";
-import SignupDemand from "@/app/(march)/demonstrations/_components/SignupDemand";
-import SignupGoing from "@/app/(march)/demonstrations/_components/SignupGoing";
-import SignupHero from "@/app/(march)/demonstrations/_components/SignupHero";
-import SignupPhotos from "@/app/(march)/demonstrations/_components/SignupPhotos";
-import SignupRegistered from "@/app/(march)/demonstrations/_components/SignupRegistered";
-import SignupTurnout from "@/app/(march)/demonstrations/_components/SignupTurnout";
+import HeroFacts, { HeroFact } from "@/app/(march)/_components/HeroFacts";
+import HeroFilm from "@/app/(march)/_components/HeroFilm";
+import HeroPhoto from "@/app/(march)/_components/HeroPhoto";
+import MarchOver from "@/app/(march)/_components/MarchOver";
+import MarchSignupFrame from "@/app/(march)/_components/MarchSignupFrame";
+import MarchSignups from "@/app/(march)/_components/MarchSignups";
+import Marker from "@/app/(march)/_components/Marker";
+import PastHero from "@/app/(march)/_components/PastHero";
+import SignupCount from "@/app/(march)/_components/SignupCount";
+import SignupCase from "@/app/(march)/_components/SignupCase";
+import SignupDay from "@/app/(march)/_components/SignupDay";
+import SignupDemand from "@/app/(march)/_components/SignupDemand";
+import SignupGoing from "@/app/(march)/_components/SignupGoing";
+import SignupHero from "@/app/(march)/_components/SignupHero";
+import SignupPhotos from "@/app/(march)/_components/SignupPhotos";
+import SignupRegistered from "@/app/(march)/_components/SignupRegistered";
+import SignupTurnout from "@/app/(march)/_components/SignupTurnout";
 import { march, novemberMarch, novemberMarchFilm } from "@/lib/content/march";
 import type { Group } from "../_components/types";
 import { ShareCardExample, SignupFormExample, SignupRegisterExample } from "./march-signup.client";
@@ -30,7 +31,7 @@ export const marchSignup: Group = {
   examples: [
     {
       name: "MarchSignupFrame",
-      file: "app/(march)/demonstrations/_components/MarchSignupFrame.tsx",
+      file: "app/(march)/_components/MarchSignupFrame.tsx",
       variants: [
         {
           label: "The sub-site's frame: its background and type",
@@ -40,7 +41,7 @@ export const marchSignup: Group = {
     },
     {
       name: "SignupHero",
-      file: "app/(march)/demonstrations/_components/SignupHero.tsx",
+      file: "app/(march)/_components/SignupHero.tsx",
       variants: [
         {
           label: "The sign-up page's first screen, with how many have registered",
@@ -56,7 +57,7 @@ export const marchSignup: Group = {
     },
     {
       name: "PastHero",
-      file: "app/(march)/demonstrations/_components/PastHero.tsx",
+      file: "app/(march)/_components/PastHero.tsx",
       variants: [
         {
           label: "A past march's first screen: what we said of the day, its film, and how many registered",
@@ -66,7 +67,7 @@ export const marchSignup: Group = {
     },
     {
       name: "HeroFilm",
-      file: "app/(march)/demonstrations/_components/HeroFilm.tsx",
+      file: "app/(march)/_components/HeroFilm.tsx",
       variants: [
         {
           label: "A past march's film in its white frame, askew until it plays",
@@ -81,7 +82,7 @@ export const marchSignup: Group = {
     },
     {
       name: "HeroFacts",
-      file: "app/(march)/demonstrations/_components/HeroFacts.tsx",
+      file: "app/(march)/_components/HeroFacts.tsx",
       variants: [
         {
           label: "A march's when and where, with its route",
@@ -95,8 +96,46 @@ export const marchSignup: Group = {
       ],
     },
     {
+      name: "HeroFact",
+      file: "app/(march)/_components/HeroFacts.tsx",
+      variants: [
+        {
+          label: "One fact beside its icon",
+          render: () =>
+            inFrame(
+              <div style={{ padding: 24, background: "var(--text)", color: "var(--white)" }}>
+                <HeroFact icon="map-pin">
+                  <p>London</p>
+                </HeroFact>
+              </div>,
+            ),
+        },
+      ],
+    },
+    {
+      name: "HeroPhoto",
+      file: "app/(march)/_components/HeroPhoto.tsx",
+      variants: [
+        {
+          label: "A hero's photo, placed by where its subject is",
+          render: () =>
+            inFrame(
+              <div style={{ position: "relative", height: 320, overflow: "hidden", background: "var(--text)" }}>
+                <HeroPhoto
+                  src="/images/march-signup/hero-march.jpg"
+                  width={1524}
+                  height={716}
+                  focus={56}
+                  phone="60% 100%"
+                />
+              </div>,
+            ),
+        },
+      ],
+    },
+    {
       name: "SignupRegistered",
-      file: "app/(march)/demonstrations/_components/SignupRegistered.tsx",
+      file: "app/(march)/_components/SignupRegistered.tsx",
       variants: [
         {
           label: "How many registered for a past march, as under its hero's button",
@@ -111,7 +150,7 @@ export const marchSignup: Group = {
     },
     {
       name: "SignupGoing",
-      file: "app/(march)/demonstrations/_components/SignupGoing.tsx",
+      file: "app/(march)/_components/SignupGoing.tsx",
       variants: [
         {
           label: "How many have registered, as under the hero's buttons",
@@ -128,7 +167,7 @@ export const marchSignup: Group = {
     },
     {
       name: "Marker",
-      file: "app/(march)/demonstrations/_components/Marker.tsx",
+      file: "app/(march)/_components/Marker.tsx",
       variants: [
         {
           label: "Words underlined in marker pen",
@@ -152,7 +191,7 @@ export const marchSignup: Group = {
     },
     {
       name: "SignupCase",
-      file: "app/(march)/demonstrations/_components/SignupCase.tsx",
+      file: "app/(march)/_components/SignupCase.tsx",
       variants: [
         { label: "Why we're marching", render: () => inFrame(<SignupCase />) },
         { label: "On a past march's page", render: () => inFrame(<SignupCase past />) },
@@ -160,12 +199,12 @@ export const marchSignup: Group = {
     },
     {
       name: "SignupDemand",
-      file: "app/(march)/demonstrations/_components/SignupDemand.tsx",
+      file: "app/(march)/_components/SignupDemand.tsx",
       variants: [{ label: "What we want", render: () => inFrame(<SignupDemand />) }],
     },
     {
       name: "SignupTurnout",
-      file: "app/(march)/demonstrations/_components/SignupTurnout.tsx",
+      file: "app/(march)/_components/SignupTurnout.tsx",
       variants: [
         { label: "The turnouts, the goal circled", render: () => inFrame(<SignupTurnout />) },
         { label: "On a past march's page, ending at its own turnout", render: () => inFrame(<SignupTurnout past />) },
@@ -173,12 +212,12 @@ export const marchSignup: Group = {
     },
     {
       name: "SignupPhotos",
-      file: "app/(march)/demonstrations/_components/SignupPhotos.tsx",
+      file: "app/(march)/_components/SignupPhotos.tsx",
       variants: [{ label: "The photo staircase, and the press", render: () => inFrame(<SignupPhotos />) }],
     },
     {
       name: "SignupDay",
-      file: "app/(march)/demonstrations/_components/SignupDay.tsx",
+      file: "app/(march)/_components/SignupDay.tsx",
       variants: [
         { label: "On the day, before the route is settled", render: () => inFrame(<SignupDay march={march} />) },
         { label: "With the route", render: () => inFrame(<SignupDay march={novemberMarch} />) },
@@ -186,17 +225,17 @@ export const marchSignup: Group = {
     },
     {
       name: "SignupRegister",
-      file: "app/(march)/demonstrations/_components/SignupRegister.tsx",
+      file: "app/(march)/_components/SignupRegister.tsx",
       variants: [{ label: "The register band, with the form", render: () => <SignupRegisterExample /> }],
     },
     {
       name: "SignupForm",
-      file: "app/(march)/demonstrations/_components/SignupForm.tsx",
+      file: "app/(march)/_components/SignupForm.tsx",
       variants: [{ label: "The form, whose action logs what it's sent", render: () => <SignupFormExample /> }],
     },
     {
       name: "SignupCount",
-      file: "app/(march)/demonstrations/_components/SignupCount.tsx",
+      file: "app/(march)/_components/SignupCount.tsx",
       variants: [
         {
           label: "How many have registered, as in the form's corner",
@@ -206,7 +245,7 @@ export const marchSignup: Group = {
     },
     {
       name: "MarchSignups",
-      file: "app/(march)/demonstrations/_components/MarchSignups.tsx",
+      file: "app/(march)/_components/MarchSignups.tsx",
       variants: [
         {
           label: "The count for the hero and the form, the register band in it",
@@ -216,19 +255,19 @@ export const marchSignup: Group = {
     },
     {
       name: "SignupFlow",
-      file: "app/(march)/demonstrations/_components/SignupFlow.tsx",
+      file: "app/(march)/_components/SignupFlow.tsx",
       variants: [
         { label: "The cards, starting with the form, in the register band", render: () => <SignupRegisterExample /> },
       ],
     },
     {
       name: "ShareCard",
-      file: "app/(march)/demonstrations/_components/ShareCard.tsx",
+      file: "app/(march)/_components/ShareCard.tsx",
       variants: [{ label: "The share card, after registering", render: () => <ShareCardExample /> }],
     },
     {
       name: "MarchOver",
-      file: "app/(march)/demonstrations/_components/MarchOver.tsx",
+      file: "app/(march)/_components/MarchOver.tsx",
       variants: [{ label: "A past march's last band, where the form was", render: () => inFrame(<MarchOver />) }],
     },
   ],

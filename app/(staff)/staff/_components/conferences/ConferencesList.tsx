@@ -3,7 +3,7 @@ import { daysSpanned, eventSlot } from "@/lib/conferences/conferences";
 import type { ConferenceSummary } from "@/lib/conferences/records.server";
 import { monthsAndYears } from "@/lib/dated-groups";
 import Counts from "../ui/Counts";
-import DatedRows, { DatedRow, RowGroup, RowTitle, StandingSentence } from "../ui/DatedRows";
+import DatedRows, { DatedRow, RowGroup, RowTitle } from "../ui/DatedRows";
 import Empty from "../ui/Empty";
 import { eventsCopy } from "../events/copy";
 import { conferencesCopy } from "./copy";
@@ -18,10 +18,10 @@ export function conferenceHref(slug: string): string {
 /**
  * One conference, a row: the days its events span, or that it has none
  * yet; its name, leading to its page, over how many events and nights it
- * has; and at the right how many people are going to any of them, over a
- * count for each event of those going to it, named by when it starts.
- * The counts lead nowhere: the row's one way on is to the conference,
- * whose page leads to each event.
+ * has and how many people are going to any of them; and at the right,
+ * level with the name, a count for each event of those going to it, named
+ * by when it starts. The counts lead nowhere: the row's one way on is to
+ * the conference, whose page leads to each event.
  */
 function Row({ conference }: { conference: ConferenceSummary }) {
   const { events } = conference;
@@ -30,18 +30,18 @@ function Row({ conference }: { conference: ConferenceSummary }) {
       when={events.length > 0 ? daysSpanned(events[0].startAt, events[events.length - 1].startAt) : copy.noEvents}
       standing={
         events.length > 0 && (
-          <>
-            <StandingSentence tone="grey">{eventsCopy.events.lists.going(conference.going)}</StandingSentence>
-            <Counts
-              small
-              counts={events.map((event) => ({ key: event.id, n: event.going, label: eventSlot(event.startAt) }))}
-            />
-          </>
+          <Counts
+            small
+            counts={events.map((event) => ({ key: event.id, n: event.going, label: eventSlot(event.startAt) }))}
+          />
         )
       }
     >
       <RowTitle href={conferenceHref(conference.slug)}>{conference.name}</RowTitle>
-      <Muted>{copy.made(events.length, conference.nights)}</Muted>
+      <Muted>
+        {copy.made(events.length, conference.nights)}
+        {events.length > 0 && ` · ${eventsCopy.events.lists.going(conference.going)}`}
+      </Muted>
     </DatedRow>
   );
 }

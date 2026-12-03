@@ -1,5 +1,16 @@
+import type { ReactNode } from "react";
 import type { March } from "@/lib/content/march";
 import { m } from "./classes";
+
+/** One of a hero's facts, such as when or where, beside its icon. */
+export function HeroFact({ icon, children }: { icon: "calendar" | "map-pin"; children: ReactNode }) {
+  return (
+    <div className={m("hero-fact")}>
+      <Icon name={icon} />
+      {children}
+    </div>
+  );
+}
 
 /**
  * A march's when and where, as its hero gives them: the date and time, and
@@ -9,8 +20,7 @@ import { m } from "./classes";
 export default function HeroFacts({ march, past = false }: { march: March; past?: boolean }) {
   return (
     <div className={m("hero-facts")}>
-      <div className={m("hero-fact")}>
-        <Icon name="calendar" />
+      <HeroFact icon="calendar">
         <div>
           {past && <p className={m("hero-fact-label")}>Took place</p>}
           <p className={m("hero-fact-words")}>
@@ -19,9 +29,8 @@ export default function HeroFacts({ march, past = false }: { march: March; past?
             {march.time}
           </p>
         </div>
-      </div>
-      <div className={m("hero-fact")}>
-        <Icon name="map-pin" />
+      </HeroFact>
+      <HeroFact icon="map-pin">
         <p className={m("hero-fact-words")}>
           {march.city}
           {march.route && (
@@ -35,7 +44,7 @@ export default function HeroFacts({ march, past = false }: { march: March; past?
             </>
           )}
         </p>
-      </div>
+      </HeroFact>
     </div>
   );
 }

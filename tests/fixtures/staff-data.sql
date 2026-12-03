@@ -501,13 +501,13 @@ INSERT INTO campaign_letters (campaign, subject, body, updated_by, updated_at, p
 
 -- --------------------------------------------------------- conferences
 
--- PauseCon 2027, which Jo set up from its five events on Luma, with beds
--- from the night before the first to the night of the last.
+-- PauseCon London 2027, which Jo set up from its five events on Luma, with
+-- beds from the night before the first to the night of the last.
 INSERT INTO conferences (slug, name, nights, created_by, created_at)
-SELECT 'pausecon-2027', 'PauseCon 2027', array_agg(night::date ORDER BY night), 'jo@pauseai.uk', now() - interval '28 days'
+SELECT 'pausecon-london-2027', 'PauseCon London 2027', array_agg(night::date ORDER BY night), 'jo@pauseai.uk', now() - interval '28 days'
 FROM generate_series(date_trunc('day', now()) + interval '86 days', date_trunc('day', now()) + interval '90 days', interval '1 day') night;
 INSERT INTO conference_events (conference_id, luma_event_id)
-SELECT c.id, e.id FROM conferences c, luma_events e WHERE c.slug = 'pausecon-2027' AND e.id LIKE 'evt-seed-pausecon-%';
+SELECT c.id, e.id FROM conferences c, luma_events e WHERE c.slug = 'pausecon-london-2027' AND e.id LIKE 'evt-seed-pausecon-%';
 
 -- -------------------------------------------------------------- letters
 
@@ -761,6 +761,53 @@ WITH entries AS (
 )
 INSERT INTO form_entry_luma (entry_id, event_id, status)
 SELECT id, 'evt-hfOj1RR5K1gBNEW', CASE WHEN email LIKE 'mo.%' THEN 'skipped' ELSE 'added' END FROM entries;
+
+-- ------------------------------------------------ conference sign-ups
+
+-- Sign-ups for PauseCon, as its form keeps them, three weeks ago, each
+-- registered on Luma for the days they ticked. Jane asked for the panel and
+-- a bed: Jo approved the bed, and she has sent her nights and confirmed the
+-- hotel. She ticked the lobby, so gave her postcode and address. Alex asked
+-- for the panel and a bed too, and waits for each. Pat asked for the panel
+-- and no bed, with a French mobile. Sam registered for the lobby on Luma,
+-- without the form, so has no sign-up.
+WITH entries AS (
+  INSERT INTO form_entries (form, created_at, name, email, phone, address, postcode, contact_consent) VALUES
+    ('pausecon-london-2027', now() - interval '21 days', 'Jane Fixture', 'jane.fixture@example.com', '+447700900301', '1 Fixture Street', 'SW1A 1AA', true),
+    ('pausecon-london-2027', now() - interval '21 days', 'Alex Fixture', 'alex.fixture@example.com', '+447700900302', NULL, NULL, false),
+    ('pausecon-london-2027', now() - interval '21 days', 'Pat Fixture', 'pat.fixture@example.com', '+33700900303', NULL, NULL, false)
+  RETURNING id, email, created_at
+), registered AS (
+  INSERT INTO form_entry_luma (entry_id, event_id, status)
+  SELECT e.id, g.event_id, 'added' FROM entries e
+  JOIN luma_people p ON p.email = e.email
+  JOIN luma_guests g ON g.user_id = p.user_id AND g.event_id LIKE 'evt-seed-pausecon-%'
+)
+INSERT INTO conference_signups (conference_id, entry_id, answers, bed, bed_decided_by, bed_decided_at, nights, hotel_confirmed_at, note)
+SELECT c.id, e.id,
+  (SELECT coalesce(jsonb_agg(jsonb_build_object('form', 'signup', 'at', e.created_at, 'question', a.question, 'answer', a.answer) ORDER BY a.n), '[]')
+     FROM (VALUES
+       (1, NULL, 'I have read and agree to follow the PauseAI code of conduct.', 'Yes'),
+       (2, 'jane', 'Do you live in the UK?', 'Yes'),
+       (3, 'jane', 'Do you have any access needs we should know about for the events?', 'Step-free access, please.'),
+       (4, NULL, 'Are you 18 or over?', 'Yes'),
+       (5, 'jane', 'How have you been involved with PauseAI before, if at all?', 'I host the London protests.'),
+       (5, 'alex', 'How have you been involved with PauseAI before, if at all?', 'I run the Manchester group.'),
+       (5, 'pat', 'How have you been involved with PauseAI before, if at all?', 'I came to the protest at Parliament.'),
+       (6, NULL, 'Why are you concerned about the development of AI?', 'Nobody knows how to control what the labs are racing to build.'),
+       (7, NULL, 'Why do you want to come to PauseCon?', 'To meet the others, and to hear the panel.'),
+       (8, NULL, 'I confirm I have signed up to the PauseAI march on Saturday 10 April 2027', 'Yes')
+     ) a (n, who, question, answer) WHERE a.who IS NULL OR e.email LIKE a.who || '.%'),
+  -- Jane's nights are the first two the conference offers.
+  s.bed, s.decided_by, now() - s.decided, CASE WHEN s.bed = 'approved' THEN c.nights[1:2] END, now() - s.confirmed, s.note
+FROM entries e
+JOIN (VALUES
+  ('jane.fixture@example.com', 'approved', 'jo@pauseai.uk', interval '14 days', interval '10 days', 'Sharing with a friend who signs up later.'),
+  ('alex.fixture@example.com', 'waiting', NULL, NULL, NULL, NULL),
+  ('pat.fixture@example.com', NULL, NULL, NULL, NULL, NULL)
+) s (email, bed, decided_by, decided, confirmed, note) ON s.email = e.email
+CROSS JOIN conferences c
+WHERE c.slug = 'pausecon-london-2027';
 
 -- PauseAI's emails, as they were copied from Airtable's Emails table:
 -- one of each mailing, personalised or not, the DeepMind letter's by its title, as it has no box.

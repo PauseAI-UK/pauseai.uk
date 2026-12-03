@@ -13,3 +13,4 @@ Find what makes the test ID differ between main's run and the branch's (the proj
 ## Hits
 
 - 2026-12-02: a spot check of a branch that doesn't touch imports showed the email as changed (`staff-c13c136d` on the branch, `staff-9ccd0b2e` on main); three branch runs gave the same frame. ~10 min
+- 2026-12-03: a full review of a branch that doesn't touch imports listed the same email as changed, on a phone; looked at its diff to rule it out. ~5 min

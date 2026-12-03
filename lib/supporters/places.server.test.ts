@@ -109,6 +109,30 @@ describeWithDatabase("lookUpPlaces and supporter_place", () => {
     expect(await lookUpPlaces()).toEqual({ postcodes: 0, towns: 0, failed: false });
   });
 
+  it("places someone who registered for two events at once by the same one, whichever was written first", async () => {
+    await event("evt-manchester", "Manchester");
+    await event("evt-cardiff", "Cardiff");
+    for (const [id, events] of [
+      ["cardiff-first", ["evt-cardiff", "evt-manchester"]],
+      ["manchester-first", ["evt-manchester", "evt-cardiff"]],
+    ] as const) {
+      await guest(id, [...events]);
+      await query("UPDATE luma_guests SET registered_at = '2026-09-10T10:00:00Z' WHERE user_id = $1", [id]);
+    }
+    await linkSupporters();
+    await lookUpPlaces();
+    expect(await places()).toEqual([
+      { email: "cardiff-first@example.com", place: "Cardiff", basis: "event", given: "evt-cardiff", country: "wales" },
+      {
+        email: "manchester-first@example.com",
+        place: "Cardiff",
+        basis: "event",
+        given: "evt-cardiff",
+        country: "wales",
+      },
+    ]);
+  });
+
   it("looks up again a postcode looked up before constituencies were kept, for its constituency", async () => {
     await member("westminster", "London", "SW1A 1AA");
     await linkSupporters();

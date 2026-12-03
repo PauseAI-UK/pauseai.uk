@@ -1,9 +1,9 @@
-import Image from "next/image";
 import GoingFaces from "@/components/events/GoingFaces";
 import type { March } from "@/lib/content/march";
 import type { FeaturedGuest } from "@/lib/going";
 import { m } from "./classes";
 import HeroFacts from "./HeroFacts";
+import HeroPhoto from "./HeroPhoto";
 import SignupGoing from "./SignupGoing";
 
 /** How many of Luma's featured guests a hero shows. */
@@ -19,9 +19,8 @@ export const FACES = 3;
 export default function SignupHero({ march, guests = [] }: { march: March; guests?: FeaturedGuest[] }) {
   return (
     <section className={m("hero")}>
-      <div className={m("hero-photo")}>
-        <Image src="/images/march-signup/hero-march.jpg" alt="" fill sizes="100vw" priority />
-      </div>
+      {/* The woman with the sign is 56% of the way across the photo. */}
+      <HeroPhoto src="/images/march-signup/hero-march.jpg" width={1524} height={716} focus={56} phone="60% 100%" />
       <div className={`container ${m("hero-inner")}`}>
         <h1 className={m("hero-title")}>
           <span>March Against</span> <span className={m("hero-title-hit")}>AI Extinction</span>
