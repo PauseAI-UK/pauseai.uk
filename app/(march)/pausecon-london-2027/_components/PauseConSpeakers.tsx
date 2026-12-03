@@ -21,7 +21,7 @@ const SPEAKERS: { name: string; photo: string; role?: string; where?: string }[]
   {
     name: "Tim Gowers",
     photo: "tim-gowers",
-    role: "⁂ Fields Medallist, for research connecting functional analysis and combinatorics",
+    role: "⁂ Professor of Combinatorics, Collège de France, and Fields Medallist",
   },
   {
     name: "Brando Benifei MEP",
