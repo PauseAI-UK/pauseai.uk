@@ -24,7 +24,7 @@ export const conferencesCopy = {
     // At the band's right, each under its number: how many have signed up, how many wait for staff to decide a
     // place at an event, and how many wait for them to decide a bed.
     counts: {
-      signedUp: "⁂ signed up",
+      signedUp: "signed up",
       places: "⁂ awaiting a place",
       beds: "⁂ awaiting accommodation",
     },
