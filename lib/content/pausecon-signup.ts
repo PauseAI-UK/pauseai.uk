@@ -73,7 +73,8 @@ export const pauseConSignupCopy = {
     optional: marchSignupCopy.form.optional,
     accessHint:
       "For example step-free access, seating, a hearing loop, or anything else that would help you take part.",
-    // Above the code of conduct's box.
+    // Above the code of conduct's box, under a label of their own.
+    notesTitle: "⁂ Please note",
     notes: [
       "PauseCon will be photographed and filmed throughout, and we cannot leave individuals out of photos. This material may be used on PauseAI's website and in any other media.",
       "Food may not be provided at every session, so please bring your own lunch and snacks.",

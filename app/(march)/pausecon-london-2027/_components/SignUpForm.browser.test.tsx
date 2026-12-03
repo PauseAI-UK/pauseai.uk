@@ -204,6 +204,16 @@ describe("SignUpForm", () => {
     ]);
   });
 
+  it("sets what to note apart from the access question above it, under a label of its own", async () => {
+    await form([]);
+    const label = page.getByText(copy.about.notesTitle, { exact: true }).element();
+    const hint = page.getByText(copy.about.accessHint).element();
+    const notes = page.getByRole("list").element();
+    expect(hint.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(label.compareDocumentPosition(notes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(notes.querySelectorAll("li")).toHaveLength(2);
+  });
+
   it("asks whether to keep them in the loop straight after their mobile number", async () => {
     await form([]);
     const consent = page.getByRole("checkbox", { name: copy.consent }).element();
