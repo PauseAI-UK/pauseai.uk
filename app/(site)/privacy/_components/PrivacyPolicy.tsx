@@ -61,10 +61,6 @@ export default function PrivacyPolicy() {
         into an email to a politician, or forward us one, we keep that too (legal basis: legitimate interest in running
         the campaign, and your consent if you ticked the box).
       </p>
-      <p>
-        ⁂ When we send you a link to write to your MP, it opens the form with your name, your postcode and the first
-        line of your address filled in, from what you gave us before, so you needn&apos;t type them again.
-      </p>
 
       <h2>Signing up</h2>
       <p>
