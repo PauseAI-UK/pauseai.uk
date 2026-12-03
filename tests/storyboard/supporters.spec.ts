@@ -508,6 +508,7 @@ test("A letter writer's page", async ({ page, request, flowDatabase }) => {
   const held = page.getByRole("row").filter({ hasText: copy.detail.addressFirstLine });
   await expect(held).toContainText("1 High Street, Testville");
   await expect(held).toContainText(copy.sources["email-your-mp"]);
+  await inView(held);
   await frame(page, "Jane's page");
   story("Letter → opens her letter's page.");
 
