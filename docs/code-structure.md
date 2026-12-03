@@ -1063,7 +1063,9 @@ written the same way, so the briefings stay alike:
 
 The marches' pages (`app/(march)/demonstrations/`) are a sub-site in the
 site's style, with a few looks of its own (`docs/style-guide.md`, "The
-briefings and the march"). Each march has a page, named for its month: the
+briefings and the march"). Its layout and components are a folder up, in
+`app/(march)/`, for the pages beside the marches' that share the look.
+Each march has a page, named for its month: the
 next march's is the sign-up, and a past march's a record of it, the same
 sections with how many registered in the end, and without the day's
 details or the form. Each march's
@@ -1072,8 +1074,8 @@ facts are in `lib/content/march.ts`, where `march` is the next one, which
 exceptions:
 
 - **One stylesheet for the sub-site.** Its components, which the marches'
-  pages share, are in `_components/` beside them, and share
-  `_components/march.module.css`, written in the order its rules cascade,
+  pages share, are in `app/(march)/_components/`, and share
+  `march.module.css` there, written in the order its rules cascade,
   and take their classes through `m()` (`_components/classes.ts`). Its
   element styles sit inside `:where(.frame)`, and every page of the
   sub-site is in that frame (`MarchSignupFrame`), so they reach nothing
