@@ -53,6 +53,16 @@ describe("nodes moved by something outside the site", () => {
     expect([...container.querySelector("p")!.childNodes]).toEqual([container.querySelector("b"), font]);
   });
 
+  it("puts a node at the end when given none to go before, as the DOM does", () => {
+    const list = document.createElement("ul");
+    list.append(document.createElement("li"));
+    const last = document.createElement("li");
+
+    list.insertBefore(last, null);
+
+    expect(list.lastChild).toBe(last);
+  });
+
   it("puts a node beside one an extension has moved", async () => {
     const { container, rerender } = await render(
       <div>
