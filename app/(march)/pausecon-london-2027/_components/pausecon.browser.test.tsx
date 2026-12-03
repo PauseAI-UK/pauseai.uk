@@ -76,7 +76,7 @@ describe("PauseCon's page", () => {
     expect(page.getByRole("link").all()).toHaveLength(1);
   });
 
-  it("lists the past speakers, two of them by name alone, and where to send questions", async () => {
+  it("lists the past speakers, one of them by name alone, and where to send questions", async () => {
     await render(
       <>
         <PauseConSpeakers />
@@ -89,8 +89,8 @@ describe("PauseCon's page", () => {
       "Stuart RussellProfessor of Computer Science, UC BerkeleyBrussels 2026, London 2026",
     );
     expect(speakers[0].element().querySelector("img")!.getAttribute("src")).toContain("stuart-russell.jpg");
-    // Two have a name alone under their photo.
-    expect(speakers[1].element().textContent).toBe("Tim Gowers");
+    // One has no PauseCon named, and one a name alone under their photo.
+    expect(speakers[1].element().textContent).toMatch(/^Tim Gowers.*Fields Medallist/);
     expect(speakers[4].element().textContent).toBe("Shami Chakrabarti");
     expect(document.querySelectorAll("li img")).toHaveLength(13);
     await expect

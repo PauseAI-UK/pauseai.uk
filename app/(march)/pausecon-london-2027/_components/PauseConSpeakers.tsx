@@ -18,7 +18,11 @@ const SPEAKERS: { name: string; photo: string; role?: string; where?: string }[]
     where: "Brussels 2026, London 2026",
     photo: "stuart-russell",
   },
-  { name: "Tim Gowers", photo: "tim-gowers" },
+  {
+    name: "Tim Gowers",
+    photo: "tim-gowers",
+    role: "⁂ Fields Medallist, for research connecting functional analysis and combinatorics",
+  },
   {
     name: "Brando Benifei MEP",
     role: "Lead architect of the EU AI Act",

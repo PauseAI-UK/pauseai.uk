@@ -397,9 +397,9 @@ until they do:
 
 - The venues. The page says "London." alone.
 - The programme as a PDF. The page has no button for it.
-- Two of the past speakers, Tim Gowers and Shami Chakrabarti, have no
-  line under their names. The organisers have photos of earlier
-  PauseCons to add.
+- Of the past speakers, Shami Chakrabarti has no line under her name,
+  and Tim Gowers's is a placeholder. Neither says which PauseCon they
+  spoke at. The organisers have photos of earlier PauseCons to add.
 - Monday's start. The page says daytime sessions start at 10am.
 - Two lines of their wording say every day waits for approval, when only
   the panel does: "Once your place is confirmed, you'll get a Luma
