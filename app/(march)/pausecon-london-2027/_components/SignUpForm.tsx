@@ -52,8 +52,8 @@ function said(refusal: Refusal): string {
 
 /**
  * PauseCon London 2027's sign-up form, a card for each part: the days and
- * a bed; who they are; for someone who ticks the lobby, their postcode and
- * address; for someone who ticks the panel or asks for a bed, the
+ * a bed; who they are; for someone who ticks the lobby, whether they live
+ * in the UK, and if so their postcode and address; for someone who ticks the panel or asks for a bed, the
  * questions about them; and taking part, with the code of conduct to agree
  * to, above the button. What's filled in is kept in the tab as it goes
  * (./draft.client.ts), and found again after a reload or a look at another
@@ -78,6 +78,7 @@ export default function SignUpForm({
 }) {
   const [days, setDays] = useState<PauseConDay[]>(ticked);
   const [bed, setBed] = useState<Choice>("");
+  const [uk, setUk] = useState<Choice>("");
   const [adult, setAdult] = useState<Choice>("");
   const [conduct, setConduct] = useState(false);
   const [march, setMarch] = useState(false);
@@ -109,6 +110,7 @@ export default function SignUpForm({
       // eslint-disable-next-line react-hooks/set-state-in-effect -- once, on load, from sessionStorage, which the server never sees
       setDays(PAUSECON_DAYS.filter((day) => kept.days.includes(day) || ticked.includes(day)));
       setBed(kept.bed);
+      setUk(kept.uk);
       setAdult(kept.adult);
       setConduct(kept.conduct);
       setMarch(kept.march);
@@ -121,8 +123,8 @@ export default function SignUpForm({
 
   // Kept as it's filled in.
   useEffect(() => {
-    if (read) saveSignUpDraft({ days, bed, adult, conduct, march, consent, typed });
-  }, [read, days, bed, adult, conduct, march, consent, typed]);
+    if (read) saveSignUpDraft({ days, bed, uk, adult, conduct, march, consent, typed });
+  }, [read, days, bed, uk, adult, conduct, march, consent, typed]);
 
   /** What a typed field shows, and how it takes what's typed. */
   const field = (name: TypedField) => ({
@@ -135,6 +137,8 @@ export default function SignUpForm({
   const wrong: PauseConInvalid["fields"] = refusal?.reason === "invalid" ? refusal.fields : {};
   // The questions about them are for a place at the panel, or a bed.
   const asked = days.includes("panel") || bed === "yes";
+  // Their postcode and address are for someone coming to the lobby who lives in the UK.
+  const constituent = days.includes("lobby") && uk === "yes";
   // Said as soon as they choose No, which is also what the server refuses.
   const under18 = adult === "no";
   // The parts shown, in their order, each numbered by its place among them: the numbers run on, whichever show.
@@ -147,9 +151,10 @@ export default function SignUpForm({
     send({
       days,
       bed,
+      uk,
       ...typed,
-      // Asked only of those who tick the lobby: what was typed there before unticking it isn't sent.
-      ...(!days.includes("lobby") && { postcode: "", address: "" }),
+      // Asked only of those who tick the lobby and live in the UK: what was typed there before isn't sent.
+      ...(!constituent && { postcode: "", address: "" }),
       conduct,
       adult,
       march,
@@ -234,32 +239,39 @@ export default function SignUpForm({
 
       {days.includes("lobby") && (
         <Part n={number("lobby")} title={copy.lobby.title} intro={copy.lobby.intro}>
-          <FieldGroup>
-            <Field label={copy.lobby.postcode}>
-              <TextInput
-                {...field("postcode")}
-                type="text"
-                autoComplete="postal-code"
-                required
-                aria-invalid={Boolean(wrong.postcode)}
-              />
-            </Field>
-            <Hint>{copy.lobby.postcodeHint}</Hint>
-            {wrong.postcode && <FieldError>{copy.errors.postcode[wrong.postcode]}</FieldError>}
-          </FieldGroup>
+          <YesNo label={copy.lobby.uk} value={uk} onChange={setUk}>
+            {wrong.uk && uk === "" && <FieldError>{copy.errors.uk}</FieldError>}
+          </YesNo>
 
-          <FieldGroup>
-            <Field label={copy.lobby.address}>
-              <TextInput
-                {...field("address")}
-                type="text"
-                autoComplete="address-line1"
-                required
-                aria-invalid={Boolean(wrong.address)}
-              />
-            </Field>
-            {wrong.address && <FieldError>{copy.errors.address[wrong.address]}</FieldError>}
-          </FieldGroup>
+          {uk === "yes" && (
+            <>
+              <FieldGroup>
+                <Field label={copy.lobby.postcode}>
+                  <TextInput
+                    {...field("postcode")}
+                    type="text"
+                    autoComplete="postal-code"
+                    required
+                    aria-invalid={Boolean(wrong.postcode)}
+                  />
+                </Field>
+                {wrong.postcode && <FieldError>{copy.errors.postcode[wrong.postcode]}</FieldError>}
+              </FieldGroup>
+
+              <FieldGroup>
+                <Field label={copy.lobby.address}>
+                  <TextInput
+                    {...field("address")}
+                    type="text"
+                    autoComplete="address-line1"
+                    required
+                    aria-invalid={Boolean(wrong.address)}
+                  />
+                </Field>
+                {wrong.address && <FieldError>{copy.errors.address[wrong.address]}</FieldError>}
+              </FieldGroup>
+            </>
+          )}
         </Part>
       )}
 

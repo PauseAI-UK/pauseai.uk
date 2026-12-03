@@ -89,14 +89,15 @@ export const pauseConSignupCopy = {
     conductUrl: "https://pauseai.info/code-of-conduct",
   },
 
-  // Asked only of those who tick the lobby: where they live, for their MP. The first line of the address is what
-  // the lobby's Luma event asks, too.
+  // Asked only of those who tick the lobby: whether they live in the UK, and of those who do, where, for their
+  // MP. The first line of the address is what the lobby's Luma event asks, too.
   lobby: {
     title: "Meeting your MP",
     intro:
-      "⁂ You'll meet your own MP, so we need to know where you live. MPs' offices ask for a constituent's address before they answer.",
+      "You'll meet your own MP, so we need to know exactly where you live. MPs' offices require a constituent's address before they answer.",
+    // Asked first: only someone who lives in the UK has an MP to meet, and is asked the two below.
+    uk: "Do you live in the UK?",
     postcode: "Postcode",
-    postcodeHint: "We need this to find your MP. If you don't live in the UK, put “none” instead.",
     address: "First line of your address",
   },
 
@@ -134,9 +135,10 @@ export const pauseConSignupCopy = {
     },
     email: { missing: marchSignupCopy.errors.emailMissing, invalid: marchSignupCopy.errors.emailInvalid },
     phone: { missing: marchSignupCopy.errors.missing("mobile number"), invalid: marchSignupCopy.errors.phoneInvalid },
+    uk: "⁂ Please say whether you live in the UK.",
     postcode: {
-      missing: "⁂ Please enter your postcode, or “none” if you don't live in the UK.",
-      check: "⁂ Please enter a UK postcode, or “none” if you don't live in the UK.",
+      missing: marchSignupCopy.errors.missing("postcode"),
+      check: "⁂ Please enter a UK postcode.",
     },
     address: {
       missing: "Please enter the first line of your address.",

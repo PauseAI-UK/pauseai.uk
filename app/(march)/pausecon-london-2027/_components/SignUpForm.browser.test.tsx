@@ -84,6 +84,7 @@ describe("SignUpForm", () => {
     expect(signUp).toHaveBeenCalledWith({
       days: ["saturday"],
       bed: "no",
+      uk: "",
       name: "Ali Khan",
       email: "ali@example.com",
       phone: "07700 900123",
@@ -102,21 +103,30 @@ describe("SignUpForm", () => {
     });
   });
 
-  it("asks for a postcode and the first line of an address only of someone who ticks the lobby, in a box of their own", async () => {
-    const { signUp } = await form([SIGNED_UP]);
+  it("asks someone who ticks the lobby whether they live in the UK, and one who does for their postcode and address", async () => {
+    const { signUp } = await form([{ ok: false, reason: "invalid", fields: { uk: "missing" } }, SIGNED_UP, SIGNED_UP]);
     expect(page.getByRole("heading", { name: copy.lobby.title }).query()).toBeNull();
-    expect(page.getByLabelText(copy.lobby.postcode).query()).toBeNull();
-    expect(page.getByLabelText(copy.lobby.address).query()).toBeNull();
     await day("lobby").click();
     await expect.element(page.getByRole("heading", { name: copy.lobby.title })).toBeVisible();
+    // Nothing more is asked until they say, and the form says so when it's sent without.
+    expect(page.getByLabelText(copy.lobby.postcode).query()).toBeNull();
+    expect(page.getByLabelText(copy.lobby.address).query()).toBeNull();
+    await send();
+    await expect.element(page.getByText(copy.errors.uk)).toBeVisible();
+    await choose(copy.lobby.uk, copy.events.yes);
+    expect(page.getByText(copy.errors.uk).query()).toBeNull();
     await page.getByLabelText(copy.lobby.postcode).fill("SW1A 1AA");
     await page.getByLabelText(copy.lobby.address).fill("1 High Street");
     await send();
     await expect
-      .poll(() => signUp.mock.calls)
-      .toEqual([
-        [expect.objectContaining({ days: ["lobby"], postcode: "SW1A 1AA", address: "1 High Street", utmSource: "" })],
-      ]);
+      .poll(() => signUp.mock.calls[1]?.[0])
+      .toMatchObject({ days: ["lobby"], uk: "yes", postcode: "SW1A 1AA", address: "1 High Street", utmSource: "" });
+
+    // Someone who doesn't is asked for neither, and what was typed isn't sent.
+    await choose(copy.lobby.uk, copy.events.no);
+    expect(page.getByLabelText(copy.lobby.postcode).query()).toBeNull();
+    await send();
+    await expect.poll(() => signUp.mock.calls[2]?.[0]).toMatchObject({ uk: "no", postcode: "", address: "" });
   });
 
   it("opens with the days a link asked for ticked, each day's date and times over what happens", async () => {
@@ -141,6 +151,7 @@ describe("SignUpForm", () => {
     const first = await render(<SignUpForm {...props} />);
     await day("lobby").click();
     await choose(copy.events.bed, copy.events.no);
+    await choose(copy.lobby.uk, copy.events.yes);
     await page.getByLabelText(copy.about.name).fill("Ali Khan");
     await page.getByLabelText(copy.lobby.postcode).fill("SW1A 1AA");
     await page.getByRole("checkbox", { name: copy.consent }).click();
@@ -162,6 +173,7 @@ describe("SignUpForm", () => {
   it("keeps nothing once the form is sent, or was sent before, and leaves out the lobby's answers once it's unticked", async () => {
     const { signUp, onSignedUp, onAlready } = await form([{ ok: false, reason: "already" }, SIGNED_UP]);
     await day("lobby").click();
+    await choose(copy.lobby.uk, copy.events.yes);
     await page.getByLabelText(copy.lobby.postcode).fill("SW1A 1AA");
     await page.getByLabelText(copy.lobby.address).fill("1 High Street");
     await day("lobby").click();
@@ -298,6 +310,7 @@ describe("SignUpForm", () => {
     ]);
     await day("panel").click();
     await day("lobby").click();
+    await choose(copy.lobby.uk, copy.events.yes);
     await send();
     await expect.element(page.getByRole("alert")).toHaveTextContent(copy.errors.fix);
     for (const words of [

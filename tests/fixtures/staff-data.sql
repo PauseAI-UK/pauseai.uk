@@ -788,6 +788,7 @@ SELECT c.id, e.id,
   (SELECT coalesce(jsonb_agg(jsonb_build_object('form', 'signup', 'at', e.created_at, 'question', a.question, 'answer', a.answer) ORDER BY a.n), '[]')
      FROM (VALUES
        (1, NULL, 'I have read and agree to follow the PauseAI code of conduct.', 'Yes'),
+       (2, 'jane', 'Do you live in the UK?', 'Yes'),
        (3, 'jane', 'Do you have any access needs we should know about for the events?', 'Step-free access, please.'),
        (4, NULL, 'Are you 18 or over?', 'Yes'),
        (5, 'jane', 'How have you been involved with PauseAI before, if at all?', 'I host the London protests.'),

@@ -40,6 +40,7 @@ const jane = {
   name: "Jane Smith",
   email: "jane.smith@example.com",
   phone: "07700 900123",
+  uk: "yes",
   postcode: "SW1A 1AA",
   address: "1 High Street",
   conduct: true,
@@ -78,7 +79,7 @@ describeWithDatabase("POST /api/pausecon-london-2027/sign-up", () => {
          FROM conference_signups s JOIN form_entries f ON f.id = s.entry_id`,
       ),
     ).toEqual([
-      { form: "pausecon-london-2027", name: "Jane Smith", address: "1 High Street", bed: "waiting", answers: 6 },
+      { form: "pausecon-london-2027", name: "Jane Smith", address: "1 High Street", bed: "waiting", answers: 7 },
     ]);
     expect(sent).toHaveLength(1);
     // The same email again is told so.

@@ -43,6 +43,7 @@ export function pauseConEvents(events: SignupEvent[]): Record<PauseConDay, Signu
 export type PauseConFieldsWrong = {
   days: "missing";
   bed: "missing";
+  uk: "missing";
   name: "missing" | "check";
   email: "missing" | "invalid";
   phone: "missing" | "invalid";
@@ -92,13 +93,11 @@ const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
 const CONTROL_CHARS_BUT_LINES = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 /** A UK postcode as people type one, with or without its space. */
 const UK_POSTCODE = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i;
-/** What someone who doesn't live in the UK is asked to put for a postcode, however they capitalise or quote it. */
-const NO_POSTCODE = /^["“'‘]?none["”'’]?$/i;
 
-/** What's wrong with what was put for a postcode, if anything: it's a UK postcode, or "none". */
+/** What's wrong with what was put for a postcode, if anything: it's a UK postcode. */
 function postcodeWrong(value: string): "missing" | "check" | undefined {
   if (!value) return "missing";
-  return UK_POSTCODE.test(value) || NO_POSTCODE.test(value) ? undefined : "check";
+  return UK_POSTCODE.test(value) ? undefined : "check";
 }
 
 const text = (input: unknown) => (typeof input === "string" ? input.trim() : "");
@@ -127,8 +126,9 @@ function wrongOnly(fields: { [Field in keyof PauseConFieldsWrong]?: PauseConFiel
  * Checks what the form sent, for `events`, each day's event. A sign-up it
  * can take is given as the shared code takes one: the events ticked, and
  * each answer the site only shows beside its question as the form words
- * it. Their postcode and the first line of their address are asked, and
- * must be given, only when they tick the lobby. The questions about the
+ * it. Someone who ticks the lobby is asked whether they live in the UK,
+ * and one who does must give their postcode and the first line of their
+ * address, which are kept for no one else. The questions about the
  * person are asked, and must be answered, only when they tick the panel or
  * ask for a bed; someone who says they're under 18 is refused while they
  * ask for either.
@@ -149,6 +149,9 @@ export function checkPauseConSignup(
   const address = text(raw.address);
   const access = text(raw.access);
   const lobby = days.includes("lobby");
+  // Whether they live in the UK, asked of those coming to the lobby: those who do have an MP to meet there.
+  const uk = raw.uk === "yes" ? true : raw.uk === "no" ? false : undefined;
+  const constituent = lobby && uk === true;
   // The questions about them: asked for a place at the panel, or a bed.
   const asked = days.includes("panel") || bed === true;
   const [involved, concerned, why] = [text(raw.involved), text(raw.concerned), text(raw.why)];
@@ -161,7 +164,8 @@ export function checkPauseConSignup(
       ? "missing"
       : (email.length > MAX_EMAIL_LENGTH || CONTROL_CHARS.test(email) || !EMAIL_PATTERN.test(email)) && "invalid",
     phone: !typedPhone ? "missing" : !phone && "invalid",
-    ...(lobby && { postcode: postcodeWrong(where), address: lineWrong(address) }),
+    uk: lobby && uk === undefined && "missing",
+    ...(constituent && { postcode: postcodeWrong(where), address: lineWrong(address) }),
     access: tooLong(access) && "long",
     conduct: raw.conduct !== true && "missing",
     ...(asked && {
@@ -174,14 +178,15 @@ export function checkPauseConSignup(
   });
   if (Object.keys(fields).length > 0 || bed === undefined) return { ok: false, reason: "invalid", fields };
 
-  // Asked of those coming to the lobby alone. A UK postcode is kept as one. "None", from someone who doesn't
-  // live in the UK, is kept as no postcode, as for someone never asked.
-  const postcode = lobby && UK_POSTCODE.test(where) ? displayPostcode(where) : null;
+  // Their postcode and address are asked of those coming to the lobby who live in the UK, and kept for no one
+  // else, whatever was sent.
+  const postcode = constituent ? displayPostcode(where) : null;
   const answers: SignupAnswer[] = [
     {
       question: `${copy.about.conduct.before}${copy.about.conduct.link}${copy.about.conduct.after}`,
       answer: copy.events.yes,
     },
+    ...(lobby ? [{ question: copy.lobby.uk, answer: uk ? copy.events.yes : copy.events.no }] : []),
     ...(access ? [{ question: copy.about.access, answer: access }] : []),
     ...(asked
       ? [
@@ -201,7 +206,7 @@ export function checkPauseConSignup(
       email,
       phone,
       postcode,
-      addressLine: lobby ? address : null,
+      addressLine: constituent ? address : null,
       consent: raw.consent === true,
       utmSource: lineWrong(utmSource) ? null : utmSource,
       events: days.map((day) => events[day].id),

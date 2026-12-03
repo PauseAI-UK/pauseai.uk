@@ -23,8 +23,8 @@ const ali = {
   conduct: true,
 };
 
-/** What someone coming to the lobby adds: where they live. */
-const lobby = { days: ["lobby"], postcode: "sw1a1aa", address: " 1 High Street " };
+/** What someone coming to the lobby who lives in the UK adds: that they do, and where. */
+const lobby = { days: ["lobby"], uk: "yes", postcode: "sw1a1aa", address: " 1 High Street " };
 
 /** What Jane adds, who asks for the panel and a bed: the questions about her. */
 const more = { adult: "yes", involved: "I flyer.", concerned: "Loss of control.", why: "To learn.", march: true };
@@ -100,6 +100,7 @@ describe("checkPauseConSignup", () => {
         bed: true,
         answers: [
           { question: "I have read and agree to follow the PauseAI code of conduct.", answer: "Yes" },
+          { question: copy.lobby.uk, answer: "Yes" },
           { question: copy.about.access, answer: "Step-free access.\nA seat near the front." },
           { question: copy.more.adult, answer: "Yes" },
           { question: copy.more.involved, answer: "I flyer." },
@@ -114,17 +115,23 @@ describe("checkPauseConSignup", () => {
     expect(wrong({ ...ali, days: ["panel"] })).toMatchObject({ adult: "missing" });
   });
 
-  it("takes none for a postcode from someone who doesn't live in the UK, and keeps no postcode", () => {
-    for (const typed of [" none ", "None", "“none”", '"NONE"']) {
-      const check = checkPauseConSignup({ ...ali, ...lobby, postcode: typed }, EVENTS);
-      expect(check).toMatchObject({ ok: true, signup: { postcode: null, addressLine: "1 High Street" } });
-      // Nothing of it is kept among the answers either: the code of conduct is the only one.
-      expect(check.ok && check.signup.answers).toHaveLength(1);
-    }
+  it("asks someone coming to the lobby from abroad for no postcode or address, and keeps that they said so", () => {
+    const check = checkPauseConSignup(
+      { ...ali, days: ["lobby"], uk: "no", postcode: "75001", address: "1 Rue" },
+      EVENTS,
+    );
+    expect(check).toMatchObject({
+      ok: true,
+      signup: {
+        postcode: null,
+        addressLine: null,
+        answers: [expect.anything(), { question: "Do you live in the UK?", answer: "No" }],
+      },
+    });
   });
 
-  it("refuses anything else that isn't a UK postcode", () => {
-    for (const typed of ["France", "12345", "SW1A", "none of your business", "SW1A\u00001AA"])
+  it("refuses a postcode that isn't a UK one", () => {
+    for (const typed of ["France", "12345", "SW1A", "none", "SW1A\u00001AA"])
       expect(wrong({ ...ali, ...lobby, postcode: typed })).toEqual({ postcode: "check" });
     expect(checkPauseConSignup({ ...ali, ...lobby, postcode: "m11ae" }, EVENTS)).toMatchObject({
       ok: true,
@@ -165,15 +172,26 @@ describe("checkPauseConSignup", () => {
     });
   });
 
-  it("asks someone who ticks the lobby for their postcode and the first line of their address, and no one else", () => {
-    expect(wrong({ ...ali, days: ["lobby"] })).toEqual({ postcode: "missing", address: "missing" });
+  it("asks someone who ticks the lobby whether they live in the UK, and one who does for their postcode and address", () => {
+    expect(wrong({ ...ali, days: ["lobby"] })).toEqual({ uk: "missing" });
+    expect(wrong({ ...ali, days: ["lobby"], uk: "maybe" })).toEqual({ uk: "missing" });
+    expect(wrong({ ...ali, days: ["lobby"], uk: "yes" })).toEqual({ postcode: "missing", address: "missing" });
     expect(wrong({ ...ali, ...lobby, postcode: "France", address: "x".repeat(101) })).toEqual({
       postcode: "check",
       address: "check",
     });
-    expect(wrong({ ...ali, ...lobby })).toBe("ok");
-    // Either sent without the lobby ticked isn't kept.
-    expect(checkPauseConSignup({ ...ali, postcode: "SW1A 1AA", address: "1 High Street" }, EVENTS)).toMatchObject({
+    expect(checkPauseConSignup({ ...ali, ...lobby }, EVENTS)).toMatchObject({
+      ok: true,
+      signup: {
+        postcode: "SW1A 1AA",
+        addressLine: "1 High Street",
+        answers: [expect.anything(), { question: "Do you live in the UK?", answer: "Yes" }],
+      },
+    });
+    // Any of them sent without the lobby ticked isn't asked for, or kept.
+    expect(
+      checkPauseConSignup({ ...ali, uk: "yes", postcode: "SW1A 1AA", address: "1 High Street" }, EVENTS),
+    ).toMatchObject({
       ok: true,
       signup: { postcode: null, addressLine: null, answers: [expect.anything()] },
     });

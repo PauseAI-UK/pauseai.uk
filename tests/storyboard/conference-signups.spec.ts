@@ -72,6 +72,7 @@ async function fillIn(page: Page, person: Person) {
   await page.getByLabel(copy.about.email, { exact: true }).fill(person.email);
   await page.getByLabel(copy.about.phone).fill("07700 900123");
   if (person.address) {
+    await yesNo(page, copy.lobby.uk, true);
     await page.getByLabel(copy.lobby.postcode).fill("SW1A 1AA");
     await page.getByLabel(copy.lobby.address).fill(person.address);
   }
@@ -104,6 +105,7 @@ async function signUp(page: Page, person: Person) {
       name: person.name,
       email: person.email,
       phone: "07700 900123",
+      uk: "yes",
       postcode: "SW1A 1AA",
       address: person.address ?? "",
       conduct: true,
@@ -145,7 +147,7 @@ test("Signing up for one day", { tag: "@phone" }, async ({ page, flowDatabase })
   await frame(page, "The sign-up form");
 
   story(
-    "Ali is coming to the lobby of Parliament on the Tuesday, and needs no bed. Ticking the lobby adds a box of its own, asking his postcode, for his MP, and the first line of his address, which his MP's office will want before it answers him. He fills in the rest and agrees to the code of conduct.",
+    "Ali is coming to the lobby of Parliament on the Tuesday, and needs no bed. Ticking the lobby adds a part of its own, Meeting your MP, which asks whether he lives in the UK. He does, so it asks his postcode, for his MP, and the first line of his address, which his MP's office will want before it answers him. He fills in the rest and agrees to the code of conduct.",
   );
   const ali = { name: "Ali Khan", email: madeUpAddress("Ali Khan", 1), days: ["lobby" as const], bed: false };
   await fillIn(page, { ...ali, address: "1 High Street" });

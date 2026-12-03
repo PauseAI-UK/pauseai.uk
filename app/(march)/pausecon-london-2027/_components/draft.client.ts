@@ -29,6 +29,7 @@ export type Choice = "yes" | "no" | "";
 export type SignUpDraft = {
   days: PauseConDay[];
   bed: Choice;
+  uk: Choice;
   adult: Choice;
   conduct: boolean;
   march: boolean;

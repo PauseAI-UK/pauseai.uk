@@ -6,6 +6,7 @@ const KEY = "pausecon-london-2027-sign-up";
 const draft: SignUpDraft = {
   days: ["saturday", "lobby"],
   bed: "no",
+  uk: "yes",
   adult: "",
   conduct: true,
   march: false,
