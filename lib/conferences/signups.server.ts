@@ -1,6 +1,7 @@
 import "server-only";
 import { emailSettingsCopy } from "@/lib/content/email-settings";
 import { send } from "@/lib/email/sending.server";
+import type { GuestStatus } from "@/lib/events/guests";
 import { now } from "@/lib/now";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { addLumaGuest } from "@/lib/server/outside-services/luma-guests.server";
@@ -153,7 +154,7 @@ export async function signUp(
 
 /** A sign-up as the query gives it: `luma` is where Luma has them for each event, `asked` what the form asked of Luma. */
 type SignupRow = Omit<ConferenceSignup, "events"> & {
-  luma: { event: string; status: string }[];
+  luma: { event: string; status: GuestStatus }[];
   asked: { event: string; added: boolean; requireApproval: boolean }[];
 };
 
@@ -195,6 +196,11 @@ export async function listSignups(id: number): Promise<ConferenceSignup[]> {
     [id],
   );
   return rows.map(({ luma, asked, ...row }) => ({ ...row, events: eventStatuses({ luma, asked }) }));
+}
+
+/** Conference `id`'s sign-ups for its page, for staff who see supporters (`people`): null for those who don't. */
+export async function signupsToShow(id: number, people: boolean): Promise<ConferenceSignup[] | null> {
+  return people ? listSignups(id) : null;
 }
 
 /** Supporter `id`'s sign-ups to conferences, newest first. */

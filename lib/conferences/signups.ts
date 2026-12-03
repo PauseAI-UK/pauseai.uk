@@ -1,3 +1,4 @@
+import type { GuestStatus } from "@/lib/events/guests";
 import type { Refused } from "@/lib/form-result";
 import type { PhoneNumber } from "@/lib/phone";
 import type { BedState } from "./conferences";
@@ -54,12 +55,11 @@ export type SignupDay = { event: string; status: SignupDayStatus };
 export type SignupResult = { ok: true; days: SignupDay[]; waiting: boolean } | Refused<"already">;
 
 /**
- * Where a guest stands for one of a conference's events: as Luma has them
- * (approved, pending_approval, waitlist, declined), or, before the import
- * has copied a new sign-up's registration, what the form asked of Luma and
- * whether Luma took them.
+ * Where a guest stands for one of a conference's events: as Luma has them,
+ * or, before the import has copied a new sign-up's registration, what the
+ * form asked of Luma and whether Luma took them.
  */
-export type SignupEventStatus = { from: "luma"; status: string } | { from: "form"; status: SignupDayStatus };
+export type SignupEventStatus = { from: "luma"; status: GuestStatus } | { from: "form"; status: SignupDayStatus };
 
 /** A sign-up on its conference's staff page. */
 export type ConferenceSignup = {

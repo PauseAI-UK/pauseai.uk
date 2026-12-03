@@ -2,14 +2,17 @@ import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import ConferenceView from "./ConferenceView";
-import { exampleConference, exampleConferenceEmpty, exampleConferenceNow } from "./Conference.examples";
+import { exampleConference, exampleConferenceEmpty, exampleConferenceNow, exampleSignups } from "./Conference.examples";
 import { eventsCopy } from "../events/copy";
 import { conferencesCopy } from "./copy";
 
 const copy = conferencesCopy.conference;
-const headings = () => [...document.querySelectorAll("thead th")].map((th) => th.textContent);
-const rows = () =>
-  [...document.querySelectorAll("tbody tr")].map((tr) => [...tr.querySelectorAll("td")].map((td) => td.textContent));
+/** A card's table's headings and rows: the events' unless `card` says the sign-ups'. */
+const table = (card = "#conference-events") => document.querySelector(card)!.closest("section")!;
+const headings = (card?: string) => [...table(card).querySelectorAll("thead th")].map((th) => th.textContent);
+const rows = (card?: string) =>
+  [...table(card).querySelectorAll("tbody tr")].map((tr) => [...tr.querySelectorAll("td")].map((td) => td.textContent));
+const SIGNUPS = "#conference-signups";
 /** The band's fact labelled `label`. */
 const fact = (label: string) =>
   [...document.querySelectorAll("dt")].find((dt) => dt.textContent === label)?.nextElementSibling?.textContent;
@@ -19,6 +22,7 @@ const view = (more: Partial<Parameters<typeof ConferenceView>[0]> = {}) => (
     conference={exampleConference}
     now={exampleConferenceNow}
     people
+    signups={exampleSignups}
     watch={<button>Watch it</button>}
     broadcast={<button>Email them</button>}
     {...more}
@@ -65,10 +69,51 @@ describe("ConferenceView", () => {
     await expect.element(page.getByRole("button", { name: "Email them" })).toBeVisible();
   });
 
-  it("has no button to email those going for staff who don't see supporters", async () => {
-    await render(view({ people: false }));
+  it("lists its sign-ups, each with where they stand for every event, their bed and their nights", async () => {
+    await render(view());
+    const words = copy.signups;
+    const status = eventsCopy.event.statuses;
+    expect(headings(SIGNUPS)).toEqual([
+      eventsCopy.event.columns.name,
+      "Sat 10:00",
+      "Sun 10:00",
+      "Sun 18:30",
+      words.bed,
+      words.nights,
+      words.at,
+    ]);
+    expect(rows(SIGNUPS)).toEqual([
+      // Just signed up: what the form asked of Luma, and the day Luma didn't take.
+      ["Tom Brown", status.approved, words.notOnLuma, status.pending_approval, words.beds.waiting, "", "4 Jan 2027"],
+      [
+        "Jane Smith",
+        status.approved,
+        "",
+        status.pending_approval,
+        words.beds.approved,
+        "Fri 26 Feb – Sat 27 Feb",
+        "2 Jan 2027",
+      ],
+      ["Ali Khan", "", status.approved, status.waitlist, "", "", "2 Jan 2027"],
+      ["Priya Patel", "", "", status.declined, words.beds.declined, "", "1 Jan 2027"],
+      // A bed approved, and no nights sent yet.
+      ["Sam Jones", status.approved, "", "", words.beds.approved, words.nightsNotSent, "30 Dec 2026"],
+    ]);
+    await expect
+      .element(page.getByRole("link", { name: "Jane Smith" }))
+      .toHaveAttribute("href", "/staff/supporters/14");
+  });
+
+  it("says so when nobody has signed up", async () => {
+    await render(view({ signups: [] }));
+    await expect.element(page.getByText(copy.signups.none)).toBeVisible();
+  });
+
+  it("has no button to email those going, and no sign-ups, for staff who don't see supporters", async () => {
+    await render(view({ people: false, signups: null }));
     await expect.element(page.getByRole("heading", { level: 2, name: copy.eventsTitle })).toBeVisible();
     await expect.element(page.getByRole("button", { name: "Email them" })).not.toBeInTheDocument();
+    expect(document.querySelector(SIGNUPS)).toBeNull();
   });
 
   it("says one just made has no events and offers no beds, with no one to email", async () => {

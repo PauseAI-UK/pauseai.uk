@@ -32,6 +32,7 @@ const GROUPS = [
   "campaigns-letter",
   "pages",
   "march-signup",
+  "pausecon",
   "email-settings",
   "track-record",
   "sentiment",

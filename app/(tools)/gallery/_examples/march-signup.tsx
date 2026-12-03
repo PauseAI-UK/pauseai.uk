@@ -2,8 +2,9 @@
 // (app/(march)/_components/), each in the sub-site's frame,
 // which gives it its type and colours.
 import type { ReactNode } from "react";
-import HeroFacts from "@/app/(march)/_components/HeroFacts";
+import HeroFacts, { HeroFact } from "@/app/(march)/_components/HeroFacts";
 import HeroFilm from "@/app/(march)/_components/HeroFilm";
+import HeroPhoto from "@/app/(march)/_components/HeroPhoto";
 import MarchOver from "@/app/(march)/_components/MarchOver";
 import MarchSignupFrame from "@/app/(march)/_components/MarchSignupFrame";
 import MarchSignups from "@/app/(march)/_components/MarchSignups";
@@ -89,6 +90,44 @@ export const marchSignup: Group = {
             inFrame(
               <div style={{ padding: 24, background: "var(--text)", color: "var(--white)" }}>
                 <HeroFacts march={novemberMarch} />
+              </div>,
+            ),
+        },
+      ],
+    },
+    {
+      name: "HeroFact",
+      file: "app/(march)/_components/HeroFacts.tsx",
+      variants: [
+        {
+          label: "One fact beside its icon",
+          render: () =>
+            inFrame(
+              <div style={{ padding: 24, background: "var(--text)", color: "var(--white)" }}>
+                <HeroFact icon="map-pin">
+                  <p>London</p>
+                </HeroFact>
+              </div>,
+            ),
+        },
+      ],
+    },
+    {
+      name: "HeroPhoto",
+      file: "app/(march)/_components/HeroPhoto.tsx",
+      variants: [
+        {
+          label: "A hero's photo, placed by where its subject is",
+          render: () =>
+            inFrame(
+              <div style={{ position: "relative", height: 320, overflow: "hidden", background: "var(--text)" }}>
+                <HeroPhoto
+                  src="/images/march-signup/hero-march.jpg"
+                  width={1524}
+                  height={716}
+                  focus={56}
+                  phone="60% 100%"
+                />
               </div>,
             ),
         },

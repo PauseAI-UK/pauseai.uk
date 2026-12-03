@@ -1,0 +1,256 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { render } from "vitest-browser-react";
+import { page } from "vitest/browser";
+import type { TurnstileApi } from "@/components/ui/Turnstile";
+import type { PauseConSignupResult } from "@/lib/conferences/pausecon-london-2027";
+import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
+import { spamCheckCopy } from "@/lib/content/spam-check";
+import { takeReported } from "@/tests/browser/reported";
+import MarchSignupFrame from "../../_components/MarchSignupFrame";
+import SignUpForm from "./SignUpForm";
+
+/** How many times the stand-in for Turnstile has handed over a token. */
+let checks = 0;
+
+/** A stand-in for Turnstile's script that hands over `token` as each widget is drawn. */
+function fakeTurnstile(token: string) {
+  (window as Window & { turnstile?: TurnstileApi }).turnstile = {
+    render: (_element, options) => {
+      (options.callback as (token: string) => void)(token);
+      checks++;
+      return "fake";
+    },
+    remove: () => {},
+  };
+}
+
+afterEach(() => {
+  checks = 0;
+  delete (window as Window & { turnstile?: TurnstileApi }).turnstile;
+  window.history.replaceState(null, "", "/");
+});
+
+const SIGNED_UP: PauseConSignupResult = {
+  ok: true,
+  days: [{ day: "saturday", status: "registered", url: "https://luma.com/saturday" }],
+  bed: false,
+  waiting: false,
+};
+
+/** The form, answering each send with the next of `answers`, an error thrown. */
+async function form(answers: (PauseConSignupResult | Error)[], turnstileSiteKey?: string) {
+  const signUp = vi.fn<(input: unknown) => Promise<PauseConSignupResult>>(async () => {
+    const answer = answers.shift()!;
+    if (answer instanceof Error) throw answer;
+    return answer;
+  });
+  const onSignedUp = vi.fn();
+  const onAlready = vi.fn();
+  await render(
+    <MarchSignupFrame>
+      <SignUpForm turnstileSiteKey={turnstileSiteKey} signUp={signUp} onSignedUp={onSignedUp} onAlready={onAlready} />
+    </MarchSignupFrame>,
+  );
+  return { signUp, onSignedUp, onAlready };
+}
+
+const send = () => page.getByRole("button", { name: copy.submit }).click();
+const day = (name: keyof typeof copy.events.day) => page.getByRole("checkbox", { name: copy.events.day[name] });
+const choose = (question: string, answer: string) =>
+  page.getByRole("radiogroup", { name: question }).getByRole("radio", { name: answer }).click();
+
+describe("SignUpForm", () => {
+  it("sends the days ticked and what was typed, with the link they came by, and moves on", async () => {
+    window.history.replaceState(null, "", "/pausecon-london-2027/sign-up?utm_source=nl");
+    const { signUp, onSignedUp } = await form([SIGNED_UP]);
+    await day("monday").click();
+    await day("saturday").click();
+    await day("monday").click();
+    await choose(copy.events.bed, copy.events.no);
+    await page.getByLabelText(copy.about.name).fill("Ali Khan");
+    await page.getByLabelText(copy.about.email).fill("ali@example.com");
+    await page.getByLabelText(copy.about.phone).fill("07700 900123");
+    await page.getByLabelText(copy.about.postcode).fill("SW1A 1AA");
+    await page.getByLabelText(/access needs/).fill("Step-free access.");
+    await page.getByRole("checkbox", { name: /code of conduct/ }).click();
+    await page.getByRole("checkbox", { name: copy.consent }).click();
+    await send();
+    await expect.poll(() => onSignedUp.mock.calls).toEqual([[SIGNED_UP]]);
+    expect(signUp).toHaveBeenCalledWith({
+      days: ["saturday"],
+      bed: "no",
+      name: "Ali Khan",
+      email: "ali@example.com",
+      phone: "07700 900123",
+      postcode: "SW1A 1AA",
+      address: "",
+      access: "Step-free access.",
+      conduct: true,
+      adult: "",
+      involved: "",
+      concerned: "",
+      why: "",
+      march: false,
+      consent: true,
+      utmSource: "nl",
+      turnstileToken: "",
+    });
+  });
+
+  it("asks for the first line of their address only of someone who ticks the lobby", async () => {
+    const { signUp } = await form([SIGNED_UP]);
+    expect(page.getByLabelText(copy.about.address).query()).toBeNull();
+    await day("lobby").click();
+    await page.getByLabelText(copy.about.address).fill("1 High Street");
+    await send();
+    await expect
+      .poll(() => signUp.mock.calls)
+      .toEqual([[expect.objectContaining({ days: ["lobby"], address: "1 High Street", utmSource: "" })]]);
+  });
+
+  it("asks the questions about them only of someone who ticks the panel or asks for a bed", async () => {
+    const { signUp } = await form([SIGNED_UP]);
+    const more = () => page.getByRole("heading", { name: copy.more.title }).query();
+    expect(more()).toBeNull();
+    await day("panel").click();
+    expect(more()).not.toBeNull();
+    await day("panel").click();
+    expect(more()).toBeNull();
+    await choose(copy.events.bed, copy.events.yes);
+    expect(more()).not.toBeNull();
+
+    await choose(copy.more.adult, copy.events.yes);
+    await page.getByLabelText(copy.more.involved).fill("I flyer.");
+    await page.getByLabelText(copy.more.concerned).fill("Loss of control.");
+    await page.getByLabelText(copy.more.why).fill("To learn.");
+    const march = page.getByRole("checkbox", { name: /I confirm I have signed up/ });
+    await march.click();
+    // The march's own sign-up, in a new tab, so the form isn't lost.
+    const link = page.getByRole("link", { name: copy.more.march.link });
+    await expect.element(link).toHaveAttribute("href", "/demonstrations/march-against-ai-extinction-apr-27");
+    await expect.element(link).toHaveAttribute("target", "_blank");
+    await send();
+    await expect
+      .poll(() => signUp.mock.calls)
+      .toEqual([
+        [
+          expect.objectContaining({
+            bed: "yes",
+            adult: "yes",
+            involved: "I flyer.",
+            concerned: "Loss of control.",
+            why: "To learn.",
+            march: true,
+          }),
+        ],
+      ]);
+  });
+
+  it("tells someone under 18 that the panel and a bed aren't for them, as soon as they say so", async () => {
+    await form([]);
+    await day("panel").click();
+    expect(page.getByText(copy.more.under18).query()).toBeNull();
+    await choose(copy.more.adult, copy.events.no);
+    await expect.element(page.getByText(copy.more.under18)).toBeVisible();
+    await choose(copy.more.adult, copy.events.yes);
+    expect(page.getByText(copy.more.under18).query()).toBeNull();
+  });
+
+  it("says what's wrong under each answer the server refuses, and marks its box", async () => {
+    await form([
+      {
+        ok: false,
+        reason: "invalid",
+        fields: {
+          days: "missing",
+          bed: "missing",
+          name: "check",
+          email: "invalid",
+          phone: "missing",
+          postcode: "missing",
+          address: "check",
+          access: "long",
+          conduct: "missing",
+          adult: "missing",
+          involved: "missing",
+          concerned: "long",
+          why: "missing",
+          march: "missing",
+        },
+      },
+    ]);
+    await day("panel").click();
+    await day("lobby").click();
+    await send();
+    await expect.element(page.getByRole("alert")).toHaveTextContent(copy.errors.fix);
+    for (const words of [
+      copy.errors.days,
+      copy.errors.bed,
+      copy.errors.name.check,
+      copy.errors.email.invalid,
+      copy.errors.phone.missing,
+      copy.errors.postcode.missing,
+      copy.errors.address.check,
+      copy.errors.conduct,
+      copy.errors.adult,
+      copy.errors.march,
+    ])
+      await expect.element(page.getByText(words, { exact: true })).toBeVisible();
+    // Two answers missing, and two too long: their access needs, and one of the questions about them.
+    expect(page.getByText(copy.errors.answer.missing, { exact: true }).all()).toHaveLength(2);
+    expect(copy.errors.access).toBe(copy.errors.answer.long);
+    expect(page.getByText(copy.errors.answer.long, { exact: true }).all()).toHaveLength(2);
+    for (const label of [copy.about.name, copy.about.email, copy.about.phone, copy.about.postcode, copy.more.why])
+      await expect.element(page.getByLabelText(label)).toHaveAttribute("aria-invalid", "true");
+    // Once they answer whether they're 18, it no longer asks them to.
+    await choose(copy.more.adult, copy.events.yes);
+    expect(page.getByText(copy.errors.adult, { exact: true }).query()).toBeNull();
+  });
+
+  it("says why a form couldn't be sent, and can be sent again", async () => {
+    const { signUp, onAlready } = await form([
+      { ok: false, reason: "spam-failed" },
+      { ok: false, reason: "not-open" },
+      new Error("offline"),
+      { ok: false, reason: "already" },
+    ]);
+    const alert = page.getByRole("alert");
+    expect(alert.query()).toBeNull();
+    await send();
+    await expect.element(alert).toHaveTextContent(spamCheckCopy.refused["spam-failed"]);
+    await send();
+    await expect.element(alert).toHaveTextContent(copy.notOpen);
+    await send();
+    await expect.element(alert).toHaveTextContent(copy.errors.failed);
+    // The site is told of what the browser threw.
+    expect(takeReported()).toHaveLength(1);
+    await send();
+    await expect.poll(() => onAlready.mock.calls).toHaveLength(1);
+    expect(signUp).toHaveBeenCalledTimes(4);
+  });
+
+  it("sends the spam check's token, and checks again after a refusal", async () => {
+    fakeTurnstile("token-1");
+    const { signUp } = await form([{ ok: false, reason: "spam-failed" }, SIGNED_UP], "site");
+    await expect.poll(() => checks).toBe(1);
+    fakeTurnstile("token-2");
+    await send();
+    await expect.element(page.getByRole("alert")).toHaveTextContent(spamCheckCopy.refused["spam-failed"]);
+    expect(signUp.mock.calls[0][0]).toMatchObject({ turnstileToken: "token-1" });
+    // Its tokens are single use, so the check is drawn again for the next send.
+    await expect.poll(() => checks).toBe(2);
+    await send();
+    await expect.poll(() => signUp.mock.calls[1]?.[0]).toMatchObject({ turnstileToken: "token-2" });
+  });
+
+  it("says it's signing up while the form is on its way, and can't be sent twice", async () => {
+    let finish: (result: PauseConSignupResult) => void = () => {};
+    const signUp = vi.fn(() => new Promise<PauseConSignupResult>((resolve) => (finish = resolve)));
+    await render(<SignUpForm signUp={signUp} onSignedUp={() => {}} onAlready={() => {}} />);
+    await send();
+    const button = page.getByRole("button", { name: copy.submitting });
+    await expect.element(button).toBeDisabled();
+    finish(SIGNED_UP);
+    await expect.element(page.getByRole("button", { name: copy.submit })).toBeEnabled();
+  });
+});

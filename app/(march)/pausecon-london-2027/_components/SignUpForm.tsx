@@ -80,7 +80,8 @@ export default function SignUpForm({
   const wrong: PauseConInvalid["fields"] = refusal?.reason === "invalid" ? refusal.fields : {};
   // The questions about them are for a place at the panel, or a bed.
   const asked = days.includes("panel") || bed === "yes";
-  const under18 = adult === "no" || wrong.adult === "under-18";
+  // Said as soon as they choose No, which is also what the server refuses.
+  const under18 = adult === "no";
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

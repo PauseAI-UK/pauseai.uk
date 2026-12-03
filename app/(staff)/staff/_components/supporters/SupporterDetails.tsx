@@ -371,7 +371,7 @@ const letterColumns: ListColumn<SupporterLetter>[] = [
 /**
  * A supporter's page, laid out like a politician's: the band of what we've
  * worked out about them, with their name; then what they did, a card each:
- * the events they registered for, their letters, `messages` and `oneOffs`;
+ * the events they registered for, `signups`, their letters, `messages` and `oneOffs`;
  * and beside those, the card of whether we'd contact them, a row per topic,
  * over `notes`; then a
  * quiet foot, each row folded: everything they did, newest first, and
@@ -380,6 +380,7 @@ const letterColumns: ListColumn<SupporterLetter>[] = [
 export default function SupporterDetails({
   supporter,
   erase,
+  signups,
   messages,
   notes,
   sentAndNoted = { broadcasts: 0, notes: 0 },
@@ -388,6 +389,8 @@ export default function SupporterDetails({
 }: {
   supporter: Details;
   erase?: ReactNode;
+  /** The card of their sign-ups to conferences (SupporterSignups), under their events. */
+  signups?: ReactNode;
   /** The card of the messages they were sent (SupporterBroadcasts), under their letters. */
   messages?: ReactNode;
   /** The notes card (Notes), under whether we'd contact them. */
@@ -423,6 +426,7 @@ export default function SupporterDetails({
               <Empty>{copy.detail.noEvents}</Empty>
             )}
           </Card>
+          {signups}
           <Card title={copy.detail.lettersTitle} id="letters">
             {letters.length ? (
               <ListTable columns={letterColumns} rows={letters} rowKey={(l) => l.id} />

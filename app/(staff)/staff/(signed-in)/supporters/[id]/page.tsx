@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { found } from "@/lib/found";
 import { now } from "@/lib/now";
 import { broadcastsToSupporter } from "@/lib/broadcasts/supporter-pages.server";
+import { signupsOf } from "@/lib/conferences/signups.server";
 import { notesOn } from "@/lib/notes/records.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { getSupporter } from "@/lib/supporters/records.server";
@@ -16,6 +17,7 @@ import OptOutForm from "../../../_components/supporters/OptOutForm";
 import EraseLink from "../../../_components/erasure/EraseLink";
 import Notes from "../../../_components/notes/Notes";
 import SupporterBroadcasts from "../../../_components/broadcasts/SupporterBroadcasts";
+import SupporterSignups from "../../../_components/conferences/SupporterSignups";
 import SupporterDetails from "../../../_components/supporters/SupporterDetails";
 import { supporterOneOffs } from "@/lib/letters/one-off-emails.server";
 import { OneOffTable } from "../../../_components/letters/OneOffList";
@@ -40,17 +42,19 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default async function SupporterPage({ params }: Params) {
   const staff = await requireStaff("supporters");
   const supporter = await supporterOf(params);
-  const [notes, oneOffs, broadcasts, reason] = await Promise.all([
+  const [notes, oneOffs, broadcasts, reason, signups] = await Promise.all([
     notesOn({ supporterId: supporter.summary.id }),
     supporterOneOffs(supporter.summary.id),
     broadcastsToSupporter(supporter.summary.id),
     joiningReason(supporter.summary.id),
+    signupsOf(supporter.summary.id),
   ]);
   return (
     <Page kind="record" under="supporters" here={supporterTitle(supporter.summary)}>
       <SupporterDetails
         supporter={supporter}
         erase={<EraseLink supporterId={supporter.summary.id} />}
+        signups={<SupporterSignups signups={signups} />}
         oneOffs={<OneOffTable threads={oneOffs} />}
         messages={<SupporterBroadcasts broadcasts={broadcasts} />}
         sentAndNoted={{ broadcasts: broadcasts.length, notes: notes.length }}

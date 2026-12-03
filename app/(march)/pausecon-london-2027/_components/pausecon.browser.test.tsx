@@ -1,0 +1,102 @@
+import { describe, expect, it } from "vitest";
+import { render } from "vitest-browser-react";
+import { page } from "vitest/browser";
+import { m } from "../../_components/classes";
+import MarchSignupFrame from "../../_components/MarchSignupFrame";
+import PauseConAbout, { PauseConExpect } from "./PauseConAbout";
+import PauseConHero from "./PauseConHero";
+import PauseConLogistics, { PauseConHowTo } from "./PauseConLogistics";
+import PauseConProgramme from "./PauseConProgramme";
+import PauseConSpeakers, { PauseConQuestions } from "./PauseConSpeakers";
+import SignUpButton from "./SignUpButton";
+
+const SIGN_UP = "/pausecon-london-2027/sign-up";
+
+describe("PauseCon's page", () => {
+  it("opens with its name, when and where, the button to the form, and the five days", async () => {
+    const { container } = await render(
+      <MarchSignupFrame>
+        <PauseConHero />
+      </MarchSignupFrame>,
+    );
+    await expect.element(page.getByRole("heading", { level: 1, name: "PauseCon London 2027" })).toBeVisible();
+    await expect.element(page.getByText("27 February to 2 March 2027")).toBeVisible();
+    await expect.element(page.getByRole("link", { name: "Sign up here" })).toHaveAttribute("href", SIGN_UP);
+    const days = page.getByRole("list", { name: "The five days" }).getByRole("listitem").all();
+    expect(days.map((day) => day.element().textContent)).toEqual([
+      "Saturday 27 FebruaryTraining and canvassing",
+      "Sunday 28 FebruaryTalks and workshops",
+      "Sunday 28 February, eveningHeadline panel",
+      "Monday 1 MarchTalks and poster competition",
+      "Tuesday 2 March, 11am to 5pmLobby of Parliament",
+    ]);
+    // The hall's photo is placed by its own shape.
+    const photo = container.querySelector<HTMLElement>(`.${m("hero-photo")}`)!;
+    expect(photo.style.getPropertyValue("--hero-photo-ratio")).toBe("2400 / 1600");
+    expect(photo.style.getPropertyValue("--hero-photo-focus")).toBe("50%");
+  });
+
+  it("says what PauseCon is, who it's for and what to expect", async () => {
+    await render(
+      <>
+        <PauseConAbout />
+        <PauseConExpect />
+      </>,
+    );
+    for (const name of ["What is PauseCon?", "Who is PauseCon for?", "What to expect"])
+      await expect.element(page.getByRole("heading", { level: 2, name })).toBeVisible();
+    expect(page.getByRole("heading", { level: 3 }).all()).toHaveLength(6);
+  });
+
+  it("gives the logistics, with London alone for where, and how to sign up", async () => {
+    await render(
+      <>
+        <PauseConLogistics />
+        <PauseConHowTo />
+      </>,
+    );
+    expect(page.getByRole("heading", { level: 3 }).all()).toHaveLength(9);
+    await expect.element(page.getByText("London.", { exact: true })).toBeVisible();
+    await expect
+      .element(page.getByRole("link", { name: "code of conduct" }))
+      .toHaveAttribute("href", "https://pauseai.info/code-of-conduct");
+    // The march is our own sign-up page for it.
+    await expect
+      .element(page.getByRole("link", { name: "PauseAI march on Saturday 10 April 2027" }))
+      .toHaveAttribute("href", "/demonstrations/march-against-ai-extinction-apr-27");
+    await expect.element(page.getByRole("link", { name: "Sign up here" })).toHaveAttribute("href", SIGN_UP);
+  });
+
+  it("has a row of the programme for each day, with no programme to download", async () => {
+    await render(<PauseConProgramme />);
+    const rows = page.getByRole("list").getByRole("listitem").all();
+    expect(rows).toHaveLength(5);
+    expect(rows[4].element().textContent).toMatch(/Lobby of Parliament.*green-card system/);
+    await expect.element(page.getByRole("img", { name: /Everyone at PauseCon London/ })).toBeVisible();
+    expect(page.getByRole("link").all()).toHaveLength(1);
+  });
+
+  it("lists the past speakers, two of them by name alone, and where to send questions", async () => {
+    await render(
+      <>
+        <PauseConSpeakers />
+        <PauseConQuestions />
+      </>,
+    );
+    const speakers = page.getByRole("list").getByRole("listitem").all();
+    expect(speakers).toHaveLength(13);
+    expect(speakers[0].element().textContent).toBe(
+      "SRStuart RussellProfessor of Computer Science, UC BerkeleyBrussels 2026, London 2026",
+    );
+    expect(speakers[1].element().textContent).toBe("TGTim Gowers");
+    expect(speakers[4].element().textContent).toBe("SCShami Chakrabarti");
+    await expect
+      .element(page.getByRole("link", { name: "hello@pauseai.uk" }))
+      .toHaveAttribute("href", "mailto:hello@pauseai.uk");
+  });
+
+  it("has the button to the form on its own", async () => {
+    await render(<SignUpButton />);
+    await expect.element(page.getByRole("link", { name: "Sign up here" })).toHaveAttribute("href", SIGN_UP);
+  });
+});

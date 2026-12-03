@@ -5,7 +5,7 @@ import { EmailGoingExample } from "../broadcasts/BroadcastSupporters.gallery.cli
 import { WatchingExample } from "../email/Watching.gallery.client";
 import StaffPage from "../ui/StaffPage";
 import ConferenceView from "./ConferenceView";
-import { exampleConference, exampleConferenceEmpty, exampleConferenceNow } from "./Conference.examples";
+import { exampleConference, exampleConferenceEmpty, exampleConferenceNow, exampleSignups } from "./Conference.examples";
 
 export const conferenceViewGallery: Example[] = [
   {
@@ -13,13 +13,14 @@ export const conferenceViewGallery: Example[] = [
     file: "app/(staff)/staff/_components/conferences/ConferenceView.tsx",
     variants: [
       {
-        label: "Its events, one needing approval, with the button to email everyone going",
+        label: "Its events, one needing approval, with the button to email everyone going, and its sign-ups",
         render: () => (
           <StaffPage as="div">
             <ConferenceView
               conference={exampleConference}
               now={exampleConferenceNow}
               people
+              signups={exampleSignups}
               watch={<WatchingExample />}
               broadcast={<EmailGoingExample />}
             />
@@ -27,13 +28,14 @@ export const conferenceViewGallery: Example[] = [
         ),
       },
       {
-        label: "For staff who don't see supporters: no button to email them",
+        label: "For staff who don't see supporters: no button to email them, and no sign-ups",
         render: () => (
           <StaffPage as="div">
             <ConferenceView
               conference={exampleConference}
               now={exampleConferenceNow}
               people={false}
+              signups={null}
               watch={null}
               broadcast={<EmailGoingExample />}
             />
@@ -41,13 +43,14 @@ export const conferenceViewGallery: Example[] = [
         ),
       },
       {
-        label: "Just made: no events, and no beds",
+        label: "Just made: no events, no beds, and nobody signed up",
         render: () => (
           <StaffPage as="div">
             <ConferenceView
               conference={exampleConferenceEmpty}
               now={exampleConferenceNow}
               people
+              signups={[]}
               watch={null}
               broadcast={<EmailGoingExample />}
             />

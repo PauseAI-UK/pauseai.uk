@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+import { render } from "vitest-browser-react";
+import { page } from "vitest/browser";
+import type { PauseConSignupResult } from "@/lib/conferences/pausecon-london-2027";
+import { ONE_OFF_URL } from "@/lib/content/donate";
+import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
+import MarchSignupFrame from "../../_components/MarchSignupFrame";
+import PauseConSignUp from "./PauseConSignUp";
+import SignUpDone from "./SignUpDone";
+
+const page_ = (answer: PauseConSignupResult, open = true) =>
+  render(
+    <MarchSignupFrame>
+      <PauseConSignUp open={open} signUp={async () => answer} />
+    </MarchSignupFrame>,
+  );
+
+const send = () => page.getByRole("button", { name: copy.submit }).click();
+
+describe("PauseConSignUp", () => {
+  it("has the form under the conference's name, which leads back to its page", async () => {
+    await page_({ ok: false, reason: "already" });
+    await expect.element(page.getByRole("heading", { level: 1, name: copy.title })).toBeVisible();
+    await expect
+      .element(page.getByRole("link", { name: copy.conference }))
+      .toHaveAttribute("href", "/pausecon-london-2027");
+    await expect.element(page.getByText(copy.closes, { exact: false })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: copy.submit })).toBeVisible();
+  });
+
+  it("says only that sign-ups aren't open before the conference is set up", async () => {
+    await page_({ ok: false, reason: "already" }, false);
+    await expect.element(page.getByText(copy.notOpen)).toBeVisible();
+    expect(page.getByRole("button", { name: copy.submit }).query()).toBeNull();
+  });
+
+  it("puts what became of each day in the form's place once it's sent, and moves there", async () => {
+    await page_({
+      ok: true,
+      days: [
+        { day: "saturday", status: "registered", url: "https://luma.com/saturday" },
+        { day: "panel", status: "pending", url: "https://luma.com/panel" },
+        { day: "lobby", status: "not-registered", url: "https://luma.com/lobby" },
+      ],
+      bed: true,
+      waiting: true,
+    });
+    await send();
+    await expect.element(page.getByRole("heading", { name: copy.done.title })).toBeVisible();
+    expect(page.getByRole("button", { name: copy.submit }).query()).toBeNull();
+    const lines = page.getByRole("listitem").all();
+    expect(lines.map((line) => line.element().textContent)).toEqual([
+      expect.stringContaining(copy.done.day.registered),
+      expect.stringContaining(copy.done.day.pending),
+      expect.stringContaining(copy.done.day["not-registered"]),
+    ]);
+    expect(lines[0].element().textContent).toContain(copy.events.day.saturday);
+    // Only the day Luma didn't take links to its page there.
+    const onLuma = page.getByRole("link", { name: copy.done.onLuma }).all();
+    expect(onLuma).toHaveLength(1);
+    await expect.element(onLuma[0]).toHaveAttribute("href", "https://luma.com/lobby");
+    await expect.element(page.getByText(copy.done.bed)).toBeVisible();
+    await expect.element(page.getByRole("link", { name: copy.done.donate })).toHaveAttribute("href", ONE_OFF_URL);
+    await expect.element(page.getByText(copy.done.emailed)).toBeVisible();
+    await expect
+      .element(page.getByRole("link", { name: copy.done.back }))
+      .toHaveAttribute("href", "/pausecon-london-2027");
+    // Focus is on what took the form's place, for a screen reader to read from.
+    await expect.poll(() => document.activeElement?.textContent).toContain(copy.done.title);
+  });
+
+  it("says nothing of a bed or an email to someone who asked for nothing staff decide", async () => {
+    await render(
+      <SignUpDone
+        result={{
+          ok: true,
+          days: [{ day: "sunday", status: "registered", url: "https://luma.com/sunday" }],
+          bed: false,
+          waiting: false,
+        }}
+      />,
+    );
+    await expect.element(page.getByText(copy.done.day.registered)).toBeVisible();
+    expect(page.getByText(copy.done.bed).query()).toBeNull();
+    expect(page.getByText(copy.done.emailed).query()).toBeNull();
+    expect(page.getByRole("link", { name: copy.done.onLuma }).query()).toBeNull();
+  });
+
+  it("tells someone whose email has signed up already how to change it", async () => {
+    await page_({ ok: false, reason: "already" });
+    await send();
+    await expect.element(page.getByRole("heading", { name: copy.already.title })).toBeVisible();
+    await expect
+      .element(page.getByRole("link", { name: copy.already.email }))
+      .toHaveAttribute("href", `mailto:${copy.already.email}`);
+    expect(page.getByRole("button", { name: copy.submit }).query()).toBeNull();
+  });
+});

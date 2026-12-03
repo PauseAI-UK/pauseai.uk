@@ -5,6 +5,7 @@ import type {
   EditableConference,
   EventChoice,
 } from "@/lib/conferences/records.server";
+import type { ConferenceSignup, SupporterSignup } from "@/lib/conferences/signups";
 
 // A made-up conference for the conferences' gallery entries and browser
 // tests: three days of events over a weekend, one of them a panel whose
@@ -52,6 +53,86 @@ export const exampleConference: ConferencePage = {
   going: 268,
   pending: 31,
 };
+
+/**
+ * Its sign-ups, newest first: Tom, just signed up, as the form left him,
+ * Luma not having taken him for the Sunday; Jane, whose bed is approved and
+ * nights sent; Ali, who asked for no bed and is on the panel's waiting
+ * list; Priya, declined a bed and a place; and Sam, whose bed is approved
+ * and nights still to come.
+ */
+export const exampleSignups: ConferenceSignup[] = [
+  {
+    id: 5,
+    supporter: 15,
+    name: "Tom Brown",
+    at: new Date("2027-01-04T11:55:00.000Z"),
+    events: {
+      "evt-saturday": { from: "form", status: "registered" },
+      "evt-sunday": { from: "form", status: "not-registered" },
+      "evt-panel": { from: "form", status: "pending" },
+    },
+    bed: "waiting",
+    nights: null,
+  },
+  {
+    id: 4,
+    supporter: 14,
+    name: "Jane Smith",
+    at: new Date("2027-01-02T19:02:00.000Z"),
+    events: {
+      "evt-saturday": { from: "luma", status: "approved" },
+      "evt-panel": { from: "luma", status: "pending_approval" },
+    },
+    bed: "approved",
+    nights: ["2027-02-26", "2027-02-27"],
+  },
+  {
+    id: 3,
+    supporter: 13,
+    name: "Ali Khan",
+    at: new Date("2027-01-02T09:30:00.000Z"),
+    events: { "evt-sunday": { from: "luma", status: "approved" }, "evt-panel": { from: "luma", status: "waitlist" } },
+    bed: null,
+    nights: null,
+  },
+  {
+    id: 2,
+    supporter: 12,
+    name: "Priya Patel",
+    at: new Date("2027-01-01T15:10:00.000Z"),
+    events: { "evt-panel": { from: "luma", status: "declined" } },
+    bed: "declined",
+    nights: null,
+  },
+  {
+    id: 1,
+    supporter: 11,
+    name: "Sam Jones",
+    at: new Date("2026-12-30T08:40:00.000Z"),
+    events: { "evt-saturday": { from: "luma", status: "approved" } },
+    bed: "approved",
+    nights: null,
+  },
+];
+
+/** One supporter's sign-ups, newest first: a bed approved with nights sent, and an earlier conference with no bed asked for. */
+export const exampleSupporterSignups: SupporterSignup[] = [
+  {
+    conference: { slug: "pausecon-2027", name: "PauseCon 2027" },
+    at: new Date("2027-01-02T19:02:00.000Z"),
+    bed: "approved",
+    nights: ["2027-02-26", "2027-02-27"],
+    hotelConfirmedAt: null,
+  },
+  {
+    conference: { slug: "pausecon-2026", name: "PauseCon 2026" },
+    at: new Date("2026-08-03T10:00:00.000Z"),
+    bed: null,
+    nights: null,
+    hotelConfirmedAt: null,
+  },
+];
 
 /** One just made: no events, and no beds. */
 export const exampleConferenceEmpty: ConferencePage = {

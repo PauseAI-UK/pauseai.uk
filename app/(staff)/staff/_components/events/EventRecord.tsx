@@ -24,7 +24,7 @@ const copy = eventsCopy.events;
 const words = eventsCopy.event;
 
 /** Each status's colour, in the counts and the table: going green, awaiting approval blue, waitlisted amber, declined plain. */
-const TONES: Record<GuestStatus, Extract<TagTone, "green" | "blue" | "amber"> | undefined> = {
+export const GUEST_TONES: Record<GuestStatus, Extract<TagTone, "green" | "blue" | "amber"> | undefined> = {
   approved: "green",
   pending_approval: "blue",
   waitlist: "amber",
@@ -61,7 +61,7 @@ function EventBand({
         key: status,
         n,
         label: words.counted[status],
-        tone: TONES[status] ?? "grey",
+        tone: GUEST_TONES[status] ?? "grey",
       }))}
     />
   );
@@ -144,7 +144,7 @@ function GuestsTable({ guests }: { guests: Guest[] }) {
               <td key={column}>{cell[column](guest)}</td>
             ))}
             <td>
-              <Tag tone={TONES[guest.status]}>{words.statuses[guest.status]}</Tag>
+              <Tag tone={GUEST_TONES[guest.status]}>{words.statuses[guest.status]}</Tag>
             </td>
             <td>{staffDate(guest.registeredAt)}</td>
             <td>{staffDate(guest.changedAt)}</td>

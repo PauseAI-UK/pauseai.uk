@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
 import { buttonClass } from "@/components/ui/Button";
-import { daysSpanned, nightRanges } from "@/lib/conferences/conferences";
+import Tag, { type TagTone } from "@/components/ui/Tag";
+import { daysSpanned, eventSlot, nightRanges } from "@/lib/conferences/conferences";
 import type { ConferenceEvent, ConferencePage } from "@/lib/conferences/records.server";
+import type { ConferenceSignup, SignupDayStatus, SignupEventStatus } from "@/lib/conferences/signups";
 import { ownerNeeded } from "@/lib/events/list";
-import { staffTime } from "@/lib/staff-time";
+import { staffDate, staffTime } from "@/lib/staff-time";
+import { GUEST_TONES } from "../events/EventRecord";
 import { EventName, Place } from "../events/EventsTable";
 import Band, { BandFact } from "../ui/Band";
 import Counts from "../ui/Counts";
@@ -15,6 +18,7 @@ import StaffLink from "../ui/StaffLink";
 import { eventsCopy } from "../events/copy";
 import { conferenceHref } from "./ConferencesList";
 import { conferencesCopy } from "./copy";
+import { BedTag, SignupNights } from "./SupporterSignups";
 
 const copy = conferencesCopy.conference;
 const words = eventsCopy.events.columns;
@@ -45,6 +49,57 @@ function eventColumns(now: Date): ListColumn<ConferenceEvent>[] {
   ];
 }
 
+/** What the form's own answer for an event is called, and its colour: as Luma's status for it will be, once imported. */
+const FROM_FORM: Record<SignupDayStatus, { words: string; tone: TagTone }> = {
+  registered: { words: eventsCopy.event.statuses.approved, tone: "green" },
+  pending: { words: eventsCopy.event.statuses.pending_approval, tone: "blue" },
+  "not-registered": { words: copy.signups.notOnLuma, tone: "red" },
+};
+
+/** Where a sign-up stands for one event, as a tag: Luma's status for it, or what the form's registering came to. */
+function EventStatus({ status }: { status: SignupEventStatus | undefined }) {
+  if (!status) return null;
+  if (status.from === "form") return <Tag tone={FROM_FORM[status.status].tone}>{FROM_FORM[status.status].words}</Tag>;
+  return <Tag tone={GUEST_TONES[status.status]}>{eventsCopy.event.statuses[status.status]}</Tag>;
+}
+
+/**
+ * A conference's sign-ups' columns: who, leading to their supporter's
+ * page; a column for each of its events, named by when it starts, with
+ * where they stand for it; whether they asked for a bed, and where that
+ * stands; the nights they chose, or that they haven't yet, once the bed is
+ * approved; and when they signed up.
+ */
+function signupColumns(events: ConferenceEvent[]): ListColumn<ConferenceSignup>[] {
+  return [
+    {
+      key: "name",
+      label: eventsCopy.event.columns.name,
+      words: "name",
+      cell: (signup) => <StaffLink href={`/staff/supporters/${signup.supporter}`}>{signup.name}</StaffLink>,
+    },
+    ...events.map((event): ListColumn<ConferenceSignup> => ({
+      key: event.id,
+      label: eventSlot(event.startAt),
+      short: true,
+      cell: (signup) => <EventStatus status={signup.events[event.id]} />,
+    })),
+    {
+      key: "bed",
+      label: copy.signups.bed,
+      short: true,
+      cell: (signup) => <BedTag bed={signup.bed} />,
+    },
+    {
+      key: "nights",
+      label: copy.signups.nights,
+      short: true,
+      cell: (signup) => <SignupNights bed={signup.bed} nights={signup.nights} />,
+    },
+    { key: "at", label: copy.signups.at, short: true, cell: (signup) => staffDate(signup.at) },
+  ];
+}
+
 /**
  * A conference's page: the band, with the days its events span, how many
  * it has and the nights it offers beds for, at its right how many people
@@ -53,12 +108,14 @@ function eventColumns(now: Date): ListColumn<ConferenceEvent>[] {
  * form; then a card of its events, each as the events
  * list has it at `now`, with `broadcast` at its title's right, the button
  * to email everyone going to any of them, for staff who see supporters
- * (`people`).
+ * (`people`); and for them a card of its `signups`, everyone who has sent
+ * its form, newest first.
  */
 export default function ConferenceView({
   conference,
   now,
   people,
+  signups,
   watch,
   broadcast,
 }: {
@@ -66,6 +123,8 @@ export default function ConferenceView({
   now: Date;
   /** Whether the staff member sees supporters, and so the button to email them. */
   people: boolean;
+  /** Its sign-ups, for staff who see supporters; null for those who don't. */
+  signups: ConferenceSignup[] | null;
   watch: ReactNode;
   broadcast: ReactNode;
 }) {
@@ -116,6 +175,15 @@ export default function ConferenceView({
             <Empty>{copy.noEvents}</Empty>
           )}
         </Card>
+        {signups && (
+          <Card span={6} title={copy.signups.title} id="conference-signups">
+            {signups.length > 0 ? (
+              <ListTable columns={signupColumns(events)} rows={signups} rowKey={(signup) => String(signup.id)} />
+            ) : (
+              <Empty>{copy.signups.none}</Empty>
+            )}
+          </Card>
+        )}
       </Grid>
     </>
   );
