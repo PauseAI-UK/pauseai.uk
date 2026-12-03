@@ -13,3 +13,4 @@ Run `npm run reach -- --branch` on a change to each, and follow the imports that
 ## Hits
 
 - 2026-12-02: one placeholder line in `lib/supporters/copy.ts` and one optional field on `SupporterActivity` in `lib/supporters/supporters.ts` reached 567 of 850 flows (273 and 260 of 424 by themselves), for a change only a supporter's history shows
+- 2026-12-03: a new form's name and phrases in `lib/supporters/forms.ts`, with the copy beside them, reached all 874 flows, for a branch whose pages are a conference's; each full review took about ten minutes, and it ran twice
