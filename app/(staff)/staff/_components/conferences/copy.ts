@@ -35,7 +35,7 @@ export const conferencesCopy = {
     signups: {
       title: "Sign-ups",
       // Over the table, how many there are.
-      count: (n: number) => `⁂ ${count(n, "sign-up", "sign-ups")}`,
+      count: (n: number) => count(n, "sign-up", "sign-ups"),
       none: "Nobody has signed up yet.",
       bed: "Accommodation",
       nights: "Nights",
