@@ -81,6 +81,7 @@ function held(supporter: Details, usable: Set<string>): Held[] {
       ),
     ),
     ...each(d.postcode, (c) => (c.postcode === null ? null : displayPostcode(c.postcode))),
+    ...each(d.addressFirstLine, (c) => c.addressFirstLine),
     ...each(d.city, (c) => c.city),
     // A WhatsApp group's town is its upload's, so their form entry's contact details don't have it.
     ...supporter.groupTowns.map((g, n) => ({

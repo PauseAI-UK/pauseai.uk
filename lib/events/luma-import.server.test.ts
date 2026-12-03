@@ -26,6 +26,8 @@ type FakeLuma = {
   guests: Record<string, Guest[]>;
   /** Each event's hosts, as its details list them. */
   hosts: Record<string, unknown[]>;
+  /** Each event's questions, as its details list them; none for one not named. */
+  questions: Record<string, unknown[]>;
   contacts: Record<string, unknown>[];
   pageSize: number;
   remaining?: number;
@@ -60,6 +62,7 @@ function fakeLuma(fake: Partial<FakeLuma> = {}): FakeLuma {
     events: [],
     guests: {},
     hosts: {},
+    questions: {},
     contacts: [],
     pageSize: 50,
     failGuests: [],
@@ -94,7 +97,10 @@ function fakeLuma(fake: Partial<FakeLuma> = {}): FakeLuma {
       if (luma.rateLimitHosts.includes(id)) return new HttpResponse(null, { status: 429 });
       const headers: Record<string, string> =
         luma.remaining === undefined ? {} : { "x-ratelimit-remaining": String(luma.remaining) };
-      return HttpResponse.json({ hosts: luma.hosts[id] ?? [] }, { headers });
+      return HttpResponse.json(
+        { hosts: luma.hosts[id] ?? [], registration_questions: luma.questions[id] },
+        { headers },
+      );
     }),
     http.get(`${API}/calendars/contacts/list`, ({ request }) => {
       const cursor = new URL(request.url).searchParams.get("pagination_cursor");
@@ -216,7 +222,10 @@ describeWithDatabase("importLuma", () => {
   it("copies the events, their registered guests and the contacts, once", async () => {
     const jane = guest(1, {
       phone_number: "+447700900001",
-      registration_answers: [{ label: "Your postcode", answer: "M1 1AE" }],
+      registration_answers: [
+        { label: "Your postcode", answer: "M1 1AE" },
+        { label: "First line of your address", answer: "1 Example Street" },
+      ],
       utm_source: "flyer",
     });
     const luma = fakeLuma({
@@ -281,14 +290,23 @@ describeWithDatabase("importLuma", () => {
         contact_since: new Date(contact(1).created_at),
       },
     ]);
-    expect(await query("SELECT id, approval_status, phone, postcode, utm_source FROM luma_guests ORDER BY id")).toEqual(
-      [
-        { id: "gst-1", approval_status: "approved", phone: "+447700900001", postcode: "M1 1AE", utm_source: "flyer" },
-        { id: "gst-2", approval_status: "waitlist", phone: null, postcode: null, utm_source: null },
-        { id: "gst-5", approval_status: "declined", phone: null, postcode: null, utm_source: null },
-        { id: "gst-6", approval_status: "approved", phone: null, postcode: null, utm_source: null },
-      ],
-    );
+    expect(
+      await query(
+        `SELECT id, approval_status, phone, postcode, address_first_line AS address, utm_source FROM luma_guests ORDER BY id`,
+      ),
+    ).toEqual([
+      {
+        id: "gst-1",
+        approval_status: "approved",
+        phone: "+447700900001",
+        postcode: "M1 1AE",
+        address: "1 Example Street",
+        utm_source: "flyer",
+      },
+      { id: "gst-2", approval_status: "waitlist", phone: null, postcode: null, address: null, utm_source: null },
+      { id: "gst-5", approval_status: "declined", phone: null, postcode: null, address: null, utm_source: null },
+      { id: "gst-6", approval_status: "approved", phone: null, postcode: null, address: null, utm_source: null },
+    ]);
     expect((await eventRows()).map((e) => e.guests_synced_at !== null)).toEqual([true, true]);
     expect((await runs())[0]).toMatchObject({ status: "ok", result: { events: 2 } });
 
@@ -438,7 +456,7 @@ describeWithDatabase("importLuma", () => {
     expect((await query("SELECT user_id FROM luma_people")).map((p) => p.user_id)).toEqual(["usr-2"]);
   });
 
-  it("reads our events' hosts when due: never read, or still to come and not read in the last hour; still to come first, then never read, newest first, failed last", async () => {
+  it("reads our events' hosts and questions when due: either never read, or still to come and not read in the last hour; still to come first, then never read, newest first, failed last", async () => {
     const luma = fakeLuma({
       events: [
         event("evt-soon", days(1)),
@@ -447,6 +465,7 @@ describeWithDatabase("importLuma", () => {
         event("evt-past-read", days(-30)),
         event("evt-past-new", days(-20)),
         event("evt-past-old", days(-90)),
+        event("evt-past-unasked", days(-40)),
         event("evt-gone", days(4)),
         event("evt-failed", days(2)),
         event("evt-view", days(1), { access: "view" }),
@@ -465,7 +484,9 @@ describeWithDatabase("importLuma", () => {
          WHERE id = ANY($2)`,
         [interval, ids],
       );
-    await hostsRead("2 hours", ["evt-soon", "evt-later", "evt-past-read", "evt-gone"]);
+    await hostsRead("2 hours", ["evt-soon", "evt-later", "evt-past-read", "evt-past-unasked", "evt-gone"]);
+    // Over, its hosts read, and its questions never.
+    await query("UPDATE luma_events SET questions = NULL WHERE id = 'evt-past-unasked'");
     await hostsRead("30 minutes", ["evt-recent"]);
     await hostsRead(null, ["evt-past-new", "evt-past-old"]);
     // Taken off the calendar.
@@ -479,8 +500,10 @@ describeWithDatabase("importLuma", () => {
       "hosts:evt-soon",
       "hosts:evt-past-new",
       "hosts:evt-past-old",
+      "hosts:evt-past-unasked",
       "hosts:evt-failed",
     ]);
+    expect(await query("SELECT count(*)::int AS n FROM luma_events WHERE questions IS NULL")).toEqual([{ n: 2 }]);
     expect(await query("SELECT hosts_failure FROM luma_events WHERE id = 'evt-failed'")).toEqual([
       { hosts_failure: null },
     ]);
@@ -528,6 +551,37 @@ describeWithDatabase("importLuma", () => {
     // The same again changes nothing.
     await query("UPDATE luma_events SET hosts_synced_at = now() - interval '2 hours'");
     expect(await importLuma("jo@pauseai.uk")).toMatchObject({ hostsChanged: 0, people: 0 });
+  });
+
+  it("keeps the questions each event asks, as Luma labels them, as they are at each read of its hosts", async () => {
+    const luma = fakeLuma({
+      events: [event("evt-1", days(1)), event("evt-2", days(2))],
+      questions: {
+        "evt-1": [
+          { id: "q-1", label: "What's your postcode?" },
+          { id: "q-2", label: "First line of your address" },
+        ],
+      },
+    });
+    const questions = () => query("SELECT id, questions FROM luma_events ORDER BY id");
+    expect(await questions()).toEqual([]);
+    await importLuma("jo@pauseai.uk");
+    // One that asks nothing has none, which isn't the same as never read.
+    expect(await questions()).toEqual([
+      { id: "evt-1", questions: ["What's your postcode?", "First line of your address"] },
+      { id: "evt-2", questions: [] },
+    ]);
+
+    // Two hours on, one question reworded and one gone; a read that fails keeps what the last one found.
+    luma.questions["evt-1"] = [{ id: "q-1", label: "Postcode" }];
+    luma.questions["evt-2"] = [{ id: "q-3", label: "Never read" }];
+    luma.failHosts = ["evt-2"];
+    await query("UPDATE luma_events SET hosts_synced_at = now() - interval '2 hours'");
+    await importLuma("jo@pauseai.uk");
+    expect(await questions()).toEqual([
+      { id: "evt-1", questions: ["Postcode"] },
+      { id: "evt-2", questions: [] },
+    ]);
   });
 
   it("stops reading hosts when Luma's rate limit is reached, leaving the rest for the next run", async () => {

@@ -48,7 +48,7 @@ const jane = (more: Partial<NewSignup> = {}): NewSignup => ({
   email: "jane.smith@example.com",
   phone: phoneNumber("07700 900123"),
   postcode: "SW1A 1AA",
-  addressLine: "1 High Street",
+  addressFirstLine: "1 High Street",
   consent: true,
   utmSource: "nl",
   events: ["evt-saturday", "evt-panel"],
@@ -73,7 +73,7 @@ function lumaAdds(fails: string[] = []) {
 /** The sign-ups kept, each with its entry and what Luma said for each event. */
 const kept = () =>
   query(
-    `SELECT f.form, f.name, f.email, f.phone, f.address, f.postcode, f.contact_consent AS consent, f.utm_source AS "utmSource",
+    `SELECT f.form, f.name, f.email, f.phone, f.address_first_line AS "addressFirstLine", f.postcode, f.contact_consent AS consent, f.utm_source AS "utmSource",
        s.bed, s.answers,
        (SELECT json_object_agg(l.event_id, l.status) FROM form_entry_luma l WHERE l.entry_id = f.id) AS luma
      FROM conference_signups s JOIN form_entries f ON f.id = s.entry_id ORDER BY s.id`,
@@ -138,7 +138,7 @@ describeWithDatabase("signing up for a conference", () => {
         name: "Jane Smith",
         email: "jane.smith@example.com",
         phone: "+447700900123",
-        address: "1 High Street",
+        addressFirstLine: "1 High Street",
         postcode: "SW1A 1AA",
         consent: true,
         utmSource: "nl",

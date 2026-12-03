@@ -16,7 +16,14 @@ async function addGuest(
   id: string,
   eventId: string,
   name: string,
-  more: { status?: string; removed?: boolean; postcode?: string; phone?: string; cameFrom?: string } = {},
+  more: {
+    status?: string;
+    removed?: boolean;
+    postcode?: string;
+    addressFirstLine?: string;
+    phone?: string;
+    cameFrom?: string;
+  } = {},
 ) {
   await query("INSERT INTO luma_people (user_id, email, name) VALUES ($1, $2, $3)", [
     `usr-${id}`,
@@ -25,8 +32,8 @@ async function addGuest(
   ]);
   await query(
     `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at, changed_at, postcode, phone, utm_source,
-       removed_at)
-     VALUES ($1, $2, $3, $4, '2026-11-01T10:00:00Z', '2026-11-03T10:00:00Z', $5, $6, $7, CASE WHEN $8 THEN now() END)`,
+       removed_at, address_first_line)
+     VALUES ($1, $2, $3, $4, '2026-11-01T10:00:00Z', '2026-11-03T10:00:00Z', $5, $6, $7, CASE WHEN $8 THEN now() END, $9)`,
     [
       id,
       eventId,
@@ -36,6 +43,7 @@ async function addGuest(
       more.phone ?? null,
       more.cameFrom ?? null,
       more.removed ?? false,
+      more.addressFirstLine ?? null,
     ],
   );
 }
@@ -46,7 +54,12 @@ describeWithDatabase("eventPage", () => {
   it("has the event and its guests Luma lists, by status then name, those with none last, each with their supporter", async () => {
     await addEvent("evt-1");
     await addGuest("gst-zoe", "evt-1", "Zoe");
-    await addGuest("gst-ann", "evt-1", "ann", { postcode: "M1 1AE", phone: "+447700900001", cameFrom: "brixton" });
+    await addGuest("gst-ann", "evt-1", "ann", {
+      postcode: "M1 1AE",
+      addressFirstLine: "1 Example Street",
+      phone: "+447700900001",
+      cameFrom: "brixton",
+    });
     await addGuest("gst-none", "evt-1", "");
     await addGuest("gst-wait", "evt-1", "Bea", { status: "waitlist" });
     await addGuest("gst-declined", "evt-1", "Al", { status: "declined" });
@@ -80,10 +93,17 @@ describeWithDatabase("eventPage", () => {
       registeredAt: new Date("2026-11-01T10:00:00Z"),
       changedAt: new Date("2026-11-03T10:00:00Z"),
       postcode: "M1 1AE",
+      addressFirstLine: "1 Example Street",
       phone: "+447700900001",
       cameFrom: "brixton",
     });
-    expect(found!.guests![1]).toMatchObject({ supporterId: null, postcode: null, phone: null, cameFrom: null });
+    expect(found!.guests![1]).toMatchObject({
+      supporterId: null,
+      postcode: null,
+      addressFirstLine: null,
+      phone: null,
+      cameFrom: null,
+    });
     expect(found!.counts).toEqual([
       { status: "approved", n: 3 },
       { status: "pending_approval", n: 1 },
@@ -97,9 +117,28 @@ describeWithDatabase("eventPage", () => {
     await addGuest("gst-ann", "evt-1", "Ann");
     expect(await eventPage("evt-1", false)).toMatchObject({
       event: { id: "evt-1", hosts: [] },
+      questions: [],
       guests: null,
       counts: null,
     });
+  });
+
+  it("has the questions the event asks, in Luma's order, each with what the site keeps of its answers, for all staff", async () => {
+    await addEvent("evt-1");
+    // Never read by the import: none, as for one that asks nothing.
+    expect((await eventPage("evt-1", true))!.questions).toEqual([]);
+    await addEvent("evt-2");
+    await query("UPDATE luma_events SET questions = $1 WHERE id = 'evt-2'", [
+      ["Postcode (to find your MP)", "Address line 1", "First line of your address"],
+    ]);
+    const questions = [
+      { label: "Postcode (to find your MP)", kept: "postcode" },
+      // Worded as the import doesn't know it: its answers stay on Luma.
+      { label: "Address line 1", kept: null },
+      { label: "First line of your address", kept: "addressFirstLine" },
+    ];
+    expect((await eventPage("evt-2", true))!.questions).toEqual(questions);
+    expect((await eventPage("evt-2", false))!.questions).toEqual(questions);
   });
 
   it("finds no event that isn't ours, or that we don't know", async () => {

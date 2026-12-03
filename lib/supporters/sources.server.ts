@@ -8,7 +8,8 @@ import type { SupporterLinkSource } from "./supporters";
 // supporter_source_<name> (source_id, email, name, seen_at) for the
 // matcher, supporter_activity_<name> (source_id, at, kind, title, detail,
 // href, status) for the history, and supporter_contact_<name> (source_id, at,
-// phone, postcode, latitude, longitude, city) for contact details and places.
+// phone, postcode, latitude, longitude, city, address_first_line) for contact
+// details and places.
 // supporter_identity, supporter_activity and supporter_contact union them
 // all, by supporter. Luma's activity is three arms of supporter_activity
 // itself, with no view of its own, as Postgres can't narrow a union inside a

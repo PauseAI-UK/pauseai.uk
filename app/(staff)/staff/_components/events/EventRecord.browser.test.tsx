@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import EventRecord from "./EventRecord";
-import { exampleCounts, exampleGuests, exampleGuestsAnsweringNothing } from "./EventRecord.examples";
+import { exampleCounts, exampleGuests, exampleGuestsAnsweringNothing, exampleQuestions } from "./EventRecord.examples";
 import { exampleEvents, exampleEventsNow } from "./EventsTable.examples";
 import { eventsCopy } from "./copy";
 
@@ -11,7 +11,9 @@ const words = eventsCopy.event;
 const protest = exampleEvents.find((event) => event.id === "evt-protest")!;
 const removed = exampleEvents.find((event) => event.id === "evt-social")!;
 
-const headings = () => [...document.querySelectorAll("thead th")].map((th) => th.textContent);
+/** The guests' table's headings, or the questions' in an event's page with no guests. */
+const headings = (card = "event-guests") =>
+  [...document.querySelectorAll(`[aria-labelledby=${card}] thead th`)].map((th) => th.textContent);
 const row = (name: string) => [...document.querySelectorAll("tbody tr")].find((tr) => tr.textContent!.includes(name))!;
 const cells = (name: string) => [...row(name).querySelectorAll("td")].map((td) => td.textContent);
 
@@ -20,6 +22,7 @@ describe("EventRecord", () => {
     await render(
       <EventRecord
         event={protest}
+        questions={[]}
         guests={exampleGuests}
         counts={exampleCounts(exampleGuests)}
         now={exampleEventsNow}
@@ -51,6 +54,7 @@ describe("EventRecord", () => {
     await render(
       <EventRecord
         event={protest}
+        questions={[]}
         guests={null}
         counts={null}
         now={exampleEventsNow}
@@ -67,10 +71,11 @@ describe("EventRecord", () => {
     expect(luma.target).toBe("_blank");
   });
 
-  it("lists each guest with their status and dates, and the postcode, phone and Came from columns some have", async () => {
+  it("lists each guest with their status and dates, and the postcode, address, phone and Came from columns some have", async () => {
     await render(
       <EventRecord
         event={protest}
+        questions={[]}
         guests={exampleGuests}
         counts={exampleCounts(exampleGuests)}
         now={exampleEventsNow}
@@ -84,6 +89,7 @@ describe("EventRecord", () => {
     expect(headings()).toEqual([
       words.columns.name,
       words.columns.postcode,
+      words.columns.addressFirstLine,
       words.columns.phone,
       words.columns.cameFrom,
       words.columns.status,
@@ -93,6 +99,7 @@ describe("EventRecord", () => {
     expect(cells("Jane Smith")).toEqual([
       "Jane Smith",
       "SW1A 1AA",
+      "1 High Street",
       "07700 900123",
       "newsletter",
       words.statuses.approved,
@@ -103,15 +110,16 @@ describe("EventRecord", () => {
     expect(row("Jane Smith").querySelector("a")!.getAttribute("href")).toBe("/staff/supporters/12");
     expect(row("John Smith").querySelector("a")).toBeNull();
     // No name on Luma: their email.
-    expect(cells("no.name@example.com")[4]).toBe(words.statuses.pending_approval);
-    expect(cells("Ann Lee")[6]).toBe("28 Oct 2026");
-    expect(cells("Sam Jones")[3]).toBe("brixton");
+    expect(cells("no.name@example.com")[5]).toBe(words.statuses.pending_approval);
+    expect(cells("Ann Lee")[7]).toBe("28 Oct 2026");
+    expect(cells("Sam Jones")[4]).toBe("brixton");
   });
 
-  it("leaves out the postcode, phone and Came from columns when no guest has one", async () => {
+  it("leaves out the postcode, address, phone and Came from columns when no guest has one, and the questions when it asks none", async () => {
     await render(
       <EventRecord
         event={protest}
+        questions={[]}
         guests={exampleGuestsAnsweringNothing}
         counts={exampleCounts(exampleGuestsAnsweringNothing)}
         now={exampleEventsNow}
@@ -125,12 +133,55 @@ describe("EventRecord", () => {
       words.columns.registered,
       words.columns.changed,
     ]);
+    await expect.element(page.getByRole("heading", { name: words.questions.title })).not.toBeInTheDocument();
+  });
+
+  it("lists the questions it asks on Luma over its guests, each with what the site keeps of its answers", async () => {
+    await render(
+      <EventRecord
+        event={protest}
+        questions={exampleQuestions}
+        guests={exampleGuests}
+        counts={exampleCounts(exampleGuests)}
+        now={exampleEventsNow}
+        edit={null}
+        broadcast={null}
+      />,
+    );
+    await expect.element(page.getByRole("heading", { name: words.questions.title })).toBeVisible();
+    expect(headings("event-questions")).toEqual([words.questions.columns.question, words.questions.columns.kept]);
+    expect(cells("What's your postcode?")).toEqual(["What's your postcode?", words.questions.kept.postcode]);
+    expect(cells("First line of your address")).toEqual([
+      "First line of your address",
+      words.questions.kept.addressFirstLine,
+    ]);
+    // One whose answers stay on Luma: nothing beside it.
+    expect(cells("Have you met your MP before?")).toEqual(["Have you met your MP before?", ""]);
+    const cards = [...document.querySelectorAll("#event-questions, #event-guests")].map((title) => title.id);
+    expect(cards).toEqual(["event-questions", "event-guests"]);
+  });
+
+  it("shows the questions to staff who don't see supporters too", async () => {
+    await render(
+      <EventRecord
+        event={protest}
+        questions={exampleQuestions}
+        guests={null}
+        counts={null}
+        now={exampleEventsNow}
+        edit={null}
+        broadcast={null}
+      />,
+    );
+    await expect.element(page.getByRole("heading", { name: words.questions.title })).toBeVisible();
+    await expect.element(page.getByRole("heading", { name: words.guests })).not.toBeInTheDocument();
   });
 
   it("says when no one has registered, and tags an event taken off Luma", async () => {
     await render(
       <EventRecord
         event={removed}
+        questions={[]}
         guests={[]}
         counts={exampleCounts([])}
         now={exampleEventsNow}
@@ -148,6 +199,7 @@ describe("EventRecord", () => {
     await render(
       <EventRecord
         event={{ ...protest, venue: null, city: null, locationType: "meet", tags: ["Online"], hosts: [] }}
+        questions={[]}
         guests={null}
         counts={null}
         now={exampleEventsNow}

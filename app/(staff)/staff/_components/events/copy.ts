@@ -26,16 +26,28 @@ export const eventsCopy = {
     // The card of guests, for staff who see supporters: its title, and what it says when Luma lists no one.
     guests: "Guests",
     noGuests: "No one has registered on Luma yet.",
-    // The table's headings. Postcode and phone are the guest's answers to the event's questions on Luma, and Came from
-    // is the utm_source of the link they came by; each shows only when a guest has one.
+    // The table's headings. Postcode, first line of address and phone are the guest's answers to the event's questions
+    // on Luma, and Came from is the utm_source of the link they came by; each shows only when a guest has one.
     columns: {
       name: "Name",
       status: "Luma status",
       registered: "Registered",
       changed: "Last changed",
       postcode: "Postcode",
+      addressFirstLine: "⁂ First line of address",
       phone: "Phone",
       cameFrom: "Came from",
+    },
+    // The card of the questions the event asks those who register on Luma, for an event that asks any: its title, its
+    // table's headings, and beside each question what the site keeps of the answers. A question with nothing beside
+    // it is one whose answers stay on Luma.
+    questions: {
+      title: "⁂ Questions on Luma",
+      columns: { question: "⁂ Question", kept: "⁂ What we keep" },
+      kept: {
+        postcode: "⁂ Their postcode",
+        addressFirstLine: "⁂ The first line of their address",
+      },
     },
   },
 };

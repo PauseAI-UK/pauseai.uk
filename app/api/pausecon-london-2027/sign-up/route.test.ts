@@ -75,11 +75,17 @@ describeWithDatabase("POST /api/pausecon-london-2027/sign-up", () => {
     });
     expect(
       await query(
-        `SELECT f.form, f.name, f.address, s.bed, jsonb_array_length(s.answers) AS answers
+        `SELECT f.form, f.name, f.address_first_line AS "addressFirstLine", s.bed, jsonb_array_length(s.answers) AS answers
          FROM conference_signups s JOIN form_entries f ON f.id = s.entry_id`,
       ),
     ).toEqual([
-      { form: "pausecon-london-2027", name: "Jane Smith", address: "1 High Street", bed: "waiting", answers: 7 },
+      {
+        form: "pausecon-london-2027",
+        name: "Jane Smith",
+        addressFirstLine: "1 High Street",
+        bed: "waiting",
+        answers: 7,
+      },
     ]);
     expect(sent).toHaveLength(1);
     // The same email again is told so.

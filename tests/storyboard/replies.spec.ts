@@ -569,7 +569,7 @@ test("A reply to an older letter", async ({ page, request, flowDatabase }) => {
     `WITH l AS (INSERT INTO letters (kind, notable_person_id, status, created_at, sent_at)
                 SELECT 'supporter', id, 'sent', now() - interval '20 days', now() - interval '20 days'
                 FROM politicians WHERE test_postcode = 'ZZ99ZZ' RETURNING id),
-          f AS (INSERT INTO form_entries (form, name, email, address, postcode, contact_consent, created_at)
+          f AS (INSERT INTO form_entries (form, name, email, address_first_line, postcode, contact_consent, created_at)
                 VALUES ('email-your-mp', 'Jane Smith', '${sender}', '1 High Street', 'ZZ9 9ZZ', false, now() - interval '20 days')
                 RETURNING id)
      INSERT INTO letters_from_supporters (id, entry_id, campaign, subject, postmark_mailbox)

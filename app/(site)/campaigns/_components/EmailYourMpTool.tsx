@@ -57,18 +57,20 @@ function testMpLine(mp: TestMp): string {
 }
 
 /**
- * The name and postcode a broadcast's link to write to their MP opens the
- * page with, after its # (lib/broadcasts/write-links.server.ts), taken off
- * the address once read, so a reload or a copied address doesn't carry them;
- * undefined for an address with neither.
+ * The name, postcode and first line of their address a broadcast's link to
+ * write to their MP opens the page with, after its #
+ * (lib/broadcasts/write-links.server.ts), taken off the page's address once
+ * read, so a reload or a copied link doesn't carry them; undefined for one
+ * with none of them.
  */
-function linkFill(): { name: string; postcode: string } | undefined {
+function linkFill(): { name: string; postcode: string; address: string } | undefined {
   const given = new URLSearchParams(window.location.hash.slice(1));
   const name = given.get("name") ?? "";
   const postcode = given.get("postcode") ?? "";
-  if (!name && !postcode) return undefined;
+  const address = given.get("address") ?? "";
+  if (!name && !postcode && !address) return undefined;
   window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
-  return { name, postcode };
+  return { name, postcode, address };
 }
 
 export default function EmailYourMpTool({ campaign, showTestMps }: Props) {
@@ -84,12 +86,13 @@ export default function EmailYourMpTool({ campaign, showTestMps }: Props) {
 
   // Coming back from writing a letter: the form, as it was.
   // After the page loads, as the server can't see sessionStorage.
-  // Or from a broadcast's link to write to their MP, their name and postcode after the #, which is then cleared.
+  // Or from a broadcast's link to write to their MP, what's after its # (linkFill), which is then cleared.
   useEffect(() => {
     const given = linkFill();
     if (given) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- once, on load, from the address's #, which the server never sees
       setName(given.name);
+      setAddress(given.address);
       setPostcode(given.postcode);
       return;
     }

@@ -318,8 +318,8 @@ row adds what its kind has, joined as notable people are:
 
 - **A supporter's letter** (`letters_from_supporters`): the campaign and subject,
   and the form entry of the person who sent it (`entry_id`; "Form
-  entries", below), which holds their name, email, address, postcode and
-  consent. Each sender email can send one letter per campaign, except to a
+  entries", below), which holds their name, email, the first line of their
+  address, postcode and consent. Each sender email can send one letter per campaign, except to a
   test MP. A letter goes through the letters inbox, and its row names the
   supporter's proxy (`proxy_id`; "Letters through the letters inbox", below).
   Two older kinds are kept, and nothing sends more of either:
@@ -691,7 +691,11 @@ job all leave broadcasts out.
 - **Fields and parts.** The fields are First name and Name, which every
   reader can be given, as each has a fallback; and their MP's name and
   constituency, and a link to write to them in each campaign, which have
-  none. So a broadcast can be scheduled with a field some recipients lack,
+  none. The link opens the campaign's form with their name, the postcode
+  that places them and the first line of their address filled in, each if
+  known (`lib/broadcasts/write-links.server.ts`). The first line is the
+  latest they gave with that postcode, on a form or to an event on Luma,
+  as one given with another postcode is an address they've left. So a broadcast can be scheduled with a field some recipients lack,
   unlike a mailing to politicians, but for a field about their MP outside a
   part only those with an MP get. A part of an email can be only for, or
   for all but, those with an MP, those whose MP stands somewhere on an ask,
@@ -1227,7 +1231,8 @@ else in it.
 ## Form entries
 
 One person filling in one of our forms once (`form_entries`): their name,
-email, address, city and postcode as they gave them, their phone number in
+email, the first line of their address (`address_first_line`), city and
+postcode as they gave them, their phone number in
 international format ("Phone numbers", below), whether they said yes to
 hearing from us (`contact_consent`), where they came from (`utm_source`)
 and when. `form` says which form:
@@ -1511,7 +1516,8 @@ shape, made in the migrations:
 - `supporter_activity_<name>` (`source_id`, `at`, `kind`, `title`, `detail`,
   `href`, `status`), for the history;
 - `supporter_contact_<name>` (`source_id`, `at`, `phone`, `postcode`,
-  `latitude`, `longitude`, `city`), for contact details and places.
+  `latitude`, `longitude`, `city`, `address_first_line`), for contact
+  details and places.
 
 `supporter_identity`, `supporter_activity` and `supporter_contact` union
 them by supporter. Luma's activity is three arms of `supporter_activity`
@@ -1543,12 +1549,15 @@ Where they come from:
 - **Luma.** The import (`lib/events/luma-import.server.ts`) runs every 5 minutes
   and copies:
   - every public event on our calendar, into `luma_events`;
-  - each registered guest, into `luma_guests` (phone, a postcode answer,
-    `utm_source`; never Luma's invited-only rows);
-  - each of our own events' hosts, into `luma_event_hosts`. They come from
-    Luma's details of the event, as its list of events has no hosts. Every
-    past event's details are read once, and those of each event still to
-    come every hour until its day is over;
+  - each registered guest, into `luma_guests` (phone, their answers to the
+    event's postcode and address questions, `utm_source`; never Luma's
+    invited-only rows). "The questions an event asks", below, says which
+    questions those are;
+  - each of our own events' hosts, into `luma_event_hosts`, and the
+    questions it asks those who register, into `luma_events.questions`.
+    They come from Luma's details of the event, as its list of events has
+    neither. Every past event's details are read once, and those of each
+    event still to come every hour until its day is over;
   - every Luma user (guest, host or contact), into `luma_people`, with when
     they joined the calendar as a contact and when a read of the contacts
     last listed them.
@@ -1696,8 +1705,9 @@ Each event's name leads to its own page (`/staff/events/<id>`,
 link to it on Luma. For staff who see supporters, it lists the guests
 Luma lists, with how many have each status. Each guest has their status
 on Luma, when they registered and when that last changed. Their postcode,
-phone and the `utm_source` they came by are shown too, each column only
-when a guest has one, as only some events ask. Its button makes a
+the first line of their address, their phone and the `utm_source` they
+came by are shown too, each column only when a guest has one, as only some
+events ask. Its button makes a
 broadcast by email to the supporters list's Event filter for it (those
 going: approved, and still on Luma's guest list), under PauseAI UK Updates
 including Luma,
@@ -1724,6 +1734,37 @@ Each event can have a link to its Google Doc too (`event_docs`). Any staff
 member can set, change or clear it on the page, and it can only be a link to
 Google Docs or Drive. No one is emailed about it, but the audit log keeps
 who changed it.
+
+### The questions an event asks
+
+An event on Luma can ask those who register questions of its own. The
+import keeps each event's questions as Luma labels them
+(`luma_events.questions`), and an event's page lists them, for an event
+that asks any.
+
+Of the answers, the site keeps two, finding each question by its label,
+in any case (`questionKept()` in
+`lib/server/outside-services/luma-guests.server.ts`):
+
+- a postcode, from a question whose label contains "postcode";
+- the first line of an address, from one whose label contains "First line
+  of your address".
+
+The event's page says so beside each of those questions. A question with
+nothing beside it is one whose answers stay on Luma, so one worded another
+way, such as "Address line 1", shows as not kept. The same labels say
+which questions the site answers when one of our forms registers someone
+for an event (`addLumaGuest()`, in the same file).
+
+**A lobbying day's event asks both.** On a lobbying day supporters meet
+their own MPs, and are asked beforehand to write to them. The postcode
+finds each guest's MP. An MP's office wants a constituent's address before
+it takes their letter seriously, so the link to write to their MP fills in
+the first line the guest gave ("Fields and parts", above), and without it
+each of them is stopped to type it. So whoever sets up a lobbying day's
+event on Luma adds two questions, one with "postcode" in its label and one
+with "First line of your address", then checks the event's page here says
+both are kept.
 
 ### Conferences
 

@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { getEventHosts } from "./luma-event.server";
+import { getEventHostsAndQuestions } from "./luma-event.server";
 
 const GET = "https://public-api.luma.com/v1/events/get";
 
-describe("getEventHosts", () => {
+describe("getEventHostsAndQuestions", () => {
   beforeEach(() => vi.stubEnv("LUMA_API_KEY", "k"));
   afterEach(() => vi.unstubAllEnvs());
 
@@ -28,20 +28,42 @@ describe("getEventHosts", () => {
         );
       }),
     );
-    expect(await getEventHosts("evt-1")).toEqual({
+    expect(await getEventHostsAndQuestions("evt-1")).toEqual({
       entries: [
         { userId: "usr-1", email: "jane.smith@example.com", name: "Jane Smith" },
         { userId: "usr-2", email: "john.smith@example.com", name: "" },
       ],
+      questions: [],
       remaining: 120,
     });
     expect(asked).toBe("evt-1");
   });
 
+  it("gives the labels of the questions it asks, in Luma's order, skipping one with no label", async () => {
+    server.use(
+      http.get(GET, () =>
+        HttpResponse.json({
+          registration_questions: [
+            { id: "q-1", label: " What's your postcode? ", question_type: "text" },
+            { id: "q-2", label: "First line of your address" },
+            { id: "q-3", label: " " },
+            { id: "q-4" },
+            { id: "q-5", label: 5 },
+            null,
+          ],
+        }),
+      ),
+    );
+    expect((await getEventHostsAndQuestions("evt-1")).questions).toEqual([
+      "What's your postcode?",
+      "First line of your address",
+    ]);
+  });
+
   it("gives none when Luma lists none, and throws as Luma's other calls do", async () => {
-    server.use(http.get(GET, () => HttpResponse.json({})));
-    expect(await getEventHosts("evt-1")).toEqual({ entries: [], remaining: undefined });
+    server.use(http.get(GET, () => HttpResponse.json({ registration_questions: null })));
+    expect(await getEventHostsAndQuestions("evt-1")).toEqual({ entries: [], questions: [], remaining: undefined });
     server.use(http.get(GET, () => new HttpResponse(null, { status: 429 })));
-    await expect(getEventHosts("evt-1")).rejects.toMatchObject({ kind: "rate-limited" });
+    await expect(getEventHostsAndQuestions("evt-1")).rejects.toMatchObject({ kind: "rate-limited" });
   });
 });

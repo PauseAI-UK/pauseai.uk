@@ -27,7 +27,7 @@ export type NewSignup = {
   phone: PhoneNumber | null;
   postcode: string | null;
   /** The first line of their address, for an event that asks it. */
-  addressLine: string | null;
+  addressFirstLine: string | null;
   /** The box to hear from us. */
   consent: boolean;
   utmSource: string | null;

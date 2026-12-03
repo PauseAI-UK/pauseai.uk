@@ -32,54 +32,20 @@ so.
 
 An MP's office wants a constituent's address before it takes their
 letter seriously, so the campaign's public page asks for the first
-line of it before the letter, and the supporter can change it on the
-form before sending. The link to write to their MP (#515) fills in
-their name and postcode, but the site doesn't have their address, so
-they'd still be stopped to type it.
-
-So the lobby's Luma event asks for the first line of their address, as
-it asks for the postcode, and so does PauseCon's form 1 for those who
-tick the lobby. The link fills it in. The form still shows it, to
-change or confirm. Where it's missing, the form asks for it first.
-
-PauseCon's lobby event on Luma has no questions yet. It needs two
-added, one whose label contains "postcode" and one whose label
-contains "First line of your address". That's for whoever runs the
-event to do in Luma.
-
-The Luma question's label is the campaign form's own, "First line of
-your address", and the import takes the answer to any question whose
-label contains it, as it takes any containing "postcode". A line in
-`docs/` says so, for whoever sets up the next lobbying event, and an
-event's staff page warns when it asks for a postcode but has no
-question the import takes as an address.
-
-The address becomes one of the things the site knows about a
-supporter, beside their postcode, phone and town (the
-`supporter_contact` view), from each source that has it: Luma's
-answer, and our forms, whose entries already keep it
-(`form_entries.address`) though nothing gathers it yet. Their page
-shows it, with where it came from, and the link fills in the latest.
-So anyone who has written to their MP before gets theirs filled in
-too.
+line of it before the letter. The lobby's Luma event asks for it, as
+it asks for the postcode, and so does PauseCon's form for those who
+tick the lobby. The site keeps it from each, and the link to write to
+their MP (#515) fills it in (`docs/domain-concepts.md`, "The questions
+an event asks").
 
 ## Still to build
 
-- A9. Our forms send Luma the answers to an event's registration
-  questions, so a sign-up on PauseCon's form fills in the lobby's
-  postcode and address questions (`plans/conferences.md`). Luma
-  takes answers by each question's ID, so the site first reads the
-  event's questions (Get Event's `registration_questions`), finds the
-  ones whose labels it knows, and sends only those. An event without
-  an address question gets no address. Luma's docs don't say whether
-  an unknown question ID fails the call, so it never sends one, and a
-  test against a test event checks both cases.
-- A20. A supporter's address. The Luma import keeps the answer to
-  "First line of your address", the address joins what the site knows
-  about a supporter from Luma and our forms, their page shows it, and
-  the link to write to their MP fills it in. With the line in `docs/`
-  and the staff page's warning. It can start now, and helps every
-  campaign's link.
+- A22. Drop `form_entries.address`. The first line is kept in
+  `form_entries.address_first_line`, and the old column stays only
+  because the code live before that change wrote it. Once that change
+  is live, a migration copies across any first line an entry has in
+  the old column alone, written while it deployed, and drops the
+  column.
 - A21. New campaign's form lets staff edit the slug, which is in the
   campaign's public address, `/campaigns/<slug>`. It's filled in from
   the title as now, and fixed once the campaign is made.
@@ -97,13 +63,10 @@ privacy policy need saying so first.
 
 ## Personal data
 
-The first line of a person's address gains uses: kept from Luma, shown
-to staff on their page, and filled into a letter to their MP. Our forms
-already keep it, but only with their letter.
-Whether they have an MP is worked out from the postcode the site
-already keeps. An MP's answer is about the
-MP, as every ask's is. Before anything is built, this section will say
-what that does to `docs/data-protection.md`, to the privacy policy and
+Whether a supporter has an MP is worked out from the postcode the site
+already keeps. An MP's answer is about the MP, as every ask's is.
+Before A16 or the suggested answers are built, this section will say
+what each does to `docs/data-protection.md`, to the privacy policy and
 to erasure.
 
 ## Open questions

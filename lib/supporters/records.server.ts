@@ -581,8 +581,10 @@ export const getSupporter = cache(async function getSupporter(given: number): Pr
       [id],
     ),
     query<SupporterContact>(
-      `SELECT source, at, phone, postcode, latitude, longitude, city FROM supporter_contact
-       WHERE supporter_id = $1 AND (phone IS NOT NULL OR postcode IS NOT NULL OR latitude IS NOT NULL OR city IS NOT NULL)
+      `SELECT source, at, phone, postcode, address_first_line AS "addressFirstLine", latitude, longitude, city
+       FROM supporter_contact
+       WHERE supporter_id = $1 AND (phone IS NOT NULL OR postcode IS NOT NULL OR address_first_line IS NOT NULL
+         OR latitude IS NOT NULL OR city IS NOT NULL)
        ORDER BY at DESC`,
       [id],
     ),

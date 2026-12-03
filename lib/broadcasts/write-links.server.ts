@@ -9,10 +9,10 @@ import { hashOf, PAGE_DAYS } from "@/lib/supporters/email-settings.server";
 import { HAS_MP, MP_FIELDS, mpLinkCampaign } from "./broadcasts";
 
 // A copy's links to write to the reader's MP in a campaign. Each carries the
-// copy's own link token, as its unsubscribe link does, never their name or
-// postcode, which anyone it's forwarded to could read. The token finds the
-// copy, and the copy its supporter, whose name and postcode the campaign's
-// form is opened with.
+// copy's own link token, as its unsubscribe link does, never their name,
+// postcode or address, which anyone it's forwarded to could read. The token
+// finds the copy, and the copy its supporter, whose name, postcode and first
+// line of their address the campaign's form is opened with.
 
 /** The address of a copy's link to write to their MP in campaign `slug`, by the copy's link token. */
 function writeLink(token: string, slug: string): string {
@@ -33,12 +33,18 @@ export function withWriteLinks<Merge extends MailingRecipientValues>(merge: Merg
   return { ...merge, values: { ...merge.values, ...Object.fromEntries(links) } };
 }
 
-/** What a campaign's form is opened with, from a link to write to their MP: their name and postcode, each if known. */
-export type WriteLinkFill = { name: string | null; postcode: string | null };
+/**
+ * What a campaign's form is opened with, from a link to write to their MP:
+ * their name, the postcode that places them, and the first line of their
+ * address, each if known. The first line is the latest they gave with that
+ * postcode, as one given with another is an address they've left.
+ */
+export type WriteLinkFill = { name: string | null; postcode: string | null; addressFirstLine: string | null };
 
 /**
  * Where a link to write to their MP in campaign `slug` goes: the campaign's
- * page, with the name and postcode, written as postcodes are, of the supporter whose copy has `token`
+ * page, with what its form is opened with (WriteLinkFill) for the supporter
+ * whose copy has `token`, the postcode written as postcodes are,
  * after its #, which browsers never send on, so they stay out of logs. With
  * nothing after it for a token no copy has, one sent more than PAGE_DAYS
  * ago, or one whose supporter was erased. For a campaign with no page now,
@@ -49,7 +55,11 @@ export async function writeLinkPath(token: string, slug: string): Promise<string
   const campaign = await siteCampaign(slug);
   if (!campaign) return "/campaigns";
   const [found] = await query<WriteLinkFill>(
-    `SELECT c.merge_values ->> 'name' AS name, CASE WHEN p.basis = 'postcode' THEN p.given END AS postcode
+    `SELECT c.merge_values ->> 'name' AS name, CASE WHEN p.basis = 'postcode' THEN p.given END AS postcode,
+       (SELECT a.address_first_line FROM supporter_contact a
+        WHERE a.supporter_id = c.supporter_id AND a.address_first_line IS NOT NULL AND p.basis = 'postcode'
+          AND upper(replace(a.postcode, ' ', '')) = upper(replace(p.given, ' ', ''))
+        ORDER BY a.at DESC, a.address_first_line LIMIT 1) AS "addressFirstLine"
      FROM broadcast_messages c LEFT JOIN supporter_place p ON p.supporter_id = c.supporter_id
      WHERE c.link_token_hash = $1 AND c.supporter_id IS NOT NULL
        AND coalesce(c.sent_at, now()) > now() - make_interval(days => $2)`,
@@ -58,6 +68,7 @@ export async function writeLinkPath(token: string, slug: string): Promise<string
   const fill = new URLSearchParams();
   if (found?.name) fill.set("name", found.name);
   if (found?.postcode) fill.set("postcode", displayPostcode(found.postcode));
+  if (found?.addressFirstLine) fill.set("address", found.addressFirstLine);
   const after = fill.toString();
   return after ? `${campaignPath(campaign)}#${after}` : campaignPath(campaign);
 }

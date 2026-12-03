@@ -108,6 +108,7 @@ export const supportersCopy = {
       // By a number no topic lets us use.
       unusable: "Don't use",
       postcode: "Postcode",
+      addressFirstLine: "⁂ First line of address",
       city: "City",
       /** What they chose on the join form, as CiviCRM says it; "keep_informed" and "none" say nothing more. */
       intents: {

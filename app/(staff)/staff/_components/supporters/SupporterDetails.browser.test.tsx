@@ -80,6 +80,14 @@ describe("SupporterDetails", () => {
       (tr) => [...(tr as HTMLTableRowElement).cells].map((td) => td.textContent),
     );
     expect(held).toContainEqual(["1 Mar 2026", copy.detail.emails, "jane@example.com", copy.sources.luma]);
+    // The first line of her address, from the letter she wrote, as the source that has it gave it.
+    expect(held).toContainEqual([
+      "5 Oct 2026",
+      copy.detail.addressFirstLine,
+      "1 Example Street",
+      copy.sources["email-your-mp"],
+    ]);
+    expect(held.filter(([, what]) => what === copy.detail.addressFirstLine)).toHaveLength(1);
     expect(held.map(([, what, value]) => [what, value])).toEqual(
       expect.arrayContaining([
         [copy.detail.postcode, "M1 1AE"],
@@ -201,6 +209,7 @@ describe("SupporterDetails", () => {
               at: new Date("2026-10-05T09:00:00Z"),
               phone: null,
               postcode: "m11ae",
+              addressFirstLine: null,
               latitude: null,
               longitude: null,
               city: null,
@@ -210,6 +219,7 @@ describe("SupporterDetails", () => {
               at: new Date("2026-09-20T10:00:00Z"),
               phone: null,
               postcode: "M1  1AE",
+              addressFirstLine: null,
               latitude: null,
               longitude: null,
               city: null,

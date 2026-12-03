@@ -144,7 +144,7 @@ export async function submitLetter(form: LetterForm): Promise<LetterSubmitted> {
         db,
       );
       const [entry] = await query<{ id: number }>(
-        `INSERT INTO form_entries (form, name, email, address, postcode, contact_consent)
+        `INSERT INTO form_entries (form, name, email, address_first_line, postcode, contact_consent)
          VALUES ('email-your-mp', $1, $2, $3, $4, $5) RETURNING id::int AS id`,
         [form.name, form.email, form.address, form.postcode.toUpperCase(), form.consent],
         db,

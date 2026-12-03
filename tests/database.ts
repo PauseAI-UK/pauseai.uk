@@ -201,7 +201,7 @@ export async function addTestLetter(letter: {
     ],
   );
   const [entry] = await query<{ id: number }>(
-    `INSERT INTO form_entries (form, created_at, name, email, address, postcode, contact_consent)
+    `INSERT INTO form_entries (form, created_at, name, email, address_first_line, postcode, contact_consent)
      SELECT 'email-your-mp', created_at, $2, $3, '1 Example Street', $4, $5 FROM letters WHERE id = $1
      RETURNING id::int AS id`,
     [

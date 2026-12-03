@@ -1040,7 +1040,7 @@ that drives it or why nothing does.
 - `public-pages.spec.ts`: Every public route: 200, one `<h1>`, no console errors or hydration warnings, fixture text where a page shows data. One flow checks every public page's same-site links, read from the HTML the server sends. The header's Groups menu, opened on a desktop.
 - `campaigns.spec.ts`: Email your MP, end to end:
   - the postcode, the letter, the preview and the sent page, and the letter the MP gets;
-  - a broadcast's link to write to your MP (`/write/[token]/[slug]`), which opens the form with the reader's name and postcode;
+  - a broadcast's link to write to your MP (`/write/[token]/[slug]`), which opens the form with the reader's name, postcode and the first line of their address;
   - the editor's toolbar and a paste, where a link goes shown under it, and the letter as sent;
   - the draft kept through Edit, back and reload;
   - going back;

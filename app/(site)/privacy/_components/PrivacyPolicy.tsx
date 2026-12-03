@@ -61,6 +61,10 @@ export default function PrivacyPolicy() {
         into an email to a politician, or forward us one, we keep that too (legal basis: legitimate interest in running
         the campaign, and your consent if you ticked the box).
       </p>
+      <p>
+        ⁂ When we send you a link to write to your MP, it opens the form with your name, your postcode and the first
+        line of your address filled in, from what you gave us before, so you needn&apos;t type them again.
+      </p>
 
       <h2>Signing up</h2>
       <p>
@@ -76,10 +80,11 @@ export default function PrivacyPolicy() {
 
       <h2>Events and Luma</h2>
       <p>
-        Our events run on Luma. When you register for or host an event, or follow our calendar, Luma gives us your name,
-        email address, the events you registered for and, where an event asked, your phone number and postcode. While
-        you&apos;re registered for an event, we may email or text you about it. Cancelling on Luma stops that. If you
-        unsubscribe from the calendar&apos;s emails, we stop emailing you about other events.
+        ⁂ Our events run on Luma. When you register for or host an event, or follow our calendar, Luma gives us your
+        name, email address, the events you registered for and, where an event asked, your phone number, your postcode
+        and the first line of your address. While you&apos;re registered for an event, we may email or text you about
+        it. Cancelling on Luma stops that. If you unsubscribe from the calendar&apos;s emails, we stop emailing you
+        about other events.
       </p>
 
       <h2>Supporters and political opinions</h2>
