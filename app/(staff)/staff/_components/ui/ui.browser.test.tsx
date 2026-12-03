@@ -942,6 +942,30 @@ describe("ListTable", () => {
     expect(document.querySelector("th")!.textContent).toBe("Name");
   });
 
+  it("has the rows it's given at its foot, each cell under its column, the rest empty", async () => {
+    const { rerender } = await render(
+      <ListTable
+        columns={columns}
+        rows={rows}
+        rowKey={(r) => r.name}
+        foot={[
+          { key: "total", cells: { name: "Total", count: 12 } },
+          { key: "more", cells: { name: "More" } },
+        ]}
+      />,
+    );
+    const foot = [...document.querySelectorAll("tfoot tr")].map((row) =>
+      [...row.querySelectorAll("td")].map((cell) => cell.textContent),
+    );
+    expect(foot).toEqual([
+      ["Total", "12", ""],
+      ["More", "", ""],
+    ]);
+    // Without, the table has no foot.
+    await rerender(<ListTable columns={columns} rows={rows} rowKey={(r) => r.name} />);
+    expect(document.querySelector("tfoot")).toBeNull();
+  });
+
   it("with no rows, is its headings alone, or with them one row of what it's given to say", async () => {
     const { rerender } = await render(<ListTable columns={columns} rows={[]} rowKey={(r) => r.name} />);
     expect(document.querySelectorAll("td")).toHaveLength(0);

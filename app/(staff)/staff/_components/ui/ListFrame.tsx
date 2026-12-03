@@ -53,7 +53,10 @@ export function brokenOnce(label: string, after?: ReactNode) {
 /**
  * Rows as a striped table, a column each; `align="middle"` when its rows
  * hold buttons (docs/style-guide.md, "Tables"). With no rows, `none` is
- * its one row, across every column, under the headings.
+ * its one row, across every column, under the headings. `foot`, rows at
+ * its foot, in bold under a heavier line, such as the columns' totals:
+ * each gives what its cells hold by their column's key, and leaves the
+ * rest empty.
  */
 export function ListTable<Row>({
   columns,
@@ -61,12 +64,14 @@ export function ListTable<Row>({
   rowKey,
   align,
   none,
+  foot,
 }: {
   columns: ListColumn<Row>[];
   rows: Row[];
   rowKey: (row: Row) => string | number;
   align?: "top" | "middle";
   none?: ReactNode;
+  foot?: { key: string; cells: Record<string, ReactNode> }[];
 }) {
   const cellClass = (column: ListColumn<Row>) =>
     [column.short && styles.short, column.words && styles[column.words], column.end && styles.end, column.className]
@@ -102,6 +107,19 @@ export function ListTable<Row>({
           </tr>
         ))}
       </tbody>
+      {foot && (
+        <tfoot className={styles.foot}>
+          {foot.map((row) => (
+            <tr key={row.key}>
+              {columns.map((column) => (
+                <td key={column.key} className={cellClass(column)}>
+                  {row.cells[column.key]}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tfoot>
+      )}
     </Table>
   );
 }

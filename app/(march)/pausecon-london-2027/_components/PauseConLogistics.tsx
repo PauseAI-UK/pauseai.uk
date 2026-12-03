@@ -92,14 +92,14 @@ export function PauseConHowTo() {
         </h2>
         <div className={m("stack prose")}>
           <p>
-            ⁂ Fill in the form and tick the days you’d like to come to. Luma will email you a confirmation for each day
-            you ticked. For the evening panel, it comes once we’ve approved your place.
+            Fill in the form and choose the sessions you’d like to come to. Luma will email you a confirmation for each
+            one. For the evening panel, we’ll email you when we’ve approved your place.
           </p>
           <p>
-            Places at the evening panel and in our accommodation are limited. To make sure they go to committed
-            volunteers, applicants need to be <strong>18 or over</strong>, answer a few extra questions and sign up to
-            the{" "}
-            <Link className={m("text-link")} href={MARCH_PATH}>
+            Places at the evening panel and in our accommodation are limited. Applicants need to be{" "}
+            <strong>18 or over</strong>. To make sure they go to committed volunteers, applicants need to answer a few
+            extra questions and sign up to the{" "}
+            <Link className={m("text-link")} href={MARCH_PATH} target="_blank">
               PauseAI march on Saturday 10 April 2027
             </Link>
             .

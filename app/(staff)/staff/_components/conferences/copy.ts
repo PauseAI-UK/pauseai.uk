@@ -17,7 +17,7 @@ export const conferencesCopy = {
     made: (events: number, nights: number) =>
       `${count(events, "event", "events")} · ${nights > 0 ? count(nights, "night of accommodation", "nights of accommodation") : "no accommodation"}`,
   },
-  // A conference's page (/staff/conferences/<slug>): its nights, and its events with how many are going to each.
+  // A conference's page (/staff/conferences/<slug>): its nights, its events, and its sign-ups.
   conference: {
     // The button at its top right, to its form.
     edit: "Edit",
@@ -33,24 +33,23 @@ export const conferencesCopy = {
     // none. Its columns, between the name and a column for each event: whether they asked for a bed and where that
     // stands, the nights they chose, and when they signed up.
     signups: {
-      title: "⁂ Sign-ups",
-      none: "⁂ Nobody has signed up yet.",
-      bed: "⁂ Bed",
-      nights: "⁂ Nights",
-      at: "⁂ Signed up",
+      title: "Sign-ups",
+      none: "Nobody has signed up yet.",
+      bed: "Bed",
+      nights: "Nights",
+      at: "Signed up",
       // Where a request for a bed stands.
-      beds: { waiting: "⁂ Waiting", approved: "⁂ Approved", declined: "⁂ Declined" },
+      beds: { waiting: "Waiting", approved: "Approved", declined: "Declined" },
       // In the nights' column, for someone whose bed is approved and who hasn't sent their nights.
-      nightsNotSent: "⁂ Not sent yet",
+      nightsNotSent: "Not sent yet",
       // For an event they ticked that Luma didn't take them for.
-      notOnLuma: "⁂ Not on Luma",
+      notOnLuma: "Not on Luma",
     },
   },
-  // The card of a supporter's sign-ups to conferences, on their page: its title, and its first column's heading.
-  // The rest are the conference's own sign-ups' (conference.signups).
+  // The card of a supporter's sign-ups to conferences, on their page: its title. Its tables' headings are the
+  // conference's own sign-ups' (conference.signups).
   supporter: {
-    title: "⁂ Conferences",
-    conference: "⁂ Conference",
+    title: "Conferences",
   },
   // A conference's form, adding one or editing one. The new one's title is the conferences page's button to it, too.
   conferenceForm: {

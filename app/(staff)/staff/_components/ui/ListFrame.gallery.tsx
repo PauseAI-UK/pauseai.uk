@@ -48,6 +48,21 @@ export const listFrameGallery: Example[] = [
         ),
       },
       {
+        label: "With a row at its foot, a column's total",
+        render: () => (
+          <StaffPage as="div">
+            <ListTable
+              columns={exampleColumns}
+              rows={exampleRows}
+              rowKey={nameOf}
+              foot={[
+                { key: "total", cells: { name: "Total", count: exampleRows.reduce((sum, r) => sum + r.count, 0) } },
+              ]}
+            />
+          </StaffPage>
+        ),
+      },
+      {
         label:
           "In a box too narrow for it: the columns of words keep room for a few, the date stays on one line, and the table scrolls sideways",
         render: () => (

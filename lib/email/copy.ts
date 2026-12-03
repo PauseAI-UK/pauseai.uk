@@ -72,7 +72,7 @@ export const emailCopy = {
       broadcast: "Broadcast",
       "preferences-link": "Contact preferences link",
       "bulk-notice": "Notice about bulk emails",
-      "conference-notice": "⁂ Notice about a conference sign-up",
+      "conference-notice": "Notice about a conference sign-up",
       "broadcast-answer": "Answer to a reply to a broadcast",
       "mailing-answer": "Answer to a reply to a mailing",
     } satisfies Record<Purpose, string>,

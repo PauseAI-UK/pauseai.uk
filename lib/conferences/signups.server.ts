@@ -171,15 +171,15 @@ function eventStatuses(row: Pick<SignupRow, "luma" | "asked">): Record<string, S
 }
 
 /**
- * Conference `id`'s sign-ups, newest first. Each one's registrations on
- * Luma are those of its supporter's Luma users, so someone who registered
- * on Luma themselves is found too. Of two of theirs for one event, such as
- * a supporter with two addresses, one that's going is the one said.
+ * Where a sign-up stands, as two columns of a query whose `s` is the
+ * sign-up, `f` its form entry and `k` its supporter's link: `luma`, its
+ * supporter's registrations on Luma for its conference's events, those of
+ * all their Luma users, so someone who registered on Luma themselves is
+ * found too, and of two for one event, such as a supporter with two
+ * addresses, one that's going last, to be the one said; and `asked`, what
+ * the form asked of Luma.
  */
-export async function listSignups(id: number): Promise<ConferenceSignup[]> {
-  const rows = await query<SignupRow>(
-    `SELECT s.id::int AS id, k.supporter_id::int AS supporter, f.name, f.created_at AS at, s.bed,
-       (SELECT array_agg(night::text ORDER BY night) FROM unnest(s.nights) AS night) AS nights,
+const STANDING = `
        (SELECT coalesce(json_agg(json_build_object('event', g.event_id, 'status', g.approval_status)
             ORDER BY g.approval_status = 'approved', g.id), '[]')
           FROM supporter_links u JOIN luma_guests g ON g.user_id = u.luma_user_id
@@ -187,7 +187,13 @@ export async function listSignups(id: number): Promise<ConferenceSignup[]> {
          WHERE u.supporter_id = k.supporter_id AND g.removed_at IS NULL) AS luma,
        (SELECT coalesce(json_agg(json_build_object('event', l.event_id, 'added', l.status = 'added',
             'requireApproval', e.require_approval)), '[]')
-          FROM form_entry_luma l JOIN luma_events e ON e.id = l.event_id WHERE l.entry_id = f.id) AS asked
+          FROM form_entry_luma l JOIN luma_events e ON e.id = l.event_id WHERE l.entry_id = f.id) AS asked`;
+
+/** Conference `id`'s sign-ups, newest first, each with where it stands for the conference's events (STANDING). */
+export async function listSignups(id: number): Promise<ConferenceSignup[]> {
+  const rows = await query<SignupRow>(
+    `SELECT s.id::int AS id, k.supporter_id::int AS supporter, f.name, f.created_at AS at, s.bed,
+       (SELECT array_agg(night::text ORDER BY night) FROM unnest(s.nights) AS night) AS nights,${STANDING}
      FROM conference_signups s
      JOIN form_entries f ON f.id = s.entry_id
      JOIN supporter_links k ON k.form_entry_id = f.id
@@ -203,12 +209,29 @@ export async function signupsToShow(id: number, people: boolean): Promise<Confer
   return people ? listSignups(id) : null;
 }
 
-/** Supporter `id`'s sign-ups to conferences, newest first. */
+/** A supporter's sign-up as the query gives it: its conference's events' starts as text, and where it stands as a sign-up's row has it. */
+type SupporterSignupRow = Omit<SupporterSignup, "events" | "conference"> &
+  Pick<SignupRow, "luma" | "asked"> & {
+    conference: Omit<SupporterSignup["conference"], "events"> & {
+      events: (Omit<SupporterSignup["conference"]["events"][number], "startAt"> & { startAt: string })[];
+    };
+  };
+
+/**
+ * Supporter `id`'s sign-ups to conferences, newest first: each with its
+ * conference's events still on Luma, soonest first, and where the supporter
+ * stands for them (STANDING).
+ */
 export async function signupsOf(id: number): Promise<SupporterSignup[]> {
-  return query<SupporterSignup>(
-    `SELECT json_build_object('slug', c.slug, 'name', c.name) AS conference, f.created_at AS at, s.bed,
+  const rows = await query<SupporterSignupRow>(
+    `SELECT json_build_object('slug', c.slug, 'name', c.name, 'events',
+         (SELECT coalesce(json_agg(json_build_object('id', e.id, 'name', e.name, 'url', 'https://luma.com/' || e.url,
+             'startAt', e.start_at) ORDER BY e.start_at, e.id), '[]')
+            FROM conference_events ce JOIN luma_events e ON e.id = ce.luma_event_id
+           WHERE ce.conference_id = c.id AND e.removed_at IS NULL)) AS conference,
+       f.created_at AS at, s.bed,
        (SELECT array_agg(night::text ORDER BY night) FROM unnest(s.nights) AS night) AS nights,
-       s.hotel_confirmed_at AS "hotelConfirmedAt"
+       s.hotel_confirmed_at AS "hotelConfirmedAt",${STANDING}
      FROM supporter_links k
      JOIN conference_signups s ON s.entry_id = k.form_entry_id
      JOIN form_entries f ON f.id = s.entry_id
@@ -217,4 +240,12 @@ export async function signupsOf(id: number): Promise<SupporterSignup[]> {
      ORDER BY f.created_at DESC, s.id DESC`,
     [id],
   );
+  return rows.map(({ luma, asked, conference, ...row }) => ({
+    ...row,
+    conference: {
+      ...conference,
+      events: conference.events.map((event) => ({ ...event, startAt: new Date(event.startAt) })),
+    },
+    events: eventStatuses({ luma, asked }),
+  }));
 }

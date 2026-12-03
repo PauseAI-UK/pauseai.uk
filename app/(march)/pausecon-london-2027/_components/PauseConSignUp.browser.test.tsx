@@ -52,6 +52,9 @@ describe("PauseConSignUp", () => {
     await send();
     await expect.element(page.getByRole("heading", { name: copy.done.title })).toBeVisible();
     expect(page.getByRole("button", { name: copy.submit }).query()).toBeNull();
+    // The page's heading, which asks them to sign up, has gone, and when sign-ups close with it.
+    expect(page.getByRole("heading", { name: copy.title }).query()).toBeNull();
+    expect(page.getByText(copy.closes).query()).toBeNull();
     // A row for each event, with what became of it at its end, under its date.
     const lines = page.getByRole("listitem").all();
     expect(lines.map((line) => line.element().textContent)).toEqual([
@@ -112,6 +115,7 @@ describe("PauseConSignUp", () => {
     await page_({ ok: false, reason: "already" });
     await send();
     await expect.element(page.getByRole("heading", { name: copy.already.title })).toBeVisible();
+    await expect.element(page.getByRole("heading", { name: copy.title })).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: copy.already.email }))
       .toHaveAttribute("href", `mailto:${copy.already.email}`);

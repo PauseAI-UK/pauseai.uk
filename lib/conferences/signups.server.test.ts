@@ -11,7 +11,7 @@ import { notifications } from "@/tests/notifications";
 import { createConference } from "./records.server";
 import { conferenceEmailsCopy, conferenceProblems } from "./sent-copy";
 import { conferenceForSignup, listSignups, signUp, signupsOf, signupsToShow } from "./signups.server";
-import type { NewSignup, SignupConference } from "./signups";
+import { signupEventLinks, type NewSignup, type SignupConference } from "./signups";
 
 const ADD = "https://public-api.luma.com/v1/events/guests/add";
 const FORM = "pausecon-london-2027";
@@ -158,7 +158,7 @@ describeWithDatabase("signing up for a conference", () => {
         }),
       }),
     ]);
-    expect(sent[0].TextBody).toContain("a bed and a place at The evt-panel");
+    expect(sent[0].TextBody).toContain("accommodation and a place at The evt-panel");
     expect(await query("SELECT purpose, address FROM email_sends")).toEqual([
       { purpose: "conference-notice", address: "jane.smith@example.com" },
     ]);
@@ -300,14 +300,36 @@ describeWithDatabase("signing up for a conference", () => {
     });
     expect(Object.keys(janes.events)).toHaveLength(3);
 
+    // On her own page: the conference's events still on Luma, soonest first, and where she stands for each.
+    const column = (id: string, startAt: string) => ({
+      id,
+      name: `The ${id}`,
+      url: `https://luma.com/page-${id}`,
+      startAt: new Date(startAt),
+    });
     expect(await signupsOf(janes.supporter)).toEqual([
       {
-        conference: { slug: "pausecon", name: "PauseCon" },
+        conference: {
+          slug: "pausecon",
+          name: "PauseCon",
+          events: [
+            column("evt-saturday", "2027-02-27T10:00:00Z"),
+            column("evt-panel", "2027-02-28T18:30:00Z"),
+            column("evt-lobby", "2027-03-02T11:00:00Z"),
+          ],
+        },
         at: expect.any(Date),
+        events: janes.events,
         bed: "approved",
         nights: ["2027-02-26", "2027-02-27"],
         hotelConfirmedAt: null,
       },
+    ]);
+    // Those events' pages on Luma are how her activity names them, for her page to list each once.
+    expect(signupEventLinks(await signupsOf(janes.supporter))).toEqual([
+      "https://luma.com/page-evt-saturday",
+      "https://luma.com/page-evt-panel",
+      "https://luma.com/page-evt-lobby",
     ]);
     expect(await signupsOf(0)).toEqual([]);
   });

@@ -14,8 +14,8 @@ import styles from "./pausecon.module.css";
 /**
  * PauseCon London 2027's sign-up page: a link back to the conference's
  * page, for more about it, over the form, a card for each of its parts. Once the form is sent, what
- * became of each day takes its place, or that the email has signed up
- * already. Not `open`, before staff have set the conference up, it says
+ * became of each day takes its place, and the page's heading goes; or that the email has signed up
+ * already, under the heading still. Not `open`, before staff have set the conference up, it says
  * only that. `signUp` sends the form: the site's own route unless a test
  * or the gallery gives one.
  */
@@ -30,6 +30,8 @@ export default function PauseConSignUp({
 }) {
   const [after, setAfter] = useState<PauseConSignedUp | "already">();
   const card = useRef<HTMLDivElement>(null);
+  // Once they've signed up, the page's heading, which asks them to, goes: the thanks is the heading then.
+  const signedUp = typeof after === "object";
 
   // The button pressed has gone with the form, so the window jumps to what took its place, at its top under the
   // header, as a new page would open: a glide up the length of the form is a distraction, and stalls as the page
@@ -49,10 +51,14 @@ export default function PauseConSignUp({
               {copy.back}
             </Link>
           </p>
-          <h1 className={m("heading")}>{copy.title}</h1>
-          <p className={m("prose")}>
-            {copy.when} {copy.closes}
-          </p>
+          {!signedUp && (
+            <>
+              <h1 className={m("heading")}>{copy.title}</h1>
+              <p className={m("prose")}>
+                {copy.when} {copy.closes}
+              </p>
+            </>
+          )}
         </div>
 
         <div ref={card} className={styles.card} tabIndex={-1}>

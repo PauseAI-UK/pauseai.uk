@@ -44,6 +44,16 @@
   white-space: nowrap;
 }
 
+/* Rows at a table's foot, such as its columns' totals: bold, under a
+   heavier line that sets them off from the rows they add up. */
+.foot td {
+  font-weight: 600;
+}
+
+.foot tr:first-child td {
+  border-top: 1px solid var(--border-strong);
+}
+
 /* A heading that breaks once: its words after the first, and its sort's
    arrow, on one line. */
 .together {

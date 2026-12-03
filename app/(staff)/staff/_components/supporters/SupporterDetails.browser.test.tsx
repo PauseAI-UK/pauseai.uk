@@ -34,6 +34,27 @@ describe("SupporterDetails", () => {
     ]);
   });
 
+  it("leaves a conference's events to the card of their sign-ups, but for one they host", async () => {
+    const [registered] = exampleSupporterDetails.activity.filter((a) => a.kind === "luma-registered");
+    const at = new Date("2027-02-27T10:00:00Z");
+    const activity: typeof exampleSupporterDetails.activity = [
+      { ...registered, title: "The march", href: "https://luma.com/march", eventAt: new Date("2027-04-10T12:00:00Z") },
+      { ...registered, title: "PauseCon: Saturday", href: "https://luma.com/saturday", eventAt: at },
+      { ...registered, kind: "luma-hosted", title: "PauseCon: panel", href: "https://luma.com/panel", eventAt: at },
+      { ...registered, title: "No link", href: null, eventAt: new Date("2026-01-01T12:00:00Z") },
+    ];
+    await render(
+      <SupporterDetails
+        supporter={{ ...exampleSupporterDetails, activity }}
+        signupEvents={["https://luma.com/saturday", "https://luma.com/panel"]}
+      />,
+    );
+    const events = page.getByRole("region", { name: supportersCopy.supporters.detail.eventsTitle, exact: false });
+    expect(
+      [...events.element().querySelectorAll("tbody tr")].map((tr) => (tr as HTMLTableRowElement).cells[2].textContent),
+    ).toEqual(["The march", "PauseCon: panel", "No link"]);
+  });
+
   it("shows the band, whether we can contact them, their events and letters, then the history and all we hold", async () => {
     const copy = supportersCopy.supporters;
     const first = await render(<SupporterDetails supporter={exampleSupporterDetails} />);

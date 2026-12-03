@@ -75,14 +75,29 @@ export type ConferenceSignup = {
   nights: string[] | null;
 };
 
+/** One of a conference's events as a column of sign-ups: headed by when it starts, and named on hover. */
+export type SignupColumn = Pick<SignupEvent, "id" | "name" | "startAt">;
+
 /** A supporter's sign-up to a conference, on their page. */
 export type SupporterSignup = {
-  conference: { slug: string; name: string };
+  /** The conference, with its events, soonest first, each with its page on Luma. */
+  conference: { slug: string; name: string; events: (SignupColumn & Pick<SignupEvent, "url">)[] };
   at: Date;
+  /** Where they stand for each of its events they ticked or are registered for, by the event's ID. */
+  events: Record<string, SignupEventStatus>;
   bed: BedState | null;
   nights: string[] | null;
   hotelConfirmedAt: Date | null;
 };
+
+/**
+ * The pages on Luma of the events a supporter's sign-ups say where they
+ * stand for, which is how their activity names an event, so their page
+ * lists each event once.
+ */
+export function signupEventLinks(signups: SupporterSignup[]): string[] {
+  return signups.flatMap(({ conference }) => conference.events.map((event) => event.url));
+}
 
 /** What became of an event the form asked Luma to add them to: `added` is Luma's taking them. */
 export function dayStatus(added: boolean, requireApproval: boolean): SignupDayStatus {

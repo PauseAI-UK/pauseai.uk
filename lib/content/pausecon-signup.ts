@@ -12,13 +12,13 @@ export const pauseConSignupCopy = {
   page: {
     title: "PauseCon London 2027",
     description:
-      "⁂ Five events over four days of training, talks and a headline evening panel in London, from 27 February to 2 March 2027, ending in a mass lobby of Parliament.",
+      "Five events over four days of training, talks and a headline evening panel in London, from 27 February to 2 March 2027, ending in a mass lobby of Parliament.",
   },
   // The form's page: the same.
   meta: {
     title: "Sign up for PauseCon London 2027",
     description:
-      "⁂ Sign up for PauseCon London 2027, in London from 27 February to 2 March 2027. Sign-ups close on Friday 12 February 2027.",
+      "Sign up for PauseCon London 2027, in London from 27 February to 2 March 2027. Sign-ups close on Friday 12 February 2027.",
   },
   title: "Sign up for PauseCon London 2027",
   // Above the title: the way back to the conference's page, for someone who wants to know more before signing up.
@@ -27,7 +27,7 @@ export const pauseConSignupCopy = {
   when: "London, 27 February to 2 March 2027.",
   closes: "Sign-ups close on Friday 12 February 2027.",
   // What the page says in the form's place before staff have set the conference up.
-  notOpen: "⁂ Sign-ups for PauseCon London 2027 aren't open yet. Please come back soon.",
+  notOpen: "Sign-ups for PauseCon London 2027 aren't open yet. Please come back soon.",
 
   events: {
     title: "Events",
@@ -78,7 +78,7 @@ export const pauseConSignupCopy = {
     name: "Full name",
     email: "Email",
     emailHint:
-      "We'll register you on Luma with this email for each day you've ticked. If you don't have a Luma account yet, one will be created for you.",
+      "We'll register you on Luma with this email for each day you've chosen. If you don't have a Luma account yet, one will be created for you.",
     phone: "Mobile number",
     // The march form's words for its number, as a sentence, as this form's other hints are.
     phoneHint: `${marchSignupCopy.form.phoneHint}.`,
@@ -134,13 +134,13 @@ export const pauseConSignupCopy = {
 
   consent: marchSignupCopy.form.consent,
   submit: "Sign up for PauseCon",
-  submitting: "⁂ Signing up…",
+  submitting: "Signing up…",
   privacy: marchSignupCopy.form.privacy,
   privacyLink: marchSignupCopy.form.privacyLink,
 
   // What's wrong, under the field it's about.
   errors: {
-    days: "⁂ Please tick at least one day.",
+    days: "Please choose at least one day.",
     bed: "Please say whether you need accommodation.",
     name: {
       missing: marchSignupCopy.errors.missing("full name"),
@@ -148,7 +148,7 @@ export const pauseConSignupCopy = {
     },
     email: { missing: marchSignupCopy.errors.emailMissing, invalid: marchSignupCopy.errors.emailInvalid },
     phone: { missing: marchSignupCopy.errors.missing("mobile number"), invalid: marchSignupCopy.errors.phoneInvalid },
-    uk: "⁂ Please say whether you live in the UK.",
+    uk: "Please say whether you live in the UK.",
     postcode: {
       missing: marchSignupCopy.errors.missing("postcode"),
       check: "Please enter a UK postcode.",
@@ -160,7 +160,7 @@ export const pauseConSignupCopy = {
     access: "Please make this shorter.",
     conduct: "Please tick the box to agree to the code of conduct.",
     adult: "Please say whether you're 18 or over.",
-    answer: { missing: "Please answer this question.", long: "⁂ Please make this shorter." },
+    answer: { missing: "Please answer this question.", long: "Please make this shorter." },
     march: "Please tick the box to confirm you've signed up to the march.",
     // Above the button: something to fix further up, or the form couldn't be sent at all.
     fix: "Please check the answers marked above.",
@@ -177,30 +177,30 @@ export const pauseConSignupCopy = {
       "not-registered": "Not registered",
     },
     // Beside an event that didn't register: the link to its page on Luma.
-    onLuma: "⁂ Register on Luma",
+    onLuma: "Register on Luma",
     // Under the events: a note for each thing that became of any of them, said once.
     day: {
       registered: "Luma has emailed you a confirmation for each event you're registered for.",
       pending:
-        "⁂ Where places are limited, we look at every request ourselves. We'll email you as soon as we've decided.",
+        "Where places are limited, we look at every request ourselves. We'll email you as soon as we've decided.",
       "not-registered":
-        "⁂ We couldn't register you for every event. Use the link beside any we missed to register on Luma yourself.",
+        "We couldn't register you for every event. Use the link beside any we missed to register on Luma yourself.",
     },
     // To someone who asked for accommodation.
-    bed: "We have your request for accommodation. If we can offer you a place, we'll email you a second form for the details.",
+    bed: "We have your request for accommodation. If we can offer you a place, in a week or so we'll email you a second form for the details.",
     // Under it: a donation, which changes nothing about their place, and the link to give one.
     donation:
       "If we provide your accommodation, we suggest a donation of £100 per person. Any amount helps, and it won't affect your place.",
     donate: "Donate",
     // To anyone waiting for a decision: that an email says so too.
-    emailed: "⁂ We've emailed you to say we have your request.",
+    emailed: "We've emailed you to say we have your request.",
     back: "Back to PauseCon London 2027",
   },
 
   // In the form's place, to someone who has signed up already with the email they gave.
   already: {
-    title: "⁂ You've already signed up",
-    body: "⁂ Someone has already signed up for PauseCon London 2027 with this email address. To change anything about your sign-up, email",
+    title: "You've already signed up",
+    body: "Someone has already signed up for PauseCon London 2027 with this email address. To change anything about your sign-up, email",
     email: site.contactEmail,
   },
 };

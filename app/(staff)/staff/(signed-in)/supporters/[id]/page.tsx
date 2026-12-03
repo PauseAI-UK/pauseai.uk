@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { found } from "@/lib/found";
 import { now } from "@/lib/now";
 import { broadcastsToSupporter } from "@/lib/broadcasts/supporter-pages.server";
+import { signupEventLinks } from "@/lib/conferences/signups";
 import { signupsOf } from "@/lib/conferences/signups.server";
 import { notesOn } from "@/lib/notes/records.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
@@ -55,6 +56,7 @@ export default async function SupporterPage({ params }: Params) {
         supporter={supporter}
         erase={<EraseLink supporterId={supporter.summary.id} />}
         signups={<SupporterSignups signups={signups} />}
+        signupEvents={signupEventLinks(signups)}
         oneOffs={<OneOffTable threads={oneOffs} />}
         messages={<SupporterBroadcasts broadcasts={broadcasts} />}
         sentAndNoted={{ broadcasts: broadcasts.length, notes: notes.length }}

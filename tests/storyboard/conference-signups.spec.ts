@@ -268,7 +268,7 @@ test("A request is received", { tag: "@phone" }, async ({ page, flowDatabase }) 
   await signUp(page, { name: "Jane Smith", email: jane, days: ["panel"], bed: true });
   const email = newestEmailTo(jane)!;
   expect(email.Subject).toBe(conferenceEmailsCopy.requestReceived.subject("PauseCon London 2027"));
-  expect(email.TextBody).toContain(`a bed and a place at ${PAUSECON.panel.name}`);
+  expect(email.TextBody).toContain(`accommodation and a place at ${PAUSECON.panel.name}`);
   await emailFrame(page, email, "The email Jane gets");
 });
 

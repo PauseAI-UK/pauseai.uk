@@ -23,7 +23,7 @@ const TONES = Object.fromEntries(STATUSES.map(({ status, tone }) => [status, ton
 
 /**
  * What the form's page shows once a sign-up is taken, in the form's place:
- * a large tick over the thanks, as the first thing the eye lands on, then
+ * a large tick beside the thanks, as the first thing the eye lands on, then
  * the events they chose, set out as the form's timetable is, each with what
  * became of it in a tag at its end, and a link to Luma's page for one Luma
  * didn't take. Under them, a note for each thing that happened, said once

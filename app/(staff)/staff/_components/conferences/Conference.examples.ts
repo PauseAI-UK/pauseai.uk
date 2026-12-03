@@ -119,15 +119,40 @@ export const exampleSignups: ConferenceSignup[] = [
 /** One supporter's sign-ups, newest first: a bed approved with nights sent, and an earlier conference with no bed asked for. */
 export const exampleSupporterSignups: SupporterSignup[] = [
   {
-    conference: { slug: "pausecon-2027", name: "PauseCon 2027" },
+    conference: {
+      slug: "pausecon-2027",
+      name: "PauseCon 2027",
+      events: exampleConferenceEvents.map(({ id, name, startAt }) => ({
+        id,
+        name,
+        startAt,
+        url: `https://luma.com/${id}`,
+      })),
+    },
     at: new Date("2027-01-02T19:02:00.000Z"),
+    events: {
+      "evt-saturday": { from: "luma", status: "approved" },
+      "evt-panel": { from: "form", status: "pending" },
+    },
     bed: "approved",
     nights: ["2027-02-26", "2027-02-27"],
     hotelConfirmedAt: null,
   },
   {
-    conference: { slug: "pausecon-2026", name: "PauseCon 2026" },
+    conference: {
+      slug: "pausecon-2026",
+      name: "PauseCon 2026",
+      events: [
+        {
+          id: "evt-2026",
+          name: "PauseCon 2026",
+          startAt: new Date("2026-09-12T10:00:00.000Z"),
+          url: "https://luma.com/evt-2026",
+        },
+      ],
+    },
     at: new Date("2026-08-03T10:00:00.000Z"),
+    events: { "evt-2026": { from: "luma", status: "approved" } },
     bed: null,
     nights: null,
     hotelConfirmedAt: null,

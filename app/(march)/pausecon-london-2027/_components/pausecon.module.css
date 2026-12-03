@@ -516,17 +516,18 @@
   color: var(--text-secondary);
 }
 
-/* After sending: a large tick in the march's orange over the thanks, in the
-   headings' face, so the eye lands there first. The tick is drawn: two
-   sides of a box, turned. */
+/* After sending: a tick in the march's orange, then the thanks beside it in
+   the headings' face, so the eye lands there first; the tick's middle is
+   level with the middle of the words, however many lines they run to. The
+   tick is drawn: two sides of a box, turned. */
 .doneHead {
   display: flex;
-  flex-direction: column;
   gap: 16px;
-  align-items: flex-start;
+  align-items: center;
 }
 .doneTick {
   position: relative;
+  flex: none;
   width: 56px;
   height: 56px;
   border-radius: 50%;
