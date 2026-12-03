@@ -142,7 +142,7 @@ export const pauseConSignupCopy = {
     answer: { missing: "Please answer this question.", long: "⁂ Please make this shorter." },
     march: "Please tick the box to confirm you've signed up to the march.",
     // Above the button: something to fix further up, or the form couldn't be sent at all.
-    fix: "⁂ Please check the answers marked above.",
+    fix: "Please check the answers marked above.",
     failed: "⁂ Sorry, your sign-up didn't go through. Please try again.",
   },
 
