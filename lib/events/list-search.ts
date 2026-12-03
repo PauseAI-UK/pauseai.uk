@@ -20,8 +20,6 @@ export const EVENTS_LIST = defineStaffList({
     /** Staff emails, or NO_OWNER. */
     owner: "many",
     tag: "many",
-    /** Cities, local groups' tags, or ONLINE. */
-    place: "many",
     /** EVENT_MARKS: "removed" for only those taken off Luma, which are left out otherwise. */
     mark: "many",
     /** Those held in the last so many days. */
@@ -34,7 +32,7 @@ export const EVENTS_LIST = defineStaffList({
     /** The saved filter loaded, by ID. */
     saved: "one",
   },
-  choosing: ["q", "owner", "tag", "place", "mark", "held"],
+  choosing: ["q", "owner", "tag", "mark", "held"],
   kept: ["when", "group"],
 });
 
@@ -53,7 +51,6 @@ export function eventsSearch(params: Partial<Record<string, ParamValue>>): Event
   const tab = search.when === "past" ? "past" : "future";
   const [owners, notOwners] = anyAndNone(search.owner, (values) => values);
   const [tags, notTags] = anyAndNone(search.tag, (values) => values);
-  const [places, notPlaces] = anyAndNone(search.place, (values) => values);
   // Taken off Luma is a mark only to choose: it finds those the list leaves out otherwise.
   const [marks, notMarks] = anyAndNone(search.mark, (values) => among(values, EVENT_MARKS));
   const onLuma = (chosen?: EventMark[]) => chosen?.filter((mark) => mark !== "removed");
@@ -63,14 +60,12 @@ export function eventsSearch(params: Partial<Record<string, ParamValue>>): Event
     search: search.q.trim() || undefined,
     owner: owners,
     tag: tags,
-    place: places,
     mark: shown?.length ? (shown as Exclude<EventMark, "removed">[]) : undefined,
     removed: Boolean(marks?.includes("removed")),
     heldDays: listWindow(search.held),
     not: notOf({
       owner: notOwners,
       tag: notTags,
-      place: notPlaces,
       mark: onLuma(notMarks) as Exclude<EventMark, "removed">[] | undefined,
     }),
     group,

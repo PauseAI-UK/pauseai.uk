@@ -18,12 +18,12 @@ export type PauseConDay = keyof typeof PAUSECON;
 export function addPauseConEvents(database: string) {
   const rows = Object.entries(PAUSECON).map(
     ([day, event]) =>
-      `('${event.id}', '${event.name}', '${event.id.slice(4)}', '${event.at}', 'manage', 'London', 'offline',
+      `('${event.id}', '${event.name}', '${event.id.slice(4)}', '${event.at}', 'manage', '{"address": "Friends House", "city": "London"}', 'offline',
         ARRAY['London'], 'private', ${day === "panel"})`,
   );
   runSql(
     database,
-    `INSERT INTO luma_events (id, name, url, start_at, access, city, location_type, tags, visibility, require_approval)
+    `INSERT INTO luma_events (id, name, url, start_at, access, location, location_type, tags, visibility, require_approval)
      VALUES ${rows.join(", ")}`,
   );
 }

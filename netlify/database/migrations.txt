@@ -182,3 +182,4 @@
 0183_conferences.sql
 0184_supporter_place_tie_break.sql
 0185_conference_signups.sql
+0186_event_locations.sql

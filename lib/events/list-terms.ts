@@ -14,10 +14,10 @@ export type EventTab = (typeof EVENT_TABS)[number];
  * gives: by default, those to come soonest first, those past latest first.
  */
 export const EVENT_SORTS: Record<EventTab, SortColumns<EventSort>> = {
-  future: { start: "asc", name: "asc", place: "asc", going: "desc", owner: "asc", doc: "asc" },
-  past: { start: "desc", name: "asc", place: "asc", going: "desc", owner: "asc", doc: "asc" },
+  future: { start: "asc", name: "asc", venue: "asc", going: "desc", owner: "asc", doc: "asc" },
+  past: { start: "desc", name: "asc", venue: "asc", going: "desc", owner: "asc", doc: "asc" },
 };
-export type EventSort = "start" | "name" | "place" | "going" | "owner" | "doc";
+export type EventSort = "start" | "name" | "venue" | "going" | "owner" | "doc";
 
 /** How the list can show what it finds in lists, rather than a table: by owner and by tag. */
 export const EVENT_GROUPINGS = ["owner", "tag"] as const;
@@ -25,31 +25,28 @@ export type EventGrouping = (typeof EVENT_GROUPINGS)[number];
 
 /** The Owner filter's choice for events with no owner. */
 export const NO_OWNER = "none";
-/** The Place filter's choice for events online, which have no city. */
-export const ONLINE = "online";
 
 /**
  * The marks the On Luma filter finds, in its order: seen only by
- * invitation or by members, its guests needing approval, and, last, taken
- * off Luma, as they're beside an event's name (EventMarks).
+ * invitation or by members, its guests needing approval, where it is shown
+ * only to those registered, and, last, taken off Luma, as they're beside
+ * an event's name (EventMarks).
  */
-export const EVENT_MARKS = ["private", "members-only", "approval", "removed"] as const;
+export const EVENT_MARKS = ["private", "members-only", "approval", "guests-only", "removed"] as const;
 export type EventMark = (typeof EVENT_MARKS)[number];
 
 /** The filters of the events list that repeat, which can leave out as well as find. */
-export type NegatableEventFilter = "owner" | "tag" | "place" | "mark";
+export type NegatableEventFilter = "owner" | "tag" | "mark";
 
 /** Which events the list shows. A filter that repeats finds those with any of its values. */
 export type EventFilter = {
   tab: EventTab;
-  /** Over the event's name, its hosts' names and emails, and its owner's email. */
+  /** Over the event's name, its venue and city, its hosts' names and emails, and its owner's email. */
   search?: string;
   /** Staff emails, or NO_OWNER. */
   owner?: string[];
   /** Luma tags. */
   tag?: string[];
-  /** Cities, local groups' tags, or ONLINE. */
-  place?: string[];
   /** Those with any of these marks but taken off Luma, which is `removed`. */
   mark?: Exclude<EventMark, "removed">[];
   /** Only those taken off Luma, or, by default, only those still on it. */

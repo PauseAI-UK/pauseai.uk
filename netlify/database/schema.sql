@@ -294,7 +294,6 @@ CREATE TABLE public.luma_events (
     url text NOT NULL,
     start_at timestamp with time zone NOT NULL,
     access text NOT NULL,
-    city text,
     latitude double precision,
     longitude double precision,
     first_seen_at timestamp with time zone DEFAULT now() NOT NULL,
@@ -307,14 +306,19 @@ CREATE TABLE public.luma_events (
     hosts_synced_at timestamp with time zone,
     hosts_error text,
     location_type text,
-    region text,
     tags_checked_at timestamp with time zone,
     guests_failure jsonb,
     hosts_failure jsonb,
     visibility text DEFAULT 'public'::text NOT NULL,
     require_approval boolean DEFAULT false NOT NULL,
+    location jsonb,
+    location_visibility text DEFAULT 'public'::text NOT NULL,
+    city text GENERATED ALWAYS AS ((location ->> 'city'::text)) STORED,
+    region text GENERATED ALWAYS AS ((location ->> 'region'::text)) STORED,
     CONSTRAINT luma_events_access_check CHECK ((access = ANY (ARRAY['manage'::text, 'view'::text]))),
     CONSTRAINT luma_events_check CHECK (((latitude IS NULL) = (longitude IS NULL))),
+    CONSTRAINT luma_events_location_check CHECK ((jsonb_typeof(location) = 'object'::text)),
+    CONSTRAINT luma_events_location_visibility_check CHECK ((location_visibility = ANY (ARRAY['public'::text, 'guests-only'::text]))),
     CONSTRAINT luma_events_visibility_check CHECK ((visibility = ANY (ARRAY['public'::text, 'members-only'::text, 'private'::text])))
 );
 
@@ -707,7 +711,7 @@ CREATE VIEW public.supporter_contact_luma AS
     g.postcode,
     e.latitude,
     e.longitude,
-    e.city
+    (e.location ->> 'city'::text) AS city
    FROM (public.luma_guests g
      JOIN public.luma_events e ON ((e.id = g.event_id)));
 
@@ -855,14 +859,14 @@ CREATE VIEW public.supporter_place AS
             g.registered_at,
             e.latitude,
             e.longitude,
-            COALESCE(n.place, e.city) AS "coalesce",
+            COALESCE(n.place, (e.location ->> 'city'::text)) AS "coalesce",
             n.country,
             'event'::text AS text,
             e.name
            FROM (((public.luma_guests g
              JOIN public.supporter_links k ON ((k.luma_user_id = g.user_id)))
              JOIN public.luma_events e ON ((e.id = g.event_id)))
-             LEFT JOIN public.named_places n ON ((n.name = lower(TRIM(BOTH FROM e.city)))))
+             LEFT JOIN public.named_places n ON ((n.name = lower(TRIM(BOTH FROM (e.location ->> 'city'::text))))))
           WHERE ((e.latitude IS NOT NULL) AND (g.approval_status <> 'declined'::text) AND (NOT (e.tags && ARRAY['Big events'::text, 'Online'::text])))
         UNION ALL
          SELECT k.supporter_id,

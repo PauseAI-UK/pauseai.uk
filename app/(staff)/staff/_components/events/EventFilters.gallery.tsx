@@ -16,13 +16,11 @@ export const eventFiltersGallery: Example[] = [
           <StaffPage as="div">
             <EventFilters
               search={
-                exampleEventsTab({ q: "social", tag: "Big events", place: "!online", owner: "none", mark: "removed" })
-                  .search
+                exampleEventsTab({ q: "social", tag: ["Big events", "!Online"], owner: "none", mark: "removed" }).search
               }
               choices={{
                 staff: exampleStaff,
                 tags: ["Big events", "London", "Online"],
-                cities: ["London", "Oxford"],
               }}
             />
           </StaffPage>

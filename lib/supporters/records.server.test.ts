@@ -18,7 +18,11 @@ import { server } from "@/tests/fixtures/msw";
 import { refreshSupportersList } from "./facts.server";
 import { getSupporter, linkSupporters, listSupporters, supporterChoices } from "./records.server";
 
-/** A Luma user, with a registration for `event` if given. */
+/**
+ * A Luma user, with a registration for `event` if given, in London. With
+ * `cityColumn`, the event's city is the column it was before migration 0186
+ * made it Luma's location's.
+ */
 async function lumaUser(id: string, email: string, name: string, event?: string, more: Record<string, unknown> = {}) {
   await query("INSERT INTO luma_people (user_id, email, name, contact_since) VALUES ($1, $2, $3, $4)", [
     id,
@@ -27,9 +31,10 @@ async function lumaUser(id: string, email: string, name: string, event?: string,
     more.contactSince ?? null,
   ]);
   if (event) {
+    const [column, london] = more.cityColumn ? ["city", "'London'"] : ["location", `'{"city": "London"}'`];
     await query(
-      `INSERT INTO luma_events (id, name, url, start_at, access, city, latitude, longitude)
-       VALUES ($1, $1, $1, '2026-10-01T18:00:00Z', 'manage', 'London', 51.5, -0.1) ON CONFLICT DO NOTHING`,
+      `INSERT INTO luma_events (id, name, url, start_at, access, ${column}, latitude, longitude)
+       VALUES ($1, $1, $1, '2026-10-01T18:00:00Z', 'manage', ${london}, 51.5, -0.1) ON CONFLICT DO NOTHING`,
       [event],
     );
     await query(
@@ -933,9 +938,9 @@ describeWithDatabase("migration 0058_supporters_merged_by_phone", MAKES_DATABASE
   const db = useDatabaseUpTo("0057");
 
   it("merges the supporters who already share a UK mobile number into the older, and lists them as one", async () => {
-    await lumaUser("usr-1", "jane@example.com", "Jane", "evt-1", { phone: "07700 900001" });
-    await lumaUser("usr-2", "jane.work@example.com", "Jane W", "evt-1", { phone: "+447700900001" });
-    await lumaUser("usr-3", "sam@example.com", "Sam", "evt-1", { phone: "07700 900002" });
+    await lumaUser("usr-1", "jane@example.com", "Jane", "evt-1", { phone: "07700 900001", cityColumn: true });
+    await lumaUser("usr-2", "jane.work@example.com", "Jane W", "evt-1", { phone: "+447700900001", cityColumn: true });
+    await lumaUser("usr-3", "sam@example.com", "Sam", "evt-1", { phone: "07700 900002", cityColumn: true });
     await query("INSERT INTO supporters (first_seen_at) VALUES (NULL), (NULL), (NULL)");
     await query(
       `INSERT INTO supporter_links (supporter_id, luma_user_id, matched_by, matched_value) VALUES

@@ -1664,6 +1664,17 @@ first. The table says how many are going, and is sorted and filtered there
 London on its day, however late it began (`stillToCome()`), so it's on
 Future all that day.
 
+Where an event is, the pages say as Luma does: its Venue, the venue and
+its city as Luma's event page says them ("The Oxford Blue, Oxford"), or
+Online (`lib/events/venue.ts`), and its Tags, as the calendar shows them.
+The import keeps Luma's location for an event whole (`location`), with
+its full address and more the pages don't show yet, and its `city` and
+`region` are worked out from it. An organiser can have Luma show where an
+event is only to those registered, often as it's someone's home
+(`location_visibility`). Luma's API still gives us the address, which
+staff see, with a mark beside the event's name that On Luma finds. The
+public site reads Luma's API itself, and leaves the venue out.
+
 From Group by, a chip in the filter bar, what either tab and its filters
 find can show in lists rather than the table (`group`, kept by saved filters
 and Clear filters). There are two groupings:

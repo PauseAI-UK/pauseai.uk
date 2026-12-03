@@ -199,20 +199,20 @@ FROM (VALUES
 -- The fixture calendar's events, past and future, public or not, and four
 -- more: a talk and a training that are over, a picnic taken off Luma,
 -- cancelled, and a partner's event we may only view.
-INSERT INTO luma_events (id, name, url, start_at, access, city, latitude, longitude, first_seen_at, changed_at, guests_synced_at, guests_failure) VALUES
-  ('evt-fixture-past-glasgow-stall', 'Glasgow street stall', 'fixture-past-glasgow-stall', now() - interval '270 days', 'manage', 'Glasgow', 55.8617, -4.2583, now() - interval '30 days', now() - interval '30 days', now() - interval '1 hour', NULL),
-  ('evt-fixture-past-london-march', 'PauseAI London March', 'fixture-past-london-march', now() - interval '250 days', 'manage', 'London', 51.5045, -0.1262, now() - interval '30 days', now() - interval '30 days', now() - interval '1 hour', NULL),
-  ('evt-seed-manchester-talk', 'AI and jobs: a talk in Manchester', 'seed-manchester-talk', now() - interval '10 days 18 hours', 'manage', 'Manchester', 53.4794, -2.2453, now() - interval '30 days', now() - interval '10 days 18 hours', now() - interval '1 hour', NULL),
+INSERT INTO luma_events (id, name, url, start_at, access, location, latitude, longitude, first_seen_at, changed_at, guests_synced_at, guests_failure) VALUES
+  ('evt-fixture-past-glasgow-stall', 'Glasgow street stall', 'fixture-past-glasgow-stall', now() - interval '270 days', 'manage', '{"city": "Glasgow", "region": "Scotland", "country": "United Kingdom"}', 55.8617, -4.2583, now() - interval '30 days', now() - interval '30 days', now() - interval '1 hour', NULL),
+  ('evt-fixture-past-london-march', 'PauseAI London March', 'fixture-past-london-march', now() - interval '250 days', 'manage', '{"city": "London", "address": "Whitehall, London", "region": "England", "country": "United Kingdom"}', 51.5045, -0.1262, now() - interval '30 days', now() - interval '30 days', now() - interval '1 hour', NULL),
+  ('evt-seed-manchester-talk', 'AI and jobs: a talk in Manchester', 'seed-manchester-talk', now() - interval '10 days 18 hours', 'manage', '{"city": "Manchester"}', 53.4794, -2.2453, now() - interval '30 days', now() - interval '10 days 18 hours', now() - interval '1 hour', NULL),
   ('evt-seed-online-training', 'Lobbying your MP (online training)', 'seed-online-training', now() - interval '4 days', 'manage', NULL, NULL, NULL, now() - interval '30 days', now() - interval '4 days', now() - interval '1 hour', NULL),
-  ('evt-fixture-london-protest', 'PauseAI London: Protest at Parliament', 'fixture-london-protest', now() + interval '20 days', 'manage', 'London', 51.5007, -0.1268, now() - interval '30 days', now() - interval '1 day', now() - interval '1 hour', NULL),
+  ('evt-fixture-london-protest', 'PauseAI London: Protest at Parliament', 'fixture-london-protest', now() + interval '20 days', 'manage', '{"city": "London", "address": "Parliament Square, London", "region": "England", "country": "United Kingdom"}', 51.5007, -0.1268, now() - interval '30 days', now() - interval '1 day', now() - interval '1 hour', NULL),
   ('evt-fixture-online-intro', 'Introduction to PauseAI UK (online)', 'fixture-online-intro', now() + interval '22 days', 'manage', NULL, NULL, NULL, now() - interval '30 days', now() - interval '5 days', now() - interval '1 hour', NULL),
-  ('evt-fixture-manchester-social', 'PauseAI Manchester Social', 'fixture-manchester-social', now() + interval '25 days', 'manage', 'Manchester', 53.4794, -2.2453, now() - interval '30 days', now() - interval '5 days', now() - interval '1 hour', NULL),
-  ('evt-fixture-scotland-meeting', 'PauseAI Scotland Meeting', 'fixture-scotland-meeting', now() + interval '28 days', 'manage', NULL, NULL, NULL, now() - interval '30 days', now() - interval '5 days', NULL, NULL),
-  ('evt-fixture-oxford-talk', 'AI risk talk', 'fixture-oxford-talk', now() + interval '30 days', 'manage', 'Oxford', 51.7548, -1.2544, now() - interval '30 days', now() - interval '5 days', NULL, NULL),
-  ('evt-fixture-bristol-leafleting', 'Leafleting in Bristol', 'fixture-bristol-leafleting', now() + interval '32 days', 'manage', 'Bristol', 51.4545, -2.5879, now() - interval '30 days', now() - interval '5 days', NULL, NULL),
-  ('evt-fixture-leicester-meetup', 'PauseAI Leicester meetup', 'fixture-leicester-meetup', now() + interval '36 days', 'manage', 'Leicester', 52.6369, -1.1398, now() - interval '30 days', now() - interval '5 days', NULL, NULL),
-  ('evt-seed-cancelled-picnic', 'PauseAI Cambridge picnic', 'seed-cancelled-picnic', now() + interval '10 days', 'manage', 'Cambridge', 52.2053, 0.1218, now() - interval '30 days', now() - interval '3 days', now() - interval '3 days', NULL),
-  ('evt-seed-view-only', 'A partner''s event we can only view', 'seed-view-only', now() + interval '15 days', 'view', 'Leeds', 53.8008, -1.5491, now() - interval '30 days', now() - interval '5 days', now() - interval '1 hour', '{"said": "Luma answered 403: guests are not shared with viewers", "service": "luma", "kind": "unauthorised", "status": 403}'),
+  ('evt-fixture-manchester-social', 'PauseAI Manchester Social', 'fixture-manchester-social', now() + interval '25 days', 'manage', '{"city": "Manchester", "address": "Oxford Road, Manchester", "region": "England", "country": "United Kingdom"}', 53.4794, -2.2453, now() - interval '30 days', now() - interval '5 days', now() - interval '1 hour', NULL),
+  ('evt-fixture-scotland-meeting', 'PauseAI Scotland Meeting', 'fixture-scotland-meeting', now() + interval '28 days', 'manage', '{"address": "Venue TBD", "region": "Scotland", "country": "United Kingdom"}', NULL, NULL, now() - interval '30 days', now() - interval '5 days', NULL, NULL),
+  ('evt-fixture-oxford-talk', 'AI risk talk', 'fixture-oxford-talk', now() + interval '30 days', 'manage', '{"city": "Oxford", "address": "Broad Street, Oxford", "region": "England", "country": "United Kingdom"}', 51.7548, -1.2544, now() - interval '30 days', now() - interval '5 days', NULL, NULL),
+  ('evt-fixture-bristol-leafleting', 'Leafleting in Bristol', 'fixture-bristol-leafleting', now() + interval '32 days', 'manage', '{"city": "Bristol", "address": "Broadmead, Bristol", "region": "England", "country": "United Kingdom"}', 51.4545, -2.5879, now() - interval '30 days', now() - interval '5 days', NULL, NULL),
+  ('evt-fixture-leicester-meetup', 'PauseAI Leicester meetup', 'fixture-leicester-meetup', now() + interval '36 days', 'manage', '{"city": "Leicester", "region": "England", "country": "United Kingdom"}', 52.6369, -1.1398, now() - interval '30 days', now() - interval '5 days', NULL, NULL),
+  ('evt-seed-cancelled-picnic', 'PauseAI Cambridge picnic', 'seed-cancelled-picnic', now() + interval '10 days', 'manage', '{"city": "Cambridge"}', 52.2053, 0.1218, now() - interval '30 days', now() - interval '3 days', now() - interval '3 days', NULL),
+  ('evt-seed-view-only', 'A partner''s event we can only view', 'seed-view-only', now() + interval '15 days', 'view', '{"city": "Leeds"}', 53.8008, -1.5491, now() - interval '30 days', now() - interval '5 days', now() - interval '1 hour', '{"said": "Luma answered 403: guests are not shared with viewers", "service": "luma", "kind": "unauthorised", "status": 403}'),
   ('evt-fixture-private-planning', 'Organisers'' planning call', 'fixture-private-planning', now() + interval '38 days', 'manage', NULL, NULL, NULL, now() - interval '30 days', now() - interval '5 days', NULL, NULL),
   ('evt-fixture-past-members-meeting', 'Members'' meeting', 'fixture-past-members-meeting', now() - interval '60 days', 'manage', NULL, NULL, NULL, now() - interval '90 days', now() - interval '60 days', now() - interval '1 hour', NULL);
 -- Not open to everyone on Luma: the planning call is private, the meeting
@@ -221,6 +221,10 @@ INSERT INTO luma_events (id, name, url, start_at, access, city, latitude, longit
 UPDATE luma_events SET visibility = 'private', require_approval = true WHERE id = 'evt-fixture-private-planning';
 UPDATE luma_events SET visibility = 'members-only' WHERE id = 'evt-fixture-past-members-meeting';
 UPDATE luma_events SET require_approval = true WHERE id = 'evt-fixture-oxford-talk';
+-- Where the Leicester meetup is shows only to those registered, as at a
+-- host's home: until the import reads Luma's fixture again, which doesn't
+-- say so.
+UPDATE luma_events SET location_visibility = 'guests-only' WHERE id = 'evt-fixture-leicester-meetup';
 
 -- The fixture's people and more. Those with contact_since follow the
 -- calendar's emails, and its texts if they gave a number; Pat, Tom and
@@ -422,9 +426,9 @@ UPDATE luma_events SET first_seen_at = greatest(first_seen_at, created_at);
 -- need approval. A few people have registered, some for several days, and
 -- two wait for a place at the panel: all three weeks ago, so the
 -- dashboard's fortnight of registrations is the other events'.
-INSERT INTO luma_events (id, name, url, start_at, access, city, latitude, longitude, location_type, tags, visibility, require_approval, created_at, first_seen_at, changed_at, guests_synced_at)
+INSERT INTO luma_events (id, name, url, start_at, access, location, latitude, longitude, location_type, tags, visibility, require_approval, created_at, first_seen_at, changed_at, guests_synced_at)
 SELECT 'evt-seed-pausecon-' || e.day, e.name, 'seed-pausecon-' || e.day, date_trunc('day', now()) + e.starts, 'manage',
-  'London', 51.5007, -0.1268, 'offline', '{London}', 'private', e.day = 'panel',
+  '{"address": "Friends House", "city": "London"}', 51.5007, -0.1268, 'offline', '{London}', 'private', e.day = 'panel',
   now() - interval '30 days', now() - interval '30 days', now() - interval '30 days', now() - interval '1 hour'
 FROM (VALUES
   ('saturday', 'PauseCon: training and canvassing', interval '87 days 10 hours'),

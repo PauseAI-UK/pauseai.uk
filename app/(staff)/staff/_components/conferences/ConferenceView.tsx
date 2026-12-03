@@ -13,7 +13,7 @@ import { filtersPath, pageParam, type Params } from "@/lib/list-params";
 import { sortHref, type SortSpec } from "@/lib/staff-sort";
 import { staffDate, staffTime } from "@/lib/staff-time";
 import Watching, { cornerActionClass, type Watch } from "../email/Watching";
-import { EventName, Place } from "../events/EventsTable";
+import { EventName, Tags, Venue } from "../events/EventsTable";
 import { Muted } from "@/components/ui/Text";
 import Band, { BandFact } from "../ui/Band";
 import Counts from "../ui/Counts";
@@ -33,19 +33,20 @@ const words = eventsCopy.events.columns;
 
 /**
  * A conference's events' columns, as the events list has them: when each
- * starts, its name, leading to its page, where it is, how many are going,
- * and how many wait for a host's approval, a dash for an event that needs
- * none.
+ * starts, its name, leading to its page, its venue and tags, how many are
+ * going, and how many wait for a host's approval, a dash for an event that
+ * needs none.
  */
 function eventColumns(now: Date): ListColumn<ConferenceEvent>[] {
   return [
     { key: "when", label: words.when, short: true, cell: (event) => staffTime(event.startAt) },
     { key: "name", label: words.name, words: "name", cell: (event) => <EventName event={event} /> },
+    { key: "venue", label: words.venue, cell: (event) => <Venue event={event} /> },
     {
-      key: "place",
-      label: words.place,
+      key: "tags",
+      label: words.tags,
       short: true,
-      cell: (event) => <Place event={event} needed={ownerNeeded(event, now)} />,
+      cell: (event) => <Tags tags={event.tags} needed={ownerNeeded(event, now)} />,
     },
     { key: "going", label: words.going, short: true, cell: (event) => event.going },
     {

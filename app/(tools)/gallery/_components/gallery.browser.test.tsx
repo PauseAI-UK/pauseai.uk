@@ -7,6 +7,7 @@ import { anchor, exampleKey } from "./anchors";
 import GalleryGroup from "./GalleryGroup";
 import GalleryIndex from "./GalleryIndex";
 import { Controlled, Logged } from "./wiring";
+import type { Example } from "./types";
 
 describe("GalleryIndex", () => {
   it("has a card for each group, linking to its page, with what's in it", async () => {
@@ -213,5 +214,27 @@ describe("Logged", () => {
     await expect.element(items.nth(0)).toHaveTextContent('onReport("shown")');
     expect(items.all()).toHaveLength(1);
     expect(handed).toHaveLength(1);
+  });
+});
+
+describe("the groups", () => {
+  // Every list of examples in a file beside a component, each file as a module.
+  const besides = import.meta.glob<Record<string, unknown>>(["/app/**/*.gallery.tsx", "/components/**/*.gallery.tsx"], {
+    eager: true,
+  });
+
+  it("show every example in each file of examples beside a component, so none taken by position is dropped", () => {
+    const shown = new Set(GROUPS.flatMap((group) => group.examples));
+    // A file's lists of examples, each an Example with its variants; not the data its examples share.
+    const isExamples = (value: unknown): value is Example[] =>
+      Array.isArray(value) && value.length > 0 && value.every((one) => Array.isArray(one?.variants));
+    const lists = Object.entries(besides).flatMap(([file, module]) =>
+      Object.values(module).flatMap((value) => (isExamples(value) ? [{ file, list: value }] : [])),
+    );
+    expect(lists.length).toBeGreaterThan(100);
+    const missing = lists.flatMap(({ file, list }) =>
+      list.filter((example) => !shown.has(example)).map((example) => `${file}: ${example.name}`),
+    );
+    expect(missing).toEqual([]);
   });
 });

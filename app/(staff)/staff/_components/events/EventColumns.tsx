@@ -13,7 +13,7 @@ import { among } from "@/lib/list-params";
 import type { EventsSearch } from "@/lib/events/list-search";
 import AlertIcon from "../ui/AlertIcon";
 import { EventEdit, EventsEditing, type SaveEvent } from "./EventEdit";
-import EventsTable, { eventHref, EventMarks, Missing, Place } from "./EventsTable";
+import EventsTable, { eventHref, EventMarks, Missing, Venue } from "./EventsTable";
 import Empty from "../ui/Empty";
 import ExternalLink from "../ui/ExternalLink";
 import Grid, { Card, Column } from "../ui/Grid";
@@ -28,14 +28,16 @@ import { eventsCopy } from "./copy";
 const copy = eventsCopy.events;
 
 /**
- * What a line says under an event's name, whichever list it's in: where it
- * is, then who owns it, in red if no one does and one's `needed`, except in
- * a list by owner, whose heading says. With no tag, its place says so.
+ * What a line says under an event's name, whichever list it's in: its
+ * venue; with no tag, that it has none, in red if one's `needed`; then who
+ * owns it, in red if no one does and one's `needed`, except in a list by
+ * owner, whose heading says.
  */
 function Detail({ event, grouping, needed }: { event: StaffEvent; grouping: EventGrouping; needed: boolean }) {
   return (
     <>
-      <Place event={event} needed={needed} />
+      <Venue event={event} />
+      {event.tags.length === 0 && <Missing needed={needed}>{copy.noTag}</Missing>}
       {grouping === "owner" ? null : event.owner ? (
         <strong>
           <StaffMember email={event.owner} />

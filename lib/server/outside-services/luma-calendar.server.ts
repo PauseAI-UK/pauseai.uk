@@ -14,6 +14,23 @@ const LUMA: Outside = { service: "luma", fake: lumaFake };
 /** The two halves of the calendar: from today on, and before today. */
 export type EventPeriod = "future" | "past";
 
+/**
+ * Where an event is, as Luma's API gives it (`geo_address_json`): the
+ * venue's name (`address`), its `full_address`, city, region and country,
+ * and more the site keeps without reading, such as the maps' place IDs.
+ */
+export type LumaLocation = {
+  address?: string | null;
+  full_address?: string | null;
+  city?: string | null;
+  region?: string | null;
+  country?: string | null;
+  [more: string]: unknown;
+};
+
+/** Who Luma shows an event's location to: everyone, or only those registered. */
+export type LocationVisibility = "public" | "guests-only";
+
 /** An event as Luma's official API lists it. Only the fields the site reads. */
 type ApiEvent = {
   id?: string;
@@ -31,7 +48,7 @@ type ApiEvent = {
   visibility?: string;
   /** Whether the hosts approve each guest. */
   require_approval?: boolean;
-  geo_address_json?: { address?: string; city?: string | null; region?: string | null; country?: string | null } | null;
+  geo_address_json?: LumaLocation | null;
   coordinate?: { latitude?: number; longitude?: number } | null;
   /** "guests-only" when only those registered should see where it is. */
   location_visibility?: string;
@@ -111,7 +128,7 @@ function toLumaEvent(event: ApiEvent, url: string, start_at: string): LumaEvent 
     location_type: event.location_type,
     geo_address_info: geo
       ? {
-          address: guestsOnly ? undefined : geo.address,
+          address: guestsOnly ? undefined : (geo.address ?? undefined),
           city: geo.city ?? undefined,
           region: geo.region ?? undefined,
           country: geo.country ?? undefined,
@@ -130,7 +147,7 @@ export type EventVisibility = "public" | "members-only" | "private";
 /**
  * An event as the import keeps it: the site's shape, plus Luma's ID, whether
  * we manage it, its tags' names, who can see it and whether guests need
- * approving.
+ * approving, and where it is as Luma gives it, whoever Luma shows that to.
  */
 export type CalendarEvent = LumaEvent & {
   id: string;
@@ -141,6 +158,9 @@ export type CalendarEvent = LumaEvent & {
   createdAt: string | null;
   visibility: EventVisibility;
   requireApproval: boolean;
+  /** Luma's location, whole: none for one online or with no location set. */
+  location: LumaLocation | null;
+  locationVisibility: LocationVisibility;
 };
 
 /** Luma's visibility as the import keeps it: one it doesn't know is taken as private, so it's never shown as public. */
@@ -178,6 +198,8 @@ export async function listCalendarEvents(cursor?: string): Promise<LumaPage<Cale
           createdAt: event.created_at ?? null,
           visibility: visibilityOf(event.visibility),
           requireApproval: event.require_approval === true,
+          location: event.geo_address_json ?? null,
+          locationVisibility: event.location_visibility === "guests-only" ? "guests-only" : "public",
         },
       ];
     }),

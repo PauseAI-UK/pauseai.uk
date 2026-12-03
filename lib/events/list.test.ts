@@ -19,6 +19,7 @@ const event = (id: string, more: Partial<SearchedEvent> = {}): SearchedEvent => 
   name: `Event ${id}`,
   url: `https://luma.com/${id}`,
   startAt: new Date("2026-12-01T18:00:00.000Z"),
+  venue: null,
   city: "London",
   // Online when it has no city.
   locationType: more.city === null ? "meet" : "offline",
@@ -26,6 +27,7 @@ const event = (id: string, more: Partial<SearchedEvent> = {}): SearchedEvent => 
   removed: false,
   visibility: "public",
   requireApproval: false,
+  locationVisibility: "public",
   going: 0,
   owner: null,
   doc: null,
@@ -115,39 +117,50 @@ describe("findEvents", () => {
     expect(findEvents(events, future({ owner: ["nobody@pauseai.uk"] }), NOW).removed).toBe(0);
   });
 
-  it("finds those with any of an owner, a tag or a place; and leaves out those with any", () => {
+  it("finds those with any of an owner, a tag or a mark; and leaves out those with any", () => {
     expect(ids(future({ owner: ["none"] }))).toEqual(["c", "a"]);
     expect(ids(future({ owner: ["jo@pauseai.uk"] }))).toEqual(["b"]);
     expect(ids(future({ tag: ["Oxford", "Big"] }))).toEqual(["c", "a"]);
-    expect(ids(future({ place: ["online"] }))).toEqual(["b"]);
-    expect(ids(future({ place: ["London", "Oxford"] }))).toEqual(["c", "a"]);
-    // Its marks on Luma: who can see it but the public, and whether its guests need approval.
+    // Its marks on Luma: who can see it but the public, whether its guests need approval, and whether only
+    // they see where it is.
     const membersOnly = event("m", { visibility: "members-only" });
     const approved = event("p", { requireApproval: true });
+    const guestsOnly = event("g", { locationVisibility: "guests-only" });
     const open = event("o");
-    const marked = [membersOnly, approved, open];
+    const marked = [membersOnly, approved, guestsOnly, open];
     expect(findEvents(marked, future({ mark: ["members-only", "approval"] }), NOW).events).toEqual([
       membersOnly,
       approved,
     ]);
-    expect(findEvents(marked, future({ not: { mark: ["approval"] } }), NOW).events).toEqual([membersOnly, open]);
-    // One in person whose address Luma doesn't have is in no place, not Online.
-    const noAddress = event("e", { city: null, locationType: "offline", tags: ["Oxford"] });
-    expect(findEvents([noAddress], future({ place: ["online"] }), NOW).events).toEqual([]);
-    expect(findEvents([noAddress], future({ not: { place: ["online"] } }), NOW).events).toEqual([noAddress]);
-    // One with nowhere to say sorts first.
-    const nowhere = event("f", { city: null, locationType: "offline", tags: [] });
-    const sorted = findEvents([noAddress, nowhere], future({ sort: { key: "place", dir: "asc" } }), NOW).events;
-    expect(sorted.map((e) => e.id)).toEqual(["f", "e"]);
+    expect(findEvents(marked, future({ mark: ["guests-only"] }), NOW).events).toEqual([guestsOnly]);
+    expect(findEvents(marked, future({ not: { mark: ["approval", "guests-only"] } }), NOW).events).toEqual([
+      membersOnly,
+      open,
+    ]);
     expect(ids(future({ not: { owner: ["none"], tag: ["Oxford"] } }))).toEqual(["b"]);
+  });
+
+  it("finds an event by its venue or its city, as by its name", () => {
+    const quakers = event("q", { name: "Short film and discussion", venue: "Quakers", city: "Guildford" });
+    const online = event("n", { city: null });
+    expect(findEvents([quakers, online], future({ search: "guildford" }), NOW).events).toEqual([quakers]);
+    expect(findEvents([quakers, online], future({ search: "quakers" }), NOW).events).toEqual([quakers]);
+    expect(findEvents([quakers, online], future({ search: "film" }), NOW).events).toEqual([quakers]);
+  });
+
+  it("sorts by the venue as the column says it, one with nothing to say first", () => {
+    const noAddress = event("e", { city: null, locationType: "offline", tags: ["Oxford"] });
+    const blue = event("v", { venue: "The Oxford Blue", city: "Oxford" });
+    const sorted = findEvents([blue, noAddress], future({ sort: { key: "venue", dir: "asc" } }), NOW).events;
+    expect(sorted.map((e) => e.id)).toEqual(["e", "v"]);
   });
 
   it("sorts by each column, either way, a tie by when it starts in the tab's own order", () => {
     const by = (key: EventFilter["sort"]["key"], dir: "asc" | "desc") => ids(future({ sort: { key, dir } }));
     expect(by("name", "asc")).toEqual(["b", "a", "c"]);
     expect(by("name", "desc")).toEqual(["c", "a", "b"]);
-    // By what the Place column says: London, Online, Oxford.
-    expect(by("place", "asc")).toEqual(["c", "b", "a"]);
+    // By what the Venue column says: London, Online, Oxford.
+    expect(by("venue", "asc")).toEqual(["c", "b", "a"]);
     expect(by("going", "desc")).toEqual(["b", "a", "c"]);
     // No owner first; those with none, by when.
     expect(by("owner", "asc")).toEqual(["c", "a", "b"]);

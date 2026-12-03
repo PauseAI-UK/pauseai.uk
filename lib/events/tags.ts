@@ -26,7 +26,7 @@ export const BIG_EVENTS_TAG = "Big events";
 const NOT_PLACES = [ONLINE_TAG, BIG_EVENTS_TAG];
 
 /** Whether a tag is a place: a local group's. */
-export function isPlaceTag(tag: string): boolean {
+function isPlaceTag(tag: string): boolean {
   return !NOT_PLACES.includes(tag);
 }
 
@@ -34,7 +34,7 @@ export function isPlaceTag(tag: string): boolean {
 export type EventToTag = { name: string; city: string | null; region: string | null; locationType: string };
 
 /** Whether `phrase` is in `text` as whole words, whatever the case. */
-export function says(text: string, phrase: string): boolean {
+function says(text: string, phrase: string): boolean {
   const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}($|[^\\p{L}\\p{N}])`, "iu").test(text);
 }

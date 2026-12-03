@@ -41,8 +41,8 @@ export async function addFollower(
     "2026-09-01T00:00:00Z",
   ]);
   await query(
-    `INSERT INTO luma_events (id, name, url, start_at, access, city, latitude, longitude)
-     VALUES ('evt-1', 'evt-1', 'evt-1', '2026-10-01T18:00:00Z', 'manage', 'Manchester', 53.48, -2.24) ON CONFLICT DO NOTHING`,
+    `INSERT INTO luma_events (id, name, url, start_at, access, location, latitude, longitude)
+     VALUES ('evt-1', 'evt-1', 'evt-1', '2026-10-01T18:00:00Z', 'manage', '{"city": "Manchester"}', 53.48, -2.24) ON CONFLICT DO NOTHING`,
   );
   await query(
     `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at, phone, postcode)

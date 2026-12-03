@@ -5,7 +5,8 @@ import { eventsSearch } from "@/lib/events/list-search";
 // Example events for the events page's gallery entries and browser tests:
 // two to come, one with a Google Doc and several hosts, one linked to their
 // supporter, one not and one with no name, and one with no owner whose guests
-// need approval; and three past, one private and one taken off Luma.
+// need approval and whose venue only they see; and three past, one private
+// and one taken off Luma.
 
 /** The moment the examples are seen at. */
 export const exampleEventsNow = new Date("2026-11-02T12:00:00.000Z");
@@ -17,6 +18,7 @@ const event = (id: string, more: Partial<SearchedEvent>): SearchedEvent => ({
   name: "PauseAI London: Protest at Parliament",
   url: `https://luma.com/${id}`,
   startAt: new Date("2026-11-21T13:00:00.000Z"),
+  venue: "Parliament Square",
   city: "London",
   // Online when it has no city.
   locationType: more.city === null ? "meet" : "offline",
@@ -24,6 +26,7 @@ const event = (id: string, more: Partial<SearchedEvent>): SearchedEvent => ({
   removed: false,
   visibility: "public",
   requireApproval: false,
+  locationVisibility: "public",
   going: 42,
   owner: "joseph@pauseai.uk",
   doc: null,
@@ -45,15 +48,18 @@ export const exampleEvents: SearchedEvent[] = [
   event("evt-oxford-talk", {
     name: "AI risk talk",
     startAt: new Date("2026-12-02T19:00:00.000Z"),
+    venue: "The Oxford Blue",
     city: "Oxford",
     tags: ["Oxford"],
     going: 7,
     owner: null,
     requireApproval: true,
+    locationVisibility: "guests-only",
   }),
   event("evt-training", {
     name: "Lobbying your MP (online training)",
     startAt: new Date("2026-10-29T18:30:00.000Z"),
+    venue: null,
     city: null,
     tags: ["Online"],
     visibility: "private",
@@ -63,6 +69,7 @@ export const exampleEvents: SearchedEvent[] = [
   event("evt-social", {
     name: "PauseAI Manchester Social",
     startAt: new Date("2026-10-10T18:00:00.000Z"),
+    venue: null,
     city: "Manchester",
     tags: [],
     removed: true,
@@ -110,6 +117,7 @@ export const exampleEventsToCome: StaffEvent[] = [
   event("evt-oxford-to-come", {
     name: "AI risk talk",
     startAt: new Date("2026-11-12T19:00:00.000Z"),
+    venue: null,
     city: "Oxford",
     tags: ["Oxford"],
     going: 7,
@@ -118,6 +126,7 @@ export const exampleEventsToCome: StaffEvent[] = [
   event("evt-scotland-call", {
     name: "Scotland organisers' call",
     startAt: new Date("2026-11-13T19:00:00.000Z"),
+    venue: null,
     city: null,
     tags: ["Online", "Scotland"],
     visibility: "members-only",
@@ -128,6 +137,7 @@ export const exampleEventsToCome: StaffEvent[] = [
   event("evt-untagged-online", {
     name: "New volunteers' welcome",
     startAt: new Date("2026-11-14T19:00:00.000Z"),
+    venue: null,
     city: null,
     tags: [],
     going: 4,
@@ -136,6 +146,7 @@ export const exampleEventsToCome: StaffEvent[] = [
   event("evt-untagged-place", {
     name: "Leeds first meet-up",
     startAt: new Date("2026-11-15T14:00:00.000Z"),
+    venue: null,
     city: "Leeds",
     tags: [],
     going: 3,

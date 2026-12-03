@@ -271,6 +271,48 @@ describe("listCalendarEvents", () => {
     ]);
     expect(page.nextCursor).toBe("c3");
   });
+
+  it("keeps each event's location whole, the venue too when Luma shows it only to guests, and who it's shown to", async () => {
+    const home = {
+      address: "12 Example Street",
+      full_address: "12 Example Street, Leicester LE1 1AA, UK",
+      city: "Leicester",
+      region: "England",
+      country: "United Kingdom",
+      google_maps_place_id: "place-1",
+    };
+    calendar(
+      {
+        id: "evt-home",
+        url: "h",
+        name: "H",
+        start_at: "2026-01-01T00:00:00Z",
+        geo_address_json: home,
+        location_visibility: "guests-only",
+      },
+      {
+        id: "evt-online",
+        url: "o",
+        name: "O",
+        start_at: "2026-01-01T00:00:00Z",
+        geo_address_json: null,
+        location_visibility: "public",
+      },
+      { id: "evt-unsaid", url: "u", name: "U", start_at: "2026-01-01T00:00:00Z" },
+    );
+    const page = await listCalendarEvents();
+    expect(page.entries.map((e) => [e.id, e.location, e.locationVisibility])).toEqual([
+      ["evt-home", home, "guests-only"],
+      ["evt-online", null, "public"],
+      ["evt-unsaid", null, "public"],
+    ]);
+    // What the site's own pages are given still leaves the address out.
+    expect(page.entries[0].geo_address_info).toEqual({
+      city: "Leicester",
+      region: "England",
+      country: "United Kingdom",
+    });
+  });
 });
 
 describe("listCalendarContacts", () => {

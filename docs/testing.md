@@ -1262,7 +1262,7 @@ that drives it or why nothing does.
   - an event's page, from its name, with its guests on Luma, its Edit bubble, and its button making an event message to those going;
   - on a busy calendar, the lists by owner, No owner first, with a list's fold opened and an event given an owner from its line;
   - the lists by tag, with an event in two lists, each with its own Edit;
-  - the lists by owner without online events, on Future then Past;
+  - the lists by owner without those tagged Online, on Future then Past;
   - an event earlier today staying on Future and in the lists by owner, and yesterday's on Past.
 - `conferences.spec.ts`: Conferences:
   - the Conferences page with none, then a new conference's form: its name, the identifier it suggests, its events ticked and the nights they offer;
