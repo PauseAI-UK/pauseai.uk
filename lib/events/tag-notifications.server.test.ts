@@ -10,12 +10,12 @@ import { eventEmailsCopy } from "./sent-copy";
 
 afterEach(() => vi.unstubAllEnvs());
 
-/** An event of ours on Luma, to come, untagged, in `city` or online. */
+/** An event of ours on Luma, to come, untagged, in `city` or online: its url, as the import keeps it, is its page's id. */
 const addEvent = (id: string, name: string, city: string | null) =>
   query(
     `INSERT INTO luma_events (id, name, url, start_at, access, location, location_type)
      VALUES ($1, $2, $3, '2030-01-01T18:00:00Z', 'manage', $4, $5)`,
-    [id, name, `https://luma.com/${id}`, city && { city }, city ? "offline" : "online"],
+    [id, name, id, city && { city }, city ? "offline" : "online"],
   );
 
 const open = async () =>

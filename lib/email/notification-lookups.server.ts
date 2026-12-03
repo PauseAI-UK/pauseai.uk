@@ -63,7 +63,7 @@ export async function campaignOf({ campaignSlug }: OpenNotification) {
 /** An event on Luma: its name, when, where, address and tags. Null once it's passed or gone from the calendar. */
 export async function lumaEvent({ lumaEventId }: OpenNotification) {
   const [event] = await query<{ name: string; startAt: Date; city: string | null; url: string; tags: string[] }>(
-    `SELECT name, start_at AS "startAt", city, url, tags FROM luma_events
+    `SELECT name, start_at AS "startAt", city, 'https://luma.com/' || url AS url, tags FROM luma_events
      WHERE id = $1 AND start_at > now() AND removed_at IS NULL`,
     [lumaEventId],
   );
