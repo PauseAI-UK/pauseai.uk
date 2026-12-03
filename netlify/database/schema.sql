@@ -208,7 +208,6 @@ CREATE TABLE public.form_entries (
     name text NOT NULL,
     email text,
     phone text,
-    address text,
     city text,
     postcode text,
     contact_consent boolean NOT NULL,

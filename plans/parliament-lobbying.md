@@ -40,12 +40,6 @@ an event asks").
 
 ## Still to build
 
-- A22. Drop `form_entries.address`. The first line is kept in
-  `form_entries.address_first_line`, and the old column stays only
-  because the code live before that change wrote it. Once that change
-  is live, a migration copies across any first line an entry has in
-  the old column alone, written while it deployed, and drops the
-  column.
 - A21. New campaign's form lets staff edit the slug, which is in the
   campaign's public address, `/campaigns/<slug>`. It's filled in from
   the title as now, and fixed once the campaign is made.

@@ -184,3 +184,4 @@
 0185_conference_signups.sql
 0186_event_locations.sql
 0187_address_first_line.sql
+0188_form_entries_address_gone.sql
