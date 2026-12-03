@@ -1,4 +1,4 @@
-/* An entry's photos: one, three or four to a grid. Three with a wide one
+/* An entry's photos: one to four to a grid. Two sit side by side. Three with a wide one
    go two up over a full-width row; four with a tall one span it down two
    rows; four with no tall one make a square. */
 
@@ -52,11 +52,13 @@
    aspect ratio rather than a fixed row height, which would letterbox a
    landscape shot. Outranks the responsive row heights below on
    specificity, so the ratio holds at every width. */
+.two,
 .four:not(:has(.tall)) {
   grid-template-columns: 1fr 1fr;
   grid-auto-rows: auto;
 }
 
+.two .shot,
 .four:not(:has(.tall)) .shot {
   aspect-ratio: 3 / 2;
 }
@@ -131,6 +133,7 @@
 
   /* One column here too: the square above would otherwise hold, two
      thumbnails to a phone-width row. */
+  .two,
   .four:not(:has(.tall)) {
     grid-template-columns: 1fr;
   }

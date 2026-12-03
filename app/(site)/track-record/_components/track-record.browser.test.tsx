@@ -51,9 +51,7 @@ describe("TimelineEntry and Shot", () => {
     const [conference, march] = container.querySelectorAll("ol > li");
     expect(conference.querySelector("h3")!.textContent).toBe("Can Politics Keep Pace with AI?");
     expect(conference.querySelector("aside")!.textContent).toBe("November2026");
-    const paragraphs = conference.querySelectorAll("p");
-    expect(paragraphs).toHaveLength(3);
-    const programme = paragraphs[2].querySelector("a:only-child")!;
+    const programme = conference.querySelector('a[href="https://luma.com/pauseai-conf-nov26"]')!;
     expect(programme.textContent).toBe("See the conference programme.");
     expect(programme.getAttribute("href")).toBe("https://luma.com/pauseai-conf-nov26");
     expect(march.id).toBe("march-against-ai-extinction");
@@ -75,6 +73,26 @@ describe("TimelineEntry and Shot", () => {
 });
 
 describe("Photos", () => {
+  it("puts two photos side by side on a wide screen and stacks them on a phone", async () => {
+    await page.viewport(1280, 900);
+    await render(
+      <Gallery>
+        <Photos count={2}>
+          <Shot href="/a.jpg" src="/a-thumb.jpg" alt="First" sizes="50vw" />
+          <Shot href="/b.jpg" src="/b-thumb.jpg" alt="Second" sizes="50vw" />
+        </Photos>
+      </Gallery>,
+    );
+    const bounds = (name: string) => page.getByRole("link", { name, exact: true }).element().getBoundingClientRect();
+    expect(bounds("Second").top).toBe(bounds("First").top);
+    expect(bounds("Second").left).toBeGreaterThan(bounds("First").right);
+    expect(bounds("Second").width).toBe(bounds("First").width);
+    await page.viewport(414, 896);
+    expect(bounds("Second").top).toBeGreaterThan(bounds("First").bottom);
+    expect(bounds("Second").left).toBe(bounds("First").left);
+    expect(bounds("Second").width).toBe(bounds("First").width);
+  });
+
   it("spans a wide shot across three, and a tall one down four", async () => {
     await page.viewport(1280, 900);
     await render(

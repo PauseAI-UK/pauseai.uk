@@ -20,14 +20,33 @@ export default function Timeline() {
           >
             <EntryText>
               <p>
-                Two days after our March Against AI Extinction, we held a conference at the Palace of Westminster. On 23
-                November, we brought people together to discuss what UK law can do about the risks from the most
-                powerful AI systems.
+                Two days after our March Against AI Extinction, we held a parliamentary conference at the Palace of
+                Westminster. On 23 November, MPs, peers and AI researchers came together to discuss how UK policy can
+                respond to the risks from the most powerful AI systems.
               </p>
+              <p>The conference featured speakers including:</p>
+              <EntryList>
+                <li>
+                  <strong>Sir Tim Gowers</strong>, Fields Medal-winning mathematician.
+                </li>
+                <li>
+                  <strong>Baroness Shami Chakrabarti</strong>, Labour peer and former director of Liberty.
+                </li>
+                <li>
+                  <strong>Iqbal Mohamed MP</strong>, for Dewsbury and Batley (Independent).
+                </li>
+                <li>
+                  <strong>Andrea Miotti</strong>, founder and CEO of ControlAI.
+                </li>
+                <li>
+                  <strong>Bambos Charalambous MP</strong>, for Southgate and Wood Green (Labour), who gave the closing
+                  keynote.
+                </li>
+              </EntryList>
               <p>
-                The panel covered how these systems could be used in cyberattacks, what happens if developers lose
-                control of them, and what the UK can learn from legislation elsewhere. The audience then put their
-                questions to the panel.
+                Chaired by our director Joseph Miller, the panel covered how AI could be used in cyberattacks, what
+                happens if developers lose control of powerful systems, and what the UK can learn from legislation
+                elsewhere. The audience then put their questions to the panel.
               </p>
               <p>
                 <a className="inline-link" href="https://luma.com/pauseai-conf-nov26" target="_blank" rel="noreferrer">
@@ -35,14 +54,18 @@ export default function Timeline() {
                 </a>
               </p>
             </EntryText>
-            <Photos count={1}>
+            <Photos count={2}>
               <Shot
                 href="/images/parliament-conference-nov-2026/panel.jpg"
                 src="/images/parliament-conference-nov-2026/panel-thumb.jpg"
                 alt="Panellists at microphones in a wood-panelled committee room at the Palace of Westminster"
-                sizes="(max-width: 768px) 100vw, 640px"
-                width={960}
-                height={672}
+                sizes="(max-width: 520px) 100vw, (max-width: 860px) 50vw, 375px"
+              />
+              <Shot
+                href="/images/front-page-hero-optimized/parliament-nov-2026-question.webp"
+                src="/images/front-page-hero-optimized/parliament-nov-2026-question.webp"
+                alt="An audience member holding a microphone to ask the panel a question at the November parliamentary conference"
+                sizes="(max-width: 520px) 100vw, (max-width: 860px) 50vw, 375px"
               />
             </Photos>
           </TimelineEntry>
