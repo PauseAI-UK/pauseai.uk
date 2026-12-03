@@ -51,7 +51,7 @@ export default function PauseConAbout() {
   );
 }
 
-/** A photo of an earlier PauseCon over one of the pieces: it pictures the heading under it, which says what it is. */
+/** A photo over one of the pieces, of an earlier PauseCon or of a street stall: it pictures the heading under it, which says what it is. */
 function ExpectPhoto({ photo }: { photo: string }) {
   return (
     <Image
@@ -65,7 +65,7 @@ function ExpectPhoto({ photo }: { photo: string }) {
   );
 }
 
-/** What to expect: six pieces, three across, each a photo of an earlier PauseCon over a small heading and a paragraph. */
+/** What to expect: six pieces, three across, each a photo over a small heading and a paragraph. */
 export function PauseConExpect() {
   return (
     <section className={m("band")} aria-labelledby="expect-title">
@@ -75,7 +75,7 @@ export function PauseConExpect() {
         </h2>
         <div className={`${styles.items} ${m("prose")}`}>
           <div className={styles.item}>
-            <ExpectPhoto photo="london-2025-workshop-table" />
+            <ExpectPhoto photo="street-stall-canvassing" />
             <h3 className={m("subheading")}>Hands-on training</h3>
             <p>
               Our flyering and canvassing training comes from first-hand experience of what actually gets people on
