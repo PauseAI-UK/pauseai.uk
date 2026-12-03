@@ -55,9 +55,11 @@ async function form(answers: (PauseConSignupResult | Error)[], turnstileSiteKey?
 }
 
 const send = () => page.getByRole("button", { name: copy.submit }).click();
-/** A day's tick box, by its words: when it is, then what happens, the colon between them not said. */
-const day = (name: keyof typeof copy.events.day) =>
-  page.getByRole("checkbox", { name: copy.events.day[name].replace(": ", " ") });
+/** A day's tick box, by its words: when it is and its times, then what happens. */
+const day = (name: keyof typeof copy.events.day) => {
+  const { when, times, what } = copy.events.day[name];
+  return page.getByRole("checkbox", { name: `${when}, ${times} ${what}` });
+};
 const choose = (question: string, answer: string) =>
   page.getByRole("radiogroup", { name: question }).getByRole("radio", { name: answer }).click();
 
@@ -115,7 +117,7 @@ describe("SignUpForm", () => {
       ]);
   });
 
-  it("opens with the days a link asked for ticked, each day's date over what happens", async () => {
+  it("opens with the days a link asked for ticked, each day's date and times over what happens", async () => {
     await render(
       <SignUpForm ticked={["panel"]} signUp={async () => SIGNED_UP} onSignedUp={() => {}} onAlready={() => {}} />,
     );
@@ -125,9 +127,11 @@ describe("SignUpForm", () => {
     await expect.element(page.getByRole("heading", { name: copy.more.title })).toBeVisible();
     const words = day("monday").element().closest("label")!.querySelectorAll("span > span");
     expect([...words].map((span) => span.textContent)).toEqual([
-      "Monday 1 March",
+      "Monday 1 March, 10am to 5pm",
       "talks and workshops in the morning, poster competition in the afternoon",
     ]);
+    // The evening panel's times say when in the day it is.
+    await expect.element(page.getByText("Sunday 28 February, 6:30pm to 8:30pm")).toBeVisible();
   });
 
   it("asks whether to keep them in the loop straight after their mobile number", async () => {

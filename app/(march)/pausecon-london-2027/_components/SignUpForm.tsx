@@ -293,12 +293,14 @@ export default function SignUpForm({
   );
 }
 
-/** A day's words in its tick box, set out to be read at a glance: when it is, in bold, over what happens. */
+/** A day's words in its tick box, set out to be read at a glance: when it is and its times, in bold, over what happens. */
 function DayWords({ day }: { day: PauseConDay }) {
-  const [when, what] = copy.events.day[day].split(": ");
+  const { when, times, what } = copy.events.day[day];
   return (
     <>
-      <span className={styles.dayWhen}>{when}</span>
+      <span className={styles.dayWhen}>
+        {when}, {times}
+      </span>
       <span className={styles.dayWhat}>{what}</span>
     </>
   );

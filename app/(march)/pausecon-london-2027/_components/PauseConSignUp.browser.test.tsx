@@ -65,7 +65,9 @@ describe("PauseConSignUp", () => {
       expect.stringContaining(copy.done.day.pending),
       expect.stringContaining(copy.done.day["not-registered"]),
     ]);
-    expect(lines[0].element().textContent).toContain(copy.events.day.saturday);
+    expect(lines[0].element().textContent).toContain(
+      "Saturday 27 February, 10am to 5pm: training in the morning, canvassing in the afternoon",
+    );
     // Only the day Luma didn't take links to its page there.
     const onLuma = page.getByRole("link", { name: copy.done.onLuma }).all();
     expect(onLuma).toHaveLength(1);

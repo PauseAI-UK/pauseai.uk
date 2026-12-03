@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PAUSECON_PATH } from "@/lib/conferences/pausecon-london-2027";
 import { ONE_OFF_URL } from "@/lib/content/donate";
-import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
+import { pauseConDayLine, pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
 import { m } from "../../_components/classes";
 import type { PauseConSignedUp } from "./SignUpForm";
 import styles from "./pausecon.module.css";
@@ -20,7 +20,7 @@ export default function SignUpDone({ result }: { result: PauseConSignedUp }) {
       <ul className={styles.days}>
         {result.days.map(({ day, status, url }) => (
           <li key={day} className={styles.dayLine} data-status={status}>
-            <strong>{copy.events.day[day]}</strong>
+            <strong>{pauseConDayLine(day)}</strong>
             <span>
               {copy.done.day[status]}{" "}
               {status === "not-registered" && (

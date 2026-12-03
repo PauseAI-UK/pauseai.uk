@@ -3,7 +3,7 @@ import { conferencesCopy } from "@/app/(staff)/staff/_components/conferences/cop
 import { eventsCopy } from "@/app/(staff)/staff/_components/events/copy";
 import type { PauseConDay } from "@/lib/conferences/pausecon-london-2027";
 import { conferenceEmailsCopy } from "@/lib/conferences/sent-copy";
-import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
+import { pauseConDayLine, pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
 import { addPauseCon, addPauseConEvents, PAUSECON } from "./conference-steps";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
@@ -61,9 +61,8 @@ const yesNo = (page: Page, question: string, answer: boolean) =>
     .getByRole("radio", { name: answer ? copy.events.yes : copy.events.no })
     .click();
 
-/** A day's tick box, by its words: when it is, then what happens, the colon between them not said. */
-const dayBox = (page: Page, day: PauseConDay) =>
-  page.getByRole("checkbox", { name: copy.events.day[day].replace(": ", " ") });
+/** A day's tick box, by what happens on it, the second line of its words. */
+const dayBox = (page: Page, day: PauseConDay) => page.getByRole("checkbox", { name: copy.events.day[day].what });
 
 /** Fills the form in for `person`, and leaves the page at its top, the whole form in the frame. */
 async function fillIn(page: Page, person: Person) {
@@ -119,7 +118,7 @@ async function signUp(page: Page, person: Person) {
 }
 
 /** The line for `day` on the page after sending. */
-const dayLine = (page: Page, day: PauseConDay) => page.getByRole("listitem").filter({ hasText: copy.events.day[day] });
+const dayLine = (page: Page, day: PauseConDay) => page.getByRole("listitem").filter({ hasText: pauseConDayLine(day) });
 
 test("Signing up for one day", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
