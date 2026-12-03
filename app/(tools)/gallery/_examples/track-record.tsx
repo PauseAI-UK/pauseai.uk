@@ -37,7 +37,7 @@ function InGallery({ children }: { children: ReactNode }) {
 }
 
 // Every count Photos lays out, so a new one is a type error until it's here.
-const COUNTS: Record<1 | 3 | 4, { label: string; render: () => ReactNode }> = {
+const COUNTS: Record<1 | 2 | 3 | 4, { label: string; render: () => ReactNode }> = {
   1: {
     label: "One photo, shown whole at its size",
     render: () => (
@@ -51,6 +51,15 @@ const COUNTS: Record<1 | 3 | 4, { label: string; render: () => ReactNode }> = {
           height={538}
           wide
         />
+      </Photos>
+    ),
+  },
+  2: {
+    label: "Two photos, side by side on a wide screen and stacked on a phone",
+    render: () => (
+      <Photos count={2}>
+        {shot(SEPT, "parliament-conference-hall")}
+        {shot(SEPT, "parliament-conference-panel")}
       </Photos>
     ),
   },

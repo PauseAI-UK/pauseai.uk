@@ -3,10 +3,10 @@ import type { ReactNode } from "react";
 import { ShotLink } from "./Gallery";
 import styles from "./Photos.module.css";
 
-const COUNTS = { 1: styles.one, 3: styles.three, 4: styles.four };
+const COUNTS = { 1: styles.one, 2: styles.two, 3: styles.three, 4: styles.four };
 
 /** An entry's photos, laid out for how many there are. */
-export function Photos({ count, children }: { count: 1 | 3 | 4; children: ReactNode }) {
+export function Photos({ count, children }: { count: 1 | 2 | 3 | 4; children: ReactNode }) {
   return <div className={`${styles.photos} ${COUNTS[count]}`}>{children}</div>;
 }
 
