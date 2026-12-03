@@ -198,36 +198,12 @@ available as a condition inside a broadcast (#536).
 
 ## The tables
 
-Two tables are there already: `conferences`, a row for each conference,
-with its slug, name and nights, and `conference_events`, a row for each
-Luma event that belongs to one (`docs/domain-concepts.md`,
-"Conferences"). The plan adds one more.
-
-### `conference_signups`
-
-One row is one person's sign-up to one conference.
-
-```sql
-CREATE TABLE conference_signups (
-  id bigserial PRIMARY KEY,
-  conference_id bigint NOT NULL REFERENCES conferences ON DELETE CASCADE,
-  -- The form entry made when they sent the sign-up form.
-  entry_id bigint NOT NULL UNIQUE REFERENCES form_entries ON DELETE CASCADE,
-  -- Their answers to both forms' questions. See below.
-  answers jsonb NOT NULL DEFAULT '[]',
-  -- Empty if they didn't ask for a bed.
-  bed text CHECK (bed IN ('waiting', 'approved', 'declined')),
-  -- A staff address, kept as text, as conferences.created_by is, so removing the account leaves the decision.
-  bed_decided_by text,
-  bed_decided_at timestamptz,
-  -- The nights they chose on the second form. Empty until they send it.
-  nights date[],
-  -- When they pressed the link in the hotel email to confirm they'll be there.
-  hotel_confirmed_at timestamptz,
-  -- A note staff write.
-  note text
-);
-```
+`conferences`, `conference_events` and `conference_signups` are there
+(`docs/domain-concepts.md`, "Conferences"). A row of
+`conference_signups` is one person's sign-up to one conference, hung off
+their form entry. It holds only what nothing else does: where their bed
+stands, their nights, when they confirmed the hotel, their answers and
+staff's note.
 
 | id  | entry_id | bed      | bed_decided_by       | nights        | hotel_confirmed_at |
 | --- | -------- | -------- | -------------------- | ------------- | ------------------ |
@@ -243,15 +219,6 @@ CREATE TABLE conference_signups (
 - Row 9 is Tom Brown. Tom asked for a bed, and staff haven't decided
   yet.
 
-**The person's details.** The row doesn't repeat the person's name,
-email, phone, postcode or address. Those are in their form entry, as
-for every form, and the form entry links to their supporter record.
-Erasing a person deletes their form entries, which deletes their
-sign-ups.
-
-**The bed decision.** The site stores it in `bed`, because nothing
-else holds it.
-
 **The panel decision.** The site doesn't store it. Luma holds each
 person's status for each event, and the Luma import already copies it
 into `luma_guests.approval_status`. When staff press Approve or
@@ -259,41 +226,9 @@ Decline for a place, the site calls Luma's Update Guest Status, and
 the next import brings the new status back. Storing it here as well
 would give two copies that could disagree.
 
-**The days they're coming.** These aren't in the row either. Two
-existing tables hold them, and they say different things.
-
-- `form_entry_luma` records what the form asked Luma to do when the
-  person signed up, and whether Luma took them, a row for each event.
-  It is written once and never changes.
-- `luma_guests` is Luma's own guest list, which the Luma import
-  refreshes every five minutes. It changes when someone cancels on
-  Luma or staff approve their place.
-
-The conference's page shows who is going from `luma_guests`, because
-that is what's true now. It uses `form_entry_luma` only for the few
-minutes before the import has caught up with a new sign-up.
-
-**The answers.** A column exists only for something the site acts on.
-The bed decision drives the buttons, emails and filters. The nights
-make the hotel's list. The hotel confirmation shows who still needs
-reminding. Every other answer goes in `answers`, including agreeing to
-the code of conduct, because the site only displays them.
-
-Each answer is stored with the question exactly as the person saw it,
-the form it came from, and when that form was sent:
-
-```json
-[
-  { "form": "signup", "at": "2027-01-04T19:02Z", "question": "Are you 18 or over?", "answer": "Yes" },
-  { "form": "signup", "at": "2027-01-04T19:02Z", "question": "Why do you want to come to PauseCon?", "answer": "…" },
-  { "form": "accommodation", "at": "2027-01-15T08:40Z", "question": "Anyone you would like to stay with?", "answer": "…" }
-]
-```
-
-The organisers expect to change the questions often. Stored this way,
-a changed question needs an edit to the form's wording and no database
-migration, and an old answer still shows beside the question the
-person was actually asked.
+**The answers.** The second form's answers join the sign-up form's in
+`answers`, each with its question as the person saw it, marked
+`"form": "accommodation"`.
 
 **Changes by staff.** Each decision, and each change staff make to a
 sign-up, is recorded in the audit log.
@@ -304,12 +239,14 @@ sign-up, is recorded in the audit log.
 ## Phases
 
 Each phase is one pull request, and each needs the one before it, so
-they're built one after another. Phase 1 is done: staff can set up
-PauseCon London 2027, see its five events on one page, watch it, and
-write to everyone going. Phase 2 must be live when sign-ups open at the end of
-December. Phase 3 should follow within two weeks, and phase 4 by
-mid-January, before we book beds. Until phase 4, nobody's bed can be
-approved.
+they're built one after another. Phases 1 and 2 are done. Staff can set
+up PauseCon London 2027, see its five events on one page, watch it, and
+write to everyone going. The public can sign up at
+`/pausecon-london-2027/sign-up`, anyone who asked for something that needs
+approval has an email saying we'll reply, and staff see who has signed up,
+but can't yet decide anything on the site. Phase 3 should follow within
+two weeks of sign-ups opening, and phase 4 by mid-January, before we book
+beds. Until phase 4, nobody's bed can be approved.
 
 The Luma import already brings in private events and whether each
 requires approval. The shared code for registering on Luma from a form
@@ -322,43 +259,6 @@ Luma blocks for a whole minute once it's over its limit of 200
 requests, so a retry helps only near the end of a block. The page
 after sending, with its link to each day that didn't register, is what
 covers the rest.
-
-### Phase 2: signing up
-
-Ask for the latest page copy and sign-up form questions before
-starting ("PauseCon's page and forms", below).
-
-- The `conference_signups` table.
-- Shared code that records a sign-up and registers the person on Luma
-  for each event they ticked, using the changes above.
-- The page after sending, with a line for each day.
-- The "request received" email, to anyone who asks for a bed or ticks
-  an event that requires approval.
-- PauseCon's public page at `/pausecon-london-2027`, with the
-  organisers' page copy. Its buttons lead to the sign-up form, which
-  has a page of its own at `/pausecon-london-2027/sign-up`. After
-  sending, the lines for each day take the form's place on that page,
-  and so does the message to someone who has already signed up. The
-  form is too long to sit on the page itself: it would be about a third
-  of it.
-- The form is a new row in the table of forms (#541), which says what
-  its box and its mobile number mean for consent.
-- Both pages have the look of the march's page ("The page's look",
-  below).
-- The conference's page lists the sign-ups, and a supporter's page
-  shows theirs.
-- On the Conferences list, how many are going to a conference moves
-  into the grey line under its name, so the counts for each event sit
-  level with the name.
-- A supporter's place has a fixed tie-break. It comes from their newest
-  event registration, and the `supporter_place` view doesn't say which
-  wins when two share a time, so the place can differ from one read to
-  the next. Signing up for several days at once makes that common. The
-  fix has a test that fails without it.
-
-After this phase, the public can sign up, and anyone who asked for
-something that needs approval has an email saying we'll reply. Staff
-can see who has signed up, but can't yet decide anything on the site.
 
 ### Phase 3: panel places
 
@@ -435,11 +335,6 @@ flows.
 
 | Phase | Flow                             | What it shows                                                                                         |
 | ----- | -------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| 2     | Signing up for one day           | Ali's form, the page after sending, and Ali on the conference's page                                  |
-| 2     | Luma doesn't take a day          | The page after sending, with the day that didn't register and its link to Luma                       |
-| 2     | Asking for the panel and a bed   | Jane's form with its extra questions, the page after sending, and Jane's sign-up on a supporter's page |
-| 2     | Signing up twice                 | The page that says someone has already signed up                                                      |
-| 2     | A request is received            | The "request received" email Jane gets                                                                |
 | 3     | People waiting for a decision    | The notification, the sidebar's count, and Jane and Priya in the waiting list                         |
 | 3     | Staff approve a panel place      | Jane's answers and the summary of her history, approving her place, and approving Priya's, who registered on Luma |
 | 3     | Staff decline a panel place      | The Decline button, and the list afterwards                                                           |
@@ -452,7 +347,9 @@ flows.
 
 ## To do by hand before sign-ups open
 
-These must be done before phase 2 goes live. Two aren't on Luma:
+These must be done before sign-ups open. Until staff make the conference
+with its five events, the form's page says only that sign-ups aren't open
+yet. Two aren't on Luma:
 
 - Staff make the conference on the staff site, named "PauseCon London
   2027", with the identifier `pausecon-london-2027`. The form's code
@@ -485,159 +382,48 @@ The organisers keep the wording of the page and of both forms in their
 own documents, and they keep changing it. Those documents aren't
 linked here, as this repo is public.
 
-**Before building the page or either form, ask the person you're
-working with for the latest version of each document:** the page's
-copy, the sign-up form's questions, and the second form's questions.
-Don't build from the summary below, or from an earlier copy. Where the
-latest wording differs from this plan, say what differs and ask which
-is right. The decisions below still hold over the organisers' wording:
-the line under the mobile number, the first line of the address, the
-box to hear from us, the link to our own march page, and refusing
-under-18s the panel and a bed.
+The page and the sign-up form are built from the documents as they stood
+on 3 December 2026. The page's words are in its components
+(`app/(march)/pausecon-london-2027/_components/`), and the form's in
+`lib/content/pausecon-signup.ts`. When the organisers change a document,
+ask the person you're working with for the latest version, and change
+those to match. These decisions hold over the organisers' wording: the
+line under the mobile number ("For text updates about events"), the first
+line of the address for the lobby, the box to hear from us, the link to
+our own march page, and refusing under-18s the panel and a bed.
 
-The page describes PauseCon, what to expect each day, the logistics,
-how to sign up, the programme and past speakers. This is a summary of
-the page and the sign-up form as they stood on 3 December 2026.
+For the organisers to settle, each a placeholder or a gap on the site
+until they do:
 
-Four things in the page's copy need care:
-
-- Under Location it has a note that the venues aren't booked. The page
-  says "London." alone until they are.
-- It has a button to download the programme as a PDF, to hide until
-  there is one. The page leaves it out.
+- The venues. The page says "London." alone.
+- The programme as a PDF. The page has no button for it.
 - Two of the past speakers, Tim Gowers and Shami Chakrabarti, have no
-  line under their names. The organisers have photos of earlier
-  PauseCons to add, and may have the speakers' too.
-- It says daytime sessions start at 10am, and Monday's start is still
-  to settle (above).
+  line under their names, and every speaker has their initials where a
+  photo will go. The organisers have photos of earlier PauseCons to add,
+  and may have the speakers' too.
+- Monday's start. The page says daytime sessions start at 10am.
+- Two lines of their wording say every day waits for approval, when only
+  the panel does: "Once your place is confirmed, you'll get a Luma
+  confirmation email for each day you ticked", under How to sign up, and
+  "Once approved", in the message after the form. The site has
+  placeholders there that say only the panel waits.
+- The message after the form thanks people for signing up to "PauseCon
+  2027", from before the official name.
 
-The sign-up form asks for:
+**Before building the second form, ask for the latest version of its
+document.** An early draft asks for their accessibility needs, the nights
+they'll stay, and anyone they'd like to stay with. Beside the nights it
+says that Tuesday night, after the lobby ends at 5pm, is really only for
+people who can't get home that evening, and has very limited places. They
+must press a button confirming they'll come before they can send it. The
+organisers have a finished version, which they'll share once the venue
+and hotel are settled. Phase 4 uses that.
 
-- the days they're coming;
-- whether they need accommodation;
-- their name, email, mobile number and postcode, all required. Someone
-  who lives abroad gives their country in place of a postcode. Under
-  the mobile number the form says "For text updates about events", as
-  the march form does, in place of the organisers' "So we can reach you
-  on the day if plans change", which would limit the number to the days
-  of PauseCon;
-- the first line of their address, if they ticked the lobby
-  (`plans/parliament-lobbying.md`);
-- any access needs for the events, which is optional;
-- agreement to the code of conduct, which is required;
-- whether they want to hear from us. This box is optional, starts
-  unticked, and uses the march form's wording: "Keep me in the loop
-  about future campaigns by email, text and phone. (You can
-  unsubscribe at any time.)"
-
-Consent works as on April's march form, and the form's row in the
-table of forms (#541) says so.
-
-- Ticking the box is a yes to PauseAI UK Updates, our newsletter, by
-  email and by text.
-- Giving a mobile number is a yes to texts about events, whether or
-  not they tick the box, because the form says that's what the number
-  is for. So every number is on the Updates + Luma list by text. The
-  march form's number is optional and this one is required. A number
-  given at a Luma registration counts the same way, whether or not
-  that event required it, so a required number here stands as those
-  do.
-- Someone who leaves the box unticked still gets event messages about
-  PauseCon itself (#517), which need no consent, as they're about
-  events the person signed up for.
-
-It asks five more questions of people who ticked the panel or asked for
-a bed: whether they're 18 or over, how they've been involved with
-PauseAI, why they're concerned about AI, why they want to come, and
-whether they've signed up for the march on 10 April.
-
-Being 18 or over and signing up for the march are conditions for the
-panel and a bed, as the page says. If someone answers that they aren't
-18 or over, the form refuses the request. It tells them the panel and
-the beds are for people aged 18 or over, and won't send while the panel
-is ticked or a bed is asked for. They can still sign up for the other
-days. The march question is a box they
-must tick, with a link beside it to our own march sign-up page
-(`/march`). The organisers' draft links to the march's page on Luma,
-but ours also asks for a phone number and postcode, and whether they
-want our newsletter. We take their word for the tick. The site doesn't check the tick against the march's
-sign-ups.
-
-The second form asks for their accessibility needs, the nights they'll
-stay, and anyone they'd like to stay with. Beside the nights it says
-that Tuesday night, after the lobby ends at 5pm, is really only for
-people who can't get home that evening, and has very limited places.
-They must press a button
-confirming they'll come before they can send it. This is from an early
-draft. The organisers have a finished version, which they'll share
-once the venue and hotel are settled. Phase 4 uses that.
-
-The form takes no payment. Separately, it invites a donation and
-suggests £100, with a link to the one-off donation page on Stripe that
-the site's donate page already uses (`ONE_OFF_URL` in
-`app/(site)/donate/_components/DonateForm.tsx`). Giving or not giving
-changes nothing about their bed, and the site records nothing about it
-against their sign-up.
-
-Two lines of the organisers' wording say every day waits for approval,
-which is wrong, because only the panel does. The page says "Once your
-place is confirmed, you'll get a Luma confirmation email for each day
-you ticked", and the message after the form says "Once approved". The
-organisers need to reword both. Luma confirms every other day as soon
-as the person signs up. Until they do, the site has placeholders there
-that say only the panel waits.
-
-The organisers' documents also predate the official name. The form is
-titled "PauseCon 2027", and its message after sending thanks people for
-signing up to "PauseCon 2027". The page's heading is "PauseCon" over
-"London - 27 February to 2 March 2027".
-
-### The page's look
-
-Five looks were mocked up, and the one chosen is the site's own, as
-the march's page has it. The mockups aren't in the repo. Where a piece
-looks like one of the march's, it uses the march's code, moved to the
-kit if need be, never a copy of its CSS (`docs/style-guide.md`, "One
-look, one piece of code").
-
-The page, from the top:
-
-- The site's header.
-- The opening: a photo of the last PauseCon, darkened from the left,
-  with the title over it at the left, as the march's is. "PauseCon" is
-  in white with "London 2027" under it in the march's orange. Then the
-  opening paragraph, the dates and "London" each beside an icon, and
-  one "Sign up here" button in the march's orange.
-- The five days as a strip: a white card that overlaps the bottom of
-  the photo, a column for each day with its date over its name. On a
-  phone it's a list.
-- Bands that alternate cream and white. "What is PauseCon?" and "Who is
-  PauseCon for?" each have the heading at the left and the text at the
-  right.
-- "What to expect", its six pieces three across, each a small heading
-  over a paragraph, with no boxes.
-- "Logistics", the heading at the left and its nine pieces two across
-  at the right.
-- "How to sign up", on the darker cream, with the organisers'
-  paragraphs and a "Sign up here" button.
-- "Programme": the introduction, a wide photo of everyone at the last
-  PauseCon, then a row for each day with its date and name at the left
-  and its paragraph at the right, and a "Sign up here" button.
-- "Past speakers include": three across, each a round photo beside the
-  name, the line about them and which PauseCons they spoke at.
-- "Questions?", then the site's footer.
-
-The form's page is one band of the darker cream, with a narrow column:
-the conference's name as a link back to the page, "Sign up" as the
-heading, the dates and the closing date, then the form in a white
-card. The card has "Events", then "About you", then the five extra
-questions in a tinted box of their own, then the box to hear from us,
-the button and the privacy line. Each day is a tick box beside its
-words, and each yes or no is a pair of buttons.
-
-The storyboard's conference has the real name, "PauseCon London 2027",
-so the page a flow shows and the email after it agree. Unit tests and
-the gallery's examples can use any name.
+No form takes payment. The page after the sign-up form invites a
+donation from someone who asked for a bed, and suggests £100, with a
+link to the one-off donation page on Stripe (`ONE_OFF_URL` in
+`lib/content/donate.ts`). Giving or not giving changes nothing about
+their bed, and the site records nothing about it against their sign-up.
 
 ## To test with Luma
 
@@ -651,21 +437,22 @@ march.
 
 ## Data protection
 
-`docs/data-protection.md` needs a new entry for conference sign-ups.
-It covers the days a person is coming, their answers, the decision on
-their bed, their nights, and who they'd like to stay with.
+`docs/data-protection.md` has an entry for conference sign-ups. Phase 4
+adds to it the nights and who they'd like to stay with.
 
 Access and accessibility needs are health data, which the law protects
-more strictly. Only staff see them, with the person's other answers on
-the conference's page. The site doesn't send them to the venue or the
+more strictly. The site sends them to no one: not Luma, the venue or the
 hotel, and they aren't in the download for the hotel. If the venue or
-hotel needs to know, staff tell them. The entry must give a lawful
-basis for holding them, and we should delete them soon after the
-conference ends.
+hotel needs to know, staff tell them. Still to do:
 
-Erasing a person already deletes their sign-ups, because it deletes
-their form entries. The privacy policy needs checking to see whether it
-covers event sign-ups and accommodation.
+- Show them, with the person's other answers, only to staff who see
+  supporters, on the conference's page (phase 3).
+- Delete them soon after the conference ends. Nothing does yet.
+- The privacy policy's paragraph on conference sign-ups is a
+  placeholder, for a person to word.
+
+Erasing a person deletes their sign-ups, because it deletes their form
+entries.
 
 ## Alternatives considered
 

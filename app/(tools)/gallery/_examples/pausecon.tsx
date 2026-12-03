@@ -27,8 +27,6 @@ const SIGNED_UP_EXAMPLE: Extract<PauseConSignupResult, { ok: true }> = {
   waiting: true,
 };
 
-const FOLDER = "app/(march)/pausecon-london-2027/_components";
-
 const inFrame = (children: ReactNode) => <MarchSignupFrame>{children}</MarchSignupFrame>;
 
 /** A card on its own, at the width it has on the form's page, on that page's cream. */
@@ -41,12 +39,12 @@ export const pausecon: Group = {
   examples: [
     {
       name: "PauseConHero",
-      file: `${FOLDER}/PauseConHero.tsx`,
+      file: "app/(march)/pausecon-london-2027/_components/PauseConHero.tsx",
       variants: [{ label: "The opening, with the five days under it", render: () => inFrame(<PauseConHero />) }],
     },
     {
       name: "SignUpButton",
-      file: `${FOLDER}/SignUpButton.tsx`,
+      file: "app/(march)/pausecon-london-2027/_components/SignUpButton.tsx",
       variants: [
         {
           label: "The button to the form",
@@ -61,42 +59,42 @@ export const pausecon: Group = {
     },
     {
       name: "PauseConAbout",
-      file: `${FOLDER}/PauseConAbout.tsx`,
+      file: "app/(march)/pausecon-london-2027/_components/PauseConAbout.tsx",
       variants: [{ label: "What it is, and who it's for", render: () => inFrame(<PauseConAbout />) }],
     },
     {
       name: "PauseConExpect",
-      file: `${FOLDER}/PauseConAbout.tsx`,
+      file: "app/(march)/pausecon-london-2027/_components/PauseConAbout.tsx",
       variants: [{ label: "What to expect, three across", render: () => inFrame(<PauseConExpect />) }],
     },
     {
       name: "PauseConLogistics",
-      file: `${FOLDER}/PauseConLogistics.tsx`,
+      file: "app/(march)/pausecon-london-2027/_components/PauseConLogistics.tsx",
       variants: [{ label: "The logistics, two across", render: () => inFrame(<PauseConLogistics />) }],
     },
     {
       name: "PauseConHowTo",
-      file: `${FOLDER}/PauseConLogistics.tsx`,
+      file: "app/(march)/pausecon-london-2027/_components/PauseConLogistics.tsx",
       variants: [{ label: "How to sign up, on the darker cream", render: () => inFrame(<PauseConHowTo />) }],
     },
     {
       name: "PauseConProgramme",
-      file: `${FOLDER}/PauseConProgramme.tsx`,
+      file: "app/(march)/pausecon-london-2027/_components/PauseConProgramme.tsx",
       variants: [{ label: "The programme, a row a day", render: () => inFrame(<PauseConProgramme />) }],
     },
     {
       name: "PauseConSpeakers",
-      file: `${FOLDER}/PauseConSpeakers.tsx`,
+      file: "app/(march)/pausecon-london-2027/_components/PauseConSpeakers.tsx",
       variants: [{ label: "Past speakers, two with a name alone", render: () => inFrame(<PauseConSpeakers />) }],
     },
     {
       name: "PauseConQuestions",
-      file: `${FOLDER}/PauseConSpeakers.tsx`,
+      file: "app/(march)/pausecon-london-2027/_components/PauseConSpeakers.tsx",
       variants: [{ label: "Where to send questions", render: () => inFrame(<PauseConQuestions />) }],
     },
     {
       name: "PauseConSignUp",
-      file: `${FOLDER}/PauseConSignUp.tsx`,
+      file: "app/(march)/pausecon-london-2027/_components/PauseConSignUp.tsx",
       variants: [
         {
           label: "The form's page, whose form says someone has signed up already",
@@ -110,12 +108,12 @@ export const pausecon: Group = {
     },
     {
       name: "SignUpForm",
-      file: `${FOLDER}/SignUpForm.tsx`,
+      file: "app/(march)/pausecon-london-2027/_components/SignUpForm.tsx",
       variants: [{ label: "The form, whose sending logs what it's sent", render: () => <SignUpFormExample /> }],
     },
     {
       name: "SignUpDone",
-      file: `${FOLDER}/SignUpDone.tsx`,
+      file: "app/(march)/pausecon-london-2027/_components/SignUpDone.tsx",
       variants: [
         {
           label: "A day registered, one waiting for approval, one Luma didn't take, and a bed asked for",
@@ -134,7 +132,7 @@ export const pausecon: Group = {
     },
     {
       name: "SignUpAlready",
-      file: `${FOLDER}/SignUpAlready.tsx`,
+      file: "app/(march)/pausecon-london-2027/_components/SignUpAlready.tsx",
       variants: [{ label: "To someone whose email has signed up already", render: () => card(<SignUpAlready />) }],
     },
   ],

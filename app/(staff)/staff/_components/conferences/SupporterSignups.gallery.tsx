@@ -5,12 +5,10 @@ import StaffPage from "../ui/StaffPage";
 import SupporterSignups, { BedTag, SignupNights } from "./SupporterSignups";
 import { exampleSupporterSignups } from "./Conference.examples";
 
-const FILE = "app/(staff)/staff/_components/conferences/SupporterSignups.tsx";
-
 export const supporterSignupsGallery: Example[] = [
   {
     name: "SupporterSignups",
-    file: FILE,
+    file: "app/(staff)/staff/_components/conferences/SupporterSignups.tsx",
     variants: [
       {
         label: "A supporter's sign-ups: a bed approved with nights sent, and one with no bed asked for",
@@ -24,7 +22,7 @@ export const supporterSignupsGallery: Example[] = [
   },
   {
     name: "BedTag",
-    file: FILE,
+    file: "app/(staff)/staff/_components/conferences/SupporterSignups.tsx",
     variants: [
       {
         label: "Waiting, approved and declined",
@@ -42,7 +40,7 @@ export const supporterSignupsGallery: Example[] = [
   },
   {
     name: "SignupNights",
-    file: FILE,
+    file: "app/(staff)/staff/_components/conferences/SupporterSignups.tsx",
     variants: [
       {
         label: "Nights sent, and a bed approved with none sent yet",

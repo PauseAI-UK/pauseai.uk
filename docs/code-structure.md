@@ -1081,8 +1081,13 @@ exceptions:
   sub-site is in that frame (`MarchSignupFrame`), so they reach nothing
   outside it. Its orange is `--march-orange` in `styles/tokens.css`; the
   rest are the site's tokens.
-- **Its own fields.** The form's controls are its own, drawn to match the
-  site's, not the kit's (`tests/checks/form-controls.test.ts`).
+- **Its own fields.** The march's form's controls are its own, drawn to
+  match the site's, not the kit's (`tests/checks/form-controls.test.ts`).
+- **PauseCon's pages are in it.** PauseCon London 2027's page and its
+  sign-up form (`app/(march)/pausecon-london-2027/`) share the frame, the
+  bands, the type, the orange button and the hero. What only they have is
+  in a stylesheet of their own beside their components, and the form's
+  fields are the kit's.
 - **A skip link.** Its layout renders the site's `<Nav>` and `<Footer>`,
   with a skip link before the header.
 - **Marker pen.** `Marker` draws a hand-drawn underline, circle or
