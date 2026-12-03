@@ -53,7 +53,7 @@ async function addEvent(id: string, over: Record<string, unknown> = {}) {
     [
       id,
       row.name,
-      `https://luma.com/${id}`,
+      id,
       row.start_at,
       row.access,
       row.city && { city: row.city },
