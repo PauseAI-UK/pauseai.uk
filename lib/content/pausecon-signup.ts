@@ -133,7 +133,7 @@ export const pauseConSignupCopy = {
       check: "⁂ Please check your postcode.",
     },
     address: {
-      missing: "⁂ Please enter the first line of your address.",
+      missing: "Please enter the first line of your address.",
       check: "⁂ Please check the first line of your address.",
     },
     access: "⁂ Please make this shorter.",
