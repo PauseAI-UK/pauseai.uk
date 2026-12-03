@@ -97,6 +97,7 @@ function eventColumns({ events }: SupporterSignup): ListColumn<ConferenceEvent>[
     {
       key: "event",
       label: theirs.event,
+      words: "name",
       cell: (event) => <StaffLink href={eventHref(event.id)}>{event.name}</StaffLink>,
     },
     { key: "when", label: theirs.eventDate, short: true, cell: (event) => staffTime(event.startAt) },
