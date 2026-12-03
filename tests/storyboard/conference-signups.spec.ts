@@ -244,7 +244,10 @@ test("Signing up twice", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   await fillIn(page, { ...ali, days: ["monday"] });
   await send(page);
   await expect(page.getByRole("heading", { name: copy.already.title })).toBeVisible();
-  await expect(page.getByRole("link", { name: copy.already.email })).toHaveAttribute("href", /^mailto:/);
+  await expect(page.getByRole("main").getByRole("link", { name: copy.already.email })).toHaveAttribute(
+    "href",
+    /^mailto:/,
+  );
   await frame(page, "The page that says he has already signed up");
 });
 
