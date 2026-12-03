@@ -194,7 +194,7 @@ export const pauseConSignupCopy = {
     donate: "Donate",
     // To anyone waiting for a decision: that an email says so too.
     emailed: "⁂ We've emailed you to say we have your request.",
-    back: "⁂ Back to PauseCon London 2027",
+    back: "Back to PauseCon London 2027",
   },
 
   // In the form's place, to someone who has signed up already with the email they gave.
