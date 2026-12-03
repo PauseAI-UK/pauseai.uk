@@ -137,7 +137,7 @@ export const pauseConSignupCopy = {
       check: "⁂ Please check the first line of your address.",
     },
     access: "⁂ Please make this shorter.",
-    conduct: "⁂ Please tick the box to agree to the code of conduct.",
+    conduct: "Please tick the box to agree to the code of conduct.",
     adult: "Please say whether you're 18 or over.",
     answer: { missing: "Please answer this question.", long: "⁂ Please make this shorter." },
     march: "Please tick the box to confirm you've signed up to the march.",
