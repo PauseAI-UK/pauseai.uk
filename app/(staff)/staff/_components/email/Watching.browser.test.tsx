@@ -75,7 +75,7 @@ describe("Watching", () => {
     await expect.element(page.getByText(copy.refusals.gone)).toBeVisible();
   });
 
-  it("is its other words alone without watching, a dot between each", async () => {
+  it("is its other words alone without watching, a bar between each", async () => {
     const { container } = await render(
       <Watching>
         <a href="/copy">Copy</a>
@@ -83,7 +83,7 @@ describe("Watching", () => {
       </Watching>,
     );
     expect(page.getByRole("button", { name: copy.name(false, 0) }).query()).toBeNull();
-    expect(container.textContent).toBe("Copy·Edit");
+    expect(container.textContent).toBe("CopyEdit");
   });
 
   it("logs a press in its example", async () => {

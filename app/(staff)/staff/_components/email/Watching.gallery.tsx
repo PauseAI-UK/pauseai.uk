@@ -10,7 +10,7 @@ export const watchingGallery: Example[] = [
     variants: [
       {
         label:
-          "Watching · 2, then Edit; the same to someone who isn't watching; on what nobody watches; and Edit alone",
+          "Watching (2), then Edit; the same to someone who isn't watching; on what nobody watches; and Edit alone",
         render: () => (
           <StaffPage as="div">
             <WatchingExample />

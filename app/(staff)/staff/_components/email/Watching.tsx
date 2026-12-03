@@ -1,6 +1,6 @@
 "use client";
 
-import { Children, Fragment, useId, type ReactNode } from "react";
+import { Children, useId, type ReactNode } from "react";
 import Bubble from "@/components/ui/Bubble";
 import type { FormResult } from "@/lib/form-result";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -82,11 +82,11 @@ export const cornerActionClass = styles.action;
 /**
  * The top right of a broadcast's, mailing's or campaign's page, one quiet
  * line of small grey words: with `watch`, who's watching it, an eye and
- * "Watching · 3", how many are, which opens on hover,
+ * "Watching (3)", how many are, which opens on hover,
  * focus or a tap a bubble of who they are and why, with Watch or Stop
  * watching at its foot (WatchForm); then what else can be done with it,
- * `children`, such as Copy or Edit, each in cornerActionClass's look, " · "
- * between them.
+ * `children`, such as Copy or Edit, each in cornerActionClass's look, a thin
+ * bar between them.
  */
 export default function Watching({ watch, children }: { watch?: Watch; children?: ReactNode }) {
   const id = useId();
@@ -119,14 +119,9 @@ export default function Watching({ watch, children }: { watch?: Watch; children?
   return (
     <span className={styles.corner}>
       {parts.map((part, i) => (
-        <Fragment key={i}>
-          {i > 0 && (
-            <span className={styles.dot} aria-hidden="true">
-              ·
-            </span>
-          )}
+        <span key={i} className={styles.part}>
           {part}
-        </Fragment>
+        </span>
       ))}
     </span>
   );

@@ -1,14 +1,38 @@
-/* Who's watching, then what else can be done, one line of small grey words with " · " between them, wrapping as it must. */
+/* Who's watching, then what else can be done, one line of small grey words with a thin bar between each, wrapping as it must. */
 .corner {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
-  align-items: center;
+  align-items: baseline;
   color: var(--text-secondary);
   font-size: var(--text-xs);
+  line-height: 1.5;
 }
 
-/* Who's watching, and what else the line offers, such as Copy or Edit: small grey words, no border. */
+/* Each of them, the bar a border at its left after the first, so it's as tall as its words and never a glyph out of line with them. */
+.part {
+  display: inline-flex;
+  align-items: baseline;
+  padding: 0 var(--space-2);
+}
+
+/* A form in it, as Copy's is, adds no box of its own, so its button sits on the line's baseline. */
+.part form {
+  display: contents;
+}
+
+.part:first-child {
+  padding-left: 0;
+}
+
+.part:last-child {
+  padding-right: 0;
+}
+
+.part + .part {
+  border-left: 1px solid var(--border-strong);
+}
+
+/* Who's watching, and what else the line offers, such as Copy or Edit: the line's own words, no border. */
 .fact,
 .action {
   padding: 0;
@@ -16,7 +40,7 @@
   background: none;
   color: var(--text-secondary);
   font: inherit;
-  font-size: var(--text-xs);
+  line-height: inherit;
   cursor: pointer;
 }
 
@@ -27,21 +51,20 @@
   color: var(--text);
 }
 
-/* Its eye, then its words, their middles level. */
+/* Its eye, then its words, which give it its baseline; the eye sits on their middle. */
 .label {
   display: inline-flex;
   gap: var(--space-1);
-  align-items: center;
+  align-items: baseline;
   font-variant-numeric: tabular-nums;
+}
+
+.label svg {
+  align-self: center;
 }
 
 .action {
   text-decoration: none;
-}
-
-/* Between one and the next. */
-.dot {
-  color: var(--text-secondary);
 }
 
 /* The bubble it opens. */

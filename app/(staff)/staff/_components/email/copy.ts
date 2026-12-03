@@ -45,7 +45,7 @@ export const emailCopy = {
   // The Watch button at the top of a broadcast's, mailing's or campaign's page, and the bubble it opens.
   watching: {
     // At a page's top right, quietly, after an eye: how many are watching, whether or not you are.
-    youWatch: (count: number) => `Watching · ${count}`,
+    youWatch: (count: number) => `Watching (${count})`,
     // Its name for a screen reader, which the number alone wouldn't say.
     name: (watching: boolean, count: number) =>
       watching ? `You and ${count - 1} more are watching this` : `${count} watching this. Watch it`,
