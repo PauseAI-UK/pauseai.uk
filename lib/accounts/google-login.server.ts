@@ -91,7 +91,7 @@ export type GoogleAccount = { email: string; name: string };
 /**
  * The note the live site passes on to `preview`: that `account` logged in,
  * for the browser holding `nonce`, until NOTE_SECONDS from `now`. Its claims
- * and their Ed25519 signature, each base64url, joined by a dot.
+ * and their ML-DSA-44 signature, each base64url, joined by a dot.
  */
 export function signLogin(account: GoogleAccount, preview: string, nonce: string, now = Date.now()): string {
   const key = config.googleLoginSigningKey;
