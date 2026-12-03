@@ -10,7 +10,6 @@ import { newBroadcast } from "../../../_components/broadcasts/start-actions";
 import { BroadcastSupporters } from "../../../_components/broadcasts/BroadcastSupporters";
 import { watchConferenceNow } from "../../../_components/conferences/actions";
 import ConferenceView from "../../../_components/conferences/ConferenceView";
-import Watching from "../../../_components/email/Watching";
 import Page from "../../../_components/ui/Page";
 
 type Params = { params: Promise<{ slug: string }>; searchParams: Promise<SignupsSearch> };
@@ -43,11 +42,7 @@ export default async function ConferencePage({ params, searchParams }: Params) {
         people={canSeeSupporters(staff)}
         signups={signups}
         counts={counts}
-        watch={
-          <Watching
-            watch={{ watchers, you: staff.email, name: "id", value: conference.id, action: watchConferenceNow }}
-          />
-        }
+        watch={{ watchers, you: staff.email, name: "id", value: conference.id, action: watchConferenceNow }}
         broadcast={
           <BroadcastSupporters search={audience.search} total={audience.total} action={newBroadcast} going="email" />
         }

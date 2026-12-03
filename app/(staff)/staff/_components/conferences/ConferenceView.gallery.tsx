@@ -2,7 +2,6 @@
 // and events group (app/(tools)/gallery/_examples/staff-mailings-events.tsx).
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import { EmailGoingExample } from "../broadcasts/BroadcastSupporters.gallery.client";
-import { WatchingExample } from "../email/Watching.gallery.client";
 import StaffPage from "../ui/StaffPage";
 import ConferenceView from "./ConferenceView";
 import {
@@ -28,7 +27,6 @@ export const conferenceViewGallery: Example[] = [
               counts={exampleSignupCounts}
               people
               signups={exampleSignupsPage}
-              watch={<WatchingExample />}
               broadcast={<EmailGoingExample />}
             />
           </StaffPage>
@@ -44,7 +42,6 @@ export const conferenceViewGallery: Example[] = [
               counts={exampleSignupCounts}
               people={false}
               signups={null}
-              watch={null}
               broadcast={<EmailGoingExample />}
             />
           </StaffPage>
@@ -60,7 +57,6 @@ export const conferenceViewGallery: Example[] = [
               counts={exampleSignupCounts}
               people
               signups={{ ...exampleSignupsPage, signups: [], total: 0 }}
-              watch={null}
               broadcast={<EmailGoingExample />}
             />
           </StaffPage>

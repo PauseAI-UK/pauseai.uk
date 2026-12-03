@@ -9,6 +9,8 @@ import {
   exampleSignupCounts,
   exampleSignupsPage,
 } from "./Conference.examples";
+import { emailCopy } from "../email/copy";
+import { exampleWatchers } from "../email/Watching.gallery.client";
 import { eventsCopy } from "../events/copy";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { conferencesCopy } from "./copy";
@@ -31,7 +33,13 @@ const view = (more: Partial<Parameters<typeof ConferenceView>[0]> = {}) => (
     people
     signups={exampleSignupsPage}
     counts={exampleSignupCounts}
-    watch={<button>Watch it</button>}
+    watch={{
+      watchers: exampleWatchers,
+      you: "sam@pauseai.uk",
+      name: "id",
+      value: 1,
+      action: async () => ({ ok: true }),
+    }}
     broadcast={<button>Email them</button>}
     {...more}
   />
@@ -49,7 +57,10 @@ describe("ConferenceView", () => {
     expect(counts).toContain(`268 ${copy.counts.signedUp}`);
     expect(counts).toContain(`31 ${copy.counts.places}`);
     expect(counts).toContain(`12 ${copy.counts.beds}`);
-    await expect.element(page.getByRole("button", { name: "Watch it" })).toBeVisible();
+    // At its top right, who's watching, then Edit, as a campaign's page has them.
+    await expect
+      .element(page.getByRole("button", { name: emailCopy.watching.name(true, exampleWatchers.length) }))
+      .toBeVisible();
     await expect
       .element(page.getByRole("link", { name: copy.edit }))
       .toHaveAttribute("href", "/staff/conferences/pausecon-2027/edit");

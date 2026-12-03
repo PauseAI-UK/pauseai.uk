@@ -301,6 +301,17 @@ Ask for the latest second form's questions before starting
 After this phase, staff decide beds, and can send the hotel a list of
 names for each night.
 
+## To ask before phase 3
+
+- **Whether broadcasts need a filter for a conference.** The button on a
+  conference's page starts an event message by ticking its events in the
+  Event filter, "going to any", so it finds people as Luma has them. A
+  filter on the sign-up itself would find people by what only the sign-up
+  says, such as everyone who signed up whatever Luma says of them, or
+  everyone who signed up and isn't going to one of the events. Phase 4's
+  three filters on a bed are of that kind. Ask whether it's needed, and
+  for which messages, before building it.
+
 ## The storyboard
 
 A sign-up passes between the person, the site, Luma and staff, over

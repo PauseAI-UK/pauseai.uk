@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { buttonClass } from "@/components/ui/Button";
 import { daysSpanned, nightRanges } from "@/lib/conferences/conferences";
 import type { ConferenceEvent, ConferencePage } from "@/lib/conferences/records.server";
 import {
@@ -13,6 +12,7 @@ import { ownerNeeded } from "@/lib/events/list";
 import { filtersPath, pageParam, type Params } from "@/lib/list-params";
 import { sortHref, type SortSpec } from "@/lib/staff-sort";
 import { staffDate, staffTime } from "@/lib/staff-time";
+import Watching, { cornerActionClass, type Watch } from "../email/Watching";
 import { EventName, Place } from "../events/EventsTable";
 import Band, { BandFact } from "../ui/Band";
 import Counts from "../ui/Counts";
@@ -109,8 +109,8 @@ function signupColumns(
  * A conference's page: the band, with the days its events span, how many
  * it has and the nights it offers beds for, at its right how its sign-ups
  * stand (`counts`): how many there are, and how many wait for staff to
- * decide a place or a bed; and at its top right `watch` and the way to its
- * form; then a card of its events, each as the events
+ * decide a place or a bed; and at its top right who's watching it and the
+ * way to its form, as a campaign's page has them; then a card of its events, each as the events
  * list has it at `now`, with `broadcast` at its title's right, the button
  * to email everyone going to any of them, for staff who see supporters
  * (`people`); and for them a card of its `signups`, everyone who has sent
@@ -134,7 +134,8 @@ export default function ConferenceView({
   signups: SignupsPage | null;
   /** How its sign-ups stand, for the band. */
   counts: SignupCounts;
-  watch: ReactNode;
+  /** Who's watching, at its top right, then Edit, one line of words (Watching). */
+  watch?: Watch;
   broadcast: ReactNode;
 }) {
   const { events, nights } = conference;
@@ -148,15 +149,11 @@ export default function ConferenceView({
         className={details.band}
         title={conference.name}
         corner={
-          <>
-            {watch}
-            <StaffLink
-              className={buttonClass({ variant: "ghost", size: "small", fit: true })}
-              href={`${conferenceHref(conference.slug)}/edit`}
-            >
+          <Watching watch={watch}>
+            <StaffLink className={cornerActionClass} href={`${path}/edit`}>
               {copy.edit}
             </StaffLink>
-          </>
+          </Watching>
         }
         aside={
           events.length > 0 && (
