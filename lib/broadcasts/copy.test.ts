@@ -54,10 +54,10 @@ describe("the words of messages to supporters", () => {
     expect(copy.willGet(2, "text")).toBe("2 supporters will be texted.");
     // An event message's: how many going, by its channel, and how many only it reaches, if any.
     expect(copy.willGetGoing(212, 9, "email", 2)).toBe(
-      "212 people going to the events will be emailed. 9 of them haven't agreed to our emails, so keep this about the events.",
+      "212 people going to the events will be emailed. 9 of them aren't on any of our email lists, so keep this about the events.",
     );
     expect(copy.willGetGoing(4, 1, "text", 1)).toBe(
-      "4 people going to the event will be texted. 1 of them hasn't agreed to our texts, so keep this about the event.",
+      "4 people going to the event will be texted. 1 of them isn't on any of our text lists, so keep this about the event.",
     );
     expect(copy.willGetGoing(1, 0, "text", 1)).toBe("1 person going to the event will be texted.");
     expect(copy.emailGoing(212)).toContain("212");

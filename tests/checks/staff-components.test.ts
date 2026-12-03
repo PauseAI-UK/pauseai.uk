@@ -63,6 +63,7 @@ const STAYS: Record<string, string[]> = {
     "phone",
     "postcodes",
     "site-url",
+    "slugs",
     "staff-time",
     "time-range",
     "user-agent",

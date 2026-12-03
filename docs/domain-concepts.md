@@ -1706,6 +1706,38 @@ member can set, change or clear it on the page, and it can only be a link to
 Google Docs or Drive. No one is emailed about it, but the audit log keeps
 who changed it.
 
+### Conferences
+
+A conference is a named group of our Luma events that people sign up for
+together, such as the days of a PauseCon (`conferences`, and
+`conference_events`, a row for each event that belongs to one;
+`lib/conferences/`). Luma has nothing that joins the events, so staff
+make the conference on the staff site (`/staff/conferences`), from New
+conference. Its form asks for:
+
+- its name;
+- its slug, which is in its pages' addresses. The form suggests one from
+  the name, staff can type their own, and it never changes afterwards;
+- its events, ticked from our events still to come on Luma;
+- the nights it offers beds for, none if it offers no beds. The form
+  offers the nights from the one before its first event to the night of
+  its last (`nightsToOffer()`).
+
+Any staff member can make one and change its name, events and nights.
+Each is logged in the audit log.
+
+Nothing about an event is kept with the conference. The list of
+conferences and a conference's page (`/staff/conferences/<slug>`) read
+each event, and how many of its guests are going and how many wait for a
+host's approval, from what the Luma import has, as the events list does.
+The list is set out as the mailings' is, a row each under the month its
+first event starts in, with how many people are going to any of its
+events, each person once, over a count for each event. For staff who see
+supporters, a conference's
+button makes an event message to everyone going to any of its events,
+once each, as an event's own button does for one event. Whoever makes a
+conference starts watching it ("Watching", below).
+
 ## Opt-outs
 
 Each time an address or number stopped a topic by a way, and when it
@@ -2513,8 +2545,9 @@ next full page load.
 
 ### Watching
 
-Staff watch the broadcasts, mailings and campaigns they work on, and an
-email to staff about one is copied to everyone watching it
+Staff watch the broadcasts, mailings, campaigns and conferences they work
+on, and an email to staff about a broadcast, mailing or campaign is copied
+to everyone watching it
 (`lib/email/watchers.server.ts`). Making one, sending a text's words for
 approval, scheduling or resuming it, answering a reply to it on the site,
 and publishing a campaign's letter each start someone watching

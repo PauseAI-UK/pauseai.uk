@@ -120,6 +120,16 @@ export function EventMarks({
   );
 }
 
+/** An event's name in a table's row, leading to its page, with its marks beside it. */
+export function EventName({ event }: { event: StaffEvent }) {
+  return (
+    <span className={styles.name}>
+      <StaffLink href={eventHref(event.id)}>{event.name}</StaffLink>
+      <EventMarks event={event} />
+    </span>
+  );
+}
+
 /**
  * What an event lacks, said: an error, in red, with a warning, when it's
  * still to come and on Luma (`needed`), as someone must see to it;
@@ -227,12 +237,7 @@ function eventColumns(
       label: copy.columns.name,
       heading: heading("name", copy.columns.name),
       words: "name",
-      cell: (event) => (
-        <span className={styles.name}>
-          <StaffLink href={eventHref(event.id)}>{event.name}</StaffLink>
-          <EventMarks event={event} />
-        </span>
-      ),
+      cell: (event) => <EventName event={event} />,
     },
     {
       key: "place",

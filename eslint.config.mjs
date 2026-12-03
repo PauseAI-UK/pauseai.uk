@@ -576,6 +576,7 @@ export const FEATURES = {
   accounts: ["email"],
   notes: ["accounts"],
   events: ["accounts", "email", "supporters"],
+  conferences: ["accounts", "email", "events"],
   supporters: ["accounts", "email", "politicians", "letters"],
   erasure: ["accounts", "email", "supporters", "letters"],
   politicians: ["accounts", "email", "notes", "letters", "asks"],

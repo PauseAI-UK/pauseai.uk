@@ -4,8 +4,19 @@ import type { Example } from "@/app/(tools)/gallery/_components/types";
 import { eventsCopy } from "./copy";
 import PageHead from "../ui/PageHead";
 import StaffPage from "../ui/StaffPage";
-import { Doc, EventGroups, EventMarks, EventsIntro, EventTabs, Hosts, Missing, Owner, Place } from "./EventsTable";
-import { exampleEventsTab } from "./EventsTable.examples";
+import {
+  Doc,
+  EventGroups,
+  EventMarks,
+  EventName,
+  EventsIntro,
+  EventTabs,
+  Hosts,
+  Missing,
+  Owner,
+  Place,
+} from "./EventsTable";
+import { exampleEvents, exampleEventsTab } from "./EventsTable.examples";
 import { EventsTableExample } from "./EventsTable.gallery.client";
 
 export const eventsTableGallery: Example[] = [
@@ -155,6 +166,20 @@ export const eventsTableGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <EventMarks event={{ removed: true, tags: [], visibility: "members-only", requireApproval: false }} />
+          </StaffPage>
+        ),
+      },
+    ],
+  },
+  {
+    name: "EventName",
+    file: "app/(staff)/staff/_components/events/EventsTable.tsx",
+    variants: [
+      {
+        label: "Its name, leading to its page, with its marks",
+        render: () => (
+          <StaffPage as="div">
+            <EventName event={exampleEvents[1]} />
           </StaffPage>
         ),
       },

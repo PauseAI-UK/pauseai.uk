@@ -197,53 +197,10 @@ available as a condition inside a broadcast (#536).
 
 ## The tables
 
-The plan adds three tables.
-
-### `conferences`
-
-One row is one conference.
-
-```sql
-CREATE TABLE conferences (
-  id bigserial PRIMARY KEY,
-  -- Used in its web addresses, such as /staff/conferences/pausecon-2027. Never changes.
-  slug text NOT NULL UNIQUE,
-  name text NOT NULL,
-  -- The nights people can ask to stay. Empty if the conference offers no beds.
-  nights date[] NOT NULL DEFAULT '{}',
-  created_by text NOT NULL REFERENCES staff_accounts (email),
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-```
-
-| id  | slug          | name          | nights                               |
-| --- | ------------- | ------------- | ------------------------------------ |
-| 1   | pausecon-2027 | PauseCon 2027 | 26, 27 and 28 Feb, 1 and 2 Mar 2027 |
-
-### `conference_events`
-
-One row says that one Luma event belongs to one conference.
-
-```sql
-CREATE TABLE conference_events (
-  conference_id bigint NOT NULL REFERENCES conferences ON DELETE CASCADE,
-  luma_event_id text NOT NULL REFERENCES luma_events,
-  PRIMARY KEY (conference_id, luma_event_id)
-);
-```
-
-| conference_id | luma_event_id |
-| ------------- | ------------- |
-| 1             | evt-saturday  |
-| 1             | evt-sunday    |
-| 1             | evt-panel     |
-| 1             | evt-monday    |
-| 1             | evt-lobby     |
-
-The table holds nothing else about the event. The event's name, date
-and place are already in `luma_events`, which the Luma import fills.
-The import will also record whether each event requires approval, in a
-new column of `luma_events`.
+Two tables are there already: `conferences`, a row for each conference,
+with its slug, name and nights, and `conference_events`, a row for each
+Luma event that belongs to one (`docs/domain-concepts.md`,
+"Conferences"). The plan adds one more.
 
 ### `conference_signups`
 
@@ -259,7 +216,8 @@ CREATE TABLE conference_signups (
   answers jsonb NOT NULL DEFAULT '[]',
   -- Empty if they didn't ask for a bed.
   bed text CHECK (bed IN ('waiting', 'approved', 'declined')),
-  bed_decided_by text REFERENCES staff_accounts (email),
+  -- A staff address, kept as text, as conferences.created_by is, so removing the account leaves the decision.
+  bed_decided_by text,
   bed_decided_at timestamptz,
   -- The nights they chose on the second form. Empty until they send it.
   nights date[],
@@ -304,9 +262,8 @@ would give two copies that could disagree.
 existing tables hold them, and they say different things.
 
 - `form_entry_luma` records what the form asked Luma to do when the
-  person signed up, and whether Luma took them. It is written once and
-  never changes. It holds one event per form entry today, so phase 2
-  changes it to hold several.
+  person signed up, and whether Luma took them, a row for each event.
+  It is written once and never changes.
 - `luma_guests` is Luma's own guest list, which the Luma import
   refreshes every five minutes. It changes when someone cancels on
   Luma or staff approve their place.
@@ -340,52 +297,30 @@ person was actually asked.
 **Changes by staff.** Each decision, and each change staff make to a
 sign-up, is recorded in the audit log.
 
-**Other tables.** `watchers` and `notifications` each gain a
-`conference_id` column, so staff can watch a conference and be
-notified about it.
+**Other tables.** `notifications` gains a `conference_id` column, as
+`watchers` has, so staff who watch a conference are notified about it.
 
 ## Phases
 
 Each phase is one pull request, and each needs the one before it, so
-they're built one after another. Phases 1 and 2 must be live when
-sign-ups open at the end of December. Phase 3 should follow within two
-weeks, and phase 4 by mid-January, before we book beds. Until phase 4,
-nobody's bed can be approved.
+they're built one after another. Phase 1 is done: staff can set up
+PauseCon 2027, see its five events on one page, watch it, and write to
+everyone going. Phase 2 must be live when sign-ups open at the end of
+December. Phase 3 should follow within two weeks, and phase 4 by
+mid-January, before we book beds. Until phase 4, nobody's bed can be
+approved.
 
-Two pull requests come first, and can be built at the same time as
-each other and as phase 1.
+The Luma import already brings in private events and whether each
+requires approval. The shared code for registering on Luma from a form
+already registers one form entry for several events, sends the answers
+to the questions on postcode and address, adds a guest as pending to an
+event that requires approval, and tries again when Luma is over its
+limit.
 
-- **Private events.** The Luma import brings in private events and
-  records whether each event requires approval. Phase 1 needs it,
-  because PauseCon's events are private while we test. It is under
-  way.
-- **Registering on Luma from a form.** The shared code that the
-  march's form uses today changes in four ways. Phase 2 needs all
-  four, and the march's form uses them at once.
-  - `form_entry_luma` holds a row for each event, so one form entry
-    can record several.
-  - The site sends Luma the person's answers to the event's own
-    questions, such as the lobby's postcode
-    (`plans/parliament-lobbying.md`, A9).
-  - The site adds a guest as pending when the event requires approval.
-  - Trying Luma again. Luma allows 200 requests a minute, and the Luma
-    import uses about 85 of them each time it runs. A conference
-    sign-up makes a request for each event, so several people signing
-    up in the same minute could go over. When Luma refuses a request
-    for that reason, the site waits a moment and tries again, a few
-    times, before giving up. The 12 march sign-ups that failed, all on
-    2 November, were probably refused this way.
-
-### Phase 1: conferences
-
-- The `conferences` and `conference_events` tables.
-- The Conferences page, the New conference form, and a conference's
-  page showing its events and how many people are going to each.
-- The button that starts an event message to everyone going.
-- Watching a conference.
-
-After this phase, staff can set up PauseCon 2027 and see its five
-events on one page.
+Luma blocks for a whole minute once it's over its limit of 200
+requests, so a retry helps only near the end of a block. The page
+after sending, with its link to each day that didn't register, is what
+covers the rest.
 
 ### Phase 2: signing up
 
@@ -437,7 +372,10 @@ Ask for the latest second form's questions before starting
 - Approve and Decline for a bed, which the site stores.
 - The "bed approved" and "bed declined" emails.
 - The second form. Each person reaches it by a link that identifies
-  them, like the link to write to their MP (#515).
+  them, like the link to write to their MP (#515). Where it asks for
+  their nights, it highlights that Tuesday night is really only for
+  people who can't get home after 5pm, and that its places are very
+  limited.
 - The "accommodation confirmed" email.
 - A field staff can put in an event message that gives each reader a
   link to confirm the hotel.
@@ -482,8 +420,6 @@ flows.
 
 | Phase | Flow                             | What it shows                                                                                         |
 | ----- | -------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| 1     | Staff set up a conference        | The New conference form, with its slug, nights and events, and the conference's page afterwards      |
-| 1     | Writing to everyone going        | The button on the conference's page, and the event message it starts                                  |
 | 2     | Signing up for one day           | Ali's form, the page after sending, and Ali on the conference's page                                  |
 | 2     | Luma doesn't take a day          | The page after sending, with the day that didn't register and its link to Luma                       |
 | 2     | Asking for the panel and a bed   | Jane's form with its extra questions, the page after sending, and Jane's sign-up on a supporter's page |
@@ -585,7 +521,10 @@ want our newsletter. We take their word for the tick. The site doesn't check the
 sign-ups.
 
 The second form asks for their accessibility needs, the nights they'll
-stay, and anyone they'd like to stay with. They must press a button
+stay, and anyone they'd like to stay with. Beside the nights it says
+that Tuesday night, after the lobby ends at 5pm, is really only for
+people who can't get home that evening, and has very limited places.
+They must press a button
 confirming they'll come before they can send it. This is from an early
 draft. The organisers have a finished version, which they'll share
 once the venue and hotel are settled. Phase 4 uses that.
@@ -606,26 +545,13 @@ as the person signs up.
 
 ## To test with Luma
 
-Luma's documentation doesn't answer these, so each needs a test against
-a test event before the phase that relies on it.
+Luma's documentation doesn't say this, so it needs a test against a
+test event before phase 3: when the site approves or declines a
+pending guest, does Luma email them?
 
-- What does Luma answer when we go over its limit of requests, and
-  does it say how long to wait? (Phase 2)
-
-- When the site adds a guest to an event that requires approval, is
-  the guest pending, or does Luma approve them because a host added
-  them? The add-guests call accepts an approval status, which the site
-  would set to pending. (Phase 2)
-- Does Luma accept a guest added by the site to a private event?
-  (Phase 2)
-- If an event has a required question and the site sends no answer to
-  it, does Luma refuse the guest? (Phase 2) The panel's Luma event has
-  one today, a required tick that they've signed up for the march. So
-  the shared code must let a form send an answer to any of an event's
-  questions, matched by its label, and PauseCon's form sends that
-  tick.
-- When the site approves or declines a pending guest, does Luma email
-  them? (Phase 3)
+Luma accepts a guest who leaves a required question unanswered, so the
+form needn't send the panel's tick that they've signed up for the
+march.
 
 ## Data protection
 

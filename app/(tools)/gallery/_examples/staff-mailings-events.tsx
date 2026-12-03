@@ -1,8 +1,11 @@
 // The staff interface's mailings to politicians and our events: writing,
-// scheduling and viewing a mailing, the events list and its editing, and
-// the Press page, below Events in the sidebar.
+// scheduling and viewing a mailing, the events list and its editing, the
+// conferences, and the Press page, below them in the sidebar.
 // Their links go to /staff pages, which send anyone without a session to the
 // login page.
+import { conferenceFormGallery } from "@/app/(staff)/staff/_components/conferences/ConferenceForm.gallery";
+import { conferencesListGallery } from "@/app/(staff)/staff/_components/conferences/ConferencesList.gallery";
+import { conferenceViewGallery } from "@/app/(staff)/staff/_components/conferences/ConferenceView.gallery";
 import { eventColumnsGallery } from "@/app/(staff)/staff/_components/events/EventColumns.gallery";
 import { eventEditGallery } from "@/app/(staff)/staff/_components/events/EventEdit.gallery";
 import { eventFiltersGallery } from "@/app/(staff)/staff/_components/events/EventFilters.gallery";
@@ -30,7 +33,8 @@ import { answerableReplyGallery } from "@/app/(staff)/staff/_components/mailings
 import { mailingReplyThreadGallery } from "@/app/(staff)/staff/_components/mailings/MailingReplyThread.gallery";
 
 // The events' examples, in the order the group shows them.
-const [eventsTable, eventTabs, eventGroups, missing, eventsIntro, owner, hosts, doc] = eventsTableGallery;
+const [eventsTable, eventTabs, eventGroups, missing, eventsIntro, eventMarks, eventName, place, owner, hosts, doc] =
+  eventsTableGallery;
 const [eventsList, eventColumns] = eventColumnsGallery;
 
 export const staffMailingsEvents: Group = {
@@ -46,12 +50,18 @@ export const staffMailingsEvents: Group = {
     eventGroups,
     eventsList,
     missing,
+    eventMarks,
+    eventName,
+    place,
     owner,
     hosts,
     doc,
     eventColumns,
     ...eventFiltersGallery,
     ...eventRecordGallery,
+    ...conferencesListGallery,
+    ...conferenceViewGallery,
+    ...conferenceFormGallery,
     ...pressFindsGallery,
     ...eventEditGallery,
     eventsIntro,

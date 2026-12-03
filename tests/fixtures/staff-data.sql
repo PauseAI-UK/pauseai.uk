@@ -417,6 +417,38 @@ UPDATE luma_events SET removed_at = now() - interval '3 days' WHERE id = 'evt-se
 -- Each made on Luma six weeks before it starts, and seen by the import no earlier.
 UPDATE luma_events SET created_at = start_at - interval '42 days';
 UPDATE luma_events SET first_seen_at = greatest(first_seen_at, created_at);
+-- A conference's events, PauseCon's: five over four days, a few months
+-- off, made on Luma a month ago and private for now. The panel's guests
+-- need approval. A few people have registered, some for several days, and
+-- two wait for a place at the panel: all three weeks ago, so the
+-- dashboard's fortnight of registrations is the other events'.
+INSERT INTO luma_events (id, name, url, start_at, access, city, latitude, longitude, location_type, tags, visibility, require_approval, created_at, first_seen_at, changed_at, guests_synced_at)
+SELECT 'evt-seed-pausecon-' || e.day, e.name, 'seed-pausecon-' || e.day, date_trunc('day', now()) + e.starts, 'manage',
+  'London', 51.5007, -0.1268, 'offline', '{London}', 'private', e.day = 'panel',
+  now() - interval '30 days', now() - interval '30 days', now() - interval '30 days', now() - interval '1 hour'
+FROM (VALUES
+  ('saturday', 'PauseCon: training and canvassing', interval '87 days 10 hours'),
+  ('sunday', 'PauseCon: talks and workshops', interval '88 days 10 hours'),
+  ('panel', 'PauseCon: special guest panel', interval '88 days 18 hours 30 minutes'),
+  ('monday', 'PauseCon: talks, workshops and posters', interval '89 days 9 hours 30 minutes'),
+  ('lobby', 'PauseCon: lobbying MPs in Parliament', interval '90 days 11 hours')
+) e (day, name, starts);
+INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at, changed_at)
+SELECT 'gst-seed-pausecon-' || g.day || '-' || g.usr, 'evt-seed-pausecon-' || g.day, g.usr, g.status,
+  now() - interval '21 days', now() - interval '21 days'
+FROM (VALUES
+  ('saturday', 'usr-fixture-1', 'approved'),
+  ('saturday', 'usr-fixture-3', 'approved'),
+  ('saturday', 'usr-fixture-5', 'approved'),
+  ('sunday', 'usr-fixture-1', 'approved'),
+  ('sunday', 'usr-fixture-3', 'approved'),
+  ('panel', 'usr-fixture-1', 'approved'),
+  ('panel', 'usr-fixture-3', 'pending_approval'),
+  ('panel', 'usr-fixture-5', 'pending_approval'),
+  ('monday', 'usr-fixture-5', 'approved'),
+  ('lobby', 'usr-fixture-1', 'approved'),
+  ('lobby', 'usr-fixture-2', 'approved')
+) g (day, usr, status);
 -- Hosts the import has read. Those to come are the Luma fixture's
 -- (lib/server/fixtures/outside-services.ts): the London protest's three, Sam,
 -- Jane, who registered for it too, and one Luma has no name for; Alex for
@@ -466,6 +498,16 @@ INSERT INTO campaign_letters (campaign, subject, body, updated_by, updated_at, p
   ('ban-superintelligence', 'Please back a ban on superintelligence',
     '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Dear "},{"type":"field","attrs":{"field":"salutation"}},{"type":"text","text":","}]},{"type":"paragraph","content":[{"type":"text","text":"As your constituent in "},{"type":"field","attrs":{"field":"constituency"}},{"type":"text","text":", I ask you to back a ban on building superintelligence."}]},{"type":"paragraph","content":[{"type":"field","attrs":{"field":"sender"}}]}]}',
     'jo@pauseai.uk', now() - interval '5 days', now() - interval '4 days', 'jo@pauseai.uk');
+
+-- --------------------------------------------------------- conferences
+
+-- PauseCon 2027, which Jo set up from its five events on Luma, with beds
+-- from the night before the first to the night of the last.
+INSERT INTO conferences (slug, name, nights, created_by, created_at)
+SELECT 'pausecon-2027', 'PauseCon 2027', array_agg(night::date ORDER BY night), 'jo@pauseai.uk', now() - interval '28 days'
+FROM generate_series(date_trunc('day', now()) + interval '86 days', date_trunc('day', now()) + interval '90 days', interval '1 day') night;
+INSERT INTO conference_events (conference_id, luma_event_id)
+SELECT c.id, e.id FROM conferences c, luma_events e WHERE c.slug = 'pausecon-2027' AND e.id LIKE 'evt-seed-pausecon-%';
 
 -- -------------------------------------------------------------- letters
 
@@ -1742,12 +1784,14 @@ JOIN (VALUES
 ) m (number, n, ago, ours, body) ON m.number = w.number
 ORDER BY w.id, m.n;
 
--- Each broadcast, mailing and campaign a staff member made is watched by them,
+-- Each broadcast, mailing, campaign and conference a staff member made is watched by them,
 -- as making one starts someone watching it.
 INSERT INTO watchers (mailing_id, email, why, since)
 SELECT m.id, m.created_by, 'created', m.created_at FROM mailings m JOIN staff_accounts s ON s.email = m.created_by;
 INSERT INTO watchers (campaign_slug, email, why, since)
 SELECT c.slug, c.created_by, 'created', c.created_at FROM campaigns c JOIN staff_accounts s ON s.email = c.created_by;
+INSERT INTO watchers (conference_id, email, why, since)
+SELECT c.id, c.created_by, 'created', c.created_at FROM conferences c JOIN staff_accounts s ON s.email = c.created_by;
 
 -- What waits for staff, as notifications, as the site leaves them: each
 -- politician in office whose address is blocked, and each mailing with

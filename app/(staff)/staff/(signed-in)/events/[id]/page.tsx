@@ -29,7 +29,7 @@ export default async function EventPage({ params }: Params) {
   const staff = await requireStaff();
   const { id } = await params;
   const event = found(await eventPage(id, canSeeSupporters(staff)));
-  const audience = await eventAudience(event.event.id);
+  const audience = await eventAudience([event.event.id]);
   return (
     <Page kind="record" under="events" here={event.event.name}>
       <EventsEditing>

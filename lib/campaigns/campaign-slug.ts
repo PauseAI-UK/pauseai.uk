@@ -1,4 +1,5 @@
 import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
+import { slugOf } from "@/lib/slugs";
 
 // The slug of a campaign staff make, from its title: what its page's
 // address ends with, and its letters are kept by.
@@ -20,14 +21,11 @@ export const CODE_PAGES: readonly string[] = [
 ];
 
 /**
- * A title's letters and numbers, accents taken off, in lower case with a
- * hyphen between each run of them, as the campaigns table's slugs are;
- * "campaign" for a title with none.
+ * A title as a slug (slugOf), as the campaigns table's slugs are, cut to
+ * the longest one gets; "campaign" for a title with no letter or number.
  */
 export function slugFrom(title: string): string {
-  const plain = title.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
-  const slug = (plain.match(/[a-z0-9]+/g) ?? []).join("-").slice(0, LONGEST).replace(/-$/, "");
-  return slug || "campaign";
+  return slugOf(title).slice(0, LONGEST).replace(/-$/, "") || "campaign";
 }
 
 /** The first of `base`, `base-2`, `base-3` and on that isn't `taken`. */

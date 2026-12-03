@@ -179,3 +179,4 @@
 0180_audit_log_address_adds.sql
 0181_luma_event_visibility.sql
 0182_form_entry_luma_events.sql
+0183_conferences.sql

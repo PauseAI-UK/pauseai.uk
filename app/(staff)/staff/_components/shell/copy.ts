@@ -25,6 +25,7 @@ export const shellCopy = {
     mailings: "Mailings",
     broadcasts: "Broadcasts",
     events: "Events",
+    conferences: "Conferences",
     press: "Press",
     import: "Scheduled jobs",
     changes: "Audit log",

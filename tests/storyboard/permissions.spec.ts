@@ -3,6 +3,7 @@ import { IMPORT_JOBS, importPath } from "@/lib/import-runs";
 import { TEST_MPS } from "@/lib/politicians/test-mps";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { ROUTES } from "../routes";
+import { addPauseCon, addPauseConEvents, addPauseConGuests } from "./conference-steps";
 import { fillLetter, lookUpTestMp, sendLetter } from "./letter-steps";
 import { addStaffAccount, logInAsStaff } from "./login-steps";
 import { addPauseaiEmails, importPoliticians } from "./politician-steps";
@@ -85,6 +86,10 @@ test("No permissions", async ({ page, request, flowDatabase }) => {
 
   await logIn(page, flowDatabase);
   addPauseaiEmails(flowDatabase);
+  // The conference of the route list's example, with Jane Fixture, one of the Luma import's people, going to a day of it.
+  addPauseConEvents(flowDatabase);
+  addPauseConGuests(flowDatabase, [["saturday", "usr-fixture-1"]]);
+  addPauseCon(flowDatabase, staffEmail());
   await page.goto(`${BASE}/staff`);
   await frame(page, "The dashboard");
   story("No staff page they can open shows any supporter's name or email address.");

@@ -96,6 +96,9 @@ export type AuditDetails = { [A in DownloadAction]: DownloadDetails } & {
   "add campaign": { slug: string; title: string; ask: string | null };
   "edit campaign": { slug: string; title: string; ask: string | null };
   "delete campaign": { slug: string; title: string; ask: string | null };
+  /** A conference: its slug, name, the nights it offers beds for and its events, by Luma's IDs. */
+  "add conference": { slug: string; name: string; nights: string[]; events: string[] };
+  "edit conference": { slug: string; name: string; nights: string[]; events: string[] };
   "add note": { noteId: number } & NoteTarget;
   "edit note": { noteId: number } & NoteTarget;
   "delete note": { noteId: number } & NoteTarget;
