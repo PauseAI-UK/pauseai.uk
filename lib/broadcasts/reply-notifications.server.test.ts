@@ -12,12 +12,12 @@ const JO = "jo@pauseai.uk";
 
 afterEach(() => vi.unstubAllEnvs());
 
-/** A broadcast called `title`, with one copy sent, which Jo watches: its ID and the copy's. */
-async function broadcast(title: string): Promise<{ mailing: number; copy: number }> {
+/** A broadcast called `title`, by email or text, with one copy sent, which Jo watches: its ID and the copy's. */
+async function broadcast(title: string, channel = "email"): Promise<{ mailing: number; copy: number }> {
   const [{ mailing }] = await query<{ mailing: number }>(
     `INSERT INTO mailings (title, audience, channel, topic, filter, body, created_by, state)
-     VALUES ($1, 'supporters', 'email', 'newsletter', '{}', '{}', 'jo@pauseai.uk', 'draft') RETURNING id::int AS mailing`,
-    [title],
+     VALUES ($1, 'supporters', $2, 'newsletter', '{}', '{}', 'jo@pauseai.uk', 'draft') RETURNING id::int AS mailing`,
+    [title, channel],
   );
   const [{ copy }] = await query<{ copy: number }>(
     "INSERT INTO broadcast_messages (mailing_id, status) VALUES ($1, 'sent') RETURNING id::int AS copy",
@@ -51,7 +51,7 @@ describeWithDatabase("broadcast replies", () => {
     const sent = await notifications();
     await saveStaffAccount(JO, ["supporters"], "test");
     const news = await broadcast("News");
-    const march = await broadcast("March");
+    const march = await broadcast("March", "text");
     await reply(news.copy, "g1", true, null);
     await reply(news.copy, "g2", false, "nothing");
     await countBroadcastReplies(undefined);
@@ -76,11 +76,14 @@ describeWithDatabase("broadcast replies", () => {
         To: toStaff(ADMIN, JO),
         Subject: `${words.title("News")} (1)`,
         TextBody: footed(
-          `${words.detail}\n\n${words.action}: https://pauseai.uk/staff/broadcasts/${news.mailing}?tab=look`,
+          `${words.detail("email")}\n\n${words.action}: https://pauseai.uk/staff/broadcasts/${news.mailing}?tab=look`,
         ),
       }),
       expect.objectContaining({ Subject: `${words.title("March")} (2)` }),
     ]);
+    // Only a text's replies have WhatsApp's day to answer in.
+    expect(sent[0].TextBody).not.toContain("WhatsApp");
+    expect(sent[1].TextBody).toContain("WhatsApp");
     expect(await waitingByPage(JO)).toEqual({ broadcasts: { yours: 3, others: 0 } });
     // Dealing with News's ends it, at the sweep.
     await query(

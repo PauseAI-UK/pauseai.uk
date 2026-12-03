@@ -20,7 +20,7 @@ export const broadcastReplies = defineKind({
   look: mailingOf,
   words: (mailing) => ({
     title: words.title(mailing.title),
-    detail: words.detail,
+    detail: words.detail(mailing.channel),
     action: words.action,
     href: `/staff/broadcasts/${mailing.id}?tab=look`,
   }),

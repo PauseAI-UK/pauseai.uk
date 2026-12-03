@@ -44,11 +44,12 @@ export async function blockedPolitician({ blockedAddress }: OpenNotification) {
   };
 }
 
-/** A mailing's or broadcast's title. */
+/** A mailing's or broadcast's title, and whether it went by email or text. */
 export async function mailingOf({ mailingId }: OpenNotification) {
-  const [mailing] = await query<{ id: number; title: string }>("SELECT id::int, title FROM mailings WHERE id = $1", [
-    mailingId,
-  ]);
+  const [mailing] = await query<{ id: number; title: string; channel: "email" | "text" }>(
+    "SELECT id::int, title, channel FROM mailings WHERE id = $1",
+    [mailingId],
+  );
   return mailing;
 }
 
