@@ -6,6 +6,7 @@ import MarchSignupFrame from "../../_components/MarchSignupFrame";
 import PauseConAbout, { PauseConExpect } from "./PauseConAbout";
 import PauseConHero from "./PauseConHero";
 import PauseConLogistics, { PauseConHowTo } from "./PauseConLogistics";
+import PauseConPhotos from "./PauseConPhotos";
 import PauseConProgramme from "./PauseConProgramme";
 import PauseConSpeakers, { PauseConQuestions } from "./PauseConSpeakers";
 import SignUpButton from "./SignUpButton";
@@ -55,6 +56,18 @@ describe("PauseCon's page", () => {
     for (const name of ["What is PauseCon?", "Who is PauseCon for?", "What to expect"])
       await expect.element(page.getByRole("heading", { level: 2, name })).toBeVisible();
     expect(page.getByRole("heading", { level: 3 }).all()).toHaveLength(6);
+    // Each piece has a photo over it, which its heading says for those who can't see it.
+    const photos = [...document.querySelectorAll("img")];
+    expect(photos).toHaveLength(6);
+    expect(photos.every((photo) => photo.alt === "")).toBe(true);
+    expect(photos[5].getAttribute("src")).toContain("london-2026-parliament-room");
+  });
+
+  it("has a strip of three photos of the last protest, each said in words", async () => {
+    await render(<PauseConPhotos />);
+    const photos = page.getByRole("img").all();
+    expect(photos).toHaveLength(3);
+    for (const photo of photos) expect(photo.element().getAttribute("alt")).toMatch(/PauseAI/);
   });
 
   it("gives the logistics, with London alone for where, and how to sign up", async () => {
@@ -64,7 +77,20 @@ describe("PauseCon's page", () => {
         <PauseConHowTo />
       </>,
     );
-    expect(page.getByRole("heading", { level: 3 }).all()).toHaveLength(9);
+    // A row each, its name beside its words.
+    const names = [...document.querySelectorAll("dt")].map((name) => name.textContent);
+    expect(names).toEqual([
+      "Dates",
+      "Location",
+      "Accommodation",
+      "Cost",
+      "Food",
+      "Travel",
+      "Access",
+      "Photography",
+      "Code of conduct",
+    ]);
+    expect(document.querySelector("dt")!.nextElementSibling!.tagName).toBe("DD");
     await expect.element(page.getByText("London.", { exact: true })).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: "code of conduct" }))
@@ -81,7 +107,7 @@ describe("PauseCon's page", () => {
     const rows = page.getByRole("list").getByRole("listitem").all();
     expect(rows).toHaveLength(5);
     expect(rows[4].element().textContent).toMatch(/Lobby of Parliament.*green-card system/);
-    await expect.element(page.getByRole("img", { name: /Everyone at PauseCon London/ })).toBeVisible();
+    await expect.element(page.getByRole("img", { name: /Everyone at PauseCon London.*cheering/ })).toBeVisible();
     expect(page.getByRole("link").all()).toHaveLength(1);
   });
 

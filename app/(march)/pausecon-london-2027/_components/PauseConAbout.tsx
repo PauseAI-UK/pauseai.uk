@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { m } from "../../_components/classes";
 import styles from "./pausecon.module.css";
 
@@ -50,7 +51,21 @@ export default function PauseConAbout() {
   );
 }
 
-/** What to expect: six pieces, three across, each a small heading over a paragraph. */
+/** A photo of an earlier PauseCon over one of the pieces: it pictures the heading under it, which says what it is. */
+function ExpectPhoto({ photo }: { photo: string }) {
+  return (
+    <Image
+      className={styles.itemPhoto}
+      src={`/images/pausecon/${photo}.jpg`}
+      alt=""
+      width={1200}
+      height={800}
+      sizes="(max-width: 899px) 100vw, 360px"
+    />
+  );
+}
+
+/** What to expect: six pieces, three across, each a photo of an earlier PauseCon over a small heading and a paragraph. */
 export function PauseConExpect() {
   return (
     <section className={m("band")} aria-labelledby="expect-title">
@@ -60,6 +75,7 @@ export function PauseConExpect() {
         </h2>
         <div className={`${styles.items} ${m("prose")}`}>
           <div className={styles.item}>
+            <ExpectPhoto photo="london-2025-workshop-table" />
             <h3 className={m("subheading")}>Hands-on training</h3>
             <p>
               Our flyering and canvassing training comes from first-hand experience of what actually gets people on
@@ -69,6 +85,7 @@ export function PauseConExpect() {
             </p>
           </div>
           <div className={styles.item}>
+            <ExpectPhoto photo="london-2025-discussion" />
             <h3 className={m("subheading")}>Strategy workshops</h3>
             <p>
               Take part in exercises and discussions to learn from PauseAI and from your peers. Workshops will focus on
@@ -77,6 +94,7 @@ export function PauseConExpect() {
             </p>
           </div>
           <div className={styles.item}>
+            <ExpectPhoto photo="brussels-2026-speaker" />
             <h3 className={m("subheading")}>High-level talks</h3>
             <p>
               Hear from experts in the AI safety field about technology and policy. This is your chance to learn from
@@ -84,6 +102,7 @@ export function PauseConExpect() {
             </p>
           </div>
           <div className={styles.item}>
+            <ExpectPhoto photo="london-2026-parliament-speaker" />
             <h3 className={m("subheading")}>Headline evening panel</h3>
             <p>
               The centrepiece of this year’s PauseCon: special guests speaking in front of an audience of{" "}
@@ -91,6 +110,7 @@ export function PauseConExpect() {
             </p>
           </div>
           <div className={styles.item}>
+            <ExpectPhoto photo="london-2025-courtyard" />
             <h3 className={m("subheading")}>Community and networking</h3>
             <p>
               Connect with the other volunteers, organisers, and concerned citizens who are at the heart of the PauseAI
@@ -98,6 +118,7 @@ export function PauseConExpect() {
             </p>
           </div>
           <div className={styles.item}>
+            <ExpectPhoto photo="london-2026-parliament-room" />
             <h3 className={m("subheading")}>Lobbying Parliament</h3>
             <p>
               We hope <strong>Tuesday 2 March</strong> will be the largest Parliament lobby for AI safety ever, with a

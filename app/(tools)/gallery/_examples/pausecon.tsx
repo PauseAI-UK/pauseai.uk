@@ -6,6 +6,7 @@ import MarchSignupFrame from "@/app/(march)/_components/MarchSignupFrame";
 import PauseConAbout, { PauseConExpect } from "@/app/(march)/pausecon-london-2027/_components/PauseConAbout";
 import PauseConHero from "@/app/(march)/pausecon-london-2027/_components/PauseConHero";
 import PauseConLogistics, { PauseConHowTo } from "@/app/(march)/pausecon-london-2027/_components/PauseConLogistics";
+import PauseConPhotos from "@/app/(march)/pausecon-london-2027/_components/PauseConPhotos";
 import PauseConProgramme from "@/app/(march)/pausecon-london-2027/_components/PauseConProgramme";
 import PauseConSpeakers, { PauseConQuestions } from "@/app/(march)/pausecon-london-2027/_components/PauseConSpeakers";
 import SignUpAlready from "@/app/(march)/pausecon-london-2027/_components/SignUpAlready";
@@ -65,12 +66,19 @@ export const pausecon: Group = {
     {
       name: "PauseConExpect",
       file: "app/(march)/pausecon-london-2027/_components/PauseConAbout.tsx",
-      variants: [{ label: "What to expect, three across", render: () => inFrame(<PauseConExpect />) }],
+      variants: [
+        { label: "What to expect, three across, a photo over each", render: () => inFrame(<PauseConExpect />) },
+      ],
+    },
+    {
+      name: "PauseConPhotos",
+      file: "app/(march)/pausecon-london-2027/_components/PauseConPhotos.tsx",
+      variants: [{ label: "A strip of photos of the last protest", render: () => inFrame(<PauseConPhotos />) }],
     },
     {
       name: "PauseConLogistics",
       file: "app/(march)/pausecon-london-2027/_components/PauseConLogistics.tsx",
-      variants: [{ label: "The logistics, two across", render: () => inFrame(<PauseConLogistics />) }],
+      variants: [{ label: "The logistics, a row each", render: () => inFrame(<PauseConLogistics />) }],
     },
     {
       name: "PauseConHowTo",

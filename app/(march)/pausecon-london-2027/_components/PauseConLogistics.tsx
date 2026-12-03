@@ -4,66 +4,66 @@ import { m } from "../../_components/classes";
 import SignUpButton from "./SignUpButton";
 import styles from "./pausecon.module.css";
 
-/** The logistics: nine pieces, two across, beside their heading. */
+/** The logistics: a row for each of its nine pieces, its name at the left and its words at the right, as the programme's days are. */
 export default function PauseConLogistics() {
   return (
     <section className={m("band band-white")} aria-labelledby="logistics-title">
-      <div className={`container ${m("split")}`}>
+      <div className={`container ${m("stack-loose")}`}>
         <h2 className={m("heading")} id="logistics-title">
           Logistics
         </h2>
-        <div className={`${styles.itemsTwo} ${m("prose")}`}>
-          <div className={styles.item}>
-            <h3 className={m("subheading")}>Dates</h3>
-            <p>
+        <dl className={`${styles.rows} ${m("prose")}`}>
+          <div className={styles.row}>
+            <dt className={m("subheading")}>Dates</dt>
+            <dd>
               <strong>Saturday 27 February to Tuesday 2 March 2027</strong>. Daytime sessions start at{" "}
               <strong>10am</strong>, and the lobby runs from <strong>11am to 5pm</strong>. We’ll register you on Luma
               for each day you choose, and each Luma event page will have the full times.
-            </p>
+            </dd>
           </div>
-          <div className={styles.item}>
-            <h3 className={m("subheading")}>Location</h3>
-            <p>London.</p>
+          <div className={styles.row}>
+            <dt className={m("subheading")}>Location</dt>
+            <dd>London.</dd>
           </div>
-          <div className={styles.item}>
-            <h3 className={m("subheading")}>Accommodation</h3>
-            <p>
+          <div className={styles.row}>
+            <dt className={m("subheading")}>Accommodation</dt>
+            <dd>
               PauseAI UK will cover accommodation for <strong>up to 150 people</strong> travelling in from outside
               London, for the nights of <strong>Friday 26 February to Monday 1 March</strong>, with a very limited
               number of places on Tuesday 2 March for those who can’t get home after the lobby. If you ask for
               accommodation, we’ll ask a few extra questions, and if we can offer you a place, we’ll email you a second
               form for the details.
-            </p>
+            </dd>
           </div>
-          <div className={styles.item}>
-            <h3 className={m("subheading")}>Cost</h3>
-            <p>
+          <div className={styles.row}>
+            <dt className={m("subheading")}>Cost</dt>
+            <dd>
               PauseCon is <strong>free to attend</strong>. If we provide your accommodation, there’s a suggested
               donation of <strong>£100 per person</strong>, but any amount helps, and it won’t affect your place.
-            </p>
+            </dd>
           </div>
-          <div className={styles.item}>
-            <h3 className={m("subheading")}>Food</h3>
-            <p>We may not be providing food this year, so please be prepared to bring or buy your own.</p>
+          <div className={styles.row}>
+            <dt className={m("subheading")}>Food</dt>
+            <dd>We may not be providing food this year, so please be prepared to bring or buy your own.</dd>
           </div>
-          <div className={styles.item}>
-            <h3 className={m("subheading")}>Travel</h3>
-            <p>Please arrange your own travel to London.</p>
+          <div className={styles.row}>
+            <dt className={m("subheading")}>Travel</dt>
+            <dd>Please arrange your own travel to London.</dd>
           </div>
-          <div className={styles.item}>
-            <h3 className={m("subheading")}>Access</h3>
-            <p>Tell us about any access needs when you sign up and we’ll do our best to meet them.</p>
+          <div className={styles.row}>
+            <dt className={m("subheading")}>Access</dt>
+            <dd>Tell us about any access needs when you sign up and we’ll do our best to meet them.</dd>
           </div>
-          <div className={styles.item}>
-            <h3 className={m("subheading")}>Photography</h3>
-            <p>
+          <div className={styles.row}>
+            <dt className={m("subheading")}>Photography</dt>
+            <dd>
               PauseCon will be photographed and filmed throughout, and we can’t leave individuals out of photos. Photos
               and footage may be used on PauseAI’s website and in other media.
-            </p>
+            </dd>
           </div>
-          <div className={styles.item}>
-            <h3 className={m("subheading")}>Code of conduct</h3>
-            <p>
+          <div className={styles.row}>
+            <dt className={m("subheading")}>Code of conduct</dt>
+            <dd>
               Everyone taking part agrees to follow the PauseAI{" "}
               <a
                 className={m("text-link")}
@@ -74,9 +74,9 @@ export default function PauseConLogistics() {
                 code of conduct
               </a>
               .
-            </p>
+            </dd>
           </div>
-        </div>
+        </dl>
       </div>
     </section>
   );

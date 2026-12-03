@@ -59,16 +59,16 @@ export default function PauseConProgramme() {
 
         <Image
           className={styles.photo}
-          src="/images/pausecon-london-sept-2026/pausecon-london-group.jpg"
-          alt="Everyone at PauseCon London in September 2026, in front of two orange PauseCon screens"
+          src="/images/pausecon/london-2026-group-cheering.jpg"
+          alt="⁂ Everyone at PauseCon London in September 2026 cheering with their arms raised, in front of two orange PauseCon banners"
           width={2400}
-          height={943}
+          height={999}
           sizes="(max-width: 1188px) 100vw, 1140px"
         />
 
-        <ol className={`${styles.programme} ${m("prose")}`}>
+        <ol className={`${styles.rows} ${m("prose")}`}>
           {PAUSECON_PROGRAMME.map(({ when, what }, day) => (
-            <li key={when} className={styles.programmeDay}>
+            <li key={when} className={styles.row}>
               <h3>
                 <span className={styles.when}>{when}</span>
                 <br />

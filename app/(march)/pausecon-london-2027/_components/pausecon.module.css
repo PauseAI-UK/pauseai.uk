@@ -79,22 +79,39 @@
   line-height: 1.2;
 }
 
-/* Small pieces side by side, each a heading over a paragraph, with no
-   boxes: three across for what to expect, two for the logistics. */
-.items,
-.itemsTwo {
+/* Small pieces side by side, three across, with no boxes: each a photo
+   over a heading and a paragraph. */
+.items {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 40px 48px;
-}
-.itemsTwo {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 36px 48px;
 }
 .item {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+/* A piece's photo, every one the same shape whatever the photo's own. */
+.itemPhoto {
+  width: 100%;
+  height: auto;
+  margin-bottom: 10px;
+  border-radius: var(--radius-lg);
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+/* A strip of photos across the page, edge to edge, each the same shape. */
+.photoStrip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.photoStrip img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
 }
 
 /* A heading with its introduction across from it, their feet level. */
@@ -109,18 +126,22 @@
   border-radius: var(--radius-lg);
 }
 
-/* The programme: a row a day, its date and name at the left. */
-.programme {
+/* Rows down the page, a rule over each: what it's about at the left, its
+   words at the right. The programme's days, and the logistics. */
+.rows {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.programmeDay {
+.row {
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);
   gap: 40px;
   padding-block: 28px;
   border-top: 1px solid var(--border);
+}
+.row dd {
+  margin: 0;
 }
 
 /* The past speakers, three across: a round picture beside each name. */
@@ -191,15 +212,14 @@
     border-left: 0;
   }
   .items,
-  .itemsTwo,
   .people {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
-  .programmeDay {
+  .row {
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-    padding-block: 24px;
+    gap: 8px;
+    padding-block: 20px;
   }
 }
 

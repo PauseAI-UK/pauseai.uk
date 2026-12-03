@@ -5,6 +5,7 @@ import { pageMetadata } from "@/lib/metadata";
 import PauseConAbout, { PauseConExpect } from "./_components/PauseConAbout";
 import PauseConHero from "./_components/PauseConHero";
 import PauseConLogistics, { PauseConHowTo } from "./_components/PauseConLogistics";
+import PauseConPhotos from "./_components/PauseConPhotos";
 import PauseConProgramme from "./_components/PauseConProgramme";
 import PauseConSpeakers, { PauseConQuestions } from "./_components/PauseConSpeakers";
 
@@ -20,6 +21,7 @@ export default function PauseConPage() {
     <main id="main">
       <PauseConHero />
       <PauseConAbout />
+      <PauseConPhotos />
       <PauseConExpect />
       <PauseConLogistics />
       <PauseConHowTo />
