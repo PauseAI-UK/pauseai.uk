@@ -6,7 +6,7 @@ import { SENDING_DAYS } from "@/lib/broadcasts/days";
 import { GMAIL_DAILY_LIMIT } from "@/lib/email/gmail-connect";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { connectGmail } from "./gmail-steps";
-import { addStaffAccount, logInAsStaff, watchedBy } from "./login-steps";
+import { addStaffAccount, logInAsStaff, openMore, watchedBy } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { importCivicrm, importLuma } from "./supporter-steps";
 import { caretAtEnd, caretAtStart, caretInEmpty } from "./editor-steps";
@@ -1376,12 +1376,12 @@ test("A reply to a text", async ({ page, request, flowDatabase }) => {
 
 test("A reply to a text left waiting", async ({ page, request, flowDatabase }) => {
   story(
-    "A text has gone. Jo made it and someone else scheduled it, so both watch it. Sam answers texts, so opens it and presses Watch too.",
+    "A text has gone. Jo made it and someone else scheduled it, so both watch it. Sam answers texts, so opens it and presses Watch too, in the ⋯ menu at its top right.",
   );
   const sent = await textSent(request, flowDatabase);
   addStaffAccount(flowDatabase, SAM, ["supporters"]);
   await logInAsStaff(page, BASE, SAM, `/staff/broadcasts/${sent.id}`);
-  await openBubble(page.getByRole("button", { name: watching.name(false, 2) }));
+  await openMore(page);
   await page.getByRole("button", { name: watching.start, exact: true }).click();
   await expect(page.getByRole("button", { name: watching.name(true, 3) })).toBeVisible();
   await frame(page, "Sam watching too");
@@ -1730,13 +1730,14 @@ test("An email sent", async ({ page, request, flowDatabase }) => {
 });
 
 test("Copying a broadcast", async ({ page, request, flowDatabase }) => {
-  story("An email has gone. Copy broadcast, at the top right of its page, starts the next one from it.");
+  story("An email has gone. Copy broadcast, in the ⋯ menu at the top right of its page, starts the next one from it.");
   await importLuma(request, BASE);
   const sent = addSent(flowDatabase, "email", "Thank you for marching");
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/broadcasts/${sent.id}`);
+  await openMore(page);
   await expect(page.getByRole("button", { name: copy.copyBroadcast })).toBeVisible();
-  await frame(page, "The email's page, Copy broadcast at its top right");
+  await frame(page, "The email's page, its ⋯ menu open", { window: true });
   story("Pressed, it opens a new draft to the same people, with the same words, to change and send.");
   await page.getByRole("button", { name: copy.copyBroadcast }).click();
   await expect(page).not.toHaveURL(new RegExp(`/staff/broadcasts/${sent.id}$`));
@@ -1747,22 +1748,25 @@ test("Copying a broadcast", async ({ page, request, flowDatabase }) => {
 
 test("Watching a broadcast", async ({ page, request, flowDatabase }) => {
   story(
-    "An email has gone. Jo made it, so Jo watches it: emails about it go to them. Watch, at the top right of its page, says how many watch it.",
+    "An email has gone. Jo made it, so Jo watches it: emails about it go to them. The top right of its page says quietly how many watch it.",
   );
   await importLuma(request, BASE);
   const sent = addSent(flowDatabase, "email", "Thank you for marching");
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/broadcasts/${sent.id}`);
-  const button = page.getByRole("button", { name: watching.name(false, 1) });
-  await expect(button).toBeVisible();
-  await frame(page, "Watch, at the top right");
-  story("Pressed, it lists who's watching, and why.");
-  await openBubble(button);
+  const fact = page.getByRole("button", { name: watching.name(false, 1) });
+  await expect(fact).toBeVisible();
+  await frame(page, "How many watch, at the top right");
+  story("Pointed at, it lists who's watching, and why.");
+  await openBubble(fact);
   await expect(page.getByText(watching.why.created)).toBeVisible();
   await frame(page, "Who's watching");
-  story("Watch adds them, in the bubble still open, and the button says they're watching, with Jo.");
+  story("Watch, in the ⋯ menu beside it, adds them, and it says they're watching, with Jo.");
+  await openMore(page);
+  await frame(page, "The ⋯ menu, Watch in it", { window: true });
   await page.getByRole("button", { name: watching.start, exact: true }).click();
   await expect(page.getByRole("button", { name: watching.name(true, 2) })).toBeVisible();
+  await openBubble(page.getByRole("button", { name: watching.name(true, 2) }));
   await expect(page.getByText(watching.why["pressed watch"])).toBeVisible();
   await frame(page, "Watching, with Jo");
 });
@@ -2486,6 +2490,7 @@ test("A stopped broadcast a colleague resumes, then deletes", async ({ page, req
   await frame(page, "Resumed by a colleague, said at the top");
   story("Then the colleague deletes it. Copy broadcast, pressed here, finds nothing to copy, and the page says so.");
   runSql(flowDatabase, `DELETE FROM mailings WHERE id = ${id}`);
+  await openMore(page);
   await page.getByRole("button", { name: copy.copyBroadcast }).click();
   await expect(saidAtTop(page, copy.refusals.copy.gone)).toBeVisible();
   await frame(page, "Deleted by a colleague, said at the top");

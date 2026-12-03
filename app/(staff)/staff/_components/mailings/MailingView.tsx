@@ -1,4 +1,5 @@
 import StaffLink from "../ui/StaffLink";
+import Watching, { type Watch } from "../email/Watching";
 import type { ReactNode } from "react";
 import { buttonClass } from "@/components/ui/Button";
 import Tag, { type TagTone } from "@/components/ui/Tag";
@@ -309,10 +310,10 @@ export default function MailingView({
   asks: Ask[];
   stop: MailingAction;
   reschedule: RescheduleAction;
-  /** Copy mailing, at its top right: one written here only. */
+  /** Copy mailing, in the ⋯ menu at its top right: one written here only. */
   copyIt?: MailingAction;
-  /** Watch, at its top right, left of Copy mailing. */
-  watch?: ReactNode;
+  /** Who's watching, at its top right, and Watch in its ⋯ menu (Watching). */
+  watch?: Watch;
 }) {
   const path = `/staff/mailings/${mailing.id}`;
   const groups = wentAndGone(countsFiltering(path, mailingCounts(mailing), mailing.tab, copy.showEveryone));
@@ -332,8 +333,7 @@ export default function MailingView({
         }
         corner={
           (watch || (written && copyIt)) && (
-            <>
-              {watch}
+            <Watching watch={watch}>
               {written && copyIt && (
                 <CopyMailing
                   id={written.id}
@@ -343,7 +343,7 @@ export default function MailingView({
                   atTop={["gone"]}
                 />
               )}
-            </>
+            </Watching>
           )
         }
         aside={state !== "scheduled" && <CountGroups groups={groups} />}

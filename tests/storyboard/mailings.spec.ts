@@ -3,7 +3,7 @@ import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { runQueue } from "./letters-inbox-steps";
 import { stayOnPage } from "./loading-steps";
-import { addStaffAccount, logInAsStaff, watchedBy } from "./login-steps";
+import { addStaffAccount, logInAsStaff, openMore, watchedBy } from "./login-steps";
 import { connectGmail } from "./gmail-steps";
 import { newestEmail } from "./outbox-steps";
 import { addPauseaiEmails, importPoliticians, recordAnswers } from "./politician-steps";
@@ -493,8 +493,9 @@ test("Copying a mailing", async ({ page, request, flowDatabase }) => {
   await logIn(page, flowDatabase);
   const sent = addMailing(flowDatabase, "Edinburgh invitation", "sent", ["sent", "sent", "sent", "sent"]);
   await page.goto(`${BASE}/staff/mailings/${sent}`);
+  await openMore(page);
   await expect(page.getByRole("button", { name: copy.copyMailing })).toBeVisible();
-  await frame(page, "The sent mailing, Copy mailing at its top right");
+  await frame(page, "The sent mailing, its ⋯ menu open", { window: true });
   story("Pressed, it opens a new draft to the same people, with the same subject, letter and ask.");
   await page.getByRole("button", { name: copy.copyMailing }).click();
   await expect(page).not.toHaveURL(new RegExp(`/staff/mailings/${sent}$`));
@@ -1129,6 +1130,7 @@ test("A draft a colleague schedules meanwhile", async ({ page, request, flowData
   /** Copies the invitation, and says the draft's ID once its page has come. */
   const copyIt = async (not: string[]) => {
     await page.goto(`${BASE}/staff/mailings/${sent}`);
+    await openMore(page);
     await page.getByRole("button", { name: copy.copyMailing }).click();
     await expect(page).not.toHaveURL(new RegExp(`/staff/mailings/(${not.join("|")})$`));
     await expect(page).toHaveURL(/\/staff\/mailings\/\d+$/);
@@ -1167,6 +1169,7 @@ test("A test copy for someone who's no longer a recipient", async ({ page, reque
   await logIn(page, flowDatabase);
   const sent = addMailing(flowDatabase, "Edinburgh invitation", "sent", ["sent", "sent", "sent", "sent"]);
   await page.goto(`${BASE}/staff/mailings/${sent}`);
+  await openMore(page);
   await page.getByRole("button", { name: copy.copyMailing }).click();
   await expect(page).not.toHaveURL(new RegExp(`/staff/mailings/${sent}$`));
   await expect(page.getByLabel(copy.subject)).toHaveValue("Edinburgh invitation");

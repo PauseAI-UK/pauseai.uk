@@ -4,7 +4,6 @@ import { campaignVersions, getCampaignSummary } from "@/lib/campaigns/campaigns.
 import { listLetters } from "@/lib/letters/records.server";
 import { unpublishedDraft } from "@/lib/campaigns/campaign-letters.server";
 import { discardCampaignLetter, watchCampaignNow } from "../../../_components/campaigns/actions";
-import Watching from "../../../_components/email/Watching";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { listAsks } from "@/lib/asks/records.server";
 import { answerLabels } from "@/lib/mailings/fields";
@@ -43,7 +42,7 @@ export default async function CampaignPage({ params, searchParams }: Params) {
   return (
     <Page kind="record" under="campaigns" here={campaign.title}>
       <CampaignView
-        watch={<Watching watchers={watchers} you={email} name="slug" value={slug} action={watchCampaignNow} />}
+        watch={{ watchers, you: email, name: "slug", value: slug, action: watchCampaignNow }}
         campaign={campaign}
         versions={versions}
         changed={changed}

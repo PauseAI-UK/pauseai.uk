@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { FormResult } from "@/lib/form-result";
 import { DeleteTwice } from "../ui/DeleteTwice";
+import MenuSubmit from "../ui/MenuSubmit";
 import { Refusal, ResultForm } from "../ui/ResultForm";
 import { mailingsCopy } from "./copy";
 
@@ -43,16 +44,14 @@ export function DeleteDraft<Reason extends string = never>({ id, ...sends }: { i
   return <DeleteTwice name="id" value={String(id)} label={copy.deleteDraft} again={copy.deleteDraftAgain} {...sends} />;
 }
 
-/** Copy mailing or Copy broadcast, `label`, for mailing `id`: quiet, at its page's top right. */
+/** Copy mailing or Copy broadcast, `label`, for mailing `id`: an item of the ⋯ menu at its page's top right (Watching). */
 export function CopyMailing<Reason extends string = never>({
   label,
   ...sends
 }: { id: number; label: string } & Sends<Reason>) {
   return (
     <IdForm {...sends}>
-      <SubmitButton variant="ghost" size="small" fit>
-        {label}
-      </SubmitButton>
+      <MenuSubmit>{label}</MenuSubmit>
     </IdForm>
   );
 }

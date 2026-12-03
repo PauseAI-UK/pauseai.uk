@@ -14,6 +14,7 @@ import ChoiceSearch from "./ChoiceSearch";
 import Empty from "./Empty";
 import Menu, { menuItemClass, menuItemsClass } from "./Menu";
 import MenuSubmit from "./MenuSubmit";
+import MoreMenu from "./MoreMenu";
 import { Refusal, RefusedTextArea, ResultForm } from "./ResultForm";
 import StaffLink from "./StaffLink";
 import StaffMember from "./StaffMember";
@@ -21,17 +22,6 @@ import styles from "./SavedFilters.module.css";
 import { iconButtonClass } from "@/components/ui/IconButton";
 
 const copy = staffVocabulary.filters.saved;
-
-/** Three dots, drawn so they're evenly spaced in any browser, whatever its fonts have for "⋯". */
-function MoreDots() {
-  return (
-    <svg width="14" height="4" viewBox="0 0 14 4" fill="currentColor" aria-hidden="true">
-      <circle cx="2" cy="2" r="1.5" />
-      <circle cx="7" cy="2" r="1.5" />
-      <circle cx="12" cy="2" r="1.5" />
-    </svg>
-  );
-}
 
 /** What the saved filters' forms do (app/(staff)/staff/saved-filter-actions.ts), which the page hands in. */
 export type SavedFilterActions = {
@@ -213,35 +203,32 @@ function SavedRow({
         </span>
         <span className={styles.summary}>{row.summary}</span>
       </StaffLink>
-      <Menu
+      <MoreMenu
         id={`saved-filter-${row.id}`}
         trigger={iconButtonClass("raised", styles.rowButton)}
         name={copy.rowMenu(row.name)}
-        label={<MoreDots />}
       >
-        <div className={menuItemsClass}>
-          <Bubble id={rename} trigger={menuItemClass} label={copy.rename} className={styles.wide}>
-            <NameForm
-              bubble={rename}
-              title={copy.rename}
-              name={row.name}
-              list={list}
-              id={row.id}
-              action={actions.rename}
-            />
-          </Bubble>
-          <DeleteTwice
-            name="id"
-            value={String(row.id)}
-            fields={{ list, back }}
-            label={copy.deleteForEveryone}
-            again={copy.deleteForEveryoneAgain}
-            menuItem
-            action={actions.remove}
-            says={{}}
+        <Bubble id={rename} trigger={menuItemClass} label={copy.rename} className={styles.wide}>
+          <NameForm
+            bubble={rename}
+            title={copy.rename}
+            name={row.name}
+            list={list}
+            id={row.id}
+            action={actions.rename}
           />
-        </div>
-      </Menu>
+        </Bubble>
+        <DeleteTwice
+          name="id"
+          value={String(row.id)}
+          fields={{ list, back }}
+          label={copy.deleteForEveryone}
+          again={copy.deleteForEveryoneAgain}
+          menuItem
+          action={actions.remove}
+          says={{}}
+        />
+      </MoreMenu>
     </li>
   );
 }

@@ -9,7 +9,8 @@ export const watchingGallery: Example[] = [
     file: "app/(staff)/staff/_components/email/Watching.tsx",
     variants: [
       {
-        label: "Watching, as one of two watching; Watch, as someone who isn't; and Watch on what nobody watches",
+        label:
+          "Watching · 2, with Edit in its ⋯ menu; 2 watching, as someone who isn't; on what nobody watches; and the menu alone",
         render: () => (
           <StaffPage as="div">
             <WatchingExample />

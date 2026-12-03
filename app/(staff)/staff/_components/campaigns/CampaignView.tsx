@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
-import { buttonClass, ButtonLink } from "@/components/ui/Button";
+import { menuItemClass } from "../ui/Menu";
+import Watching, { type Watch } from "../email/Watching";
+import { ButtonLink } from "@/components/ui/Button";
 import { Muted } from "@/components/ui/Text";
 import { askHref } from "@/lib/asks/asks";
 import { campaignNamed, campaignPath } from "@/lib/content/campaigns";
@@ -113,8 +114,8 @@ export type CampaignPageProps = {
   discard?: (form: FormData) => Promise<FormResult<never>>;
   letters: { letters: LetterSummary[]; total: number; pages: number; pageSize: number };
   search: LettersSearch;
-  /** Watch, at its top right, left of Edit. */
-  watch?: ReactNode;
+  /** Who's watching, at its top right, and Watch in its ⋯ menu, after Edit (Watching). */
+  watch?: Watch;
 };
 
 /**
@@ -164,17 +165,13 @@ export default function CampaignView({
         // One staff made can be edited, as an ask can; the code's and pauseai.info's are fixed.
         corner={
           (watch || campaign.createdBy) && (
-            <>
-              {watch}
+            <Watching watch={watch}>
               {campaign.createdBy && (
-                <StaffLink
-                  className={buttonClass({ variant: "ghost", size: "small", fit: true })}
-                  href={`${path}/edit`}
-                >
+                <StaffLink className={menuItemClass} href={`${path}/edit`}>
                   {asksCopy.asks.edit}
                 </StaffLink>
               )}
-            </>
+            </Watching>
           )
         }
         aside={<CountGroups groups={wentAndGone(counts)} />}

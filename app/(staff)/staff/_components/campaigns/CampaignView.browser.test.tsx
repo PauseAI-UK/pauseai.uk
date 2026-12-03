@@ -16,6 +16,7 @@ import {
 import { emptyLettersSearch, exampleLetter } from "../letters/LettersTable.examples";
 import { asksCopy } from "@/lib/asks/copy";
 import { mailingsCopy } from "../mailings/copy";
+import { emailCopy } from "../email/copy";
 import { campaignsCopy } from "./copy";
 import { lettersCopy } from "../letters/copy";
 
@@ -45,6 +46,8 @@ describe("CampaignView's public page", () => {
     // One staff made has its page on the site too, and can be edited.
     await rerender(view({ ...exampleCampaign, slug: "stop-the-race", createdBy: "jo@pauseai.uk" }));
     await expect.element(see()).toHaveAttribute("href", "/campaigns/stop-the-race");
+    // In the ⋯ menu.
+    await page.getByRole("button", { name: emailCopy.watching.more }).click();
     await expect
       .element(page.getByRole("link", { name: asksCopy.asks.edit, exact: true }))
       .toHaveAttribute("href", "/staff/campaigns/stop-the-race/edit");

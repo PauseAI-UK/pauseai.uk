@@ -44,9 +44,11 @@ export const emailCopy = {
   } satisfies Record<Exclude<NotificationKindName, "gmail-disconnected">, string>,
   // The Watch button at the top of a broadcast's, mailing's or campaign's page, and the bubble it opens.
   watching: {
-    // The button, with the number watching after it.
-    watch: "Watch",
-    watching: "Watching",
+    // At a page's top right, quietly, after an eye: that you're watching, with how many are; or how many are.
+    youWatch: (count: number) => `⁂ Watching · ${count}`,
+    othersWatch: (count: number) => `⁂ ${count} watching`,
+    // The ⋯ button beside it, for a screen reader: its menu holds Copy, Edit, Watch and the like.
+    more: "⁂ More",
     // Its name for a screen reader, which the number alone wouldn't say.
     name: (watching: boolean, count: number) =>
       watching ? `You and ${count - 1} more are watching this` : `${count} watching this. Watch it`,
