@@ -71,15 +71,13 @@ describe("PauseConSignUp", () => {
     await expect.element(onLuma[0]).toHaveAttribute("href", "https://luma.com/lobby");
     await expect.element(page.getByText(copy.done.bed)).toBeVisible();
     await expect.element(page.getByRole("link", { name: copy.done.donate })).toHaveAttribute("href", ONE_OFF_URL);
-    await expect.element(page.getByText(copy.done.emailed)).toBeVisible();
-    await expect
-      .element(page.getByRole("link", { name: copy.done.back }))
-      .toHaveAttribute("href", "/pausecon-london-2027");
+    // The bed asked for has a card of its own, under its own heading.
+    await expect.element(page.getByRole("heading", { name: copy.done.bedTitle })).toBeVisible();
     // Focus is on what took the form's place, for a screen reader to read from.
     await expect.poll(() => document.activeElement?.textContent).toContain(copy.done.title);
   });
 
-  it("says nothing of a bed or an email to someone who asked for nothing staff decide", async () => {
+  it("has no card for a bed for someone who asked for none", async () => {
     await render(
       <SignUpDone
         result={{
@@ -100,7 +98,6 @@ describe("PauseConSignUp", () => {
     expect(page.getByText(copy.done.day.pending).query()).toBeNull();
     expect(page.getByText(copy.done.day["not-registered"]).query()).toBeNull();
     expect(page.getByText(copy.done.bed).query()).toBeNull();
-    expect(page.getByText(copy.done.emailed).query()).toBeNull();
     expect(page.getByRole("link", { name: copy.done.onLuma }).query()).toBeNull();
   });
 

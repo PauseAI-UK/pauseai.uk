@@ -1,6 +1,4 @@
-import Link from "next/link";
 import Tag, { type TagTone } from "@/components/ui/Tag";
-import { PAUSECON_PATH } from "@/lib/conferences/pausecon-london-2027";
 import type { SignupDayStatus } from "@/lib/conferences/signups";
 import { ONE_OFF_URL } from "@/lib/content/donate";
 import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
@@ -27,68 +25,68 @@ const TONES = Object.fromEntries(STATUSES.map(({ status, tone }) => [status, ton
  * the events they chose, set out as the form's timetable is, each with what
  * became of it in a tag at its end, and a link to Luma's page for one Luma
  * didn't take. Under them, a note for each thing that happened, said once
- * however many events it happened to. Then, for someone who asked for a
- * bed, that we have the request, and the donation we suggest.
+ * however many events it happened to. Someone who asked for a bed gets a
+ * second card under it, headed as the first is but with a ring where its
+ * tick is, as nothing is decided yet: that we have the request, and the
+ * donation we suggest, with its button.
  */
 export default function SignUpDone({ result }: { result: PauseConSignedUp }) {
   return (
-    <div className={m("signup")}>
-      <div className={styles.doneHead}>
-        <span className={styles.doneTick} aria-hidden="true" />
-        <h2 className={styles.doneTitle}>{copy.done.title}</h2>
-      </div>
+    <div className={styles.doneCards}>
+      <div className={m("signup")}>
+        <div className={styles.doneHead}>
+          <span className={styles.doneTick} aria-hidden="true" />
+          <h2 className={styles.doneTitle}>{copy.done.title}</h2>
+        </div>
 
-      <div className={styles.dates}>
-        {byDate(result.days, ({ day }) => day).map(({ when, items }) => (
-          <div key={when} className={styles.date} role="group" aria-label={when}>
-            <DateBlock when={when} />
-            <ul className={`${styles.dateEvents} ${styles.doneEvents}`}>
-              {items.map(({ day, status, url }) => (
-                <li key={day} className={styles.doneDay}>
-                  <span className={styles.dayWords}>
-                    <span className={styles.dayName}>{copy.events.day[day].name}</span>
-                    <span className={styles.dayWhat}>{copy.events.day[day].times}</span>
-                  </span>
-                  <span className={styles.doneStatus}>
-                    <Tag tone={TONES[status]}>{copy.done.status[status]}</Tag>
-                    {status === "not-registered" && (
-                      <a className={m("text-link")} href={url} target="_blank" rel="noreferrer">
-                        {copy.done.onLuma}
-                      </a>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
+        <div className={styles.dates}>
+          {byDate(result.days, ({ day }) => day).map(({ when, items }) => (
+            <div key={when} className={styles.date} role="group" aria-label={when}>
+              <DateBlock when={when} />
+              <ul className={`${styles.dateEvents} ${styles.doneEvents}`}>
+                {items.map(({ day, status, url }) => (
+                  <li key={day} className={styles.doneDay}>
+                    <span className={styles.dayWords}>
+                      <span className={styles.dayName}>{copy.events.day[day].name}</span>
+                      <span className={styles.dayWhat}>{copy.events.day[day].times}</span>
+                    </span>
+                    <span className={styles.doneStatus}>
+                      <Tag tone={TONES[status]}>{copy.done.status[status]}</Tag>
+                      {status === "not-registered" && (
+                        <a className={m("text-link")} href={url} target="_blank" rel="noreferrer">
+                          {copy.done.onLuma}
+                        </a>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
 
-      <div className={styles.doneNotes}>
-        {STATUSES.filter(({ status }) => result.days.some((day) => day.status === status)).map(({ status }) => (
-          <p key={status}>{copy.done.day[status]}</p>
-        ))}
+        <div className={styles.doneNotes}>
+          {STATUSES.filter(({ status }) => result.days.some((day) => day.status === status)).map(({ status }) => (
+            <p key={status}>{copy.done.day[status]}</p>
+          ))}
+        </div>
       </div>
 
       {result.bed && (
-        <div className={styles.more}>
+        <div className={m("signup")}>
+          <div className={styles.doneHead}>
+            <span className={styles.doneRing} aria-hidden="true" />
+            <h2 className={styles.doneTitle}>{copy.done.bedTitle}</h2>
+          </div>
           <p>{copy.done.bed}</p>
-          <p className={m("hint")}>{copy.done.donation}</p>
-          <p>
+          <div className={styles.doneDonation}>
+            <p className={styles.dayWhat}>{copy.done.donation}</p>
             <a className={m("btn btn-light")} href={ONE_OFF_URL} target="_blank" rel="noreferrer">
               {copy.done.donate}
             </a>
-          </p>
+          </div>
         </div>
       )}
-
-      {result.waiting && <p className={m("hint")}>{copy.done.emailed}</p>}
-
-      <p>
-        <Link className={m("text-link")} href={PAUSECON_PATH}>
-          {copy.done.back}
-        </Link>
-      </p>
     </div>
   );
 }

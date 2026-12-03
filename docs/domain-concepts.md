@@ -1760,7 +1760,7 @@ each day. Every form hands what it checked to the same code, `signUp()`
 
 1. refuses someone whose email has signed up for the conference already.
    The form's page then says so, and asks them to email us about a change;
-2. registers them on Luma for each event they ticked, with their postcode
+2. registers them on Luma for each event they chose, with their postcode
    and the first line of their address for an event that asks them. Luma
    emails its confirmation for each, and holds a place at an event that
    needs approval as waiting;
@@ -1770,9 +1770,11 @@ each day. Every form hands what it checked to the same code, `signUp()`
 4. emails them that their request has come, if they asked for a bed or
    Luma holds a place of theirs for approval (`conference-notice`).
 
-The form's page then has a line for each day they ticked: registered,
-waiting for approval, or not registered, with a link to that day's page on
-Luma, where they can register themselves.
+The form's page then has a row for each event they chose, under its date
+as the form sets them out: registered, waiting for approval, or not
+registered, with a link to that event's page on Luma, where they can
+register themselves. What each of those means is said once under the rows.
+Someone who asked for a bed has a second card saying we have the request.
 
 A row of `conference_signups` is one person's sign-up to one conference.
 Who they are is its form entry. It adds only what nothing else holds:
@@ -1791,8 +1793,15 @@ The days they're coming aren't in the row. A conference's page shows, for
 staff who see supporters, each sign-up with where the person stands for
 every event: as Luma has them (`luma_guests`), found through their
 supporter, or, until the import has copied a new registration, what the
-form asked of Luma and whether Luma took them. A supporter's page has a
-card of their sign-ups. Nothing on the site decides a bed or a place yet.
+form asked of Luma and whether Luma took them. The sign-ups are a list as
+any staff list is: a page of them at a time, newest first, or sorted by
+name or by when they signed up, as the page's URL says (`sort`, `dir`,
+`page`).
+
+A supporter's page has a card of their sign-ups: each conference, with
+where its bed stands, over the events of it they chose or are registered
+for. Their events' card leaves those events out, so each is listed once.
+Nothing on the site decides a bed or a place yet.
 
 ## Opt-outs
 

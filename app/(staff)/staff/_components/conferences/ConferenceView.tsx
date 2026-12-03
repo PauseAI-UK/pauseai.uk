@@ -2,8 +2,10 @@ import type { ReactNode } from "react";
 import { buttonClass } from "@/components/ui/Button";
 import { daysSpanned, nightRanges } from "@/lib/conferences/conferences";
 import type { ConferenceEvent, ConferencePage } from "@/lib/conferences/records.server";
-import type { ConferenceSignup, SignupEventStatus } from "@/lib/conferences/signups";
+import { SIGNUP_SORTS, type ConferenceSignup, type SignupSort, type SignupsPage } from "@/lib/conferences/signups";
 import { ownerNeeded } from "@/lib/events/list";
+import { filtersPath, pageParam, type Params } from "@/lib/list-params";
+import { sortHref, type SortSpec } from "@/lib/staff-sort";
 import { staffDate, staffTime } from "@/lib/staff-time";
 import { EventName, Place } from "../events/EventsTable";
 import Band, { BandFact } from "../ui/Band";
@@ -11,7 +13,8 @@ import Counts from "../ui/Counts";
 import details from "../ui/Details.module.css";
 import Empty from "../ui/Empty";
 import Grid, { Card } from "../ui/Grid";
-import { ListTable, type ListColumn } from "../ui/ListFrame";
+import ListFrame, { ListTable, type ListColumn } from "../ui/ListFrame";
+import SortHeading from "../ui/SortHeading";
 import StaffLink from "../ui/StaffLink";
 import { eventsCopy } from "../events/copy";
 import { conferenceHref } from "./ConferencesList";
@@ -24,11 +27,10 @@ const counted = eventsCopy.event.counted;
 
 /**
  * A conference's events' columns, as the events list has them: when each
- * starts, its name, leading to its page, and where it is. `counts`, how
- * many are going, and how many wait for a host's approval, too: for a page
- * without the sign-ups' table, whose foot counts them.
+ * starts, its name, leading to its page, where it is, how many are going,
+ * and how many wait for a host's approval.
  */
-function eventColumns(now: Date, counts: boolean): ListColumn<ConferenceEvent>[] {
+function eventColumns(now: Date): ListColumn<ConferenceEvent>[] {
   return [
     { key: "when", label: words.when, short: true, cell: (event) => staffTime(event.startAt) },
     { key: "name", label: words.name, words: "name", cell: (event) => <EventName event={event} /> },
@@ -38,32 +40,40 @@ function eventColumns(now: Date, counts: boolean): ListColumn<ConferenceEvent>[]
       short: true,
       cell: (event) => <Place event={event} needed={ownerNeeded(event, now)} />,
     },
-    ...(counts
-      ? ([
-          { key: "going", label: words.going, short: true, cell: (event) => event.going },
-          {
-            key: "pending",
-            label: eventsCopy.event.statuses.pending_approval,
-            short: true,
-            cell: (event) => event.pending,
-          },
-        ] satisfies ListColumn<ConferenceEvent>[])
-      : []),
+    { key: "going", label: words.going, short: true, cell: (event) => event.going },
+    {
+      key: "pending",
+      label: eventsCopy.event.statuses.pending_approval,
+      short: true,
+      cell: (event) => event.pending,
+    },
   ];
 }
 
 /**
  * A conference's sign-ups' columns: who, leading to their supporter's
  * page; a column for each of its events, headed by when it starts, with
- * where they stand for it (signupEventColumns); whether they asked for a bed, and
- * where that stands; the nights they chose, or that they haven't yet, once
- * the bed is approved; and when they signed up.
+ * where they stand for it (signupEventColumns); whether they asked for a
+ * bed, and where that stands; the nights they chose, or that they haven't
+ * yet, once the bed is approved; and when they signed up. Who and when are
+ * headings that sort the list by them (SIGNUP_SORTS), from its `path`,
+ * each with an arrow while it's `current`.
  */
-function signupColumns(events: ConferenceEvent[]): ListColumn<ConferenceSignup>[] {
+function signupColumns(
+  events: ConferenceEvent[],
+  path: string,
+  current: SortSpec<SignupSort>,
+): ListColumn<ConferenceSignup>[] {
+  const sorts = (key: SignupSort, label: string) => (
+    <SortHeading key={key} sortKey={key} current={current} href={sortHref(path, {}, SIGNUP_SORTS, current, key)}>
+      {label}
+    </SortHeading>
+  );
   return [
     {
       key: "name",
       label: eventsCopy.event.columns.name,
+      heading: sorts("name", eventsCopy.event.columns.name),
       words: "name",
       cell: (signup) => <StaffLink href={`/staff/supporters/${signup.supporter}`}>{signup.name}</StaffLink>,
     },
@@ -80,36 +90,14 @@ function signupColumns(events: ConferenceEvent[]): ListColumn<ConferenceSignup>[
       short: true,
       cell: (signup) => <SignupNights bed={signup.bed} nights={signup.nights} />,
     },
-    { key: "at", label: copy.signups.at, short: true, cell: (signup) => staffDate(signup.at) },
-  ];
-}
-
-/** Whether a sign-up is going to an event, and whether it waits for approval: by Luma's status, or the form's until then. */
-const GOING: Record<SignupEventStatus["from"], string> = { luma: "approved", form: "registered" };
-const AWAITING: Record<SignupEventStatus["from"], string> = { luma: "pending_approval", form: "pending" };
-
-/**
- * The sign-ups' table's foot: for each event, how many of the sign-ups in
- * its column are going, and how many wait for approval, named at the foot
- * of the names. It adds up the tags above it.
- */
-function signupTotals(events: ConferenceEvent[], signups: ConferenceSignup[]) {
-  const total = (label: string, is: Record<SignupEventStatus["from"], string>) => ({
-    key: label,
-    cells: {
-      name: label,
-      ...Object.fromEntries(
-        events.map((event) => [
-          event.id,
-          signups.filter((signup) => {
-            const status = signup.events[event.id];
-            return status !== undefined && status.status === is[status.from];
-          }).length,
-        ]),
-      ),
+    {
+      key: "at",
+      label: copy.signups.at,
+      heading: sorts("at", copy.signups.at),
+      short: true,
+      cell: (signup) => staffDate(signup.at),
     },
-  });
-  return [total(words.going, GOING), total(eventsCopy.event.statuses.pending_approval, AWAITING)];
+  ];
 }
 
 /**
@@ -121,8 +109,8 @@ function signupTotals(events: ConferenceEvent[], signups: ConferenceSignup[]) {
  * list has it at `now`, with `broadcast` at its title's right, the button
  * to email everyone going to any of them, for staff who see supporters
  * (`people`); and for them a card of its `signups`, everyone who has sent
- * its form, newest first, with how many are going to each event at its
- * foot. Without that table, the events' card counts them instead.
+ * its form, a page of them at a time, newest first unless sorted, as every
+ * staff list is framed.
  */
 export default function ConferenceView({
   conference,
@@ -136,14 +124,16 @@ export default function ConferenceView({
   now: Date;
   /** Whether the staff member sees supporters, and so the button to email them. */
   people: boolean;
-  /** Its sign-ups, for staff who see supporters; null for those who don't. */
-  signups: ConferenceSignup[] | null;
+  /** A page of its sign-ups, for staff who see supporters; null for those who don't. */
+  signups: SignupsPage | null;
   watch: ReactNode;
   broadcast: ReactNode;
 }) {
   const { events, nights } = conference;
-  // Whether the sign-ups' table shows: to staff who see supporters, once someone has signed up.
-  const listed = signups !== null && signups.length > 0;
+  const path = conferenceHref(conference.slug);
+  // What the sign-ups' other pages keep of the URL: the sort, where it isn't the list's own.
+  const own = signups?.sort.key === "at" && signups.sort.dir === SIGNUP_SORTS.at;
+  const sorted: Params = signups && !own ? { sort: signups.sort.key, dir: signups.sort.dir } : {};
   return (
     <>
       <Band
@@ -185,23 +175,25 @@ export default function ConferenceView({
           action={people && events.length > 0 && broadcast}
         >
           {events.length > 0 ? (
-            <ListTable columns={eventColumns(now, !listed)} rows={events} rowKey={(event) => event.id} />
+            <ListTable columns={eventColumns(now)} rows={events} rowKey={(event) => event.id} />
           ) : (
             <Empty>{copy.noEvents}</Empty>
           )}
         </Card>
         {signups && (
           <Card span={6} title={copy.signups.title} id="conference-signups">
-            {listed ? (
-              <ListTable
-                columns={signupColumns(events)}
-                rows={signups}
-                rowKey={(signup) => String(signup.id)}
-                foot={signupTotals(events, signups)}
-              />
-            ) : (
-              <Empty>{copy.signups.none}</Empty>
-            )}
+            <ListFrame
+              count={copy.signups.count(signups.total)}
+              total={signups.total}
+              page={signups.page}
+              pages={signups.pages}
+              pageSize={signups.pageSize}
+              href={(n) => filtersPath(path, { ...sorted, ...pageParam(n) })}
+              columns={signupColumns(events, path, signups.sort)}
+              rows={signups.signups}
+              rowKey={(signup) => signup.id}
+              empty={copy.signups.none}
+            />
           </Card>
         )}
       </Grid>

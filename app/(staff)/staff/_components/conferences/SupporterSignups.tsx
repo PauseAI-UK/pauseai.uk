@@ -1,10 +1,13 @@
 import { Fragment } from "react";
+import { Tip } from "@/components/ui/Bubble";
 import Tag, { type TagTone } from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
 import { eventSlot, nightRanges, type BedState } from "@/lib/conferences/conferences";
 import type { SignupColumn, SignupDayStatus, SignupEventStatus, SupporterSignup } from "@/lib/conferences/signups";
-import { staffDate } from "@/lib/staff-time";
+import { staffDate, staffTime } from "@/lib/staff-time";
+import { supportersCopy } from "@/lib/supporters/copy";
 import { GUEST_TONES } from "../events/EventRecord";
+import { eventHref } from "../events/EventsTable";
 import { eventsCopy } from "../events/copy";
 import { Card } from "../ui/Grid";
 import { ListTable, type ListColumn } from "../ui/ListFrame";
@@ -13,6 +16,8 @@ import { conferenceHref } from "./ConferencesList";
 import { conferencesCopy } from "./copy";
 
 const copy = conferencesCopy.conference.signups;
+/** The headings of a supporter's events, which a conference's they signed up for are listed under too. */
+const theirs = supportersCopy.supporters.detail.columns;
 
 /** Each state of a request for a bed, by its colour: waiting is for staff to decide. */
 const BED_TONES: Record<BedState, TagTone | undefined> = { waiting: "blue", approved: "green", declined: undefined };
@@ -44,15 +49,19 @@ function EventStatus({ status }: { status: SignupEventStatus | undefined }) {
 
 /**
  * An event's heading over its column of sign-ups: the day it starts, over
- * the time, as short as the tags under it. Its name shows on hover.
+ * the time, as short as the tags under it. Its name is a tip on it.
  */
 function EventHeading({ event }: { event: SignupColumn }) {
   const [day, time] = eventSlot(event.startAt).split(" ");
   return (
-    <th title={event.name}>
-      {day}
-      <br />
-      {time}
+    <th>
+      <Tip words={event.name} plain>
+        <span>
+          {day}
+          <br />
+          {time}
+        </span>
+      </Tip>
     </th>
   );
 }
@@ -74,51 +83,66 @@ export function signupEventColumns<Row extends { events: Record<string, SignupEv
   }));
 }
 
+type ConferenceEvent = SupporterSignup["conference"]["events"][number];
+
 /**
- * A supporter's sign-ups to one conference's columns, as the conference's
- * page has them, but for who: when they signed up; a column for each of
- * its events; their bed; and their nights, which wrap in the card's width.
+ * The events of a conference a supporter signed up for, as the events'
+ * card over this one lists theirs: where they stand for it, which event,
+ * leading to its page, and when it is, to the minute, as two may share a
+ * day.
  */
-function columns({ conference }: SupporterSignup): ListColumn<SupporterSignup>[] {
+function eventColumns({ events }: SupporterSignup): ListColumn<ConferenceEvent>[] {
   return [
-    { key: "at", label: copy.at, short: true, cell: (signup) => staffDate(signup.at) },
-    ...signupEventColumns<SupporterSignup>(conference.events),
-    { key: "bed", label: copy.bed, short: true, cell: (signup) => <BedTag bed={signup.bed} /> },
-    { key: "nights", label: copy.nights, cell: (signup) => <SignupNights {...signup} /> },
+    { key: "status", label: theirs.status, short: true, cell: (event) => <EventStatus status={events[event.id]} /> },
+    {
+      key: "event",
+      label: theirs.event,
+      cell: (event) => <StaffLink href={eventHref(event.id)}>{event.name}</StaffLink>,
+    },
+    { key: "when", label: theirs.eventDate, short: true, cell: (event) => staffTime(event.startAt) },
   ];
 }
 
-/** Sign-ups by their conference, in the order given: a supporter under two addresses may have signed up twice for one. */
-function byConference(signups: SupporterSignup[]): SupporterSignup[][] {
-  const groups = new Map<string, SupporterSignup[]>();
-  for (const signup of signups)
-    groups.set(signup.conference.slug, [...(groups.get(signup.conference.slug) ?? []), signup]);
-  return [...groups.values()];
+/**
+ * What else a sign-up says, in a line: when they signed up, where their
+ * bed stands if they asked for one, and their nights, or that they haven't
+ * sent them, once the bed is approved.
+ */
+function facts({ at, bed, nights }: SupporterSignup): string {
+  return [
+    `${copy.at} ${staffDate(at)}`,
+    bed && `${copy.bed}: ${copy.beds[bed]}`,
+    nights ? `${copy.nights}: ${nightRanges(nights)}` : bed === "approved" && `${copy.nights}: ${copy.nightsNotSent}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 /**
  * A supporter's sign-ups to conferences, a card of their page, newest
- * first. Each conference is named over a table of its own, as every one
- * has events of its own, the name leading to its page; the table has a row
- * for each time they signed up for it: when, where they stand for each of
- * its events, where their bed stands and the nights they chose. Nothing
- * for someone with none, as most have.
+ * first, each a part of its own: the conference, leading to its page, with
+ * what else the sign-up says beside it (facts); then the conference's
+ * events they chose or are registered for, as their events' card lists
+ * events (eventColumns), which leaves these to this card. Nothing for
+ * someone with none, as most have.
  */
 export default function SupporterSignups({ signups }: { signups: SupporterSignup[] }) {
   if (signups.length === 0) return null;
   return (
     <Card title={conferencesCopy.supporter.title} id="conference-signups">
-      {byConference(signups).map((rows) => {
-        const { slug, name } = rows[0].conference;
-        return (
-          <Fragment key={slug}>
-            <h3>
-              <StaffLink href={conferenceHref(slug)}>{name}</StaffLink>
-            </h3>
-            <ListTable columns={columns(rows[0])} rows={rows} rowKey={({ at }) => at.toISOString()} />
-          </Fragment>
-        );
-      })}
+      {signups.map((signup) => (
+        <Fragment key={`${signup.conference.slug} ${signup.at.toISOString()}`}>
+          <p>
+            <StaffLink href={conferenceHref(signup.conference.slug)}>{signup.conference.name}</StaffLink>{" "}
+            <Muted>· {facts(signup)}</Muted>
+          </p>
+          <ListTable
+            columns={eventColumns(signup)}
+            rows={signup.conference.events.filter((event) => signup.events[event.id])}
+            rowKey={(event) => event.id}
+          />
+        </Fragment>
+      ))}
     </Card>
   );
 }

@@ -278,7 +278,9 @@ describeWithDatabase("signing up for a conference", () => {
       "UPDATE conference_signups SET bed = 'approved', bed_decided_by = 'jo@pauseai.uk', bed_decided_at = now(), nights = '{2027-02-27,2027-02-26}' WHERE bed = 'waiting'",
     );
 
-    const [ali, janes] = await listSignups(conference.id);
+    const listed = await listSignups(conference.id);
+    expect(listed).toMatchObject({ total: 2, page: 1, pages: 1, pageSize: 100, sort: { key: "at", dir: "desc" } });
+    const [ali, janes] = listed.signups;
     expect(ali).toEqual({
       id: expect.any(Number),
       supporter: expect.any(Number),
@@ -341,10 +343,44 @@ describeWithDatabase("signing up for a conference", () => {
     await signUp(conference, FORM, jane());
     // Only staff who see supporters are shown them.
     expect(await signupsToShow(conference.id, false)).toBeNull();
-    const [signup] = (await signupsToShow(conference.id, true))!;
+    const [signup] = (await signupsToShow(conference.id, true))!.signups;
     expect(signup.events).toEqual({
       "evt-saturday": { from: "form", status: "registered" },
       "evt-panel": { from: "form", status: "pending" },
     });
+  });
+
+  it("gives a conference's sign-ups a page at a time, sorted by name or by when they signed up", async () => {
+    await notifications();
+    lumaAdds();
+    const conference = await pausecon();
+    const people = ["Cleo Adams", "Ali Khan", "Bea Jones"];
+    for (const [i, name] of people.entries()) {
+      await signUp(conference, FORM, jane({ name, email: `person-${i}@example.com`, phone: null, bed: false }));
+      await query("UPDATE form_entries SET created_at = created_at - interval '1 day'");
+    }
+    const names = async (search: Parameters<typeof listSignups>[1], pageSize?: number) =>
+      (await listSignups(conference.id, search, pageSize)).signups.map((signup) => signup.name);
+
+    // Newest first unless the URL says, and for a sort the list hasn't.
+    expect(await names({})).toEqual(["Bea Jones", "Ali Khan", "Cleo Adams"]);
+    expect(await names({ sort: "nonsense", dir: "asc" })).toEqual(["Bea Jones", "Ali Khan", "Cleo Adams"]);
+    expect(await names({ sort: "at", dir: "asc" })).toEqual(["Cleo Adams", "Ali Khan", "Bea Jones"]);
+    expect(await names({ sort: "name" })).toEqual(["Ali Khan", "Bea Jones", "Cleo Adams"]);
+    expect(await names({ sort: "name", dir: "desc" })).toEqual(["Cleo Adams", "Bea Jones", "Ali Khan"]);
+
+    // Two to a page: the second page has the third, and a page past the last has none.
+    expect(await listSignups(conference.id, { sort: "name", page: "2" }, 2)).toMatchObject({
+      signups: [{ name: "Cleo Adams" }],
+      total: 3,
+      sort: { key: "name", dir: "asc" },
+      page: 2,
+      pages: 2,
+      pageSize: 2,
+    });
+    expect(await names({ sort: "name", page: "1" }, 2)).toEqual(["Ali Khan", "Bea Jones"]);
+    expect(await names({ page: "9" }, 2)).toEqual([]);
+    // A conference with none has one page, of none.
+    expect(await listSignups(0)).toMatchObject({ signups: [], total: 0, pages: 1 });
   });
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { exampleSupporterSignups } from "./Conference.examples";
+import { supportersCopy } from "@/lib/supporters/copy";
 import { eventsCopy } from "../events/copy";
 import { conferencesCopy } from "./copy";
 import SupporterSignups, { BedTag, SignupNights } from "./SupporterSignups";
@@ -11,40 +12,40 @@ const rows = () =>
   [...document.querySelectorAll("tbody tr")].map((tr) => [...tr.querySelectorAll("td")].map((td) => td.textContent));
 
 describe("SupporterSignups", () => {
-  it("names each conference they signed up for over a table of where they stand for its events, their bed and nights", async () => {
-    await render(<SupporterSignups signups={exampleSupporterSignups} />);
+  it("says each conference they signed up for, with their bed and nights, over the events of it they chose", async () => {
+    const [first, other] = exampleSupporterSignups;
+    // A second sign-up to the first conference, as someone under two addresses has: its bed approved, no nights yet.
+    const again = { ...first, at: new Date("2027-01-05T09:00:00.000Z"), nights: null };
+    const { container } = await render(<SupporterSignups signups={[again, first, other]} />);
     await expect.element(page.getByRole("heading", { level: 2, name: conferencesCopy.supporter.title })).toBeVisible();
-    // Each conference's name heads its table, and leads to its page.
-    expect([...document.querySelectorAll("h3")].map((h3) => h3.textContent)).toEqual([
-      "PauseCon 2027",
-      "PauseCon 2026",
+    // Each sign-up is a part of its own: the conference, leading to its page, with what else the sign-up says.
+    expect([...container.querySelectorAll("section p")].map((p) => p.textContent)).toEqual([
+      `PauseCon 2027 · ${copy.at} 5 Jan 2027 · ${copy.bed}: ${copy.beds.approved} · ${copy.nights}: ${copy.nightsNotSent}`,
+      `PauseCon 2027 · ${copy.at} 2 Jan 2027 · ${copy.bed}: ${copy.beds.approved} · ${copy.nights}: Fri 26 Feb – Sat 27 Feb`,
+      `PauseCon 2026 · ${copy.at} 3 Aug 2026`,
     ]);
     await expect
-      .element(page.getByRole("link", { name: "PauseCon 2027" }))
-      .toHaveAttribute("href", "/staff/conferences/pausecon-2027");
+      .element(page.getByRole("link", { name: "PauseCon 2026" }).first())
+      .toHaveAttribute("href", "/staff/conferences/pausecon-2026");
+    // Under each, the events of it they chose, as their events' card lists events: Luma's status for it, or
+    // what the form asked until the import has it. One they didn't choose isn't listed.
     const status = eventsCopy.event.statuses;
-    // A column for every one of its events: Luma's status for it, what the form asked until the import has it, and
-    // nothing for one they didn't choose.
-    expect(rows()).toEqual([
-      ["2 Jan 2027", status.approved, "", status.pending_approval, copy.beds.approved, "Fri 26 Feb – Sat 27 Feb"],
-      ["3 Aug 2026", status.approved, "", ""],
+    const tables = [...container.querySelectorAll("table")];
+    expect(tables).toHaveLength(3);
+    const headings = supportersCopy.supporters.detail.columns;
+    expect([...tables[1].querySelectorAll("thead th")].map((th) => th.textContent)).toEqual([
+      headings.status,
+      headings.event,
+      headings.eventDate,
     ]);
-    const tables = [...document.querySelectorAll("table")];
-    expect(tables.map((table) => [...table.querySelectorAll("thead th")].map((th) => th.textContent))).toEqual([
-      [copy.at, "Sat10:00", "Sun10:00", "Sun18:30", copy.bed, copy.nights],
-      [copy.at, "Sat11:00", copy.bed, copy.nights],
+    expect(rows().slice(2)).toEqual([
+      [status.approved, "PauseCon: training and canvassing", "27 Feb 2027, 10:00"],
+      [status.pending_approval, "PauseCon: special guest panel", "28 Feb 2027, 18:30"],
+      [status.approved, "PauseCon 2026", "12 Sept 2026, 11:00"],
     ]);
-    // Each event's heading says its name on hover.
-    expect(tables[0].querySelectorAll("thead th")[3].getAttribute("title")).toBe("PauseCon: special guest panel");
-  });
-
-  it("puts two sign-ups to one conference in its one table, a row each, so their columns line up", async () => {
-    const [first, other] = exampleSupporterSignups;
-    const again = { ...first, at: new Date("2027-01-05T09:00:00.000Z"), bed: null, nights: null };
-    await render(<SupporterSignups signups={[again, first, other]} />);
-    const tables = [...document.querySelectorAll("table")];
-    expect(tables.map((table) => table.querySelectorAll("tbody tr").length)).toEqual([2, 1]);
-    expect(rows().map((row) => row[0])).toEqual(["5 Jan 2027", "2 Jan 2027", "3 Aug 2026"]);
+    await expect
+      .element(page.getByRole("link", { name: "PauseCon 2026" }).nth(1))
+      .toHaveAttribute("href", "/staff/events/evt-2026");
   });
 
   it("shows nothing for a supporter who has signed up for none", async () => {

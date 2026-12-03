@@ -5,7 +5,7 @@ import type {
   EditableConference,
   EventChoice,
 } from "@/lib/conferences/records.server";
-import type { ConferenceSignup, SupporterSignup } from "@/lib/conferences/signups";
+import type { ConferenceSignup, SignupsPage, SupporterSignup } from "@/lib/conferences/signups";
 
 // A made-up conference for the conferences' gallery entries and browser
 // tests: three days of events over a weekend, one of them a panel whose
@@ -168,6 +168,16 @@ export const exampleConferenceEmpty: ConferencePage = {
   events: [],
   going: 0,
   pending: 0,
+};
+
+/** Its sign-ups as its page has them: the one page of them, newest first. */
+export const exampleSignupsPage: SignupsPage = {
+  signups: exampleSignups,
+  total: exampleSignups.length,
+  sort: { key: "at", dir: "desc" },
+  page: 1,
+  pages: 1,
+  pageSize: 100,
 };
 
 /** The conferences as their list has them: one just made, and one with its events and how many are going to each. */

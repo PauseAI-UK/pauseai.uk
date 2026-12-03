@@ -30,9 +30,9 @@ type Person = {
   email: string;
   days: PauseConDay[];
   bed: boolean;
-  /** For someone who ticks the lobby. */
+  /** For someone who chooses the lobby. */
   address?: string;
-  /** The questions about them, for someone who ticks the panel or asks for a bed. */
+  /** The questions about them, for someone who chooses the panel or asks for a bed. */
   more?: boolean;
 };
 
@@ -133,7 +133,9 @@ test("Signing up for one day", { tag: "@phone" }, async ({ page, flowDatabase })
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("PauseCon London 2027");
   await frame(page, "PauseCon's page");
 
-  story("He presses Sign up here. The form is on a page of its own, in numbered parts, and starts with the days.");
+  story(
+    "He presses Sign up here. The form is on a page of its own, in numbered parts. It starts with the events, set out as a timetable, each a row with a switch.",
+  );
   await fakeTurnstile(page);
   await page.getByRole("link", { name: "Sign up here" }).first().click();
   await expect(page).toHaveURL(`${BASE}${FORM}`);
@@ -142,14 +144,14 @@ test("Signing up for one day", { tag: "@phone" }, async ({ page, flowDatabase })
   await frame(page, "The sign-up form");
 
   story(
-    "Ali is coming to the lobby of Parliament on the Tuesday, and needs no bed. Ticking the lobby adds a part of its own, Meeting your MP, which asks whether he lives in the UK. He does, so it asks his postcode, for his MP, and the first line of his address, which his MP's office will want before it answers him. He fills in the rest and agrees to the code of conduct.",
+    "Ali is coming to the lobby of Parliament on the Tuesday, and needs no bed. Choosing the lobby adds a part of its own, Meeting your MP, which asks whether he lives in the UK. He does, so it asks his postcode, for his MP, and the first line of his address, which his MP's office will want before it answers him. He fills in the rest and agrees to the code of conduct.",
   );
   const ali = { name: "Ali Khan", email: madeUpAddress("Ali Khan", 1), days: ["lobby" as const], bed: false };
   await fillIn(page, { ...ali, address: "1 High Street" });
   await frame(page, "The form, filled in");
 
   story(
-    "He presses Sign up. The site registers him on Luma for the lobby, and Luma emails him its confirmation with a calendar invitation. The form gives way to a line for the day he ticked, saying he's registered.",
+    "He presses Sign up. The site registers him on Luma for the lobby, and Luma emails him its confirmation with a calendar invitation. The window jumps to what takes the form's place: a thank-you, over a row for the event he chose, saying he's registered.",
   );
   await send(page);
   await expect(page.getByRole("heading", { name: copy.done.title })).toBeVisible();
@@ -193,7 +195,7 @@ test("Luma doesn't take a day", { tag: "@phone" }, async ({ page, flowDatabase }
 
 test("Asking for the panel and a bed", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "Jane wants to come on the Saturday and to the special guest panel on the Sunday evening, and needs a bed. The panel and the beds have limited places, so ticking either adds a box of questions about her: whether she's 18 or over, how she's been involved, why she's concerned, why she wants to come, and that she has signed up for the march in April, with a link to our own sign-up for it.",
+    "Jane wants to come on the Saturday and to the special guest panel on the Sunday evening, and needs a bed. The panel and the beds have limited places, so choosing either adds a part of questions about her: whether she's 18 or over, how she's been involved, why she's concerned, why she wants to come, and that she has signed up for the march in April, with a link to our own sign-up for it.",
   );
   setUp(flowDatabase);
   await openForm(page);
@@ -208,13 +210,13 @@ test("Asking for the panel and a bed", { tag: "@phone" }, async ({ page, flowDat
   await frame(page, "Jane's form, with the questions about her");
 
   story(
-    "She presses Sign up. Luma confirms the Saturday at once. The panel's guests need approval, so Luma holds her place there as waiting, and tells her so. The page says the same for each day, that we have her request for a bed, and that an email says so too. It also suggests a donation, which changes nothing about her place.",
+    "She presses Sign up. Luma confirms the Saturday at once. The panel's guests need approval, so Luma holds her place there as waiting, and tells her so. The page says the same for each event. A second card under it says we have her request for accommodation, and suggests a donation, which changes nothing about her place.",
   );
   await send(page);
   await expect(dayLine(page, "saturday")).toContainText(copy.done.status.registered);
   await expect(dayLine(page, "panel")).toContainText(copy.done.status.pending);
+  await expect(page.getByRole("heading", { name: copy.done.bedTitle })).toBeVisible();
   await expect(page.getByText(copy.done.bed)).toBeVisible();
-  await expect(page.getByText(copy.done.emailed)).toBeVisible();
   await frame(page, "The page after sending");
 
   story(
@@ -230,13 +232,16 @@ test("Asking for the panel and a bed", { tag: "@phone" }, async ({ page, flowDat
   await frame(page, "Jane on the conference's page");
 
   story(
-    "Her name leads to her supporter page, which has her sign-up too: the conference, and that her bed is waiting.",
+    "Her name leads to her supporter page, which has her sign-up too: the conference, that her accommodation is waiting, and the events of it she chose, with where she stands for each.",
   );
   await row.getByRole("link", { name: "Jane Smith" }).click();
   await expect(page).toHaveURL(/\/staff\/supporters\/\d+$/);
   const card = page.getByRole("region", { name: conferencesCopy.supporter.title });
   await expect(card.getByRole("link", { name: "PauseCon London 2027" })).toHaveAttribute("href", STAFF_PAGE);
   await expect(card).toContainText(conferencesCopy.conference.signups.beds.waiting);
+  await expect(card.getByRole("row").filter({ hasText: PAUSECON.panel.name })).toContainText(
+    eventsCopy.event.statuses.pending_approval,
+  );
   await inView(card);
   await frame(page, "Jane's sign-up on her supporter page");
 });
@@ -274,7 +279,7 @@ test("A request is received", { tag: "@phone" }, async ({ page, flowDatabase }) 
 
 test("Under 18", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "The panel and the beds are for people aged 18 or over. Kit, who is 16, ticks the Saturday and the panel, and answers No to being 18 or over. The form says at once that the panel isn't for them, and how to sign up for the other days.",
+    "The panel and the beds are for people aged 18 or over. Kit, who is 16, chooses the Saturday and the panel, and answers No to being 18 or over. The form says at once that the panel isn't for them, and how to sign up for the other days.",
   );
   setUp(flowDatabase);
   await openForm(page);
@@ -286,7 +291,7 @@ test("Under 18", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   await inView(refusal);
   await frame(page, "The form, to someone under 18");
 
-  story("Kit unticks the panel. The questions about them go, and the form takes their sign-up for the Saturday.");
+  story("Kit switches the panel off. The questions about them go, and the form takes their sign-up for the Saturday.");
   await daySwitch(page, "panel").uncheck();
   await expect(page.getByRole("heading", { name: copy.more.title })).toHaveCount(0);
   await send(page);
@@ -307,4 +312,60 @@ test("Answers missing", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await scrollSettled(page);
   await frame(page, "What's missing, under each question");
+});
+
+test("Coming back to the form", { tag: "@phone" }, async ({ page, flowDatabase }) => {
+  story(
+    "Bea starts the form: she chooses the Sunday's talks and types her name. Then she wants to read about the conference again, so she follows the link above the form back to its page.",
+  );
+  setUp(flowDatabase);
+  await openForm(page);
+  await daySwitch(page, "sunday").check();
+  await page.getByLabel(copy.about.name).fill("Bea Jones");
+  await page.getByRole("link", { name: copy.back }).click();
+  await expect(page).toHaveURL(`${BASE}${PAGE}`);
+  await hydrated(page);
+
+  story(
+    "Down the page, past its opening, a slim bar stays under the site's header with the conference's name, its dates and the way to sign up, so the button is in reach wherever she has read to.",
+  );
+  await inView(page.getByRole("heading", { name: "Programme" }), { at: "start", below: 160 });
+  const bar = page.getByRole("link", { name: "Sign up here" }).first();
+  await expect(bar).toBeInViewport();
+  await frame(page, "PauseCon's page, scrolled, with its bar");
+
+  story(
+    "She presses the bar's button. The form has kept what she'd filled in, as it does for as long as the tab is open, until it's sent.",
+  );
+  await fakeTurnstile(page);
+  await bar.click();
+  await expect(page).toHaveURL(`${BASE}${FORM}`);
+  await hydrated(page);
+  await expect(daySwitch(page, "sunday")).toBeChecked();
+  await expect(page.getByLabel(copy.about.name)).toHaveValue("Bea Jones");
+  await frame(page, "The form, as she left it");
+});
+
+test("Sorting the sign-ups", async ({ page, flowDatabase }) => {
+  story(
+    "Three people have signed up. Staff who see supporters open the conference's page. Its sign-ups are a list like any other on the staff site, newest first, with how many there are over it.",
+  );
+  setUp(flowDatabase);
+  for (const [i, name] of ["Cleo Adams", "Ali Khan", "Bea Jones"].entries())
+    await signUp(page, { name, email: madeUpAddress(name, 7 + i), days: ["saturday"], bed: false });
+  await logInAsStaff(page, BASE, staffEmail());
+  await page.goto(`${BASE}${STAFF_PAGE}`);
+  const signups = page.getByRole("region", { name: conferencesCopy.conference.signups.title });
+  const names = () => signups.locator("tbody tr td:first-child");
+  await expect(names()).toHaveText(["Bea Jones", "Ali Khan", "Cleo Adams"]);
+  await expect(signups.getByText(conferencesCopy.conference.signups.count(3))).toBeVisible();
+  await inView(signups);
+  await frame(page, "The sign-ups, newest first");
+
+  story("They press the Name heading, and the list is in order of name. Pressing it again would turn it round.");
+  await signups.getByRole("link", { name: eventsCopy.event.columns.name, exact: true }).click();
+  await expect(page).toHaveURL(/sort=name&dir=asc/);
+  await expect(names()).toHaveText(["Ali Khan", "Bea Jones", "Cleo Adams"]);
+  await inView(signups);
+  await frame(page, "The sign-ups, by name");
 });

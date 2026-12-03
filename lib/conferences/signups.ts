@@ -1,6 +1,7 @@
 import type { GuestStatus } from "@/lib/events/guests";
 import type { Refused } from "@/lib/form-result";
 import type { PhoneNumber } from "@/lib/phone";
+import type { SortColumns, SortSpec } from "@/lib/staff-sort";
 import type { BedState } from "./conferences";
 
 // Signing up for a conference: what a conference's own form hands the
@@ -73,6 +74,20 @@ export type ConferenceSignup = {
   bed: BedState | null;
   /** The nights they chose, yyyy-mm-dd, in order; null until they send them. */
   nights: string[] | null;
+};
+
+/** The columns a conference's sign-ups sort by, each with the direction a first click gives: newest first unless one is chosen. */
+export const SIGNUP_SORTS = { name: "asc", at: "desc" } as const satisfies SortColumns<string>;
+export type SignupSort = keyof typeof SIGNUP_SORTS;
+
+/** A page of a conference's sign-ups, on its staff page: the rows, how they're sorted, how many there are in all, and which page of them this is. */
+export type SignupsPage = {
+  signups: ConferenceSignup[];
+  total: number;
+  sort: SortSpec<SignupSort>;
+  page: number;
+  pages: number;
+  pageSize: number;
 };
 
 /** One of a conference's events as a column of sign-ups: headed by when it starts, and named on hover. */

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { canSeeSupporters, requireStaff } from "@/lib/accounts/auth.server";
 import { eventAudience } from "@/lib/broadcasts/event-audience.server";
 import { conferencePage } from "@/lib/conferences/records.server";
-import { signupsToShow } from "@/lib/conferences/signups.server";
+import { signupsToShow, type SignupsSearch } from "@/lib/conferences/signups.server";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { found } from "@/lib/found";
 import { now } from "@/lib/now";
@@ -13,9 +13,9 @@ import ConferenceView from "../../../_components/conferences/ConferenceView";
 import Watching from "../../../_components/email/Watching";
 import Page from "../../../_components/ui/Page";
 
-type Params = { params: Promise<{ slug: string }> };
+type Params = { params: Promise<{ slug: string }>; searchParams: Promise<SignupsSearch> };
 
-export async function generateMetadata({ params }: Params): Promise<Metadata> {
+export async function generateMetadata({ params }: Pick<Params, "params">): Promise<Metadata> {
   await requireStaff();
   return { title: found(await conferencePage((await params).slug)).name };
 }
@@ -23,15 +23,16 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 /**
  * A conference: its nights and its events, each with how many are going,
  * with Watch, the way to its form, and for staff who see supporters the
- * button to email everyone going to any of its events, and its sign-ups.
+ * button to email everyone going to any of its events, and its sign-ups,
+ * a page of them at a time, sorted as its URL says.
  */
-export default async function ConferencePage({ params }: Params) {
+export default async function ConferencePage({ params, searchParams }: Params) {
   const staff = await requireStaff();
   const conference = found(await conferencePage((await params).slug));
   const [audience, watchers, signups] = await Promise.all([
     eventAudience(conference.events.map((event) => event.id)),
     watchersOf({ conference: conference.id }),
-    signupsToShow(conference.id, canSeeSupporters(staff)),
+    signupsToShow(conference.id, canSeeSupporters(staff), await searchParams),
   ]);
   return (
     <Page kind="record" under="conferences" here={conference.name}>

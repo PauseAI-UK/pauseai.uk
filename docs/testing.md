@@ -1083,13 +1083,15 @@ that drives it or why nothing does.
   - the share card, saying they're registered, its apps all showing on a desktop and a row to swipe on a phone, and registering someone new, with the events sent to GA.
 - `conference-signups.spec.ts`: Signing up for PauseCon London 2027:
   - its page, and the form on a page of its own, filled in for one day, with the first line of an address for the lobby;
-  - the page after sending, a line for each day, and the sign-up on the conference's staff page;
+  - the page after sending, a row for each event, and the sign-up on the conference's staff page;
   - a day Luma doesn't take, with its link to Luma;
   - the questions about someone who asks for the panel or a bed, their place and bed waiting, and their sign-up on their supporter's page;
   - signing up twice with one email;
   - the email saying a request has come;
   - the panel refused to someone under 18, who signs up for another day;
-  - what's missing, under each question of a form sent empty.
+  - what's missing, under each question of a form sent empty;
+  - the bar that stays under the header down PauseCon's page, and the form keeping what was filled in across a look at that page;
+  - the conference's sign-ups sorted by name.
 - `staff-login.spec.ts`: Logging in to the staff pages, and your own account:
   - logging in with Google, with Keep me signed in, and coming back from Google to a browser that didn't start the login;
   - a Google account outside pauseai.uk, not let in;

@@ -2,17 +2,20 @@ import "server-only";
 import { emailSettingsCopy } from "@/lib/content/email-settings";
 import { send } from "@/lib/email/sending.server";
 import type { GuestStatus } from "@/lib/events/guests";
+import { firstOf, pageNumber, type ParamValue } from "@/lib/list-params";
 import { now } from "@/lib/now";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { addLumaGuest } from "@/lib/server/outside-services/luma-guests.server";
 import { notifyDomain } from "@/lib/server/outside-services/postmark.server";
 import { problem } from "@/lib/server/problems.server";
+import { parseSort } from "@/lib/staff-sort";
 import { sendBulkNotice } from "@/lib/supporters/email-settings.server";
 import { addFormEntry } from "@/lib/supporters/form-entries.server";
 import type { FormName } from "@/lib/supporters/forms";
 import { conferenceEmailsCopy, conferenceProblems } from "./sent-copy";
 import {
   dayStatus,
+  SIGNUP_SORTS,
   type ConferenceSignup,
   type KeptAnswer,
   type NewSignup,
@@ -21,6 +24,8 @@ import {
   type SignupEvent,
   type SignupEventStatus,
   type SignupResult,
+  type SignupSort,
+  type SignupsPage,
   type SupporterSignup,
 } from "./signups";
 
@@ -189,24 +194,55 @@ const STANDING = `
             'requireApproval', e.require_approval)), '[]')
           FROM form_entry_luma l JOIN luma_events e ON e.id = l.event_id WHERE l.entry_id = f.id) AS asked`;
 
-/** Conference `id`'s sign-ups, newest first, each with where it stands for the conference's events (STANDING). */
-export async function listSignups(id: number): Promise<ConferenceSignup[]> {
-  const rows = await query<SignupRow>(
-    `SELECT s.id::int AS id, k.supporter_id::int AS supporter, f.name, f.created_at AS at, s.bed,
-       (SELECT array_agg(night::text ORDER BY night) FROM unnest(s.nights) AS night) AS nights,${STANDING}
-     FROM conference_signups s
-     JOIN form_entries f ON f.id = s.entry_id
-     JOIN supporter_links k ON k.form_entry_id = f.id
-     WHERE s.conference_id = $1
-     ORDER BY f.created_at DESC, s.id DESC`,
-    [id],
-  );
-  return rows.map(({ luma, asked, ...row }) => ({ ...row, events: eventStatuses({ luma, asked }) }));
+/** How many sign-ups a page of a conference's shows. */
+const SIGNUPS_PAGE_SIZE = 100;
+
+/** What a conference's page's URL says of its sign-ups: which page of them, and how they're sorted. */
+export type SignupsSearch = { page?: ParamValue; sort?: ParamValue; dir?: ParamValue };
+
+/**
+ * A page of conference `id`'s sign-ups, `pageSize` to a page, each with
+ * where it stands for the conference's events (STANDING): as `search`
+ * sorts them, by name or by when they signed up, and newest first unless
+ * it says.
+ */
+export async function listSignups(
+  id: number,
+  search: SignupsSearch = {},
+  pageSize = SIGNUPS_PAGE_SIZE,
+): Promise<SignupsPage> {
+  const page = pageNumber(firstOf(search.page));
+  const sort = parseSort<SignupSort>(SIGNUP_SORTS, "at", firstOf(search.sort), firstOf(search.dir));
+  // Two of a name, or at a time, in the order they signed up, so a page holds the same rows each time it's opened.
+  const order =
+    sort.key === "name" ? `f.name COLLATE english ${sort.dir}, s.id` : `f.created_at ${sort.dir}, s.id ${sort.dir}`;
+  const [rows, [{ total }]] = await Promise.all([
+    query<SignupRow>(
+      `SELECT s.id::int AS id, k.supporter_id::int AS supporter, f.name, f.created_at AS at, s.bed,
+         (SELECT array_agg(night::text ORDER BY night) FROM unnest(s.nights) AS night) AS nights,${STANDING}
+       FROM conference_signups s
+       JOIN form_entries f ON f.id = s.entry_id
+       JOIN supporter_links k ON k.form_entry_id = f.id
+       WHERE s.conference_id = $1
+       ORDER BY ${order}
+       LIMIT $2 OFFSET $3`,
+      [id, pageSize, (page - 1) * pageSize],
+    ),
+    query<{ total: number }>("SELECT count(*)::int AS total FROM conference_signups WHERE conference_id = $1", [id]),
+  ]);
+  return {
+    signups: rows.map(({ luma, asked, ...row }) => ({ ...row, events: eventStatuses({ luma, asked }) })),
+    total,
+    sort,
+    page,
+    pages: Math.max(1, Math.ceil(total / pageSize)),
+    pageSize,
+  };
 }
 
-/** Conference `id`'s sign-ups for its page, for staff who see supporters (`people`): null for those who don't. */
-export async function signupsToShow(id: number, people: boolean): Promise<ConferenceSignup[] | null> {
-  return people ? listSignups(id) : null;
+/** A page of conference `id`'s sign-ups for its page, for staff who see supporters (`people`): null for those who don't. */
+export async function signupsToShow(id: number, people: boolean, search?: SignupsSearch): Promise<SignupsPage | null> {
+  return people ? listSignups(id, search) : null;
 }
 
 /** A supporter's sign-up as the query gives it: its conference's events' starts as text, and where it stands as a sign-up's row has it. */

@@ -5,7 +5,12 @@ import { EmailGoingExample } from "../broadcasts/BroadcastSupporters.gallery.cli
 import { WatchingExample } from "../email/Watching.gallery.client";
 import StaffPage from "../ui/StaffPage";
 import ConferenceView from "./ConferenceView";
-import { exampleConference, exampleConferenceEmpty, exampleConferenceNow, exampleSignups } from "./Conference.examples";
+import {
+  exampleConference,
+  exampleConferenceEmpty,
+  exampleConferenceNow,
+  exampleSignupsPage,
+} from "./Conference.examples";
 
 export const conferenceViewGallery: Example[] = [
   {
@@ -20,7 +25,7 @@ export const conferenceViewGallery: Example[] = [
               conference={exampleConference}
               now={exampleConferenceNow}
               people
-              signups={exampleSignups}
+              signups={exampleSignupsPage}
               watch={<WatchingExample />}
               broadcast={<EmailGoingExample />}
             />
@@ -50,7 +55,7 @@ export const conferenceViewGallery: Example[] = [
               conference={exampleConferenceEmpty}
               now={exampleConferenceNow}
               people
-              signups={[]}
+              signups={{ ...exampleSignupsPage, signups: [], total: 0 }}
               watch={null}
               broadcast={<EmailGoingExample />}
             />
