@@ -1,6 +1,7 @@
 // PauseCon London 2027's five days, as its page names them in the strip
 // under the opening and down the programme: when each is, and what. `day`
-// is the form's name for it.
+// is the form's name for it. And the days by date, as the form and the page
+// after it set them out.
 import type { PauseConDay } from "@/lib/conferences/pausecon-london-2027";
 import { pauseConSignupCopy } from "@/lib/content/pausecon-signup";
 
@@ -14,3 +15,18 @@ export const PAUSECON_PROGRAMME: readonly { day: PauseConDay; when: string; what
   { day: "monday", when: "Monday 1 March", what: monday.name },
   { day: "lobby", when: "Tuesday 2 March, 11am to 5pm", what: lobby.name },
 ];
+
+/**
+ * `items`, each about a day (`dayOf`), by the date they're on, in the order
+ * given, so two on one date, as Sunday's day and its evening panel are, sit
+ * together.
+ */
+export function byDate<T>(items: readonly T[], dayOf: (item: T) => PauseConDay): { when: string; items: T[] }[] {
+  return items.reduce<{ when: string; items: T[] }[]>((dates, item) => {
+    const { when } = pauseConSignupCopy.events.day[dayOf(item)];
+    const last = dates.at(-1);
+    if (last?.when === when) last.items.push(item);
+    else dates.push({ when, items: [item] });
+    return dates;
+  }, []);
+}

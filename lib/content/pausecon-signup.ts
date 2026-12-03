@@ -170,14 +170,22 @@ export const pauseConSignupCopy = {
   // After sending, in the form's place.
   done: {
     title: "Thank you for signing up to PauseCon London 2027!",
-    // A line for each day they ticked, after the day's name: what became of it.
-    day: {
-      registered: "⁂ You're registered. Luma has emailed you a confirmation.",
-      pending: "⁂ Places are limited, so we look at every request ourselves. We'll email you as soon as we've decided.",
-      "not-registered": "⁂ We couldn't register you for this one.",
+    // At the end of each event they chose: what became of it, in a tag.
+    status: {
+      registered: "⁂ Registered",
+      pending: "⁂ Waiting for approval",
+      "not-registered": "⁂ Not registered",
     },
-    // After a day that didn't register: the link to its page on Luma.
-    onLuma: "⁂ Register for it on Luma",
+    // Beside an event that didn't register: the link to its page on Luma.
+    onLuma: "⁂ Register on Luma",
+    // Under the events: a note for each thing that became of any of them, said once.
+    day: {
+      registered: "⁂ Luma has emailed you a confirmation for each event you're registered for.",
+      pending:
+        "⁂ Where places are limited, we look at every request ourselves. We'll email you as soon as we've decided.",
+      "not-registered":
+        "⁂ We couldn't register you for every event. Use the link beside any we missed to register on Luma yourself.",
+    },
     // To someone who asked for accommodation.
     bed: "⁂ We have your request for accommodation. If we can offer you a place, we'll email you a second form for the details.",
     // Under it: a donation, which changes nothing about their place, and the link to give one.
@@ -196,9 +204,3 @@ export const pauseConSignupCopy = {
     email: site.contactEmail,
   },
 };
-
-/** A day in one line, as the page after sending names it: "Saturday 27 February, 10am to 5pm: training in the morning…". */
-export function pauseConDayLine(day: keyof typeof pauseConSignupCopy.events.day): string {
-  const { when, times, what } = pauseConSignupCopy.events.day[day];
-  return `${when}, ${times}: ${what}`;
-}

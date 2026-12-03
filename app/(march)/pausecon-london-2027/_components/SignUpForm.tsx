@@ -17,6 +17,8 @@ import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
 import { MARCH_PATH } from "@/lib/content/redirect-addresses";
 import { spamCheckCopy } from "@/lib/content/spam-check";
 import { m } from "../../_components/classes";
+import DateBlock from "./DateBlock";
+import { byDate } from "./days";
 import {
   clearSignUpDraft,
   readSignUpDraft,
@@ -35,17 +37,8 @@ const YES_NO: { value: Choice; label: string }[] = [
   { value: "no", label: copy.events.no },
 ];
 
-/**
- * The events by the date they're on, in order, so two on one date, as
- * Sunday's day and its evening panel are, sit together beside it.
- */
-const DATES = PAUSECON_DAYS.reduce<{ when: string; events: PauseConDay[] }[]>((dates, day) => {
-  const { when } = copy.events.day[day];
-  const last = dates.at(-1);
-  if (last?.when === when) last.events.push(day);
-  else dates.push({ when, events: [day] });
-  return dates;
-}, []);
+/** The events by the date they're on, so Sunday's two sit together beside it. */
+const DATES = byDate(PAUSECON_DAYS, (day) => day);
 
 /** The form's parts, in the order they're shown. */
 const PARTS = ["events", "about", "lobby", "more", "taking"] as const;
@@ -188,7 +181,7 @@ export default function SignUpForm({
         <FieldGroup>
           <FieldSet label={copy.events.days}>
             <div className={styles.dates}>
-              {DATES.map(({ when, events }) => (
+              {DATES.map(({ when, items: events }) => (
                 <div key={when} className={styles.date} role="group" aria-label={when}>
                   {events.length > 1 && <DateBlock when={when} />}
                   <div className={styles.dateEvents}>
@@ -387,22 +380,6 @@ function Part({ n, title, intro, children }: { n: number; title: string; intro?:
       {intro && <p className={m("hint")}>{intro}</p>}
       {children}
     </section>
-  );
-}
-
-/**
- * A date as a calendar's page has it, beside its events: "Sat", a big 27,
- * "Feb". The group it's in says the date in full, so a screen reader passes
- * this by.
- */
-function DateBlock({ when }: { when: string }) {
-  const [weekday, date, month] = when.split(" ");
-  return (
-    <span className={styles.dateBlock} aria-hidden="true">
-      <span className={styles.dateWeekday}>{weekday.slice(0, 3)}</span>
-      <span className={styles.dateNumber}>{date}</span>
-      <span className={styles.dateMonth}>{month.slice(0, 3)}</span>
-    </span>
   );
 }
 

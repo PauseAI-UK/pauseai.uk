@@ -3,6 +3,7 @@
 // sub-site's frame, which gives it its type and colours.
 import type { ReactNode } from "react";
 import MarchSignupFrame from "@/app/(march)/_components/MarchSignupFrame";
+import DateBlock from "@/app/(march)/pausecon-london-2027/_components/DateBlock";
 import PauseConAbout, { PauseConExpect } from "@/app/(march)/pausecon-london-2027/_components/PauseConAbout";
 import PauseConBar from "@/app/(march)/pausecon-london-2027/_components/PauseConBar";
 import PauseConHero from "@/app/(march)/pausecon-london-2027/_components/PauseConHero";
@@ -140,6 +141,16 @@ export const pausecon: Group = {
       name: "SignUpForm",
       file: "app/(march)/pausecon-london-2027/_components/SignUpForm.tsx",
       variants: [{ label: "The form, whose sending logs what it's sent", render: () => <SignUpFormExample /> }],
+    },
+    {
+      name: "DateBlock",
+      file: "app/(march)/pausecon-london-2027/_components/DateBlock.tsx",
+      variants: [
+        {
+          label: "A date, as the form's timetable has it",
+          render: () => card(<DateBlock when="Saturday 27 February" />),
+        },
+      ],
     },
     {
       name: "SignUpDone",

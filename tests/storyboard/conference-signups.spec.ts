@@ -3,7 +3,7 @@ import { conferencesCopy } from "@/app/(staff)/staff/_components/conferences/cop
 import { eventsCopy } from "@/app/(staff)/staff/_components/events/copy";
 import type { PauseConDay } from "@/lib/conferences/pausecon-london-2027";
 import { conferenceEmailsCopy } from "@/lib/conferences/sent-copy";
-import { pauseConDayLine, pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
+import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
 import { addPauseCon, addPauseConEvents, PAUSECON } from "./conference-steps";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
@@ -119,8 +119,9 @@ async function signUp(page: Page, person: Person) {
   expect(await res.json()).toMatchObject({ ok: true });
 }
 
-/** The line for `day` on the page after sending. */
-const dayLine = (page: Page, day: PauseConDay) => page.getByRole("listitem").filter({ hasText: pauseConDayLine(day) });
+/** The row for `day` on the page after sending. */
+const dayLine = (page: Page, day: PauseConDay) =>
+  page.getByRole("listitem").filter({ hasText: copy.events.day[day].name });
 
 test("Signing up for one day", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
@@ -152,7 +153,7 @@ test("Signing up for one day", { tag: "@phone" }, async ({ page, flowDatabase })
   );
   await send(page);
   await expect(page.getByRole("heading", { name: copy.done.title })).toBeVisible();
-  await expect(dayLine(page, "lobby")).toContainText(copy.done.day.registered);
+  await expect(dayLine(page, "lobby")).toContainText(copy.done.status.registered);
   await expect(page.getByText(copy.done.bed)).toHaveCount(0);
   await frame(page, "The page after sending");
 
@@ -181,8 +182,8 @@ test("Luma doesn't take a day", { tag: "@phone" }, async ({ page, flowDatabase }
     bed: false,
   });
   await send(page);
-  await expect(dayLine(page, "saturday")).toContainText(copy.done.day.registered);
-  await expect(dayLine(page, "monday")).toContainText(copy.done.day["not-registered"]);
+  await expect(dayLine(page, "saturday")).toContainText(copy.done.status.registered);
+  await expect(dayLine(page, "monday")).toContainText(copy.done.status["not-registered"]);
   // Only the day that didn't register links to Luma, to that day's own page.
   const link = page.getByRole("link", { name: copy.done.onLuma });
   await expect(link).toHaveCount(1);
@@ -210,8 +211,8 @@ test("Asking for the panel and a bed", { tag: "@phone" }, async ({ page, flowDat
     "She presses Sign up. Luma confirms the Saturday at once. The panel's guests need approval, so Luma holds her place there as waiting, and tells her so. The page says the same for each day, that we have her request for a bed, and that an email says so too. It also suggests a donation, which changes nothing about her place.",
   );
   await send(page);
-  await expect(dayLine(page, "saturday")).toContainText(copy.done.day.registered);
-  await expect(dayLine(page, "panel")).toContainText(copy.done.day.pending);
+  await expect(dayLine(page, "saturday")).toContainText(copy.done.status.registered);
+  await expect(dayLine(page, "panel")).toContainText(copy.done.status.pending);
   await expect(page.getByText(copy.done.bed)).toBeVisible();
   await expect(page.getByText(copy.done.emailed)).toBeVisible();
   await frame(page, "The page after sending");
@@ -289,7 +290,7 @@ test("Under 18", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   await daySwitch(page, "panel").uncheck();
   await expect(page.getByRole("heading", { name: copy.more.title })).toHaveCount(0);
   await send(page);
-  await expect(dayLine(page, "saturday")).toContainText(copy.done.day.registered);
+  await expect(dayLine(page, "saturday")).toContainText(copy.done.status.registered);
   await frame(page, "The page after sending");
 });
 

@@ -52,15 +52,16 @@ describe("PauseConSignUp", () => {
     await send();
     await expect.element(page.getByRole("heading", { name: copy.done.title })).toBeVisible();
     expect(page.getByRole("button", { name: copy.submit }).query()).toBeNull();
+    // A row for each event, with what became of it at its end, under its date.
     const lines = page.getByRole("listitem").all();
     expect(lines.map((line) => line.element().textContent)).toEqual([
-      expect.stringContaining(copy.done.day.registered),
-      expect.stringContaining(copy.done.day.pending),
-      expect.stringContaining(copy.done.day["not-registered"]),
+      `Training and canvassing10am to 5pm${copy.done.status.registered}`,
+      `Headline panel6:30pm to 8:30pm${copy.done.status.pending}`,
+      `Lobby of Parliament11am to 5pm${copy.done.status["not-registered"]}${copy.done.onLuma}`,
     ]);
-    expect(lines[0].element().textContent).toContain(
-      "Saturday 27 February, 10am to 5pm: training in the morning, canvassing in the afternoon",
-    );
+    expect(page.getByRole("group", { name: "Sunday 28 February" }).element().textContent).toMatch(/^Sun28Feb/);
+    // Under them, what each of the three means, once.
+    for (const note of Object.values(copy.done.day)) await expect.element(page.getByText(note)).toBeVisible();
     // Only the day Luma didn't take links to its page there.
     const onLuma = page.getByRole("link", { name: copy.done.onLuma }).all();
     expect(onLuma).toHaveLength(1);
@@ -80,13 +81,21 @@ describe("PauseConSignUp", () => {
       <SignUpDone
         result={{
           ok: true,
-          days: [{ day: "sunday", status: "registered", url: "https://luma.com/sunday" }],
+          days: [
+            { day: "sunday", status: "registered", url: "https://luma.com/sunday" },
+            { day: "panel", status: "registered", url: "https://luma.com/panel" },
+          ],
           bed: false,
           waiting: false,
         }}
       />,
     );
-    await expect.element(page.getByText(copy.done.day.registered)).toBeVisible();
+    // Sunday's two share its date, and what registering means is said once for both.
+    expect(page.getByRole("group").all()).toHaveLength(1);
+    expect(page.getByRole("listitem").all()).toHaveLength(2);
+    expect(page.getByText(copy.done.day.registered).all()).toHaveLength(1);
+    expect(page.getByText(copy.done.day.pending).query()).toBeNull();
+    expect(page.getByText(copy.done.day["not-registered"]).query()).toBeNull();
     expect(page.getByText(copy.done.bed).query()).toBeNull();
     expect(page.getByText(copy.done.emailed).query()).toBeNull();
     expect(page.getByRole("link", { name: copy.done.onLuma }).query()).toBeNull();

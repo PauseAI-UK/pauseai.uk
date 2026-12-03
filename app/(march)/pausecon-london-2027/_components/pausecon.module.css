@@ -346,9 +346,11 @@
   border-top: 1px solid var(--border);
 }
 /* A date beside its two events: it starts where a row's own date does, and
-   the rows' tint starts in the gap after it, their words where every row's are. */
+   the rows' tint starts in the gap after it, their words where every row's
+   are. Room above and below it, for a date whose rows are shorter than it. */
 .date > .dateBlock {
   margin-left: 12px;
+  padding: 12px 0;
 }
 .date > .dateBlock + .dateEvents > .day {
   margin-left: -12px;
@@ -514,24 +516,46 @@
   color: var(--text-secondary);
 }
 
-/* After sending: a line for each day, its name over what became of it. */
-.days {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+/* After sending: the events they chose, set out as the form's timetable
+   is, each a row with what became of it at its end. */
+.doneEvents {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.dayLine {
+.doneDay {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  padding: 16px 12px 16px 0;
+}
+.doneDay + .doneDay {
+  border-top: 1px solid var(--border);
+}
+/* A row's tag, and under it the link for an event Luma didn't take. */
+.doneStatus {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-end;
+  font-size: 15px;
+}
+/* Under the rows: what each tag means for them, quieter. */
+.doneNotes {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding-left: 14px;
-  border-left: 3px solid var(--march-orange);
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.5;
 }
-.dayLine[data-status="not-registered"] {
-  border-left-color: var(--danger);
+/* On a phone a row's tag goes under its words, and starts where they do. */
+@media (max-width: 767px) {
+  .doneStatus {
+    align-items: flex-start;
+  }
 }
 
 @media (max-width: 767px) {
