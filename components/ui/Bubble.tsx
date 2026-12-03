@@ -2,6 +2,7 @@
 
 import {
   cloneElement,
+  use,
   useEffect,
   useId,
   useRef,
@@ -212,14 +213,30 @@ export default function Bubble({
   );
 }
 
+/** The tag React gives an element it's still waiting for: one a server's page sends whose code hasn't come yet. */
+const LAZY = Symbol.for("react.lazy");
+
+/** A child as React gives it, or one still coming from the server: a lazy one, whose payload is its promise. */
+type Child = ReactElement<{ ref?: Ref<HTMLElement>; style?: CSSProperties }>;
+type Coming = { $$typeof: symbol; _payload: PromiseLike<Child> };
+
+/**
+ * `child` itself: a server's page can send an element it renders before
+ * the element's own code has come, as a lazy one, with no props to read
+ * till then; React's `use` waits for it, as rendering it would.
+ */
+function useArrived(child: Child | Coming): Child {
+  return (child as Coming).$$typeof === LAZY ? use((child as Coming)._payload) : (child as Child);
+}
+
 /** Never anything to hear of: the page's foot is there from the start, once in the browser. */
 const never = () => () => {};
 
 /**
  * A few words on its one element, `children`, such as an icon's button,
  * words cut short in a link, or a mark that says more than its words: in
- * a small bubble pointing to it, which shows once a mouse rests on it
- * (HOVER_OPENS), while the keyboard's focus is on it or in it, or, for a
+ * a small bubble pointing to it, which shows once a mouse moved over it
+ * rests there (HOVER_OPENS), while the keyboard's focus is on it or in it, or, for a
  * `plain` one, a mark that isn't a button or a link, once it's tapped; and
  * goes when the mouse or the focus leaves, at a press anywhere, or at
  * Escape. The element is described by the words for a screen reader, and a
@@ -228,15 +245,8 @@ const never = () => () => {};
  * is given a ref, so it must take one and have none of its own; the bubble
  * is at the foot of the page, so nothing is added beside the element.
  */
-export function Tip({
-  words,
-  plain = false,
-  children,
-}: {
-  words: ReactNode;
-  plain?: boolean;
-  children: ReactElement<{ ref?: Ref<HTMLElement>; style?: CSSProperties }>;
-}) {
+export function Tip({ words, plain = false, children }: { words: ReactNode; plain?: boolean; children: Child }) {
+  const child = useArrived(children);
   const id = `tip-${useId().replace(/[^\w-]/g, "")}`;
   const on = useRef<HTMLElement>(null);
   const box = useRef<HTMLSpanElement>(null);
@@ -253,15 +263,18 @@ export function Tip({
     let timer: ReturnType<typeof setTimeout> | undefined;
     const show = () => {
       clearTimeout(timer);
+      timer = undefined;
       if (!tip()!.matches(":popover-open")) tip()!.showPopover();
     };
     const hide = () => {
       clearTimeout(timer);
+      timer = undefined;
       if (tip()?.matches(":popover-open")) tip()!.hidePopover();
     };
-    const enter = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse") return;
-      clearTimeout(timer);
+    // A mouse moving over it, not one it came under as the page changed, which sends no move: a tip that
+    // opened under a resting mouse would show in whatever's taken of the page next.
+    const move = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse" || timer !== undefined || tip()!.matches(":popover-open")) return;
       timer = setTimeout(show, HOVER_OPENS);
     };
     const leave = (event: PointerEvent) => {
@@ -279,7 +292,7 @@ export function Tip({
     const key = (event: KeyboardEvent) => {
       if (event.key === "Escape") hide();
     };
-    target.addEventListener("pointerenter", enter);
+    target.addEventListener("pointermove", move);
     target.addEventListener("pointerleave", leave);
     target.addEventListener("pointerup", tap);
     target.addEventListener("focusin", focused);
@@ -288,7 +301,7 @@ export function Tip({
     document.addEventListener("keydown", key);
     return () => {
       clearTimeout(timer);
-      target.removeEventListener("pointerenter", enter);
+      target.removeEventListener("pointermove", move);
       target.removeEventListener("pointerleave", leave);
       target.removeEventListener("pointerup", tap);
       target.removeEventListener("focusin", focused);
@@ -298,15 +311,15 @@ export function Tip({
     };
   }, [plain]);
   // Its own anchor's name too, for an element a menu of its own already points to.
-  const named = (children.props.style as { anchorName?: string } | undefined)?.anchorName;
+  const named = (child.props.style as { anchorName?: string } | undefined)?.anchorName;
   return (
     <>
-      {cloneElement(children, {
+      {cloneElement(child, {
         ref: on,
         "aria-describedby": id,
         ...(plain && { tabIndex: 0 }),
-        style: { ...children.props.style, anchorName: named ? `${named}, --${id}` : `--${id}` } as CSSProperties,
-      } as Partial<typeof children.props>)}
+        style: { ...child.props.style, anchorName: named ? `${named}, --${id}` : `--${id}` } as CSSProperties,
+      } as Partial<typeof child.props>)}
       {page &&
         createPortal(
           <span

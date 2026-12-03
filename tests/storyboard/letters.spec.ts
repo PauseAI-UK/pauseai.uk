@@ -261,8 +261,10 @@ test("A letter bounces", async ({ page, request, flowDatabase }) => {
   await frame(page, "Addresses to fix, the address waiting");
   story("The letter leads to its own page, which says it bounced, and links to Jane as a supporter.");
 
-  // The letter, by whom it was to, cut to its first words with the whole on hover, leads to its own page.
-  await blocked.getByTitle(`${emailCopy.emails.letterTo} ${bouncy.name}`).click();
+  // The letter, by whom it was to, cut to its first words with the whole in its tip, leads to its own page.
+  const letter = blocked.getByRole("link", { name: new RegExp(`^${emailCopy.emails.letterTo}`) });
+  await expect(letter).toHaveAccessibleDescription(`${emailCopy.emails.letterTo} ${bouncy.name}`);
+  await letter.click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     lettersCopy.letters.oneTitle("Jane Smith", bouncy.name),
   );

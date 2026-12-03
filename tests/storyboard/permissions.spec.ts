@@ -205,8 +205,10 @@ test("Blocked addresses without Supporters", async ({ page, request, flowDatabas
   // With supporters, the same page links to the letter.
   addStaffAccount(flowDatabase, staffEmail(), ["supporters"]);
   await reload(page);
-  // The link is cut too, its whole name on hover.
-  await blocked.getByTitle(`${emailCopy.emails.letterTo} ${bouncy.name}`).click();
+  // The link is cut too, its whole name in its tip.
+  const letter = blocked.getByRole("link", { name: new RegExp(`^${emailCopy.emails.letterTo}`) });
+  await expect(letter).toHaveAccessibleDescription(`${emailCopy.emails.letterTo} ${bouncy.name}`);
+  await letter.click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     lettersCopy.letters.oneTitle("Jane Smith", bouncy.name),
   );

@@ -275,6 +275,25 @@ export async function openBubble(trigger: Locator): Promise<Locator> {
 }
 
 /**
+ * Points the mouse at `trigger` till its tip shows (Tip, components/ui/Bubble.tsx), as a flow that pictures one
+ * does: the check of bubbles opened outside openBubble lets it through. A frame keeps it showing with `hover`.
+ */
+export async function showTip(trigger: Locator): Promise<Locator> {
+  const page = trigger.page();
+  await atRest(page);
+  await page.evaluate((flag) => ((window as unknown as Record<string, unknown>)[flag] = true), OPENING_BUBBLE);
+  await trigger.hover();
+  const tip = page.locator(`[id="${await trigger.getAttribute("aria-describedby")}"]`);
+  await expect(tip).toBeVisible();
+  // The toggle event's task, and the frame after it, as openBubble waits for.
+  await page.evaluate(
+    () => new Promise<void>((done) => setTimeout(() => requestAnimationFrame(() => setTimeout(done)))),
+  );
+  await page.evaluate((flag) => delete (window as unknown as Record<string, unknown>)[flag], OPENING_BUBBLE);
+  return tip;
+}
+
+/**
  * Opens a group of a menu's choices by its row (`summary`), and waits for
  * the scroll that opening starts. A menu of conditions (ConditionMenu)
  * scrolls the page up as a group opens, on the toggle event a task after the

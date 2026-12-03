@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { act } from "react";
+import { act, Suspense } from "react";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 import { Tip } from "./Bubble";
@@ -38,7 +38,25 @@ describe("Tip", () => {
     expect(button.element().getAttribute("tabindex")).toBeNull();
   });
 
-  it("shows once a mouse rests on it, not as it passes, and goes as the mouse leaves", async () => {
+  it("waits for an element a server's page sends before its code has come, as a lazy one with no props yet", async () => {
+    const element = (
+      <button type="button" aria-label="Remove place">
+        ×
+      </button>
+    );
+    // As React's Flight client hands one over: its promise, which `use` waits for.
+    const coming = { $$typeof: Symbol.for("react.lazy"), _payload: Promise.resolve(element), _init: () => element };
+    await render(
+      <Suspense fallback={<p>Waiting</p>}>
+        <Tip words="Remove place">{coming as unknown as typeof element}</Tip>
+      </Suspense>,
+    );
+    await expect
+      .element(page.getByRole("button", { name: "Remove place" }))
+      .toHaveAccessibleDescription("Remove place");
+  });
+
+  it("shows once a mouse moved over it rests there, not as it passes, and goes as the mouse leaves", async () => {
     // A tip hidden is out of the accessible tree, so it's found by its role in the page itself.
     await render(
       <>
@@ -51,19 +69,25 @@ describe("Tip", () => {
     const button = page.getByRole("button", { name: "Mark" });
     const isOpen = () => document.querySelector("[role=tooltip]")!.matches(":popover-open");
     // Passing over, it stays hidden.
-    pointer(button.element(), "pointerenter", "mouse");
+    pointer(button.element(), "pointermove", "mouse");
     pointer(button.element(), "pointerleave", "mouse");
     await wait(400);
     expect(isOpen()).toBe(false);
+    // Coming under a mouse that hasn't moved, as the page changes, it stays hidden: that sends no move.
+    pointer(button.element(), "pointerenter", "mouse");
+    await wait(400);
+    expect(isOpen()).toBe(false);
     // A touch passing over doesn't count as a mouse, and a tap on a button does the button's own thing.
-    pointer(button.element(), "pointerenter", "touch");
+    pointer(button.element(), "pointermove", "touch");
     pointer(button.element(), "pointerleave", "touch");
     pointer(button.element(), "pointerup", "touch");
     await wait(400);
     expect(isOpen()).toBe(false);
-    // Resting on it shows it, and leaving hides it.
+    // Resting on it shows it, moving on within it keeps it, and leaving hides it.
     await userEvent.hover(button);
     await vi.waitFor(() => expect(isOpen()).toBe(true));
+    pointer(button.element(), "pointermove", "mouse");
+    expect(isOpen()).toBe(true);
     await userEvent.hover(page.getByText("Elsewhere"));
     await vi.waitFor(() => expect(isOpen()).toBe(false));
     // A press goes with it.

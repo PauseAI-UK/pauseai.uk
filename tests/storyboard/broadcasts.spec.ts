@@ -12,7 +12,7 @@ import { importCivicrm, importLuma } from "./supporter-steps";
 import { caretAtEnd, caretAtStart, caretInEmpty } from "./editor-steps";
 import { emailFrame } from "./email-frame";
 import { holdActions } from "./loading-steps";
-import { hydrated, inView, openBubble, openGroup, reload } from "./settle";
+import { hydrated, inView, openBubble, openGroup, reload, showTip } from "./settle";
 import { BASE, expect, expectConsole, frame, story, test } from "./fixtures";
 import { newestText, OUR_CHAT, shownText, templateSent, textFrame } from "./whatsapp-steps";
 import { TEMPLATE_FOOTER } from "@/lib/broadcasts/whatsapp-template";
@@ -1653,9 +1653,15 @@ test("Changing who a broadcast goes to", async ({ page, request, flowDatabase })
   story(
     "The Consent is the broadcast's own: its chip has a padlock and doesn't open, as it's changed in the broadcast.",
   );
-  await expect(page.locator(`[title="${supportersCopy.consentLocked}"]`).first()).toBeVisible();
-  await page.locator(`[title="${supportersCopy.consentLocked}"]`).first().hover();
-  await frame(page, "The Consent, locked", { window: true });
+  // The locked chip, found by its tip's words: the tip, at the page's foot, says what describes the chip.
+  const tipId = await page
+    .getByRole("tooltip", { includeHidden: true })
+    .filter({ hasText: supportersCopy.consentLocked })
+    .first()
+    .getAttribute("id");
+  const locked = page.locator(`[aria-describedby="${tipId}"]`);
+  await showTip(locked);
+  await frame(page, "The Consent, locked", { window: true, hover: locked });
   story(
     "Except offers the lists all the same, as leaving some out only narrows it: here those we can text Updates + Luma, who'll get a text instead.",
   );
