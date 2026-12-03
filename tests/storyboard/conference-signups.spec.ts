@@ -196,7 +196,7 @@ test("Asking for the panel and a bed", { tag: "@phone" }, async ({ page, flowDat
   };
   await fillIn(page, { ...jane, bed: true, more: true });
   await expect(page.getByRole("link", { name: copy.more.march.link })).toHaveAttribute("href", /\/demonstrations\//);
-  await inView(page.getByRole("heading", { name: copy.more.title }));
+  await expect(page.getByRole("heading", { name: copy.more.title })).toBeVisible();
   await frame(page, "Jane's form, with the questions about her");
 
   story(
