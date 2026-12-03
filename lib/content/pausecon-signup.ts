@@ -169,7 +169,7 @@ export const pauseConSignupCopy = {
 
   // After sending, in the form's place.
   done: {
-    title: "⁂ Thank you for signing up to PauseCon London 2027!",
+    title: "Thank you for signing up to PauseCon London 2027!",
     // A line for each day they ticked, after the day's name: what became of it.
     day: {
       registered: "⁂ You're registered. Luma has emailed you a confirmation.",
