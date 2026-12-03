@@ -63,11 +63,12 @@ describe("PauseCon's page", () => {
     expect(photos[5].getAttribute("src")).toContain("london-2026-parliament-room");
   });
 
-  it("has a strip of three photos of the last protest, each said in words", async () => {
-    await render(<PauseConPhotos />);
-    const photos = page.getByRole("img").all();
+  it("has a strip of three photos of the last protest, there for the look of the page", async () => {
+    const { container } = await render(<PauseConPhotos />);
+    const photos = [...container.querySelectorAll("img")];
     expect(photos).toHaveLength(3);
-    for (const photo of photos) expect(photo.element().getAttribute("alt")).toMatch(/PauseAI/);
+    expect(photos.every((photo) => photo.alt === "")).toBe(true);
+    expect(photos[0].getAttribute("src")).toContain("brussels-2026-protest-banner");
   });
 
   it("gives the logistics, with London alone for where, and how to sign up", async () => {
@@ -107,7 +108,7 @@ describe("PauseCon's page", () => {
     const rows = page.getByRole("list").getByRole("listitem").all();
     expect(rows).toHaveLength(5);
     expect(rows[4].element().textContent).toMatch(/Lobby of Parliament.*green-card system/);
-    await expect.element(page.getByRole("img", { name: /Everyone at PauseCon London.*cheering/ })).toBeVisible();
+    expect(document.querySelector("img")!.getAttribute("src")).toContain("london-2026-group-cheering");
     // No button of its own: the bar that follows the page down has it in reach here.
     expect(page.getByRole("link").all()).toHaveLength(0);
   });

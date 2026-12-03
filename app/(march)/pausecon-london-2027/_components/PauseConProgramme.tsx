@@ -59,7 +59,7 @@ export default function PauseConProgramme() {
         <Image
           className={styles.photo}
           src="/images/pausecon/london-2026-group-cheering.jpg"
-          alt="⁂ Everyone at PauseCon London in September 2026 cheering with their arms raised, in front of two orange PauseCon banners"
+          alt=""
           width={2400}
           height={999}
           sizes="(max-width: 1188px) 100vw, 1140px"
