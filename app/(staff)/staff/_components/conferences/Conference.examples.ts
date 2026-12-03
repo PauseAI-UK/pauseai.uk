@@ -5,7 +5,7 @@ import type {
   EditableConference,
   EventChoice,
 } from "@/lib/conferences/records.server";
-import type { ConferenceSignup, SignupsPage, SupporterSignup } from "@/lib/conferences/signups";
+import type { ConferenceSignup, SignupCounts, SignupsPage, SupporterSignup } from "@/lib/conferences/signups";
 
 // A made-up conference for the conferences' gallery entries and browser
 // tests: three days of events over a weekend, one of them a panel whose
@@ -50,9 +50,10 @@ export const exampleConference: ConferencePage = {
   name: "PauseCon 2027",
   nights: ["2027-02-26", "2027-02-27", "2027-02-28"],
   events: exampleConferenceEvents,
-  going: 268,
-  pending: 31,
 };
+
+/** How its sign-ups stand, for its band. */
+export const exampleSignupCounts: SignupCounts = { signedUp: 268, places: 31, beds: 12 };
 
 /**
  * Its sign-ups, newest first: Tom, just signed up, as the form left him,
@@ -166,8 +167,6 @@ export const exampleConferenceEmpty: ConferencePage = {
   name: "PauseCon 2028",
   nights: [],
   events: [],
-  going: 0,
-  pending: 0,
 };
 
 /** Its sign-ups as its page has them: the one page of them, newest first. */

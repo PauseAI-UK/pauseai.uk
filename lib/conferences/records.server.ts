@@ -53,19 +53,13 @@ export async function listConferences(): Promise<ConferenceSummary[]> {
 /** One of a conference's events, as the events list has it, with how many guests wait for a host's approval. */
 export type ConferenceEvent = StaffEvent & { pending: number };
 
-/**
- * A conference, for its page: its nights, as yyyy-mm-dd in order; its
- * events, soonest first; and how many people are going to any of them, and
- * how many wait for a host's approval for any, each person once.
- */
+/** A conference, for its page: its nights, as yyyy-mm-dd in order, and its events, soonest first. */
 export type ConferencePage = {
   id: number;
   slug: string;
   name: string;
   nights: string[];
   events: ConferenceEvent[];
-  going: number;
-  pending: number;
 };
 
 type ConferenceRow = { id: number; slug: string; name: string; nights: string[]; events: string[] };
@@ -86,17 +80,11 @@ async function conferenceRow(slug: string): Promise<ConferenceRow | undefined> {
 export const conferencePage = cache(async function conferencePage(slug: string): Promise<ConferencePage | undefined> {
   const row = await conferenceRow(slug);
   if (!row) return undefined;
-  const [events, waiting, [people]] = await Promise.all([
+  const [events, waiting] = await Promise.all([
     listEvents(row.events),
     query<{ id: string; pending: number }>(
       `SELECT event_id AS id, count(*)::int AS pending FROM luma_guests
        WHERE event_id = ANY($1) AND approval_status = 'pending_approval' AND removed_at IS NULL GROUP BY event_id`,
-      [row.events],
-    ),
-    query<{ going: number; pending: number }>(
-      `SELECT count(DISTINCT g.user_id) FILTER (WHERE g.approval_status = 'approved')::int AS going,
-         count(DISTINCT g.user_id) FILTER (WHERE g.approval_status = 'pending_approval')::int AS pending
-       FROM luma_guests g WHERE g.event_id = ANY($1) AND g.removed_at IS NULL`,
       [row.events],
     ),
   ]);
@@ -107,8 +95,6 @@ export const conferencePage = cache(async function conferencePage(slug: string):
     name: row.name,
     nights: row.nights,
     events: events.map((event) => ({ ...withoutEmails(event), pending: pending.get(event.id) ?? 0 })),
-    going: people.going,
-    pending: people.pending,
   };
 });
 

@@ -115,7 +115,6 @@ describeWithDatabase("conferences", () => {
       ["evt-saturday", 3, 0],
       ["evt-panel", 1, 2],
     ]);
-    expect(page).toMatchObject({ going: 3, pending: 2 });
     // An event's hosts' emails are the events list's search's alone.
     expect(page.events[0]).not.toHaveProperty("hostEmails");
     expect(await conferencePage("unknown")).toBeUndefined();

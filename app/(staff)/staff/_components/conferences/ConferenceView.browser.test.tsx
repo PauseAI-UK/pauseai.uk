@@ -6,6 +6,7 @@ import {
   exampleConference,
   exampleConferenceEmpty,
   exampleConferenceNow,
+  exampleSignupCounts,
   exampleSignupsPage,
 } from "./Conference.examples";
 import { eventsCopy } from "../events/copy";
@@ -29,6 +30,7 @@ const view = (more: Partial<Parameters<typeof ConferenceView>[0]> = {}) => (
     now={exampleConferenceNow}
     people
     signups={exampleSignupsPage}
+    counts={exampleSignupCounts}
     watch={<button>Watch it</button>}
     broadcast={<button>Email them</button>}
     {...more}
@@ -42,10 +44,11 @@ describe("ConferenceView", () => {
     expect(fact(copy.when)).toBe("27 Feb – 28 Feb 2027");
     expect(fact(copy.events)).toBe("3");
     expect(fact(copy.nights)).toBe("Fri 26 Feb – Sun 28 Feb");
-    // At the band's right, how many people are going to any event, and how many wait for approval, as an event's band says.
+    // At the band's right, how its sign-ups stand: how many, and how many wait for a place or a bed.
     const counts = document.querySelector("[class*=counts]")!.textContent;
-    expect(counts).toContain(`268 ${eventsCopy.event.counted.approved}`);
-    expect(counts).toContain(`31 ${eventsCopy.event.counted.pending_approval}`);
+    expect(counts).toContain(`268 ${copy.counts.signedUp}`);
+    expect(counts).toContain(`31 ${copy.counts.places}`);
+    expect(counts).toContain(`12 ${copy.counts.beds}`);
     await expect.element(page.getByRole("button", { name: "Watch it" })).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: copy.edit }))

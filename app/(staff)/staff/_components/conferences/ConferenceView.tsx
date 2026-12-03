@@ -2,7 +2,13 @@ import type { ReactNode } from "react";
 import { buttonClass } from "@/components/ui/Button";
 import { daysSpanned, nightRanges } from "@/lib/conferences/conferences";
 import type { ConferenceEvent, ConferencePage } from "@/lib/conferences/records.server";
-import { SIGNUP_SORTS, type ConferenceSignup, type SignupSort, type SignupsPage } from "@/lib/conferences/signups";
+import {
+  SIGNUP_SORTS,
+  type ConferenceSignup,
+  type SignupCounts,
+  type SignupSort,
+  type SignupsPage,
+} from "@/lib/conferences/signups";
 import { ownerNeeded } from "@/lib/events/list";
 import { filtersPath, pageParam, type Params } from "@/lib/list-params";
 import { sortHref, type SortSpec } from "@/lib/staff-sort";
@@ -23,7 +29,6 @@ import { BedTag, signupEventColumns, SignupNights } from "./SupporterSignups";
 
 const copy = conferencesCopy.conference;
 const words = eventsCopy.events.columns;
-const counted = eventsCopy.event.counted;
 
 /**
  * A conference's events' columns, as the events list has them: when each
@@ -102,9 +107,9 @@ function signupColumns(
 
 /**
  * A conference's page: the band, with the days its events span, how many
- * it has and the nights it offers beds for, at its right how many people
- * are going to any of them and how many wait for approval, as an event's
- * band counts its guests, and at its top right `watch` and the way to its
+ * it has and the nights it offers beds for, at its right how its sign-ups
+ * stand (`counts`): how many there are, and how many wait for staff to
+ * decide a place or a bed; and at its top right `watch` and the way to its
  * form; then a card of its events, each as the events
  * list has it at `now`, with `broadcast` at its title's right, the button
  * to email everyone going to any of them, for staff who see supporters
@@ -117,6 +122,7 @@ export default function ConferenceView({
   now,
   people,
   signups,
+  counts,
   watch,
   broadcast,
 }: {
@@ -126,6 +132,8 @@ export default function ConferenceView({
   people: boolean;
   /** A page of its sign-ups, for staff who see supporters; null for those who don't. */
   signups: SignupsPage | null;
+  /** How its sign-ups stand, for the band. */
+  counts: SignupCounts;
   watch: ReactNode;
   broadcast: ReactNode;
 }) {
@@ -154,8 +162,9 @@ export default function ConferenceView({
           events.length > 0 && (
             <Counts
               counts={[
-                { key: "going", n: conference.going, label: counted.approved, tone: "green" },
-                { key: "pending", n: conference.pending, label: counted.pending_approval, tone: "blue" },
+                { key: "signedUp", n: counts.signedUp, label: copy.counts.signedUp, tone: "green" },
+                { key: "places", n: counts.places, label: copy.counts.places, tone: "blue" },
+                { key: "beds", n: counts.beds, label: copy.counts.beds, tone: "blue" },
               ]}
             />
           )

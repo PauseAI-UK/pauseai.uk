@@ -9,6 +9,7 @@ import {
   exampleConference,
   exampleConferenceEmpty,
   exampleConferenceNow,
+  exampleSignupCounts,
   exampleSignupsPage,
 } from "./Conference.examples";
 
@@ -24,6 +25,7 @@ export const conferenceViewGallery: Example[] = [
             <ConferenceView
               conference={exampleConference}
               now={exampleConferenceNow}
+              counts={exampleSignupCounts}
               people
               signups={exampleSignupsPage}
               watch={<WatchingExample />}
@@ -39,6 +41,7 @@ export const conferenceViewGallery: Example[] = [
             <ConferenceView
               conference={exampleConference}
               now={exampleConferenceNow}
+              counts={exampleSignupCounts}
               people={false}
               signups={null}
               watch={null}
@@ -54,6 +57,7 @@ export const conferenceViewGallery: Example[] = [
             <ConferenceView
               conference={exampleConferenceEmpty}
               now={exampleConferenceNow}
+              counts={exampleSignupCounts}
               people
               signups={{ ...exampleSignupsPage, signups: [], total: 0 }}
               watch={null}

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { canSeeSupporters, requireStaff } from "@/lib/accounts/auth.server";
 import { eventAudience } from "@/lib/broadcasts/event-audience.server";
 import { conferencePage } from "@/lib/conferences/records.server";
-import { signupsToShow, type SignupsSearch } from "@/lib/conferences/signups.server";
+import { signupCounts, signupsToShow, type SignupsSearch } from "@/lib/conferences/signups.server";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { found } from "@/lib/found";
 import { now } from "@/lib/now";
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: Pick<Params, "params">): Prom
 }
 
 /**
- * A conference: its nights and its events, each with how many are going,
+ * A conference: how its sign-ups stand, its nights and its events, each with how many are going,
  * with Watch, the way to its form, and for staff who see supporters the
  * button to email everyone going to any of its events, and its sign-ups,
  * a page of them at a time, sorted as its URL says.
@@ -29,10 +29,11 @@ export async function generateMetadata({ params }: Pick<Params, "params">): Prom
 export default async function ConferencePage({ params, searchParams }: Params) {
   const staff = await requireStaff();
   const conference = found(await conferencePage((await params).slug));
-  const [audience, watchers, signups] = await Promise.all([
+  const [audience, watchers, signups, counts] = await Promise.all([
     eventAudience(conference.events.map((event) => event.id)),
     watchersOf({ conference: conference.id }),
     signupsToShow(conference.id, canSeeSupporters(staff), await searchParams),
+    signupCounts(conference.id),
   ]);
   return (
     <Page kind="record" under="conferences" here={conference.name}>
@@ -41,6 +42,7 @@ export default async function ConferencePage({ params, searchParams }: Params) {
         now={now()}
         people={canSeeSupporters(staff)}
         signups={signups}
+        counts={counts}
         watch={
           <Watching
             watch={{ watchers, you: staff.email, name: "id", value: conference.id, action: watchConferenceNow }}
