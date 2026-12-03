@@ -94,6 +94,12 @@ describe("PauseCon's page", () => {
     expect(speakers[1].element().textContent).toMatch(/^Tim Gowers.*Fields Medallist/);
     expect(speakers[4].element().textContent).toMatch(/^Shami Chakrabarti.*Liberty/);
     expect(document.querySelectorAll("li img")).toHaveLength(13);
+    // The photos whose licences ask for a credit have one, under them all.
+    await expect.element(page.getByText(/Photos: Tim Gowers by/)).toBeVisible();
+    await expect
+      .element(page.getByRole("link", { name: "Gert-Martin Greuel" }))
+      .toHaveAttribute("href", "https://commons.wikimedia.org/wiki/File:William_Timothy_Gowers_Oslo_2012.jpg");
+    await expect.element(page.getByRole("link", { name: "UK Parliament" })).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: "hello@pauseai.uk" }))
       .toHaveAttribute("href", "mailto:hello@pauseai.uk");

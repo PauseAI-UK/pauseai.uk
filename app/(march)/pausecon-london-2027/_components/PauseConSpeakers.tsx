@@ -85,7 +85,7 @@ const SPEAKERS: { name: string; photo: string; role?: string; where?: string }[]
   },
 ];
 
-/** Past speakers, three across: each a round photo beside their name and what the organisers say of them. */
+/** Past speakers, three across: each a round photo beside their name and what the organisers say of them; and under them all, a line crediting the photos whose licences ask for it. */
 export default function PauseConSpeakers() {
   return (
     <section className={m("band")} aria-labelledby="speakers-title">
@@ -116,6 +116,23 @@ export default function PauseConSpeakers() {
             </li>
           ))}
         </ul>
+        {/* The credit the licences of two sources ask for: Wikipedia's photo, and Parliament's official portraits. */}
+        <p className={m("hint")}>
+          ⁂ Photos: Tim Gowers by{" "}
+          <a
+            className={m("text-link")}
+            href="https://commons.wikimedia.org/wiki/File:William_Timothy_Gowers_Oslo_2012.jpg"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Gert-Martin Greuel
+          </a>
+          , CC BY-SA 2.0 DE, cropped. Official portraits of parliamentarians by{" "}
+          <a className={m("text-link")} href="https://members.parliament.uk/" target="_blank" rel="noreferrer">
+            UK Parliament
+          </a>
+          , CC BY 3.0.
+        </p>
       </div>
     </section>
   );
