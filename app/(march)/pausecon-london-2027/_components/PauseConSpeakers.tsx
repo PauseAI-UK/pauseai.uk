@@ -38,7 +38,7 @@ const SPEAKERS: { name: string; photo: string; role?: string; where?: string }[]
   {
     name: "Shami Chakrabarti",
     photo: "shami-chakrabarti",
-    role: "⁂ Labour peer, and director of Liberty from 2003 to 2016",
+    role: "⁂ Life peer, and director of Liberty from 2003 to 2016",
   },
   {
     name: "Lord Tim Clement-Jones",
