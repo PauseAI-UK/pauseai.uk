@@ -5,7 +5,6 @@ import type { FormResult } from "@/lib/form-result";
 import { staffDate } from "@/lib/staff-time";
 import type { PlaceDecision, WaitingPerson, WaitingPlace } from "@/lib/conferences/waiting";
 import { supportersCopy } from "@/lib/supporters/copy";
-import details from "../ui/Details.module.css";
 import Empty from "../ui/Empty";
 import Rows, { FoldRow } from "../ui/Rows";
 import { Refusal, ResultForm } from "../ui/ResultForm";
@@ -93,7 +92,7 @@ function Person({ slug, person, decide }: { slug: string; person: WaitingPerson;
       </ul>
       {person.signedUp ? (
         person.answers.length > 0 && (
-          <dl className={details.eventFields}>
+          <dl className={styles.answers}>
             {person.answers.map((answer) => (
               <Fragment key={answer.question}>
                 <dt>{answer.question}</dt>
