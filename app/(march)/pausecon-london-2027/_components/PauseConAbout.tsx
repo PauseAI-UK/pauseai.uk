@@ -102,7 +102,7 @@ export function PauseConExpect() {
             </p>
           </div>
           <div className={styles.item}>
-            <ExpectPhoto photo="london-2026-parliament-speaker" />
+            <ExpectPhoto photo="london-2026-parliament-panel" />
             <h3 className={m("subheading")}>Headline evening panel</h3>
             <p>
               The centrepiece of this year’s PauseCon: special guests speaking in front of an audience of{" "}
