@@ -877,7 +877,8 @@ On staff pages that's the rule. On the public pages, which each have their
 own look, it's only a guide.
 
 **Hover or click: what doesn't fit.** There are three cases, and nothing
-uses the browser's own slow hover (`title`):
+uses the browser's own slow hover (`title`) but the × on a part in the
+letter editor, which the editor draws itself, out of React's reach:
 
 - **An icon with no words**, such as a ×, the map link or the editor's
   buttons: a tip names it on hover, keyboard focus or a tap (`Tip`,
