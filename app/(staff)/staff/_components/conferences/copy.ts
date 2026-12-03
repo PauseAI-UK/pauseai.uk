@@ -22,11 +22,11 @@ export const conferencesCopy = {
     // The button at its top right, to its form.
     edit: "Edit",
     // At the band's right, each under its number: how many have signed up, how many wait for staff to decide a
-    // place at an event, and how many wait for them to decide a bed.
+    // place at an event, and how many wait for them to decide a bed, each of those in two rows.
     counts: {
       signedUp: "signed up",
-      places: "awaiting approval for an event",
-      beds: "awaiting approval for accommodation",
+      places: "awaiting approval\nfor an event",
+      beds: "awaiting approval\nfor accommodation",
     },
     // The band's facts: the days its events span, how many events it has, and the nights it offers beds for.
     when: "When",

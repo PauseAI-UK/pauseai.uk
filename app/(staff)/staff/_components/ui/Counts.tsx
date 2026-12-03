@@ -3,7 +3,8 @@ import StaffLink from "./StaffLink";
 import styles from "./Counts.module.css";
 
 /**
- * One count: its number; its label; where it leads; and its tone, the
+ * One count: its number; its label, in two rows where it has a line
+ * break; where it leads; and its tone, the
  * number on that colour when it isn't 0: red bad, amber sad, green good,
  * blue for staff to do, grey normal. `current` marks the one a list under
  * it is filtered to.
