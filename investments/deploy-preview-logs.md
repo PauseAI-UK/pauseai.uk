@@ -16,3 +16,4 @@ A script that fetches a preview's deploy log through Netlify's API with a read-o
 - 2026-12-01: a preview of a branch that changes only tests, scripts and docs failed in 0 seconds, up to date with main, with no log to read, ~5 min
 - 2026-12-01: a preview failed in a minute with no log to read; guessed it was a unit test the build runs, which the gate had just found, ~5 min
 - 2026-12-02: a preview failed on a migration main had merged since the branch left it; the cause took a pasted log, ~10 min
+- 2026-12-03: a preview failed with no log to read; guessed it was the thin-pages check the build's unit tests run, which CI's tests had just found, ~5 min

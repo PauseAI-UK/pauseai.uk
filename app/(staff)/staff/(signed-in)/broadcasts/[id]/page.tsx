@@ -8,7 +8,8 @@ import BroadcastFor from "../../../_components/broadcasts/BroadcastFor";
 import Page from "../../../_components/ui/Page";
 import { broadcastWriterActions } from "../../../_components/broadcasts/writer-actions";
 import { watchBroadcastNow } from "../../../_components/broadcasts/actions";
-import Watching, { type Watch } from "../../../_components/email/Watching";
+import { type Watch } from "../../../_components/email/Watching";
+import { trailWatching } from "../../../_components/email/trail-watching";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { watchPlace } from "@/lib/email/watchers";
 
@@ -34,7 +35,7 @@ export default async function BroadcastPage({ params, searchParams }: Params) {
   const watch: Watch = { watchers, you: email, name: "id", value: id, action: watchBroadcastNow };
   const place = watchPlace(found(data).kind === "draft", watch);
   return (
-    <Page kind="record" under="broadcasts" here={found(here)} corner={place.trail && <Watching watch={place.trail} />}>
+    <Page kind="record" under="broadcasts" here={found(here)} corner={trailWatching(place.trail)}>
       <BroadcastFor data={found(data)} actions={broadcastWriterActions} watch={place.band} />
     </Page>
   );
