@@ -75,7 +75,7 @@ export function PauseConExpect() {
         </h2>
         <div className={`${styles.items} ${m("prose")}`}>
           <div className={styles.item}>
-            <ExpectPhoto photo="street-stall-canvassing" />
+            <ExpectPhoto photo="canvassing-at-a-street-stall" />
             <h3 className={m("subheading")}>Hands-on training</h3>
             <p>
               Our flyering and canvassing training comes from first-hand experience of what actually gets people on
