@@ -172,18 +172,34 @@ describe("PauseCon's page", () => {
     expect(showing()).toBe("false");
     expect(bar.inert).toBe(true);
     // The mark has gone up out of the window: the opening has scrolled away.
-    tell([{ isIntersecting: false, boundingClientRect: { top: -40 } }]);
+    tell([{ isIntersecting: false }]);
     await expect.poll(showing).toBe("true");
     expect(bar.inert).toBe(false);
     expect(bar.textContent).toBe("PauseCon London 202727 February to 2 March 2027Sign up here");
-    // Back in the window, or still below it on a tall screen: the opening's own button is there.
-    tell([{ isIntersecting: true, boundingClientRect: { top: 300 } }]);
-    await expect.poll(showing).toBe("false");
-    tell([{ isIntersecting: false, boundingClientRect: { top: 2000 } }]);
+    // Back in the window, or below it: the opening's own button is there, or is yet to come.
+    tell([{ isIntersecting: true }]);
     await expect.poll(showing).toBe("false");
     await unmount();
     expect(disconnect).toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+
+  it("shows the bar after a jump straight past the opening, as the link to the programme makes", async () => {
+    const { container } = await render(
+      <>
+        <div style={{ height: 3000 }} />
+        <PauseConBar />
+        <div style={{ height: 6000 }} />
+      </>,
+    );
+    const bar = container.querySelector<HTMLElement>("[data-showing]")!;
+    const showing = () => bar.dataset.showing;
+    expect(showing()).toBe("false");
+    // The opening's end is never in the window: below it, then above it.
+    window.scrollTo({ top: 5000, behavior: "instant" });
+    await expect.poll(showing).toBe("true");
+    window.scrollTo({ top: 0, behavior: "instant" });
+    await expect.poll(showing).toBe("false");
   });
 
   it("shows the bar when told to, as the gallery does", async () => {
