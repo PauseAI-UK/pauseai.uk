@@ -1,7 +1,7 @@
 // The staff events list's terms (./list-terms.ts) applied to our events
 // as lib/events/staff-events.server.ts lists them. There are few enough events
 // to filter and sort them all here, rather than in SQL.
-import { BIG_EVENTS_TAG, isPlaceTag, ONLINE_TAG } from "./tags";
+import { BIG_EVENTS_TAG, ONLINE_TAG } from "./tags";
 import type { SearchedEvent, StaffEvent } from "./staff-events-list.server";
 import { windowStart } from "@/lib/time-windows";
 import { londonDayTime } from "@/lib/staff-time";
@@ -31,16 +31,12 @@ export const EVENT_LIST_SHOWS = 5;
  */
 export type EventsFound = { events: StaffEvent[]; total: number; pages: number; removed: number };
 
-/**
- * An event's values for each filter that repeats: its owner; its tags;
- * where it is, as its Place column says it, its city or online and its
- * local groups' tags; and its marks on Luma but being taken off it.
- */
+/** An event's values for each filter that repeats: its owner, its tags, where it is, and its marks on Luma but being taken off it. */
 function valuesFor(event: StaffEvent): Record<NegatableEventFilter, string[]> {
   return {
     owner: [event.owner ?? NO_OWNER],
     tag: event.tags,
-    place: [...(event.city ? [event.city] : heldOnline(event) ? [ONLINE] : []), ...event.tags.filter(isPlaceTag)],
+    place: event.city ? [event.city] : heldOnline(event) ? [ONLINE] : [],
     mark: [
       ...(event.visibility === "public" ? [] : [event.visibility]),
       ...(event.requireApproval ? ["approval"] : []),

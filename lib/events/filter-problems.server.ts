@@ -18,7 +18,7 @@ export async function eventsFilterProblems(filter: { params: Params }): Promise<
     q: "any",
     owner: [NO_OWNER, ...staff],
     tag: tags,
-    place: [ONLINE, ...cities, ...tags],
+    place: [ONLINE, ...cities],
     mark: [...EVENT_MARKS],
     held: DASHBOARD_WINDOWS.map(String),
   });

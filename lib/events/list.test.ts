@@ -121,10 +121,6 @@ describe("findEvents", () => {
     expect(ids(future({ tag: ["Oxford", "Big"] }))).toEqual(["c", "a"]);
     expect(ids(future({ place: ["online"] }))).toEqual(["b"]);
     expect(ids(future({ place: ["London", "Oxford"] }))).toEqual(["c", "a"]);
-    // A local group's tag is a place too, as the Place column says it.
-    const inGroup = event("g", { city: "Bristol", tags: ["West of England", "Big events"] });
-    expect(findEvents([inGroup], future({ place: ["West of England"] }), NOW).events).toEqual([inGroup]);
-    expect(findEvents([inGroup], future({ place: ["Big events"] }), NOW).events).toEqual([]);
     // Its marks on Luma: who can see it but the public, and whether its guests need approval.
     const membersOnly = event("m", { visibility: "members-only" });
     const approved = event("p", { requireApproval: true });
