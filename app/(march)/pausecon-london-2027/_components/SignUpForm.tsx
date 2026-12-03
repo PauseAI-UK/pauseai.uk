@@ -1,0 +1,309 @@
+"use client";
+
+import Link from "next/link";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { Checkbox, Segmented, TextArea, TextInput } from "@/components/ui/Controls";
+import { Field, FieldError, FieldGroup, FieldSet, Hint, Label } from "@/components/ui/Field";
+import Turnstile from "@/components/ui/Turnstile";
+import { useSave } from "@/components/ui/useSave";
+import {
+  PAUSECON_DAYS,
+  type PauseConDay,
+  type PauseConInvalid,
+  type PauseConSignupResult,
+} from "@/lib/conferences/pausecon-london-2027";
+import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
+import { MARCH_PATH } from "@/lib/content/redirect-addresses";
+import { spamCheckCopy } from "@/lib/content/spam-check";
+import { m } from "../../_components/classes";
+import styles from "./pausecon.module.css";
+
+/** A yes or no, or neither yet. */
+type Choice = "yes" | "no" | "";
+
+const YES_NO: { value: Choice; label: string }[] = [
+  { value: "yes", label: copy.events.yes },
+  { value: "no", label: copy.events.no },
+];
+
+/** A sign-up that went through, as the route answers it. */
+export type PauseConSignedUp = Extract<PauseConSignupResult, { ok: true }>;
+
+type Refusal = Exclude<PauseConSignupResult, { ok: true } | { reason: "already" }>;
+
+/** What to say above the button when the form wasn't taken: something to fix above, or why it couldn't be sent. */
+function said(refusal: Refusal): string {
+  if (refusal.reason === "invalid") return copy.errors.fix;
+  if (refusal.reason === "not-open") return copy.notOpen;
+  return spamCheckCopy.refused[refusal.reason];
+}
+
+/**
+ * PauseCon London 2027's sign-up form: the days, a bed, who they are, and,
+ * for someone who ticks the panel or asks for a bed, the questions about
+ * them. `signUp` sends it to the server, which checks it and says what's
+ * wrong under each answer. Once it's taken, `onSignedUp` gets each day and
+ * what became of it; `onAlready` is called for an email that has signed up
+ * before. Past the spam check when `turnstileSiteKey` is set.
+ */
+export default function SignUpForm({
+  turnstileSiteKey,
+  signUp,
+  onSignedUp,
+  onAlready,
+}: {
+  turnstileSiteKey?: string;
+  signUp: (input: unknown) => Promise<PauseConSignupResult>;
+  onSignedUp: (result: PauseConSignedUp) => void;
+  onAlready: () => void;
+}) {
+  const [days, setDays] = useState<PauseConDay[]>([]);
+  const [bed, setBed] = useState<Choice>("");
+  const [adult, setAdult] = useState<Choice>("");
+  const [conduct, setConduct] = useState(false);
+  const [march, setMarch] = useState(false);
+  const [consent, setConsent] = useState(false);
+  const [token, setToken] = useState("");
+  // Bumped after a refusal to remount Turnstile: its tokens are single use.
+  const [round, setRound] = useState(0);
+  const [refusal, setRefusal] = useState<Refusal>();
+  const [send, sending, failed] = useSave(signUp, {
+    done: (result) => {
+      if (result.ok) return onSignedUp(result);
+      if (result.reason === "already") return onAlready();
+      setRefusal(result);
+      setToken("");
+      setRound((n) => n + 1);
+    },
+  });
+
+  const wrong: PauseConInvalid["fields"] = refusal?.reason === "invalid" ? refusal.fields : {};
+  // The questions about them are for a place at the panel, or a bed.
+  const asked = days.includes("panel") || bed === "yes";
+  const under18 = adult === "no" || wrong.adult === "under-18";
+
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const typed = (name: string) => String(form.get(name) ?? "");
+    setRefusal(undefined);
+    send({
+      days,
+      bed,
+      name: typed("name"),
+      email: typed("email"),
+      phone: typed("phone"),
+      postcode: typed("postcode"),
+      address: typed("address"),
+      access: typed("access"),
+      conduct,
+      adult,
+      involved: typed("involved"),
+      concerned: typed("concerned"),
+      why: typed("why"),
+      march,
+      consent,
+      utmSource: new URLSearchParams(window.location.search).get("utm_source") ?? "",
+      turnstileToken: token,
+    });
+  }
+
+  /** A question answered in a few paragraphs, with what's wrong with the answer under it. */
+  const long = (name: "involved" | "concerned" | "why") => (
+    <FieldGroup>
+      <Field label={copy.more[name]}>
+        <TextArea name={name} rows={3} required aria-invalid={Boolean(wrong[name])} />
+      </Field>
+      {wrong[name] && <FieldError>{copy.errors.answer[wrong[name]]}</FieldError>}
+    </FieldGroup>
+  );
+
+  return (
+    <form className={m("signup")} method="post" noValidate onSubmit={submit}>
+      <h2 className={m("subheading")}>{copy.events.title}</h2>
+
+      <FieldGroup>
+        <FieldSet label={copy.events.days}>
+          <Hint>{copy.events.daysHint}</Hint>
+          <div className={styles.ticks}>
+            {PAUSECON_DAYS.map((day) => (
+              <Checkbox
+                key={day}
+                checked={days.includes(day)}
+                onChange={(ticked) => setDays(PAUSECON_DAYS.filter((d) => (d === day ? ticked : days.includes(d))))}
+              >
+                {copy.events.day[day]}
+              </Checkbox>
+            ))}
+          </div>
+        </FieldSet>
+        {wrong.days && <FieldError>{copy.errors.days}</FieldError>}
+      </FieldGroup>
+
+      <YesNo label={copy.events.bed} hint={copy.events.bedHint} value={bed} onChange={setBed}>
+        {wrong.bed && <FieldError>{copy.errors.bed}</FieldError>}
+      </YesNo>
+
+      <h2 className={`${m("subheading")} ${styles.part}`}>{copy.about.title}</h2>
+
+      <FieldGroup>
+        <Field label={copy.about.name}>
+          <TextInput name="name" type="text" autoComplete="name" required aria-invalid={Boolean(wrong.name)} />
+        </Field>
+        {wrong.name && <FieldError>{copy.errors.name[wrong.name]}</FieldError>}
+      </FieldGroup>
+
+      <FieldGroup>
+        <Field label={copy.about.email}>
+          <TextInput name="email" type="email" autoComplete="email" required aria-invalid={Boolean(wrong.email)} />
+        </Field>
+        <Hint>{copy.about.emailHint}</Hint>
+        {wrong.email && <FieldError>{copy.errors.email[wrong.email]}</FieldError>}
+      </FieldGroup>
+
+      <FieldGroup>
+        <Field label={copy.about.phone}>
+          <TextInput name="phone" type="tel" autoComplete="tel" required aria-invalid={Boolean(wrong.phone)} />
+        </Field>
+        <Hint>{copy.about.phoneHint}</Hint>
+        {wrong.phone && <FieldError>{copy.errors.phone[wrong.phone]}</FieldError>}
+      </FieldGroup>
+
+      <FieldGroup>
+        <Field label={copy.about.postcode}>
+          <TextInput
+            name="postcode"
+            type="text"
+            autoComplete="postal-code"
+            required
+            aria-invalid={Boolean(wrong.postcode)}
+          />
+        </Field>
+        <Hint>{copy.about.postcodeHint}</Hint>
+        {wrong.postcode && <FieldError>{copy.errors.postcode[wrong.postcode]}</FieldError>}
+      </FieldGroup>
+
+      {days.includes("lobby") && (
+        <FieldGroup>
+          <Field label={copy.about.address}>
+            <TextInput
+              name="address"
+              type="text"
+              autoComplete="address-line1"
+              required
+              aria-invalid={Boolean(wrong.address)}
+            />
+          </Field>
+          <Hint>{copy.about.addressHint}</Hint>
+          {wrong.address && <FieldError>{copy.errors.address[wrong.address]}</FieldError>}
+        </FieldGroup>
+      )}
+
+      <FieldGroup>
+        <Field
+          label={
+            <>
+              {copy.about.access} <span className={m("optional")}>{copy.about.optional}</span>
+            </>
+          }
+        >
+          <TextArea name="access" rows={3} aria-invalid={Boolean(wrong.access)} />
+        </Field>
+        <Hint>{copy.about.accessHint}</Hint>
+        {wrong.access && <FieldError>{copy.errors.access}</FieldError>}
+      </FieldGroup>
+
+      <ul className={styles.notes}>
+        {copy.about.notes.map((note) => (
+          <li key={note}>{note}</li>
+        ))}
+      </ul>
+
+      <FieldGroup>
+        <Checkbox checked={conduct} onChange={setConduct}>
+          {copy.about.conduct.before}
+          <a className={m("text-link")} href={copy.about.conductUrl} target="_blank" rel="noreferrer">
+            {copy.about.conduct.link}
+          </a>
+          {copy.about.conduct.after}
+        </Checkbox>
+        {wrong.conduct && <FieldError>{copy.errors.conduct}</FieldError>}
+      </FieldGroup>
+
+      {asked && (
+        <div className={styles.more}>
+          <h2 className={m("subheading")}>{copy.more.title}</h2>
+          <p className={m("hint")}>{copy.more.intro}</p>
+
+          <YesNo label={copy.more.adult} value={adult} onChange={setAdult}>
+            {under18 && <FieldError announce="alert">{copy.more.under18}</FieldError>}
+            {wrong.adult === "missing" && adult === "" && <FieldError>{copy.errors.adult}</FieldError>}
+          </YesNo>
+
+          {long("involved")}
+          {long("concerned")}
+          {long("why")}
+
+          <FieldGroup>
+            <Checkbox checked={march} onChange={setMarch}>
+              {copy.more.march.before}
+              <Link className={m("text-link")} href={MARCH_PATH} target="_blank">
+                {copy.more.march.link}
+              </Link>
+            </Checkbox>
+            {wrong.march && <FieldError>{copy.errors.march}</FieldError>}
+          </FieldGroup>
+        </div>
+      )}
+
+      <div className={styles.consent}>
+        <Checkbox checked={consent} onChange={setConsent}>
+          {copy.consent}
+        </Checkbox>
+      </div>
+
+      {turnstileSiteKey && <Turnstile key={round} siteKey={turnstileSiteKey} onToken={setToken} />}
+
+      <div className={m("signup-error")} role="alert" hidden={!failed && !refusal}>
+        {failed && <p>{copy.errors.failed}</p>}
+        {refusal && <p>{said(refusal)}</p>}
+      </div>
+
+      <button className={m("btn signup-submit")} type="submit" disabled={sending}>
+        {sending ? copy.submitting : copy.submit}
+      </button>
+
+      <p className={m("signup-privacy")}>
+        {copy.privacy}{" "}
+        <Link className={m("inline-link")} href="/privacy">
+          {copy.privacyLink}
+        </Link>
+        .
+      </p>
+    </form>
+  );
+}
+
+/** A question answered yes or no, a pair of buttons under its words and `hint`, with what's wrong under them. */
+function YesNo({
+  label,
+  hint,
+  value,
+  onChange,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  value: Choice;
+  onChange: (value: Choice) => void;
+  children: ReactNode;
+}) {
+  return (
+    <FieldGroup>
+      <Label>{label}</Label>
+      {hint && <p className={`${m("hint")} ${styles.under}`}>{hint}</p>}
+      <Segmented label={label} options={YES_NO} value={value} onChange={onChange} />
+      {children}
+    </FieldGroup>
+  );
+}

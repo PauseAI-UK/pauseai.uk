@@ -176,6 +176,10 @@ svg:has(+ .marked-highlight) path {
 .band-white {
   background: var(--surface);
 }
+/* The darker cream, for a band that asks for something: how to sign up. */
+.band-deep {
+  background: var(--surface-2);
+}
 
 /* Two columns, the right the wider; even for Why we're marching. */
 .split {
@@ -250,16 +254,16 @@ svg:has(+ .marked-highlight) path {
   background: var(--text);
   color: var(--white);
 }
-/* The photo at the hero's full height, placed so the woman with the sign,
-   56% of the way across it, is in the middle of the window's right half.
-   Its left edge fades into the dark. */
+/* The photo at the hero's full height, placed so its subject, which
+   HeroPhoto says how far across it is, is in the middle of the window's
+   right half. Its left edge fades into the dark. */
 .hero-photo {
   position: absolute;
   inset-block: 0;
   left: 75%;
   z-index: -2;
-  aspect-ratio: 1524 / 716;
-  transform: translateX(-56%);
+  aspect-ratio: var(--hero-photo-ratio);
+  transform: translateX(calc(-1 * var(--hero-photo-focus)));
   mask-image: linear-gradient(90deg, transparent, var(--black) 25%);
 }
 .hero-photo img {
@@ -521,7 +525,7 @@ svg:has(+ .marked-highlight) path {
     mask-image: none;
   }
   .hero-photo img {
-    object-position: 60% 100%;
+    object-position: var(--hero-photo-phone);
   }
   .hero::after {
     bottom: auto;

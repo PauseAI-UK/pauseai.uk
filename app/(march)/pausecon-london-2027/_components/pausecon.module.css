@@ -1,0 +1,261 @@
+/* PauseCon London 2027's own pieces, on its page and its sign-up form's.
+   The frame, type, bands, buttons and the form's card are the march's
+   (../../_components/march.module.css), and the form's fields the site's
+   kit. What's here is only what neither has. */
+
+/* ── The page ────────────────────────────────────────────────────────── */
+
+/* The opening paragraph, held to a measure that reads over the photo. */
+.lede {
+  max-width: 620px;
+}
+
+/* The five days as a strip: a white card that overlaps the foot of the
+   hero's photo, a column a day, its date over its name. */
+.strip {
+  position: relative;
+  z-index: 1;
+  margin-top: -56px;
+}
+.stripDays {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: 0 12px 32px var(--shadow-strong);
+  list-style: none;
+}
+.stripDay {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px 22px;
+  border-left: 1px solid var(--border);
+}
+.stripDay:first-child {
+  border-left: 0;
+}
+
+/* A day's date, small, over its name in the headings' face. */
+.when {
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.what {
+  color: var(--text);
+  font-family: var(--font-display), "Lato", system-ui, sans-serif;
+  font-size: 19px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+/* Small pieces side by side, each a heading over a paragraph, with no
+   boxes: three across for what to expect, two for the logistics. */
+.items,
+.itemsTwo {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px 48px;
+}
+.itemsTwo {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 36px 48px;
+}
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* A heading with its introduction across from it, their feet level. */
+.foot {
+  align-items: end;
+}
+
+/* The wide photo of everyone at the last PauseCon. */
+.photo {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-lg);
+}
+
+/* The programme: a row a day, its date and name at the left. */
+.programme {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.programmeDay {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 40px;
+  padding-block: 28px;
+  border-top: 1px solid var(--border);
+}
+
+/* The past speakers, three across: a round picture beside each name. */
+.people {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px 40px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.person {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+/* A speaker's initials, where their photo will go. */
+.face {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--accent-light);
+  color: var(--text);
+  font-family: var(--font-display), "Lato", system-ui, sans-serif;
+  font-size: 22px;
+  font-weight: 900;
+}
+.personName {
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.personRole {
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.personWhere {
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Questions?: a shorter band, the address level with the heading. */
+.questions {
+  padding-block: 56px;
+}
+.level {
+  align-items: center;
+}
+
+@media (max-width: 899px) {
+  .strip {
+    margin-top: 24px;
+  }
+  .stripDays {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stripDay {
+    border-top: 1px solid var(--border);
+    border-left: 0;
+  }
+  .stripDay:first-child {
+    border-top: 0;
+  }
+  .items,
+  .itemsTwo,
+  .people {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .programmeDay {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding-block: 24px;
+  }
+}
+
+/* ── The sign-up form's page ─────────────────────────────────────────── */
+
+/* The page is the one band, as tall as the window leaves it. */
+.signUp {
+  min-height: 60svh;
+}
+/* A narrow column: the form reads as one list of questions. */
+.narrow {
+  max-width: 780px;
+}
+/* What's scrolled to once the form is sent, and focused, without a ring of its own. */
+.card {
+  outline: 0;
+}
+
+/* The tick boxes of one question, one under another. */
+.ticks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+/* A question's note, between its words and its buttons. */
+.under {
+  margin-bottom: 12px;
+}
+/* The second part's heading, a step further from what's above it. */
+.part {
+  margin-top: 12px;
+}
+/* What to know before agreeing to the code of conduct. */
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  color: var(--text-secondary);
+  font-size: 15px;
+}
+/* The questions asked only for the panel or a bed, in a tinted box of their own. */
+.more {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+}
+.consent {
+  color: var(--text-secondary);
+}
+
+/* After sending: a line for each day, its name over what became of it. */
+.days {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dayLine {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 14px;
+  border-left: 3px solid var(--march-orange);
+}
+.dayLine[data-status="not-registered"] {
+  border-left-color: var(--danger);
+}
+
+@media (max-width: 767px) {
+  .more {
+    padding: 16px;
+  }
+}

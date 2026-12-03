@@ -24,5 +24,5 @@ export const conferenceEmailsCopy = {
 
 export const conferenceProblems = defineProblems("conferences", {
   // A sign-up with no Luma key set. The person is told which days didn't register, and their sign-up is kept.
-  lumaNotConfigured: () => "⁂ A conference sign-up couldn't go to Luma, as LUMA_API_KEY isn't set",
+  lumaNotConfigured: "⁂ A conference sign-up couldn't go to Luma, as LUMA_API_KEY isn't set",
 });
