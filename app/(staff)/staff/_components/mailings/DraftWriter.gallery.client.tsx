@@ -3,7 +3,7 @@
 // DraftWriter's examples, which log what is chosen (DraftWriter.gallery.tsx).
 import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { DraftTitle, DueSection, ProblemList, ScheduleButton } from "./DraftWriter";
-import Numbered from "../ui/Numbered";
+import Numbered from "@/components/ui/Numbered";
 import { Logged } from "@/app/(tools)/gallery/_components/wiring";
 
 /** A draft's save with nothing to save: all saved. */

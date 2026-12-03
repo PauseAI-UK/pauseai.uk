@@ -20,7 +20,7 @@ import {
   type SignupUploadInput,
 } from "@/lib/supporters/signup-csv";
 import { Card } from "../ui/Grid";
-import Numbered from "../ui/Numbered";
+import Numbered from "@/components/ui/Numbered";
 import Strip from "../ui/Strip";
 import styles from "./SignupUpload.module.css";
 import { phoneWords } from "@/lib/phone";

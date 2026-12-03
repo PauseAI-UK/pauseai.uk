@@ -88,7 +88,7 @@ const config = {
     // in the storyboard against main's frame. An icon before words is
     // IconText (app/(staff)/staff/_components/ui/IconText.tsx); anything as
     // tall as the line goes beside its words in a flex row, align-items
-    // centring it (ui/Numbered.module.css). docs/style-guide.md, "Lining
+    // centring it (components/ui/Numbered.module.css). docs/style-guide.md, "Lining
     // something up with words".
     "property-disallowed-list": [
       ["vertical-align"],

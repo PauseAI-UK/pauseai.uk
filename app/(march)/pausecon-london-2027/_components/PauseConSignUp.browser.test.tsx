@@ -22,12 +22,10 @@ afterEach(() => {
 });
 
 describe("PauseConSignUp", () => {
-  it("has the form under the conference's name, which leads back to its page", async () => {
+  it("has the form under a link back to the conference's page, for more about it", async () => {
     await page_({ ok: false, reason: "already" });
     await expect.element(page.getByRole("heading", { level: 1, name: copy.title })).toBeVisible();
-    await expect
-      .element(page.getByRole("link", { name: copy.conference }))
-      .toHaveAttribute("href", "/pausecon-london-2027");
+    await expect.element(page.getByRole("link", { name: copy.back })).toHaveAttribute("href", "/pausecon-london-2027");
     await expect.element(page.getByText(copy.closes, { exact: false })).toBeVisible();
     await expect.element(page.getByRole("button", { name: copy.submit })).toBeVisible();
   });

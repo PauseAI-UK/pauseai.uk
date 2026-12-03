@@ -25,7 +25,7 @@ import SignupUploadPreview, { type SignupUploadActions } from "./SignupUploadPre
 import Choices from "../ui/Choices";
 import ExternalLink from "../ui/ExternalLink";
 import Grid, { Card } from "../ui/Grid";
-import Numbered from "../ui/Numbered";
+import Numbered from "@/components/ui/Numbered";
 import Strip from "../ui/Strip";
 import styles from "./SignupUpload.module.css";
 import { supportersCopy } from "./copy";

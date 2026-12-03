@@ -8,7 +8,6 @@ import { marchSignupCopy } from "./march-signup";
 import { site } from "./site";
 
 export const pauseConSignupCopy = {
-  conference: "PauseCon London 2027",
   // PauseCon's own page: its title in a browser's tab and a search result, and the line under it there.
   page: {
     title: "PauseCon London 2027",
@@ -17,13 +16,15 @@ export const pauseConSignupCopy = {
   },
   // The form's page: the same.
   meta: {
-    title: "⁂ Sign up for PauseCon London 2027",
+    title: "Sign up for PauseCon London 2027",
     description:
       "⁂ Sign up for PauseCon London 2027, in London from 27 February to 2 March 2027. Sign-ups close on Friday 12 February 2027.",
   },
-  title: "⁂ Sign up for PauseCon London 2027",
+  title: "Sign up for PauseCon London 2027",
+  // Above the title: the way back to the conference's page, for someone who wants to know more before signing up.
+  back: "⁂ ← More about PauseCon London 2027",
   // Under the title: where and when, and when sign-ups close.
-  when: "⁂ London, 27 February to 2 March 2027.",
+  when: "London, 27 February to 2 March 2027.",
   closes: "Sign-ups close on Friday 12 February 2027.",
   // What the page says in the form's place before staff have set the conference up.
   notOpen: "⁂ Sign-ups for PauseCon London 2027 aren't open yet. Please come back soon.",
@@ -111,7 +112,7 @@ export const pauseConSignupCopy = {
   },
 
   consent: marchSignupCopy.form.consent,
-  submit: "⁂ Sign up for PauseCon",
+  submit: "Sign up for PauseCon",
   submitting: "⁂ Signing up…",
   privacy: marchSignupCopy.form.privacy,
   privacyLink: marchSignupCopy.form.privacyLink,

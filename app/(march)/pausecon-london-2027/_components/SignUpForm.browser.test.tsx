@@ -134,6 +134,32 @@ describe("SignUpForm", () => {
     await expect.element(page.getByText("Sunday 28 February, 6:30pm to 8:30pm")).toBeVisible();
   });
 
+  it("numbers its parts in order, whichever of them the answers bring", async () => {
+    await form([]);
+    const titles = () =>
+      page
+        .getByRole("heading", { level: 2 })
+        .all()
+        .map((heading) => heading.element().textContent);
+    expect(titles()).toEqual([`1${copy.events.title}`, `2${copy.about.title}`, `3${copy.taking.title}`]);
+    await day("lobby").click();
+    await day("panel").click();
+    expect(titles()).toEqual([
+      `1${copy.events.title}`,
+      `2${copy.about.title}`,
+      `3${copy.lobby.title}`,
+      `4${copy.more.title}`,
+      `5${copy.taking.title}`,
+    ]);
+    await day("lobby").click();
+    expect(titles()).toEqual([
+      `1${copy.events.title}`,
+      `2${copy.about.title}`,
+      `3${copy.more.title}`,
+      `4${copy.taking.title}`,
+    ]);
+  });
+
   it("asks whether to keep them in the loop straight after their mobile number", async () => {
     await form([]);
     const consent = page.getByRole("checkbox", { name: copy.consent }).element();

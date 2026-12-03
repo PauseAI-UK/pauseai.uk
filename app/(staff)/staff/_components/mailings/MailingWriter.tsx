@@ -53,7 +53,7 @@ import { BandFact, Facts } from "../ui/Band";
 import Grid, { Card } from "../ui/Grid";
 import Bubble from "@/components/ui/Bubble";
 import Strip from "../ui/Strip";
-import Numbered from "../ui/Numbered";
+import Numbered from "@/components/ui/Numbered";
 import { helpButtonClass } from "../ui/HelpButton";
 import { useTellPage } from "../ui/ResultForm";
 import styles from "./MailingWriter.module.css";

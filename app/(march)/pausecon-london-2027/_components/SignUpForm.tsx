@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Checkbox, Segmented, TextArea, TextInput } from "@/components/ui/Controls";
 import { Field, FieldError, FieldGroup, FieldSet, Hint, Label } from "@/components/ui/Field";
+import Numbered from "@/components/ui/Numbered";
 import Turnstile from "@/components/ui/Turnstile";
 import { useSave } from "@/components/ui/useSave";
 import {
@@ -25,6 +26,9 @@ const YES_NO: { value: Choice; label: string }[] = [
   { value: "yes", label: copy.events.yes },
   { value: "no", label: copy.events.no },
 ];
+
+/** The form's parts, in the order they're shown. */
+const PARTS = ["events", "about", "lobby", "more", "taking"] as const;
 
 /** A sign-up that went through, as the route answers it. */
 export type PauseConSignedUp = Extract<PauseConSignupResult, { ok: true }>;
@@ -87,6 +91,9 @@ export default function SignUpForm({
   const asked = days.includes("panel") || bed === "yes";
   // Said as soon as they choose No, which is also what the server refuses.
   const under18 = adult === "no";
+  // The parts shown, in their order, each numbered by its place among them: the numbers run on, whichever show.
+  const shown = { events: true, about: true, lobby: days.includes("lobby"), more: asked, taking: true };
+  const number = (part: keyof typeof shown) => PARTS.filter((one) => shown[one]).indexOf(part) + 1;
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -126,7 +133,7 @@ export default function SignUpForm({
 
   return (
     <form className={styles.form} method="post" noValidate onSubmit={submit}>
-      <Part title={copy.events.title}>
+      <Part n={number("events")} title={copy.events.title}>
         <FieldGroup>
           <FieldSet label={copy.events.days}>
             <div className={styles.ticks}>
@@ -150,7 +157,7 @@ export default function SignUpForm({
         </YesNo>
       </Part>
 
-      <Part title={copy.about.title}>
+      <Part n={number("about")} title={copy.about.title}>
         <FieldGroup>
           <Field label={copy.about.name}>
             <TextInput name="name" type="text" autoComplete="name" required aria-invalid={Boolean(wrong.name)} />
@@ -182,7 +189,7 @@ export default function SignUpForm({
       </Part>
 
       {days.includes("lobby") && (
-        <Part title={copy.lobby.title} intro={copy.lobby.intro}>
+        <Part n={number("lobby")} title={copy.lobby.title} intro={copy.lobby.intro}>
           <FieldGroup>
             <Field label={copy.lobby.postcode}>
               <TextInput
@@ -213,7 +220,7 @@ export default function SignUpForm({
       )}
 
       {asked && (
-        <Part title={copy.more.title} intro={copy.more.intro}>
+        <Part n={number("more")} title={copy.more.title} intro={copy.more.intro}>
           <YesNo label={copy.more.adult} value={adult} onChange={setAdult}>
             {under18 && <FieldError announce="alert">{copy.more.under18}</FieldError>}
             {wrong.adult === "missing" && adult === "" && <FieldError>{copy.errors.adult}</FieldError>}
@@ -235,7 +242,7 @@ export default function SignUpForm({
         </Part>
       )}
 
-      <Part title={copy.taking.title}>
+      <Part n={number("taking")} title={copy.taking.title}>
         <FieldGroup>
           <Field
             label={
@@ -293,14 +300,17 @@ export default function SignUpForm({
 }
 
 /**
- * A part of the form, a white card of its own with its title: the parts
- * sit one under another on the page, so each is set apart the same way,
- * whichever of them a person's answers bring. `intro` says why it asks.
+ * A part of the form, a white card of its own with its number and title:
+ * the parts sit one under another on the page, so each is set apart the
+ * same way, whichever of them a person's answers bring. `intro` says why
+ * it asks.
  */
-function Part({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
+function Part({ n, title, intro, children }: { n: number; title: string; intro?: string; children: ReactNode }) {
   return (
     <section className={m("signup")} aria-label={title}>
-      <h2 className={m("subheading")}>{title}</h2>
+      <h2 className={m("subheading")}>
+        <Numbered n={n}>{title}</Numbered>
+      </h2>
       {intro && <p className={m("hint")}>{intro}</p>}
       {children}
     </section>

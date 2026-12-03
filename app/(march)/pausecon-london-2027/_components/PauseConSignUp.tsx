@@ -12,8 +12,8 @@ import { sendPauseConSignUp } from "./sign-up";
 import styles from "./pausecon.module.css";
 
 /**
- * PauseCon London 2027's sign-up page: the conference's name, a link back
- * to its page, over the form in a white card. Once the form is sent, what
+ * PauseCon London 2027's sign-up page: a link back to the conference's
+ * page, for more about it, over the form, a card for each of its parts. Once the form is sent, what
  * became of each day takes its place, or that the email has signed up
  * already. Not `open`, before staff have set the conference up, it says
  * only that. `signUp` sends the form: the site's own route unless a test
@@ -49,7 +49,7 @@ export default function PauseConSignUp({
         <div className={m("stack-tight")}>
           <p>
             <Link className={m("inline-link")} href={PAUSECON_PATH}>
-              {copy.conference}
+              {copy.back}
             </Link>
           </p>
           <h1 className={m("heading")}>{copy.title}</h1>

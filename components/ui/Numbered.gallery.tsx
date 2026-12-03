@@ -1,13 +1,14 @@
-// Numbered in the component gallery (app/(tools)/gallery/), in the staff interface: its kit (app/(tools)/gallery/_examples/staff-kit.tsx).
+// Numbered in the component gallery (app/(tools)/gallery/), with the staff interface's kit, whose steps use it most
+// (app/(tools)/gallery/_examples/staff-kit.tsx).
 import type { Example } from "@/app/(tools)/gallery/_components/types";
-import Grid, { Card } from "./Grid";
+import Grid, { Card } from "@/app/(staff)/staff/_components/ui/Grid";
 import Numbered from "./Numbered";
-import StaffPage from "./StaffPage";
+import StaffPage from "@/app/(staff)/staff/_components/ui/StaffPage";
 
 export const numberedGallery: Example[] = [
   {
     name: "Numbered",
-    file: "app/(staff)/staff/_components/ui/Numbered.tsx",
+    file: "components/ui/Numbered.tsx",
     variants: [
       {
         label: "Steps going down a page, each a card",
