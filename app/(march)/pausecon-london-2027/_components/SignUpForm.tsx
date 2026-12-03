@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { Checkbox, Segmented, TextArea, TextInput } from "@/components/ui/Controls";
 import { Field, FieldError, FieldGroup, FieldSet, Hint, Label } from "@/components/ui/Field";
 import Numbered from "@/components/ui/Numbered";
@@ -17,10 +17,18 @@ import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
 import { MARCH_PATH } from "@/lib/content/redirect-addresses";
 import { spamCheckCopy } from "@/lib/content/spam-check";
 import { m } from "../../_components/classes";
+import {
+  clearSignUpDraft,
+  readSignUpDraft,
+  saveSignUpDraft,
+  TYPED_FIELDS,
+  type Choice,
+  type TypedField,
+} from "./draft.client";
 import styles from "./pausecon.module.css";
 
-/** A yes or no, or neither yet. */
-type Choice = "yes" | "no" | "";
+/** Nothing typed yet, in any field. */
+const NOTHING_TYPED = Object.fromEntries(TYPED_FIELDS.map((field) => [field, ""])) as Record<TypedField, string>;
 
 const YES_NO: { value: Choice; label: string }[] = [
   { value: "yes", label: copy.events.yes },
@@ -47,7 +55,9 @@ function said(refusal: Refusal): string {
  * a bed; who they are; for someone who ticks the lobby, their postcode and
  * address; for someone who ticks the panel or asks for a bed, the
  * questions about them; and taking part, with the code of conduct to agree
- * to, above the button. `signUp` sends it to the server, which checks it and says what's
+ * to, above the button. What's filled in is kept in the tab as it goes
+ * (./draft.client.ts), and found again after a reload or a look at another
+ * page, until the form is sent. `signUp` sends it to the server, which checks it and says what's
  * wrong under each answer. Once it's taken, `onSignedUp` gets each day and
  * what became of it; `onAlready` is called for an email that has signed up
  * before. Past the spam check when `turnstileSiteKey` is set.
@@ -72,18 +82,54 @@ export default function SignUpForm({
   const [conduct, setConduct] = useState(false);
   const [march, setMarch] = useState(false);
   const [consent, setConsent] = useState(false);
+  const [typed, setTyped] = useState(NOTHING_TYPED);
+  // Whether what the tab kept of the form has been read: only then is the form kept again, as it changes.
+  const [read, setRead] = useState(false);
   const [token, setToken] = useState("");
   // Bumped after a refusal to remount Turnstile: its tokens are single use.
   const [round, setRound] = useState(0);
   const [refusal, setRefusal] = useState<Refusal>();
   const [send, sending, failed] = useSave(signUp, {
     done: (result) => {
+      // Sent, or sent before: nothing more to keep of it.
+      if (result.ok || result.reason === "already") clearSignUpDraft();
       if (result.ok) return onSignedUp(result);
       if (result.reason === "already") return onAlready();
       setRefusal(result);
       setToken("");
       setRound((n) => n + 1);
     },
+  });
+
+  // The form as the tab kept it, from before a reload or a look at another page: read after the page loads, as
+  // the server can't see sessionStorage. A day a link asked for stays ticked with those kept.
+  useEffect(() => {
+    const kept = readSignUpDraft();
+    if (kept) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- once, on load, from sessionStorage, which the server never sees
+      setDays(PAUSECON_DAYS.filter((day) => kept.days.includes(day) || ticked.includes(day)));
+      setBed(kept.bed);
+      setAdult(kept.adult);
+      setConduct(kept.conduct);
+      setMarch(kept.march);
+      setConsent(kept.consent);
+      setTyped({ ...NOTHING_TYPED, ...kept.typed });
+    }
+    setRead(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the form opens
+  }, []);
+
+  // Kept as it's filled in.
+  useEffect(() => {
+    if (read) saveSignUpDraft({ days, bed, adult, conduct, march, consent, typed });
+  }, [read, days, bed, adult, conduct, march, consent, typed]);
+
+  /** What a typed field shows, and how it takes what's typed. */
+  const field = (name: TypedField) => ({
+    name,
+    value: typed[name],
+    onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      setTyped((was) => ({ ...was, [name]: e.target.value })),
   });
 
   const wrong: PauseConInvalid["fields"] = refusal?.reason === "invalid" ? refusal.fields : {};
@@ -97,23 +143,15 @@ export default function SignUpForm({
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = new FormData(e.currentTarget);
-    const typed = (name: string) => String(form.get(name) ?? "");
     setRefusal(undefined);
     send({
       days,
       bed,
-      name: typed("name"),
-      email: typed("email"),
-      phone: typed("phone"),
-      postcode: typed("postcode"),
-      address: typed("address"),
-      access: typed("access"),
+      ...typed,
+      // Asked only of those who tick the lobby: what was typed there before unticking it isn't sent.
+      ...(!days.includes("lobby") && { postcode: "", address: "" }),
       conduct,
       adult,
-      involved: typed("involved"),
-      concerned: typed("concerned"),
-      why: typed("why"),
       march,
       consent,
       utmSource: new URLSearchParams(window.location.search).get("utm_source") ?? "",
@@ -125,7 +163,7 @@ export default function SignUpForm({
   const long = (name: "involved" | "concerned" | "why") => (
     <FieldGroup>
       <Field label={copy.more[name]}>
-        <TextArea name={name} rows={3} required aria-invalid={Boolean(wrong[name])} />
+        <TextArea {...field(name)} rows={3} required aria-invalid={Boolean(wrong[name])} />
       </Field>
       {wrong[name] && <FieldError>{copy.errors.answer[wrong[name]]}</FieldError>}
     </FieldGroup>
@@ -160,14 +198,20 @@ export default function SignUpForm({
       <Part n={number("about")} title={copy.about.title}>
         <FieldGroup>
           <Field label={copy.about.name}>
-            <TextInput name="name" type="text" autoComplete="name" required aria-invalid={Boolean(wrong.name)} />
+            <TextInput {...field("name")} type="text" autoComplete="name" required aria-invalid={Boolean(wrong.name)} />
           </Field>
           {wrong.name && <FieldError>{copy.errors.name[wrong.name]}</FieldError>}
         </FieldGroup>
 
         <FieldGroup>
           <Field label={copy.about.email}>
-            <TextInput name="email" type="email" autoComplete="email" required aria-invalid={Boolean(wrong.email)} />
+            <TextInput
+              {...field("email")}
+              type="email"
+              autoComplete="email"
+              required
+              aria-invalid={Boolean(wrong.email)}
+            />
           </Field>
           <Hint>{copy.about.emailHint}</Hint>
           {wrong.email && <FieldError>{copy.errors.email[wrong.email]}</FieldError>}
@@ -175,7 +219,7 @@ export default function SignUpForm({
 
         <FieldGroup>
           <Field label={copy.about.phone}>
-            <TextInput name="phone" type="tel" autoComplete="tel" required aria-invalid={Boolean(wrong.phone)} />
+            <TextInput {...field("phone")} type="tel" autoComplete="tel" required aria-invalid={Boolean(wrong.phone)} />
           </Field>
           <Hint>{copy.about.phoneHint}</Hint>
           {wrong.phone && <FieldError>{copy.errors.phone[wrong.phone]}</FieldError>}
@@ -193,7 +237,7 @@ export default function SignUpForm({
           <FieldGroup>
             <Field label={copy.lobby.postcode}>
               <TextInput
-                name="postcode"
+                {...field("postcode")}
                 type="text"
                 autoComplete="postal-code"
                 required
@@ -207,7 +251,7 @@ export default function SignUpForm({
           <FieldGroup>
             <Field label={copy.lobby.address}>
               <TextInput
-                name="address"
+                {...field("address")}
                 type="text"
                 autoComplete="address-line1"
                 required
@@ -251,7 +295,7 @@ export default function SignUpForm({
               </>
             }
           >
-            <TextArea name="access" rows={3} aria-invalid={Boolean(wrong.access)} />
+            <TextArea {...field("access")} rows={3} aria-invalid={Boolean(wrong.access)} />
           </Field>
           <Hint>{copy.about.accessHint}</Hint>
           {wrong.access && <FieldError>{copy.errors.access}</FieldError>}

@@ -67,7 +67,8 @@ export const pauseConSignupCopy = {
     emailHint:
       "We'll register you on Luma with this email for each day you've ticked. If you don't have a Luma account yet, one will be created for you.",
     phone: "Mobile number",
-    phoneHint: marchSignupCopy.form.phoneHint,
+    // The march form's words for its number, as a sentence, as this form's other hints are.
+    phoneHint: `${marchSignupCopy.form.phoneHint}.`,
     access: "Do you have any access needs we should know about for the events?",
     optional: marchSignupCopy.form.optional,
     accessHint:

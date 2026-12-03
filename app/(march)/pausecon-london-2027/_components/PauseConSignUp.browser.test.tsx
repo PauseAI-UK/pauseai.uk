@@ -19,6 +19,7 @@ const send = () => page.getByRole("button", { name: copy.submit }).click();
 
 afterEach(() => {
   vi.restoreAllMocks();
+  sessionStorage.clear();
 });
 
 describe("PauseConSignUp", () => {

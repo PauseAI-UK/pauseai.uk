@@ -7,6 +7,7 @@ import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
 import { spamCheckCopy } from "@/lib/content/spam-check";
 import { takeReported } from "@/tests/browser/reported";
 import MarchSignupFrame from "../../_components/MarchSignupFrame";
+import { readSignUpDraft } from "./draft.client";
 import SignUpForm from "./SignUpForm";
 
 /** How many times the stand-in for Turnstile has handed over a token. */
@@ -25,6 +26,7 @@ function fakeTurnstile(token: string) {
 }
 
 afterEach(() => {
+  sessionStorage.clear();
   checks = 0;
   delete (window as Window & { turnstile?: TurnstileApi }).turnstile;
   window.history.replaceState(null, "", "/");
@@ -132,6 +134,48 @@ describe("SignUpForm", () => {
     ]);
     // The evening panel's times say when in the day it is.
     await expect.element(page.getByText("Sunday 28 February, 6:30pm to 8:30pm")).toBeVisible();
+  });
+
+  it("keeps what's filled in as it goes, and finds it again when the form is opened anew", async () => {
+    const props = { signUp: async () => SIGNED_UP, onSignedUp: () => {}, onAlready: () => {} };
+    const first = await render(<SignUpForm {...props} />);
+    await day("lobby").click();
+    await choose(copy.events.bed, copy.events.no);
+    await page.getByLabelText(copy.about.name).fill("Ali Khan");
+    await page.getByLabelText(copy.lobby.postcode).fill("SW1A 1AA");
+    await page.getByRole("checkbox", { name: copy.consent }).click();
+    await expect.poll(() => readSignUpDraft()?.typed.postcode).toBe("SW1A 1AA");
+    await first.unmount();
+
+    // Opened again, as after a reload, from a link that asks for the panel ticked: that joins what was kept.
+    await render(<SignUpForm ticked={["panel"]} {...props} />);
+    await expect.element(page.getByLabelText(copy.about.name)).toHaveValue("Ali Khan");
+    await expect.element(page.getByLabelText(copy.lobby.postcode)).toHaveValue("SW1A 1AA");
+    await expect.element(page.getByRole("checkbox", { name: copy.consent })).toBeChecked();
+    await expect.element(day("lobby")).toBeChecked();
+    await expect.element(day("panel")).toBeChecked();
+    await expect
+      .element(page.getByRole("radiogroup", { name: copy.events.bed }).getByRole("radio", { name: copy.events.no }))
+      .toHaveAttribute("aria-checked", "true");
+  });
+
+  it("keeps nothing once the form is sent, or was sent before, and leaves out the lobby's answers once it's unticked", async () => {
+    const { signUp, onSignedUp, onAlready } = await form([{ ok: false, reason: "already" }, SIGNED_UP]);
+    await day("lobby").click();
+    await page.getByLabelText(copy.lobby.postcode).fill("SW1A 1AA");
+    await page.getByLabelText(copy.lobby.address).fill("1 High Street");
+    await day("lobby").click();
+    await expect.poll(() => readSignUpDraft()?.typed.address).toBe("1 High Street");
+    await send();
+    await expect.poll(() => onAlready.mock.calls).toHaveLength(1);
+    expect(signUp.mock.calls[0][0]).toMatchObject({ days: [], postcode: "", address: "" });
+    expect(readSignUpDraft()).toBeNull();
+
+    await page.getByLabelText(copy.about.name).fill("Ali Khan");
+    await expect.poll(() => readSignUpDraft()?.typed.name).toBe("Ali Khan");
+    await send();
+    await expect.poll(() => onSignedUp.mock.calls).toHaveLength(1);
+    expect(readSignUpDraft()).toBeNull();
   });
 
   it("numbers its parts in order, whichever of them the answers bring", async () => {
