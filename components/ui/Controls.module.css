@@ -28,10 +28,11 @@
   border-color: var(--danger);
 }
 
-/* A control that can't be used: the page's colour showing through, a paler border and grey words, so it stands apart from one that's only empty. */
+/* A control that can't be used: sunk into what's around it, the beige of the page's panels with no border, and grey
+   words, so it stands apart from one that's only empty, on white or on beige. */
 .control:disabled {
-  border-color: var(--border);
-  background: transparent;
+  border-color: transparent;
+  background: var(--surface-2);
   color: var(--text-secondary);
   cursor: not-allowed;
 }
@@ -92,12 +93,14 @@
 
 /* A box that can't be ticked, as a disabled control looks; ticked, it keeps its colour, so what's chosen still shows. */
 .boxed:has(:disabled) {
-  background: transparent;
+  border-color: transparent;
+  background: var(--surface-2);
   color: var(--text-secondary);
   cursor: not-allowed;
 }
 
 .boxed:has(:disabled:checked) {
+  border-color: var(--accent);
   background: var(--peach);
 }
 
@@ -174,16 +177,17 @@
 }
 
 /*
- * A choice that can't be made: the page's colour showing through, a paler
- * border and grey words, so it stands apart from one that's only not
- * chosen. The one chosen keeps its accent border, so what's chosen still shows.
+ * A choice that can't be made: sunk into what's around it, the beige of the
+ * page's panels with no border, and grey words, so it stands apart from one
+ * that's only not chosen, on white or on beige. The one chosen keeps its
+ * accent border, so what's chosen still shows.
  */
 .segment:disabled {
-  background: transparent;
+  background: var(--surface-2);
   color: var(--text-secondary);
   cursor: not-allowed;
 }
 
 .segment:disabled:not([aria-checked="true"], [aria-pressed="true"], [aria-current]) {
-  border-color: var(--border);
+  border-color: transparent;
 }
