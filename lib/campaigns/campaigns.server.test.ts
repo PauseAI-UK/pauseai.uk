@@ -124,7 +124,8 @@ describeWithDatabase("campaigns", () => {
   });
 
   it("gives a campaign staff made who made it, and the versions they published", async () => {
-    const slug = await createCampaign({ title: "Stop", ask: null }, "jo@pauseai.uk");
+    const slug = "stop";
+    await createCampaign(slug, { title: "Stop", ask: null }, "jo@pauseai.uk");
     expect(await getCampaignSummary(slug)).toMatchObject({ title: "Stop", createdBy: "jo@pauseai.uk", letters: 0 });
     expect((await getCampaignSummary("regulate-letter-pm"))!.createdBy).toBeNull();
     expect(await campaignVersions(slug)).toEqual({ versions: [], changed: 0 });

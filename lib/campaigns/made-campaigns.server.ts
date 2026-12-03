@@ -5,7 +5,6 @@ import type { Campaign } from "@/lib/content/email-your-mp";
 import { campaignBySlug } from "@/lib/content/email-your-mp";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
-import { CODE_PAGES, slugFrom, uniqueSlug } from "./campaign-slug";
 
 // The campaigns staff make on the staff site, with no code (`created_by` in
 // campaigns): each its title over the form at /campaigns/<slug>, with no
@@ -56,23 +55,26 @@ export async function campaignToEdit(slug: string): Promise<EditableCampaign | u
 }
 
 /**
- * Makes a campaign by `by`, with its slug from its title, one no campaign
- * or page in the code has; says the slug. Logs it.
+ * Makes a campaign by `by` with `slug`, which staff typed and isCampaignSlug
+ * has passed, so no page in the code has it. Refused when a campaign has it
+ * already. Logs it.
  */
-export async function createCampaign(fields: CampaignFields, by: string): Promise<string> {
+export async function createCampaign(
+  slug: string,
+  fields: CampaignFields,
+  by: string,
+): Promise<{ saved: true } | { saved: false; reason: "slug-taken" }> {
   return transaction(async (db) => {
-    // Two made at once with one title wait for each other, so they take two slugs.
-    await query("LOCK TABLE campaigns IN SHARE ROW EXCLUSIVE MODE", [], db);
-    const rows = await query<{ slug: string }>("SELECT slug FROM campaigns", [], db);
-    const slug = uniqueSlug(slugFrom(fields.title), new Set([...CODE_PAGES, ...rows.map((row) => row.slug)]));
-    await query(
-      "INSERT INTO campaigns (slug, title, ask, created_by, created_at) VALUES ($1, $2, $3, $4, now())",
+    const [made] = await query(
+      `INSERT INTO campaigns (slug, title, ask, created_by, created_at) VALUES ($1, $2, $3, $4, now())
+       ON CONFLICT (slug) DO NOTHING RETURNING slug`,
       [slug, fields.title, fields.ask, by],
       db,
     );
+    if (!made) return { saved: false, reason: "slug-taken" };
     await logChange(by, "add campaign", { slug, ...fields }, db);
     await watch({ campaign: slug }, by, "created", db);
-    return slug;
+    return { saved: true };
   });
 }
 

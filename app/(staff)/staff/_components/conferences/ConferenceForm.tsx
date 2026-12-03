@@ -9,7 +9,7 @@ import { Muted } from "@/components/ui/Text";
 import { nightDate, nightsToOffer } from "@/lib/conferences/conferences";
 import type { EditableConference, EventChoice } from "@/lib/conferences/records.server";
 import type { FormResult } from "@/lib/form-result";
-import { slugOf } from "@/lib/slugs";
+import { suggestedSlug } from "@/lib/slugs";
 import { londonStart, staffDay } from "@/lib/staff-time";
 import Empty from "../ui/Empty";
 import Grid, { Card } from "../ui/Grid";
@@ -75,7 +75,7 @@ export default function ConferenceForm({
               <Field label={copy.slug}>
                 <RefusedTextInput
                   name="slug"
-                  value={slug ?? slugOf(name)}
+                  value={slug ?? suggestedSlug(name)}
                   onChange={(event) => setSlug(event.target.value)}
                   wrong={["bad-slug", "slug-taken"]}
                 />

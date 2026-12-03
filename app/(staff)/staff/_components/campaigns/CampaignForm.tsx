@@ -9,7 +9,7 @@ import { Field, Hint } from "@/components/ui/Field";
 import type { Ask } from "@/lib/asks/records.server";
 import type { FormResult } from "@/lib/form-result";
 import type { EditableCampaign } from "@/lib/campaigns/made-campaigns.server";
-import { slugFrom } from "@/lib/campaigns/campaign-slug";
+import { suggestedSlug } from "@/lib/slugs";
 import { DeleteTwice } from "../ui/DeleteTwice";
 import Identified from "../ui/Identified";
 import StaffLink from "../ui/StaffLink";
@@ -21,12 +21,17 @@ import { campaignsCopy } from "./copy";
 
 const copy = campaignsCopy.campaignForm;
 
-/** Why saving a campaign is refused: no title, a change of ask once it has letters, or it's gone. */
-export type CampaignSaveRefusal = "no-title" | "ask-fixed" | "gone";
+/**
+ * Why saving a campaign is refused: no title, a slug that can't be one or is
+ * taken, a change of ask once it has letters, or it's gone.
+ */
+export type CampaignSaveRefusal = "no-title" | "bad-slug" | "slug-taken" | "ask-fixed" | "gone";
 
 /**
- * Adding a campaign staff make, or editing `campaign`: its title and the ask
- * it puts, as an ask's form is laid out. Its letter is written on its own
+ * Adding a campaign staff make, or editing `campaign`: its title; a new
+ * one's slug, which its title suggests until staff type their own, an old
+ * one's shown under its title, as it stays; and the ask it puts, as an ask's
+ * form is laid out. Its letter is written on its own
  * page, as any campaign's is. Save goes to the campaign's page; beside it,
  * Delete, pressed twice, while no letters have been written for it, or in
  * its place why not. Its ask is fixed once there are letters, as what they
@@ -46,6 +51,8 @@ export default function CampaignForm({
   // Save, pending while it saves: it's outside the form, so SubmitButton can't tell.
   const [saving, setSaving] = useOptimistic(false);
   const [title, setTitle] = useState(campaign?.title ?? "");
+  // What staff typed as the slug, or null while they've typed none and the title suggests it.
+  const [slug, setSlug] = useState<string | null>(null);
   const formPath = campaign ? `/staff/campaigns/${campaign.slug}/edit` : "/staff/campaigns/new";
   return (
     <Grid>
@@ -60,8 +67,7 @@ export default function CampaignForm({
           says={copy.refusals}
         >
           {campaign && <input type="hidden" name="slug" value={campaign.slug} />}
-          {/* Its identifier, from the title as it's typed for a new one, or its own, which stays. */}
-          <Identified slug={campaign ? campaign.slug : title.trim() ? slugFrom(title) : undefined}>
+          <Identified slug={campaign?.slug}>
             <Field label={copy.title} className={forms.narrow}>
               <RefusedTextInput
                 name="title"
@@ -72,6 +78,19 @@ export default function CampaignForm({
               />
             </Field>
           </Identified>
+          {!campaign && (
+            <div className={forms.narrow}>
+              <Field label={copy.slug}>
+                <RefusedTextInput
+                  name="slug"
+                  value={slug ?? suggestedSlug(title)}
+                  onChange={(event) => setSlug(event.target.value)}
+                  wrong={["bad-slug", "slug-taken"]}
+                />
+              </Field>
+              <Hint>{copy.slugHint}</Hint>
+            </div>
+          )}
           {/* The ask, with its notes close under it, as a mailing's is, not a field's gap away. */}
           <div className={forms.narrow}>
             <Field label={copy.ask}>

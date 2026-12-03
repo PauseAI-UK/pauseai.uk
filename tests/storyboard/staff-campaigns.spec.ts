@@ -246,8 +246,10 @@ test("Staff make a campaign", async ({ page, flowDatabase }) => {
   const writer = campaignsCopy.campaignLetter;
   const title = "Stop the superintelligence race";
   const subject = "Please speak up against the race to superintelligence";
-  const path = "/campaigns/stop-the-superintelligence-race";
-  story("New campaign, over the list of campaigns, asks for its title and the ask it puts, as a new ask's form does.");
+  const path = "/campaigns/stop-superintelligence-race";
+  story(
+    "New campaign, over the list of campaigns, asks for its title, its identifier and the ask it puts, as a new ask's form does.",
+  );
   await logIn(page, flowDatabase, ["supporters"]);
   await page.goto(`${BASE}/staff/campaigns`);
   await page.getByRole("link", { name: form.newTitle }).click();
@@ -259,8 +261,14 @@ test("Staff make a campaign", async ({ page, flowDatabase }) => {
   await expect(page.getByText(form.refusals["no-title"])).toBeVisible();
   await frame(page, "Refused, with no title");
 
-  story("Given one, it's made, and its page opens, with Edit in its corner and its letter yet to write.");
+  story(
+    "The title suggests its identifier, the end of its address, leaving out the small words. Staff can type their own.",
+  );
   await page.getByLabel(form.title).fill(title);
+  await expect(page.getByLabel(form.slug)).toHaveValue("stop-superintelligence-race");
+  await frame(page, "The identifier its title suggests");
+
+  story("Saved, it's made, and its page opens, with Edit in its corner and its letter yet to write.");
   await page.getByRole("button", { name: form.save }).click();
   await expect(page).toHaveURL(`${BASE}/staff${path}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
