@@ -17,7 +17,7 @@ export const eventRecordGallery: Example[] = [
     variants: [
       {
         label:
-          "The questions it asks on Luma, and its guests, one of each status, some with a postcode, an address, a phone or the link they came by",
+          "Its guests, one of each status, some with a postcode, an address, a phone or the link they came by, and the questions it asks on Luma, folded at its foot",
         render: () => (
           <StaffPage as="div">
             <EventRecordExample
@@ -32,7 +32,7 @@ export const eventRecordGallery: Example[] = [
         ),
       },
       {
-        label: "An event that asks no questions on Luma: no card of them, and no postcode, address, phone or Came from",
+        label: "An event that asks no questions on Luma: no fold of them, and no postcode, address, phone or Came from",
         render: () => (
           <StaffPage as="div">
             <EventRecordExample

@@ -38,9 +38,9 @@ export const eventsCopy = {
       phone: "Phone",
       cameFrom: "Came from",
     },
-    // The card of the questions the event asks those who register on Luma, for an event that asks any: its title, its
-    // table's headings, and beside each question what the site keeps of the answers. A question with nothing beside
-    // it is one whose answers stay on Luma.
+    // The questions the event asks those who register on Luma, folded at the page's foot, for an event that asks any:
+    // the fold's title, its table's headings, and beside each question what the site keeps of the answers. A question
+    // with nothing beside it is one whose answers stay on Luma.
     questions: {
       title: "⁂ Questions on Luma",
       columns: { question: "⁂ Question", kept: "⁂ What we keep" },

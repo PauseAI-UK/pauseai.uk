@@ -11,9 +11,11 @@ const words = eventsCopy.event;
 const protest = exampleEvents.find((event) => event.id === "evt-protest")!;
 const removed = exampleEvents.find((event) => event.id === "evt-social")!;
 
-/** The guests' table's headings, or the questions' in an event's page with no guests. */
-const headings = (card = "event-guests") =>
-  [...document.querySelectorAll(`[aria-labelledby=${card}] thead th`)].map((th) => th.textContent);
+/** The guests' table's headings. */
+const headings = () =>
+  [...document.querySelectorAll("[aria-labelledby=event-guests] thead th")].map((th) => th.textContent);
+/** The fold of the questions, at the page's foot. */
+const questionsFold = () => document.getElementById("event-questions")!.closest("details")!;
 const row = (name: string) => [...document.querySelectorAll("tbody tr")].find((tr) => tr.textContent!.includes(name))!;
 const cells = (name: string) => [...row(name).querySelectorAll("td")].map((td) => td.textContent);
 
@@ -136,7 +138,7 @@ describe("EventRecord", () => {
     await expect.element(page.getByRole("heading", { name: words.questions.title })).not.toBeInTheDocument();
   });
 
-  it("lists the questions it asks on Luma over its guests, each with what the site keeps of its answers", async () => {
+  it("lists the questions it asks on Luma in a fold under its guests, each with what the site keeps of its answers", async () => {
     await render(
       <EventRecord
         event={protest}
@@ -149,7 +151,15 @@ describe("EventRecord", () => {
       />,
     );
     await expect.element(page.getByRole("heading", { name: words.questions.title })).toBeVisible();
-    expect(headings("event-questions")).toEqual([words.questions.columns.question, words.questions.columns.kept]);
+    // Folded, with how many it asks, until its title is pressed.
+    expect(questionsFold().open).toBe(false);
+    expect(questionsFold().querySelector("summary")!.textContent).toBe(`${words.questions.title} 3`);
+    await page.getByRole("heading", { name: words.questions.title }).click();
+    expect(questionsFold().open).toBe(true);
+    expect([...questionsFold().querySelectorAll("thead th")].map((th) => th.textContent)).toEqual([
+      words.questions.columns.question,
+      words.questions.columns.kept,
+    ]);
     expect(cells("What's your postcode?")).toEqual(["What's your postcode?", words.questions.kept.postcode]);
     expect(cells("First line of your address")).toEqual([
       "First line of your address",
@@ -157,8 +167,8 @@ describe("EventRecord", () => {
     ]);
     // One whose answers stay on Luma: nothing beside it.
     expect(cells("Have you met your MP before?")).toEqual(["Have you met your MP before?", ""]);
-    const cards = [...document.querySelectorAll("#event-questions, #event-guests")].map((title) => title.id);
-    expect(cards).toEqual(["event-questions", "event-guests"]);
+    const titles = [...document.querySelectorAll("#event-questions, #event-guests")].map((title) => title.id);
+    expect(titles).toEqual(["event-guests", "event-questions"]);
   });
 
   it("shows the questions to staff who don't see supporters too", async () => {
