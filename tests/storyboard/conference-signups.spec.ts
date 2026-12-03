@@ -7,7 +7,7 @@ import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
 import { addPauseCon, addPauseConEvents, PAUSECON } from "./conference-steps";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
-import { logIn } from "./login-steps";
+import { addStaffAccount, logInAsStaff, staffEmail } from "./login-steps";
 import { newestEmailTo } from "./outbox-steps";
 import type { Section } from "./report/frames";
 import { hydrated, inView, scrollSettled } from "./settle";
@@ -36,10 +36,15 @@ type Person = {
   more?: boolean;
 };
 
-/** PauseCon as staff have set it up: its five events, copied from Luma, and the conference made of them. */
+/**
+ * PauseCon as staff have set it up: its five events, copied from Luma, and
+ * the conference made of them by this flow's staff member, who sees
+ * supporters.
+ */
 function setUp(database: string) {
   addPauseConEvents(database);
-  addPauseCon(database, "jo@pauseai.uk");
+  addStaffAccount(database, staffEmail(), ["supporters"]);
+  addPauseCon(database, staffEmail());
 }
 
 /** The form's page, past the spam check. */
@@ -147,7 +152,7 @@ test("Signing up for one day", { tag: "@phone" }, async ({ page, flowDatabase })
   story(
     "Staff who see supporters open the conference's page. Ali is under its sign-ups, going on the Tuesday, with no bed asked for. The Luma import hasn't run since, so the page says what the form's registration came to.",
   );
-  await logIn(page, flowDatabase, ["supporters"]);
+  await logInAsStaff(page, BASE, staffEmail());
   await page.goto(`${BASE}${STAFF_PAGE}`);
   const signups = page.getByRole("region", { name: conferencesCopy.conference.signups.title });
   const row = signups.getByRole("row").filter({ hasText: "Ali Khan" });
@@ -207,7 +212,7 @@ test("Asking for the panel and a bed", { tag: "@phone" }, async ({ page, flowDat
   story(
     "Staff can't decide anything on the site yet. They can see what she asked for: on the conference's page she waits for approval for the panel, and for a bed.",
   );
-  await logIn(page, flowDatabase, ["supporters"]);
+  await logInAsStaff(page, BASE, staffEmail());
   await page.goto(`${BASE}${STAFF_PAGE}`);
   const signups = page.getByRole("region", { name: conferencesCopy.conference.signups.title });
   const row = signups.getByRole("row").filter({ hasText: "Jane Smith" });
