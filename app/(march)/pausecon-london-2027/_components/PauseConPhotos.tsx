@@ -4,16 +4,16 @@ import styles from "./pausecon.module.css";
 /** Photos of the protest at PauseCon Brussels 2026, with what each shows for someone who can't see it. */
 const PHOTOS = [
   {
-    photo: "brussels-2026-protest-fist",
-    alt: "⁂ A man with a megaphone raising his fist in front of a PauseAI banner, other protesters behind him",
+    photo: "brussels-2026-protest-banner",
+    alt: "⁂ Dozens of PauseAI supporters with a PauseAI banner and signs, outside the European Parliament in Brussels",
   },
   {
     photo: "brussels-2026-protest-pause-now",
     alt: "⁂ Two people in PauseAI T-shirts smiling and holding up Pause Now signs, the European Parliament behind them",
   },
   {
-    photo: "brussels-2026-protest-handmade",
-    alt: "⁂ Protesters with PauseAI placards and a handmade sign in French about keeping humans in control",
+    photo: "brussels-2026-protest-cheering",
+    alt: "⁂ A man cheering and holding a PauseAI placard above his head, other protesters with signs behind him",
   },
 ];
 
