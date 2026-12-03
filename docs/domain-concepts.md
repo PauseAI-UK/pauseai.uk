@@ -1768,7 +1768,9 @@ each day. Every form hands what it checked to the same code, `signUp()`
    said for each event (`form_entry_luma`), and a row of
    `conference_signups`;
 4. emails them that their request has come, if they asked for a bed or
-   Luma holds a place of theirs for approval (`conference-notice`).
+   Luma holds a place of theirs for approval (`conference-notice`), from
+   hello@pauseai.uk by Postmark, as a broadcast goes, so a reply reaches
+   someone.
 
 The form's page then has a row for each event they chose, under its date
 as the form sets them out: registered, waiting for approval, or not

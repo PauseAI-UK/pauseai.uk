@@ -1,12 +1,12 @@
 import "server-only";
 import { emailSettingsCopy } from "@/lib/content/email-settings";
+import { site } from "@/lib/content/site";
 import { send } from "@/lib/email/sending.server";
 import type { GuestStatus } from "@/lib/events/guests";
 import { firstOf, pageNumber, type ParamValue } from "@/lib/list-params";
 import { now } from "@/lib/now";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { addLumaGuest } from "@/lib/server/outside-services/luma-guests.server";
-import { notifyDomain } from "@/lib/server/outside-services/postmark.server";
 import { problem } from "@/lib/server/problems.server";
 import { parseSort } from "@/lib/staff-sort";
 import { sendBulkNotice } from "@/lib/supporters/email-settings.server";
@@ -72,7 +72,7 @@ async function signedUp(id: number, email: string, db?: Queryable): Promise<bool
  * 2. keeps the sign-up, whatever Luma said, with what it said for each
  *    event;
  * 3. emails them that we have their request, if they asked for a bed or
- *    Luma holds a place of theirs for approval;
+ *    Luma holds a place of theirs for approval, from our own address;
  * 4. emails them a way to lift "No bulk emails", if it stops what the box
  *    they ticked asked for (sendBulkNotice).
  *
@@ -142,7 +142,8 @@ export async function signUp(
     // An email that doesn't go is reported where it's sent, and the sign-up stands.
     await send(
       {
-        From: `${emailSettingsCopy.fromName} <hello@${notifyDomain()}>`,
+        // From the address people write to us at, as a broadcast to supporters is, so a reply reaches someone.
+        From: `${emailSettingsCopy.fromName} <${site.contactEmail}>`,
         To: signup.email,
         Subject: conferenceEmailsCopy.requestReceived.subject(conference.name),
         TextBody: conferenceEmailsCopy.requestReceived.body({

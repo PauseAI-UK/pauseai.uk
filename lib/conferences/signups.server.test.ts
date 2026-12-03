@@ -149,6 +149,8 @@ describeWithDatabase("signing up for a conference", () => {
     ]);
     expect(sent).toEqual([
       expect.objectContaining({
+        // From our own address, where a reply reaches someone.
+        From: "PauseAI UK <hello@pauseai.uk>",
         To: "jane.smith@example.com",
         Subject: conferenceEmailsCopy.requestReceived.subject("PauseCon"),
         TextBody: conferenceEmailsCopy.requestReceived.body({
