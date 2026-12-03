@@ -85,7 +85,7 @@ export const pauseConSignupCopy = {
   // Asked only of those who tick the lobby: where they live, for their MP. The first line of the address is what
   // the lobby's Luma event asks, too.
   lobby: {
-    title: "⁂ For the lobby of Parliament",
+    title: "Meeting your MP",
     intro:
       "⁂ You'll meet your own MP, so we need to know where you live. MPs' offices ask for a constituent's address before they answer.",
     postcode: "Postcode",
