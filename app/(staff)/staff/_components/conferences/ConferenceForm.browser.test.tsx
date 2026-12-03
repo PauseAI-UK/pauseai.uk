@@ -28,13 +28,18 @@ const box = (name: string | RegExp) => page.getByRole("checkbox", { name });
 const press = () => page.getByRole("button", { name: copy.save }).click();
 
 describe("ConferenceForm", () => {
-  it("suggests a new one's slug from its name, until staff type their own", async () => {
+  it("suggests a new one's slug from its name, until staff type their own, and again once they empty it", async () => {
     await renderForm(null);
     await userEvent.fill(page.getByLabelText(copy.name), "PauseCon 2027!");
     await expect.element(page.getByLabelText(copy.slug)).toHaveValue("pausecon-2027");
     await userEvent.fill(page.getByLabelText(copy.slug), "pausecon");
     await userEvent.fill(page.getByLabelText(copy.name), "PauseCon 2028");
     await expect.element(page.getByLabelText(copy.slug)).toHaveValue("pausecon");
+    // Emptied, it stays empty to type into, and the next change to the name fills it again.
+    await userEvent.clear(page.getByLabelText(copy.slug));
+    await expect.element(page.getByLabelText(copy.slug)).toHaveValue("");
+    await userEvent.fill(page.getByLabelText(copy.name), "PauseCon 2029");
+    await expect.element(page.getByLabelText(copy.slug)).toHaveValue("pausecon-2029");
   });
 
   it("offers the nights from the one before the first event ticked to the night of the last, once any is", async () => {

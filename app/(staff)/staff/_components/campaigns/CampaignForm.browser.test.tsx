@@ -60,6 +60,11 @@ describe("CampaignForm", () => {
     await userEvent.fill(slug(), "liability");
     await userEvent.fill(page.getByLabelText(copy.title), "Something else");
     await expect.element(slug()).toHaveValue("liability");
+    // Emptied, it stays empty to type into, and the next change to the title fills it again.
+    await userEvent.clear(slug());
+    await expect.element(slug()).toHaveValue("");
+    await userEvent.fill(page.getByLabelText(copy.title), "Stop the race");
+    await expect.element(slug()).toHaveValue("stop-race");
     await unmount();
     await renderForm(exampleNewCampaign);
     await expect.element(slug()).not.toBeInTheDocument();

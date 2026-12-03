@@ -9,9 +9,9 @@ import { Field, Hint } from "@/components/ui/Field";
 import type { Ask } from "@/lib/asks/records.server";
 import type { FormResult } from "@/lib/form-result";
 import type { EditableCampaign } from "@/lib/campaigns/made-campaigns.server";
-import { suggestedSlug } from "@/lib/slugs";
 import { DeleteTwice } from "../ui/DeleteTwice";
 import Identified from "../ui/Identified";
+import { useSuggestedSlug } from "../ui/useSuggestedSlug";
 import StaffLink from "../ui/StaffLink";
 import Grid, { Card } from "../ui/Grid";
 import { RefusedTextInput, Refusal, ResultForm } from "../ui/ResultForm";
@@ -51,8 +51,7 @@ export default function CampaignForm({
   // Save, pending while it saves: it's outside the form, so SubmitButton can't tell.
   const [saving, setSaving] = useOptimistic(false);
   const [title, setTitle] = useState(campaign?.title ?? "");
-  // What staff typed as the slug, or null while they've typed none and the title suggests it.
-  const [slug, setSlug] = useState<string | null>(null);
+  const slug = useSuggestedSlug(title);
   const formPath = campaign ? `/staff/campaigns/${campaign.slug}/edit` : "/staff/campaigns/new";
   return (
     <Grid>
@@ -72,7 +71,10 @@ export default function CampaignForm({
               <RefusedTextInput
                 name="title"
                 value={title}
-                onChange={(event) => setTitle(event.target.value)}
+                onChange={(event) => {
+                  setTitle(event.target.value);
+                  slug.renamed();
+                }}
                 placeholder={copy.titleExample}
                 wrong={["no-title"]}
               />
@@ -83,8 +85,8 @@ export default function CampaignForm({
               <Field label={copy.slug}>
                 <RefusedTextInput
                   name="slug"
-                  value={slug ?? suggestedSlug(title)}
-                  onChange={(event) => setSlug(event.target.value)}
+                  value={slug.slug}
+                  onChange={(event) => slug.type(event.target.value)}
                   wrong={["bad-slug", "slug-taken"]}
                 />
               </Field>

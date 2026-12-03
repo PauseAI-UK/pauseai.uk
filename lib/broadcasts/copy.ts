@@ -655,7 +655,7 @@ export const broadcastsCopy = {
       title: (title: string) => `Check "${title}" replies`,
       detail: (channel: "email" | "text") =>
         channel === "text"
-          ? "⁂ Answer them promptly, and record anyone asking to stop as an opt-out. WhatsApp only lets us reply to a text within 24 hours of it."
+          ? "Answer them promptly, and record anyone asking to stop as an opt-out. WhatsApp only lets us reply to a text within 24 hours."
           : "Answer them promptly, and record anyone asking to stop as an opt-out.",
       action: "See replies",
     },

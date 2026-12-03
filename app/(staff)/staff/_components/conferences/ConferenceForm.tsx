@@ -9,11 +9,11 @@ import { Muted } from "@/components/ui/Text";
 import { nightDate, nightsToOffer } from "@/lib/conferences/conferences";
 import type { EditableConference, EventChoice } from "@/lib/conferences/records.server";
 import type { FormResult } from "@/lib/form-result";
-import { suggestedSlug } from "@/lib/slugs";
 import { londonStart, staffDay } from "@/lib/staff-time";
 import Empty from "../ui/Empty";
 import Grid, { Card } from "../ui/Grid";
 import Identified from "../ui/Identified";
+import { useSuggestedSlug } from "../ui/useSuggestedSlug";
 import { RefusedTextInput, Refusal, ResultForm } from "../ui/ResultForm";
 import forms from "../ui/StaffForms.module.css";
 import { conferencesCopy } from "./copy";
@@ -46,8 +46,7 @@ export default function ConferenceForm({
   save: (form: FormData) => Promise<FormResult<ConferenceSaveRefusal>>;
 }) {
   const [name, setName] = useState(conference?.name ?? "");
-  // What staff typed as the slug, or null while they've typed none and the name suggests it.
-  const [slug, setSlug] = useState<string | null>(null);
+  const slug = useSuggestedSlug(name);
   const [chosen, setChosen] = useState<readonly string[]>(conference?.events ?? []);
   const [nights, setNights] = useState<readonly string[]>(conference?.nights ?? []);
   const offered = nightsToOffer(
@@ -64,7 +63,10 @@ export default function ConferenceForm({
               <RefusedTextInput
                 name="name"
                 value={name}
-                onChange={(event) => setName(event.target.value)}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  slug.renamed();
+                }}
                 placeholder={copy.nameExample}
                 wrong={["no-name"]}
               />
@@ -75,8 +77,8 @@ export default function ConferenceForm({
               <Field label={copy.slug}>
                 <RefusedTextInput
                   name="slug"
-                  value={slug ?? suggestedSlug(name)}
-                  onChange={(event) => setSlug(event.target.value)}
+                  value={slug.slug}
+                  onChange={(event) => slug.type(event.target.value)}
                   wrong={["bad-slug", "slug-taken"]}
                 />
               </Field>
