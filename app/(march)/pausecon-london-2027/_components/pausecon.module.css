@@ -121,21 +121,6 @@
   border-radius: 50%;
   object-fit: cover;
 }
-/* A speaker's initials, for one with no photo. */
-.face {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  background: var(--accent-light);
-  color: var(--text);
-  font-family: var(--font-display), "Lato", system-ui, sans-serif;
-  font-size: 22px;
-  font-weight: 900;
-}
 .personName {
   color: var(--text);
   font-weight: 600;

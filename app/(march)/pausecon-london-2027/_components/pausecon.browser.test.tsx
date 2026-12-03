@@ -85,14 +85,14 @@ describe("PauseCon's page", () => {
     );
     const speakers = page.getByRole("list").getByRole("listitem").all();
     expect(speakers).toHaveLength(13);
-    // One with a photo has it in place of their initials.
     expect(speakers[0].element().textContent).toBe(
       "Stuart RussellProfessor of Computer Science, UC BerkeleyBrussels 2026, London 2026",
     );
     expect(speakers[0].element().querySelector("img")!.getAttribute("src")).toContain("stuart-russell.jpg");
-    expect(speakers[1].element().textContent).toBe("TGTim Gowers");
-    expect(speakers[1].element().querySelector("img")).toBeNull();
-    expect(speakers[4].element().textContent).toBe("SCShami Chakrabarti");
+    // Two have a name alone under their photo.
+    expect(speakers[1].element().textContent).toBe("Tim Gowers");
+    expect(speakers[4].element().textContent).toBe("Shami Chakrabarti");
+    expect(document.querySelectorAll("li img")).toHaveLength(13);
     await expect
       .element(page.getByRole("link", { name: "hello@pauseai.uk" }))
       .toHaveAttribute("href", "mailto:hello@pauseai.uk");

@@ -11,7 +11,7 @@ export const pauseConSignupCopy = {
   conference: "PauseCon London 2027",
   // PauseCon's own page: its title in a browser's tab and a search result, and the line under it there.
   page: {
-    title: "⁂ PauseCon London 2027",
+    title: "PauseCon London 2027",
     description:
       "⁂ Five events over four days of training, talks and a headline evening panel in London, from 27 February to 2 March 2027, ending in a mass lobby of Parliament.",
   },

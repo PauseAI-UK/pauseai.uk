@@ -5,71 +5,79 @@ import styles from "./pausecon.module.css";
 
 /**
  * Some who have spoken at a PauseCon: what they are, and which PauseCons
- * they spoke at, where the organisers have said; and their photo, where
- * pausecon.org had one, a file of public/images/pausecon-speakers/.
+ * they spoke at, where the organisers have said; and their photo, a file
+ * of public/images/pausecon-speakers/. The photos are pausecon.org's of
+ * them, a parliamentarian's official portrait from Parliament, Tim
+ * Gowers's from Wikipedia, Andrea Miotti's from ControlAI's site and John
+ * Sherman's own profile photo.
  */
-const SPEAKERS: { name: string; initials: string; role?: string; where?: string; photo?: string }[] = [
+const SPEAKERS: { name: string; photo: string; role?: string; where?: string }[] = [
   {
     name: "Stuart Russell",
-    initials: "SR",
     role: "Professor of Computer Science, UC Berkeley",
     where: "Brussels 2026, London 2026",
     photo: "stuart-russell",
   },
-  { name: "Tim Gowers", initials: "TG" },
+  { name: "Tim Gowers", photo: "tim-gowers" },
   {
     name: "Brando Benifei MEP",
-    initials: "BB",
     role: "Lead architect of the EU AI Act",
     where: "Brussels 2026, London 2026",
     photo: "brando-benifei",
   },
   {
     name: "Dame Chi Onwurah MP",
-    initials: "CO",
     role: "Chair of the Commons Science, Innovation and Technology Committee",
     where: "London 2026",
+    photo: "chi-onwurah",
   },
-  { name: "Shami Chakrabarti", initials: "SC" },
+  { name: "Shami Chakrabarti", photo: "shami-chakrabarti" },
   {
     name: "Lord Tim Clement-Jones",
-    initials: "TC",
     role: "Co-chair of the All-Party Parliamentary Group on AI",
     where: "London 2026",
+    photo: "tim-clement-jones",
   },
   {
     name: "Lord Lionel Tarassenko",
-    initials: "LT",
     role: "Crossbench peer and President of Reuben College, Oxford",
     where: "London 2026",
+    photo: "lionel-tarassenko",
   },
-  { name: "Andrea Miotti", initials: "AM", role: "Founder and CEO, ControlAI", where: "London 2026" },
+  {
+    name: "Andrea Miotti",
+    role: "Founder and CEO, ControlAI",
+    where: "London 2026",
+    photo: "andrea-miotti",
+  },
   {
     name: "Victor Negrescu",
-    initials: "VN",
     role: "Vice-President, European Parliament",
     where: "Brussels 2026",
     photo: "victor-negrescu",
   },
-  { name: "Connor Leahy", initials: "CL", role: "CEO, Conjecture", where: "London 2025", photo: "connor-leahy" },
-  { name: "John Sherman", initials: "JS", role: "President, AI Risk Network", where: "Brussels 2026, London 2026" },
+  { name: "Connor Leahy", role: "CEO, Conjecture", where: "London 2025", photo: "connor-leahy" },
+  {
+    name: "John Sherman",
+    role: "President, AI Risk Network",
+    where: "Brussels 2026, London 2026",
+    photo: "john-sherman",
+  },
   {
     name: "Robert Miles",
-    initials: "RM",
     role: "YouTuber and AI safety communicator",
     where: "London 2025",
     photo: "robert-miles",
   },
   {
     name: "David Krueger",
-    initials: "DK",
     role: "Assistant Professor, University of Montreal",
     where: "London 2025",
     photo: "david-krueger",
   },
 ];
 
-/** Past speakers, three across: each a round picture, their photo or else their initials, beside their name and what the organisers say of them. */
+/** Past speakers, three across: each a round photo beside their name and what the organisers say of them. */
 export default function PauseConSpeakers() {
   return (
     <section className={m("band")} aria-labelledby="speakers-title">
@@ -83,21 +91,15 @@ export default function PauseConSpeakers() {
           </p>
         </div>
         <ul className={styles.people}>
-          {SPEAKERS.map(({ name, initials, role, where, photo }) => (
+          {SPEAKERS.map(({ name, photo, role, where }) => (
             <li key={name} className={styles.person}>
-              {photo ? (
-                <Image
-                  className={styles.portrait}
-                  src={`/images/pausecon-speakers/${photo}.jpg`}
-                  alt=""
-                  width={72}
-                  height={72}
-                />
-              ) : (
-                <span className={styles.face} aria-hidden="true">
-                  {initials}
-                </span>
-              )}
+              <Image
+                className={styles.portrait}
+                src={`/images/pausecon-speakers/${photo}.jpg`}
+                alt=""
+                width={72}
+                height={72}
+              />
               <div>
                 <p className={styles.personName}>{name}</p>
                 {role && <p className={styles.personRole}>{role}</p>}

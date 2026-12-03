@@ -398,11 +398,8 @@ until they do:
 - The venues. The page says "London." alone.
 - The programme as a PDF. The page has no button for it.
 - Two of the past speakers, Tim Gowers and Shami Chakrabarti, have no
-  line under their names. Six speakers have the photo pausecon.org had
-  of them, and the other seven their initials: Tim Gowers, Chi Onwurah,
-  Shami Chakrabarti, Tim Clement-Jones, Lionel Tarassenko, Andrea Miotti
-  and John Sherman. The organisers have photos of earlier PauseCons to
-  add, and may have these too.
+  line under their names. The organisers have photos of earlier
+  PauseCons to add.
 - Monday's start. The page says daytime sessions start at 10am.
 - Two lines of their wording say every day waits for approval, when only
   the panel does: "Once your place is confirmed, you'll get a Luma
