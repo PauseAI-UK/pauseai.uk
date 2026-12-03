@@ -47,7 +47,7 @@ export const eventsCopy = {
     filters: {
       // When it was held: the last so many days.
       held: "Held",
-      search: "⁂ Name, place, host or email",
+      search: "Name, place, host or email",
       tag: "Tag",
       mark: "On Luma",
     },
@@ -67,7 +67,7 @@ export const eventsCopy = {
     requireApproval: "Approval required",
     // An event whose location Luma shows only to those registered, often as it's someone's home. Beside its name,
     // as for one that needs approval.
-    locationGuestsOnly: "⁂ Location for guests only",
+    locationGuestsOnly: "Guests-only location",
     // No owner: in red, with a warning, on one coming up, as someone must take it; the edit form's select's first choice.
     noOwner: "No owner",
     // An event's Google Doc: the link to it, in its column after the owner; with none, in red, with a warning,
