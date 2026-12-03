@@ -1,0 +1,326 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { http, HttpResponse } from "msw";
+import { emailProblems } from "@/lib/email/copy";
+import { phoneNumber } from "@/lib/phone";
+import { query } from "@/lib/server/db.server";
+import { inRun } from "@/lib/server/run-store.server";
+import { linkSupporters } from "@/lib/supporters/records.server";
+import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { server } from "@/tests/fixtures/msw";
+import { notifications } from "@/tests/notifications";
+import { createConference } from "./records.server";
+import { conferenceEmailsCopy, conferenceProblems } from "./sent-copy";
+import { conferenceForSignup, listSignups, signUp, signupsOf } from "./signups.server";
+import type { NewSignup, SignupConference } from "./signups";
+
+const ADD = "https://public-api.luma.com/v1/events/guests/add";
+const FORM = "pausecon-london-2027";
+
+/** One of our events on Luma, starting at `startAt`: `more` are any other columns. */
+async function event(id: string, startAt: string, more: { approval?: boolean; removed?: boolean } = {}) {
+  await query(
+    `INSERT INTO luma_events (id, name, url, start_at, access, require_approval, removed_at)
+     VALUES ($1, 'The ' || $1, 'page-' || $1, $2, 'manage', $3, CASE WHEN $4 THEN now() END)`,
+    [id, startAt, more.approval ?? false, more.removed ?? false],
+  );
+}
+
+/** A conference of three days, the panel's places needing approval, and an event since taken off Luma. */
+async function pausecon(): Promise<SignupConference> {
+  await event("evt-saturday", "2027-02-27T10:00:00Z");
+  await event("evt-panel", "2027-02-28T18:30:00Z", { approval: true });
+  await event("evt-lobby", "2027-03-02T11:00:00Z");
+  await event("evt-cancelled", "2027-03-03T11:00:00Z", { removed: true });
+  await createConference(
+    "pausecon",
+    {
+      name: "PauseCon",
+      nights: ["2027-02-26", "2027-02-27"],
+      events: ["evt-lobby", "evt-saturday", "evt-panel", "evt-cancelled"],
+    },
+    "jo@pauseai.uk",
+  );
+  return (await conferenceForSignup("pausecon"))!;
+}
+
+const jane = (more: Partial<NewSignup> = {}): NewSignup => ({
+  name: "Jane Smith",
+  email: "jane.smith@example.com",
+  phone: phoneNumber("07700 900123"),
+  postcode: "SW1A 1AA",
+  addressLine: "1 High Street",
+  consent: true,
+  utmSource: "nl",
+  events: ["evt-saturday", "evt-panel"],
+  bed: true,
+  answers: [{ question: "Are you 18 or over?", answer: "Yes" }],
+  ...more,
+});
+
+/** Each call to add a guest, as Luma got it: the event, and who. */
+function lumaAdds(fails: string[] = []) {
+  const added: { event: string; email: string }[] = [];
+  server.use(
+    http.post(ADD, async ({ request }) => {
+      const body = (await request.json()) as { event_id: string; guests: { email: string }[] };
+      added.push({ event: body.event_id, email: body.guests[0].email });
+      return fails.includes(body.event_id) ? new HttpResponse("Down", { status: 500 }) : HttpResponse.json({});
+    }),
+  );
+  return added;
+}
+
+/** The sign-ups kept, each with its entry and what Luma said for each event. */
+const kept = () =>
+  query(
+    `SELECT f.form, f.name, f.email, f.phone, f.address, f.postcode, f.contact_consent AS consent, f.utm_source AS "utmSource",
+       s.bed, s.answers,
+       (SELECT json_object_agg(l.event_id, l.status) FROM form_entry_luma l WHERE l.entry_id = f.id) AS luma
+     FROM conference_signups s JOIN form_entries f ON f.id = s.entry_id ORDER BY s.id`,
+  );
+
+beforeEach(() => {
+  vi.stubEnv("LUMA_API_KEY", "key");
+  vi.stubEnv("FIXTURE_NOW", "2027-01-04T19:02:00.000Z");
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describeWithDatabase("signing up for a conference", () => {
+  useTestDatabase();
+
+  it("gives a conference's events still on Luma, soonest first, and nothing for no conference", async () => {
+    const conference = await pausecon();
+    expect(conference).toEqual({
+      id: expect.any(Number),
+      slug: "pausecon",
+      name: "PauseCon",
+      events: [
+        {
+          id: "evt-saturday",
+          name: "The evt-saturday",
+          url: "https://luma.com/page-evt-saturday",
+          startAt: new Date("2027-02-27T10:00:00Z"),
+          requireApproval: false,
+        },
+        expect.objectContaining({ id: "evt-panel", requireApproval: true }),
+        expect.objectContaining({ id: "evt-lobby" }),
+      ],
+    });
+    expect(await conferenceForSignup("no-such")).toBeUndefined();
+  });
+
+  it("registers them on Luma for the events they ticked, keeps the sign-up, and emails that their request has come", async () => {
+    const sent = await notifications();
+    const added = lumaAdds();
+    const conference = await pausecon();
+    // An event that isn't the conference's is left out.
+    const result = await signUp(conference, FORM, jane({ events: ["evt-panel", "evt-saturday", "evt-elsewhere"] }));
+    expect(result).toEqual({
+      ok: true,
+      days: [
+        { event: "evt-saturday", status: "registered" },
+        { event: "evt-panel", status: "pending" },
+      ],
+      waiting: true,
+    });
+    expect(added.sort((a, b) => a.event.localeCompare(b.event))).toEqual([
+      { event: "evt-panel", email: "jane.smith@example.com" },
+      { event: "evt-saturday", email: "jane.smith@example.com" },
+    ]);
+    expect(await kept()).toEqual([
+      {
+        form: FORM,
+        name: "Jane Smith",
+        email: "jane.smith@example.com",
+        phone: "+447700900123",
+        address: "1 High Street",
+        postcode: "SW1A 1AA",
+        consent: true,
+        utmSource: "nl",
+        bed: "waiting",
+        answers: [{ form: "signup", at: "2027-01-04T19:02:00.000Z", question: "Are you 18 or over?", answer: "Yes" }],
+        luma: { "evt-saturday": "added", "evt-panel": "added" },
+      },
+    ]);
+    expect(sent).toEqual([
+      expect.objectContaining({
+        To: "jane.smith@example.com",
+        Subject: conferenceEmailsCopy.requestReceived.subject("PauseCon"),
+        TextBody: conferenceEmailsCopy.requestReceived.body({
+          name: "Jane Smith",
+          conference: "PauseCon",
+          asked: { bed: true, events: ["The evt-panel"] },
+        }),
+      }),
+    ]);
+    expect(sent[0].TextBody).toContain("a bed and a place at The evt-panel");
+    expect(await query("SELECT purpose, address FROM email_sends")).toEqual([
+      { purpose: "conference-notice", address: "jane.smith@example.com" },
+    ]);
+  });
+
+  it("sends no email to someone who asked for nothing staff decide", async () => {
+    const sent = await notifications();
+    lumaAdds();
+    const conference = await pausecon();
+    const result = await signUp(conference, FORM, jane({ events: ["evt-lobby"], bed: false, answers: [] }));
+    expect(result).toEqual({ ok: true, days: [{ event: "evt-lobby", status: "registered" }], waiting: false });
+    expect(sent).toEqual([]);
+    expect(await kept()).toEqual([expect.objectContaining({ bed: null, answers: [], luma: { "evt-lobby": "added" } })]);
+  });
+
+  it("says a place alone in the email to someone who asked for no bed", async () => {
+    const sent = await notifications();
+    lumaAdds();
+    await signUp(await pausecon(), FORM, jane({ bed: false }));
+    expect(sent[0].TextBody).toContain("You asked for a place at The evt-panel.");
+  });
+
+  it("keeps the sign-up when Luma doesn't take a day, and says which", async () => {
+    const sent = await notifications();
+    lumaAdds(["evt-panel"]);
+    const conference = await pausecon();
+    const result = await signUp(conference, FORM, jane({ bed: false }));
+    // The panel never reached Luma, so there's no request to say has come.
+    expect(result).toEqual({
+      ok: true,
+      days: [
+        { event: "evt-saturday", status: "registered" },
+        { event: "evt-panel", status: "not-registered" },
+      ],
+      waiting: false,
+    });
+    expect(sent).toEqual([]);
+    expect(await kept()).toEqual([
+      expect.objectContaining({ luma: { "evt-saturday": "added", "evt-panel": "failed" } }),
+    ]);
+  });
+
+  it("keeps the sign-up and reports it when Luma's key isn't set", async () => {
+    vi.stubEnv("LUMA_API_KEY", "");
+    const conference = await pausecon();
+    await inRun(async (run) => {
+      const result = await signUp(conference, FORM, jane({ events: ["evt-saturday"], bed: false }));
+      expect(result).toEqual({ ok: true, days: [{ event: "evt-saturday", status: "not-registered" }], waiting: false });
+      expect(run.problems.map((p) => p.what)).toEqual([conferenceProblems.lumaNotConfigured().what]);
+    });
+    expect(await kept()).toEqual([expect.objectContaining({ luma: { "evt-saturday": "not-configured" } })]);
+  });
+
+  it("refuses someone who has signed up already, by their email, without asking Luma again", async () => {
+    await notifications();
+    const conference = await pausecon();
+    const added = lumaAdds();
+    expect(await signUp(conference, FORM, jane())).toMatchObject({ ok: true });
+    const again = jane({ email: " Jane.Smith@Example.com", events: ["evt-lobby"] });
+    expect(await signUp(conference, FORM, again)).toEqual({ ok: false, reason: "already" });
+    expect(added).toHaveLength(2);
+    expect(await kept()).toHaveLength(1);
+  });
+
+  it("keeps one sign-up of two sent at the same moment", async () => {
+    await notifications();
+    const conference = await pausecon();
+    lumaAdds();
+    const results = await Promise.all([signUp(conference, FORM, jane()), signUp(conference, FORM, jane())]);
+    expect(results.map((result) => result.ok).sort()).toEqual([false, true]);
+    expect(await kept()).toHaveLength(1);
+  });
+
+  it("reports an email that fails, rather than failing the sign-up", async () => {
+    lumaAdds();
+    const conference = await pausecon();
+    server.use(http.post("https://api.postmarkapp.com/email", () => HttpResponse.error()));
+    await inRun(async (run) => {
+      expect(await signUp(conference, FORM, jane())).toMatchObject({ ok: true, waiting: true });
+      expect(run.problems.map((p) => p.what)).toContain(
+        emailProblems.sendFailed({ purpose: "conference-notice" }).what,
+      );
+    });
+    expect(await kept()).toHaveLength(1);
+  });
+
+  it("lists a conference's sign-ups, newest first, each with where they stand for its events", async () => {
+    await notifications();
+    lumaAdds(["evt-lobby"]);
+    const conference = await pausecon();
+    await signUp(conference, FORM, jane({ events: ["evt-saturday", "evt-panel", "evt-lobby"] }));
+    await query("UPDATE form_entries SET created_at = now() - interval '1 day'");
+    await signUp(
+      conference,
+      FORM,
+      jane({ name: "Ali Khan", email: "ali@example.com", phone: null, events: ["evt-lobby"], bed: false }),
+    );
+    // The import has copied Jane's Saturday, and her panel place, approved since. She has registered for the
+    // lobby on Luma herself, at another address of hers, where she's declined, and at her own, where she's going.
+    await query(
+      `INSERT INTO luma_people (user_id, email) VALUES ('usr-jane', 'jane.smith@example.com'), ('usr-jane-2', 'j.smith@example.com')`,
+    );
+    await query(
+      `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at, removed_at) VALUES
+         ('gst-1', 'evt-saturday', 'usr-jane', 'approved', now(), NULL),
+         ('gst-2', 'evt-panel', 'usr-jane', 'approved', now(), NULL),
+         ('gst-3', 'evt-lobby', 'usr-jane', 'approved', now(), NULL),
+         ('gst-4', 'evt-lobby', 'usr-jane-2', 'declined', now(), NULL),
+         ('gst-5', 'evt-cancelled', 'usr-jane', 'approved', now(), now())`,
+    );
+    await linkSupporters();
+    await query(
+      `UPDATE supporter_links SET supporter_id = (SELECT supporter_id FROM supporter_links WHERE luma_user_id = 'usr-jane')
+       WHERE luma_user_id = 'usr-jane-2'`,
+    );
+    await query(
+      "UPDATE conference_signups SET bed = 'approved', bed_decided_by = 'jo@pauseai.uk', bed_decided_at = now(), nights = '{2027-02-27,2027-02-26}' WHERE bed = 'waiting'",
+    );
+
+    const [ali, janes] = await listSignups(conference.id);
+    expect(ali).toEqual({
+      id: expect.any(Number),
+      supporter: expect.any(Number),
+      name: "Ali Khan",
+      at: expect.any(Date),
+      events: { "evt-lobby": { from: "form", status: "not-registered" } },
+      bed: null,
+      nights: null,
+    });
+    expect(janes).toMatchObject({
+      name: "Jane Smith",
+      events: {
+        "evt-saturday": { from: "luma", status: "approved" },
+        "evt-panel": { from: "luma", status: "approved" },
+        "evt-lobby": { from: "luma", status: "approved" },
+      },
+      bed: "approved",
+      nights: ["2027-02-26", "2027-02-27"],
+    });
+    expect(Object.keys(janes.events)).toHaveLength(3);
+
+    expect(await signupsOf(janes.supporter)).toEqual([
+      {
+        conference: { slug: "pausecon", name: "PauseCon" },
+        at: expect.any(Date),
+        bed: "approved",
+        nights: ["2027-02-26", "2027-02-27"],
+        hotelConfirmedAt: null,
+      },
+    ]);
+    expect(await signupsOf(0)).toEqual([]);
+  });
+
+  it("says where a new sign-up stands from what the form asked, before the import has its registrations", async () => {
+    await notifications();
+    lumaAdds();
+    const conference = await pausecon();
+    await signUp(conference, FORM, jane());
+    const [signup] = await listSignups(conference.id);
+    expect(signup.events).toEqual({
+      "evt-saturday": { from: "form", status: "registered" },
+      "evt-panel": { from: "form", status: "pending" },
+    });
+  });
+});

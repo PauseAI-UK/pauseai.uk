@@ -1,0 +1,214 @@
+import "server-only";
+import { emailSettingsCopy } from "@/lib/content/email-settings";
+import { send } from "@/lib/email/sending.server";
+import { now } from "@/lib/now";
+import { query, transaction, type Queryable } from "@/lib/server/db.server";
+import { addLumaGuest } from "@/lib/server/outside-services/luma-guests.server";
+import { notifyDomain } from "@/lib/server/outside-services/postmark.server";
+import { problem } from "@/lib/server/problems.server";
+import { sendBulkNotice } from "@/lib/supporters/email-settings.server";
+import { addFormEntry } from "@/lib/supporters/form-entries.server";
+import type { FormName } from "@/lib/supporters/forms";
+import { conferenceEmailsCopy, conferenceProblems } from "./sent-copy";
+import {
+  dayStatus,
+  type ConferenceSignup,
+  type KeptAnswer,
+  type NewSignup,
+  type SignupConference,
+  type SignupDay,
+  type SignupEvent,
+  type SignupEventStatus,
+  type SignupResult,
+  type SupporterSignup,
+} from "./signups";
+
+// Sign-ups to a conference (conference_signups): keeping one, which every
+// conference's own form calls, and reading them for the staff pages. Who
+// signed up is the sign-up's form entry. The days they're coming are what
+// Luma holds (luma_guests), and, until the import has copied a new
+// registration, what the form asked of Luma (form_entry_luma).
+
+/** The conference with `slug`, as its sign-up form needs it; undefined for none. */
+export async function conferenceForSignup(slug: string): Promise<SignupConference | undefined> {
+  const [row] = await query<
+    Omit<SignupConference, "events"> & { events: (Omit<SignupEvent, "startAt"> & { startAt: string })[] }
+  >(
+    `SELECT c.id::int AS id, c.slug, c.name,
+       (SELECT coalesce(json_agg(json_build_object('id', e.id, 'name', e.name, 'url', 'https://luma.com/' || e.url,
+           'startAt', e.start_at, 'requireApproval', e.require_approval) ORDER BY e.start_at, e.id), '[]')
+         FROM conference_events ce JOIN luma_events e ON e.id = ce.luma_event_id
+         WHERE ce.conference_id = c.id AND e.removed_at IS NULL) AS events
+     FROM conferences c WHERE c.slug = $1`,
+    [slug],
+  );
+  return row && { ...row, events: row.events.map((event) => ({ ...event, startAt: new Date(event.startAt) })) };
+}
+
+/** Whether someone with `email` has signed up for conference `id`. */
+async function signedUp(id: number, email: string, db?: Queryable): Promise<boolean> {
+  const rows = await query(
+    `SELECT 1 FROM conference_signups s JOIN form_entries f ON f.id = s.entry_id
+     WHERE s.conference_id = $1 AND lower(trim(f.email)) = lower(trim($2)) LIMIT 1`,
+    [id, email],
+    db,
+  );
+  return rows.length > 0;
+}
+
+/**
+ * Signs someone up for `conference`, from its form `form`:
+ *
+ * 1. registers them on Luma for each of its events they ticked, at once.
+ *    Luma emails them its confirmation for each, or, for an event that
+ *    needs approval, that their request is waiting;
+ * 2. keeps the sign-up, whatever Luma said, with what it said for each
+ *    event;
+ * 3. emails them that we have their request, if they asked for a bed or
+ *    Luma holds a place of theirs for approval;
+ * 4. emails them a way to lift "No bulk emails", if it stops what the box
+ *    they ticked asked for (sendBulkNotice).
+ *
+ * Someone who has signed up for it already, by their email, is refused
+ * before Luma is asked. Two sends of one form at the same moment are told
+ * apart as the sign-up is kept, so only one is.
+ */
+export async function signUp(
+  conference: SignupConference,
+  form: FormName,
+  signup: NewSignup,
+  request?: Request,
+): Promise<SignupResult> {
+  if (await signedUp(conference.id, signup.email)) return { ok: false, reason: "already" };
+
+  const events = conference.events.filter((event) => signup.events.includes(event.id));
+  const answers = await Promise.all(
+    events.map((event) =>
+      addLumaGuest(event.id, {
+        name: signup.name,
+        email: signup.email,
+        postcode: signup.postcode,
+        addressLine: signup.addressLine,
+      }),
+    ),
+  );
+  const luma = events.map((event, i) => ({ eventId: event.id, status: answers[i].status }));
+  if (luma.some((event) => event.status === "not-configured")) problem(conferenceProblems.lumaNotConfigured());
+
+  const at = now().toISOString();
+  const kept: KeptAnswer[] = signup.answers.map((answer) => ({ form: "signup", at, ...answer }));
+  const entry = await transaction(async (db) => {
+    // Held until the transaction ends, so a second send of the same form waits here, then finds the first.
+    await query("SELECT pg_advisory_xact_lock($1, hashtext(lower(trim($2))))", [conference.id, signup.email], db);
+    if (await signedUp(conference.id, signup.email, db)) return undefined;
+    const id = await addFormEntry(
+      form,
+      {
+        name: signup.name,
+        email: signup.email,
+        phone: signup.phone,
+        address: signup.addressLine,
+        city: null,
+        postcode: signup.postcode,
+        consent: signup.consent,
+        utmSource: signup.utmSource,
+      },
+      luma,
+      db,
+    );
+    await query(
+      "INSERT INTO conference_signups (conference_id, entry_id, answers, bed) VALUES ($1, $2, $3::jsonb, $4)",
+      [conference.id, id, JSON.stringify(kept), signup.bed ? "waiting" : null],
+      db,
+    );
+    return id;
+  });
+  if (entry === undefined) return { ok: false, reason: "already" };
+
+  const days: SignupDay[] = events.map((event, i) => ({
+    event: event.id,
+    status: dayStatus(answers[i].status === "added", event.requireApproval),
+  }));
+  const pending = events.filter((_, i) => days[i].status === "pending").map((event) => event.name);
+  const waiting = signup.bed || pending.length > 0;
+  if (waiting) {
+    // An email that doesn't go is reported where it's sent, and the sign-up stands.
+    await send(
+      {
+        From: `${emailSettingsCopy.fromName} <hello@${notifyDomain()}>`,
+        To: signup.email,
+        Subject: conferenceEmailsCopy.requestReceived.subject(conference.name),
+        TextBody: conferenceEmailsCopy.requestReceived.body({
+          name: signup.name,
+          conference: conference.name,
+          asked: { bed: signup.bed, events: pending },
+        }),
+      },
+      "conference-notice",
+    );
+  }
+  await sendBulkNotice(entry, emailSettingsCopy.bulkNotice.where[form], request);
+  return { ok: true, days, waiting };
+}
+
+/** A sign-up as the query gives it: `luma` is where Luma has them for each event, `asked` what the form asked of Luma. */
+type SignupRow = Omit<ConferenceSignup, "events"> & {
+  luma: { event: string; status: string }[];
+  asked: { event: string; added: boolean; requireApproval: boolean }[];
+};
+
+/**
+ * Where a sign-up stands for each event: as Luma has them, for an event the
+ * import has them a guest of, else as the form asked and Luma answered.
+ */
+function eventStatuses(row: Pick<SignupRow, "luma" | "asked">): Record<string, SignupEventStatus> {
+  const statuses: Record<string, SignupEventStatus> = {};
+  for (const { event, added, requireApproval } of row.asked)
+    statuses[event] = { from: "form", status: dayStatus(added, requireApproval) };
+  for (const { event, status } of row.luma) statuses[event] = { from: "luma", status };
+  return statuses;
+}
+
+/**
+ * Conference `id`'s sign-ups, newest first. Each one's registrations on
+ * Luma are those of its supporter's Luma users, so someone who registered
+ * on Luma themselves is found too. Of two of theirs for one event, such as
+ * a supporter with two addresses, one that's going is the one said.
+ */
+export async function listSignups(id: number): Promise<ConferenceSignup[]> {
+  const rows = await query<SignupRow>(
+    `SELECT s.id::int AS id, k.supporter_id::int AS supporter, f.name, f.created_at AS at, s.bed,
+       (SELECT array_agg(night::text ORDER BY night) FROM unnest(s.nights) AS night) AS nights,
+       (SELECT coalesce(json_agg(json_build_object('event', g.event_id, 'status', g.approval_status)
+            ORDER BY g.approval_status = 'approved', g.id), '[]')
+          FROM supporter_links u JOIN luma_guests g ON g.user_id = u.luma_user_id
+          JOIN conference_events ce ON ce.luma_event_id = g.event_id AND ce.conference_id = s.conference_id
+         WHERE u.supporter_id = k.supporter_id AND g.removed_at IS NULL) AS luma,
+       (SELECT coalesce(json_agg(json_build_object('event', l.event_id, 'added', l.status = 'added',
+            'requireApproval', e.require_approval)), '[]')
+          FROM form_entry_luma l JOIN luma_events e ON e.id = l.event_id WHERE l.entry_id = f.id) AS asked
+     FROM conference_signups s
+     JOIN form_entries f ON f.id = s.entry_id
+     JOIN supporter_links k ON k.form_entry_id = f.id
+     WHERE s.conference_id = $1
+     ORDER BY f.created_at DESC, s.id DESC`,
+    [id],
+  );
+  return rows.map(({ luma, asked, ...row }) => ({ ...row, events: eventStatuses({ luma, asked }) }));
+}
+
+/** Supporter `id`'s sign-ups to conferences, newest first. */
+export async function signupsOf(id: number): Promise<SupporterSignup[]> {
+  return query<SupporterSignup>(
+    `SELECT json_build_object('slug', c.slug, 'name', c.name) AS conference, f.created_at AS at, s.bed,
+       (SELECT array_agg(night::text ORDER BY night) FROM unnest(s.nights) AS night) AS nights,
+       s.hotel_confirmed_at AS "hotelConfirmedAt"
+     FROM supporter_links k
+     JOIN conference_signups s ON s.entry_id = k.form_entry_id
+     JOIN form_entries f ON f.id = s.entry_id
+     JOIN conferences c ON c.id = s.conference_id
+     WHERE k.supporter_id = $1
+     ORDER BY f.created_at DESC, s.id DESC`,
+    [id],
+  );
+}

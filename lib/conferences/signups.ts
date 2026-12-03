@@ -1,0 +1,90 @@
+import type { Refused } from "@/lib/form-result";
+import type { PhoneNumber } from "@/lib/phone";
+import type { BedState } from "./conferences";
+
+// Signing up for a conference: what a conference's own form hands the
+// shared code that keeps a sign-up (./signups.server.ts), what it answers,
+// and a sign-up as the staff pages show it. No database.
+
+/** One of a conference's events, as its sign-up form needs it: `url` is its page on luma.com. */
+export type SignupEvent = { id: string; name: string; url: string; startAt: Date; requireApproval: boolean };
+
+/** A conference as its sign-up form needs it, with its events still on our calendar, soonest first. */
+export type SignupConference = { id: number; slug: string; name: string; events: SignupEvent[] };
+
+/** An answer to a question the site only shows, beside the question as the person saw it. */
+export type SignupAnswer = { question: string; answer: string };
+
+/** An answer as kept: with the form it was on, and when that form was sent. */
+export type KeptAnswer = SignupAnswer & { form: "signup" | "accommodation"; at: string };
+
+/** What a conference's form gives to sign someone up. */
+export type NewSignup = {
+  name: string;
+  email: string;
+  phone: PhoneNumber | null;
+  postcode: string | null;
+  /** The first line of their address, for an event that asks it. */
+  addressLine: string | null;
+  /** The box to hear from us. */
+  consent: boolean;
+  utmSource: string | null;
+  /** The events they ticked, by Luma's IDs: any that aren't the conference's are left out. */
+  events: string[];
+  /** Whether they asked for a bed. */
+  bed: boolean;
+  answers: SignupAnswer[];
+};
+
+/**
+ * What became of an event they ticked: registered on Luma, or waiting for
+ * a host's approval there, or not registered, as Luma didn't take them.
+ */
+export type SignupDayStatus = "registered" | "pending" | "not-registered";
+
+/** One event they ticked, with what became of it. */
+export type SignupDay = { event: string; status: SignupDayStatus };
+
+/**
+ * What signing up came to: each event they ticked, soonest first, and
+ * whether they asked for something staff decide, a bed or a place that
+ * needs approval. Refused for someone who has signed up for the conference
+ * already, by their email.
+ */
+export type SignupResult = { ok: true; days: SignupDay[]; waiting: boolean } | Refused<"already">;
+
+/**
+ * Where a guest stands for one of a conference's events: as Luma has them
+ * (approved, pending_approval, waitlist, declined), or, before the import
+ * has copied a new sign-up's registration, what the form asked of Luma and
+ * whether Luma took them.
+ */
+export type SignupEventStatus = { from: "luma"; status: string } | { from: "form"; status: SignupDayStatus };
+
+/** A sign-up on its conference's staff page. */
+export type ConferenceSignup = {
+  id: number;
+  /** Their supporter's ID, for the link to their page. */
+  supporter: number;
+  name: string;
+  at: Date;
+  /** Where they stand for each of the conference's events they ticked or are registered for, by the event's ID. */
+  events: Record<string, SignupEventStatus>;
+  bed: BedState | null;
+  /** The nights they chose, yyyy-mm-dd, in order; null until they send them. */
+  nights: string[] | null;
+};
+
+/** A supporter's sign-up to a conference, on their page. */
+export type SupporterSignup = {
+  conference: { slug: string; name: string };
+  at: Date;
+  bed: BedState | null;
+  nights: string[] | null;
+  hotelConfirmedAt: Date | null;
+};
+
+/** What became of an event the form asked Luma to add them to: `added` is Luma's taking them. */
+export function dayStatus(added: boolean, requireApproval: boolean): SignupDayStatus {
+  return !added ? "not-registered" : requireApproval ? "pending" : "registered";
+}

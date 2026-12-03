@@ -80,7 +80,7 @@ together, and which feature depends on which can be seen and held.
 | `mailings`    | Mailings to politicians: drafts, the letter and its merge fields, who they're for, schedule, sending                                                                              |
 | `campaigns`   | The Email your MP campaigns on the staff site: their list and pages, each campaign's letter and its versions, and the campaigns staff make                                        |
 | `events`      | Our events: the list, tags, owners, the Luma import and webhooks, the march's and PauseFest's events                                                                              |
-| `conferences` | Conferences: named groups of our events that people sign up for together, their list, pages and form                                                                              |
+| `conferences` | Conferences: named groups of our events that people sign up for together, their list, pages and form, and the sign-ups each conference's public form keeps                        |
 | `erasure`     | Erasing a supporter from every table that holds them                                                                                                                              |
 | `dashboard`   | The staff home: the tiles, each loading its own numbers                                                                                                                           |
 | `broadcasts`  | Broadcasts to supporters, by email and WhatsApp: the writer, who they're for, sending, replies and our answers                                                                    |
@@ -105,7 +105,7 @@ uses only rows below it:
 jobs          every feature whose work a job does
 oversight     asks, supporters, politicians, letters, broadcasts
 broadcasts    asks, supporters, politicians, letters, mailings, campaigns
-conferences   events
+conferences   events, supporters
 events        supporters
 erasure       supporters, letters
 dashboard     asks, supporters, letters
