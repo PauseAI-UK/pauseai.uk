@@ -99,6 +99,7 @@ const LISTED: Record<string, readonly string[]> = {
   "letter_events.status": RECORDED_LETTER_EVENTS,
   "letters_from_pauseai.skip_reason": every<SkipReason>()(["blocked", "left-office", "no-email"]),
   "luma_events.access": every<CalendarEvent["access"]>()(["manage", "view"]),
+  "luma_events.location_visibility": every<CalendarEvent["locationVisibility"]>()(["public", "guests-only"]),
   "luma_events.visibility": every<CalendarEvent["visibility"]>()(["public", "members-only", "private"]),
   "luma_guests.approval_status": GUEST_STATUSES,
   "luma_import_state.list": every<ImportList>()(["events", "contacts"]),

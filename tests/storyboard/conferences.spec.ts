@@ -82,9 +82,9 @@ test("Staff set up a conference", async ({ page, flowDatabase }) => {
   await press(page.getByRole("button", { name: form.save }));
   await expect(page).toHaveURL(`${BASE}/staff/conferences/pausecon-london-2027`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("PauseCon London 2027");
-  await expect(eventRow(page, PAUSECON.saturday).getByRole("cell").nth(3)).toHaveText("3");
-  await expect(eventRow(page, PAUSECON.panel).getByRole("cell").nth(3)).toHaveText("1");
-  await expect(eventRow(page, PAUSECON.panel).getByRole("cell").nth(4)).toHaveText("2");
+  await expect(eventRow(page, PAUSECON.saturday).getByRole("cell").nth(4)).toHaveText("3");
+  await expect(eventRow(page, PAUSECON.panel).getByRole("cell").nth(4)).toHaveText("1");
+  await expect(eventRow(page, PAUSECON.panel).getByRole("cell").nth(5)).toHaveText("2");
   await expect(eventRow(page, PAUSECON.panel)).toContainText(eventsCopy.events.requireApproval);
   await expect(eventRow(page, PAUSECON.lobby).getByRole("link", { name: PAUSECON.lobby.name })).toHaveAttribute(
     "href",
