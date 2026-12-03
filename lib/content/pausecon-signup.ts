@@ -31,7 +31,6 @@ export const pauseConSignupCopy = {
   events: {
     title: "Events",
     days: "Which days would you like to come to?",
-    daysHint: "Tick all that apply.",
     // Each day's tick box, by the day (PAUSECON_DAYS): when it is, its start and finish as its Luma event has
     // them, and what happens.
     day: {

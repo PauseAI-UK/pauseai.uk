@@ -128,7 +128,6 @@ export default function SignUpForm({
 
       <FieldGroup>
         <FieldSet label={copy.events.days}>
-          <Hint>{copy.events.daysHint}</Hint>
           <div className={styles.ticks}>
             {PAUSECON_DAYS.map((day) => (
               <Checkbox
