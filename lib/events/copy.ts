@@ -48,7 +48,7 @@ export const eventsCopy = {
       search: "Name, host or email",
       tag: "Tag",
       place: "Place",
-      mark: "⁂ On Luma",
+      mark: "On Luma",
     },
     // Where an event online is, in the Place column and filter.
     online: "Online",

@@ -29,11 +29,11 @@ export const NO_OWNER = "none";
 export const ONLINE = "online";
 
 /**
- * The marks the On Luma filter finds, as they're beside an event's name
- * (EventMarks): taken off Luma, seen only by members or by invitation, and
- * its guests needing approval.
+ * The marks the On Luma filter finds, in its order: seen only by
+ * invitation or by members, its guests needing approval, and, last, taken
+ * off Luma, as they're beside an event's name (EventMarks).
  */
-export const EVENT_MARKS = ["removed", "members-only", "private", "approval"] as const;
+export const EVENT_MARKS = ["private", "members-only", "approval", "removed"] as const;
 export type EventMark = (typeof EVENT_MARKS)[number];
 
 /** The filters of the events list that repeat, which can leave out as well as find. */
