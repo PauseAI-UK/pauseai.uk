@@ -11,8 +11,7 @@ import styles from "./Pills.module.css";
  * filter bar's chips look, without their menus: those that find in the
  * accent; those that leave out (`not`) white, their edge dashed, a circle
  * struck through before their words. One too long for its pill is cut with
- * "…", its whole words its tooltip; clicked, it shows them whole, and
- * clicked again, it's cut again.
+ * "…"; clicked, it shows its words whole, and clicked again, it's cut again.
  */
 export default function Pills({ pills, label }: { pills: FilterPill[]; label: string }) {
   return (
