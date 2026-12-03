@@ -22,6 +22,7 @@ const SPEAKERS: { name: string; photo: string; role?: string; where?: string }[]
     name: "Tim Gowers",
     photo: "tim-gowers",
     role: "⁂ Professor of Combinatorics, Collège de France, and Fields Medallist",
+    where: "PauseFest 2026",
   },
   {
     name: "Brando Benifei MEP",

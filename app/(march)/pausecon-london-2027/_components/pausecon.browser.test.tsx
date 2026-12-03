@@ -98,9 +98,9 @@ describe("PauseCon's page", () => {
       "Stuart RussellProfessor of Computer Science, UC BerkeleyBrussels 2026, London 2026",
     );
     expect(speakers[0].element().querySelector("img")!.getAttribute("src")).toContain("stuart-russell.jpg");
-    // Two have what they are, and no PauseCon named after it.
-    expect(speakers[1].element().querySelectorAll("p")).toHaveLength(2);
-    expect(speakers[1].element().textContent).toMatch(/^Tim Gowers.*Fields Medallist/);
+    // One spoke at PauseFest, and one has no event named after what they are.
+    expect(speakers[1].element().textContent).toMatch(/^Tim Gowers.*Fields MedallistPauseFest 2026$/);
+    expect(speakers[4].element().querySelectorAll("p")).toHaveLength(2);
     expect(speakers[4].element().textContent).toMatch(/^Shami Chakrabarti.*Liberty/);
     expect(document.querySelectorAll("li img")).toHaveLength(13);
     await expect
