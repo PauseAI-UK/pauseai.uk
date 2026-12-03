@@ -149,6 +149,7 @@ export default defineConfig({
         "next.config.ts",
         "proxy.ts",
         "instrumentation.ts",
+        "instrumentation-client.ts",
         "netlify/functions/**/*.ts",
         "netlify/scheduled.ts",
       ],

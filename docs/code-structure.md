@@ -47,6 +47,7 @@ netlify/                  database migrations and the scheduled functions
 backup/                   the nightly database backup, a package of its own (backup/README.md)
 proxy.ts                  turns away /staff requests without a session cookie
 instrumentation.ts        keeps each error the server throws (docs/domain-concepts.md, "Errors")
+instrumentation-client.ts runs in the browser before the site: lets React carry on past nodes an extension or Google Translate moved
 tests/                    the storyboard, the checks of the whole repo, test helpers
   storyboard/             the Playwright suite (docs/testing.md, "The storyboard")
   checks/                 tests that read the whole repo (Rules, below)
