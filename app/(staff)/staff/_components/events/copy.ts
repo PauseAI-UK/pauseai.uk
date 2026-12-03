@@ -34,7 +34,7 @@ export const eventsCopy = {
       registered: "Registered",
       changed: "Last changed",
       postcode: "Postcode",
-      addressFirstLine: "⁂ First line of address",
+      addressFirstLine: "First line of address",
       phone: "Phone",
       cameFrom: "Came from",
     },
