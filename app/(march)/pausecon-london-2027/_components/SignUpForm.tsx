@@ -209,7 +209,7 @@ export default function SignUpForm({
           {wrong.days && <FieldError>{copy.errors.days}</FieldError>}
         </FieldGroup>
 
-        <YesNo label={copy.events.bed} hint={copy.events.bedHint} value={bed} onChange={setBed}>
+        <YesNo big label={copy.events.bed} hint={copy.events.bedHint} value={bed} onChange={setBed}>
           {wrong.bed && <FieldError>{copy.errors.bed}</FieldError>}
         </YesNo>
       </Part>
@@ -439,25 +439,50 @@ function DaySwitch({
   );
 }
 
-/** A question answered yes or no, a pair of buttons under its words and `hint`, with what's wrong under them. */
+/**
+ * A question answered yes or no, a pair of buttons under its words and
+ * `hint`, with what's wrong under them. `big`, the two are large and side by
+ * side, each half the form's width, for a question that stands with the
+ * events' rows.
+ */
 function YesNo({
   label,
   hint,
   value,
   onChange,
+  big = false,
   children,
 }: {
   label: string;
   hint?: string;
   value: Choice;
   onChange: (value: Choice) => void;
+  big?: boolean;
   children: ReactNode;
 }) {
   return (
     <FieldGroup>
       <Label>{label}</Label>
       {hint && <p className={`${m("hint")} ${styles.under}`}>{hint}</p>}
-      <Segmented label={label} options={YES_NO} value={value} onChange={onChange} />
+      {big ? (
+        <div className={styles.choices} role="radiogroup" aria-label={label}>
+          {YES_NO.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="radio"
+              aria-checked={option.value === value}
+              className={styles.choice}
+              onClick={() => onChange(option.value)}
+            >
+              <span className={styles.choiceMark} />
+              {option.label}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <Segmented label={label} options={YES_NO} value={value} onChange={onChange} />
+      )}
       {children}
     </FieldGroup>
   );
