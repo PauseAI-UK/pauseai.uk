@@ -1,6 +1,6 @@
 import "server-only";
 import type { AccountSort } from "./list-search";
-import { ADDED_BY_LOGIN, isStaffEmail, type Permission } from "./permissions";
+import { ADDED_BY_LOGIN, held, heldSql, isStaffEmail, type Permission } from "./permissions";
 import type { SortSpec } from "@/lib/staff-sort";
 import { logChange } from "@/lib/server/audit.server";
 import { keepDealsWithin, leavesNobody } from "./deals-with.server";
@@ -39,9 +39,10 @@ export type StaffAccount = {
 
 /** The account for `email`, if it has one. */
 export async function accountOf(email: string): Promise<{ permissions: Permission[] } | undefined> {
-  const [row] = await query<{ permissions: Permission[] }>("SELECT permissions FROM staff_accounts WHERE email = $1", [
-    email.trim().toLowerCase(),
-  ]);
+  const [row] = await query<{ permissions: Permission[] }>(
+    `SELECT ${heldSql("permissions")} AS permissions FROM staff_accounts WHERE email = $1`,
+    [email.trim().toLowerCase()],
+  );
   return row;
 }
 
@@ -69,7 +70,7 @@ const SORT_COLUMNS: Record<AccountSort, string> = {
 };
 
 /** An account's columns, its sessions open and what it deals with, for a query of accounts (`a`) to add to. */
-const ACCOUNT_SELECT = `SELECT a.email, a.name, a.permissions, a.added_by AS "addedBy", a.added_at AS "addedAt",
+const ACCOUNT_SELECT = `SELECT a.email, a.name, ${heldSql("a.permissions")} AS permissions, a.added_by AS "addedBy", a.added_at AS "addedAt",
        a.last_login_at AS "lastLoginAt", a.last_seen_at AS "lastSeenAt", coalesce(s.sessions, 0) AS sessions,
        a.gmail_connected_at AS "gmailConnectedAt",
        coalesce((SELECT array_agg(d.category ORDER BY array_position($1::text[], d.category))
@@ -125,8 +126,9 @@ export async function admins(db?: Queryable): Promise<string[]> {
  */
 export type AccountChange = "changed" | "unchanged" | "last-admin" | "last" | "not-pauseai";
 
+/** An address as kept, and the permissions it's given as held(), sorted: an admin's include every other. */
 function normalise(email: string, permissions: Permission[]): [string, Permission[]] {
-  return [email.trim().toLowerCase(), [...new Set(permissions)].sort()];
+  return [email.trim().toLowerCase(), held(permissions).sort()];
 }
 
 /** Whether taking admin from `email` would leave nobody with it. */
@@ -147,7 +149,7 @@ export async function saveStaffAccount(email: string, permissions: Permission[],
   if (!isStaffEmail(address)) return "not-pauseai";
   return transaction(async (db) => {
     const [row] = await query<{ permissions: Permission[] }>(
-      "SELECT permissions FROM staff_accounts WHERE email = $1 FOR UPDATE",
+      `SELECT ${heldSql("permissions")} AS permissions FROM staff_accounts WHERE email = $1 FOR UPDATE`,
       [address],
       db,
     );

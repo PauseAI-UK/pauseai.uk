@@ -11,6 +11,7 @@ import Badge from "../ui/Badge";
 import { Refusal, ResultForm } from "../ui/ResultForm";
 import styles from "./NotificationStrips.module.css";
 import watchingStyles from "./Watching.module.css";
+import { WatchForm, type WatchAction } from "./Watching";
 import WatcherList from "./WatcherList";
 import { emailCopy } from "./copy";
 
@@ -20,11 +21,27 @@ const copy = emailCopy.notificationStrips;
 const BUTTON = buttonClass({ variant: "primary", size: "small", fit: true });
 
 /**
+ * What starts or stops the viewer watching what a strip is about, the
+ * page's own: a mailing's or broadcast's, by its ID, or a campaign's, by its slug.
+ */
+export type StripWatch = { mailing?: WatchAction; campaign?: WatchAction };
+
+/**
  * How many things a strip counts, in the sidebar count's colour: orange,
  * and saying so, if it's yours; grey if not. Resting a mouse on it, or pressing it, opens a bubble of
- * who it's for, each with why, the Watch button's list.
+ * who it's for, each with why, as Watching's is; and, for a strip about
+ * something watched that `actions` can start or stop watching, Watch or
+ * Stop watching at its foot (WatchForm).
  */
-function Whose({ id, yours, count, people }: Pick<NotificationStrip, "id" | "yours" | "count" | "people">) {
+function Whose({
+  id,
+  yours,
+  count,
+  people,
+  watch,
+  actions,
+}: Pick<NotificationStrip, "id" | "yours" | "count" | "people" | "watch"> & { actions?: StripWatch }) {
+  const action = watch && ("mailing" in watch.about ? actions?.mailing : actions?.campaign);
   return (
     <Bubble
       id={`whose-${id}`}
@@ -36,6 +53,14 @@ function Whose({ id, yours, count, people }: Pick<NotificationStrip, "id" | "you
     >
       <div className={watchingStyles.box}>
         <WatcherList watchers={people} heading={emailCopy.watching.heading} none={copy.whose.anyone} />
+        {watch && action && (
+          <WatchForm
+            name={"mailing" in watch.about ? "id" : "slug"}
+            value={"mailing" in watch.about ? watch.about.mailing : watch.about.campaign}
+            watching={watch.watching}
+            action={action}
+          />
+        )}
       </div>
     </Bubble>
   );
@@ -50,9 +75,11 @@ const whoseOf = (strips: NotificationStrip[]) => [
 function OneStrip({
   strip,
   dismiss,
+  watch,
 }: {
   strip: NotificationStrip;
   dismiss: (form: FormData) => Promise<FormResult<"gone">>;
+  watch?: StripWatch;
 }) {
   return (
     <li>
@@ -84,7 +111,14 @@ function OneStrip({
         }
       >
         <span className={styles.title}>
-          <Whose id={strip.id} yours={strip.yours} count={strip.count} people={strip.people} />
+          <Whose
+            id={strip.id}
+            yours={strip.yours}
+            count={strip.count}
+            people={strip.people}
+            watch={strip.watch}
+            actions={watch}
+          />
           {strip.title}
         </span>
         <span>{strip.detail}</span>
@@ -99,7 +133,8 @@ function OneStrip({
  * to check, with no icon, as the title says what it is. Each has a pill of
  * how many things it counts (Whose), then what it is and how it clears,
  * with its button; news has Dismiss too (`dismiss`), which ends it for
- * everyone. Yours show, and so do those nobody watches, so nothing is
+ * everyone. With `watch`, the page's own Server Actions, a strip about
+ * something watched has Watch or Stop watching in its pill's bubble. Yours show, and so do those nobody watches, so nothing is
  * hidden from everyone; others' fold away under a strip of their own that
  * opens them, for whoever covers for a colleague: a plain strip of
  * how many things they count and whose they are, with Show. Nothing when
@@ -108,9 +143,11 @@ function OneStrip({
 export default function NotificationStrips({
   strips,
   dismiss,
+  watch,
 }: {
   strips: NotificationStrip[];
   dismiss: (form: FormData) => Promise<FormResult<"gone">>;
+  watch?: StripWatch;
 }) {
   if (strips.length === 0) return null;
   // Someone else's: not yours, and someone's. What's nobody's shows to everyone, so nothing is hidden from all.
@@ -122,7 +159,7 @@ export default function NotificationStrips({
       {yours.length > 0 && (
         <ul className={styles.list} aria-label={copy.label}>
           {yours.map((strip) => (
-            <OneStrip key={strip.id} strip={strip} dismiss={dismiss} />
+            <OneStrip key={strip.id} strip={strip} dismiss={dismiss} watch={watch} />
           ))}
         </ul>
       )}
@@ -144,7 +181,7 @@ export default function NotificationStrips({
           </Strip>
           <ul className={styles.list} aria-label={copy.others.label}>
             {others.map((strip) => (
-              <OneStrip key={strip.id} strip={strip} dismiss={dismiss} />
+              <OneStrip key={strip.id} strip={strip} dismiss={dismiss} watch={watch} />
             ))}
           </ul>
         </details>

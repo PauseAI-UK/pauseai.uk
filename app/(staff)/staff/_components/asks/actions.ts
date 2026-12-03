@@ -3,7 +3,7 @@
 // The asks pages' Server Actions: an ask's form, saving it or deleting it.
 // Each is a public endpoint, so each calls requireStaff() before anything
 // else (tests/checks/staff-auth.test.ts).
-import { revalidatePath } from "next/cache";
+import { refreshStaff } from "../ui/refresh-staff";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { addAsk, type AskChange, type AskRefusal, deleteAsk, editAsk } from "@/lib/asks/records.server";
@@ -17,7 +17,7 @@ import { staffBack } from "@/lib/staff-back";
  * `saved`; or nowhere, refused, for the form to say why.
  */
 function afterAsk(back: string, result: AskChange, saved: string): Refused<AskRefusal> {
-  revalidatePath("/staff/asks");
+  refreshStaff();
   if (!result.saved) return refused(result.reason);
   const [path, query = ""] = back.split("?");
   const params = new URLSearchParams(query);

@@ -33,6 +33,7 @@ import { supportersCopy } from "../supporters/copy";
 import { mailingsCopy } from "../mailings/copy";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import { BroadcastWriterExample } from "./BroadcastWriter.gallery.client";
+import { tipped, tipOf } from "@/tests/browser/tip";
 
 const { leavePage, toldPage } = vi.hoisted(() => ({ leavePage: vi.fn(), toldPage: vi.fn() }));
 vi.mock("@/lib/leave-page.client", () => ({ leavePage }));
@@ -1581,14 +1582,18 @@ describe("BroadcastWriter, a text's top, buttons and second version", () => {
     });
     await words().click();
     const choice = (name: string) => page.getByRole("button", { name, exact: true });
-    // A mark saying it has two, read out after its name, with who the conditional one is for under the mouse.
-    const mark = choice(flyering.name).getByTitle(copy.twoVariantsFor(wrote));
-    await expect.element(mark).toHaveTextContent(copy.twoVariants);
+    // A mark saying it has two, read out after its name, with who the conditional one is for in its tip.
+    const twoWords = choice(flyering.name).getByText(copy.twoVariants);
+    await expect.element(twoWords).toBeVisible();
+    const mark = tipped(twoWords.element());
+    expect(tipOf(mark)).toBe(copy.twoVariantsFor(wrote));
     expect(choice(flyering.name).element().getAttribute("aria-describedby")!.split(" ")[0]).toBe(
-      mark.element().parentElement!.id,
+      mark.parentElement!.id,
     );
     // Its condition as it's stored, where the site has no words for it.
-    await expect.element(choice(flyeringGone.name).getByTitle(copy.twoVariantsFor("event:gone"))).toBeVisible();
+    expect(tipOf(tipped(choice(flyeringGone.name).getByText(copy.twoVariants).element()))).toBe(
+      copy.twoVariantsFor("event:gone"),
+    );
     // One with a single variant has no mark.
     expect(choice(seeYou.name).getByText(copy.twoVariants).query()).toBeNull();
   });

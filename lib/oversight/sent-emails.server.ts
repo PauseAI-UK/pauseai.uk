@@ -1,6 +1,5 @@
 import "server-only";
 import type { SentEmailSort } from "./list-search";
-import { SENT_EMAILS_WITHOUT_SUPPORTERS } from "./list-search";
 import type { SortSpec } from "@/lib/staff-sort";
 import { query } from "@/lib/server/db.server";
 import { sql, type Sql } from "@/lib/server/sql.server";
@@ -86,10 +85,16 @@ const ONE_SUPPORTER = (column: string) => `(SELECT CASE WHEN count(DISTINCT k.su
     FROM supporter_links k WHERE k.matched_value = ${column} AND ${column} NOT LIKE '%@pauseai.%')`;
 
 /** A page of the send log, newest first, and how many the filter finds. */
-export async function listSentEmails(
-  { search, purpose, outcome, backend, link, not, sort = { key: "when", dir: "desc" }, page = 1 }: SentEmailsFilter,
-  supporters: boolean,
-): Promise<{ emails: SentEmail[]; total: number; pages: number; page: number; pageSize: number }> {
+export async function listSentEmails({
+  search,
+  purpose,
+  outcome,
+  backend,
+  link,
+  not,
+  sort = { key: "when", dir: "desc" },
+  page = 1,
+}: SentEmailsFilter): Promise<{ emails: SentEmail[]; total: number; pages: number; page: number; pageSize: number }> {
   const conditions: Sql[] = [];
   if (search) {
     const like = sql`${`%${search}%`}`;
@@ -103,7 +108,6 @@ export async function listSentEmails(
   if (not?.backend) conditions.push(sql`e.backend <> ALL(${not.backend})`);
   if (link) conditions.push(hasLink(link));
   if (not?.link) conditions.push(sql`NOT (${hasLink(not.link)})`);
-  if (!supporters) conditions.push(sql`e.purpose = ANY(${SENT_EMAILS_WITHOUT_SUPPORTERS})`);
   const where = sql.where(conditions);
   const [emails, [{ total }]] = await Promise.all([
     query<SentEmail>(
@@ -117,9 +121,9 @@ export async function listSentEmails(
          -- The letter's own people where the address is theirs, else whoever has the address alone.
          coalesce(
            CASE WHEN lower(n.email) = e.address OR e.purpose IN ('letter', 'mailing') THEN json_build_object('name', n.name, 'href', '/staff/politicians/' || n.id) END,
-           CASE WHEN lower(trim(f.email)) = e.address THEN json_build_object('name', f.name, 'href', ${supporters ? `(SELECT '/staff/supporters/' || k.supporter_id FROM supporter_links k WHERE k.form_entry_id = f.id)` : "NULL"}) END,
-           ${ONE_POLITICIAN("e.address")}, ${supporters ? ONE_SUPPORTER("e.address") : "NULL"}) AS "to",
-         CASE WHEN l.kind = 'supporter' AND e.purpose IN ('letter', 'office-notice') THEN json_build_object('name', f.name, 'href', ${supporters ? `(SELECT '/staff/supporters/' || k.supporter_id FROM supporter_links k WHERE k.form_entry_id = f.id)` : "NULL"})
+           CASE WHEN lower(trim(f.email)) = e.address THEN json_build_object('name', f.name, 'href', (SELECT '/staff/supporters/' || k.supporter_id FROM supporter_links k WHERE k.form_entry_id = f.id)) END,
+           ${ONE_POLITICIAN("e.address")}, ${ONE_SUPPORTER("e.address")}) AS "to",
+         CASE WHEN l.kind = 'supporter' AND e.purpose IN ('letter', 'office-notice') THEN json_build_object('name', f.name, 'href', (SELECT '/staff/supporters/' || k.supporter_id FROM supporter_links k WHERE k.form_entry_id = f.id))
               WHEN l.kind = 'supporter' AND e.purpose = 'relay' AND lower(trim(f.email)) = e.address THEN json_build_object('name', n.name, 'href', '/staff/politicians/' || n.id) END AS "from"
        FROM email_sends e LEFT JOIN letters l ON l.id = e.letter_id LEFT JOIN notable_people n ON n.id = l.notable_person_id
          LEFT JOIN letters_from_pauseai p ON p.id = l.id LEFT JOIN letters_from_supporters s ON s.id = l.id LEFT JOIN form_entries f ON f.id = s.entry_id`)}

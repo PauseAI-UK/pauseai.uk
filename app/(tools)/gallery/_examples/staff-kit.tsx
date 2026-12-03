@@ -49,6 +49,7 @@ import { pillsGallery } from "@/app/(staff)/staff/_components/ui/Pills.gallery";
 import { sortHeadingGallery } from "@/app/(staff)/staff/_components/ui/SortHeading.gallery";
 import { alertIconGallery } from "@/app/(staff)/staff/_components/ui/AlertIcon.gallery";
 import { deleteTwiceGallery } from "@/app/(staff)/staff/_components/ui/DeleteTwice.gallery";
+import { moreMenuGallery } from "@/app/(staff)/staff/_components/ui/MoreMenu.gallery";
 import { filterBarGallery } from "@/app/(staff)/staff/_components/ui/FilterBar.gallery";
 import { savedFiltersGallery } from "@/app/(staff)/staff/_components/ui/SavedFilters.gallery";
 import { filterBarLinesGallery } from "@/app/(staff)/staff/_components/ui/FilterBarLines.gallery";
@@ -119,6 +120,7 @@ export const staffKit: Group = {
     ...sortHeadingGallery,
     ...alertIconGallery,
     ...deleteTwiceGallery,
+    ...moreMenuGallery,
     ...filterBarGallery,
     savedFilters,
     ...filterBarLinesGallery,

@@ -478,8 +478,8 @@ supporter, a mailing) starts with a tinted band. The band has:
 
 When the list under the band is the record's own, as a mailing's
 recipients are, each count is a filter that toggles. Pressed, it shows
-only those it counts, and is underlined. While it's on, its tooltip is
-"Show everyone", and pressing it again shows everyone.
+only those it counts, and is underlined. While it's on, pressing it again
+shows everyone, as the list's own "Show everyone" link does.
 
 A list of mailings, broadcasts or campaigns shows in each row only the
 counts that need a look (`NeedsAndFine`), each leading to the record with
@@ -648,8 +648,9 @@ each, the heading, the cell, and the value in a download. The frame draws:
 - Words too long for a row are cut short, with "…" in a small pill after
   them that unfolds the whole in their place (`ui/Shortened`): a bounce's
   reason to its first sentence, a sent email's subject at a word. Not
-  words that are the way to the row's page, nor a column whose whole text
-  is its point.
+  words that are the way to the row's page, which keep their click and
+  show the rest in a tip ("Hover or click", below), nor a column whose
+  whole text is its point.
 - Under the table, when there's more than one page, the paging: "101–200
   of 250", then Previous, the page numbers (the first and last pages and
   two either side of this one) and Next. On a phone, "Page 6 of 50" takes
@@ -875,6 +876,25 @@ a tooltip that comes and goes with the mouse.
 On staff pages that's the rule. On the public pages, which each have their
 own look, it's only a guide.
 
+**Hover or click: what doesn't fit.** There are three cases, and nothing
+uses the browser's own slow hover (`title`) but the × on a part in the
+letter editor, which the editor draws itself, out of React's reach:
+
+- **An icon with no words**, such as a ×, the map link or the editor's
+  buttons: a tip names it on hover, keyboard focus or a tap (`Tip`,
+  `components/ui/Bubble`).
+- **A short thing cut short**, such as a name, an address, a title or a
+  pill, whether or not it's a link: it ends in "…", and a tip shows the
+  whole of it, only while it's cut (`Tip`'s `cut`). Its click, if it has
+  one, still does its own thing.
+- **A long piece of text cut short**, which you sit and read, such as why
+  a letter bounced or an email's subject: a "…" pill after its start that
+  opens the whole in its place on a click, and closes it again
+  (`ui/Shortened`).
+
+A tip may also say a few words about something that its own words don't,
+such as a hint on a field. It never repeats words already on the screen.
+
 **JSON from the database is shown in words** (`Logged.tsx`). A column of
 details stored as JSON, as the audit log's details and a letter's history
 are, is never shown raw. Each field gets its label in bold from the copy,
@@ -976,8 +996,7 @@ a politician's history with no sender. `Withheld` is never a link, as
 there's nothing to open. Something simply left out, such as a missing
 column or a number that isn't linked, needs no words and no `Withheld`.
 When a list leaves rows out, one `Withheld` line over the list says what
-isn't shown and why: sent emails and the audit log do this for an admin
-without `supporters`.
+isn't shown and why.
 
 **Columns the filters fix** are left out, as in the politicians table: the
 house column under a house tab, the party column with one party found, the

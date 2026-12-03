@@ -110,10 +110,10 @@ describeWithDatabase("the mailing pages' Server Actions", () => {
     const copy = Number(to.match(/^\/staff\/mailings\/(\d+)$/)![1]);
     expect(copy).not.toBe(id);
     expect(await getWrittenMailing(copy)).toMatchObject({ subject: "Hello", body: LETTER, createdBy: JO });
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/mailings");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     await expect(copyMailingNow(form({ id: "x" }))).rejects.toThrow(/isn't a row's ID/);
     expect(await copyMailingNow(form({ id: "99999" }))).toEqual(GONE);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/mailings/99999");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await query("SELECT id FROM mailings WHERE body IS NOT NULL")).toHaveLength(2);
   });
 
@@ -123,7 +123,7 @@ describeWithDatabase("the mailing pages' Server Actions", () => {
     const empty = await expectRedirect(() => newMailing(form({})));
     const id = Number(empty.match(/^\/staff\/mailings\/(\d+)$/)![1]);
     expect(await getWrittenMailing(id)).toMatchObject({ createdBy: JO, filter: { picked: { ids: [] } } });
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/mailings");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
 
     const found = await expectRedirect(() => newMailing(form({ house: "commons", sort: "name", found: "1" })));
     const ticked = Number(found.match(/^\/staff\/politicians\?house=commons&mailing=(\d+)$/)![1]);
@@ -163,7 +163,7 @@ describeWithDatabase("the mailing pages' Server Actions", () => {
     const ticked = async () => (await getWrittenMailing(id))!.filter.picked!.ids;
     expect(await pickPolitician(id, lord, true)).toEqual({ ok: true });
     expect(await ticked()).toEqual([lord]);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/politicians");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await pickFound(id, { house: "commons" }, true)).toEqual({ ok: true });
     expect(await ticked()).toEqual([lord, polly]);
     await pickPolitician(id, lord, false);
@@ -183,7 +183,7 @@ describeWithDatabase("the mailing pages' Server Actions", () => {
     await schedule(id);
     revalidatePath.mockClear();
     expect(await pickPolitician(id, lord, true)).toEqual(GONE);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/politicians");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await pickFound(id, { house: "commons" }, true)).toEqual(GONE);
     expect(await pickFound(99999, { house: "commons" }, false)).toEqual(GONE);
     expect(await untickAll(99999)).toEqual(GONE);
@@ -216,7 +216,7 @@ describeWithDatabase("the mailing pages' Server Actions", () => {
     // A draft that's gone since the list loaded: refused, and the list shown afresh.
     revalidatePath.mockClear();
     expect(await pasteNames(form({ back: "/staff/politicians?mailing=999999", names: "x" }))).toEqual(GONE);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/politicians");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await pickMany(id, [polly], true)).toEqual({ ok: true });
     expect((await getWrittenMailing(id))!.filter.picked!.ids).toEqual([polly]);
     await pickMany(id, [polly], false);
@@ -236,10 +236,10 @@ describeWithDatabase("the mailing pages' Server Actions", () => {
     revalidatePath.mockClear();
     expect(await leaveOutOfMailing(id, [lord])).toEqual({ ok: true });
     expect((await getWrittenMailing(id))!.filter.picked!.ids).toEqual([polly]);
-    expect(revalidatePath).toHaveBeenCalledWith(`/staff/mailings/${id}`);
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     await expect(leaveOutOfMailing(id, madeUp("all"))).rejects.toThrow(/without its politicians/);
     expect(await leaveOutOfMailing(99999, [lord])).toEqual(GONE);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/mailings/99999");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
   it("attaches a file and takes it off, saying what's attached; refuses for a draft that's gone, and throws on a form without its file", async () => {
@@ -303,9 +303,9 @@ describeWithDatabase("the mailing pages' Server Actions", () => {
     await expect(sendMailingTest(0, polly)).rejects.toThrow(/without its ID/);
     // Someone it no longer goes to, or a draft that's gone: refused, and its page shown afresh.
     expect(await sendMailingTest(id, polly + 1)).toEqual({ ok: false, reason: "not-recipient" });
-    expect(revalidatePath).toHaveBeenCalledWith(`/staff/mailings/${id}`);
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await sendMailingTest(999, polly)).toEqual(GONE);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/mailings/999");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     // Postmark refuses it.
     server.use(
       http.post("https://api.postmarkapp.com/email", () =>
@@ -322,7 +322,7 @@ describeWithDatabase("the mailing pages' Server Actions", () => {
     await saveDraft(id, 1, { subject: "Hi" });
     // No letter, sender or time yet, which the page checks too.
     expect(await scheduleMailingNow(id, 2)).toEqual({ ok: false, reason: "problems" });
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/mailings");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     await saveDraft(id, 2, {
       body: LETTER as MailingChanges["body"],
       sentFrom: JO,
@@ -342,7 +342,7 @@ describeWithDatabase("the mailing pages' Server Actions", () => {
     expect(await getWrittenMailing(id)).toBeDefined();
     expect(await expectRedirect(() => deleteMailingDraft(form({ id: String(id) })))).toBe("/staff/mailings");
     expect(await getWrittenMailing(id)).toBeUndefined();
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/mailings");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     // Gone already, it's as deleted as was asked.
     expect(await expectRedirect(() => deleteMailingDraft(form({ id: String(id) })))).toBe("/staff/mailings");
     // Scheduled since the page loaded, it isn't deleted, and its page and the list choosing for it are shown afresh.
@@ -350,8 +350,7 @@ describeWithDatabase("the mailing pages' Server Actions", () => {
     await schedule(scheduled.id);
     expect(await deleteMailingDraft(form({ id: String(scheduled.id) }))).toEqual({ ok: false, reason: "not-draft" });
     expect(await getWrittenMailing(scheduled.id)).toBeDefined();
-    expect(revalidatePath).toHaveBeenCalledWith(`/staff/mailings/${scheduled.id}`);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/politicians");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
   it("changes a scheduled mailing's time, in London's hours, and stops it; refuses a time that has passed, and a mailing no longer scheduled; throws on a form that isn't its own", async () => {
@@ -375,7 +374,7 @@ describeWithDatabase("the mailing pages' Server Actions", () => {
     expect((await getWrittenMailing(id))!.dueAt).toEqual(new Date("2099-01-01T09:00:00Z"));
     expect(await rescheduleMailingNow(form({ id: String(id), ...time }))).toEqual({ ok: true });
     expect((await getWrittenMailing(id))!.dueAt).toEqual(new Date("2099-07-01T09:03:00Z"));
-    expect(revalidatePath).toHaveBeenCalledWith(`/staff/mailings/${id}`);
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
 
     await expect(stopMailingNow(form({ id: "x" }))).rejects.toThrow(/isn't a row's ID/);
     expect((await getWrittenMailing(id))!.state).toBe("scheduled");
@@ -384,10 +383,10 @@ describeWithDatabase("the mailing pages' Server Actions", () => {
     // A draft again, as someone else's Unschedule would leave it: there's nothing to stop, or to change the time of.
     revalidatePath.mockClear();
     expect(await stopMailingNow(form({ id: String(id) }))).toEqual(GONE);
-    expect(revalidatePath).toHaveBeenCalledWith(`/staff/mailings/${id}`);
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     revalidatePath.mockClear();
     expect(await rescheduleMailingNow(form({ id: String(id), ...time }))).toEqual(GONE);
-    expect(revalidatePath).toHaveBeenCalledWith(`/staff/mailings/${id}`);
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
   it("turns away a message to supporters, whose own actions ask for the permission", async () => {
@@ -425,12 +424,12 @@ describeWithDatabase("the mailing pages' Server Actions", () => {
     await expect(nothingToDoNow(form({}))).rejects.toThrow(/"replyId" isn't a row's ID/);
     expect(revalidatePath).not.toHaveBeenCalled();
     expect(await nothingToDoNow(form({ replyId: String(reply) }))).toEqual({ ok: true });
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/mailings", "layout");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await query("SELECT dealt_by FROM letter_replies")).toEqual([{ dealt_by: JO }]);
     // Marked already, as by someone else since the page loaded: refused, and the pages shown afresh.
     revalidatePath.mockClear();
     expect(await nothingToDoNow(form({ replyId: String(reply) }))).toEqual(GONE);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/mailings", "layout");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
   it("sends an answer to a politician's reply, showing the pages afresh once it's gone; says why one didn't go; throws on a reply or draft it can't name", async () => {
@@ -457,7 +456,7 @@ describeWithDatabase("the mailing pages' Server Actions", () => {
     expect(await answerLetterReplyNow(reply + 1, DRAFT, LETTER)).toEqual(GONE);
     expect(revalidatePath).not.toHaveBeenCalled();
     expect(await answerLetterReplyNow(reply, DRAFT, LETTER)).toEqual({ ok: true });
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/mailings", "layout");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await query("SELECT sent_by FROM letter_answers")).toEqual([{ sent_by: JO }]);
   });
 });
@@ -490,7 +489,7 @@ describeWithDatabase("Watch on a mailing's page", () => {
     expect((await watchersOf({ mailing: id })).map((watcher) => [watcher.email, watcher.why])).toEqual([
       [JO, "pressed watch"],
     ]);
-    expect(revalidatePath).toHaveBeenCalledWith(`/staff/mailings/${id}`);
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await watchMailingNow(form({ id: String(id), watch: "off" }))).toEqual({ ok: true });
     expect(await watchersOf({ mailing: id })).toEqual([]);
     expect(await watchMailingNow(form({ id: "99999", watch: "on" }))).toEqual({ ok: false, reason: "gone" });

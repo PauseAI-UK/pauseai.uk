@@ -15,6 +15,7 @@ import Empty from "../ui/Empty";
 import { ListTable, type ListColumn } from "../ui/ListFrame";
 import type { Contact } from "@/lib/vcard";
 import styles from "./PoliticianTable.module.css";
+import { Tip } from "@/components/ui/Bubble";
 import { Muted } from "@/components/ui/Text";
 import Tag from "@/components/ui/Tag";
 import { politiciansCopy } from "./copy";
@@ -118,9 +119,11 @@ export function politicianColumns(asks: Ask[], search: Params = {}): ListColumn<
               <ul className={styles.asks}>
                 {answered(p).map((ask) => (
                   <li key={ask.slug}>
-                    <span className={styles.ask} title={ask.title}>
-                      <AskTitle ask={ask} />
-                    </span>{" "}
+                    <Tip words={ask.title} cut>
+                      <span className={styles.ask}>
+                        <AskTitle ask={ask} />
+                      </span>
+                    </Tip>{" "}
                     <span className={styles.answer}>
                       <AnswerWord status={standing(p, ask.slug)} kind={ask.kind} />
                     </span>

@@ -10,6 +10,19 @@ import MailingReplyThread from "./MailingReplyThread";
 /** Polly's reply to Jo's letter, waiting for staff, with nothing of ours after it. */
 export const exampleWaitingThread: LetterThread = { ...exampleThread, messages: exampleThread.messages.slice(0, 1) };
 
+/** Polly's reply and Jo's answer sent from the page, with nothing after it: one to follow up. */
+export const exampleAnsweredThread: LetterThread = {
+  ...exampleThread,
+  messages: [
+    exampleThread.messages[0],
+    {
+      ...exampleThread.messages[1],
+      text: "Dear Polly,\n\nWonderful. Does Tuesday suit?\n\nJo",
+      sentBy: "jo@pauseai.uk",
+    },
+  ],
+};
+
 /**
  * Polly's reply and Jo's answer sent from the page, then Polly's second
  * reply, which Sam marked as needing nothing.
@@ -37,22 +50,27 @@ export const exampleDealtThread: LetterThread = {
 
 /**
  * A mailing's letter's thread: with a reply waiting, which the staff member
- * can answer from its mailbox (`canAnswer`), or not; or with none waiting
- * (`dealt`), each message saying who dealt with it.
+ * can answer from its mailbox (`canAnswer`), or not; with none waiting, our
+ * answer last (`answered`), to follow up; or with none waiting and their
+ * reply last (`dealt`), each message saying who dealt with it.
  */
 export function MailingReplyThreadExample({
   canAnswer = true,
+  answered = false,
   dealt = false,
 }: {
   canAnswer?: boolean;
+  answered?: boolean;
   dealt?: boolean;
 }) {
+  const thread = dealt ? exampleDealtThread : answered ? exampleAnsweredThread : exampleWaitingThread;
   return (
     <Logged>
       {(log) => (
         <MailingReplyThread
-          thread={dealt ? exampleDealtThread : exampleWaitingThread}
-          waiting={dealt ? null : { id: 1, account: "jo@pauseai.uk" }}
+          thread={thread}
+          waiting={dealt || answered ? null : { id: 1, account: "jo@pauseai.uk" }}
+          latest={{ id: dealt ? 3 : 1, account: "jo@pauseai.uk" }}
           canAnswer={canAnswer}
           deal={(form) => {
             log("deal")(form);

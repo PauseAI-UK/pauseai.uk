@@ -23,7 +23,8 @@ describeWithDatabase("emailNotification", () => {
     await saveStaffAccount("jo@pauseai.uk", [], "test");
     await saveStaffAccount("sam@pauseai.uk", [], "test");
     await query("UPDATE staff_accounts SET gmail_name = 'Jo Bloggs' WHERE email = 'jo@pauseai.uk'");
-    expect(await emailNotification("Subject", "Body", ["jo@pauseai.uk", "sam@pauseai.uk"])).toBe(true);
+    const message = { subject: "Subject", text: "Body", html: "<p>Body</p>" };
+    expect(await emailNotification(message, ["jo@pauseai.uk", "sam@pauseai.uk"])).toBe(true);
     // A reply goes to them all, not noreply.
     expect(sent).toEqual([
       expect.objectContaining({
@@ -31,6 +32,9 @@ describeWithDatabase("emailNotification", () => {
         ReplyTo: `"Jo Bloggs" <jo@pauseai.uk>, sam@pauseai.uk`,
         Subject: "Subject",
         TextBody: "Body",
+        // Its own HTML, its links as written.
+        HtmlBody: "<p>Body</p>",
+        TrackLinks: "None",
       }),
     ]);
     expect(sent[0].Cc).toBeUndefined();

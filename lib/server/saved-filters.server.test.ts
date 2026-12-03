@@ -171,7 +171,7 @@ describeWithDatabase("saved filters", () => {
     await updateSavedFilter(SAVED.supporters, id, { q: "jane" }, JO);
     await renameSavedFilter(SAVED.supporters, id, "Jane", JO);
     await deleteSavedFilter(SAVED.supporters, id, JO);
-    const { changes } = await recentChanges(true);
+    const { changes } = await recentChanges();
     expect(changes.map((change) => [change.action, change.details])).toEqual(
       ["delete filter", "rename filter", "update filter", "save filter"].map((action) => [
         action,

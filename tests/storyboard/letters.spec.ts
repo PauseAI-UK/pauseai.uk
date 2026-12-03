@@ -2,7 +2,7 @@ import { campaigns, copy } from "@/lib/content/email-your-mp";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { lookUpTestMp, openLookup, sentLetterId } from "./letter-steps";
 import { bounceLetter, postReply, sentEmail } from "./letters-inbox-steps";
-import { addStaffAccount, logIn, putOnAll, staffEmail } from "./login-steps";
+import { addStaffAccount, logIn, openWatching, putOnAll, staffEmail } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { bouncy, BOUNCY_ADDRESS, postBounce } from "./postmark-steps";
 import { ADMIN, sentTo } from "./staff-inboxes";
@@ -223,12 +223,12 @@ test("A reply to a letter whose text isn't kept", async ({ page, flowDatabase })
 
 test("A letter bounces", async ({ page, request, flowDatabase }) => {
   story(
-    "Jane writes to an MP in a campaign. A staff member who runs the campaign opens it and presses Watch, so they hear of its letters.",
+    "Jane writes to an MP in a campaign. A staff member who runs the campaign opens it and presses Watch, in its ⋯ menu, so they hear of its letters.",
   );
   const sender = madeUpAddress("Jane Smith", 13);
   const letterId = await sentLetterId(page, flowDatabase, sender, bouncy);
   expect(sentEmail(flowDatabase, letterId, "letter").To).toBe(`"Bouncy McTestface MP" <${BOUNCY_ADDRESS}>`);
-  await openBubble(page.getByRole("button", { name: watching.name(false, 0) }));
+  await openWatching(page);
   await page.getByRole("button", { name: watching.start, exact: true }).click();
   await expect(page.getByRole("button", { name: watching.name(true, 1) })).toBeVisible();
   await frame(page, "Watching the campaign");
@@ -261,8 +261,10 @@ test("A letter bounces", async ({ page, request, flowDatabase }) => {
   await frame(page, "Addresses to fix, the address waiting");
   story("The letter leads to its own page, which says it bounced, and links to Jane as a supporter.");
 
-  // The letter, by whom it was to, cut to its first words with the whole on hover, leads to its own page.
-  await blocked.getByTitle(`${emailCopy.emails.letterTo} ${bouncy.name}`).click();
+  // The letter, by whom it was to, cut to its first words with the whole in its tip, leads to its own page.
+  const letter = blocked.getByRole("link", { name: new RegExp(`^${emailCopy.emails.letterTo}`) });
+  await expect(letter).toHaveAccessibleDescription(`${emailCopy.emails.letterTo} ${bouncy.name}`);
+  await letter.click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     lettersCopy.letters.oneTitle("Jane Smith", bouncy.name),
   );

@@ -63,7 +63,7 @@ describeWithDatabase("the waiting room's Server Actions", () => {
       "SELECT state, decided_by AS by FROM waiting_room",
     );
     expect({ state, by }).toEqual({ state: "dismissed", by: "jo@pauseai.uk" });
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/supporters", "layout");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
   it("throw on a form without its own id", async () => {

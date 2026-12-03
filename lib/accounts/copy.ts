@@ -35,7 +35,7 @@ export const accountsCopy = {
     // On a staff member's page, under each permission's name: what it opens.
     opens: {
       supporters: "View information about supporters, include personal details.",
-      admin: "Set permissions for staff accounts and view the audit log.",
+      admin: "Manage staff accounts and see everything on the site.",
     } as Record<string, string>,
     columns: {
       who: "Account",

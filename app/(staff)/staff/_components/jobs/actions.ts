@@ -3,22 +3,15 @@
 // The Server Actions of the scheduled jobs' pages: a job's button, and
 // applying or discarding a held import. Each is a public endpoint, so each
 // calls requireStaff() before anything else (tests/checks/staff-auth.test.ts).
-import { revalidatePath } from "next/cache";
+import { refreshStaff } from "../ui/refresh-staff";
 import { refused, type FormResult } from "@/lib/form-result";
-import { type ImportJob, importPath, isImportJob } from "@/lib/import-runs";
+import { importPath, isImportJob } from "@/lib/import-runs";
 import { startJob } from "@/lib/jobs/start-job.server";
 import { keepCaught } from "@/lib/oversight/errors-seen.server";
 import { actionRequest } from "@/lib/site-url.server";
 import { ownId } from "@/lib/staff-forms";
 import { decideHeldImport, isPoliticianImport } from "@/lib/politicians/imports.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
-
-/** Refreshes the pages that show a job's runs: its own, the overview of every job, and the home page's actions. */
-function refreshImport(job: ImportJob): void {
-  revalidatePath(importPath(job));
-  revalidatePath("/staff/scheduled-jobs");
-  revalidatePath("/staff");
-}
 
 /**
  * A job's button, bound to the job's name: starts a run of it by the staff
@@ -37,7 +30,7 @@ export async function runJobNow(job: string): Promise<FormResult<never>> {
   } catch (error) {
     await keepCaught(error, importPath(job));
   }
-  refreshImport(job);
+  refreshStaff();
   return { ok: true };
 }
 
@@ -55,6 +48,6 @@ export async function decideImport(form: FormData): Promise<FormResult<"gone">> 
   if (decision !== "apply" && decision !== "discard") throw new Error("A held import's form came without its decision");
   if (!isPoliticianImport(job)) throw new Error("A held import's form came for a job that holds none");
   const decided = await decideHeldImport(id, decision, email);
-  refreshImport(job);
+  refreshStaff();
   return decided ? { ok: true } : refused("gone");
 }

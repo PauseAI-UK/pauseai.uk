@@ -323,7 +323,7 @@ export default function EventsTable({
       />
       {found.removed > 0 && (
         <p>
-          <StaffLink href={filtersPath(PATH, filters, { removed: "yes" })}>
+          <StaffLink href={filtersPath(PATH, filters, { mark: "removed" })}>
             {copy.removedMatches(found.removed)}
           </StaffLink>
         </p>

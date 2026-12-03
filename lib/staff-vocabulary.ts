@@ -23,15 +23,15 @@ export const staffVocabulary = {
     days: (n: number) => `in ${n} days`,
     now: "due now",
   },
-  // The tooltip on a link out of the site, beside its arrow, which a screen reader reads as its description.
+  // A link out of the site's description, which a screen reader reads, as the arrow after it says so to the eye.
   opensInNewTab: "(opens in a new tab)",
   // The trail above a page's head, as a screen reader names it.
   breadcrumb: "Where this page is",
   // Under a form's title: the identifier it gives the thing, in its address, then the identifier (Identified).
   identifier: "Identifier: ",
-  // Any Delete pressed twice (DeleteTwice), after its first press, asking for a second.
+  // A Delete pressed twice (DeleteTwice), after its first press, asking for a second, as most say it.
   deleteIt: "Press again to delete it",
-  // The same, short, where there's little room (a note's buttons).
+  // The same, short, where there's little room: a note's buttons, a template's, and Discard (PressTwice).
   deleteItShort: "Confirm?",
   // Any form (ResultForm), when what it sent never arrived, or the server threw.
   notDone: "That didn’t work. Try again.",

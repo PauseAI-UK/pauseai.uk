@@ -3,7 +3,7 @@
 // The WhatsApp waiting room's Server Actions: letting someone in, dismissing
 // them, answering them, and setting the community's link. Each is a public endpoint, so each
 // calls requireStaff() before anything else (tests/checks/staff-auth.test.ts).
-import { revalidatePath } from "next/cache";
+import { refreshStaff } from "../ui/refresh-staff";
 import { refused, type FormResult } from "@/lib/form-result";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { ownId } from "@/lib/staff-forms";
@@ -17,14 +17,11 @@ import {
 } from "@/lib/broadcasts/waiting-room.server";
 import type { AnswerRefusal } from "../mailings/AnswerableReply";
 
-/** The waiting room's page, and the supporters' pages that show its chats. */
-const refresh = () => revalidatePath("/staff/supporters", "layout");
-
 /** Let in, send the link: someone the form's own `id` names. Refused if they've gone, or no link is set. */
 export async function letInNow(form: FormData): Promise<FormResult<DecisionRefusal>> {
   const { email } = await requireStaff("supporters");
   const result = await letInByStaff(ownId(form), email);
-  refresh();
+  refreshStaff();
   return result;
 }
 
@@ -32,7 +29,7 @@ export async function letInNow(form: FormData): Promise<FormResult<DecisionRefus
 export async function dismissNow(form: FormData): Promise<FormResult<"gone">> {
   const { email } = await requireStaff("supporters");
   const result = await dismiss(ownId(form), email);
-  refresh();
+  refreshStaff();
   return result;
 }
 
@@ -58,7 +55,7 @@ export async function answerWaitingNow(
 export async function nothingToDoNow(form: FormData): Promise<FormResult<"gone">> {
   const { email } = await requireStaff("supporters");
   const result = await nothingToDo(ownId(form), email);
-  refresh();
+  refreshStaff();
   return result;
 }
 
@@ -66,6 +63,6 @@ export async function nothingToDoNow(form: FormData): Promise<FormResult<"gone">
 export async function setLinkNow(form: FormData): Promise<FormResult<"not-a-link">> {
   const { email } = await requireStaff("supporters");
   const result = await setCommunityLink(String(form.get("link") ?? ""), email);
-  refresh();
+  refreshStaff();
   return result;
 }

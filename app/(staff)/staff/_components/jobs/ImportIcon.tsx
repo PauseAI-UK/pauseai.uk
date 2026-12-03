@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import styles from "./ImportIcon.module.css";
+import { Tip } from "@/components/ui/Bubble";
 import { jobsCopy } from "./copy";
 
 /** Where a job reads from, or works on. */
@@ -96,14 +97,16 @@ const MARKS: Record<ImportSource, ReactNode> = {
   ),
 };
 
-/** Where an import reads from, as its mark on a tile, named for screen readers and on hover. */
+/** Where an import reads from, as its mark on a tile, named for screen readers and in a tip (ui/Bubble's Tip). */
 export default function ImportIcon({ source, large = false }: { source: ImportSource; large?: boolean }) {
   const label = jobsCopy.import[source];
   return (
-    <span className={styles.tile} data-large={large || undefined} title={label} role="img" aria-label={label}>
-      <span className={styles.mark} aria-hidden="true">
-        {MARKS[source]}
+    <Tip words={label} plain>
+      <span className={styles.tile} data-large={large || undefined} role="img" aria-label={label}>
+        <span className={styles.mark} aria-hidden="true">
+          {MARKS[source]}
+        </span>
       </span>
-    </span>
+    </Tip>
   );
 }

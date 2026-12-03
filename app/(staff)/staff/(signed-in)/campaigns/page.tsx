@@ -6,6 +6,7 @@ import { requireStaff } from "@/lib/accounts/auth.server";
 import { stripsOf } from "@/lib/email/notify.server";
 import { campaignReplies } from "@/lib/campaigns/reply-notifications.server";
 import { dismissNotificationNow } from "../../_components/oversight/actions";
+import { watchCampaignNow } from "../../_components/campaigns/actions";
 import NotificationStrips from "../../_components/email/NotificationStrips";
 import CampaignsOverview from "../../_components/campaigns/CampaignsOverview";
 import Page from "../../_components/ui/Page";
@@ -34,7 +35,7 @@ export default async function CampaignsPage() {
       >
         {campaignsCopy.campaigns.title}
       </PageHead>
-      <NotificationStrips strips={strips} dismiss={dismissNotificationNow} />
+      <NotificationStrips strips={strips} dismiss={dismissNotificationNow} watch={{ campaign: watchCampaignNow }} />
       <CampaignsOverview campaigns={campaigns} now={now().toISOString()} />
     </Page>
   );

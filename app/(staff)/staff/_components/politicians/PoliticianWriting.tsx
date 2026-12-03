@@ -12,6 +12,7 @@ import type { EmailSource, PoliticianAliases } from "@/lib/politicians/aliases.s
 import type { EditRefusal } from "@/lib/politicians/edits.server";
 import { staffDate } from "@/lib/staff-time";
 import { Refusal, RefusedTextInput, ResultForm } from "../ui/ResultForm";
+import Shortened, { cutAtWord } from "../ui/Shortened";
 import AddAliasForm, { type AddAliasAction } from "./AddAliasForm";
 import styles from "./PoliticianWriting.module.css";
 import { staffMemberText } from "@/lib/staff-member";
@@ -195,6 +196,16 @@ type Line = { key: string; address: string; from: ReactNode; removable?: boolean
  * why; open at once while they have none. `open` opens the bubble at once,
  * as a link to it does.
  */
+/** The most of a politician's email their band shows before it's cut short (Shortened). */
+const EMAIL_LENGTH = 40;
+
+/** A politician's email, linked to write to it, cut short where it's long (Shortened), as a few offices' are. */
+export function PoliticianEmail({ email }: { email: string }) {
+  const link = <a href={`mailto:${email}`}>{email}</a>;
+  const short = cutAtWord(email, EMAIL_LENGTH);
+  return short ? <Shortened short={short} whole={link} /> : link;
+}
+
 export function AddressesBubble({
   politician,
   aliases,
@@ -264,11 +275,7 @@ export function AddressesBubble({
   ];
   return (
     <span className={styles.value}>
-      {politician.email ? (
-        <a href={`mailto:${politician.email}`}>{politician.email}</a>
-      ) : (
-        politiciansCopy.politicians.noEmail
-      )}
+      {politician.email ? <PoliticianEmail email={politician.email} /> : politiciansCopy.politicians.noEmail}
       <button type="button" className={styles.trigger} {...bubbleTrigger(id)}>
         {/* With no other address, there's nothing more: only their email to edit. */}
         {politician.email ? (lines.length ? words.more(lines.length) : copy.edit) : copy.add}

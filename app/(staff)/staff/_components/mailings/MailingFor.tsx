@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { Watch } from "../email/Watching";
 import type { MailingPageData } from "@/lib/mailings/pages.server";
 import { FilterPills } from "./MailingParts";
 import MailingView, { type MailingViewActions } from "./MailingView";
@@ -16,7 +16,7 @@ export default function MailingFor({
 }: {
   data: MailingPageData;
   /** Watch, at the top right of one imported, scheduled or sent. */
-  watch?: ReactNode;
+  watch?: Watch;
   actions: MailingWriterActions & MailingViewActions;
 }) {
   if (data.kind === "imported") {

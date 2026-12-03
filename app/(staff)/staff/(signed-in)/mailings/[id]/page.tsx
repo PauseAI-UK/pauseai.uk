@@ -19,7 +19,8 @@ import {
   watchMailingNow,
 } from "../../../_components/mailings/actions";
 import { deleteMailingDraft, leaveOutOfMailing } from "../../../_components/mailings/pick-actions";
-import Watching from "../../../_components/email/Watching";
+import { type Watch } from "../../../_components/email/Watching";
+import { trailWatching } from "../../../_components/email/trail-watching";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { watchPlace } from "@/lib/email/watchers";
 
@@ -42,10 +43,10 @@ export default async function MailingPage({ params, searchParams }: Params) {
     mailingCrumb(id),
     watchersOf({ mailing: id }),
   ]);
-  const watch = <Watching watchers={watchers} you={email} name="id" value={id} action={watchMailingNow} />;
+  const watch: Watch = { watchers, you: email, name: "id", value: id, action: watchMailingNow };
   const place = watchPlace(found(data).kind === "draft", watch);
   return (
-    <Page kind="record" under="mailings" here={found(here)} corner={place.trail}>
+    <Page kind="record" under="mailings" here={found(here)} corner={trailWatching(place.trail)}>
       <MailingFor
         data={found(data)}
         watch={place.band}

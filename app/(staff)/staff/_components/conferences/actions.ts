@@ -6,7 +6,6 @@
 // (lib/form-result.ts) or redirects. What a form fills in itself, such as
 // an ID, is thrown on when it isn't that; what staff typed that can't be
 // taken, and a conference that's gone, is a reason.
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { conferenceFrom, conferenceSlugFrom } from "@/lib/conferences/forms";
@@ -14,6 +13,7 @@ import { createConference, editConference } from "@/lib/conferences/records.serv
 import { changeWatching } from "@/lib/email/watchers.server";
 import { refused, type FormResult } from "@/lib/form-result";
 import { ownId, ownText, ownWatch } from "@/lib/staff-forms";
+import { refreshStaff } from "../ui/refresh-staff";
 
 const LIST = "/staff/conferences";
 
@@ -30,7 +30,7 @@ export async function newConference(form: FormData): Promise<FormResult<"no-name
   if (!slug.ok) return slug;
   const made = await createConference(slug.slug, read.fields, email);
   if (!made.saved) return refused(made.reason);
-  revalidatePath(LIST);
+  refreshStaff();
   redirect(`${LIST}/${slug.slug}`);
 }
 
@@ -41,7 +41,7 @@ export async function saveConference(form: FormData): Promise<FormResult<"no-nam
   const read = conferenceFrom(form);
   if (!read.ok) return read;
   const result = await editConference(slug, read.fields, email);
-  revalidatePath(LIST, "layout");
+  refreshStaff();
   if (!result.saved) return refused(result.reason);
   redirect(`${LIST}/${slug}`);
 }
@@ -54,6 +54,6 @@ export async function saveConference(form: FormData): Promise<FormResult<"no-nam
 export async function watchConferenceNow(form: FormData): Promise<FormResult<"gone">> {
   const { email } = await requireStaff();
   const there = await changeWatching({ conference: ownId(form) }, email, ownWatch(form));
-  revalidatePath(LIST, "layout");
+  refreshStaff();
   return there ? { ok: true } : refused("gone");
 }

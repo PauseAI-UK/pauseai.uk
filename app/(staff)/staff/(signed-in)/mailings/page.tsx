@@ -6,6 +6,7 @@ import { stripsOf } from "@/lib/email/notify.server";
 import { mailingReplies } from "@/lib/mailings/reply-notifications.server";
 import { newMailing } from "../../_components/mailings/pick-actions";
 import { dismissNotificationNow } from "../../_components/oversight/actions";
+import { watchMailingNow } from "../../_components/mailings/actions";
 import NotificationStrips from "../../_components/email/NotificationStrips";
 import MailingsOverview from "../../_components/mailings/MailingsOverview";
 import Page from "../../_components/ui/Page";
@@ -36,7 +37,7 @@ export default async function MailingsPage() {
       >
         {mailingsCopy.mailings.title}
       </PageHead>
-      <NotificationStrips strips={strips} dismiss={dismissNotificationNow} />
+      <NotificationStrips strips={strips} dismiss={dismissNotificationNow} watch={{ mailing: watchMailingNow }} />
       <MailingsOverview {...overview} />
     </Page>
   );

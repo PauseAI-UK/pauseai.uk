@@ -15,10 +15,10 @@ describeWithDatabase("eventsFilterProblems", () => {
           owner: ["jo@pauseai.uk", "!none", "gone@pauseai.uk"],
           place: ["online", "Atlantis"],
           tag: "!Gone",
-          removed: "yes",
+          mark: ["removed", "!private", "hidden"],
         },
       }),
-    ).resolves.toEqual(["owner=gone@pauseai.uk", "place=Atlantis", "tag=!Gone"]);
+    ).resolves.toEqual(["owner=gone@pauseai.uk", "place=Atlantis", "tag=!Gone", "mark=hidden"]);
   });
 
   it("knows the windows its date filter offers, and names any other", async () => {

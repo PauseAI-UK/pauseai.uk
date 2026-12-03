@@ -6,6 +6,7 @@ import { DEV_LOGIN_PATH, NEXT_PARAM } from "@/lib/accounts/session";
 import type { NotificationCategory } from "@/lib/email/notification-kinds";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { BASE, test } from "./fixtures";
+import { openBubble } from "./settle";
 
 /** This flow's own staff address: flows run alongside each other, and share the outbox. Short, as real ones are. */
 export const staffEmail = () => `staff-${test.info().testId.replace(/\W/g, "").slice(-8)}@pauseai.uk`;
@@ -78,4 +79,9 @@ export function putOnAll(database: string, categories: NotificationCategory[], e
 export async function logIn(page: Page, database: string, permissions: string[] = [], to?: string) {
   addStaffAccount(database, staffEmail(), permissions);
   return logInAsStaff(page, BASE, staffEmail(), to);
+}
+
+/** Opens the bubble of who's watching at the top right of a broadcast's, mailing's or campaign's page, Watch or Stop watching at its foot (Watching). */
+export async function openWatching(page: Page) {
+  await openBubble(page.getByRole("button", { name: /watching this/ }));
 }

@@ -78,15 +78,6 @@ export const SENT_EMAILS_LIST = defineStaffList({
 
 export type SentEmailSort = SortOf<typeof SENT_EMAILS_LIST>;
 
-/** The kinds of email with no supporter's details on them: all that staff without `supporters` see. */
-export const SENT_EMAILS_WITHOUT_SUPPORTERS: readonly string[] = [
-  "mailing",
-  "mailing-test",
-  "staff-login",
-  "staff-alert",
-  "staff-report",
-];
-
 /** What a sent email can lead to, which its Links filter finds. */
 export const SENT_EMAIL_LINKS = ["letter", "campaign", "mailing"] as const;
 

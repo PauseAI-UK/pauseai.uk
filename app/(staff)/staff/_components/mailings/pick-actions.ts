@@ -6,7 +6,7 @@
 // requireStaff() before anything else (tests/checks/staff-auth.test.ts).
 // Apart from the rest of the mailing pages' actions (./actions.ts), which
 // send and answer, so that the list doesn't reach what sends.
-import { revalidatePath } from "next/cache";
+import { refreshStaff } from "../ui/refresh-staff";
 import { redirect } from "next/navigation";
 import { ownId, ownNumber } from "@/lib/staff-forms";
 import { refused, type FormResult } from "@/lib/form-result";
@@ -43,12 +43,8 @@ export async function deleteMailingDraft(form: FormData): Promise<FormResult<"no
   const id = ownId(form);
   await toPoliticians(id);
   const deleted = await deleteDraft(id, email);
-  revalidatePath("/staff/mailings");
-  if (!deleted && (await mailingAudience(id))) {
-    revalidatePath(pageOf(id));
-    revalidatePath("/staff/politicians");
-    return refused("not-draft");
-  }
+  refreshStaff();
+  if (!deleted && (await mailingAudience(id))) return refused("not-draft");
   redirect("/staff/mailings");
 }
 
@@ -74,17 +70,17 @@ export async function newMailing(form: FormData): Promise<never> {
   const params = storedFilter(POLITICIANS_LIST, formParams(form, ["found"])).params;
   const picks = found ? picksOf(await foundIds(params), params) : picksOf([]);
   const { id } = await createDraft(email, picks, {});
-  revalidatePath("/staff/mailings");
+  refreshStaff();
   redirect(found ? filtersPath("/staff/politicians", params, { mailing: String(id) }) : pageOf(id));
 }
 
 /**
- * Changes who's ticked for draft `mailing`, and shows `path` afresh.
+ * Changes who's ticked for draft `mailing`, and shows the pages afresh.
  * Refused for one that's gone, or no longer a draft.
  */
-async function pick(mailing: number, change: PickChange, path: string): Promise<FormResult<"gone">> {
+async function pick(mailing: number, change: PickChange): Promise<FormResult<"gone">> {
   const changed = await changePicks(mailing, change);
-  revalidatePath(path);
+  refreshStaff();
   return changed ? { ok: true } : refused("gone");
 }
 
@@ -97,7 +93,7 @@ export async function pickPolitician(
   await requireStaff();
   await toPoliticians(ownNumber(mailing, "its ID"));
   const one = [ownNumber(politician, "its politician")];
-  return pick(mailing, ticked ? { tick: one } : { untick: one }, "/staff/politicians");
+  return pick(mailing, ticked ? { tick: one } : { untick: one });
 }
 
 /** Ticks everyone the politicians list's `params` find for a draft, on every page, or unticks them. */
@@ -105,14 +101,14 @@ export async function pickFound(mailing: number, params: Params, ticked: boolean
   await requireStaff();
   await toPoliticians(ownNumber(mailing, "its ID"));
   if (typeof params !== "object" || params === null) throw new Error("A mailing's action came without its filters");
-  return pick(mailing, ticked ? { found: params } : { untick: await foundIds(params) }, "/staff/politicians");
+  return pick(mailing, ticked ? { found: params } : { untick: await foundIds(params) });
 }
 
 /** Unticks everyone for a draft, to start again: bound to its ID, for a form or a tick box. */
 export async function untickAll(mailing: number): Promise<FormResult<"gone">> {
   await requireStaff();
   await toPoliticians(ownNumber(mailing, "its ID"));
-  return pick(mailing, { clear: true }, "/staff/politicians");
+  return pick(mailing, { clear: true });
 }
 
 /**
@@ -136,7 +132,7 @@ export async function pasteNames(form: FormData): Promise<FormResult<"gone">> {
     .map((one) => one.trim())
     .filter(Boolean);
   if (!(await keepPasted(mailing, lines))) {
-    revalidatePath("/staff/politicians");
+    refreshStaff();
     return refused("gone");
   }
   url.searchParams.set("tab", "pasted");
@@ -147,7 +143,7 @@ export async function pasteNames(form: FormData): Promise<FormResult<"gone">> {
 export async function leaveOutOfMailing(mailing: number, politicians: number[]): Promise<FormResult<"gone">> {
   await requireStaff();
   await toPoliticians(ownNumber(mailing, "its ID"));
-  return pick(mailing, { untick: ownPoliticians(politicians) }, pageOf(mailing));
+  return pick(mailing, { untick: ownPoliticians(politicians) });
 }
 
 /** Ticks these politicians for a draft, or unticks them: everyone a paste found, from the box over them. */
@@ -155,5 +151,5 @@ export async function pickMany(mailing: number, politicians: number[], ticked: b
   await requireStaff();
   await toPoliticians(ownNumber(mailing, "its ID"));
   const them = ownPoliticians(politicians);
-  return pick(mailing, ticked ? { tick: them } : { untick: them }, "/staff/politicians");
+  return pick(mailing, ticked ? { tick: them } : { untick: them });
 }

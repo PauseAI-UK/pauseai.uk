@@ -14,6 +14,7 @@ import {
 } from "./PoliticianTable.gallery.client";
 import { exampleAsks } from "../asks/AsksList.examples";
 import { asksCopy } from "@/lib/asks/copy";
+import { tipOf } from "@/tests/browser/tip";
 
 const MP = examplePolitician;
 
@@ -120,9 +121,9 @@ describe("PoliticianTable", () => {
     expect(getComputedStyle(signed, "::before").content).toContain("✓");
     expect(getComputedStyle(signed).color).not.toBe(getComputedStyle(declined).color);
     expect(signed.getBoundingClientRect().left).toBe(declined.getBoundingClientRect().left);
-    // The ask's title never wraps: a long one is cut off, and the whole of it is its tooltip.
-    const title = signed.closest("li")!.querySelector("[title]")!;
-    expect(title.getAttribute("title")).toBe(ask("frontier-ai-letter").title);
+    // The ask's title never wraps: a long one is cut off, and the whole of it is in its tip.
+    const title = signed.closest("li")!.querySelector("[aria-describedby]")!;
+    expect(tipOf(title)).toBe(ask("frontier-ai-letter").title);
     expect(title.getBoundingClientRect().right).toBeLessThanOrEqual(signed.getBoundingClientRect().left);
     expect(getComputedStyle(title).whiteSpace).toBe("nowrap");
     expect(getComputedStyle(title).textOverflow).toBe("ellipsis");

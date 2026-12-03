@@ -7,7 +7,8 @@ import { mailParts, type PlainPart } from "@/lib/email-parsing/mail-text";
 // (sendWith() in lib/email/email.server.ts), in paragraphs and bulleted lists with
 // nothing else set.
 
-const escape = (text: string) =>
+/** Text as HTML shows it: its &, <, > and " as character references. */
+export const escapeHtml = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** A no-break space, which HTML keeps where it would run several spaces together or drop them from a line's start. */
@@ -26,9 +27,9 @@ function spaced(text: string): string {
 }
 
 function partHtml(part: PlainPart): string {
-  if ("link" in part) return `<a href="${escape(part.link)}">${escape(part.link)}</a>`;
+  if ("link" in part) return `<a href="${escapeHtml(part.link)}">${escapeHtml(part.link)}</a>`;
   if ("bold" in part) return `<strong>${part.bold.map(partHtml).join("")}</strong>`;
-  return escape(part.text).replace(/\n/g, "<br>");
+  return escapeHtml(part.text).replace(/\n/g, "<br>");
 }
 
 /** Lines of text as HTML, without what holds them: a break where each ends, links and bold. */

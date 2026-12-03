@@ -15,6 +15,7 @@ export function DeleteTwiceExample() {
             name="slug"
             value="winter-reception-dec-2026"
             label="Delete ask"
+            again="Press again to delete the ask"
             says={{}}
             action={loggedDone(log, "delete")}
           />
@@ -22,6 +23,7 @@ export function DeleteTwiceExample() {
             name="slug"
             value="frontier-ai-letter"
             label="Delete ask"
+            again="Press again to delete the ask"
             disabled
             says={{}}
             action={loggedDone(log, "delete")}
@@ -30,6 +32,7 @@ export function DeleteTwiceExample() {
             name="slug"
             value="march-letter"
             label="Delete ask"
+            again="Press again to delete the ask"
             says={{ "in-use": "Politicians have answered this ask, so it can't be deleted." }}
             action={(form) => {
               log("delete")(form);

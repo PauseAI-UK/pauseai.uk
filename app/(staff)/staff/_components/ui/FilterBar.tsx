@@ -18,6 +18,7 @@ import IconText from "./IconText";
 import NotIcon from "./NotIcon";
 import SavedFilters, { SavedFilterGone, type SavedFiltersProps } from "./SavedFilters";
 import styles from "./FilterBar.module.css";
+import { Tip } from "@/components/ui/Bubble";
 
 const copy = staffVocabulary.filters;
 
@@ -238,12 +239,14 @@ export default function FilterBar({
         ? href({ [filter.name]: others })
         : href(without(filter.name));
     if (filter.locked && !not) {
-      // There, saying what it is and why it can't change, but not opening.
+      // There, saying what it is, and in its tip why it can't change, but not opening.
       return (
-        <span key={`${filter.name}-${value}`} className={`${styles.chip} ${styles.locked}`} title={filter.locked}>
-          {text}
-          <LockIcon />
-        </span>
+        <Tip key={`${filter.name}-${value}`} words={filter.locked} plain>
+          <span className={`${styles.chip} ${styles.locked}`}>
+            {text}
+            <LockIcon />
+          </span>
+        </Tip>
       );
     }
     return (

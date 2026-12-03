@@ -11,9 +11,11 @@ import {
   METRIC_LINKS,
   SERIES_POINTS,
   agreedHref,
+  countsByGroup,
+  SOURCE_GROUPS,
+  type SourceGroup,
 } from "@/lib/dashboard/dashboard";
 import { DASHBOARD_WINDOWS, type DashboardWindow } from "@/lib/time-windows";
-import { SUPPORTER_SOURCES } from "@/lib/supporters/supporters";
 import type { Permission } from "@/lib/accounts/permissions";
 import { staffDate } from "@/lib/staff-time";
 import Grid, { spanClass } from "../ui/Grid";
@@ -71,13 +73,19 @@ function CampaignBar({ counts }: { counts: Record<string, number> }) {
 /** New supporters in bars by the window, each counted once and split by their earliest source. */
 function SourceBars({ dashboard, label }: { dashboard: Dashboard; label: string }) {
   const sources = supportersCopy.supporters.sources;
+  const labels: Record<SourceGroup, string> = {
+    luma: sources.luma,
+    civicrm: sources.civicrm,
+    "paper-signup": sources["paper-signup"],
+    ...copy.sourceGroups,
+  };
   const points = dashboard.supportersBySource;
   return (
     <StackedBars
       name={copy.bySourceName(label, dashboard.days, SERIES_POINTS)}
-      parts={SUPPORTER_SOURCES.map((key) => ({ key, label: sources[key] }))}
+      parts={(Object.keys(SOURCE_GROUPS) as SourceGroup[]).map((key) => ({ key, label: labels[key] }))}
       bars={points.map((point) => ({
-        counts: point.sources,
+        counts: countsByGroup(point.sources),
         title: copy.seriesPoint(dashboard.days, staffDate(point.from), point.count),
       }))}
       from={staffDate(points[0].from)}

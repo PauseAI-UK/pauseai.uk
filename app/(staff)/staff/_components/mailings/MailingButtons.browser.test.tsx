@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
+import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { refused, type FormResult } from "@/lib/form-result";
-import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { CopyMailing, DeleteDraft, ResumeBroadcast, StopMailing } from "./MailingButtons";
 import { MailingButtonsExample } from "./MailingButtons.gallery.client";
 import { mailingsCopy } from "./copy";

@@ -125,7 +125,7 @@ describe("EventsTable", () => {
   });
 
   it("lists only those taken off Luma, when asked, marked, what they lack only said", async () => {
-    await renderTable({ when: "past", removed: "yes" });
+    await renderTable({ when: "past", mark: "removed" });
     expect(names()).toEqual(["PauseAI Manchester Social"]);
     await expect.element(row("Manchester Social").getByText(copy.removed)).toBeVisible();
     await expect
@@ -141,7 +141,7 @@ describe("EventsTable", () => {
   it("doesn't call one to come with no owner an error once it's been taken off Luma", async () => {
     const [soon] = exampleEvents;
     const found = { events: [{ ...soon, owner: null, removed: true }], total: 1, pages: 1, removed: 0 };
-    const { search } = exampleEventsTab({ removed: "yes" });
+    const { search } = exampleEventsTab({ mark: "removed" });
     await render(
       <EventsTable
         found={found}
@@ -221,7 +221,7 @@ describe("EventsTable", () => {
     await renderTable({ when: "past", q: "social" });
     await expect
       .element(page.getByRole("link", { name: copy.removedMatches(1) }))
-      .toHaveAttribute("href", "/staff/events?when=past&q=social&removed=yes");
+      .toHaveAttribute("href", "/staff/events?when=past&q=social&mark=removed");
   });
 
   it("opens a bubble from Edit with its owner and doc, Save off till one changes, Cancel closing it as it was", async () => {
@@ -563,18 +563,18 @@ describe("EventFilters", () => {
       .toHaveAttribute("href", "/staff/events?when=past&group=owner");
     // + Filter offers every one; a tag only those not chosen.
     const offered = document.getElementById("filter-add")!.textContent;
-    for (const label of [copy.filters.place, copy.filters.tag, copy.owner, copy.removed]) {
+    for (const label of [copy.filters.place, copy.filters.tag, copy.owner, copy.filters.mark]) {
       expect(offered).toContain(label);
     }
     expect(offered).toContain("Big events");
   });
 
   it("says the search and filters that are on, in words", () => {
-    const { search } = exampleEventsTab({ q: "talk", owner: "none", removed: "yes" });
+    const { search } = exampleEventsTab({ q: "talk", owner: "none", mark: "removed" });
     expect(eventWords(search, choices)).toEqual([
       `${staffVocabulary.search}: talk`,
       `${copy.owner}: ${copy.noOwner}`,
-      `${copy.removed}: ${copy.filters.removed.yes}`,
+      `${copy.filters.mark}: ${copy.removed}`,
     ]);
   });
 

@@ -2,9 +2,8 @@ import "server-only";
 import type { Params } from "@/lib/list-params";
 import { unknownValues } from "@/lib/server/stored-filters.server";
 import { DASHBOARD_WINDOWS } from "@/lib/time-windows";
-import { eventsCopy } from "./copy";
 import { EVENTS_LIST } from "./list-search";
-import { NO_OWNER, ONLINE } from "./list-terms";
+import { EVENT_MARKS, NO_OWNER, ONLINE } from "./list-terms";
 import { eventChoices } from "./staff-events-list.server";
 
 /**
@@ -20,7 +19,7 @@ export async function eventsFilterProblems(filter: { params: Params }): Promise<
     owner: [NO_OWNER, ...staff],
     tag: tags,
     place: [ONLINE, ...cities],
-    removed: Object.keys(eventsCopy.events.filters.removed),
+    mark: [...EVENT_MARKS],
     held: DASHBOARD_WINDOWS.map(String),
   });
 }

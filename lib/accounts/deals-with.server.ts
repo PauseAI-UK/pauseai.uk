@@ -1,5 +1,5 @@
 import "server-only";
-import type { Permission } from "./permissions";
+import { heldSql, type Permission } from "./permissions";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { NOTIFICATION_CATEGORIES, type NotificationCategory } from "@/lib/email/notification-kinds";
@@ -94,7 +94,7 @@ export async function setDealsWith(
   const address = email.trim().toLowerCase();
   return transaction(async (db) => {
     const [account] = await query<{ permissions: Permission[] }>(
-      "SELECT permissions FROM staff_accounts WHERE email = $1 FOR UPDATE",
+      `SELECT ${heldSql("permissions")} AS permissions FROM staff_accounts WHERE email = $1 FOR UPDATE`,
       [address],
       db,
     );

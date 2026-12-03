@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Checkbox } from "@/components/ui/Controls";
 import { SubmitButton } from "@/components/ui/SubmitButton";
-import { PERMISSIONS, type Permission } from "@/lib/accounts/permissions";
+import { held, PERMISSIONS, type Permission } from "@/lib/accounts/permissions";
 import type { FormResult } from "@/lib/form-result";
 import { Card } from "../ui/Grid";
 import { Refusal, ResultForm } from "../ui/ResultForm";
@@ -14,8 +14,10 @@ import { accountsCopy } from "./copy";
  * A staff member's permissions, a card of their page, for an admin: a tick
  * for each, with what it opens under it, then Save, off till the ticks
  * differ from what's saved, which sends their address and
- * "permission:<name>" for each ticked. Saving goes back to the page, which
- * says why if it was refused (the last admin).
+ * "permission:<name>" for each ticked. Admin brings every other with it
+ * (held()), so while it's ticked the others show ticked and can't be
+ * unticked. Saving goes back to the page, which says why if it was refused
+ * (the last admin).
  */
 export default function AccountPermissions({
   email,
@@ -37,7 +39,8 @@ export default function AccountPermissions({
           <div key={permission} className={styles.permission}>
             <Checkbox
               name={`permission:${permission}`}
-              checked={ticked.includes(permission)}
+              checked={held(ticked).includes(permission)}
+              disabled={permission !== "admin" && ticked.includes("admin")}
               onChange={(on) => setTicked(PERMISSIONS.filter((p) => (p === permission ? on : ticked.includes(p))))}
             >
               {copy.names[permission]}

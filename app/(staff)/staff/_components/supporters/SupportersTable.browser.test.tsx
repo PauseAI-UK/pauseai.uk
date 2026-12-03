@@ -79,7 +79,9 @@ describe("SupportersTable", () => {
     const search = supportersSearch({ mp: "any" });
     await render(<SupportersTable search={search} page={{ supporters: rows, total: 2, pages: 1 }} />);
     await expect.element(page.getByText(copy.columns.mp, { exact: true })).toBeVisible();
-    await expect.element(page.getByText("Mo Example", { exact: true })).toHaveAttribute("title", "Manchester Central");
+    await expect
+      .element(page.getByText("Mo Example", { exact: true }))
+      .toHaveAccessibleDescription("Manchester Central");
     const column = supporterColumns(search).find((c) => c.key === "mp")!;
     expect(column.text!(rows[0])).toBe(staffVocabulary.mpChoice("Mo Example", "Manchester Central"));
     expect(column.text!(rows[1])).toBe("");

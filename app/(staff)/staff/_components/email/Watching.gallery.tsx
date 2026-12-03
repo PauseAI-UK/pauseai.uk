@@ -1,7 +1,7 @@
 // Watching in the component gallery (app/(tools)/gallery/), in the staff letters group (app/(tools)/gallery/_examples/staff-letters.tsx).
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
-import { WatchingExample } from "./Watching.gallery.client";
+import { WatchFormExample, WatchingExample } from "./Watching.gallery.client";
 
 export const watchingGallery: Example[] = [
   {
@@ -9,10 +9,25 @@ export const watchingGallery: Example[] = [
     file: "app/(staff)/staff/_components/email/Watching.tsx",
     variants: [
       {
-        label: "Watching, as one of two watching; Watch, as someone who isn't; and Watch on what nobody watches",
+        label:
+          "Watching (2), then Edit; the same to someone who isn't watching; on what nobody watches; and Edit alone",
         render: () => (
           <StaffPage as="div">
             <WatchingExample />
+          </StaffPage>
+        ),
+      },
+    ],
+  },
+  {
+    name: "WatchForm",
+    file: "app/(staff)/staff/_components/email/Watching.tsx",
+    variants: [
+      {
+        label: "Stop watching, for one who is, then Watch, for one who isn't",
+        render: () => (
+          <StaffPage as="div">
+            <WatchFormExample />
           </StaffPage>
         ),
       },

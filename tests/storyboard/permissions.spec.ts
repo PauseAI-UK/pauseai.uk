@@ -18,7 +18,6 @@ import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { politiciansCopy } from "@/app/(staff)/staff/_components/politicians/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
 import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
-import { oversightCopy } from "@/lib/oversight/copy";
 
 export const section: Section = { name: "Permissions", part: "Staff pages", order: 140 };
 
@@ -160,34 +159,6 @@ test("No permissions", async ({ page, request, flowDatabase }) => {
   await frame(page, "The MP's history");
 });
 
-test("An admin without Supporters", async ({ page, request, flowDatabase }) => {
-  story("Jane writes to her MP, and her address bounces. An admin who can't see supporters looks at what went out.");
-  await importPoliticians(request, BASE, flowDatabase);
-  const sender = madeUpAddress("Jane Smith", 32);
-  await writeLetter(page, sender);
-  await postBounce(request, sender);
-  await logIn(page, flowDatabase, ["admin"]);
-  const secrets = runSql(
-    flowDatabase,
-    "SELECT name FROM supporter_identity WHERE name <> '' UNION SELECT email FROM supporter_identity",
-  );
-  expect(secrets).toContain(sender);
-  for (const route of ["/staff/sent-emails", "/staff/audit-log", "/staff/audit-log/download?format=json"]) {
-    const body = await (await page.request.get(`${BASE}${route}`)).text();
-    for (const secret of secrets) expect(body, route).not.toContain(secret);
-  }
-
-  story("Sent emails says those to and from supporters aren't shown.");
-  await page.goto(`${BASE}/staff/sent-emails`);
-  await expect(page.getByText(oversightCopy.sentEmails.withheld)).toBeVisible();
-  await frame(page, "The sent emails");
-
-  story("The audit log says the same of its entries about supporters.");
-  await page.goto(`${BASE}/staff/audit-log`);
-  await expect(page.getByText(oversightCopy.changes.withheld)).toBeVisible();
-  await frame(page, "The audit log");
-});
-
 test("Blocked addresses without Supporters", async ({ page, request, flowDatabase }) => {
   story(
     "Jane writes to an MP whose address bounces her letter. Staff without the Supporters permission can't open her letter, or Blocked addresses, the supporters' page.",
@@ -234,8 +205,10 @@ test("Blocked addresses without Supporters", async ({ page, request, flowDatabas
   // With supporters, the same page links to the letter.
   addStaffAccount(flowDatabase, staffEmail(), ["supporters"]);
   await reload(page);
-  // The link is cut too, its whole name on hover.
-  await blocked.getByTitle(`${emailCopy.emails.letterTo} ${bouncy.name}`).click();
+  // The link is cut too, its whole name in its tip.
+  const letter = blocked.getByRole("link", { name: new RegExp(`^${emailCopy.emails.letterTo}`) });
+  await expect(letter).toHaveAccessibleDescription(`${emailCopy.emails.letterTo} ${bouncy.name}`);
+  await letter.click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     lettersCopy.letters.oneTitle("Jane Smith", bouncy.name),
   );

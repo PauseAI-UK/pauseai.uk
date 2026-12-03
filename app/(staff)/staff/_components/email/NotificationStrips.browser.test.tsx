@@ -63,6 +63,31 @@ describe("NotificationStrips", () => {
     await expect.element(page.getByRole("heading", { name: copy.whose.anyone })).toBeVisible();
   });
 
+  it("has Watch or Stop watching at the foot of its pill's bubble, for a strip about something watched, by the page's action", async () => {
+    const mailing = vi.fn<Action>(async () => ({ ok: true }));
+    const campaign = vi.fn<Action>(async () => ({ ok: true }));
+    const onCampaign = { ...exampleStrips[0], id: 9, watch: { about: { campaign: "back-the-bill" }, watching: false } };
+    const { rerender } = await render(
+      <NotificationStrips strips={[exampleStrips[0]]} dismiss={async () => ({ ok: true })} watch={{ mailing }} />,
+    );
+    await page.getByRole("button", { name: copy.whose.name(2, true) }).click();
+    await page.getByRole("button", { name: emailCopy.watching.stop }).click();
+    await vi.waitFor(() => expect(mailing).toHaveBeenCalledOnce());
+    expect(Object.fromEntries(mailing.mock.calls[0][0])).toEqual({ id: "1", watch: "off" });
+    await rerender(
+      <NotificationStrips strips={[onCampaign]} dismiss={async () => ({ ok: true })} watch={{ campaign }} />,
+    );
+    await page.getByRole("button", { name: copy.whose.name(2, true) }).click();
+    await page.getByRole("button", { name: emailCopy.watching.start }).click();
+    await vi.waitFor(() => expect(campaign).toHaveBeenCalledOnce());
+    expect(Object.fromEntries(campaign.mock.calls[0][0])).toEqual({ slug: "back-the-bill", watch: "on" });
+    // With no action for what it's about, as on a page that isn't its own, no form.
+    await rerender(
+      <NotificationStrips strips={[onCampaign]} dismiss={async () => ({ ok: true })} watch={{ mailing }} />,
+    );
+    expect(page.getByRole("button", { name: emailCopy.watching.start }).query()).toBeNull();
+  });
+
   it("folds others' under a strip of whose they are and how many, which Show opens, with Dismiss on news", async () => {
     const dismiss = vi.fn<Action>(async () => ({ ok: true }));
     await render(<NotificationStrips strips={exampleStrips} dismiss={dismiss} />);

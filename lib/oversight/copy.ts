@@ -6,8 +6,6 @@ export const oversightCopy = {
   sentEmails: {
     // Under the title.
     intro: "Every email the site has sent",
-    // Over the list, for an admin without the supporters permission.
-    withheld: "Emails to and from supporters are not shown, as you don't have the supporters permission.",
     search: "Address or subject",
     total: (n: number) => count(n, "email", "emails"),
     none: "No emails match.",
@@ -135,8 +133,6 @@ export const oversightCopy = {
     },
   },
   changes: {
-    // Over the list, for an admin without the supporters permission.
-    withheld: "Entries about supporters are not shown, as you don't have the supporters permission.",
     title: "Audit log",
     // Under the title.
     intro: "Every action taken by staff or by syncing",

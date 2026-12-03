@@ -31,6 +31,7 @@ import SupporterBadges, { supporterBadgeWords } from "./SupporterBadges";
 import ListFrame, { type ListColumn } from "../ui/ListFrame";
 import type { Contact } from "@/lib/vcard";
 import styles from "./SupportersTable.module.css";
+import { Tip } from "@/components/ui/Bubble";
 import { supportersCopy } from "./copy";
 import { politiciansCopy } from "../politicians/copy";
 
@@ -236,8 +237,13 @@ export function supporterColumns(search: SupportersSearch): ListColumn<Supporter
       key: "mp",
       label: copy.columns.mp,
       text: (s) => (s.mp ? staffVocabulary.mpChoice(s.mp.name, s.mp.constituency) : ""),
-      // Their name alone, as the column is narrow: the constituency on hovering it, and in the download.
-      cell: (s) => s.mp && <span title={s.mp.constituency}>{s.mp.name}</span>,
+      // Their name alone, as the column is narrow: the constituency in its tip, and in the download.
+      cell: (s) =>
+        s.mp && (
+          <Tip words={s.mp.constituency} plain>
+            <span>{s.mp.name}</span>
+          </Tip>
+        ),
     },
     {
       key: "letters",

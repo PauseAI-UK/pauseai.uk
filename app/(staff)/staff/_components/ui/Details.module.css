@@ -410,10 +410,12 @@
 }
 
 /* A politician's photo, as tall as the supporter's map, a portrait's
-   shape, its top kept when their body's is another shape. */
+   shape, its top kept when their body's is another shape. At the band's
+   top, level with their name, however many lines the band's words take. */
 .photo {
   display: block;
   flex: none;
+  align-self: flex-start;
   height: 9rem;
   aspect-ratio: 4 / 5;
   border-radius: var(--radius-md);

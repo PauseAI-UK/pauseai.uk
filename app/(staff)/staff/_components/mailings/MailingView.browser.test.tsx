@@ -51,6 +51,7 @@ describe("MailingView", () => {
         return { ok: true };
       },
     });
+    // Quiet words at the top right.
     await page.getByRole("button", { name: copy.copyMailing }).click();
     await expect.poll(() => copied.map((form) => form.get("id"))).toEqual([String(written.id)]);
   });
@@ -128,12 +129,10 @@ describe("MailingView", () => {
     await expect
       .element(page.getByRole("link", { name: copy.showEveryone }))
       .toHaveAttribute("href", "/staff/mailings/4");
-    // The count chosen, pressed again, shows everyone, as its tooltip says.
+    // The count chosen, pressed again, shows everyone, as the list's own link does.
     const chosen = page.getByRole("link", { name: `2 ${states.counts.replied}` });
     await expect.element(chosen).toHaveAttribute("aria-current", "true");
     await expect.element(chosen).toHaveAttribute("href", "/staff/mailings/4");
-    await expect.element(chosen).toHaveAttribute("title", copy.showEveryone);
-    await expect.element(page.getByRole("link", { name: `5 ${states.counts.sent}` })).not.toHaveAttribute("title");
     // Replied, as Airtable recorded it, with no reply kept: still one.
     await expect.element(recipient("Polly")).toMatchTextContent(states.tags.replied!);
     await expect

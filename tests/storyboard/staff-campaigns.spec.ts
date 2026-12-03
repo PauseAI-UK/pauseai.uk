@@ -304,13 +304,14 @@ test("Staff make a campaign", async ({ page, flowDatabase }) => {
 test("Staff edit and delete a campaign", async ({ page, flowDatabase }) => {
   const form = campaignsCopy.campaignForm;
   story(
-    "Staff make a campaign, then press Edit on its page: its title and ask, and Delete, as no letters are written for it yet.",
+    "Staff make a campaign, then press Edit, in the ⋯ menu on its page: its title and ask, and Delete, as no letters are written for it yet.",
   );
   await logIn(page, flowDatabase, ["supporters"]);
   await page.goto(`${BASE}/staff/campaigns/new`);
   await page.getByLabel(form.title).fill("Ban superintelligence");
   await page.getByRole("button", { name: form.save }).click();
   await expect(page).toHaveURL(`${BASE}/staff/campaigns/ban-superintelligence`);
+  await frame(page, "The campaign, Edit at its top right");
   await page.getByRole("link", { name: asksCopy.asks.edit, exact: true }).click();
   await expect(page).toHaveURL(`${BASE}/staff/campaigns/ban-superintelligence/edit`);
   await expect(page.getByRole("button", { name: form.delete })).toBeVisible();

@@ -6,7 +6,7 @@
 // (tests/checks/staff-auth.test.ts), and asks for the supporters permission.
 // Apart from the rest of the broadcast pages' actions (./actions.ts), which
 // send and answer, so that the list doesn't reach what sends.
-import { revalidatePath } from "next/cache";
+import { refreshStaff } from "../ui/refresh-staff";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import type { BroadcastChannel } from "@/lib/broadcasts/broadcasts";
@@ -15,7 +15,7 @@ import { filtersPath, type Params } from "@/lib/list-params";
 import { ownNumber } from "@/lib/staff-forms";
 import { storedFilter } from "@/lib/stored-filters";
 import { SUPPORTERS_LIST } from "@/lib/supporters/list-search";
-import { LIST, pageOf } from "./paths";
+import { pageOf } from "./paths";
 
 /** The form's fields, as the supporters list's parameters that choose who. */
 function whoFrom(form: FormData): Params {
@@ -48,7 +48,7 @@ export async function newBroadcast(form: FormData): Promise<never> {
   const params = whoFrom(form);
   const id = await createBroadcastDraft(email, params, goingFrom(form));
   if (!id) redirect(filtersPath("/staff/supporters", params));
-  revalidatePath(LIST);
+  refreshStaff();
   redirect(pageOf(id));
 }
 
@@ -59,6 +59,6 @@ export async function newBroadcast(form: FormData): Promise<never> {
 export async function keepFilterForBroadcast(id: number, form: FormData): Promise<never> {
   await requireStaff("supporters");
   await changeBroadcastFilter(ownNumber(id, "its ID"), whoFrom(form));
-  revalidatePath(pageOf(id));
+  refreshStaff();
   redirect(pageOf(id));
 }

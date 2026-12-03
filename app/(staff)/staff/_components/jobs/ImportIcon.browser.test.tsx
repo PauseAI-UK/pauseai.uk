@@ -17,7 +17,7 @@ describe("ImportIcon", () => {
     for (const source of sources) {
       const icon = page.getByRole("img", { name: jobsCopy.import[source] });
       await expect.element(icon).toBeVisible();
-      expect(icon.element().getAttribute("title")).toBe(jobsCopy.import[source]);
+      await expect.element(icon).toHaveAccessibleDescription(jobsCopy.import[source]);
     }
     // Luma's and ControlAI's are their own pictures; Gmail's in its colours, Parliament's portcullis in the Commons' green.
     expect(page.getByRole("img", { name: jobsCopy.import.luma }).element().querySelector("img")!.src).toContain(

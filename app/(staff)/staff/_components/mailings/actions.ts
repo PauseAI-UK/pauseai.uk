@@ -6,7 +6,7 @@
 // component fills in itself, such as an ID, is thrown on when it isn't that,
 // after requireStaff(); a mailing that's gone, or has moved on so the change
 // can't be made, is a reason.
-import { revalidatePath } from "next/cache";
+import { refreshStaff } from "../ui/refresh-staff";
 import { redirect } from "next/navigation";
 import { dueAtFrom, ownId, ownNumber, ownWatch } from "@/lib/staff-forms";
 import { refused, type FormResult } from "@/lib/form-result";
@@ -112,7 +112,7 @@ export async function sendMailingTest(
   const mailing = await getWrittenMailing(id);
   const recipient = mailing && (await politicianAudience(mailing.filter)).recipients.find((r) => r.id === politicianId);
   if (!mailing || !recipient) {
-    revalidatePath(pageOf(id));
+    refreshStaff();
     return refused(mailing ? "not-recipient" : "gone");
   }
   const result = await sendTestCopy(mailing, recipient, address);
@@ -131,7 +131,7 @@ export async function scheduleMailingNow(
   const { email } = await requireStaff();
   await toPoliticians(ownNumber(id, "its ID"));
   const result = await scheduleMailing(id, ownNumber(version, "its version"), email);
-  revalidatePath("/staff/mailings");
+  refreshStaff();
   if (result.scheduled) return { ok: true };
   return refused("reason" in result ? result.reason : "problems");
 }
@@ -145,8 +145,7 @@ export async function stopMailingNow(form: FormData): Promise<FormResult<"gone">
   const id = ownId(form);
   await toPoliticians(id);
   const stopped = await stopMailing(id, email);
-  revalidatePath("/staff/mailings");
-  revalidatePath(pageOf(id));
+  refreshStaff();
   return stopped ? { ok: true } : refused("gone");
 }
 
@@ -164,8 +163,7 @@ export async function rescheduleMailingNow(form: FormData): Promise<FormResult<"
   await toPoliticians(id);
   if (sendsAt(dueAt) <= now()) return refused("too-soon");
   const changed = await rescheduleMailing(id, dueAt, email);
-  revalidatePath("/staff/mailings");
-  revalidatePath(pageOf(id));
+  refreshStaff();
   return changed ? { ok: true } : refused("gone");
 }
 
@@ -178,11 +176,8 @@ export async function copyMailingNow(form: FormData): Promise<FormResult<"gone">
   const { email } = await requireStaff();
   const id = ownId(form);
   const copy = await copyMailing(id, email);
-  if (!copy) {
-    revalidatePath(pageOf(id));
-    return refused("gone");
-  }
-  revalidatePath("/staff/mailings");
+  refreshStaff();
+  if (!copy) return refused("gone");
   redirect(pageOf(copy));
 }
 
@@ -195,7 +190,7 @@ export async function copyMailingNow(form: FormData): Promise<FormResult<"gone">
 export async function nothingToDoNow(form: FormData): Promise<FormResult<"gone">> {
   const { email } = await requireStaff();
   const marked = await markNothingToDo(ownId(form, "replyId"), email);
-  revalidatePath("/staff/mailings", "layout");
+  refreshStaff();
   return marked ? { ok: true } : refused("gone");
 }
 
@@ -218,7 +213,7 @@ export async function answerLetterReplyNow(
   if (!DRAFT_ID.test(draftId)) throw new Error("An answer to a reply came without its draft's ID");
   const result = await answerLetterReply(replyId, draftId, body, email);
   if (!result.sent) return refused(result.reason);
-  revalidatePath("/staff/mailings", "layout");
+  refreshStaff();
   return { ok: true };
 }
 
@@ -232,6 +227,6 @@ export async function watchMailingNow(form: FormData): Promise<FormResult<"gone"
   const on = ownWatch(form);
   await toPoliticians(id);
   const there = await changeWatching({ mailing: id }, email, on);
-  revalidatePath(pageOf(id));
+  refreshStaff();
   return there ? { ok: true } : refused("gone");
 }

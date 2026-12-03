@@ -27,8 +27,16 @@ export const mailingReplyThreadGallery: Example[] = [
         ),
       },
       {
+        label: "None waiting, our answer last: Follow up, which answers their latest reply",
+        render: () => (
+          <StaffPage as="div">
+            <MailingReplyThreadExample answered />
+          </StaffPage>
+        ),
+      },
+      {
         label:
-          "None waiting: our answer sent from the page, and a reply marked as needing nothing, each saying by whom",
+          "None waiting: our answer sent from the page, and a reply marked as needing nothing, each saying by whom; Reply under it, as it's last",
         render: () => (
           <StaffPage as="div">
             <MailingReplyThreadExample dealt />

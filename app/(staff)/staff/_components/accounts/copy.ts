@@ -74,6 +74,8 @@ export const accountsCopy = {
     lastLogin: "Last login",
     gmail: (when: string) => `Gmail connected since ${when}`,
     remove: "Remove the account",
+    // After Remove the account's first press, asking for a second.
+    removeAgain: "Press again to remove it",
     // At the top of the page, when the account was removed since the page loaded.
     gone: "This account has been removed since the page loaded.",
   },

@@ -101,6 +101,7 @@ export const exampleSupporterDetails: SupporterDetails = {
       detail: "Polly Placeholder",
       href: "/staff/politicians/1",
       status: null,
+      letterId: 99,
     },
     {
       source: "email-your-mp",

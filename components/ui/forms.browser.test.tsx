@@ -90,7 +90,12 @@ describe("the controls", () => {
       expect(style(control.element()).fontSize).toBe("16px");
     }
     expect(page.getByRole("textbox", { name: "Words" }).element().getBoundingClientRect().height).toBe(96);
-    expect(style(page.getByRole("textbox", { name: "Off" }).element()).opacity).toBe("0.6");
+    // A disabled one is sunk in, a fill of its own with no border, so it stands apart from one that's only empty.
+    const off = style(page.getByRole("textbox", { name: "Off" }).element());
+    const on = style(page.getByRole("textbox", { name: "Text" }).element());
+    expect(off.backgroundColor).not.toBe(on.backgroundColor);
+    expect(off.borderTopColor).toBe("rgba(0, 0, 0, 0)");
+    expect(off.opacity).toBe("1");
     expect(page.getByLabelText("Photo").element().getAttribute("type")).toBe("file");
   });
 

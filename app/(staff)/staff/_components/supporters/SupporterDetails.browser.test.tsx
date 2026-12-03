@@ -412,6 +412,7 @@ describe("SupporterDetails", () => {
               detail: null,
               href: null,
               status: null,
+              letterId: 6,
             },
           ],
           permissions: [],
@@ -455,9 +456,12 @@ describe("SupporterDetails", () => {
     await expect.element(page.getByText("Gone campaign", { exact: false }).first()).toBeVisible();
     // A letter's status, as stored when it's no status we know, beside the link to its page.
     await expect.element(page.getByText("odd", { exact: false }).first()).toBeVisible();
-    await expect
-      .element(page.getByRole("link", { name: staffVocabulary.theLetter }).last())
-      .toHaveAttribute("href", "/staff/letters/5");
+    expect(document.querySelector('a[href="/staff/letters/5"]')?.textContent).toBe(staffVocabulary.theLetter);
+    // A reply, which has no status, links to the letter and its reply too.
+    expect(history.find((line) => line.includes(copy.detail.kinds["letter-replied"]))).toContain(
+      staffVocabulary.theLetter,
+    );
+    expect(document.querySelector('a[href="/staff/letters/6"]')?.textContent).toBe(staffVocabulary.theLetter);
   });
 
   it("says where they are and what it's from, and nothing when we don't know", async () => {

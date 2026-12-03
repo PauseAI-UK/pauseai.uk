@@ -225,7 +225,7 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
     const [{ id }] = await query<{ id: number }>("SELECT id::int AS id FROM mailings WHERE body IS NOT NULL");
     expect(to).toBe(`/staff/broadcasts/${id}`);
     expect((await getWrittenBroadcast(id))!.filter.params).toEqual(EMAIL);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/broadcasts");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
   it("makes an event message from an event's page's form, to those going, whatever the Consent, and throws on a channel that's none", async () => {
@@ -254,9 +254,9 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
     const copy = Number(to.split("/").at(-1));
     expect(copy).not.toBe(id);
     expect((await getWrittenBroadcast(copy))!.filter.params).toEqual(EMAIL);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/broadcasts");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await copyBroadcastNow(form({ id: "99999" }))).toEqual(GONE);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/broadcasts/99999");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await query("SELECT id FROM mailings WHERE body IS NOT NULL")).toHaveLength(2);
   });
 
@@ -266,7 +266,7 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
       ok: true,
       version: (await getWrittenBroadcast(id))!.version,
     });
-    expect(revalidatePath).toHaveBeenCalledWith(`/staff/broadcasts/${id}`);
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect((await getWrittenBroadcast(id))!.topics).toEqual(["newsletter"]);
   });
 
@@ -282,22 +282,22 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
     const id = await draft();
     await saveBroadcast(id, 1, { subject: "Written meanwhile" });
     expect(await changeBroadcastConsentNow(id, TEXT.contact)).toEqual({ ok: false, reason: "conflict" });
-    expect(revalidatePath).toHaveBeenCalledWith(`/staff/broadcasts/${id}`);
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect((await getWrittenBroadcast(id))!.channel).toBe("email");
     await query("UPDATE mailings SET state = 'scheduled', due_at = $2 WHERE id = $1", [id, FUTURE]);
     expect(await changeBroadcastConsentNow(id, "email:newsletter:yes")).toEqual(GONE);
     expect(await changeBroadcastConsentNow(999, "email:newsletter:yes")).toEqual(GONE);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/broadcasts/999");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
   it("records what a reply is, and says when it's been dealt with already", async () => {
     const reply = await replyTo(await draft());
     expect(await dealWithReplyNow(form({ replyId: String(reply), decision: "nothing" }))).toEqual({ ok: true });
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/broadcasts", "layout");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     vi.mocked(revalidatePath).mockClear();
     expect(await dealWithReplyNow(form({ replyId: String(reply), decision: "bulk" }))).toEqual(GONE);
     // The page is shown afresh, with what it was recorded as.
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/broadcasts", "layout");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await query("SELECT outcome FROM broadcast_replies")).toEqual([{ outcome: "nothing" }]);
   });
 
@@ -309,7 +309,7 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
     expect(await answerReplyNow(reply, DRAFT, { type: "doc", content: [] })).toEqual({ ok: false, reason: "blank" });
     expect(revalidatePath).not.toHaveBeenCalled();
     expect(await answerReplyNow(reply, DRAFT, WORDS)).toEqual({ ok: true });
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/broadcasts", "layout");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await query("SELECT outcome, dealt_by FROM broadcast_replies")).toEqual([
       { outcome: "answered", dealt_by: JO },
     ]);
@@ -325,7 +325,7 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
     expect(await reactToReplyNow(reply + 1, "👍")).toEqual(GONE);
     expect(revalidatePath).not.toHaveBeenCalled();
     expect(await reactToReplyNow(reply, "👍")).toEqual({ ok: true });
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/broadcasts", "layout");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await query("SELECT outcome, dealt_by FROM broadcast_replies")).toEqual([
       { outcome: "answered", dealt_by: JO },
     ]);
@@ -381,7 +381,7 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
     expect(await sendBroadcastTestNow(email, meets)).toEqual({ ok: false, reason: "not-sent" });
     expect(revalidatePath).not.toHaveBeenCalled();
     expect(await sendBroadcastTestNow(999, meets, "me@pauseai.uk")).toEqual(GONE);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/broadcasts/999");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     const text = await draft(TEXT);
     // A text with no approved template can't go.
     expect(await sendBroadcastTestNow(text, meets, "+447700900002")).toEqual({ ok: false, reason: "not-sent" });
@@ -395,7 +395,7 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
     await saveBroadcast(id, 1, { subject: "Hi", body: EVENT_WORDS });
     // With no time yet: something wrong with it that its page would have said.
     expect(await scheduleBroadcastNow(id, 2)).toEqual({ ok: false, reason: "not-ready" });
-    expect(revalidatePath).toHaveBeenCalledWith(`/staff/broadcasts/${id}`);
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     await saveBroadcast(id, 2, { dueAt: FUTURE });
     expect(await scheduleBroadcastNow(id, 2)).toEqual({ ok: false, reason: "conflict" });
     // A text's new words, which scheduling sends for approval: the site refused them, or WhatsApp didn't take them.
@@ -406,7 +406,7 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
     expect((await getWrittenBroadcast(id))!.state).toBe("draft");
     vi.mocked(revalidatePath).mockClear();
     expect(await scheduleBroadcastNow(id, 3)).toEqual({ ok: true });
-    expect(revalidatePath.mock.calls).toEqual([["/staff/broadcasts"]]);
+    expect(revalidatePath.mock.calls).toEqual([["/staff", "layout"]]);
     expect(await scheduleBroadcastNow(id, 3)).toEqual({ ok: false, reason: "not-draft" });
   });
 
@@ -418,7 +418,7 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
     const finish = { "finish-minutes": "720" };
     const times = { id: String(id), day: "2099-02-03", hour: "9", minute: "33" };
     expect(await rescheduleBroadcastNow(form({ ...times, ...finish }))).toEqual({ ok: true });
-    expect(revalidatePath).toHaveBeenCalledWith(`/staff/broadcasts/${id}`);
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await getWrittenBroadcast(id)).toMatchObject({
       dueAt: new Date("2099-02-03T09:33:00.000Z"),
       finishMinutes: 720,
@@ -458,7 +458,7 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
     vi.mocked(revalidatePath).mockClear();
     // A draft again, it has nothing to stop.
     expect(await stopBroadcastNow(form({ id: String(id) }))).toEqual(GONE);
-    expect(revalidatePath).toHaveBeenCalledWith(`/staff/broadcasts/${id}`);
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
   it("deletes a draft, and only a broadcast's; one gone already is as deleted as was asked", async () => {
@@ -479,7 +479,7 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
     vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
     const email = await draft();
     expect(await submitTemplateNow(email)).toEqual({ ok: false, reason: "not-text" });
-    expect(revalidatePath).toHaveBeenCalledWith(`/staff/broadcasts/${email}`);
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     await addFollower("usr-1", "jane@example.com", "Jane", { phone: "07700 900001" });
     const id = await draft(TEXT);
     await saveBroadcast(id, 1, { body: EVENT_WORDS, title: "See you there.", dueAt: FUTURE });
@@ -496,7 +496,7 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
     const id = await draft(TEXT);
     await saveBroadcast(id, 1, { body: EVENT_WORDS, title: "See you there.", dueAt: FUTURE });
     expect(await withdrawTemplateNow(id)).toEqual(GONE);
-    expect(revalidatePath).toHaveBeenCalledWith(`/staff/broadcasts/${id}`);
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     await submitTemplateNow(id);
     expect(await withdrawTemplateNow(id)).toEqual({ ok: true });
     // Its words are a draft again, to change.
@@ -506,7 +506,7 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
   it("deletes a template, as its writer's page asks, refreshing the broadcasts' pages, and says why not", async () => {
     // As fixture builds' WhatsApp takes it.
     expect(await deleteTemplateNow(await addTemplate("Old words"))).toEqual({ ok: true });
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/broadcasts", "layout");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await deleteTemplateNow(99999)).toEqual(GONE);
   });
 
@@ -583,7 +583,7 @@ describeWithDatabase("Watch on a broadcast's page", () => {
     await query("UPDATE staff_accounts SET permissions = ARRAY['supporters'] WHERE email = $1", [JO]);
     expect(await watchBroadcastNow(form({ id: String(id), watch: "on" }))).toEqual({ ok: true });
     expect((await watchersOf({ mailing: id })).map((watcher) => watcher.email)).toEqual([JO]);
-    expect(revalidatePath).toHaveBeenCalledWith(`/staff/broadcasts/${id}`);
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await watchBroadcastNow(form({ id: String(id), watch: "off" }))).toEqual({ ok: true });
     expect(await watchersOf({ mailing: id })).toEqual([]);
     expect(await watchBroadcastNow(form({ id: "99999", watch: "off" }))).toEqual({ ok: false, reason: "gone" });

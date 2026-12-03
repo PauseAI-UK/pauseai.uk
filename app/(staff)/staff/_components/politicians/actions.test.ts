@@ -62,7 +62,7 @@ describeWithDatabase("the politician pages' Server Actions", () => {
       note: "At the march",
       updatedBy: "jo@pauseai.uk",
     });
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/politicians");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     revalidatePath.mockClear();
 
     // A note of only spaces is what staff typed: refused, saying so.
@@ -102,7 +102,7 @@ describeWithDatabase("the politician pages' Server Actions", () => {
     expect(await query("SELECT important_target AS on FROM notable_people")).toEqual([{ on: true }]);
     expect(await setMarkNow(form({ ...important, on: "false" }))).toEqual({ ok: true });
     expect(await query("SELECT important_target AS on FROM notable_people")).toEqual([{ on: false }]);
-    expect(revalidatePath).toHaveBeenCalledWith(`/staff/politicians/${id}`);
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
   it("editPoliticianNow saves a salutation and an email with its note, or says why not", async () => {

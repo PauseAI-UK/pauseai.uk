@@ -14,10 +14,10 @@ describeWithDatabase("GET /staff/audit-log/download", () => {
   });
   afterEach(() => vi.unstubAllEnvs());
 
-  it("gives the whole log, its details as logged, to admins who see supporters", async () => {
+  it("gives the whole log, its details as logged, to an admin", async () => {
     await addAuditEntry("jo@pauseai.uk", "erase supporter", { id: 9 });
     const rows = await (
-      await downloadAs(GET, "https://pauseai.uk/staff/audit-log/download?format=json", ["admin", "supporters"])
+      await downloadAs(GET, "https://pauseai.uk/staff/audit-log/download?format=json", ["admin"])
     ).json();
     expect(rows).toContainEqual(expect.objectContaining({ action: "erase supporter", json: '{"id":9}' }));
   });
@@ -29,7 +29,7 @@ describeWithDatabase("GET /staff/audit-log/download", () => {
     const response = await downloadAs(
       GET,
       "https://pauseai.uk/staff/audit-log/download?format=json&action=add+note&sort=actor&dir=asc",
-      ["admin", "supporters"],
+      ["admin"],
     );
     expect(response.headers.get("Content-Disposition")).toContain("what_add_note");
     const rows: { actor: string; action: string }[] = await response.json();
@@ -37,13 +37,5 @@ describeWithDatabase("GET /staff/audit-log/download", () => {
       ["jo@pauseai.uk", "add note"],
       ["sam@pauseai.uk", "add note"],
     ]);
-  });
-
-  it("leaves out entries about supporters for an admin who doesn't", async () => {
-    await addAuditEntry("jo@pauseai.uk", "erase supporter", { id: 9 });
-    const rows = await (
-      await downloadAs(GET, "https://pauseai.uk/staff/audit-log/download?format=json", ["admin"])
-    ).json();
-    expect(rows).not.toContainEqual(expect.objectContaining({ action: "erase supporter" }));
   });
 });

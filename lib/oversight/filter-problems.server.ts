@@ -11,7 +11,7 @@ import { AUDIT_LOG_LIST } from "./list-search";
  * none, for one that can be run as it was chosen.
  */
 export async function changesFilterProblems(filter: { params: Params }): Promise<string[]> {
-  const { actors, actions } = await changeChoices(true);
+  const { actors, actions } = await changeChoices();
   return unknownValues(AUDIT_LOG_LIST, filter.params, {
     q: "any",
     actor: actors,

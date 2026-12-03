@@ -1,6 +1,7 @@
 import type { DashboardWindow } from "@/lib/time-windows";
 import type { Permission } from "@/lib/accounts/permissions";
 import type { SupporterSource } from "@/lib/supporters/supporters";
+import { MARCH_FORMS, WHATSAPP_FORMS } from "@/lib/supporters/forms";
 
 // The staff home's dashboard: what needs a person, and what happened in
 // the window against the window before. Each group of tiles loads its own
@@ -37,6 +38,32 @@ export type SeriesPoint = { from: Date; count: number };
 
 /** One bar of new supporters: those first seen in a window starting at `from`, each under their earliest source. */
 export type SourcePoint = SeriesPoint & { sources: Partial<Record<SupporterSource, number>> };
+
+/**
+ * The chart of new supporters' parts, bottom up, each the sources it adds
+ * together: every letter to an MP is one part, as are the marches and
+ * WhatsApp, so there are few enough parts for each to have its own colour.
+ * Every source is in exactly one.
+ */
+export const SOURCE_GROUPS = {
+  luma: ["luma"],
+  civicrm: ["civicrm"],
+  letters: ["email-your-mp", "web-form", "web-form-before-box"],
+  marches: MARCH_FORMS,
+  "paper-signup": ["paper-signup"],
+  whatsapp: WHATSAPP_FORMS,
+} as const satisfies Record<string, readonly SupporterSource[]>;
+export type SourceGroup = keyof typeof SOURCE_GROUPS;
+
+/** A bar's counts by source, added up into the chart's parts, with none for a part it has none of. */
+export function countsByGroup(sources: SourcePoint["sources"]): Partial<Record<SourceGroup, number>> {
+  const counts: Partial<Record<SourceGroup, number>> = {};
+  for (const [group, members] of Object.entries(SOURCE_GROUPS) as [SourceGroup, readonly SupporterSource[]][]) {
+    const sum = members.reduce((total, source) => total + (sources[source] ?? 0), 0);
+    if (sum > 0) counts[group] = sum;
+  }
+  return counts;
+}
 
 /**
  * Where each tile leads: the page that lists exactly what it counts in the

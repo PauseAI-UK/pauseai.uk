@@ -59,7 +59,7 @@ describeWithDatabase("the scheduled jobs' Server Actions", () => {
     expect(await runJobNow("tidy-logs")).toEqual({ ok: true });
     expect(await runningNow("tidy-logs")).toMatchObject({ startedBy: "jo@pauseai.uk" });
     expect(await runs()).toEqual([]);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/scheduled-jobs/tidying");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     await afterwards();
     expect(await runs()).toEqual([{ job: "tidy-logs", status: "unchanged", startedBy: "jo@pauseai.uk" }]);
     expect(await runningNow("tidy-logs")).toBeUndefined();
@@ -80,7 +80,7 @@ describeWithDatabase("the scheduled jobs' Server Actions", () => {
       { kind: "action", route: "/staff/scheduled-jobs/tidying", words: "Netlify answered <n>" },
     ]);
     expect(await runningNow("tidy-logs")).toBeUndefined();
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/scheduled-jobs/tidying");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
   it("a job's button runs it as the staff member, here ControlAI's letter, and keeps a failure rather than crashing the page", async () => {
@@ -88,10 +88,9 @@ describeWithDatabase("the scheduled jobs' Server Actions", () => {
     expect(await runJobNow("import-controlai")).toEqual({ ok: true });
     await afterwards();
     expect((await getPolitician(id))!.statuses["controlai-letter"]).toMatchObject({ updatedBy: "controlai" });
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/scheduled-jobs");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     // Its own page, the overview, and the home page's actions.
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/scheduled-jobs/controlai");
-    expect(revalidatePath).toHaveBeenCalledWith("/staff");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
 
     await notifications();
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -118,7 +117,7 @@ describeWithDatabase("the scheduled jobs' Server Actions", () => {
         words: "ControlAI answered <n> for <url>",
       },
     ]);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/scheduled-jobs/controlai");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
   it("the Luma import's button copies the Luma calendar as the staff member", async () => {
@@ -127,35 +126,35 @@ describeWithDatabase("the scheduled jobs' Server Actions", () => {
     await afterwards();
     expect(await runs()).toEqual([{ job: "import-luma", status: "ok", startedBy: "jo@pauseai.uk" }]);
     expect(await query("SELECT count(*)::int AS n FROM luma_events")).toEqual([{ n: 11 }]);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/scheduled-jobs");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
   it("the Gmail reading's button reads the connected Gmail as the staff member", async () => {
     await runJobNow("read-gmail");
     await afterwards();
     expect(await runs()).toEqual([{ job: "read-gmail", status: "unchanged", startedBy: "jo@pauseai.uk" }]);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/scheduled-jobs/gmail");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
   it("the sending's button sends what's waiting, and the tidying's tidies the logs, each as the staff member", async () => {
     await runJobNow("send-mailings");
     await afterwards();
     expect(await runs()).toEqual([{ job: "send-mailings", status: "unchanged", startedBy: "jo@pauseai.uk" }]);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/scheduled-jobs/sending");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     await runJobNow("tidy-logs");
     await afterwards();
     expect(await runs()).toEqual([
       { job: "send-mailings", status: "unchanged", startedBy: "jo@pauseai.uk" },
       { job: "tidy-logs", status: "unchanged", startedBy: "jo@pauseai.uk" },
     ]);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/scheduled-jobs/tidying");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
   it("an import's button imports its body's members", async () => {
     await runJobNow("import-senedd");
     await afterwards();
     expect(await runs()).toEqual([{ job: "import-senedd", status: "applied", startedBy: "jo@pauseai.uk" }]);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/scheduled-jobs");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
   it("a job's button keeps a failure rather than crashing the page", async () => {
@@ -170,7 +169,7 @@ describeWithDatabase("the scheduled jobs' Server Actions", () => {
       { recipient: "admin@pauseai.uk" },
     ]);
     expect(await runs()).toEqual([{ job: "import-senedd", status: "failed", startedBy: "jo@pauseai.uk" }]);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/scheduled-jobs");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
   it("decideImport applies or discards a held import, and says one has gone that's held no longer, showing the page as it is", async () => {
@@ -184,7 +183,7 @@ describeWithDatabase("the scheduled jobs' Server Actions", () => {
     expect(await query("SELECT status, decided_by FROM import_runs")).toEqual([
       { status: "discarded", decided_by: "jo@pauseai.uk" },
     ]);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/scheduled-jobs/senedd");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     // Decided already, as when someone else got there first, or a newer run replaced it.
     revalidatePath.mockClear();
     expect(await decideImport(form({ id: String(id), job: "import-senedd", decision: "apply" }))).toEqual({
@@ -192,7 +191,7 @@ describeWithDatabase("the scheduled jobs' Server Actions", () => {
       reason: "gone",
     });
     expect(await query("SELECT status FROM import_runs")).toEqual([{ status: "discarded" }]);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/scheduled-jobs/senedd");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
   it("decideImport throws on a form without its import, its job or its decision, which the form fills in itself", async () => {
@@ -229,7 +228,7 @@ describeWithDatabase("the scheduled jobs' Server Actions", () => {
     await runJobNow("tidy-logs");
     await afterwards();
     expect(await runs()).toHaveLength(0);
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/scheduled-jobs/tidying");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     await query("UPDATE job_presses SET started_at = now() - interval '17 minutes'");
     await runJobNow("tidy-logs");
     await afterwards();

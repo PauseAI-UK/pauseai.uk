@@ -45,19 +45,22 @@ export type WaitingReply = { id: number; account: string };
 /**
  * One of a mailing's letters' thread (LetterThread), each message saying
  * who dealt with it: who said a reply needed nothing, and who sent our
- * answer from this page. Under the reply waiting for staff (`waiting`),
- * if any: Reply, which opens an answer at the foot of the thread, from the
- * mailbox it came to, as the letter's From name; or, if the staff member
- * can't answer from that mailbox (`canAnswer`), whose mailbox it came to,
- * as only they can. Beside either, Set answer, for the answer to the
- * mailing's ask (`asked`) where staff record it, and Nothing to do
- * (`deal`); a reply someone
+ * answer from this page. Under its last message, once the politician has
+ * replied (`latest`, their latest reply): Reply, or Follow up when the last
+ * is ours, which opens an answer to their latest at the foot of the thread,
+ * from the mailbox it came to, as the letter's From name, whatever's been
+ * done about it, so setting their answer first still leaves it. Under the
+ * reply waiting for staff (`waiting`), if any: Set answer, for the answer to
+ * the mailing's ask (`asked`) where staff record it, and Nothing to do
+ * (`deal`); or, if the staff member can't answer from its mailbox
+ * (`canAnswer`), whose mailbox it came to, as only they can. A reply someone
  * else has dealt with since is said at the page's top.
  */
 export default function MailingReplyThread({
   thread,
   link,
   waiting,
+  latest,
   canAnswer,
   asked,
   deal,
@@ -66,6 +69,7 @@ export default function MailingReplyThread({
   thread: Thread;
   link?: ReactNode;
   waiting: WaitingReply | null;
+  latest: WaitingReply | null;
   canAnswer: boolean;
   /** The politician, the mailing's ask, if it makes one, and what sets their answer to it, among the reply's buttons. */
   asked?: { politician: Politician; ask: Ask | undefined; setStatus: SetStatus };
@@ -73,6 +77,8 @@ export default function MailingReplyThread({
   answer: AnswerAction;
 }) {
   const reply = waiting && thread.messages.find((message) => message.id === waiting.id);
+  const theirs = latest && thread.messages.find((message) => message.id === latest.id);
+  const last = thread.messages.at(-1);
   // Set answer, for an ask staff record, plainer beside Reply.
   const setAnswer = asked?.ask && answeredByHand(asked.ask.slug) && (
     <SetAnswer
@@ -85,19 +91,18 @@ export default function MailingReplyThread({
 
   const foot = (write?: () => void) =>
     function Foot(message: ThreadMessage) {
+      const answers = message === last && write && <ReplyButton write={write} followUp={message.fromUs} />;
       return (
         <>
           <ReplyDealt message={message} />
-          {message === reply && (
+          {message === reply ? (
             <div className={`${styles.actions} ${styles.buttons}`}>
-              {canAnswer ? (
-                write && <ReplyButton write={write} />
-              ) : (
-                <Muted>{copy.answerElsewhere(waiting!.account)}</Muted>
-              )}
+              {canAnswer ? answers : <Muted>{copy.answerElsewhere(waiting!.account)}</Muted>}
               {setAnswer}
               <NothingToDo action={deal} fields={{ replyId: String(message.id) }} />
             </div>
+          ) : (
+            answers && <div className={`${styles.actions} ${styles.buttons}`}>{answers}</div>
           )}
         </>
       );
@@ -107,13 +112,13 @@ export default function MailingReplyThread({
     <LetterThread thread={thread} link={link} showLetter={(doc) => <MailingLetter doc={doc} />} foot={foot(write)} />
   );
 
-  if (!reply || !canAnswer) return shown();
+  if (!theirs || !canAnswer) return shown();
   return (
     <AnswerableReply
-      replyId={reply.id}
-      from={named(thread.fromName, waiting.account)}
-      to={named(reply.fromName, reply.fromAddress)}
-      subject={reply.subject}
+      replyId={theirs.id}
+      from={named(thread.fromName, latest.account)}
+      to={named(theirs.fromName, theirs.fromAddress)}
+      subject={theirs.subject}
       answer={answer}
     >
       {shown}

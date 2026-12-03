@@ -2,7 +2,7 @@
 
 // Erasing a supporter's Server Action. It's a public endpoint, so it calls
 // requireStaff() before anything else (tests/checks/staff-auth.test.ts).
-import { revalidatePath } from "next/cache";
+import { refreshStaff } from "../ui/refresh-staff";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { eraseSupporter } from "@/lib/erasure/erase.server";
@@ -21,7 +21,7 @@ export async function eraseSupporterNow(form: FormData): Promise<FormResult<"bla
   const parsed = eraseFrom(form);
   if (!parsed.ok) return parsed;
   const result = await eraseSupporter(parsed.id, parsed.reference, email);
-  revalidatePath("/staff", "layout");
+  refreshStaff();
   if (!result) return refused("gone");
   redirect(erasedPath(result.notCleared));
 }

@@ -8,6 +8,7 @@ import { supportersSearch } from "@/lib/supporters/list-search";
 import { chips, menu } from "@/tests/browser/staff";
 import { supportersCopy } from "./copy";
 import { politiciansCopy } from "../politicians/copy";
+import { tipOf } from "@/tests/browser/tip";
 
 describe("SupporterFilters", () => {
   const copy = supportersCopy.supporters;
@@ -109,7 +110,7 @@ describe("SupporterFilters", () => {
     const locked = [...document.querySelectorAll("[class*=locked]")];
     expect(locked.map((chip) => chip.textContent)).toEqual([`${wayChips.email}: ${lists.updates}`]);
     expect(locked[0].tagName).toBe("SPAN");
-    expect(locked[0].getAttribute("title")).toBe(supportersCopy.consentLocked);
+    expect(tipOf(locked[0])).toBe(supportersCopy.consentLocked);
     // Its padlock at the end.
     expect(locked[0].querySelector("svg:last-child[class*=lockIcon]")).not.toBeNull();
     // The one left out opens, with no turning to found, and goes on its own.

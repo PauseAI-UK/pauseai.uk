@@ -37,23 +37,38 @@ export function canAnswerFrom(account: string, staff: string): boolean {
 }
 
 /**
- * The politician's reply on a mailing's letter `letterId` that its page puts
- * the buttons under: their latest, while any reply waits for staff
- * (replyToCheck), with the mailbox it came to, or null if none waits; and
- * whether staff member `staff` can answer it from that mailbox.
+ * The politician's replies on a mailing's letter `letterId` that its page
+ * puts buttons under, each with the mailbox it came to: the one waiting for
+ * staff, their latest while any waits (replyToCheck), or null if none
+ * waits; and their latest that can be answered, read from Gmail, or null
+ * for none, which our answer or follow-up answers, whatever has been done
+ * about it; and whether staff member `staff` can answer from its mailbox.
  */
 export async function replyWaiting(
   letterId: number,
   staff: string,
-): Promise<{ waiting: { id: number; account: string } | null; canAnswer: boolean }> {
-  const [reply] = await query<{ id: number; account: string }>(
-    `SELECT r.id::int AS id, r.account FROM letter_replies r
-       JOIN letters_from_pauseai p ON p.id = r.letter_id JOIN mailings m ON m.id = p.mailing_id
-     WHERE r.letter_id = $1 AND ${replyToCheck("m.ask")}
-     ORDER BY r.at DESC, r.id DESC LIMIT 1`,
-    [letterId],
-  );
-  return { waiting: reply ?? null, canAnswer: Boolean(reply && canAnswerFrom(reply.account, staff)) };
+): Promise<{
+  waiting: { id: number; account: string } | null;
+  latest: { id: number; account: string } | null;
+  canAnswer: boolean;
+}> {
+  const latestOf = (where: string) =>
+    query<{ id: number; account: string }>(
+      `SELECT r.id::int AS id, r.account FROM letter_replies r
+         JOIN letters_from_pauseai p ON p.id = r.letter_id JOIN mailings m ON m.id = p.mailing_id
+       WHERE r.letter_id = $1 AND ${where}
+       ORDER BY r.at DESC, r.id DESC LIMIT 1`,
+      [letterId],
+    );
+  const [[waiting], [latest]] = await Promise.all([
+    latestOf(replyToCheck("m.ask")),
+    latestOf("NOT r.from_us AND r.gmail_thread_id IS NOT NULL"),
+  ]);
+  return {
+    waiting: waiting ?? null,
+    latest: latest ?? null,
+    canAnswer: Boolean(latest && canAnswerFrom(latest.account, staff)),
+  };
 }
 
 /**

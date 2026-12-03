@@ -1,5 +1,6 @@
 "use client";
 
+import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { useOptimistic, useState } from "react";
 import Actions from "@/components/ui/Actions";
 import { Button } from "@/components/ui/Button";
@@ -106,7 +107,14 @@ export default function CampaignForm({
             {copy.save}
           </Button>
           {campaign?.deletable && (
-            <DeleteTwice name="slug" value={campaign.slug} label={copy.delete} action={remove} says={copy.refusals} />
+            <DeleteTwice
+              name="slug"
+              value={campaign.slug}
+              label={copy.delete}
+              again={staffVocabulary.deleteIt}
+              action={remove}
+              says={copy.refusals}
+            />
           )}
         </Actions>
         {campaign && !campaign.deletable && <Hint>{copy.notDeletable}</Hint>}

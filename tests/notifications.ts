@@ -16,7 +16,7 @@ export const ADMIN = "admin@pauseai.uk";
 
 /** A notification email's text, `body` with the footer every one ends with, on the site notifications() sets. */
 export const footed = (body: string) =>
-  [body, "", "-- ", emailCopy.notificationFooter("https://pauseai.uk/staff/me#notifications")].join("\n");
+  [body, "", "-- ", `${emailCopy.notificationFooter}: https://pauseai.uk/staff/me#notifications`].join("\n");
 
 /** An email's To line to `staff`, in the order notify() sends them: by address. */
 export const toStaff = (...staff: string[]) => [...staff].sort().join(", ");

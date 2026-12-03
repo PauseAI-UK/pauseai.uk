@@ -11,8 +11,9 @@ import {
   type Waiting,
 } from "./notification-kinds";
 import { emailCopy } from "./copy";
+import { escapeHtml, plainAsHtml } from "./plain-email-html";
 import { emailNotification, staffLink } from "./notifications.server";
-import type { WatchReason } from "./watchers";
+import type { WatchReason, Watched } from "./watchers";
 
 // Notifications: something that needs staff, kept as a row until it's no
 // longer true, shown on its page and counted in the sidebar, and emailed
@@ -138,16 +139,19 @@ async function wordsOf(
 /**
  * A notification's email: its title as the subject, with how many things
  * it counts after it for a kind that counts them, as a strip's pill says;
- * then its detail, any extra lines, and its link, labelled, to the site
- * `request` came to; and at its foot, under a signature's "-- ", a link to
- * where you change what you're emailed about.
+ * then its detail, any extra lines, and its link to the site `request` came
+ * to; and at its foot, under a signature's "-- ", a link to where you change
+ * what you're emailed about. In the text, each link follows its words; in
+ * the HTML, the words are the link, and the foot is small and grey, under a
+ * line.
  */
 function emailOf(
   words: NotificationWords,
   count: number | undefined,
   request: Request | undefined,
-): { subject: string; text: string } {
+): { subject: string; text: string; html: string } {
   const link = words.href.startsWith("/") ? staffLink(words.href, request) : words.href;
+  const settings = staffLink("/staff/me#notifications", request);
   const extra = words.extra?.length ? ["", ...words.extra] : [];
   return {
     subject: count === undefined ? words.title : emailCopy.notificationCount(words.title, count),
@@ -158,7 +162,13 @@ function emailOf(
       `${words.action}: ${link}`,
       "",
       "-- ",
-      emailCopy.notificationFooter(staffLink("/staff/me#notifications", request)),
+      `${emailCopy.notificationFooter}: ${settings}`,
+    ].join("\n"),
+    html: [
+      plainAsHtml([words.detail, ...extra].join("\n")),
+      `<p><a href="${escapeHtml(link)}">${escapeHtml(words.action)}</a></p>`,
+      `<hr style="border:0;border-top:1px solid #dddddd">`,
+      `<p style="color:#666666;font-size:13px"><a href="${escapeHtml(settings)}" style="color:#666666">${escapeHtml(emailCopy.notificationFooter)}</a></p>`,
     ].join("\n"),
   };
 }
@@ -252,13 +262,14 @@ const WHO = `SELECT DISTINCT ON (email) email, why, since, part FROM (${EACH}) e
 
 /**
  * Who the notification $1 is emailed to: of the staff who can open its
- * page, those whose it is through a category they didn't ask not to be
+ * page, an admin able to open every one (held() in
+ * lib/accounts/permissions.ts, which this folder can't import), those whose it is through a category they didn't ask not to be
  * emailed about, or through none, as their own Gmail is.
  */
 const EMAIL_TO = `SELECT a.email FROM notifications n JOIN ${KINDS} ON k.kind = n.kind CROSS JOIN staff_accounts a
   WHERE n.id = $1
     AND CASE k.permission WHEN 'own' THEN a.email = n.gmail_account
-      ELSE k.permission IS NULL OR k.permission = ANY(a.permissions) END
+      ELSE k.permission IS NULL OR k.permission = ANY(a.permissions) OR 'admin' = ANY(a.permissions) END
     AND EXISTS (SELECT 1 FROM (${EACH}) each WHERE each.email = a.email
       AND NOT EXISTS (SELECT 1 FROM not_emailed x WHERE x.email = each.email AND x.category = each.part))
   ORDER BY a.email`;
@@ -387,7 +398,7 @@ async function send(open: OpenKind, notification: OpenNotification, request: Req
   if (!words) return;
   const message = emailOf(words, countOf(open.kind, notification.facts), request);
   const to = rows.map((row) => row.recipient);
-  if (!(await emailNotification(message.subject, message.text, to))) return;
+  if (!(await emailNotification(message, to))) return;
   await query(
     `UPDATE notification_sends SET sent_at = now()
      WHERE notification_id = $1 AND channel = 'email' AND sent_at IS NULL AND recipient = ANY($2::text[])`,
@@ -457,15 +468,35 @@ export type NotificationStrip = Omit<NotificationWords, "extra"> & {
   people: ForWhom[];
   /** News, which has Dismiss. */
   news: boolean;
+  /**
+   * For one of a kind a watcher gets, about a mailing, broadcast or campaign:
+   * what it's about, and whether the viewer watches it, for Watch or Stop
+   * watching beside those it's for.
+   */
+  watch?: { about: StripWatched; watching: boolean };
 };
+
+/** What a notification can be about that's watched: a mailing or broadcast, or a campaign. No notification is about a conference. */
+export type StripWatched = Exclude<Watched, { conference: number }>;
+
+/** The mailing, broadcast or campaign notification `open` is about, if it's about one. */
+function watchedOf(open: Pick<OpenNotification, "mailingId" | "campaignSlug">): StripWatched | undefined {
+  if (open.mailingId !== null) return { mailing: open.mailingId };
+  if (open.campaignSlug !== null) return { campaign: open.campaignSlug };
+  return undefined;
+}
 
 /**
  * The strips of the notifications of `kinds` open now, `email`'s first,
  * then the oldest first, but those no longer true, which the sweep will end.
  */
 export async function stripsOf(kinds: OpenKind[], email: string): Promise<NotificationStrip[]> {
-  const rows = await query<OpenNotification & { kind: NotificationKindName; yours: boolean; people: ForWhom[] }>(
+  const rows = await query<
+    OpenNotification & { kind: NotificationKindName; yours: boolean; people: ForWhom[]; watching: boolean }
+  >(
     `SELECT ${SELECT_OPEN}, n.kind, EXISTS (SELECT 1 FROM (${WHOSE}) whose WHERE whose.email = $1) AS yours,
+       EXISTS (SELECT 1 FROM watchers w WHERE w.email = $1
+         AND (w.mailing_id = n.mailing_id OR w.campaign_slug = n.campaign_slug)) AS watching,
        (SELECT coalesce(json_agg(json_build_object('email', who.email, 'why', who.why, 'part', who.part)
          ORDER BY who.email = $1 DESC, who.since NULLS LAST, who.email), '[]')
         FROM (${WHO}) who) AS people
@@ -490,6 +521,7 @@ export async function stripsOf(kinds: OpenKind[], email: string): Promise<Notifi
           count: countOf(row.kind, row.facts) ?? 1,
           people: row.people,
           news: declared.sort === "news",
+          watch: declared.watched && watchedOf(row) && { about: watchedOf(row)!, watching: row.watching },
         },
       ];
     }),

@@ -47,16 +47,25 @@ export type StaffEvent = {
 /** An event as the list searches it: with its hosts' emails too, which the page never shows. */
 export type SearchedEvent = StaffEvent & { hostEmails: string[] };
 
+/**
+ * Our events with who's going and their hosts, each counted or gathered
+ * once for every event and joined, rather than once per event, which
+ * Postgres prices far higher, over CI's limit, while a table's statistics
+ * lag its rows (docs/code-structure.md, "How fast a query has to be").
+ */
 const SELECT_EVENTS = `SELECT e.id, e.name, 'https://luma.com/' || e.url AS url, e.start_at AS "startAt", e.city, e.location_type AS "locationType", e.tags,
     e.removed_at IS NOT NULL AS removed, e.visibility, e.require_approval AS "requireApproval",
-    (SELECT count(*)::int FROM luma_guests g WHERE g.event_id = e.id AND g.approval_status = 'approved' AND g.removed_at IS NULL) AS going,
-    o.owner, d.url AS doc,
-    (SELECT coalesce(json_agg(json_build_object('name', p.name, 'email', p.email, 'supporterId', k.supporter_id)
-        ORDER BY p.name = '', lower(p.name) COLLATE english, p.email), '[]')
-      FROM luma_event_hosts h JOIN luma_people p ON p.user_id = h.user_id
-        LEFT JOIN supporter_links k ON k.luma_user_id = h.user_id
-      WHERE h.event_id = e.id) AS hosts
+    coalesce(going.n, 0) AS going, o.owner, d.url AS doc, coalesce(hosts.list, '[]') AS hosts
   FROM luma_events e LEFT JOIN event_owners o ON o.event_id = e.id LEFT JOIN event_docs d ON d.event_id = e.id
+    LEFT JOIN (SELECT g.event_id, count(*)::int AS n FROM luma_guests g
+               WHERE g.approval_status = 'approved' AND g.removed_at IS NULL GROUP BY g.event_id) going
+      ON going.event_id = e.id
+    LEFT JOIN (SELECT h.event_id, json_agg(json_build_object('name', p.name, 'email', p.email, 'supporterId', k.supporter_id)
+                 ORDER BY p.name = '', lower(p.name) COLLATE english, p.email) AS list
+               FROM luma_event_hosts h JOIN luma_people p ON p.user_id = h.user_id
+                 LEFT JOIN supporter_links k ON k.luma_user_id = h.user_id
+               GROUP BY h.event_id) hosts
+      ON hosts.event_id = e.id
   WHERE e.access = 'manage'`;
 
 /**

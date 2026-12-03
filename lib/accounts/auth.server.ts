@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import type { Permission } from "./permissions";
+import { held, heldSql, type Permission } from "./permissions";
 import { KEEP_DAYS, loginPath, SESSION_COOKIE, SESSION_HOURS, STAFF_PATH_HEADER } from "./session";
 import { logChange } from "@/lib/server/audit.server";
 import { query } from "@/lib/server/db.server";
@@ -70,7 +70,7 @@ const sessionOf = cache(async function sessionOf(
      )
      SELECT email, (SELECT count(*)::int FROM staff_sessions o
                     WHERE lower(o.email) = lower(session.email) AND o.expires_at > now()) AS sessions,
-       (SELECT a.permissions FROM staff_accounts a WHERE a.email = lower(trim(session.email))) AS permissions
+       (SELECT ${heldSql("a.permissions")} FROM staff_accounts a WHERE a.email = lower(trim(session.email))) AS permissions
      FROM session`,
     [hash(token)],
   );
@@ -157,4 +157,4 @@ export async function requireStaff(needs: StaffNeeds = "account"): Promise<Staff
 }
 
 /** Whether the staff member `requireStaff()` gave has the `supporters` permission, so may see supporters. */
-export const canSeeSupporters = (staff: Pick<Staff, "permissions">) => staff.permissions.includes("supporters");
+export const canSeeSupporters = (staff: Pick<Staff, "permissions">) => held(staff.permissions).includes("supporters");

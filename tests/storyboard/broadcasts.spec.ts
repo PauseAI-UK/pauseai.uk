@@ -6,13 +6,13 @@ import { SENDING_DAYS } from "@/lib/broadcasts/days";
 import { GMAIL_DAILY_LIMIT } from "@/lib/email/gmail-connect";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { connectGmail } from "./gmail-steps";
-import { addStaffAccount, logInAsStaff, watchedBy } from "./login-steps";
+import { addStaffAccount, logInAsStaff, openWatching, watchedBy } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { importCivicrm, importLuma } from "./supporter-steps";
 import { caretAtEnd, caretAtStart, caretInEmpty } from "./editor-steps";
 import { emailFrame } from "./email-frame";
 import { holdActions } from "./loading-steps";
-import { hydrated, inView, openBubble, openGroup, reload } from "./settle";
+import { hydrated, inView, openBubble, openGroup, reload, showTip } from "./settle";
 import { BASE, expect, expectConsole, frame, story, test } from "./fixtures";
 import { newestText, OUR_CHAT, shownText, templateSent, textFrame } from "./whatsapp-steps";
 import { TEMPLATE_FOOTER } from "@/lib/broadcasts/whatsapp-template";
@@ -1376,12 +1376,12 @@ test("A reply to a text", async ({ page, request, flowDatabase }) => {
 
 test("A reply to a text left waiting", async ({ page, request, flowDatabase }) => {
   story(
-    "A text has gone. Jo made it and someone else scheduled it, so both watch it. Sam answers texts, so opens it and presses Watch too.",
+    "A text has gone. Jo made it and someone else scheduled it, so both watch it. Sam answers texts, so opens it and presses Watch too, in the ⋯ menu at its top right.",
   );
   const sent = await textSent(request, flowDatabase);
   addStaffAccount(flowDatabase, SAM, ["supporters"]);
   await logInAsStaff(page, BASE, SAM, `/staff/broadcasts/${sent.id}`);
-  await openBubble(page.getByRole("button", { name: watching.name(false, 2) }));
+  await openWatching(page);
   await page.getByRole("button", { name: watching.start, exact: true }).click();
   await expect(page.getByRole("button", { name: watching.name(true, 3) })).toBeVisible();
   await frame(page, "Sam watching too");
@@ -1653,9 +1653,15 @@ test("Changing who a broadcast goes to", async ({ page, request, flowDatabase })
   story(
     "The Consent is the broadcast's own: its chip has a padlock and doesn't open, as it's changed in the broadcast.",
   );
-  await expect(page.locator(`[title="${supportersCopy.consentLocked}"]`).first()).toBeVisible();
-  await page.locator(`[title="${supportersCopy.consentLocked}"]`).first().hover();
-  await frame(page, "The Consent, locked", { window: true });
+  // The locked chip, found by its tip's words: the tip, at the page's foot, says what describes the chip.
+  const tipId = await page
+    .getByRole("tooltip", { includeHidden: true })
+    .filter({ hasText: supportersCopy.consentLocked })
+    .first()
+    .getAttribute("id");
+  const locked = page.locator(`[aria-describedby="${tipId}"]`);
+  await showTip(locked);
+  await frame(page, "The Consent, locked", { window: true, hover: locked });
   story(
     "Except offers the lists all the same, as leaving some out only narrows it: here those we can text Updates + Luma, who'll get a text instead.",
   );
@@ -1682,11 +1688,10 @@ test("Changing who a broadcast goes to", async ({ page, request, flowDatabase })
   await expect(who).toContainText("fixture");
   await expect(who).toContainText(leftOut);
   await frame(page, "The draft, to those found");
-  story("A pill too long for its width is cut with “…”. Clicked, it shows its whole words.");
-  const long = who.getByRole("button", { name: leftOut });
-  await long.click();
-  await expect(long).toHaveAttribute("aria-expanded", "true");
-  await frame(page, "A long pill, whole", { window: true });
+  story("A pill too long for its width is cut with “…”. Pointed at, its tip shows its whole words.");
+  const long = who.getByRole("listitem").filter({ hasText: leftOut }).locator("[aria-describedby]");
+  await showTip(long);
+  await frame(page, "A long pill's tip", { window: true, hover: long });
   story("Narrowed, the button is Change who. Cancel at the top goes back and changes nothing.");
   await page.getByRole("link", { name: mailingCopy.changeWho }).click();
   await page.getByRole("link", { name: copy.choosingCancel }).click();
@@ -1730,7 +1735,7 @@ test("An email sent", async ({ page, request, flowDatabase }) => {
 });
 
 test("Copying a broadcast", async ({ page, request, flowDatabase }) => {
-  story("An email has gone. Copy broadcast, at the top right of its page, starts the next one from it.");
+  story("An email has gone. Copy broadcast, in the ⋯ menu at the top right of its page, starts the next one from it.");
   await importLuma(request, BASE);
   const sent = addSent(flowDatabase, "email", "Thank you for marching");
   await logIn(page, flowDatabase);
@@ -1747,22 +1752,24 @@ test("Copying a broadcast", async ({ page, request, flowDatabase }) => {
 
 test("Watching a broadcast", async ({ page, request, flowDatabase }) => {
   story(
-    "An email has gone. Jo made it, so Jo watches it: emails about it go to them. Watch, at the top right of its page, says how many watch it.",
+    "An email has gone. Jo made it, so Jo watches it: emails about it go to them. The top right of its page says quietly how many watch it.",
   );
   await importLuma(request, BASE);
   const sent = addSent(flowDatabase, "email", "Thank you for marching");
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/broadcasts/${sent.id}`);
-  const button = page.getByRole("button", { name: watching.name(false, 1) });
-  await expect(button).toBeVisible();
-  await frame(page, "Watch, at the top right");
-  story("Pressed, it lists who's watching, and why.");
-  await openBubble(button);
+  const fact = page.getByRole("button", { name: watching.name(false, 1) });
+  await expect(fact).toBeVisible();
+  await frame(page, "How many watch, at the top right");
+  story("Pointed at, it lists who's watching, and why.");
+  await openBubble(fact);
   await expect(page.getByText(watching.why.created)).toBeVisible();
-  await frame(page, "Who's watching");
-  story("Watch adds them, in the bubble still open, and the button says they're watching, with Jo.");
+  // The pointer stays on it, so the list stays open for Watch, as moving away closes it.
+  await frame(page, "Who's watching", { hover: fact });
+  story("Watch, at the foot of that list, adds them, and it says they're watching, with Jo.");
   await page.getByRole("button", { name: watching.start, exact: true }).click();
   await expect(page.getByRole("button", { name: watching.name(true, 2) })).toBeVisible();
+  await openBubble(page.getByRole("button", { name: watching.name(true, 2) }));
   await expect(page.getByText(watching.why["pressed watch"])).toBeVisible();
   await frame(page, "Watching, with Jo");
 });

@@ -31,12 +31,16 @@ export const EVENT_LIST_SHOWS = 5;
  */
 export type EventsFound = { events: StaffEvent[]; total: number; pages: number; removed: number };
 
-/** An event's values for each filter that repeats: its owner, its tags, and where it is. */
+/** An event's values for each filter that repeats: its owner, its tags, where it is, and its marks on Luma but being taken off it. */
 function valuesFor(event: StaffEvent): Record<NegatableEventFilter, string[]> {
   return {
     owner: [event.owner ?? NO_OWNER],
     tag: event.tags,
     place: event.city ? [event.city] : heldOnline(event) ? [ONLINE] : [],
+    mark: [
+      ...(event.visibility === "public" ? [] : [event.visibility]),
+      ...(event.requireApproval ? ["approval"] : []),
+    ],
   };
 }
 

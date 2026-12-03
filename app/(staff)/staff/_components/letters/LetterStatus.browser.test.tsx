@@ -25,20 +25,24 @@ describe("LetterStatus", () => {
     expect(shown()).toEqual([tags["not-sent:left-office"]]);
   });
 
-  it("wraps a long tag in a narrow cell that keeps its words on one line, rather than running out of it", async () => {
+  it("keeps a long tag whole on one line in a staff table squeezed for room, as a short column's cells are", async () => {
     await render(
-      <table style={{ width: 120 }}>
-        <tbody>
-          <tr>
-            <td style={{ whiteSpace: "nowrap" }}>
-              <LetterStatus status="skipped" skipReason="no-email" answered={false} replied={false} />
-            </td>
-          </tr>
-        </tbody>
-      </table>,
+      <div data-density="compact">
+        <table style={{ width: 200 }}>
+          <tbody>
+            <tr>
+              <td>A long name that takes whatever room the table has left over</td>
+              <td style={{ whiteSpace: "nowrap" }}>
+                <LetterStatus status="sent" toCheck answered={false} replied />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>,
     );
-    const tag = page.getByText(tags["not-sent:no-email"]!, { exact: true }).element();
-    expect(getComputedStyle(tag).whiteSpace).toBe("normal");
-    expect(tag.getBoundingClientRect().width).toBeLessThanOrEqual(120);
+    const tag = page.getByText(tags.look!, { exact: true }).element();
+    const lineHeight = parseFloat(getComputedStyle(tag).lineHeight);
+    expect(getComputedStyle(tag).whiteSpace).toBe("nowrap");
+    expect(tag.getBoundingClientRect().height).toBeLessThan(lineHeight * 2);
   });
 });

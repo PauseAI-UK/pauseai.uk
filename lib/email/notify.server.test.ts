@@ -24,6 +24,7 @@ import { emailCopy } from "./copy";
 const ADDRESS = "test-mp@parliament.example";
 const JO = "jo@pauseai.uk";
 const SAM = "sam@pauseai.uk";
+const ALEX = "alex@pauseai.uk";
 const KIM = "kim@pauseai.uk";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -77,6 +78,7 @@ describeWithDatabase("notifications", () => {
     await notifyIfPoliticianBlocked(ADDRESS, undefined);
     await notifyIfPoliticianBlocked(ADDRESS, undefined);
     const words = emailCopy.addressBlocked;
+    const BOUNCE = "https://mail.google.com/mail/?authuser=jo%40pauseai.uk#all/g1";
     expect(sent).toEqual([
       expect.objectContaining({
         To: toStaff(ADMIN, JO, SAM),
@@ -91,7 +93,15 @@ describeWithDatabase("notifications", () => {
           `${words.action}: https://pauseai.uk/staff/politicians/${mp}`,
           "",
           "-- ",
-          emailCopy.notificationFooter("https://pauseai.uk/staff/me#notifications"),
+          `${emailCopy.notificationFooter}: https://pauseai.uk/staff/me#notifications`,
+        ].join("\n"),
+        // In the HTML, its button's words are the link, and the foot is small and grey, under a line.
+        HtmlBody: [
+          `<p>${words.detail}</p>`,
+          `<p>${words.address(ADDRESS)}<br>${words.said("Unknown user")}<br>${words.bounce(`<a href="${BOUNCE}">${BOUNCE}</a>`)}</p>`,
+          `<p><a href="https://pauseai.uk/staff/politicians/${mp}">${words.action}</a></p>`,
+          `<hr style="border:0;border-top:1px solid #dddddd">`,
+          `<p style="color:#666666;font-size:13px"><a href="https://pauseai.uk/staff/me#notifications" style="color:#666666">${emailCopy.notificationFooter}</a></p>`,
         ].join("\n"),
       }),
     ]);
@@ -324,13 +334,32 @@ describeWithDatabase("notifications", () => {
       [`Mailing ${watched}`, true, 1],
       [`Mailing ${other}`, false, 2],
     ]);
+    // Each says what it's about, and whether Sam watches it, for Watch or Stop watching beside those it's for.
+    expect((await stripsOf([kind], SAM)).map((strip) => strip.watch)).toEqual([
+      { about: { mailing: watched }, watching: true },
+      { about: { mailing: other }, watching: false },
+    ]);
+    // So does one about a campaign; one about neither, as a template's broadcasts, says nothing.
+    const campaigns = defineKind({
+      kind: "campaign-replies",
+      look: async ({ campaignSlug }) => campaignSlug,
+      words: (slug) => ({ title: `Campaign ${slug}`, detail: "", action: "", href: "" }),
+      sweep: async () => undefined,
+    });
+    await notify(campaigns, { campaign: "regulate-letter-pm" }, { replies: 1 }, undefined);
+    expect((await stripsOf([campaigns], SAM)).map((strip) => strip.watch)).toEqual([
+      { about: { campaign: "regulate-letter-pm" }, watching: false },
+    ]);
   });
 
   it("is for the watchers of the broadcasts on a template it's about", async () => {
     const sent = await notifications();
     // Broadcasts are for those with the supporters permission: Kim hasn't it, so isn't emailed, though they watch.
+    // Alex, kept as an admin alone, has it, as admin brings every permission.
     for (const email of [JO, SAM]) await saveStaffAccount(email, ["supporters"], "test");
     await saveStaffAccount(KIM, [], "test");
+    await saveStaffAccount(ALEX, [], "test");
+    await query("UPDATE staff_accounts SET permissions = '{admin}' WHERE email = $1", [ALEX]);
     const template = await addTemplate("event_invite");
     const [{ text }] = await query<{ text: number }>(
       `INSERT INTO mailings (title, audience, channel, filter, body, created_by, state, template_id, topic)
@@ -339,6 +368,7 @@ describeWithDatabase("notifications", () => {
     );
     await watch({ mailing: text }, SAM, "created");
     await watch({ mailing: text }, KIM, "pressed watch");
+    await watch({ mailing: text }, ALEX, "pressed watch");
     const kind = defineKind({
       kind: "template-approved",
       look: async ({ templateId }) => templateId,
@@ -346,11 +376,14 @@ describeWithDatabase("notifications", () => {
       sweep: async () => undefined,
     });
     await notify(kind, { template }, {}, undefined);
-    expect(sent.map((email) => [email.Subject, email.To])).toEqual([[`Template ${template}`, toStaff(ADMIN, SAM)]]);
+    expect(sent.map((email) => [email.Subject, email.To])).toEqual([
+      [`Template ${template}`, toStaff(ADMIN, ALEX, SAM)],
+    ]);
     expect((await stripsOf([kind], SAM)).map((strip) => strip.people)).toEqual([
       [
         { email: SAM, why: "created", part: "broadcasts" },
         { email: KIM, why: "pressed watch", part: "broadcasts" },
+        { email: ALEX, why: "pressed watch", part: "broadcasts" },
         { email: ADMIN, why: "deals with", part: "broadcasts" },
       ],
     ]);

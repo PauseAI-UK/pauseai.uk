@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Watching, { type Watch } from "../email/Watching";
 import Tag from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
 import type { WrittenBroadcast } from "@/lib/broadcasts/written.server";
@@ -326,10 +327,10 @@ export default function BroadcastView({
   reschedule: RetimeAction;
   /** Sets one going again that stopped as it hadn't all gone in time. */
   resume: BroadcastAction;
-  /** Copy broadcast, at its top right. */
+  /** Copy broadcast, in the ⋯ menu at its top right. */
   copyIt?: BroadcastAction;
-  /** Watch, at its top right, left of Copy broadcast. */
-  watch?: ReactNode;
+  /** Who's watching, at its top right, then Copy, one line of words (Watching). */
+  watch?: Watch;
 }) {
   const { summary, tab } = data;
   // All sent but for delayed emails, it's shown as sending, waiting on them (withPause), with Give up to stop
@@ -342,9 +343,7 @@ export default function BroadcastView({
   const shown = tab === "all" ? "" : tab;
   const own = data.sort.key === "who" && data.sort.dir === RECIPIENT_SORTS.who;
   const sorted: Params = own ? {} : { sort: data.sort.key, dir: data.sort.dir };
-  const groups = wentAndGone(
-    countsFiltering(path, broadcastCounts(summary), tab, mailingsCopy.mailingPages.showEveryone),
-  );
+  const groups = wentAndGone(countsFiltering(path, broadcastCounts(summary), tab));
   return (
     <div className={view.page}>
       <Band
@@ -361,8 +360,7 @@ export default function BroadcastView({
         }
         corner={
           (watch || copyIt) && (
-            <>
-              {watch}
+            <Watching watch={watch}>
               {copyIt && (
                 <CopyMailing
                   id={written.id}
@@ -372,7 +370,7 @@ export default function BroadcastView({
                   atTop={["gone"]}
                 />
               )}
-            </>
+            </Watching>
           )
         }
         aside={!scheduled && <CountGroups groups={groups} />}

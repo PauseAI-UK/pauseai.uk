@@ -109,11 +109,14 @@ describeWithDatabase("replies to mailings", () => {
   });
 
   it("wait under their latest, with the mailbox it came to, until something deals with them", async () => {
+    expect(await replyWaiting(0, JO)).toEqual({ waiting: null, latest: null, canAnswer: false });
     const { letter, reply } = await replied(JO);
-    expect(await replyWaiting(letter, JO)).toEqual({ waiting: { id: reply, account: JO }, canAnswer: true });
-    expect(await replyWaiting(letter, SAM)).toEqual({ waiting: { id: reply, account: JO }, canAnswer: false });
+    const latest = { id: reply, account: JO };
+    expect(await replyWaiting(letter, JO)).toEqual({ waiting: latest, latest, canAnswer: true });
+    expect(await replyWaiting(letter, SAM)).toEqual({ waiting: latest, latest, canAnswer: false });
     expect(await markNothingToDo(reply, SAM)).toBe(true);
-    expect(await replyWaiting(letter, JO)).toEqual({ waiting: null, canAnswer: false });
+    // Dealt with, it no longer waits, but it's still their latest, to reply to.
+    expect(await replyWaiting(letter, JO)).toEqual({ waiting: null, latest, canAnswer: true });
   });
 
   it("are marked as needing nothing once, by whom and when, never ours or a supporter's letter's", async () => {
@@ -162,7 +165,12 @@ describeWithDatabase("replies to mailings", () => {
       [false, null, null],
       [true, SAM, "Thank you, Polly."],
     ]);
-    expect(await replyWaiting(letter, SAM)).toEqual({ waiting: null, canAnswer: false });
+    // Answered, it no longer waits, but it's still their latest, to follow up.
+    expect(await replyWaiting(letter, SAM)).toEqual({
+      waiting: null,
+      latest: { id: reply, account: POLICY },
+      canAnswer: true,
+    });
     expect(await query("SELECT details FROM audit_log WHERE action = 'answer letter reply'")).toEqual([
       { details: { replyId: reply, letterId: letter, answerId: expect.any(Number) } },
     ]);

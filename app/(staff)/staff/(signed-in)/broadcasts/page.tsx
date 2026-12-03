@@ -7,6 +7,7 @@ import { broadcastReplies } from "@/lib/broadcasts/reply-notifications.server";
 import { BROADCAST_KINDS } from "@/lib/broadcasts/broadcast-notifications.server";
 import BroadcastsOverview from "../../_components/broadcasts/BroadcastsOverview";
 import { dismissNotificationNow } from "../../_components/oversight/actions";
+import { watchBroadcastNow } from "../../_components/broadcasts/actions";
 import NotificationStrips from "../../_components/email/NotificationStrips";
 import Page from "../../_components/ui/Page";
 import PageHead from "../../_components/ui/PageHead";
@@ -39,7 +40,7 @@ export default async function BroadcastsPage() {
       >
         {broadcastsCopy.broadcastPages.title}
       </PageHead>
-      <NotificationStrips strips={strips} dismiss={dismissNotificationNow} />
+      <NotificationStrips strips={strips} dismiss={dismissNotificationNow} watch={{ mailing: watchBroadcastNow }} />
       <BroadcastsOverview {...overview} />
     </Page>
   );

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { Watch } from "../email/Watching";
 import type { BroadcastPageData } from "@/lib/broadcasts/pages.server";
 import type { SupporterChoices } from "@/lib/supporters/records.server";
 import { type Params } from "@/lib/list-params";
@@ -53,7 +53,7 @@ export default function BroadcastFor({
 }: {
   data: BroadcastPageData;
   /** Watch, at the top right of one scheduled or sent. */
-  watch?: ReactNode;
+  watch?: Watch;
   actions: BroadcastWriterActions & {
     stop: BroadcastAction;
     reschedule: RetimeAction;

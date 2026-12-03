@@ -4,7 +4,7 @@
 // markers, their details and their addresses. Each is a public endpoint, so
 // each calls requireStaff() before anything else
 // (tests/checks/staff-auth.test.ts).
-import { revalidatePath } from "next/cache";
+import { refreshStaff } from "../ui/refresh-staff";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { refused, type FormResult } from "@/lib/form-result";
 import { now } from "@/lib/now";
@@ -31,10 +31,7 @@ export async function setAskStatus(form: FormData): Promise<FormResult<"blank">>
     { status: parsed.status, date: parsed.status ? today : null, note: parsed.note },
     email,
   );
-  revalidatePath("/staff/politicians");
-  revalidatePath(`/staff/politicians/${parsed.politicianId}`);
-  // A mailing's counts, and its letters' pages, where the answer can be set too.
-  revalidatePath("/staff/mailings", "layout");
+  refreshStaff();
   return { ok: true };
 }
 
@@ -47,8 +44,7 @@ export async function setMarkNow(form: FormData): Promise<FormResult<never>> {
   if (!isMark(mark) || (on !== "true" && on !== "false"))
     throw new Error("A marker's form came without its marker, or which way to turn it");
   await setMark(id, mark, on === "true", email);
-  revalidatePath(`/staff/politicians/${id}`);
-  revalidatePath("/staff/politicians");
+  refreshStaff();
   return { ok: true };
 }
 
@@ -69,7 +65,7 @@ export async function editPoliticianNow(form: FormData): Promise<FormResult<Edit
     },
     email,
   );
-  if (result.saved || result.why === "gone") revalidatePath("/staff", "layout");
+  if (result.saved || result.why === "gone") refreshStaff();
   return result.saved ? { ok: true } : refused(result.why);
 }
 
@@ -88,7 +84,7 @@ export async function addAliasNow(form: FormData): Promise<FormResult<AddRefusal
     String(form.get("note") ?? ""),
   );
   // Their page, and any thread's, which can now show them.
-  if (result.added || result.why === "gone") revalidatePath("/staff", "layout");
+  if (result.added || result.why === "gone") refreshStaff();
   return result.added ? { ok: true } : refused(result.why);
 }
 
@@ -96,6 +92,6 @@ export async function addAliasNow(form: FormData): Promise<FormResult<AddRefusal
 export async function removeAliasNow(form: FormData): Promise<FormResult<never>> {
   const { email } = await requireStaff();
   const politicianId = ownId(form, "politicianId");
-  if (await removePoliticianAddress(politicianId, ownText(form, "address"), email)) revalidatePath("/staff", "layout");
+  if (await removePoliticianAddress(politicianId, ownText(form, "address"), email)) refreshStaff();
   return { ok: true };
 }

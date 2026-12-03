@@ -5,7 +5,6 @@ import { useFormStatus } from "react-dom";
 import { Button } from "@/components/ui/Button";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { FormResult } from "@/lib/form-result";
-import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { menuItemArmedClass, menuItemDangerClass } from "./Menu";
 import MenuSubmit from "./MenuSubmit";
 import { Refusal, ResultForm } from "./ResultForm";
@@ -21,15 +20,15 @@ export const ARMED_FOR = 4000;
  */
 function Press({
   label,
+  again,
   disabled,
   danger,
-  short,
   menuItem,
 }: {
   label: string;
+  again: string;
   disabled: boolean;
   danger: boolean;
-  short: boolean;
   menuItem: boolean;
 }) {
   const [armed, setArmed] = useState(false);
@@ -43,7 +42,7 @@ function Press({
     // Two buttons, not one that changes: one turning into submit as it's clicked would send the form on the first press.
     return armed || pending ? (
       <MenuSubmit key="armed" className={menuItemArmedClass} autoFocus onBlur={() => setArmed(false)}>
-        {staffVocabulary.deleteIt}
+        {again}
       </MenuSubmit>
     ) : (
       <button key="first" type="button" className={menuItemDangerClass} onClick={() => setArmed(true)}>
@@ -53,7 +52,7 @@ function Press({
   }
   return armed || pending ? (
     <SubmitButton variant="danger" size="small" fit autoFocus onBlur={() => setArmed(false)}>
-      {short ? staffVocabulary.deleteItShort : staffVocabulary.deleteIt}
+      {again}
     </SubmitButton>
   ) : (
     <Button
@@ -70,11 +69,12 @@ function Press({
 }
 
 /**
- * A delete button, pressed twice: the first press turns it red, asking for
- * a second, which sends the form, with `name` set to `value`; it turns back
- * if the second doesn't come within ARMED_FOR, or focus goes elsewhere.
- * `danger` makes the first red too, among a form's own buttons (a note's
- * Save and Cancel), and `short` asks for the second in fewer words. `fields`
+ * A delete button, pressed twice: the first press, `label`, turns it red,
+ * saying what pressing again does (`again`, in the feature's words), and the
+ * second sends the form, with `name` set to `value`; it turns back if the
+ * second doesn't come within ARMED_FOR, or focus goes elsewhere. `danger`
+ * makes the first red too, among a form's own buttons (a note's Save and
+ * Cancel). `fields`
  * are any more values for the form to send. `menuItem` draws it as a menu's
  * item, a line among others (ui/Menu). A delete that's refused says why
  * under itself, in the feature's words for the reason (`says`), or at the
@@ -84,9 +84,9 @@ export function DeleteTwice<Reason extends string = never>({
   name,
   value,
   label,
+  again,
   disabled = false,
   danger = false,
-  short = false,
   menuItem = false,
   fields = {},
   action,
@@ -96,9 +96,9 @@ export function DeleteTwice<Reason extends string = never>({
   name: string;
   value: string;
   label: string;
+  again: string;
   disabled?: boolean;
   danger?: boolean;
-  short?: boolean;
   menuItem?: boolean;
   fields?: Record<string, string>;
   action: (form: FormData) => Promise<FormResult<Reason>>;
@@ -111,7 +111,7 @@ export function DeleteTwice<Reason extends string = never>({
       {Object.entries(fields).map(([field, one]) => (
         <input key={field} type="hidden" name={field} value={one} />
       ))}
-      <Press label={label} disabled={disabled} danger={danger} short={short} menuItem={menuItem} />
+      <Press label={label} again={again} disabled={disabled} danger={danger} menuItem={menuItem} />
       <Refusal />
     </ResultForm>
   );
