@@ -91,11 +91,11 @@ export default function PauseConSpeakers() {
   return (
     <section className={m("band")} aria-labelledby="speakers-title">
       <div className={`container ${m("stack-loose")}`}>
-        <div className={`${m("split")} ${styles.foot}`}>
+        <div className={m("stack-tight")}>
           <h2 className={m("heading")} id="speakers-title">
             Past speakers include
           </h2>
-          <p className={m("prose")}>
+          <p className={`${m("prose")} ${styles.intro}`}>
             A selection of voices from previous PauseCons and other events. The London 2027 lineup shall be announced
             soon.
           </p>

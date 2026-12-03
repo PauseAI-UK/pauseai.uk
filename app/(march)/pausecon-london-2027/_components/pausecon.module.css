@@ -149,9 +149,9 @@
   object-fit: cover;
 }
 
-/* A heading with its introduction across from it, their feet level. */
-.foot {
-  align-items: end;
+/* A section's introduction, under its heading, held to a measure that reads. */
+.intro {
+  max-width: 720px;
 }
 
 /* The wide photo of everyone at the last PauseCon. */

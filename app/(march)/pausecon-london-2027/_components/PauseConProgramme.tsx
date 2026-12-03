@@ -38,7 +38,7 @@ const DAYS: ReactNode[] = [
 ];
 
 /**
- * The programme: its introduction beside the heading, a wide photo of
+ * The programme: its introduction under the heading, a wide photo of
  * everyone at the last PauseCon, then a row for each day, its date and name
  * at the left and what happens at the right.
  */
@@ -46,11 +46,11 @@ export default function PauseConProgramme() {
   return (
     <section id="programme" className={m("band band-white")} aria-labelledby="programme-title">
       <div className={`container ${m("stack-loose")}`}>
-        <div className={`${m("split")} ${styles.foot}`}>
+        <div className={m("stack-tight")}>
           <h2 className={m("heading")} id="programme-title">
             Programme
           </h2>
-          <p className={m("prose")}>
+          <p className={`${m("prose")} ${styles.intro}`}>
             The full four-day schedule for PauseCon London 2027 will be published here closer to the time. In the
             meantime, here’s what each day looks like:
           </p>
