@@ -113,7 +113,15 @@
   align-items: center;
   gap: 16px;
 }
-/* A speaker's initials, where their photo will go. */
+/* A speaker's photo, round. */
+.portrait {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+/* A speaker's initials, for one with no photo. */
 .face {
   display: flex;
   flex: none;

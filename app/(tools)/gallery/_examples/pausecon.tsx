@@ -85,7 +85,12 @@ export const pausecon: Group = {
     {
       name: "PauseConSpeakers",
       file: "app/(march)/pausecon-london-2027/_components/PauseConSpeakers.tsx",
-      variants: [{ label: "Past speakers, two with a name alone", render: () => inFrame(<PauseConSpeakers />) }],
+      variants: [
+        {
+          label: "Past speakers, some with a photo and some with initials, two with a name alone",
+          render: () => inFrame(<PauseConSpeakers />),
+        },
+      ],
     },
     {
       name: "PauseConQuestions",
