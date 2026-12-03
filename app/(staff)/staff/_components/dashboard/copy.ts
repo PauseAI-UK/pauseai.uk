@@ -45,8 +45,8 @@ export const dashboardCopy = {
       // The chart's parts that add several sources together, in its legend
       // and when a bar is pointed at; the others are named as their source is.
       sourceGroups: {
-        letters: "⁂ Letters to MPs",
-        marches: "⁂ March sign-ups",
+        letters: "Letters to MPs",
+        marches: "March sign-ups",
         whatsapp: "⁂ WhatsApp",
       },
       // A point's label: the window it counts, by the day it begins.
