@@ -114,14 +114,21 @@ describe("checkPauseConSignup", () => {
     expect(wrong({ ...ali, days: ["panel"] })).toMatchObject({ adult: "missing" });
   });
 
-  it("keeps a country given for a postcode as an answer, with no postcode", () => {
-    const check = checkPauseConSignup({ ...ali, ...lobby, postcode: " France " }, EVENTS);
-    expect(check).toMatchObject({
+  it("takes none for a postcode from someone who doesn't live in the UK, and keeps no postcode", () => {
+    for (const typed of [" none ", "None", "“none”", '"NONE"']) {
+      const check = checkPauseConSignup({ ...ali, ...lobby, postcode: typed }, EVENTS);
+      expect(check).toMatchObject({ ok: true, signup: { postcode: null, addressLine: "1 High Street" } });
+      // Nothing of it is kept among the answers either: the code of conduct is the only one.
+      expect(check.ok && check.signup.answers).toHaveLength(1);
+    }
+  });
+
+  it("refuses anything else that isn't a UK postcode", () => {
+    for (const typed of ["France", "12345", "SW1A", "none of your business", "SW1A\u00001AA"])
+      expect(wrong({ ...ali, ...lobby, postcode: typed })).toEqual({ postcode: "check" });
+    expect(checkPauseConSignup({ ...ali, ...lobby, postcode: "m11ae" }, EVENTS)).toMatchObject({
       ok: true,
-      signup: {
-        postcode: null,
-        answers: [expect.anything(), { question: "Postcode", answer: "France" }],
-      },
+      signup: { postcode: "M1 1AE" },
     });
   });
 
@@ -160,7 +167,7 @@ describe("checkPauseConSignup", () => {
 
   it("asks someone who ticks the lobby for their postcode and the first line of their address, and no one else", () => {
     expect(wrong({ ...ali, days: ["lobby"] })).toEqual({ postcode: "missing", address: "missing" });
-    expect(wrong({ ...ali, ...lobby, postcode: "SW1A\u00001AA", address: "x".repeat(101) })).toEqual({
+    expect(wrong({ ...ali, ...lobby, postcode: "France", address: "x".repeat(101) })).toEqual({
       postcode: "check",
       address: "check",
     });

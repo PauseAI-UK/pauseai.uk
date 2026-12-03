@@ -767,13 +767,14 @@ SELECT id, 'evt-hfOj1RR5K1gBNEW', CASE WHEN email LIKE 'mo.%' THEN 'skipped' ELS
 -- Sign-ups for PauseCon, as its form keeps them, three weeks ago, each
 -- registered on Luma for the days they ticked. Jane asked for the panel and
 -- a bed: Jo approved the bed, and she has sent her nights and confirmed the
--- hotel. Alex asked for both too, and waits for each. Pat asked for the
--- panel and no bed, and lives abroad, so gave a country for a postcode. Sam
--- registered for the lobby on Luma, without the form, so has no sign-up.
+-- hotel. She ticked the lobby, so gave her postcode and address. Alex asked
+-- for the panel and a bed too, and waits for each. Pat asked for the panel
+-- and no bed, with a French mobile. Sam registered for the lobby on Luma,
+-- without the form, so has no sign-up.
 WITH entries AS (
   INSERT INTO form_entries (form, created_at, name, email, phone, address, postcode, contact_consent) VALUES
     ('pausecon-london-2027', now() - interval '21 days', 'Jane Fixture', 'jane.fixture@example.com', '+447700900301', '1 Fixture Street', 'SW1A 1AA', true),
-    ('pausecon-london-2027', now() - interval '21 days', 'Alex Fixture', 'alex.fixture@example.com', '+447700900302', NULL, 'M1 1AE', false),
+    ('pausecon-london-2027', now() - interval '21 days', 'Alex Fixture', 'alex.fixture@example.com', '+447700900302', NULL, NULL, false),
     ('pausecon-london-2027', now() - interval '21 days', 'Pat Fixture', 'pat.fixture@example.com', '+33700900303', NULL, NULL, false)
   RETURNING id, email, created_at
 ), registered AS (
@@ -787,7 +788,6 @@ SELECT c.id, e.id,
   (SELECT coalesce(jsonb_agg(jsonb_build_object('form', 'signup', 'at', e.created_at, 'question', a.question, 'answer', a.answer) ORDER BY a.n), '[]')
      FROM (VALUES
        (1, NULL, 'I have read and agree to follow the PauseAI code of conduct.', 'Yes'),
-       (2, 'pat', 'Postcode', 'France'),
        (3, 'jane', 'Do you have any access needs we should know about for the events?', 'Step-free access, please.'),
        (4, NULL, 'Are you 18 or over?', 'Yes'),
        (5, 'jane', 'How have you been involved with PauseAI before, if at all?', 'I host the London protests.'),

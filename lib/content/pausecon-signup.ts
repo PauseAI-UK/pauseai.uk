@@ -96,7 +96,7 @@ export const pauseConSignupCopy = {
     intro:
       "⁂ You'll meet your own MP, so we need to know where you live. MPs' offices ask for a constituent's address before they answer.",
     postcode: "Postcode",
-    postcodeHint: "⁂ We use this to find your MP. If you don't live in the UK, put your country instead.",
+    postcodeHint: "We need this to find your MP. If you don't live in the UK, put “none” instead.",
     address: "First line of your address",
   },
 
@@ -135,8 +135,8 @@ export const pauseConSignupCopy = {
     email: { missing: marchSignupCopy.errors.emailMissing, invalid: marchSignupCopy.errors.emailInvalid },
     phone: { missing: marchSignupCopy.errors.missing("mobile number"), invalid: marchSignupCopy.errors.phoneInvalid },
     postcode: {
-      missing: "⁂ Please enter your postcode, or your country if you live outside the UK.",
-      check: "⁂ Please check your postcode.",
+      missing: "⁂ Please enter your postcode, or “none” if you don't live in the UK.",
+      check: "⁂ Please enter a UK postcode, or “none” if you don't live in the UK.",
     },
     address: {
       missing: "Please enter the first line of your address.",

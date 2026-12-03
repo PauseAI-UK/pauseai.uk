@@ -92,6 +92,14 @@ const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
 const CONTROL_CHARS_BUT_LINES = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 /** A UK postcode as people type one, with or without its space. */
 const UK_POSTCODE = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i;
+/** What someone who doesn't live in the UK is asked to put for a postcode, however they capitalise or quote it. */
+const NO_POSTCODE = /^["“'‘]?none["”'’]?$/i;
+
+/** What's wrong with what was put for a postcode, if anything: it's a UK postcode, or "none". */
+function postcodeWrong(value: string): "missing" | "check" | undefined {
+  if (!value) return "missing";
+  return UK_POSTCODE.test(value) || NO_POSTCODE.test(value) ? undefined : "check";
+}
 
 const text = (input: unknown) => (typeof input === "string" ? input.trim() : "");
 
@@ -153,7 +161,7 @@ export function checkPauseConSignup(
       ? "missing"
       : (email.length > MAX_EMAIL_LENGTH || CONTROL_CHARS.test(email) || !EMAIL_PATTERN.test(email)) && "invalid",
     phone: !typedPhone ? "missing" : !phone && "invalid",
-    ...(lobby && { postcode: lineWrong(where), address: lineWrong(address) }),
+    ...(lobby && { postcode: postcodeWrong(where), address: lineWrong(address) }),
     access: tooLong(access) && "long",
     conduct: raw.conduct !== true && "missing",
     ...(asked && {
@@ -166,15 +174,14 @@ export function checkPauseConSignup(
   });
   if (Object.keys(fields).length > 0 || bed === undefined) return { ok: false, reason: "invalid", fields };
 
-  // Asked of those coming to the lobby alone. A UK postcode is kept as one. Anything else is the country of
-  // someone who lives abroad, kept as an answer.
+  // Asked of those coming to the lobby alone. A UK postcode is kept as one. "None", from someone who doesn't
+  // live in the UK, is kept as no postcode, as for someone never asked.
   const postcode = lobby && UK_POSTCODE.test(where) ? displayPostcode(where) : null;
   const answers: SignupAnswer[] = [
     {
       question: `${copy.about.conduct.before}${copy.about.conduct.link}${copy.about.conduct.after}`,
       answer: copy.events.yes,
     },
-    ...(lobby && !postcode ? [{ question: copy.lobby.postcode, answer: where }] : []),
     ...(access ? [{ question: copy.about.access, answer: access }] : []),
     ...(asked
       ? [
