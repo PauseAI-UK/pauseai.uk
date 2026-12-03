@@ -59,6 +59,7 @@ const STAYS: Record<string, string[]> = {
     "found",
     "leave-page",
     "metadata",
+    "moved-nodes",
     "now",
     "phone",
     "postcodes",
