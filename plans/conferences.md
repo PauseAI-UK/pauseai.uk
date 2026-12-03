@@ -343,8 +343,8 @@ starting ("PauseCon's page and forms", below).
   of it.
 - The form is a new row in the table of forms (#541), which says what
   its box and its mobile number mean for consent.
-- Both pages use the site's own components, with plain styling, until
-  a look is chosen ("The page's look", below).
+- Both pages have the look of the march's page ("The page's look",
+  below).
 - The conference's page lists the sign-ups, and a supporter's page
   shows theirs.
 - On the Conferences list, how many are going to a conference moves
@@ -594,12 +594,46 @@ signing up to "PauseCon 2027". The page's heading is "PauseCon" over
 
 ### The page's look
 
-The look isn't chosen. Five were mocked up, with the organisers' text
-and the whole form in each: the site's own look as the march page has
-it, the orange slab and capitals of the last PauseCon's printed
-programme, a dark page like pausecon.org's, the days as a route ending
-in a green block for Parliament, and the form as a conference pass.
-The mockups aren't in the repo.
+Five looks were mocked up, and the one chosen is the site's own, as
+the march's page has it. The mockups aren't in the repo. Where a piece
+looks like one of the march's, it uses the march's code, moved to the
+kit if need be, never a copy of its CSS (`docs/style-guide.md`, "One
+look, one piece of code").
+
+The page, from the top:
+
+- The site's header.
+- The opening: a photo of the last PauseCon, darkened from the left,
+  with the title over it at the left, as the march's is. "PauseCon" is
+  in white with "London 2027" under it in the march's orange. Then the
+  opening paragraph, the dates and "London" each beside an icon, and
+  one "Sign up here" button in the march's orange.
+- The five days as a strip: a white card that overlaps the bottom of
+  the photo, a column for each day with its date over its name. On a
+  phone it's a list.
+- Bands that alternate cream and white. "What is PauseCon?" and "Who is
+  PauseCon for?" each have the heading at the left and the text at the
+  right.
+- "What to expect", its six pieces three across, each a small heading
+  over a paragraph, with no boxes.
+- "Logistics", the heading at the left and its nine pieces two across
+  at the right.
+- "How to sign up", on the darker cream, with the organisers'
+  paragraphs and a "Sign up here" button.
+- "Programme": the introduction, a wide photo of everyone at the last
+  PauseCon, then a row for each day with its date and name at the left
+  and its paragraph at the right, and a "Sign up here" button.
+- "Past speakers include": three across, each a round photo beside the
+  name, the line about them and which PauseCons they spoke at.
+- "Questions?", then the site's footer.
+
+The form's page is one band of the darker cream, with a narrow column:
+the conference's name as a link back to the page, "Sign up" as the
+heading, the dates and the closing date, then the form in a white
+card. The card has "Events", then "About you", then the five extra
+questions in a tinted box of their own, then the box to hear from us,
+the button and the privacy line. Each day is a tick box beside its
+words, and each yes or no is a pair of buttons.
 
 The storyboard's conference has the real name, "PauseCon London 2027",
 so the page a flow shows and the email after it agree. Unit tests and
