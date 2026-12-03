@@ -21,7 +21,7 @@ export const pauseConSignupCopy = {
     description:
       "⁂ Sign up for PauseCon London 2027, in London from 27 February to 2 March 2027. Sign-ups close on Friday 12 February 2027.",
   },
-  title: "⁂ Sign up",
+  title: "⁂ Sign up for PauseCon London 2027",
   // Under the title: where and when, and when sign-ups close.
   when: "⁂ London, 27 February to 2 March 2027.",
   closes: "Sign-ups close on Friday 12 February 2027.",
@@ -55,12 +55,6 @@ export const pauseConSignupCopy = {
       "We'll register you on Luma with this email for each day you've ticked. If you don't have a Luma account yet, one will be created for you.",
     phone: "Mobile number",
     phoneHint: marchSignupCopy.form.phoneHint,
-    postcode: "Postcode",
-    postcodeHint:
-      "We use this to find your MP for the Parliament lobby and to match you with canvassing near you. If you don't live in the UK, put your country instead.",
-    // Asked of those who tick the lobby: what the lobby's Luma event asks, too.
-    address: "First line of your address",
-    addressHint: "⁂ MPs' offices ask for a constituent's address before they answer, so we ask for it for the lobby.",
     access: "Do you have any access needs we should know about for the events?",
     optional: marchSignupCopy.form.optional,
     accessHint:
@@ -73,6 +67,17 @@ export const pauseConSignupCopy = {
     // "I have read and agree to follow the PauseAI [code of conduct].", the link to it.
     conduct: { before: "I have read and agree to follow the PauseAI ", link: "code of conduct", after: "." },
     conductUrl: "https://pauseai.info/code-of-conduct",
+  },
+
+  // Asked only of those who tick the lobby: where they live, for their MP. The first line of the address is what
+  // the lobby's Luma event asks, too.
+  lobby: {
+    title: "⁂ For the lobby of Parliament",
+    intro:
+      "⁂ You'll meet your own MP, so we need to know where you live. MPs' offices ask for a constituent's address before they answer.",
+    postcode: "Postcode",
+    postcodeHint: "⁂ We use this to find your MP. If you don't live in the UK, put your country instead.",
+    address: "First line of your address",
   },
 
   // Asked only of those who tick the panel or ask for accommodation.
@@ -91,7 +96,7 @@ export const pauseConSignupCopy = {
   },
 
   consent: marchSignupCopy.form.consent,
-  submit: "⁂ Sign up",
+  submit: "⁂ Sign up for PauseCon",
   submitting: "⁂ Signing up…",
   privacy: marchSignupCopy.form.privacy,
   privacyLink: marchSignupCopy.form.privacyLink,

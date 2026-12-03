@@ -61,15 +61,21 @@ const yesNo = (page: Page, question: string, answer: boolean) =>
     .getByRole("radio", { name: answer ? copy.events.yes : copy.events.no })
     .click();
 
+/** A day's tick box, by its words: when it is, then what happens, the colon between them not said. */
+const dayBox = (page: Page, day: PauseConDay) =>
+  page.getByRole("checkbox", { name: copy.events.day[day].replace(": ", " ") });
+
 /** Fills the form in for `person`, and leaves the page at its top, the whole form in the frame. */
 async function fillIn(page: Page, person: Person) {
-  for (const day of person.days) await page.getByRole("checkbox", { name: copy.events.day[day] }).check();
+  for (const day of person.days) await dayBox(page, day).check();
   await yesNo(page, copy.events.bed, person.bed);
   await page.getByLabel(copy.about.name).fill(person.name);
   await page.getByLabel(copy.about.email, { exact: true }).fill(person.email);
   await page.getByLabel(copy.about.phone).fill("07700 900123");
-  await page.getByLabel(copy.about.postcode).fill("SW1A 1AA");
-  if (person.address) await page.getByLabel(copy.about.address).fill(person.address);
+  if (person.address) {
+    await page.getByLabel(copy.lobby.postcode).fill("SW1A 1AA");
+    await page.getByLabel(copy.lobby.address).fill(person.address);
+  }
   await page.getByRole("checkbox", { name: /code of conduct/ }).check();
   if (person.more) {
     await yesNo(page, copy.more.adult, true);
@@ -125,16 +131,22 @@ test("Signing up for one day", { tag: "@phone" }, async ({ page, flowDatabase })
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("PauseCon London 2027");
   await frame(page, "PauseCon's page");
 
-  story("He presses Sign up here. The form is on a page of its own, and starts with the days.");
+  story(
+    "Under the opening are the five days, each a link. He presses Tuesday's, the lobby of Parliament. The form is on a page of its own, and opens with that day ticked.",
+  );
   await fakeTurnstile(page);
-  await page.getByRole("link", { name: "Sign up here" }).first().click();
-  await expect(page).toHaveURL(`${BASE}${FORM}`);
+  await page
+    .getByRole("list", { name: "The five days" })
+    .getByRole("link", { name: /Lobby of Parliament/ })
+    .click();
+  await expect(page).toHaveURL(`${BASE}${FORM}?day=lobby`);
   await hydrated(page);
+  await expect(dayBox(page, "lobby")).toBeChecked();
   await expect(page.getByRole("button", { name: copy.submit, exact: true })).toBeVisible();
   await frame(page, "The sign-up form");
 
   story(
-    "Ali is coming to the lobby of Parliament on the Tuesday, and needs no bed. Ticking the lobby adds a question, the first line of his address, which his MP's office will want before it answers him. He fills in the rest and agrees to the code of conduct.",
+    "Ali is coming to the lobby of Parliament on the Tuesday, and needs no bed. Ticking the lobby adds a box of its own, asking his postcode, for his MP, and the first line of his address, which his MP's office will want before it answers him. He fills in the rest and agrees to the code of conduct.",
   );
   const ali = { name: "Ali Khan", email: madeUpAddress("Ali Khan", 1), days: ["lobby" as const], bed: false };
   await fillIn(page, { ...ali, address: "1 High Street" });
@@ -279,7 +291,7 @@ test("Under 18", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   await frame(page, "The form, to someone under 18");
 
   story("Kit unticks the panel. The questions about them go, and the form takes their sign-up for the Saturday.");
-  await page.getByRole("checkbox", { name: copy.events.day.panel }).uncheck();
+  await dayBox(page, "panel").uncheck();
   await expect(page.getByRole("heading", { name: copy.more.title })).toHaveCount(0);
   await send(page);
   await expect(dayLine(page, "saturday")).toContainText(copy.done.day.registered);

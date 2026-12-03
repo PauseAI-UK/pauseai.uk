@@ -23,6 +23,12 @@ export const PAUSECON_SIGN_UP_PATH = "/pausecon-london-2027/sign-up";
 export const PAUSECON_DAYS = ["saturday", "sunday", "panel", "monday", "lobby"] as const;
 export type PauseConDay = (typeof PAUSECON_DAYS)[number];
 
+/** The days a link to the form asks it to open with ticked, from its `day` parameter: any that aren't days are left out. */
+export function pauseConDaysTicked(day: string | string[] | undefined): PauseConDay[] {
+  const asked = [day ?? []].flat();
+  return PAUSECON_DAYS.filter((one) => asked.includes(one));
+}
+
 /**
  * Each day's event, from the conference's events, soonest first: the
  * first is Saturday's, and so on. Undefined unless there's one for each
@@ -113,9 +119,11 @@ function wrongOnly(fields: { [Field in keyof PauseConFieldsWrong]?: PauseConFiel
  * Checks what the form sent, for `events`, each day's event. A sign-up it
  * can take is given as the shared code takes one: the events ticked, and
  * each answer the site only shows beside its question as the form words
- * it. The questions about the person are asked, and must be answered, only
- * when they tick the panel or ask for a bed; someone who says they're
- * under 18 is refused while they ask for either.
+ * it. Their postcode and the first line of their address are asked, and
+ * must be given, only when they tick the lobby. The questions about the
+ * person are asked, and must be answered, only when they tick the panel or
+ * ask for a bed; someone who says they're under 18 is refused while they
+ * ask for either.
  */
 export function checkPauseConSignup(
   input: unknown,
@@ -145,8 +153,7 @@ export function checkPauseConSignup(
       ? "missing"
       : (email.length > MAX_EMAIL_LENGTH || CONTROL_CHARS.test(email) || !EMAIL_PATTERN.test(email)) && "invalid",
     phone: !typedPhone ? "missing" : !phone && "invalid",
-    postcode: lineWrong(where),
-    address: lobby && lineWrong(address),
+    ...(lobby && { postcode: lineWrong(where), address: lineWrong(address) }),
     access: tooLong(access) && "long",
     conduct: raw.conduct !== true && "missing",
     ...(asked && {
@@ -159,14 +166,15 @@ export function checkPauseConSignup(
   });
   if (Object.keys(fields).length > 0 || bed === undefined) return { ok: false, reason: "invalid", fields };
 
-  // A UK postcode is kept as one. Anything else is the country of someone who lives abroad, kept as an answer.
-  const postcode = UK_POSTCODE.test(where) ? displayPostcode(where) : null;
+  // Asked of those coming to the lobby alone. A UK postcode is kept as one. Anything else is the country of
+  // someone who lives abroad, kept as an answer.
+  const postcode = lobby && UK_POSTCODE.test(where) ? displayPostcode(where) : null;
   const answers: SignupAnswer[] = [
     {
       question: `${copy.about.conduct.before}${copy.about.conduct.link}${copy.about.conduct.after}`,
       answer: copy.events.yes,
     },
-    ...(postcode ? [] : [{ question: copy.about.postcode, answer: where }]),
+    ...(lobby && !postcode ? [{ question: copy.lobby.postcode, answer: where }] : []),
     ...(access ? [{ question: copy.about.access, answer: access }] : []),
     ...(asked
       ? [

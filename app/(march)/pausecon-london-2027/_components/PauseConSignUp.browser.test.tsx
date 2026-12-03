@@ -32,6 +32,12 @@ describe("PauseConSignUp", () => {
     await expect.element(page.getByRole("button", { name: copy.submit })).toBeVisible();
   });
 
+  it("opens the form with the day ticked that a link to it named", async () => {
+    await render(<PauseConSignUp open ticked={["lobby"]} signUp={async () => ({ ok: false, reason: "already" })} />);
+    await expect.element(page.getByRole("checkbox", { name: /lobbying MPs in Parliament/ })).toBeChecked();
+    await expect.element(page.getByRole("heading", { name: copy.lobby.title })).toBeVisible();
+  });
+
   it("says only that sign-ups aren't open before the conference is set up", async () => {
     // With nothing given to send the form, it's the site's own route, which a page that isn't open never calls.
     await render(<PauseConSignUp open={false} />);

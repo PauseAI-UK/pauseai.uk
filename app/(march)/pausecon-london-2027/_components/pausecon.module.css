@@ -10,34 +10,58 @@
   max-width: 620px;
 }
 
+/* Under the opening's button: what it starts, a step back from the words above. */
+.heroNote {
+  margin-top: -8px;
+  color: var(--border);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
 /* The five days as a strip: a white card that overlaps the foot of the
-   hero's photo, a column a day, its date over its name. */
+   hero's photo, a column a day, its date over its name, each a link to the
+   form, and at its end the button to it. */
 .strip {
   position: relative;
   z-index: 1;
   margin-top: -56px;
 }
-.stripDays {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  margin: 0;
-  padding: 0;
+.stripCard {
+  display: flex;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   background: var(--surface);
   box-shadow: 0 12px 32px var(--shadow-strong);
+}
+.stripDays {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
   list-style: none;
+}
+.stripDays li + li {
+  border-left: 1px solid var(--border);
 }
 .stripDay {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  height: 100%;
   padding: 20px 22px;
-  border-left: 1px solid var(--border);
+  text-decoration: none;
 }
-.stripDay:first-child {
-  border-left: 0;
+.stripDay:hover {
+  background: var(--bg);
+}
+.stripAction {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 16px 22px;
+  border-left: 1px solid var(--border);
 }
 
 /* A day's date, small, over its name in the headings' face. */
@@ -150,15 +174,21 @@
   .strip {
     margin-top: 24px;
   }
+  .stripCard {
+    flex-direction: column;
+  }
   .stripDays {
     grid-template-columns: minmax(0, 1fr);
   }
-  .stripDay {
+  .stripDays li + li {
     border-top: 1px solid var(--border);
     border-left: 0;
   }
-  .stripDay:first-child {
-    border-top: 0;
+  .stripAction {
+    flex-direction: column;
+    align-items: stretch;
+    border-top: 1px solid var(--border);
+    border-left: 0;
   }
   .items,
   .itemsTwo,
@@ -188,13 +218,31 @@
   outline: 0;
 }
 
-/* The tick boxes of one question, one under another. */
+/* The days' tick boxes, each a box of its own, one under another. */
 .ticks {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   margin-top: 12px;
 }
+/* A day in its box: when it is, in bold, over what happens. */
+.dayWhen,
+.dayWhat {
+  display: block;
+}
+.dayWhen {
+  color: var(--text);
+  font-weight: 600;
+}
+.dayWhat {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.dayWhat::first-letter {
+  text-transform: uppercase;
+}
+
 /* A question's note, between its words and its buttons. */
 .under {
   margin-bottom: 12px;
@@ -213,7 +261,7 @@
   color: var(--text-secondary);
   font-size: 15px;
 }
-/* The questions asked only for the panel or a bed, in a tinted box of their own. */
+/* Questions asked only of some, in a tinted box of their own: the lobby's, and those for the panel or a bed. */
 .more {
   display: flex;
   flex-direction: column;

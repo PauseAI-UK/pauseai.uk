@@ -21,7 +21,16 @@ describe("PauseCon's page", () => {
     );
     await expect.element(page.getByRole("heading", { level: 1, name: "PauseCon London 2027" })).toBeVisible();
     await expect.element(page.getByText("27 February to 2 March 2027")).toBeVisible();
-    await expect.element(page.getByRole("link", { name: "Sign up here" })).toHaveAttribute("href", SIGN_UP);
+    // The button is under the opening's words, with what it starts, and again at the end of the days.
+    const buttons = page.getByRole("link", { name: "Sign up here" }).all();
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) await expect.element(button).toHaveAttribute("href", SIGN_UP);
+    await expect.element(page.getByText(/Choose the days you’re coming/)).toBeVisible();
+    // Each day leads to the form with that day ticked.
+    const links = page.getByRole("list", { name: "The five days" }).getByRole("link").all();
+    expect(links.map((link) => link.element().getAttribute("href"))).toEqual(
+      ["saturday", "sunday", "panel", "monday", "lobby"].map((day) => `${SIGN_UP}?day=${day}`),
+    );
     const days = page.getByRole("list", { name: "The five days" }).getByRole("listitem").all();
     expect(days.map((day) => day.element().textContent)).toEqual([
       "Saturday 27 FebruaryTraining and canvassing",

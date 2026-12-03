@@ -39,25 +39,28 @@ function said(refusal: Refusal): string {
 }
 
 /**
- * PauseCon London 2027's sign-up form: the days, a bed, who they are, and,
- * for someone who ticks the panel or asks for a bed, the questions about
- * them. `signUp` sends it to the server, which checks it and says what's
+ * PauseCon London 2027's sign-up form: the days, a bed, who they are, for
+ * someone who ticks the lobby their postcode and address, and for someone
+ * who ticks the panel or asks for a bed, the questions about them. `signUp` sends it to the server, which checks it and says what's
  * wrong under each answer. Once it's taken, `onSignedUp` gets each day and
  * what became of it; `onAlready` is called for an email that has signed up
  * before. Past the spam check when `turnstileSiteKey` is set.
  */
 export default function SignUpForm({
+  ticked = [],
   turnstileSiteKey,
   signUp,
   onSignedUp,
   onAlready,
 }: {
+  /** The days ticked as the form opens: the one whose link on the conference's page they followed. */
+  ticked?: PauseConDay[];
   turnstileSiteKey?: string;
   signUp: (input: unknown) => Promise<PauseConSignupResult>;
   onSignedUp: (result: PauseConSignedUp) => void;
   onAlready: () => void;
 }) {
-  const [days, setDays] = useState<PauseConDay[]>([]);
+  const [days, setDays] = useState<PauseConDay[]>(ticked);
   const [bed, setBed] = useState<Choice>("");
   const [adult, setAdult] = useState<Choice>("");
   const [conduct, setConduct] = useState(false);
@@ -130,10 +133,11 @@ export default function SignUpForm({
             {PAUSECON_DAYS.map((day) => (
               <Checkbox
                 key={day}
+                boxed
                 checked={days.includes(day)}
                 onChange={(ticked) => setDays(PAUSECON_DAYS.filter((d) => (d === day ? ticked : days.includes(d))))}
               >
-                {copy.events.day[day]}
+                <DayWords day={day} />
               </Checkbox>
             ))}
           </div>
@@ -170,34 +174,44 @@ export default function SignUpForm({
         {wrong.phone && <FieldError>{copy.errors.phone[wrong.phone]}</FieldError>}
       </FieldGroup>
 
-      <FieldGroup>
-        <Field label={copy.about.postcode}>
-          <TextInput
-            name="postcode"
-            type="text"
-            autoComplete="postal-code"
-            required
-            aria-invalid={Boolean(wrong.postcode)}
-          />
-        </Field>
-        <Hint>{copy.about.postcodeHint}</Hint>
-        {wrong.postcode && <FieldError>{copy.errors.postcode[wrong.postcode]}</FieldError>}
-      </FieldGroup>
+      <div className={styles.consent}>
+        <Checkbox checked={consent} onChange={setConsent}>
+          {copy.consent}
+        </Checkbox>
+      </div>
 
       {days.includes("lobby") && (
-        <FieldGroup>
-          <Field label={copy.about.address}>
-            <TextInput
-              name="address"
-              type="text"
-              autoComplete="address-line1"
-              required
-              aria-invalid={Boolean(wrong.address)}
-            />
-          </Field>
-          <Hint>{copy.about.addressHint}</Hint>
-          {wrong.address && <FieldError>{copy.errors.address[wrong.address]}</FieldError>}
-        </FieldGroup>
+        <div className={styles.more}>
+          <h2 className={m("subheading")}>{copy.lobby.title}</h2>
+          <p className={m("hint")}>{copy.lobby.intro}</p>
+
+          <FieldGroup>
+            <Field label={copy.lobby.postcode}>
+              <TextInput
+                name="postcode"
+                type="text"
+                autoComplete="postal-code"
+                required
+                aria-invalid={Boolean(wrong.postcode)}
+              />
+            </Field>
+            <Hint>{copy.lobby.postcodeHint}</Hint>
+            {wrong.postcode && <FieldError>{copy.errors.postcode[wrong.postcode]}</FieldError>}
+          </FieldGroup>
+
+          <FieldGroup>
+            <Field label={copy.lobby.address}>
+              <TextInput
+                name="address"
+                type="text"
+                autoComplete="address-line1"
+                required
+                aria-invalid={Boolean(wrong.address)}
+              />
+            </Field>
+            {wrong.address && <FieldError>{copy.errors.address[wrong.address]}</FieldError>}
+          </FieldGroup>
+        </div>
       )}
 
       <FieldGroup>
@@ -257,12 +271,6 @@ export default function SignUpForm({
         </div>
       )}
 
-      <div className={styles.consent}>
-        <Checkbox checked={consent} onChange={setConsent}>
-          {copy.consent}
-        </Checkbox>
-      </div>
-
       {turnstileSiteKey && <Turnstile key={round} siteKey={turnstileSiteKey} onToken={setToken} />}
 
       <div className={m("signup-error")} role="alert" hidden={!failed && !refusal}>
@@ -282,6 +290,17 @@ export default function SignUpForm({
         .
       </p>
     </form>
+  );
+}
+
+/** A day's words in its tick box, set out to be read at a glance: when it is, in bold, over what happens. */
+function DayWords({ day }: { day: PauseConDay }) {
+  const [when, what] = copy.events.day[day].split(": ");
+  return (
+    <>
+      <span className={styles.dayWhen}>{when}</span>
+      <span className={styles.dayWhat}>{what}</span>
+    </>
   );
 }
 

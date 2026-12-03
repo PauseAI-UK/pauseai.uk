@@ -55,7 +55,9 @@ async function form(answers: (PauseConSignupResult | Error)[], turnstileSiteKey?
 }
 
 const send = () => page.getByRole("button", { name: copy.submit }).click();
-const day = (name: keyof typeof copy.events.day) => page.getByRole("checkbox", { name: copy.events.day[name] });
+/** A day's tick box, by its words: when it is, then what happens, the colon between them not said. */
+const day = (name: keyof typeof copy.events.day) =>
+  page.getByRole("checkbox", { name: copy.events.day[name].replace(": ", " ") });
 const choose = (question: string, answer: string) =>
   page.getByRole("radiogroup", { name: question }).getByRole("radio", { name: answer }).click();
 
@@ -70,7 +72,6 @@ describe("SignUpForm", () => {
     await page.getByLabelText(copy.about.name).fill("Ali Khan");
     await page.getByLabelText(copy.about.email).fill("ali@example.com");
     await page.getByLabelText(copy.about.phone).fill("07700 900123");
-    await page.getByLabelText(copy.about.postcode).fill("SW1A 1AA");
     await page.getByLabelText(/access needs/).fill("Step-free access.");
     await page.getByRole("checkbox", { name: /code of conduct/ }).click();
     await page.getByRole("checkbox", { name: copy.consent }).click();
@@ -82,7 +83,7 @@ describe("SignUpForm", () => {
       name: "Ali Khan",
       email: "ali@example.com",
       phone: "07700 900123",
-      postcode: "SW1A 1AA",
+      postcode: "",
       address: "",
       access: "Step-free access.",
       conduct: true,
@@ -97,15 +98,45 @@ describe("SignUpForm", () => {
     });
   });
 
-  it("asks for the first line of their address only of someone who ticks the lobby", async () => {
+  it("asks for a postcode and the first line of an address only of someone who ticks the lobby, in a box of their own", async () => {
     const { signUp } = await form([SIGNED_UP]);
-    expect(page.getByLabelText(copy.about.address).query()).toBeNull();
+    expect(page.getByRole("heading", { name: copy.lobby.title }).query()).toBeNull();
+    expect(page.getByLabelText(copy.lobby.postcode).query()).toBeNull();
+    expect(page.getByLabelText(copy.lobby.address).query()).toBeNull();
     await day("lobby").click();
-    await page.getByLabelText(copy.about.address).fill("1 High Street");
+    await expect.element(page.getByRole("heading", { name: copy.lobby.title })).toBeVisible();
+    await page.getByLabelText(copy.lobby.postcode).fill("SW1A 1AA");
+    await page.getByLabelText(copy.lobby.address).fill("1 High Street");
     await send();
     await expect
       .poll(() => signUp.mock.calls)
-      .toEqual([[expect.objectContaining({ days: ["lobby"], address: "1 High Street", utmSource: "" })]]);
+      .toEqual([
+        [expect.objectContaining({ days: ["lobby"], postcode: "SW1A 1AA", address: "1 High Street", utmSource: "" })],
+      ]);
+  });
+
+  it("opens with the days a link asked for ticked, each day's date over what happens", async () => {
+    await render(
+      <SignUpForm ticked={["panel"]} signUp={async () => SIGNED_UP} onSignedUp={() => {}} onAlready={() => {}} />,
+    );
+    await expect.element(day("panel")).toBeChecked();
+    await expect.element(day("saturday")).not.toBeChecked();
+    // The panel is ticked, so the questions about them are there from the start.
+    await expect.element(page.getByRole("heading", { name: copy.more.title })).toBeVisible();
+    const words = day("monday").element().closest("label")!.querySelectorAll("span > span");
+    expect([...words].map((span) => span.textContent)).toEqual([
+      "Monday 1 March",
+      "talks and workshops in the morning, poster competition in the afternoon",
+    ]);
+  });
+
+  it("asks whether to keep them in the loop straight after their mobile number", async () => {
+    await form([]);
+    const consent = page.getByRole("checkbox", { name: copy.consent }).element();
+    const phone = page.getByLabelText(copy.about.phone).element();
+    const access = page.getByLabelText(/access needs/).element();
+    expect(phone.compareDocumentPosition(consent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(consent.compareDocumentPosition(access) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("asks the questions about them only of someone who ticks the panel or asks for a bed", async () => {
@@ -200,7 +231,7 @@ describe("SignUpForm", () => {
     expect(page.getByText(copy.errors.answer.missing, { exact: true }).all()).toHaveLength(2);
     expect(copy.errors.access).toBe(copy.errors.answer.long);
     expect(page.getByText(copy.errors.answer.long, { exact: true }).all()).toHaveLength(2);
-    for (const label of [copy.about.name, copy.about.email, copy.about.phone, copy.about.postcode, copy.more.why])
+    for (const label of [copy.about.name, copy.about.email, copy.about.phone, copy.lobby.postcode, copy.more.why])
       await expect.element(page.getByLabelText(label)).toHaveAttribute("aria-invalid", "true");
     // Once they answer whether they're 18, it no longer asks them to.
     await choose(copy.more.adult, copy.events.yes);
