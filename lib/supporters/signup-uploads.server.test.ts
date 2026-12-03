@@ -153,6 +153,8 @@ E,e@example.com,020 7946 0000`),
     await query("INSERT INTO luma_people (user_id, email, name) VALUES ('other', 'other@example.com', 'Other')");
     let sent: unknown;
     server.use(
+      // The event asks nothing of those who register.
+      http.get("https://public-api.luma.com/v1/events/get", () => HttpResponse.json({ registration_questions: [] })),
       http.post(ADD, async ({ request }) => {
         sent = await request.json();
         return HttpResponse.json({ skipped: [{ email: "skip@example.com" }] });
