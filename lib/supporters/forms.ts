@@ -115,6 +115,9 @@ export const FORM_NAMES = Object.keys(FORMS) as FormName[];
 /** The marches' sign-ups, one form a march, each named march-<year>-<month>. */
 export const MARCH_FORMS: readonly FormName[] = FORM_NAMES.filter((form) => form.startsWith("march-"));
 
+/** The conferences' sign-up forms, each conference's own. */
+export const CONFERENCE_FORMS: readonly FormName[] = ["pausecon-london-2027"];
+
 /** Our WhatsApp community's forms: a member in an upload of it, or someone let in from its waiting room. */
 export const WHATSAPP_FORMS: readonly FormName[] = ["whatsapp-community", "whatsapp-join"];
 

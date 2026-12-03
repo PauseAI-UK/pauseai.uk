@@ -61,7 +61,7 @@ export const exampleConference: ConferencePage = {
  * list; Priya, declined a bed and a place; and Sam, whose bed is approved
  * and nights still to come.
  */
-export const exampleSignups: ConferenceSignup[] = [
+const exampleSignups: ConferenceSignup[] = [
   {
     id: 5,
     supporter: 15,

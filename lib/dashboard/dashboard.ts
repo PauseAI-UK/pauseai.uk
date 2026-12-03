@@ -1,7 +1,7 @@
 import type { DashboardWindow } from "@/lib/time-windows";
 import type { Permission } from "@/lib/accounts/permissions";
 import type { SupporterSource } from "@/lib/supporters/supporters";
-import { MARCH_FORMS, WHATSAPP_FORMS } from "@/lib/supporters/forms";
+import { CONFERENCE_FORMS, MARCH_FORMS, WHATSAPP_FORMS } from "@/lib/supporters/forms";
 
 // The staff home's dashboard: what needs a person, and what happened in
 // the window against the window before. Each group of tiles loads its own
@@ -41,8 +41,9 @@ export type SourcePoint = SeriesPoint & { sources: Partial<Record<SupporterSourc
 
 /**
  * The chart of new supporters' parts, bottom up, each the sources it adds
- * together: every letter to an MP is one part, as are the marches and
- * WhatsApp, so there are few enough parts for each to have its own colour.
+ * together: every letter to an MP is one part, as are the marches,
+ * WhatsApp and the conferences, so there are few enough parts for each to
+ * have its own colour.
  * Every source is in exactly one.
  */
 export const SOURCE_GROUPS = {
@@ -52,6 +53,7 @@ export const SOURCE_GROUPS = {
   marches: MARCH_FORMS,
   "paper-signup": ["paper-signup"],
   whatsapp: WHATSAPP_FORMS,
+  conferences: CONFERENCE_FORMS,
 } as const satisfies Record<string, readonly SupporterSource[]>;
 export type SourceGroup = keyof typeof SOURCE_GROUPS;
 
