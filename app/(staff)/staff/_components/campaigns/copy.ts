@@ -41,6 +41,9 @@ export const campaignsCopy = {
     // The campaign's title, which heads its page on the site, and names it here; and an example in its box.
     title: "Heading on its page",
     titleExample: "Demand a giant pause button in every data centre",
+    // The slug of a new one, which the title suggests until staff type their own, and what's under its box.
+    slug: "Identifier",
+    slugHint: "This is used in the campaign's web address. It can't be changed later.",
     // What the campaign's letter asks MPs to do, whose answers its page counts.
     ask: "Ask of MPs",
     save: "Save campaign",
@@ -50,6 +53,8 @@ export const campaignsCopy = {
     askFixed: campaignLimits.askFixed,
     refusals: {
       "no-title": "Give the campaign a title.",
+      "bad-slug": "Use only lower-case letters, numbers and hyphens in the identifier.",
+      "slug-taken": "Another campaign has this identifier already.",
       "ask-fixed": campaignLimits.askFixed,
       "in-use": campaignLimits.notDeletable,
       gone: "This campaign has been deleted.",

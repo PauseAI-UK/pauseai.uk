@@ -649,11 +649,14 @@ export const broadcastsCopy = {
       ],
     },
     // Replies to a broadcast, by email or text, waiting for staff, as a notification (reply-notifications.server.ts):
-    // the broadcast's title, as the pill before it says how many; what to do; the button, to its replies to check.
+    // the broadcast's title, as the pill before it says how many; what to do, by how it went; the button, to its
+    // replies to check.
     repliesWaiting: {
       title: (title: string) => `Check "${title}" replies`,
-      detail:
-        "Answer them promptly, and record anyone asking to stop as an opt-out. WhatsApp rules mean we must answer within 24 hours.",
+      detail: (channel: "email" | "text") =>
+        channel === "text"
+          ? "Answer them promptly, and record anyone asking to stop as an opt-out. WhatsApp only lets us reply to a text within 24 hours."
+          : "Answer them promptly, and record anyone asking to stop as an opt-out.",
       action: "See replies",
     },
     // A broadcast that waited too long and stopped, to whoever scheduled it and the inbox: how many it didn't reach.

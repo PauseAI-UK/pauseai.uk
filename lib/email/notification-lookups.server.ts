@@ -44,11 +44,12 @@ export async function blockedPolitician({ blockedAddress }: OpenNotification) {
   };
 }
 
-/** A mailing's or broadcast's title. */
+/** A mailing's or broadcast's title, and whether it went by email or text. */
 export async function mailingOf({ mailingId }: OpenNotification) {
-  const [mailing] = await query<{ id: number; title: string }>("SELECT id::int, title FROM mailings WHERE id = $1", [
-    mailingId,
-  ]);
+  const [mailing] = await query<{ id: number; title: string; channel: "email" | "text" }>(
+    "SELECT id::int, title, channel FROM mailings WHERE id = $1",
+    [mailingId],
+  );
   return mailing;
 }
 
@@ -63,7 +64,7 @@ export async function campaignOf({ campaignSlug }: OpenNotification) {
 /** An event on Luma: its name, when, where, address and tags. Null once it's passed or gone from the calendar. */
 export async function lumaEvent({ lumaEventId }: OpenNotification) {
   const [event] = await query<{ name: string; startAt: Date; city: string | null; url: string; tags: string[] }>(
-    `SELECT name, start_at AS "startAt", city, url, tags FROM luma_events
+    `SELECT name, start_at AS "startAt", city, 'https://luma.com/' || url AS url, tags FROM luma_events
      WHERE id = $1 AND start_at > now() AND removed_at IS NULL`,
     [lumaEventId],
   );

@@ -279,7 +279,8 @@ describeWithDatabase("submitLetter", () => {
 
   it("sends a letter for a campaign staff made once its letter's published, with no attachments", async () => {
     const latest = (await publishedLetter("regulate-letter-pm"))!;
-    const slug = await createCampaign({ title: "Stop the race", ask: null }, "jo@pauseai.uk");
+    const slug = "stop-the-race";
+    await createCampaign(slug, { title: "Stop the race", ask: null }, "jo@pauseai.uk");
     const draft = await openDraft(slug, "jo@pauseai.uk", "Dear");
     await saveCampaignDraft(draft.id, 1, { subject: "Stop", body: latest.body }, "jo@pauseai.uk");
     expect(await submitLetter({ ...FORM, campaign: slug })).toEqual({ ok: false, reason: "unknown-campaign" });

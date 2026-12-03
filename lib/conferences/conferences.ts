@@ -1,3 +1,4 @@
+import { isSlug } from "@/lib/slugs";
 import { londonDayTime, staffClock, staffDate } from "@/lib/staff-time";
 
 // A conference: a named group of our Luma events that people sign up for
@@ -14,13 +15,9 @@ export type BedState = (typeof BED_STATES)[number];
 /** The words in a conference's address the code's own pages there have, which no conference takes. */
 const CODE_PAGES = ["new"];
 
-/**
- * Whether `slug` can be a conference's: lower-case letters and numbers,
- * with single hyphens between runs of them, as the conferences table
- * holds, and no page of the code's.
- */
+/** Whether `slug` can be a conference's: a slug (isSlug), as the conferences table holds, and no page of the code's. */
 export function isConferenceSlug(slug: string): boolean {
-  return /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) && !CODE_PAGES.includes(slug);
+  return isSlug(slug) && !CODE_PAGES.includes(slug);
 }
 
 /** A night, yyyy-mm-dd, as a moment in the middle of its day, for the staff pages' dates to word. */

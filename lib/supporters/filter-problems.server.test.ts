@@ -8,7 +8,7 @@ describeWithDatabase("supportersFilterProblems", () => {
 
   it("checks a filter's events against those imported, and its MPs against those in office", async () => {
     await query(
-      `INSERT INTO luma_events (id, name, url, start_at, access) VALUES ('evt-1', 'Meet-up', 'https://lu.ma/a', now(), 'manage')`,
+      `INSERT INTO luma_events (id, name, url, start_at, access) VALUES ('evt-1', 'Meet-up', 'a', now(), 'manage')`,
     );
     const mp = await addTestPolitician({ name: "Mo Manchester", constituency: "Manchester Central" });
     expect(

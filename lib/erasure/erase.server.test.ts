@@ -29,7 +29,7 @@ afterEach(() => vi.unstubAllEnvs());
 async function janeFromImports(): Promise<void> {
   await query(
     `INSERT INTO luma_events (id, name, url, start_at, access)
-       VALUES ('evt-fixture-london-protest', 'London protest', 'https://luma.com/london', '2026-10-10T12:00:00Z', 'manage');
+       VALUES ('evt-fixture-london-protest', 'London protest', 'london', '2026-10-10T12:00:00Z', 'manage');
      INSERT INTO luma_people (user_id, email, name, contact_since)
        VALUES ('usr-fixture-1', 'jane.fixture@example.com', 'Jane Fixture', '2026-09-20T09:00:00Z');
      INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at, phone, postcode, utm_source)

@@ -49,7 +49,7 @@ describeWithDatabase("the campaign pages' Server Actions", () => {
   it("change nothing without a session", async () => {
     requestCookies.clear();
     for (const attempt of [
-      () => newCampaign(form({ title: "Stop" })),
+      () => newCampaign(form({ title: "Stop", slug: "stop" })),
       () => saveCampaign(form({ slug: "stop", title: "Stop" })),
       () => deleteCampaignNow(form({ slug: "stop" })),
       () => saveCampaignLetter(1, 1, { subject: "x" }),
@@ -120,7 +120,7 @@ describeWithDatabase("the campaign pages' Server Actions", () => {
     it("asks for the supporters permission", async () => {
       await query("UPDATE staff_accounts SET permissions = '{}' WHERE email = $1", [JO]);
       for (const attempt of [
-        () => newCampaign(form({ title: "Stop" })),
+        () => newCampaign(form({ title: "Stop", slug: "stop" })),
         () => saveCampaign(form({ slug: "stop", title: "Stop" })),
         () => deleteCampaignNow(form({ slug: "stop" })),
       ]) {
@@ -129,23 +129,31 @@ describeWithDatabase("the campaign pages' Server Actions", () => {
       expect(await query("SELECT slug FROM campaigns WHERE created_by IS NOT NULL")).toEqual([]);
     });
 
-    it("makes one by its title and ask, by whom, and opens its page; refuses one with no title", async () => {
+    it("makes one by its slug, title and ask, by whom, and opens its page; refuses no title, or a slug bad or taken", async () => {
       expect(
-        await expectRedirect(() => newCampaign(form({ title: " Stop the race ", ask: "frontier-ai-letter" }))),
-      ).toBe("/staff/campaigns/stop-the-race");
+        await expectRedirect(() =>
+          newCampaign(form({ title: " Stop the race ", slug: " Stop-Race ", ask: "frontier-ai-letter" })),
+        ),
+      ).toBe("/staff/campaigns/stop-race");
       expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
-      expect(await query("SELECT title, ask, created_by FROM campaigns WHERE slug = 'stop-the-race'")).toEqual([
+      expect(await query("SELECT title, ask, created_by FROM campaigns WHERE slug = 'stop-race'")).toEqual([
         { title: "Stop the race", ask: "frontier-ai-letter", created_by: JO },
       ]);
       // A form that sends no ask makes one with none.
-      await expectRedirect(() => newCampaign(form({ title: "Stop the race" })));
-      expect(await query("SELECT ask FROM campaigns WHERE slug = 'stop-the-race-2'")).toEqual([{ ask: null }]);
-      expect(await newCampaign(form({ title: "  ", ask: "" }))).toEqual({ ok: false, reason: "no-title" });
-      await expect(newCampaign(form({ title: "Stop", ask: "no-such-ask" }))).rejects.toThrow();
+      await expectRedirect(() => newCampaign(form({ title: "Stop the race", slug: "stop-race-2" })));
+      expect(await query("SELECT ask FROM campaigns WHERE slug = 'stop-race-2'")).toEqual([{ ask: null }]);
+      expect(await newCampaign(form({ title: "  ", slug: "x", ask: "" }))).toEqual({ ok: false, reason: "no-title" });
+      for (const slug of ["", "stop race", "new", "regulate-letter-pm"])
+        expect(await newCampaign(form({ title: "Stop", slug }))).toEqual({ ok: false, reason: "bad-slug" });
+      expect(await newCampaign(form({ title: "Stop", slug: "stop-race" }))).toEqual({
+        ok: false,
+        reason: "slug-taken",
+      });
+      await expect(newCampaign(form({ title: "Stop", slug: "stop", ask: "no-such-ask" }))).rejects.toThrow();
     });
 
     it("saves its title and ask and goes back to its page; refuses no title, or one gone; throws without its slug", async () => {
-      await expectRedirect(() => newCampaign(form({ title: "Stop" })));
+      await expectRedirect(() => newCampaign(form({ title: "Stop", slug: "stop" })));
       expect(await expectRedirect(() => saveCampaign(form({ slug: "stop", title: "Stop it", ask: "" })))).toBe(
         "/staff/campaigns/stop",
       );
@@ -160,7 +168,7 @@ describeWithDatabase("the campaign pages' Server Actions", () => {
     });
 
     it("deletes one and goes to the campaigns page; refuses one gone", async () => {
-      await expectRedirect(() => newCampaign(form({ title: "Stop" })));
+      await expectRedirect(() => newCampaign(form({ title: "Stop", slug: "stop" })));
       expect(await expectRedirect(() => deleteCampaignNow(form({ slug: "stop" })))).toBe("/staff/campaigns");
       expect(await query("SELECT slug FROM campaigns WHERE slug = 'stop'")).toEqual([]);
       expect(await deleteCampaignNow(form({ slug: "stop" }))).toEqual({ ok: false, reason: "gone" });

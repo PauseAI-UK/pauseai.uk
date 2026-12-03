@@ -26,7 +26,8 @@ import {
 } from "@/lib/campaigns/made-campaigns.server";
 import { countLetterReplies, markCampaignReplyDone } from "@/lib/campaigns/replies.server";
 import { refused, type FormResult } from "@/lib/form-result";
-import { ownId, ownNumber, ownText, ownWatch } from "@/lib/staff-forms";
+import { ownId, ownNumber, ownText, ownWatch, typedText } from "@/lib/staff-forms";
+import { isCampaignSlug } from "@/lib/campaigns/campaign-slug";
 import { setAskStatus } from "../politicians/actions";
 
 /** A campaign whose letter staff write, by its slug, as its letter's page passes it: thrown when it isn't one (ownNumber). */
@@ -36,28 +37,29 @@ async function ownCampaign(slug: unknown): Promise<string> {
   return slug;
 }
 
-/** A field of a campaign's form as it was typed or chosen, trimmed; blank for one it didn't send. */
-function typed(form: FormData, name: string): string {
-  const value = form.get(name);
-  return typeof value === "string" ? value.trim() : "";
-}
-
 /**
  * A campaign's title and ask from its form: refused without a title. An ask
  * no row has, which isn't one of the form's options, is thrown on by the
  * campaigns table's foreign key.
  */
 function campaignFields(form: FormData): CampaignFields | undefined {
-  const title = typed(form, "title");
-  return title ? { title, ask: typed(form, "ask") || null } : undefined;
+  const title = typedText(form, "title");
+  return title ? { title, ask: typedText(form, "ask") || null } : undefined;
 }
 
-/** New campaign: makes it, by its title and ask, and opens its page, to write its letter. Refused without a title. */
-export async function newCampaign(form: FormData): Promise<FormResult<"no-title">> {
+/**
+ * New campaign: makes it, by its slug, title and ask, and opens its page, to
+ * write its letter. Refused without a title, with a slug that can't be one,
+ * and with one another campaign has.
+ */
+export async function newCampaign(form: FormData): Promise<FormResult<"no-title" | "bad-slug" | "slug-taken">> {
   const { email } = await requireStaff("supporters");
   const fields = campaignFields(form);
   if (!fields) return refused("no-title");
-  const slug = await createCampaign(fields, email);
+  const slug = typedText(form, "slug").toLowerCase();
+  if (!isCampaignSlug(slug)) return refused("bad-slug");
+  const made = await createCampaign(slug, fields, email);
+  if (!made.saved) return refused(made.reason);
   refreshStaff();
   redirect(`/staff/campaigns/${slug}`);
 }

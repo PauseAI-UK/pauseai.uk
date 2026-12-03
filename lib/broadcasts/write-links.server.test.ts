@@ -91,7 +91,8 @@ describeWithDatabase("where a link to write to their MP goes", () => {
 
   it("opens a campaign staff made, at its page", async () => {
     const sam = await addFollower("usr-2", "sam@example.com", "Sam");
-    const slug = await createCampaign({ title: "Stop the race", ask: null }, "jo@pauseai.uk");
+    const slug = "stop-the-race";
+    await createCampaign(slug, { title: "Stop the race", ask: null }, "jo@pauseai.uk");
     expect(await writeLinkPath(await copyTo(sam, "Sam"), slug)).toBe("/campaigns/stop-the-race#name=Sam");
   });
 

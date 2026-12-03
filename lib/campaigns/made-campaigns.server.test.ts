@@ -4,6 +4,7 @@ import { campaignBySlug } from "@/lib/content/email-your-mp";
 import { query } from "@/lib/server/db.server";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { campaignDraft, openDraft } from "./campaign-letters.server";
+import { slugOf } from "@/lib/slugs";
 import {
   campaignToEdit,
   createCampaign,
@@ -14,7 +15,12 @@ import {
 } from "./made-campaigns.server";
 
 const JO = "jo@pauseai.uk";
-const made = (title: string, ask: string | null = null) => createCampaign({ title, ask }, JO);
+/** Makes a campaign by Jo with `title` and `ask`, its slug the title's (slugOf): says the slug. */
+async function made(title: string, ask: string | null = null) {
+  const slug = slugOf(title);
+  expect(await createCampaign(slug, { title, ask }, JO)).toEqual({ saved: true });
+  return slug;
+}
 const logged = (action: string) =>
   query("SELECT actor, details FROM audit_log WHERE action = $1 ORDER BY id", [action]);
 
@@ -26,7 +32,7 @@ async function letterFor(slug: string) {
 describeWithDatabase("campaigns staff make", () => {
   useTestDatabase();
 
-  it("makes one with its slug from its title, by whom and when, and logs it, its maker watching it", async () => {
+  it("makes one with the slug staff gave, by whom and when, and logs it, its maker watching it", async () => {
     await query("INSERT INTO staff_accounts (email, added_by) VALUES ($1, 'test')", [JO]);
     const slug = await made("Stop the race", "frontier-ai-letter");
     expect((await watchersOf({ campaign: slug })).map((watcher) => [watcher.email, watcher.why])).toEqual([
@@ -51,15 +57,14 @@ describeWithDatabase("campaigns staff make", () => {
     ]);
   });
 
-  it("never takes a slug a campaign, or a page in the code, has", async () => {
-    expect(await made("Regulate letter PM")).toBe("regulate-letter-pm-2");
-    expect(await made("Briefings")).toBe("briefings-2");
-    expect(await made("New")).toBe("new-2");
+  it("refuses a slug another campaign has, made by staff or not", async () => {
+    await made("Stop");
+    const again = { title: "Stop again", ask: null };
+    expect(await createCampaign("stop", again, JO)).toEqual({ saved: false, reason: "slug-taken" });
     // pauseai.info's old campaigns have a row, and no code.
-    expect(await made("PauseAI info liability")).toBe("pauseai-info-liability-2");
-    // At once, with one title, each waits for the other.
-    expect((await Promise.all([made("Twice"), made("Twice")])).toSorted()).toEqual(["twice", "twice-2"]);
-    expect(await madeCampaign("new-2")).toEqual({ slug: "new-2", title: "New", attachments: [] });
+    expect(await createCampaign("pauseai-info-liability", again, JO)).toEqual({ saved: false, reason: "slug-taken" });
+    expect(await siteCampaign("stop")).toMatchObject({ title: "Stop" });
+    expect(await logged("add campaign")).toHaveLength(1);
   });
 
   it("finds a campaign with a page on the site: in the code or made by staff, never pauseai.info's", async () => {

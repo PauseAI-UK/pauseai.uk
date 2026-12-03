@@ -93,9 +93,9 @@ test("Tagging new events on Luma", async ({ page, request, flowDatabase }) => {
   runSql(
     flowDatabase,
     `INSERT INTO luma_events (id, name, url, start_at, access, location, location_type) VALUES
-       ('evt-new-oxford', 'Pub social in the city', 'https://luma.com/new-oxford', '2026-11-20T18:00:00Z', 'manage',
+       ('evt-new-oxford', 'Pub social in the city', 'new-oxford', '2026-11-20T18:00:00Z', 'manage',
         '{"address": "The Oxford Blue", "city": "Oxford", "region": "England"}', 'offline'),
-       ('evt-new-kent', '${unclear}', 'https://luma.com/new-kent', '2026-11-21T10:00:00Z', 'manage',
+       ('evt-new-kent', '${unclear}', 'new-kent', '2026-11-21T10:00:00Z', 'manage',
         '{"address": "Calverley Grounds", "city": "Tunbridge Wells", "region": "England"}', 'offline')`,
   );
 

@@ -15,7 +15,7 @@ describeWithDatabase("refreshSupporterFacts", () => {
 
   it("sets each supporter's first seen to their earliest record, null with none that gives a time, for those asked for or everyone, writing only what changed", async () => {
     await query(
-      `INSERT INTO luma_events (id, name, url, start_at, access) VALUES ('evt-1', 'E', 'https://luma.com/e', '2026-06-01T00:00:00Z', 'manage');
+      `INSERT INTO luma_events (id, name, url, start_at, access) VALUES ('evt-1', 'E', 'e', '2026-06-01T00:00:00Z', 'manage');
        INSERT INTO luma_people (user_id, email, name, contact_since) VALUES
          ('usr-1', 'a@example.com', 'A', '2026-03-01T00:00:00Z'), ('usr-2', 'b@example.com', 'B', NULL), ('usr-3', 'c@example.com', 'C', NULL);
        INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at) VALUES
