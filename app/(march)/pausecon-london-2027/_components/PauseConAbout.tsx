@@ -94,7 +94,7 @@ export function PauseConExpect() {
             </p>
           </div>
           <div className={styles.item}>
-            <ExpectPhoto photo="london-2025-explaining" />
+            <ExpectPhoto photo="brussels-2026-speaker" />
             <h3 className={m("subheading")}>High-level talks</h3>
             <p>
               Hear from experts in the AI safety field about technology and policy. This is your chance to learn from
