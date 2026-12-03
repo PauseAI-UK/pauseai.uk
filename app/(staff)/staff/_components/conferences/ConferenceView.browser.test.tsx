@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import ConferenceView from "./ConferenceView";
+import WaitingList from "./WaitingList";
 import {
   exampleConference,
   exampleConferenceEmpty,
@@ -33,8 +34,7 @@ const view = (more: Partial<Parameters<typeof ConferenceView>[0]> = {}) => (
     now={exampleConferenceNow}
     people
     signups={exampleSignupsPage}
-    waiting={exampleWaiting}
-    decide={async () => ({ ok: true })}
+    waiting={<WaitingList slug="pausecon-2027" people={exampleWaiting} decide={async () => ({ ok: true })} />}
     counts={exampleSignupCounts}
     watch={{
       watchers: exampleWatchers,

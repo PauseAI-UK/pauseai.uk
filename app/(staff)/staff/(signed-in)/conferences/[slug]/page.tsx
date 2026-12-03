@@ -11,6 +11,7 @@ import { newBroadcast } from "../../../_components/broadcasts/start-actions";
 import { BroadcastSupporters } from "../../../_components/broadcasts/BroadcastSupporters";
 import { decidePlaceNow, watchConferenceNow } from "../../../_components/conferences/actions";
 import ConferenceView from "../../../_components/conferences/ConferenceView";
+import WaitingList from "../../../_components/conferences/WaitingList";
 import Page from "../../../_components/ui/Page";
 
 type Params = { params: Promise<{ slug: string }>; searchParams: Promise<SignupsSearch> };
@@ -44,8 +45,7 @@ export default async function ConferencePage({ params, searchParams }: Params) {
         now={now()}
         people={canSeeSupporters(staff)}
         signups={signups}
-        waiting={waiting}
-        decide={decidePlaceNow}
+        waiting={waiting && <WaitingList slug={conference.slug} people={waiting} decide={decidePlaceNow} />}
         counts={counts}
         watch={{ watchers, you: staff.email, name: "id", value: conference.id, action: watchConferenceNow }}
         broadcast={

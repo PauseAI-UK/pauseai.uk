@@ -4,10 +4,7 @@ import type { Example } from "@/app/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
 import { Card } from "../ui/Grid";
 import { exampleWaiting } from "./Conference.examples";
-import WaitingList from "./WaitingList";
-
-/** Approve and Decline, which do nothing here. */
-const decide = async () => ({ ok: true as const });
+import { WaitingListExample } from "./WaitingList.gallery.client";
 
 export const waitingListGallery: Example[] = [
   {
@@ -20,7 +17,7 @@ export const waitingListGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <Card title="Waiting for a decision">
-              <WaitingList slug="pausecon-2027" people={exampleWaiting} decide={decide} />
+              <WaitingListExample people={exampleWaiting} />
             </Card>
           </StaffPage>
         ),
@@ -30,7 +27,7 @@ export const waitingListGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <Card title="Waiting for a decision">
-              <WaitingList slug="pausecon-2027" people={[]} decide={decide} />
+              <WaitingListExample people={[]} />
             </Card>
           </StaffPage>
         ),

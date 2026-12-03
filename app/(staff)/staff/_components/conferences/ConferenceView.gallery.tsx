@@ -12,9 +12,7 @@ import {
   exampleSignupsPage,
   exampleWaiting,
 } from "./Conference.examples";
-
-/** Approve and Decline, which do nothing here. */
-const decide = async () => ({ ok: true as const });
+import { WaitingListExample } from "./WaitingList.gallery.client";
 
 export const conferenceViewGallery: Example[] = [
   {
@@ -32,8 +30,7 @@ export const conferenceViewGallery: Example[] = [
               counts={exampleSignupCounts}
               people
               signups={exampleSignupsPage}
-              waiting={exampleWaiting}
-              decide={decide}
+              waiting={<WaitingListExample people={exampleWaiting} />}
               broadcast={<EmailGoingExample />}
             />
           </StaffPage>
@@ -50,7 +47,6 @@ export const conferenceViewGallery: Example[] = [
               people={false}
               signups={null}
               waiting={null}
-              decide={decide}
               broadcast={<EmailGoingExample />}
             />
           </StaffPage>
@@ -66,8 +62,7 @@ export const conferenceViewGallery: Example[] = [
               counts={exampleSignupCounts}
               people
               signups={{ ...exampleSignupsPage, signups: [], total: 0 }}
-              waiting={[]}
-              decide={decide}
+              waiting={<WaitingListExample people={[]} />}
               broadcast={<EmailGoingExample />}
             />
           </StaffPage>
