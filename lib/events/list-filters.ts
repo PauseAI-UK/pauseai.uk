@@ -25,6 +25,7 @@ export const EVENT_FILTERS = listFilters(EVENTS_LIST, ({ staff, tags }: EventCho
     private: copy.visibility.private,
     approval: copy.requireApproval,
     "guests-only": copy.locationGuestsOnly,
+    questions: copy.customQuestions,
   };
   return {
     tag: { label: copy.filters.tag, options: tags.map((tag) => ({ value: tag, label: tag })) },

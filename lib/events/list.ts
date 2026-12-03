@@ -33,6 +33,7 @@ function valuesFor(event: StaffEvent): Record<NegatableEventFilter, string[]> {
       ...(event.visibility === "public" ? [] : [event.visibility]),
       ...(event.requireApproval ? ["approval"] : []),
       ...(event.locationVisibility === "guests-only" ? ["guests-only"] : []),
+      ...(event.customQuestions ? ["questions"] : []),
     ],
   };
 }

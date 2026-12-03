@@ -64,16 +64,18 @@ function pageOf<T>(entries: T[], cursor: string | null, size: number) {
 }
 
 /**
- * The questions every event asks those who register, which the fixture's
- * guests answer (luma-guests.json): a postcode and the first line of an
- * address, whose answers the site keeps, and one more, whose answers stay
- * on Luma.
+ * The questions an event asks those who register, where it asks any: the
+ * London protest's, which the fixture's guests answer (luma-guests.json).
+ * A postcode and the first line of an address, whose answers the site
+ * keeps, and one more, whose answers stay on Luma.
  */
-const LUMA_QUESTIONS = [
-  { id: "q-1", label: "What's your postcode?", question_type: "text", required: false },
-  { id: "q-3", label: "First line of your address", question_type: "text", required: false },
-  { id: "q-2", label: "Discord handle", question_type: "text", required: false },
-];
+const LUMA_QUESTIONS: Record<string, object[]> = {
+  "evt-fixture-london-protest": [
+    { id: "q-1", label: "What's your postcode?", question_type: "text", required: false },
+    { id: "q-3", label: "First line of your address", question_type: "text", required: false },
+    { id: "q-2", label: "Discord handle", question_type: "text", required: false },
+  ],
+};
 
 export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init) => {
   if (hostname === "public-api.luma.com" && pathname === "/v1/calendars/events/list") {
@@ -101,7 +103,7 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init) => {
       id: eventId,
       access: "manage",
       hosts: LUMA_HOSTS[eventId] ?? [LUMA_HOST.alex],
-      registration_questions: LUMA_QUESTIONS,
+      registration_questions: LUMA_QUESTIONS[eventId] ?? [],
       guest_counts: {
         approved: status(1234),
         pending_approval: status(0),

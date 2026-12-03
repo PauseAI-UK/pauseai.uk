@@ -28,6 +28,7 @@ const event = (id: string, more: Partial<SearchedEvent> = {}): SearchedEvent => 
   visibility: "public",
   requireApproval: false,
   locationVisibility: "public",
+  customQuestions: false,
   going: 0,
   owner: null,
   doc: null,
@@ -121,22 +122,23 @@ describe("findEvents", () => {
     expect(ids(future({ owner: ["none"] }))).toEqual(["c", "a"]);
     expect(ids(future({ owner: ["jo@pauseai.uk"] }))).toEqual(["b"]);
     expect(ids(future({ tag: ["Oxford", "Big"] }))).toEqual(["c", "a"]);
-    // Its marks on Luma: who can see it but the public, whether its guests need approval, and whether only
-    // they see where it is.
+    // Its marks on Luma: who can see it but the public, whether its guests need approval, whether only
+    // they see where it is, and whether it asks them questions of its own.
     const membersOnly = event("m", { visibility: "members-only" });
     const approved = event("p", { requireApproval: true });
     const guestsOnly = event("g", { locationVisibility: "guests-only" });
+    const asks = event("q", { customQuestions: true });
     const open = event("o");
-    const marked = [membersOnly, approved, guestsOnly, open];
+    const marked = [membersOnly, approved, guestsOnly, asks, open];
     expect(findEvents(marked, future({ mark: ["members-only", "approval"] }), NOW).events).toEqual([
       membersOnly,
       approved,
     ]);
     expect(findEvents(marked, future({ mark: ["guests-only"] }), NOW).events).toEqual([guestsOnly]);
-    expect(findEvents(marked, future({ not: { mark: ["approval", "guests-only"] } }), NOW).events).toEqual([
-      membersOnly,
-      open,
-    ]);
+    expect(findEvents(marked, future({ mark: ["questions"] }), NOW).events).toEqual([asks]);
+    expect(findEvents(marked, future({ not: { mark: ["approval", "guests-only", "questions"] } }), NOW).events).toEqual(
+      [membersOnly, open],
+    );
     expect(ids(future({ not: { owner: ["none"], tag: ["Oxford"] } }))).toEqual(["b"]);
   });
 

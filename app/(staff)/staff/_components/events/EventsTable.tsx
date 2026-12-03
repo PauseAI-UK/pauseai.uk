@@ -106,12 +106,16 @@ export function EventGroups({ search }: { search: EventsSearch }) {
 
 /**
  * An event's marks beside its name: taken off Luma, a big event, not
- * public, its guests needing approval, and where it is shown only to them.
+ * public, its guests needing approval, where it is shown only to them, and
+ * asking them questions of its own.
  */
 export function EventMarks({
   event,
 }: {
-  event: Pick<StaffEvent, "removed" | "tags" | "visibility" | "requireApproval" | "locationVisibility">;
+  event: Pick<
+    StaffEvent,
+    "removed" | "tags" | "visibility" | "requireApproval" | "locationVisibility" | "customQuestions"
+  >;
 }) {
   return (
     <>
@@ -120,6 +124,7 @@ export function EventMarks({
       {event.visibility !== "public" && <Tag tone="amber">{copy.visibility[event.visibility]}</Tag>}
       {event.requireApproval && <Tag tone="blue">{copy.requireApproval}</Tag>}
       {event.locationVisibility === "guests-only" && <Tag tone="blue">{copy.locationGuestsOnly}</Tag>}
+      {event.customQuestions && <Tag tone="blue">{copy.customQuestions}</Tag>}
     </>
   );
 }

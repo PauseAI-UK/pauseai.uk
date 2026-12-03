@@ -27,6 +27,7 @@ const event = (id: string, more: Partial<SearchedEvent>): SearchedEvent => ({
   visibility: "public",
   requireApproval: false,
   locationVisibility: "public",
+  customQuestions: false,
   going: 42,
   owner: "joseph@pauseai.uk",
   doc: null,
@@ -55,6 +56,7 @@ export const exampleEvents: SearchedEvent[] = [
     owner: null,
     requireApproval: true,
     locationVisibility: "guests-only",
+    customQuestions: true,
   }),
   event("evt-training", {
     name: "Lobbying your MP (online training)",

@@ -153,7 +153,8 @@ export const eventsTableGallery: Example[] = [
     file: "app/(staff)/staff/_components/events/EventsTable.tsx",
     variants: [
       {
-        label: "A big event, private, its guests needing approval, and where it is shown only to them",
+        label:
+          "A big event, private, its guests needing approval, where it is shown only to them, and asking questions of its own",
         render: () => (
           <StaffPage as="div">
             <EventMarks
@@ -163,6 +164,7 @@ export const eventsTableGallery: Example[] = [
                 visibility: "private",
                 requireApproval: true,
                 locationVisibility: "guests-only",
+                customQuestions: true,
               }}
             />
           </StaffPage>
@@ -179,6 +181,7 @@ export const eventsTableGallery: Example[] = [
                 visibility: "members-only",
                 requireApproval: false,
                 locationVisibility: "public",
+                customQuestions: false,
               }}
             />
           </StaffPage>

@@ -21,7 +21,7 @@ export const eventRecordGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <EventRecordExample
-              event={protest}
+              event={{ ...protest, customQuestions: true }}
               questions={exampleQuestions}
               guests={exampleGuests}
               counts={exampleCounts(exampleGuests)}
@@ -66,7 +66,7 @@ export const eventRecordGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <EventRecordExample
-              event={{ ...protest, hosts: [] }}
+              event={{ ...protest, hosts: [], customQuestions: true }}
               questions={exampleQuestions}
               guests={null}
               counts={null}

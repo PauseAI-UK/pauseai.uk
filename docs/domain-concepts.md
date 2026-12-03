@@ -1740,7 +1740,9 @@ who changed it.
 An event on Luma can ask those who register questions of its own. The
 import keeps each event's questions as Luma labels them
 (`luma_events.questions`), and an event's page lists them, folded at its
-foot, for an event that asks any.
+foot, for an event that asks any. On the events list such an event has a
+Custom questions lozenge beside its name, and the On Luma filter finds
+those that have one.
 
 Of the answers, the site keeps two, finding each question by its label,
 in any case (`questionKept()` in

@@ -68,6 +68,9 @@ export const eventsCopy = {
     // An event whose location Luma shows only to those registered, often as it's someone's home. Beside its name,
     // as for one that needs approval.
     locationGuestsOnly: "Guests-only location",
+    // An event that asks those who register questions of its own on Luma, beyond their name and email. Beside its
+    // name, as for one that needs approval. Its page lists the questions.
+    customQuestions: "Custom questions",
     // No owner: in red, with a warning, on one coming up, as someone must take it; the edit form's select's first choice.
     noOwner: "No owner",
     // An event's Google Doc: the link to it, in its column after the owner; with none, in red, with a warning,

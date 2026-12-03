@@ -39,6 +39,8 @@ export type StaffEvent = {
   requireApproval: boolean;
   /** Who Luma shows where it is to: everyone, or only those registered. */
   locationVisibility: LocationVisibility;
+  /** Whether it asks those who register questions of its own, as far as the import has read. */
+  customQuestions: boolean;
   /** Registered and approved, and still on its guest list. */
   going: number;
   /** Its owner's staff email, if it has one. */
@@ -60,7 +62,7 @@ export type SearchedEvent = StaffEvent & { hostEmails: string[] };
  */
 const SELECT_EVENTS = `SELECT e.id, e.name, 'https://luma.com/' || e.url AS url, e.start_at AS "startAt", e.location->>'address' AS venue, e.city, e.location_type AS "locationType", e.tags,
     e.removed_at IS NOT NULL AS removed, e.visibility, e.require_approval AS "requireApproval",
-    e.location_visibility AS "locationVisibility",
+    e.location_visibility AS "locationVisibility", coalesce(cardinality(e.questions), 0) > 0 AS "customQuestions",
     coalesce(going.n, 0) AS going, o.owner, d.url AS doc, coalesce(hosts.list, '[]') AS hosts
   FROM luma_events e LEFT JOIN event_owners o ON o.event_id = e.id LEFT JOIN event_docs d ON d.event_id = e.id
     LEFT JOIN (SELECT g.event_id, count(*)::int AS n FROM luma_guests g

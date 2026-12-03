@@ -42,11 +42,11 @@ export const eventsCopy = {
     // the fold's title, its table's headings, and beside each question what the site keeps of the answers. A question
     // with nothing beside it is one whose answers stay on Luma.
     questions: {
-      title: "⁂ Questions on Luma",
-      columns: { question: "⁂ Question", kept: "⁂ What we keep" },
+      title: "Custom questions",
+      columns: { question: "Question on Luma", kept: "What we keep" },
       kept: {
-        postcode: "⁂ Their postcode",
-        addressFirstLine: "⁂ The first line of their address",
+        postcode: "Their postcode",
+        addressFirstLine: "The first line of their address",
       },
     },
   },

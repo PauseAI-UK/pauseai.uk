@@ -454,15 +454,15 @@ FROM (VALUES
   ('lobby', 'usr-fixture-2', 'approved')
 ) g (day, usr, status);
 -- The lobby asks what a lobbying day does, a postcode and the first line of
--- an address, and one thing more, as every event of the Luma fixture's does
--- (lib/server/fixtures/fakes/luma.ts). Jane answered both; Sam, who lives
+-- an address, and one thing more. Jane answered both; Sam, who lives
 -- abroad, gave neither.
 UPDATE luma_events SET questions = '{"What''s your postcode?", "First line of your address", "Discord handle"}'
   WHERE id = 'evt-seed-pausecon-lobby';
 UPDATE luma_guests SET postcode = 'M1 1AE', address_first_line = '1 Example Street'
   WHERE id = 'gst-seed-pausecon-lobby-usr-fixture-1';
--- Hosts the import has read, and the questions each of those events asks,
--- the Luma fixture's three. The hosts of those to come are the Luma fixture's
+-- Hosts the import has read, and the questions each of those events asks:
+-- the London protest three, as the Luma fixture has it, the rest none. The
+-- hosts of those to come are the Luma fixture's
 -- (lib/server/fixtures/outside-services.ts): the London protest's three, Sam,
 -- Jane, who registered for it too, and one Luma has no name for; Alex for
 -- each of the rest. Read two hours ago, so the next import reads them again.
@@ -486,7 +486,8 @@ UPDATE luma_events SET hosts_synced_at = now() - interval '2 hours' WHERE start_
   AND id LIKE 'evt-fixture-%';
 UPDATE luma_events SET hosts_synced_at = start_at - interval '1 day'
   WHERE id IN ('evt-fixture-past-london-march', 'evt-fixture-past-glasgow-stall', 'evt-seed-manchester-talk');
-UPDATE luma_events SET questions = '{"What''s your postcode?", "First line of your address", "Discord handle"}'
+UPDATE luma_events SET questions = CASE WHEN id = 'evt-fixture-london-protest'
+  THEN '{"What''s your postcode?", "First line of your address", "Discord handle"}'::text[] ELSE '{}' END
   WHERE hosts_synced_at IS NOT NULL;
 -- Jane was made a host of the London protest after its first read, so her
 -- page dates it then, not when the event was made.

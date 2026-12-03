@@ -6,6 +6,7 @@ import { addStaffAccount, logInAsStaff } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { ADMIN, sentTo } from "./staff-inboxes";
 import { importLuma } from "./supporter-steps";
+import { addFilter } from "./list-steps";
 import { emailFrame } from "./email-frame";
 import { handled, inView, openBubble, openGroup } from "./settle";
 import { BASE, expect, frame, story, test } from "./fixtures";
@@ -187,11 +188,19 @@ test("Event hosts", async ({ page, request, flowDatabase }) => {
 
 test("An event's page", async ({ page, request, flowDatabase }) => {
   story(
-    "Each event's name on the events page leads to a page of its own. For staff who see supporters, it lists everyone registered on Luma, with their status, and the postcode, first line of their address, phone and link they came by where any guest has one.",
+    "The protest asks people who register on Luma three questions of its own. Most events ask none. On the events page, the protest has a Custom questions lozenge beside its name, and the On Luma filter finds the events that have one.",
   );
   await importLuma(request, BASE);
   await logIn(page, flowDatabase, ["supporters"]);
   await page.goto(`${BASE}/staff/events`);
+  await addFilter(page, copy.filters.mark, copy.customQuestions);
+  await expect(page.getByRole("row").filter({ hasText: copy.customQuestions })).toHaveCount(1);
+  await expect(page.getByRole("row").filter({ hasText: "Protest at Parliament" })).toContainText(copy.customQuestions);
+  await frame(page, "The events with custom questions");
+
+  story(
+    "Each event's name leads to a page of its own. For staff who see supporters, it lists everyone registered on Luma, with their status, and the postcode, first line of their address, phone and link they came by where any guest has one.",
+  );
   await page
     .getByRole("row")
     .filter({ hasText: "Protest at Parliament" })
@@ -225,7 +234,7 @@ test("An event's page", async ({ page, request, flowDatabase }) => {
   await page.keyboard.press("Escape");
 
   story(
-    "Folded at the foot of the page are the questions the event asks people who register on Luma. The site keeps the answers to two of them, a postcode and the first line of an address, and says so beside each. A question with nothing beside it is one whose answers stay on Luma.",
+    "Folded at the foot of the page are its custom questions. The site keeps the answers to two of them, a postcode and the first line of an address, and says so beside each. A question with nothing beside it is one whose answers stay on Luma.",
   );
   const fold = page.locator("details", {
     has: page.getByRole("heading", { name: eventsCopy.event.questions.title }),
@@ -239,7 +248,7 @@ test("An event's page", async ({ page, request, flowDatabase }) => {
   );
   await expect(fold.getByRole("row").filter({ hasText: "Discord handle" }).getByRole("cell").nth(1)).toHaveText("");
   await inView(fold);
-  await frame(page, "The questions it asks on Luma", { window: true });
+  await frame(page, "Its custom questions", { window: true });
 
   story(
     "The button over the guests counts everyone going, whatever lists they're on, the declined left out. It starts an event message to them, an email about this event, and opens it to write.",
