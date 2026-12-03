@@ -82,7 +82,7 @@ FROM made;
 -- ---------------------------------------------------------- Luma
 
 INSERT INTO luma_events (id, name, url, start_at, access, location, first_seen_at, changed_at, created_at, tags)
-SELECT 'evt-fill-' || n, 'Event ' || n, 'https://lu.ma/fill-' || n, now() - interval '1 year' + n * interval '1 day',
+SELECT 'evt-fill-' || n, 'Event ' || n, 'fill-' || n, now() - interval '1 year' + n * interval '1 day',
   'manage', jsonb_build_object('address', 'Venue ' || n, 'city', 'City ' || (n % 200)), now() - interval '1 year' + n * interval '1 day' - interval '30 days',
   now() - (n % 30) * interval '1 day', now() - interval '1 year' + n * interval '1 day' - interval '30 days',
   CASE WHEN n % 3 = 0 THEN '{Online}'::text[] ELSE '{}'::text[] END
