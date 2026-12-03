@@ -21,7 +21,7 @@ export const section: Section = { name: "PauseCon decisions", part: "Staff pages
 const STAFF_PAGE = "/staff/conferences/pausecon-london-2027";
 const copy = conferencesCopy.conference.waiting;
 /** When the Luma import found each place waiting: before anyone signed up by the form. */
-const ON_LUMA = "2027-01-03T18:00:00Z";
+const ON_LUMA = "2026-10-15T18:00:00Z";
 
 /** Jane and Priya, each with an address of the flow's own, as a flow runs. */
 const jane = () => ({ name: "Jane Smith", email: madeUpAddress("Jane Smith", 21) });
@@ -122,15 +122,17 @@ test("Staff approve a panel place", async ({ page, flowDatabase }) => {
   await frame(page, "Jane's answers and history");
 
   story(
-    "They press Approve for her place. The site tells Luma, which emails Jane to say she's going, and she leaves the list. Tom stays for his bed, and her row in the sign-ups now says she's going to the panel.",
+    "They press Approve for her place. The site tells Luma, which emails Jane to say she's going. Her place leaves the list, and she stays in it for her bed, which can't be decided on the site yet. Her row in the sign-ups now says she's going to the panel.",
   );
   await janeRow.getByRole("button", { name: copy.decide.approved }).click();
-  await expect(personRow(waiting, "Jane Smith")).toHaveCount(0);
+  await expect(janeRow).not.toContainText(copy.place("PauseCon: special guest panel"));
+  await expect(janeRow).toContainText(copy.bed);
   const signups = page.getByRole("region", { name: conferencesCopy.conference.signups.title });
   await expect(signups.getByRole("row").filter({ hasText: "Jane Smith" })).not.toContainText(
     eventsCopy.event.statuses.pending_approval,
   );
-  await frame(page, "Jane's place approved");
+  await inView(janeRow);
+  await frame(page, "Jane's place approved, her bed still waiting");
 
   story(
     "Priya registered on Luma alone, so she has no answers, and is new to us. Staff approve her place with the same button, and Luma emails her too.",
@@ -142,7 +144,8 @@ test("Staff approve a panel place", async ({ page, flowDatabase }) => {
   await priyaRow.getByRole("button", { name: copy.decide.approved }).click();
   await expect(personRow(waiting, "Priya Patel")).toHaveCount(0);
   await expect(personRow(waiting, "Tom Brown")).toBeVisible();
-  await frame(page, "Priya's place approved, Tom still waiting for a bed");
+  await inView(waiting);
+  await frame(page, "Priya's place approved, Jane and Tom still waiting for beds");
 });
 
 test("Staff decline a panel place", async ({ page, flowDatabase }) => {
@@ -155,7 +158,7 @@ test("Staff decline a panel place", async ({ page, flowDatabase }) => {
   await personRow(waiting, "Priya Patel").getByRole("button", { name: copy.decide.declined }).click();
 
   story(
-    "The site tells Luma, which emails Priya to say she hasn't got a place. She leaves the list, and Jane and Tom are still waiting.",
+    "The site tells Luma, which emails Priya to say she hasn't got a place. She leaves the list. Jane is still waiting for her place and her bed, and Tom for his bed.",
   );
   await expect(personRow(waiting, "Priya Patel")).toHaveCount(0);
   await expect(personRow(waiting, "Jane Smith")).toBeVisible();

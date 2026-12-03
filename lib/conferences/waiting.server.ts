@@ -112,9 +112,8 @@ export async function waitingToShow(id: number, people: boolean): Promise<Waitin
 export const conferenceWaiting = defineKind({
   kind: "conference-waiting",
   look: conferenceOf,
-  // Every one is opened with how many people wait.
-  words: (conference, facts) => ({
-    title: conferenceCopy.waitingNotification.title(conference.name, facts.people!),
+  words: (conference) => ({
+    title: conferenceCopy.waitingNotification.title(conference.name),
     detail: conferenceCopy.waitingNotification.detail,
     action: conferenceCopy.waitingNotification.action,
     href: `/staff/conferences/${conference.slug}#conference-waiting`,

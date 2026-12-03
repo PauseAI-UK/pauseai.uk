@@ -191,7 +191,7 @@ describeWithDatabase("people waiting at a conference", () => {
     expect(sent).toEqual([
       expect.objectContaining({
         To: JO,
-        Subject: `${words.title("PauseCon", 2)} (2)`,
+        Subject: `${words.title("PauseCon")} (2)`,
         TextBody: footed(
           `${words.detail}\n\n${words.action}: https://pauseai.uk/staff/conferences/pausecon#conference-waiting`,
         ),
