@@ -127,7 +127,7 @@ export const pauseConSignupCopy = {
   // What's wrong, under the field it's about.
   errors: {
     days: "⁂ Please tick at least one day.",
-    bed: "⁂ Please say whether you need accommodation.",
+    bed: "Please say whether you need accommodation.",
     name: {
       missing: marchSignupCopy.errors.missing("full name"),
       check: marchSignupCopy.errors.check("full name"),
