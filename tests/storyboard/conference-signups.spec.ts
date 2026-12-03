@@ -330,7 +330,8 @@ test("Coming back to the form", { tag: "@phone" }, async ({ page, flowDatabase }
     "Down the page, past its opening, a slim bar stays under the site's header with the conference's name, its dates and the way to sign up, so the button is in reach wherever she has read to.",
   );
   await inView(page.getByRole("heading", { name: "Programme" }), { at: "start", below: 160 });
-  const bar = page.getByRole("link", { name: "Sign up here" }).first();
+  // The bar's own button, not the opening's above it, which has scrolled away.
+  const bar = page.locator("[data-showing=true]").getByRole("link", { name: "Sign up here" });
   await expect(bar).toBeInViewport();
   await frame(page, "PauseCon's page, scrolled, with its bar");
 
