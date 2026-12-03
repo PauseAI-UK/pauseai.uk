@@ -391,13 +391,15 @@ function Part({ n, title, intro, children }: { n: number; title: string; intro?:
   );
 }
 
-/** An event's words in its tick box, under its date: its times, in bold, over what happens. */
+/** An event's words in its tick box, under its date: its name, in bold, over its times and what happens. */
 function DayWords({ day }: { day: PauseConDay }) {
-  const { times, what } = copy.events.day[day];
+  const { name, times, what } = copy.events.day[day];
   return (
     <>
-      <span className={styles.dayWhen}>{times}</span>
-      <span className={styles.dayWhat}>{what}</span>
+      <span className={styles.dayName}>{name}</span>
+      <span className={styles.dayWhat}>
+        {times} · {what}
+      </span>
     </>
   );
 }

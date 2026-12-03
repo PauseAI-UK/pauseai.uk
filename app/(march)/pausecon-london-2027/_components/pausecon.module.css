@@ -294,12 +294,12 @@
   font-size: 15px;
   font-weight: 600;
 }
-/* An event in its box: its times, in bold, over what happens. */
-.dayWhen,
+/* An event in its box: its name, in bold, over its times and what happens, both quieter. */
+.dayName,
 .dayWhat {
   display: block;
 }
-.dayWhen {
+.dayName {
   color: var(--text);
   font-weight: 600;
 }
@@ -308,10 +308,6 @@
   font-size: 15px;
   line-height: 1.4;
 }
-.dayWhat::first-letter {
-  text-transform: uppercase;
-}
-
 /* A question's note, between its words and its buttons. */
 .under {
   margin-bottom: 12px;

@@ -32,26 +32,39 @@ export const pauseConSignupCopy = {
   events: {
     title: "Events",
     days: "Which days would you like to come to?",
-    // Each day's tick box, by the day (PAUSECON_DAYS): when it is, its start and finish as its Luma event has
-    // them, and what happens.
+    // Each event's tick box, by the day (PAUSECON_DAYS): its name, as the page's strip of days has it, when it is,
+    // its start and finish as its Luma event has them, and what happens.
     day: {
       saturday: {
+        name: "Training and canvassing",
         when: "Saturday 27 February",
         times: "10am to 5pm",
         what: "training in the morning, canvassing in the afternoon",
       },
       sunday: {
+        name: "Talks and workshops",
         when: "Sunday 28 February",
         times: "10am to 5pm",
         what: "talks, workshops and time to meet other PauseAI members",
       },
-      panel: { when: "Sunday 28 February", times: "6:30pm to 8:30pm", what: "special guest panel, limited places" },
+      panel: {
+        name: "Headline panel",
+        when: "Sunday 28 February",
+        times: "6:30pm to 8:30pm",
+        what: "special guest panel, limited places",
+      },
       monday: {
+        name: "Talks and poster competition",
         when: "Monday 1 March",
         times: "10am to 5pm",
         what: "talks and workshops in the morning, poster competition in the afternoon",
       },
-      lobby: { when: "Tuesday 2 March", times: "11am to 5pm", what: "lobbying MPs in Parliament" },
+      lobby: {
+        name: "Lobby of Parliament",
+        when: "Tuesday 2 March",
+        times: "11am to 5pm",
+        what: "lobbying MPs in Parliament",
+      },
     },
     bed: "Will you need accommodation?",
     bedHint:

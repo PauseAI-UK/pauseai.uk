@@ -57,10 +57,10 @@ async function form(answers: (PauseConSignupResult | Error)[], turnstileSiteKey?
 }
 
 const send = () => page.getByRole("button", { name: copy.submit }).click();
-/** A day's tick box, in its date's group, by its times and what happens. */
-const day = (name: keyof typeof copy.events.day) => {
-  const { when, times, what } = copy.events.day[name];
-  return page.getByRole("group", { name: when }).getByRole("checkbox", { name: `${times} ${what}` });
+/** An event's tick box, in its date's group, by its name, times and what happens. */
+const day = (which: keyof typeof copy.events.day) => {
+  const { name, when, times, what } = copy.events.day[which];
+  return page.getByRole("group", { name: when }).getByRole("checkbox", { name: `${name} ${times} · ${what}` });
 };
 const choose = (question: string, answer: string) =>
   page.getByRole("radiogroup", { name: question }).getByRole("radio", { name: answer }).click();
@@ -129,7 +129,7 @@ describe("SignUpForm", () => {
     await expect.poll(() => signUp.mock.calls[2]?.[0]).toMatchObject({ uk: "no", postcode: "", address: "" });
   });
 
-  it("sets the events out by date, each with its times over what happens, Sunday's two together", async () => {
+  it("sets the events out by date, each with its name over its times and what happens, Sunday's two together", async () => {
     await form([]);
     const dates = page
       .getByRole("group")
@@ -143,10 +143,11 @@ describe("SignUpForm", () => {
     ]);
     const sunday = page.getByRole("group", { name: "Sunday 28 February" });
     expect(sunday.getByRole("checkbox").all()).toHaveLength(2);
+    // Each box has the event's name, as the page's strip of days has it, over its times and what happens.
     const words = day("panel").element().closest("label")!.querySelectorAll("span > span");
-    expect([...words].map((span) => span.textContent)).toEqual([
-      "6:30pm to 8:30pm",
-      "special guest panel, limited places",
+    expect([...words].map((line) => line.textContent)).toEqual([
+      "Headline panel",
+      "6:30pm to 8:30pm · special guest panel, limited places",
     ]);
   });
 
