@@ -1689,7 +1689,7 @@ test("Changing who a broadcast goes to", async ({ page, request, flowDatabase })
   await expect(who).toContainText(leftOut);
   await frame(page, "The draft, to those found");
   story("A pill too long for its width is cut with “…”. Pointed at, its tip shows its whole words.");
-  const long = who.getByText(leftOut);
+  const long = who.getByRole("listitem").filter({ hasText: leftOut }).locator("[aria-describedby]");
   await showTip(long);
   await frame(page, "A long pill's tip", { window: true, hover: long });
   story("Narrowed, the button is Change who. Cancel at the top goes back and changes nothing.");

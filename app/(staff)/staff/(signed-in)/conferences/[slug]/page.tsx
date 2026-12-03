@@ -38,7 +38,9 @@ export default async function ConferencePage({ params }: Params) {
         now={now()}
         people={canSeeSupporters(staff)}
         watch={
-          <Watching watchers={watchers} you={staff.email} name="id" value={conference.id} action={watchConferenceNow} />
+          <Watching
+            watch={{ watchers, you: staff.email, name: "id", value: conference.id, action: watchConferenceNow }}
+          />
         }
         broadcast={
           <BroadcastSupporters search={audience.search} total={audience.total} action={newBroadcast} going="email" />

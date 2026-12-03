@@ -51,7 +51,7 @@ describeWithDatabase("the conference pages' Server Actions", () => {
 
   it("makes a conference and opens its page, for any staff member", async () => {
     expect(await expectRedirect(() => newConference(form(PAUSECON)))).toBe("/staff/conferences/pausecon-2027");
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/conferences");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await conferenceToEdit(PAUSECON.slug)).toEqual(PAUSECON);
   });
 
@@ -75,7 +75,7 @@ describeWithDatabase("the conference pages' Server Actions", () => {
       nights: [],
       events: [],
     });
-    expect(revalidatePath).toHaveBeenCalledWith("/staff/conferences", "layout");
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await saveConference(form({ slug: "gone", name: "PauseCon" }))).toEqual({ ok: false, reason: "gone" });
     // Its slug is the form's own.
     await expect(saveConference(form({ name: "PauseCon" }))).rejects.toThrow();

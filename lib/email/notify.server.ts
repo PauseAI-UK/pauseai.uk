@@ -473,11 +473,14 @@ export type NotificationStrip = Omit<NotificationWords, "extra"> & {
    * what it's about, and whether the viewer watches it, for Watch or Stop
    * watching beside those it's for.
    */
-  watch?: { about: Watched; watching: boolean };
+  watch?: { about: StripWatched; watching: boolean };
 };
 
+/** What a notification can be about that's watched: a mailing or broadcast, or a campaign. No notification is about a conference. */
+export type StripWatched = Exclude<Watched, { conference: number }>;
+
 /** The mailing, broadcast or campaign notification `open` is about, if it's about one. */
-function watchedOf(open: Pick<OpenNotification, "mailingId" | "campaignSlug">): Watched | undefined {
+function watchedOf(open: Pick<OpenNotification, "mailingId" | "campaignSlug">): StripWatched | undefined {
   if (open.mailingId !== null) return { mailing: open.mailingId };
   if (open.campaignSlug !== null) return { campaign: open.campaignSlug };
   return undefined;
