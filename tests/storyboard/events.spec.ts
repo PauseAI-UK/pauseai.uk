@@ -240,8 +240,10 @@ test("An event's page", async ({ page, request, flowDatabase }) => {
 function busyCalendar(database: string) {
   const owners = ["joseph", "annabelle", "sean", "priya", "maya"];
   for (const owner of owners) addStaffAccount(database, `${owner}@pauseai.uk`);
-  // Where each is held, as Luma would give it: a venue for some, the city alone for the rest.
+  // Where each is held, as Luma would give it: a venue for some, the city alone for the rest. The breakfast is
+  // at an organiser's home, so Luma shows where only to those going.
   const venues: Record<string, string> = {
+    "Breakfast with organisers": "12 Example Street",
     "Yesterday's pub social": "The Lamb",
     "Oxford AI risk talk": "The Oxford Blue",
     "Edinburgh flyering": "Princes Street",
@@ -278,6 +280,7 @@ function busyCalendar(database: string) {
           `('evt-busy-${i}', ${text(name)}, 'busy-${i}', '${at}', 'manage', ${location(name, city)}, '${city ? "offline" : "online"}', ARRAY[${tags.map(text).join(", ")}]::text[])`,
       ),
     )};
+     UPDATE luma_events SET location_visibility = 'guests-only' WHERE name = 'Breakfast with organisers';
      INSERT INTO event_owners (event_id, owner, assigned_by) VALUES ${values(
        events.flatMap(([, , , owner], i) => (owner ? [`('evt-busy-${i}', '${owner}@pauseai.uk', 'rules')`] : [])),
      )};
@@ -309,13 +312,16 @@ const eventList = (page: Page, title: string | RegExp) =>
 
 test("Events by owner", async ({ page, flowDatabase }) => {
   story(
-    "The calendar is busy, and Future's table is long. Group by owner, a chip after + Filter, lists every event to come under who owns it, with the ones nobody owns first, in red.",
+    "The calendar is busy, and Future's table is long. Group by owner, a chip after + Filter, lists every event to come under who owns it, with the ones nobody owns first, in red. The breakfast is at an organiser's home, so it's marked as Luma showing where only to those going.",
   );
   busyCalendar(flowDatabase);
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/events`);
   await groupBy(page, "owner");
   await expect(page).toHaveURL(`${BASE}/staff/events?group=owner`);
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "Breakfast with organisers" }).getByText(copy.locationGuestsOnly),
+  ).toBeVisible();
   const noOwner = eventList(page, new RegExp(`^${copy.noOwner}`));
   await expect(noOwner.getByRole("link", { name: "Oxford AI risk talk" })).toBeVisible();
   await expect(listHeadings(page).first()).toContainText(copy.noOwner);

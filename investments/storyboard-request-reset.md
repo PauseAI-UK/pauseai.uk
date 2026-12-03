@@ -27,3 +27,4 @@ never saw the connection fail, which points at the client or the machine.
 
 - 2026-11-17: "A supporter's page" (desktop) failed in the gate with ECONNRESET, and passed five times alone, ~20 min
 - 2026-12-01: "An MP signs" (desktop) failed in CI's storyboard with `apiRequestContext.call: read ECONNRESET` on a branch that changes nothing it reaches, and passed on a rerun of the job, ~15 min
+- 2026-12-03: "WhatsApp approves new words" (desktop) failed in a local gate, its `postWhatsAppWebhook` reset, on a branch that changes nothing it reaches. The server's log had 24 "A connection to the fixture server failed" lines over the run (23 ECONNRESET, 1 EPIPE, load 10 on 14 cores), none naming which request, so it can't tell the failing one from those of pages closed mid-load, ~10 min
