@@ -22,7 +22,7 @@ export const pauseConSignupCopy = {
   },
   title: "Sign up for PauseCon London 2027",
   // Above the title: the way back to the conference's page, for someone who wants to know more before signing up.
-  back: "⁂ ← More about PauseCon London 2027",
+  back: "← More about PauseCon London 2027",
   // Under the title: where and when, and when sign-ups close.
   when: "London, 27 February to 2 March 2027.",
   closes: "Sign-ups close on Friday 12 February 2027.",
