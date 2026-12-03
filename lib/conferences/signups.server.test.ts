@@ -226,7 +226,20 @@ describeWithDatabase("signing up for a conference", () => {
   it("keeps one sign-up of two sent at the same moment", async () => {
     await notifications();
     const conference = await pausecon();
-    lumaAdds();
+    // Luma answers neither send until both have asked it for every event: each is then past the check that
+    // refuses an email signed up already, so it's as the sign-up is kept that the second is told apart.
+    const calls = jane().events.length * 2;
+    let asked = 0;
+    let answer = () => {};
+    const bothAsked = new Promise<void>((resolve) => (answer = resolve));
+    server.use(
+      http.post(ADD, async () => {
+        asked += 1;
+        if (asked === calls) answer();
+        await bothAsked;
+        return HttpResponse.json({});
+      }),
+    );
     const results = await Promise.all([signUp(conference, FORM, jane()), signUp(conference, FORM, jane())]);
     expect(results.map((result) => result.ok).sort()).toEqual([false, true]);
     expect(await kept()).toHaveLength(1);
