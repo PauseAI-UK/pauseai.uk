@@ -204,14 +204,16 @@ describe("SignUpForm", () => {
     ]);
   });
 
-  it("sets what to note apart from the access question above it, under a label of its own", async () => {
+  it("says what to note in a paragraph each, its first words in bold", async () => {
     await form([]);
-    const label = page.getByText(copy.about.notesTitle, { exact: true }).element();
-    const hint = page.getByText(copy.about.accessHint).element();
-    const notes = page.getByRole("list").element();
-    expect(hint.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(label.compareDocumentPosition(notes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(notes.querySelectorAll("li")).toHaveLength(2);
+    const [filming, food] = copy.about.notes;
+    const bold = page.getByText(filming.lead, { exact: true }).element();
+    expect(bold.tagName).toBe("STRONG");
+    expect(bold.parentElement!.textContent).toBe(`${filming.lead}${filming.rest}`);
+    expect(bold.parentElement!.tagName).toBe("P");
+    expect(page.getByText(food.lead, { exact: true }).element().parentElement!.textContent).toBe(
+      "Food may not be provided at every session, so please bring your own lunch and snacks.",
+    );
   });
 
   it("asks whether to keep them in the loop straight after their mobile number", async () => {

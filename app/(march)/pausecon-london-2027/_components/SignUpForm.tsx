@@ -301,14 +301,14 @@ export default function SignUpForm({
           {wrong.access && <FieldError>{copy.errors.access}</FieldError>}
         </FieldGroup>
 
-        <FieldGroup>
-          <Label>{copy.about.notesTitle}</Label>
-          <ul className={styles.notes}>
-            {copy.about.notes.map((note) => (
-              <li key={note}>{note}</li>
-            ))}
-          </ul>
-        </FieldGroup>
+        <div className={styles.notes}>
+          {copy.about.notes.map(({ lead, rest }) => (
+            <p key={lead}>
+              <strong>{lead}</strong>
+              {rest}
+            </p>
+          ))}
+        </div>
 
         <FieldGroup>
           <Checkbox checked={conduct} onChange={setConduct}>

@@ -254,15 +254,18 @@
   flex-direction: column;
   gap: 20px;
 }
-/* What to know before agreeing to the code of conduct, under a label of its own: in the text's colour, as it's
-   to be read, not a hint to the question above it. */
+/* What to know before agreeing to the code of conduct: a paragraph each, its first words in bold, so they
+   read as their own and not as more of the hint above them. */
 .notes {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding-left: 20px;
+  gap: 10px;
+  color: var(--text-secondary);
+  font-size: 15px;
+}
+.notes strong {
   color: var(--text);
+  font-weight: 600;
 }
 /* After sending: what was asked for that staff decide, in a tinted box of its own. */
 .more {
