@@ -94,7 +94,7 @@ export const pauseConSignupCopy = {
   lobby: {
     title: "Meeting your MP",
     intro:
-      "On the lobbying day, you'll meet your own MP. So we need to know exactly where you live. MPs' offices require a constituent's address before they answer.",
+      "On the lobbying day, you'll meet your own MP. To find out who your MP is, and to prefill the letter you'll send to them asking to meet them, we need your exact address.",
     // Asked first: only someone who lives in the UK has an MP to meet, and is asked the two below.
     uk: "Do you live in the UK?",
     postcode: "Postcode",
