@@ -4,7 +4,7 @@ import { eventsCopy } from "@/app/(staff)/staff/_components/events/copy";
 import type { PauseConDay } from "@/lib/conferences/pausecon-london-2027";
 import { conferenceEmailsCopy } from "@/lib/conferences/sent-copy";
 import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
-import { addPauseCon, addPauseConEvents, PAUSECON } from "./conference-steps";
+import { addPauseCon, addPauseConEvents, PAUSECON, signUpByForm } from "./conference-steps";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
 import { addStaffAccount, logInAsStaff, staffEmail } from "./login-steps";
@@ -93,30 +93,6 @@ async function send(page: Page) {
   await page.getByRole("button", { name: copy.submit, exact: true }).click();
   await expect(page.getByRole("button", { name: copy.submit, exact: true })).toHaveCount(0);
   await scrollSettled(page);
-}
-
-/** Signs `person` up as the form does, without a page: what the form posts, to the route it posts to. */
-async function signUp(page: Page, person: Person) {
-  const res = await page.request.post(`${BASE}/api/pausecon-london-2027/sign-up`, {
-    data: {
-      turnstileToken: "fixture-token",
-      days: person.days,
-      bed: person.bed ? "yes" : "no",
-      name: person.name,
-      email: person.email,
-      phone: "07700 900123",
-      uk: "yes",
-      postcode: "SW1A 1AA",
-      address: person.address ?? "",
-      conduct: true,
-      adult: "yes",
-      involved: "I've flyered with the London group since the summer.",
-      concerned: "Nobody knows how to control what the labs are racing to build.",
-      why: "To meet the others, and to learn to lobby my MP.",
-      march: true,
-    },
-  });
-  expect(await res.json()).toMatchObject({ ok: true });
 }
 
 /** The row for `day` on the page after sending. */
@@ -220,7 +196,7 @@ test("Asking for the panel and a bed", { tag: "@phone" }, async ({ page, flowDat
   await frame(page, "The page after sending");
 
   story(
-    "Staff can't decide anything on the site yet. They can see what she asked for: on the conference's page she waits for approval for the panel, and for a bed.",
+    "Staff see what she asked for: on the conference's page she waits for approval for the panel, and for a bed. Deciding them is in the flows of PauseCon decisions.",
   );
   await logInAsStaff(page, BASE, staffEmail());
   await page.goto(`${BASE}${STAFF_PAGE}`);
@@ -252,7 +228,7 @@ test("Signing up twice", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   );
   setUp(flowDatabase);
   const ali = { name: "Ali Khan", email: madeUpAddress("Ali Khan", 4), bed: false };
-  await signUp(page, { ...ali, days: ["lobby"], address: "1 High Street" });
+  await signUpByForm(page, { ...ali, days: ["lobby"], address: "1 High Street" });
   await openForm(page);
   await fillIn(page, { ...ali, days: ["monday"] });
   await send(page);
@@ -270,7 +246,7 @@ test("A request is received", { tag: "@phone" }, async ({ page, flowDatabase }) 
   );
   setUp(flowDatabase);
   const jane = madeUpAddress("Jane Smith", 5);
-  await signUp(page, { name: "Jane Smith", email: jane, days: ["panel"], bed: true });
+  await signUpByForm(page, { name: "Jane Smith", email: jane, days: ["panel"], bed: true });
   const email = newestEmailTo(jane)!;
   expect(email.Subject).toBe(conferenceEmailsCopy.requestReceived.subject("PauseCon London 2027"));
   expect(email.TextBody).toContain(`accommodation and a place at ${PAUSECON.panel.name}`);
@@ -353,7 +329,7 @@ test("Sorting the sign-ups", async ({ page, flowDatabase }) => {
   );
   setUp(flowDatabase);
   for (const [i, name] of ["Cleo Adams", "Ali Khan", "Bea Jones"].entries())
-    await signUp(page, { name, email: madeUpAddress(name, 7 + i), days: ["saturday"], bed: false });
+    await signUpByForm(page, { name, email: madeUpAddress(name, 7 + i), days: ["saturday"], bed: false });
   await logInAsStaff(page, BASE, staffEmail());
   await page.goto(`${BASE}${STAFF_PAGE}`);
   const signups = page.getByRole("region", { name: conferencesCopy.conference.signups.title });
