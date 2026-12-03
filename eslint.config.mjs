@@ -593,6 +593,7 @@ export const FEATURES = {
     "email",
     "asks",
     "events",
+    "conferences",
     "supporters",
     "politicians",
     "letters",

@@ -1,0 +1,175 @@
+import "server-only";
+import { logChange } from "@/lib/server/audit.server";
+import { query } from "@/lib/server/db.server";
+import { defineKind, ended, notify } from "@/lib/email/notify.server";
+import { conferenceOf } from "@/lib/email/notification-lookups.server";
+import { watch } from "@/lib/email/watchers.server";
+import { refused, type FormResult } from "@/lib/form-result";
+import { orFallback } from "@/lib/server/outside-services/fallback.server";
+import { lumaProblems } from "@/lib/server/outside-services/luma-copy";
+import { decideLumaGuest } from "@/lib/server/outside-services/luma-guests.server";
+import { conferenceCopy } from "./copy";
+import type { SignupAnswer } from "./signups";
+import type { PlaceDecision, WaitingPerson, WaitingPlace } from "./waiting";
+
+// The people waiting for staff at a conference: a place at one of its
+// events that needs approval, which Luma holds as pending, whether they
+// asked by the conference's form or on Luma itself; or a bed, which staff
+// can't decide yet. Staff decide a place on the conference's page, and the
+// site tells Luma, which emails the guest. A notification for each
+// conference with places waiting counts the people, for those watching it,
+// counted again after each decision and in each sweep, which finds those the
+// Luma import brought.
+
+/**
+ * Luma's guests waiting for a place at the events of the conference whose
+ * ID is `conference`, but those whose supporter is going to the same event
+ * under another address. `g` is the guest, `e` the event, `p` the guest's
+ * Luma user and `k` their supporter's link, if the site has made one.
+ */
+const pendingAt = (conference: string) => `luma_guests g
+  JOIN conference_events ce ON ce.luma_event_id = g.event_id AND ce.conference_id = ${conference}
+  JOIN luma_events e ON e.id = g.event_id
+  JOIN luma_people p ON p.user_id = g.user_id
+  LEFT JOIN supporter_links k ON k.luma_user_id = g.user_id
+  WHERE g.approval_status = 'pending_approval' AND g.removed_at IS NULL
+    AND NOT EXISTS (
+      SELECT 1 FROM supporter_links u JOIN luma_guests g2 ON g2.user_id = u.luma_user_id
+      WHERE u.supporter_id = k.supporter_id AND g2.event_id = g.event_id AND g2.removed_at IS NULL
+        AND g2.approval_status = 'approved')`;
+
+type PlaceRow = WaitingPlace & { at: Date; name: string; supporter: number | null; user: string };
+type SignupRow = { supporter: number; name: string; at: Date; bed: boolean; answers: SignupAnswer[] };
+type HistoryRow = { supporter: number; events: number; letters: number };
+
+/**
+ * Everyone waiting for staff at conference `id`, who asked first first:
+ * each with the places they wait for, whether they wait for a bed, their
+ * answers to its form, and what they've done with us, as the supporters
+ * list last counted it.
+ */
+export async function waitingFor(id: number): Promise<WaitingPerson[]> {
+  const places = await query<PlaceRow>(
+    `SELECT g.id AS guest, g.event_id AS event, e.name AS "eventName", g.registered_at AS at,
+       coalesce(nullif(p.name, ''), p.email) AS name, k.supporter_id::int AS supporter, g.user_id AS user
+     FROM ${pendingAt("$1")}
+     ORDER BY g.registered_at, g.id`,
+    [id],
+  );
+  const signups = await query<SignupRow>(
+    `SELECT k.supporter_id::int AS supporter, f.name, f.created_at AS at, s.bed = 'waiting' AS bed,
+       coalesce((SELECT json_agg(json_build_object('question', a ->> 'question', 'answer', a ->> 'answer'))
+         FROM jsonb_array_elements(s.answers) a WHERE a ->> 'form' = 'signup'), '[]') AS answers
+     FROM conference_signups s JOIN form_entries f ON f.id = s.entry_id
+     JOIN supporter_links k ON k.form_entry_id = f.id
+     WHERE s.conference_id = $1 AND (s.bed = 'waiting' OR k.supporter_id = ANY($2::bigint[]))
+     ORDER BY f.created_at, s.id`,
+    [id, places.flatMap((place) => (place.supporter === null ? [] : [place.supporter]))],
+  );
+  const history = await query<HistoryRow>(
+    `SELECT id::int AS supporter, events, letters FROM supporters_listed WHERE id = ANY($1::bigint[])`,
+    [[...places.flatMap((place) => place.supporter ?? []), ...signups.map((signup) => signup.supporter)]],
+  );
+  const people = new Map<string, WaitingPerson>();
+  const personOf = (key: string, from: { name: string; at: Date; supporter: number | null }): WaitingPerson => {
+    const known = people.get(key);
+    if (known) return known;
+    const done = history.find((row) => row.supporter === from.supporter);
+    const person: WaitingPerson = {
+      key,
+      supporter: from.supporter,
+      name: from.name,
+      since: from.at,
+      events: done?.events ?? 0,
+      letters: done?.letters ?? 0,
+      places: [],
+      bed: false,
+      signedUp: false,
+      answers: [],
+    };
+    people.set(key, person);
+    return person;
+  };
+  for (const signup of signups) {
+    const person = personOf(`s${signup.supporter}`, signup);
+    Object.assign(person, { bed: signup.bed, signedUp: true, answers: signup.answers });
+  }
+  for (const { guest, event, eventName, ...place } of places) {
+    const person = personOf(place.supporter === null ? `u${place.user}` : `s${place.supporter}`, place);
+    person.places.push({ guest, event, eventName });
+    if (place.at < person.since) person.since = place.at;
+  }
+  // Sorting keeps the order they were found in for two who asked at once.
+  return [...people.values()].sort((a, b) => a.since.getTime() - b.since.getTime());
+}
+
+/** People waiting for staff at conference `id`, for its page: none for staff who don't see supporters (`people`). */
+export async function waitingToShow(id: number, people: boolean): Promise<WaitingPerson[] | null> {
+  return people ? waitingFor(id) : null;
+}
+
+/** The notification of a conference's people waiting for a place: its name and a link to its page. */
+export const conferenceWaiting = defineKind({
+  kind: "conference-waiting",
+  look: conferenceOf,
+  // Every one is opened with how many people wait.
+  words: (conference, facts) => ({
+    title: conferenceCopy.waitingNotification.title(conference.name, facts.people!),
+    detail: conferenceCopy.waitingNotification.detail,
+    action: conferenceCopy.waitingNotification.action,
+    href: `/staff/conferences/${conference.slug}#conference-waiting`,
+  }),
+  sweep: (_open, request) => countConferenceWaiting(request),
+});
+
+/**
+ * Counts each conference's people waiting for a place (pendingAt): opening a
+ * notification for one with any, emailed with links to the site `request`
+ * came to; updating how many for one open; and ending those of conferences
+ * with none left.
+ */
+export async function countConferenceWaiting(request: Request | undefined): Promise<void> {
+  const waiting = await query<{ id: number; people: number }>(
+    `SELECT c.id::int AS id,
+       (SELECT count(DISTINCT coalesce(k.supporter_id::text, g.user_id))::int FROM ${pendingAt("c.id")}) AS people
+     FROM conferences c ORDER BY c.id`,
+  );
+  for (const { id, people } of waiting) {
+    if (people > 0) await notify(conferenceWaiting, { conference: id }, { people }, request);
+    else await ended("conference-waiting", { conference: id });
+  }
+}
+
+/**
+ * Approves or declines `guest`'s place at `event`, one of conference
+ * `slug`'s events, for staff member `by`: tells Luma, which emails the
+ * guest, keeps Luma's new status till the next import reads it, logs it,
+ * starts `by` watching the conference, and counts its people waiting again.
+ * Refused for a guest no longer waiting there, and when Luma won't take it.
+ */
+export async function decidePlace(
+  slug: string,
+  guest: string,
+  event: string,
+  decision: PlaceDecision,
+  by: string,
+): Promise<FormResult<"gone" | "luma">> {
+  const [waiting] = await query<{ conference: number }>(
+    `SELECT c.id::int AS conference FROM conferences c
+     JOIN conference_events ce ON ce.conference_id = c.id AND ce.luma_event_id = $2
+     JOIN luma_guests g ON g.event_id = ce.luma_event_id AND g.id = $3
+     WHERE c.slug = $1 AND g.approval_status = 'pending_approval' AND g.removed_at IS NULL`,
+    [slug, event, guest],
+  );
+  if (!waiting) return refused("gone");
+  const told = await orFallback(lumaProblems.lumaRefusedDecision(), false, async () => {
+    await decideLumaGuest(event, guest, decision);
+    return true;
+  });
+  if (!told) return refused("luma");
+  await query("UPDATE luma_guests SET approval_status = $2, changed_at = now() WHERE id = $1", [guest, decision]);
+  await logChange(by, "decide conference place", { slug, guest, event, decision });
+  await watch({ conference: waiting.conference }, by, "decided");
+  await countConferenceWaiting(undefined);
+  return { ok: true };
+}

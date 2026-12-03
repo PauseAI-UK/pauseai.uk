@@ -1,11 +1,14 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { createSession } from "@/lib/accounts/auth.server";
+import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
+import { http, HttpResponse } from "msw";
+import { server } from "@/tests/fixtures/msw";
 import { conferencePage, conferenceToEdit } from "@/lib/conferences/records.server";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { query } from "@/lib/server/db.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
-import { newConference, saveConference, watchConferenceNow } from "./actions";
+import { decidePlaceNow, newConference, saveConference, watchConferenceNow } from "./actions";
 
 vi.mock("next/headers", () => import("@/tests/next-headers"));
 const { revalidatePath } = vi.hoisted(() => ({ revalidatePath: vi.fn() }));
@@ -43,6 +46,8 @@ describeWithDatabase("the conference pages' Server Actions", () => {
       () => newConference(form(PAUSECON)),
       () => saveConference(form(PAUSECON)),
       () => watchConferenceNow(form({ id: "1", watch: "on" })),
+      () =>
+        decidePlaceNow(form({ slug: "pausecon-2027", guest: "gst-jane", event: "evt-saturday", decision: "approved" })),
     ]) {
       expect(await expectRedirect(attempt)).toBe("/staff/login");
     }
@@ -93,5 +98,25 @@ describeWithDatabase("the conference pages' Server Actions", () => {
     expect(await watching()).toEqual([JO]);
     expect(await watchConferenceNow(form({ id: "99999", watch: "on" }))).toEqual({ ok: false, reason: "gone" });
     await expect(watchConferenceNow(form({ id: "x", watch: "on" }))).rejects.toThrow();
+  });
+
+  it("decides a place at a conference's event, for staff who see supporters; throws on a decision that's neither", async () => {
+    vi.stubEnv("LUMA_API_KEY", "key");
+    server.use(http.post("https://public-api.luma.com/v1/events/guests/update-status", () => HttpResponse.json({})));
+    await saveStaffAccount(JO, ["supporters"], "test");
+    await expectRedirect(() => newConference(form(PAUSECON)));
+    await query(`INSERT INTO luma_people (user_id, email) VALUES ('usr-jane', 'jane@example.com')`);
+    await query(
+      `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at)
+       VALUES ('gst-jane', 'evt-saturday', 'usr-jane', 'pending_approval', now())`,
+    );
+    const decide = (decision: string) =>
+      decidePlaceNow(form({ slug: PAUSECON.slug, guest: "gst-jane", event: "evt-saturday", decision }));
+    await expect(decide("maybe")).rejects.toThrow();
+    revalidatePath.mockClear();
+    expect(await decide("approved")).toEqual({ ok: true });
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
+    expect(await decide("declined")).toEqual({ ok: false, reason: "gone" });
+    vi.unstubAllEnvs();
   });
 });

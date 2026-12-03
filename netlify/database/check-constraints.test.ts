@@ -106,7 +106,15 @@ const LISTED: Record<string, readonly string[]> = {
   "mailings.channel": every<Parameters<typeof mailingChannel>[0]>()(["email", "text"]),
   "mailings.state": every<MailingState>()(["draft", "scheduled", "sending", "sent", "cancelled"]),
   "mailings.topic": TOPICS,
-  "watchers.why": every<WatchReason>()(["created", "submitted", "scheduled", "answered", "published", "pressed watch"]),
+  "watchers.why": every<WatchReason>()([
+    "created",
+    "submitted",
+    "scheduled",
+    "answered",
+    "published",
+    "decided",
+    "pressed watch",
+  ]),
   "mailings.also_topics": TOPICS,
   "whatsapp_template_variants.status": every<WhatsAppVariant["status"]>()([
     "draft",

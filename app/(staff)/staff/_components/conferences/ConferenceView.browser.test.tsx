@@ -8,6 +8,7 @@ import {
   exampleConferenceNow,
   exampleSignupCounts,
   exampleSignupsPage,
+  exampleWaiting,
 } from "./Conference.examples";
 import { emailCopy } from "../email/copy";
 import { exampleWatchers } from "../email/Watching.gallery.client";
@@ -32,6 +33,8 @@ const view = (more: Partial<Parameters<typeof ConferenceView>[0]> = {}) => (
     now={exampleConferenceNow}
     people
     signups={exampleSignupsPage}
+    waiting={exampleWaiting}
+    decide={async () => ({ ok: true })}
     counts={exampleSignupCounts}
     watch={{
       watchers: exampleWatchers,
@@ -140,7 +143,7 @@ describe("ConferenceView", () => {
       ["Sam Jones", status.approved, "", "", words.beds.approved, words.nightsNotSent, "30 Dec 2026"],
     ]);
     await expect
-      .element(page.getByRole("link", { name: "Jane Smith" }))
+      .element(page.getByLabelText(copy.signups.title).getByRole("link", { name: "Jane Smith" }))
       .toHaveAttribute("href", "/staff/supporters/14");
   });
 

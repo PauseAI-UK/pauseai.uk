@@ -1,0 +1,256 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { http, HttpResponse } from "msw";
+import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
+import { sweepNotifications, waitingByPage } from "@/lib/email/notify.server";
+import { watchersOf } from "@/lib/email/watchers.server";
+import { query } from "@/lib/server/db.server";
+import { refreshSupportersList } from "@/lib/supporters/facts.server";
+import { linkSupporters } from "@/lib/supporters/records.server";
+import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { server } from "@/tests/fixtures/msw";
+import { footed, notifications } from "@/tests/notifications";
+import { conferenceCopy } from "./copy";
+import { createConference } from "./records.server";
+import { conferenceForSignup, signUp } from "./signups.server";
+import type { NewSignup } from "./signups";
+import { conferenceWaiting, countConferenceWaiting, decidePlace, waitingFor, waitingToShow } from "./waiting.server";
+
+const JO = "jo@pauseai.uk";
+const SAM = "sam@pauseai.uk";
+const UPDATE = "https://public-api.luma.com/v1/events/guests/update-status";
+const words = conferenceCopy.waitingNotification;
+
+/** One of our events on Luma, the panel's places needing approval. */
+async function event(id: string, startAt: string, approval = false) {
+  await query(
+    `INSERT INTO luma_events (id, name, url, start_at, access, require_approval)
+     VALUES ($1, 'The ' || $1, 'page-' || $1, $2, 'manage', $3)`,
+    [id, startAt, approval],
+  );
+}
+
+/** PauseCon, of a Saturday, the panel and the lobby, made by Jo, who so watches it: its ID. */
+async function pausecon(): Promise<number> {
+  await event("evt-saturday", "2027-02-27T10:00:00Z");
+  await event("evt-panel", "2027-02-28T18:30:00Z", true);
+  await event("evt-lobby", "2027-03-02T11:00:00Z");
+  await createConference(
+    "pausecon",
+    { name: "PauseCon", nights: ["2027-02-26"], events: ["evt-saturday", "evt-panel", "evt-lobby"] },
+    JO,
+  );
+  return (await conferenceForSignup("pausecon"))!.id;
+}
+
+/** Someone signing up by the form, now, for `events`, asking for a bed or not; with no number, which would link everyone who signs to one supporter. */
+async function signs(name: string, email: string, events: string[], bed: boolean, answers: NewSignup["answers"] = []) {
+  const conference = (await conferenceForSignup("pausecon"))!;
+  await signUp(conference, "pausecon-london-2027", {
+    name,
+    email,
+    phone: null,
+    postcode: "SW1A 1AA",
+    addressLine: null,
+    consent: false,
+    utmSource: null,
+    events,
+    bed,
+    answers,
+  });
+}
+
+/** A guest on Luma, as the import keeps them: their user, at `event`, with a status, registered `at`. */
+async function guest(
+  id: string,
+  user: string,
+  email: string,
+  event: string,
+  status: string,
+  at: string,
+  removed = false,
+) {
+  await query(
+    `INSERT INTO luma_people (user_id, email, name) VALUES ($1, $2, initcap(split_part($2, '@', 1)))
+     ON CONFLICT (user_id) DO NOTHING`,
+    [user, email],
+  );
+  await query(
+    `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at, removed_at)
+     VALUES ($1, $2, $3, $4, $5, CASE WHEN $6 THEN now() END)`,
+    [id, event, user, status, at, removed],
+  );
+}
+
+/** The notifications open of people waiting: each conference's ID and how many. */
+const open = () =>
+  query<{ conference: number; people: number }>(
+    `SELECT conference_id::int AS conference, (facts->>'people')::int AS people FROM notifications
+     WHERE kind = 'conference-waiting' AND ended_at IS NULL ORDER BY conference_id`,
+  );
+
+/** What Luma is sent to decide guests' places; failing for the guests in `fails`. */
+function lumaDecides(fails: string[] = []) {
+  const sent: unknown[] = [];
+  server.use(
+    http.post(UPDATE, async ({ request }) => {
+      const body = (await request.json()) as { guest_id: string };
+      sent.push(body);
+      return fails.includes(body.guest_id) ? new HttpResponse("Down", { status: 500 }) : HttpResponse.json({});
+    }),
+    http.post("https://public-api.luma.com/v1/events/guests/add", () => HttpResponse.json({})),
+  );
+  return sent;
+}
+
+beforeEach(() => {
+  vi.stubEnv("LUMA_API_KEY", "key");
+  vi.stubEnv("FIXTURE_NOW", "2027-01-04T19:02:00.000Z");
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describeWithDatabase("people waiting at a conference", () => {
+  useTestDatabase();
+
+  it("lists each person waiting for a place or a bed, who asked first first, with their answers and history", async () => {
+    lumaDecides();
+    const id = await pausecon();
+    // Jane asks by the form for the panel and a bed; Luma holds her place as pending.
+    await signs("Jane Smith", "jane@example.com", ["evt-saturday", "evt-panel"], true, [
+      { question: "Are you 18 or over?", answer: "Yes" },
+    ]);
+    await guest("gst-jane-sat", "usr-jane", "jane@example.com", "evt-saturday", "approved", "2026-01-01T10:00:00Z");
+    await guest("gst-jane", "usr-jane", "jane@example.com", "evt-panel", "pending_approval", "2026-01-01T10:00:00Z");
+    // Tom asks for a bed alone.
+    await signs("Tom Brown", "tom@example.com", ["evt-lobby"], true);
+    // Ali comes to the lobby, wanting nothing staff decide.
+    await signs("Ali Khan", "ali@example.com", ["evt-lobby"], false);
+    // Kim's pending under one address, but going under another, so isn't waiting; Lee's pending was taken off Luma.
+    await guest("gst-kim-1", "usr-kim-1", "kim@example.com", "evt-panel", "pending_approval", "2026-12-20T10:00:00Z");
+    await guest("gst-lee", "usr-lee", "lee@example.com", "evt-panel", "pending_approval", "2026-12-20T10:00:00Z", true);
+    await linkSupporters();
+    await guest("gst-kim-2", "usr-kim-2", "kim@example.com", "evt-panel", "approved", "2026-12-21T10:00:00Z");
+    await query(
+      `INSERT INTO luma_people (user_id, email) VALUES ('usr-kim-2', 'kim@example.com') ON CONFLICT DO NOTHING`,
+    );
+    await linkSupporters();
+    // Priya registers for the panel on Luma alone, and the site hasn't linked her to a supporter yet.
+    await guest("gst-priya", "usr-priya", "priya@example.com", "evt-panel", "pending_approval", "2025-12-30T09:00:00Z");
+    await refreshSupportersList();
+    const waiting = await waitingFor(id);
+    expect(waiting.map((person) => person.name)).toEqual(["Priya", "Jane Smith", "Tom Brown"]);
+    const [priya, jane, tom] = waiting;
+    expect(priya).toEqual({
+      key: "uusr-priya",
+      supporter: null,
+      name: "Priya",
+      since: new Date("2025-12-30T09:00:00Z"),
+      events: 0,
+      letters: 0,
+      places: [{ guest: "gst-priya", event: "evt-panel", eventName: "The evt-panel" }],
+      bed: false,
+      signedUp: false,
+      answers: [],
+    });
+    expect(jane).toMatchObject({
+      supporter: expect.any(Number),
+      events: 2,
+      letters: 0,
+      places: [{ guest: "gst-jane", event: "evt-panel", eventName: "The evt-panel" }],
+      bed: true,
+      signedUp: true,
+      answers: [{ question: "Are you 18 or over?", answer: "Yes" }],
+    });
+    // Jane asked on Luma before her form arrived, so that's when she first asked.
+    expect(jane.since).toEqual(new Date("2026-01-01T10:00:00Z"));
+    expect(tom).toMatchObject({ places: [], bed: true, signedUp: true, answers: [] });
+    // Staff who don't see supporters see nobody.
+    expect(await waitingToShow(id, false)).toBeNull();
+    expect(await waitingToShow(id, true)).toEqual(waiting);
+  });
+
+  it("notifies those watching a conference of how many wait for a place, and ends it when none do", async () => {
+    lumaDecides();
+    const sent = await notifications();
+    // Jo made it, so watches it, and sees supporters; Sam watches it without, so isn't emailed.
+    await saveStaffAccount(JO, ["supporters"], "test");
+    await saveStaffAccount(SAM, [], "test");
+    const id = await pausecon();
+    await query("INSERT INTO watchers (conference_id, email, why) VALUES ($1, $2, 'pressed watch')", [id, SAM]);
+    // A conference with nobody waiting has none.
+    await countConferenceWaiting(undefined);
+    expect(await open()).toEqual([]);
+    await guest("gst-jane", "usr-jane", "jane@example.com", "evt-panel", "pending_approval", "2027-01-01T10:00:00Z");
+    await guest("gst-priya", "usr-priya", "priya@example.com", "evt-panel", "pending_approval", "2027-01-02T10:00:00Z");
+    await countConferenceWaiting(undefined);
+    expect(await open()).toEqual([{ conference: id, people: 2 }]);
+    expect(sent).toEqual([
+      expect.objectContaining({
+        To: JO,
+        Subject: `${words.title("PauseCon", 2)} (2)`,
+        TextBody: footed(
+          `${words.detail}\n\n${words.action}: https://pauseai.uk/staff/conferences/pausecon#conference-waiting`,
+        ),
+      }),
+    ]);
+    // The sidebar counts the people, Jo's as they're Jo's.
+    expect((await waitingByPage(JO)).conferences).toEqual({ yours: 2, others: 0 });
+    // The sweep counts them again; deciding the last place ends it.
+    await query("UPDATE luma_guests SET approval_status = 'approved' WHERE id = 'gst-jane'");
+    await sweepNotifications([conferenceWaiting], undefined);
+    expect(await open()).toEqual([{ conference: id, people: 1 }]);
+    expect(await decidePlace("pausecon", "gst-priya", "evt-panel", "declined", SAM)).toEqual({ ok: true });
+    expect(await open()).toEqual([]);
+    expect(sent).toHaveLength(1);
+  });
+
+  it("decides a place: tells Luma, keeps its status, logs it, and starts whoever decided watching", async () => {
+    const told = lumaDecides(["gst-luma-fails"]);
+    await saveStaffAccount(JO, ["supporters"], "test");
+    await saveStaffAccount(SAM, ["supporters"], "test");
+    const id = await pausecon();
+    await guest("gst-jane", "usr-jane", "jane@example.com", "evt-panel", "pending_approval", "2027-01-01T10:00:00Z");
+    await guest(
+      "gst-luma-fails",
+      "usr-pat",
+      "pat@example.com",
+      "evt-panel",
+      "pending_approval",
+      "2027-01-01T10:00:00Z",
+    );
+    expect(await decidePlace("pausecon", "gst-jane", "evt-panel", "approved", SAM)).toEqual({ ok: true });
+    expect(told).toEqual([{ event_id: "evt-panel", guest_id: "gst-jane", status: "approved" }]);
+    const [jane] = await query("SELECT approval_status FROM luma_guests WHERE id = 'gst-jane'");
+    expect(jane).toEqual({ approval_status: "approved" });
+    const [logged] = await query("SELECT actor, action, details FROM audit_log ORDER BY id DESC LIMIT 1");
+    expect(logged).toEqual({
+      actor: SAM,
+      action: "decide conference place",
+      details: { slug: "pausecon", guest: "gst-jane", event: "evt-panel", decision: "approved" },
+    });
+    expect((await watchersOf({ conference: id })).map((watcher) => [watcher.email, watcher.why])).toEqual([
+      [JO, "created"],
+      [SAM, "decided"],
+    ]);
+    // Decided already, or at another conference's event, or not an event of this one: gone.
+    expect(await decidePlace("pausecon", "gst-jane", "evt-panel", "declined", SAM)).toEqual({
+      ok: false,
+      reason: "gone",
+    });
+    expect(await decidePlace("other", "gst-luma-fails", "evt-panel", "declined", SAM)).toEqual({
+      ok: false,
+      reason: "gone",
+    });
+    // Luma refusing it leaves the place waiting.
+    expect(await decidePlace("pausecon", "gst-luma-fails", "evt-panel", "declined", SAM)).toEqual({
+      ok: false,
+      reason: "luma",
+    });
+    const [pat] = await query("SELECT approval_status FROM luma_guests WHERE id = 'gst-luma-fails'");
+    expect(pat).toEqual({ approval_status: "pending_approval" });
+  });
+});

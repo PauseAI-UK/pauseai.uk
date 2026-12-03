@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { daysSpanned, nightRanges } from "@/lib/conferences/conferences";
 import type { ConferenceEvent, ConferencePage } from "@/lib/conferences/records.server";
+import type { WaitingPerson } from "@/lib/conferences/waiting";
 import {
   SIGNUP_SORTS,
   type ConferenceSignup,
@@ -27,6 +28,7 @@ import { eventsCopy } from "../events/copy";
 import { conferenceHref } from "./ConferencesList";
 import { conferencesCopy } from "./copy";
 import { BedTag, signupEventColumns, SignupNights } from "./SupporterSignups";
+import WaitingList, { type DecidePlace } from "./WaitingList";
 
 const copy = conferencesCopy.conference;
 const words = eventsCopy.events.columns;
@@ -117,7 +119,9 @@ function signupColumns(
  * way to its form, as a campaign's page has them; then a card of its events, each as the events
  * list has it at `now`, with `broadcast` at its title's right, the button
  * to email everyone going to any of them, for staff who see supporters
- * (`people`); and for them a card of its `signups`, everyone who has sent
+ * (`people`); and for them a card of those `waiting` for staff to decide
+ * a place or a bed, with what `decide` sends to approve or decline a
+ * place, and a card of its `signups`, everyone who has sent
  * its form, a page of them at a time, newest first unless sorted, as every
  * staff list is framed.
  */
@@ -126,6 +130,8 @@ export default function ConferenceView({
   now,
   people,
   signups,
+  waiting,
+  decide,
   counts,
   watch,
   broadcast,
@@ -136,6 +142,9 @@ export default function ConferenceView({
   people: boolean;
   /** A page of its sign-ups, for staff who see supporters; null for those who don't. */
   signups: SignupsPage | null;
+  /** Who waits for staff to decide something, for staff who see supporters; null for those who don't. */
+  waiting: WaitingPerson[] | null;
+  decide: DecidePlace;
   /** How its sign-ups stand, for the band. */
   counts: SignupCounts;
   /** Who's watching, at its top right, then Edit, one line of words (Watching). */
@@ -190,6 +199,11 @@ export default function ConferenceView({
             <Empty>{copy.noEvents}</Empty>
           )}
         </Card>
+        {waiting && (
+          <Card span={6} title={copy.waiting.title} id="conference-waiting">
+            <WaitingList slug={conference.slug} people={waiting} decide={decide} />
+          </Card>
+        )}
         {signups && (
           <Card span={6} title={copy.signups.title} id="conference-signups">
             <ListFrame

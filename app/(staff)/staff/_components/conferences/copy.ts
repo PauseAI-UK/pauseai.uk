@@ -54,6 +54,24 @@ export const conferencesCopy = {
       // For an event they ticked that Luma didn't take them for.
       notOnLuma: "Not on Luma",
     },
+    // The card of people waiting for staff to decide something, for staff who see supporters: a row each, under
+    // their name what they've done with us, or that they're new; opened, each place they wait for with its
+    // buttons, their bed, and their answers to the form, or that they registered on Luma without it.
+    waiting: {
+      title: "⁂ Waiting for a decision",
+      none: "⁂ Nobody is waiting for a decision.",
+      newToUs: "⁂ New to us",
+      place: (event: string) => `⁂ A place at ${event}`,
+      decide: { approved: "⁂ Approve", declined: "⁂ Decline" },
+      bed: "⁂ Accommodation",
+      bedLater: "⁂ Can't be decided on the site yet",
+      onLumaOnly: "⁂ Registered on Luma without the sign-up form, so there are no answers.",
+      // Why Approve or Decline didn't go through.
+      refused: {
+        gone: "⁂ Someone has decided this place since the page loaded.",
+        luma: "⁂ Luma didn't take the decision. Try again in a minute.",
+      },
+    },
   },
   // The card of a supporter's sign-ups to conferences, on their page: its title. Its tables' headings are the
   // conference's own sign-ups' (conference.signups).

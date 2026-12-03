@@ -2540,10 +2540,11 @@ CREATE TABLE public.notifications (
     template_id bigint,
     error_id bigint,
     campaign_slug text,
-    CONSTRAINT notifications_about_one CHECK ((num_nonnulls(blocked_address, mailing_id, luma_event_id, gmail_account, template_id, error_id, campaign_slug) <= 1)),
+    conference_id bigint,
+    CONSTRAINT notifications_about_one CHECK ((num_nonnulls(blocked_address, mailing_id, luma_event_id, gmail_account, template_id, error_id, campaign_slug, conference_id) <= 1)),
     CONSTRAINT notifications_check1 CHECK (((ended_at IS NULL) = (ended_how IS NULL))),
     CONSTRAINT notifications_ended_how_check CHECK ((ended_how = ANY (ARRAY['done'::text, 'dismissed'::text]))),
-    CONSTRAINT notifications_kind CHECK ((kind = ANY (ARRAY['address-blocked'::text, 'mailing-replies'::text, 'campaign-replies'::text, 'broadcast-replies'::text, 'letters-not-understood'::text, 'event-untagged'::text, 'template-submitted'::text, 'template-approved'::text, 'template-rejected'::text, 'template-stopped'::text, 'template-quality'::text, 'broadcast-waiting'::text, 'broadcast-gave-up'::text, 'whatsapp-alert'::text, 'unmatched-mail'::text, 'error-seen'::text, 'waiting-room'::text, 'press-finds'::text, 'import-held'::text, 'job-failed'::text, 'job-problems'::text, 'inbox-disconnected'::text, 'gmail-disconnected'::text])))
+    CONSTRAINT notifications_kind CHECK ((kind = ANY (ARRAY['address-blocked'::text, 'mailing-replies'::text, 'campaign-replies'::text, 'broadcast-replies'::text, 'letters-not-understood'::text, 'event-untagged'::text, 'template-submitted'::text, 'template-approved'::text, 'template-rejected'::text, 'template-stopped'::text, 'template-quality'::text, 'broadcast-waiting'::text, 'broadcast-gave-up'::text, 'whatsapp-alert'::text, 'unmatched-mail'::text, 'error-seen'::text, 'waiting-room'::text, 'press-finds'::text, 'import-held'::text, 'job-failed'::text, 'job-problems'::text, 'inbox-disconnected'::text, 'gmail-disconnected'::text, 'conference-waiting'::text])))
 );
 
 --
@@ -3262,7 +3263,7 @@ CREATE TABLE public.watchers (
     conference_id bigint,
     CONSTRAINT watchers_check CHECK ((num_nonnulls(mailing_id, campaign_slug, conference_id) = 1)),
     CONSTRAINT watchers_email_check CHECK ((email = lower(email))),
-    CONSTRAINT watchers_why_check CHECK ((why = ANY (ARRAY['created'::text, 'submitted'::text, 'scheduled'::text, 'answered'::text, 'published'::text, 'pressed watch'::text])))
+    CONSTRAINT watchers_why_check CHECK ((why = ANY (ARRAY['created'::text, 'submitted'::text, 'scheduled'::text, 'answered'::text, 'published'::text, 'pressed watch'::text, 'decided'::text])))
 );
 
 --
@@ -4735,6 +4736,12 @@ CREATE INDEX notifications_blocked_address ON public.notifications USING btree (
 CREATE INDEX notifications_campaign ON public.notifications USING btree (campaign_slug) WHERE (campaign_slug IS NOT NULL);
 
 --
+-- Name: notifications_conference; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX notifications_conference ON public.notifications USING btree (conference_id) WHERE (conference_id IS NOT NULL);
+
+--
 -- Name: notifications_ended_by; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4768,7 +4775,7 @@ CREATE INDEX notifications_mailing ON public.notifications USING btree (mailing_
 -- Name: notifications_open; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX notifications_open ON public.notifications USING btree (kind, blocked_address, mailing_id, luma_event_id, gmail_account, template_id, error_id, campaign_slug, ((facts ->> 'job'::text))) NULLS NOT DISTINCT WHERE (ended_at IS NULL);
+CREATE UNIQUE INDEX notifications_open ON public.notifications USING btree (kind, blocked_address, mailing_id, luma_event_id, gmail_account, template_id, error_id, campaign_slug, conference_id, ((facts ->> 'job'::text))) NULLS NOT DISTINCT WHERE (ended_at IS NULL);
 
 --
 -- Name: notifications_template; Type: INDEX; Schema: public; Owner: -
@@ -5362,6 +5369,13 @@ ALTER TABLE ONLY public.notifications
 
 ALTER TABLE ONLY public.notifications
     ADD CONSTRAINT notifications_campaign_slug_fkey FOREIGN KEY (campaign_slug) REFERENCES public.campaigns(slug) ON DELETE CASCADE;
+
+--
+-- Name: notifications notifications_conference_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notifications
+    ADD CONSTRAINT notifications_conference_id_fkey FOREIGN KEY (conference_id) REFERENCES public.conferences(id) ON DELETE CASCADE;
 
 --
 -- Name: notifications notifications_ended_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -

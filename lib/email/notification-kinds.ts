@@ -1,5 +1,8 @@
 import { staffPagePermission, type StaffPageId } from "@/lib/staff-sections";
 
+/** A permission a staff page can need. */
+type Permission = NonNullable<ReturnType<typeof staffPagePermission>>;
+
 // Every kind of notification, and what's the same for each one of it: its
 // categories, whether it's a to do or news, its strip's colour, and the page
 // it shows on. The rest is the feature's that opens it: its words, and
@@ -30,7 +33,8 @@ export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 export type NotificationKind = {
   /**
    * The categories it's in: one; none, for one on your own account's page,
-   * which is only ever its owner's; or, for one about a blocked address,
+   * which is only ever its owner's, or one only for those watching what
+   * it's about; or, for one about a blocked address,
    * campaigns and mailings, of which each notification is in those whose
    * letters are held for the address, or both where none are
    * (notify.server.ts, PARTS).
@@ -49,11 +53,16 @@ export type NotificationKind = {
   /** The fact that says how many things one counts in the sidebar, where it's more than one. */
   counts?: "replies" | "finds" | "messages" | "people";
   /**
-   * Whether one is about a mailing, campaign or broadcast, so it's for those watching
+   * Whether one is about a mailing, campaign, broadcast or conference, so it's for those watching
    * it too, not only whoever's notified about all of its categories
    * (notify.server.ts, WHO).
    */
   watched?: true;
+  /**
+   * The permission it needs where its page needs none, for one about
+   * people that only those who see them can act on.
+   */
+  permission?: Permission;
 };
 
 export const NOTIFICATION_KINDS = {
@@ -106,6 +115,19 @@ export const NOTIFICATION_KINDS = {
   },
   /** An event of ours the Luma import couldn't tell how to tag, for someone to tag on Luma. */
   "event-untagged": { categories: ["events"], sort: "to do", tone: "blue", page: "events" },
+  /**
+   * People waiting for staff to decide their place at one of a conference's
+   * events: only for those watching the conference, so in no category.
+   */
+  "conference-waiting": {
+    categories: [],
+    sort: "to do",
+    tone: "blue",
+    page: "conferences",
+    counts: "people",
+    watched: true,
+    permission: "supporters",
+  },
   /** A text's new words sent to WhatsApp for approval: open till WhatsApp decides. */
   "template-submitted": {
     categories: ["broadcasts"],
@@ -214,10 +236,11 @@ export type NotificationKindName = keyof typeof NOTIFICATION_KINDS;
 export type Waiting = { yours: number; others: number };
 
 /**
- * The permission the page of `kind` needs: none, one, or "own" for your own
- * account's page, which only its owner opens.
+ * The permission `kind` needs: its page's, or its own where the page needs
+ * none; none; or "own" for your own account's page, which only its owner
+ * opens.
  */
-export function kindPermission(kind: NotificationKindName): ReturnType<typeof staffPagePermission> | "own" {
-  const { page }: NotificationKind = NOTIFICATION_KINDS[kind];
-  return page === "me" ? "own" : staffPagePermission(page);
+export function kindPermission(kind: NotificationKindName): Permission | undefined | "own" {
+  const { page, permission }: NotificationKind = NOTIFICATION_KINDS[kind];
+  return page === "me" ? "own" : (staffPagePermission(page) ?? permission);
 }

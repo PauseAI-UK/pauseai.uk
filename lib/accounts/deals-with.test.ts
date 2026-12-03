@@ -7,13 +7,16 @@ it("gives the permission a kind's page needs: none, one, or its owner's own page
   expect(kindPermission("waiting-room")).toBe("supporters");
   expect(kindPermission("error-seen")).toBe("admin");
   expect(kindPermission("gmail-disconnected")).toBe("own");
+  // Conferences need no permission, but the people waiting at one need supporters.
+  expect(kindPermission("conference-waiting")).toBe("supporters");
 });
 
-it("lists the kinds in a part, a blocked address in both campaigns and mailings, and a Gmail in none", () => {
+it("lists the kinds in a part, a blocked address in both campaigns and mailings, and a Gmail and a conference's people waiting in none", () => {
   expect(kindsIn("campaigns")).toEqual(["address-blocked", "campaign-replies"]);
   expect(kindsIn("mailings")).toEqual(["address-blocked", "mailing-replies"]);
   expect(kindsIn("waiting-room")).toEqual(["waiting-room"]);
   expect(Object.values(NOTIFICATION_KINDS).filter((kind: NotificationKind) => !kind.categories.length)).toEqual([
+    NOTIFICATION_KINDS["conference-waiting"],
     NOTIFICATION_KINDS["gmail-disconnected"],
   ]);
 });

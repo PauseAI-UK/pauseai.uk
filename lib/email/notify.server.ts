@@ -25,7 +25,7 @@ import type { WatchReason, Watched } from "./watchers";
 
 /**
  * What a notification is about: a blocked address, a mailing, a campaign,
- * an event on Luma, a staff account's Gmail, a WhatsApp template, an error
+ * a conference, an event on Luma, a staff account's Gmail, a WhatsApp template, an error
  * seen on the site, or a job; or nothing, for a kind open once, such as
  * WhatsApp's alerts.
  */
@@ -33,6 +33,7 @@ type About =
   | { blockedAddress: string }
   | { mailing: number }
   | { campaign: string }
+  | { conference: number }
   | { lumaEvent: string }
   | { gmailAccount: string }
   | { template: number }
@@ -74,6 +75,7 @@ export type OpenNotification = {
   templateId: number | null;
   errorId: number | null;
   campaignSlug: string | null;
+  conferenceId: number | null;
   facts: Facts;
 };
 
@@ -181,7 +183,7 @@ function countOf(kind: NotificationKindName, facts: Facts): number | undefined {
 
 /**
  * The columns `about` sets: the blocked address, the mailing, the event, the
- * Gmail, the template, the error, the campaign, and the job, a fact.
+ * Gmail, the template, the error, the campaign, the conference, and the job, a fact.
  */
 const columns = (about: About) => [
   "blockedAddress" in about ? about.blockedAddress : null,
@@ -191,11 +193,13 @@ const columns = (about: About) => [
   "template" in about ? about.template : null,
   "error" in about ? about.error : null,
   "campaign" in about ? about.campaign : null,
+  "conference" in about ? about.conference : null,
   "job" in about ? about.job : null,
 ];
 
 /** The columns that say what a notification is about, as `columns()` gives their values. */
-const ABOUT = "blocked_address, mailing_id, luma_event_id, gmail_account, template_id, error_id, campaign_slug";
+const ABOUT =
+  "blocked_address, mailing_id, luma_event_id, gmail_account, template_id, error_id, campaign_slug, conference_id";
 
 /**
  * The letters in `from`, mailings' or supporters', held for the address of
@@ -233,7 +237,7 @@ const PARTS = `CASE WHEN n.blocked_address IS NULL THEN k.categories ELSE array_
 /**
  * The staff whose the notification `n` is, each as many times as they have
  * reasons, with the reason and the category it's theirs through: the
- * watchers of its mailing or campaign, of the broadcasts on its template, of
+ * watchers of its mailing, campaign or conference, of the broadcasts on its template, of
  * each mailing or campaign with letters held for its address, each by why
  * they started watching and when; a person's own Gmail's account, with
  * neither, through no category; and those who deal with any category it's
@@ -246,6 +250,7 @@ const EACH = `SELECT each.* FROM ${KINDS} CROSS JOIN LATERAL (
     FROM watchers w
     WHERE w.mailing_id = n.mailing_id
        OR w.campaign_slug = n.campaign_slug
+       OR w.conference_id = n.conference_id
        OR w.mailing_id IN (SELECT t.id FROM mailings t WHERE t.template_id = n.template_id)
        OR w.mailing_id IN (SELECT p.mailing_id FROM ${held("letters_from_pauseai p")})
        OR w.campaign_slug IN (SELECT s.campaign FROM ${held("letters_from_supporters s")})
@@ -279,7 +284,8 @@ const WHOSE = `SELECT each.email FROM (${EACH}) each`;
 
 const SELECT_OPEN = `n.id::int AS id, n.blocked_address AS "blockedAddress", n.mailing_id::int AS "mailingId",
   n.luma_event_id AS "lumaEventId", n.gmail_account AS "gmailAccount", n.template_id::int AS "templateId",
-  n.error_id::int AS "errorId", n.campaign_slug AS "campaignSlug", n.facts`;
+  n.error_id::int AS "errorId", n.campaign_slug AS "campaignSlug",
+  n.conference_id::int AS "conferenceId", n.facts`;
 
 /**
  * How a notification is emailed: by default, once, when it opens. `quiet`
@@ -305,11 +311,11 @@ export async function notify(
 ): Promise<void> {
   const [notification] = await query<OpenNotification & { opened: boolean }>(
     `INSERT INTO notifications AS n (kind, ${ABOUT}, facts)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
-       $10::jsonb || CASE WHEN $9::text IS NULL THEN '{}' ELSE jsonb_build_object('job', $9::text) END)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
+       $11::jsonb || CASE WHEN $10::text IS NULL THEN '{}' ELSE jsonb_build_object('job', $10::text) END)
      ON CONFLICT (kind, ${ABOUT}, (facts ->> 'job'))
        WHERE ended_at IS NULL
-       DO UPDATE SET facts = CASE WHEN $11 THEN n.facts ELSE EXCLUDED.facts END
+       DO UPDATE SET facts = CASE WHEN $12 THEN n.facts ELSE EXCLUDED.facts END
      RETURNING ${SELECT_OPEN}, xmax = 0 AS opened`,
     [open.kind, ...columns(about), facts, !!sending.quiet],
   );
@@ -331,7 +337,7 @@ export async function ended(kind: NotificationKindName, about: About): Promise<v
        AND mailing_id IS NOT DISTINCT FROM $3 AND luma_event_id IS NOT DISTINCT FROM $4
        AND gmail_account IS NOT DISTINCT FROM $5 AND template_id IS NOT DISTINCT FROM $6
        AND error_id IS NOT DISTINCT FROM $7 AND campaign_slug IS NOT DISTINCT FROM $8
-       AND facts ->> 'job' IS NOT DISTINCT FROM $9`,
+       AND conference_id IS NOT DISTINCT FROM $9 AND facts ->> 'job' IS NOT DISTINCT FROM $10`,
     [kind, ...columns(about)],
   );
 }
@@ -476,7 +482,11 @@ export type NotificationStrip = Omit<NotificationWords, "extra"> & {
   watch?: { about: StripWatched; watching: boolean };
 };
 
-/** What a notification can be about that's watched: a mailing or broadcast, or a campaign. No notification is about a conference. */
+/**
+ * What a strip can be about that's watched: a mailing or broadcast, or a
+ * campaign. A conference's notification shows no strip, as its page lists
+ * the people waiting.
+ */
 export type StripWatched = Exclude<Watched, { conference: number }>;
 
 /** The mailing, broadcast or campaign notification `open` is about, if it's about one. */

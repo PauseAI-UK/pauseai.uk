@@ -35,6 +35,7 @@ const open = (about: { mailingId?: number; templateId?: number }, facts: OpenNot
   templateId: about.templateId ?? null,
   errorId: null,
   campaignSlug: null,
+  conferenceId: null,
   facts,
 });
 

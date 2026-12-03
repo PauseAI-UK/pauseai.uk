@@ -169,5 +169,11 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init) => {
     }
     return json({ skipped: emails.filter((email) => email.startsWith("luma-skips@")).map((email) => ({ email })) });
   }
+  if (hostname === "public-api.luma.com" && pathname === "/v1/events/guests/update-status") {
+    // A decision on a guest's place. Luma takes every one but a guest's whose ID has "luma-fails" in it.
+    const { guest_id } = JSON.parse(String(init!.body)) as { guest_id: string };
+    if (guest_id.includes("luma-fails")) return new Response('{"message":"Fixture failure"}', { status: 500 });
+    return json({});
+  }
   return undefined;
 };

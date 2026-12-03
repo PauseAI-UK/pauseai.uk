@@ -1,5 +1,6 @@
 /** What started someone watching a broadcast, mailing, campaign or conference, as `watchers.why` keeps it. */
-export type WatchReason = "created" | "submitted" | "scheduled" | "answered" | "published" | "pressed watch";
+export type WatchReason =
+  "created" | "submitted" | "scheduled" | "answered" | "published" | "decided" | "pressed watch";
 
 /** What can be watched: a broadcast or mailing by its ID, a campaign by its slug, or a conference by its ID. */
 export type Watched = { mailing: number } | { campaign: string } | { conference: number };

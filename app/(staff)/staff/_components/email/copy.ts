@@ -17,7 +17,8 @@ export const emailCopy = {
     technical: "Technical",
   } satisfies Record<NotificationCategory, string>,
   // Each kind of notification in a few words, listed under its part of the site in the "i" beside the part's name
-  // on Your account. A disconnected Gmail is always its owner's, in no part, so it isn't listed.
+  // on Your account. A disconnected Gmail is always its owner's, and people waiting at a conference only its
+  // watchers', each in no part, so neither is listed.
   kinds: {
     "address-blocked": "An email to a politician bounced, and their address was blocked",
     "mailing-replies": "A politician's reply to a mailing needs checking",
@@ -41,7 +42,7 @@ export const emailCopy = {
     "job-failed": "A scheduled job failed",
     "job-problems": "A scheduled job's latest run had new problems",
     "inbox-disconnected": "Google disconnected the letters or policy inbox from the site",
-  } satisfies Record<Exclude<NotificationKindName, "gmail-disconnected">, string>,
+  } satisfies Record<Exclude<NotificationKindName, "gmail-disconnected" | "conference-waiting">, string>,
   // The Watch button at the top of a broadcast's, mailing's or campaign's page, and the bubble it opens.
   watching: {
     // At a page's top right, quietly, after an eye: how many are watching, whether or not you are.
@@ -59,6 +60,7 @@ export const emailCopy = {
       scheduled: "scheduled it",
       answered: "answered a reply",
       published: "published its letter",
+      decided: "⁂ decided someone's place",
       "pressed watch": "pressed Watch",
     },
     start: "Watch",

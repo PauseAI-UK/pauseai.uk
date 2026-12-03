@@ -6,11 +6,12 @@ import type {
   EventChoice,
 } from "@/lib/conferences/records.server";
 import type { ConferenceSignup, SignupCounts, SignupsPage, SupporterSignup } from "@/lib/conferences/signups";
+import type { WaitingPerson } from "@/lib/conferences/waiting";
 
 // A made-up conference for the conferences' gallery entries and browser
 // tests: three days of events over a weekend, one of them a panel whose
-// guests need approval, with beds for the nights around them; and one just
-// made, with no events or nights yet.
+// guests need approval, with beds for the nights around them, and the people
+// waiting for staff; and one just made, with no events or nights yet.
 
 /** The moment the examples are seen at, before the conference. */
 export const exampleConferenceNow = new Date("2027-01-04T12:00:00.000Z");
@@ -207,3 +208,51 @@ export const exampleEditableConference: EditableConference = {
   nights: ["2027-02-26", "2027-02-27"],
   events: exampleConferenceEvents.map((one) => one.id),
 };
+
+/**
+ * People waiting at the example conference: one who asked by the form for
+ * the panel and a bed, with a history; one who registered for the panel on
+ * Luma alone, new to us and not yet a supporter; and one waiting for a bed
+ * alone.
+ */
+export const exampleWaiting: WaitingPerson[] = [
+  {
+    key: "s1",
+    supporter: 1,
+    name: "Jane Smith",
+    since: new Date("2026-12-28T10:00:00.000Z"),
+    events: 4,
+    letters: 2,
+    places: [{ guest: "gst-jane", event: "evt-panel", eventName: "Special guest panel" }],
+    bed: true,
+    signedUp: true,
+    answers: [
+      { question: "Why do you want to come to the panel?", answer: "To hear how we win the vote." },
+      { question: "Any access needs?", answer: "Step-free access, please." },
+    ],
+  },
+  {
+    key: "uusr-priya",
+    supporter: null,
+    name: "Priya Patel",
+    since: new Date("2026-12-30T09:00:00.000Z"),
+    events: 0,
+    letters: 0,
+    places: [{ guest: "gst-priya", event: "evt-panel", eventName: "Special guest panel" }],
+    bed: false,
+    signedUp: false,
+    answers: [],
+  },
+  {
+    key: "s3",
+    supporter: 3,
+    name: "Tom Brown",
+    since: new Date("2027-01-02T16:30:00.000Z"),
+    events: 1,
+    letters: 0,
+    places: [],
+    bed: true,
+    signedUp: true,
+    answers: [],
+  },
+];

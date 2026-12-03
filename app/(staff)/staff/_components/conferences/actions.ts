@@ -10,6 +10,7 @@ import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { conferenceFrom, conferenceSlugFrom } from "@/lib/conferences/forms";
 import { createConference, editConference } from "@/lib/conferences/records.server";
+import { decidePlace } from "@/lib/conferences/waiting.server";
 import { changeWatching } from "@/lib/email/watchers.server";
 import { refused, type FormResult } from "@/lib/form-result";
 import { ownId, ownText, ownWatch } from "@/lib/staff-forms";
@@ -44,6 +45,28 @@ export async function saveConference(form: FormData): Promise<FormResult<"no-nam
   refreshStaff();
   if (!result.saved) return refused(result.reason);
   redirect(`${LIST}/${slug}`);
+}
+
+/**
+ * Approve or Decline, beside someone waiting for a place on a conference's
+ * page: decides the form's guest's place at its event, one of the form's
+ * conference's, by its slug. Thrown on a decision that's neither, which the
+ * form fills in itself; refused for a place decided since the page loaded,
+ * and when Luma won't take it.
+ */
+export async function decidePlaceNow(form: FormData): Promise<FormResult<"gone" | "luma">> {
+  const { email } = await requireStaff("supporters");
+  const decision = ownText(form, "decision");
+  if (decision !== "approved" && decision !== "declined") throw new Error(`Not a decision: ${decision}`);
+  const result = await decidePlace(
+    ownText(form, "slug"),
+    ownText(form, "guest"),
+    ownText(form, "event"),
+    decision,
+    email,
+  );
+  refreshStaff();
+  return result;
 }
 
 /**
