@@ -35,7 +35,11 @@ const SPEAKERS: { name: string; photo: string; role?: string; where?: string }[]
     where: "London 2026",
     photo: "chi-onwurah",
   },
-  { name: "Shami Chakrabarti", photo: "shami-chakrabarti" },
+  {
+    name: "Shami Chakrabarti",
+    photo: "shami-chakrabarti",
+    role: "⁂ Labour peer, and director of Liberty from 2003 to 2016",
+  },
   {
     name: "Lord Tim Clement-Jones",
     role: "Co-chair of the All-Party Parliamentary Group on AI",

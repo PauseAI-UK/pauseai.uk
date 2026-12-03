@@ -76,7 +76,7 @@ describe("PauseCon's page", () => {
     expect(page.getByRole("link").all()).toHaveLength(1);
   });
 
-  it("lists the past speakers, one of them by name alone, and where to send questions", async () => {
+  it("lists the past speakers, each with a photo and what they are, and where to send questions", async () => {
     await render(
       <>
         <PauseConSpeakers />
@@ -89,9 +89,10 @@ describe("PauseCon's page", () => {
       "Stuart RussellProfessor of Computer Science, UC BerkeleyBrussels 2026, London 2026",
     );
     expect(speakers[0].element().querySelector("img")!.getAttribute("src")).toContain("stuart-russell.jpg");
-    // One has no PauseCon named, and one a name alone under their photo.
+    // Two have what they are, and no PauseCon named after it.
+    expect(speakers[1].element().querySelectorAll("p")).toHaveLength(2);
     expect(speakers[1].element().textContent).toMatch(/^Tim Gowers.*Fields Medallist/);
-    expect(speakers[4].element().textContent).toBe("Shami Chakrabarti");
+    expect(speakers[4].element().textContent).toMatch(/^Shami Chakrabarti.*Liberty/);
     expect(document.querySelectorAll("li img")).toHaveLength(13);
     await expect
       .element(page.getByRole("link", { name: "hello@pauseai.uk" }))
