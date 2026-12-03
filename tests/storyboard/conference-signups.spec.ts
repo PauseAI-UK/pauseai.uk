@@ -132,17 +132,11 @@ test("Signing up for one day", { tag: "@phone" }, async ({ page, flowDatabase })
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("PauseCon London 2027");
   await frame(page, "PauseCon's page");
 
-  story(
-    "Under the opening are the five days, each a link. He presses Tuesday's, the lobby of Parliament. The form is on a page of its own, and opens with that day ticked.",
-  );
+  story("He presses Sign up here. The form is on a page of its own, in numbered parts, and starts with the days.");
   await fakeTurnstile(page);
-  await page
-    .getByRole("list", { name: "The five days" })
-    .getByRole("link", { name: /Lobby of Parliament/ })
-    .click();
-  await expect(page).toHaveURL(`${BASE}${FORM}?day=lobby`);
+  await page.getByRole("link", { name: "Sign up here" }).first().click();
+  await expect(page).toHaveURL(`${BASE}${FORM}`);
   await hydrated(page);
-  await expect(dayBox(page, "lobby")).toBeChecked();
   await expect(page.getByRole("button", { name: copy.submit, exact: true })).toBeVisible();
   await frame(page, "The sign-up form");
 

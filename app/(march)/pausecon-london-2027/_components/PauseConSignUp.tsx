@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { PAUSECON_PATH, type PauseConDay, type PauseConSignupResult } from "@/lib/conferences/pausecon-london-2027";
+import { PAUSECON_PATH, type PauseConSignupResult } from "@/lib/conferences/pausecon-london-2027";
 import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
 import { m } from "../../_components/classes";
 import SignUpAlready from "./SignUpAlready";
@@ -21,13 +21,10 @@ import styles from "./pausecon.module.css";
  */
 export default function PauseConSignUp({
   open,
-  ticked,
   turnstileSiteKey,
   signUp = sendPauseConSignUp,
 }: {
   open: boolean;
-  /** The days ticked as the form opens (SignUpForm). */
-  ticked?: PauseConDay[];
   turnstileSiteKey?: string;
   signUp?: (input: unknown) => Promise<PauseConSignupResult>;
 }) {
@@ -69,7 +66,6 @@ export default function PauseConSignUp({
             <SignUpDone result={after} />
           ) : (
             <SignUpForm
-              ticked={ticked}
               turnstileSiteKey={turnstileSiteKey}
               signUp={signUp}
               onSignedUp={setAfter}

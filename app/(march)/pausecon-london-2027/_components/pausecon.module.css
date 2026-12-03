@@ -19,8 +19,8 @@
 }
 
 /* The five days as a strip: a white card that overlaps the foot of the
-   hero's photo, a column a day, its date over its name, each a link to the
-   form, and at its end the button to it. */
+   hero's photo, a column a day, its date over its name, and at its end
+   the button to the form. */
 .strip {
   position: relative;
   z-index: 1;
@@ -42,19 +42,14 @@
   padding: 0;
   list-style: none;
 }
-.stripDays li + li {
-  border-left: 1px solid var(--border);
-}
 .stripDay {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  height: 100%;
   padding: 20px 22px;
-  text-decoration: none;
 }
-.stripDay:hover {
-  background: var(--bg);
+.stripDay + .stripDay {
+  border-left: 1px solid var(--border);
 }
 .stripAction {
   display: flex;
@@ -201,7 +196,7 @@
   .stripDays {
     grid-template-columns: minmax(0, 1fr);
   }
-  .stripDays li + li {
+  .stripDay + .stripDay {
     border-top: 1px solid var(--border);
     border-left: 0;
   }

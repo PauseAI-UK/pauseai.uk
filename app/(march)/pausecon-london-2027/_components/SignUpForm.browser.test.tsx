@@ -129,14 +129,8 @@ describe("SignUpForm", () => {
     await expect.poll(() => signUp.mock.calls[2]?.[0]).toMatchObject({ uk: "no", postcode: "", address: "" });
   });
 
-  it("opens with the days a link asked for ticked, each day's date and times over what happens", async () => {
-    await render(
-      <SignUpForm ticked={["panel"]} signUp={async () => SIGNED_UP} onSignedUp={() => {}} onAlready={() => {}} />,
-    );
-    await expect.element(day("panel")).toBeChecked();
-    await expect.element(day("saturday")).not.toBeChecked();
-    // The panel is ticked, so the questions about them are there from the start.
-    await expect.element(page.getByRole("heading", { name: copy.more.title })).toBeVisible();
+  it("sets each day out with its date and times over what happens", async () => {
+    await form([]);
     const words = day("monday").element().closest("label")!.querySelectorAll("span > span");
     expect([...words].map((span) => span.textContent)).toEqual([
       "Monday 1 March, 10am to 5pm",
@@ -158,13 +152,13 @@ describe("SignUpForm", () => {
     await expect.poll(() => readSignUpDraft()?.typed.postcode).toBe("SW1A 1AA");
     await first.unmount();
 
-    // Opened again, as after a reload, from a link that asks for the panel ticked: that joins what was kept.
-    await render(<SignUpForm ticked={["panel"]} {...props} />);
+    // Opened again, as after a reload.
+    await render(<SignUpForm {...props} />);
     await expect.element(page.getByLabelText(copy.about.name)).toHaveValue("Ali Khan");
     await expect.element(page.getByLabelText(copy.lobby.postcode)).toHaveValue("SW1A 1AA");
     await expect.element(page.getByRole("checkbox", { name: copy.consent })).toBeChecked();
     await expect.element(day("lobby")).toBeChecked();
-    await expect.element(day("panel")).toBeChecked();
+    await expect.element(day("panel")).not.toBeChecked();
     await expect
       .element(page.getByRole("radiogroup", { name: copy.events.bed }).getByRole("radio", { name: copy.events.no }))
       .toHaveAttribute("aria-checked", "true");

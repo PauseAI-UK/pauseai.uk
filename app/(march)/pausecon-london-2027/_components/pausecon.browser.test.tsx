@@ -27,11 +27,8 @@ describe("PauseCon's page", () => {
     expect(buttons).toHaveLength(2);
     for (const button of buttons) await expect.element(button).toHaveAttribute("href", SIGN_UP);
     await expect.element(page.getByText(/Choose the days you’re coming/)).toBeVisible();
-    // Each day leads to the form with that day ticked.
-    const links = page.getByRole("list", { name: "The five days" }).getByRole("link").all();
-    expect(links.map((link) => link.element().getAttribute("href"))).toEqual(
-      ["saturday", "sunday", "panel", "monday", "lobby"].map((day) => `${SIGN_UP}?day=${day}`),
-    );
+    // The days are to read: the buttons are the way to the form.
+    expect(page.getByRole("list", { name: "The five days" }).getByRole("link").all()).toHaveLength(0);
     const days = page.getByRole("list", { name: "The five days" }).getByRole("listitem").all();
     expect(days.map((day) => day.element().textContent)).toEqual([
       "Saturday 27 FebruaryTraining and canvassing",
@@ -60,7 +57,7 @@ describe("PauseCon's page", () => {
     const photos = [...document.querySelectorAll("img")];
     expect(photos).toHaveLength(6);
     expect(photos.every((photo) => photo.alt === "")).toBe(true);
-    expect(photos[5].getAttribute("src")).toContain("london-2026-parliament-room");
+    expect(photos[5].getAttribute("src")).toContain("london-2026-parliament-wide");
   });
 
   it("has a strip of three photos of the last protest, each said in words", async () => {

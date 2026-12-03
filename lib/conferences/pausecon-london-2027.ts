@@ -23,12 +23,6 @@ export const PAUSECON_SIGN_UP_PATH = "/pausecon-london-2027/sign-up";
 export const PAUSECON_DAYS = ["saturday", "sunday", "panel", "monday", "lobby"] as const;
 export type PauseConDay = (typeof PAUSECON_DAYS)[number];
 
-/** The days a link to the form asks it to open with ticked, from its `day` parameter: any that aren't days are left out. */
-export function pauseConDaysTicked(day: string | string[] | undefined): PauseConDay[] {
-  const asked = [day ?? []].flat();
-  return PAUSECON_DAYS.filter((one) => asked.includes(one));
-}
-
 /**
  * Each day's event, from the conference's events, soonest first: the
  * first is Saturday's, and so on. Undefined unless there's one for each

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
-import { checkPauseConSignup, PAUSECON_DAYS, pauseConDaysTicked, pauseConEvents } from "./pausecon-london-2027";
+import { checkPauseConSignup, PAUSECON_DAYS, pauseConEvents } from "./pausecon-london-2027";
 import type { SignupEvent } from "./signups";
 
 const event = (id: string): SignupEvent => ({
@@ -42,15 +42,6 @@ describe("pauseConEvents", () => {
     expect(EVENTS.lobby.id).toBe("evt-5");
     expect(pauseConEvents(FIVE.slice(1))).toBeUndefined();
     expect(pauseConEvents([])).toBeUndefined();
-  });
-});
-
-describe("pauseConDaysTicked", () => {
-  it("gives the days a link names, in the form's order, and none for anything else", () => {
-    expect(pauseConDaysTicked("panel")).toEqual(["panel"]);
-    expect(pauseConDaysTicked(["lobby", "saturday", "nonsense"])).toEqual(["saturday", "lobby"]);
-    expect(pauseConDaysTicked("nonsense")).toEqual([]);
-    expect(pauseConDaysTicked(undefined)).toEqual([]);
   });
 });
 

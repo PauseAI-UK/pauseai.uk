@@ -1,5 +1,3 @@
-import Link from "next/link";
-import { PAUSECON_SIGN_UP_PATH } from "@/lib/conferences/pausecon-london-2027";
 import { m } from "../../_components/classes";
 import { HeroFact } from "../../_components/HeroFacts";
 import HeroPhoto from "../../_components/HeroPhoto";
@@ -12,8 +10,7 @@ import styles from "./pausecon.module.css";
  * towards the words, with the conference's name, what it is, when and
  * where, and the button to sign up, with a line under it saying what that
  * starts. Under it, overlapping the photo's foot, the five days as a
- * strip, which is a list on a phone. Each day leads to the form with that
- * day ticked, and the strip ends with the button.
+ * strip, which is a list on a phone, and which ends with the button.
  */
 export default function PauseConHero() {
   return (
@@ -61,11 +58,9 @@ export default function PauseConHero() {
         <div className={styles.stripCard}>
           <ol className={styles.stripDays} aria-label="The five days">
             {PAUSECON_PROGRAMME.map(({ day, when, what }) => (
-              <li key={day}>
-                <Link className={styles.stripDay} href={`${PAUSECON_SIGN_UP_PATH}?day=${day}`}>
-                  <span className={styles.when}>{when}</span>
-                  <span className={styles.what}>{what}</span>
-                </Link>
+              <li key={day} className={styles.stripDay}>
+                <span className={styles.when}>{when}</span>
+                <span className={styles.what}>{what}</span>
               </li>
             ))}
           </ol>

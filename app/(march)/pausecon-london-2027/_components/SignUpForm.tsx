@@ -63,20 +63,17 @@ function said(refusal: Refusal): string {
  * before. Past the spam check when `turnstileSiteKey` is set.
  */
 export default function SignUpForm({
-  ticked = [],
   turnstileSiteKey,
   signUp,
   onSignedUp,
   onAlready,
 }: {
-  /** The days ticked as the form opens: the one whose link on the conference's page they followed. */
-  ticked?: PauseConDay[];
   turnstileSiteKey?: string;
   signUp: (input: unknown) => Promise<PauseConSignupResult>;
   onSignedUp: (result: PauseConSignedUp) => void;
   onAlready: () => void;
 }) {
-  const [days, setDays] = useState<PauseConDay[]>(ticked);
+  const [days, setDays] = useState<PauseConDay[]>([]);
   const [bed, setBed] = useState<Choice>("");
   const [uk, setUk] = useState<Choice>("");
   const [adult, setAdult] = useState<Choice>("");
@@ -103,12 +100,12 @@ export default function SignUpForm({
   });
 
   // The form as the tab kept it, from before a reload or a look at another page: read after the page loads, as
-  // the server can't see sessionStorage. A day a link asked for stays ticked with those kept.
+  // the server can't see sessionStorage.
   useEffect(() => {
     const kept = readSignUpDraft();
     if (kept) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- once, on load, from sessionStorage, which the server never sees
-      setDays(PAUSECON_DAYS.filter((day) => kept.days.includes(day) || ticked.includes(day)));
+      setDays(PAUSECON_DAYS.filter((day) => kept.days.includes(day)));
       setBed(kept.bed);
       setUk(kept.uk);
       setAdult(kept.adult);
@@ -118,7 +115,6 @@ export default function SignUpForm({
       setTyped({ ...NOTHING_TYPED, ...kept.typed });
     }
     setRead(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the form opens
   }, []);
 
   // Kept as it's filled in.

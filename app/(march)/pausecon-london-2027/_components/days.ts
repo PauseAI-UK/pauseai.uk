@@ -1,7 +1,6 @@
 // PauseCon London 2027's five days, as its page names them in the strip
 // under the opening and down the programme: when each is, and what. `day`
-// is the form's name for it, for the strip's link to the form with that
-// day ticked.
+// is the form's name for it.
 import type { PauseConDay } from "@/lib/conferences/pausecon-london-2027";
 
 export const PAUSECON_PROGRAMME: readonly { day: PauseConDay; when: string; what: string }[] = [
