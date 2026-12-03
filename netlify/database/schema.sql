@@ -890,7 +890,7 @@ CREATE VIEW public.supporter_place AS
     given,
     at
    FROM candidates
-  ORDER BY supporter_id, rank, at DESC;
+  ORDER BY supporter_id, rank, at DESC, given, place, country, latitude, longitude;
 
 --
 -- Name: supporters; Type: TABLE; Schema: public; Owner: -

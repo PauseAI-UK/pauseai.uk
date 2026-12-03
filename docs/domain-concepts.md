@@ -1594,6 +1594,11 @@ they have:
 4. the town of the newest local WhatsApp group they were uploaded from, as
    people join a group near them, not always where they live.
 
+Two of a kind can share a time, as the days of a conference someone
+registered for at once do. The view then takes the first by what they
+gave (the postcode, the city, the event's name), so every read gives the
+same place.
+
 Each postcode and town is looked up at postcodes.io once, at the end of each
 Luma import (`lib/supporters/places.server.ts`), and a big import catches up
 over a few runs. Postcodes are kept in `postcode_places`, each with its
