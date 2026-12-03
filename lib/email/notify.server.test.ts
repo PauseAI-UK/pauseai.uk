@@ -334,6 +334,22 @@ describeWithDatabase("notifications", () => {
       [`Mailing ${watched}`, true, 1],
       [`Mailing ${other}`, false, 2],
     ]);
+    // Each says what it's about, and whether Sam watches it, for Watch or Stop watching beside those it's for.
+    expect((await stripsOf([kind], SAM)).map((strip) => strip.watch)).toEqual([
+      { about: { mailing: watched }, watching: true },
+      { about: { mailing: other }, watching: false },
+    ]);
+    // So does one about a campaign; one about neither, as a template's broadcasts, says nothing.
+    const campaigns = defineKind({
+      kind: "campaign-replies",
+      look: async ({ campaignSlug }) => campaignSlug,
+      words: (slug) => ({ title: `Campaign ${slug}`, detail: "", action: "", href: "" }),
+      sweep: async () => undefined,
+    });
+    await notify(campaigns, { campaign: "regulate-letter-pm" }, { replies: 1 }, undefined);
+    expect((await stripsOf([campaigns], SAM)).map((strip) => strip.watch)).toEqual([
+      { about: { campaign: "regulate-letter-pm" }, watching: false },
+    ]);
   });
 
   it("is for the watchers of the broadcasts on a template it's about", async () => {

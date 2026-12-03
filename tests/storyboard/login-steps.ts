@@ -5,7 +5,6 @@ import type { Page } from "@playwright/test";
 import { DEV_LOGIN_PATH, NEXT_PARAM } from "@/lib/accounts/session";
 import type { NotificationCategory } from "@/lib/email/notification-kinds";
 import { runSql } from "@/scripts/fresh-database.mjs";
-import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
 import { BASE, test } from "./fixtures";
 import { openBubble } from "./settle";
 
@@ -82,7 +81,7 @@ export async function logIn(page: Page, database: string, permissions: string[] 
   return logInAsStaff(page, BASE, staffEmail(), to);
 }
 
-/** Opens the ⋯ menu at the top right of a broadcast's, mailing's or campaign's page: Copy, Edit, Watch (Watching). */
-export async function openMore(page: Page) {
-  await openBubble(page.getByRole("button", { name: emailCopy.watching.more }));
+/** Opens the bubble of who's watching at the top right of a broadcast's, mailing's or campaign's page, Watch or Stop watching at its foot (Watching). */
+export async function openWatching(page: Page) {
+  await openBubble(page.getByRole("button", { name: /watching this/ }));
 }

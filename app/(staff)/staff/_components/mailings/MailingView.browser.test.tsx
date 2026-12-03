@@ -8,7 +8,6 @@ import MailingView from "./MailingView";
 import { exampleWrittenMailing } from "./MailingWriter.examples";
 import { exampleMailing, exampleMailings } from "./MailingsTable.examples";
 import { asksCopy } from "@/lib/asks/copy";
-import { emailCopy } from "../email/copy";
 import { politiciansCopy } from "@/lib/politicians/copy";
 import { exampleAsks } from "../asks/AsksList.examples";
 import { mailingsCopy } from "./copy";
@@ -52,8 +51,7 @@ describe("MailingView", () => {
         return { ok: true };
       },
     });
-    // In the ⋯ menu.
-    await page.getByRole("button", { name: emailCopy.watching.more }).click();
+    // Quiet words at the top right.
     await page.getByRole("button", { name: copy.copyMailing }).click();
     await expect.poll(() => copied.map((form) => form.get("id"))).toEqual([String(written.id)]);
   });

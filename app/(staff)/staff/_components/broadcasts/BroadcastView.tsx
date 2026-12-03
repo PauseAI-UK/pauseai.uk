@@ -329,7 +329,7 @@ export default function BroadcastView({
   resume: BroadcastAction;
   /** Copy broadcast, in the ⋯ menu at its top right. */
   copyIt?: BroadcastAction;
-  /** Who's watching, at its top right, and Watch in its ⋯ menu (Watching). */
+  /** Who's watching, at its top right, then Copy, one line of words (Watching). */
   watch?: Watch;
 }) {
   const { summary, tab } = data;

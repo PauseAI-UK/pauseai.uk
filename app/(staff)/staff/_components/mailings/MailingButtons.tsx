@@ -6,6 +6,7 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { FormResult } from "@/lib/form-result";
 import { DeleteTwice } from "../ui/DeleteTwice";
 import MenuSubmit from "../ui/MenuSubmit";
+import { cornerActionClass } from "../email/Watching";
 import { Refusal, ResultForm } from "../ui/ResultForm";
 import { mailingsCopy } from "./copy";
 
@@ -47,14 +48,14 @@ export function DeleteDraft<Reason extends string = never>({ id, ...sends }: { i
   );
 }
 
-/** Copy mailing or Copy broadcast, `label`, for mailing `id`: an item of the ⋯ menu at its page's top right (Watching). */
+/** Copy mailing or Copy broadcast, `label`, for mailing `id`: small grey words in the line at its page's top right (Watching). */
 export function CopyMailing<Reason extends string = never>({
   label,
   ...sends
 }: { id: number; label: string } & Sends<Reason>) {
   return (
     <IdForm {...sends}>
-      <MenuSubmit>{label}</MenuSubmit>
+      <MenuSubmit className={cornerActionClass}>{label}</MenuSubmit>
     </IdForm>
   );
 }

@@ -13,7 +13,7 @@ import {
 import { emailCopy } from "./copy";
 import { escapeHtml, plainAsHtml } from "./plain-email-html";
 import { emailNotification, staffLink } from "./notifications.server";
-import type { WatchReason } from "./watchers";
+import type { WatchReason, Watched } from "./watchers";
 
 // Notifications: something that needs staff, kept as a row until it's no
 // longer true, shown on its page and counted in the sidebar, and emailed
@@ -468,15 +468,32 @@ export type NotificationStrip = Omit<NotificationWords, "extra"> & {
   people: ForWhom[];
   /** News, which has Dismiss. */
   news: boolean;
+  /**
+   * For one of a kind a watcher gets, about a mailing, broadcast or campaign:
+   * what it's about, and whether the viewer watches it, for Watch or Stop
+   * watching beside those it's for.
+   */
+  watch?: { about: Watched; watching: boolean };
 };
+
+/** The mailing, broadcast or campaign notification `open` is about, if it's about one. */
+function watchedOf(open: Pick<OpenNotification, "mailingId" | "campaignSlug">): Watched | undefined {
+  if (open.mailingId !== null) return { mailing: open.mailingId };
+  if (open.campaignSlug !== null) return { campaign: open.campaignSlug };
+  return undefined;
+}
 
 /**
  * The strips of the notifications of `kinds` open now, `email`'s first,
  * then the oldest first, but those no longer true, which the sweep will end.
  */
 export async function stripsOf(kinds: OpenKind[], email: string): Promise<NotificationStrip[]> {
-  const rows = await query<OpenNotification & { kind: NotificationKindName; yours: boolean; people: ForWhom[] }>(
+  const rows = await query<
+    OpenNotification & { kind: NotificationKindName; yours: boolean; people: ForWhom[]; watching: boolean }
+  >(
     `SELECT ${SELECT_OPEN}, n.kind, EXISTS (SELECT 1 FROM (${WHOSE}) whose WHERE whose.email = $1) AS yours,
+       EXISTS (SELECT 1 FROM watchers w WHERE w.email = $1
+         AND (w.mailing_id = n.mailing_id OR w.campaign_slug = n.campaign_slug)) AS watching,
        (SELECT coalesce(json_agg(json_build_object('email', who.email, 'why', who.why, 'part', who.part)
          ORDER BY who.email = $1 DESC, who.since NULLS LAST, who.email), '[]')
         FROM (${WHO}) who) AS people
@@ -501,6 +518,7 @@ export async function stripsOf(kinds: OpenKind[], email: string): Promise<Notifi
           count: countOf(row.kind, row.facts) ?? 1,
           people: row.people,
           news: declared.sort === "news",
+          watch: declared.watched && watchedOf(row) && { about: watchedOf(row)!, watching: row.watching },
         },
       ];
     }),

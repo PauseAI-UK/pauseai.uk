@@ -24,7 +24,6 @@ import {
 import { staffMemberText } from "@/lib/staff-member";
 import { supportersCopy } from "../supporters/copy";
 import { mailingsCopy } from "../mailings/copy";
-import { emailCopy } from "../email/copy";
 import { lettersCopy } from "../letters/copy";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import type { SendingPause } from "@/lib/broadcasts/broadcasts";
@@ -65,7 +64,6 @@ describe("a broadcast's page", () => {
         }}
       />,
     );
-    await page.getByRole("button", { name: emailCopy.watching.more }).click();
     await button(copy.copyBroadcast).click();
     await expect.poll(() => copied.map((form) => form.get("id"))).toEqual([String(exampleBroadcastSent.written.id)]);
   });
@@ -96,7 +94,6 @@ describe("a broadcast's page", () => {
       </RefusalPlace>,
     );
     const alert = page.getByRole("alert");
-    await page.getByRole("button", { name: emailCopy.watching.more }).click();
     await button(copy.copyBroadcast).click();
     await expect.element(alert).toHaveTextContent(copy.refusals.copy.gone);
     await button(mailingsCopy.mailingPages.unschedule).click();

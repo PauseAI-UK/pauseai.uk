@@ -8,7 +8,7 @@ import { BILL_THANKS, openLookup, sentLetterId, SUBJECTS } from "./letter-steps"
 import { caretInEmpty } from "./editor-steps";
 import { addFilter } from "./list-steps";
 import { runQueue } from "./letters-inbox-steps";
-import { logIn, openMore, staffEmail } from "./login-steps";
+import { logIn, staffEmail } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { ADMIN, sentTo } from "./staff-inboxes";
 import { emailFrame } from "./email-frame";
@@ -311,8 +311,7 @@ test("Staff edit and delete a campaign", async ({ page, flowDatabase }) => {
   await page.getByLabel(form.title).fill("Ban superintelligence");
   await page.getByRole("button", { name: form.save }).click();
   await expect(page).toHaveURL(`${BASE}/staff/campaigns/ban-superintelligence`);
-  await openMore(page);
-  await frame(page, "The campaign's ⋯ menu, Edit in it", { window: true });
+  await frame(page, "The campaign, Edit at its top right");
   await page.getByRole("link", { name: asksCopy.asks.edit, exact: true }).click();
   await expect(page).toHaveURL(`${BASE}/staff/campaigns/ban-superintelligence/edit`);
   await expect(page.getByRole("button", { name: form.delete })).toBeVisible();
@@ -326,7 +325,6 @@ test("Staff edit and delete a campaign", async ({ page, flowDatabase }) => {
   await frame(page, "Renamed");
 
   story("Delete asks to be pressed a second time, then the campaign is gone from the list.");
-  await openMore(page);
   await page.getByRole("link", { name: asksCopy.asks.edit, exact: true }).click();
   await page.getByRole("button", { name: form.delete }).click();
   await expect(page.getByRole("button", { name: staffVocabulary.deleteIt })).toBeFocused();

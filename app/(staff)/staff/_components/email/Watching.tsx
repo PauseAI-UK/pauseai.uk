@@ -1,16 +1,18 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import { Children, Fragment, useId, type ReactNode } from "react";
 import Bubble from "@/components/ui/Bubble";
 import type { FormResult } from "@/lib/form-result";
-import MenuSubmit from "../ui/MenuSubmit";
-import MoreMenu from "../ui/MoreMenu";
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import { Refusal, ResultForm } from "../ui/ResultForm";
 import styles from "./Watching.module.css";
 import WatcherList, { type WatcherRow } from "./WatcherList";
 import { emailCopy } from "./copy";
 
 const copy = emailCopy.watching;
+
+/** What starts or stops someone watching a thing: sent `name` as `value`, the thing's ID or slug, and `watch`. */
+export type WatchAction = (form: FormData) => Promise<FormResult<"gone">>;
 
 /**
  * What the top right of a page needs to show who watches its thing: who
@@ -23,7 +25,7 @@ export type Watch = {
   you: string;
   name: "id" | "slug";
   value: string | number;
-  action: (form: FormData) => Promise<FormResult<"gone">>;
+  action: WatchAction;
 };
 
 /** An eye, as tall as the words beside it. */
@@ -46,29 +48,55 @@ function Eye() {
 }
 
 /**
- * The top right of a broadcast's, mailing's or campaign's page. With
- * `watch`: who's watching it, quietly, an eye and "Watching · 3" if you are
- * or how many are if not, which opens on hover, focus or a tap a bubble of
- * who they are and why; then ⋯, a menu of what else can be done with it,
- * `children`, each a menu's item, such as Copy or Edit, and last Watch or
- * Stop watching. That form sends `watch` as "on" or "off", and is refused,
- * at the page's top, for a thing deleted since. Without `watch`, the menu
- * of `children` alone.
+ * Watch, or Stop watching for one `watching`, at the foot of a bubble of who
+ * watches a thing, on the right under a rule: it sends `name` as `value`, the
+ * thing's ID or slug, and `watch` as "on" or "off", to `action`, refused, at
+ * the page's top, for a thing deleted since.
+ */
+export function WatchForm({
+  name,
+  value,
+  watching,
+  action,
+}: {
+  name: string;
+  value: string | number;
+  watching: boolean;
+  action: WatchAction;
+}) {
+  return (
+    <ResultForm action={action} says={copy.refusals} atTop={["gone"]} className={styles.form}>
+      <input type="hidden" name={name} value={value} />
+      <input type="hidden" name="watch" value={watching ? "off" : "on"} />
+      <SubmitButton variant="ghost" size="small" fit>
+        {watching ? copy.stop : copy.start}
+      </SubmitButton>
+      <Refusal />
+    </ResultForm>
+  );
+}
+
+/** The look of what else the top right offers beside who's watching, such as Copy or Edit: small grey words, as it is. */
+export const cornerActionClass = styles.action;
+
+/**
+ * The top right of a broadcast's, mailing's or campaign's page, one quiet
+ * line of small grey words: with `watch`, who's watching it, an eye and
+ * "Watching · 3", how many are, which opens on hover,
+ * focus or a tap a bubble of who they are and why, with Watch or Stop
+ * watching at its foot (WatchForm); then what else can be done with it,
+ * `children`, such as Copy or Edit, each in cornerActionClass's look, " · "
+ * between them.
  */
 export default function Watching({ watch, children }: { watch?: Watch; children?: ReactNode }) {
   const id = useId();
-  if (!watch) {
-    return (
-      <MoreMenu id={`more-${id}`} name={copy.more}>
-        {children}
-      </MoreMenu>
-    );
-  }
-  const { watchers, you, name, value, action } = watch;
-  const watching = watchers.some((watcher) => watcher.email === you);
-  return (
-    <span className={styles.corner}>
+  const parts = Children.toArray(children);
+  if (watch) {
+    const { watchers, you, name, value, action } = watch;
+    const watching = watchers.some((watcher) => watcher.email === you);
+    parts.unshift(
       <Bubble
+        key="watching"
         id={`watching-${id}`}
         trigger={styles.fact}
         name={copy.name(watching, watchers.length)}
@@ -76,24 +104,30 @@ export default function Watching({ watch, children }: { watch?: Watch; children?
         label={
           <span className={styles.label}>
             <Eye />
-            {watching ? copy.youWatch(watchers.length) : copy.othersWatch(watchers.length)}
+            {copy.youWatch(watchers.length)}
           </span>
         }
         hover
       >
         <div className={styles.box}>
           <WatcherList watchers={watchers} heading={copy.heading} none={copy.nobody} />
+          <WatchForm name={name} value={value} watching={watching} action={action} />
         </div>
-      </Bubble>
-      <MoreMenu id={`more-${id}`} name={copy.more}>
-        {children}
-        <ResultForm action={action} says={copy.refusals} atTop={["gone"]}>
-          <input type="hidden" name={name} value={value} />
-          <input type="hidden" name="watch" value={watching ? "off" : "on"} />
-          <MenuSubmit>{watching ? copy.stop : copy.start}</MenuSubmit>
-          <Refusal />
-        </ResultForm>
-      </MoreMenu>
+      </Bubble>,
+    );
+  }
+  return (
+    <span className={styles.corner}>
+      {parts.map((part, i) => (
+        <Fragment key={i}>
+          {i > 0 && (
+            <span className={styles.dot} aria-hidden="true">
+              ·
+            </span>
+          )}
+          {part}
+        </Fragment>
+      ))}
     </span>
   );
 }

@@ -1,12 +1,16 @@
-/* Who's watching, then ⋯, side by side. */
+/* Who's watching, then what else can be done, one line of small grey words with " · " between them, wrapping as it must. */
 .corner {
   display: inline-flex;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
   align-items: center;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
 }
 
-/* Who's watching, quietly: small grey words, no border, which open the bubble of who they are. */
-.fact {
+/* Who's watching, and what else the line offers, such as Copy or Edit: small grey words, no border. */
+.fact,
+.action {
   padding: 0;
   border: 0;
   background: none;
@@ -17,7 +21,9 @@
 }
 
 .fact:hover,
-.fact:focus-visible {
+.fact:focus-visible,
+.action:hover,
+.action:focus-visible {
   color: var(--text);
 }
 
@@ -27,6 +33,15 @@
   gap: var(--space-1);
   align-items: center;
   font-variant-numeric: tabular-nums;
+}
+
+.action {
+  text-decoration: none;
+}
+
+/* Between one and the next. */
+.dot {
+  color: var(--text-secondary);
 }
 
 /* The bubble it opens. */
@@ -63,4 +78,12 @@
 
 .why {
   color: var(--text-secondary);
+}
+
+/* Watch or Stop watching, at the foot of a bubble of who's watching, on the right, under a rule. */
+.form {
+  display: grid;
+  justify-items: end;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
 }

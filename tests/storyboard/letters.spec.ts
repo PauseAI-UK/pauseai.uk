@@ -2,7 +2,7 @@ import { campaigns, copy } from "@/lib/content/email-your-mp";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { lookUpTestMp, openLookup, sentLetterId } from "./letter-steps";
 import { bounceLetter, postReply, sentEmail } from "./letters-inbox-steps";
-import { addStaffAccount, logIn, openMore, putOnAll, staffEmail } from "./login-steps";
+import { addStaffAccount, logIn, openWatching, putOnAll, staffEmail } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { bouncy, BOUNCY_ADDRESS, postBounce } from "./postmark-steps";
 import { ADMIN, sentTo } from "./staff-inboxes";
@@ -228,7 +228,7 @@ test("A letter bounces", async ({ page, request, flowDatabase }) => {
   const sender = madeUpAddress("Jane Smith", 13);
   const letterId = await sentLetterId(page, flowDatabase, sender, bouncy);
   expect(sentEmail(flowDatabase, letterId, "letter").To).toBe(`"Bouncy McTestface MP" <${BOUNCY_ADDRESS}>`);
-  await openMore(page);
+  await openWatching(page);
   await page.getByRole("button", { name: watching.start, exact: true }).click();
   await expect(page.getByRole("button", { name: watching.name(true, 1) })).toBeVisible();
   await frame(page, "Watching the campaign");

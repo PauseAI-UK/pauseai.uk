@@ -1,5 +1,4 @@
-import { menuItemClass } from "../ui/Menu";
-import Watching, { type Watch } from "../email/Watching";
+import Watching, { cornerActionClass, type Watch } from "../email/Watching";
 import { ButtonLink } from "@/components/ui/Button";
 import { Muted } from "@/components/ui/Text";
 import { askHref } from "@/lib/asks/asks";
@@ -114,7 +113,7 @@ export type CampaignPageProps = {
   discard?: (form: FormData) => Promise<FormResult<never>>;
   letters: { letters: LetterSummary[]; total: number; pages: number; pageSize: number };
   search: LettersSearch;
-  /** Who's watching, at its top right, and Watch in its ⋯ menu, after Edit (Watching). */
+  /** Who's watching, at its top right, then Edit, one line of words (Watching). */
   watch?: Watch;
 };
 
@@ -148,14 +147,13 @@ export default function CampaignView({
   const path = `/staff/campaigns/${campaign.slug}`;
   const { page, ...filters } = search;
   void page;
-  // Each count shows those it counts, keeping the list's other filters; pressed again, it shows them all.
+  // Each count shows those it counts, keeping the list's other filters; pressed again, it shows them all, as Show all the letters does.
   const counts = campaignCounts(campaign).map((count) => {
     const current = count.key === search.tab;
     return {
       ...count,
       href: filtersPath(path, { ...filters, tab: current ? "" : count.key }),
       current,
-      title: current ? copy.showAll : undefined,
     };
   });
   return (
@@ -167,7 +165,7 @@ export default function CampaignView({
           (watch || campaign.createdBy) && (
             <Watching watch={watch}>
               {campaign.createdBy && (
-                <StaffLink className={menuItemClass} href={`${path}/edit`}>
+                <StaffLink className={cornerActionClass} href={`${path}/edit`}>
                   {asksCopy.asks.edit}
                 </StaffLink>
               )}

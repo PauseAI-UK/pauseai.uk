@@ -312,7 +312,7 @@ export default function MailingView({
   reschedule: RescheduleAction;
   /** Copy mailing, in the ⋯ menu at its top right: one written here only. */
   copyIt?: MailingAction;
-  /** Who's watching, at its top right, and Watch in its ⋯ menu (Watching). */
+  /** Who's watching, at its top right, then Copy, one line of words (Watching). */
   watch?: Watch;
 }) {
   const path = `/staff/mailings/${mailing.id}`;

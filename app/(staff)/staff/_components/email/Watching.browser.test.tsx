@@ -19,11 +19,12 @@ const watchOf = (you: string, action: Action = async () => ({ ok: true })): Watc
   action,
 });
 
-/** Opens the ⋯ menu. */
-const more = () => page.getByRole("button", { name: copy.more }).click();
+/** Opens the bubble of who's watching, by its words, as `you` sees it with two watching. */
+const bubble = (watching: boolean, count = 2) =>
+  userEvent.hover(page.getByRole("button", { name: copy.name(watching, count) }));
 
 describe("Watching", () => {
-  it("says quietly that you're watching, and how many are, opening on hover a list of them by address with why", async () => {
+  it("says quietly how many are watching, opening on hover a list of them by address with why, and Stop watching", async () => {
     await render(<Watching watch={watchOf("sam@pauseai.uk")} />);
     const fact = page.getByRole("button", { name: copy.name(true, 2) });
     await expect.element(fact).toHaveTextContent(copy.youWatch(2));
@@ -32,27 +33,23 @@ describe("Watching", () => {
     await expect.element(rows.nth(0)).toHaveTextContent(`jo@pauseai.uk${copy.why.created}`);
     await expect.element(rows.nth(1)).toHaveTextContent(`sam@pauseai.uk${copy.why.scheduled}`);
     await expect.element(page.getByRole("heading", { name: copy.heading })).toBeVisible();
-    // No form in it: Watch and Stop watching are in the menu.
-    expect(page.getByRole("button", { name: copy.stop }).query()).toBeNull();
+    await expect.element(page.getByRole("button", { name: copy.stop })).toBeVisible();
   });
 
-  it("says how many are watching, to one who isn't", async () => {
+  it("says how many are watching in the same words to one who isn't", async () => {
     await render(<Watching watch={watchOf("lee@pauseai.uk")} />);
-    await expect
-      .element(page.getByRole("button", { name: copy.name(false, 2) }))
-      .toHaveTextContent(copy.othersWatch(2));
+    await expect.element(page.getByRole("button", { name: copy.name(false, 2) })).toHaveTextContent(copy.youWatch(2));
   });
 
-  it("sends Stop watching from the menu for one watching, and Watch for one who isn't, after the page's own items", async () => {
+  it("sends Stop watching from its bubble for one watching, and Watch for one who isn't, its other words after it", async () => {
     const action = vi.fn<Action>(async () => ({ ok: true }));
     const { unmount } = await render(
       <Watching watch={watchOf("sam@pauseai.uk", action)}>
         <a href="/edit">Edit</a>
       </Watching>,
     );
-    await more();
-    const items = page.getByRole("link", { name: "Edit" });
-    await expect.element(items).toBeVisible();
+    await expect.element(page.getByRole("link", { name: "Edit" })).toBeVisible();
+    await bubble(true);
     await page.getByRole("button", { name: copy.stop }).click();
     await vi.waitFor(() => expect(action).toHaveBeenCalledOnce());
     expect(Object.fromEntries(action.mock.calls[0][0])).toEqual({ id: "212", watch: "off" });
@@ -60,9 +57,8 @@ describe("Watching", () => {
     await render(
       <Watching watch={{ watchers: [], you: "lee@pauseai.uk", name: "slug", value: "back-the-bill", action }} />,
     );
-    await userEvent.hover(page.getByRole("button", { name: copy.name(false, 0) }));
+    await bubble(false, 0);
     await expect.element(page.getByText(copy.nobody)).toBeVisible();
-    await more();
     await page.getByRole("button", { name: copy.start }).click();
     await vi.waitFor(() => expect(action).toHaveBeenCalledTimes(2));
     expect(Object.fromEntries(action.mock.calls[1][0])).toEqual({ slug: "back-the-bill", watch: "on" });
@@ -74,25 +70,25 @@ describe("Watching", () => {
         <Watching watch={watchOf("lee@pauseai.uk", async () => refused("gone"))} />
       </RefusalPlace>,
     );
-    await more();
+    await bubble(false);
     await page.getByRole("button", { name: copy.start }).click();
     await expect.element(page.getByText(copy.refusals.gone)).toBeVisible();
   });
 
-  it("is the menu alone without watching", async () => {
-    await render(
+  it("is its other words alone without watching, a dot between each", async () => {
+    const { container } = await render(
       <Watching>
+        <a href="/copy">Copy</a>
         <a href="/edit">Edit</a>
       </Watching>,
     );
     expect(page.getByRole("button", { name: copy.name(false, 0) }).query()).toBeNull();
-    await more();
-    await expect.element(page.getByRole("link", { name: "Edit" })).toBeVisible();
+    expect(container.textContent).toBe("Copy·Edit");
   });
 
   it("logs a press in its example", async () => {
     await render(<WatchingExample />);
-    await page.getByRole("button", { name: copy.more }).nth(1).click();
+    await userEvent.hover(page.getByRole("button", { name: copy.name(false, 2) }));
     await page.getByRole("button", { name: copy.start }).click();
     await expect
       .element(page.getByRole("list", { name: "Event log" }).getByRole("listitem"))
