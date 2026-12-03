@@ -124,7 +124,7 @@ export const pauseConSignupCopy = {
     adult: "Are you 18 or over?",
     // Under it, to someone who says they aren't.
     under18:
-      "⁂ The panel and the accommodation are for people aged 18 or over. You can still come to the other days. To sign up for those, switch off the panel and choose No for accommodation.",
+      "The panel and the accommodation are for people aged 18 or over. You can still come to the other days. To sign up for those, go back to Events above, turn off the Headline panel, and choose No for accommodation.",
     involved: "How have you been involved with PauseAI before, if at all?",
     concerned: "Why are you concerned about the development of AI?",
     why: "Why do you want to come to PauseCon?",
