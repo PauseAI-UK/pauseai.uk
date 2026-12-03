@@ -92,6 +92,9 @@ export const pauseConSignupCopy = {
     address: "First line of your address",
   },
 
+  // The last part, above the button: access needs, what to know, and the code of conduct (their words are `about`'s).
+  taking: { title: "Taking part" },
+
   // Asked only of those who tick the panel or ask for accommodation.
   more: {
     title: "Getting to know you",

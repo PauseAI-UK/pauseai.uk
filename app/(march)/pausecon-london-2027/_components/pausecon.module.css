@@ -247,9 +247,12 @@
 .under {
   margin-bottom: 12px;
 }
-/* The second part's heading, a step further from what's above it. */
-.part {
-  margin-top: 12px;
+/* The form: its parts, each a card of its own, one under another, then the button. */
+.form,
+.send {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 /* What to know before agreeing to the code of conduct. */
 .notes {
@@ -261,7 +264,7 @@
   color: var(--text-secondary);
   font-size: 15px;
 }
-/* Questions asked only of some, in a tinted box of their own: the lobby's, and those for the panel or a bed. */
+/* After sending: what was asked for that staff decide, in a tinted box of its own. */
 .more {
   display: flex;
   flex-direction: column;

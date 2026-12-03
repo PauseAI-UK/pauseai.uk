@@ -39,9 +39,11 @@ function said(refusal: Refusal): string {
 }
 
 /**
- * PauseCon London 2027's sign-up form: the days, a bed, who they are, for
- * someone who ticks the lobby their postcode and address, and for someone
- * who ticks the panel or asks for a bed, the questions about them. `signUp` sends it to the server, which checks it and says what's
+ * PauseCon London 2027's sign-up form, a card for each part: the days and
+ * a bed; who they are; for someone who ticks the lobby, their postcode and
+ * address; for someone who ticks the panel or asks for a bed, the
+ * questions about them; and taking part, with the code of conduct to agree
+ * to, above the button. `signUp` sends it to the server, which checks it and says what's
  * wrong under each answer. Once it's taken, `onSignedUp` gets each day and
  * what became of it; `onAlready` is called for an email that has signed up
  * before. Past the spam check when `turnstileSiteKey` is set.
@@ -123,67 +125,64 @@ export default function SignUpForm({
   );
 
   return (
-    <form className={m("signup")} method="post" noValidate onSubmit={submit}>
-      <h2 className={m("subheading")}>{copy.events.title}</h2>
+    <form className={styles.form} method="post" noValidate onSubmit={submit}>
+      <Part title={copy.events.title}>
+        <FieldGroup>
+          <FieldSet label={copy.events.days}>
+            <div className={styles.ticks}>
+              {PAUSECON_DAYS.map((day) => (
+                <Checkbox
+                  key={day}
+                  boxed
+                  checked={days.includes(day)}
+                  onChange={(ticked) => setDays(PAUSECON_DAYS.filter((d) => (d === day ? ticked : days.includes(d))))}
+                >
+                  <DayWords day={day} />
+                </Checkbox>
+              ))}
+            </div>
+          </FieldSet>
+          {wrong.days && <FieldError>{copy.errors.days}</FieldError>}
+        </FieldGroup>
 
-      <FieldGroup>
-        <FieldSet label={copy.events.days}>
-          <div className={styles.ticks}>
-            {PAUSECON_DAYS.map((day) => (
-              <Checkbox
-                key={day}
-                boxed
-                checked={days.includes(day)}
-                onChange={(ticked) => setDays(PAUSECON_DAYS.filter((d) => (d === day ? ticked : days.includes(d))))}
-              >
-                <DayWords day={day} />
-              </Checkbox>
-            ))}
-          </div>
-        </FieldSet>
-        {wrong.days && <FieldError>{copy.errors.days}</FieldError>}
-      </FieldGroup>
+        <YesNo label={copy.events.bed} hint={copy.events.bedHint} value={bed} onChange={setBed}>
+          {wrong.bed && <FieldError>{copy.errors.bed}</FieldError>}
+        </YesNo>
+      </Part>
 
-      <YesNo label={copy.events.bed} hint={copy.events.bedHint} value={bed} onChange={setBed}>
-        {wrong.bed && <FieldError>{copy.errors.bed}</FieldError>}
-      </YesNo>
+      <Part title={copy.about.title}>
+        <FieldGroup>
+          <Field label={copy.about.name}>
+            <TextInput name="name" type="text" autoComplete="name" required aria-invalid={Boolean(wrong.name)} />
+          </Field>
+          {wrong.name && <FieldError>{copy.errors.name[wrong.name]}</FieldError>}
+        </FieldGroup>
 
-      <h2 className={`${m("subheading")} ${styles.part}`}>{copy.about.title}</h2>
+        <FieldGroup>
+          <Field label={copy.about.email}>
+            <TextInput name="email" type="email" autoComplete="email" required aria-invalid={Boolean(wrong.email)} />
+          </Field>
+          <Hint>{copy.about.emailHint}</Hint>
+          {wrong.email && <FieldError>{copy.errors.email[wrong.email]}</FieldError>}
+        </FieldGroup>
 
-      <FieldGroup>
-        <Field label={copy.about.name}>
-          <TextInput name="name" type="text" autoComplete="name" required aria-invalid={Boolean(wrong.name)} />
-        </Field>
-        {wrong.name && <FieldError>{copy.errors.name[wrong.name]}</FieldError>}
-      </FieldGroup>
+        <FieldGroup>
+          <Field label={copy.about.phone}>
+            <TextInput name="phone" type="tel" autoComplete="tel" required aria-invalid={Boolean(wrong.phone)} />
+          </Field>
+          <Hint>{copy.about.phoneHint}</Hint>
+          {wrong.phone && <FieldError>{copy.errors.phone[wrong.phone]}</FieldError>}
+        </FieldGroup>
 
-      <FieldGroup>
-        <Field label={copy.about.email}>
-          <TextInput name="email" type="email" autoComplete="email" required aria-invalid={Boolean(wrong.email)} />
-        </Field>
-        <Hint>{copy.about.emailHint}</Hint>
-        {wrong.email && <FieldError>{copy.errors.email[wrong.email]}</FieldError>}
-      </FieldGroup>
-
-      <FieldGroup>
-        <Field label={copy.about.phone}>
-          <TextInput name="phone" type="tel" autoComplete="tel" required aria-invalid={Boolean(wrong.phone)} />
-        </Field>
-        <Hint>{copy.about.phoneHint}</Hint>
-        {wrong.phone && <FieldError>{copy.errors.phone[wrong.phone]}</FieldError>}
-      </FieldGroup>
-
-      <div className={styles.consent}>
-        <Checkbox checked={consent} onChange={setConsent}>
-          {copy.consent}
-        </Checkbox>
-      </div>
+        <div className={styles.consent}>
+          <Checkbox checked={consent} onChange={setConsent}>
+            {copy.consent}
+          </Checkbox>
+        </div>
+      </Part>
 
       {days.includes("lobby") && (
-        <div className={styles.more}>
-          <h2 className={m("subheading")}>{copy.lobby.title}</h2>
-          <p className={m("hint")}>{copy.lobby.intro}</p>
-
+        <Part title={copy.lobby.title} intro={copy.lobby.intro}>
           <FieldGroup>
             <Field label={copy.lobby.postcode}>
               <TextInput
@@ -210,45 +209,11 @@ export default function SignUpForm({
             </Field>
             {wrong.address && <FieldError>{copy.errors.address[wrong.address]}</FieldError>}
           </FieldGroup>
-        </div>
+        </Part>
       )}
 
-      <FieldGroup>
-        <Field
-          label={
-            <>
-              {copy.about.access} <span className={m("optional")}>{copy.about.optional}</span>
-            </>
-          }
-        >
-          <TextArea name="access" rows={3} aria-invalid={Boolean(wrong.access)} />
-        </Field>
-        <Hint>{copy.about.accessHint}</Hint>
-        {wrong.access && <FieldError>{copy.errors.access}</FieldError>}
-      </FieldGroup>
-
-      <ul className={styles.notes}>
-        {copy.about.notes.map((note) => (
-          <li key={note}>{note}</li>
-        ))}
-      </ul>
-
-      <FieldGroup>
-        <Checkbox checked={conduct} onChange={setConduct}>
-          {copy.about.conduct.before}
-          <a className={m("text-link")} href={copy.about.conductUrl} target="_blank" rel="noreferrer">
-            {copy.about.conduct.link}
-          </a>
-          {copy.about.conduct.after}
-        </Checkbox>
-        {wrong.conduct && <FieldError>{copy.errors.conduct}</FieldError>}
-      </FieldGroup>
-
       {asked && (
-        <div className={styles.more}>
-          <h2 className={m("subheading")}>{copy.more.title}</h2>
-          <p className={m("hint")}>{copy.more.intro}</p>
-
+        <Part title={copy.more.title} intro={copy.more.intro}>
           <YesNo label={copy.more.adult} value={adult} onChange={setAdult}>
             {under18 && <FieldError announce="alert">{copy.more.under18}</FieldError>}
             {wrong.adult === "missing" && adult === "" && <FieldError>{copy.errors.adult}</FieldError>}
@@ -267,28 +232,78 @@ export default function SignUpForm({
             </Checkbox>
             {wrong.march && <FieldError>{copy.errors.march}</FieldError>}
           </FieldGroup>
-        </div>
+        </Part>
       )}
 
-      {turnstileSiteKey && <Turnstile key={round} siteKey={turnstileSiteKey} onToken={setToken} />}
+      <Part title={copy.taking.title}>
+        <FieldGroup>
+          <Field
+            label={
+              <>
+                {copy.about.access} <span className={m("optional")}>{copy.about.optional}</span>
+              </>
+            }
+          >
+            <TextArea name="access" rows={3} aria-invalid={Boolean(wrong.access)} />
+          </Field>
+          <Hint>{copy.about.accessHint}</Hint>
+          {wrong.access && <FieldError>{copy.errors.access}</FieldError>}
+        </FieldGroup>
 
-      <div className={m("signup-error")} role="alert" hidden={!failed && !refusal}>
-        {failed && <p>{copy.errors.failed}</p>}
-        {refusal && <p>{said(refusal)}</p>}
+        <ul className={styles.notes}>
+          {copy.about.notes.map((note) => (
+            <li key={note}>{note}</li>
+          ))}
+        </ul>
+
+        <FieldGroup>
+          <Checkbox checked={conduct} onChange={setConduct}>
+            {copy.about.conduct.before}
+            <a className={m("text-link")} href={copy.about.conductUrl} target="_blank" rel="noreferrer">
+              {copy.about.conduct.link}
+            </a>
+            {copy.about.conduct.after}
+          </Checkbox>
+          {wrong.conduct && <FieldError>{copy.errors.conduct}</FieldError>}
+        </FieldGroup>
+      </Part>
+
+      <div className={styles.send}>
+        {turnstileSiteKey && <Turnstile key={round} siteKey={turnstileSiteKey} onToken={setToken} />}
+
+        <div className={m("signup-error")} role="alert" hidden={!failed && !refusal}>
+          {failed && <p>{copy.errors.failed}</p>}
+          {refusal && <p>{said(refusal)}</p>}
+        </div>
+
+        <button className={m("btn signup-submit")} type="submit" disabled={sending}>
+          {sending ? copy.submitting : copy.submit}
+        </button>
+
+        <p className={m("signup-privacy")}>
+          {copy.privacy}{" "}
+          <Link className={m("inline-link")} href="/privacy">
+            {copy.privacyLink}
+          </Link>
+          .
+        </p>
       </div>
-
-      <button className={m("btn signup-submit")} type="submit" disabled={sending}>
-        {sending ? copy.submitting : copy.submit}
-      </button>
-
-      <p className={m("signup-privacy")}>
-        {copy.privacy}{" "}
-        <Link className={m("inline-link")} href="/privacy">
-          {copy.privacyLink}
-        </Link>
-        .
-      </p>
     </form>
+  );
+}
+
+/**
+ * A part of the form, a white card of its own with its title: the parts
+ * sit one under another on the page, so each is set apart the same way,
+ * whichever of them a person's answers bring. `intro` says why it asks.
+ */
+function Part({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
+  return (
+    <section className={m("signup")} aria-label={title}>
+      <h2 className={m("subheading")}>{title}</h2>
+      {intro && <p className={m("hint")}>{intro}</p>}
+      {children}
+    </section>
   );
 }
 
