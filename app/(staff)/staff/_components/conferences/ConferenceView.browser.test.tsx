@@ -83,6 +83,8 @@ describe("ConferenceView", () => {
       "96",
       "31",
     ]);
+    // An event that needs no approval has a dash where nobody can wait.
+    expect(rows()[0].at(-1)).toBe("–");
     await expect
       .element(page.getByRole("link", { name: "PauseCon: special guest panel" }))
       .toHaveAttribute("href", "/staff/events/evt-panel");

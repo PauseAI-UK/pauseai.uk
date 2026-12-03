@@ -14,6 +14,7 @@ import { sortHref, type SortSpec } from "@/lib/staff-sort";
 import { staffDate, staffTime } from "@/lib/staff-time";
 import Watching, { cornerActionClass, type Watch } from "../email/Watching";
 import { EventName, Place } from "../events/EventsTable";
+import { Muted } from "@/components/ui/Text";
 import Band, { BandFact } from "../ui/Band";
 import Counts from "../ui/Counts";
 import details from "../ui/Details.module.css";
@@ -33,7 +34,8 @@ const words = eventsCopy.events.columns;
 /**
  * A conference's events' columns, as the events list has them: when each
  * starts, its name, leading to its page, where it is, how many are going,
- * and how many wait for a host's approval.
+ * and how many wait for a host's approval, a dash for an event that needs
+ * none.
  */
 function eventColumns(now: Date): ListColumn<ConferenceEvent>[] {
   return [
@@ -50,7 +52,8 @@ function eventColumns(now: Date): ListColumn<ConferenceEvent>[] {
       key: "pending",
       label: eventsCopy.event.statuses.pending_approval,
       short: true,
-      cell: (event) => event.pending,
+      // An event anyone may register for has nobody to wait: a dash, unless some wait from when it did need approval.
+      cell: (event) => (event.requireApproval || event.pending > 0 ? event.pending : <Muted>–</Muted>),
     },
   ];
 }
