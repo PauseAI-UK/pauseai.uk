@@ -11,8 +11,21 @@ import PauseConSpeakers, { PauseConQuestions } from "@/app/(march)/pausecon-lond
 import SignUpAlready from "@/app/(march)/pausecon-london-2027/_components/SignUpAlready";
 import SignUpButton from "@/app/(march)/pausecon-london-2027/_components/SignUpButton";
 import SignUpDone from "@/app/(march)/pausecon-london-2027/_components/SignUpDone";
+import type { PauseConSignupResult } from "@/lib/conferences/pausecon-london-2027";
 import type { Group } from "../_components/types";
-import { PauseConSignUpExample, SIGNED_UP_EXAMPLE, SignUpFormExample } from "./pausecon.client";
+import { PauseConSignUpExample, SignUpFormExample } from "./pausecon.client";
+
+/** A sign-up with a day of each kind, a bed asked for, as the route answers it. */
+const SIGNED_UP_EXAMPLE: Extract<PauseConSignupResult, { ok: true }> = {
+  ok: true,
+  days: [
+    { day: "saturday", status: "registered", url: "https://luma.com/example-saturday" },
+    { day: "panel", status: "pending", url: "https://luma.com/example-panel" },
+    { day: "lobby", status: "not-registered", url: "https://luma.com/example-lobby" },
+  ],
+  bed: true,
+  waiting: true,
+};
 
 const FOLDER = "app/(march)/pausecon-london-2027/_components";
 

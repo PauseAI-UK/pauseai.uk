@@ -1234,6 +1234,8 @@ and when. `form` says which form:
 
 - `email-your-mp`;
 - a march's sign-up, named for its month (`march-2026-11`, `march-2027-04`);
+- a conference's sign-up, named for the conference (`pausecon-london-2027`;
+  "Conferences", below);
 - `paper-signup` ("Paper sign-ups", below);
 - `whatsapp-community` ("WhatsApp groups", below);
 - `whatsapp-join` ("The waiting room", below);
@@ -1262,7 +1264,8 @@ name no form:
   answer;
 - `number_gives_event_texts`: whether a number given on it is a yes to
   texts about events, whatever the entry said to Updates. April 2027's
-  march asks for it "for text updates about events";
+  march asks for it "for text updates about events", and so does PauseCon
+  London 2027's form, which requires it;
 - `stop_always_wins`: whether an opt-out of Updates texts beats its yes,
   however old the opt-out. The WhatsApp community's uploads aren't dated
   when their members joined.
@@ -1743,6 +1746,53 @@ supporters, a conference's
 button makes an event message to everyone going to any of its events,
 once each, as an event's own button does for one event. Whoever makes a
 conference starts watching it ("Watching", below).
+
+**Signing up.** People sign up for a conference on a public form written
+for it, as each march has its own, since each conference asks different
+questions. PauseCon London 2027's is at `/pausecon-london-2027/sign-up`,
+which its page, `/pausecon-london-2027`, leads to
+(`app/(march)/pausecon-london-2027/`; its checks are
+`lib/conferences/pausecon-london-2027.ts`). The form names its conference
+by its slug, and its days by the order the conference's events start in,
+so it's open only once staff have made the conference with an event for
+each day. Every form hands what it checked to the same code, `signUp()`
+(`lib/conferences/signups.server.ts`), which:
+
+1. refuses someone whose email has signed up for the conference already.
+   The form's page then says so, and asks them to email us about a change;
+2. registers them on Luma for each event they ticked, with their postcode
+   and the first line of their address for an event that asks them. Luma
+   emails its confirmation for each, and holds a place at an event that
+   needs approval as waiting;
+3. keeps the sign-up, whatever Luma said: a form entry, with what Luma
+   said for each event (`form_entry_luma`), and a row of
+   `conference_signups`;
+4. emails them that their request has come, if they asked for a bed or
+   Luma holds a place of theirs for approval (`conference-notice`).
+
+The form's page then has a line for each day they ticked: registered,
+waiting for approval, or not registered, with a link to that day's page on
+Luma, where they can register themselves.
+
+A row of `conference_signups` is one person's sign-up to one conference.
+Who they are is its form entry. It adds only what nothing else holds:
+
+- `bed`: empty if they asked for none, else where the request stands
+  (`waiting`, `approved`, `declined`), with who decided and when;
+- `nights`, the nights they chose once the bed was approved, and
+  `hotel_confirmed_at`;
+- `answers`, every answer the site only shows, each with its question as
+  the person saw it, the form it was on and when it was sent. So a
+  question reworded needs no migration, and an old answer stays beside the
+  question that was asked;
+- `note`, which staff write.
+
+The days they're coming aren't in the row. A conference's page shows, for
+staff who see supporters, each sign-up with where the person stands for
+every event: as Luma has them (`luma_guests`), found through their
+supporter, or, until the import has copied a new registration, what the
+form asked of Luma and whether Luma took them. A supporter's page has a
+card of their sign-ups. Nothing on the site decides a bed or a place yet.
 
 ## Opt-outs
 

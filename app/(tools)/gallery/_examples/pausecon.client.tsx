@@ -9,18 +9,6 @@ import SignUpForm from "@/app/(march)/pausecon-london-2027/_components/SignUpFor
 import type { PauseConSignupResult } from "@/lib/conferences/pausecon-london-2027";
 import { Logged } from "../_components/wiring";
 
-/** A sign-up with a day of each kind, a bed asked for, as the route answers it. */
-export const SIGNED_UP_EXAMPLE: Extract<PauseConSignupResult, { ok: true }> = {
-  ok: true,
-  days: [
-    { day: "saturday", status: "registered", url: "https://luma.com/example-saturday" },
-    { day: "panel", status: "pending", url: "https://luma.com/example-panel" },
-    { day: "lobby", status: "not-registered", url: "https://luma.com/example-lobby" },
-  ],
-  bed: true,
-  waiting: true,
-};
-
 /** The form on its own, at the width it has on its page: sending it says there's something to fix. */
 export function SignUpFormExample() {
   return (

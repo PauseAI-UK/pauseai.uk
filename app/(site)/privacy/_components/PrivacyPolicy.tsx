@@ -69,6 +69,15 @@ export default function PrivacyPolicy() {
         legitimate interest in running the event, and your consent). When you join our WhatsApp community, we keep your
         profile name, number, the groups you&apos;re in, and our chat, with any postcode and email you give in it.
       </p>
+      <p>
+        ⁂ When you sign up for a conference, such as PauseCon, we keep what you give on its form: your name, email,
+        phone number, your postcode or country, the first line of your address if you&apos;re coming to a lobby of
+        Parliament, the days you&apos;re coming, whether you asked for accommodation, your answers to the questions we
+        ask before offering a limited place, and any access needs you tell us about. We register you on Luma for the
+        days you choose, and use your access needs only to meet them (legal basis: legitimate interest in running the
+        conference, your consent to hear about our campaigns if you ticked the box, and your explicit consent for any
+        access needs you tell us about).
+      </p>
 
       <h2>Events and Luma</h2>
       <p>
