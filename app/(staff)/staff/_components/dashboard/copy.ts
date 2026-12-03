@@ -47,7 +47,7 @@ export const dashboardCopy = {
       sourceGroups: {
         letters: "Letters to MPs",
         marches: "March sign-ups",
-        whatsapp: "⁂ WhatsApp",
+        whatsapp: "WhatsApp",
       },
       // A point's label: the window it counts, by the day it begins.
       seriesPoint: (days: number, from: string, n: number) =>
