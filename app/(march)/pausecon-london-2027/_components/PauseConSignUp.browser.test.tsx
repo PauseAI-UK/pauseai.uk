@@ -101,22 +101,11 @@ describe("PauseConSignUp", () => {
     expect(page.getByRole("link", { name: copy.done.onLuma }).query()).toBeNull();
   });
 
-  it("scrolls to what took the form's place smoothly, or at once with reduced motion", async () => {
+  it("jumps to what took the form's place, as a new page would open, without a glide", async () => {
     const scrolled = vi.spyOn(Element.prototype, "scrollIntoView");
-    const first = await page_({ ok: false, reason: "already" });
-    await send();
-    await expect.poll(() => scrolled.mock.calls).toEqual([[{ block: "start", behavior: "smooth" }]]);
-    await first.unmount();
-
-    const real = window.matchMedia.bind(window);
-    vi.spyOn(window, "matchMedia").mockImplementation((query) =>
-      query === "(prefers-reduced-motion: reduce)"
-        ? ({ ...real(query), matches: true } as MediaQueryList)
-        : real(query),
-    );
     await page_({ ok: false, reason: "already" });
     await send();
-    await expect.poll(() => scrolled.mock.calls.at(-1)).toEqual([{ block: "start", behavior: "instant" }]);
+    await expect.poll(() => scrolled.mock.calls).toEqual([[{ block: "start", behavior: "instant" }]]);
   });
 
   it("tells someone whose email has signed up already how to change it", async () => {

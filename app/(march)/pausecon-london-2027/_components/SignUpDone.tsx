@@ -23,6 +23,7 @@ const TONES = Object.fromEntries(STATUSES.map(({ status, tone }) => [status, ton
 
 /**
  * What the form's page shows once a sign-up is taken, in the form's place:
+ * a large tick over the thanks, as the first thing the eye lands on, then
  * the events they chose, set out as the form's timetable is, each with what
  * became of it in a tag at its end, and a link to Luma's page for one Luma
  * didn't take. Under them, a note for each thing that happened, said once
@@ -32,7 +33,10 @@ const TONES = Object.fromEntries(STATUSES.map(({ status, tone }) => [status, ton
 export default function SignUpDone({ result }: { result: PauseConSignedUp }) {
   return (
     <div className={m("signup")}>
-      <h2 className={m("subheading")}>{copy.done.title}</h2>
+      <div className={styles.doneHead}>
+        <span className={styles.doneTick} aria-hidden="true" />
+        <h2 className={styles.doneTitle}>{copy.done.title}</h2>
+      </div>
 
       <div className={styles.dates}>
         {byDate(result.days, ({ day }) => day).map(({ when, items }) => (

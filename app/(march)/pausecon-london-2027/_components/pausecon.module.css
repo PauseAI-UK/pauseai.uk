@@ -516,6 +516,46 @@
   color: var(--text-secondary);
 }
 
+/* After sending: a large tick in the march's orange over the thanks, in the
+   headings' face, so the eye lands there first. The tick is drawn: two
+   sides of a box, turned. */
+.doneHead {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: flex-start;
+}
+.doneTick {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--march-orange);
+}
+.doneTick::after {
+  position: absolute;
+  top: 12px;
+  left: 20px;
+  width: 14px;
+  height: 26px;
+  border: solid var(--text);
+  border-width: 0 5px 5px 0;
+  content: "";
+  transform: rotate(45deg);
+}
+.doneTitle {
+  color: var(--text);
+  font-family: var(--font-display), "Lato", system-ui, sans-serif;
+  font-size: 32px;
+  font-weight: 900;
+  line-height: 1.15;
+}
+@media (max-width: 767px) {
+  .doneTitle {
+    font-size: 26px;
+  }
+}
+
 /* After sending: the events they chose, set out as the form's timetable
    is, each a row with what became of it at its end. */
 .doneEvents {

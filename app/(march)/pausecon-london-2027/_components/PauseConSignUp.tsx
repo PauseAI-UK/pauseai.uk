@@ -31,12 +31,12 @@ export default function PauseConSignUp({
   const [after, setAfter] = useState<PauseConSignedUp | "already">();
   const card = useRef<HTMLDivElement>(null);
 
-  // The button pressed has gone with the form, so what took its place is scrolled to the top of the window,
-  // under the header, and focused, for a screen reader to read from there.
+  // The button pressed has gone with the form, so the window jumps to what took its place, at its top under the
+  // header, as a new page would open: a glide up the length of the form is a distraction, and stalls as the page
+  // shortens under it. It's focused, for a screen reader to read from there.
   useEffect(() => {
     if (!after) return;
-    const instant = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    card.current!.scrollIntoView({ block: "start", behavior: instant ? "instant" : "smooth" });
+    card.current!.scrollIntoView({ block: "start", behavior: "instant" });
     card.current!.focus({ preventScroll: true });
   }, [after]);
 
