@@ -96,7 +96,8 @@ export default function PauseConSpeakers() {
             Past speakers include
           </h2>
           <p className={m("prose")}>
-            A selection of voices from previous PauseAI events. The London 2027 lineup shall be announced soon.
+            A selection of voices from previous PauseCons and other events. The London 2027 lineup shall be announced
+            soon.
           </p>
         </div>
         <ul className={styles.people}>
