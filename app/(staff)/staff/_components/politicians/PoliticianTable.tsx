@@ -119,7 +119,7 @@ export function politicianColumns(asks: Ask[], search: Params = {}): ListColumn<
               <ul className={styles.asks}>
                 {answered(p).map((ask) => (
                   <li key={ask.slug}>
-                    <Tip words={ask.title}>
+                    <Tip words={ask.title} cut>
                       <span className={styles.ask}>
                         <AskTitle ask={ask} />
                       </span>

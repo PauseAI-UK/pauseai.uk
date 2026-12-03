@@ -143,14 +143,14 @@ export default function StaffNav({ email, permissions = [], current: shown, fres
       </ul>
     </section>
   ));
-  // Your address with an @, as a page under its own heading; in the sidebar on one line, cut short if it's long, the whole address on hover.
+  // Your address with an @, as a page under its own heading; in the sidebar on one line, cut short if it's long, the whole address on hover while it is.
   const profile = (
     <section className={styles.group}>
       <h2>{shellCopy.nav.sections.profile}</h2>
       <ul>
         <li>
-          {/* The whole of the address in its tip, as it's cut short if it's long. */}
-          <Tip words={staffMemberText(email)}>
+          {/* The whole of the address in its tip, while it's cut short. */}
+          <Tip words={staffMemberText(email)} cut={`.${styles.label}`}>
             <StaffLink
               href={ME_PATH}
               className={`${styles.page} ${styles.address}`}

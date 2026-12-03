@@ -244,8 +244,21 @@ const never = () => () => {};
  * They're no name: an icon's button still needs its aria-label. The element
  * is given a ref, so it must take one and have none of its own; the bubble
  * is at the foot of the page, so nothing is added beside the element.
+ * `cut` is for words cut short with "…" by their CSS, which the tip repeats
+ * whole: it shows only while they're cut, the element itself's (true) or
+ * those of the element in it that `cut` selects.
  */
-export function Tip({ words, plain = false, children }: { words: ReactNode; plain?: boolean; children: Child }) {
+export function Tip({
+  words,
+  plain = false,
+  cut,
+  children,
+}: {
+  words: ReactNode;
+  plain?: boolean;
+  cut?: true | string;
+  children: Child;
+}) {
   const child = useArrived(children);
   const id = `tip-${useId().replace(/[^\w-]/g, "")}`;
   const on = useRef<HTMLElement>(null);
@@ -261,9 +274,15 @@ export function Tip({ words, plain = false, children }: { words: ReactNode; plai
     // gone, though, as its element loses the focus by going too.
     const tip = () => box.current;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // Whether the words `cut` names are wider than their room, so "…" stands for some of them.
+    const isCut = () => {
+      const words = cut === true ? target : target.querySelector(cut!)!;
+      return words.scrollWidth > words.clientWidth;
+    };
     const show = () => {
       clearTimeout(timer);
       timer = undefined;
+      if (cut && !isCut()) return;
       if (!tip()!.matches(":popover-open")) tip()!.showPopover();
     };
     const hide = () => {
@@ -309,7 +328,7 @@ export function Tip({ words, plain = false, children }: { words: ReactNode; plai
       document.removeEventListener("pointerdown", pressed);
       document.removeEventListener("keydown", key);
     };
-  }, [plain]);
+  }, [plain, cut]);
   // Its own anchor's name too, for an element a menu of its own already points to.
   const named = (child.props.style as { anchorName?: string } | undefined)?.anchorName;
   return (

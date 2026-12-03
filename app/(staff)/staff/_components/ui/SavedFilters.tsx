@@ -273,7 +273,7 @@ export default function SavedFilters({ canSave, ...props }: SavedFiltersProps & 
           <Bookmark filled={Boolean(loaded)} />
           {/* The whole of a long name in its tip, as the chip cuts it short. */}
           {loaded ? (
-            <Tip words={loaded.name}>
+            <Tip words={loaded.name} cut>
               <span className={styles.name}>{loaded.name}</span>
             </Tip>
           ) : (

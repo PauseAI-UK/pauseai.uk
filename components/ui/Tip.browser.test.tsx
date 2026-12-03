@@ -97,6 +97,41 @@ describe("Tip", () => {
     expect(isOpen()).toBe(false);
   });
 
+  it("shows words cut short only while they're cut, its element's own or those in it it names", async () => {
+    const cut = {
+      display: "block",
+      width: 60,
+      overflow: "hidden",
+      whiteSpace: "nowrap",
+      textOverflow: "ellipsis",
+    } as const;
+    await render(
+      <>
+        <Tip words="A name far too long for its room" cut>
+          <span style={cut}>A name far too long for its room</span>
+        </Tip>
+        <Tip words="Short" cut>
+          <span style={cut}>Short</span>
+        </Tip>
+        <Tip words="jo.longname@pauseai.uk" cut=".label">
+          <a href="/me">
+            <span className="label" style={cut}>
+              jo.longname@pauseai.uk
+            </span>
+          </a>
+        </Tip>
+      </>,
+    );
+    const tips = () => [...document.querySelectorAll("[role=tooltip]")].map((tip) => tip.matches(":popover-open"));
+    await userEvent.hover(page.getByText("A name far too long for its room").first());
+    await vi.waitFor(() => expect(tips()).toEqual([true, false, false]));
+    await userEvent.hover(page.getByText("Short").first());
+    await wait(400);
+    expect(tips()).toEqual([false, false, false]);
+    await userEvent.hover(page.getByText("jo.longname@pauseai.uk").first());
+    await vi.waitFor(() => expect(tips()).toEqual([false, false, true]));
+  });
+
   it("shows while the keyboard's focus is on it, or in it, and goes with the focus or at Escape", async () => {
     await render(
       <>
