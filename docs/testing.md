@@ -1081,6 +1081,15 @@ that drives it or why nothing does.
   - See all details, to the day's details;
   - a heading highlighted as it comes into view;
   - the share card, saying they're registered, its apps all showing on a desktop and a row to swipe on a phone, and registering someone new, with the events sent to GA.
+- `conference-signups.spec.ts`: Signing up for PauseCon London 2027:
+  - its page, and the form on a page of its own, filled in for one day, with the first line of an address for the lobby;
+  - the page after sending, a line for each day, and the sign-up on the conference's staff page;
+  - a day Luma doesn't take, with its link to Luma;
+  - the questions about someone who asks for the panel or a bed, their place and bed waiting, and their sign-up on their supporter's page;
+  - signing up twice with one email;
+  - the email saying a request has come;
+  - the panel refused to someone under 18, who signs up for another day;
+  - what's missing, under each question of a form sent empty.
 - `staff-login.spec.ts`: Logging in to the staff pages, and your own account:
   - logging in with Google, with Keep me signed in, and coming back from Google to a browser that didn't start the login;
   - a Google account outside pauseai.uk, not let in;
@@ -1350,6 +1359,7 @@ that drives it or why nothing does.
 - `/api/march/register`:
   - `march-signup`: registering, Luma failing, and an email the server won't take.
   - `supporters`: a sign-up kept, on the supporter's page.
+- `/api/pausecon-london-2027/sign-up`: `conference-signups`: signing up, a day Luma doesn't take, an email that has signed up already, and answers missing. Vitest-tested beside it, refused by the spam check and before the conference is set up.
 - `/api/march/signups`: `march-signup`: the count asked for again when the page comes back into view. Vitest-tested beside it.
 - `/api/unsubscribe/[token]`: a mail app's one-click Unsubscribe, which a person never sees, so no flow drives it; Vitest-tested with the page's actions (`app/(site)/contact-preferences/actions.test.ts`).
 - `/api/postmark/bounce`, `/api/postmark/inbound`, Postmark's webhooks. Replies to the letters that the letters inbox sends, and their bounces, come through `read-gmail`, below.

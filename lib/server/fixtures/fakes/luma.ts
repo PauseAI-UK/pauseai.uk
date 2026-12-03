@@ -141,11 +141,14 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init) => {
     return json({ applied_count: event_ids.length, skipped_count: 0 });
   }
   if (hostname === "public-api.luma.com" && pathname === "/v1/events/guests/add") {
-    // Sign-ups. Luma takes every guest but two: one it skips, as if they'd
-    // unsubscribed from the calendar, and one that fails the whole call.
-    const { guests } = JSON.parse(String(init!.body)) as { guests: { email: string }[] };
+    // Sign-ups. Luma takes every guest but three: one it skips, as if they'd
+    // unsubscribed from the calendar, one that fails the whole call, and one
+    // that fails it for the events whose ID has the word in their address,
+    // as luma-fails-on-monday@ does for a conference's Monday alone.
+    const { event_id, guests } = JSON.parse(String(init!.body)) as { event_id: string; guests: { email: string }[] };
     const emails = guests.map((guest) => guest.email);
-    if (emails.some((email) => email.startsWith("luma-fails@"))) {
+    const failsOn = emails.flatMap((email) => /^luma-fails-on-([a-z]+)/.exec(email)?.[1] ?? []);
+    if (emails.some((email) => email.startsWith("luma-fails@")) || failsOn.some((word) => event_id.includes(word))) {
       return new Response('{"message":"Fixture failure"}', { status: 500 });
     }
     return json({ skipped: emails.filter((email) => email.startsWith("luma-skips@")).map((email) => ({ email })) });
