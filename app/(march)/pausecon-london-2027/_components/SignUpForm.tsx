@@ -37,7 +37,7 @@ const YES_NO: { value: Choice; label: string }[] = [
 
 /**
  * The events by the date they're on, in order, so two on one date, as
- * Sunday's day and its evening panel are, sit together under it.
+ * Sunday's day and its evening panel are, sit together beside it.
  */
 const DATES = PAUSECON_DAYS.reduce<{ when: string; events: PauseConDay[] }[]>((dates, day) => {
   const { when } = copy.events.day[day];
@@ -190,19 +190,18 @@ export default function SignUpForm({
             <div className={styles.dates}>
               {DATES.map(({ when, events }) => (
                 <div key={when} className={styles.date} role="group" aria-label={when}>
-                  <p className={styles.dateName}>{when}</p>
-                  {events.map((day) => (
-                    <Checkbox
-                      key={day}
-                      boxed
-                      checked={days.includes(day)}
-                      onChange={(ticked) =>
-                        setDays(PAUSECON_DAYS.filter((d) => (d === day ? ticked : days.includes(d))))
-                      }
-                    >
-                      <DayWords day={day} />
-                    </Checkbox>
-                  ))}
+                  {events.length > 1 && <DateBlock when={when} />}
+                  <div className={styles.dateEvents}>
+                    {events.map((day) => (
+                      <DaySwitch
+                        key={day}
+                        day={day}
+                        date={events.length === 1}
+                        on={days.includes(day)}
+                        onChange={(on) => setDays(PAUSECON_DAYS.filter((d) => (d === day ? on : days.includes(d))))}
+                      />
+                    ))}
+                  </div>
                 </div>
               ))}
             </div>
@@ -391,16 +390,52 @@ function Part({ n, title, intro, children }: { n: number; title: string; intro?:
   );
 }
 
-/** An event's words in its tick box, under its date: its name, in bold, over its times and what happens. */
-function DayWords({ day }: { day: PauseConDay }) {
-  const { name, times, what } = copy.events.day[day];
+/**
+ * A date as a calendar's page has it, beside its events: "Sat", a big 27,
+ * "Feb". The group it's in says the date in full, so a screen reader passes
+ * this by.
+ */
+function DateBlock({ when }: { when: string }) {
+  const [weekday, date, month] = when.split(" ");
   return (
-    <>
-      <span className={styles.dayName}>{name}</span>
-      <span className={styles.dayWhat}>
-        {times} · {what}
+    <span className={styles.dateBlock} aria-hidden="true">
+      <span className={styles.dateWeekday}>{weekday.slice(0, 3)}</span>
+      <span className={styles.dateNumber}>{date}</span>
+      <span className={styles.dateMonth}>{month.slice(0, 3)}</span>
+    </span>
+  );
+}
+
+/**
+ * An event to come to, a row to press anywhere: its name, in bold, over its
+ * times and what happens, and a switch at its end, on while they're coming.
+ * `date`, the row starts with its date, for the one event of a day, so the
+ * whole of the day's row is pressed; a day with two has its date beside
+ * them both, and a row each.
+ */
+function DaySwitch({
+  day,
+  date,
+  on,
+  onChange,
+}: {
+  day: PauseConDay;
+  date: boolean;
+  on: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  const { name, when, times, what } = copy.events.day[day];
+  return (
+    <button type="button" role="switch" aria-checked={on} className={styles.day} onClick={() => onChange(!on)}>
+      {date && <DateBlock when={when} />}
+      <span className={styles.dayWords}>
+        <span className={styles.dayName}>{name}</span>
+        <span className={styles.dayWhat}>
+          {times} · {what}
+        </span>
       </span>
-    </>
+      <span className={styles.switch} />
+    </button>
   );
 }
 

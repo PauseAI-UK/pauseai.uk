@@ -57,10 +57,10 @@ async function form(answers: (PauseConSignupResult | Error)[], turnstileSiteKey?
 }
 
 const send = () => page.getByRole("button", { name: copy.submit }).click();
-/** An event's tick box, in its date's group, by its name, times and what happens. */
+/** An event's switch, in its date's group, by its name, times and what happens. */
 const day = (which: keyof typeof copy.events.day) => {
   const { name, when, times, what } = copy.events.day[which];
-  return page.getByRole("group", { name: when }).getByRole("checkbox", { name: `${name} ${times} · ${what}` });
+  return page.getByRole("group", { name: when }).getByRole("switch", { name: `${name} ${times} · ${what}` });
 };
 const choose = (question: string, answer: string) =>
   page.getByRole("radiogroup", { name: question }).getByRole("radio", { name: answer }).click();
@@ -142,9 +142,15 @@ describe("SignUpForm", () => {
       "Tuesday 2 March",
     ]);
     const sunday = page.getByRole("group", { name: "Sunday 28 February" });
-    expect(sunday.getByRole("checkbox").all()).toHaveLength(2);
-    // Each box has the event's name, as the page's strip of days has it, over its times and what happens.
-    const words = day("panel").element().closest("label")!.querySelectorAll("span > span");
+    expect(sunday.getByRole("switch").all()).toHaveLength(2);
+    // Beside the two, the date as a calendar's page has it, in neither's row.
+    const date = sunday.element().querySelector("[aria-hidden]")!;
+    expect(date.textContent).toBe("Sun28Feb");
+    expect(date.closest("button")).toBeNull();
+    // A day with one event is one row to press, its date in it.
+    expect(day("saturday").element().querySelector("[aria-hidden]")!.textContent).toBe("Sat27Feb");
+    // Each row has the event's name, as the page's strip of days has it, over its times and what happens.
+    const words = day("panel").element().querySelectorAll("span > span");
     expect([...words].map((line) => line.textContent)).toEqual([
       "Headline panel",
       "6:30pm to 8:30pm · special guest panel, limited places",
@@ -333,8 +339,8 @@ describe("SignUpForm", () => {
       await expect.element(page.getByText(words, { exact: true })).toBeVisible();
     // Two answers missing, and two too long: their access needs, and one of the questions about them.
     expect(page.getByText(copy.errors.answer.missing, { exact: true }).all()).toHaveLength(2);
-    expect(copy.errors.access).toBe(copy.errors.answer.long);
-    expect(page.getByText(copy.errors.answer.long, { exact: true }).all()).toHaveLength(2);
+    const long = [...new Set([copy.errors.access, copy.errors.answer.long])];
+    expect(long.flatMap((words) => page.getByText(words, { exact: true }).all())).toHaveLength(2);
     for (const label of [copy.about.name, copy.about.email, copy.about.phone, copy.lobby.postcode, copy.more.why])
       await expect.element(page.getByLabelText(label)).toHaveAttribute("aria-invalid", "true");
     // Once they answer whether they're 18, it no longer asks them to.

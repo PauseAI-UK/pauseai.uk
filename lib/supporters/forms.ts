@@ -97,13 +97,13 @@ export const FORMS = {
     when: "when you wrote to your MP",
   },
   "pausecon-london-2027": {
-    name: "⁂ PauseCon London 2027 sign-up",
-    yes: (when: string) => `⁂ Ticked the box on the PauseCon London 2027 sign-up, ${when}`,
-    yesToThem: "⁂ you ticked the box when you signed up for PauseCon London 2027.",
-    from: "⁂ the PauseCon London 2027 sign-up",
-    firstCame: "⁂ first came by signing up for PauseCon London 2027",
-    when: "⁂ when you signed up for PauseCon London 2027",
-    where: "⁂ the PauseCon London 2027 sign-up",
+    name: "PauseCon London 2027 sign-up",
+    yes: (when: string) => `Ticked the box on the PauseCon London 2027 sign-up, ${when}`,
+    yesToThem: "you ticked the box when you signed up for PauseCon London 2027.",
+    from: "the PauseCon London 2027 sign-up",
+    firstCame: "first came by signing up for PauseCon London 2027",
+    when: "when you signed up for PauseCon London 2027",
+    where: "the PauseCon London 2027 sign-up",
   },
 } as const satisfies Record<string, FormWords>;
 

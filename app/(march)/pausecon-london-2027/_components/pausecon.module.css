@@ -276,38 +276,158 @@
   outline: 0;
 }
 
-/* The events to tick, by date: each date's name over its events' boxes, so
-   two on one date read as one day. */
+/* The events to choose, as a timetable: each date at the left, as a
+   calendar's page has it, and its events beside it, with a line between
+   the dates. A date with one event is one row to press, date and all. A
+   date with two has its date beside them both, and a row for each, a line
+   between them. The rows reach a little past the words each side, so the
+   tint under the pointer has room. */
 .dates {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  margin-top: 12px;
+  margin: 4px -12px 0;
 }
 .date {
   display: flex;
+  gap: 20px;
+  align-items: center;
+}
+.date + .date {
+  border-top: 1px solid var(--border);
+}
+.dateBlock {
+  display: flex;
+  flex: none;
   flex-direction: column;
-  gap: 6px;
+  align-items: center;
+  width: 64px;
+  text-align: center;
 }
-.dateName {
+.dateWeekday {
+  color: var(--accent-strong);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.dateNumber {
   color: var(--text);
-  font-size: 15px;
-  font-weight: 600;
+  font-family: var(--font-display), "Lato", system-ui, sans-serif;
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 1;
 }
-/* An event in its box: its name, in bold, over its times and what happens, both quieter. */
+.dateMonth {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.dateEvents {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* An event, a row to press anywhere: its date if it's the day's one event,
+   its words, then its switch at the row's end, level with their middle. */
+.day {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  padding: 16px 12px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.day + .day {
+  border-top: 1px solid var(--border);
+}
+/* A date beside its two events: it starts where a row's own date does, and
+   the rows' tint starts in the gap after it, their words where every row's are. */
+.date > .dateBlock {
+  margin-left: 12px;
+}
+.date > .dateBlock + .dateEvents > .day {
+  margin-left: -12px;
+}
+.day:hover {
+  background: var(--surface-2);
+}
+.day:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+.dayWords {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 .dayName,
 .dayWhat {
   display: block;
 }
 .dayName {
-  color: var(--text);
-  font-weight: 600;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
 }
 .dayWhat {
   color: var(--text-secondary);
   font-size: 15px;
   line-height: 1.4;
 }
+
+/* The switch: a track with a knob at its left, which slides to the right
+   as the track turns the march's orange. */
+.switch {
+  display: flex;
+  flex: none;
+  width: 56px;
+  height: 32px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  transition: background-color 0.15s;
+}
+.switch::after {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 2px var(--shadow-strong);
+  content: "";
+  transition: transform 0.15s;
+}
+.day[aria-checked="true"] .switch {
+  background: var(--march-orange);
+}
+.day[aria-checked="true"] .switch::after {
+  transform: translateX(24px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch,
+  .switch::after {
+    transition: none;
+  }
+}
+
+/* On a phone the date is narrower, so the words keep their room. */
+@media (max-width: 767px) {
+  .date,
+  .day {
+    gap: 12px;
+  }
+  .dateBlock {
+    width: 44px;
+  }
+  .dateNumber {
+    font-size: 26px;
+  }
+}
+
 /* A question's note, between its words and its buttons. */
 .under {
   margin-bottom: 12px;

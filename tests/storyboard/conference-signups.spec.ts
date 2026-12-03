@@ -61,12 +61,12 @@ const yesNo = (page: Page, question: string, answer: boolean) =>
     .getByRole("radio", { name: answer ? copy.events.yes : copy.events.no })
     .click();
 
-/** An event's tick box, by what happens at it, the second line of its words. */
-const dayBox = (page: Page, day: PauseConDay) => page.getByRole("checkbox", { name: copy.events.day[day].what });
+/** An event's switch, by what happens at it, the second line of its words. */
+const daySwitch = (page: Page, day: PauseConDay) => page.getByRole("switch", { name: copy.events.day[day].what });
 
 /** Fills the form in for `person`, and leaves the page at its top, the whole form in the frame. */
 async function fillIn(page: Page, person: Person) {
-  for (const day of person.days) await dayBox(page, day).check();
+  for (const day of person.days) await daySwitch(page, day).check();
   await yesNo(page, copy.events.bed, person.bed);
   await page.getByLabel(copy.about.name).fill(person.name);
   await page.getByLabel(copy.about.email, { exact: true }).fill(person.email);
@@ -286,7 +286,7 @@ test("Under 18", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   await frame(page, "The form, to someone under 18");
 
   story("Kit unticks the panel. The questions about them go, and the form takes their sign-up for the Saturday.");
-  await dayBox(page, "panel").uncheck();
+  await daySwitch(page, "panel").uncheck();
   await expect(page.getByRole("heading", { name: copy.more.title })).toHaveCount(0);
   await send(page);
   await expect(dayLine(page, "saturday")).toContainText(copy.done.day.registered);
