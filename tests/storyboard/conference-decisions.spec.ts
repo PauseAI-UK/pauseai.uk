@@ -23,8 +23,9 @@ const copy = conferencesCopy.conference.waiting;
 /** When the Luma import found each place waiting: before anyone signed up by the form. */
 const ON_LUMA = "2027-01-03T18:00:00Z";
 
-const jane = { name: "Jane Smith", email: madeUpAddress("Jane Smith", 21) };
-const priya = { name: "Priya Patel", email: madeUpAddress("Priya Patel", 22) };
+/** Jane and Priya, each with an address of the flow's own, as a flow runs. */
+const jane = () => ({ name: "Jane Smith", email: madeUpAddress("Jane Smith", 21) });
+const priya = () => ({ name: "Priya Patel", email: madeUpAddress("Priya Patel", 22) });
 
 /**
  * PauseCon as its sign-ups have left it: its events and the conference, made
@@ -36,7 +37,7 @@ async function setUp(page: Page, database: string) {
   addPauseConEvents(database);
   addStaffAccount(database, staffEmail(), ["supporters"]);
   addPauseCon(database, staffEmail());
-  await signUpByForm(page, { ...jane, days: ["saturday", "panel"], bed: true, phone: "07700 900201" });
+  await signUpByForm(page, { ...jane(), days: ["saturday", "panel"], bed: true, phone: "07700 900201" });
   await signUpByForm(page, {
     name: "Ali Khan",
     email: madeUpAddress("Ali Khan", 23),
@@ -52,9 +53,9 @@ async function setUp(page: Page, database: string) {
     bed: true,
     phone: "07700 900203",
   });
-  addPauseConPlace(database, "saturday", jane, false, ON_LUMA);
-  addPauseConPlace(database, "panel", jane, true, ON_LUMA);
-  addPauseConPlace(database, "panel", priya, true, ON_LUMA);
+  addPauseConPlace(database, "saturday", jane(), false, ON_LUMA);
+  addPauseConPlace(database, "panel", jane(), true, ON_LUMA);
+  addPauseConPlace(database, "panel", priya(), true, ON_LUMA);
 }
 
 /** Runs the sending job, whose sweep counts the people waiting at each conference. */
