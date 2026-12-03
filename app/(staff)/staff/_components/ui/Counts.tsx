@@ -1,13 +1,12 @@
 import { filtersPath } from "@/lib/list-params";
 import StaffLink from "./StaffLink";
 import styles from "./Counts.module.css";
-import { Tip } from "@/components/ui/Bubble";
 
 /**
  * One count: its number; its label; where it leads; and its tone, the
  * number on that colour when it isn't 0: red bad, amber sad, green good,
  * blue for staff to do, grey normal. `current` marks the one a list under
- * it is filtered to; `title`, what pressing it does, when that isn't plain.
+ * it is filtered to.
  */
 export type Count = {
   key: string;
@@ -16,7 +15,6 @@ export type Count = {
   href?: string;
   tone?: "red" | "amber" | "green" | "blue" | "grey";
   current?: boolean;
-  title?: string;
 };
 
 /** Counts that each open `path` with their own tab already chosen. */
@@ -27,16 +25,15 @@ export function countsOpening<T extends Count>(path: string, counts: T[]): T[] {
 /**
  * Counts over a list on `path`, each showing those it counts: the one the
  * list is filtered to (`tab`) marked, and pressed again showing everyone, as
- * its tip (`title`, `showEveryone`) says.
+ * the list's own Show everyone does.
  */
-export function countsFiltering<T extends Count>(path: string, counts: T[], tab: string, showEveryone: string): T[] {
+export function countsFiltering<T extends Count>(path: string, counts: T[], tab: string): T[] {
   return counts.map((count) => {
     const current = count.key === tab;
     return {
       ...count,
       href: filtersPath(path, { tab: current ? "" : count.key }),
       current,
-      title: current ? showEveryone : undefined,
     };
   });
 }
@@ -66,13 +63,6 @@ export default function Counts({ counts, small = false }: { counts: Count[]; sma
         {inner}
       </StaffLink>
     );
-    if (link && count.title) {
-      return (
-        <Tip key={count.key} words={count.title}>
-          {link}
-        </Tip>
-      );
-    }
     return (
       link || (
         <span key={count.key} className={styles.count} data-tone={tone}>

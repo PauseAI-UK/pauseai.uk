@@ -316,7 +316,7 @@ export default function MailingView({
   watch?: Watch;
 }) {
   const path = `/staff/mailings/${mailing.id}`;
-  const groups = wentAndGone(countsFiltering(path, mailingCounts(mailing), mailing.tab, copy.showEveryone));
+  const groups = wentAndGone(countsFiltering(path, mailingCounts(mailing), mailing.tab));
   const state = written?.state;
   // A mailing with a bar under its band says how it stands there, not in a tag.
   const barred = state === "sending" || (state !== "scheduled" && mailing.ask);

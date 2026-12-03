@@ -343,9 +343,7 @@ export default function BroadcastView({
   const shown = tab === "all" ? "" : tab;
   const own = data.sort.key === "who" && data.sort.dir === RECIPIENT_SORTS.who;
   const sorted: Params = own ? {} : { sort: data.sort.key, dir: data.sort.dir };
-  const groups = wentAndGone(
-    countsFiltering(path, broadcastCounts(summary), tab, mailingsCopy.mailingPages.showEveryone),
-  );
+  const groups = wentAndGone(countsFiltering(path, broadcastCounts(summary), tab));
   return (
     <div className={view.page}>
       <Band
