@@ -2,7 +2,7 @@
 
 ## The problem
 
-PauseCon 2027 is five events over four days. People sign up for
+PauseCon London 2027 is five events over four days. People sign up for
 several of them at once. One event, the panel, has limited places, so
 staff approve who comes. We also book hotel beds for some people
 travelling to London, and staff approve those too.
@@ -33,9 +33,10 @@ and register the person on Luma.
 Luma still lists the events, sends each person a confirmation and a
 calendar invitation, and holds the approval of places at an event.
 
-## PauseCon 2027, the first conference
+## PauseCon London 2027, the first conference
 
-The plan uses PauseCon 2027 as its example. Its five Luma events are:
+The plan uses PauseCon London 2027 as its example, and calls it
+PauseCon for short. Its five Luma events are:
 
 - Saturday 27 February, 10am to 5pm: training, then canvassing.
 - Sunday 28 February, 10am to 5pm: talks, workshops and meeting other
@@ -304,8 +305,8 @@ sign-up, is recorded in the audit log.
 
 Each phase is one pull request, and each needs the one before it, so
 they're built one after another. Phase 1 is done: staff can set up
-PauseCon 2027, see its five events on one page, watch it, and write to
-everyone going. Phase 2 must be live when sign-ups open at the end of
+PauseCon London 2027, see its five events on one page, watch it, and
+write to everyone going. Phase 2 must be live when sign-ups open at the end of
 December. Phase 3 should follow within two weeks, and phase 4 by
 mid-January, before we book beds. Until phase 4, nobody's bed can be
 approved.
@@ -333,13 +334,27 @@ starting ("PauseCon's page and forms", below).
 - The page after sending, with a line for each day.
 - The "request received" email, to anyone who asks for a bed or ticks
   an event that requires approval.
-- PauseCon's public page at `/pausecon-2027`, with the organisers'
-  page copy and the sign-up form on it. The form is a new row in the
-  table of forms (#541), which says what its box and its mobile number
-  mean for consent. We build the page with plain styling, and our
-  designer restyles it afterwards.
+- PauseCon's public page at `/pausecon-london-2027`, with the
+  organisers' page copy. Its buttons lead to the sign-up form, which
+  has a page of its own at `/pausecon-london-2027/sign-up`. After
+  sending, the lines for each day take the form's place on that page,
+  and so does the message to someone who has already signed up. The
+  form is too long to sit on the page itself: it would be about a third
+  of it.
+- The form is a new row in the table of forms (#541), which says what
+  its box and its mobile number mean for consent.
+- Both pages use the site's own components, with plain styling, until
+  a look is chosen ("The page's look", below).
 - The conference's page lists the sign-ups, and a supporter's page
   shows theirs.
+- On the Conferences list, how many are going to a conference moves
+  into the grey line under its name, so the counts for each event sit
+  level with the name.
+- A supporter's place has a fixed tie-break. It comes from their newest
+  event registration, and the `supporter_place` view doesn't say which
+  wins when two share a time, so the place can differ from one read to
+  the next. Signing up for several days at once makes that common. The
+  fix has a test that fails without it.
 
 After this phase, the public can sign up, and anyone who asked for
 something that needs approval has an email saying we'll reply. Staff
@@ -435,11 +450,21 @@ flows.
 | 4     | The hotel's list                 | The supporters list filtered to a night, and its download                                             |
 | 4     | Staff change a sign-up           | Changing someone's nights, and the audit log's line                                                   |
 
-## To do in Luma before sign-ups open
+## To do by hand before sign-ups open
 
-These are set by hand on Luma's website. The site can't set them. They
-must be done before phase 2 goes live.
+These must be done before phase 2 goes live. Two aren't on Luma:
 
+- Staff make the conference on the staff site, named "PauseCon London
+  2027", with the identifier `pausecon-london-2027`. The form's code
+  names its conference by that identifier.
+- Whoever holds pausecon.org points it at `/pausecon-london-2027`,
+  which replaces that site. Its menu had Past Editions, Apply to Speak
+  and Sponsor, and the new page has none of them.
+
+The rest are set by hand on Luma's website. The site can't set them.
+
+- Name the five events for PauseCon London 2027. People see those
+  names in Luma's confirmation emails and calendar invitations.
 - Turn off "Send Automatic Reminders" on each of PauseCon's five
   events (Blasts, System Messages, Event Reminders, Manage).
 - Add two questions to the lobby event, one whose label contains
@@ -451,8 +476,8 @@ must be done before phase 2 goes live.
 - Make the five events public when sign-ups open. They're private
   while we test.
 
-The New conference form reminds staff of the first of these, as every
-conference with several events needs it.
+The New conference form reminds staff to turn off the reminders, as
+every conference with several events needs it.
 
 ## PauseCon's page and forms
 
@@ -466,22 +491,36 @@ copy, the sign-up form's questions, and the second form's questions.
 Don't build from the summary below, or from an earlier copy. Where the
 latest wording differs from this plan, say what differs and ask which
 is right. The decisions below still hold over the organisers' wording:
-the line under the mobile number, the box to hear from us, the link to
-our own march page, and refusing under-18s the panel and a bed.
+the line under the mobile number, the first line of the address, the
+box to hear from us, the link to our own march page, and refusing
+under-18s the panel and a bed.
 
-The page describes PauseCon, what to expect each day, the logistics
-and past speakers, and has the sign-up form on it. This is a summary
-of the forms as they stood on 2 December 2026.
+The page describes PauseCon, what to expect each day, the logistics,
+how to sign up, the programme and past speakers. This is a summary of
+the page and the sign-up form as they stood on 3 December 2026.
+
+Four things in the page's copy need care:
+
+- Under Location it has a note that the venues aren't booked. The page
+  says "London." alone until they are.
+- It has a button to download the programme as a PDF, to hide until
+  there is one. The page leaves it out.
+- Two of the past speakers, Tim Gowers and Shami Chakrabarti, have no
+  line under their names. The organisers have photos of earlier
+  PauseCons to add, and may have the speakers' too.
+- It says daytime sessions start at 10am, and Monday's start is still
+  to settle (above).
 
 The sign-up form asks for:
 
 - the days they're coming;
 - whether they need accommodation;
-- their name, email, mobile number and postcode. Someone who lives
-  abroad gives their country in place of a postcode. Under the mobile
-  number the form says "For text updates about events", as the march
-  form does, in place of the organisers' "So we can reach you on the
-  day if plans change";
+- their name, email, mobile number and postcode, all required. Someone
+  who lives abroad gives their country in place of a postcode. Under
+  the mobile number the form says "For text updates about events", as
+  the march form does, in place of the organisers' "So we can reach you
+  on the day if plans change", which would limit the number to the days
+  of PauseCon;
 - the first line of their address, if they ticked the lobby
   (`plans/parliament-lobbying.md`);
 - any access needs for the events, which is optional;
@@ -491,14 +530,18 @@ The sign-up form asks for:
   about future campaigns by email, text and phone. (You can
   unsubscribe at any time.)"
 
-Consent works exactly as on April's march form, and the form's row in
-the table of forms (#541) says so.
+Consent works as on April's march form, and the form's row in the
+table of forms (#541) says so.
 
 - Ticking the box is a yes to PauseAI UK Updates, our newsletter, by
   email and by text.
 - Giving a mobile number is a yes to texts about events, whether or
   not they tick the box, because the form says that's what the number
-  is for.
+  is for. So every number is on the Updates + Luma list by text. The
+  march form's number is optional and this one is required. A number
+  given at a Luma registration counts the same way, whether or not
+  that event required it, so a required number here stands as those
+  do.
 - Someone who leaves the box unticked still gets event messages about
   PauseCon itself (#517), which need no consent, as they're about
   events the person signed up for.
@@ -541,7 +584,26 @@ which is wrong, because only the panel does. The page says "Once your
 place is confirmed, you'll get a Luma confirmation email for each day
 you ticked", and the message after the form says "Once approved". The
 organisers need to reword both. Luma confirms every other day as soon
-as the person signs up.
+as the person signs up. Until they do, the site has placeholders there
+that say only the panel waits.
+
+The organisers' documents also predate the official name. The form is
+titled "PauseCon 2027", and its message after sending thanks people for
+signing up to "PauseCon 2027". The page's heading is "PauseCon" over
+"London - 27 February to 2 March 2027".
+
+### The page's look
+
+The look isn't chosen. Five were mocked up, with the organisers' text
+and the whole form in each: the site's own look as the march page has
+it, the orange slab and capitals of the last PauseCon's printed
+programme, a dark page like pausecon.org's, the days as a route ending
+in a green block for Parliament, and the form as a conference pass.
+The mockups aren't in the repo.
+
+The storyboard's conference has the real name, "PauseCon London 2027",
+so the page a flow shows and the email after it agree. Unit tests and
+the gallery's examples can use any name.
 
 ## To test with Luma
 
