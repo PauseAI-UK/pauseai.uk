@@ -301,16 +301,18 @@ Ask for the latest second form's questions before starting
 After this phase, staff decide beds, and can send the hotel a list of
 names for each night.
 
-## To ask before phase 3
+## Broadcasts to a conference
 
-- **Whether broadcasts need a filter for a conference.** The button on a
-  conference's page starts an event message by ticking its events in the
-  Event filter, "going to any", so it finds people as Luma has them. A
-  filter on the sign-up itself would find people by what only the sign-up
-  says, such as everyone who signed up whatever Luma says of them, or
-  everyone who signed up and isn't going to one of the events. Phase 4's
-  three filters on a bed are of that kind. Ask whether it's needed, and
-  for which messages, before building it.
+The button on a conference's page starts an event message by ticking its
+events in the Event filter, "going to any", so it finds people as Luma
+has them. That covers the messages before each day, the panel's details
+to those approved for it, and thanks afterwards. Phase 4's three filters
+on a bed cover the messages about beds and the hotel.
+
+There's no filter on the sign-up itself, such as everyone who signed up
+whatever Luma says of them, or everyone who ticked a day Luma doesn't
+have them for. Nothing needs one yet. Add one if the organisers ask for
+a message like that.
 
 ## The storyboard
 
@@ -431,11 +433,12 @@ link to the one-off donation page on Stripe (`ONE_OFF_URL` in
 `lib/content/donate.ts`). Giving or not giving changes nothing about
 their bed, and the site records nothing about it against their sign-up.
 
-## To test with Luma
+## What Luma does
 
-Luma's documentation doesn't say this, so it needs a test against a
-test event before phase 3: when the site approves or declines a
-pending guest, does Luma email them?
+When the site approves or declines a pending guest, Luma emails them.
+Its Update Guest Status call (`POST /v1/events/guests/update-status`)
+takes `send_email`, true unless set otherwise, and the site leaves it
+so (https://public-api.luma.com/openapi.json).
 
 Luma accepts a guest who leaves a required question unanswered, so the
 form needn't send the panel's tick that they've signed up for the
