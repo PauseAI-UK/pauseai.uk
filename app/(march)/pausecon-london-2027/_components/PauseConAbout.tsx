@@ -85,7 +85,7 @@ export function PauseConExpect() {
             </p>
           </div>
           <div className={styles.item}>
-            <ExpectPhoto photo="london-2025-discussion" />
+            <ExpectPhoto photo="brussels-2026-sign-making" />
             <h3 className={m("subheading")}>Strategy workshops</h3>
             <p>
               Take part in exercises and discussions to learn from PauseAI and from your peers. Workshops will focus on
@@ -94,7 +94,7 @@ export function PauseConExpect() {
             </p>
           </div>
           <div className={styles.item}>
-            <ExpectPhoto photo="brussels-2026-speaker" />
+            <ExpectPhoto photo="london-2025-explaining" />
             <h3 className={m("subheading")}>High-level talks</h3>
             <p>
               Hear from experts in the AI safety field about technology and policy. This is your chance to learn from

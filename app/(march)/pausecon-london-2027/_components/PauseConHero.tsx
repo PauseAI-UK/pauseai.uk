@@ -8,8 +8,8 @@ import styles from "./pausecon.module.css";
 /**
  * The page's opening, as a march's is: the last PauseCon's hall, darkened
  * towards the words, with the conference's name, what it is, when and
- * where, and the button to sign up, with a line under it saying what that
- * starts. Under it, overlapping the photo's foot, the five days as a
+ * where, and the button to sign up, beside a quieter one to the
+ * programme, with a line under them saying what signing up starts. Under it, overlapping the photo's foot, the five days as a
  * strip, which is a list on a phone, and which ends with the button.
  */
 export default function PauseConHero() {
@@ -47,9 +47,12 @@ export default function PauseConHero() {
 
           <div className={m("hero-cta")}>
             <SignUpButton />
+            <a className={m("btn btn-light")} href="#programme">
+              See the programme
+            </a>
           </div>
           <p className={styles.heroNote}>
-            ⁂ Free to attend. Choose the days you’re coming. Sign-ups close on Friday 12 February 2027.
+            Free to attend. Choose the days you’re coming. Sign-ups close on Friday 12 February 2027.
           </p>
         </div>
       </section>

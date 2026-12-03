@@ -35,6 +35,18 @@ const YES_NO: { value: Choice; label: string }[] = [
   { value: "no", label: copy.events.no },
 ];
 
+/**
+ * The events by the date they're on, in order, so two on one date, as
+ * Sunday's day and its evening panel are, sit together under it.
+ */
+const DATES = PAUSECON_DAYS.reduce<{ when: string; events: PauseConDay[] }[]>((dates, day) => {
+  const { when } = copy.events.day[day];
+  const last = dates.at(-1);
+  if (last?.when === when) last.events.push(day);
+  else dates.push({ when, events: [day] });
+  return dates;
+}, []);
+
 /** The form's parts, in the order they're shown. */
 const PARTS = ["events", "about", "lobby", "more", "taking"] as const;
 
@@ -175,16 +187,23 @@ export default function SignUpForm({
       <Part n={number("events")} title={copy.events.title}>
         <FieldGroup>
           <FieldSet label={copy.events.days}>
-            <div className={styles.ticks}>
-              {PAUSECON_DAYS.map((day) => (
-                <Checkbox
-                  key={day}
-                  boxed
-                  checked={days.includes(day)}
-                  onChange={(ticked) => setDays(PAUSECON_DAYS.filter((d) => (d === day ? ticked : days.includes(d))))}
-                >
-                  <DayWords day={day} />
-                </Checkbox>
+            <div className={styles.dates}>
+              {DATES.map(({ when, events }) => (
+                <div key={when} className={styles.date} role="group" aria-label={when}>
+                  <p className={styles.dateName}>{when}</p>
+                  {events.map((day) => (
+                    <Checkbox
+                      key={day}
+                      boxed
+                      checked={days.includes(day)}
+                      onChange={(ticked) =>
+                        setDays(PAUSECON_DAYS.filter((d) => (d === day ? ticked : days.includes(d))))
+                      }
+                    >
+                      <DayWords day={day} />
+                    </Checkbox>
+                  ))}
+                </div>
               ))}
             </div>
           </FieldSet>
@@ -372,14 +391,12 @@ function Part({ n, title, intro, children }: { n: number; title: string; intro?:
   );
 }
 
-/** A day's words in its tick box, set out to be read at a glance: when it is and its times, in bold, over what happens. */
+/** An event's words in its tick box, under its date: its times, in bold, over what happens. */
 function DayWords({ day }: { day: PauseConDay }) {
-  const { when, times, what } = copy.events.day[day];
+  const { times, what } = copy.events.day[day];
   return (
     <>
-      <span className={styles.dayWhen}>
-        {when}, {times}
-      </span>
+      <span className={styles.dayWhen}>{times}</span>
       <span className={styles.dayWhat}>{what}</span>
     </>
   );

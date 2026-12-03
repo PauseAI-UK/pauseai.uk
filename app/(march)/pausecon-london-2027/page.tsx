@@ -3,6 +3,7 @@ import { PAUSECON_PATH } from "@/lib/conferences/pausecon-london-2027";
 import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
 import { pageMetadata } from "@/lib/metadata";
 import PauseConAbout, { PauseConExpect } from "./_components/PauseConAbout";
+import PauseConBar from "./_components/PauseConBar";
 import PauseConHero from "./_components/PauseConHero";
 import PauseConLogistics, { PauseConHowTo } from "./_components/PauseConLogistics";
 import PauseConPhotos from "./_components/PauseConPhotos";
@@ -20,6 +21,7 @@ export default function PauseConPage() {
   return (
     <main id="main">
       <PauseConHero />
+      <PauseConBar />
       <PauseConAbout />
       <PauseConPhotos />
       <PauseConExpect />

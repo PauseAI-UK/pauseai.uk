@@ -135,6 +135,11 @@
   border-color: var(--border-strong);
   background: var(--surface);
 }
+/* For a slim bar. */
+.btn-small {
+  padding: 10px 18px;
+  font-size: 15px;
+}
 .btn[disabled] {
   cursor: progress;
   opacity: 0.7;

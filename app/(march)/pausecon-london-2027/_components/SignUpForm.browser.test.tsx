@@ -57,10 +57,10 @@ async function form(answers: (PauseConSignupResult | Error)[], turnstileSiteKey?
 }
 
 const send = () => page.getByRole("button", { name: copy.submit }).click();
-/** A day's tick box, by its words: when it is and its times, then what happens. */
+/** A day's tick box, in its date's group, by its times and what happens. */
 const day = (name: keyof typeof copy.events.day) => {
   const { when, times, what } = copy.events.day[name];
-  return page.getByRole("checkbox", { name: `${when}, ${times} ${what}` });
+  return page.getByRole("group", { name: when }).getByRole("checkbox", { name: `${times} ${what}` });
 };
 const choose = (question: string, answer: string) =>
   page.getByRole("radiogroup", { name: question }).getByRole("radio", { name: answer }).click();
@@ -129,15 +129,25 @@ describe("SignUpForm", () => {
     await expect.poll(() => signUp.mock.calls[2]?.[0]).toMatchObject({ uk: "no", postcode: "", address: "" });
   });
 
-  it("sets each day out with its date and times over what happens", async () => {
+  it("sets the events out by date, each with its times over what happens, Sunday's two together", async () => {
     await form([]);
-    const words = day("monday").element().closest("label")!.querySelectorAll("span > span");
-    expect([...words].map((span) => span.textContent)).toEqual([
-      "Monday 1 March, 10am to 5pm",
-      "talks and workshops in the morning, poster competition in the afternoon",
+    const dates = page
+      .getByRole("group")
+      .all()
+      .filter((group) => group.element().getAttribute("aria-label"));
+    expect(dates.map((date) => date.element().getAttribute("aria-label"))).toEqual([
+      "Saturday 27 February",
+      "Sunday 28 February",
+      "Monday 1 March",
+      "Tuesday 2 March",
     ]);
-    // The evening panel's times say when in the day it is.
-    await expect.element(page.getByText("Sunday 28 February, 6:30pm to 8:30pm")).toBeVisible();
+    const sunday = page.getByRole("group", { name: "Sunday 28 February" });
+    expect(sunday.getByRole("checkbox").all()).toHaveLength(2);
+    const words = day("panel").element().closest("label")!.querySelectorAll("span > span");
+    expect([...words].map((span) => span.textContent)).toEqual([
+      "6:30pm to 8:30pm",
+      "special guest panel, limited places",
+    ]);
   });
 
   it("keeps what's filled in as it goes, and finds it again when the form is opened anew", async () => {

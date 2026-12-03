@@ -61,7 +61,7 @@ const yesNo = (page: Page, question: string, answer: boolean) =>
     .getByRole("radio", { name: answer ? copy.events.yes : copy.events.no })
     .click();
 
-/** A day's tick box, by what happens on it, the second line of its words. */
+/** An event's tick box, by what happens at it, the second line of its words. */
 const dayBox = (page: Page, day: PauseConDay) => page.getByRole("checkbox", { name: copy.events.day[day].what });
 
 /** Fills the form in for `person`, and leaves the page at its top, the whole form in the frame. */

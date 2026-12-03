@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { m } from "../../_components/classes";
 import MarchSignupFrame from "../../_components/MarchSignupFrame";
 import PauseConAbout, { PauseConExpect } from "./PauseConAbout";
+import PauseConBar from "./PauseConBar";
 import PauseConHero from "./PauseConHero";
 import PauseConLogistics, { PauseConHowTo } from "./PauseConLogistics";
 import PauseConPhotos from "./PauseConPhotos";
@@ -22,6 +23,8 @@ describe("PauseCon's page", () => {
     );
     await expect.element(page.getByRole("heading", { level: 1, name: "PauseCon London 2027" })).toBeVisible();
     await expect.element(page.getByText("27 February to 2 March 2027")).toBeVisible();
+    // Beside it, a quieter button to the programme, further down the page.
+    await expect.element(page.getByRole("link", { name: /See the programme/ })).toHaveAttribute("href", "#programme");
     // The button is under the opening's words, with what it starts, and again at the end of the days.
     const buttons = page.getByRole("link", { name: "Sign up here" }).all();
     expect(buttons).toHaveLength(2);
@@ -131,8 +134,58 @@ describe("PauseCon's page", () => {
       .toHaveAttribute("href", "mailto:hello@pauseai.uk");
   });
 
-  it("has the button to the form on its own", async () => {
-    await render(<SignUpButton />);
-    await expect.element(page.getByRole("link", { name: "Sign up here" })).toHaveAttribute("href", SIGN_UP);
+  it("has the button to the form on its own, and smaller for the bar", async () => {
+    const { container } = await render(
+      <>
+        <SignUpButton />
+        <SignUpButton small />
+      </>,
+    );
+    const [button, small] = [...container.querySelectorAll("a")];
+    expect(button.getAttribute("href")).toBe(SIGN_UP);
+    expect(small.getAttribute("href")).toBe(SIGN_UP);
+    expect(small.className).toContain(m("btn-small"));
+    expect(button.className).not.toContain(m("btn-small"));
+  });
+
+  it("brings a bar with the button into reach once the opening has scrolled away, and not before", async () => {
+    // What the page tells the bar of where its mark is, as the browser would on a scroll.
+    let tell: (entries: object[]) => void = () => {};
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "IntersectionObserver",
+      // The page's links watch for themselves coming into view too: the bar's is the one watching a plain mark.
+      class {
+        constructor(private callback: (entries: object[]) => void) {}
+        observe(element: Element) {
+          if (element.tagName === "DIV") tell = this.callback;
+        }
+        unobserve() {}
+        disconnect = disconnect;
+      },
+    );
+    const { container, unmount } = await render(<PauseConBar />);
+    const bar = container.querySelector<HTMLElement>("[data-showing]")!;
+    const showing = () => bar.dataset.showing;
+    expect(showing()).toBe("false");
+    expect(bar.inert).toBe(true);
+    // The mark has gone up out of the window: the opening has scrolled away.
+    tell([{ isIntersecting: false, boundingClientRect: { top: -40 } }]);
+    await expect.poll(showing).toBe("true");
+    expect(bar.inert).toBe(false);
+    expect(bar.textContent).toBe("PauseCon London 202727 February to 2 March 2027Sign up here");
+    // Back in the window, or still below it on a tall screen: the opening's own button is there.
+    tell([{ isIntersecting: true, boundingClientRect: { top: 300 } }]);
+    await expect.poll(showing).toBe("false");
+    tell([{ isIntersecting: false, boundingClientRect: { top: 2000 } }]);
+    await expect.poll(showing).toBe("false");
+    await unmount();
+    expect(disconnect).toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("shows the bar when told to, as the gallery does", async () => {
+    const { container } = await render(<PauseConBar shown />);
+    expect(container.querySelector<HTMLElement>("[data-showing]")!.dataset.showing).toBe("true");
   });
 });

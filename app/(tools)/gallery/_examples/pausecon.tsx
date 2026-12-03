@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import MarchSignupFrame from "@/app/(march)/_components/MarchSignupFrame";
 import PauseConAbout, { PauseConExpect } from "@/app/(march)/pausecon-london-2027/_components/PauseConAbout";
+import PauseConBar from "@/app/(march)/pausecon-london-2027/_components/PauseConBar";
 import PauseConHero from "@/app/(march)/pausecon-london-2027/_components/PauseConHero";
 import PauseConLogistics, { PauseConHowTo } from "@/app/(march)/pausecon-london-2027/_components/PauseConLogistics";
 import PauseConPhotos from "@/app/(march)/pausecon-london-2027/_components/PauseConPhotos";
@@ -53,6 +54,22 @@ export const pausecon: Group = {
             inFrame(
               <div style={{ padding: 24 }}>
                 <SignUpButton />
+              </div>,
+            ),
+        },
+      ],
+    },
+    {
+      name: "PauseConBar",
+      file: "app/(march)/pausecon-london-2027/_components/PauseConBar.tsx",
+      variants: [
+        {
+          label: "The bar that follows the page down, shown, held in a box of its own",
+          // A transform makes the box what the bar is fixed to, so it stays in its example.
+          render: () =>
+            inFrame(
+              <div style={{ position: "relative", height: 160, overflow: "hidden", transform: "translateZ(0)" }}>
+                <PauseConBar shown />
               </div>,
             ),
         },

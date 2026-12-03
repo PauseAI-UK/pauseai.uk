@@ -45,7 +45,7 @@ const DAYS: ReactNode[] = [
  */
 export default function PauseConProgramme() {
   return (
-    <section className={m("band band-white")} aria-labelledby="programme-title">
+    <section id="programme" className={m("band band-white")} aria-labelledby="programme-title">
       <div className={`container ${m("stack-loose")}`}>
         <div className={`${m("split")} ${styles.foot}`}>
           <h2 className={m("heading")} id="programme-title">

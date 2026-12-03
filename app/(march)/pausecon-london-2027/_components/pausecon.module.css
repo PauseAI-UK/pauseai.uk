@@ -18,6 +18,46 @@
   line-height: 1.4;
 }
 
+/* The bar that follows the page down, under the site's header: out of
+   sight above it until the opening has gone, then slid down into place. */
+.bar {
+  position: fixed;
+  inset: var(--site-header-h, 77px) 0 auto;
+  z-index: 5;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 6px 16px var(--shadow);
+  transform: translateY(-110%);
+  visibility: hidden;
+  transition:
+    transform 0.2s ease,
+    visibility 0.2s;
+}
+.bar[data-showing="true"] {
+  transform: none;
+  visibility: visible;
+}
+.barInner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 8px;
+}
+.barWords {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.3;
+}
+.barDates {
+  color: var(--text-secondary);
+  font-size: 15px;
+}
+
 /* The five days as a strip: a white card that overlaps the foot of the
    hero's photo, a column a day, its date over its name, and at its end
    the button to the form. */
@@ -187,6 +227,9 @@
 }
 
 @media (max-width: 899px) {
+  .barDates {
+    display: none;
+  }
   .strip {
     margin-top: 24px;
   }
@@ -233,14 +276,25 @@
   outline: 0;
 }
 
-/* The days' tick boxes, each a box of its own, one under another. */
-.ticks {
+/* The events to tick, by date: each date's name over its events' boxes, so
+   two on one date read as one day. */
+.dates {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 16px;
   margin-top: 12px;
 }
-/* A day in its box: when it is, in bold, over what happens. */
+.date {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dateName {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+/* An event in its box: its times, in bold, over what happens. */
 .dayWhen,
 .dayWhat {
   display: block;
