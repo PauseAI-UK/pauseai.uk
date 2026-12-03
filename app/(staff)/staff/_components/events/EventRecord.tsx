@@ -15,7 +15,7 @@ import Empty from "../ui/Empty";
 import ExternalLink from "../ui/ExternalLink";
 import Grid, { Card } from "../ui/Grid";
 import StaffLink from "../ui/StaffLink";
-import { Doc, EventMarks, Hosts, Owner, Place } from "./EventsTable";
+import { Doc, EventMarks, Hosts, Owner, Tags, Venue } from "./EventsTable";
 import { lumaEditHref } from "@/lib/events/luma-links";
 import { eventsCopy } from "./copy";
 import tableStyles from "./EventsTable.module.css";
@@ -36,12 +36,12 @@ const OPTIONAL = ["postcode", "phone", "cameFrom"] as const;
 
 /**
  * The band at the top of an event's page: its name, tagged when it's been
- * taken off Luma; when and where it is, its owner and Google Doc,
+ * taken off Luma; when it is, its venue and tags, its owner and Google Doc,
  * its hosts for staff who see supporters, and its page on Luma; at the
  * right, how many guests have each status (`counts`), for those who see
- * them. An event still to come with no owner, at `now`, says so in red, as
- * the list does. At its top right, the button to change it on Luma, its
- * tags and place among the rest, and `edit`, the button to change its owner
+ * them. An event still to come with no owner or no tag, at `now`, says so
+ * in red, as the list does. At its top right, the button to change it on
+ * Luma, its tags and venue among the rest, and `edit`, the button to change its owner
  * and doc.
  */
 function EventBand({
@@ -84,8 +84,11 @@ function EventBand({
       aside={aside}
     >
       <BandFact label={copy.columns.when}>{staffTime(event.startAt)}</BandFact>
-      <BandFact label={copy.columns.place}>
-        <Place event={event} needed={ownerNeeded(event, now)} />
+      <BandFact label={copy.columns.venue}>
+        <Venue event={event} />
+      </BandFact>
+      <BandFact label={copy.columns.tags}>
+        <Tags tags={event.tags} needed={ownerNeeded(event, now)} />
       </BandFact>
       <BandFact label={copy.owner}>
         <Owner owner={event.owner} needed={ownerNeeded(event, now)} />

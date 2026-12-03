@@ -27,16 +27,24 @@ function postmark() {
 
 const NOW = "2026-11-02T12:00:00.000Z";
 
-/** One of our events, or with `view`, one another calendar runs. */
+/** One of our events, or with `view`, one another calendar runs; in London unless said, at `venue` if given. */
 async function addEvent(
   id: string,
   startAt: string,
-  { city = "London" as string | null, tags = [] as string[], access = "manage", removed = false } = {},
+  {
+    city = "London" as string | null,
+    venue = null as string | null,
+    guestsOnly = false,
+    tags = [] as string[],
+    access = "manage",
+    removed = false,
+  } = {},
 ) {
+  const location = city && { city, ...(venue && { address: venue }) };
   await query(
-    `INSERT INTO luma_events (id, name, url, start_at, access, city, tags, removed_at)
-     VALUES ($1, $2, $1, $3, $4, $5, $6, CASE WHEN $7 THEN now() END)`,
-    [id, `Event ${id}`, startAt, access, city, tags, removed],
+    `INSERT INTO luma_events (id, name, url, start_at, access, location, location_visibility, tags, removed_at)
+     VALUES ($1, $2, $1, $3, $4, $5, $6, $7, CASE WHEN $8 THEN now() END)`,
+    [id, `Event ${id}`, startAt, access, location, guestsOnly ? "guests-only" : "public", tags, removed],
   );
 }
 
@@ -98,7 +106,7 @@ describeWithDatabase("staff events", () => {
 
   it("lists our events to come, soonest first, or those past, latest first, with who's going, their owners and docs", async () => {
     await addStaff("jo@pauseai.uk", "sean@pauseai.uk");
-    await addEvent("evt-soon", "2026-11-10T18:00:00Z", { tags: ["London"] });
+    await addEvent("evt-soon", "2026-11-10T18:00:00Z", { venue: "Friends House", guestsOnly: true, tags: ["London"] });
     await addEvent("evt-later", "2026-12-01T18:00:00Z", { city: null, removed: true });
     await addEvent("evt-october", "2026-10-20T18:00:00Z", { city: "Oxford", tags: ["Oxford", "Big events"] });
     await addEvent("evt-old", "2025-03-01T18:00:00Z");
@@ -117,9 +125,8 @@ describeWithDatabase("staff events", () => {
     const future = await eventsPage(eventsSearch({}).filter, false);
     expect(future.now).toEqual(new Date(NOW));
     expect(future.staff).toEqual(["jo@pauseai.uk", "sean@pauseai.uk"]);
-    // Every tag and city of our events, of either tab, for the filters.
+    // Every tag of our events, of either tab, for the filter.
     expect(future.tags).toEqual(["Big events", "London", "Oxford"]);
-    expect(future.cities).toEqual(["London", "Oxford"]);
     // Taken off Luma, left out unless asked for.
     expect([future.total, future.pages]).toEqual([1, 1]);
     expect(future.events).toEqual([
@@ -128,12 +135,14 @@ describeWithDatabase("staff events", () => {
         name: "Event evt-soon",
         url: "https://luma.com/evt-soon",
         startAt: new Date("2026-11-10T18:00:00.000Z"),
+        venue: "Friends House",
         city: "London",
         locationType: null,
         tags: ["London"],
         removed: false,
         visibility: "public",
         requireApproval: false,
+        locationVisibility: "guests-only",
         going: 2,
         owner: null,
         doc: "https://docs.google.com/document/d/soon",
@@ -155,7 +164,6 @@ describeWithDatabase("staff events", () => {
       events: [],
       total: 0,
       tags: [],
-      cities: [],
     });
   });
 

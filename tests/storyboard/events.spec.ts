@@ -92,9 +92,11 @@ test("Tagging new events on Luma", async ({ page, request, flowDatabase }) => {
   const unclear = "Kent flyering";
   runSql(
     flowDatabase,
-    `INSERT INTO luma_events (id, name, url, start_at, access, city, region, location_type) VALUES
-       ('evt-new-oxford', 'Pub social in the city', 'https://luma.com/new-oxford', '2026-11-20T18:00:00Z', 'manage', 'Oxford', 'England', 'offline'),
-       ('evt-new-kent', '${unclear}', 'https://luma.com/new-kent', '2026-11-21T10:00:00Z', 'manage', 'Tunbridge Wells', 'England', 'offline')`,
+    `INSERT INTO luma_events (id, name, url, start_at, access, location, location_type) VALUES
+       ('evt-new-oxford', 'Pub social in the city', 'https://luma.com/new-oxford', '2026-11-20T18:00:00Z', 'manage',
+        '{"address": "The Oxford Blue", "city": "Oxford", "region": "England"}', 'offline'),
+       ('evt-new-kent', '${unclear}', 'https://luma.com/new-kent', '2026-11-21T10:00:00Z', 'manage',
+        '{"address": "Calverley Grounds", "city": "Tunbridge Wells", "region": "England"}', 'offline')`,
   );
 
   story(
@@ -104,7 +106,7 @@ test("Tagging new events on Luma", async ({ page, request, flowDatabase }) => {
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/events`);
   const oxford = page.getByRole("row").filter({ hasText: "Pub social in the city" });
-  await expect(oxford.getByText("Oxford", { exact: true }).last()).toBeVisible();
+  await expect(oxford.getByText("Oxford", { exact: true })).toBeVisible();
   await expect((await everyStrip(page)).filter({ hasText: eventEmailsCopy.untagged.title(unclear) })).toBeVisible();
   await frame(page, "The new events, one tagged, the other to tag");
 
@@ -238,6 +240,13 @@ test("An event's page", async ({ page, request, flowDatabase }) => {
 function busyCalendar(database: string) {
   const owners = ["joseph", "annabelle", "sean", "priya", "maya"];
   for (const owner of owners) addStaffAccount(database, `${owner}@pauseai.uk`);
+  // Where each is held, as Luma would give it: a venue for some, the city alone for the rest.
+  const venues: Record<string, string> = {
+    "Yesterday's pub social": "The Lamb",
+    "Oxford AI risk talk": "The Oxford Blue",
+    "Edinburgh flyering": "Princes Street",
+    "Bristol street stall": "Broadmead, Bristol",
+  };
   const events: [at: string, name: string, city: string | null, owner: string | null, tags: string[]][] = [
     ["2026-10-15T18:00:00Z", "Yesterday's pub social", "London", "joseph", ["London"]],
     ["2026-10-16T09:00:00Z", "Breakfast with organisers", "Bristol", null, ["West of England"]],
@@ -258,13 +267,15 @@ function busyCalendar(database: string) {
     ["2026-12-09T18:00:00Z", "London winter social", "London", "joseph", ["London"]],
   ];
   const text = (value: string | null) => (value === null ? "NULL" : `'${value.replace(/'/g, "''")}'`);
+  const location = (name: string, city: string | null) =>
+    city ? `${text(JSON.stringify({ city, ...(venues[name] && { address: venues[name] }) }))}::jsonb` : "NULL";
   const values = (rows: string[]) => rows.join(", ");
   runSql(
     database,
-    `INSERT INTO luma_events (id, name, url, start_at, access, city, location_type, tags) VALUES ${values(
+    `INSERT INTO luma_events (id, name, url, start_at, access, location, location_type, tags) VALUES ${values(
       events.map(
         ([at, name, city, , tags], i) =>
-          `('evt-busy-${i}', ${text(name)}, 'busy-${i}', '${at}', 'manage', ${text(city)}, '${city ? "offline" : "online"}', ARRAY[${tags.map(text).join(", ")}]::text[])`,
+          `('evt-busy-${i}', ${text(name)}, 'busy-${i}', '${at}', 'manage', ${location(name, city)}, '${city ? "offline" : "online"}', ARRAY[${tags.map(text).join(", ")}]::text[])`,
       ),
     )};
      INSERT INTO event_owners (event_id, owner, assigned_by) VALUES ${values(
@@ -366,14 +377,14 @@ test("Events by tag", async ({ page, flowDatabase }) => {
   await frame(page, "Every event to come, by tag");
 
   story(
-    "The Scotland call is in both lists, saying the same in each: online, for Scotland. Its Edit in Online's list opens under that line.",
+    "The Scotland call is in both lists, saying the same in each: it's online, and Maya owns it. Its Edit in Online's list opens under that line.",
   );
   const call = (title: string) =>
     eventList(page, new RegExp(`^${title}`))
       .getByRole("listitem")
       .filter({ hasText: "Scotland organisers' call" });
-  await expect(call("Scotland")).toContainText("Online (Scotland)");
-  await expect(call("Online")).toContainText("Online (Scotland)");
+  await expect(call("Scotland")).toContainText(copy.online);
+  await expect(call("Online")).toContainText(copy.online);
   await openBubble(call("Online").getByRole("button", { name: copy.edit }));
   await expect(call("Online").getByRole("form", { name: copy.editLabel("Scotland organisers' call") })).toBeVisible();
   await frame(page, "The Scotland call's Edit, in Online's list");
@@ -396,18 +407,17 @@ test("In-person events by owner", async ({ page, flowDatabase }) => {
   await expect(eventList(page, /^maya/).getByRole("link", { name: "Scotland organisers' call" })).toBeVisible();
   await frame(page, "Every event to come, by owner");
 
-  story("From Except, he leaves out Online. The calls and the welcome go, and the lists stay by owner.");
-  const place = (await openBubble(page.getByRole("button", { name: staffVocabulary.filters.except })))
+  story("From Except, he leaves out those tagged Online. The calls go, and the lists stay by owner.");
+  const tag = (await openBubble(page.getByRole("button", { name: staffVocabulary.filters.except })))
     .locator("details")
-    .filter({ has: page.locator("summary", { hasText: new RegExp(`^${copy.filters.place}$`) }) });
-  await openGroup(place.locator("summary"));
-  await place.getByRole("link", { name: copy.online, exact: true }).click();
+    .filter({ has: page.locator("summary", { hasText: new RegExp(`^${copy.filters.tag}$`) }) });
+  await openGroup(tag.locator("summary"));
+  await tag.getByRole("link", { name: "Online", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: staffVocabulary.filters.notChip(copy.filters.place, copy.online) }),
+    page.getByRole("button", { name: staffVocabulary.filters.notChip(copy.filters.tag, "Online") }),
   ).toBeVisible();
   await expect(page).toHaveURL(/group=owner/);
   await expect(page.getByRole("link", { name: "Scotland organisers' call" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "New volunteers' welcome" })).toHaveCount(0);
   await expect(eventList(page, /^maya/).getByRole("link", { name: "Edinburgh flyering" })).toBeVisible();
   await frame(page, "By owner, without online events");
 
@@ -415,7 +425,7 @@ test("In-person events by owner", async ({ page, flowDatabase }) => {
   await page.getByRole("link", { name: copy.tabs.past }).click();
   await expect(eventList(page, /^joseph/).getByRole("link", { name: "Yesterday's pub social" })).toBeVisible();
   await expect(
-    page.getByRole("button", { name: staffVocabulary.filters.notChip(copy.filters.place, copy.online) }),
+    page.getByRole("button", { name: staffVocabulary.filters.notChip(copy.filters.tag, "Online") }),
   ).toBeVisible();
   await frame(page, "Past, by owner, without online events");
 });

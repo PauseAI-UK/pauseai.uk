@@ -6,7 +6,7 @@ import { eventPage } from "./event-page.server";
 /** One of our events, or with `view`, one another calendar runs. */
 async function addEvent(id: string, access = "manage") {
   await query(
-    `INSERT INTO luma_events (id, name, url, start_at, access, city) VALUES ($1, $2, $1, '2026-12-01T18:00:00Z', $3, 'London')`,
+    `INSERT INTO luma_events (id, name, url, start_at, access, location) VALUES ($1, $2, $1, '2026-12-01T18:00:00Z', $3, '{"city": "London"}')`,
     [id, `Event ${id}`, access],
   );
 }

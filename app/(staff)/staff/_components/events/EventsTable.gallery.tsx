@@ -14,7 +14,8 @@ import {
   Hosts,
   Missing,
   Owner,
-  Place,
+  Tags,
+  Venue,
 } from "./EventsTable";
 import { exampleEvents, exampleEventsTab } from "./EventsTable.examples";
 import { EventsTableExample } from "./EventsTable.gallery.client";
@@ -152,11 +153,17 @@ export const eventsTableGallery: Example[] = [
     file: "app/(staff)/staff/_components/events/EventsTable.tsx",
     variants: [
       {
-        label: "A big event, private, its guests needing approval",
+        label: "A big event, private, its guests needing approval, and where it is shown only to them",
         render: () => (
           <StaffPage as="div">
             <EventMarks
-              event={{ removed: false, tags: ["Big events", "London"], visibility: "private", requireApproval: true }}
+              event={{
+                removed: false,
+                tags: ["Big events", "London"],
+                visibility: "private",
+                requireApproval: true,
+                locationVisibility: "guests-only",
+              }}
             />
           </StaffPage>
         ),
@@ -165,7 +172,15 @@ export const eventsTableGallery: Example[] = [
         label: "For members only, and taken off Luma",
         render: () => (
           <StaffPage as="div">
-            <EventMarks event={{ removed: true, tags: [], visibility: "members-only", requireApproval: false }} />
+            <EventMarks
+              event={{
+                removed: true,
+                tags: [],
+                visibility: "members-only",
+                requireApproval: false,
+                locationVisibility: "public",
+              }}
+            />
           </StaffPage>
         ),
       },
@@ -186,25 +201,62 @@ export const eventsTableGallery: Example[] = [
     ],
   },
   {
-    name: "Place",
+    name: "Venue",
     file: "app/(staff)/staff/_components/events/EventsTable.tsx",
     variants: [
       {
-        label: "A city its local group's tag doesn't name, the group after it",
+        label: "The venue and its city, as Luma's event page says them",
         render: () => (
           <StaffPage as="div">
-            <Place
-              event={{ name: "Leafleting", city: "Bristol", tags: ["West of England"], locationType: "offline" }}
-              needed
+            <Venue
+              event={{
+                name: "Social",
+                venue: "The Oxford Blue",
+                city: "Oxford",
+                tags: ["Oxford"],
+                locationType: "offline",
+              }}
             />
           </StaffPage>
         ),
       },
       {
-        label: "A local group's call online",
+        label: "A venue whose name says its city, the city once",
         render: () => (
           <StaffPage as="div">
-            <Place event={{ name: "Call", city: null, tags: ["Online", "Scotland"], locationType: "meet" }} needed />
+            <Venue
+              event={{
+                name: "Protest",
+                venue: "Parliament Square, London",
+                city: "London",
+                tags: [],
+                locationType: "offline",
+              }}
+            />
+          </StaffPage>
+        ),
+      },
+      {
+        label: "Online",
+        render: () => (
+          <StaffPage as="div">
+            <Venue
+              event={{ name: "Call", venue: null, city: null, tags: ["Online", "Scotland"], locationType: "meet" }}
+            />
+          </StaffPage>
+        ),
+      },
+    ],
+  },
+  {
+    name: "Tags",
+    file: "app/(staff)/staff/_components/events/EventsTable.tsx",
+    variants: [
+      {
+        label: "Its tags on Luma",
+        render: () => (
+          <StaffPage as="div">
+            <Tags tags={["Big events", "London"]} needed />
           </StaffPage>
         ),
       },
@@ -212,7 +264,7 @@ export const eventsTableGallery: Example[] = [
         label: "No tag, on an event to come: an error",
         render: () => (
           <StaffPage as="div">
-            <Place event={{ name: "Stall", city: "Norwich", tags: [], locationType: "offline" }} needed />
+            <Tags tags={[]} needed />
           </StaffPage>
         ),
       },

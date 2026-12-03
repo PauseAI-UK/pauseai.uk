@@ -89,8 +89,8 @@ describeWithDatabase("saved filters", () => {
   it("keep only what a saved filter is, on being saved or updated", async () => {
     const id = await createSavedFilter(SAVED.events, "One", { tag: "Talk", page: "3", saved: "9", mailing: "1" }, JO);
     expect((await stored(id)).params).toEqual({ tag: "Talk" });
-    await updateSavedFilter(SAVED.events, id, { place: "Leeds", page: "2" }, SAM);
-    expect((await stored(id)).params).toEqual({ place: "Leeds" });
+    await updateSavedFilter(SAVED.events, id, { owner: "none", page: "2" }, SAM);
+    expect((await stored(id)).params).toEqual({ owner: "none" });
   });
 
   it("are loaded by an ID in the URL, the same whatever the parameters' order, or not edited", async () => {

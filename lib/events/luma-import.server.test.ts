@@ -184,6 +184,35 @@ describeWithDatabase("importLuma", () => {
     ]);
   });
 
+  it("keeps each event's location whole, as Luma gives it, its city and region from it, and who Luma shows it to", async () => {
+    const oxfordBlue = {
+      address: "The Oxford Blue",
+      full_address: "The Oxford Blue, 32 Marston St, Oxford OX4 1JU, UK",
+      city: "Oxford",
+      region: "England",
+      country: "United Kingdom",
+      google_maps_place_id: "place-1",
+    };
+    const [soon, later] = [days(1), days(2)];
+    const located = (location: object | null, visibility?: string) => [
+      event("evt-oxford", soon, { geo_address_json: location, location_visibility: visibility }),
+      event("evt-online", later, { geo_address_json: null, coordinate: null }),
+    ];
+    fakeLuma({ events: located(oxfordBlue, "guests-only"), guests: {}, contacts: [] });
+    await importLuma("jo@pauseai.uk");
+    const rows = () => query("SELECT id, location, city, region, location_visibility FROM luma_events ORDER BY id");
+    expect(await rows()).toEqual([
+      { id: "evt-online", location: null, city: null, region: null, location_visibility: "public" },
+      { id: "evt-oxford", location: oxfordBlue, city: "Oxford", region: "England", location_visibility: "guests-only" },
+    ]);
+
+    // A new address, shown to everyone, is a change the next run copies.
+    const moved = { ...oxfordBlue, address: "Quakers", city: "Guildford" };
+    fakeLuma({ events: located(moved, "public"), guests: {}, contacts: [] });
+    expect((await importLuma("jo@pauseai.uk")).events).toBe(1);
+    expect((await rows())[1]).toMatchObject({ location: moved, city: "Guildford", location_visibility: "public" });
+  });
+
   it("copies the events, their registered guests and the contacts, once", async () => {
     const jane = guest(1, {
       phone_number: "+447700900001",

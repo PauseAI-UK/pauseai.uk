@@ -1,7 +1,8 @@
 import "server-only";
 import { cache } from "react";
 import { query } from "@/lib/server/db.server";
-import type { EventVisibility } from "@/lib/server/outside-services/luma-calendar.server";
+import type { EventChoices } from "./list-filters";
+import type { EventVisibility, LocationVisibility } from "@/lib/server/outside-services/luma-calendar.server";
 
 // Our events on Luma, as the Luma import has them (luma-import.server.ts), for
 // the staff interface's events pages, with who on staff owns each
@@ -22,6 +23,8 @@ export type StaffEvent = {
   url: string;
   /** When it starts. */
   startAt: Date;
+  /** The venue's name, as Luma gives it: none for one online, or one whose location Luma doesn't have. */
+  venue: string | null;
   /** None for one online, or one in person whose address Luma doesn't have. */
   city: string | null;
   /** How Luma says it's held: "offline", "zoom", "meet", "unknown" and the like; none if never read. */
@@ -34,6 +37,8 @@ export type StaffEvent = {
   visibility: EventVisibility;
   /** Whether its hosts approve each guest. */
   requireApproval: boolean;
+  /** Who Luma shows where it is to: everyone, or only those registered. */
+  locationVisibility: LocationVisibility;
   /** Registered and approved, and still on its guest list. */
   going: number;
   /** Its owner's staff email, if it has one. */
@@ -53,8 +58,9 @@ export type SearchedEvent = StaffEvent & { hostEmails: string[] };
  * Postgres prices far higher, over CI's limit, while a table's statistics
  * lag its rows (docs/code-structure.md, "How fast a query has to be").
  */
-const SELECT_EVENTS = `SELECT e.id, e.name, 'https://luma.com/' || e.url AS url, e.start_at AS "startAt", e.city, e.location_type AS "locationType", e.tags,
+const SELECT_EVENTS = `SELECT e.id, e.name, 'https://luma.com/' || e.url AS url, e.start_at AS "startAt", e.location->>'address' AS venue, e.city, e.location_type AS "locationType", e.tags,
     e.removed_at IS NOT NULL AS removed, e.visibility, e.require_approval AS "requireApproval",
+    e.location_visibility AS "locationVisibility",
     coalesce(going.n, 0) AS going, o.owner, d.url AS doc, coalesce(hosts.list, '[]') AS hosts
   FROM luma_events e LEFT JOIN event_owners o ON o.event_id = e.id LEFT JOIN event_docs d ON d.event_id = e.id
     LEFT JOIN (SELECT g.event_id, count(*)::int AS n FROM luma_guests g
@@ -94,25 +100,21 @@ export function withoutEmails({ hostEmails, ...event }: SearchedEvent): StaffEve
   return event;
 }
 
-/** What the events list's filters offer, among `events`. */
 /** Every staff account's email, in order: whom an event can be given to. */
 export const staffEmails = cache(async function staffEmails(): Promise<string[]> {
   const staff = await query<{ email: string }>("SELECT email FROM staff_accounts ORDER BY email");
   return staff.map((account) => account.email);
 });
 
-export const choicesOf = cache(async function choicesOf(
-  events: SearchedEvent[],
-): Promise<{ staff: string[]; tags: string[]; cities: string[] }> {
-  const sorted = (values: string[]) => [...new Set(values)].sort((a, b) => a.localeCompare(b));
+/** What the events list's filters offer, among `events`: every staff account, and every tag they have. */
+export const choicesOf = cache(async function choicesOf(events: SearchedEvent[]): Promise<EventChoices> {
   return {
     staff: await staffEmails(),
-    tags: sorted(events.flatMap((event) => event.tags)),
-    cities: sorted(events.flatMap((event) => event.city ?? [])),
+    tags: [...new Set(events.flatMap((event) => event.tags))].sort((a, b) => a.localeCompare(b)),
   };
 });
 
-/** What the events list's filters offer: every staff account, and every tag and city our events have. */
-export async function eventChoices(): Promise<{ staff: string[]; tags: string[]; cities: string[] }> {
+/** What the events list's filters offer: every staff account, and every tag our events have. */
+export async function eventChoices(): Promise<EventChoices> {
   return choicesOf(await listEvents());
 }

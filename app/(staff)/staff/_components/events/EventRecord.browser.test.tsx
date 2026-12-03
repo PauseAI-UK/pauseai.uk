@@ -28,8 +28,9 @@ describe("EventRecord", () => {
       />,
     );
     await expect.element(page.getByRole("heading", { level: 1, name: protest.name })).toBeVisible();
-    await expect.element(page.getByText("London", { exact: true })).toBeVisible();
-    // Big events, a mark beside the title; London, its place, said once.
+    // Its venue, as Luma's event page says it, and its tags; Big events a mark beside the title too.
+    await expect.element(page.getByText("Parliament Square, London", { exact: true })).toBeVisible();
+    await expect.element(page.getByText("Big events, London", { exact: true })).toBeVisible();
     await expect.element(page.getByText("Big events", { exact: true })).toBeVisible();
     expect(document.body.textContent).not.toContain(copy.noTag);
     await expect.element(page.getByRole("link", { name: copy.doc })).toHaveAttribute("href", protest.doc!);
@@ -146,7 +147,7 @@ describe("EventRecord", () => {
   it("shows staff who don't see supporters no guests, counts or hosts", async () => {
     await render(
       <EventRecord
-        event={{ ...protest, city: null, locationType: "meet", tags: ["Online"], hosts: [] }}
+        event={{ ...protest, venue: null, city: null, locationType: "meet", tags: ["Online"], hosts: [] }}
         guests={null}
         counts={null}
         now={exampleEventsNow}
@@ -154,7 +155,8 @@ describe("EventRecord", () => {
         broadcast={<button>Email</button>}
       />,
     );
-    await expect.element(page.getByText(copy.online)).toBeVisible();
+    // Online, its venue and its tag.
+    expect(page.getByText(copy.online, { exact: true }).all()).toHaveLength(2);
     await expect.element(page.getByRole("heading", { name: words.guests })).not.toBeInTheDocument();
     await expect.element(page.getByRole("button", { name: "Email" })).not.toBeInTheDocument();
     expect(document.querySelector("[class*=counts]")).toBeNull();

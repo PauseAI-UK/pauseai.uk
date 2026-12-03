@@ -72,13 +72,15 @@ describe("ConferenceView", () => {
     expect(headings()).toEqual([
       words.when,
       words.name,
-      words.place,
+      words.venue,
+      words.tags,
       words.going,
       eventsCopy.event.statuses.pending_approval,
     ]);
     expect(rows()[2]).toEqual([
       "28 Feb 2027, 18:30",
       `PauseCon: special guest panel${eventsCopy.events.visibility.private}${eventsCopy.events.requireApproval}`,
+      "Friends House, London",
       "London",
       "96",
       "31",

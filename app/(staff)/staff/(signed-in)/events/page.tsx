@@ -39,7 +39,7 @@ export default async function EventsPage({ searchParams }: Props) {
     saved,
     search: { filter, ...search },
   } = await openSavedList("events", await searchParams);
-  const { events, total, pages, removed, staff, tags, cities, now } = await eventsPage(filter, hosts);
+  const { events, total, pages, removed, staff, tags, now } = await eventsPage(filter, hosts);
   return (
     <Page kind="list">
       <PageHead intro={<EventsIntro />}>{eventsCopy.events.title}</PageHead>
@@ -47,7 +47,7 @@ export default async function EventsPage({ searchParams }: Props) {
       <EventTabs search={search} />
       <EventFilters
         search={search}
-        choices={{ staff, tags, cities }}
+        choices={{ staff, tags }}
         saved={{
           state: saved,
           actions: { save: saveFilter, update: updateFilter, rename: renameFilter, remove: deleteFilter },

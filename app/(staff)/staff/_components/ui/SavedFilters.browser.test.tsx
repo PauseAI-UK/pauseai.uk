@@ -312,7 +312,7 @@ describe("each list's saved filters", () => {
     await render(
       <EventFilters
         search={search}
-        choices={{ staff: [], tags: ["Talk"], cities: [] }}
+        choices={{ staff: [], tags: ["Talk"] }}
         saved={{
           state: {
             rows: [

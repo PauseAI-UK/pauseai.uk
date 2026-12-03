@@ -9,9 +9,9 @@ import { lookUpPlaces } from "./places.server";
 /** An event, in `city` at a point, with `tags`. */
 async function event(id: string, city: string | null, tags: string[] = []) {
   await query(
-    `INSERT INTO luma_events (id, name, url, start_at, access, city, latitude, longitude, tags)
+    `INSERT INTO luma_events (id, name, url, start_at, access, location, latitude, longitude, tags)
      VALUES ($1, $1, $1, '2026-10-01T18:00:00Z', 'manage', $2, 53.4, -2.2, $3)`,
-    [id, city, tags],
+    [id, city && { city }, tags],
   );
 }
 

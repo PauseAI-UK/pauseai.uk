@@ -1599,8 +1599,8 @@ describeWithDatabase("sending texts", () => {
       await addFollower("usr-jane", "jane@example.com", "Jane Smith", { phone: "+447700900123" });
       await addFollower("usr-sam", "sam@example.com", "Sam Jones", { phone: "+447700900124" });
       await query(
-        `INSERT INTO luma_events (id, name, url, start_at, access, city, latitude, longitude)
-         VALUES ('evt-2', 'evt-2', 'evt-2', '2026-10-08T18:00:00Z', 'manage', 'London', 51.5, -0.12)`,
+        `INSERT INTO luma_events (id, name, url, start_at, access, location, latitude, longitude)
+         VALUES ('evt-2', 'evt-2', 'evt-2', '2026-10-08T18:00:00Z', 'manage', '{"city": "London"}', 51.5, -0.12)`,
       );
       await query(
         `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at)

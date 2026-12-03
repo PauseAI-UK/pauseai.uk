@@ -5,16 +5,9 @@ import { BIG_EVENTS_TAG, ONLINE_TAG } from "./tags";
 import type { SearchedEvent, StaffEvent } from "./staff-events-list.server";
 import { windowStart } from "@/lib/time-windows";
 import { londonDayTime } from "@/lib/staff-time";
-import {
-  EVENT_SORTS,
-  NO_OWNER,
-  ONLINE,
-  type EventFilter,
-  type EventSort,
-  type NegatableEventFilter,
-} from "./list-terms";
+import { EVENT_SORTS, NO_OWNER, type EventFilter, type EventSort, type NegatableEventFilter } from "./list-terms";
 import { eventsCopy } from "./copy";
-import { eventPlace, heldOnline } from "./place";
+import { eventVenue } from "./venue";
 
 export const EVENTS_PAGE_SIZE = 100;
 
@@ -31,15 +24,15 @@ export const EVENT_LIST_SHOWS = 5;
  */
 export type EventsFound = { events: StaffEvent[]; total: number; pages: number; removed: number };
 
-/** An event's values for each filter that repeats: its owner, its tags, where it is, and its marks on Luma but being taken off it. */
+/** An event's values for each filter that repeats: its owner, its tags, and its marks on Luma but being taken off it. */
 function valuesFor(event: StaffEvent): Record<NegatableEventFilter, string[]> {
   return {
     owner: [event.owner ?? NO_OWNER],
     tag: event.tags,
-    place: event.city ? [event.city] : heldOnline(event) ? [ONLINE] : [],
     mark: [
       ...(event.visibility === "public" ? [] : [event.visibility]),
       ...(event.requireApproval ? ["approval"] : []),
+      ...(event.locationVisibility === "guests-only" ? ["guests-only"] : []),
     ],
   };
 }
@@ -60,21 +53,26 @@ function passes(event: StaffEvent, filter: EventFilter): boolean {
 /** English order, as the database's `COLLATE english` sorts: accented letters among the plain ones. */
 const ENGLISH = new Intl.Collator("en-GB");
 
-/** What an event sorts by, for a column: when, its name, where, how many are going, its owner, or its doc, none first. */
+/** What an event sorts by, for a column: when, its name, its venue, how many are going, its owner, or its doc, none first. */
 function sortValue(event: StaffEvent, key: EventSort): string | number {
   if (key === "going") return event.going;
   if (key === "name") return event.name.toLowerCase();
-  if (key === "place") return (eventPlace(event) ?? "").toLowerCase();
+  if (key === "venue") return (eventVenue(event) ?? "").toLowerCase();
   if (key === "owner") return event.owner ?? "";
   if (key === "doc") return event.doc ?? "";
   return event.startAt.getTime();
 }
 
-/** Whether a search finds an event: in its name, its hosts' names or emails, or its owner's email. */
+/** Whether a search finds an event: in its name, its venue or city, its hosts' names or emails, or its owner's email. */
 function searchFinds(event: SearchedEvent, search: string): boolean {
-  return [event.name, ...event.hosts.map((host) => host.name), ...event.hostEmails, event.owner ?? ""].some((text) =>
-    text.toLowerCase().includes(search),
-  );
+  return [
+    event.name,
+    event.venue ?? "",
+    event.city ?? "",
+    ...event.hosts.map((host) => host.name),
+    ...event.hostEmails,
+    event.owner ?? "",
+  ].some((text) => text.toLowerCase().includes(search));
 }
 
 /**

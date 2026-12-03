@@ -6,7 +6,7 @@ import { Muted } from "@/components/ui/Text";
 import { site } from "@/lib/content/site";
 import type { EventHost, StaffEvent } from "@/lib/events/staff-events-list.server";
 import { EVENTS_PAGE_SIZE, ownerNeeded, type EventsFound } from "@/lib/events/list";
-import { eventPlace, type EventWhere } from "@/lib/events/place";
+import { eventVenue, type EventWhere } from "@/lib/events/venue";
 import { BIG_EVENTS_TAG } from "@/lib/events/tags";
 import { EVENT_GROUPINGS, EVENT_SORTS, type EventSort, type EventTab } from "@/lib/events/list-terms";
 import type { EventsSearch } from "@/lib/events/list-search";
@@ -104,11 +104,14 @@ export function EventGroups({ search }: { search: EventsSearch }) {
   );
 }
 
-/** An event's marks beside its name: taken off Luma, a big event, not public, and its guests needing approval. */
+/**
+ * An event's marks beside its name: taken off Luma, a big event, not
+ * public, its guests needing approval, and where it is shown only to them.
+ */
 export function EventMarks({
   event,
 }: {
-  event: Pick<StaffEvent, "removed" | "tags" | "visibility" | "requireApproval">;
+  event: Pick<StaffEvent, "removed" | "tags" | "visibility" | "requireApproval" | "locationVisibility">;
 }) {
   return (
     <>
@@ -116,6 +119,7 @@ export function EventMarks({
       {event.tags.includes(BIG_EVENTS_TAG) && <Tag>{BIG_EVENTS_TAG}</Tag>}
       {event.visibility !== "public" && <Tag tone="amber">{copy.visibility[event.visibility]}</Tag>}
       {event.requireApproval && <Tag tone="blue">{copy.requireApproval}</Tag>}
+      {event.locationVisibility === "guests-only" && <Tag tone="blue">{copy.locationGuestsOnly}</Tag>}
     </>
   );
 }
@@ -177,18 +181,19 @@ export function Hosts({ hosts }: { hosts: EventHost[] }) {
   );
 }
 
+/** Where an event is, as Luma's event page says it (lib/events/venue.ts). */
+export function Venue({ event }: { event: EventWhere }) {
+  return eventVenue(event);
+}
+
 /**
- * Where an event is (lib/events/place.ts), and, with no tag on Luma, saying
- * so: in red while it's to come, as for no owner, as it should have one.
+ * An event's tags on Luma, as the calendar shows them, or, with none,
+ * saying so: in red while it's to come, as for no owner, as it should have
+ * one.
  */
-export function Place({ event, needed }: { event: EventWhere; needed: boolean }) {
-  const place = eventPlace(event);
-  return (
-    <span className={styles.inline}>
-      {place}
-      {event.tags.length === 0 && <Missing needed={needed}>{copy.noTag}</Missing>}
-    </span>
-  );
+export function Tags({ tags, needed }: { tags: string[]; needed: boolean }) {
+  if (tags.length === 0) return <Missing needed={needed}>{copy.noTag}</Missing>;
+  return tags.join(", ");
 }
 
 /** The link to an event's Google Doc, opening in a new tab, or a dash: many events never have one. */
@@ -200,12 +205,12 @@ export function Doc({ doc }: { doc: string | null }) {
 /**
  * The events list's columns, in the order of a list read by time
  * (docs/style-guide.md, "Lists"): the day it starts; its name, leading to
- * its page, with its marks (EventMarks); where it is, from its city and
- * its Luma tags; how many are going; its hosts on
- * Luma, for staff who see supporters (`hosts`); then what we add, which
- * its Edit button changes, beside it: its owner and its Google Doc. On the
- * Future tab, one on Luma with no owner is an error. Every column but the tags, the hosts and Edit sorts; by the doc, those with
- * none come first.
+ * its page, with its marks (EventMarks); its venue and its tags, as Luma
+ * says them; how many are going; its hosts on Luma, for staff who see
+ * supporters (`hosts`); then what we add, which its Edit button changes,
+ * beside it: its owner and its Google Doc. On the Future tab, one on Luma
+ * with no owner or no tag is an error. Every column but the tags, the
+ * hosts and Edit sorts; by the doc, those with none come first.
  */
 function eventColumns(
   search: EventsSearch,
@@ -240,11 +245,16 @@ function eventColumns(
       cell: (event) => <EventName event={event} />,
     },
     {
-      key: "place",
-      label: copy.columns.place,
-      heading: heading("place", copy.columns.place),
+      key: "venue",
+      label: copy.columns.venue,
+      heading: heading("venue", copy.columns.venue),
+      cell: (event) => <Venue event={event} />,
+    },
+    {
+      key: "tags",
+      label: copy.columns.tags,
       short: true,
-      cell: (event) => <Place event={event} needed={needed(event)} />,
+      cell: (event) => <Tags tags={event.tags} needed={needed(event)} />,
     },
     {
       key: "going",

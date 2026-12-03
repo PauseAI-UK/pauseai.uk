@@ -36,26 +36,26 @@ export const eventsCopy = {
     noneFound: "No events match.",
     // Under it, when a search finds none, but would among those taken off Luma, linked to them.
     removedMatches: (n: number) => `${count(n, "match", "matches")} found for events taken off Luma`,
-    // The table's headings; the owner's and Google Doc's are `owner` and `doc` below. Place is where it is, from its city and its Luma tags. Going is how many registered
-    // and were approved. Hosts are its hosts on Luma, for staff who see supporters.
-    columns: { when: "When", name: "Event", place: "Place", going: "Going", hosts: "Hosts" },
-    // The list's search box, and its filters but Owner's: each Luma tag; each city, and Online; and On Luma, the
-    // marks beside an event's name, taken off Luma among them, which finds only those, as they're left out otherwise.
+    // The table's headings; the owner's and Google Doc's are `owner` and `doc` below. Venue is where it is, as
+    // Luma's event page says it: the venue and its city, or Online. Tags are its tags on Luma, as the calendar
+    // shows them. Going is how many registered and were approved. Hosts are its hosts on Luma, for staff who see
+    // supporters.
+    columns: { when: "When", name: "Event", venue: "Venue", tags: "Tags", going: "Going", hosts: "Hosts" },
+    // The list's search box, which finds an event by its name, venue or city, or its hosts' or owner's names or
+    // emails; and its filters but Owner's: each Luma tag; and On Luma, the marks beside an event's name, taken off
+    // Luma among them, which finds only those, as they're left out otherwise.
     filters: {
       // When it was held: the last so many days.
       held: "Held",
-      search: "Name, host or email",
+      search: "⁂ Name, place, host or email",
       tag: "Tag",
-      place: "Place",
       mark: "On Luma",
     },
-    // Where an event online is, in the Place column and filter.
+    // Where an event online is, in the Venue column.
     online: "Online",
-    // In the Place column: its city, or Online, and the local group's tag the city doesn't name.
-    placeWithGroups: (place: string, groups: string) => `${place} (${groups})`,
-    // An event with no tag on Luma, in the Place column: in red, with a warning, on one coming up, as for no owner.
+    // An event with no tag on Luma, in the Tags column: in red, with a warning, on one coming up, as for no owner.
     noTag: "No tag",
-    // The link to change an event on Luma, its tags and place among the rest: a button at its page's top right, beside
+    // The link to change an event on Luma, its tags and venue among the rest: a button at its page's top right, beside
     // Edit, and a link in its Edit bubble.
     editOnLuma: "Edit on Luma",
     // An event gone from our Luma calendar, kept for its history.
@@ -65,6 +65,9 @@ export const eventsCopy = {
     visibility: { "members-only": "Member-only", private: "Private" } as Record<string, string>,
     // An event whose hosts approve each guest, beside its name, as Luma's own pages for hosts say it.
     requireApproval: "Approval required",
+    // An event whose location Luma shows only to those registered, often as it's someone's home. Beside its name,
+    // as for one that needs approval.
+    locationGuestsOnly: "⁂ Location for guests only",
     // No owner: in red, with a warning, on one coming up, as someone must take it; the edit form's select's first choice.
     noOwner: "No owner",
     // An event's Google Doc: the link to it, in its column after the owner; with none, in red, with a warning,

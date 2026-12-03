@@ -48,7 +48,7 @@ async function addEvent(id: string, over: Record<string, unknown> = {}) {
     ...over,
   };
   await query(
-    `INSERT INTO luma_events (id, name, url, start_at, access, city, location_type, tags, tags_checked_at, removed_at)
+    `INSERT INTO luma_events (id, name, url, start_at, access, location, location_type, tags, tags_checked_at, removed_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
     [
       id,
@@ -56,7 +56,7 @@ async function addEvent(id: string, over: Record<string, unknown> = {}) {
       `https://luma.com/${id}`,
       row.start_at,
       row.access,
-      row.city,
+      row.city && { city: row.city },
       row.location_type,
       row.tags,
       row.tags_checked_at,
