@@ -102,13 +102,14 @@ describe("PauseCon's page", () => {
     await expect.element(page.getByRole("link", { name: "Sign up here" })).toHaveAttribute("href", SIGN_UP);
   });
 
-  it("has a row of the programme for each day, with no programme to download", async () => {
+  it("has a row of the programme for each day, with nothing to download or press", async () => {
     await render(<PauseConProgramme />);
     const rows = page.getByRole("list").getByRole("listitem").all();
     expect(rows).toHaveLength(5);
     expect(rows[4].element().textContent).toMatch(/Lobby of Parliament.*green-card system/);
     await expect.element(page.getByRole("img", { name: /Everyone at PauseCon London.*cheering/ })).toBeVisible();
-    expect(page.getByRole("link").all()).toHaveLength(1);
+    // No button of its own: the bar that follows the page down has it in reach here.
+    expect(page.getByRole("link").all()).toHaveLength(0);
   });
 
   it("lists the past speakers, each with a photo and what they are, and where to send questions", async () => {

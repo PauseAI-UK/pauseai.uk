@@ -2,7 +2,6 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 import { m } from "../../_components/classes";
 import { PAUSECON_PROGRAMME } from "./days";
-import SignUpButton from "./SignUpButton";
 import styles from "./pausecon.module.css";
 
 /** What happens on each day, in the days' order (PAUSECON_PROGRAMME). */
@@ -41,7 +40,7 @@ const DAYS: ReactNode[] = [
 /**
  * The programme: its introduction beside the heading, a wide photo of
  * everyone at the last PauseCon, then a row for each day, its date and name
- * at the left and what happens at the right, and the button to sign up.
+ * at the left and what happens at the right.
  */
 export default function PauseConProgramme() {
   return (
@@ -78,10 +77,6 @@ export default function PauseConProgramme() {
             </li>
           ))}
         </ol>
-
-        <div>
-          <SignUpButton />
-        </div>
       </div>
     </section>
   );
