@@ -110,7 +110,7 @@ describe("Notes", () => {
     const del = first.getByRole("button", { name: copy.delete });
     expect(del.element().className).toBe(buttonClass({ variant: "danger", size: "small", fit: true }));
     await del.click();
-    await page.getByRole("button", { name: notesCopy.notes.deleteAgain }).click();
+    await page.getByRole("button", { name: staffVocabulary.deleteItShort }).click();
     await vi.waitFor(() => expect(remove).toHaveBeenCalled());
     expect((remove.mock.calls[0][0] as FormData).get("id")).toBe("3");
   });
@@ -128,7 +128,7 @@ describe("Notes", () => {
     await expect.element(field).toBeVisible();
     await expect.element(field).not.toHaveAttribute("aria-invalid");
     await first.getByRole("button", { name: copy.delete }).click();
-    await page.getByRole("button", { name: notesCopy.notes.deleteAgain }).click();
+    await page.getByRole("button", { name: staffVocabulary.deleteItShort }).click();
     await expect.element(first.getByRole("alert").filter({ hasText: copy.tooLate.delete })).toBeVisible();
     // Cancel closes it, and what it said with it.
     await first.getByRole("button", { name: copy.cancel }).click();
@@ -189,7 +189,7 @@ describe("Notes", () => {
     await expect.element(page.getByText(copy.edit, { exact: true })).not.toBeInTheDocument();
     remove.mockResolvedValue(refused("too-late"));
     await notes().nth(1).getByRole("button", { name: copy.delete }).click();
-    await page.getByRole("button", { name: notesCopy.notes.deleteAgain }).click();
+    await page.getByRole("button", { name: staffVocabulary.deleteItShort }).click();
     await expect.element(notes().nth(1).getByRole("alert")).toHaveTextContent(copy.tooLate.delete);
     expect((remove.mock.calls[0][0] as FormData).get("id")).toBe("2");
   });

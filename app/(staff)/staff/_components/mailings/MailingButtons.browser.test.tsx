@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { refused, type FormResult } from "@/lib/form-result";
@@ -37,8 +38,8 @@ describe("the mailing pages' buttons", () => {
       </>,
     );
     await page.getByRole("button", { name: copy.deleteDraft }).click();
-    await expect.element(page.getByRole("button", { name: copy.deleteDraftAgain })).toHaveFocus();
-    await page.getByRole("button", { name: copy.deleteDraftAgain }).click();
+    await expect.element(page.getByRole("button", { name: staffVocabulary.deleteIt })).toHaveFocus();
+    await page.getByRole("button", { name: staffVocabulary.deleteIt }).click();
     await expect.poll(() => forms.length).toBe(1);
     for (const name of ["Stop", "Copy", copy.resume]) {
       const sent = forms.length;
@@ -71,7 +72,7 @@ describe("the mailing pages' buttons", () => {
     // In its own form, under the button.
     expect(stop.element().closest("form")!.contains(page.getByRole("alert").element())).toBe(true);
     await page.getByRole("button", { name: copy.deleteDraft }).click();
-    await page.getByRole("button", { name: copy.deleteDraftAgain }).click();
+    await page.getByRole("button", { name: staffVocabulary.deleteIt }).click();
     await expect.element(page.getByRole("alert").last()).toHaveTextContent("It has been scheduled.");
   });
 
@@ -89,7 +90,7 @@ describe("the mailing pages' buttons", () => {
     vi.useFakeTimers();
     try {
       await page.getByRole("button", { name: copy.deleteDraft }).click();
-      await expect.element(page.getByRole("button", { name: copy.deleteDraftAgain })).toBeVisible();
+      await expect.element(page.getByRole("button", { name: staffVocabulary.deleteIt })).toBeVisible();
       await vi.advanceTimersByTimeAsync(5000);
     } finally {
       vi.useRealTimers();
@@ -108,8 +109,8 @@ describe("the mailing pages' buttons", () => {
       </>,
     );
     await page.getByRole("button", { name: copy.deleteDraft }).click();
-    await page.getByRole("button", { name: copy.deleteDraftAgain }).click();
-    const pressed = page.getByRole("button", { name: copy.deleteDraftAgain });
+    await page.getByRole("button", { name: staffVocabulary.deleteIt }).click();
+    const pressed = page.getByRole("button", { name: staffVocabulary.deleteIt });
     await expect.element(pressed).toHaveAttribute("aria-busy", "true");
     await page.getByRole("button", { name: "Elsewhere" }).click();
     vi.useFakeTimers();

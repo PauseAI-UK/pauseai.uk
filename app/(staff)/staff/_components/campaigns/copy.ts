@@ -45,8 +45,6 @@ export const campaignsCopy = {
     ask: "Ask of MPs",
     save: "Save campaign",
     delete: "Delete campaign",
-    // After Delete campaign's first press, asking for a second.
-    deleteAgain: "⁂ Press again to delete the campaign",
     // In place of Delete, and under the ask, once supporters have written letters for it.
     notDeletable: campaignLimits.notDeletable,
     askFixed: campaignLimits.askFixed,

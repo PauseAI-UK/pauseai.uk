@@ -33,8 +33,6 @@ export const notesCopy = {
     edit: "Edit",
     save: "Save",
     delete: "Delete",
-    // After Delete's first press, asking for a second, in few words, as a note's buttons have little room.
-    deleteAgain: "⁂ Delete the note?",
     // A note's kind, before who wrote it: on the draft, and in a politician's history.
     kind: "Note",
     // Under the field on a supporter's page: what a note about them should be.

@@ -1,5 +1,6 @@
 "use client";
 
+import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { useOptimistic, useState } from "react";
 import Actions from "@/components/ui/Actions";
 import { Button } from "@/components/ui/Button";
@@ -141,7 +142,7 @@ export default function AskForm({
                   name="slug"
                   value={ask.slug}
                   label={copy.delete}
-                  again={copy.deleteAgain}
+                  again={staffVocabulary.deleteIt}
                   action={remove}
                   says={copy.refusals}
                   atTop={AT_TOP}

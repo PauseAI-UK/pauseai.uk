@@ -986,7 +986,7 @@ describe("BroadcastWriter, by text", () => {
     const refreshes = navigation.refreshes;
     await button(copy.deleteTemplate).click();
     expect(actions.deleteTemplate).not.toHaveBeenCalled();
-    await pressByKey(button(copy.deleteTemplateAgain));
+    await pressByKey(button(staffVocabulary.deleteItShort));
     await vi.waitFor(() => expect(actions.deleteTemplate).toHaveBeenCalledWith(6), WAIT);
     // Saved with nothing written before it went.
     expect(actions.save.mock.calls.at(-1)![2]).toMatchObject({
@@ -1010,7 +1010,7 @@ describe("BroadcastWriter, by text", () => {
     actions.save.mockRejectedValue(new Error("offline"));
     const refreshes = navigation.refreshes;
     await button(copy.deleteTemplate).click();
-    await pressByKey(button(copy.deleteTemplateAgain));
+    await pressByKey(button(staffVocabulary.deleteItShort));
     await expect.poll(() => actions.save.mock.calls.at(-1)?.[2], WAIT).toMatchObject({ textVersion: null });
     await new Promise((resolve) => setTimeout(resolve, 300));
     expect(actions.deleteTemplate).not.toHaveBeenCalled();
@@ -1027,20 +1027,20 @@ describe("BroadcastWriter, by text", () => {
       actions.deleteTemplate.mockResolvedValueOnce({ ok: false, reason: answer });
       await pick(thanks);
       await button(copy.deleteTemplate).click();
-      await pressByKey(button(copy.deleteTemplateAgain));
+      await pressByKey(button(staffVocabulary.deleteItShort));
       await expect.element(page.getByRole("alert")).toHaveTextContent(words);
     }
     // The action itself broke.
     actions.deleteTemplate.mockRejectedValueOnce(thrown());
     await pick(thanks);
     await button(copy.deleteTemplate).click();
-    await pressByKey(button(copy.deleteTemplateAgain));
+    await pressByKey(button(staffVocabulary.deleteItShort));
     await expect.element(page.getByRole("alert")).toHaveTextContent(copy.deleteRefused.failed);
     // The site has changed under the page: the page says so (SiteUpdated), not here.
     actions.deleteTemplate.mockRejectedValueOnce(gone());
     await pick(thanks);
     await button(copy.deleteTemplate).click();
-    await pressByKey(button(copy.deleteTemplateAgain));
+    await pressByKey(button(staffVocabulary.deleteItShort));
     await expect.element(page.getByText(mailingsCopy.mailingPages.savePill.outdated)).toBeInTheDocument();
     await expect.element(page.getByText(copy.deleteRefused.failed)).not.toBeInTheDocument();
   });

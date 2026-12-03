@@ -1,5 +1,6 @@
 "use client";
 
+import { staffVocabulary } from "@/lib/staff-vocabulary";
 import type { ReactNode } from "react";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { FormResult } from "@/lib/form-result";
@@ -41,7 +42,9 @@ function IdForm<Reason extends string>({
 
 /** Delete draft, pressed twice, for draft `id`. A draft has sent nothing, so it isn't kept. */
 export function DeleteDraft<Reason extends string = never>({ id, ...sends }: { id: number } & Sends<Reason>) {
-  return <DeleteTwice name="id" value={String(id)} label={copy.deleteDraft} again={copy.deleteDraftAgain} {...sends} />;
+  return (
+    <DeleteTwice name="id" value={String(id)} label={copy.deleteDraft} again={staffVocabulary.deleteIt} {...sends} />
+  );
 }
 
 /** Copy mailing or Copy broadcast, `label`, for mailing `id`: an item of the ⋯ menu at its page's top right (Watching). */

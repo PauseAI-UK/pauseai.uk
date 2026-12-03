@@ -490,9 +490,9 @@ test("A template's words edited as a new one, and an unused one deleted", async 
   );
   await savedAfter(page, () => chooseTemplate(page, "Local group meetup"));
   await page.getByRole("button", { name: copy.deleteTemplate }).click();
-  await expect(page.getByRole("button", { name: copy.deleteTemplateAgain })).toBeVisible();
+  await expect(page.getByRole("button", { name: staffVocabulary.deleteItShort })).toBeVisible();
   await frame(page, "Delete, pressed once");
-  await page.getByRole("button", { name: copy.deleteTemplateAgain }).click();
+  await page.getByRole("button", { name: staffVocabulary.deleteItShort }).click();
   await expect(templateBox(page)).toHaveAccessibleName(`${copy.templateLabel}: ${copy.pickTemplate}`);
   await templateBox(page).click();
   await expect(page.getByRole("button", { name: "PauseCon room change", exact: true })).toBeVisible();

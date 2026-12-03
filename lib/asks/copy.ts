@@ -89,8 +89,6 @@ export const asksCopy = {
     previewTitle: "What the ask will look like on a politician's page",
     save: "Save ask",
     delete: "Delete ask",
-    // After Delete ask's first press, asking for a second.
-    deleteAgain: "⁂ Press again to delete the ask",
     notDeletable: askLimits.notDeletable,
     // After saving or deleting.
     notices: { added: "Ask added.", saved: "Ask saved.", deleted: "Ask deleted." } as Record<string, string>,

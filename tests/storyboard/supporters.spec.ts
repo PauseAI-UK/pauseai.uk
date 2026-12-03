@@ -383,7 +383,7 @@ test("Notes on a supporter", async ({ page, request, flowDatabase }) => {
   story("Delete asks to be pressed a second time.");
   await newNote.getByRole("button", { name: notesCopy.notes.delete }).click();
   await frame(page, "Deleting the colleague's note");
-  await newNote.getByRole("button", { name: notesCopy.notes.deleteAgain }).click();
+  await newNote.getByRole("button", { name: staffVocabulary.deleteItShort }).click();
   await expect(notes).toHaveCount(2);
   await frame(page, "The note, deleted");
   story("The audit log records who added, edited and deleted a note on Jane.");

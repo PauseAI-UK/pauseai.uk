@@ -1415,7 +1415,7 @@ export default function BroadcastWriter({
                             name="template"
                             value={String(template.id)}
                             label={copy.deleteTemplate}
-                            again={copy.deleteTemplateAgain}
+                            again={staffVocabulary.deleteItShort}
                             action={() => deleteChosen(template)}
                             says={{}}
                           />

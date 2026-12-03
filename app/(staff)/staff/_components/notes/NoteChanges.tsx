@@ -1,5 +1,6 @@
 "use client";
 
+import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { isSaveKey, type DeleteNote, type EditNote } from "@/lib/notes/notes";
@@ -52,7 +53,7 @@ export default function NoteChanges({
         name="id"
         value={String(note.id)}
         label={copy.delete}
-        again={copy.deleteAgain}
+        again={staffVocabulary.deleteItShort}
         action={remove}
         says={DELETE_SAYS}
       />
@@ -77,7 +78,7 @@ export default function NoteChanges({
           name="id"
           value={String(note.id)}
           label={copy.delete}
-          again={copy.deleteAgain}
+          again={staffVocabulary.deleteItShort}
           action={remove}
           says={DELETE_SAYS}
           danger
