@@ -454,14 +454,15 @@ FROM (VALUES
   ('lobby', 'usr-fixture-2', 'approved')
 ) g (day, usr, status);
 -- The lobby asks what a lobbying day does, a postcode and the first line of
--- an address, and one thing more, as the Luma fixture's does
+-- an address, and one thing more, as every event of the Luma fixture's does
 -- (lib/server/fixtures/fakes/luma.ts). Jane answered both; Sam, who lives
 -- abroad, gave neither.
-UPDATE luma_events SET questions = '{"What''s your postcode?", "First line of your address", "Have you met your MP before?"}'
+UPDATE luma_events SET questions = '{"What''s your postcode?", "First line of your address", "Discord handle"}'
   WHERE id = 'evt-seed-pausecon-lobby';
 UPDATE luma_guests SET postcode = 'M1 1AE', address_first_line = '1 Example Street'
   WHERE id = 'gst-seed-pausecon-lobby-usr-fixture-1';
--- Hosts the import has read, with the questions each event asks: none. Those to come are the Luma fixture's
+-- Hosts the import has read, and the questions each of those events asks,
+-- the Luma fixture's three. The hosts of those to come are the Luma fixture's
 -- (lib/server/fixtures/outside-services.ts): the London protest's three, Sam,
 -- Jane, who registered for it too, and one Luma has no name for; Alex for
 -- each of the rest. Read two hours ago, so the next import reads them again.
@@ -481,10 +482,12 @@ INSERT INTO luma_event_hosts (event_id, user_id) VALUES
   ('evt-fixture-past-london-march', 'usr-fixture-1'),
   ('evt-fixture-past-glasgow-stall', 'usr-fixture-3'),
   ('evt-seed-manchester-talk', 'usr-seed-7');
-UPDATE luma_events SET hosts_synced_at = now() - interval '2 hours', questions = '{}' WHERE start_at > now() AND removed_at IS NULL
+UPDATE luma_events SET hosts_synced_at = now() - interval '2 hours' WHERE start_at > now() AND removed_at IS NULL
   AND id LIKE 'evt-fixture-%';
-UPDATE luma_events SET hosts_synced_at = start_at - interval '1 day', questions = '{}'
+UPDATE luma_events SET hosts_synced_at = start_at - interval '1 day'
   WHERE id IN ('evt-fixture-past-london-march', 'evt-fixture-past-glasgow-stall', 'evt-seed-manchester-talk');
+UPDATE luma_events SET questions = '{"What''s your postcode?", "First line of your address", "Discord handle"}'
+  WHERE hosts_synced_at IS NOT NULL;
 -- Jane was made a host of the London protest after its first read, so her
 -- page dates it then, not when the event was made.
 UPDATE luma_event_hosts SET added_at = now() - interval '3 days'

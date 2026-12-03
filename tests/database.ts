@@ -200,8 +200,15 @@ export async function addTestLetter(letter: {
       letter.repliedAt ?? null,
     ],
   );
+  // The first line's column, by its name in the schema under test: a migration's test runs this on a schema from
+  // before address_first_line.
+  const [{ firstLine }] = await query<{ firstLine: string }>(
+    `SELECT column_name AS "firstLine" FROM information_schema.columns
+     WHERE table_schema = current_schema() AND table_name = 'form_entries'
+       AND column_name IN ('address', 'address_first_line') ORDER BY column_name DESC LIMIT 1`,
+  );
   const [entry] = await query<{ id: number }>(
-    `INSERT INTO form_entries (form, created_at, name, email, address_first_line, postcode, contact_consent)
+    `INSERT INTO form_entries (form, created_at, name, email, ${firstLine}, postcode, contact_consent)
      SELECT 'email-your-mp', created_at, $2, $3, '1 Example Street', $4, $5 FROM letters WHERE id = $1
      RETURNING id::int AS id`,
     [

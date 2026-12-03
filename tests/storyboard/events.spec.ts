@@ -187,7 +187,7 @@ test("Event hosts", async ({ page, request, flowDatabase }) => {
 
 test("An event's page", async ({ page, request, flowDatabase }) => {
   story(
-    "Each event's name on the events page leads to a page of its own. For staff who see supporters, it lists everyone registered on Luma, with their status, and the postcode, phone and link they came by where any guest has one.",
+    "Each event's name on the events page leads to a page of its own. It lists the questions the event asks people who register on Luma. The site keeps the answers to two of them, a postcode and the first line of an address, and the page says so beside each. A question with nothing beside it is one whose answers stay on Luma.",
   );
   await importLuma(request, BASE);
   await logIn(page, flowDatabase, ["supporters"]);
@@ -198,11 +198,25 @@ test("An event's page", async ({ page, request, flowDatabase }) => {
     .getByRole("link", { name: "PauseAI London: Protest at Parliament" })
     .click();
   await expect(page.getByRole("heading", { level: 1, name: "PauseAI London: Protest at Parliament" })).toBeVisible();
+  const questions = page.getByRole("region", { name: eventsCopy.event.questions.title });
+  await expect(questions.getByRole("row").filter({ hasText: "What's your postcode?" })).toContainText(
+    eventsCopy.event.questions.kept.postcode,
+  );
+  await expect(questions.getByRole("row").filter({ hasText: "First line of your address" })).toContainText(
+    eventsCopy.event.questions.kept.addressFirstLine,
+  );
+  await expect(questions.getByRole("row").filter({ hasText: "Discord handle" }).getByRole("cell").nth(1)).toHaveText(
+    "",
+  );
+  story(
+    "For staff who see supporters, it then lists everyone registered on Luma, with their status, and the postcode, first line of their address, phone and link they came by where any guest has one.",
+  );
   const guests = page.getByRole("region", { name: eventsCopy.event.guests });
   await expect(guests.locator("tbody tr")).toHaveCount(5);
   await expect(guests.locator("thead th")).toHaveText([
     eventsCopy.event.columns.name,
     eventsCopy.event.columns.postcode,
+    eventsCopy.event.columns.addressFirstLine,
     eventsCopy.event.columns.phone,
     eventsCopy.event.columns.cameFrom,
     eventsCopy.event.columns.status,
@@ -212,6 +226,7 @@ test("An event's page", async ({ page, request, flowDatabase }) => {
   await expect(guests.getByRole("row").filter({ hasText: "Dee Clined" })).toContainText(
     eventsCopy.event.statuses.declined,
   );
+  await expect(guests.getByRole("row").filter({ hasText: "Jane Fixture" })).toContainText("1 Example Street");
   await frame(page, "The protest's page");
 
   story("Its Edit, at the top right as on its row of the events page, changes its owner and Google Doc.");

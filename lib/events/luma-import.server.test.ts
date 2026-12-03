@@ -503,7 +503,8 @@ describeWithDatabase("importLuma", () => {
       "hosts:evt-past-unasked",
       "hosts:evt-failed",
     ]);
-    expect(await query("SELECT count(*)::int AS n FROM luma_events WHERE questions IS NULL")).toEqual([{ n: 2 }]);
+    // Every one of ours has its questions now; the one another calendar runs never will.
+    expect(await query("SELECT id FROM luma_events WHERE questions IS NULL")).toEqual([{ id: "evt-view" }]);
     expect(await query("SELECT hosts_failure FROM luma_events WHERE id = 'evt-failed'")).toEqual([
       { hosts_failure: null },
     ]);

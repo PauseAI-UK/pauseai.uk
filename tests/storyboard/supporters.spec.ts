@@ -500,9 +500,14 @@ test("A letter writer's page", async ({ page, request, flowDatabase }) => {
   await expect(
     page.getByRole("region", { name: copy.detail.lettersTitle }).getByRole("link", { name: "Testy McTestface MP" }),
   ).toBeVisible();
-  story("Her page has her letter and, in Everything we hold, the postcode she gave.");
+  story(
+    "Her page has her letter and, in Everything we hold, the postcode and the first line of her address she gave. A later link to write to her MP fills both in for her.",
+  );
   await openEverything(page);
   await expect(page.getByText("ZZ9 9ZZ", { exact: false })).toBeVisible();
+  const held = page.getByRole("row").filter({ hasText: copy.detail.addressFirstLine });
+  await expect(held).toContainText("1 High Street, Testville");
+  await expect(held).toContainText(copy.sources["email-your-mp"]);
   await frame(page, "Jane's page");
   story("Letter → opens her letter's page.");
 

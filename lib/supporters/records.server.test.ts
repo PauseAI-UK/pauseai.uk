@@ -809,6 +809,7 @@ describeWithDatabase("listSupporters and getSupporter", () => {
         at: new Date("2025-01-10T10:00:00Z"),
         phone: null,
         postcode: null,
+        addressFirstLine: null,
         latitude: 51.5,
         longitude: -0.1,
         city: "London",
@@ -831,6 +832,8 @@ describeWithDatabase("listSupporters and getSupporter", () => {
         at: new Date("2026-06-01T09:00:00Z"),
         phone: null,
         postcode: "ZZ9 9ZZ",
+        // The first line of the address their letter gave.
+        addressFirstLine: "1 Example Street",
         latitude: null,
         longitude: null,
         city: null,
