@@ -2053,7 +2053,8 @@ Everything the site sends, to anyone (`lib/email/email.server.ts`). Every email
 goes through `send()` with its purpose: `letter`, `letter-copy`, `relay`,
 `supporter-notice`, `office-notice`, `forwarded-reply`, `staff-login`,
 `staff-alert`, `staff-report`, `mailing`, `mailing-test`, `broadcast`,
-`preferences-link`, `bulk-notice` or `broadcast-answer`. Each try is
+`preferences-link`, `bulk-notice`, `broadcast-answer`, `mailing-answer` or
+`conference-notice`. Each try is
 logged (`email_sends`): when, why, to whom, whether it went, its subject,
 its From address, and which backend sent it. The backend is Postmark or a
 connected Gmail, either a staff member's or the letters inbox ("Mailings to

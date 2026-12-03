@@ -181,3 +181,4 @@
 0182_form_entry_luma_events.sql
 0183_conferences.sql
 0184_supporter_place_tie_break.sql
+0185_conference_signups.sql

@@ -1387,6 +1387,46 @@ CREATE TABLE public.conference_events (
 );
 
 --
+-- Name: conference_signups; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.conference_signups (
+    id bigint NOT NULL,
+    conference_id bigint NOT NULL,
+    entry_id bigint NOT NULL,
+    answers jsonb DEFAULT '[]'::jsonb NOT NULL,
+    bed text,
+    bed_decided_by text,
+    bed_decided_at timestamp with time zone,
+    nights date[],
+    hotel_confirmed_at timestamp with time zone,
+    note text,
+    CONSTRAINT conference_signups_answers_check CHECK ((jsonb_typeof(answers) = 'array'::text)),
+    CONSTRAINT conference_signups_bed_check CHECK ((bed = ANY (ARRAY['waiting'::text, 'approved'::text, 'declined'::text]))),
+    CONSTRAINT conference_signups_bed_decided_by_check CHECK ((bed_decided_by = lower(bed_decided_by))),
+    CONSTRAINT conference_signups_check CHECK (((bed_decided_by IS NULL) = (bed_decided_at IS NULL))),
+    CONSTRAINT conference_signups_check1 CHECK (((COALESCE(bed, ''::text) = ANY (ARRAY['approved'::text, 'declined'::text])) = (bed_decided_at IS NOT NULL))),
+    CONSTRAINT conference_signups_note_check CHECK ((note <> ''::text))
+);
+
+--
+-- Name: conference_signups_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.conference_signups_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+--
+-- Name: conference_signups_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.conference_signups_id_seq OWNED BY public.conference_signups.id;
+
+--
 -- Name: conferences; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1975,7 +2015,7 @@ CREATE TABLE public.email_sends (
     CONSTRAINT email_sends_from_address_check CHECK ((from_address = lower(from_address))),
     CONSTRAINT email_sends_gmail_sender CHECK (((backend = 'postmark'::text) OR (sender IS NOT NULL))),
     CONSTRAINT email_sends_outcome_check CHECK ((outcome = ANY (ARRAY['sent'::text, 'refused'::text, 'failed'::text]))),
-    CONSTRAINT email_sends_purpose_check CHECK ((purpose = ANY (ARRAY['letter'::text, 'forwarded-reply'::text, 'staff-login'::text, 'staff-alert'::text, 'mailing'::text, 'mailing-test'::text, 'letter-copy'::text, 'relay'::text, 'supporter-notice'::text, 'office-notice'::text, 'staff-report'::text, 'broadcast'::text, 'preferences-link'::text, 'bulk-notice'::text, 'broadcast-answer'::text, 'mailing-answer'::text]))),
+    CONSTRAINT email_sends_purpose_check CHECK ((purpose = ANY (ARRAY['letter'::text, 'forwarded-reply'::text, 'staff-login'::text, 'staff-alert'::text, 'mailing'::text, 'mailing-test'::text, 'letter-copy'::text, 'relay'::text, 'supporter-notice'::text, 'office-notice'::text, 'staff-report'::text, 'broadcast'::text, 'preferences-link'::text, 'bulk-notice'::text, 'broadcast-answer'::text, 'mailing-answer'::text, 'conference-notice'::text]))),
     CONSTRAINT email_sends_sender_check CHECK ((sender = lower(sender)))
 );
 
@@ -3319,6 +3359,12 @@ CREATE TABLE public.whatsapp_unreachable (
 ALTER TABLE ONLY public.campaign_letters ALTER COLUMN id SET DEFAULT nextval('public.campaign_letters_id_seq'::regclass);
 
 --
+-- Name: conference_signups id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conference_signups ALTER COLUMN id SET DEFAULT nextval('public.conference_signups_id_seq'::regclass);
+
+--
 -- Name: conferences id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -3567,6 +3613,20 @@ ALTER TABLE ONLY public.civicrm_updates
 
 ALTER TABLE ONLY public.conference_events
     ADD CONSTRAINT conference_events_pkey PRIMARY KEY (conference_id, luma_event_id);
+
+--
+-- Name: conference_signups conference_signups_entry_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conference_signups
+    ADD CONSTRAINT conference_signups_entry_id_key UNIQUE (entry_id);
+
+--
+-- Name: conference_signups conference_signups_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conference_signups
+    ADD CONSTRAINT conference_signups_pkey PRIMARY KEY (id);
 
 --
 -- Name: conferences conferences_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4435,6 +4495,12 @@ CREATE INDEX civicrm_updates_phone_index ON public.civicrm_updates USING btree (
 CREATE INDEX civicrm_updates_unanswered ON public.civicrm_updates USING btree (id) WHERE (status IS NULL);
 
 --
+-- Name: conference_signups_conference; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX conference_signups_conference ON public.conference_signups USING btree (conference_id);
+
+--
 -- Name: email_problems_address; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -5018,6 +5084,20 @@ ALTER TABLE ONLY public.conference_events
 
 ALTER TABLE ONLY public.conference_events
     ADD CONSTRAINT conference_events_luma_event_id_fkey FOREIGN KEY (luma_event_id) REFERENCES public.luma_events(id) ON DELETE CASCADE;
+
+--
+-- Name: conference_signups conference_signups_conference_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conference_signups
+    ADD CONSTRAINT conference_signups_conference_id_fkey FOREIGN KEY (conference_id) REFERENCES public.conferences(id) ON DELETE CASCADE;
+
+--
+-- Name: conference_signups conference_signups_entry_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conference_signups
+    ADD CONSTRAINT conference_signups_entry_id_fkey FOREIGN KEY (entry_id) REFERENCES public.form_entries(id) ON DELETE CASCADE;
 
 --
 -- Name: deals_with deals_with_email_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
