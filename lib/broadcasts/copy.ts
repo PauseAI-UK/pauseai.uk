@@ -653,7 +653,7 @@ export const broadcastsCopy = {
     repliesWaiting: {
       title: (title: string) => `Check "${title}" replies`,
       detail:
-        "Answer them promptly, and record anyone asking to stop as an opt-out. WhatsApp rules mean we must answer within 24 hours.",
+        "⁂ Answer them promptly, and record anyone asking to stop as an opt-out. WhatsApp only lets us reply to a text within 24 hours of it.",
       action: "See replies",
     },
     // A broadcast that waited too long and stopped, to whoever scheduled it and the inbox: how many it didn't reach.
