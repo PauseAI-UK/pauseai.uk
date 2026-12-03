@@ -403,22 +403,18 @@ line under the mobile number ("For text updates about events"), the first
 line of the address for the lobby, the box to hear from us, the link to
 our own march page, and refusing under-18s the panel and a bed.
 
-For the organisers to settle, each a placeholder or a gap on the site
-until they do:
+For the organisers to settle, each a gap on the site until they do:
 
 - The venues. The page says "London." alone.
 - The programme as a PDF. The page has no button for it.
-- Shami Chakrabarti's line among the past speakers doesn't say which
-  event she spoke at. The organisers have photos of earlier PauseCons to
-  add.
-- Monday's start. The page says daytime sessions start at 10am.
-- Two lines of their wording say every day waits for approval, when only
-  the panel does: "Once your place is confirmed, you'll get a Luma
-  confirmation email for each day you ticked", under How to sign up, and
-  "Once approved", in the message after the form. The site has
-  placeholders there that say only the panel waits.
-- The message after the form thanks people for signing up to "PauseCon
-  2027", from before the official name.
+- Monday's start. The page and the form say 10am, as its event on Luma
+  does, and the organisers' schedule says 9:30am.
+- The form tells someone coming to the lobby that their address will
+  prefill the letter they'll send their MP. Nothing writes that letter
+  yet (`plans/parliament-lobbying.md`).
+- The photo over "Community and networking" is from PauseCon London
+  2025. Check it against that event's list of people who asked not to be
+  pictured.
 
 **Before building the second form, ask for the latest version of its
 document.** An early draft asks for their accessibility needs, the nights
@@ -458,8 +454,6 @@ hotel needs to know, staff tell them. Still to do:
 - Show them, with the person's other answers, only to staff who see
   supporters, on the conference's page (phase 3).
 - Delete them soon after the conference ends. Nothing does yet.
-- The privacy policy's paragraph on conference sign-ups is a
-  placeholder, for a person to word.
 
 Erasing a person deletes their sign-ups, because it deletes their form
 entries.
