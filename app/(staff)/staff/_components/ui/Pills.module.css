@@ -9,8 +9,7 @@
 }
 
 /* As the filter bar's chips (FilterBar.module.css), in the accent. No wider
-   than 12rem, so a long one doesn't take a line of its own; opened, as wide
-   as there's room for. */
+   than 12rem, so a long one doesn't take a line of its own. */
 .pill {
   min-width: 0;
   max-width: 12rem;
@@ -28,11 +27,7 @@
   background: var(--surface);
 }
 
-.pill[data-open] {
-  max-width: 100%;
-}
-
-/* On one line, cut with "…" past the pill's width; opened, wrapping as it must. */
+/* On one line, cut with "…" past the pill's width; a cut one takes the focus, for its tip. */
 .words {
   display: block;
   overflow: hidden;
@@ -40,24 +35,7 @@
   white-space: nowrap;
 }
 
-.pill[data-open] .words {
-  white-space: normal;
-}
-
-/* A cut one's words, to click: the pill's own look. */
-.cut {
-  display: block;
-  max-width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-.cut:focus-visible {
+.words:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 2px;
 }

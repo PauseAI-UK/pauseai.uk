@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Tip } from "@/components/ui/Bubble";
 import type { FilterPill } from "@/lib/staff-list-filters";
 import IconText from "./IconText";
 import NotIcon from "./NotIcon";
@@ -11,7 +12,7 @@ import styles from "./Pills.module.css";
  * filter bar's chips look, without their menus: those that find in the
  * accent; those that leave out (`not`) white, their edge dashed, a circle
  * struck through before their words. One too long for its pill is cut with
- * "…"; clicked, it shows its words whole, and clicked again, it's cut again.
+ * "…", its whole words in a tip on hover, focus or a tap.
  */
 export default function Pills({ pills, label }: { pills: FilterPill[]; label: string }) {
   return (
@@ -26,7 +27,6 @@ export default function Pills({ pills, label }: { pills: FilterPill[]; label: st
 function Pill({ word, not }: { word: string; not: boolean }) {
   const words = useRef<HTMLSpanElement>(null);
   const [cut, setCut] = useState(false);
-  const [open, setOpen] = useState(false);
   // Whether its words are cut is known once they're drawn.
   useEffect(() => {
     const span = words.current!;
@@ -34,16 +34,15 @@ function Pill({ word, not }: { word: string; not: boolean }) {
   }, [word]);
   const text = (
     <span ref={words} className={styles.words}>
-      {/* The icon on the words' first line, however many they wrap to once opened. */}
       {not ? <IconText icon={<NotIcon />}>{word}</IconText> : word}
     </span>
   );
   return (
-    <li className={styles.pill} data-open={open || undefined} data-not={not || undefined}>
+    <li className={styles.pill} data-not={not || undefined}>
       {cut ? (
-        <button type="button" className={styles.cut} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Tip words={word} plain>
           {text}
-        </button>
+        </Tip>
       ) : (
         text
       )}

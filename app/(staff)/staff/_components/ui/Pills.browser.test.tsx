@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
+import { tipOf } from "@/tests/browser/tip";
 import Pills from "./Pills";
 
 const LONG = "Event: March Against AI Extinction, 21 Nov 2026";
 
 describe("Pills", () => {
-  it("cuts a long one, to click to see whole and again to cut, and leaves a short one alone", async () => {
+  it("cuts a long one, all of it in its tip, and leaves a short one alone", async () => {
     await render(
       <Pills
         label="Who"
@@ -18,20 +19,12 @@ describe("Pills", () => {
     );
     const pills = page.getByRole("list", { name: "Who" }).getByRole("listitem");
     await expect.element(pills.first()).toBeVisible();
-    // The short one is words alone; the long one a button, which unfolds its whole words.
-    await expect.element(pills.nth(1).getByRole("button")).not.toBeInTheDocument();
-    const long = page.getByRole("button", { name: LONG });
-    await expect.element(long).toHaveAttribute("aria-expanded", "false");
-    const words = long.element().querySelector("span")!;
-    const cutHeight = words.getBoundingClientRect().height;
+    // The long one is cut, its whole words its tip, and takes the focus for it; the short one has none.
+    const words = pills.first().element().querySelector("span")!;
     expect(words.scrollWidth).toBeGreaterThan(words.clientWidth);
-
-    await long.click();
-    await expect.element(long).toHaveAttribute("aria-expanded", "true");
-    expect(words.scrollWidth).toBeLessThanOrEqual(words.clientWidth);
-    await long.click();
-    await expect.element(long).toHaveAttribute("aria-expanded", "false");
-    expect(words.getBoundingClientRect().height).toBe(cutHeight);
+    await expect.poll(() => tipOf(words)).toBe(LONG);
+    expect(words.getAttribute("tabindex")).toBe("0");
+    expect(pills.nth(1).element().querySelector("[aria-describedby]")).toBeNull();
   });
 
   it("marks one that leaves out, its circle struck through before its words", async () => {
