@@ -120,7 +120,7 @@
 }
 @media (max-width: 720px) {
   .intro {
-    padding: 40px 0 56px;
+    padding: 16px 0 56px;
   }
   .grid {
     grid-template-columns: 1fr;
@@ -129,10 +129,10 @@
       "text"
       "form"
       "photo";
-    row-gap: 24px;
+    row-gap: 16px;
   }
   .intro h1 {
-    margin-bottom: 0;
+    margin: 0;
     /* An h2's size, as the page's own below it, so the form comes sooner. */
     font-size: 1.5em;
     letter-spacing: normal;
@@ -147,8 +147,7 @@
   }
   .readMore {
     display: block;
-    margin-top: 4px;
-    padding: 4px 0;
+    padding: 2px 0;
     border: none;
     background: none;
     font: inherit;
@@ -161,7 +160,7 @@
     flex-direction: row;
     flex-wrap: wrap;
     gap: 6px 18px;
-    margin-top: 12px;
+    margin-top: 8px;
   }
   .link,
   .link:hover {
