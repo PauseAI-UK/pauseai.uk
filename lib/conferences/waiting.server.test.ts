@@ -227,7 +227,7 @@ describeWithDatabase("people waiting at a conference", () => {
     expect(await reviewOf(id, tom.key)).toMatchObject({ person: priya, position: 1 });
     // Staff who don't see supporters have no review.
     expect(await reviewToShow(id, true, jane.key)).toEqual(await reviewOf(id, jane.key));
-    expect(await reviewToShow(id, false, jane.key)).toBeUndefined();
+    expect(await reviewToShow(id, false, jane.key)).toBeNull();
     expect(await placesWaiting(id)).toBe(2);
   });
 

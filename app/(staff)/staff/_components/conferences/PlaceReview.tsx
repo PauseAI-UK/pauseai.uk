@@ -19,6 +19,7 @@ import Rows, { Row } from "../ui/Rows";
 import PageHead from "../ui/PageHead";
 import { Refusal, ResultForm } from "../ui/ResultForm";
 import StaffLink from "../ui/StaffLink";
+import Withheld from "../ui/Withheld";
 import { conferencesCopy } from "./copy";
 import styles from "./PlaceReview.module.css";
 
@@ -126,7 +127,23 @@ const STEP = buttonClass({ variant: "ghost", size: "small", fit: true });
  * on Luma without it. Deciding their last place brings the next one up.
  * With nobody waiting, it says so.
  */
-export default function PlaceReview({ slug, review, decide }: { slug: string; review: Review; decide: DecidePlace }) {
+export default function PlaceReview({
+  slug,
+  review,
+  decide,
+}: {
+  slug: string;
+  /** The review, or null for staff who don't see supporters, who are told it's kept from them. */
+  review: Review | null;
+  decide: DecidePlace;
+}) {
+  if (!review)
+    return (
+      <>
+        <PageHead>{copy.title}</PageHead>
+        <Withheld>{copy.withheld}</Withheld>
+      </>
+    );
   const { person } = review;
   if (!person)
     return (

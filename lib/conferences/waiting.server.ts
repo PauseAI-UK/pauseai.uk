@@ -140,9 +140,9 @@ export async function reviewOf(id: number, who?: string): Promise<PlaceReview> {
   return { queue, person: queue[at] ?? null, position: at + 1, previous: step(-1), next: step(1) };
 }
 
-/** Conference `id`'s review of places at `who` (reviewOf), for staff who see supporters (`people`): undefined for those who don't. */
-export async function reviewToShow(id: number, people: boolean, who: string): Promise<PlaceReview | undefined> {
-  return people ? reviewOf(id, who) : undefined;
+/** Conference `id`'s review of places at `who` (reviewOf), for staff who see supporters (`people`): null for those who don't. */
+export async function reviewToShow(id: number, people: boolean, who: string): Promise<PlaceReview | null> {
+  return people ? reviewOf(id, who) : null;
 }
 
 /**

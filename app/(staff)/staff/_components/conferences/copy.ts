@@ -75,6 +75,8 @@ export const conferencesCopy = {
     title: "Decide places",
     position: (at: number, of: number) => `${at} of ${of} waiting`,
     none: "Nobody is waiting for a place.",
+    // For staff who don't see supporters, in place of the people.
+    withheld: "⁂ Only staff who can see supporters can see who's waiting.",
     // The queue, at the left, or on a phone folded under where they are in it: its name, for a screen reader; and
     // under each name, what they ask for and when they applied.
     queue: "Everyone waiting",

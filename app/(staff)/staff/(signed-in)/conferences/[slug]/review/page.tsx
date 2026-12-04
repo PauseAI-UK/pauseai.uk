@@ -19,14 +19,14 @@ export async function generateMetadata({ params }: Pick<Params, "params">): Prom
 }
 
 /**
- * A conference's review of places, for staff who see supporters: one
- * person at a time, the one the URL's `who` names or whoever asked first,
+ * A conference's review of places, for staff who see supporters, or for
+ * others, that it's kept from them: one person at a time, the one the URL's `who` names or whoever asked first,
  * to approve or decline each place they wait for.
  */
 export default async function ReviewPage({ params, searchParams }: Params) {
   const staff = await requireStaff();
   const conference = found(await conferencePage((await params).slug));
-  const review = found(await reviewToShow(conference.id, canSeeSupporters(staff), firstOf((await searchParams).who)));
+  const review = await reviewToShow(conference.id, canSeeSupporters(staff), firstOf((await searchParams).who));
   return (
     <Page
       kind="record"
