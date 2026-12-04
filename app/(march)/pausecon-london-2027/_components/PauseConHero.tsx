@@ -29,9 +29,9 @@ export default function PauseConHero() {
           </h1>
 
           <p className={`${m("hero-lede")} ${styles.lede}`}>
-            Five events over four days of training, talks and a headline evening panel, ending in what we hope will be
-            the <strong>biggest AI safety lobby the world has ever seen</strong>. For the people building the movement
-            to pause the development of superintelligence.
+            Five events over four days of training, talks and a special guest panel, ending in what we hope will be the{" "}
+            <strong>biggest AI safety lobby the world has ever seen</strong>. For the people building the movement to
+            pause the development of superintelligence.
           </p>
 
           <div className={m("hero-facts")}>

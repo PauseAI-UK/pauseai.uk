@@ -152,8 +152,8 @@ describe("SignUpForm", () => {
     // Each row has the event's name, as the page's strip of days has it, over its times and what happens.
     const words = day("panel").element().querySelectorAll("span > span");
     expect([...words].map((line) => line.textContent)).toEqual([
-      "Headline panel",
-      "6:30pm to 8:30pm · special guest panel, limited places",
+      "Special Guest Panel",
+      "6:30pm to 8:30pm · headline speakers, limited places",
     ]);
   });
 
