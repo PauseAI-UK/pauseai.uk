@@ -208,12 +208,12 @@ CREATE TABLE public.form_entries (
     name text NOT NULL,
     email text,
     phone text,
-    address text,
     city text,
     postcode text,
     contact_consent boolean NOT NULL,
     utm_source text,
     bulk_notice_at timestamp with time zone,
+    address_first_line text,
     CONSTRAINT form_entries_email_check CHECK (((email IS NOT NULL) OR (phone IS NOT NULL))),
     CONSTRAINT form_entries_phone_check CHECK ((NOT (((phone)::public.phone)::text IS DISTINCT FROM phone)))
 );
@@ -315,6 +315,7 @@ CREATE TABLE public.luma_events (
     location_visibility text DEFAULT 'public'::text NOT NULL,
     city text GENERATED ALWAYS AS ((location ->> 'city'::text)) STORED,
     region text GENERATED ALWAYS AS ((location ->> 'region'::text)) STORED,
+    questions text[],
     CONSTRAINT luma_events_access_check CHECK ((access = ANY (ARRAY['manage'::text, 'view'::text]))),
     CONSTRAINT luma_events_check CHECK (((latitude IS NULL) = (longitude IS NULL))),
     CONSTRAINT luma_events_location_check CHECK ((jsonb_typeof(location) = 'object'::text)),
@@ -337,6 +338,7 @@ CREATE TABLE public.luma_guests (
     utm_source text,
     removed_at timestamp with time zone,
     changed_at timestamp with time zone DEFAULT now() NOT NULL,
+    address_first_line text,
     CONSTRAINT luma_guests_approval_status_check CHECK ((approval_status = ANY (ARRAY['approved'::text, 'pending_approval'::text, 'waitlist'::text, 'declined'::text]))),
     CONSTRAINT luma_guests_phone_check CHECK ((NOT (((phone)::public.phone)::text IS DISTINCT FROM phone)))
 );
@@ -682,7 +684,8 @@ CREATE VIEW public.supporter_contact_civicrm AS
     postal_code AS postcode,
     NULL::double precision AS latitude,
     NULL::double precision AS longitude,
-    city
+    city,
+    NULL::text AS address_first_line
    FROM public.civicrm_contacts c
   WHERE (gone_at IS NULL);
 
@@ -697,7 +700,8 @@ CREATE VIEW public.supporter_contact_form AS
     postcode,
     NULL::double precision AS latitude,
     NULL::double precision AS longitude,
-    city
+    city,
+    address_first_line
    FROM public.form_entries f;
 
 --
@@ -711,7 +715,8 @@ CREATE VIEW public.supporter_contact_luma AS
     g.postcode,
     e.latitude,
     e.longitude,
-    (e.location ->> 'city'::text) AS city
+    (e.location ->> 'city'::text) AS city,
+    g.address_first_line
    FROM (public.luma_guests g
      JOIN public.luma_events e ON ((e.id = g.event_id)));
 
@@ -727,7 +732,8 @@ CREATE VIEW public.supporter_contact AS
     c.postcode,
     c.latitude,
     c.longitude,
-    c.city
+    c.city,
+    c.address_first_line
    FROM (public.supporter_contact_luma c
      JOIN public.supporter_links k ON ((k.luma_user_id = c.source_id)))
 UNION ALL
@@ -738,7 +744,8 @@ UNION ALL
     c.postcode,
     c.latitude,
     c.longitude,
-    c.city
+    c.city,
+    c.address_first_line
    FROM ((public.supporter_contact_form c
      JOIN public.supporter_links k ON ((k.form_entry_id = c.source_id)))
      JOIN public.form_entries f ON ((f.id = c.source_id)))
@@ -750,7 +757,8 @@ UNION ALL
     c.postcode,
     c.latitude,
     c.longitude,
-    c.city
+    c.city,
+    c.address_first_line
    FROM (public.supporter_contact_civicrm c
      JOIN public.supporter_links k ON ((k.civicrm_contact_id = c.source_id)));
 

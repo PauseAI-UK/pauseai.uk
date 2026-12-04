@@ -32,7 +32,7 @@ export async function addFollower(
   id: string,
   email: string,
   name: string,
-  more: { phone?: string; postcode?: string } = {},
+  more: { phone?: string; postcode?: string; addressFirstLine?: string } = {},
 ): Promise<number> {
   await query("INSERT INTO luma_people (user_id, email, name, contact_since) VALUES ($1, $2, $3, $4)", [
     id,
@@ -45,9 +45,15 @@ export async function addFollower(
      VALUES ('evt-1', 'evt-1', 'evt-1', '2026-10-01T18:00:00Z', 'manage', '{"city": "Manchester"}', 53.48, -2.24) ON CONFLICT DO NOTHING`,
   );
   await query(
-    `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at, phone, postcode)
-     VALUES ($1, 'evt-1', $2, 'approved', '2026-09-20T10:00:00Z', $3, $4)`,
-    [`gst-${id}`, id, more.phone ? phoneNumber(more.phone) : null, more.postcode ?? null],
+    `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at, phone, postcode, address_first_line)
+     VALUES ($1, 'evt-1', $2, 'approved', '2026-09-20T10:00:00Z', $3, $4, $5)`,
+    [
+      `gst-${id}`,
+      id,
+      more.phone ? phoneNumber(more.phone) : null,
+      more.postcode ?? null,
+      more.addressFirstLine ?? null,
+    ],
   );
   await linkSupporters();
   await refreshSupportersList();

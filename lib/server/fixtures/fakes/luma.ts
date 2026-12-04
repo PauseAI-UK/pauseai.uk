@@ -63,6 +63,20 @@ function pageOf<T>(entries: T[], cursor: string | null, size: number) {
   return { entries: entries.slice(0, size), has_more: entries.length > size, next_cursor: "page-2" };
 }
 
+/**
+ * The questions an event asks those who register, where it asks any: the
+ * London protest's, which the fixture's guests answer (luma-guests.json).
+ * A postcode and the first line of an address, whose answers the site
+ * keeps, and one more, whose answers stay on Luma.
+ */
+const LUMA_QUESTIONS: Record<string, object[]> = {
+  "evt-fixture-london-protest": [
+    { id: "q-1", label: "What's your postcode?", question_type: "text", required: false },
+    { id: "q-3", label: "First line of your address", question_type: "text", required: false },
+    { id: "q-2", label: "Discord handle", question_type: "text", required: false },
+  ],
+};
+
 export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init) => {
   if (hostname === "public-api.luma.com" && pathname === "/v1/calendars/events/list") {
     // lib/server/outside-services/luma-calendar.server.ts asks for past events with
@@ -80,14 +94,16 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init) => {
     return json(pageOf(guests, searchParams.get("pagination_cursor"), 3));
   }
   if (hostname === "public-api.luma.com" && pathname === "/v1/events/get") {
-    // Any event's details, as far as the site reads them: its guest counts
-    // and its hosts, which Luma gives for an event our calendar manages.
+    // Any event's details, as far as the site reads them: its guest counts,
+    // its hosts and its questions, which Luma gives for an event our
+    // calendar manages.
     const status = (guests: number) => ({ guests, tickets: guests });
     const eventId = searchParams.get("event_id") ?? "";
     return json({
       id: eventId,
       access: "manage",
       hosts: LUMA_HOSTS[eventId] ?? [LUMA_HOST.alex],
+      registration_questions: LUMA_QUESTIONS[eventId] ?? [],
       guest_counts: {
         approved: status(1234),
         pending_approval: status(0),

@@ -17,6 +17,13 @@
           "question_type": "text",
           "answer": "M1 1AE",
           "value": "M1 1AE"
+        },
+        {
+          "label": "First line of your address",
+          "question_id": "q-3",
+          "question_type": "text",
+          "answer": "1 Example Street",
+          "value": "1 Example Street"
         }
       ]
     },

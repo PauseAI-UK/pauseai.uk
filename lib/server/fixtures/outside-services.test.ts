@@ -19,7 +19,7 @@ describe("fixtureResponse", () => {
     expect(all.entries.length).toBeGreaterThan(8);
   });
 
-  it("serves an event's details with its hosts: the London protest's three, any other's one", async () => {
+  it("serves an event's details with its hosts, the London protest's three, any other's one, and the questions the protest asks", async () => {
     const get = "https://public-api.luma.com/v1/events/get";
     const london = await fixtureResponse(`${get}?event_id=evt-fixture-london-protest`)!.json();
     expect(london.id).toBe("evt-fixture-london-protest");
@@ -27,6 +27,12 @@ describe("fixtureResponse", () => {
     const noEvent = await fixtureResponse(`${get}?x=1`)!.json();
     expect(noEvent.id).toBe("");
     expect(noEvent.hosts.map((h: { id: string }) => h.id)).toEqual(["usr-fixture-3"]);
+    expect(noEvent.registration_questions).toEqual([]);
+    expect(london.registration_questions.map((q: { label: string }) => q.label)).toEqual([
+      "What's your postcode?",
+      "First line of your address",
+      "Discord handle",
+    ]);
   });
 
   it("serves an event's guests over two pages, with IDs of their own, and the contacts", async () => {

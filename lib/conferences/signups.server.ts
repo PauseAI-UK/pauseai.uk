@@ -95,7 +95,7 @@ export async function signUp(
         name: signup.name,
         email: signup.email,
         postcode: signup.postcode,
-        addressLine: signup.addressLine,
+        addressFirstLine: signup.addressFirstLine,
       }),
     ),
   );
@@ -114,7 +114,7 @@ export async function signUp(
         name: signup.name,
         email: signup.email,
         phone: signup.phone,
-        address: signup.addressLine,
+        addressFirstLine: signup.addressFirstLine,
         city: null,
         postcode: signup.postcode,
         consent: signup.consent,

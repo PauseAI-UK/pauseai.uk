@@ -121,7 +121,7 @@ describe("EventsTable", () => {
     expect(when.querySelector("a")!.getAttribute("href")).toBe("/staff/events?when=past&sort=start&dir=asc");
   });
 
-  it("marks one that isn't public, one whose guests need approval, and one whose venue only they see", async () => {
+  it("marks one that isn't public, one whose guests need approval, one whose venue only they see, and one that asks questions of its own", async () => {
     await renderTable({ when: "past" });
     await expect.element(row("online training").getByText(copy.visibility.private)).toBeVisible();
     expect(row("London March").element().textContent).not.toContain(copy.visibility.private);
@@ -130,6 +130,8 @@ describe("EventsTable", () => {
     await expect.element(row("AI risk talk").getByText(copy.locationGuestsOnly)).toBeVisible();
     expect(row("Protest").element().textContent).not.toContain(copy.requireApproval);
     expect(row("Protest").element().textContent).not.toContain(copy.locationGuestsOnly);
+    await expect.element(row("AI risk talk").getByText(copy.customQuestions)).toBeVisible();
+    expect(row("Protest").element().textContent).not.toContain(copy.customQuestions);
   });
 
   it("lists only those taken off Luma, when asked, marked, what they lack only said", async () => {

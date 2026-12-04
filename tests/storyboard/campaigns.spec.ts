@@ -102,9 +102,9 @@ test("Jane writes to her MP (ZZ99ZZ)", { tag: "@phone" }, async ({ page, flowDat
 
 test("A broadcast's link to write to your MP", async ({ page, request, flowDatabase }) => {
   story(
-    "Jane got an email from us with a link to write to her MP. It carries a code of her copy's, not her details, and opens the campaign's form with her name and postcode filled in.",
+    "Jane got an email from us with a link to write to her MP. It carries a code of her copy's, not her details, and opens the campaign's form with her name, her postcode and the first line of her address filled in, as she gave them when she registered for an event. She can change any of them before she finds her MP.",
   );
-  // Jane Fixture, as the Luma import makes her, with the postcode she registered with.
+  // Jane Fixture, as the Luma import makes her, with the postcode and address she registered with.
   await importLuma(request, BASE);
   const token = `flow-write-${test.info().testId.replace(/\W/g, "").slice(-10)}`;
   runSql(
@@ -124,8 +124,8 @@ test("A broadcast's link to write to your MP", async ({ page, request, flowDatab
   await expect(page).toHaveURL(`${BASE}/campaigns/${campaigns[1].slug}`);
   await expect(page.getByLabel(copy.lookup.nameLabel)).toHaveValue("Jane Fixture");
   await expect(page.getByLabel(copy.lookup.postcodeLabel)).toHaveValue("M1 1AE");
-  await expect(page.getByLabel(copy.lookup.addressLabel)).toHaveValue("");
-  await frame(page, "The form, with her name and postcode");
+  await expect(page.getByLabel(copy.lookup.addressLabel)).toHaveValue("1 Example Street");
+  await frame(page, "The form, with her name, address and postcode");
 });
 
 test("Going back to the form", async ({ page }) => {

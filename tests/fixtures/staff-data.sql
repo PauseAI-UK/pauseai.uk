@@ -453,7 +453,16 @@ FROM (VALUES
   ('lobby', 'usr-fixture-1', 'approved'),
   ('lobby', 'usr-fixture-2', 'approved')
 ) g (day, usr, status);
--- Hosts the import has read. Those to come are the Luma fixture's
+-- The lobby asks what a lobbying day does, a postcode and the first line of
+-- an address, and one thing more. Jane answered both; Sam, who lives
+-- abroad, gave neither.
+UPDATE luma_events SET questions = '{"What''s your postcode?", "First line of your address", "Discord handle"}'
+  WHERE id = 'evt-seed-pausecon-lobby';
+UPDATE luma_guests SET postcode = 'M1 1AE', address_first_line = '1 Example Street'
+  WHERE id = 'gst-seed-pausecon-lobby-usr-fixture-1';
+-- Hosts the import has read, and the questions each of those events asks:
+-- the London protest three, as the Luma fixture has it, the rest none. The
+-- hosts of those to come are the Luma fixture's
 -- (lib/server/fixtures/outside-services.ts): the London protest's three, Sam,
 -- Jane, who registered for it too, and one Luma has no name for; Alex for
 -- each of the rest. Read two hours ago, so the next import reads them again.
@@ -477,6 +486,9 @@ UPDATE luma_events SET hosts_synced_at = now() - interval '2 hours' WHERE start_
   AND id LIKE 'evt-fixture-%';
 UPDATE luma_events SET hosts_synced_at = start_at - interval '1 day'
   WHERE id IN ('evt-fixture-past-london-march', 'evt-fixture-past-glasgow-stall', 'evt-seed-manchester-talk');
+UPDATE luma_events SET questions = CASE WHEN id = 'evt-fixture-london-protest'
+  THEN '{"What''s your postcode?", "First line of your address", "Discord handle"}'::text[] ELSE '{}' END
+  WHERE hosts_synced_at IS NOT NULL;
 -- Jane was made a host of the London protest after its first read, so her
 -- page dates it then, not when the event was made.
 UPDATE luma_event_hosts SET added_at = now() - interval '3 days'
@@ -550,7 +562,7 @@ INSERT INTO letters (id, kind, notable_person_id, status, created_at, sent_at, r
 SELECT s.id, 'supporter', p.id, s.status, now() - s.created, now() - s.sent + interval '4 seconds', now() - s.replied
 FROM seeded_letters s JOIN politicians p ON p.test_postcode = s.postcode;
 -- Each sender is a form entry with their letter's ID.
-INSERT INTO form_entries (id, form, created_at, name, email, address, postcode, contact_consent) OVERRIDING SYSTEM VALUE
+INSERT INTO form_entries (id, form, created_at, name, email, address_first_line, postcode, contact_consent) OVERRIDING SYSTEM VALUE
 SELECT s.id, 'email-your-mp', l.created_at, s.sender, s.email, s.address, s.sender_postcode, s.consent
 FROM seeded_letters s JOIN letters l ON l.id = s.id;
 INSERT INTO letters_from_supporters (id, entry_id, campaign, subject, postmark_mailbox)
@@ -640,7 +652,7 @@ CREATE TEMP TABLE seed_proxied ON COMMIT DROP AS SELECT nextval(pg_get_serial_se
 INSERT INTO letters (id, kind, notable_person_id, status, created_at, sent_at, replied_at) OVERRIDING SYSTEM VALUE
 SELECT s.id, 'supporter', p.id, 'sent', now() - interval '50 days', now() - interval '50 days', now() - interval '48 days'
 FROM seed_proxied s, politicians p WHERE p.test_postcode = 'ZZ99ZZ';
-INSERT INTO form_entries (id, form, created_at, name, email, address, postcode, contact_consent) OVERRIDING SYSTEM VALUE
+INSERT INTO form_entries (id, form, created_at, name, email, address_first_line, postcode, contact_consent) OVERRIDING SYSTEM VALUE
 SELECT id, 'email-your-mp', now() - interval '50 days', 'Pat Proxy', 'pat.proxy@example.com', '17 Seed Row, Leeds', 'LS1 1AA', true
 FROM seed_proxied;
 INSERT INTO letters_from_supporters (id, entry_id, campaign, subject, proxy_id, letter, draft, draft_approximate, own_words, copy_state)
@@ -701,7 +713,7 @@ SELECT 'signy.mctestface.mp', id, now() - interval '50 days' FROM politicians WH
 CREATE TEMP TABLE seed_queued ON COMMIT DROP AS SELECT nextval(pg_get_serial_sequence('letters', 'id')) AS id;
 INSERT INTO letters (id, kind, notable_person_id, status, created_at) OVERRIDING SYSTEM VALUE
 SELECT s.id, 'supporter', p.id, 'queued', now() - interval '50 days' FROM seed_queued s, politicians p WHERE p.test_postcode = 'ZZ99ZS';
-INSERT INTO form_entries (id, form, created_at, name, email, address, postcode, contact_consent) OVERRIDING SYSTEM VALUE
+INSERT INTO form_entries (id, form, created_at, name, email, address_first_line, postcode, contact_consent) OVERRIDING SYSTEM VALUE
 SELECT id, 'email-your-mp', now() - interval '50 days', 'Pat Proxy', 'pat.proxy@example.com', '17 Seed Row, Leeds', 'LS1 1AA', true
 FROM seed_queued;
 INSERT INTO letters_from_supporters (id, entry_id, campaign, subject, proxy_id, letter, draft, draft_approximate, own_words, copy_state)
@@ -776,7 +788,7 @@ SELECT id, 'evt-hfOj1RR5K1gBNEW', CASE WHEN email LIKE 'mo.%' THEN 'skipped' ELS
 -- and no bed, with a French mobile. Sam registered for the lobby on Luma,
 -- without the form, so has no sign-up.
 WITH entries AS (
-  INSERT INTO form_entries (form, created_at, name, email, phone, address, postcode, contact_consent) VALUES
+  INSERT INTO form_entries (form, created_at, name, email, phone, address_first_line, postcode, contact_consent) VALUES
     ('pausecon-london-2027', now() - interval '21 days', 'Jane Fixture', 'jane.fixture@example.com', '+447700900301', '1 Fixture Street', 'SW1A 1AA', true),
     ('pausecon-london-2027', now() - interval '21 days', 'Alex Fixture', 'alex.fixture@example.com', '+447700900302', NULL, NULL, false),
     ('pausecon-london-2027', now() - interval '21 days', 'Pat Fixture', 'pat.fixture@example.com', '+33700900303', NULL, NULL, false)

@@ -28,6 +28,7 @@ const event = (id: string, name: string, startAt: string, more: Partial<Conferen
   visibility: "private",
   requireApproval: false,
   locationVisibility: "public",
+  customQuestions: false,
   going: 0,
   owner: "jo@pauseai.uk",
   doc: null,

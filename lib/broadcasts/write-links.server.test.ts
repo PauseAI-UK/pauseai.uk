@@ -66,8 +66,55 @@ describeWithDatabase("where a link to write to their MP goes", () => {
     );
   });
 
-  it("fills in what it knows: no postcode for someone placed by an event, no name for someone with none", async () => {
-    const sam = await addFollower("usr-2", "sam@example.com", "Sam");
+  it("fills in the first line of their address too, the latest they gave with the postcode that places them", async () => {
+    await placeM1();
+    const jane = await addFollower("usr-1", "jane@example.com", "Jane Smith", {
+      postcode: "M1 1AE",
+      addressFirstLine: "1 Example Street",
+    });
+    const token = await copyTo(jane, "Jane Smith");
+    expect(await writeLinkPath(token, "support-sobel-bill")).toBe(
+      "/campaigns/support-sobel-bill#name=Jane+Smith&postcode=M1+1AE&address=1+Example+Street",
+    );
+    // A letter she wrote since, from the same postcode typed another way, gives the newer first line; and two
+    // given at once, the first of them in order, so every read gives the same.
+    const letter = (address: string, postcode: string, at: string) =>
+      query(
+        `WITH f AS (INSERT INTO form_entries (form, created_at, name, email, address_first_line, postcode, contact_consent)
+                    VALUES ('email-your-mp', $3, 'Jane Smith', 'jane@example.com', $1, $2, true) RETURNING id)
+         INSERT INTO supporter_links (supporter_id, form_entry_id, matched_by, matched_value)
+         SELECT $4, id, 'email', 'jane@example.com' FROM f`,
+        [address, postcode, at, jane],
+      );
+    await letter("2 New Road", "m11ae", "2026-09-25T10:00:00Z");
+    await letter("2 Newer Road", "m1 1ae", "2026-09-25T10:00:00Z");
+    expect(await writeLinkPath(token, "support-sobel-bill")).toBe(
+      "/campaigns/support-sobel-bill#name=Jane+Smith&postcode=M1+1AE&address=2+New+Road",
+    );
+  });
+
+  it("leaves out a first line she gave with another postcode, as an address she's left", async () => {
+    await placeM1();
+    await query(
+      `INSERT INTO postcode_places (postcode, latitude, longitude, place, country)
+       VALUES ('LS61AA', 53.82, -1.58, 'Leeds', 'england')`,
+    );
+    const jane = await addFollower("usr-1", "jane@example.com", "Jane Smith", {
+      postcode: "M1 1AE",
+      addressFirstLine: "1 Example Street",
+    });
+    // Since, she gave Luma a new postcode, and no address with it.
+    await query(
+      `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at, postcode)
+       VALUES ('gst-later', 'evt-1', 'usr-1', 'approved', '2026-09-28T10:00:00Z', 'LS6 1AA')`,
+    );
+    expect(await writeLinkPath(await copyTo(jane, "Jane Smith"), "support-sobel-bill")).toBe(
+      "/campaigns/support-sobel-bill#name=Jane+Smith&postcode=LS6+1AA",
+    );
+  });
+
+  it("fills in what it knows: no postcode or address for someone placed by an event, no name for someone with none", async () => {
+    const sam = await addFollower("usr-2", "sam@example.com", "Sam", { addressFirstLine: "3 Other Road" });
     expect(await writeLinkPath(await copyTo(sam, "Sam"), "support-sobel-bill")).toBe(
       "/campaigns/support-sobel-bill#name=Sam",
     );

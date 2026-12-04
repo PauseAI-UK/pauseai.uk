@@ -78,8 +78,8 @@ function kimsLetter(database: string, jane: string): string {
   const [id] = runSql(
     database,
     `WITH e AS (
-       INSERT INTO form_entries (form, created_at, name, email, address, postcode, contact_consent)
-       SELECT form, created_at, 'Kim Seed', 'kim.seed@example.com', address, postcode, contact_consent FROM form_entries
+       INSERT INTO form_entries (form, created_at, name, email, address_first_line, postcode, contact_consent)
+       SELECT form, created_at, 'Kim Seed', 'kim.seed@example.com', address_first_line, postcode, contact_consent FROM form_entries
        WHERE id = (SELECT entry_id FROM letters_from_supporters WHERE id = ${jane}) RETURNING id),
      l AS (
        INSERT INTO letters (kind, notable_person_id, status, created_at, sent_at)

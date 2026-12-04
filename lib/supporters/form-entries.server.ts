@@ -14,7 +14,7 @@ export type FormEntry = {
   email: string | null;
   phone: PhoneNumber | null;
   /** The first line of their address, on a form that asks for it. */
-  address?: string | null;
+  addressFirstLine?: string | null;
   city: string | null;
   postcode: string | null;
   /** The box to hear from us. */
@@ -38,14 +38,14 @@ export async function addFormEntry(
 ): Promise<number> {
   const add = async (db: Queryable) => {
     const [{ id }] = await query<{ id: number }>(
-      `INSERT INTO form_entries (form, name, email, phone, address, city, postcode, contact_consent, utm_source)
+      `INSERT INTO form_entries (form, name, email, phone, address_first_line, city, postcode, contact_consent, utm_source)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id::int AS id`,
       [
         form,
         entry.name,
         entry.email,
         entry.phone,
-        entry.address ?? null,
+        entry.addressFirstLine ?? null,
         entry.city,
         entry.postcode,
         entry.consent,

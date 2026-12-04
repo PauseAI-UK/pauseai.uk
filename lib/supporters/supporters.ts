@@ -141,13 +141,15 @@ export function dayOnly(item: Pick<SupporterActivity, "source" | "kind">): boole
 /** A name and email one source gave, and when the person was first seen there. A WhatsApp member gives no email, and a profile name or ''. */
 export type SupporterIdentity = { source: SupporterSource; email: string | null; name: string; seenAt: Date | null };
 
-/** A phone, postcode, city or place one source gave, and when. */
+/** A phone, postcode, first line of an address, city or place one source gave, and when. */
 export type SupporterContact = {
   source: SupporterSource;
   at: Date;
   /** In international format. */
   phone: string | null;
   postcode: string | null;
+  /** The first line of their address, as they typed it. */
+  addressFirstLine: string | null;
   latitude: number | null;
   longitude: number | null;
   city: string | null;

@@ -43,6 +43,8 @@ describeWithDatabase("POST /api/march/register", () => {
   it("adds the person to the march's event, giving Luma their name and email, and keeps the rest", async () => {
     let body: unknown;
     server.use(
+      // The event asks nothing of those who register.
+      http.get("https://public-api.luma.com/v1/events/get", () => HttpResponse.json({ registration_questions: [] })),
       http.post(ADD, async ({ request }) => {
         body = await request.json();
         return HttpResponse.json({ skipped: [] });

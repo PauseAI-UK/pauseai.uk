@@ -138,18 +138,36 @@ export type EventGuest = {
   approvalStatus: string;
   registeredAt: string | null;
   phone: string | null;
-  /** Their answer to a registration question whose label contains "postcode", as typed. */
+  /** Their answer to the registration question kept as their postcode (questionKept), as typed. */
   postcode: string | null;
+  /** Their answer to the one kept as the first line of their address, as typed. */
+  addressFirstLine: string | null;
   utmSource: string | null;
 };
+
+/** What the site keeps of a guest's answers to an event's questions, and sends for someone it registers. */
+export type AnswerKept = "postcode" | "addressFirstLine";
 
 /** A question asking for a postcode, by its label. */
 const POSTCODE_LABEL = /postcode/i;
 
-/** The guest's postcode answer, if the event asked for one and they gave it. */
-function postcodeAnswer(guest: ApiGuest): string | null {
+/** A question asking for an address's first line, by its label. */
+const ADDRESS_LABEL = /first line of your address/i;
+
+/**
+ * What the site keeps of the answers to a registration question, by its
+ * label: a postcode for one containing "postcode", the first line of an
+ * address for one containing "First line of your address", in any case;
+ * null for any other question, whose answers it doesn't keep.
+ */
+export function questionKept(label: string): AnswerKept | null {
+  return POSTCODE_LABEL.test(label) ? "postcode" : ADDRESS_LABEL.test(label) ? "addressFirstLine" : null;
+}
+
+/** The guest's answer to the first question kept as `kept`, if the event asked one and they gave it. */
+function answerKept(guest: ApiGuest, kept: AnswerKept): string | null {
   for (const answer of guest.registration_answers ?? []) {
-    if (!POSTCODE_LABEL.test(answer.label ?? "")) continue;
+    if (questionKept(answer.label ?? "") !== kept) continue;
     const given = typeof answer.answer === "string" ? answer.answer : answer.value;
     if (typeof given === "string" && given.trim()) return given.trim();
   }
@@ -175,7 +193,8 @@ export async function listEventGuests(eventId: string, cursor?: string): Promise
           approvalStatus: guest.approval_status ?? "",
           registeredAt: guest.registered_at ?? null,
           phone: guest.phone_number || null,
-          postcode: postcodeAnswer(guest),
+          postcode: answerKept(guest, "postcode"),
+          addressFirstLine: answerKept(guest, "addressFirstLine"),
           utmSource: guest.utm_source || null,
         },
       ];
@@ -193,10 +212,10 @@ const ADD_GUEST_TIMEOUT_MS = 5000;
 export type NewGuest = {
   name: string;
   email: string;
-  /** For a question whose label contains "postcode". */
+  /** For a question kept as a postcode (questionKept). */
   postcode?: string | null;
-  /** For a question whose label contains "First line of your address". */
-  addressLine?: string | null;
+  /** For a question kept as the first line of an address. */
+  addressFirstLine?: string | null;
 };
 
 /**
@@ -325,9 +344,6 @@ async function eventForGuests(eventId: string, key: string, deadline: number): P
   };
 }
 
-/** A question asking for an address's first line, by its label. */
-const ADDRESS_LABEL = /first line of your address/i;
-
 /**
  * A guest's answers to an event's questions: their postcode, and the first
  * line of their address, to each question that asks, where they gave one.
@@ -335,7 +351,8 @@ const ADDRESS_LABEL = /first line of your address/i;
  */
 function answersFor(questions: EventForGuests["questions"], guest: NewGuest) {
   return questions.flatMap(({ id, label }) => {
-    const value = POSTCODE_LABEL.test(label) ? guest.postcode : ADDRESS_LABEL.test(label) ? guest.addressLine : null;
+    const kept = questionKept(label);
+    const value = kept && guest[kept];
     return value?.trim() ? [{ question_id: id, value: value.trim() }] : [];
   });
 }

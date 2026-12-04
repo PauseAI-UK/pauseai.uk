@@ -8,6 +8,7 @@ import {
   getRaceCounts,
   getSourceCounts,
   listEventGuests,
+  questionKept,
 } from "./luma-guests.server";
 import { inRun } from "../run-store.server";
 
@@ -151,10 +152,16 @@ describe("listEventGuests", () => {
       registeredAt: "2026-09-26T12:00:00.000Z",
       phone: "+447700900001",
       postcode: "M1 1AE",
+      addressFirstLine: "1 Example Street",
       utmSource: "brixton",
     });
     // Nobody's phone, and an answer to another question.
-    expect(page.entries[2]).toMatchObject({ phone: null, postcode: null, utmSource: "brixton" });
+    expect(page.entries[2]).toMatchObject({
+      phone: null,
+      postcode: null,
+      addressFirstLine: null,
+      utmSource: "brixton",
+    });
     expect((await listEventGuests("evt-1", "page-2")).entries.map((g) => g.id)).toEqual(["gst-4-evt-1", "gst-5-evt-1"]);
   });
 
@@ -177,6 +184,8 @@ describe("listEventGuests", () => {
                   { answer: "no label" },
                   { label: "Postcode", answer: " " },
                   { label: "Your postcode", value: "SW1A 1AA" },
+                  { label: "FIRST LINE OF YOUR ADDRESS (MPs' offices ask)", value: " 1 High Street " },
+                  { label: "First line of your address, again", value: "2 Low Street" },
                 ],
               },
             },
@@ -204,6 +213,7 @@ describe("listEventGuests", () => {
         registeredAt: null,
         phone: null,
         postcode: "SW1A 1AA",
+        addressFirstLine: "1 High Street",
         utmSource: null,
       },
       {
@@ -215,9 +225,23 @@ describe("listEventGuests", () => {
         registeredAt: null,
         phone: null,
         postcode: null,
+        addressFirstLine: null,
         utmSource: null,
       },
     ]);
+  });
+});
+
+describe("questionKept", () => {
+  it("keeps a postcode and an address's first line by the question's label, in any case, and no other answer", () => {
+    expect(questionKept("Postcode (so we know who your MP is)")).toBe("postcode");
+    expect(questionKept("what's your POSTCODE?")).toBe("postcode");
+    expect(questionKept("First line of your address (MP offices need it)")).toBe("addressFirstLine");
+    expect(questionKept("FIRST LINE OF YOUR ADDRESS")).toBe("addressFirstLine");
+    // Worded another way, it isn't known for an address.
+    expect(questionKept("Address line 1")).toBeNull();
+    expect(questionKept("Discord handle")).toBeNull();
+    expect(questionKept("")).toBeNull();
   });
 });
 
@@ -318,7 +342,7 @@ describe("addLumaGuest", () => {
         return HttpResponse.json({ skipped: [] });
       }),
     );
-    const jane = { ...guest("jane.smith@example.com"), postcode: " sw1a 1aa ", addressLine: "1 Test Street" };
+    const jane = { ...guest("jane.smith@example.com"), postcode: " sw1a 1aa ", addressFirstLine: "1 Test Street" };
     expect(await addLumaGuest("evt-test", jane)).toEqual({ status: "added" });
     expect(sent).toEqual({
       event_id: "evt-test",

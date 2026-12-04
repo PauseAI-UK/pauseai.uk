@@ -143,6 +143,7 @@ describeWithDatabase("staff events", () => {
         visibility: "public",
         requireApproval: false,
         locationVisibility: "guests-only",
+        customQuestions: false,
         going: 2,
         owner: null,
         doc: "https://docs.google.com/document/d/soon",
@@ -157,6 +158,11 @@ describeWithDatabase("staff events", () => {
       ["evt-october", "jo@pauseai.uk"],
       ["evt-old", null],
     ]);
+    // One that asks questions of its own is marked, and found by the mark; one that asks none, read or not, isn't.
+    await query("UPDATE luma_events SET questions = '{}' WHERE id = 'evt-old'");
+    await query(`UPDATE luma_events SET questions = '{"What''s your postcode?"}' WHERE id = 'evt-october'`);
+    const asking = await eventsPage(eventsSearch({ when: "past", mark: "questions" }).filter, false);
+    expect(asking.events.map((event) => [event.id, event.customQuestions])).toEqual([["evt-october", true]]);
   });
 
   it("finds none with no events", async () => {

@@ -54,7 +54,7 @@ describe("checkPauseConSignup", () => {
         email: "ali@example.com",
         phone: "+447700900123",
         postcode: null,
-        addressLine: null,
+        addressFirstLine: null,
         consent: false,
         utmSource: null,
         events: ["evt-1"],
@@ -84,7 +84,7 @@ describe("checkPauseConSignup", () => {
       ok: true,
       signup: {
         postcode: "SW1A 1AA",
-        addressLine: "1 High Street",
+        addressFirstLine: "1 High Street",
         consent: true,
         utmSource: "nl",
         events: ["evt-3", "evt-5"],
@@ -115,7 +115,7 @@ describe("checkPauseConSignup", () => {
       ok: true,
       signup: {
         postcode: null,
-        addressLine: null,
+        addressFirstLine: null,
         answers: [expect.anything(), { question: "Do you live in the UK?", answer: "No" }],
       },
     });
@@ -175,7 +175,7 @@ describe("checkPauseConSignup", () => {
       ok: true,
       signup: {
         postcode: "SW1A 1AA",
-        addressLine: "1 High Street",
+        addressFirstLine: "1 High Street",
         answers: [expect.anything(), { question: "Do you live in the UK?", answer: "Yes" }],
       },
     });
@@ -184,7 +184,7 @@ describe("checkPauseConSignup", () => {
       checkPauseConSignup({ ...ali, uk: "yes", postcode: "SW1A 1AA", address: "1 High Street" }, EVENTS),
     ).toMatchObject({
       ok: true,
-      signup: { postcode: null, addressLine: null, answers: [expect.anything()] },
+      signup: { postcode: null, addressFirstLine: null, answers: [expect.anything()] },
     });
   });
 

@@ -4,7 +4,7 @@ import type { Example } from "@/app/(tools)/gallery/_components/types";
 import { EmailGoingExample } from "../broadcasts/BroadcastSupporters.gallery.client";
 import StaffPage from "../ui/StaffPage";
 import { EventRecordExample } from "./EventRecord.gallery.client";
-import { exampleCounts, exampleGuests, exampleGuestsAnsweringNothing } from "./EventRecord.examples";
+import { exampleCounts, exampleGuests, exampleGuestsAnsweringNothing, exampleQuestions } from "./EventRecord.examples";
 import { exampleEvents, exampleEventsNow } from "./EventsTable.examples";
 
 const protest = exampleEvents.find((event) => event.id === "evt-protest")!;
@@ -16,11 +16,13 @@ export const eventRecordGallery: Example[] = [
     file: "app/(staff)/staff/_components/events/EventRecord.tsx",
     variants: [
       {
-        label: "Its guests, one of each status, some with a postcode, a phone or the link they came by",
+        label:
+          "Its guests, one of each status, some with a postcode, an address, a phone or the link they came by, and the questions it asks on Luma, folded at its foot",
         render: () => (
           <StaffPage as="div">
             <EventRecordExample
-              event={protest}
+              event={{ ...protest, customQuestions: true }}
+              questions={exampleQuestions}
               guests={exampleGuests}
               counts={exampleCounts(exampleGuests)}
               now={exampleEventsNow}
@@ -30,11 +32,12 @@ export const eventRecordGallery: Example[] = [
         ),
       },
       {
-        label: "Guests who answered no questions on Luma: no postcode, phone or Came from",
+        label: "An event that asks no questions on Luma: no fold of them, and no postcode, address, phone or Came from",
         render: () => (
           <StaffPage as="div">
             <EventRecordExample
               event={protest}
+              questions={[]}
               guests={exampleGuestsAnsweringNothing}
               counts={exampleCounts(exampleGuestsAnsweringNothing)}
               now={exampleEventsNow}
@@ -49,6 +52,7 @@ export const eventRecordGallery: Example[] = [
           <StaffPage as="div">
             <EventRecordExample
               event={removed}
+              questions={[]}
               guests={[]}
               counts={exampleCounts([])}
               now={exampleEventsNow}
@@ -58,11 +62,12 @@ export const eventRecordGallery: Example[] = [
         ),
       },
       {
-        label: "For staff who don't see supporters: no hosts or guests",
+        label: "For staff who don't see supporters: its questions, and no hosts or guests",
         render: () => (
           <StaffPage as="div">
             <EventRecordExample
-              event={{ ...protest, hosts: [] }}
+              event={{ ...protest, hosts: [], customQuestions: true }}
+              questions={exampleQuestions}
               guests={null}
               counts={null}
               now={exampleEventsNow}

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Table from "@/components/ui/Table";
 import Tag, { type TagTone } from "@/components/ui/Tag";
-import type { EventPage, Guest, GuestCount } from "@/lib/events/event-page.server";
+import type { EventPage, EventQuestion, Guest, GuestCount } from "@/lib/events/event-page.server";
 import type { GuestStatus } from "@/lib/events/guests";
 import { ownerNeeded } from "@/lib/events/list";
 import type { StaffEvent } from "@/lib/events/staff-events-list.server";
@@ -14,6 +14,7 @@ import details from "../ui/Details.module.css";
 import Empty from "../ui/Empty";
 import ExternalLink from "../ui/ExternalLink";
 import Grid, { Card } from "../ui/Grid";
+import { ListTable, type ListColumn } from "../ui/ListFrame";
 import StaffLink from "../ui/StaffLink";
 import { Doc, EventMarks, Hosts, Owner, Tags, Venue } from "./EventsTable";
 import { lumaEditHref } from "@/lib/events/luma-links";
@@ -32,7 +33,7 @@ export const GUEST_TONES: Record<GuestStatus, Extract<TagTone, "green" | "blue" 
 };
 
 /** The columns a guest may have nothing in, each shown only when a guest has something in it. */
-const OPTIONAL = ["postcode", "phone", "cameFrom"] as const;
+const OPTIONAL = ["postcode", "addressFirstLine", "phone", "cameFrom"] as const;
 
 /**
  * The band at the top of an event's page: its name, tagged when it's been
@@ -113,7 +114,8 @@ function GuestName({ guest }: { guest: Guest }) {
 /**
  * The guests Luma lists for the event, in a table, its columns in the
  * lists' order (docs/style-guide.md, "Lists"): who each one is, their
- * name, then their postcode, phone and the link they came by, each of
+ * name, then their postcode, the first line of their address, their phone
+ * and the link they came by, each of
  * those only when a guest has one, as only some events ask; then their
  * status on Luma, with when they registered and when that last changed.
  */
@@ -121,6 +123,7 @@ function GuestsTable({ guests }: { guests: Guest[] }) {
   const shown = OPTIONAL.filter((column) => guests.some((guest) => guest[column]));
   const cell: Record<(typeof OPTIONAL)[number], (guest: Guest) => ReactNode> = {
     postcode: (guest) => guest.postcode,
+    addressFirstLine: (guest) => guest.addressFirstLine,
     phone: (guest) => guest.phone && phoneWords(guest.phone),
     cameFrom: (guest) => guest.cameFrom,
   };
@@ -159,13 +162,32 @@ function GuestsTable({ guests }: { guests: Guest[] }) {
 }
 
 /**
+ * The questions' columns: the question as Luma words it, and what the site
+ * keeps of its answers, nothing for one whose answers stay on Luma. So a
+ * question worded in a way the import doesn't know shows with nothing
+ * beside it.
+ */
+const questionColumns: ListColumn<EventQuestion>[] = [
+  { key: "question", label: words.questions.columns.question, cell: (question) => question.label },
+  {
+    key: "kept",
+    label: words.questions.columns.kept,
+    cell: (question) => question.kept && words.questions.kept[question.kept],
+  },
+];
+
+/**
  * One of our events (eventPage): the band, with `edit` at its top right,
  * the button to change its owner and doc; then for staff who see
  * supporters (`guests`), a card of the guests Luma lists, with `broadcast`
- * at its title's right, the button to email them.
+ * at its title's right, the button to email them; then, for an event that
+ * asks any, a quiet foot, folded as a supporter's page's is: the
+ * `questions` it asks those who register on Luma, a row each in Luma's
+ * order.
  */
 export default function EventRecord({
   event,
+  questions,
   guests,
   counts,
   now,
@@ -185,6 +207,17 @@ export default function EventRecord({
             {guests.length > 0 ? <GuestsTable guests={guests} /> : <Empty>{words.noGuests}</Empty>}
           </Card>
         </Grid>
+      )}
+      {questions.length > 0 && (
+        <div className={details.foot}>
+          <details className={details.footRow}>
+            <summary>
+              <h2 id="event-questions">{words.questions.title}</h2>{" "}
+              <span className={details.count}>{questions.length}</span>
+            </summary>
+            <ListTable columns={questionColumns} rows={questions} rowKey={(question) => questions.indexOf(question)} />
+          </details>
+        </div>
       )}
     </>
   );

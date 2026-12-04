@@ -20,7 +20,7 @@ import {
   listCalendarEvents,
   type CalendarContact,
 } from "@/lib/server/outside-services/luma-calendar.server";
-import { getEventHosts, type EventHost } from "@/lib/server/outside-services/luma-event.server";
+import { getEventHostsAndQuestions, type EventHost } from "@/lib/server/outside-services/luma-event.server";
 import { type EventGuest, listEventGuests } from "@/lib/server/outside-services/luma-guests.server";
 import { keptError, problem } from "@/lib/server/problems.server";
 import { withNumbersRead, type NumbersRead } from "@/lib/phone";
@@ -30,7 +30,7 @@ import { outsideId } from "@/lib/problems";
 
 // Copies our Luma calendar into luma_events, luma_people, luma_guests and
 // luma_event_hosts: every public event, the guests who registered for each,
-// our own events' hosts, and the calendar's contacts, and from them who has
+// our own events' hosts and the questions each asks, and the calendar's contacts, and from them who has
 // left the calendar or come back (recordContactsPass); then where new supporters and events are
 // (supporter-places.ts), tags on Luma for upcoming events with none (event-tagging.ts), and owners for events
 // with none (staff-events.server.ts). Every 5 minutes (/api/cron/import-luma) or when staff
@@ -94,7 +94,7 @@ class Budget {
   constructor(private readonly ms: number) {}
 
   /** Fetches a page, counting it and noting Luma's rate limit; a 429 ends the run. */
-  async page<T>(load: () => Promise<LumaPage<T>>): Promise<LumaPage<T> | undefined> {
+  async page<Page extends LumaPage<unknown>>(load: () => Promise<Page>): Promise<Page | undefined> {
     if (this.exhausted()) return undefined;
     try {
       const page = await load();
@@ -256,16 +256,16 @@ async function upsertPeople(guests: Pick<EventGuest, "userId" | "email" | "name"
 /** Upserts a page of an event's guests; returns how many were new or different. */
 async function upsertGuests(eventId: string, guests: NumbersRead<EventGuest>[], db?: Queryable): Promise<number> {
   const rows = await query(
-    `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at, phone, postcode, utm_source)
-     SELECT g.id, $1, g.user_id, g.approval_status, g.registered_at, g.phone, g.postcode, g.utm_source
-     FROM unnest($2::text[], $3::text[], $4::text[], $5::timestamptz[], $6::text[], $7::text[], $8::text[])
-       AS g(id, user_id, approval_status, registered_at, phone, postcode, utm_source)
+    `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at, phone, postcode, address_first_line, utm_source)
+     SELECT g.id, $1, g.user_id, g.approval_status, g.registered_at, g.phone, g.postcode, g.address_first_line, g.utm_source
+     FROM unnest($2::text[], $3::text[], $4::text[], $5::timestamptz[], $6::text[], $7::text[], $8::text[], $9::text[])
+       AS g(id, user_id, approval_status, registered_at, phone, postcode, address_first_line, utm_source)
      WHERE g.user_id IN (SELECT user_id FROM luma_people)
      ON CONFLICT (id) DO UPDATE SET user_id = EXCLUDED.user_id, approval_status = EXCLUDED.approval_status,
        registered_at = EXCLUDED.registered_at, phone = EXCLUDED.phone, postcode = EXCLUDED.postcode,
-       utm_source = EXCLUDED.utm_source, removed_at = NULL, changed_at = now()
-     WHERE (luma_guests.user_id, luma_guests.approval_status, luma_guests.registered_at, luma_guests.phone, luma_guests.postcode, luma_guests.utm_source, luma_guests.removed_at)
-       IS DISTINCT FROM (EXCLUDED.user_id, EXCLUDED.approval_status, EXCLUDED.registered_at, EXCLUDED.phone, EXCLUDED.postcode, EXCLUDED.utm_source, NULL)
+       address_first_line = EXCLUDED.address_first_line, utm_source = EXCLUDED.utm_source, removed_at = NULL, changed_at = now()
+     WHERE (luma_guests.user_id, luma_guests.approval_status, luma_guests.registered_at, luma_guests.phone, luma_guests.postcode, luma_guests.address_first_line, luma_guests.utm_source, luma_guests.removed_at)
+       IS DISTINCT FROM (EXCLUDED.user_id, EXCLUDED.approval_status, EXCLUDED.registered_at, EXCLUDED.phone, EXCLUDED.postcode, EXCLUDED.address_first_line, EXCLUDED.utm_source, NULL)
      RETURNING id`,
     [
       eventId,
@@ -275,6 +275,7 @@ async function upsertGuests(eventId: string, guests: NumbersRead<EventGuest>[], 
       guests.map((g) => g.registeredAt),
       guests.map((g) => g.phone),
       guests.map((g) => g.postcode),
+      guests.map((g) => g.addressFirstLine),
       guests.map((g) => g.utmSource),
     ],
     db,
@@ -331,20 +332,20 @@ async function importGuests(eventId: string, budget: Budget): Promise<GuestCount
 }
 
 /**
- * The events whose hosts are due a read, first first: our own still on the
- * calendar whose hosts have never been read, which reads every past one
- * once, or whose London day hasn't ended and whose hosts weren't read in
- * the last hour. Once its day is over and they've been read, they're never
- * read again. Those still to come first, then those never read, newest
+ * The events whose hosts and questions are due a read, first first: our own
+ * still on the calendar whose hosts or questions have never been read, which
+ * reads every past one once, or whose London day hasn't ended and whose
+ * hosts weren't read in the last hour. Once its day is over and both have
+ * been read, they're never read again. Those still to come first, then those never read, newest
  * first; one whose last read failed goes to the back.
  */
 async function eventsDueHosts(db?: Queryable): Promise<string[]> {
   const rows = await query<{ id: string }>(
     `SELECT id FROM (
-       SELECT id, start_at, hosts_synced_at, hosts_failure,
+       SELECT id, start_at, hosts_synced_at, hosts_failure, questions,
          (start_at AT TIME ZONE 'Europe/London')::date >= (now() AT TIME ZONE 'Europe/London')::date AS live
        FROM luma_events WHERE access = 'manage' AND removed_at IS NULL) e
-     WHERE hosts_synced_at IS NULL OR (live AND hosts_synced_at < now() - $1::interval)
+     WHERE hosts_synced_at IS NULL OR questions IS NULL OR (live AND hosts_synced_at < now() - $1::interval)
      ORDER BY hosts_failure IS NOT NULL, CASE WHEN live THEN 0 WHEN hosts_synced_at IS NULL THEN 1 ELSE 2 END, start_at DESC`,
     [HOSTS_REREAD],
     db,
@@ -357,15 +358,17 @@ type HostCounts = { hosts: number; people: number };
 /**
  * One event's hosts: the people behind them, skipping anyone erased, then
  * the event's host rows, deleting those Luma no longer lists, and the event
- * marked read. A failure is kept on the event instead. Undefined when the
- * budget ran out first.
+ * marked read, with the questions it asks. A failure is kept on the event
+ * instead. Undefined when the budget ran out first.
  */
 async function importHosts(eventId: string, budget: Budget): Promise<HostCounts | undefined> {
   let hosts: EventHost[];
+  let questions: string[];
   try {
-    const page = await budget.page(() => getEventHosts(eventId));
+    const page = await budget.page(() => getEventHostsAndQuestions(eventId));
     if (!page) return undefined;
     hosts = [...new Map(page.entries.map((host) => [host.userId, host])).values()];
+    questions = page.questions;
   } catch (error) {
     problem(eventProblems.eventHosts({ event: outsideId(eventId) }), error);
     await query("UPDATE luma_events SET hosts_failure = $2 WHERE id = $1", [eventId, JSON.stringify(keptError(error))]);
@@ -390,7 +393,11 @@ async function importHosts(eventId: string, budget: Budget): Promise<HostCounts 
       [eventId, ids],
       db,
     );
-    await query("UPDATE luma_events SET hosts_synced_at = now(), hosts_failure = NULL WHERE id = $1", [eventId], db);
+    await query(
+      "UPDATE luma_events SET hosts_synced_at = now(), hosts_failure = NULL, questions = $2 WHERE id = $1",
+      [eventId, questions],
+      db,
+    );
     return { hosts: added.length + removed.length, people };
   });
 }

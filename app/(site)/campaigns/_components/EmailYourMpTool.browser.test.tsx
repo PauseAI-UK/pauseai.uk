@@ -102,7 +102,7 @@ describe("EmailYourMpTool", () => {
     expect(navigation.pushed).toEqual([]);
   });
 
-  it("opens with the name and postcode a broadcast's link gave after its #, over what it went with, and clears them", async () => {
+  it("opens with the name, postcode and first line of the address a broadcast's link gave after its #, over what it went with, and clears them", async () => {
     saveLookup({
       campaign: bill.slug,
       name: "Old",
@@ -113,27 +113,33 @@ describe("EmailYourMpTool", () => {
       meets: [],
     });
     const before = window.location.href;
-    window.history.replaceState(null, "", "?from=email#name=Jane+Smith&postcode=M1+1AE");
+    window.history.replaceState(null, "", "?from=email#name=Jane+Smith&postcode=M1+1AE&address=1+Example+Street");
     await render(<EmailYourMpTool campaign={bill} />);
     await expect.element(page.getByLabelText(copy.lookup.nameLabel)).toHaveValue("Jane Smith");
     await expect.element(page.getByLabelText(copy.lookup.postcodeLabel)).toHaveValue("M1 1AE");
-    // The address they type themselves.
-    await expect.element(page.getByLabelText(copy.lookup.addressLabel)).toHaveValue("");
+    await expect.element(page.getByLabelText(copy.lookup.addressLabel)).toHaveValue("1 Example Street");
     expect(window.location.hash).toBe("");
     expect(window.location.search).toBe("?from=email");
     window.history.replaceState(null, "", before);
   });
 
-  it("opens with just the postcode, or just the name, where the link gave only one", async () => {
+  it("opens with just the postcode, the name or the address, where the link gave only one", async () => {
     const before = window.location.href;
     window.history.replaceState(null, "", "#postcode=M1+1AE");
-    const { unmount } = await render(<EmailYourMpTool campaign={bill} />);
+    const first = await render(<EmailYourMpTool campaign={bill} />);
     await expect.element(page.getByLabelText(copy.lookup.postcodeLabel)).toHaveValue("M1 1AE");
     await expect.element(page.getByLabelText(copy.lookup.nameLabel)).toHaveValue("");
-    await unmount();
+    // No address from the link: they type it themselves.
+    await expect.element(page.getByLabelText(copy.lookup.addressLabel)).toHaveValue("");
+    await first.unmount();
     window.history.replaceState(null, "", "#name=Jane");
-    await render(<EmailYourMpTool campaign={bill} />);
+    const second = await render(<EmailYourMpTool campaign={bill} />);
     await expect.element(page.getByLabelText(copy.lookup.nameLabel)).toHaveValue("Jane");
+    await second.unmount();
+    window.history.replaceState(null, "", "#address=1+Example+Street");
+    await render(<EmailYourMpTool campaign={bill} />);
+    await expect.element(page.getByLabelText(copy.lookup.addressLabel)).toHaveValue("1 Example Street");
+    expect(window.location.hash).toBe("");
     window.history.replaceState(null, "", before);
   });
 

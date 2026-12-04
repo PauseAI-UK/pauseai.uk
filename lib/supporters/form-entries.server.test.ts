@@ -144,7 +144,7 @@ describeWithDatabase("migration 0043_form_entries", MAKES_DATABASES, () => {
     // before the old form had a box, is that form's, where writing is the yes.
     expect(
       await query(
-        `SELECT id::int AS id, form, created_at, name, email, phone, address, city, postcode, contact_consent, utm_source
+        `SELECT id::int AS id, form, created_at, name, email, phone, address_first_line AS "addressFirstLine", city, postcode, contact_consent, utm_source
          FROM form_entries ORDER BY id`,
       ),
     ).toEqual([
@@ -155,7 +155,7 @@ describeWithDatabase("migration 0043_form_entries", MAKES_DATABASES, () => {
         name: "Wendy Webform",
         email: "wendy@example.com",
         phone: null,
-        address: null,
+        addressFirstLine: null,
         city: null,
         postcode: null,
         contact_consent: true,
@@ -168,14 +168,14 @@ describeWithDatabase("migration 0043_form_entries", MAKES_DATABASES, () => {
         name: "Jane Smith",
         email: " Jane@Example.com ",
         phone: null,
-        address: "1 High St",
+        addressFirstLine: "1 High St",
         city: null,
         postcode: "SW1A 1AA",
         contact_consent: true,
         utm_source: null,
       },
       expect.objectContaining({ id: jane2, form: "email-your-mp", email: "jane@example.com", contact_consent: false }),
-      expect.objectContaining({ id: sam, form: "email-your-mp", address: "3 High St", postcode: "M1 1AE" }),
+      expect.objectContaining({ id: sam, form: "email-your-mp", addressFirstLine: "3 High St", postcode: "M1 1AE" }),
     ]);
     expect(
       await query("SELECT id::int AS id, entry_id::int AS entry FROM letters_from_supporters ORDER BY id"),
@@ -421,6 +421,33 @@ describeWithDatabase("migration 0175_forms", MAKES_DATABASES, () => {
     await expect(
       query("INSERT INTO forms (form, yes_email, yes_text, stop_always_wins) VALUES ('undated', true, true, true)"),
     ).rejects.toThrow(/forms_check/);
+  });
+});
+
+describeWithDatabase("migrations 0187_address_first_line and 0188_form_entries_address_gone", MAKES_DATABASES, () => {
+  const db = useDatabaseUpTo("0186");
+
+  it("keep each entry's first line under its new name, and the old column goes", async () => {
+    await query(
+      `INSERT INTO form_entries (form, name, email, address, postcode, contact_consent) VALUES
+         ('email-your-mp', 'Jane Smith', 'jane@example.com', '1 High St', 'SW1A 1AA', true),
+         ('march-2026-11', 'Sam Jones', 'sam@example.com', NULL, NULL, true)`,
+    );
+    const applied = migrate(db.url, { appliedUpTo: "0186" });
+    expect(applied).toContain("0187_address_first_line");
+    expect(applied).toContain("0188_form_entries_address_gone");
+    expect(
+      await query(`SELECT name, address_first_line AS "addressFirstLine" FROM form_entries ORDER BY name`),
+    ).toEqual([
+      { name: "Jane Smith", addressFirstLine: "1 High St" },
+      { name: "Sam Jones", addressFirstLine: null },
+    ]);
+    expect(
+      await query(
+        `SELECT column_name AS "column" FROM information_schema.columns
+         WHERE table_name = 'form_entries' AND column_name LIKE 'address%'`,
+      ),
+    ).toEqual([{ column: "address_first_line" }]);
   });
 });
 
