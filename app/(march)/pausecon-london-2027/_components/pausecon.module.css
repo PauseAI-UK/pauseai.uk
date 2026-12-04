@@ -90,6 +90,9 @@
   align-items: flex-start;
   padding: 22px 18px;
 }
+.stripEvent .what {
+  font-size: 17px;
+}
 .stripEvent .when {
   white-space: nowrap;
 }
@@ -125,7 +128,7 @@
   border-left: 1px solid var(--border);
 }
 
-/* An event's name in the headings' face, over its times, small. */
+/* When an event is, small, and its name in the headings' face: the strip's and the programme's. */
 .when {
   color: var(--text-secondary);
   font-size: 14px;
@@ -135,7 +138,7 @@
 .what {
   color: var(--text);
   font-family: var(--font-display), "Lato", system-ui, sans-serif;
-  font-size: 17px;
+  font-size: 19px;
   font-weight: 900;
   line-height: 1.2;
 }
