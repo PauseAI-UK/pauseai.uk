@@ -1884,6 +1884,12 @@ SELECT 'broadcast-replies', c.mailing_id, jsonb_build_object('replies', count(*)
 FROM broadcast_replies r JOIN broadcast_messages c ON c.id = r.message_id
 WHERE r.outcome IS NULL AND NOT r.automatic
 GROUP BY c.mailing_id;
+-- Each conference with people waiting for a place at its events (lib/conferences/waiting.server.ts).
+INSERT INTO notifications (kind, conference_id, facts, opened_at)
+SELECT 'conference-waiting', ce.conference_id, jsonb_build_object('people', count(DISTINCT g.user_id)), min(g.registered_at)
+FROM luma_guests g JOIN conference_events ce ON ce.luma_event_id = g.event_id
+WHERE g.approval_status = 'pending_approval' AND g.removed_at IS NULL
+GROUP BY ce.conference_id;
 -- Every body's import held for a decision, and every job whose newest run
 -- failed, as the dashboard showed them. None is emailed now.
 INSERT INTO notifications (kind, facts, opened_at)

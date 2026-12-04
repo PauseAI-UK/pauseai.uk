@@ -8,7 +8,7 @@ import { refreshSupportersList } from "@/lib/supporters/facts.server";
 import { linkSupporters } from "@/lib/supporters/records.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
-import { footed, notifications, toStaff } from "@/tests/notifications";
+import { ADMIN, footed, notifications, toStaff } from "@/tests/notifications";
 import { conferenceCopy } from "./copy";
 import { createConference } from "./records.server";
 import { conferenceForSignup, signUp } from "./signups.server";
@@ -176,7 +176,7 @@ describeWithDatabase("people waiting at a conference", () => {
   it("notifies those watching a conference of how many wait for a place, and ends it when none do", async () => {
     lumaDecides();
     const sent = await notifications();
-    // Jo made it, so watches it; Sam pressed Watch. Nobody is on All for events.
+    // Jo made it, so watches it; Sam pressed Watch. The admin is on All for events.
     await saveStaffAccount(JO, ["supporters"], "test");
     await saveStaffAccount(SAM, ["supporters"], "test");
     const id = await pausecon();
@@ -190,7 +190,7 @@ describeWithDatabase("people waiting at a conference", () => {
     expect(await open()).toEqual([{ conference: id, people: 2 }]);
     expect(sent).toEqual([
       expect.objectContaining({
-        To: toStaff(JO, SAM),
+        To: toStaff(ADMIN, JO, SAM),
         Subject: `${words.title("PauseCon")} (2)`,
         TextBody: footed(
           `${words.detail}\n\n${words.action}: https://pauseai.uk/staff/conferences/pausecon#conference-waiting`,

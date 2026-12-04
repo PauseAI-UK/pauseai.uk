@@ -58,9 +58,9 @@ describe("NotificationsCard", () => {
       copy.columns.email,
     ]);
     expect(page.getByRole("radiogroup").all()).toHaveLength(3);
-    // Mailings can be your own, as a mailing you watch is; events can't, so its first choice is None.
+    // Mailings and events can be your own, as a mailing or conference you watch is.
     await expect.element(choice("mailings", copy.choices.own)).toHaveAttribute("aria-checked", "true");
-    await expect.element(choice("events", copy.choices.none)).toHaveAttribute("aria-checked", "true");
+    await expect.element(choice("events", copy.choices.own)).toHaveAttribute("aria-checked", "true");
     await expect.element(choice("press", copy.choices.all)).toHaveAttribute("aria-checked", "true");
     // Who else gets all of each, or a dash for nobody.
     expect(cells("mailings")[2]).toBe("sam@pauseai.uk, kim@pauseai.uk");
@@ -162,7 +162,7 @@ describe("NotificationsCard", () => {
     const { rerender } = await render(card(["events"]));
     await expect.element(choice("events", copy.choices.all)).toHaveAttribute("aria-checked", "true");
     await rerender(card([]));
-    await expect.element(choice("events", copy.choices.none)).toHaveAttribute("aria-checked", "true");
+    await expect.element(choice("events", copy.choices.own)).toHaveAttribute("aria-checked", "true");
     await expect.element(saveButton()).toBeDisabled();
   });
 
