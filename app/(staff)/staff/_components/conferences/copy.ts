@@ -77,7 +77,8 @@ export const conferencesCopy = {
     place: (event: string) => `⁂ A place at ${event}`,
     decide: { approved: "⁂ Approve", declined: "⁂ Decline" },
     bed: "⁂ Accommodation",
-    bedLater: "⁂ Can't be decided on the site yet",
+    // Beside a bed's buttons, which can't be pressed yet.
+    bedLater: "⁂ Coming later",
     onLumaOnly: "⁂ Registered on Luma without the sign-up form, so there are no answers.",
     history: "⁂ What they've done with us",
     newToUs: "⁂ New to us",

@@ -15,11 +15,12 @@
   justify-content: space-between;
 }
 
-/* Approve and Decline, side by side, each its own form. */
+/* Approve and Decline, side by side, each its own form; for a bed, after the words saying they're for later. */
 .buttons {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+  align-items: center;
 }
 
 /* Their answers to the form: each question, muted, over its answer, as the questions are long sentences; ruled at

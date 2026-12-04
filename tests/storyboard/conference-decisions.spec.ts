@@ -23,6 +23,8 @@ const copy = conferencesCopy.conference;
 const review = conferencesCopy.review;
 /** When the Luma import found each place waiting: before anyone signed up by the form. */
 const ON_LUMA = "2026-10-15T18:00:00Z";
+/** When Priya registered for the panel on Luma: before Jane, so she's first to review. */
+const PRIYA_ON_LUMA = "2026-10-15T09:00:00Z";
 
 /** Jane and Priya, each with an address of the flow's own, as a flow runs. */
 const jane = () => ({ name: "Jane Smith", email: madeUpAddress("Jane Smith", 21) });
@@ -56,7 +58,7 @@ async function setUp(page: Page, database: string) {
   });
   addPauseConPlace(database, "saturday", jane(), false, ON_LUMA);
   addPauseConPlace(database, "panel", jane(), true, ON_LUMA);
-  addPauseConPlace(database, "panel", priya(), true, ON_LUMA);
+  addPauseConPlace(database, "panel", priya(), true, PRIYA_ON_LUMA);
 }
 
 /** Runs the sending job, whose sweep counts the people waiting at each conference. */
@@ -74,9 +76,9 @@ async function openConference(page: Page) {
   await expect(page.getByRole("heading", { level: 1, name: "PauseCon London 2027" })).toBeVisible();
 }
 
-/** The review's card of the person on it, by their name, once the page shows them. */
+/** The review's card of the person on it, by the name heading it, once the page shows them. */
 async function onReview(page: Page, name: string) {
-  const card = page.getByRole("region", { name });
+  const card = page.locator("section", { has: page.getByRole("heading", { level: 2, name, exact: true }) });
   await expect(card).toBeVisible();
   return card;
 }
@@ -142,9 +144,9 @@ test("Staff approve panel places", async ({ page, flowDatabase }) => {
   await frame(page, "Priya approved, Jane next");
 
   story(
-    "They approve Jane's place too, and Luma emails her. Her bed waits, but can't be decided on the site yet, so nobody is left to review.",
+    "They approve Jane's place too, and Luma emails her. Her bed's buttons can't be pressed yet, as beds come later, so nobody is left to review.",
   );
-  await jane.getByRole("button", { name: review.decide.approved }).click();
+  await jane.getByRole("button", { name: review.decide.approved }).first().click();
   await expect(page.getByText(review.none)).toBeVisible();
   await frame(page, "Nobody left waiting");
 
@@ -179,7 +181,7 @@ test("Staff decline a place, straight from the sign-ups", async ({ page, flowDat
   story(
     "The panel has fewer places than people who want one, so they press Decline. The site tells Luma, which emails Jane to say she hasn't got a place, and the review moves on to Priya.",
   );
-  await jane.getByRole("button", { name: review.decide.declined }).click();
+  await jane.getByRole("button", { name: review.decide.declined }).first().click();
   await onReview(page, "Priya Patel");
   await expect(page.getByText(review.position(1, 1))).toBeVisible();
   await frame(page, "Jane declined, Priya next");

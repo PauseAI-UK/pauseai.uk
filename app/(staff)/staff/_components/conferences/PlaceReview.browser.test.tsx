@@ -17,7 +17,11 @@ describe("PlaceReview", () => {
       "/staff/supporters/1",
     );
     await expect.element(page.getByText(copy.place("Special guest panel"))).toBeVisible();
+    // A bed's buttons are there, as they will be, but can't be pressed yet.
     await expect.element(page.getByText(copy.bedLater)).toBeVisible();
+    expect(page.getByRole("button", { name: copy.decide.approved }).all()).toHaveLength(2);
+    await expect.element(page.getByRole("button", { name: copy.decide.approved }).nth(1)).toBeDisabled();
+    await expect.element(page.getByRole("button", { name: copy.decide.declined }).nth(1)).toBeDisabled();
     await expect.element(page.getByText("Step-free access, please.")).toBeVisible();
     await expect.element(page.getByText("4 events, 2 letters to MPs")).toBeVisible();
     await expect
@@ -59,7 +63,7 @@ describe("PlaceReview", () => {
   it("sends Approve and Decline for a place, each its own form, with the place's guest and event", async () => {
     const sent = vi.fn<(form: FormData) => Promise<{ ok: true }>>(async () => ({ ok: true }));
     await render(<PlaceReview slug="pausecon-2027" review={exampleReview} decide={sent} />);
-    await page.getByRole("button", { name: copy.decide.declined }).click();
+    await page.getByRole("button", { name: copy.decide.declined }).first().click();
     await expect.poll(() => sent.mock.calls.length).toBe(1);
     expect(Object.fromEntries(sent.mock.calls[0][0])).toEqual({
       slug: "pausecon-2027",

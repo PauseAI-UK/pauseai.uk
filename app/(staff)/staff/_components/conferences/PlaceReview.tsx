@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { Button } from "@/components/ui/Button";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { Muted } from "@/components/ui/Text";
 import type { FormResult } from "@/lib/form-result";
@@ -63,8 +64,8 @@ function Decide({ slug, place, decide }: { slug: string; place: WaitingPlace; de
  * A conference's review of places, one person at a time: its head, with
  * where they are in the queue; a card of them,
  * their name leading to their supporter page where they have one, each
- * place they wait for with Approve and Decline, their bed, which waits with
- * no buttons, and their answers to the conference's form, or that they
+ * place they wait for with Approve and Decline, their bed, its buttons
+ * there but disabled, as beds are decided later, and their answers to the conference's form, or that they
  * registered on Luma without it; beside it what they've done with us, and
  * the way on to whoever's next. Deciding their last place brings the next
  * one up. With nobody waiting, it says so.
@@ -103,7 +104,15 @@ export default function PlaceReview({ slug, review, decide }: { slug: string; re
             {person.bed && (
               <li className={styles.request}>
                 <span>{copy.bed}</span>
-                <Muted>{copy.bedLater}</Muted>
+                <span className={styles.buttons}>
+                  <Muted>{copy.bedLater}</Muted>
+                  <Button variant="primary" disabled>
+                    {copy.decide.approved}
+                  </Button>
+                  <Button variant="ghost" disabled>
+                    {copy.decide.declined}
+                  </Button>
+                </span>
               </li>
             )}
           </ul>
