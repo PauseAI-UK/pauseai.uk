@@ -11,6 +11,7 @@ import { notifications } from "@/tests/notifications";
 import { createConference } from "./records.server";
 import { conferenceEmailsCopy, conferenceProblems } from "./sent-copy";
 import { conferenceForSignup, listSignups, signUp, signupCounts, signupsOf, signupsToShow } from "./signups.server";
+import { placesWaiting } from "./waiting.server";
 import { signupEventLinks, type NewSignup, type SignupConference } from "./signups";
 
 const ADD = "https://public-api.luma.com/v1/events/guests/add";
@@ -293,13 +294,30 @@ describeWithDatabase("signing up for a conference", () => {
       "UPDATE conference_signups SET bed = 'approved', bed_decided_by = 'jo@pauseai.uk', bed_decided_at = now(), nights = '{2027-02-27,2027-02-26}' WHERE bed = 'waiting'",
     );
 
-    // The band counts them: two signed up; Jane's bed is approved, and her panel place too, so nothing waits.
-    expect(await signupCounts(conference.id)).toEqual({ signedUp: 2, places: 0, beds: 0 });
+    // Lee registered for the Saturday on Luma alone, and the site hasn't linked him to a supporter yet.
+    await query(`INSERT INTO luma_people (user_id, email, name) VALUES ('usr-lee', 'lee@example.com', 'Lee Chen')`);
+    await query(
+      `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at)
+       VALUES ('gst-6', 'evt-saturday', 'usr-lee', 'approved', '2026-01-01T10:00:00Z')`,
+    );
+
+    // The band counts them: three signed up, by the form or on Luma; Jane's bed is approved, and her panel place
+    // too, so nothing waits.
+    expect(await signupCounts(conference.id)).toEqual({ signedUp: 3, beds: 0 });
     const listed = await listSignups(conference.id);
-    expect(listed).toMatchObject({ total: 2, page: 1, pages: 1, pageSize: 100, sort: { key: "at", dir: "desc" } });
-    const [ali, janes] = listed.signups;
+    expect(listed).toMatchObject({ total: 3, page: 1, pages: 1, pageSize: 100, sort: { key: "at", dir: "desc" } });
+    const [ali, janes, lee] = listed.signups;
+    expect(lee).toEqual({
+      key: "uusr-lee",
+      supporter: null,
+      name: "Lee Chen",
+      at: new Date("2026-01-01T10:00:00Z"),
+      events: { "evt-saturday": { from: "luma", status: "approved" } },
+      bed: null,
+      nights: null,
+    });
     expect(ali).toEqual({
-      id: expect.any(Number),
+      key: expect.stringMatching(/^s\d+$/),
       supporter: expect.any(Number),
       name: "Ali Khan",
       at: expect.any(Date),
@@ -326,7 +344,7 @@ describeWithDatabase("signing up for a conference", () => {
       url: `https://luma.com/page-${id}`,
       startAt: new Date(startAt),
     });
-    expect(await signupsOf(janes.supporter)).toEqual([
+    expect(await signupsOf(janes.supporter!)).toEqual([
       {
         conference: {
           slug: "pausecon",
@@ -345,7 +363,7 @@ describeWithDatabase("signing up for a conference", () => {
       },
     ]);
     // Those events' pages on Luma are how her activity names them, for her page to list each once.
-    expect(signupEventLinks(await signupsOf(janes.supporter))).toEqual([
+    expect(signupEventLinks(await signupsOf(janes.supporter!))).toEqual([
       "https://luma.com/page-evt-saturday",
       "https://luma.com/page-evt-panel",
       "https://luma.com/page-evt-lobby",
@@ -371,7 +389,7 @@ describeWithDatabase("signing up for a conference", () => {
     await notifications();
     lumaAdds();
     const conference = await pausecon();
-    expect(await signupCounts(conference.id)).toEqual({ signedUp: 0, places: 0, beds: 0 });
+    expect(await signupCounts(conference.id)).toEqual({ signedUp: 0, beds: 0 });
     // Jane asks for the panel and a bed, Ali for the Saturday alone, and Bea for the panel without a bed.
     await signUp(conference, FORM, jane());
     await signUp(
@@ -384,8 +402,9 @@ describeWithDatabase("signing up for a conference", () => {
       FORM,
       jane({ name: "Bea Jones", email: "bea@example.com", phone: null, events: ["evt-panel"], bed: false }),
     );
-    // Before the import has their registrations, what the form asked of Luma says who waits for a place.
-    expect(await signupCounts(conference.id)).toEqual({ signedUp: 3, places: 2, beds: 1 });
+    // Nobody waits for a place till the import brings their registrations from Luma.
+    expect(await signupCounts(conference.id)).toEqual({ signedUp: 3, beds: 1 });
+    expect(await placesWaiting(conference.id)).toBe(0);
 
     // The import copies them. Jane's place is approved since; Bea still waits, and is going under another
     // address of hers besides, which is the one that counts.
@@ -399,7 +418,7 @@ describeWithDatabase("signing up for a conference", () => {
          ('gst-2', 'evt-panel', 'usr-bea', 'pending_approval', now())`,
     );
     await linkSupporters();
-    expect(await signupCounts(conference.id)).toEqual({ signedUp: 3, places: 1, beds: 1 });
+    expect(await placesWaiting(conference.id)).toBe(1);
     await query(
       `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at) VALUES
          ('gst-3', 'evt-panel', 'usr-bea-2', 'approved', now())`,
@@ -409,12 +428,12 @@ describeWithDatabase("signing up for a conference", () => {
       `UPDATE supporter_links SET supporter_id = (SELECT supporter_id FROM supporter_links WHERE luma_user_id = 'usr-bea')
        WHERE luma_user_id = 'usr-bea-2'`,
     );
-    expect(await signupCounts(conference.id)).toEqual({ signedUp: 3, places: 0, beds: 1 });
+    expect(await placesWaiting(conference.id)).toBe(0);
     // A bed decided no longer waits.
     await query(
       "UPDATE conference_signups SET bed = 'declined', bed_decided_by = 'jo@pauseai.uk', bed_decided_at = now() WHERE bed = 'waiting'",
     );
-    expect(await signupCounts(conference.id)).toEqual({ signedUp: 3, places: 0, beds: 0 });
+    expect(await signupCounts(conference.id)).toEqual({ signedUp: 3, beds: 0 });
   });
 
   it("gives a conference's sign-ups a page at a time, sorted by name or by when they signed up", async () => {

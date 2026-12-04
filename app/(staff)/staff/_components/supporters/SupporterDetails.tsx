@@ -5,7 +5,7 @@ import { phoneWords } from "@/lib/phone";
 import Tag from "@/components/ui/Tag";
 import { displayPostcode } from "@/lib/postcodes";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
-import { staffDate, staffTime } from "@/lib/staff-time";
+import { staffDate, staffDateSpan, staffTime } from "@/lib/staff-time";
 import { UK_MAP_HEIGHT, UK_MAP_WIDTH, ukMapPoint, ukOutline } from "@/lib/supporters/uk-map";
 import { dayOnly, eventsCounted, eventsOf, registrationStatus } from "@/lib/supporters/supporters";
 import type {
@@ -221,19 +221,13 @@ function Subject({ item }: { item: SupporterActivity }) {
   return null;
 }
 
-/**
- * When we've known them: from when we first saw them to their last
- * activity, one day if they're the same, the year said once if both are in
- * it; and the source they first came by.
- */
+/** When we've known them (staffDateSpan), and the source they first came by. */
 function Active({ first, last, source }: { first: Date | null; last: Date | null; source?: SupporterSource }) {
-  const days = [...new Set([first, last].filter((at): at is Date => Boolean(at)).map((at) => staffDate(at)))];
-  if (days.length === 0) return null;
-  const [from, to] = days;
-  const sameYear = to && from!.slice(-4) === to.slice(-4);
+  const span = staffDateSpan(first, last);
+  if (!span) return null;
   return (
     <BandFact label={copy.detail.active} detail={source && copy.detail.firstCame[source]}>
-      {to ? `${sameYear ? from!.slice(0, -5) : from} – ${to}` : from}
+      {span}
     </BandFact>
   );
 }

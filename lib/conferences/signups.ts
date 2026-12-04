@@ -15,7 +15,12 @@ export type SignupEvent = { id: string; name: string; url: string; startAt: Date
 export type SignupConference = { id: number; slug: string; name: string; events: SignupEvent[] };
 
 /** An answer to a question the site only shows, beside the question as the person saw it. */
-export type SignupAnswer = { question: string; answer: string };
+export type SignupAnswer = {
+  question: string;
+  answer: string;
+  /** For an answer everyone the form takes gives, such as a box it won't send without: kept, but telling staff nothing. */
+  fixed?: true;
+};
 
 /** An answer as kept: with the form it was on, and when that form was sent. */
 export type KeptAnswer = SignupAnswer & { form: "signup" | "accommodation"; at: string };
@@ -62,11 +67,16 @@ export type SignupResult = { ok: true; days: SignupDay[]; waiting: boolean } | R
  */
 export type SignupEventStatus = { from: "luma"; status: GuestStatus } | { from: "form"; status: SignupDayStatus };
 
-/** A sign-up on its conference's staff page. */
+/**
+ * Someone signed up on their conference's staff page, by its form or on
+ * Luma: who, as the review of places keys them; their supporter's ID, for
+ * the link to their page, none for someone the site hasn't linked to one;
+ * their name, and when they signed up; where they stand for each event;
+ * and, for someone who sent the form, their bed and nights.
+ */
 export type ConferenceSignup = {
-  id: number;
-  /** Their supporter's ID, for the link to their page. */
-  supporter: number;
+  key: string;
+  supporter: number | null;
   name: string;
   at: Date;
   /** Where they stand for each of the conference's events they ticked or are registered for, by the event's ID. */
@@ -91,12 +101,11 @@ export type SignupsPage = {
 };
 
 /**
- * How a conference's sign-ups stand, for its page's band: how many there
- * are, how many wait for a place at any of its events, and how many wait
- * for a bed. The last two are for staff to decide, and one sign-up may be
- * in both.
+ * How a conference's sign-ups stand, for its page's band: how many people
+ * have signed up, by its form or on Luma, and how many wait for staff to
+ * decide a bed.
  */
-export type SignupCounts = { signedUp: number; places: number; beds: number };
+export type SignupCounts = { signedUp: number; beds: number };
 
 /** One of a conference's events as a column of sign-ups: headed by when it starts, and named on hover. */
 export type SignupColumn = Pick<SignupEvent, "id" | "name" | "startAt">;

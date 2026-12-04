@@ -35,6 +35,6 @@ it("lets someone deal with a category only if they can open the page of every ki
   expect(canDealWith("broadcasts", ["admin"])).toBe(false);
 });
 
-it("knows the categories with something that can be someone's own: a watched broadcast, campaign or mailing", () => {
-  expect(CATEGORIES_WITH_OWN).toEqual(["campaigns", "broadcasts", "mailings"]);
+it("knows the categories with something that can be someone's own: a watched broadcast, campaign, mailing or conference", () => {
+  expect(CATEGORIES_WITH_OWN).toEqual(["campaigns", "broadcasts", "mailings", "events"]);
 });

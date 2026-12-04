@@ -1,7 +1,7 @@
 // Every word of the conferences' staff pages: the list of conferences, a
 // conference's page, and its form. An event's words, which these pages
 // share, are the events' own (../events/copy.ts).
-import { count } from "@/lib/content/plural";
+import { count, plural } from "@/lib/content/plural";
 
 export const conferencesCopy = {
   // The conferences page (/staff/conferences): every conference, and the button to make one.
@@ -14,6 +14,14 @@ export const conferencesCopy = {
     noEvents: "No events yet",
     // Under a conference's name: how many events it has, and how many nights it offers beds for; then, for one with
     // events, how many people are going to any of them, in the events' own words.
+    // At a row's right, how it stands: how many have signed up, or once its last event has started, that it's over;
+    // under that, those waiting for staff, a lozenge each, and those going to each event, named by when it starts,
+    // folded behind how many that is.
+    signedUp: (n: number) => `${count(n, "person", "people")} signed up`,
+    over: (n: number) => `Over, ${count(n, "person", "people")} signed up`,
+    placesToDecide: (n: number) => plural(n, "place to decide", "places to decide"),
+    bedsToDecide: (n: number) => plural(n, "bed to decide", "beds to decide"),
+    goingTo: (when: string) => `going ${when}`,
     made: (events: number, nights: number) =>
       `${count(events, "event", "events")} · ${nights > 0 ? count(nights, "night of accommodation", "nights of accommodation") : "no accommodation"}`,
   },
@@ -53,6 +61,54 @@ export const conferencesCopy = {
       nightsNotSent: "Not sent yet",
       // For an event they ticked that Luma didn't take them for.
       notOnLuma: "Not on Luma",
+      // The last column, and in it, for someone waiting for a place, the button to their review.
+      approval: "Approval",
+      review: "Decide",
+    },
+  },
+  // The review of a conference's places (/staff/conferences/<slug>/review), one person at a time: its title, where
+  // the person is in the queue, and when they asked; their card, each place they wait for with its buttons, their
+  // bed, and their answers to the form, or that they registered on Luma without it; beside it what they've done
+  // with us, as the supporters list counts it, or that they're new, and who's next. And what it says with nobody
+  // waiting.
+  review: {
+    title: "Decide places",
+    position: (at: number, of: number) => `${at} of ${of} waiting`,
+    none: "Nobody is waiting for a place.",
+    // For staff who don't see supporters, in place of the people.
+    withheld: "Only staff who can see supporters can see who's waiting.",
+    // The queue, at the left, or on a phone folded under where they are in it: its name, for a screen reader; and
+    // under each name, what they ask for and when they applied.
+    queue: "Everyone waiting",
+    queueLine: (places: number, bed: boolean, when: string) =>
+      `${count(places, "place", "places")}${bed ? ", a bed" : ""} · applied ${when}`,
+    // The arrows beside their name, for a screen reader.
+    previous: (name: string) => `Previous: ${name}`,
+    next: (name: string) => `Next: ${name}`,
+    // Their band's facts: when they applied, then what they've done with us, as their supporter page says it.
+    applied: "Applied",
+    events: "Events",
+    letters: "Letters to MPs",
+    member: "Member",
+    yes: "Yes",
+    notes: "Notes from staff",
+    // What they ask for, a row each: the event, with under it that it's a place there and when it starts; their bed,
+    // with under it that it's a bed, whose buttons can't be pressed yet. The card's title, and the list's name.
+    requestsTitle: "What they ask for",
+    place: (when: string) => `A place at the event · ${when}`,
+    decide: { approved: "Approve", declined: "Decline" },
+    bed: "Accommodation",
+    bedLater: "A bed · coming later",
+    // The card of their answers to the form, under what they ask for, titled as the form's part of questions about
+    // them is; what it says when the form asked them nothing but what everyone answers the same; or, for someone who
+    // registered on Luma alone, that there are none.
+    answersTitle: "Getting to know you",
+    noAnswers: "The form didn't ask them extra questions.",
+    onLumaOnly: "Registered on Luma without the sign-up form, so we didn't ask them the questions.",
+    // Why Approve or Decline didn't go through.
+    refused: {
+      gone: "Someone already decided this place since the page loaded.",
+      luma: "Luma gave an error when we marked the approval. Try again in a minute.",
     },
   },
   // The card of a supporter's sign-ups to conferences, on their page: its title. Its tables' headings are the

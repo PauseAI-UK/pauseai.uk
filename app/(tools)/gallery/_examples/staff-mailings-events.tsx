@@ -7,6 +7,7 @@ import { conferenceFormGallery } from "@/app/(staff)/staff/_components/conferenc
 import { conferencesListGallery } from "@/app/(staff)/staff/_components/conferences/ConferencesList.gallery";
 import { conferenceViewGallery } from "@/app/(staff)/staff/_components/conferences/ConferenceView.gallery";
 import { supporterSignupsGallery } from "@/app/(staff)/staff/_components/conferences/SupporterSignups.gallery";
+import { placeReviewGallery } from "@/app/(staff)/staff/_components/conferences/PlaceReview.gallery";
 import { eventColumnsGallery } from "@/app/(staff)/staff/_components/events/EventColumns.gallery";
 import { eventEditGallery } from "@/app/(staff)/staff/_components/events/EventEdit.gallery";
 import { eventFiltersGallery } from "@/app/(staff)/staff/_components/events/EventFilters.gallery";
@@ -75,6 +76,7 @@ export const staffMailingsEvents: Group = {
     ...eventRecordGallery,
     ...conferencesListGallery,
     ...conferenceViewGallery,
+    ...placeReviewGallery,
     ...supporterSignupsGallery,
     ...conferenceFormGallery,
     ...pressFindsGallery,

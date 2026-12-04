@@ -1264,6 +1264,10 @@ that drives it or why nothing does.
   - the lists by tag, with an event in two lists, each with its own Edit;
   - the lists by owner without those tagged Online, on Future then Past;
   - an event earlier today staying on Future and in the lists by owner, and yesterday's on Past.
+- `conference-decisions.spec.ts`: PauseCon decisions:
+  - the people waiting at a conference: the email to staff watching it, the sidebar's count, and the list on its page, with someone who registered on Luma alone and someone waiting for a bed;
+  - a panel place approved, with the person's answers and history, and another approved for someone who registered on Luma alone;
+  - a panel place declined, and the list afterwards.
 - `conferences.spec.ts`: Conferences:
   - the Conferences page with none, then a new conference's form: its name, the identifier it suggests, its events ticked and the nights they offer;
   - the conference's page, with each event's guests going and waiting for approval, who's watching it, and the list with it;

@@ -102,15 +102,21 @@ test("Staff set up a conference", async ({ page, flowDatabase }) => {
   await page.keyboard.press("Escape");
 
   story(
-    "The Conferences page lists it now, under the month it starts in, as the lists of mailings and campaigns are set out. Its row says the days its events span, how many people are going to any of them, each person once, and how many are going to each event. Its name is the way to its page.",
+    "The Conferences page lists it now, under the month it starts in, as the lists of mailings and campaigns are set out. Its row says the days its events span. At its right, as a broadcast's row does, it says how many people have signed up, on Luma or by its form, each person once, and the two waiting for a place, which lead to their review. How many are going to each event is folded away. Its name is the way to its page.",
   );
   await page.goto(`${BASE}/staff/conferences`);
   const month = page.getByRole("region", { name: "February 2027" });
   const row = month.getByRole("listitem").filter({ hasText: "PauseCon London 2027" });
   await expect(row).toContainText("27 Feb – 2 Mar 2027");
-  await expect(row).toContainText(eventsCopy.events.lists.going(4));
-  await expect(row).toContainText("3 Sat 10:00");
-  await expect(row.getByRole("link")).toHaveText(["PauseCon London 2027"]);
+  await expect(row).toContainText(conferencesCopy.conferences.signedUp(5));
+  await expect(row.getByRole("link", { name: `2 ${conferencesCopy.conferences.placesToDecide(2)}` })).toHaveAttribute(
+    "href",
+    "/staff/conferences/pausecon-london-2027/review",
+  );
+  await expect(row.getByRole("link", { name: "PauseCon London 2027" })).toHaveAttribute(
+    "href",
+    "/staff/conferences/pausecon-london-2027",
+  );
   await frame(page, "Conferences, with PauseCon London 2027");
 });
 
@@ -155,7 +161,7 @@ test("Staff change a conference", async ({ page, flowDatabase }) => {
 
 test("Writing to everyone going", async ({ page, request, flowDatabase }) => {
   story(
-    "People have registered on Luma for PauseCon's days, some for several. Staff who see supporters have a button over the conference's events, which counts everyone going to any of them, once each. Someone still waiting for approval isn't counted.",
+    "People have registered on Luma for PauseCon's days, some for several. Staff who see supporters have a button over the list of people signed up, which counts everyone going to any of the conference's events, once each. Someone still waiting for approval isn't counted.",
   );
   // The import brings the people, and links each to their supporter.
   await importLuma(request, BASE);
@@ -175,8 +181,8 @@ test("Writing to everyone going", async ({ page, request, flowDatabase }) => {
   await logIn(page, flowDatabase, ["supporters"]);
   addPauseCon(flowDatabase, staffEmail());
   await page.goto(`${BASE}/staff/conferences/pausecon-london-2027`);
-  const events = page.getByRole("region", { name: view.eventsTitle });
-  const button = events.getByRole("button", { name: broadcastsCopy.broadcastPages.emailGoing(4) });
+  const signups = page.getByRole("region", { name: view.signups.title });
+  const button = signups.getByRole("button", { name: broadcastsCopy.broadcastPages.emailGoing(4) });
   await expect(button).toBeVisible();
   await frame(page, "PauseCon London 2027's page, with the button to email those going");
 

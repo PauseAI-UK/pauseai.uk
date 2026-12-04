@@ -2,10 +2,10 @@ import { Muted } from "@/components/ui/Text";
 import { daysSpanned, eventSlot } from "@/lib/conferences/conferences";
 import type { ConferenceSummary } from "@/lib/conferences/records.server";
 import { monthsAndYears } from "@/lib/dated-groups";
-import Counts from "../ui/Counts";
-import DatedRows, { DatedRow, RowGroup, RowTitle } from "../ui/DatedRows";
+import { reviewHref } from "@/lib/conferences/waiting";
+import DatedRows, { DatedRow, RowGroup, RowTitle, StandingSentence } from "../ui/DatedRows";
+import { NeedsAndFine } from "../mailings/CopyCounts";
 import Empty from "../ui/Empty";
-import { eventsCopy } from "../events/copy";
 import { conferencesCopy } from "./copy";
 
 const copy = conferencesCopy.conferences;
@@ -16,32 +16,65 @@ export function conferenceHref(slug: string): string {
 }
 
 /**
+ * How a conference stands, at its row's right, as a broadcast's does: a
+ * sentence, how many have signed up, or that it's over once its last event
+ * has started by `now`; under it, those waiting for staff to decide a place,
+ * leading to their review, or a bed, leading to the conference; then how
+ * many are going to each event, folded behind how many that is, each
+ * leading to its event.
+ */
+function Standing({ conference, now }: { conference: ConferenceSummary; now: Date }) {
+  const { events } = conference;
+  const over = events[events.length - 1].startAt < now;
+  return (
+    <>
+      <StandingSentence tone={over ? "grey" : "green"}>
+        {over ? copy.over(conference.signedUp) : copy.signedUp(conference.signedUp)}
+      </StandingSentence>
+      <NeedsAndFine
+        counts={[
+          {
+            key: "places",
+            n: conference.placesWaiting,
+            label: copy.placesToDecide(conference.placesWaiting),
+            tone: "blue",
+            href: reviewHref(conference.slug),
+          },
+          {
+            key: "beds",
+            n: conference.bedsWaiting,
+            label: copy.bedsToDecide(conference.bedsWaiting),
+            tone: "blue",
+            href: conferenceHref(conference.slug),
+          },
+          ...events.map((event) => ({
+            key: event.id,
+            n: event.going,
+            label: copy.goingTo(eventSlot(event.startAt)),
+            tone: "grey" as const,
+            href: `/staff/events/${event.id}`,
+          })),
+        ]}
+      />
+    </>
+  );
+}
+
+/**
  * One conference, a row: the days its events span, or that it has none
  * yet; its name, leading to its page, over how many events and nights it
- * has and how many people are going to any of them; and at the right,
- * level with the name, a count for each event of those going to it, named
- * by when it starts. The counts lead nowhere: the row's one way on is to
- * the conference, whose page leads to each event.
+ * has; and at the right, for
+ * one with events, how it stands (Standing).
  */
-function Row({ conference }: { conference: ConferenceSummary }) {
+function Row({ conference, now }: { conference: ConferenceSummary; now: Date }) {
   const { events } = conference;
   return (
     <DatedRow
       when={events.length > 0 ? daysSpanned(events[0].startAt, events[events.length - 1].startAt) : copy.noEvents}
-      standing={
-        events.length > 0 && (
-          <Counts
-            small
-            counts={events.map((event) => ({ key: event.id, n: event.going, label: eventSlot(event.startAt) }))}
-          />
-        )
-      }
+      standing={events.length > 0 && <Standing conference={conference} now={now} />}
     >
       <RowTitle href={conferenceHref(conference.slug)}>{conference.name}</RowTitle>
-      <Muted>
-        {copy.made(events.length, conference.nights)}
-        {events.length > 0 && ` · ${eventsCopy.events.lists.going(conference.going)}`}
-      </Muted>
+      <Muted>{copy.made(events.length, conference.nights)}</Muted>
     </DatedRow>
   );
 }
@@ -61,14 +94,14 @@ export default function ConferencesList({ conferences, now }: { conferences: Con
       {none.length > 0 && (
         <RowGroup>
           {none.map((conference) => (
-            <Row key={conference.slug} conference={conference} />
+            <Row key={conference.slug} conference={conference} now={new Date(now)} />
           ))}
         </RowGroup>
       )}
       {monthsAndYears(dated, starts, new Date(now)).map((group) => (
         <RowGroup key={group.key} id={`conferences-${group.key}`} heading={group.heading}>
           {group.items.map((conference) => (
-            <Row key={conference.slug} conference={conference} />
+            <Row key={conference.slug} conference={conference} now={new Date(now)} />
           ))}
         </RowGroup>
       ))}

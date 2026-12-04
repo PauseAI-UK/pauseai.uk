@@ -4,6 +4,7 @@ import { server } from "@/tests/fixtures/msw";
 import {
   addLumaGuest,
   addLumaGuests,
+  decideLumaGuest,
   getEventGuestCount,
   getRaceCounts,
   getSourceCounts,
@@ -594,5 +595,32 @@ describe("addLumaGuests", () => {
   it("says the key isn't set, without calling Luma", async () => {
     vi.stubEnv("LUMA_API_KEY", " ");
     expect((await addLumaGuests("evt-test", guests("a@example.org"))).get("a@example.org")).toBe("not-configured");
+  });
+});
+
+describe("decideLumaGuest", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("sends Luma the decision on a guest's place, leaving Luma to email them", async () => {
+    vi.stubEnv("LUMA_API_KEY", "key");
+    const sent: unknown[] = [];
+    server.use(
+      http.post("https://public-api.luma.com/v1/events/guests/update-status", async ({ request }) => {
+        sent.push({ key: request.headers.get("x-luma-api-key"), body: await request.json() });
+        return HttpResponse.json({});
+      }),
+    );
+    await decideLumaGuest("evt-panel", "gst-jane", "approved");
+    expect(sent).toEqual([{ key: "key", body: { event_id: "evt-panel", guest_id: "gst-jane", status: "approved" } }]);
+  });
+
+  it("throws when Luma refuses it", async () => {
+    vi.stubEnv("LUMA_API_KEY", "key");
+    server.use(
+      http.post("https://public-api.luma.com/v1/events/guests/update-status", () =>
+        HttpResponse.json({ message: "Guest not found" }, { status: 404 }),
+      ),
+    );
+    await expect(decideLumaGuest("evt-panel", "gst-gone", "declined")).rejects.toMatchObject({ service: "luma" });
   });
 });

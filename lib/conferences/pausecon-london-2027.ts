@@ -179,18 +179,21 @@ export function checkPauseConSignup(
     {
       question: `${copy.about.conduct.before}${copy.about.conduct.link}${copy.about.conduct.after}`,
       answer: copy.events.yes,
+      fixed: true,
     },
     ...(lobby ? [{ question: copy.lobby.uk, answer: uk ? copy.events.yes : copy.events.no }] : []),
     ...(access ? [{ question: copy.about.access, answer: access }] : []),
     ...(asked
       ? [
-          { question: copy.more.adult, answer: copy.events.yes },
+          // The form refuses anyone under 18 the panel and a bed, the only reasons it asks.
+          { question: copy.more.adult, answer: copy.events.yes, fixed: true as const },
           { question: copy.more.involved, answer: involved },
           { question: copy.more.concerned, answer: concerned },
           { question: copy.more.why, answer: why },
           {
             question: `${copy.more.march.before}${copy.more.march.link}${copy.more.march.after}`,
             answer: copy.events.yes,
+            fixed: true as const,
           },
         ]
       : []),

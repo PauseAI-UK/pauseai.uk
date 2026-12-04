@@ -42,6 +42,7 @@ describeWithDatabase("press finds waiting", () => {
         templateId: null,
         errorId: null,
         campaignSlug: null,
+        conferenceId: null,
         facts: {},
       }),
     ).toBeNull();

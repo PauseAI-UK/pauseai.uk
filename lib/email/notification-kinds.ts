@@ -49,7 +49,7 @@ export type NotificationKind = {
   /** The fact that says how many things one counts in the sidebar, where it's more than one. */
   counts?: "replies" | "finds" | "messages" | "people";
   /**
-   * Whether one is about a mailing, campaign or broadcast, so it's for those watching
+   * Whether one is about a mailing, campaign, broadcast or conference, so it's for those watching
    * it too, not only whoever's notified about all of its categories
    * (notify.server.ts, WHO).
    */
@@ -106,6 +106,15 @@ export const NOTIFICATION_KINDS = {
   },
   /** An event of ours the Luma import couldn't tell how to tag, for someone to tag on Luma. */
   "event-untagged": { categories: ["events"], sort: "to do", tone: "blue", page: "events" },
+  /** People waiting for staff to decide their place at one of a conference's events. */
+  "conference-waiting": {
+    categories: ["events"],
+    sort: "to do",
+    tone: "blue",
+    page: "conferences",
+    counts: "people",
+    watched: true,
+  },
   /** A text's new words sent to WhatsApp for approval: open till WhatsApp decides. */
   "template-submitted": {
     categories: ["broadcasts"],

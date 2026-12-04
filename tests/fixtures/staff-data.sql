@@ -424,7 +424,8 @@ UPDATE luma_events SET first_seen_at = greatest(first_seen_at, created_at);
 -- A conference's events, PauseCon's: five over four days, a few months
 -- off, made on Luma a month ago and private for now. The panel's guests
 -- need approval. A few people have registered, some for several days, and
--- two wait for a place at the panel: all three weeks ago, so the
+-- three wait for a place at the panel, Jane, with the most history, among
+-- them: all three weeks ago, so the
 -- dashboard's fortnight of registrations is the other events'.
 INSERT INTO luma_events (id, name, url, start_at, access, location, latitude, longitude, location_type, tags, visibility, require_approval, created_at, first_seen_at, changed_at, guests_synced_at)
 SELECT 'evt-seed-pausecon-' || e.day, e.name, 'seed-pausecon-' || e.day, date_trunc('day', now()) + e.starts, 'manage',
@@ -446,7 +447,7 @@ FROM (VALUES
   ('saturday', 'usr-fixture-5', 'approved'),
   ('sunday', 'usr-fixture-1', 'approved'),
   ('sunday', 'usr-fixture-3', 'approved'),
-  ('panel', 'usr-fixture-1', 'approved'),
+  ('panel', 'usr-fixture-1', 'pending_approval'),
   ('panel', 'usr-fixture-3', 'pending_approval'),
   ('panel', 'usr-fixture-5', 'pending_approval'),
   ('monday', 'usr-fixture-5', 'approved'),
@@ -801,19 +802,20 @@ WITH entries AS (
 )
 INSERT INTO conference_signups (conference_id, entry_id, answers, bed, bed_decided_by, bed_decided_at, nights, hotel_confirmed_at, note)
 SELECT c.id, e.id,
-  (SELECT coalesce(jsonb_agg(jsonb_build_object('form', 'signup', 'at', e.created_at, 'question', a.question, 'answer', a.answer) ORDER BY a.n), '[]')
+  (SELECT coalesce(jsonb_agg(jsonb_build_object('form', 'signup', 'at', e.created_at, 'question', a.question, 'answer', a.answer)
+       || CASE WHEN a.fixed THEN '{"fixed": true}'::jsonb ELSE '{}' END ORDER BY a.n), '[]')
      FROM (VALUES
-       (1, NULL, 'I have read and agree to follow the PauseAI code of conduct.', 'Yes'),
-       (2, 'jane', 'Do you live in the UK?', 'Yes'),
-       (3, 'jane', 'Do you have any access needs we should know about for the events?', 'Step-free access, please.'),
-       (4, NULL, 'Are you 18 or over?', 'Yes'),
-       (5, 'jane', 'How have you been involved with PauseAI before, if at all?', 'I host the London protests.'),
-       (5, 'alex', 'How have you been involved with PauseAI before, if at all?', 'I run the Manchester group.'),
-       (5, 'pat', 'How have you been involved with PauseAI before, if at all?', 'I came to the protest at Parliament.'),
-       (6, NULL, 'Why are you concerned about the development of AI?', 'Nobody knows how to control what the labs are racing to build.'),
-       (7, NULL, 'Why do you want to come to PauseCon?', 'To meet the others, and to hear the panel.'),
-       (8, NULL, 'I confirm I have signed up to the PauseAI march on Saturday 10 April 2027', 'Yes')
-     ) a (n, who, question, answer) WHERE a.who IS NULL OR e.email LIKE a.who || '.%'),
+       (1, NULL, 'I have read and agree to follow the PauseAI code of conduct.', 'Yes', true),
+       (2, 'jane', 'Do you live in the UK?', 'Yes', false),
+       (3, 'jane', 'Do you have any access needs we should know about for the events?', 'Step-free access, please.', false),
+       (4, NULL, 'Are you 18 or over?', 'Yes', true),
+       (5, 'jane', 'How have you been involved with PauseAI before, if at all?', 'I host the London protests.', false),
+       (5, 'alex', 'How have you been involved with PauseAI before, if at all?', 'I run the Manchester group.', false),
+       (5, 'pat', 'How have you been involved with PauseAI before, if at all?', 'I came to the protest at Parliament.', false),
+       (6, NULL, 'Why are you concerned about the development of AI?', 'Nobody knows how to control what the labs are racing to build.', false),
+       (7, NULL, 'Why do you want to come to PauseCon?', 'To meet the others, and to hear the panel.', false),
+       (8, NULL, 'I''ve signed up for the PauseAI march on Saturday 10 April 2027, or I can''t be in London that day.', 'Yes', true)
+     ) a (n, who, question, answer, fixed) WHERE a.who IS NULL OR e.email LIKE a.who || '.%'),
   -- Jane's nights are the first two the conference offers.
   s.bed, s.decided_by, now() - s.decided, CASE WHEN s.bed = 'approved' THEN c.nights[1:2] END, now() - s.confirmed, s.note
 FROM entries e
@@ -1884,6 +1886,12 @@ SELECT 'broadcast-replies', c.mailing_id, jsonb_build_object('replies', count(*)
 FROM broadcast_replies r JOIN broadcast_messages c ON c.id = r.message_id
 WHERE r.outcome IS NULL AND NOT r.automatic
 GROUP BY c.mailing_id;
+-- Each conference with people waiting for a place at its events (lib/conferences/waiting.server.ts).
+INSERT INTO notifications (kind, conference_id, facts, opened_at)
+SELECT 'conference-waiting', ce.conference_id, jsonb_build_object('people', count(DISTINCT g.user_id)), min(g.registered_at)
+FROM luma_guests g JOIN conference_events ce ON ce.luma_event_id = g.event_id
+WHERE g.approval_status = 'pending_approval' AND g.removed_at IS NULL
+GROUP BY ce.conference_id;
 -- Every body's import held for a decision, and every job whose newest run
 -- failed, as the dashboard showed them. None is emailed now.
 INSERT INTO notifications (kind, facts, opened_at)

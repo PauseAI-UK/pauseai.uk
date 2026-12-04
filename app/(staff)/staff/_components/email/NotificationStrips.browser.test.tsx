@@ -81,6 +81,16 @@ describe("NotificationStrips", () => {
     await page.getByRole("button", { name: emailCopy.watching.start }).click();
     await vi.waitFor(() => expect(campaign).toHaveBeenCalledOnce());
     expect(Object.fromEntries(campaign.mock.calls[0][0])).toEqual({ slug: "back-the-bill", watch: "on" });
+    // A conference's, by its ID.
+    const conference = vi.fn<Action>(async () => ({ ok: true }));
+    const onConference = { ...exampleStrips[0], id: 10, watch: { about: { conference: 3 }, watching: false } };
+    await rerender(
+      <NotificationStrips strips={[onConference]} dismiss={async () => ({ ok: true })} watch={{ conference }} />,
+    );
+    await page.getByRole("button", { name: copy.whose.name(2, true) }).click();
+    await page.getByRole("button", { name: emailCopy.watching.start }).click();
+    await vi.waitFor(() => expect(conference).toHaveBeenCalledOnce());
+    expect(Object.fromEntries(conference.mock.calls[0][0])).toEqual({ id: "3", watch: "on" });
     // With no action for what it's about, as on a page that isn't its own, no form.
     await rerender(
       <NotificationStrips strips={[onCampaign]} dismiss={async () => ({ ok: true })} watch={{ mailing }} />,

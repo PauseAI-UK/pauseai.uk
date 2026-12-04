@@ -12,4 +12,6 @@ export const lumaProblems = defineProblems("server", {
   lumaEventsDown: "Luma couldn't be asked for the events, so the page shows none",
   // A march sign-up Luma errored on. The visitor is told it failed, and their details are kept.
   lumaRefusedGuest: "Luma wouldn't add a march sign-up",
+  // Staff pressed Approve or Decline for someone's place at an event. They're told it failed, and the place still waits.
+  lumaRefusedDecision: "Luma wouldn't take a decision on a guest's place",
 });

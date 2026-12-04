@@ -1,7 +1,7 @@
 import "server-only";
 import { config } from "@/lib/server/config.server";
 import { tallySources, type GuestEntry, type SourceCounts } from "@/lib/trackers";
-import { LUMA_PAGE_SIZE, lumaList, type LumaPage } from "./luma-api.server";
+import { LUMA_PAGE_SIZE, lumaList, lumaPost, type LumaPage } from "./luma-api.server";
 import { orFallback } from "./fallback.server";
 import { OutsideFailure, outsideJson, refusal, retryAfterOf } from "./outside-failure.server";
 import { lumaFake } from "@/lib/server/fixtures/fakes/luma";
@@ -13,7 +13,8 @@ const LUMA: Outside = { service: "luma", fake: lumaFake };
 
 // An event's guests, through Luma's official API: the list, for the flyering
 // trackers' tallies and for the import, which keeps each guest; how many are
-// going, for the march's count; and adding one, for the march's sign-up.
+// going, for the march's count; adding one, for the march's sign-up; and
+// deciding one's place at an event that needs approval.
 
 /** A guest as Luma lists them, as far as we read them: bare, or wrapped as { guest }. */
 type ApiGuest = {
@@ -377,4 +378,19 @@ async function lumaRetrying(deadline: number, send: (signal: AbortSignal) => Pro
 /** The failure for Luma refusing guests. The start of its body says why: a bad key, an unknown event, a rate limit. */
 async function guestsRefusal(res: Response): Promise<OutsideFailure> {
   return refusal("luma", res, { said: (await res.text()).slice(0, 300) });
+}
+
+/**
+ * Approves or declines guest `guestId`'s place at event `eventId`, through
+ * Luma's Update Guest Status call
+ * (https://public-api.luma.com/openapi.json, /v1/events/guests/update-status).
+ * Luma emails the guest its decision. Throws an OutsideFailure when Luma
+ * refuses it or the key isn't set.
+ */
+export async function decideLumaGuest(
+  eventId: string,
+  guestId: string,
+  status: "approved" | "declined",
+): Promise<void> {
+  await lumaPost("/v1/events/guests/update-status", { event_id: eventId, guest_id: guestId, status });
 }

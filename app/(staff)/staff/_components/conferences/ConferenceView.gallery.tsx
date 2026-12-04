@@ -10,7 +10,9 @@ import {
   exampleConferenceNow,
   exampleSignupCounts,
   exampleSignupsPage,
+  exampleWaitingStrip,
 } from "./Conference.examples";
+import { NotificationStripsExample } from "../email/NotificationStrips.gallery.client";
 
 export const conferenceViewGallery: Example[] = [
   {
@@ -18,7 +20,8 @@ export const conferenceViewGallery: Example[] = [
     file: "app/(staff)/staff/_components/conferences/ConferenceView.tsx",
     variants: [
       {
-        label: "Its events, one needing approval, with the button to email everyone going, and its sign-ups",
+        label:
+          "Its events, one needing approval, with the button to email everyone going, a strip for the people waiting for a place, and its sign-ups, each waiting with Review",
         render: () => (
           <StaffPage as="div">
             <ConferenceView
@@ -27,6 +30,8 @@ export const conferenceViewGallery: Example[] = [
               counts={exampleSignupCounts}
               people
               signups={exampleSignupsPage}
+              placesWaiting={2}
+              strips={<NotificationStripsExample strips={[exampleWaitingStrip]} />}
               broadcast={<EmailGoingExample />}
             />
           </StaffPage>
@@ -42,6 +47,8 @@ export const conferenceViewGallery: Example[] = [
               counts={exampleSignupCounts}
               people={false}
               signups={null}
+              placesWaiting={0}
+              strips={null}
               broadcast={<EmailGoingExample />}
             />
           </StaffPage>
@@ -57,6 +64,8 @@ export const conferenceViewGallery: Example[] = [
               counts={exampleSignupCounts}
               people
               signups={{ ...exampleSignupsPage, signups: [], total: 0 }}
+              placesWaiting={0}
+              strips={null}
               broadcast={<EmailGoingExample />}
             />
           </StaffPage>

@@ -61,6 +61,14 @@ export async function campaignOf({ campaignSlug }: OpenNotification) {
   return campaign;
 }
 
+/** A conference's slug and name. */
+export async function conferenceOf({ conferenceId }: OpenNotification) {
+  const [conference] = await query<{ slug: string; name: string }>("SELECT slug, name FROM conferences WHERE id = $1", [
+    conferenceId,
+  ]);
+  return conference;
+}
+
 /** An event on Luma: its name, when, where, address and tags. Null once it's passed or gone from the calendar. */
 export async function lumaEvent({ lumaEventId }: OpenNotification) {
   const [event] = await query<{ name: string; startAt: Date; city: string | null; url: string; tags: string[] }>(

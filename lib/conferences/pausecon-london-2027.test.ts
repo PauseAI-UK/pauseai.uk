@@ -59,7 +59,9 @@ describe("checkPauseConSignup", () => {
         utmSource: null,
         events: ["evt-1"],
         bed: false,
-        answers: [{ question: "I have read and agree to follow the PauseAI code of conduct.", answer: "Yes" }],
+        answers: [
+          { question: "I have read and agree to follow the PauseAI code of conduct.", answer: "Yes", fixed: true },
+        ],
       },
     });
   });
@@ -90,10 +92,11 @@ describe("checkPauseConSignup", () => {
         events: ["evt-3", "evt-5"],
         bed: true,
         answers: [
-          { question: "I have read and agree to follow the PauseAI code of conduct.", answer: "Yes" },
+          // The answers everyone the form takes gives are fixed.
+          { question: "I have read and agree to follow the PauseAI code of conduct.", answer: "Yes", fixed: true },
           { question: copy.lobby.uk, answer: "Yes" },
           { question: copy.about.access, answer: "Step-free access.\nA seat near the front." },
-          { question: copy.more.adult, answer: "Yes" },
+          { question: copy.more.adult, answer: "Yes", fixed: true },
           { question: copy.more.involved, answer: "I flyer." },
           { question: copy.more.concerned, answer: "Loss of control." },
           { question: copy.more.why, answer: "To learn." },
@@ -101,6 +104,7 @@ describe("checkPauseConSignup", () => {
             question:
               "I've signed up for the PauseAI march on Saturday 10 April 2027, or I can't be in London that day.",
             answer: "Yes",
+            fixed: true,
           },
         ],
       },

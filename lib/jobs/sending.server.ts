@@ -17,6 +17,7 @@ import { unmatchedMail } from "@/lib/letters/unmatched-notifications.server";
 import { addressBlocked } from "@/lib/email/address-notifications.server";
 import { mailingReplies } from "@/lib/mailings/reply-notifications.server";
 import { campaignReplies } from "@/lib/campaigns/reply-notifications.server";
+import { conferenceWaiting } from "@/lib/conferences/waiting.server";
 import { importHeld } from "@/lib/politicians/import-notifications.server";
 import { lettersNotUnderstood } from "./inbox-notifications.server";
 import { eventUntagged } from "@/lib/events/tag-notifications.server";
@@ -64,6 +65,7 @@ export async function runSending(startedBy: string, request?: Request): Promise<
         jobProblems,
         lettersNotUnderstood,
         eventUntagged,
+        conferenceWaiting,
         pressFinds,
         gmailDisconnected,
         inboxDisconnected,
