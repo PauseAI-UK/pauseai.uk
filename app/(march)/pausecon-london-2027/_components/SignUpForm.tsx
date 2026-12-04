@@ -58,9 +58,9 @@ function said(refusal: Refusal): string {
 /**
  * PauseCon London 2027's sign-up form, a card for each part: the days and
  * a bed; who they are; for someone who ticks the lobby, whether they live
- * in the UK, and if so their postcode and address; for someone who ticks the panel or asks for a bed, the
- * questions about them; and taking part, with the code of conduct to agree
- * to, above the button. What's filled in is kept in the tab as it goes
+ * in the UK, and if so their postcode and address; for someone who asks for a bed, the questions about them;
+ * and taking part, with the code of conduct to agree to, above the button, and for someone who ticks the panel
+ * or asks for a bed, the march's box above that. What's filled in is kept in the tab as it goes
  * (./draft.client.ts), and found again after a reload or a look at another
  * page, until the form is sent. `signUp` sends it to the server, which checks it and says what's
  * wrong under each answer. Once it's taken, `onSignedUp` gets each day and
@@ -136,8 +136,10 @@ export default function SignUpForm({
   });
 
   const wrong: PauseConInvalid["fields"] = refusal?.reason === "invalid" ? refusal.fields : {};
-  // The questions about them are for a place at the panel, or a bed.
-  const asked = days.includes("panel") || bed === "yes";
+  // The questions about them are for a bed.
+  const asked = bed === "yes";
+  // The march's box is for a place at the panel, or a bed.
+  const marchAsked = days.includes("panel") || asked;
   // Their postcode and address are for someone coming to the lobby who lives in the UK.
   const constituent = days.includes("lobby") && uk === "yes";
   // Said as soon as they choose No, which is also what the server refuses.
@@ -292,17 +294,6 @@ export default function SignUpForm({
           {long("involved")}
           {long("concerned")}
           {long("why")}
-
-          <FieldGroup>
-            <Checkbox checked={march} onChange={setMarch}>
-              {copy.more.march.before}
-              <Link className={m("text-link")} href={MARCH_PATH} target="_blank">
-                {copy.more.march.link}
-              </Link>
-              {copy.more.march.after}
-            </Checkbox>
-            {wrong.march && <FieldError>{copy.errors.march}</FieldError>}
-          </FieldGroup>
         </Part>
       )}
 
@@ -329,6 +320,19 @@ export default function SignUpForm({
             </p>
           ))}
         </div>
+
+        {marchAsked && (
+          <FieldGroup>
+            <Checkbox checked={march} onChange={setMarch}>
+              {copy.taking.march.before}
+              <Link className={m("text-link")} href={MARCH_PATH} target="_blank">
+                {copy.taking.march.link}
+              </Link>
+              {copy.taking.march.after}
+            </Checkbox>
+            {wrong.march && <FieldError>{copy.errors.march}</FieldError>}
+          </FieldGroup>
+        )}
 
         <FieldGroup>
           <Checkbox checked={conduct} onChange={setConduct}>

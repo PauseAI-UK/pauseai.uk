@@ -210,7 +210,7 @@ describe("SignUpForm", () => {
         .map((heading) => heading.element().textContent);
     expect(titles()).toEqual([`1${copy.events.title}`, `2${copy.about.title}`, `3${copy.taking.title}`]);
     await day("lobby").click();
-    await day("panel").click();
+    await choose(copy.events.bed, copy.events.yes);
     expect(titles()).toEqual([
       `1${copy.events.title}`,
       `2${copy.about.title}`,
@@ -248,13 +248,26 @@ describe("SignUpForm", () => {
     expect(consent.compareDocumentPosition(access) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("asks the questions about them only of someone who ticks the panel or asks for a bed", async () => {
+  it("asks about the march, above the code of conduct, only of someone who ticks the panel or asks for a bed", async () => {
+    await form([]);
+    const march = () => page.getByRole("checkbox", { name: /I've signed up for the PauseAI march/ }).query();
+    const more = () => page.getByRole("heading", { name: copy.more.title }).query();
+    expect(march()).toBeNull();
+    await day("panel").click();
+    // The panel alone asks nothing more about them.
+    expect(more()).toBeNull();
+    const conduct = page.getByRole("checkbox", { name: /code of conduct/ }).element();
+    expect(march()!.compareDocumentPosition(conduct) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(page.getByRole("region", { name: copy.taking.title }).element().contains(march())).toBe(true);
+    await day("panel").click();
+    expect(march()).toBeNull();
+    await choose(copy.events.bed, copy.events.yes);
+    expect(march()).not.toBeNull();
+  });
+
+  it("asks the questions about them only of someone who asks for a bed", async () => {
     const { signUp } = await form([SIGNED_UP]);
     const more = () => page.getByRole("heading", { name: copy.more.title }).query();
-    expect(more()).toBeNull();
-    await day("panel").click();
-    expect(more()).not.toBeNull();
-    await day("panel").click();
     expect(more()).toBeNull();
     await choose(copy.events.bed, copy.events.yes);
     expect(more()).not.toBeNull();
@@ -266,7 +279,7 @@ describe("SignUpForm", () => {
     const march = page.getByRole("checkbox", { name: /I've signed up for the PauseAI march/ });
     await march.click();
     // The march's own sign-up, in a new tab, so the form isn't lost.
-    const link = page.getByRole("link", { name: copy.more.march.link });
+    const link = page.getByRole("link", { name: copy.taking.march.link });
     await expect.element(link).toHaveAttribute("href", "/demonstrations/march-against-ai-extinction-apr-27");
     await expect.element(link).toHaveAttribute("target", "_blank");
     await send();
@@ -286,9 +299,9 @@ describe("SignUpForm", () => {
       ]);
   });
 
-  it("tells someone under 18 that the panel and a bed aren't for them, as soon as they say so", async () => {
+  it("tells someone under 18 that a bed isn't for them, as soon as they say so", async () => {
     await form([]);
-    await day("panel").click();
+    await choose(copy.events.bed, copy.events.yes);
     expect(page.getByText(copy.more.under18).query()).toBeNull();
     await choose(copy.more.adult, copy.events.no);
     await expect.element(page.getByText(copy.more.under18)).toBeVisible();
@@ -319,7 +332,7 @@ describe("SignUpForm", () => {
         },
       },
     ]);
-    await day("panel").click();
+    await choose(copy.events.bed, copy.events.yes);
     await day("lobby").click();
     await choose(copy.lobby.uk, copy.events.yes);
     await send();
