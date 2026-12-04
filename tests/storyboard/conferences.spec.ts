@@ -102,15 +102,22 @@ test("Staff set up a conference", async ({ page, flowDatabase }) => {
   await page.keyboard.press("Escape");
 
   story(
-    "The Conferences page lists it now, under the month it starts in, as the lists of mailings and campaigns are set out. Its row says the days its events span, how many people are going to any of them, each person once, and how many are going to each event. Its name is the way to its page.",
+    "The Conferences page lists it now, under the month it starts in, as the lists of mailings and campaigns are set out. Its row says the days its events span and how many people are going to any of them, each person once. At its right, as a broadcast's row does, it says how many have signed up by the form, none yet, and the two waiting for a place, which lead to their review. How many are going to each event is folded away. Its name is the way to its page.",
   );
   await page.goto(`${BASE}/staff/conferences`);
   const month = page.getByRole("region", { name: "February 2027" });
   const row = month.getByRole("listitem").filter({ hasText: "PauseCon London 2027" });
   await expect(row).toContainText("27 Feb – 2 Mar 2027");
   await expect(row).toContainText(eventsCopy.events.lists.going(4));
-  await expect(row).toContainText("3 Sat 10:00");
-  await expect(row.getByRole("link")).toHaveText(["PauseCon London 2027"]);
+  await expect(row).toContainText(conferencesCopy.conferences.signedUp(0));
+  await expect(row.getByRole("link", { name: `2 ${conferencesCopy.conferences.placesToDecide(2)}` })).toHaveAttribute(
+    "href",
+    "/staff/conferences/pausecon-london-2027/review",
+  );
+  await expect(row.getByRole("link", { name: "PauseCon London 2027" })).toHaveAttribute(
+    "href",
+    "/staff/conferences/pausecon-london-2027",
+  );
   await frame(page, "Conferences, with PauseCon London 2027");
 });
 

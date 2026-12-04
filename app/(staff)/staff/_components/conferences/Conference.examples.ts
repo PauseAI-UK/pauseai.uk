@@ -187,13 +187,35 @@ export const exampleSignupsPage: SignupsPage = {
 
 /** The conferences as their list has them: one just made, and one with its events and how many are going to each. */
 export const exampleConferences: ConferenceSummary[] = [
-  { slug: "pausecon-2028", name: "PauseCon 2028", nights: 0, going: 0, events: [] },
+  {
+    slug: "pausecon-2028",
+    name: "PauseCon 2028",
+    nights: 0,
+    going: 0,
+    events: [],
+    signedUp: 0,
+    placesWaiting: 0,
+    bedsWaiting: 0,
+  },
   {
     slug: "pausecon-2027",
     name: "PauseCon 2027",
     nights: 3,
     going: 268,
     events: exampleConferenceEvents.map(({ id, startAt, going }) => ({ id, startAt, going })),
+    signedUp: 268,
+    placesWaiting: 2,
+    bedsWaiting: 12,
+  },
+  {
+    slug: "pausecon-2026",
+    name: "PauseCon 2026",
+    nights: 1,
+    going: 140,
+    events: [{ id: "evt-2026", startAt: new Date("2026-09-19T10:00:00.000Z"), going: 140 }],
+    signedUp: 151,
+    placesWaiting: 0,
+    bedsWaiting: 0,
   },
 ];
 

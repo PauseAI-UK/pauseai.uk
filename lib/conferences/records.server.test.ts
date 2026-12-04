@@ -135,7 +135,16 @@ describeWithDatabase("conferences", () => {
     await guest("usr-gone", "evt-panel", "approved", true);
     await guest("usr-no", "evt-saturday", "declined");
     expect(await listConferences()).toEqual([
-      { slug: "pausecon-2028", name: "PauseCon 2028", nights: 0, going: 0, events: [] },
+      {
+        slug: "pausecon-2028",
+        name: "PauseCon 2028",
+        nights: 0,
+        going: 0,
+        events: [],
+        signedUp: 0,
+        placesWaiting: 0,
+        bedsWaiting: 0,
+      },
       {
         slug: "pausecon-2027",
         name: "PauseCon 2027",
@@ -145,6 +154,10 @@ describeWithDatabase("conferences", () => {
           { id: "evt-saturday", startAt: new Date("2027-02-27T10:00:00Z"), going: 2 },
           { id: "evt-panel", startAt: new Date("2027-02-28T18:30:00Z"), going: 1 },
         ],
+        // Nobody has sent its form; Jane waits for a place at the panel.
+        signedUp: 0,
+        placesWaiting: 1,
+        bedsWaiting: 0,
       },
       {
         slug: "pausecon-2026",
@@ -152,6 +165,9 @@ describeWithDatabase("conferences", () => {
         nights: 0,
         going: 0,
         events: [{ id: "evt-2026", startAt: new Date("2026-02-27T10:00:00Z"), going: 0 }],
+        signedUp: 0,
+        placesWaiting: 0,
+        bedsWaiting: 0,
       },
     ]);
   });

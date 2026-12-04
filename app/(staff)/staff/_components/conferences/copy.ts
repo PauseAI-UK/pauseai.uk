@@ -1,7 +1,7 @@
 // Every word of the conferences' staff pages: the list of conferences, a
 // conference's page, and its form. An event's words, which these pages
 // share, are the events' own (../events/copy.ts).
-import { count } from "@/lib/content/plural";
+import { count, plural } from "@/lib/content/plural";
 
 export const conferencesCopy = {
   // The conferences page (/staff/conferences): every conference, and the button to make one.
@@ -14,6 +14,14 @@ export const conferencesCopy = {
     noEvents: "No events yet",
     // Under a conference's name: how many events it has, and how many nights it offers beds for; then, for one with
     // events, how many people are going to any of them, in the events' own words.
+    // At a row's right, how it stands: how many have signed up, or once its last event has started, that it's over;
+    // under that, those waiting for staff, a lozenge each, and those going to each event, named by when it starts,
+    // folded behind how many that is.
+    signedUp: (n: number) => `${count(n, "person", "people")} signed up`,
+    over: (n: number) => `Over, ${count(n, "person", "people")} signed up`,
+    placesToDecide: (n: number) => plural(n, "place to decide", "places to decide"),
+    bedsToDecide: (n: number) => plural(n, "bed to decide", "beds to decide"),
+    goingTo: (when: string) => `going ${when}`,
     made: (events: number, nights: number) =>
       `${count(events, "event", "events")} · ${nights > 0 ? count(nights, "night of accommodation", "nights of accommodation") : "no accommodation"}`,
   },
@@ -69,12 +77,12 @@ export const conferencesCopy = {
     none: "Nobody is waiting for a place.",
     // The queue, at the left, or on a phone folded under where they are in it: its name, for a screen reader; and
     // under each name, what they ask for and when they applied.
-    queue: "⁂ Everyone waiting",
+    queue: "Everyone waiting",
     queueLine: (places: number, bed: boolean, when: string) =>
       `${count(places, "place", "places")}${bed ? ", a bed" : ""} · applied ${when}`,
     // The arrows beside their name, for a screen reader.
-    previous: (name: string) => `⁂ Previous: ${name}`,
-    next: (name: string) => `⁂ Next: ${name}`,
+    previous: (name: string) => `Previous: ${name}`,
+    next: (name: string) => `Next: ${name}`,
     // Their band's facts: when they applied, then what they've done with us, as their supporter page says it.
     applied: "Applied",
     events: "Events",
@@ -97,8 +105,8 @@ export const conferencesCopy = {
     onLumaOnly: "Registered on Luma without the sign-up form, so we didn't ask them the questions.",
     // Why Approve or Decline didn't go through.
     refused: {
-      gone: "⁂ Someone has decided this place since the page loaded.",
-      luma: "⁂ Luma didn't take the decision. Try again in a minute.",
+      gone: "Someone already decided this place since the page loaded.",
+      luma: "Luma gave an error when we marked the approval. Try again in a minute.",
     },
   },
   // The card of a supporter's sign-ups to conferences, on their page: its title. Its tables' headings are the

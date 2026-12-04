@@ -145,12 +145,17 @@ export async function reviewToShow(id: number, people: boolean, who: string): Pr
   return people ? reviewOf(id, who) : undefined;
 }
 
+/**
+ * How many people wait for a place at the events of the conference whose ID
+ * is `conference`, in SQL (pendingAt), such as `c.id` in a query of
+ * conferences.
+ */
+export const placesWaitingAt = (conference: string) =>
+  `(SELECT count(DISTINCT coalesce(k.supporter_id::text, g.user_id))::int FROM ${pendingAt(conference)})`;
+
 /** How many people wait for a place at one of conference `id`'s events (pendingAt). */
 export async function placesWaiting(id: number): Promise<number> {
-  const [{ people }] = await query<{ people: number }>(
-    `SELECT count(DISTINCT coalesce(k.supporter_id::text, g.user_id))::int AS people FROM ${pendingAt("$1")}`,
-    [id],
-  );
+  const [{ people }] = await query<{ people: number }>(`SELECT ${placesWaitingAt("$1")} AS people`, [id]);
   return people;
 }
 
@@ -176,7 +181,7 @@ export const conferenceWaiting = defineKind({
 export async function countConferenceWaiting(request: Request | undefined): Promise<void> {
   const waiting = await query<{ id: number; people: number }>(
     `SELECT c.id::int AS id,
-       (SELECT count(DISTINCT coalesce(k.supporter_id::text, g.user_id))::int FROM ${pendingAt("c.id")}) AS people
+       ${placesWaitingAt("c.id")} AS people
      FROM conferences c ORDER BY c.id`,
   );
   for (const { id, people } of waiting) {
