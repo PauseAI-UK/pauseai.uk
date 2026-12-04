@@ -7,7 +7,7 @@ import styles from "./pausecon.module.css";
  * Some who have spoken at a PauseCon: what they are, and which PauseCons
  * they spoke at, where the organisers have said; and their photo, a file
  * of public/images/pausecon-speakers/. The photos are pausecon.org's of
- * them, a parliamentarian's official portrait from Parliament, Tim
+ * them, a parliamentarian's official portrait from Parliament or the European Parliament, Tim
  * Gowers's from Cambridge's mathematics faculty, Andrea Miotti's from ControlAI's site and John
  * Sherman's own profile photo.
  */
@@ -38,7 +38,7 @@ const SPEAKERS: { name: string; photo: string; role?: string; where?: string }[]
   },
   {
     name: "Dame Anneliese Dodds MP",
-    role: "⁂ MP for Oxford East, and former Shadow Chancellor",
+    role: "Former Shadow Chancellor",
     where: "⁂ Oxford panel, October 2026",
     photo: "anneliese-dodds",
   },
@@ -70,6 +70,12 @@ const SPEAKERS: { name: string; photo: string; role?: string; where?: string }[]
     role: "Vice-President, European Parliament",
     where: "Brussels 2026",
     photo: "victor-negrescu",
+  },
+  {
+    name: "Saskia Bricmont MEP",
+    role: "Member of the European Parliament",
+    where: "⁂ Brussels 2026",
+    photo: "saskia-bricmont",
   },
   { name: "Connor Leahy", role: "CEO, Conjecture", where: "London 2025", photo: "connor-leahy" },
   {
