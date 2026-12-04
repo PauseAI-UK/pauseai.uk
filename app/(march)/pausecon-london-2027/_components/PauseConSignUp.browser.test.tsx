@@ -11,7 +11,7 @@ import SignUpDone from "./SignUpDone";
 const page_ = (answer: PauseConSignupResult) =>
   render(
     <MarchSignupFrame>
-      <PauseConSignUp open signUp={async () => answer} />
+      <PauseConSignUp open bedsOpen signUp={async () => answer} />
     </MarchSignupFrame>,
   );
 
@@ -33,7 +33,7 @@ describe("PauseConSignUp", () => {
 
   it("says only that sign-ups aren't open before the conference is set up", async () => {
     // With nothing given to send the form, it's the site's own route, which a page that isn't open never calls.
-    await render(<PauseConSignUp open={false} />);
+    await render(<PauseConSignUp open={false} bedsOpen />);
     await expect.element(page.getByText(copy.notOpen)).toBeVisible();
     expect(page.getByRole("button", { name: copy.submit }).query()).toBeNull();
   });
