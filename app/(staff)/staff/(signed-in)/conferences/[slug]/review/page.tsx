@@ -29,7 +29,7 @@ export default async function ReviewPage({ params, searchParams }: Params) {
   const review = found(await reviewToShow(conference.id, canSeeSupporters(staff), firstOf((await searchParams).who)));
   return (
     <Page
-      kind="item"
+      kind="record"
       under="conferences"
       via={[{ href: `/staff/conferences/${conference.slug}`, label: conference.name }]}
       here={copy.title}

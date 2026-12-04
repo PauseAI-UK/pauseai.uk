@@ -210,8 +210,20 @@ describeWithDatabase("people waiting at a conference", () => {
     // Staff who don't see supporters see nobody.
     // The review goes through those waiting for a place, Priya first; Tom waits only for a bed, so it starts at
     // the first when he's named, as it does for nobody.
-    expect(await reviewOf(id)).toEqual({ person: priya, position: 1, total: 2, next: jane });
-    expect(await reviewOf(id, jane.key)).toEqual({ person: jane, position: 2, total: 2, next: priya });
+    expect(await reviewOf(id)).toEqual({
+      queue: [priya, jane],
+      person: priya,
+      position: 1,
+      previous: jane,
+      next: jane,
+    });
+    expect(await reviewOf(id, jane.key)).toEqual({
+      queue: [priya, jane],
+      person: jane,
+      position: 2,
+      previous: priya,
+      next: priya,
+    });
     expect(await reviewOf(id, tom.key)).toMatchObject({ person: priya, position: 1 });
     // Staff who don't see supporters have no review.
     expect(await reviewToShow(id, true, jane.key)).toEqual(await reviewOf(id, jane.key));
@@ -259,10 +271,10 @@ describeWithDatabase("people waiting at a conference", () => {
     await sweepNotifications([conferenceWaiting], undefined);
     expect(await open()).toEqual([{ conference: id, people: 1 }]);
     // One alone has nobody after them; once they're decided, the review has nobody.
-    expect(await reviewOf(id)).toMatchObject({ position: 1, total: 1, next: null });
+    expect(await reviewOf(id)).toMatchObject({ position: 1, previous: null, next: null });
     expect(await decidePlace("pausecon", "gst-priya", "evt-panel", "declined", SAM)).toEqual({ ok: true });
     expect(await open()).toEqual([]);
-    expect(await reviewOf(id)).toEqual({ person: null, position: 1, total: 0, next: null });
+    expect(await reviewOf(id)).toEqual({ queue: [], person: null, position: 1, previous: null, next: null });
     expect(sent).toHaveLength(1);
   });
 

@@ -40,10 +40,18 @@ export type WaitingPerson = {
 export type PlaceDecision = "approved" | "declined";
 
 /**
- * A conference's review of places, as its page shows it: the person on it,
- * their place in the queue of `total`, and who's after them.
+ * A conference's review of places, as its page shows it: everyone in the
+ * queue, who asked first first; the person on show, and their place in it;
+ * and who's before and after them, round from the last to the first, nobody
+ * for one alone.
  */
-export type PlaceReview = { person: WaitingPerson | null; position: number; total: number; next: WaitingPerson | null };
+export type PlaceReview = {
+  queue: WaitingPerson[];
+  person: WaitingPerson | null;
+  position: number;
+  previous: WaitingPerson | null;
+  next: WaitingPerson | null;
+};
 
 /** The review of conference `slug`'s places, at the person whose key is `who`, or at the first. */
 export function reviewHref(slug: string, who?: string): string {

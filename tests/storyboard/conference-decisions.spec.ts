@@ -78,12 +78,14 @@ async function openConference(page: Page) {
   await expect(page.getByRole("heading", { level: 1, name: "PauseCon London 2027" })).toBeVisible();
 }
 
-/** The review's card of the person on it, by the name heading it, once the page shows them. */
+/** The review once it shows the person named, their name heading the page: the page's main part. */
 async function onReview(page: Page, name: string) {
-  const card = page.locator("section", { has: page.getByRole("heading", { level: 2, name, exact: true }) });
-  await expect(card).toBeVisible();
-  return card;
+  await expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
+  return page.getByRole("main");
 }
+
+/** Where the review is in the queue, as the page shows it: over the list, or on a phone the line that opens it. */
+const where = (page: Page, at: number, of: number) => page.getByText(review.position(at, of)).filter({ visible: true });
 
 test("People waiting for a decision", async ({ page, flowDatabase }) => {
   story(
@@ -115,11 +117,11 @@ test("People waiting for a decision", async ({ page, flowDatabase }) => {
   await frame(page, "The conference's page, with the strip");
 
   story(
-    "The strip's button, like the email's link, opens the review of places at whoever asked first: Priya. She registered on Luma alone, so she has no answers, and is new to us.",
+    "The strip's button, like the email's link, opens the review of places at whoever asked first: Priya. Everyone waiting is listed beside her. She registered on Luma alone, so she has no answers, and is new to us.",
   );
   await page.getByRole("link", { name: waitingWords.action }).click();
   const priya = await onReview(page, "Priya Patel");
-  await expect(page.getByText(review.position(1, 2))).toBeVisible();
+  await expect(where(page, 1, 2)).toBeVisible();
   await expect(priya).toContainText(review.onLumaOnly);
   await frame(page, "The review, at Priya");
 });
@@ -133,13 +135,13 @@ test("Staff approve panel places", async ({ page, flowDatabase }) => {
   const priya = await onReview(page, "Priya Patel");
 
   story(
-    "They press Approve for Priya's place. The site tells Luma, which emails her to say she's going, and the review moves on to Jane, the last waiting. Her card has her answers to the form, and beside it what she has done with us, with the way to her supporter page.",
+    "They press Approve for Priya's place. The site tells Luma, which emails her to say she's going, and the review moves on to Jane, the last waiting. Her name heads the page and leads to her supporter page, with what she has done with us under it, and her answers to the form below.",
   );
-  await priya.getByRole("button", { name: review.decide.approved }).click();
+  await priya.getByRole("button", { name: review.decide.approved }).first().click();
   const jane = await onReview(page, "Jane Smith");
-  await expect(page.getByText(review.position(1, 1))).toBeVisible();
+  await expect(where(page, 1, 1)).toBeVisible();
   await expect(jane).toContainText("Nobody knows how to control what the labs are racing to build.");
-  await expect(page.getByRole("link", { name: review.supporterPage })).toHaveAttribute(
+  await expect(page.getByRole("heading", { level: 1 }).getByRole("link", { name: "Jane Smith" })).toHaveAttribute(
     "href",
     /\/staff\/supporters\/\d+$/,
   );
@@ -177,7 +179,7 @@ test("Staff decline a place, straight from the sign-ups", async ({ page, flowDat
     .getByRole("link", { name: copy.signups.review })
     .click();
   const jane = await onReview(page, "Jane Smith");
-  await expect(page.getByText(review.position(2, 2))).toBeVisible();
+  await expect(where(page, 2, 2)).toBeVisible();
   await frame(page, "The review, at Jane");
 
   story(
@@ -185,6 +187,6 @@ test("Staff decline a place, straight from the sign-ups", async ({ page, flowDat
   );
   await jane.getByRole("button", { name: review.decide.declined }).first().click();
   await onReview(page, "Priya Patel");
-  await expect(page.getByText(review.position(1, 1))).toBeVisible();
+  await expect(where(page, 1, 1)).toBeVisible();
   await frame(page, "Jane declined, Priya next");
 });

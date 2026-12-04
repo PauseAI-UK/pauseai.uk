@@ -66,11 +66,25 @@ export const conferencesCopy = {
   review: {
     title: "Decide places",
     position: (at: number, of: number) => `${at} of ${of} waiting`,
-    asked: (when: string) => `Applied ${when}`,
     none: "Nobody is waiting for a place.",
+    // The queue, at the left, or on a phone folded under where they are in it: its name, for a screen reader; and
+    // under each name, what they ask for and when they applied.
+    queue: "⁂ Everyone waiting",
+    queueLine: (places: number, bed: boolean, when: string) =>
+      `${count(places, "place", "places")}${bed ? ", a bed" : ""} · applied ${when}`,
+    // The arrows beside their name, for a screen reader.
+    previous: (name: string) => `⁂ Previous: ${name}`,
+    next: (name: string) => `⁂ Next: ${name}`,
+    // Their band's facts: when they applied, then what they've done with us, as their supporter page says it.
+    applied: "Applied",
+    events: "Events",
+    letters: "Letters to MPs",
+    member: "Member",
+    yes: "Yes",
+    notes: "Notes from staff",
     // What they ask for, a row each: the event, with under it that it's a place there and when it starts; their bed,
-    // with under it that it's a bed, whose buttons can't be pressed yet. The list's name, for a screen reader.
-    requests: "What they ask for",
+    // with under it that it's a bed, whose buttons can't be pressed yet. The card's title, and the list's name.
+    requestsTitle: "What they ask for",
     place: (when: string) => `A place at the event · ${when}`,
     decide: { approved: "Approve", declined: "Decline" },
     bed: "Accommodation",
@@ -81,17 +95,6 @@ export const conferencesCopy = {
     answersTitle: "Getting to know you",
     noAnswers: "The form didn't ask them extra questions.",
     onLumaOnly: "Registered on Luma without the sign-up form, so we didn't ask them the questions.",
-    // Beside them, what they've done with us, a line each, those that are so: the events they registered for, the
-    // letters they wrote, that they're a member, when they've been active and how they first came, in their supporter
-    // page's words, and how many notes staff have written; or that they're new.
-    history: "What they've done with us",
-    registered: (n: number) => `Registered for ${count(n, "event", "events")}`,
-    wrote: (n: number) => `Wrote ${count(n, "letter to an MP", "letters to MPs")}`,
-    member: "A member of PauseAI UK",
-    notes: (n: number) => `⁂ ${count(n, "note", "notes")} from staff`,
-    newToUs: "⁂ New to us",
-    supporterPage: "Their supporter page",
-    next: "Next",
     // Why Approve or Decline didn't go through.
     refused: {
       gone: "⁂ Someone has decided this place since the page loaded.",

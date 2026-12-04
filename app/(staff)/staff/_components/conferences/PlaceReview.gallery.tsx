@@ -11,7 +11,8 @@ export const placeReviewGallery: Example[] = [
     file: "app/(staff)/staff/_components/conferences/PlaceReview.tsx",
     variants: [
       {
-        label: "Someone who asked by the form for the panel and a bed, with their answers and history, and who's next",
+        label:
+          "The queue beside someone who asked by the form for the panel and a bed, their band of what they've done with us, and their answers",
         render: () => (
           <StaffPage as="div">
             <PlaceReviewExample review={exampleReview} />
@@ -22,7 +23,15 @@ export const placeReviewGallery: Example[] = [
         label: "Someone who registered on Luma alone, new to us and no supporter yet, the only one waiting",
         render: () => (
           <StaffPage as="div">
-            <PlaceReviewExample review={{ person: exampleWaiting[1], position: 1, total: 1, next: null }} />
+            <PlaceReviewExample
+              review={{
+                queue: [exampleWaiting[1]],
+                person: exampleWaiting[1],
+                position: 1,
+                previous: null,
+                next: null,
+              }}
+            />
           </StaffPage>
         ),
       },
@@ -30,7 +39,7 @@ export const placeReviewGallery: Example[] = [
         label: "Nobody waiting",
         render: () => (
           <StaffPage as="div">
-            <PlaceReviewExample review={{ person: null, position: 1, total: 0, next: null }} />
+            <PlaceReviewExample review={{ queue: [], person: null, position: 1, previous: null, next: null }} />
           </StaffPage>
         ),
       },

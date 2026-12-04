@@ -126,10 +126,9 @@ export async function waitingFor(id: number): Promise<WaitingPerson[]> {
 }
 
 /**
- * Conference `id`'s review of places: those waiting for one, who asked
- * first first; the one `who` names, by their key, or the first, where `who`
- * names nobody still waiting; and the one after them, the first again
- * after the last, or nobody for one alone.
+ * Conference `id`'s review of places (PlaceReview): those waiting for
+ * one, at the one `who` names, by their key, or the first, where `who`
+ * names nobody still waiting.
  */
 export async function reviewOf(id: number, who?: string): Promise<PlaceReview> {
   const queue = (await waitingFor(id)).filter((person) => person.places.length > 0);
@@ -137,12 +136,8 @@ export async function reviewOf(id: number, who?: string): Promise<PlaceReview> {
     0,
     queue.findIndex((person) => person.key === who),
   );
-  return {
-    person: queue[at] ?? null,
-    position: at + 1,
-    total: queue.length,
-    next: queue.length > 1 ? queue[(at + 1) % queue.length] : null,
-  };
+  const step = (by: number) => (queue.length > 1 ? queue[(at + by + queue.length) % queue.length] : null);
+  return { queue, person: queue[at] ?? null, position: at + 1, previous: step(-1), next: step(1) };
 }
 
 /** Conference `id`'s review of places at `who` (reviewOf), for staff who see supporters (`people`): undefined for those who don't. */

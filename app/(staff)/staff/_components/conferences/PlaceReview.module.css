@@ -31,11 +31,72 @@
   overflow-wrap: anywhere;
 }
 
-/* What they've done with us, a line each, in an aside, with no margin or bullets of its own: the card spaces its parts. */
-.history {
+/* The queue: a list of everyone waiting, a link each, the one on show marked; over it, where they are in it. Where
+   the page is wide it's beside them; on a phone it folds under that line, which opens it. */
+.where {
+  margin: 0 0 var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.queue {
   display: grid;
   gap: var(--space-1);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.queued {
+  display: grid;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.queued:hover {
+  background: var(--surface-2);
+}
+
+.queued[aria-current="page"] {
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.narrow {
+  display: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.narrow > summary {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.narrow > .queue {
+  padding: 0 var(--space-1) var(--space-2);
+}
+
+/* Below the width at which the grid has six columns (ui/Grid), the queue would sit over them, so it folds. */
+@container (width < 62.5rem) {
+  .wide {
+    display: none;
+  }
+
+  .narrow {
+    display: block;
+  }
+}
+
+/* The arrows through the queue, side by side. */
+.steps {
+  display: flex;
+  gap: var(--space-2);
 }

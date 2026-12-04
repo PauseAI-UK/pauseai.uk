@@ -288,11 +288,12 @@ export const exampleWaiting: WaitingPerson[] = [
   },
 ];
 
-/** The review of the example conference's places at Jane, the second of two, Priya after her. */
+/** The review of the example conference's places at Jane, the first of two waiting for one, Priya the other. */
 export const exampleReview: PlaceReview = {
+  queue: [exampleWaiting[0], exampleWaiting[1]],
   person: exampleWaiting[0],
-  position: 2,
-  total: 2,
+  position: 1,
+  previous: exampleWaiting[1],
   next: exampleWaiting[1],
 };
 

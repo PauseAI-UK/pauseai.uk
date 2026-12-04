@@ -1,69 +1,98 @@
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
+import { supportersCopy } from "@/lib/supporters/copy";
 import { exampleReview, exampleWaiting } from "./Conference.examples";
 import { conferencesCopy } from "./copy";
-import PlaceReview, { historyLines } from "./PlaceReview";
+import PlaceReview from "./PlaceReview";
 
 const copy = conferencesCopy.review;
 const decide = async () => ({ ok: true as const });
+const [jane, priya] = exampleWaiting;
+/** The band's fact labelled `label`. */
+const fact = (label: string) =>
+  [...document.querySelectorAll("dt")].find((dt) => dt.textContent === label)?.nextElementSibling?.textContent;
 
 describe("PlaceReview", () => {
-  it("shows one person: where they are in the queue, their places and bed, their answers and history, and who's next", async () => {
+  it("shows the queue, the one on show marked, each leading to them on the review", async () => {
     await render(<PlaceReview slug="pausecon-2027" review={exampleReview} decide={decide} />);
-    await expect.element(page.getByText(copy.position(2, 2))).toBeVisible();
-    await expect.element(page.getByRole("heading", { name: "Jane Smith" })).toBeVisible();
-    expect(page.getByRole("link", { name: "Jane Smith" }).first().element().getAttribute("href")).toBe(
-      "/staff/supporters/1",
-    );
-    // Each thing they ask for is a row: the event, and under it that it's a place there and when.
+    await expect.element(page.getByRole("navigation", { name: copy.queue })).toBeInTheDocument();
+    // The list is there twice, beside them on a wide page and folded on a narrow one; each the same.
+    const nav = document.querySelector("nav")!;
+    const links = [...nav.querySelectorAll("a")].map((a) => [
+      a.getAttribute("href"),
+      a.getAttribute("aria-current"),
+      a.textContent,
+    ]);
+    const queued = [
+      ["/staff/conferences/pausecon-2027/review?who=s1", "page", `Jane Smith${copy.queueLine(1, true, "28 Dec 2026")}`],
+      [
+        "/staff/conferences/pausecon-2027/review?who=uusr-priya",
+        null,
+        `Priya Patel${copy.queueLine(1, false, "30 Dec 2026")}`,
+      ],
+    ];
+    expect(links).toEqual([...queued, ...queued]);
+    expect(nav.textContent).toContain(copy.position(1, 2));
+  });
+
+  it("heads the page with their name, leading to their supporter page, the arrows through the queue beside it, and what they've done with us", async () => {
+    await render(<PlaceReview slug="pausecon-2027" review={exampleReview} decide={decide} />);
+    await expect
+      .element(page.getByRole("heading", { level: 1, name: "Jane Smith" }).getByRole("link"))
+      .toHaveAttribute("href", "/staff/supporters/1");
+    await expect
+      .element(page.getByRole("link", { name: copy.previous("Priya Patel") }))
+      .toHaveAttribute("href", "/staff/conferences/pausecon-2027/review?who=uusr-priya");
+    await expect.element(page.getByRole("link", { name: copy.next("Priya Patel") })).toBeVisible();
+    expect(fact(copy.applied)).toBe("28 Dec 2026");
+    expect(fact(supportersCopy.supporters.detail.active)).toBe("14 Mar – 28 Dec 2026");
+    await expect.element(page.getByText("first came through Luma")).toBeVisible();
+    expect(fact(copy.events)).toBe("4");
+    expect(fact(copy.letters)).toBe("2");
+    expect(fact(copy.member)).toBe(copy.yes);
+    expect(fact(copy.notes)).toBe("1");
+  });
+
+  it("lists what they ask for, a row each, a bed's buttons there but disabled, and their answers", async () => {
+    await render(<PlaceReview slug="pausecon-2027" review={exampleReview} decide={decide} />);
     await expect.element(page.getByText("PauseCon: special guest panel")).toBeVisible();
     await expect.element(page.getByText(copy.place("28 Feb 2027, 18:30"))).toBeVisible();
-    // A bed's buttons are there, as they will be, but can't be pressed yet.
     await expect.element(page.getByText(copy.bedLater)).toBeVisible();
     expect(page.getByRole("button", { name: copy.decide.approved }).all()).toHaveLength(2);
     await expect.element(page.getByRole("button", { name: copy.decide.approved }).nth(1)).toBeDisabled();
     await expect.element(page.getByRole("button", { name: copy.decide.declined }).nth(1)).toBeDisabled();
     await expect.element(page.getByText("Step-free access, please.")).toBeVisible();
-    for (const line of [copy.registered(4), copy.wrote(2), copy.member, copy.notes(1)]) {
-      await expect.element(page.getByText(line)).toBeVisible();
-    }
-    await expect.element(page.getByText("Active 14 Mar – 28 Dec 2026, first came through Luma")).toBeVisible();
-    await expect
-      .element(page.getByRole("link", { name: copy.supporterPage }))
-      .toHaveAttribute("href", "/staff/supporters/1");
-    await expect
-      .element(page.getByRole("link", { name: "Priya Patel" }))
-      .toHaveAttribute("href", "/staff/conferences/pausecon-2027/review?who=uusr-priya");
   });
 
-  it("shows someone who registered on Luma alone, with no supporter page, and nobody after them", async () => {
+  it("shows someone who registered on Luma alone, new to us and no supporter yet, alone in the queue with no arrows", async () => {
     await render(
       <PlaceReview
         slug="pausecon-2027"
-        review={{ person: exampleWaiting[1], position: 1, total: 1, next: null }}
+        review={{ queue: [priya], person: priya, position: 1, previous: null, next: null }}
         decide={decide}
       />,
     );
-    await expect.element(page.getByRole("heading", { name: "Priya Patel" })).toBeVisible();
-    expect(page.getByRole("link", { name: "Priya Patel" }).query()).toBeNull();
+    await expect.element(page.getByRole("heading", { level: 1, name: "Priya Patel" })).toBeVisible();
+    expect(page.getByRole("heading", { level: 1 }).getByRole("link").query()).toBeNull();
     await expect.element(page.getByText(copy.onLumaOnly)).toBeVisible();
-    expect(page.getByRole("link", { name: copy.supporterPage }).query()).toBeNull();
-    expect(page.getByRole("heading", { name: copy.next }).query()).toBeNull();
+    expect(page.getByRole("link", { name: copy.next("Priya Patel") }).query()).toBeNull();
+    // Nothing done with us: no facts but when they applied.
+    expect(fact(copy.events)).toBeUndefined();
+    expect(fact(copy.member)).toBeUndefined();
+    expect(fact(supportersCopy.supporters.detail.active)).toBeUndefined();
   });
 
   it("says the form asked nothing more of someone whose answers are all ones everyone gives", async () => {
     await render(
       <PlaceReview
         slug="pausecon-2027"
-        review={{ person: { ...exampleWaiting[0], answers: [] }, position: 1, total: 1, next: null }}
+        review={{ ...exampleReview, person: { ...jane, answers: [], firstSource: null } }}
         decide={decide}
       />,
     );
-    await expect.element(page.getByRole("heading", { name: "Jane Smith" })).toBeVisible();
     await expect.element(page.getByText(copy.noAnswers)).toBeVisible();
     expect(page.getByText(copy.onLumaOnly).query()).toBeNull();
-    expect(document.querySelector("dl")).toBeNull();
   });
 
   it("sends Approve and Decline for a place, each its own form, with the place's guest and event", async () => {
@@ -81,22 +110,13 @@ describe("PlaceReview", () => {
 
   it("says when nobody is waiting", async () => {
     await render(
-      <PlaceReview slug="pausecon-2027" review={{ person: null, position: 1, total: 0, next: null }} decide={decide} />,
+      <PlaceReview
+        slug="pausecon-2027"
+        review={{ queue: [], person: null, position: 1, previous: null, next: null }}
+        decide={decide}
+      />,
     );
     await expect.element(page.getByText(copy.none)).toBeVisible();
-    expect(page.getByText(copy.position(1, 0)).query()).toBeNull();
-  });
-
-  it("says what someone has done with us, a line each of those that are so, or that they're new", () => {
-    const [jane, priya, tom] = exampleWaiting;
-    expect(historyLines(priya)).toEqual([copy.newToUs]);
-    expect(historyLines(tom)).toEqual([
-      copy.registered(1),
-      "Active 2 Jan 2027, first came by signing up for PauseCon London 2027",
-    ]);
-    // A first source the copy has no words for says only when.
-    expect(historyLines({ ...jane, events: 0, letters: 0, member: false, notes: 0, firstSource: "unknown" })).toEqual([
-      "Active 14 Mar – 28 Dec 2026",
-    ]);
+    expect(page.getByRole("navigation", { name: copy.queue }).query()).toBeNull();
   });
 });
