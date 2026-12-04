@@ -168,6 +168,7 @@ function Person({
               <Row
                 key={place.guest}
                 second={copy.place(staffTime(place.startAt))}
+                wideEnd
                 end={
                   <Decide
                     name={person.name}
@@ -183,6 +184,7 @@ function Person({
             {person.bed && (
               <Row
                 second={copy.bedLine}
+                wideEnd
                 end={
                   <Decide name={person.name} what="bed" fields={{ slug, signup: person.signup! }} decide={decide.bed} />
                 }

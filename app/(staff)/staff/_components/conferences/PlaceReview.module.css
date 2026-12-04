@@ -1,4 +1,4 @@
-/* Approve and Decline, side by side, each its own form; for a bed, after the words saying they're for later. */
+/* Approve and Decline, side by side, each its own form. */
 .buttons {
   display: flex;
   flex-wrap: wrap;

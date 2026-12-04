@@ -109,7 +109,7 @@ describe("PlaceReview", () => {
   it("sends Approve and Decline for a place, each its own form, with the place's guest and event, then says what was decided", async () => {
     const sent = vi.fn<(form: FormData) => Promise<{ ok: true }>>(async () => ({ ok: true }));
     await render(<PlaceReview slug="pausecon-2027" review={exampleReview} decide={{ place: sent, bed: done }} />);
-    expect(page.getByRole("status").element().textContent).toBe("");
+    expect(page.getByRole("status").query()).toBeNull();
     await page.getByRole("button", { name: copy.decide.declined }).first().click();
     await expect.poll(() => sent.mock.calls.length).toBe(1);
     expect(Object.fromEntries(sent.mock.calls[0][0])).toEqual({

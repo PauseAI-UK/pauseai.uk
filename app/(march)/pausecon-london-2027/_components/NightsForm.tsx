@@ -7,6 +7,7 @@ import { Field, FieldError, FieldGroup, FieldSet, Hint } from "@/components/ui/F
 import { useSave } from "@/components/ui/useSave";
 import type { NightsInvalid, NightsResult, OfferedNight } from "@/lib/conferences/pausecon-nights";
 import { pauseConNightsCopy as copy } from "@/lib/content/pausecon-nights";
+import { pauseConSignupCopy } from "@/lib/content/pausecon-signup";
 import { m } from "../../_components/classes";
 import styles from "./pausecon.module.css";
 
@@ -65,7 +66,7 @@ export default function NightsForm({
 
   const optional = (label: string) => (
     <>
-      {label} <span className={m("optional")}>{copy.optional}</span>
+      {label} <span className={m("optional")}>{pauseConSignupCopy.about.optional}</span>
     </>
   );
 

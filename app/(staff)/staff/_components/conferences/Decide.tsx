@@ -5,7 +5,7 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { FormResult } from "@/lib/form-result";
 import type { Decided, PlaceDecision } from "@/lib/conferences/waiting";
 import { Refusal, ResultForm } from "../ui/ResultForm";
-import Strip from "../ui/Strip";
+import Alert from "../ui/Alert";
 import { conferencesCopy } from "./copy";
 import styles from "./PlaceReview.module.css";
 
@@ -19,7 +19,7 @@ const Said = createContext<(decided: Decided) => void>(() => undefined);
 
 /**
  * Around a conference's review: at its top, once staff have decided
- * something, a green strip that says what, and who has emailed the person
+ * something, a green Alert that says what, and who has emailed the person
  * about it, read out; the latest decision's, kept while the review brings
  * the next person up, until they leave the page.
  */
@@ -27,9 +27,7 @@ export function Decisions({ children }: { children: ReactNode }) {
   const [decided, setDecided] = useState<Decided>();
   return (
     <Said value={setDecided}>
-      <div role="status">
-        {decided && <Strip tone="green">{copy.decided[decided.what][decided.decision](decided.name)}</Strip>}
-      </div>
+      {decided && <Alert tone="green">{copy.decided[decided.what][decided.decision](decided.name)}</Alert>}
       {children}
     </Said>
   );

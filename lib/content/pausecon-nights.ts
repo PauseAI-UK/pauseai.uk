@@ -30,8 +30,6 @@ export const pauseConNightsCopy = {
     label: "Do you have any accessibility needs for your accommodation?",
     hint: "For example step-free access or a ground floor room.",
   },
-  // Beside a question they needn't answer.
-  optional: "(optional)",
   confirm: {
     label: "I understand that PauseAI is paying for my accommodation, and I confirm I will definitely come.",
     // Under the box, around our email address.
