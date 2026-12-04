@@ -24,6 +24,16 @@ export const PAUSECON_DAYS = ["saturday", "sunday", "panel", "monday", "lobby"] 
 export type PauseConDay = (typeof PAUSECON_DAYS)[number];
 
 /**
+ * When the form stops offering accommodation: the end of Friday 12 February
+ * 2027 in London, which is on GMT then. From this moment the form says it's
+ * too late to book, and every sign-up says No to a bed. The events stay open.
+ */
+const PAUSECON_BEDS_CLOSE = new Date("2027-02-13T00:00:00Z");
+
+/** Whether the form still offers accommodation `at` a moment. */
+export const pauseConBedsOpen = (at: Date) => at < PAUSECON_BEDS_CLOSE;
+
+/**
  * Each day's event, from the conference's events, soonest first: the
  * first is Saturday's, and so on. Undefined unless there's one for each
  * day, as before staff have set the conference up.
@@ -36,7 +46,7 @@ export function pauseConEvents(events: SignupEvent[]): Record<PauseConDay, Signu
 /** What can be wrong with each answer: the form says each in its own words. */
 export type PauseConFieldsWrong = {
   days: "missing";
-  bed: "missing";
+  bed: "missing" | "closed";
   uk: "missing";
   name: "missing" | "check";
   email: "missing" | "invalid";
@@ -125,11 +135,13 @@ function wrongOnly(fields: { [Field in keyof PauseConFieldsWrong]?: PauseConFiel
  * address, which are kept for no one else. The questions about the
  * person are asked, and must be answered, only when they tick the panel or
  * ask for a bed; someone who says they're under 18 is refused while they
- * ask for either.
+ * ask for either. Once accommodation has closed (not `bedsOpen`), a bed
+ * asked for is refused, as from a form opened before it closed.
  */
 export function checkPauseConSignup(
   input: unknown,
   events: Record<PauseConDay, SignupEvent>,
+  bedsOpen: boolean,
 ): { ok: true; signup: NewSignup } | PauseConInvalid {
   const raw = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
   const ticked: unknown[] = Array.isArray(raw.days) ? raw.days : [];
@@ -152,7 +164,7 @@ export function checkPauseConSignup(
 
   const fields = wrongOnly({
     days: days.length === 0 && "missing",
-    bed: bed === undefined && "missing",
+    bed: bed === undefined ? "missing" : bed && !bedsOpen && "closed",
     name: lineWrong(name, MAX_NAME_LENGTH),
     email: !email
       ? "missing"

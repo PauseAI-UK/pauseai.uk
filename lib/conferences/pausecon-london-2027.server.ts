@@ -4,10 +4,12 @@ import {
   PAUSECON_DAYS,
   PAUSECON_FORM,
   PAUSECON_SLUG,
+  pauseConBedsOpen,
   pauseConEvents,
   type PauseConDay,
   type PauseConSignupResult,
 } from "./pausecon-london-2027";
+import { now } from "@/lib/now";
 import { conferenceForSignup, signUp } from "./signups.server";
 import type { SignupConference, SignupEvent } from "./signups";
 
@@ -37,7 +39,7 @@ export async function pauseConIsOpen(): Promise<boolean> {
 export async function signUpForPauseCon(input: unknown, request?: Request): Promise<PauseConSignupResult> {
   const open = await pauseCon();
   if (!open) return { ok: false, reason: "not-open" };
-  const check = checkPauseConSignup(input, open.events);
+  const check = checkPauseConSignup(input, open.events, pauseConBedsOpen(now()));
   if (!check.ok) return check;
   const result = await signUp(open.conference, PAUSECON_FORM, check.signup, request);
   if (!result.ok) return result;

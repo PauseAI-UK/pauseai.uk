@@ -9,14 +9,18 @@ import SignUpForm from "@/app/(march)/pausecon-london-2027/_components/SignUpFor
 import type { PauseConSignupResult } from "@/lib/conferences/pausecon-london-2027";
 import { Logged } from "../_components/wiring";
 
-/** The form on its own, at the width it has on its page: sending it says there's something to fix. */
-export function SignUpFormExample() {
+/**
+ * The form on its own, at the width it has on its page: sending it says
+ * there's something to fix. Not `bedsOpen`, once accommodation has closed.
+ */
+export function SignUpFormExample({ bedsOpen = true }: { bedsOpen?: boolean }) {
   return (
     <Logged>
       {(log) => (
         <MarchSignupFrame>
           <div style={{ maxWidth: 780, padding: 24, background: "var(--surface-2)" }}>
             <SignUpForm
+              bedsOpen={bedsOpen}
               signUp={async (input) => {
                 log("signUp")(input);
                 return { ok: false, reason: "invalid", fields: { days: "missing", name: "missing" } };
@@ -39,6 +43,7 @@ export function PauseConSignUpExample({ open = true, answer }: { open?: boolean;
         <MarchSignupFrame>
           <PauseConSignUp
             open={open}
+            bedsOpen
             signUp={async (input) => {
               log("signUp")(input);
               return answer;

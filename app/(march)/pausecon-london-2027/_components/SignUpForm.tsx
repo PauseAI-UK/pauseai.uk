@@ -65,21 +65,25 @@ function said(refusal: Refusal): string {
  * page, until the form is sent. `signUp` sends it to the server, which checks it and says what's
  * wrong under each answer. Once it's taken, `onSignedUp` gets each day and
  * what became of it; `onAlready` is called for an email that has signed up
- * before. Past the spam check when `turnstileSiteKey` is set.
+ * before. Past the spam check when `turnstileSiteKey` is set. Not
+ * `bedsOpen`, once accommodation has closed, No is chosen for a bed and Yes
+ * can't be, with a line saying it's too late to book.
  */
 export default function SignUpForm({
+  bedsOpen,
   turnstileSiteKey,
   signUp,
   onSignedUp,
   onAlready,
 }: {
+  bedsOpen: boolean;
   turnstileSiteKey?: string;
   signUp: (input: unknown) => Promise<PauseConSignupResult>;
   onSignedUp: (result: PauseConSignedUp) => void;
   onAlready: () => void;
 }) {
   const [days, setDays] = useState<PauseConDay[]>([]);
-  const [bed, setBed] = useState<Choice>("");
+  const [bed, setBed] = useState<Choice>(bedsOpen ? "" : "no");
   const [uk, setUk] = useState<Choice>("");
   const [adult, setAdult] = useState<Choice>("");
   const [conduct, setConduct] = useState(false);
@@ -111,7 +115,7 @@ export default function SignUpForm({
     if (kept) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- once, on load, from sessionStorage, which the server never sees
       setDays(PAUSECON_DAYS.filter((day) => kept.days.includes(day)));
-      setBed(kept.bed);
+      if (bedsOpen) setBed(kept.bed);
       setUk(kept.uk);
       setAdult(kept.adult);
       setConduct(kept.conduct);
@@ -120,7 +124,7 @@ export default function SignUpForm({
       setTyped({ ...NOTHING_TYPED, ...kept.typed });
     }
     setRead(true);
-  }, []);
+  }, [bedsOpen]);
 
   // Kept as it's filled in.
   useEffect(() => {
@@ -202,8 +206,15 @@ export default function SignUpForm({
           {wrong.days && <FieldError>{copy.errors.days}</FieldError>}
         </FieldGroup>
 
-        <YesNo big label={copy.events.bed} hint={copy.events.bedHint} value={bed} onChange={setBed}>
-          {wrong.bed && <FieldError>{copy.errors.bed}</FieldError>}
+        <YesNo
+          big
+          label={copy.events.bed}
+          hint={bedsOpen ? copy.events.bedHint : copy.events.bedClosed}
+          value={bed}
+          onChange={setBed}
+          fixed={!bedsOpen}
+        >
+          {wrong.bed && <FieldError>{copy.errors.bed[wrong.bed]}</FieldError>}
         </YesNo>
       </Part>
 
@@ -421,7 +432,7 @@ function DaySwitch({
  * A question answered yes or no, a pair of buttons under its words and
  * `hint`, with what's wrong under them. `big`, the two are large and side by
  * side, each half the form's width, for a question that stands with the
- * events' rows.
+ * events' rows; and `fixed`, the answer chosen can't be changed.
  */
 function YesNo({
   label,
@@ -429,6 +440,7 @@ function YesNo({
   value,
   onChange,
   big = false,
+  fixed = false,
   children,
 }: {
   label: string;
@@ -436,6 +448,7 @@ function YesNo({
   value: Choice;
   onChange: (value: Choice) => void;
   big?: boolean;
+  fixed?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -451,6 +464,7 @@ function YesNo({
               role="radio"
               aria-checked={option.value === value}
               className={styles.choice}
+              disabled={fixed}
               onClick={() => onChange(option.value)}
             >
               <span className={styles.choiceMark} />
@@ -459,7 +473,7 @@ function YesNo({
           ))}
         </div>
       ) : (
-        <Segmented label={label} options={YES_NO} value={value} onChange={onChange} />
+        <Segmented label={label} options={YES_NO} value={value} onChange={onChange} disabled={fixed} />
       )}
       {children}
     </FieldGroup>
