@@ -153,14 +153,12 @@ export const eventsTableGallery: Example[] = [
     file: "app/(staff)/staff/_components/events/EventsTable.tsx",
     variants: [
       {
-        label:
-          "A big event, private, its guests needing approval, where it is shown only to them, and asking questions of its own",
+        label: "Private, its guests needing approval, where it is shown only to them, and asking questions of its own",
         render: () => (
           <StaffPage as="div">
             <EventMarks
               event={{
                 removed: false,
-                tags: ["Big events", "London"],
                 visibility: "private",
                 requireApproval: true,
                 locationVisibility: "guests-only",
@@ -177,7 +175,6 @@ export const eventsTableGallery: Example[] = [
             <EventMarks
               event={{
                 removed: true,
-                tags: [],
                 visibility: "members-only",
                 requireApproval: false,
                 locationVisibility: "public",

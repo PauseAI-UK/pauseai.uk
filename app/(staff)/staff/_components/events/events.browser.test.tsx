@@ -74,7 +74,7 @@ describe("EventsTable", () => {
     ]);
     expect(cells("Protest at Parliament")).toEqual([
       "21 Nov 2026",
-      "PauseAI London: Protest at ParliamentBig events",
+      "PauseAI London: Protest at Parliament",
       "Parliament Square, London",
       "Big events, London",
       "42",

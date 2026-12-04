@@ -33,10 +33,10 @@ describe("EventRecord", () => {
       />,
     );
     await expect.element(page.getByRole("heading", { level: 1, name: protest.name })).toBeVisible();
-    // Its venue, as Luma's event page says it, and its tags; Big events a mark beside the title too.
+    // Its venue, as Luma's event page says it, and its tags, Big events among them, with no mark of its own beside the title.
     await expect.element(page.getByText("Parliament Square, London", { exact: true })).toBeVisible();
     await expect.element(page.getByText("Big events, London", { exact: true })).toBeVisible();
-    await expect.element(page.getByText("Big events", { exact: true })).toBeVisible();
+    expect(page.getByText("Big events", { exact: true }).elements()).toEqual([]);
     expect(document.body.textContent).not.toContain(copy.noTag);
     await expect.element(page.getByRole("link", { name: copy.doc })).toHaveAttribute("href", protest.doc!);
     await expect.element(page.getByRole("link", { name: "Jane Smith" }).first()).toBeVisible();

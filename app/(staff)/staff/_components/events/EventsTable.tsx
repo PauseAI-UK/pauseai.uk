@@ -7,7 +7,6 @@ import { site } from "@/lib/content/site";
 import type { EventHost, StaffEvent } from "@/lib/events/staff-events-list.server";
 import { EVENTS_PAGE_SIZE, ownerNeeded, type EventsFound } from "@/lib/events/list";
 import { eventVenue, type EventWhere } from "@/lib/events/venue";
-import { BIG_EVENTS_TAG } from "@/lib/events/tags";
 import { EVENT_GROUPINGS, EVENT_SORTS, type EventSort, type EventTab } from "@/lib/events/list-terms";
 import type { EventsSearch } from "@/lib/events/list-search";
 import { among, filtersPath, pageParam, type Params } from "@/lib/list-params";
@@ -105,22 +104,17 @@ export function EventGroups({ search }: { search: EventsSearch }) {
 }
 
 /**
- * An event's marks beside its name: taken off Luma, a big event, not
- * public, its guests needing approval, where it is shown only to them, and
+ * An event's marks beside its name: taken off Luma, not public, its guests needing approval, where it is shown only to them, and
  * asking them questions of its own.
  */
 export function EventMarks({
   event,
 }: {
-  event: Pick<
-    StaffEvent,
-    "removed" | "tags" | "visibility" | "requireApproval" | "locationVisibility" | "customQuestions"
-  >;
+  event: Pick<StaffEvent, "removed" | "visibility" | "requireApproval" | "locationVisibility" | "customQuestions">;
 }) {
   return (
     <>
       {event.removed && <Tag>{copy.removed}</Tag>}
-      {event.tags.includes(BIG_EVENTS_TAG) && <Tag>{BIG_EVENTS_TAG}</Tag>}
       {event.visibility !== "public" && <Tag tone="amber">{copy.visibility[event.visibility]}</Tag>}
       {event.requireApproval && <Tag tone="blue">{copy.requireApproval}</Tag>}
       {event.locationVisibility === "guests-only" && <Tag tone="blue">{copy.locationGuestsOnly}</Tag>}
