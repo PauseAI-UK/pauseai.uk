@@ -8,8 +8,8 @@ export const conferenceCopy = {
   // conference's page: its title, after which the email's subject has how many, what clears it, and its link to the
   // review of places.
   waitingNotification: {
-    title: (name: string) => `⁂ People waiting at ${name}`,
-    detail: "⁂ Approve or decline each person's place.",
-    action: "⁂ See who's waiting",
+    title: (name: string) => `People waiting for approval to go to ${name}`,
+    detail: "Approve or decline each person's place.",
+    action: "Decide places",
   },
 };
