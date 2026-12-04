@@ -1,8 +1,8 @@
 import Image from "next/image";
 import styles from "./pausecon.module.css";
 
-/** Photos of people at past PauseCons: a group talking, the microphone passed to someone in the audience, and a conversation. */
-const PHOTOS = ["london-2025-group-talking", "london-2025-passing-the-mic", "brussels-2026-conversation"];
+/** Photos of people at past PauseCons: a group talking, a conversation, and the microphone passed to someone in the audience. */
+const PHOTOS = ["london-2025-group-talking", "brussels-2026-conversation", "london-2025-passing-the-mic"];
 
 /**
  * A strip of photos across the page, edge to edge with no words, between
