@@ -186,3 +186,4 @@
 0187_address_first_line.sql
 0188_form_entries_address_gone.sql
 0189_conference_notifications.sql
+0190_conference_nights_link.sql

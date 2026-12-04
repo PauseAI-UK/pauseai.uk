@@ -1,14 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
+import { refused } from "@/lib/form-result";
 import { supportersCopy } from "@/lib/supporters/copy";
 import { exampleReview, exampleWaiting } from "./Conference.examples";
 import { conferencesCopy } from "./copy";
 import PlaceReview from "./PlaceReview";
+import { RefusalPlace } from "../ui/ResultForm";
 
 const copy = conferencesCopy.review;
-const decide = async () => ({ ok: true as const });
-const [jane, priya] = exampleWaiting;
+const done = async () => ({ ok: true as const });
+const decide = { place: done, bed: done };
+const [jane, priya, tom] = exampleWaiting;
 /** The band's fact labelled `label`. */
 const fact = (label: string) =>
   [...document.querySelectorAll("dt")].find((dt) => dt.textContent === label)?.nextElementSibling?.textContent;
@@ -31,9 +34,10 @@ describe("PlaceReview", () => {
         null,
         `Priya Patel${copy.queueLine(1, false, "30 Dec 2026")}`,
       ],
+      ["/staff/conferences/pausecon-2027/review?who=s3", null, `Tom Brown${copy.queueLine(0, true, "2 Jan 2027")}`],
     ];
     expect(links).toEqual([...queued, ...queued]);
-    expect(nav.textContent).toContain(copy.position(1, 2));
+    expect(nav.textContent).toContain(copy.position(1, 3));
   });
 
   it("heads the page with their name, leading to their supporter page, the arrows through the queue beside it, and what they've done with us", async () => {
@@ -42,8 +46,8 @@ describe("PlaceReview", () => {
       .element(page.getByRole("heading", { level: 1, name: "Jane Smith" }).getByRole("link"))
       .toHaveAttribute("href", "/staff/supporters/1");
     await expect
-      .element(page.getByRole("link", { name: copy.previous("Priya Patel") }))
-      .toHaveAttribute("href", "/staff/conferences/pausecon-2027/review?who=uusr-priya");
+      .element(page.getByRole("link", { name: copy.previous("Tom Brown") }))
+      .toHaveAttribute("href", "/staff/conferences/pausecon-2027/review?who=s3");
     await expect.element(page.getByRole("link", { name: copy.next("Priya Patel") })).toBeVisible();
     expect(fact(copy.applied)).toBe("28 Dec 2026");
     expect(fact(supportersCopy.supporters.detail.active)).toBe("14 Mar – 28 Dec 2026");
@@ -54,15 +58,22 @@ describe("PlaceReview", () => {
     expect(fact(copy.notes)).toBe("1");
   });
 
-  it("lists what they ask for, a row each, a bed's buttons there but disabled, and their answers", async () => {
+  it("lists what they ask for, a row each with its buttons, and their answers", async () => {
     await render(<PlaceReview slug="pausecon-2027" review={exampleReview} decide={decide} />);
     await expect.element(page.getByText("PauseCon: special guest panel")).toBeVisible();
     await expect.element(page.getByText(copy.place("28 Feb 2027, 18:30"))).toBeVisible();
-    await expect.element(page.getByText(copy.bedLater)).toBeVisible();
+    await expect.element(page.getByText(copy.bedLine)).toBeVisible();
     expect(page.getByRole("button", { name: copy.decide.approved }).all()).toHaveLength(2);
-    await expect.element(page.getByRole("button", { name: copy.decide.approved }).nth(1)).toBeDisabled();
-    await expect.element(page.getByRole("button", { name: copy.decide.declined }).nth(1)).toBeDisabled();
     await expect.element(page.getByText("Step-free access, please.")).toBeVisible();
+  });
+
+  it("shows someone waiting for a bed alone, with its buttons and no place", async () => {
+    await render(
+      <PlaceReview slug="pausecon-2027" review={{ ...exampleReview, person: tom, position: 3 }} decide={decide} />,
+    );
+    await expect.element(page.getByText(copy.bedLine)).toBeVisible();
+    expect(page.getByText(copy.place("28 Feb 2027, 18:30")).query()).toBeNull();
+    expect(page.getByRole("button", { name: copy.decide.approved }).all()).toHaveLength(1);
   });
 
   it("shows someone who registered on Luma alone, new to us and no supporter yet, alone in the queue with no arrows", async () => {
@@ -95,9 +106,10 @@ describe("PlaceReview", () => {
     expect(page.getByText(copy.onLumaOnly).query()).toBeNull();
   });
 
-  it("sends Approve and Decline for a place, each its own form, with the place's guest and event", async () => {
+  it("sends Approve and Decline for a place, each its own form, with the place's guest and event, then says what was decided", async () => {
     const sent = vi.fn<(form: FormData) => Promise<{ ok: true }>>(async () => ({ ok: true }));
-    await render(<PlaceReview slug="pausecon-2027" review={exampleReview} decide={sent} />);
+    await render(<PlaceReview slug="pausecon-2027" review={exampleReview} decide={{ place: sent, bed: done }} />);
+    expect(page.getByRole("status").element().textContent).toBe("");
     await page.getByRole("button", { name: copy.decide.declined }).first().click();
     await expect.poll(() => sent.mock.calls.length).toBe(1);
     expect(Object.fromEntries(sent.mock.calls[0][0])).toEqual({
@@ -106,6 +118,35 @@ describe("PlaceReview", () => {
       event: "evt-panel",
       decision: "declined",
     });
+    await expect.element(page.getByText(copy.decided.place.declined("Jane Smith"))).toBeVisible();
+  });
+
+  it("sends Approve for a bed with its sign-up, then says we've emailed them", async () => {
+    const sent = vi.fn<(form: FormData) => Promise<{ ok: true }>>(async () => ({ ok: true }));
+    await render(<PlaceReview slug="pausecon-2027" review={exampleReview} decide={{ place: done, bed: sent }} />);
+    await page.getByRole("button", { name: copy.decide.approved }).nth(1).click();
+    await expect.poll(() => sent.mock.calls.length).toBe(1);
+    expect(Object.fromEntries(sent.mock.calls[0][0])).toEqual({
+      slug: "pausecon-2027",
+      signup: "1",
+      decision: "approved",
+    });
+    await expect.element(page.getByText(copy.decided.bed.approved("Jane Smith"))).toBeVisible();
+  });
+
+  it("says a bed someone else decided since the page loaded at the page's top, in a bed's words", async () => {
+    await render(
+      <RefusalPlace>
+        <PlaceReview
+          slug="pausecon-2027"
+          review={exampleReview}
+          decide={{ place: done, bed: async () => refused("gone") }}
+        />
+      </RefusalPlace>,
+    );
+    await page.getByRole("button", { name: copy.decide.declined }).nth(1).click();
+    await expect.element(page.getByText(copy.bedGone)).toBeVisible();
+    expect(page.getByText(copy.decided.bed.declined("Jane Smith")).query()).toBeNull();
   });
 
   it("says it's kept from staff who don't see supporters", async () => {

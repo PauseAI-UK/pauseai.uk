@@ -33,14 +33,22 @@ export type WaitingPerson = {
   bed: boolean;
   /** Whether they sent the conference's form. */
   signedUp: boolean;
+  /** Their sign-up by the form, whose bed staff decide: null for someone who registered on Luma without it. */
+  signup: number | null;
   answers: SignupAnswer[];
 };
 
-/** What staff decide of a place. */
+/** What staff decide of a place or a bed. */
 export type PlaceDecision = "approved" | "declined";
 
 /**
- * A conference's review of places, as its page shows it: everyone in the
+ * What staff just decided on the review, said at its top: whose, a place or
+ * their bed, and which way.
+ */
+export type Decided = { name: string; what: "place" | "bed"; decision: PlaceDecision };
+
+/**
+ * A conference's review of places and beds, as its page shows it: everyone in the
  * queue, who asked first first; the person on show, and their place in it;
  * and who's before and after them, round from the last to the first, nobody
  * for one alone.

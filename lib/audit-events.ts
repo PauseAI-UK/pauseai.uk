@@ -101,6 +101,8 @@ export type AuditDetails = { [A in DownloadAction]: DownloadDetails } & {
   "edit conference": { slug: string; name: string; nights: string[]; events: string[] };
   /** Staff approving or declining someone's place at a conference's event: the guest and event, by Luma's IDs. */
   "decide conference place": { slug: string; guest: string; event: string; decision: "approved" | "declined" };
+  /** Staff approving or declining someone's bed at a conference: their sign-up, by its ID. */
+  "decide conference bed": { slug: string; signup: number; decision: "approved" | "declined" };
   "add note": { noteId: number } & NoteTarget;
   "edit note": { noteId: number } & NoteTarget;
   "delete note": { noteId: number } & NoteTarget;

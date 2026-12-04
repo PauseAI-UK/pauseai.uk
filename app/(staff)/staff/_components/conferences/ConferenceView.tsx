@@ -71,8 +71,8 @@ function eventColumns(now: Date): ListColumn<ConferenceEvent>[] {
  * bed, and where that stands; the nights they chose, or that they haven't
  * yet, once the bed is approved; and when they signed up. Who and when are
  * headings that sort the list by them (SIGNUP_SORTS), from its `path`,
- * each with an arrow while it's `current`; and for one waiting for a place,
- * Review, to them on the review of conference `slug`'s places.
+ * each with an arrow while it's `current`; and for one waiting for a place
+ * or a bed, Decide, to them on conference `slug`'s review.
  */
 function signupColumns(
   events: ConferenceEvent[],
@@ -123,7 +123,7 @@ function signupColumns(
       label: copy.signups.approval,
       short: true,
       cell: (signup) =>
-        waitsForPlace(signup) && (
+        (waitsForPlace(signup) || signup.bed === "waiting") && (
           <StaffLink className={REVIEW_BUTTON} href={reviewHref(slug, signup.key)}>
             {copy.signups.review}
           </StaffLink>
@@ -144,8 +144,8 @@ const waitsForPlace = (signup: ConferenceSignup) =>
  * it has, the nights it offers beds for and a link to its public page
  * (conferencePath), in a new tab, as one may not be built yet; at its right how its sign-ups
  * stand (`counts`): how many there are, how many people wait for staff to
- * decide a place (`placesWaiting`), leading staff who see supporters
- * (`people`) to the review of places, and how many wait for a bed; and at
+ * decide a place (`placesWaiting`) and how many wait for a bed, each
+ * leading staff who see supporters (`people`) to the review; and at
  * its top right who's watching it and the way to its form, as a campaign's
  * page has them.
  */
@@ -191,7 +191,13 @@ export function ConferenceBand({
                 tone: "blue",
                 ...(people && { href: reviewHref(conference.slug) }),
               },
-              { key: "beds", n: counts.beds, label: copy.counts.beds, tone: "blue" },
+              {
+                key: "beds",
+                n: counts.beds,
+                label: copy.counts.beds,
+                tone: "blue",
+                ...(people && { href: reviewHref(conference.slug) }),
+              },
             ]}
           />
         )

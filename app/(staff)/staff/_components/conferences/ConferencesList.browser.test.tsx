@@ -43,7 +43,7 @@ describe("ConferencesList", () => {
       .toHaveAttribute("href", "/staff/conferences/pausecon-2027/review");
     await expect
       .element(pausecon.getByRole("link", { name: `12 ${copy.bedsToDecide(12)}` }))
-      .toHaveAttribute("href", "/staff/conferences/pausecon-2027");
+      .toHaveAttribute("href", "/staff/conferences/pausecon-2027/review");
     // Those going to each event unfold, each leading to its event.
     await pausecon.getByRole("button", { expanded: false }).click();
     await expect
