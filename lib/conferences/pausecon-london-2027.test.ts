@@ -26,7 +26,7 @@ const ali = {
 /** What someone coming to the lobby who lives in the UK adds: that they do, and where. */
 const lobby = { days: ["lobby"], uk: "yes", postcode: "sw1a1aa", address: " 1 High Street " };
 
-/** What Jane adds, who asks for the panel and a bed: the questions about her. */
+/** What Jane adds, who asks for the panel and a bed: the questions about her, and the march's box. */
 const more = { adult: "yes", involved: "I flyer.", concerned: "Loss of control.", why: "To learn.", march: true };
 
 const wrong = (input: unknown) => {
@@ -71,7 +71,7 @@ describe("checkPauseConSignup", () => {
     expect(check).toMatchObject({ ok: true, signup: { events: ["evt-1", "evt-4"] } });
   });
 
-  it("keeps the questions about someone who asks for the panel or a bed, each as the form words it", () => {
+  it("keeps the questions about someone who asks for a bed, each as the form words it", () => {
     const jane = {
       ...ali,
       ...more,
@@ -109,9 +109,26 @@ describe("checkPauseConSignup", () => {
         ],
       },
     });
-    // A bed alone asks them too, and the panel alone.
+    // A bed alone asks them too.
     expect(wrong({ ...ali, bed: "yes" })).toMatchObject({ adult: "missing" });
-    expect(wrong({ ...ali, days: ["panel"] })).toMatchObject({ adult: "missing" });
+  });
+
+  it("asks someone who ticks the panel without a bed only about the march", () => {
+    expect(wrong({ ...ali, days: ["panel"] })).toEqual({ march: "missing" });
+    expect(checkPauseConSignup({ ...ali, days: ["panel"], march: true }, EVENTS)).toMatchObject({
+      ok: true,
+      signup: {
+        answers: [
+          expect.anything(),
+          {
+            question:
+              "I've signed up for the PauseAI march on Saturday 10 April 2027, or I can't be in London that day.",
+            answer: "Yes",
+            fixed: true,
+          },
+        ],
+      },
+    });
   });
 
   it("asks someone coming to the lobby from abroad for no postcode or address, and keeps that they said so", () => {
@@ -196,14 +213,14 @@ describe("checkPauseConSignup", () => {
     });
   });
 
-  it("refuses the panel and a bed to someone under 18, who can still come to the other days", () => {
+  it("refuses a bed to someone under 18, who can still come to the days", () => {
     const under = { ...ali, ...more, adult: "no" };
-    expect(wrong({ ...under, days: ["saturday", "panel"] })).toEqual({ adult: "under-18" });
     expect(wrong({ ...under, bed: "yes" })).toEqual({ adult: "under-18" });
+    expect(wrong({ ...under, days: ["saturday", "panel"] })).toBe("ok");
     expect(wrong(under)).toBe("ok");
   });
 
-  it("needs every question about them answered, by someone who asks for the panel or a bed", () => {
+  it("needs every question about them answered, by someone who asks for a bed", () => {
     expect(wrong({ ...ali, bed: "yes" })).toEqual({
       adult: "missing",
       involved: "missing",

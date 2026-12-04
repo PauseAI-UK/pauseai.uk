@@ -1,16 +1,22 @@
 import { m } from "../../_components/classes";
 import { HeroFact } from "../../_components/HeroFacts";
 import HeroPhoto from "../../_components/HeroPhoto";
-import { PAUSECON_PROGRAMME } from "./days";
+import { pauseConSignupCopy } from "@/lib/content/pausecon-signup";
+import DateBlock from "./DateBlock";
+import { byDate, PAUSECON_PROGRAMME } from "./days";
 import SignUpButton from "./SignUpButton";
 import styles from "./pausecon.module.css";
+
+/** The programme's events by their date, so Sunday's day and its evening panel share one. */
+const DATES = byDate(PAUSECON_PROGRAMME, ({ day }) => day);
 
 /**
  * The page's opening, as a march's is: the last PauseCon's hall, darkened
  * towards the words, with the conference's name, what it is, when and
  * where, and the button to sign up, beside a quieter one to the
- * programme, with a line under them saying what signing up starts. Under it, overlapping the photo's foot, the five days as a
- * strip, which is a list on a phone, and which ends with the button.
+ * programme, with a line under them saying what signing up starts. Under it, overlapping the photo's foot, the four
+ * days as a strip, each its date as the form has it beside its events and their times, Sunday's two side by side;
+ * a list on a phone; and at its end the button.
  */
 export default function PauseConHero() {
   return (
@@ -59,11 +65,18 @@ export default function PauseConHero() {
 
       <div className={`container ${styles.strip}`}>
         <div className={styles.stripCard}>
-          <ol className={styles.stripDays} aria-label="The five days">
-            {PAUSECON_PROGRAMME.map(({ day, when, what }) => (
-              <li key={day} className={styles.stripDay}>
-                <span className={styles.when}>{when}</span>
-                <span className={styles.what}>{what}</span>
+          <ol className={styles.stripDays} aria-label="The four days">
+            {DATES.map(({ when, items }) => (
+              <li key={when} className={styles.stripDay}>
+                <DateBlock when={when} />
+                <ul className={styles.stripEvents} aria-label={when}>
+                  {items.map(({ day, what }) => (
+                    <li key={day} className={styles.stripEvent}>
+                      <span className={styles.what}>{what}</span>
+                      <span className={styles.when}>{pauseConSignupCopy.events.day[day].times}</span>
+                    </li>
+                  ))}
+                </ul>
               </li>
             ))}
           </ol>

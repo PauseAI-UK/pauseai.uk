@@ -43,7 +43,7 @@ export const pausecon: Group = {
     {
       name: "PauseConHero",
       file: "app/(march)/pausecon-london-2027/_components/PauseConHero.tsx",
-      variants: [{ label: "The opening, with the five days under it", render: () => inFrame(<PauseConHero />) }],
+      variants: [{ label: "The opening, with the four days under it", render: () => inFrame(<PauseConHero />) }],
     },
     {
       name: "SignUpButton",
@@ -91,7 +91,7 @@ export const pausecon: Group = {
     {
       name: "PauseConPhotos",
       file: "app/(march)/pausecon-london-2027/_components/PauseConPhotos.tsx",
-      variants: [{ label: "A strip of photos of the last protest", render: () => inFrame(<PauseConPhotos />) }],
+      variants: [{ label: "A strip of photos of people at past PauseCons", render: () => inFrame(<PauseConPhotos />) }],
     },
     {
       name: "PauseConLogistics",

@@ -123,9 +123,9 @@ function wrongOnly(fields: { [Field in keyof PauseConFieldsWrong]?: PauseConFiel
  * it. Someone who ticks the lobby is asked whether they live in the UK,
  * and one who does must give their postcode and the first line of their
  * address, which are kept for no one else. The questions about the
- * person are asked, and must be answered, only when they tick the panel or
- * ask for a bed; someone who says they're under 18 is refused while they
- * ask for either.
+ * person are asked, and must be answered, only when they ask for a bed;
+ * someone who says they're under 18 is refused while they ask for one.
+ * Someone who ticks the panel or asks for a bed must tick the march's box.
  */
 export function checkPauseConSignup(
   input: unknown,
@@ -146,8 +146,10 @@ export function checkPauseConSignup(
   // Whether they live in the UK, asked of those coming to the lobby: those who do have an MP to meet there.
   const uk = raw.uk === "yes" ? true : raw.uk === "no" ? false : undefined;
   const constituent = lobby && uk === true;
-  // The questions about them: asked for a place at the panel, or a bed.
-  const asked = days.includes("panel") || bed === true;
+  // The questions about them: asked for a bed.
+  const asked = bed === true;
+  // The march's box: asked for a place at the panel, or a bed.
+  const marchAsked = days.includes("panel") || asked;
   const [involved, concerned, why] = [text(raw.involved), text(raw.concerned), text(raw.why)];
 
   const fields = wrongOnly({
@@ -167,8 +169,8 @@ export function checkPauseConSignup(
       involved: answerWrong(involved),
       concerned: answerWrong(concerned),
       why: answerWrong(why),
-      march: raw.march !== true && "missing",
     }),
+    march: marchAsked && raw.march !== true && "missing",
   });
   if (Object.keys(fields).length > 0 || bed === undefined) return { ok: false, reason: "invalid", fields };
 
@@ -185,13 +187,17 @@ export function checkPauseConSignup(
     ...(access ? [{ question: copy.about.access, answer: access }] : []),
     ...(asked
       ? [
-          // The form refuses anyone under 18 the panel and a bed, the only reasons it asks.
+          // The form refuses anyone under 18 a bed, the only reason it asks.
           { question: copy.more.adult, answer: copy.events.yes, fixed: true as const },
           { question: copy.more.involved, answer: involved },
           { question: copy.more.concerned, answer: concerned },
           { question: copy.more.why, answer: why },
+        ]
+      : []),
+    ...(marchAsked
+      ? [
           {
-            question: `${copy.more.march.before}${copy.more.march.link}${copy.more.march.after}`,
+            question: `${copy.taking.march.before}${copy.taking.march.link}${copy.taking.march.after}`,
             answer: copy.events.yes,
             fixed: true as const,
           },

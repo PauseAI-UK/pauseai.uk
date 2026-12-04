@@ -15,7 +15,7 @@ import SignUpButton from "./SignUpButton";
 const SIGN_UP = "/pausecon-london-2027/sign-up";
 
 describe("PauseCon's page", () => {
-  it("opens with its name, when and where, the button to the form, and the five days", async () => {
+  it("opens with its name, when and where, the button to the form, and the four days", async () => {
     const { container } = await render(
       <MarchSignupFrame>
         <PauseConHero />
@@ -31,15 +31,18 @@ describe("PauseCon's page", () => {
     for (const button of buttons) await expect.element(button).toHaveAttribute("href", SIGN_UP);
     await expect.element(page.getByText(/Choose the days you’re coming/)).toBeVisible();
     // The days are to read: the buttons are the way to the form.
-    expect(page.getByRole("list", { name: "The five days" }).getByRole("link").all()).toHaveLength(0);
-    const days = page.getByRole("list", { name: "The five days" }).getByRole("listitem").all();
-    expect(days.map((day) => day.element().textContent)).toEqual([
-      "Saturday 27 FebruaryTraining and Canvassing",
-      "Sunday 28 FebruaryTalks and Workshops",
-      "Sunday 28 February, eveningSpecial Guest Panel",
-      "Monday 1 MarchTalks and Poster Competition",
-      "Tuesday 2 March, 11am to 5pmParliament Lobby",
-    ]);
+    expect(page.getByRole("list", { name: "The four days" }).getByRole("link").all()).toHaveLength(0);
+    // Each date's events, with their times; Sunday's day and its evening panel under the one date.
+    const events = (date: string) =>
+      page
+        .getByRole("list", { name: date })
+        .getByRole("listitem")
+        .all()
+        .map((event) => event.element().textContent);
+    expect(events("Saturday 27 February")).toEqual(["Training and Canvassing10am to 5pm"]);
+    expect(events("Sunday 28 February")).toEqual(["Talks and Workshops10am to 5pm", "Special Guest Panel7pm to 9pm"]);
+    expect(events("Monday 1 March")).toEqual(["Talks and Poster Competition10am to 5pm"]);
+    expect(events("Tuesday 2 March")).toEqual(["Parliament Lobby11am to 5pm"]);
     // The hall's photo is placed by its own shape.
     const photo = container.querySelector<HTMLElement>(`.${m("hero-photo")}`)!;
     expect(photo.style.getPropertyValue("--hero-photo-ratio")).toBe("2400 / 1600");
@@ -63,12 +66,12 @@ describe("PauseCon's page", () => {
     expect(photos[5].getAttribute("src")).toContain("london-2026-parliament-chandeliers");
   });
 
-  it("has a strip of three photos of the last protest, there for the look of the page", async () => {
+  it("has a strip of three photos of people at past PauseCons, there for the look of the page", async () => {
     const { container } = await render(<PauseConPhotos />);
     const photos = [...container.querySelectorAll("img")];
     expect(photos).toHaveLength(3);
     expect(photos.every((photo) => photo.alt === "")).toBe(true);
-    expect(photos[0].getAttribute("src")).toContain("brussels-2026-protest-banner");
+    expect(photos[0].getAttribute("src")).toContain("london-2025-group-talking");
   });
 
   it("gives the logistics, with London alone for where, and how to sign up", async () => {
@@ -121,16 +124,17 @@ describe("PauseCon's page", () => {
       </>,
     );
     const speakers = page.getByRole("list").getByRole("listitem").all();
-    expect(speakers).toHaveLength(13);
+    expect(speakers).toHaveLength(15);
     expect(speakers[0].element().textContent).toBe(
       "Stuart RussellProfessor of Computer Science, UC BerkeleyBrussels 2026, London 2026",
     );
     expect(speakers[0].element().querySelector("img")!.getAttribute("src")).toContain("stuart-russell.jpg");
     // One spoke at PauseFest, and one has no event named after what they are.
     expect(speakers[1].element().textContent).toMatch(/^Tim Gowers.*Fields MedallistPauseFest 2026$/);
-    expect(speakers[4].element().querySelectorAll("p")).toHaveLength(2);
-    expect(speakers[4].element().textContent).toMatch(/^Shami Chakrabarti.*Liberty/);
-    expect(document.querySelectorAll("li img")).toHaveLength(13);
+    expect(speakers[4].element().textContent).toBe("Dame Anneliese Dodds MPFormer Shadow ChancellorOxford panel, 2026");
+    expect(speakers[5].element().querySelectorAll("p")).toHaveLength(2);
+    expect(speakers[5].element().textContent).toMatch(/^Shami Chakrabarti.*Liberty/);
+    expect(document.querySelectorAll("li img")).toHaveLength(15);
     await expect
       .element(page.getByRole("link", { name: "hello@pauseai.uk" }))
       .toHaveAttribute("href", "mailto:hello@pauseai.uk");

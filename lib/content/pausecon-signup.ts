@@ -115,9 +115,19 @@ export const pauseConSignupCopy = {
   },
 
   // The last part, above the button: access needs, what to know, and the code of conduct (their words are `about`'s).
-  taking: { title: "Taking part" },
+  taking: {
+    title: "Taking part",
+    // Above the code of conduct's box, for those who tick the panel or ask for accommodation. "I've signed up for
+    // the [PauseAI march on Saturday 10 April 2027], or I can't be in London that day.", the link to the march's
+    // sign-up.
+    march: {
+      before: "I've signed up for the ",
+      link: "PauseAI march on Saturday 10 April 2027",
+      after: ", or I can't be in London that day.",
+    },
+  },
 
-  // Asked only of those who tick the panel or ask for accommodation.
+  // Asked only of those who ask for accommodation.
   more: {
     title: "Getting to know you",
     intro: "The panel and accommodation have limited places, so we'd like to know a bit more about you.",
@@ -128,13 +138,6 @@ export const pauseConSignupCopy = {
     involved: "How have you been involved with PauseAI before, if at all?",
     concerned: "Why are you concerned about the development of AI?",
     why: "Why do you want to come to PauseCon?",
-    // "I've signed up for the [PauseAI march on Saturday 10 April 2027], or I can't be in London that day.", the link to the
-    // march's sign-up.
-    march: {
-      before: "I've signed up for the ",
-      link: "PauseAI march on Saturday 10 April 2027",
-      after: ", or I can't be in London that day.",
-    },
   },
 
   consent: marchSignupCopy.form.consent,
