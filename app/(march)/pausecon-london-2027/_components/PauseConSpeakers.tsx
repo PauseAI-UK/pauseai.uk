@@ -39,7 +39,7 @@ const SPEAKERS: { name: string; photo: string; role?: string; where?: string }[]
   {
     name: "Dame Anneliese Dodds MP",
     role: "Former Shadow Chancellor",
-    where: "⁂ Oxford panel, October 2026",
+    where: "Oxford panel, 2026",
     photo: "anneliese-dodds",
   },
   {
