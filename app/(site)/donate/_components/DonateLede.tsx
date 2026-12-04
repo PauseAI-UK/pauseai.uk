@@ -15,7 +15,7 @@ export default function DonateLede({ children }: { children: ReactNode }) {
       <p className={open ? styles.lede : `${styles.lede} ${styles.folded}`}>{children}</p>
       {!open && (
         <button type="button" className={styles.readMore} onClick={() => setOpen(true)}>
-          ⁂ Read more
+          Read more
         </button>
       )}
     </>
