@@ -6,7 +6,9 @@ import type {
   EventChoice,
 } from "@/lib/conferences/records.server";
 import type { ConferenceSignup, SignupCounts, SignupsPage, SupporterSignup } from "@/lib/conferences/signups";
-import type { PlaceReview, WaitingPerson } from "@/lib/conferences/waiting";
+import { conferenceCopy } from "@/lib/conferences/copy";
+import { reviewHref, type PlaceReview, type WaitingPerson } from "@/lib/conferences/waiting";
+import type { NotificationStrip } from "@/lib/email/notify.server";
 
 // A made-up conference for the conferences' gallery entries and browser
 // tests: three days of events over a weekend, one of them a panel whose
@@ -263,4 +265,19 @@ export const exampleReview: PlaceReview = {
   position: 2,
   total: 2,
   next: exampleWaiting[1],
+};
+
+/** The example conference's notification of two people waiting for a place, yours as you made it, in its own words. */
+export const exampleWaitingStrip: NotificationStrip = {
+  id: 1,
+  title: conferenceCopy.waitingNotification.title("PauseCon 2027"),
+  detail: conferenceCopy.waitingNotification.detail,
+  action: conferenceCopy.waitingNotification.action,
+  href: reviewHref("pausecon-2027"),
+  tone: "blue",
+  yours: true,
+  count: 2,
+  people: [{ email: "sam@pauseai.uk", why: "created" }],
+  news: false,
+  watch: { about: { conference: 1 }, watching: true },
 };

@@ -2,6 +2,7 @@
 
 // NotificationStrips' example, whose Dismiss is logged (NotificationStrips.gallery.tsx).
 import { Logged, type Log } from "@/app/(tools)/gallery/_components/wiring";
+import type { NotificationStrip } from "@/lib/email/notify.server";
 import NotificationStrips from "./NotificationStrips";
 import { exampleStrips } from "./NotificationStrips.examples";
 
@@ -11,7 +12,7 @@ const logged = (log: Log) => (form: FormData) => {
   return Promise.resolve({ ok: true as const });
 };
 
-/** A to do of yours, something broken of someone else's, and news, with Dismiss. */
-export function NotificationStripsExample() {
-  return <Logged>{(log) => <NotificationStrips strips={exampleStrips} dismiss={logged(log)} />}</Logged>;
+/** `strips`, by default a to do of yours, something broken of someone else's, and news, with Dismiss. */
+export function NotificationStripsExample({ strips = exampleStrips }: { strips?: NotificationStrip[] }) {
+  return <Logged>{(log) => <NotificationStrips strips={strips} dismiss={logged(log)} />}</Logged>;
 }

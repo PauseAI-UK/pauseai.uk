@@ -4,8 +4,9 @@
 // app/(staff)/staff/_components/conferences/copy.ts.
 
 export const conferenceCopy = {
-  // The notification of people waiting for a place at a conference's events, in its email and the sidebar's count:
-  // its title, after which the email's subject has how many, what clears it, and its link to the conference's page.
+  // The notification of people waiting for a place at a conference's events, in its email and its strip on the
+  // conference's page: its title, after which the email's subject has how many, what clears it, and its link to the
+  // review of places.
   waitingNotification: {
     title: (name: string) => `⁂ People waiting at ${name}`,
     detail: "⁂ Approve or decline each person's place.",

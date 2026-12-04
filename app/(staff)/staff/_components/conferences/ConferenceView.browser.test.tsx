@@ -8,7 +8,9 @@ import {
   exampleConferenceNow,
   exampleSignupCounts,
   exampleSignupsPage,
+  exampleWaitingStrip,
 } from "./Conference.examples";
+import NotificationStrips from "../email/NotificationStrips";
 import { emailCopy } from "../email/copy";
 import { exampleWatchers } from "../email/Watching.gallery.client";
 import { eventsCopy } from "../events/copy";
@@ -33,6 +35,7 @@ const view = (more: Partial<Parameters<typeof ConferenceView>[0]> = {}) => (
     people
     signups={exampleSignupsPage}
     placesWaiting={2}
+    strips={<NotificationStrips strips={[exampleWaitingStrip]} dismiss={async () => ({ ok: true })} />}
     counts={exampleSignupCounts}
     watch={{
       watchers: exampleWatchers,
@@ -195,18 +198,12 @@ describe("ConferenceView", () => {
     await expect.element(page.getByText(copy.signups.count(0))).toBeVisible();
   });
 
-  it("says how many wait for a place, with the way to review them, for staff who see supporters", async () => {
+  it("shows its notifications' strips, such as people waiting, in their own words, for staff who see supporters", async () => {
     await render(view());
-    await expect.element(page.getByText(copy.waiting.title(2))).toBeVisible();
+    await expect.element(page.getByText(exampleWaitingStrip.title, { exact: false })).toBeVisible();
     await expect
-      .element(page.getByRole("link", { name: copy.waiting.review, exact: true }).first())
+      .element(page.getByRole("link", { name: exampleWaitingStrip.action }))
       .toHaveAttribute("href", "/staff/conferences/pausecon-2027/review");
-  });
-
-  it("has no strip when nobody waits for a place", async () => {
-    await render(view({ placesWaiting: 0 }));
-    await expect.element(page.getByRole("heading", { level: 2, name: copy.eventsTitle })).toBeVisible();
-    expect(page.getByText(copy.waiting.title(0)).query()).toBeNull();
   });
 
   it("has no button to email those going, no strip, no sign-ups and no way to the review, for staff who don't see supporters", async () => {
@@ -214,7 +211,7 @@ describe("ConferenceView", () => {
     await expect.element(page.getByRole("heading", { level: 2, name: copy.eventsTitle })).toBeVisible();
     await expect.element(page.getByRole("button", { name: "Email them" })).not.toBeInTheDocument();
     expect(document.querySelector(SIGNUPS)).toBeNull();
-    expect(page.getByText(copy.waiting.title(2)).query()).toBeNull();
+    expect(page.getByText(exampleWaitingStrip.title).query()).toBeNull();
     expect(document.querySelector('a[href$="/review"]')).toBeNull();
   });
 

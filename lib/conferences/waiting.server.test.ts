@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
-import { sweepNotifications, waitingByPage } from "@/lib/email/notify.server";
+import { stripsOf, sweepNotifications, waitingByPage } from "@/lib/email/notify.server";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { query } from "@/lib/server/db.server";
 import { refreshSupportersList } from "@/lib/supporters/facts.server";
@@ -210,6 +210,17 @@ describeWithDatabase("people waiting at a conference", () => {
         TextBody: footed(`${words.detail}\n\n${words.action}: https://pauseai.uk/staff/conferences/pausecon/review`),
       }),
     ]);
+    // The conference's page shows its strip, in the notification's words, with Watch for whoever's looking; a page
+    // about another conference shows none.
+    expect(await stripsOf([conferenceWaiting], JO, { conference: id })).toEqual([
+      expect.objectContaining({
+        title: words.title("PauseCon"),
+        href: "/staff/conferences/pausecon/review",
+        count: 2,
+        watch: { about: { conference: id }, watching: true },
+      }),
+    ]);
+    expect(await stripsOf([conferenceWaiting], JO, { conference: id + 1 })).toEqual([]);
     // The sidebar counts the people, Jo's as they're Jo's.
     expect((await waitingByPage(JO)).conferences).toEqual({ yours: 2, others: 0 });
     // The sweep counts them again; deciding the last place ends it.

@@ -22,7 +22,6 @@ import Counts from "../ui/Counts";
 import details from "../ui/Details.module.css";
 import Empty from "../ui/Empty";
 import Grid, { Card } from "../ui/Grid";
-import Strip from "../ui/Strip";
 import ListFrame, { ListTable, type ListColumn } from "../ui/ListFrame";
 import SortHeading from "../ui/SortHeading";
 import StaffLink from "../ui/StaffLink";
@@ -30,10 +29,6 @@ import { eventsCopy } from "../events/copy";
 import { conferenceHref } from "./ConferencesList";
 import { conferencesCopy } from "./copy";
 import { BedTag, signupEventColumns, SignupNights } from "./SupporterSignups";
-import styles from "./ConferenceView.module.css";
-
-/** The look of the strip's Review: the page's main button for what waits, small, as a notification's is. */
-const STRIP_BUTTON = buttonClass({ variant: "primary", size: "small", fit: true });
 
 const copy = conferencesCopy.conference;
 const words = eventsCopy.events.columns;
@@ -143,8 +138,8 @@ const waitsForPlace = (signup: ConferenceSignup) =>
  * decide a place (`placesWaiting`), leading staff who see supporters
  * (`people`) to the review of places, and how many wait for a bed; and at
  * its top right who's watching it and the way to its form, as a campaign's
- * page has them. For staff who see supporters, while anyone waits for a
- * place, a strip saying so, with the way to the review. Then a card of its
+ * page has them. For staff who see supporters, the `strips` of its
+ * notifications, such as people waiting for a place. Then a card of its
  * events, each as the events list has it at `now`, with `broadcast` at its
  * title's right, the button to email everyone going to any of them, for
  * staff who see supporters; and for them a card of its `signups`, everyone
@@ -157,6 +152,7 @@ export default function ConferenceView({
   people,
   signups,
   placesWaiting,
+  strips,
   counts,
   watch,
   broadcast,
@@ -169,6 +165,8 @@ export default function ConferenceView({
   signups: SignupsPage | null;
   /** How many people wait for a place at one of its events. */
   placesWaiting: number;
+  /** The strips of its notifications open now, such as people waiting (NotificationStrips), shown to staff who see supporters. */
+  strips: ReactNode;
   /** How its sign-ups stand, for the band. */
   counts: SignupCounts;
   /** Who's watching, at its top right, then Edit, one line of words (Watching). */
@@ -216,20 +214,7 @@ export default function ConferenceView({
         <BandFact label={copy.events}>{events.length}</BandFact>
         <BandFact label={copy.nights}>{nights.length > 0 ? nightRanges(nights) : copy.noNights}</BandFact>
       </Band>
-      {people && placesWaiting > 0 && (
-        <Strip
-          tone="blue"
-          icon={false}
-          action={
-            <StaffLink className={STRIP_BUTTON} href={reviewHref(conference.slug)}>
-              {copy.waiting.review}
-            </StaffLink>
-          }
-        >
-          <span className={styles.stripTitle}>{copy.waiting.title(placesWaiting)}</span>
-          {copy.waiting.detail}
-        </Strip>
-      )}
+      {people && strips}
       <Grid>
         <Card
           span={6}

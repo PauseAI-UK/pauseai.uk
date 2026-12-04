@@ -56,13 +56,6 @@ export const conferencesCopy = {
       // In the last column, for someone waiting for a place: the button to their review.
       review: "⁂ Review",
     },
-    // For staff who see supporters, while anyone waits for a place: the strip at the top saying how many, and its
-    // button to the review of places.
-    waiting: {
-      title: (people: number) => `⁂ ${count(people, "person is", "people are")} waiting for a place`,
-      detail: "⁂ Approve or decline each person's place, one at a time.",
-      review: "⁂ Review",
-    },
   },
   // The review of a conference's places (/staff/conferences/<slug>/review), one person at a time: its title, where
   // the person is in the queue, and when they asked; their card, each place they wait for with its buttons, their

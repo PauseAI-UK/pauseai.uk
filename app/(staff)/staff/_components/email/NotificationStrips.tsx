@@ -2,7 +2,7 @@ import Bubble from "@/components/ui/Bubble";
 import { buttonClass } from "@/components/ui/Button";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { FormResult } from "@/lib/form-result";
-import type { NotificationStrip } from "@/lib/email/notify.server";
+import type { NotificationStrip, StripWatched } from "@/lib/email/notify.server";
 import { staffMemberText } from "@/lib/staff-member";
 import ExternalLink from "../ui/ExternalLink";
 import StaffLink from "../ui/StaffLink";
@@ -22,9 +22,16 @@ const BUTTON = buttonClass({ variant: "primary", size: "small", fit: true });
 
 /**
  * What starts or stops the viewer watching what a strip is about, the
- * page's own: a mailing's or broadcast's, by its ID, or a campaign's, by its slug.
+ * page's own: a mailing's or broadcast's, or a conference's, by its ID, or a campaign's, by its slug.
  */
-export type StripWatch = { mailing?: WatchAction; campaign?: WatchAction };
+export type StripWatch = { mailing?: WatchAction; campaign?: WatchAction; conference?: WatchAction };
+
+/** What a strip's watch is about, as its page's action takes it: which action, and the form's field and value. */
+function watchField(about: StripWatched): { on: keyof StripWatch; name: "id" | "slug"; value: number | string } {
+  if ("mailing" in about) return { on: "mailing", name: "id", value: about.mailing };
+  if ("campaign" in about) return { on: "campaign", name: "slug", value: about.campaign };
+  return { on: "conference", name: "id", value: about.conference };
+}
 
 /**
  * How many things a strip counts, in the sidebar count's colour: orange,
@@ -41,7 +48,8 @@ function Whose({
   watch,
   actions,
 }: Pick<NotificationStrip, "id" | "yours" | "count" | "people" | "watch"> & { actions?: StripWatch }) {
-  const action = watch && ("mailing" in watch.about ? actions?.mailing : actions?.campaign);
+  const field = watch && watchField(watch.about);
+  const action = field && actions?.[field.on];
   return (
     <Bubble
       id={`whose-${id}`}
@@ -54,12 +62,7 @@ function Whose({
       <div className={watchingStyles.box}>
         <WatcherList watchers={people} heading={emailCopy.watching.heading} none={copy.whose.anyone} />
         {watch && action && (
-          <WatchForm
-            name={"mailing" in watch.about ? "id" : "slug"}
-            value={"mailing" in watch.about ? watch.about.mailing : watch.about.campaign}
-            watching={watch.watching}
-            action={action}
-          />
+          <WatchForm name={field.name} value={field.value} watching={watch.watching} action={action} />
         )}
       </div>
     </Bubble>

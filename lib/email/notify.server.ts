@@ -475,43 +475,49 @@ export type NotificationStrip = Omit<NotificationWords, "extra"> & {
   /** News, which has Dismiss. */
   news: boolean;
   /**
-   * For one of a kind a watcher gets, about a mailing, broadcast or campaign:
+   * For one of a kind a watcher gets, about a mailing, broadcast, campaign or conference:
    * what it's about, and whether the viewer watches it, for Watch or Stop
    * watching beside those it's for.
    */
   watch?: { about: StripWatched; watching: boolean };
 };
 
-/**
- * What a strip can be about that's watched: a mailing or broadcast, or a
- * campaign. A conference's notification shows no strip, as its page lists
- * the people waiting.
- */
-export type StripWatched = Exclude<Watched, { conference: number }>;
+/** What a strip can be about that's watched: a mailing or broadcast, a campaign, or a conference. */
+export type StripWatched = Watched;
 
-/** The mailing, broadcast or campaign notification `open` is about, if it's about one. */
-function watchedOf(open: Pick<OpenNotification, "mailingId" | "campaignSlug">): StripWatched | undefined {
+/** The mailing, broadcast, campaign or conference notification `open` is about, if it's about one. */
+function watchedOf(
+  open: Pick<OpenNotification, "mailingId" | "campaignSlug" | "conferenceId">,
+): StripWatched | undefined {
   if (open.mailingId !== null) return { mailing: open.mailingId };
   if (open.campaignSlug !== null) return { campaign: open.campaignSlug };
+  if (open.conferenceId !== null) return { conference: open.conferenceId };
   return undefined;
 }
 
+/** The columns that say what a notification is about, and its job, each cast to its type, to compare with `columns()`'s values from $3. */
+const ABOUT_ROW = `ROW($3::text, $4::bigint, $5::text, $6::text, $7::bigint, $8::bigint, $9::text, $10::bigint, $11::text)`;
+
 /**
  * The strips of the notifications of `kinds` open now, `email`'s first,
- * then the oldest first, but those no longer true, which the sweep will end.
+ * then the oldest first, but those no longer true, which the sweep will end;
+ * only those about `about`, for a page about one thing, such as a conference.
  */
-export async function stripsOf(kinds: OpenKind[], email: string): Promise<NotificationStrip[]> {
+export async function stripsOf(kinds: OpenKind[], email: string, about?: About): Promise<NotificationStrip[]> {
   const rows = await query<
     OpenNotification & { kind: NotificationKindName; yours: boolean; people: ForWhom[]; watching: boolean }
   >(
     `SELECT ${SELECT_OPEN}, n.kind, EXISTS (SELECT 1 FROM (${WHOSE}) whose WHERE whose.email = $1) AS yours,
        EXISTS (SELECT 1 FROM watchers w WHERE w.email = $1
-         AND (w.mailing_id = n.mailing_id OR w.campaign_slug = n.campaign_slug)) AS watching,
+         AND (w.mailing_id = n.mailing_id OR w.campaign_slug = n.campaign_slug
+           OR w.conference_id = n.conference_id)) AS watching,
        (SELECT coalesce(json_agg(json_build_object('email', who.email, 'why', who.why, 'part', who.part)
          ORDER BY who.email = $1 DESC, who.since NULLS LAST, who.email), '[]')
         FROM (${WHO}) who) AS people
-     FROM notifications n WHERE n.ended_at IS NULL AND n.kind = ANY($2::text[]) ORDER BY yours DESC, n.opened_at, n.id`,
-    [email, kinds.map((open) => open.kind)],
+     FROM notifications n WHERE n.ended_at IS NULL AND n.kind = ANY($2::text[])
+       ${about ? `AND ROW(${ABOUT}, n.facts ->> 'job') IS NOT DISTINCT FROM ${ABOUT_ROW}` : ""}
+     ORDER BY yours DESC, n.opened_at, n.id`,
+    [email, kinds.map((open) => open.kind), ...(about ? columns(about) : [])],
   );
   const strips = await Promise.all(
     rows.map(async (row): Promise<NotificationStrip[]> => {

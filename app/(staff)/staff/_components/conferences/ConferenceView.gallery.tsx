@@ -10,7 +10,9 @@ import {
   exampleConferenceNow,
   exampleSignupCounts,
   exampleSignupsPage,
+  exampleWaitingStrip,
 } from "./Conference.examples";
+import { NotificationStripsExample } from "../email/NotificationStrips.gallery.client";
 
 export const conferenceViewGallery: Example[] = [
   {
@@ -29,6 +31,7 @@ export const conferenceViewGallery: Example[] = [
               people
               signups={exampleSignupsPage}
               placesWaiting={2}
+              strips={<NotificationStripsExample strips={[exampleWaitingStrip]} />}
               broadcast={<EmailGoingExample />}
             />
           </StaffPage>
@@ -45,6 +48,7 @@ export const conferenceViewGallery: Example[] = [
               people={false}
               signups={null}
               placesWaiting={0}
+              strips={null}
               broadcast={<EmailGoingExample />}
             />
           </StaffPage>
@@ -61,6 +65,7 @@ export const conferenceViewGallery: Example[] = [
               people
               signups={{ ...exampleSignupsPage, signups: [], total: 0 }}
               placesWaiting={0}
+              strips={null}
               broadcast={<EmailGoingExample />}
             />
           </StaffPage>

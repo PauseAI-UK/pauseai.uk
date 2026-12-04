@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { conferencesCopy } from "@/app/(staff)/staff/_components/conferences/copy";
+import { conferenceCopy } from "@/lib/conferences/copy";
 import { eventsCopy } from "@/app/(staff)/staff/_components/events/copy";
 import { addPauseCon, addPauseConEvents, addPauseConPlace, signUpByForm } from "./conference-steps";
 import { emailFrame } from "./email-frame";
@@ -21,6 +22,7 @@ export const section: Section = { name: "PauseCon decisions", part: "Staff pages
 const STAFF_PAGE = "/staff/conferences/pausecon-london-2027";
 const copy = conferencesCopy.conference;
 const review = conferencesCopy.review;
+const waitingWords = conferenceCopy.waitingNotification;
 /** When the Luma import found each place waiting: before anyone signed up by the form. */
 const ON_LUMA = "2026-10-15T18:00:00Z";
 /** When Priya registered for the panel on Luma: before Jane, so she's first to review. */
@@ -99,10 +101,10 @@ test("People waiting for a decision", async ({ page, flowDatabase }) => {
   await emailFrame(page, email, "The email to staff watching PauseCon");
 
   story(
-    "The sidebar counts them beside Conferences. On the conference's page a strip says two people are waiting for a place, and the band counts them. Jane's row in the sign-ups has Review beside it.",
+    "The sidebar counts them beside Conferences. On the conference's page the same notification shows as a strip, its pill counting the two, and the band counts them too. Jane's row in the sign-ups has Review beside it.",
   );
   await openConference(page);
-  await expect(page.getByText(copy.waiting.title(2))).toBeVisible();
+  await expect(page.getByText(waitingWords.title("PauseCon London 2027"))).toBeVisible();
   const signups = page.getByRole("region", { name: copy.signups.title });
   await expect(
     signups.getByRole("row").filter({ hasText: "Jane Smith" }).getByRole("link", { name: copy.signups.review }),
@@ -113,9 +115,9 @@ test("People waiting for a decision", async ({ page, flowDatabase }) => {
   await frame(page, "The conference's page, with the strip");
 
   story(
-    "Review, in the strip and in the email, opens the review of places at whoever asked first: Priya. She registered on Luma alone, so she has no answers, and is new to us.",
+    "The strip's button, like the email's link, opens the review of places at whoever asked first: Priya. She registered on Luma alone, so she has no answers, and is new to us.",
   );
-  await page.getByRole("link", { name: copy.waiting.review, exact: true }).first().click();
+  await page.getByRole("link", { name: waitingWords.action }).click();
   const priya = await onReview(page, "Priya Patel");
   await expect(page.getByText(review.position(1, 2))).toBeVisible();
   await expect(priya).toContainText(review.onLumaOnly);
@@ -127,7 +129,7 @@ test("Staff approve panel places", async ({ page, flowDatabase }) => {
   await setUp(page, flowDatabase);
   await sweep(page);
   await openConference(page);
-  await page.getByRole("link", { name: copy.waiting.review, exact: true }).first().click();
+  await page.getByRole("link", { name: waitingWords.action }).click();
   const priya = await onReview(page, "Priya Patel");
 
   story(
@@ -152,7 +154,7 @@ test("Staff approve panel places", async ({ page, flowDatabase }) => {
 
   story("Back on the conference's page the strip has gone, and Jane's row says she's going to the panel.");
   await page.goto(`${BASE}${STAFF_PAGE}`);
-  await expect(page.getByText(copy.waiting.title(2))).toHaveCount(0);
+  await expect(page.getByText(waitingWords.title("PauseCon London 2027"))).toHaveCount(0);
   const signups = page.getByRole("region", { name: copy.signups.title });
   await expect(signups.getByRole("row").filter({ hasText: "Jane Smith" })).not.toContainText(
     eventsCopy.event.statuses.pending_approval,
