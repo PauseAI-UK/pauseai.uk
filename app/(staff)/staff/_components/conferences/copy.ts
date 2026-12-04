@@ -73,10 +73,10 @@ export const conferencesCopy = {
     // Beside a bed's buttons, which can't be pressed yet.
     bedLater: "⁂ Coming later",
     onLumaOnly: "⁂ Registered on Luma without the sign-up form, so there are no answers.",
-    history: "⁂ What they've done with us",
+    history: "What they've done with us",
     newToUs: "⁂ New to us",
     supporterPage: "⁂ Their supporter page",
-    next: "⁂ Next",
+    next: "Next",
     // Why Approve or Decline didn't go through.
     refused: {
       gone: "⁂ Someone has decided this place since the page loaded.",
