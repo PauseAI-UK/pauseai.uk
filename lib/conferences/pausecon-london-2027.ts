@@ -188,7 +188,10 @@ export function checkPauseConSignup(
           { question: copy.more.involved, answer: involved },
           { question: copy.more.concerned, answer: concerned },
           { question: copy.more.why, answer: why },
-          { question: `${copy.more.march.before}${copy.more.march.link}`, answer: copy.events.yes },
+          {
+            question: `${copy.more.march.before}${copy.more.march.link}${copy.more.march.after}`,
+            answer: copy.events.yes,
+          },
         ]
       : []),
   ];

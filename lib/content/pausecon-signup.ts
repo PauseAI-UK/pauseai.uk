@@ -12,7 +12,7 @@ export const pauseConSignupCopy = {
   page: {
     title: "PauseCon London 2027",
     description:
-      "Five events over four days of training, talks and a headline evening panel in London, from 27 February to 2 March 2027, ending in a mass lobby of Parliament.",
+      "Five events over four days of training, talks and a special guest panel in London, from 27 February to 2 March 2027, ending in a mass lobby of Parliament.",
   },
   // The form's page: the same.
   meta: {
@@ -36,31 +36,31 @@ export const pauseConSignupCopy = {
     // its start and finish as its Luma event has them, and what happens.
     day: {
       saturday: {
-        name: "Training and canvassing",
+        name: "Training and Canvassing",
         when: "Saturday 27 February",
         times: "10am to 5pm",
         what: "training in the morning, canvassing in the afternoon",
       },
       sunday: {
-        name: "Talks and workshops",
+        name: "Talks and Workshops",
         when: "Sunday 28 February",
         times: "10am to 5pm",
         what: "talks, workshops and time to meet other PauseAI members",
       },
       panel: {
-        name: "Headline panel",
+        name: "Special Guest Panel",
         when: "Sunday 28 February",
-        times: "6:30pm to 8:30pm",
-        what: "special guest panel, limited places",
+        times: "7pm to 9pm",
+        what: "headline speakers, limited places",
       },
       monday: {
-        name: "Talks and poster competition",
+        name: "Talks and Poster Competition",
         when: "Monday 1 March",
         times: "10am to 5pm",
         what: "talks and workshops in the morning, poster competition in the afternoon",
       },
       lobby: {
-        name: "Lobby of Parliament",
+        name: "Parliament Lobby",
         when: "Tuesday 2 March",
         times: "11am to 5pm",
         what: "lobbying MPs in Parliament",
@@ -124,12 +124,17 @@ export const pauseConSignupCopy = {
     adult: "Are you 18 or over?",
     // Under it, to someone who says they aren't.
     under18:
-      "The panel and the accommodation are for people aged 18 or over. You can still come to the other days. To sign up for those, go back to Events above, turn off the Headline panel, and choose No for accommodation.",
+      "The panel and the accommodation are for people aged 18 or over. You can still come to the other days. To sign up for those, go back to Events above, turn off the Special Guest Panel, and choose No for accommodation.",
     involved: "How have you been involved with PauseAI before, if at all?",
     concerned: "Why are you concerned about the development of AI?",
     why: "Why do you want to come to PauseCon?",
-    // "I confirm I have signed up to the [PauseAI march on Saturday 10 April 2027]", the link to the march's sign-up.
-    march: { before: "I confirm I have signed up to the ", link: "PauseAI march on Saturday 10 April 2027" },
+    // "I've signed up for the [PauseAI march on Saturday 10 April 2027], or I can't be in London that day.", the link to the
+    // march's sign-up.
+    march: {
+      before: "I've signed up for the ",
+      link: "PauseAI march on Saturday 10 April 2027",
+      after: ", or I can't be in London that day.",
+    },
   },
 
   consent: marchSignupCopy.form.consent,
@@ -161,7 +166,7 @@ export const pauseConSignupCopy = {
     conduct: "Please tick the box to agree to the code of conduct.",
     adult: "Please say whether you're 18 or over.",
     answer: { missing: "Please answer this question.", long: "Please make this shorter." },
-    march: "Please tick the box to confirm you've signed up to the march.",
+    march: "Please tick the box to say you've signed up for the march, or can't be in London that day.",
     // Above the button: something to fix further up, or the form couldn't be sent at all.
     fix: "Please check the answers marked above.",
     failed: "Sorry, your sign-up didn't go through. Please try again.",

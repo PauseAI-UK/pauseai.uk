@@ -34,11 +34,11 @@ describe("PauseCon's page", () => {
     expect(page.getByRole("list", { name: "The five days" }).getByRole("link").all()).toHaveLength(0);
     const days = page.getByRole("list", { name: "The five days" }).getByRole("listitem").all();
     expect(days.map((day) => day.element().textContent)).toEqual([
-      "Saturday 27 FebruaryTraining and canvassing",
-      "Sunday 28 FebruaryTalks and workshops",
-      "Sunday 28 February, eveningHeadline panel",
-      "Monday 1 MarchTalks and poster competition",
-      "Tuesday 2 March, 11am to 5pmLobby of Parliament",
+      "Saturday 27 FebruaryTraining and Canvassing",
+      "Sunday 28 FebruaryTalks and Workshops",
+      "Sunday 28 February, eveningSpecial Guest Panel",
+      "Monday 1 MarchTalks and Poster Competition",
+      "Tuesday 2 March, 11am to 5pmParliament Lobby",
     ]);
     // The hall's photo is placed by its own shape.
     const photo = container.querySelector<HTMLElement>(`.${m("hero-photo")}`)!;
@@ -60,7 +60,7 @@ describe("PauseCon's page", () => {
     const photos = [...document.querySelectorAll("img")];
     expect(photos).toHaveLength(6);
     expect(photos.every((photo) => photo.alt === "")).toBe(true);
-    expect(photos[5].getAttribute("src")).toContain("london-2026-parliament-room");
+    expect(photos[5].getAttribute("src")).toContain("london-2026-parliament-chandeliers");
   });
 
   it("has a strip of three photos of the last protest, there for the look of the page", async () => {
@@ -107,7 +107,7 @@ describe("PauseCon's page", () => {
     await render(<PauseConProgramme />);
     const rows = page.getByRole("list").getByRole("listitem").all();
     expect(rows).toHaveLength(5);
-    expect(rows[4].element().textContent).toMatch(/Lobby of Parliament.*green-card system/);
+    expect(rows[4].element().textContent).toMatch(/Parliament Lobby.*green-card system/);
     expect(document.querySelector("img")!.getAttribute("src")).toContain("london-2026-group-cheering");
     // No button of its own: the bar that follows the page down has it in reach here.
     expect(page.getByRole("link").all()).toHaveLength(0);

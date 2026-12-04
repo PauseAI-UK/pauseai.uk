@@ -97,7 +97,11 @@ describe("checkPauseConSignup", () => {
           { question: copy.more.involved, answer: "I flyer." },
           { question: copy.more.concerned, answer: "Loss of control." },
           { question: copy.more.why, answer: "To learn." },
-          { question: "I confirm I have signed up to the PauseAI march on Saturday 10 April 2027", answer: "Yes" },
+          {
+            question:
+              "I've signed up for the PauseAI march on Saturday 10 April 2027, or I can't be in London that day.",
+            answer: "Yes",
+          },
         ],
       },
     });

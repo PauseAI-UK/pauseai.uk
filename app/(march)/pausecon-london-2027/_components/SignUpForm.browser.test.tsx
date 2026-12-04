@@ -152,8 +152,8 @@ describe("SignUpForm", () => {
     // Each row has the event's name, as the page's strip of days has it, over its times and what happens.
     const words = day("panel").element().querySelectorAll("span > span");
     expect([...words].map((line) => line.textContent)).toEqual([
-      "Headline panel",
-      "6:30pm to 8:30pm · special guest panel, limited places",
+      "Special Guest Panel",
+      "7pm to 9pm · headline speakers, limited places",
     ]);
   });
 
@@ -263,7 +263,7 @@ describe("SignUpForm", () => {
     await page.getByLabelText(copy.more.involved).fill("I flyer.");
     await page.getByLabelText(copy.more.concerned).fill("Loss of control.");
     await page.getByLabelText(copy.more.why).fill("To learn.");
-    const march = page.getByRole("checkbox", { name: /I confirm I have signed up/ });
+    const march = page.getByRole("checkbox", { name: /I've signed up for the PauseAI march/ });
     await march.click();
     // The march's own sign-up, in a new tab, so the form isn't lost.
     const link = page.getByRole("link", { name: copy.more.march.link });

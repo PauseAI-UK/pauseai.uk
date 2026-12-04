@@ -43,6 +43,29 @@ afterEach(() => {
   }
 });
 
+// Each test file runs in an iframe of one page, alongside others, and the
+// iframes share the page's sessionStorage: one file's draft would turn up
+// in another's. So each file's keys get a prefix of its own, and clear()
+// clears only its own. Every call goes through Storage.prototype as it's
+// made, so a test that spies on Storage.prototype still catches it.
+const storage = window.sessionStorage;
+const prefix = `${crypto.randomUUID()}:`;
+const ownKeys = () =>
+  Object.keys(storage)
+    .filter((key) => key.startsWith(prefix))
+    .map((key) => key.slice(prefix.length));
+const ownStorage = {
+  getItem: (key: string) => Storage.prototype.getItem.call(storage, prefix + key),
+  setItem: (key: string, value: string) => Storage.prototype.setItem.call(storage, prefix + key, value),
+  removeItem: (key: string) => Storage.prototype.removeItem.call(storage, prefix + key),
+  clear: () => ownKeys().forEach((key) => Storage.prototype.removeItem.call(storage, prefix + key)),
+  key: (index: number) => ownKeys()[index] ?? null,
+  get length() {
+    return ownKeys().length;
+  },
+};
+Object.defineProperty(window, "sessionStorage", { value: ownStorage, configurable: true });
+
 // The staff layout's box that says whether the sidebar is folded
 // (app/(staff)/layout.tsx), open, for its fold button: on <body> here.
 document.body.dataset.staffNav = "open";

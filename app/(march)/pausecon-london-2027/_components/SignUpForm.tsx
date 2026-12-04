@@ -299,6 +299,7 @@ export default function SignUpForm({
               <Link className={m("text-link")} href={MARCH_PATH} target="_blank">
                 {copy.more.march.link}
               </Link>
+              {copy.more.march.after}
             </Checkbox>
             {wrong.march && <FieldError>{copy.errors.march}</FieldError>}
           </FieldGroup>

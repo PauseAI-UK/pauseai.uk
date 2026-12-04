@@ -19,7 +19,7 @@ export default function PauseConAbout() {
             </p>
             <p>
               PauseCon 2027 will consist of <strong>five events over four days</strong> in London. It opens with a day
-              of training and canvassing, followed by two days of talks and workshops, a headline evening panel and a
+              of training and canvassing, followed by two days of talks and workshops, a special guest panel and a
               poster competition. It ends on <strong>Tuesday 2 March</strong> with a mass lobby of Parliament, with a
               target of <strong>1,000 people</strong>.
             </p>
@@ -103,7 +103,7 @@ export function PauseConExpect() {
           </div>
           <div className={styles.item}>
             <ExpectPhoto photo="london-2026-panel-in-parliament" />
-            <h3 className={m("subheading")}>Headline evening panel</h3>
+            <h3 className={m("subheading")}>Special Guest Panel</h3>
             <p>
               The centrepiece of this year’s PauseCon: special guests speaking in front of an audience of{" "}
               <strong>up to 500</strong>.
@@ -118,7 +118,7 @@ export function PauseConExpect() {
             </p>
           </div>
           <div className={styles.item}>
-            <ExpectPhoto photo="london-2026-parliament-room" />
+            <ExpectPhoto photo="london-2026-parliament-chandeliers" />
             <h3 className={m("subheading")}>Lobbying Parliament</h3>
             <p>
               We hope <strong>Tuesday 2 March</strong> will be the largest Parliament lobby for AI safety ever, with a

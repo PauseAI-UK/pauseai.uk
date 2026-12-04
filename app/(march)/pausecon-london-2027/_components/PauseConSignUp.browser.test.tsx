@@ -58,9 +58,9 @@ describe("PauseConSignUp", () => {
     // A row for each event, with what became of it at its end, under its date.
     const lines = page.getByRole("listitem").all();
     expect(lines.map((line) => line.element().textContent)).toEqual([
-      `Training and canvassing10am to 5pm${copy.done.status.registered}`,
-      `Headline panel6:30pm to 8:30pm${copy.done.status.pending}`,
-      `Lobby of Parliament11am to 5pm${copy.done.status["not-registered"]}${copy.done.onLuma}`,
+      `Training and Canvassing10am to 5pm${copy.done.status.registered}`,
+      `Special Guest Panel7pm to 9pm${copy.done.status.pending}`,
+      `Parliament Lobby11am to 5pm${copy.done.status["not-registered"]}${copy.done.onLuma}`,
     ]);
     expect(page.getByRole("group", { name: "Sunday 28 February" }).element().textContent).toMatch(/^Sun28Feb/);
     // Under them, what each of the three means, once.

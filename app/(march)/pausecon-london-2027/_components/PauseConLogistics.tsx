@@ -98,11 +98,11 @@ export function PauseConHowTo() {
           <p>
             Places at the evening panel and in our accommodation are limited. Applicants need to be{" "}
             <strong>18 or over</strong>. To make sure they go to committed volunteers, applicants need to answer a few
-            extra questions and sign up to the{" "}
+            extra questions. We also ask them to sign up for the{" "}
             <Link className={m("text-link")} href={MARCH_PATH} target="_blank">
               PauseAI march on Saturday 10 April 2027
             </Link>
-            .
+            , unless they can’t be in London that day.
           </p>
           <p>
             Sign-ups close on <strong>Friday 12 February 2027</strong>.
