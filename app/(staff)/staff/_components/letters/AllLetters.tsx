@@ -14,7 +14,6 @@ import CampaignName, { campaignName } from "../CampaignName";
 import SortHeading from "../ui/SortHeading";
 import FilterBar from "../ui/FilterBar";
 import ListFrame, { type ListColumn } from "../ui/ListFrame";
-import PageHead from "../ui/PageHead";
 import StaffLink from "../ui/StaffLink";
 import Withheld from "../ui/Withheld";
 import { statusOf } from "./LetterStatus";
@@ -178,9 +177,9 @@ export function allLetterWords(values: Params, supporters: boolean, people: Emai
 }
 
 /**
- * Every email with a politician, filtered: what the dashboard's emails tiles
- * open. Without `supporters`, says at the top that those with supporters on
- * them aren't shown. With the one-offs chosen, says under the filters what they are.
+ * Every email with a politician, filtered, under the page's head: what
+ * the dashboard's emails tiles open. Without `supporters`, says at the top
+ * that those with supporters on them aren't shown. With the one-offs chosen, says under the filters what they are.
  */
 export default function AllLetters({
   found,
@@ -188,7 +187,6 @@ export default function AllLetters({
   search,
   supporters,
   inbox,
-  strips,
 }: {
   found: AllLettersFound;
   /** Those the To filter offers. */
@@ -197,8 +195,6 @@ export default function AllLetters({
   supporters: boolean;
   /** Where one-offs are copied to, which the introduction names. */
   inbox: string;
-  /** What waits on the page for someone, under its title (NotificationStrips). */
-  strips?: React.ReactNode;
 }) {
   const { page, ...values } = search;
   const { sort, dir, ...filtering } = values;
@@ -219,8 +215,6 @@ export default function AllLetters({
   }));
   return (
     <>
-      <PageHead intro={copy.subtitle}>{copy.title}</PageHead>
-      {strips}
       {!supporters && (
         <p>
           <Withheld>{copy.withheld}</Withheld>

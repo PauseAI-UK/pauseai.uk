@@ -138,122 +138,129 @@ const waitsForPlace = (signup: ConferenceSignup) =>
   Object.values(signup.events).some(({ status }) => status === "pending_approval" || status === "pending");
 
 /**
- * A conference's page: the band, with the days its events span, how many
+ * A conference's band, its page's head: the days its events span, how many
  * it has and the nights it offers beds for, at its right how its sign-ups
  * stand (`counts`): how many there are, how many people wait for staff to
  * decide a place (`placesWaiting`), leading staff who see supporters
  * (`people`) to the review of places, and how many wait for a bed; and at
  * its top right who's watching it and the way to its form, as a campaign's
- * page has them. For staff who see supporters, the `strips` of its
- * notifications, such as people waiting for a place. Then, for them, a
- * card of its `signups`, everyone signed up by its form or on Luma, a page
- * of them at a time, newest first unless sorted, as every staff list is
- * framed, its events their columns, with `broadcast` at its title's right,
- * the button to email everyone going to any of them; or that it has no
- * events yet. Staff who don't see supporters get a card of its events,
- * each as the events list has it at `now`.
+ * page has them.
+ */
+export function ConferenceBand({
+  conference,
+  people,
+  placesWaiting,
+  counts,
+  watch,
+}: {
+  conference: ConferencePage;
+  /** Whether the staff member sees supporters, and so the review of places. */
+  people: boolean;
+  /** How many people wait for a place at one of its events. */
+  placesWaiting: number;
+  /** How its sign-ups stand. */
+  counts: SignupCounts;
+  /** Who's watching, at its top right, then Edit, one line of words (Watching). */
+  watch?: Watch;
+}) {
+  const { events, nights } = conference;
+  const path = conferenceHref(conference.slug);
+  return (
+    <Band
+      className={details.band}
+      title={conference.name}
+      corner={
+        <Watching watch={watch}>
+          <StaffLink className={cornerActionClass} href={`${path}/edit`}>
+            {copy.edit}
+          </StaffLink>
+        </Watching>
+      }
+      aside={
+        events.length > 0 && (
+          <Counts
+            counts={[
+              { key: "signedUp", n: counts.signedUp, label: copy.counts.signedUp, tone: "green" },
+              {
+                key: "places",
+                n: placesWaiting,
+                label: copy.counts.places,
+                tone: "blue",
+                ...(people && { href: reviewHref(conference.slug) }),
+              },
+              { key: "beds", n: counts.beds, label: copy.counts.beds, tone: "blue" },
+            ]}
+          />
+        )
+      }
+    >
+      <BandFact label={copy.when}>
+        {events.length > 0 && daysSpanned(events[0].startAt, events[events.length - 1].startAt)}
+      </BandFact>
+      <BandFact label={copy.events}>{events.length}</BandFact>
+      <BandFact label={copy.nights}>{nights.length > 0 ? nightRanges(nights) : copy.noNights}</BandFact>
+    </Band>
+  );
+}
+
+/**
+ * A conference's page under its band (ConferenceBand): for staff who see
+ * supporters (`people`), a card of its `signups`, everyone signed up by its
+ * form or on Luma, a page of them at a time, newest first unless sorted, as
+ * every staff list is framed, its events their columns, with `broadcast` at
+ * its title's right, the button to email everyone going to any of them; or
+ * that it has no events yet. Staff who don't see supporters get a card of
+ * its events, each as the events list has it at `now`.
  */
 export default function ConferenceView({
   conference,
   now,
-  people,
   signups,
-  placesWaiting,
-  strips,
-  counts,
-  watch,
   broadcast,
 }: {
   conference: ConferencePage;
   now: Date;
-  /** Whether the staff member sees supporters, and so the button to email them. */
-  people: boolean;
   /** A page of its sign-ups, for staff who see supporters; null for those who don't. */
   signups: SignupsPage | null;
-  /** How many people wait for a place at one of its events. */
-  placesWaiting: number;
-  /** The strips of its notifications open now, such as people waiting (NotificationStrips), shown to staff who see supporters. */
-  strips: ReactNode;
-  /** How its sign-ups stand, for the band. */
-  counts: SignupCounts;
-  /** Who's watching, at its top right, then Edit, one line of words (Watching). */
-  watch?: Watch;
   broadcast: ReactNode;
 }) {
-  const { events, nights } = conference;
+  const { events } = conference;
   const path = conferenceHref(conference.slug);
   // What the sign-ups' other pages keep of the URL: the sort, where it isn't the list's own.
   const own = signups?.sort.key === "at" && signups.sort.dir === SIGNUP_SORTS.at;
   const sorted: Params = signups && !own ? { sort: signups.sort.key, dir: signups.sort.dir } : {};
   return (
-    <>
-      <Band
-        className={details.band}
-        title={conference.name}
-        corner={
-          <Watching watch={watch}>
-            <StaffLink className={cornerActionClass} href={`${path}/edit`}>
-              {copy.edit}
-            </StaffLink>
-          </Watching>
-        }
-        aside={
-          events.length > 0 && (
-            <Counts
-              counts={[
-                { key: "signedUp", n: counts.signedUp, label: copy.counts.signedUp, tone: "green" },
-                {
-                  key: "places",
-                  n: placesWaiting,
-                  label: copy.counts.places,
-                  tone: "blue",
-                  ...(people && { href: reviewHref(conference.slug) }),
-                },
-                { key: "beds", n: counts.beds, label: copy.counts.beds, tone: "blue" },
-              ]}
-            />
-          )
-        }
-      >
-        <BandFact label={copy.when}>
-          {events.length > 0 && daysSpanned(events[0].startAt, events[events.length - 1].startAt)}
-        </BandFact>
-        <BandFact label={copy.events}>{events.length}</BandFact>
-        <BandFact label={copy.nights}>{nights.length > 0 ? nightRanges(nights) : copy.noNights}</BandFact>
-      </Band>
-      {people && strips}
-      <Grid>
-        {!signups && (
-          <Card span={6} title={copy.eventsTitle} id="conference-events">
-            {events.length > 0 ? (
-              <ListTable columns={eventColumns(now)} rows={events} rowKey={(event) => event.id} />
-            ) : (
-              <Empty>{copy.noEvents}</Empty>
-            )}
-          </Card>
-        )}
-        {signups && events.length === 0 && (
-          <Card span={6} title={copy.signups.title} id="conference-signups">
+    <Grid>
+      {!signups && (
+        <Card span={6} title={copy.eventsTitle} id="conference-events">
+          {events.length > 0 ? (
+            <ListTable columns={eventColumns(now)} rows={events} rowKey={(event) => event.id} />
+          ) : (
             <Empty>{copy.noEvents}</Empty>
-          </Card>
-        )}
-        {signups && events.length > 0 && (
-          <Card span={6} title={copy.signups.title} id="conference-signups" action={broadcast}>
-            <ListFrame
-              count={copy.signups.count(signups.total)}
-              total={signups.total}
-              page={signups.page}
-              pages={signups.pages}
-              pageSize={signups.pageSize}
-              href={(n) => filtersPath(path, { ...sorted, ...pageParam(n) })}
-              columns={signupColumns(events, path, conference.slug, signups.sort)}
-              rows={signups.signups}
-              rowKey={(signup) => signup.key}
-              empty={copy.signups.none}
-            />
-          </Card>
-        )}
-      </Grid>
-    </>
+          )}
+        </Card>
+      )}
+      {signups && events.length === 0 && (
+        <Card span={6} title={copy.signups.title} id="conference-signups">
+          <Empty>{copy.noEvents}</Empty>
+        </Card>
+      )}
+      {signups && events.length > 0 && (
+        <Card span={6} title={copy.signups.title} id="conference-signups" action={broadcast}>
+          <ListFrame
+            count={copy.signups.count(signups.total)}
+            total={signups.total}
+            page={signups.page}
+            pages={signups.pages}
+            pageSize={signups.pageSize}
+            href={(n) => filtersPath(path, { ...sorted, ...pageParam(n) })}
+            columns={signupColumns(events, path, conference.slug, signups.sort)}
+            rows={signups.signups}
+            rowKey={(signup) => signup.key}
+            empty={copy.signups.none}
+          />
+        </Card>
+      )}
+    </Grid>
   );
 }

@@ -57,7 +57,7 @@ describeWithDatabase("a job's notifications", () => {
     const title = importRunsCopy.jobTitles["import-luma"];
     // The run failed, so the problems' strip, no longer true, waits for the sweep with none.
     const words = importRunsCopy.notifications;
-    expect(await stripsOf([jobFailed, jobProblems], "jo@pauseai.uk")).toEqual([
+    expect(await stripsOf({ kinds: [jobFailed, jobProblems] }, "jo@pauseai.uk")).toEqual([
       expect.objectContaining({
         title: words.importFailed.title(title),
         detail: words.importFailed.detail,
@@ -77,7 +77,7 @@ describeWithDatabase("a job's notifications", () => {
       `INSERT INTO import_runs (job, started_by, status, result) VALUES ('import-luma', 'nightly', 'ok', '{}')`,
     );
     // A run went right since, so it has no strip, though it's open till the sweep.
-    expect(await stripsOf([jobFailed, jobProblems], "jo@pauseai.uk")).toEqual([]);
+    expect(await stripsOf({ kinds: [jobFailed, jobProblems] }, "jo@pauseai.uk")).toEqual([]);
     await sweepNotifications([jobFailed, jobProblems], undefined);
     expect(await open()).toEqual([]);
   });

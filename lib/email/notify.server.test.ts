@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { ADMIN, footed, notifications, toStaff } from "@/tests/notifications";
@@ -15,6 +15,8 @@ import {
   notify,
   notifyAfresh,
   stripsOf,
+  stripsOnPage,
+  stripsOnRecord,
   sweepNotifications,
   waitingByPage,
   type OpenNotification,
@@ -114,7 +116,7 @@ describeWithDatabase("notifications", () => {
     expect(await waitingByPage(JO)).toEqual({ mpEmails: { yours: 1, others: 0 } });
     expect(await waitingByPage(KIM)).toEqual({ mpEmails: { yours: 0, others: 1 } });
     // Its strip: Sam's and Jo's, each by why they watch, the admin's as they deal with campaigns, and someone else's for Kim.
-    const [strip] = await stripsOf([addressBlocked], SAM);
+    const [strip] = await stripsOf({ kinds: [addressBlocked] }, SAM);
     expect(strip).toMatchObject({
       title: words.title("Testy McTestface MP"),
       href: `/staff/politicians/${mp}`,
@@ -128,7 +130,7 @@ describeWithDatabase("notifications", () => {
       { email: JO, why: "created", part: "campaigns" },
       { email: ADMIN, why: "deals with", part: "campaigns" },
     ]);
-    expect((await stripsOf([addressBlocked], KIM)).map((one) => one.yours)).toEqual([false]);
+    expect((await stripsOf({ kinds: [addressBlocked] }, KIM)).map((one) => one.yours)).toEqual([false]);
   });
 
   it("opens none for an address that isn't blocked, or isn't a politician's in office", async () => {
@@ -202,7 +204,7 @@ describeWithDatabase("notifications", () => {
     expect(await told()).toEqual([ADMIN]);
     await query("INSERT INTO deals_with (email, category) VALUES ($1, 'technical')", [JO]);
     expect(await told()).toEqual([toStaff(ADMIN, JO)]);
-    expect((await stripsOf([kind], JO)).map((strip) => [strip.yours, strip.people])).toEqual([
+    expect((await stripsOf({ kinds: [kind] }, JO)).map((strip) => [strip.yours, strip.people])).toEqual([
       [
         true,
         [
@@ -211,12 +213,12 @@ describeWithDatabase("notifications", () => {
         ],
       ],
     ]);
-    expect((await stripsOf([kind], KIM)).map((strip) => strip.yours)).toEqual([false]);
+    expect((await stripsOf({ kinds: [kind] }, KIM)).map((strip) => strip.yours)).toEqual([false]);
     // Asking not to be emailed about technical things, or anything else, leaves it theirs on the page.
     await notEmailed(ADMIN);
     await query("INSERT INTO not_emailed (email, category) VALUES ($1, 'press')", [JO]);
     expect(await told()).toEqual([JO]);
-    expect((await stripsOf([kind], ADMIN)).map((strip) => strip.yours)).toEqual([true]);
+    expect((await stripsOf({ kinds: [kind] }, ADMIN)).map((strip) => strip.yours)).toEqual([true]);
     // Once nobody's to be emailed, nothing is sent, and nothing waits to be.
     await notEmailed(JO);
     expect(await told()).toEqual([]);
@@ -239,7 +241,7 @@ describeWithDatabase("notifications", () => {
     // Nor anyone else's own page, so a Gmail's is Sam's alone, though the admin is on All for technical.
     await notify(gmail, { gmailAccount: SAM }, {}, undefined);
     expect(sent.map((email) => email.To)).toEqual([ADMIN, SAM]);
-    expect((await stripsOf([gmail], SAM)).map((strip) => strip.people)).toEqual([
+    expect((await stripsOf({ kinds: [gmail] }, SAM)).map((strip) => strip.people)).toEqual([
       [{ email: SAM, why: null, part: null }],
     ]);
   });
@@ -253,7 +255,7 @@ describeWithDatabase("notifications", () => {
     await block();
     await notifyIfPoliticianBlocked(ADDRESS, undefined);
     expect(sent.map((email) => email.To)).toEqual([ADMIN]);
-    expect((await stripsOf([addressBlocked], SAM)).map((strip) => strip.yours)).toEqual([true]);
+    expect((await stripsOf({ kinds: [addressBlocked] }, SAM)).map((strip) => strip.yours)).toEqual([true]);
   });
 
   it("is in campaigns for a blocked address with campaign letters held, mailings with mailing letters, and both with neither", async () => {
@@ -268,7 +270,7 @@ describeWithDatabase("notifications", () => {
     const whose = async () => {
       sent.length = 0;
       await notifyAfresh(addressBlocked, { blockedAddress: ADDRESS }, {}, undefined);
-      const [strip] = await stripsOf([addressBlocked], JO);
+      const [strip] = await stripsOf({ kinds: [addressBlocked] }, JO);
       return [sent.map((email) => email.To), strip.people.map(({ email, part }) => [email, part])];
     };
     // Nothing held for it: both.
@@ -330,12 +332,12 @@ describeWithDatabase("notifications", () => {
     });
     await notify(kind, { mailing: other }, { replies: 2 }, undefined);
     await notify(kind, { mailing: watched }, { replies: 1 }, undefined);
-    expect((await stripsOf([kind], SAM)).map((strip) => [strip.title, strip.yours, strip.count])).toEqual([
+    expect((await stripsOf({ kinds: [kind] }, SAM)).map((strip) => [strip.title, strip.yours, strip.count])).toEqual([
       [`Mailing ${watched}`, true, 1],
       [`Mailing ${other}`, false, 2],
     ]);
     // Each says what it's about, and whether Sam watches it, for Watch or Stop watching beside those it's for.
-    expect((await stripsOf([kind], SAM)).map((strip) => strip.watch)).toEqual([
+    expect((await stripsOf({ kinds: [kind] }, SAM)).map((strip) => strip.watch)).toEqual([
       { about: { mailing: watched }, watching: true },
       { about: { mailing: other }, watching: false },
     ]);
@@ -347,7 +349,7 @@ describeWithDatabase("notifications", () => {
       sweep: async () => undefined,
     });
     await notify(campaigns, { campaign: "regulate-letter-pm" }, { replies: 1 }, undefined);
-    expect((await stripsOf([campaigns], SAM)).map((strip) => strip.watch)).toEqual([
+    expect((await stripsOf({ kinds: [campaigns] }, SAM)).map((strip) => strip.watch)).toEqual([
       { about: { campaign: "regulate-letter-pm" }, watching: false },
     ]);
   });
@@ -379,7 +381,7 @@ describeWithDatabase("notifications", () => {
     expect(sent.map((email) => [email.Subject, email.To])).toEqual([
       [`Template ${template}`, toStaff(ADMIN, ALEX, SAM)],
     ]);
-    expect((await stripsOf([kind], SAM)).map((strip) => strip.people)).toEqual([
+    expect((await stripsOf({ kinds: [kind] }, SAM)).map((strip) => strip.people)).toEqual([
       [
         { email: SAM, why: "created", part: "broadcasts" },
         { email: KIM, why: "pressed watch", part: "broadcasts" },
@@ -472,6 +474,30 @@ describeWithDatabase("notifications", () => {
       footed(["Detail", "", "Extra", "Read found", "", "Open: https://example.org"].join("\n")),
       footed(["Detail", "", "Only line", "", "Open: https://example.org"].join("\n")),
     ]);
-    expect(JSON.stringify(await stripsOf([kind, plain], JO))).not.toContain("Read found");
+    expect(JSON.stringify(await stripsOf({ kinds: [kind, plain] }, JO))).not.toContain("Read found");
+  });
+});
+
+/** A kind called `kind`, whose words and sweep the strips a page shows don't need. */
+const kindCalled = <Name extends Parameters<typeof defineKind>[0]["kind"]>(kind: Name) =>
+  defineKind({ kind, look: async () => null, words: () => null, sweep: async () => undefined });
+
+describe("the strips a page shows", () => {
+  it("are every kind whose strips show on a page, each named, and a type error with one missing or another page's", () => {
+    const replies = kindCalled("mailing-replies");
+    expect(stripsOnPage("mailings", [replies])).toEqual({ page: "mailings", kinds: [replies] });
+    // @ts-expect-error -- Mailings shows its replies' strips, so it can't leave them out.
+    stripsOnPage("mailings", []);
+    // @ts-expect-error -- Campaigns' replies wait on Campaigns, not Mailings.
+    stripsOnPage("mailings", [replies, kindCalled("campaign-replies")]);
+    // @ts-expect-error -- The waiting room lists its own, so shows no strip of it.
+    stripsOnPage("waitingRoom", [kindCalled("waiting-room")]);
+  });
+
+  it("are, on a record's page, those about it of the kinds that show there too", () => {
+    const waiting = kindCalled("conference-waiting");
+    expect(stripsOnRecord({ conference: 7 }, [waiting])).toEqual({ kinds: [waiting], about: { conference: 7 } });
+    // @ts-expect-error -- A mailing's replies show on Mailings only.
+    stripsOnRecord({ mailing: 7 }, [kindCalled("mailing-replies")]);
   });
 });

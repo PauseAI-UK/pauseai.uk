@@ -33,7 +33,7 @@ describeWithDatabase("a Gmail disconnected", () => {
       me: { yours: 1, others: 0 },
       import: { yours: 0, others: 2 },
     });
-    expect(await stripsOf([inboxDisconnected], "jo@pauseai.uk")).toEqual([
+    expect(await stripsOf({ kinds: [inboxDisconnected] }, "jo@pauseai.uk")).toEqual([
       expect.objectContaining({
         title: emailCopy.gmailDisconnected.title("letters@pauseai.uk"),
         detail: emailCopy.gmailDisconnected.detail(true),
@@ -53,7 +53,7 @@ describeWithDatabase("a Gmail disconnected", () => {
     await query(
       "UPDATE staff_accounts SET gmail_token = 'x', gmail_connected_at = now() WHERE email IN ('al@pauseai.uk', 'letters@pauseai.uk')",
     );
-    expect((await stripsOf([inboxDisconnected], "jo@pauseai.uk")).length).toBe(1);
+    expect((await stripsOf({ kinds: [inboxDisconnected] }, "jo@pauseai.uk")).length).toBe(1);
     await sweepNotifications([gmailDisconnected, inboxDisconnected], undefined);
     expect(await open()).toEqual([{ kind: "inbox-disconnected", gmail_account: "policy@pauseai.uk" }]);
   });

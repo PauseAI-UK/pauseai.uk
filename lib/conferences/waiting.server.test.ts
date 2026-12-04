@@ -255,7 +255,7 @@ describeWithDatabase("people waiting at a conference", () => {
     ]);
     // The conference's page shows its strip, in the notification's words, with Watch for whoever's looking; a page
     // about another conference shows none.
-    expect(await stripsOf([conferenceWaiting], JO, { conference: id })).toEqual([
+    expect(await stripsOf({ kinds: [conferenceWaiting], about: { conference: id } }, JO)).toEqual([
       expect.objectContaining({
         title: words.title("PauseCon"),
         href: "/staff/conferences/pausecon/review",
@@ -263,7 +263,7 @@ describeWithDatabase("people waiting at a conference", () => {
         watch: { about: { conference: id }, watching: true },
       }),
     ]);
-    expect(await stripsOf([conferenceWaiting], JO, { conference: id + 1 })).toEqual([]);
+    expect(await stripsOf({ kinds: [conferenceWaiting], about: { conference: id + 1 } }, JO)).toEqual([]);
     // The sidebar counts the people, Jo's as they're Jo's.
     expect((await waitingByPage(JO)).conferences).toEqual({ yours: 2, others: 0 });
     // The sweep counts them again; deciding the last place ends it.

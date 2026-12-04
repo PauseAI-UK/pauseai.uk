@@ -31,7 +31,6 @@ import RunList from "./RunList";
 import RunningNow from "./RunningNow";
 import ExternalLink from "../ui/ExternalLink";
 import StaffLink from "../ui/StaffLink";
-import PageHead from "../ui/PageHead";
 import Band, { BandFact } from "../ui/Band";
 import { politiciansCopy } from "../politicians/copy";
 import { jobsCopy } from "./copy";
@@ -213,12 +212,14 @@ function untilNext(job: ImportJob, now: Date): string {
 /** The overview's sections, each the jobs that run that often, in this order. */
 const SCHEDULES = ["frequent", "quarter-hour", "hourly", "nightly"] as const;
 
-/** Every job, a card each, under a heading for how often it runs: every 5 minutes, every 15, hourly, then nightly. */
+/**
+ * Every job, a card each, under a heading for how often it runs: every 5
+ * minutes, every 15, hourly, then nightly; under the page's head.
+ */
 export function ImportOverview({
   newest,
   running,
   now,
-  strips,
 }: {
   /** Each job's newest run, in IMPORT_JOBS order; undefined for one that has never run. */
   newest: (AnyImportRun | undefined)[];
@@ -226,13 +227,9 @@ export function ImportOverview({
   running: (RunningJob | undefined)[];
   /** The time the page shows, which each job's next run is after. */
   now: Date;
-  /** What waits on the jobs for someone, under the page's title (NotificationStrips). */
-  strips?: React.ReactNode;
 }) {
   return (
     <>
-      <PageHead intro={words.pageIntro}>{words.pageTitle}</PageHead>
-      {strips}
       {SCHEDULES.map((schedule) => (
         <Fragment key={schedule}>
           <h2>{words[schedule]}</h2>

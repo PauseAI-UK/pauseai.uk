@@ -50,7 +50,7 @@ describeWithDatabase("mail in the letters inbox not understood", () => {
     const words = lettersCopy.lettersInbox;
     expect(sent).toEqual([expect.objectContaining({ Subject: `${words.alert.title(LETTERS)} (2)` })]);
     expect(sent[0].TextBody).toContain(`- a@example.com, "Hi": ${words.reasons.stranger}.`);
-    const strips = await stripsOf([lettersNotUnderstood], JO);
+    const strips = await stripsOf({ kinds: [lettersNotUnderstood] }, JO);
     expect(strips).toEqual([
       expect.objectContaining({
         title: words.alert.title(LETTERS),
@@ -86,7 +86,7 @@ describeWithDatabase("mail in the letters inbox not understood", () => {
     const sent = await notifications();
     await sweepNotifications([lettersNotUnderstood], undefined);
     expect(sent).toEqual([]);
-    expect(await stripsOf([lettersNotUnderstood], JO)).toEqual([]);
+    expect(await stripsOf({ kinds: [lettersNotUnderstood] }, JO)).toEqual([]);
   });
 
   it("has no words for an address that's no longer blocked", async () => {

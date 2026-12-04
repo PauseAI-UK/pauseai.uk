@@ -8,6 +8,8 @@ import {
   type NotificationKind,
   type NotificationKindName,
   type NotificationPage,
+  type RecordStripKind,
+  type StripKindOn,
   type Waiting,
 } from "./notification-kinds";
 import { emailCopy } from "./copy";
@@ -29,7 +31,7 @@ import type { WatchReason, Watched } from "./watchers";
  * seen on the site, or a job; or nothing, for a kind open once, such as
  * WhatsApp's alerts.
  */
-type About =
+export type About =
   | { blockedAddress: string }
   | { mailing: number }
   | { campaign: string }
@@ -94,8 +96,8 @@ export type NotificationWords = { title: string; detail: string; action: string;
  * by what it's about (notification-lookups.server.ts); the words, from its
  * copy; and how the sweep ends those no longer true.
  */
-export type OpenKind<Thing = unknown> = {
-  kind: NotificationKindName;
+export type OpenKind<Thing = unknown, Name extends NotificationKindName = NotificationKindName> = {
+  kind: Name;
   /** What the words need, or null for one no longer true, which the sweep hasn't ended yet. */
   look(open: OpenNotification): Promise<Thing | null | undefined>;
   /** Its words, or null for one no longer true. */
@@ -106,8 +108,10 @@ export type OpenKind<Thing = unknown> = {
   sweep: (open: OpenNotification[], request: Request | undefined) => Promise<void>;
 };
 
-/** A kind, with what its lookup finds as what its words take. */
-export const defineKind = <Thing>(kind: OpenKind<Thing>): OpenKind => kind;
+/** A kind, with what its lookup finds as what its words take, known by its name. */
+export const defineKind = <Thing, Name extends NotificationKindName>(
+  kind: OpenKind<Thing, Name>,
+): OpenKind<unknown, Name> => kind;
 
 /**
  * A sweep that ends each open notification of `kind` that `look` finds
@@ -416,7 +420,7 @@ async function send(open: OpenKind, notification: OpenNotification, request: Req
  * For each of `kinds`, has it end the notifications open that are no
  * longer true, then sends again those left whose email failed.
  */
-export async function sweepNotifications(kinds: OpenKind[], request: Request | undefined): Promise<void> {
+export async function sweepNotifications(kinds: readonly OpenKind[], request: Request | undefined): Promise<void> {
   for (const open of kinds) {
     const all = await query<OpenNotification>(
       `SELECT ${SELECT_OPEN} FROM notifications n WHERE n.kind = $1 AND n.ended_at IS NULL ORDER BY n.id`,
@@ -499,11 +503,36 @@ function watchedOf(
 const ABOUT_ROW = `ROW($3::text, $4::bigint, $5::text, $6::text, $7::bigint, $8::bigint, $9::text, $10::bigint, $11::text)`;
 
 /**
- * The strips of the notifications of `kinds` open now, `email`'s first,
- * then the oldest first, but those no longer true, which the sweep will end;
- * only those about `about`, for a page about one thing, such as a conference.
+ * Which notifications' strips a staff page's frame shows (Page, PageStrips):
+ * those of `kinds`, and on a record's page, only those `about` it.
  */
-export async function stripsOf(kinds: OpenKind[], email: string, about?: About): Promise<NotificationStrip[]> {
+export type StripsShown = { kinds: readonly OpenKind[]; about?: About };
+
+/** The kinds of `Wanted` that `Named` leaves out, as a type error that names them, or nothing. */
+type EveryOne<Wanted, Named> = [Exclude<Wanted, Named>] extends [never] ? unknown : { missing: Exclude<Wanted, Named> };
+
+/**
+ * The strips at the top of `page`: of each kind whose strips show there
+ * (StripKindOn in notification-kinds.ts), every one named once. A kind
+ * left out, or another page's, is a type error, so a page can't drop one.
+ */
+export function stripsOnPage<
+  Page extends NotificationPage,
+  const Kinds extends readonly OpenKind<unknown, StripKindOn<Page>>[],
+>(page: Page, kinds: Kinds & EveryOne<StripKindOn<Page>, Kinds[number]["kind"]>): StripsShown & { page: Page } {
+  return { page, kinds };
+}
+
+/** The strips on the page of what `about` names, such as a conference: of `kinds`, those whose strips show there too. */
+export function stripsOnRecord(about: About, kinds: readonly OpenKind<unknown, RecordStripKind>[]): StripsShown {
+  return { kinds, about };
+}
+
+/**
+ * The strips of the notifications `shown` open now, `email`'s first,
+ * then the oldest first, but those no longer true, which the sweep will end.
+ */
+export async function stripsOf({ kinds, about }: StripsShown, email: string): Promise<NotificationStrip[]> {
   const rows = await query<
     OpenNotification & { kind: NotificationKindName; yours: boolean; people: ForWhom[]; watching: boolean }
   >(

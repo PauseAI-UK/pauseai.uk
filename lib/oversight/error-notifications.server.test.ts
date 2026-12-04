@@ -33,7 +33,7 @@ describeWithDatabase("an error seen, as a notification", () => {
     const server = await seen("route", "/api/thing", "It broke");
     const browser = await seen("browser-page", "/staff/<n>", "Secret words");
     await notify(errorSeenKind, { error: browser }, { happenings: 2 }, undefined);
-    const strips = await stripsOf([errorSeenKind], "jo@pauseai.uk");
+    const strips = await stripsOf({ kinds: [errorSeenKind] }, "jo@pauseai.uk");
     expect(strips.map(({ title, detail, action, href }) => ({ title, detail, action, href }))).toEqual([
       {
         title: words.server.title("It broke"),
@@ -55,7 +55,7 @@ describeWithDatabase("an error seen, as a notification", () => {
     const done = await seen("route", "/api/a", "Done with");
     const going = await seen("route", "/api/b", "Still going");
     await query("UPDATE errors_seen SET done_at = now(), done_by = 'jo@pauseai.uk' WHERE id = $1", [done]);
-    expect(await stripsOf([errorSeenKind], "jo@pauseai.uk")).toHaveLength(1);
+    expect(await stripsOf({ kinds: [errorSeenKind] }, "jo@pauseai.uk")).toHaveLength(1);
     await sweepNotifications([errorSeenKind], undefined);
     expect(await open()).toEqual([going]);
     await query("DELETE FROM errors_seen WHERE id = $1", [going]);

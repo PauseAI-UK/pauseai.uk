@@ -52,7 +52,6 @@ describe("ImportOverview", () => {
       undefined,
     ];
     await render(<ImportOverview newest={newest} running={[]} now={NOW} />);
-    await expect.element(page.getByRole("heading", { level: 1, name: jobsCopy.import.pageTitle })).toBeVisible();
     // A heading for each schedule, its jobs' cards under it.
     expect(
       page

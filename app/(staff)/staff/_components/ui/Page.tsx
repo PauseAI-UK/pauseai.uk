@@ -8,9 +8,13 @@ import { shellCopy } from "../shell/copy";
 /** Where a page below the navigation's is: the navigation's page it's under, any pages between, and its own name. */
 type Trail = { under: StaffPageId; via?: Crumb[]; here: string };
 
+/** A page's head, and under it the strips of what waits there (PageStrips), which need the head to sit under. */
+type Head = { head: ReactNode; strips: ReactNode };
+
 type Props = { kind: PageKind; corner?: ReactNode; children: ReactNode } & (
   Trail | { [Key in keyof Trail]?: undefined }
-);
+) &
+  (Head | { [Key in keyof Head]?: undefined });
 
 /**
  * A staff page, whole: every page.tsx returns one, saying which kind of page
@@ -20,8 +24,10 @@ type Props = { kind: PageKind; corner?: ReactNode; children: ReactNode } & (
  * so the trail and the link marked in the sidebar agree, then the pages
  * `via` which it's reached, then `here`; with `corner` at the trail's
  * right, such as a draft's Watch button, as a draft has no band for it.
+ * A page with notifications' strips gives its `head`, its PageHead or a
+ * record's Band, and the `strips` (PageStrips) follow it, before the rest.
  */
-export default function Page({ kind, under, via = [], here, corner, children }: Props) {
+export default function Page({ kind, under, via = [], here, corner, head, strips, children }: Props) {
   const trail = under && (
     <Breadcrumb steps={[{ href: staffPageHref(under), label: shellCopy.nav[under] }, ...via]} here={here} />
   );
@@ -35,6 +41,8 @@ export default function Page({ kind, under, via = [], here, corner, children }: 
       ) : (
         trail
       )}
+      {head}
+      {strips}
       {children}
     </div>
   );

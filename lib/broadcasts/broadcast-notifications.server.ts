@@ -284,7 +284,7 @@ export const BROADCAST_KINDS = [
   templateStopped,
   templateQuality,
   whatsAppAlert,
-];
+] as const;
 
 /**
  * Ends at once the broadcasts' and templates' notifications an action has

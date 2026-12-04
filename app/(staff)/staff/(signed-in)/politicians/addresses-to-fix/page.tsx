@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import { listBlocks } from "@/lib/oversight/blocks.server";
 import { canSeeSupporters, requireStaff } from "@/lib/accounts/auth.server";
 import { addressBlocked } from "@/lib/email/address-notifications.server";
-import { stripsOf } from "@/lib/email/notify.server";
+import { stripsOnPage } from "@/lib/email/notify.server";
 import { emailsSearch } from "@/lib/email/list-search";
 import { ADDRESSES_TO_FIX_LIST } from "@/lib/email/list-search";
 import { type ParamValue } from "@/lib/list-params";
-import { dismissNotificationNow, unblockAddress } from "../../../_components/oversight/actions";
-import NotificationStrips from "../../../_components/email/NotificationStrips";
+import { unblockAddress } from "../../../_components/oversight/actions";
+import PageStrips from "../../../_components/oversight/PageStrips";
 import EmailBlockFilters from "../../../_components/email/EmailBlockFilters";
 import BlocksTable from "../../../_components/oversight/BlocksTable";
 import Page from "../../../_components/ui/Page";
@@ -17,8 +17,8 @@ import { politiciansCopy } from "../../../_components/politicians/copy";
 export const metadata: Metadata = { title: politiciansCopy.addressesToFix.title };
 
 /**
- * What waits on politicians' addresses for someone, a strip for each one
- * blocked while theirs; then the blocked addresses. The letters they name
+ * The blocked addresses, under what waits on politicians' addresses for
+ * someone, a strip for each one blocked while theirs. The letters they name
  * lead to them only with `supporters`.
  */
 export default async function MpEmailsPage({
@@ -29,14 +29,13 @@ export default async function MpEmailsPage({
   const staff = await requireStaff();
   const letterLinks = canSeeSupporters(staff);
   const { search, page, filter } = emailsSearch(await searchParams);
-  const [list, strips] = await Promise.all([
-    listBlocks("politicians", filter, page),
-    stripsOf([addressBlocked], staff.email),
-  ]);
+  const list = await listBlocks("politicians", filter, page);
   return (
-    <Page kind="list">
-      <PageHead intro={politiciansCopy.addressesToFix.intro}>{politiciansCopy.addressesToFix.title}</PageHead>
-      <NotificationStrips strips={strips} dismiss={dismissNotificationNow} />
+    <Page
+      kind="list"
+      head={<PageHead intro={politiciansCopy.addressesToFix.intro}>{politiciansCopy.addressesToFix.title}</PageHead>}
+      strips={<PageStrips shown={stripsOnPage("mpEmails", [addressBlocked])} />}
+    >
       <EmailBlockFilters search={search} numbers={false} action={ADDRESSES_TO_FIX_LIST.path} />
       <BlocksTable
         list={list}
