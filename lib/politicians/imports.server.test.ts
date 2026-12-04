@@ -232,7 +232,7 @@ describeWithDatabase("importPoliticians", () => {
     expect(await open()).toEqual([{ kind: "import-held", facts: { job: "import-parliament" } }]);
     // The sweep leaves it while the import is held, and its strip leads to the decision.
     await sweepNotifications([importHeld], undefined);
-    expect(await stripsOf([importHeld], JO)).toEqual([
+    expect(await stripsOf({ kinds: [importHeld] }, JO)).toEqual([
       expect.objectContaining({
         title: politiciansCopy.notifications.importHeld.title(title, 21),
         action: politiciansCopy.notifications.importHeld.action,
@@ -267,7 +267,7 @@ describeWithDatabase("importPoliticians", () => {
       ["applied", null],
     ]);
     // Its notification has no strip, as nothing is held, and ends at the sweep.
-    expect(await stripsOf([importHeld], JO)).toEqual([]);
+    expect(await stripsOf({ kinds: [importHeld] }, JO)).toEqual([]);
     await sweepNotifications([importHeld], undefined);
     expect(await query("SELECT 1 FROM notifications WHERE ended_at IS NULL")).toEqual([]);
   });

@@ -123,7 +123,7 @@ describeWithDatabase("mail that matched nothing, as a notification", () => {
     await add("r1");
     gmail({ r1: { from: "a@example.org", subject: "Secret subject" } });
     await reportUnmatchedMail();
-    const [strip] = await stripsOf([unmatchedMail], "jo@pauseai.uk");
+    const [strip] = await stripsOf({ kinds: [unmatchedMail] }, "jo@pauseai.uk");
     expect(strip).toEqual(
       expect.objectContaining({
         title: words.title,
@@ -135,6 +135,6 @@ describeWithDatabase("mail that matched nothing, as a notification", () => {
     );
     expect(JSON.stringify(strip)).not.toContain("Secret subject");
     await query("DELETE FROM unmatched_mail");
-    expect(await stripsOf([unmatchedMail], "jo@pauseai.uk")).toEqual([]);
+    expect(await stripsOf({ kinds: [unmatchedMail] }, "jo@pauseai.uk")).toEqual([]);
   });
 });

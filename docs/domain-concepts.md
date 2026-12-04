@@ -2710,7 +2710,8 @@ news. Each kind is declared in
 that opens it says when it's still true, and gives its words
 (`OpenKind`). Every quarter hour, the sending job ends those that aren't
 and tries again what failed to send (`sweepNotifications`, called by
-`lib/jobs/sending.server.ts` with every kind).
+`lib/jobs/sending.server.ts` with every kind, by its name, so one left out
+is a type error).
 
 A kind's words are one set, in its feature's copy, the same wherever it
 shows: a title, one line of detail (what it is, or how it clears), and a
@@ -2729,12 +2730,16 @@ the sweep ends it.
 The sidebar counts what waits beside each page: orange for the staff
 member's own, grey for others'. A notification is someone's if it's about
 something they watch, their own Gmail, or in a category they deal with. A kind that counts things, such as replies, counts
-each. Each notification is a strip at the top of its page
+each. Each notification is a strip at the top of its page, under its head
 (`NotificationStrips`), with the same pill, in its kind's colour: red for
 something broken or stopped, amber to decide or look into, blue to check.
-News has Dismiss. Press finds and errors alone
-have none, as the Press and Errors pages are the lists of them. A strip's
-button never goes to the page it's on.
+News has Dismiss. A kind whose page lists them declares so, and shows no
+strip: press finds, errors, the waiting room, and a Gmail disconnected,
+which its account's Gmail card shows. A kind can show on the page of what
+it's about too: people waiting for a place, on their conference's. A
+strip's button never goes to the page it's on. The page's frame draws the
+strips, from the kinds the page names, so no page can leave one out or say
+the same in words of its own (docs/code-structure.md, "Pages").
 
 The kinds, each declared with its page:
 

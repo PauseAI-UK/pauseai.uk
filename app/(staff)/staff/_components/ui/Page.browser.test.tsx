@@ -48,6 +48,15 @@ describe("Page", () => {
     await expect.element(page.getByRole("link", { name: "Jane Smith" })).toHaveAttribute("href", "/staff/supporters/7");
   });
 
+  it("puts the strips of what waits there under its head, before the rest", async () => {
+    const { container } = await render(
+      <Page kind="list" head={<h1>Mailings</h1>} strips={<p>Replies to check</p>}>
+        <table />
+      </Page>,
+    );
+    expect([...container.firstElementChild!.children].map((child) => child.tagName)).toEqual(["H1", "P", "TABLE"]);
+  });
+
   it("puts what's in its corner at the trail's right, on the trail's line", async () => {
     await render(
       <Page kind="record" under="broadcasts" here="Leafleting" corner={<button type="button">Watch</button>}>

@@ -9,6 +9,7 @@ import { unblockFormGallery } from "@/app/(staff)/staff/_components/email/Unbloc
 import { watchingGallery } from "@/app/(staff)/staff/_components/email/Watching.gallery";
 import { watcherListGallery } from "@/app/(staff)/staff/_components/email/WatcherList.gallery";
 import { notificationStripsGallery } from "@/app/(staff)/staff/_components/email/NotificationStrips.gallery";
+import { pageStripsGallery } from "@/app/(staff)/staff/_components/oversight/PageStrips.gallery";
 import { blocksTableGallery } from "@/app/(staff)/staff/_components/oversight/BlocksTable.gallery";
 import { blockHistoryGallery } from "@/app/(staff)/staff/_components/oversight/BlockHistory.gallery";
 import { bounceReasonGallery } from "@/app/(staff)/staff/_components/email/BounceReason.gallery";
@@ -43,6 +44,7 @@ export const staffLetters: Group = {
     ...watchingGallery,
     ...watcherListGallery,
     ...notificationStripsGallery,
+    ...pageStripsGallery,
     ...blocksTableGallery,
     ...blockHistoryGallery,
     ...unblockFormGallery,

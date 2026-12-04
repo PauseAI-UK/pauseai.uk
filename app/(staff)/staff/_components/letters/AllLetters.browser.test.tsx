@@ -4,7 +4,7 @@ import { page } from "vitest/browser";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import type { AnyLetter } from "@/lib/letters/all-letters.server";
 import { toJson } from "@/lib/staff-list";
-import AllLetters, { allLetterColumns, allLetterWords } from "./AllLetters";
+import AllLetters, { AllLettersHead, allLetterColumns, allLetterWords } from "./AllLetters";
 import { lettersCopy } from "./copy";
 
 const copy = lettersCopy.allLetters;
@@ -65,8 +65,13 @@ const link = (name: string) => page.getByRole("link", { name });
 const found = (letters: AnyLetter[]) => ({ letters, total: letters.length, pages: 1 });
 
 describe("AllLetters", () => {
-  it("lists a supporter's letter, PauseAI's and a thread, each leading to its own pages", async () => {
-    await render(<AllLetters {...PROPS} found={found([SUPPORTER, PAUSEAI, THREAD])} />);
+  it("lists a supporter's letter, PauseAI's and a thread, each leading to its own pages, under the page's head", async () => {
+    await render(
+      <>
+        <AllLettersHead />
+        <AllLetters {...PROPS} found={found([SUPPORTER, PAUSEAI, THREAD])} />
+      </>,
+    );
     await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent(copy.title);
     await expect.element(page.getByText(copy.subtitle)).toBeVisible();
     expect(page.getByText(copy.intro("policy@example.org")).query()).toBeNull();

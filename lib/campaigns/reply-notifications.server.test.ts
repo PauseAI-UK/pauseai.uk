@@ -86,7 +86,12 @@ describeWithDatabase("campaign replies", () => {
     expect(await waitingByPage(JO)).toEqual({ campaigns: { yours: 1, others: 2 } });
     // A strip each, Jo's first, leading to its replies to check.
     expect(
-      (await stripsOf([campaignReplies], JO)).map((strip) => [strip.title, strip.count, strip.yours, strip.href]),
+      (await stripsOf({ kinds: [campaignReplies] }, JO)).map((strip) => [
+        strip.title,
+        strip.count,
+        strip.yours,
+        strip.href,
+      ]),
     ).toEqual([
       [words.title("Regulate AI developers now"), 1, true, "/staff/campaigns/regulate-letter-pm?tab=look"],
       [

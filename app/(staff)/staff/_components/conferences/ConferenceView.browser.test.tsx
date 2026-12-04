@@ -1,16 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import ConferenceView from "./ConferenceView";
+import ConferenceView, { ConferenceBand } from "./ConferenceView";
 import {
   exampleConference,
   exampleConferenceEmpty,
   exampleConferenceNow,
   exampleSignupCounts,
   exampleSignupsPage,
-  exampleWaitingStrip,
 } from "./Conference.examples";
-import NotificationStrips from "../email/NotificationStrips";
 import { emailCopy } from "../email/copy";
 import { exampleWatchers } from "../email/Watching.gallery.client";
 import { eventsCopy } from "../events/copy";
@@ -28,26 +26,34 @@ const SIGNUPS = "#conference-signups";
 const fact = (label: string) =>
   [...document.querySelectorAll("dt")].find((dt) => dt.textContent === label)?.nextElementSibling?.textContent;
 
-const view = (more: Partial<Parameters<typeof ConferenceView>[0]> = {}) => (
-  <ConferenceView
-    conference={exampleConference}
-    now={exampleConferenceNow}
-    people
-    signups={exampleSignupsPage}
-    placesWaiting={2}
-    strips={<NotificationStrips strips={[exampleWaitingStrip]} dismiss={async () => ({ ok: true })} />}
-    counts={exampleSignupCounts}
-    watch={{
+type Props = Parameters<typeof ConferenceBand>[0] & Parameters<typeof ConferenceView>[0];
+
+/** The band and the rest of the page under it, as the conference's page has them, with `more` in place of the example's props. */
+const view = (more: Partial<Props> = {}) => {
+  const props: Props = {
+    conference: exampleConference,
+    now: exampleConferenceNow,
+    people: true,
+    signups: exampleSignupsPage,
+    placesWaiting: 2,
+    counts: exampleSignupCounts,
+    watch: {
       watchers: exampleWatchers,
       you: "sam@pauseai.uk",
       name: "id",
       value: 1,
       action: async () => ({ ok: true }),
-    }}
-    broadcast={<button>Email them</button>}
-    {...more}
-  />
-);
+    },
+    broadcast: <button>Email them</button>,
+    ...more,
+  };
+  return (
+    <>
+      <ConferenceBand {...props} />
+      <ConferenceView {...props} />
+    </>
+  );
+};
 
 describe("ConferenceView", () => {
   it("shows the days its events span, how many it has and its nights, with Watch and the way to its form", async () => {
@@ -205,20 +211,11 @@ describe("ConferenceView", () => {
     await expect.element(page.getByText(copy.signups.count(0))).toBeVisible();
   });
 
-  it("shows its notifications' strips, such as people waiting, in their own words, for staff who see supporters", async () => {
-    await render(view());
-    await expect.element(page.getByText(exampleWaitingStrip.title, { exact: false })).toBeVisible();
-    await expect
-      .element(page.getByRole("link", { name: exampleWaitingStrip.action }))
-      .toHaveAttribute("href", "/staff/conferences/pausecon-2027/review");
-  });
-
-  it("has no button to email those going, no strip, no sign-ups and no way to the review, for staff who don't see supporters", async () => {
+  it("has no button to email those going, no sign-ups and no way to the review, for staff who don't see supporters", async () => {
     await render(view({ people: false, signups: null }));
     await expect.element(page.getByRole("heading", { level: 2, name: copy.eventsTitle })).toBeVisible();
     await expect.element(page.getByRole("button", { name: "Email them" })).not.toBeInTheDocument();
     expect(document.querySelector(SIGNUPS)).toBeNull();
-    expect(page.getByText(exampleWaitingStrip.title).query()).toBeNull();
     expect(document.querySelector('a[href$="/review"]')).toBeNull();
   });
 

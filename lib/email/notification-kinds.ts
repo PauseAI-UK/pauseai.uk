@@ -28,11 +28,12 @@ export const NOTIFICATION_CATEGORIES = [
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
 export type NotificationKind = {
+  page: NotificationPage;
   /**
-   * The categories it's in: one; none, for one on your own account's page,
-   * which is only ever its owner's; or, for one about a blocked address,
-   * campaigns and mailings, of which each notification is in those whose
-   * letters are held for the address, or both where none are
+   * The categories it's in: one; none, only for one on your own account's
+   * page, which is only ever its owner's (Declared); or, for one about a
+   * blocked address, campaigns and mailings, of which each notification is
+   * in those whose letters are held for the address, or both where none are
    * (notify.server.ts, PARTS).
    */
   categories: readonly NotificationCategory[];
@@ -45,7 +46,6 @@ export type NotificationKind = {
    * title says what it is.
    */
   tone: "red" | "amber" | "blue";
-  page: NotificationPage;
   /** The fact that says how many things one counts in the sidebar, where it's more than one. */
   counts?: "replies" | "finds" | "messages" | "people";
   /**
@@ -54,7 +54,22 @@ export type NotificationKind = {
    * (notify.server.ts, WHO).
    */
   watched?: true;
+  /**
+   * Where its strip shows (NotificationStrips), drawn by the staff page's
+   * frame (Page): at the top of its page, unless it's "listed", for a kind
+   * whose page lists them itself, so it shows none; with "record too", on
+   * the page of what it's about as well, such as a conference's, where its
+   * button leads somewhere that page doesn't.
+   */
+  strip?: "listed" | "record too";
 };
+
+/** A kind as it's declared: in a category at least, but on your own account's page, where it's in none. */
+type Declared = NotificationKind &
+  (
+    | { page: "me"; categories: readonly [] }
+    | { page: StaffPageId; categories: readonly [NotificationCategory, ...NotificationCategory[]] }
+  );
 
 export const NOTIFICATION_KINDS = {
   /** A politician in office whose address is blocked, so nothing reaches them until it's changed or unblocked. */
@@ -62,7 +77,6 @@ export const NOTIFICATION_KINDS = {
     categories: ["campaigns", "mailings"],
     sort: "to do",
     tone: "red",
-
     page: "mpEmails",
     watched: true,
   },
@@ -71,7 +85,6 @@ export const NOTIFICATION_KINDS = {
     categories: ["mailings"],
     sort: "to do",
     tone: "blue",
-
     page: "mailings",
     counts: "replies",
     watched: true,
@@ -90,7 +103,6 @@ export const NOTIFICATION_KINDS = {
     categories: ["broadcasts"],
     sort: "to do",
     tone: "blue",
-
     page: "broadcasts",
     counts: "replies",
     watched: true,
@@ -100,7 +112,6 @@ export const NOTIFICATION_KINDS = {
     categories: ["technical"],
     sort: "news",
     tone: "red",
-
     page: "emails",
     counts: "messages",
   },
@@ -114,13 +125,13 @@ export const NOTIFICATION_KINDS = {
     page: "conferences",
     counts: "people",
     watched: true,
+    strip: "record too",
   },
   /** A text's new words sent to WhatsApp for approval: open till WhatsApp decides. */
   "template-submitted": {
     categories: ["broadcasts"],
     sort: "news",
     tone: "blue",
-
     page: "broadcasts",
     watched: true,
   },
@@ -129,7 +140,6 @@ export const NOTIFICATION_KINDS = {
     categories: ["broadcasts"],
     sort: "news",
     tone: "blue",
-
     page: "broadcasts",
     watched: true,
   },
@@ -138,7 +148,6 @@ export const NOTIFICATION_KINDS = {
     categories: ["broadcasts"],
     sort: "news",
     tone: "red",
-
     page: "broadcasts",
     watched: true,
   },
@@ -147,7 +156,6 @@ export const NOTIFICATION_KINDS = {
     categories: ["broadcasts"],
     sort: "news",
     tone: "red",
-
     page: "broadcasts",
     watched: true,
   },
@@ -156,7 +164,6 @@ export const NOTIFICATION_KINDS = {
     categories: ["broadcasts"],
     sort: "news",
     tone: "amber",
-
     page: "broadcasts",
     watched: true,
   },
@@ -165,7 +172,6 @@ export const NOTIFICATION_KINDS = {
     categories: ["broadcasts"],
     sort: "news",
     tone: "amber",
-
     page: "broadcasts",
     watched: true,
   },
@@ -174,7 +180,6 @@ export const NOTIFICATION_KINDS = {
     categories: ["broadcasts"],
     sort: "news",
     tone: "red",
-
     page: "broadcasts",
     watched: true,
   },
@@ -185,26 +190,32 @@ export const NOTIFICATION_KINDS = {
     categories: ["technical"],
     sort: "news",
     tone: "blue",
-
     page: "emails",
     counts: "messages",
   },
-  /** An error seen on the site, open till an admin marks it done. Its page lists them, so it shows no strip. */
-  "error-seen": { categories: ["technical"], sort: "to do", tone: "red", page: "errors" },
+  /** An error seen on the site, open till an admin marks it done. Its page lists them. */
+  "error-seen": { categories: ["technical"], sort: "to do", tone: "red", page: "errors", strip: "listed" },
   /**
    * Everyone in the waiting room's To check, counted: held, or let in or
-   * stray with a message waiting. Its page lists them, so it shows no strip.
+   * stray with a message waiting. Its page lists them.
    */
   "waiting-room": {
     categories: ["waiting-room"],
     sort: "to do",
     tone: "blue",
-
     page: "waitingRoom",
     counts: "people",
+    strip: "listed",
   },
-  /** The press survey's finds waiting for staff to judge. */
-  "press-finds": { categories: ["press"], sort: "to do", tone: "blue", page: "press", counts: "finds" },
+  /** The press survey's finds waiting for staff to judge. Its page lists them. */
+  "press-finds": {
+    categories: ["press"],
+    sort: "to do",
+    tone: "blue",
+    page: "press",
+    counts: "finds",
+    strip: "listed",
+  },
   /** A body's import of its members held for staff to apply or discard. */
   "import-held": { categories: ["technical"], sort: "to do", tone: "amber", page: "import" },
   /** A scheduled job's newest run failed. */
@@ -213,11 +224,28 @@ export const NOTIFICATION_KINDS = {
   "job-problems": { categories: ["technical"], sort: "to do", tone: "amber", page: "import" },
   /** Google disconnected the letters or policy inbox's Gmail: letters wait till someone logs in as it and connects it. */
   "inbox-disconnected": { categories: ["technical"], sort: "to do", tone: "red", page: "import" },
-  /** Google disconnected a staff member's Gmail, so what sends from it waits till they connect it again. */
-  "gmail-disconnected": { categories: [], sort: "to do", tone: "amber", page: "me" },
-} as const satisfies Record<string, NotificationKind>;
+  /**
+   * Google disconnected a staff member's Gmail, so what sends from it waits
+   * till they connect it again. Their own page's Gmail card says so.
+   */
+  "gmail-disconnected": { categories: [], sort: "to do", tone: "amber", page: "me", strip: "listed" },
+} as const satisfies Record<string, Declared>;
 
 export type NotificationKindName = keyof typeof NOTIFICATION_KINDS;
+
+/** The kinds whose strips show at the top of `page` (NotificationKind's `strip`). */
+export type StripKindOn<Page extends NotificationPage> = {
+  [Kind in NotificationKindName]: (typeof NOTIFICATION_KINDS)[Kind] extends { strip: "listed" }
+    ? never
+    : (typeof NOTIFICATION_KINDS)[Kind] extends { page: Page }
+      ? Kind
+      : never;
+}[NotificationKindName];
+
+/** The kinds whose strips show on the page of what they're about too. */
+export type RecordStripKind = {
+  [Kind in NotificationKindName]: (typeof NOTIFICATION_KINDS)[Kind] extends { strip: "record too" } ? Kind : never;
+}[NotificationKindName];
 
 /** How many notifications wait on a page: those that are yours, and everyone else's. */
 export type Waiting = { yours: number; others: number };

@@ -38,7 +38,7 @@ describeWithDatabase("events to tag", () => {
     expect(sent[0].TextBody).toContain("https://luma.com/kent");
     expect(sent[0].TextBody).toContain(LUMA_CALENDAR_MANAGE_URL);
     expect(sent[1].TextBody).toContain(eventsCopy.events.online);
-    expect(await stripsOf([eventUntagged], "jo@pauseai.uk")).toEqual([
+    expect(await stripsOf({ kinds: [eventUntagged] }, "jo@pauseai.uk")).toEqual([
       expect.objectContaining({
         detail: copy.detail,
         action: copy.action,
@@ -49,13 +49,13 @@ describeWithDatabase("events to tag", () => {
     ]);
     // Kent is tagged by hand, and the mystery is gone from the calendar.
     await query("UPDATE luma_events SET tags = '{tag-kent}' WHERE id = 'kent'");
-    expect((await stripsOf([eventUntagged], "jo@pauseai.uk")).map((strip) => strip.title)).toEqual([
+    expect((await stripsOf({ kinds: [eventUntagged] }, "jo@pauseai.uk")).map((strip) => strip.title)).toEqual([
       copy.title("A mystery"),
     ]);
     await sweepNotifications([eventUntagged], undefined);
     expect(await open()).toEqual(["mystery"]);
     await query("UPDATE luma_events SET removed_at = now() WHERE id = 'mystery'");
-    expect(await stripsOf([eventUntagged], "jo@pauseai.uk")).toEqual([]);
+    expect(await stripsOf({ kinds: [eventUntagged] }, "jo@pauseai.uk")).toEqual([]);
     await sweepNotifications([eventUntagged], undefined);
     expect(await open()).toEqual([]);
   });

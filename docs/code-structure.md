@@ -417,6 +417,17 @@ holds it.
   filters is one of `SAVED` (`app/(staff)/staff/saved-lists.ts`), and its
   page calls `requireStaff()`, then `openSavedList()`
   (`app/(staff)/staff/saved-lists.server.ts`).
+- **Notifications' strips are the frame's.** A staff page shows the
+  notifications waiting on it only through `Page`: it gives its head
+  (`head`) and `strips`, a `PageStrips` of the kinds it names with
+  `stripsOnPage()`, or on a record's page `stripsOnRecord()`
+  (`lib/email/notify.server.ts`), and the frame puts them under the head.
+  `stripsOnPage()` takes every kind whose strips show on the page, as
+  `lib/email/notification-kinds.ts` declares them, so leaving one out is a
+  type error. Nothing else loads or draws a strip, and no other strip is
+  blue with a button, a notification's look
+  (`tests/checks/notification-strips.test.ts`), so what a notification
+  covers is always said in its kind's words.
 - **Layouts own the chrome.** Pages don't render `<Nav>`; their route
   group's layout does, through `SiteFrame` (`tests/checks/site-frame.test.ts`).
 

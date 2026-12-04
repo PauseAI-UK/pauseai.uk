@@ -101,7 +101,12 @@ describeWithDatabase("mailing replies", () => {
     expect(await waitingByPage("sam@pauseai.uk")).toEqual({ mailings: { yours: 0, others: 3 } });
     // A strip each, Jo's, counting its replies, leading to its letters to look at.
     expect(
-      (await stripsOf([mailingReplies], JO)).map((strip) => [strip.title, strip.count, strip.yours, strip.href]),
+      (await stripsOf({ kinds: [mailingReplies] }, JO)).map((strip) => [
+        strip.title,
+        strip.count,
+        strip.yours,
+        strip.href,
+      ]),
     ).toEqual([
       [words.title("Edinburgh"), 1, true, `/staff/mailings/${edinburgh.mailing}?tab=look`],
       [words.title("Debate"), 2, true, `/staff/mailings/${debate.mailing}?tab=look`],

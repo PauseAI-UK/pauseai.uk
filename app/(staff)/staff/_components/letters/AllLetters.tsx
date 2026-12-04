@@ -177,10 +177,16 @@ export function allLetterWords(values: Params, supporters: boolean, people: Emai
   return filterWords(ALL_EMAIL_FILTERS({ supporters, people }), values, "q");
 }
 
+/** The head of the page of every email with a politician, for Page's `head`. */
+export function AllLettersHead() {
+  return <PageHead intro={copy.subtitle}>{copy.title}</PageHead>;
+}
+
 /**
- * Every email with a politician, filtered: what the dashboard's emails tiles
- * open. Without `supporters`, says at the top that those with supporters on
- * them aren't shown. With the one-offs chosen, says under the filters what they are.
+ * Every email with a politician, filtered, under the page's head
+ * (AllLettersHead): what the dashboard's emails tiles open. Without
+ * `supporters`, says at the top that those with supporters on them aren't
+ * shown. With the one-offs chosen, says under the filters what they are.
  */
 export default function AllLetters({
   found,
@@ -188,7 +194,6 @@ export default function AllLetters({
   search,
   supporters,
   inbox,
-  strips,
 }: {
   found: AllLettersFound;
   /** Those the To filter offers. */
@@ -197,8 +202,6 @@ export default function AllLetters({
   supporters: boolean;
   /** Where one-offs are copied to, which the introduction names. */
   inbox: string;
-  /** What waits on the page for someone, under its title (NotificationStrips). */
-  strips?: React.ReactNode;
 }) {
   const { page, ...values } = search;
   const { sort, dir, ...filtering } = values;
@@ -219,8 +222,6 @@ export default function AllLetters({
   }));
   return (
     <>
-      <PageHead intro={copy.subtitle}>{copy.title}</PageHead>
-      {strips}
       {!supporters && (
         <p>
           <Withheld>{copy.withheld}</Withheld>
