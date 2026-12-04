@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { PAUSECON_SIGN_UP_PATH } from "@/lib/conferences/pausecon-london-2027";
+import { PAUSECON_SIGN_UP_PATH, pauseConBedsOpen } from "@/lib/conferences/pausecon-london-2027";
 import { pauseConIsOpen } from "@/lib/conferences/pausecon-london-2027.server";
 import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
 import { pageMetadata } from "@/lib/metadata";
+import { now } from "@/lib/now";
 import { config } from "@/lib/server/config.server";
 import PauseConSignUp from "../_components/PauseConSignUp";
 
@@ -18,7 +19,11 @@ export default async function PauseConSignUpPage() {
   await connection();
   return (
     <main id="main">
-      <PauseConSignUp open={await pauseConIsOpen()} turnstileSiteKey={config.turnstileSiteKey} />
+      <PauseConSignUp
+        open={await pauseConIsOpen()}
+        bedsOpen={pauseConBedsOpen(now())}
+        turnstileSiteKey={config.turnstileSiteKey}
+      />
     </main>
   );
 }

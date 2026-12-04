@@ -69,6 +69,8 @@ export const pauseConSignupCopy = {
     bed: "Will you need accommodation?",
     bedHint:
       "PauseAI can book accommodation for a limited number of people travelling in from outside London. If you say yes, we'll ask a few more questions, and if we can offer you a place we'll email you a second form for the details.",
+    // In the hint's place once accommodation has closed (PAUSECON_BEDS_CLOSE), when No is chosen and Yes can't be.
+    bedClosed: "⁂ It's too late to book accommodation now. You can still sign up for the events.",
     yes: "Yes",
     no: "No",
   },
@@ -146,7 +148,11 @@ export const pauseConSignupCopy = {
   // What's wrong, under the field it's about.
   errors: {
     days: "Please choose at least one day.",
-    bed: "Please say whether you need accommodation.",
+    bed: {
+      missing: "Please say whether you need accommodation.",
+      // To someone who opened the form before accommodation closed and sent it after, asking for a bed.
+      closed: "⁂ Sorry, it's now too late to book accommodation. Please choose No to sign up for the events.",
+    },
     name: {
       missing: marchSignupCopy.errors.missing("full name"),
       check: marchSignupCopy.errors.check("full name"),

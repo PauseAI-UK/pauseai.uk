@@ -453,8 +453,15 @@
   font-weight: 700;
   cursor: pointer;
 }
-.choice:hover {
+.choice:hover:not(:disabled) {
   background: var(--surface-2);
+}
+/* An answer that can't be changed: the one chosen stays as it is, the other fades. */
+.choice:disabled {
+  cursor: default;
+}
+.choice:disabled:not([aria-checked="true"]) {
+  opacity: 0.5;
 }
 .choice:focus-visible {
   outline: var(--focus-ring);
