@@ -1,6 +1,6 @@
 // ImportJob in the component gallery (app/(tools)/gallery/), in the staff admin and accounts group (app/(tools)/gallery/_examples/staff-admin.tsx).
 import type { Example } from "@/app/(tools)/gallery/_components/types";
-import { ImportOverview, ImportOverviewHead } from "./ImportJob";
+import { ImportOverview } from "./ImportJob";
 import {
   exampleControlAiStatementResult,
   exampleHeldImport,
@@ -24,7 +24,6 @@ export const importJobGallery: Example[] = [
         label: "Every job: one stopped short, one running, one held, one failed, one never run",
         render: () => (
           <StaffPage as="div">
-            <ImportOverviewHead />
             <ImportOverview
               now={new Date("2026-10-21T11:50:00Z")}
               running={[undefined, { startedBy: "jo@pauseai.uk", startedAt: new Date("2026-10-21T11:47:00Z") }]}

@@ -1,6 +1,6 @@
 // AllLetters in the component gallery (app/(tools)/gallery/), in the staff letters group (app/(tools)/gallery/_examples/staff-letters.tsx).
 import type { Example } from "@/app/(tools)/gallery/_components/types";
-import AllLetters, { AllLettersHead } from "./AllLetters";
+import AllLetters from "./AllLetters";
 import StaffPage from "../ui/StaffPage";
 
 export const allLettersGallery: Example[] = [
@@ -13,7 +13,6 @@ export const allLettersGallery: Example[] = [
           "A supporter's letter with a reply, one of PauseAI's not sent and a one-off thread, filtered to the last 30 days",
         render: () => (
           <StaffPage as="div">
-            <AllLettersHead />
             <AllLetters
               found={{
                 letters: [

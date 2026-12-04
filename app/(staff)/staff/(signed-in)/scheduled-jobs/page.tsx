@@ -6,9 +6,10 @@ import { inboxDisconnected } from "@/lib/email/gmail-notifications.server";
 import { stripsOnPage } from "@/lib/email/notify.server";
 import { importHeld } from "@/lib/politicians/import-notifications.server";
 import { now } from "@/lib/now";
-import { ImportOverview, ImportOverviewHead } from "../../_components/jobs/ImportJob";
+import { ImportOverview } from "../../_components/jobs/ImportJob";
 import PageStrips from "../../_components/oversight/PageStrips";
 import Page from "../../_components/ui/Page";
+import PageHead from "../../_components/ui/PageHead";
 import { jobsCopy } from "../../_components/jobs/copy";
 
 export const metadata: Metadata = { title: jobsCopy.import.pageTitle };
@@ -25,7 +26,7 @@ export default async function ImportPage() {
   return (
     <Page
       kind="board"
-      head={<ImportOverviewHead />}
+      head={<PageHead intro={jobsCopy.import.pageIntro}>{jobsCopy.import.pageTitle}</PageHead>}
       strips={<PageStrips shown={stripsOnPage("import", [inboxDisconnected, importHeld, jobFailed, jobProblems])} />}
     >
       <ImportOverview newest={newest} running={running} now={now()} />

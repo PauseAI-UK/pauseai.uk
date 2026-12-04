@@ -14,7 +14,6 @@ import CampaignName, { campaignName } from "../CampaignName";
 import SortHeading from "../ui/SortHeading";
 import FilterBar from "../ui/FilterBar";
 import ListFrame, { type ListColumn } from "../ui/ListFrame";
-import PageHead from "../ui/PageHead";
 import StaffLink from "../ui/StaffLink";
 import Withheld from "../ui/Withheld";
 import { statusOf } from "./LetterStatus";
@@ -177,16 +176,10 @@ export function allLetterWords(values: Params, supporters: boolean, people: Emai
   return filterWords(ALL_EMAIL_FILTERS({ supporters, people }), values, "q");
 }
 
-/** The head of the page of every email with a politician, for Page's `head`. */
-export function AllLettersHead() {
-  return <PageHead intro={copy.subtitle}>{copy.title}</PageHead>;
-}
-
 /**
- * Every email with a politician, filtered, under the page's head
- * (AllLettersHead): what the dashboard's emails tiles open. Without
- * `supporters`, says at the top that those with supporters on them aren't
- * shown. With the one-offs chosen, says under the filters what they are.
+ * Every email with a politician, filtered, under the page's head: what
+ * the dashboard's emails tiles open. Without `supporters`, says at the top
+ * that those with supporters on them aren't shown. With the one-offs chosen, says under the filters what they are.
  */
 export default function AllLetters({
   found,

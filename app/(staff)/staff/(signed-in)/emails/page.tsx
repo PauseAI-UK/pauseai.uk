@@ -7,9 +7,10 @@ import { lettersNotUnderstood } from "@/lib/jobs/inbox-notifications.server";
 import { unmatchedMail } from "@/lib/letters/unmatched-notifications.server";
 import { allLettersSearch, type AllLettersSearch } from "@/lib/letters/list-search";
 import { type ParamValue } from "@/lib/list-params";
-import AllLetters, { AllLettersHead } from "../../_components/letters/AllLetters";
+import AllLetters from "../../_components/letters/AllLetters";
 import PageStrips from "../../_components/oversight/PageStrips";
 import Page from "../../_components/ui/Page";
+import PageHead from "../../_components/ui/PageHead";
 import { lettersCopy } from "../../_components/letters/copy";
 
 export const metadata: Metadata = { title: lettersCopy.allLetters.title };
@@ -26,7 +27,7 @@ export default async function AllEmailsPage({
   return (
     <Page
       kind="list"
-      head={<AllLettersHead />}
+      head={<PageHead intro={lettersCopy.allLetters.subtitle}>{lettersCopy.allLetters.title}</PageHead>}
       strips={<PageStrips shown={stripsOnPage("emails", [lettersNotUnderstood, unmatchedMail])} />}
     >
       <AllLetters found={found} people={people} search={search} supporters={supporters} inbox={oneOffInbox()} />

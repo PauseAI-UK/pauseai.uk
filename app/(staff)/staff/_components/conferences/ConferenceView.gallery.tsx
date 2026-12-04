@@ -80,4 +80,23 @@ export const conferenceViewGallery: Example[] = [
       },
     ],
   },
+  {
+    name: "ConferenceBand",
+    file: "app/(staff)/staff/_components/conferences/ConferenceView.tsx",
+    variants: [
+      {
+        label: "For staff who don't see supporters: those waiting for a place counted, with no way to their review",
+        render: () => (
+          <StaffPage as="div">
+            <ConferenceBand
+              conference={exampleConference}
+              counts={exampleSignupCounts}
+              people={false}
+              placesWaiting={2}
+            />
+          </StaffPage>
+        ),
+      },
+    ],
+  },
 ];

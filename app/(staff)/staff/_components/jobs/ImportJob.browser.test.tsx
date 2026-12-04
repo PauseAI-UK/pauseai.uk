@@ -7,7 +7,7 @@ import type { AnyImportRun } from "@/lib/import-run-types";
 const SCHEDULE_ORDER = ["frequent", "quarter-hour", "hourly", "nightly"];
 import { staffTime } from "@/lib/staff-time";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
-import { ImportJobPage, ImportOverview, ImportOverviewHead } from "./ImportJob";
+import { ImportJobPage, ImportOverview } from "./ImportJob";
 import { ImportJobPageExample } from "./ImportJob.gallery.client";
 import {
   exampleFailedRun,
@@ -51,13 +51,7 @@ describe("ImportOverview", () => {
       undefined,
       undefined,
     ];
-    await render(
-      <>
-        <ImportOverviewHead />
-        <ImportOverview newest={newest} running={[]} now={NOW} />
-      </>,
-    );
-    await expect.element(page.getByRole("heading", { level: 1, name: jobsCopy.import.pageTitle })).toBeVisible();
+    await render(<ImportOverview newest={newest} running={[]} now={NOW} />);
     // A heading for each schedule, its jobs' cards under it.
     expect(
       page

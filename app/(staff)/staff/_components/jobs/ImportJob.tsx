@@ -31,7 +31,6 @@ import RunList from "./RunList";
 import RunningNow from "./RunningNow";
 import ExternalLink from "../ui/ExternalLink";
 import StaffLink from "../ui/StaffLink";
-import PageHead from "../ui/PageHead";
 import Band, { BandFact } from "../ui/Band";
 import { politiciansCopy } from "../politicians/copy";
 import { jobsCopy } from "./copy";
@@ -213,14 +212,9 @@ function untilNext(job: ImportJob, now: Date): string {
 /** The overview's sections, each the jobs that run that often, in this order. */
 const SCHEDULES = ["frequent", "quarter-hour", "hourly", "nightly"] as const;
 
-/** The head of the page of every job, for Page's `head`. */
-export function ImportOverviewHead() {
-  return <PageHead intro={words.pageIntro}>{words.pageTitle}</PageHead>;
-}
-
 /**
  * Every job, a card each, under a heading for how often it runs: every 5
- * minutes, every 15, hourly, then nightly; under the page's head (ImportOverviewHead).
+ * minutes, every 15, hourly, then nightly; under the page's head.
  */
 export function ImportOverview({
   newest,
