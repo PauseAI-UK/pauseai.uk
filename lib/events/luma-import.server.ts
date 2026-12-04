@@ -283,13 +283,31 @@ async function upsertGuests(eventId: string, guests: NumbersRead<EventGuest>[], 
   return rows.length;
 }
 
-type GuestCounts = { guests: number; people: number };
+/** What a read of one event gives when Luma no longer has it. */
+const GONE = Symbol("gone");
+
+/**
+ * GONE for a read of an event Luma no longer has, as when it was deleted
+ * since the last full pass; any other failure is thrown.
+ */
+function goneIfNotFound(error: unknown): typeof GONE {
+  if (error instanceof OutsideFailure && error.kind === "not-found") return GONE;
+  throw error;
+}
+
+/** Marks an event Luma no longer has removed, as the full pass would, keeping its guests. A listing on a later pass brings it back. */
+async function markGone(eventId: string): Promise<void> {
+  await query("UPDATE luma_events SET removed_at = now(), changed_at = now() WHERE id = $1", [eventId]);
+}
+
+type GuestCounts = { guests: number; people: number; removed?: true };
 
 /**
  * Every page of one event's guests, in one go, skipping rows that aren't
  * registrations. After a complete pass, guests gone from the list are
  * marked removed and the event is marked read; a failure is kept on the
- * event instead. Undefined when the budget ran out partway.
+ * event instead, unless Luma no longer has it (markGone). Undefined
+ * when the budget ran out partway.
  */
 async function importGuests(eventId: string, budget: Budget): Promise<GuestCounts | undefined> {
   const counts: GuestCounts = { guests: 0, people: 0 };
@@ -297,8 +315,12 @@ async function importGuests(eventId: string, budget: Budget): Promise<GuestCount
   let cursor: string | undefined;
   try {
     do {
-      const page = await budget.page(() => listEventGuests(eventId, cursor));
+      const page = await budget.page(() => listEventGuests(eventId, cursor)).catch(goneIfNotFound);
       if (!page) return undefined;
+      if (page === GONE) {
+        await markGone(eventId);
+        return { ...counts, removed: true };
+      }
       const guests = page.entries.filter(
         (guest): guest is EventGuest & { registeredAt: string } =>
           isGuestStatus(guest.approvalStatus) && guest.registeredAt !== null,
@@ -353,20 +375,25 @@ async function eventsDueHosts(db?: Queryable): Promise<string[]> {
   return rows.map((row) => row.id);
 }
 
-type HostCounts = { hosts: number; people: number };
+type HostCounts = { hosts: number; people: number; removed?: true };
 
 /**
  * One event's hosts: the people behind them, skipping anyone erased, then
  * the event's host rows, deleting those Luma no longer lists, and the event
  * marked read, with the questions it asks. A failure is kept on the event
- * instead. Undefined when the budget ran out first.
+ * instead, unless Luma no longer has it (markGone). Undefined when the
+ * budget ran out first.
  */
 async function importHosts(eventId: string, budget: Budget): Promise<HostCounts | undefined> {
   let hosts: EventHost[];
   let questions: string[];
   try {
-    const page = await budget.page(() => getEventHostsAndQuestions(eventId));
+    const page = await budget.page(() => getEventHostsAndQuestions(eventId)).catch(goneIfNotFound);
     if (!page) return undefined;
+    if (page === GONE) {
+      await markGone(eventId);
+      return { hosts: 0, people: 0, removed: true };
+    }
     hosts = [...new Map(page.entries.map((host) => [host.userId, host])).values()];
     questions = page.questions;
   } catch (error) {
@@ -547,6 +574,7 @@ async function run(
     const counts = await importGuests(eventId, budget);
     if (!counts) break;
     result.eventsSynced++;
+    if (counts.removed) result.events++;
     result.guestsChanged += counts.guests;
     result.people += counts.people;
   }
@@ -554,6 +582,7 @@ async function run(
   for (const eventId of await eventsDueHosts()) {
     const counts = await importHosts(eventId, budget);
     if (!counts) break;
+    if (counts.removed) result.events++;
     result.hostsChanged! += counts.hosts;
     result.people += counts.people;
   }

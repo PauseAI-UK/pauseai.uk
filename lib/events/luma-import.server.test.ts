@@ -35,6 +35,8 @@ type FakeLuma = {
   failGuests: string[];
   /** Events whose guest list answers 429. */
   rateLimitGuests: string[];
+  /** Events deleted on Luma: their guest list and details answer 404. */
+  deleted: string[];
   /** Events whose details answer 500, and 429. */
   failHosts: string[];
   rateLimitHosts: string[];
@@ -57,6 +59,10 @@ function page(fake: FakeLuma, list: unknown[], cursor: string | null) {
   );
 }
 
+/** Luma's answer for an event it no longer has. */
+const notFound = () =>
+  HttpResponse.json({ message: "Sorry, we could not find what you were looking for.", code: null }, { status: 404 });
+
 function fakeLuma(fake: Partial<FakeLuma> = {}): FakeLuma {
   const luma: FakeLuma = {
     events: [],
@@ -67,6 +73,7 @@ function fakeLuma(fake: Partial<FakeLuma> = {}): FakeLuma {
     pageSize: 50,
     failGuests: [],
     rateLimitGuests: [],
+    deleted: [],
     failHosts: [],
     rateLimitHosts: [],
     failEvents: false,
@@ -86,6 +93,7 @@ function fakeLuma(fake: Partial<FakeLuma> = {}): FakeLuma {
       const id = params.get("event_id")!;
       const cursor = params.get("pagination_cursor");
       note(`guests:${id}`, cursor);
+      if (luma.deleted.includes(id)) return notFound();
       if (luma.failGuests.includes(id)) return new HttpResponse(null, { status: 500 });
       if (luma.rateLimitGuests.includes(id)) return new HttpResponse(null, { status: 429 });
       return page(luma, luma.guests[id] ?? [], cursor);
@@ -93,6 +101,7 @@ function fakeLuma(fake: Partial<FakeLuma> = {}): FakeLuma {
     http.get(`${API}/events/get`, ({ request }) => {
       const id = new URL(request.url).searchParams.get("event_id")!;
       note(`hosts:${id}`, null);
+      if (luma.deleted.includes(id)) return notFound();
       if (luma.failHosts.includes(id)) return new HttpResponse(null, { status: 500 });
       if (luma.rateLimitHosts.includes(id)) return new HttpResponse(null, { status: 429 });
       const headers: Record<string, string> =
@@ -508,6 +517,36 @@ describeWithDatabase("importLuma", () => {
     expect(await query("SELECT hosts_failure FROM luma_events WHERE id = 'evt-failed'")).toEqual([
       { hosts_failure: null },
     ]);
+  });
+
+  it("marks an event deleted on Luma as removed when its guests or hosts answer 404, before a full pass would, with no problem", async () => {
+    const luma = fakeLuma({
+      events: [event("evt-guests", days(5)), event("evt-hosts", days(-100)), event("evt-kept", days(4))],
+      guests: { "evt-guests": [guest(1)] },
+    });
+    await importLuma("jo@pauseai.uk");
+    // Deleted on Luma, though still on the list a quick run reads, which stops at its first unchanged page.
+    // One is due its guests; the other, long over, only its hosts.
+    luma.deleted = ["evt-guests", "evt-hosts"];
+    await setSynced("evt-guests", "2 hours");
+    await query("UPDATE luma_events SET hosts_synced_at = NULL WHERE id = 'evt-hosts'");
+    luma.requests.length = 0;
+    expect(await importLuma("jo@pauseai.uk")).toMatchObject({ events: 2 });
+    expect(luma.requests.filter((r) => r.endsWith(":evt-guests"))).toEqual(["guests:evt-guests"]);
+    expect(luma.requests.filter((r) => r.endsWith(":evt-hosts"))).toEqual(["hosts:evt-hosts"]);
+    expect(
+      await query(
+        "SELECT id, removed_at IS NOT NULL AS removed, guests_failure, hosts_failure FROM luma_events ORDER BY id",
+      ),
+    ).toEqual([
+      { id: "evt-guests", removed: true, guests_failure: null, hosts_failure: null },
+      { id: "evt-hosts", removed: true, guests_failure: null, hosts_failure: null },
+      { id: "evt-kept", removed: false, guests_failure: null, hosts_failure: null },
+    ]);
+    // Its guests are kept, as a full pass keeps a removed event's.
+    expect((await guestRows()).map((g) => [g.id, g.removed_at])).toEqual([["gst-1", null]]);
+    const [latest] = await query<{ problems: unknown }>("SELECT problems FROM import_runs ORDER BY id DESC LIMIT 1");
+    expect(latest.problems).toEqual([]);
   });
 
   it("adds an event's hosts as people, dated from the second read on, takes off those no longer listed, and never brings back an erased one", async () => {

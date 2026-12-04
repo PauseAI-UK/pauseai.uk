@@ -104,7 +104,8 @@ const OWN_CATCHES = [
   "lib/email/send-with-care.server.ts",
   // Names each clean-up that failed for whoever erased, whatever failed in it: the erasure itself is done.
   "lib/erasure/erase.server.ts",
-  // Keeps a failed read on its event, ends the run on Luma's rate limit, and drops a failed pass's cursor.
+  // Keeps a failed read on its event, marks one Luma no longer has removed (goneIfNotFound), ends the run on
+  // Luma's rate limit, and drops a failed pass's cursor.
   "lib/events/luma-import.server.ts",
   // Reads the next mailbox after any failure in one, and reports a mailbox's name that can't be read or kept.
   "lib/jobs/gmail-reading.server.ts",
@@ -171,7 +172,10 @@ const OWN_CATCHES = [
  * Handlers passed to .catch() whose way out ahead of their throw is an
  * answer, not a failure, with why: they rethrow all else.
  */
-const ANSWERING_HANDLERS = new Map([["unlessGone", "a message deleted since is gone, not a failure"]]);
+const ANSWERING_HANDLERS = new Map([
+  ["unlessGone", "a message deleted since is gone, not a failure"],
+  ["goneIfNotFound", "a Luma event deleted since is gone, and marked removed, not a failure"],
+]);
 
 /** Whether `node` is, or has in it, a throw or a call to a reporter. */
 function reports(node: ts.Node): boolean {
