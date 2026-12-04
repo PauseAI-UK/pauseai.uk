@@ -60,12 +60,15 @@ export function EventEdit({
   staff,
   save,
   where = "",
+  trigger = buttonClass({ variant: "ghost", size: "small", fit: true }),
 }: {
   event: { id: string; name: string; owner: string | null; doc: string | null };
   staff: readonly string[];
   save: SaveEvent;
   /** Which of the lists it's in, where an event is in several: its bubble's ID must be unique on the page. */
   where?: string;
+  /** Its button's look: a small ghost button, or another, such as at the top right of the event's page. */
+  trigger?: string;
 }) {
   const setSaved = use(SavedContext)!;
   const form = useRef<HTMLFormElement>(null);
@@ -82,11 +85,7 @@ export function EventEdit({
     form.current!.closest<HTMLElement>("[popover]")!.hidePopover();
   };
   return (
-    <Bubble
-      id={`event-edit-${where}${event.id}`}
-      trigger={buttonClass({ variant: "ghost", size: "small", fit: true })}
-      label={copy.edit}
-    >
+    <Bubble id={`event-edit-${where}${event.id}`} trigger={trigger} label={copy.edit}>
       <ResultForm
         ref={form}
         className={styles.editor}

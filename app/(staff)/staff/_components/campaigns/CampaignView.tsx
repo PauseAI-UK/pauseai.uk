@@ -1,4 +1,5 @@
-import Watching, { cornerActionClass, type Watch } from "../email/Watching";
+import { cornerActionClass } from "../ui/CornerActions";
+import Watching, { type Watch } from "../email/Watching";
 import { ButtonLink } from "@/components/ui/Button";
 import { Muted } from "@/components/ui/Text";
 import { askHref } from "@/lib/asks/asks";

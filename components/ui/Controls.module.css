@@ -28,6 +28,42 @@
   border-color: var(--danger);
 }
 
+/* A box with fixed words before what's typed (TextInput's `before`): the box is the control's, the words grey, and
+   what's typed follows them with no gap, so the two read as one, such as a web address. */
+.before {
+  display: flex;
+  align-items: center;
+  padding-right: 0;
+}
+
+.before:has([aria-invalid="true"]) {
+  border-color: var(--danger);
+}
+
+.before:has(:focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.fixed {
+  flex: none;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* What's typed, filling the rest of the box, its ring the box's. */
+.after {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--control-padding-x) 0 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
 /* A control that can't be used: sunk into what's around it, the beige of the page's panels with no border, and grey
    words, so it stands apart from one that's only empty, on white or on beige. */
 .control:disabled {

@@ -20,6 +20,11 @@ export function isConferenceSlug(slug: string): boolean {
   return isSlug(slug) && !CODE_PAGES.includes(slug);
 }
 
+/** A conference's public page, at the top of the site under its slug. */
+export function conferencePath(conference: { slug: string }): string {
+  return `/${conference.slug}`;
+}
+
 /** A night, yyyy-mm-dd, as a moment in the middle of its day, for the staff pages' dates to word. */
 export function nightDate(night: string): Date {
   return new Date(`${night}T12:00:00Z`);

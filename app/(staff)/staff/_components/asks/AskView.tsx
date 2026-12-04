@@ -1,4 +1,4 @@
-import { buttonClass } from "@/components/ui/Button";
+import CornerActions, { cornerActionClass } from "../ui/CornerActions";
 import { Muted } from "@/components/ui/Text";
 import Tag from "@/components/ui/Tag";
 import { askPeriod } from "@/lib/asks/ask-groups";
@@ -113,9 +113,11 @@ export default function AskView({ ask }: { ask: AskPageData }) {
           </IconText>
         }
         corner={
-          <StaffLink className={buttonClass({ variant: "ghost", size: "small", fit: true })} href={`${path}/edit`}>
-            {copy.edit}
-          </StaffLink>
+          <CornerActions>
+            <StaffLink className={cornerActionClass} href={`${path}/edit`}>
+              {copy.edit}
+            </StaffLink>
+          </CornerActions>
         }
       >
         <BandFact label={copy.toDoWhen[ask.kind]}>{askPeriod(ask)}</BandFact>

@@ -190,7 +190,7 @@ export const forms: Group = {
       file: "components/ui/Controls.tsx",
       variants: [
         {
-          label: "Text, a search and a time, and disabled",
+          label: "Text, a search and a time, disabled, and the end of a web address after its fixed start",
           render: () => (
             <Densities>
               {() => (
@@ -199,6 +199,7 @@ export const forms: Group = {
                   <TextInput aria-label="Example search" type="search" placeholder="Search" />
                   <TextInput aria-label="Example time" type="time" defaultValue="18:30" />
                   <TextInput aria-label="Example disabled" defaultValue="Can't change" disabled />
+                  <TextInput aria-label="Example address" before="pauseai.uk/campaigns/" defaultValue="back-the-bill" />
                 </div>
               )}
             </Densities>

@@ -29,6 +29,8 @@ export const staffVocabulary = {
   breadcrumb: "Where this page is",
   // Under a form's title: the identifier it gives the thing, in its address, then the identifier (Identified).
   identifier: "Identifier: ",
+  // A new campaign's or conference's slug, as the end of its public web address (PublicUrlField).
+  publicUrl: "Public URL",
   // A Delete pressed twice (DeleteTwice), after its first press, asking for a second, as most say it.
   deleteIt: "Press again to delete it",
   // The same, short, where there's little room: a note's buttons, a template's, and Discard (PressTwice).

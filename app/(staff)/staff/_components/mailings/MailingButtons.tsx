@@ -6,7 +6,7 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { FormResult } from "@/lib/form-result";
 import { DeleteTwice } from "../ui/DeleteTwice";
 import MenuSubmit from "../ui/MenuSubmit";
-import { cornerActionClass } from "../email/Watching";
+import { cornerActionClass } from "../ui/CornerActions";
 import { Refusal, ResultForm } from "../ui/ResultForm";
 import { mailingsCopy } from "./copy";
 

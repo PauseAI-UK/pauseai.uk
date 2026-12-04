@@ -6,13 +6,14 @@ import { Checkbox } from "@/components/ui/Controls";
 import { Field, FieldSet, Hint } from "@/components/ui/Field";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { Muted } from "@/components/ui/Text";
-import { nightDate, nightsToOffer } from "@/lib/conferences/conferences";
+import { conferencePath, nightDate, nightsToOffer } from "@/lib/conferences/conferences";
 import type { EditableConference, EventChoice } from "@/lib/conferences/records.server";
 import type { FormResult } from "@/lib/form-result";
 import { londonStart, staffDay } from "@/lib/staff-time";
 import Empty from "../ui/Empty";
 import Grid, { Card } from "../ui/Grid";
 import Identified from "../ui/Identified";
+import PublicUrlField from "../ui/PublicUrlField";
 import { useSuggestedSlug } from "../ui/useSuggestedSlug";
 import { RefusedTextInput, Refusal, ResultForm } from "../ui/ResultForm";
 import forms from "../ui/StaffForms.module.css";
@@ -73,17 +74,13 @@ export default function ConferenceForm({
             </Field>
           </Identified>
           {!conference && (
-            <div className={forms.narrow}>
-              <Field label={copy.slug}>
-                <RefusedTextInput
-                  name="slug"
-                  value={slug.slug}
-                  onChange={(event) => slug.type(event.target.value)}
-                  wrong={["bad-slug", "slug-taken"]}
-                />
-              </Field>
-              <Hint>{copy.slugHint}</Hint>
-            </div>
+            <PublicUrlField
+              path={conferencePath({ slug: "" })}
+              value={slug.slug}
+              onChange={(event) => slug.type(event.target.value)}
+              wrong={["bad-slug", "slug-taken"]}
+              hint={copy.slugHint}
+            />
           )}
           <div>
             <FieldSet label={copy.events}>

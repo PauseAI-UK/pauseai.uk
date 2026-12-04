@@ -3,7 +3,8 @@
 // Watching's examples, whose forms are logged (Watching.gallery.tsx).
 import { Logged, type Log } from "@/app/(tools)/gallery/_components/wiring";
 import StaffLink from "../ui/StaffLink";
-import Watching, { cornerActionClass, WatchForm } from "./Watching";
+import { cornerActionClass } from "../ui/CornerActions";
+import Watching, { WatchForm } from "./Watching";
 import type { WatcherRow } from "./WatcherList";
 
 /** Jo made it, and Sam, who's looking, scheduled it. */

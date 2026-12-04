@@ -1,3 +1,4 @@
+import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
@@ -31,15 +32,15 @@ describe("ConferenceForm", () => {
   it("suggests a new one's slug from its name, until staff type their own, and again once they empty it", async () => {
     await renderForm(null);
     await userEvent.fill(page.getByLabelText(copy.name), "PauseCon 2027!");
-    await expect.element(page.getByLabelText(copy.slug)).toHaveValue("pausecon-2027");
-    await userEvent.fill(page.getByLabelText(copy.slug), "pausecon");
+    await expect.element(page.getByLabelText(staffVocabulary.publicUrl)).toHaveValue("pausecon-2027");
+    await userEvent.fill(page.getByLabelText(staffVocabulary.publicUrl), "pausecon");
     await userEvent.fill(page.getByLabelText(copy.name), "PauseCon 2028");
-    await expect.element(page.getByLabelText(copy.slug)).toHaveValue("pausecon");
+    await expect.element(page.getByLabelText(staffVocabulary.publicUrl)).toHaveValue("pausecon");
     // Emptied, it stays empty to type into, and the next change to the name fills it again.
-    await userEvent.clear(page.getByLabelText(copy.slug));
-    await expect.element(page.getByLabelText(copy.slug)).toHaveValue("");
+    await userEvent.clear(page.getByLabelText(staffVocabulary.publicUrl));
+    await expect.element(page.getByLabelText(staffVocabulary.publicUrl)).toHaveValue("");
     await userEvent.fill(page.getByLabelText(copy.name), "PauseCon 2029");
-    await expect.element(page.getByLabelText(copy.slug)).toHaveValue("pausecon-2029");
+    await expect.element(page.getByLabelText(staffVocabulary.publicUrl)).toHaveValue("pausecon-2029");
   });
 
   it("offers the nights from the one before the first event ticked to the night of the last, once any is", async () => {
@@ -77,7 +78,7 @@ describe("ConferenceForm", () => {
     const save = await renderForm(exampleEditableConference);
     await expect.element(page.getByLabelText(copy.name)).toHaveValue("PauseCon 2027");
     await expect.element(page.getByRole("code")).toHaveTextContent("pausecon-2027");
-    await expect.element(page.getByLabelText(copy.slug)).not.toBeInTheDocument();
+    await expect.element(page.getByLabelText(staffVocabulary.publicUrl)).not.toBeInTheDocument();
     await expect.element(box(/special guest panel/)).toBeChecked();
     await expect.element(box(/March Against AI Extinction/)).not.toBeChecked();
     await expect.element(box("Saturday 27 February")).toBeChecked();
@@ -106,7 +107,7 @@ describe("ConferenceForm", () => {
     await userEvent.fill(page.getByLabelText(copy.name), "PauseCon 2027");
     await press();
     await expect.element(page.getByText(copy.refusals["slug-taken"])).toBeVisible();
-    await expect.element(page.getByLabelText(copy.slug)).toHaveAttribute("aria-invalid", "true");
+    await expect.element(page.getByLabelText(staffVocabulary.publicUrl)).toHaveAttribute("aria-invalid", "true");
     await expect.element(page.getByLabelText(copy.name)).toHaveValue("PauseCon 2027");
   });
 

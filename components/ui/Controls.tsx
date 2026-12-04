@@ -15,9 +15,19 @@ import styles from "./Controls.module.css";
 
 type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "className">;
 
-/** A text, email, search or time field. A day is a DatePicker. */
-export function TextInput(props: InputProps) {
-  return <input {...props} className={styles.control} />;
+/**
+ * A text, email, search or time field. A day is a DatePicker. `before`,
+ * fixed words in grey at the start of the box that can't be typed over,
+ * such as the start of a web address that the field ends.
+ */
+export function TextInput({ before, ...props }: InputProps & { before?: string }) {
+  if (!before) return <input {...props} className={styles.control} />;
+  return (
+    <span className={`${styles.control} ${styles.before}`}>
+      <span className={styles.fixed}>{before}</span>
+      <input {...props} className={styles.after} />
+    </span>
+  );
 }
 
 export function Select(props: Omit<SelectHTMLAttributes<HTMLSelectElement>, "className">) {

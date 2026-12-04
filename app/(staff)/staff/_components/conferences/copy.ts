@@ -122,8 +122,7 @@ export const conferencesCopy = {
     editTitle: (name: string) => `Edit the conference “${name}”`,
     name: "Name",
     nameExample: "Pausetonbury 2027",
-    // The slug of a new one, which the name suggests until staff type their own, and what's under its box.
-    slug: "Identifier",
+    // What's under the box of a new one's slug, its Public URL, which the name suggests until staff type their own.
     slugHint: "This is used in the conference's web address. It can't be changed later.",
     // The tick boxes of our events still to come on Luma, and what's there with none.
     events: "Luma events",

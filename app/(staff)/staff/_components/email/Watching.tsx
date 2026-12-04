@@ -5,6 +5,7 @@ import Bubble from "@/components/ui/Bubble";
 import type { FormResult } from "@/lib/form-result";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { Refusal, ResultForm } from "../ui/ResultForm";
+import CornerActions, { cornerActionClass } from "../ui/CornerActions";
 import styles from "./Watching.module.css";
 import WatcherList, { type WatcherRow } from "./WatcherList";
 import { emailCopy } from "./copy";
@@ -76,17 +77,13 @@ export function WatchForm({
   );
 }
 
-/** The look of what else the top right offers beside who's watching, such as Copy or Edit: small grey words, as it is. */
-export const cornerActionClass = styles.action;
-
 /**
- * The top right of a broadcast's, mailing's or campaign's page, one quiet
- * line of small grey words: with `watch`, who's watching it, an eye and
+ * The top right of a broadcast's, mailing's, campaign's or conference's page,
+ * its CornerActions: with `watch`, who's watching it, an eye and
  * "Watching (3)", how many are, which opens on hover,
  * focus or a tap a bubble of who they are and why, with Watch or Stop
  * watching at its foot (WatchForm); then what else can be done with it,
- * `children`, such as Copy or Edit, each in cornerActionClass's look, a thin
- * bar between them.
+ * `children`, such as Copy or Edit, each in cornerActionClass's look.
  */
 export default function Watching({ watch, children }: { watch?: Watch; children?: ReactNode }) {
   const id = useId();
@@ -98,7 +95,7 @@ export default function Watching({ watch, children }: { watch?: Watch; children?
       <Bubble
         key="watching"
         id={`watching-${id}`}
-        trigger={styles.fact}
+        trigger={cornerActionClass}
         name={copy.name(watching, watchers.length)}
         className={styles.bubble}
         label={
@@ -116,13 +113,5 @@ export default function Watching({ watch, children }: { watch?: Watch; children?
       </Bubble>,
     );
   }
-  return (
-    <span className={styles.corner}>
-      {parts.map((part, i) => (
-        <span key={i} className={styles.part}>
-          {part}
-        </span>
-      ))}
-    </span>
-  );
+  return <CornerActions>{parts}</CornerActions>;
 }
