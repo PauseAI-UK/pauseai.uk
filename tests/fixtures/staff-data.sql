@@ -814,7 +814,7 @@ SELECT c.id, e.id,
        (5, 'pat', 'How have you been involved with PauseAI before, if at all?', 'I came to the protest at Parliament.', false),
        (6, NULL, 'Why are you concerned about the development of AI?', 'Nobody knows how to control what the labs are racing to build.', false),
        (7, NULL, 'Why do you want to come to PauseCon?', 'To meet the others, and to hear the panel.', false),
-       (8, NULL, 'I confirm I have signed up to the PauseAI march on Saturday 10 April 2027', 'Yes', true)
+       (8, NULL, 'I''ve signed up for the PauseAI march on Saturday 10 April 2027, or I can''t be in London that day.', 'Yes', true)
      ) a (n, who, question, answer, fixed) WHERE a.who IS NULL OR e.email LIKE a.who || '.%'),
   -- Jane's nights are the first two the conference offers.
   s.bed, s.decided_by, now() - s.decided, CASE WHEN s.bed = 'approved' THEN c.nights[1:2] END, now() - s.confirmed, s.note
