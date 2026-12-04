@@ -128,8 +128,13 @@ export const pauseConSignupCopy = {
     involved: "How have you been involved with PauseAI before, if at all?",
     concerned: "Why are you concerned about the development of AI?",
     why: "Why do you want to come to PauseCon?",
-    // "I confirm I have signed up to the [PauseAI march on Saturday 10 April 2027]", the link to the march's sign-up.
-    march: { before: "I confirm I have signed up to the ", link: "PauseAI march on Saturday 10 April 2027" },
+    // "I've signed up for the [PauseAI march on Saturday 10 April 2027], or I can't be in London that day.", the link to the
+    // march's sign-up.
+    march: {
+      before: "I've signed up for the ",
+      link: "PauseAI march on Saturday 10 April 2027",
+      after: ", or I can't be in London that day.",
+    },
   },
 
   consent: marchSignupCopy.form.consent,
@@ -161,7 +166,7 @@ export const pauseConSignupCopy = {
     conduct: "Please tick the box to agree to the code of conduct.",
     adult: "Please say whether you're 18 or over.",
     answer: { missing: "Please answer this question.", long: "Please make this shorter." },
-    march: "Please tick the box to confirm you've signed up to the march.",
+    march: "Please tick the box to say you've signed up for the march, or can't be in London that day.",
     // Above the button: something to fix further up, or the form couldn't be sent at all.
     fix: "Please check the answers marked above.",
     failed: "Sorry, your sign-up didn't go through. Please try again.",

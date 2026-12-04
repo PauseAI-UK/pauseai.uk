@@ -263,7 +263,7 @@ describe("SignUpForm", () => {
     await page.getByLabelText(copy.more.involved).fill("I flyer.");
     await page.getByLabelText(copy.more.concerned).fill("Loss of control.");
     await page.getByLabelText(copy.more.why).fill("To learn.");
-    const march = page.getByRole("checkbox", { name: /I confirm I have signed up/ });
+    const march = page.getByRole("checkbox", { name: /I've signed up for the PauseAI march/ });
     await march.click();
     // The march's own sign-up, in a new tab, so the form isn't lost.
     const link = page.getByRole("link", { name: copy.more.march.link });

@@ -82,7 +82,7 @@ async function fillIn(page: Page, person: Person) {
     await page.getByLabel(copy.more.involved).fill("I've flyered with the London group since the summer.");
     await page.getByLabel(copy.more.concerned).fill("Nobody knows how to control what the labs are racing to build.");
     await page.getByLabel(copy.more.why).fill("To meet the others, and to learn to lobby my MP.");
-    await page.getByRole("checkbox", { name: /I confirm I have signed up/ }).check();
+    await page.getByRole("checkbox", { name: /I've signed up for the PauseAI march/ }).check();
   }
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await scrollSettled(page);
