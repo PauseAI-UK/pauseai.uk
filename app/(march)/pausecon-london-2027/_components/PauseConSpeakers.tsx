@@ -74,7 +74,7 @@ const SPEAKERS: { name: string; photo: string; role?: string; where?: string }[]
   {
     name: "Saskia Bricmont MEP",
     role: "Member of the European Parliament",
-    where: "⁂ Brussels 2026",
+    where: "Brussels 2026",
     photo: "saskia-bricmont",
   },
   { name: "Connor Leahy", role: "CEO, Conjecture", where: "London 2025", photo: "connor-leahy" },
