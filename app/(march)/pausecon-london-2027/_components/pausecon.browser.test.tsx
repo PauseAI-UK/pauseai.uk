@@ -124,16 +124,17 @@ describe("PauseCon's page", () => {
       </>,
     );
     const speakers = page.getByRole("list").getByRole("listitem").all();
-    expect(speakers).toHaveLength(13);
+    expect(speakers).toHaveLength(15);
     expect(speakers[0].element().textContent).toBe(
       "Stuart RussellProfessor of Computer Science, UC BerkeleyBrussels 2026, London 2026",
     );
     expect(speakers[0].element().querySelector("img")!.getAttribute("src")).toContain("stuart-russell.jpg");
     // One spoke at PauseFest, and one has no event named after what they are.
     expect(speakers[1].element().textContent).toMatch(/^Tim Gowers.*Fields MedallistPauseFest 2026$/);
-    expect(speakers[4].element().querySelectorAll("p")).toHaveLength(2);
-    expect(speakers[4].element().textContent).toMatch(/^Shami Chakrabarti.*Liberty/);
-    expect(document.querySelectorAll("li img")).toHaveLength(13);
+    expect(speakers[4].element().textContent).toBe("Dame Anneliese Dodds MPFormer Shadow ChancellorOxford panel, 2026");
+    expect(speakers[5].element().querySelectorAll("p")).toHaveLength(2);
+    expect(speakers[5].element().textContent).toMatch(/^Shami Chakrabarti.*Liberty/);
+    expect(document.querySelectorAll("li img")).toHaveLength(15);
     await expect
       .element(page.getByRole("link", { name: "hello@pauseai.uk" }))
       .toHaveAttribute("href", "mailto:hello@pauseai.uk");
