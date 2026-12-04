@@ -47,21 +47,29 @@ function EventStatus({ status }: { status: SignupEventStatus | undefined }) {
   return <Tag tone={GUEST_TONES[status.status]}>{eventsCopy.event.statuses[status.status]}</Tag>;
 }
 
+/** An event as a column of a conference's sign-ups: with how many are going to it. */
+type EventColumn = SignupColumn & { going: number };
+
 /**
  * An event's heading over its column of sign-ups: the day it starts, over
- * the time, as short as the tags under it. Its name is a tip on it.
+ * the time, as short as the tags under it, leading to the event's page, its
+ * name a tip on it; and under it how many are going.
  */
-function EventHeading({ event }: { event: SignupColumn }) {
+function EventHeading({ event }: { event: EventColumn }) {
   const [day, time] = eventSlot(event.startAt).split(" ");
   return (
     <th>
       <Tip words={event.name} plain>
-        <span>
-          {day}
-          <br />
-          {time}
-        </span>
+        <StaffLink href={eventHref(event.id)}>
+          <span>
+            {day}
+            <br />
+            {time}
+          </span>
+        </StaffLink>
       </Tip>
+      <br />
+      <Muted>{eventsCopy.events.lists.going(event.going)}</Muted>
     </th>
   );
 }
@@ -72,7 +80,7 @@ function EventHeading({ event }: { event: SignupColumn }) {
  * of its sign-ups, and on a supporter's page their sign-up to it.
  */
 export function signupEventColumns<Row extends { events: Record<string, SignupEventStatus> }>(
-  events: SignupColumn[],
+  events: EventColumn[],
 ): ListColumn<Row>[] {
   return events.map((event) => ({
     key: event.id,

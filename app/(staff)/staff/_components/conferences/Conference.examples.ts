@@ -65,12 +65,13 @@ export const exampleSignupCounts: SignupCounts = { signedUp: 268, beds: 12 };
  * Its sign-ups, newest first: Tom, just signed up, as the form left him,
  * Luma not having taken him for the Sunday; Jane, whose bed is approved and
  * nights sent; Ali, who asked for no bed and is on the panel's waiting
- * list; Priya, declined a bed and a place; and Sam, whose bed is approved
- * and nights still to come.
+ * list; Priya, declined a bed and a place; Sam, whose bed is approved
+ * and nights still to come; and Lee, who registered on Luma alone and isn't
+ * a supporter yet.
  */
 const exampleSignups: ConferenceSignup[] = [
   {
-    id: 5,
+    key: "s15",
     supporter: 15,
     name: "Tom Brown",
     at: new Date("2027-01-04T11:55:00.000Z"),
@@ -83,7 +84,7 @@ const exampleSignups: ConferenceSignup[] = [
     nights: null,
   },
   {
-    id: 4,
+    key: "s14",
     supporter: 14,
     name: "Jane Smith",
     at: new Date("2027-01-02T19:02:00.000Z"),
@@ -95,7 +96,7 @@ const exampleSignups: ConferenceSignup[] = [
     nights: ["2027-02-26", "2027-02-27"],
   },
   {
-    id: 3,
+    key: "s13",
     supporter: 13,
     name: "Ali Khan",
     at: new Date("2027-01-02T09:30:00.000Z"),
@@ -104,7 +105,7 @@ const exampleSignups: ConferenceSignup[] = [
     nights: null,
   },
   {
-    id: 2,
+    key: "s12",
     supporter: 12,
     name: "Priya Patel",
     at: new Date("2027-01-01T15:10:00.000Z"),
@@ -113,12 +114,21 @@ const exampleSignups: ConferenceSignup[] = [
     nights: null,
   },
   {
-    id: 1,
+    key: "s11",
     supporter: 11,
     name: "Sam Jones",
     at: new Date("2026-12-30T08:40:00.000Z"),
     events: { "evt-saturday": { from: "luma", status: "approved" } },
     bed: "approved",
+    nights: null,
+  },
+  {
+    key: "uusr-lee",
+    supporter: null,
+    name: "Lee Chen",
+    at: new Date("2026-12-29T18:00:00.000Z"),
+    events: { "evt-sunday": { from: "luma", status: "approved" } },
+    bed: null,
     nights: null,
   },
 ];

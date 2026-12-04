@@ -67,11 +67,16 @@ export type SignupResult = { ok: true; days: SignupDay[]; waiting: boolean } | R
  */
 export type SignupEventStatus = { from: "luma"; status: GuestStatus } | { from: "form"; status: SignupDayStatus };
 
-/** A sign-up on its conference's staff page. */
+/**
+ * Someone signed up on their conference's staff page, by its form or on
+ * Luma: who, as the review of places keys them; their supporter's ID, for
+ * the link to their page, none for someone the site hasn't linked to one;
+ * their name, and when they signed up; where they stand for each event;
+ * and, for someone who sent the form, their bed and nights.
+ */
 export type ConferenceSignup = {
-  id: number;
-  /** Their supporter's ID, for the link to their page. */
-  supporter: number;
+  key: string;
+  supporter: number | null;
   name: string;
   at: Date;
   /** Where they stand for each of the conference's events they ticked or are registered for, by the event's ID. */

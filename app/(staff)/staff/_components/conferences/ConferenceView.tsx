@@ -63,8 +63,9 @@ function eventColumns(now: Date): ListColumn<ConferenceEvent>[] {
 
 /**
  * A conference's sign-ups' columns: who, leading to their supporter's
- * page; a column for each of its events, headed by when it starts, with
- * where they stand for it (signupEventColumns); whether they asked for a
+ * page where the site has linked them to one; a column for each of its
+ * events, headed by when it starts and how many are going, leading to it,
+ * with where they stand for it (signupEventColumns); whether they asked for a
  * bed, and where that stands; the nights they chose, or that they haven't
  * yet, once the bed is approved; and when they signed up. Who and when are
  * headings that sort the list by them (SIGNUP_SORTS), from its `path`,
@@ -88,7 +89,12 @@ function signupColumns(
       label: eventsCopy.event.columns.name,
       heading: sorts("name", eventsCopy.event.columns.name),
       words: "name",
-      cell: (signup) => <StaffLink href={`/staff/supporters/${signup.supporter}`}>{signup.name}</StaffLink>,
+      cell: (signup) =>
+        signup.supporter === null ? (
+          signup.name
+        ) : (
+          <StaffLink href={`/staff/supporters/${signup.supporter}`}>{signup.name}</StaffLink>
+        ),
     },
     ...signupEventColumns<ConferenceSignup>(events),
     {
@@ -116,7 +122,7 @@ function signupColumns(
       short: true,
       cell: (signup) =>
         waitsForPlace(signup) && (
-          <StaffLink className={REVIEW_BUTTON} href={reviewHref(slug, `s${signup.supporter}`)}>
+          <StaffLink className={REVIEW_BUTTON} href={reviewHref(slug, signup.key)}>
             {copy.signups.review}
           </StaffLink>
         ),
@@ -139,12 +145,13 @@ const waitsForPlace = (signup: ConferenceSignup) =>
  * (`people`) to the review of places, and how many wait for a bed; and at
  * its top right who's watching it and the way to its form, as a campaign's
  * page has them. For staff who see supporters, the `strips` of its
- * notifications, such as people waiting for a place. Then a card of its
- * events, each as the events list has it at `now`, with `broadcast` at its
- * title's right, the button to email everyone going to any of them, for
- * staff who see supporters; and for them a card of its `signups`, everyone
- * who has sent its form, a page of them at a time, newest first unless
- * sorted, as every staff list is framed.
+ * notifications, such as people waiting for a place. Then, for them, a
+ * card of its `signups`, everyone signed up by its form or on Luma, a page
+ * of them at a time, newest first unless sorted, as every staff list is
+ * framed, its events their columns, with `broadcast` at its title's right,
+ * the button to email everyone going to any of them; or that it has no
+ * events yet. Staff who don't see supporters get a card of its events,
+ * each as the events list has it at `now`.
  */
 export default function ConferenceView({
   conference,
@@ -216,20 +223,22 @@ export default function ConferenceView({
       </Band>
       {people && strips}
       <Grid>
-        <Card
-          span={6}
-          title={copy.eventsTitle}
-          id="conference-events"
-          action={people && events.length > 0 && broadcast}
-        >
-          {events.length > 0 ? (
-            <ListTable columns={eventColumns(now)} rows={events} rowKey={(event) => event.id} />
-          ) : (
-            <Empty>{copy.noEvents}</Empty>
-          )}
-        </Card>
-        {signups && (
+        {!signups && (
+          <Card span={6} title={copy.eventsTitle} id="conference-events">
+            {events.length > 0 ? (
+              <ListTable columns={eventColumns(now)} rows={events} rowKey={(event) => event.id} />
+            ) : (
+              <Empty>{copy.noEvents}</Empty>
+            )}
+          </Card>
+        )}
+        {signups && events.length === 0 && (
           <Card span={6} title={copy.signups.title} id="conference-signups">
+            <Empty>{copy.noEvents}</Empty>
+          </Card>
+        )}
+        {signups && events.length > 0 && (
+          <Card span={6} title={copy.signups.title} id="conference-signups" action={broadcast}>
             <ListFrame
               count={copy.signups.count(signups.total)}
               total={signups.total}
@@ -239,7 +248,7 @@ export default function ConferenceView({
               href={(n) => filtersPath(path, { ...sorted, ...pageParam(n) })}
               columns={signupColumns(events, path, conference.slug, signups.sort)}
               rows={signups.signups}
-              rowKey={(signup) => signup.id}
+              rowKey={(signup) => signup.key}
               empty={copy.signups.none}
             />
           </Card>
