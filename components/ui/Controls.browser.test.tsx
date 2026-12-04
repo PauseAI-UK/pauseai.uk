@@ -23,6 +23,28 @@ describe("the plain controls", () => {
   });
 });
 
+describe("TextInput with words before it", () => {
+  it("shows the fixed words before what's typed, named by its label and described by them, with any other description", async () => {
+    await render(
+      <form>
+        <label>
+          Address
+          <TextInput before="pauseai.uk/campaigns/" defaultValue="back-the-bill" />
+        </label>
+        <p id="note">{"Can't be changed later"}</p>
+        <TextInput aria-label="Other" before="pauseai.uk/" aria-describedby="note" />
+      </form>,
+    );
+    const box = page.getByRole("textbox", { name: "Address" });
+    await expect.element(box).toHaveValue("back-the-bill");
+    await expect.element(box).toHaveAccessibleDescription("pauseai.uk/campaigns/");
+    await expect.element(page.getByText("pauseai.uk/campaigns/")).toBeVisible();
+    await expect
+      .element(page.getByRole("textbox", { name: "Other" }))
+      .toHaveAccessibleDescription("pauseai.uk/ Can't be changed later");
+  });
+});
+
 describe("Checkbox", () => {
   it("says whether it's now ticked, boxed or not", async () => {
     const changed = vi.fn();

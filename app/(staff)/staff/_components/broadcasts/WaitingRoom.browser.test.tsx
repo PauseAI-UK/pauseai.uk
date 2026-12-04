@@ -147,6 +147,27 @@ describe("WaitingRoom", () => {
     expect(page.getByRole("button", { name: replies.nothing }).elements()).toHaveLength(0);
   });
 
+  it("offers someone let in whom nothing waits on Follow up alone, while WhatsApp takes it, sending their id", async () => {
+    const sent = actions();
+    const letIn = { ...exampleLetIn, answerable: true };
+    await render(<WaitingRoom state="let-in" people={[letIn]} counts={exampleCounts} actions={sent} />);
+    await page.getByText("I'm a mum of two and AI scares me. LS6 1AA", { exact: true }).first().click();
+    expect(page.getByRole("button", { name: answers.reply }).elements()).toHaveLength(0);
+    expect(page.getByRole("button", { name: replies.nothing }).elements()).toHaveLength(0);
+    await page.getByRole("button", { name: answers.followUp }).click();
+    await page.getByRole("textbox", { name: answers.answerLabel }).fill("The Leeds group meets on Thursday.");
+    await page.getByRole("button", { name: answers.send }).click();
+    await expect.element(page.getByText("The Leeds group meets on Thursday.", { exact: true })).toBeVisible();
+    expect(sent.answer.mock.calls[0][0]).toBe(letIn.id);
+  });
+
+  it("says WhatsApp won't take a follow-up to someone let in who last wrote over a day ago, and offers none", async () => {
+    await render(<WaitingRoom state="let-in" people={[exampleLetIn]} counts={exampleCounts} actions={actions()} />);
+    await page.getByText("I'm a mum of two and AI scares me. LS6 1AA", { exact: true }).first().click();
+    await expect.element(page.getByText(replies.windowClosed)).toBeVisible();
+    expect(page.getByRole("button", { name: answers.followUp }).elements()).toHaveLength(0);
+  });
+
   it("offers someone gone quiet Follow up, quiet, after Approve and Reject", async () => {
     const sent = actions();
     await render(

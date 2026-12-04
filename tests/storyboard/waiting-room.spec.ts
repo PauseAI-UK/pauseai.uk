@@ -125,6 +125,16 @@ test("Let in by the check", async ({ page: browser, request, flowDatabase }) => 
   await reply.click();
   await expect(jane.getByText(page.letInByCheck("").trim(), { exact: false })).toBeVisible();
   await frame(browser, "Her chat");
+  story("Nothing of hers waits for staff, but she wrote within the day, so a staff member can follow her up.");
+  await jane.getByRole("button", { name: mailingsCopy.answers.followUp }).click();
+  const followUp = "Welcome, Jane! PauseAI Leeds meets on the first Tuesday of each month.";
+  await jane.getByRole("textbox", { name: mailingsCopy.answers.answerLabel }).fill(followUp);
+  await inView(jane.getByRole("button", { name: mailingsCopy.answers.send }));
+  await frame(browser, "Following her up");
+  await jane.getByRole("button", { name: mailingsCopy.answers.send }).click();
+  await expect(jane.getByText(followUp, { exact: true })).toBeVisible();
+  await expect.poll(() => ourNewest("+447700900321")).toContain("PauseAI Leeds");
+  await frame(browser, "The follow-up, at the end of her chat");
   await jane.getByRole("link", { name: "Jane" }).click();
   await browser.waitForURL(/\/staff\/supporters\/\d+$/);
   await expect(browser.getByText("I'm a parent worried about AI and my kids. LS6 1AA")).toBeVisible();

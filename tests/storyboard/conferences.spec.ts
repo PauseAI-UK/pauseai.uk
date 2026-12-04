@@ -66,7 +66,7 @@ test("Staff set up a conference", async ({ page, flowDatabase }) => {
   await page.getByRole("link", { name: form.newTitle }).click();
   await expect(page).toHaveURL(`${BASE}/staff/conferences/new`);
   await page.getByLabel(form.name).fill("PauseCon London 2027");
-  await expect(page.getByLabel(staffVocabulary.publicUrl)).toHaveValue("pausecon-london-2027");
+  await expect(page.getByRole("textbox", { name: staffVocabulary.publicUrl })).toHaveValue("pausecon-london-2027");
   await expect(page.getByText(form.nightsNeedEvents)).toBeVisible();
   await frame(page, "The new conference, named");
 
@@ -153,7 +153,7 @@ test("Staff change a conference", async ({ page, flowDatabase }) => {
   );
   await page.goto(`${BASE}/staff/conferences/new`);
   await page.getByLabel(form.name).fill("PauseCon London 2027 lobby day");
-  await page.getByLabel(staffVocabulary.publicUrl).fill("pausecon-london-2027");
+  await page.getByRole("textbox", { name: staffVocabulary.publicUrl }).fill("pausecon-london-2027");
   await press(page.getByRole("button", { name: form.save }));
   await expect(page.getByText(form.refusals["slug-taken"])).toBeVisible();
   await expect(page.getByLabel(form.name)).toHaveValue("PauseCon London 2027 lobby day");

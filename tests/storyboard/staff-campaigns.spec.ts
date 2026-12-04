@@ -265,7 +265,9 @@ test("Staff make a campaign", async ({ page, flowDatabase }) => {
     "The title suggests its identifier, the end of its address, leaving out the small words. Staff can type their own.",
   );
   await page.getByLabel(form.title).fill(title);
-  await expect(page.getByLabel(staffVocabulary.publicUrl)).toHaveValue("stop-superintelligence-race");
+  await expect(page.getByRole("textbox", { name: staffVocabulary.publicUrl })).toHaveValue(
+    "stop-superintelligence-race",
+  );
   await frame(page, "The identifier its title suggests");
 
   story("Saved, it's made, and its page opens, with Edit in its corner and its letter yet to write.");

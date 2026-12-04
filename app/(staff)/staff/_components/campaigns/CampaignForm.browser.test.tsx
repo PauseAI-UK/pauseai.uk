@@ -52,7 +52,7 @@ describe("CampaignForm", () => {
   });
 
   it("suggests a new one's slug from its title, until staff type their own; an old one's is shown, and stays", async () => {
-    const slug = () => page.getByLabelText(staffVocabulary.publicUrl);
+    const slug = () => page.getByRole("textbox", { name: staffVocabulary.publicUrl });
     const { unmount } = await renderForm(null);
     await expect.element(page.getByText(staffVocabulary.identifier)).not.toBeInTheDocument();
     await userEvent.fill(page.getByLabelText(copy.title), "Legislate for liability for AI model severe harm");
@@ -78,7 +78,9 @@ describe("CampaignForm", () => {
     );
     await page.getByRole("button", { name: copy.save }).click();
     await expect.element(page.getByText(copy.refusals["slug-taken"])).toBeVisible();
-    await expect.element(page.getByLabelText(staffVocabulary.publicUrl)).toHaveAttribute("aria-invalid", "true");
+    await expect
+      .element(page.getByRole("textbox", { name: staffVocabulary.publicUrl }))
+      .toHaveAttribute("aria-invalid", "true");
   });
 
   it("says why it wasn't saved, and marks the title wrong", async () => {

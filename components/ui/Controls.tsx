@@ -4,6 +4,7 @@ import {
   type ReactNode,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
+  useId,
 } from "react";
 import { ButtonInside } from "./Button";
 import styles from "./Controls.module.css";
@@ -21,11 +22,16 @@ type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "className">;
  * such as the start of a web address that the field ends.
  */
 export function TextInput({ before, ...props }: InputProps & { before?: string }) {
+  const id = useId();
   if (!before) return <input {...props} className={styles.control} />;
+  // The fixed words describe the box, rather than being part of its label's words.
+  const describedBy = [id, props["aria-describedby"]].filter(Boolean).join(" ");
   return (
     <span className={`${styles.control} ${styles.before}`}>
-      <span className={styles.fixed}>{before}</span>
-      <input {...props} className={styles.after} />
+      <span id={id} className={styles.fixed} aria-hidden>
+        {before}
+      </span>
+      <input {...props} aria-describedby={describedBy} className={styles.after} />
     </span>
   );
 }

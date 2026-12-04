@@ -34,10 +34,11 @@ function WaitingChat({ messages }: { messages: ChatMessage[] }) {
 
 /**
  * Someone's chat, then `children`, what's become of them. For someone held
- * or gone quiet, or let in and waiting for staff, a row of buttons after: Reply, which
- * opens our answer under the chat, while WhatsApp takes one, else why not;
- * `decide`, to let them in or dismiss them; and, for someone let in,
- * Nothing to do. Sending a reply leaves the page as it is, so the row
+ * or gone quiet, or let in, a row of buttons after: Reply, which opens our
+ * answer under the chat, while WhatsApp takes one, else why not; `decide`,
+ * to let them in or dismiss them; and, for someone let in who's waiting for
+ * staff, Nothing to do. Someone let in who isn't waiting can be followed up,
+ * quietly, as nothing asks for it. Sending a reply leaves the page as it is, so the row
  * stays where it was, open, under the hand that wrote it: the reply goes on
  * the end of the chat here, till the page next loads the chat with it in.
  * Answered so, they need nothing more recorded: Reply is Follow up, quiet,
@@ -62,6 +63,8 @@ export default function WaitingAnswer({
   const replied = since.length > 0;
   // Held or gone quiet: Approve and Reject (`decide`) come first.
   const deciding = person.state === "held" || person.state === "asked";
+  // Let in, and nothing of theirs waits for staff: Follow up alone.
+  const followingUp = person.state === "let-in" && !person.toAnswer;
   const answer: AnswerAction = async (id, draftId, body) => {
     const result = await actions.answer(id, draftId, body);
     if (result.ok) {
@@ -71,7 +74,7 @@ export default function WaitingAnswer({
     }
     return result;
   };
-  if (!deciding && !person.toAnswer) {
+  if (!deciding && !person.toAnswer && !followingUp) {
     return (
       <>
         <WaitingChat messages={messages} />
@@ -94,6 +97,7 @@ export default function WaitingAnswer({
               <ReplyButton write={write} followUp={replied} quiet={replied} />
             )}
             {person.toAnswer && !replied && <NothingToDo action={actions.nothing} fields={{ id: String(person.id) }} />}
+            {followingUp && person.answerable && write && <ReplyButton write={write} followUp quiet />}
             {deciding && person.answerable && write && (
               <ReplyButton write={write} followUp={replied || person.state === "asked" || person.waitsOnThem} quiet />
             )}
