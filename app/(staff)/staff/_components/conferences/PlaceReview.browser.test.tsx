@@ -3,7 +3,7 @@ import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { exampleReview, exampleWaiting } from "./Conference.examples";
 import { conferencesCopy } from "./copy";
-import PlaceReview, { historyLine } from "./PlaceReview";
+import PlaceReview, { historyLines } from "./PlaceReview";
 
 const copy = conferencesCopy.review;
 const decide = async () => ({ ok: true as const });
@@ -16,14 +16,19 @@ describe("PlaceReview", () => {
     expect(page.getByRole("link", { name: "Jane Smith" }).first().element().getAttribute("href")).toBe(
       "/staff/supporters/1",
     );
-    await expect.element(page.getByText(copy.place("Special guest panel"))).toBeVisible();
+    // Each thing they ask for is a row: the event, and under it that it's a place there and when.
+    await expect.element(page.getByText("PauseCon: special guest panel")).toBeVisible();
+    await expect.element(page.getByText(copy.place("28 Feb 2027, 18:30"))).toBeVisible();
     // A bed's buttons are there, as they will be, but can't be pressed yet.
     await expect.element(page.getByText(copy.bedLater)).toBeVisible();
     expect(page.getByRole("button", { name: copy.decide.approved }).all()).toHaveLength(2);
     await expect.element(page.getByRole("button", { name: copy.decide.approved }).nth(1)).toBeDisabled();
     await expect.element(page.getByRole("button", { name: copy.decide.declined }).nth(1)).toBeDisabled();
     await expect.element(page.getByText("Step-free access, please.")).toBeVisible();
-    await expect.element(page.getByText("4 events, 2 letters to MPs")).toBeVisible();
+    for (const line of [copy.registered(4), copy.wrote(2), copy.member, copy.notes(1)]) {
+      await expect.element(page.getByText(line)).toBeVisible();
+    }
+    await expect.element(page.getByText("Active 14 Mar – 28 Dec 2026, first came through Luma")).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: copy.supporterPage }))
       .toHaveAttribute("href", "/staff/supporters/1");
@@ -47,7 +52,7 @@ describe("PlaceReview", () => {
     expect(page.getByRole("heading", { name: copy.next }).query()).toBeNull();
   });
 
-  it("shows nothing to decide for someone who sent the form with no answers", async () => {
+  it("says the form asked nothing more of someone whose answers are all ones everyone gives", async () => {
     await render(
       <PlaceReview
         slug="pausecon-2027"
@@ -56,6 +61,7 @@ describe("PlaceReview", () => {
       />,
     );
     await expect.element(page.getByRole("heading", { name: "Jane Smith" })).toBeVisible();
+    await expect.element(page.getByText(copy.noAnswers)).toBeVisible();
     expect(page.getByText(copy.onLumaOnly).query()).toBeNull();
     expect(document.querySelector("dl")).toBeNull();
   });
@@ -81,9 +87,16 @@ describe("PlaceReview", () => {
     expect(page.getByText(copy.position(1, 0)).query()).toBeNull();
   });
 
-  it("says what someone has done with us: events, letters, both, or that they're new", () => {
-    expect(historyLine({ events: 1, letters: 0 })).toBe("1 event");
-    expect(historyLine({ events: 0, letters: 1 })).toBe("1 letter to an MP");
-    expect(historyLine({ events: 0, letters: 0 })).toBe(copy.newToUs);
+  it("says what someone has done with us, a line each of those that are so, or that they're new", () => {
+    const [jane, priya, tom] = exampleWaiting;
+    expect(historyLines(priya)).toEqual([copy.newToUs]);
+    expect(historyLines(tom)).toEqual([
+      copy.registered(1),
+      "Active 2 Jan 2027, first came by signing up for PauseCon London 2027",
+    ]);
+    // A first source the copy has no words for says only when.
+    expect(historyLines({ ...jane, events: 0, letters: 0, member: false, notes: 0, firstSource: "unknown" })).toEqual([
+      "Active 14 Mar – 28 Dec 2026",
+    ]);
   });
 });

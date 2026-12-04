@@ -15,7 +15,12 @@ export type SignupEvent = { id: string; name: string; url: string; startAt: Date
 export type SignupConference = { id: number; slug: string; name: string; events: SignupEvent[] };
 
 /** An answer to a question the site only shows, beside the question as the person saw it. */
-export type SignupAnswer = { question: string; answer: string };
+export type SignupAnswer = {
+  question: string;
+  answer: string;
+  /** For an answer everyone the form takes gives, such as a box it won't send without: kept, but telling staff nothing. */
+  fixed?: true;
+};
 
 /** An answer as kept: with the form it was on, and when that form was sent. */
 export type KeptAnswer = SignupAnswer & { form: "signup" | "accommodation"; at: string };

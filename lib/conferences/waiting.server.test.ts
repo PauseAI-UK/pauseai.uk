@@ -129,7 +129,8 @@ describeWithDatabase("people waiting at a conference", () => {
     const id = await pausecon();
     // Jane asks by the form for the panel and a bed; Luma holds her place as pending.
     await signs("Jane Smith", "jane@example.com", ["evt-saturday", "evt-panel"], true, [
-      { question: "Are you 18 or over?", answer: "Yes" },
+      { question: "Are you 18 or over?", answer: "Yes", fixed: true },
+      { question: "Why do you want to come?", answer: "To hear the panel." },
     ]);
     await guest("gst-jane-sat", "usr-jane", "jane@example.com", "evt-saturday", "approved", "2026-01-01T10:00:00Z");
     await guest("gst-jane", "usr-jane", "jane@example.com", "evt-panel", "pending_approval", "2026-01-01T10:00:00Z");
@@ -148,6 +149,10 @@ describeWithDatabase("people waiting at a conference", () => {
     await linkSupporters();
     // Priya registers for the panel on Luma alone, and the site hasn't linked her to a supporter yet.
     await guest("gst-priya", "usr-priya", "priya@example.com", "evt-panel", "pending_approval", "2025-12-30T09:00:00Z");
+    await query(
+      `INSERT INTO notes (supporter_id, body, written_by, created_at)
+       SELECT supporter_id, 'Ran the Leeds stall', 'jo@pauseai.uk', now() FROM supporter_links WHERE luma_user_id = 'usr-jane'`,
+    );
     await refreshSupportersList();
     const waiting = await waitingFor(id);
     expect(waiting.map((person) => person.name)).toEqual(["Priya", "Jane Smith", "Tom Brown"]);
@@ -159,7 +164,19 @@ describeWithDatabase("people waiting at a conference", () => {
       since: new Date("2025-12-30T09:00:00Z"),
       events: 0,
       letters: 0,
-      places: [{ guest: "gst-priya", event: "evt-panel", eventName: "The evt-panel" }],
+      member: false,
+      firstSeen: null,
+      lastActive: null,
+      firstSource: null,
+      notes: 0,
+      places: [
+        {
+          guest: "gst-priya",
+          event: "evt-panel",
+          eventName: "The evt-panel",
+          startAt: new Date("2027-02-28T18:30:00Z"),
+        },
+      ],
       bed: false,
       signedUp: false,
       answers: [],
@@ -168,10 +185,24 @@ describeWithDatabase("people waiting at a conference", () => {
       supporter: expect.any(Number),
       events: 2,
       letters: 0,
-      places: [{ guest: "gst-jane", event: "evt-panel", eventName: "The evt-panel" }],
+      member: false,
+      // She first came through Luma, before her form, and a note on her counts.
+      firstSeen: new Date("2026-01-01T10:00:00Z"),
+      lastActive: expect.any(Date),
+      firstSource: "luma",
+      notes: 1,
+      places: [
+        {
+          guest: "gst-jane",
+          event: "evt-panel",
+          eventName: "The evt-panel",
+          startAt: new Date("2027-02-28T18:30:00Z"),
+        },
+      ],
       bed: true,
       signedUp: true,
-      answers: [{ question: "Are you 18 or over?", answer: "Yes" }],
+      // The answer everyone gives is left out.
+      answers: [{ question: "Why do you want to come?", answer: "To hear the panel." }],
     });
     // Jane asked on Luma before her form arrived, so that's when she first asked.
     expect(jane.since).toEqual(new Date("2026-01-01T10:00:00Z"));

@@ -16,6 +16,19 @@ export function staffDate(at: Date): string {
   });
 }
 
+/**
+ * How long we've known someone: from `first` to `last`, as staff dates, the
+ * year said once if both are in it, or one day if they're the same, or the
+ * one there is; undefined for neither.
+ */
+export function staffDateSpan(first: Date | null, last: Date | null): string | undefined {
+  const days = [...new Set([first, last].filter((at): at is Date => Boolean(at)).map((at) => staffDate(at)))];
+  if (days.length === 0) return undefined;
+  const [from, to] = days;
+  if (!to) return from;
+  return `${from.slice(-4) === to.slice(-4) ? from.slice(0, -5) : from} – ${to}`;
+}
+
 /** When something happened, for the staff pages: the day as staffDate says it, and the time to the minute. "16 Oct 2026, 10:34". */
 export function staffTime(at: Date): string {
   return `${staffDate(at)}, ${staffClock(at)}`;

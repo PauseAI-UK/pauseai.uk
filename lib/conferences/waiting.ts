@@ -3,13 +3,13 @@ import type { SignupAnswer } from "./signups";
 // The people waiting for staff to decide something at a conference, as its
 // page lists them (waiting.server.ts).
 
-/** A place someone waits for at one of a conference's events: their guest on Luma, and the event. */
-export type WaitingPlace = { guest: string; event: string; eventName: string };
+/** A place someone waits for at one of a conference's events: their guest on Luma, and the event, with when it starts. */
+export type WaitingPlace = { guest: string; event: string; eventName: string; startAt: Date };
 
 /**
  * Someone waiting for staff: who they are, their supporter if the site has
  * linked them to one, and what they've done with us, as the supporters list
- * counts it; the places they wait for, each to approve or decline; whether
+ * counts it (waitingFor); the places they wait for, each to approve or decline; whether
  * they wait for a bed; and their answers to the conference's form, none for
  * someone who registered on Luma without it.
  */
@@ -22,6 +22,13 @@ export type WaitingPerson = {
   since: Date;
   events: number;
   letters: number;
+  member: boolean;
+  /** When the site first saw them and when they were last active, and the source it first saw them in, such as "luma" or a form's name. */
+  firstSeen: Date | null;
+  lastActive: Date | null;
+  firstSource: string | null;
+  /** How many notes staff have written on their supporter page. */
+  notes: number;
   places: WaitingPlace[];
   bed: boolean;
   /** Whether they sent the conference's form. */

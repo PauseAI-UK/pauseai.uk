@@ -116,7 +116,7 @@ describe("ConferenceView", () => {
       words.bed,
       words.nights,
       `${words.at} ▼ ▲`,
-      words.review,
+      words.approval,
     ]);
     await expect
       .element(page.getByRole("link", { name: eventsCopy.event.columns.name, exact: true }))

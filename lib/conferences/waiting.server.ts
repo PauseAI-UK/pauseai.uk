@@ -40,17 +40,34 @@ const pendingAt = (conference: string) => `luma_guests g
 
 type PlaceRow = WaitingPlace & { at: Date; name: string; supporter: number | null; user: string };
 type SignupRow = { supporter: number; name: string; at: Date; bed: boolean; answers: SignupAnswer[] };
-type HistoryRow = { supporter: number; events: number; letters: number };
+/** What someone has done with us, as a person waiting carries it. */
+type History = Pick<
+  WaitingPerson,
+  "events" | "letters" | "member" | "firstSeen" | "lastActive" | "firstSource" | "notes"
+>;
+
+/** The history of someone the site hasn't linked to a supporter yet: nothing. */
+const NO_HISTORY: History = {
+  events: 0,
+  letters: 0,
+  member: false,
+  firstSeen: null,
+  lastActive: null,
+  firstSource: null,
+  notes: 0,
+};
 
 /**
  * Everyone waiting for staff at conference `id`, who asked first first:
  * each with the places they wait for, whether they wait for a bed, their
- * answers to its form, and what they've done with us, as the supporters
- * list last counted it.
+ * answers to its form but those everyone gives (SignupAnswer's `fixed`), and what they've done with us, as the supporters
+ * list last counted it: their events and letters, whether they're a member,
+ * when they were first and last active and what they first came by, and
+ * how many notes staff have written.
  */
 export async function waitingFor(id: number): Promise<WaitingPerson[]> {
   const places = await query<PlaceRow>(
-    `SELECT g.id AS guest, g.event_id AS event, e.name AS "eventName", g.registered_at AS at,
+    `SELECT g.id AS guest, g.event_id AS event, e.name AS "eventName", e.start_at AS "startAt", g.registered_at AS at,
        coalesce(nullif(p.name, ''), p.email) AS name, k.supporter_id::int AS supporter, g.user_id AS user
      FROM ${pendingAt("$1")}
      ORDER BY g.registered_at, g.id`,
@@ -59,29 +76,34 @@ export async function waitingFor(id: number): Promise<WaitingPerson[]> {
   const signups = await query<SignupRow>(
     `SELECT k.supporter_id::int AS supporter, f.name, f.created_at AS at, s.bed = 'waiting' AS bed,
        coalesce((SELECT json_agg(json_build_object('question', a ->> 'question', 'answer', a ->> 'answer'))
-         FROM jsonb_array_elements(s.answers) a WHERE a ->> 'form' = 'signup'), '[]') AS answers
+         FROM jsonb_array_elements(s.answers) a WHERE a ->> 'form' = 'signup' AND a ->> 'fixed' IS NULL), '[]') AS answers
      FROM conference_signups s JOIN form_entries f ON f.id = s.entry_id
      JOIN supporter_links k ON k.form_entry_id = f.id
      WHERE s.conference_id = $1 AND (s.bed = 'waiting' OR k.supporter_id = ANY($2::bigint[]))
      ORDER BY f.created_at, s.id`,
     [id, places.flatMap((place) => (place.supporter === null ? [] : [place.supporter]))],
   );
-  const history = await query<HistoryRow>(
-    `SELECT id::int AS supporter, events, letters FROM supporters_listed WHERE id = ANY($1::bigint[])`,
+  const rows = await query<History & { supporter: number }>(
+    `SELECT s.id::int AS supporter, s.events, s.letters, s.member, s.first_seen_at AS "firstSeen",
+       s.last_active_at AS "lastActive",
+       (SELECT c.source FROM supporter_contact c WHERE c.supporter_id = s.id ORDER BY c.at NULLS LAST LIMIT 1)
+         AS "firstSource",
+       (SELECT count(*)::int FROM notes n WHERE n.supporter_id = s.id) AS notes
+     FROM supporters_listed s WHERE s.id = ANY($1::bigint[])`,
     [[...places.flatMap((place) => place.supporter ?? []), ...signups.map((signup) => signup.supporter)]],
   );
+  const history = new Map(rows.map(({ supporter, ...done }) => [supporter, done]));
   const people = new Map<string, WaitingPerson>();
   const personOf = (key: string, from: { name: string; at: Date; supporter: number | null }): WaitingPerson => {
     const known = people.get(key);
     if (known) return known;
-    const done = history.find((row) => row.supporter === from.supporter);
+    const done = (from.supporter !== null && history.get(from.supporter)) || NO_HISTORY;
     const person: WaitingPerson = {
       key,
       supporter: from.supporter,
       name: from.name,
       since: from.at,
-      events: done?.events ?? 0,
-      letters: done?.letters ?? 0,
+      ...done,
       places: [],
       bed: false,
       signedUp: false,
@@ -94,9 +116,9 @@ export async function waitingFor(id: number): Promise<WaitingPerson[]> {
     const person = personOf(`s${signup.supporter}`, signup);
     Object.assign(person, { bed: signup.bed, signedUp: true, answers: signup.answers });
   }
-  for (const { guest, event, eventName, ...place } of places) {
+  for (const { guest, event, eventName, startAt, ...place } of places) {
     const person = personOf(place.supporter === null ? `u${place.user}` : `s${place.supporter}`, place);
-    person.places.push({ guest, event, eventName });
+    person.places.push({ guest, event, eventName, startAt });
     if (place.at < person.since) person.since = place.at;
   }
   // Sorting keeps the order they were found in for two who asked at once.

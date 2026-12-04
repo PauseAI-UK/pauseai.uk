@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/Button";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { Muted } from "@/components/ui/Text";
 import type { FormResult } from "@/lib/form-result";
-import { staffDate } from "@/lib/staff-time";
+import { staffDate, staffDateSpan, staffTime } from "@/lib/staff-time";
 import {
   reviewHref,
   type PlaceDecision,
@@ -14,6 +14,7 @@ import {
 import { supportersCopy } from "@/lib/supporters/copy";
 import Empty from "../ui/Empty";
 import Grid, { Card, Column } from "../ui/Grid";
+import Rows, { Row } from "../ui/Rows";
 import PageHead from "../ui/PageHead";
 import { Refusal, ResultForm } from "../ui/ResultForm";
 import StaffLink from "../ui/StaffLink";
@@ -21,21 +22,28 @@ import { conferencesCopy } from "./copy";
 import styles from "./PlaceReview.module.css";
 
 const copy = conferencesCopy.review;
-const counted = supportersCopy.supporters.detail;
+const supporter = supportersCopy.supporters.detail;
 
 /** What Approve and Decline send. */
 export type DecidePlace = (form: FormData) => Promise<FormResult<"gone" | "luma">>;
 
 /**
- * What someone has done with us, as the supporters list counts it: their
- * events and letters, those they have, or that they're new.
+ * What someone has done with us, a line each, those that are so: the events
+ * they registered for, the letters they wrote, that they're a member, when
+ * they've been active, as their supporter page says it, and how they first
+ * came, and the notes staff have written on them; or that they're new.
  */
-export function historyLine(person: Pick<WaitingPerson, "events" | "letters">): string {
-  const done = [
-    person.events > 0 && `${person.events} ${counted.eventsCounted(person.events)}`,
-    person.letters > 0 && `${person.letters} ${counted.lettersCounted(person.letters)}`,
-  ].filter((part) => part !== false);
-  return done.length > 0 ? done.join(", ") : copy.newToUs;
+export function historyLines(person: WaitingPerson): string[] {
+  const active = staffDateSpan(person.firstSeen, person.lastActive);
+  const came = person.firstSource && supporter.firstCame[person.firstSource];
+  const lines = [
+    person.events > 0 && copy.registered(person.events),
+    person.letters > 0 && copy.wrote(person.letters),
+    person.member && copy.member,
+    active && [`${supporter.active} ${active}`, came].filter(Boolean).join(", "),
+    person.notes > 0 && copy.notes(person.notes),
+  ].filter((line): line is string => typeof line === "string");
+  return lines.length > 0 ? lines : [copy.newToUs];
 }
 
 /** Approve and Decline for a place, each its own form, as staff press each one they mean. */
@@ -63,9 +71,10 @@ function Decide({ slug, place, decide }: { slug: string; place: WaitingPlace; de
 /**
  * A conference's review of places, one person at a time: its head, with
  * where they are in the queue; a card of them,
- * their name leading to their supporter page where they have one, each
- * place they wait for with Approve and Decline, their bed, its buttons
- * there but disabled, as beds are decided later, and their answers to the conference's form, or that they
+ * their name leading to their supporter page where they have one, a row
+ * for each thing they ask for, its buttons at its right: each place, with
+ * Approve and Decline, and their bed, its buttons there but disabled, as
+ * beds are decided later; under it a card of their answers to the conference's form, or that they
  * registered on Luma without it; beside it what they've done with us, and
  * the way on to whoever's next. Deciding their last place brings the next
  * one up. With nobody waiting, it says so.
@@ -83,41 +92,50 @@ export default function PlaceReview({ slug, review, decide }: { slug: string; re
     <>
       <PageHead facts={[copy.position(review.position, review.total)]}>{copy.title}</PageHead>
       <Grid>
-        <Card
-          span={4}
-          title={
-            person.supporter === null ? (
-              person.name
-            ) : (
-              <StaffLink href={`/staff/supporters/${person.supporter}`}>{person.name}</StaffLink>
-            )
-          }
-          action={<Muted>{copy.asked(staffDate(person.since))}</Muted>}
-        >
-          <ul className={styles.requests}>
-            {person.places.map((place) => (
-              <li key={place.guest} className={styles.request}>
-                <span>{copy.place(place.eventName)}</span>
-                <Decide slug={slug} place={place} decide={decide} />
-              </li>
-            ))}
-            {person.bed && (
-              <li className={styles.request}>
-                <span>{copy.bed}</span>
-                <span className={styles.buttons}>
-                  <Muted>{copy.bedLater}</Muted>
-                  <Button variant="primary" disabled>
-                    {copy.decide.approved}
-                  </Button>
-                  <Button variant="ghost" disabled>
-                    {copy.decide.declined}
-                  </Button>
-                </span>
-              </li>
-            )}
-          </ul>
-          {person.signedUp ? (
-            person.answers.length > 0 && (
+        <Column span={4}>
+          <Card
+            title={
+              person.supporter === null ? (
+                person.name
+              ) : (
+                <StaffLink href={`/staff/supporters/${person.supporter}`}>{person.name}</StaffLink>
+              )
+            }
+            action={<Muted>{copy.asked(staffDate(person.since))}</Muted>}
+          >
+            <Rows label={copy.requests}>
+              {person.places.map((place) => (
+                <Row
+                  key={place.guest}
+                  second={copy.place(staffTime(place.startAt))}
+                  end={<Decide slug={slug} place={place} decide={decide} />}
+                >
+                  {place.eventName}
+                </Row>
+              ))}
+              {person.bed && (
+                <Row
+                  second={copy.bedLater}
+                  end={
+                    <span className={styles.buttons}>
+                      <Button variant="primary" disabled>
+                        {copy.decide.approved}
+                      </Button>
+                      <Button variant="ghost" disabled>
+                        {copy.decide.declined}
+                      </Button>
+                    </span>
+                  }
+                >
+                  {copy.bed}
+                </Row>
+              )}
+            </Rows>
+          </Card>
+          <Card title={copy.answersTitle}>
+            {!person.signedUp ? (
+              <Muted>{copy.onLumaOnly}</Muted>
+            ) : person.answers.length > 0 ? (
               <dl className={styles.answers}>
                 {person.answers.map((answer) => (
                   <Fragment key={answer.question}>
@@ -126,14 +144,18 @@ export default function PlaceReview({ slug, review, decide }: { slug: string; re
                   </Fragment>
                 ))}
               </dl>
-            )
-          ) : (
-            <Muted>{copy.onLumaOnly}</Muted>
-          )}
-        </Card>
+            ) : (
+              <Muted>{copy.noAnswers}</Muted>
+            )}
+          </Card>
+        </Column>
         <Column span={2}>
           <Card look="aside" title={copy.history}>
-            <p className={styles.line}>{historyLine(person)}</p>
+            <ul className={styles.history}>
+              {historyLines(person).map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
             {person.supporter !== null && (
               <StaffLink href={`/staff/supporters/${person.supporter}`}>{copy.supporterPage}</StaffLink>
             )}

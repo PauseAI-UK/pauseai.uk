@@ -12,6 +12,7 @@ import {
   sendsAt,
   staffClock,
   staffDate,
+  staffDateSpan,
   staffDay,
   staffTime,
 } from "./staff-time";
@@ -141,4 +142,16 @@ it("says how long till something: minutes within the hour, hours within two days
   expect(at(150)).toBe("in 3 hours");
   expect(at(47 * 60)).toBe("in 47 hours");
   expect(at(69 * 60)).toBe(words.days(3));
+});
+
+describe("staffDateSpan", () => {
+  it("gives from one day to another, the year said once if both are in it, one day if they're the same, or none", () => {
+    const march = new Date("2026-03-04T12:00:00Z");
+    const december = new Date("2026-12-02T12:00:00Z");
+    expect(staffDateSpan(march, december)).toBe("4 Mar – 2 Dec 2026");
+    expect(staffDateSpan(new Date("2025-11-01T12:00:00Z"), december)).toBe("1 Nov 2025 – 2 Dec 2026");
+    expect(staffDateSpan(march, march)).toBe("4 Mar 2026");
+    expect(staffDateSpan(march, null)).toBe("4 Mar 2026");
+    expect(staffDateSpan(null, null)).toBeUndefined();
+  });
 });

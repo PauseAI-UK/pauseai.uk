@@ -112,7 +112,7 @@ function signupColumns(
     },
     {
       key: "review",
-      label: copy.signups.review,
+      label: copy.signups.approval,
       short: true,
       cell: (signup) =>
         waitsForPlace(signup) && (
