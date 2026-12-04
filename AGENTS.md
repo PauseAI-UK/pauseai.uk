@@ -58,7 +58,7 @@ Each command has a time limit and a log in `tmp/gate/`. While they run, a line a
 
 It takes a few minutes, so run it in the background with its output going to a file in `tmp/`, and look at that file each minute (`docs/testing.md`, "`npm run gate`").
 
-It leaves out `npm run build`, which repeats the unit tests and linters, as the storyboard builds the site anyway.
+It leaves out `npm run build`, which repeats the types and unit tests, as the storyboard builds the site anyway.
 
 What can run at once in one checkout depends on where each builds the site:
 

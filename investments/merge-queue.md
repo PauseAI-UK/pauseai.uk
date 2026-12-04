@@ -6,7 +6,7 @@ Size: S. Kind: operations.
 
 The main branch's ruleset requires the CI checks but not an up-to-date branch. Two PRs that each pass on their own can break main together, and Netlify deploys main without waiting for CI. Two PRs that each add a migration can't merge that way: they conflict in `netlify/database/migrations.txt`. Nothing stops any other pair.
 
-So `npm run build`, which Netlify runs on every deploy, runs the typecheck, the node tests and both linters again before `next build`, to catch such a pair. That costs build minutes, and it's why `describeWithDatabase` skips its tests on Netlify.
+So `npm run build`, which Netlify runs on every deploy, runs the typecheck and the node tests again before `next build`, to catch such a pair. That costs build minutes, and it's why `describeWithDatabase` skips its tests on Netlify.
 
 ## Fix
 

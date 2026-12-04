@@ -1727,8 +1727,8 @@ npm run typecheck         # types (also runs in npm run build)
 npm test                  # both Vitest projects, with the coverage gate (what CI runs, in three parts)
 npm run test:changed      # the tests for the files changed since origin/main, and those files' uncovered lines and branches
 npm run test:node         # Vitest node project (also runs in npm run build)
-npm run lint              # ESLint, failing on warnings too (also runs in npm run build)
-npm run lint:css          # Stylelint (also runs in npm run build)
+npm run lint              # ESLint, failing on warnings too
+npm run lint:css          # Stylelint
 npm run lint:unused       # Knip: unused files, exports and dependencies
 npm run format:check      # Prettier, on everything .prettierignore doesn't list (npm run format fixes it)
 npm run placeholders      # fails on placeholder copy, naming each line
@@ -1740,10 +1740,12 @@ npm run storyboard:determinism  # the gallery pictured twice, once with space ab
 npm run test:report       # open the last Playwright report
 ```
 
-- `npm run build` runs the types, the Node project and the linters first,
-  then `next build`. Only the Node project, because Netlify's build has no
-  browser. It leaves out the placeholder check, so a branch with placeholder
-  copy still gets a deploy preview. CI runs the check, and requires it before
+- `npm run build` runs the types and the Node project first, then
+  `next build`. Only the Node project, because Netlify's build has no
+  browser. The linters are left to CI, which requires them before a merge,
+  so a deploy isn't slowed or failed by ESLint, whose typed rules take a
+  minute and over 2 GB. It leaves out the placeholder check too, so a
+  branch with placeholder copy still gets a deploy preview. CI runs the check, and requires it before
   a merge, so placeholders can't reach main (AGENTS.md).
 - **Ports.** The storyboard builds and starts the site itself on this
   checkout's own port, or reuses a server already there (except in CI). The
@@ -1820,7 +1822,7 @@ backup lane after a failed backup `npm ci`, as each needs it. Each linter runs w
 branch with placeholder copy fails `npm run placeholders` alone, so the
 table still shows whether its tests and coverage pass.
 `--no-storyboard` leaves the storyboard out, for use while making changes.
-`npm run build` isn't run: it repeats the unit tests and linters, and the
+`npm run build` isn't run: it repeats the types and unit tests, and the
 storyboard builds the site.
 
 Each command has a time limit, from a minute for the migrations' order to

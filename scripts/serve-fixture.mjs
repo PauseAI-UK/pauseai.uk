@@ -19,8 +19,8 @@
 // The build gets a fresh database of its own, with the test MPs, for
 // requests that carry no flow's cookie (tests/storyboard/fixtures.ts). Never
 // the real one. `next build` directly, as scripts/serve-main.mjs builds main:
-// `npm run build` runs the unit tests and the linters first, which CI's
-// other job and the pre-commit hook already do.
+// `npm run build` runs the types and the unit tests first, which CI's
+// other jobs already do.
 import { execFileSync, spawn } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { CHECKOUT_DIR, OUTBOX_DIR, OWN_URL, REQUESTS_DIR, SERVER_DATABASE } from "../tests/checkout.mjs";
