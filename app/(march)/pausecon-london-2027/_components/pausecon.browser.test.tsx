@@ -15,7 +15,7 @@ import SignUpButton from "./SignUpButton";
 const SIGN_UP = "/pausecon-london-2027/sign-up";
 
 describe("PauseCon's page", () => {
-  it("opens with its name, when and where, the button to the form, and the five days", async () => {
+  it("opens with its name, when and where, the button to the form, and the four days", async () => {
     const { container } = await render(
       <MarchSignupFrame>
         <PauseConHero />
@@ -31,15 +31,18 @@ describe("PauseCon's page", () => {
     for (const button of buttons) await expect.element(button).toHaveAttribute("href", SIGN_UP);
     await expect.element(page.getByText(/Choose the days you’re coming/)).toBeVisible();
     // The days are to read: the buttons are the way to the form.
-    expect(page.getByRole("list", { name: "The five days" }).getByRole("link").all()).toHaveLength(0);
-    const days = page.getByRole("list", { name: "The five days" }).getByRole("listitem").all();
-    expect(days.map((day) => day.element().textContent)).toEqual([
-      "Saturday 27 FebruaryTraining and Canvassing",
-      "Sunday 28 FebruaryTalks and Workshops",
-      "Sunday 28 February, eveningSpecial Guest Panel",
-      "Monday 1 MarchTalks and Poster Competition",
-      "Tuesday 2 March, 11am to 5pmParliament Lobby",
-    ]);
+    expect(page.getByRole("list", { name: "The four days" }).getByRole("link").all()).toHaveLength(0);
+    // Each date's events, with their times; Sunday's day and its evening panel under the one date.
+    const events = (date: string) =>
+      page
+        .getByRole("list", { name: date })
+        .getByRole("listitem")
+        .all()
+        .map((event) => event.element().textContent);
+    expect(events("Saturday 27 February")).toEqual(["Training and Canvassing10am to 5pm"]);
+    expect(events("Sunday 28 February")).toEqual(["Talks and Workshops10am to 5pm", "Special Guest Panel7pm to 9pm"]);
+    expect(events("Monday 1 March")).toEqual(["Talks and Poster Competition10am to 5pm"]);
+    expect(events("Tuesday 2 March")).toEqual(["Parliament Lobby11am to 5pm"]);
     // The hall's photo is placed by its own shape.
     const photo = container.querySelector<HTMLElement>(`.${m("hero-photo")}`)!;
     expect(photo.style.getPropertyValue("--hero-photo-ratio")).toBe("2400 / 1600");

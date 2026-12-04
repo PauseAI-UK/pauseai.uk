@@ -43,7 +43,7 @@ export const pausecon: Group = {
     {
       name: "PauseConHero",
       file: "app/(march)/pausecon-london-2027/_components/PauseConHero.tsx",
-      variants: [{ label: "The opening, with the five days under it", render: () => inFrame(<PauseConHero />) }],
+      variants: [{ label: "The opening, with the four days under it", render: () => inFrame(<PauseConHero />) }],
     },
     {
       name: "SignUpButton",

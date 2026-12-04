@@ -1,4 +1,4 @@
-// PauseCon London 2027's five days, as its page names them in the strip
+// PauseCon London 2027's five events, as its page names them in the strip
 // under the opening and down the programme: when each is, and what. `day`
 // is the form's name for it. And the days by date, as the form and the page
 // after it set them out.
