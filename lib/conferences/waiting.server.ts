@@ -153,6 +153,21 @@ export async function reviewToShow(id: number, people: boolean, who: string): Pr
 export const placesWaitingAt = (conference: string) =>
   `(SELECT count(DISTINCT coalesce(k.supporter_id::text, g.user_id))::int FROM ${pendingAt(conference)})`;
 
+/**
+ * How many people have signed up for the conference whose ID is
+ * `conference`, in SQL: by its form, or on Luma for one of its events,
+ * going or waiting, each person once, by their supporter, or their Luma
+ * user where the site has linked them to none.
+ */
+export const signedUpAt = (conference: string) => `(SELECT count(DISTINCT who)::int FROM (
+    SELECT coalesce(k.supporter_id::text, g.user_id) AS who FROM luma_guests g
+      JOIN conference_events ce ON ce.luma_event_id = g.event_id AND ce.conference_id = ${conference}
+      LEFT JOIN supporter_links k ON k.luma_user_id = g.user_id
+      WHERE g.removed_at IS NULL AND g.approval_status <> 'declined'
+    UNION SELECT k.supporter_id::text FROM conference_signups s JOIN supporter_links k ON k.form_entry_id = s.entry_id
+      WHERE s.conference_id = ${conference}
+  ) signed)`;
+
 /** How many people wait for a place at one of conference `id`'s events (pendingAt). */
 export async function placesWaiting(id: number): Promise<number> {
   const [{ people }] = await query<{ people: number }>(`SELECT ${placesWaitingAt("$1")} AS people`, [id]);

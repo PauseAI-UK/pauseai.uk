@@ -96,8 +96,9 @@ export type SignupsPage = {
 };
 
 /**
- * How a conference's sign-ups stand, for its page's band: how many there
- * are, and how many wait for staff to decide a bed.
+ * How a conference's sign-ups stand, for its page's band: how many people
+ * have signed up, by its form or on Luma, and how many wait for staff to
+ * decide a bed.
  */
 export type SignupCounts = { signedUp: number; beds: number };
 

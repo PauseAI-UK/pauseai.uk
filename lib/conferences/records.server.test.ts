@@ -127,7 +127,7 @@ describeWithDatabase("conferences", () => {
     await createConference("pausecon-2026", { name: "PauseCon 2026", nights: [], events: ["evt-2026"] }, JO);
     await createConference("pausecon-2027", PAUSECON, JO);
     await createConference("pausecon-2028", { name: "PauseCon 2028", nights: [], events: [] }, JO);
-    // Ali is going to both of 2027's days, so is one of its two going; someone declined, removed or waiting isn't.
+    // Ali is going to both of 2027's days; Tom to one; Jane waits for one; someone declined or removed isn't counted.
     await guest("usr-ali", "evt-saturday", "approved");
     await guest("usr-ali", "evt-panel", "approved");
     await guest("usr-tom", "evt-saturday", "approved");
@@ -139,7 +139,6 @@ describeWithDatabase("conferences", () => {
         slug: "pausecon-2028",
         name: "PauseCon 2028",
         nights: 0,
-        going: 0,
         events: [],
         signedUp: 0,
         placesWaiting: 0,
@@ -149,13 +148,13 @@ describeWithDatabase("conferences", () => {
         slug: "pausecon-2027",
         name: "PauseCon 2027",
         nights: 2,
-        going: 2,
         events: [
           { id: "evt-saturday", startAt: new Date("2027-02-27T10:00:00Z"), going: 2 },
           { id: "evt-panel", startAt: new Date("2027-02-28T18:30:00Z"), going: 1 },
         ],
-        // Nobody has sent its form; Jane waits for a place at the panel.
-        signedUp: 0,
+        // Ali and Tom are going and Jane waits for a place at the panel, so three have signed up on Luma, though
+        // nobody has sent its form.
+        signedUp: 3,
         placesWaiting: 1,
         bedsWaiting: 0,
       },
@@ -163,7 +162,6 @@ describeWithDatabase("conferences", () => {
         slug: "pausecon-2026",
         name: "PauseCon 2026",
         nights: 0,
-        going: 0,
         events: [{ id: "evt-2026", startAt: new Date("2026-02-27T10:00:00Z"), going: 0 }],
         signedUp: 0,
         placesWaiting: 0,

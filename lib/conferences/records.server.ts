@@ -6,7 +6,7 @@ import { now } from "@/lib/now";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import type { ConferenceFields } from "./conferences";
-import { placesWaitingAt } from "./waiting.server";
+import { placesWaitingAt, signedUpAt } from "./waiting.server";
 
 // The conferences staff make (conferences), and each one's events
 // (conference_events), which are rows of the Luma import's. Everything
@@ -21,21 +21,15 @@ const IS_GOING = "g.approval_status = 'approved' AND g.removed_at IS NULL";
 export type SummaryEvent = { id: string; startAt: Date; going: number };
 
 /**
- * A conference in the list of them: how many nights it offers beds for,
- * how many people are going to any of its events, each once, and its
- * events, soonest first.
- */
-/**
  * A conference as the list of them has it: how many nights it offers beds
- * for, how many are going to any of its events, its events, and how its
- * sign-ups stand: how many there are, and how many people wait for staff to
- * decide a place or a bed.
+ * for, its events, soonest first, and how its sign-ups stand: how many
+ * people have signed up, by its form or on Luma (signedUpAt), how many wait
+ * for a place, as Luma has them, and how many sign-ups wait for a bed.
  */
 export type ConferenceSummary = {
   slug: string;
   name: string;
   nights: number;
-  going: number;
   events: SummaryEvent[];
   signedUp: number;
   placesWaiting: number;
@@ -50,9 +44,7 @@ export type ConferenceSummary = {
 export async function listConferences(): Promise<ConferenceSummary[]> {
   const rows = await query<Omit<ConferenceSummary, "events"> & { events: (SummaryEvent & { startAt: string })[] }>(
     `SELECT c.slug, c.name, cardinality(c.nights) AS nights,
-       (SELECT count(DISTINCT g.user_id)::int FROM conference_events ce JOIN luma_guests g ON g.event_id = ce.luma_event_id
-         WHERE ce.conference_id = c.id AND ${IS_GOING}) AS going,
-       (SELECT count(*)::int FROM conference_signups s WHERE s.conference_id = c.id) AS "signedUp",
+       ${signedUpAt("c.id")} AS "signedUp",
        ${placesWaitingAt("c.id")} AS "placesWaiting",
        (SELECT count(*)::int FROM conference_signups s WHERE s.conference_id = c.id AND s.bed = 'waiting') AS "bedsWaiting",
        (SELECT coalesce(json_agg(json_build_object('id', e.id, 'startAt', e.start_at,

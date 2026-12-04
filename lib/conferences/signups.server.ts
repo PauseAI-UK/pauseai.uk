@@ -13,6 +13,7 @@ import { sendBulkNotice } from "@/lib/supporters/email-settings.server";
 import { addFormEntry } from "@/lib/supporters/form-entries.server";
 import type { FormName } from "@/lib/supporters/forms";
 import { conferenceEmailsCopy, conferenceProblems } from "./sent-copy";
+import { signedUpAt } from "./waiting.server";
 import {
   dayStatus,
   SIGNUP_SORTS,
@@ -247,11 +248,15 @@ export async function signupsToShow(id: number, people: boolean, search?: Signup
   return people ? listSignups(id, search) : null;
 }
 
-/** How conference `id`'s sign-ups stand (SignupCounts): how many, and how many wait for a bed. */
+/**
+ * How conference `id`'s sign-ups stand (SignupCounts): how many people have
+ * signed up, by its form or on Luma (signedUpAt), and how many sign-ups wait
+ * for a bed, which only its form asks for.
+ */
 export async function signupCounts(id: number): Promise<SignupCounts> {
   const [counts] = await query<SignupCounts>(
-    `SELECT count(*)::int AS "signedUp", count(*) FILTER (WHERE bed = 'waiting')::int AS beds
-     FROM conference_signups WHERE conference_id = $1`,
+    `SELECT ${signedUpAt("$1")} AS "signedUp",
+       (SELECT count(*)::int FROM conference_signups WHERE conference_id = $1 AND bed = 'waiting') AS beds`,
     [id],
   );
   return counts;

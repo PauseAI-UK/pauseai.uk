@@ -3,7 +3,6 @@ import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import ConferencesList, { conferenceHref } from "./ConferencesList";
 import { exampleConferenceNow, exampleConferences } from "./Conference.examples";
-import { eventsCopy } from "../events/copy";
 import { conferencesCopy } from "./copy";
 
 const copy = conferencesCopy.conferences;
@@ -25,11 +24,11 @@ describe("ConferencesList", () => {
     expect(row("PauseCon 2027").closest("section")).not.toBeNull();
   });
 
-  it("says the days a conference's events span, how many events and nights it has, and how many are going", async () => {
+  it("says the days a conference's events span, and how many events and nights it has", async () => {
     await render(<ConferencesList conferences={exampleConferences} now={NOW} />);
     const words = row("PauseCon 2027").textContent;
     expect(words).toContain("27 Feb – 28 Feb 2027");
-    expect(words).toContain(`${copy.made(3, 3)} · ${eventsCopy.events.lists.going(268)}`);
+    expect(words).toContain(copy.made(3, 3));
     await expect
       .element(page.getByRole("link", { name: "PauseCon 2027" }))
       .toHaveAttribute("href", "/staff/conferences/pausecon-2027");
@@ -64,7 +63,6 @@ describe("ConferencesList", () => {
     const words = row("PauseCon 2028").textContent;
     expect(words).toContain(copy.noEvents);
     expect(words).toContain(copy.made(0, 0));
-    expect(words).not.toContain(eventsCopy.events.lists.going(0));
     expect(words).not.toContain(copy.signedUp(0));
   });
 

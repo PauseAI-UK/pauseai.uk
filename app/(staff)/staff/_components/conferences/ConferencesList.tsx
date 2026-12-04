@@ -6,7 +6,6 @@ import { reviewHref } from "@/lib/conferences/waiting";
 import DatedRows, { DatedRow, RowGroup, RowTitle, StandingSentence } from "../ui/DatedRows";
 import { NeedsAndFine } from "../mailings/CopyCounts";
 import Empty from "../ui/Empty";
-import { eventsCopy } from "../events/copy";
 import { conferencesCopy } from "./copy";
 
 const copy = conferencesCopy.conferences;
@@ -64,7 +63,7 @@ function Standing({ conference, now }: { conference: ConferenceSummary; now: Dat
 /**
  * One conference, a row: the days its events span, or that it has none
  * yet; its name, leading to its page, over how many events and nights it
- * has and how many people are going to any of them; and at the right, for
+ * has; and at the right, for
  * one with events, how it stands (Standing).
  */
 function Row({ conference, now }: { conference: ConferenceSummary; now: Date }) {
@@ -75,10 +74,7 @@ function Row({ conference, now }: { conference: ConferenceSummary; now: Date }) 
       standing={events.length > 0 && <Standing conference={conference} now={now} />}
     >
       <RowTitle href={conferenceHref(conference.slug)}>{conference.name}</RowTitle>
-      <Muted>
-        {copy.made(events.length, conference.nights)}
-        {events.length > 0 && ` · ${eventsCopy.events.lists.going(conference.going)}`}
-      </Muted>
+      <Muted>{copy.made(events.length, conference.nights)}</Muted>
     </DatedRow>
   );
 }
