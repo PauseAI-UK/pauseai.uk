@@ -8,7 +8,7 @@ import { refreshSupportersList } from "@/lib/supporters/facts.server";
 import { linkSupporters } from "@/lib/supporters/records.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
-import { footed, notifications } from "@/tests/notifications";
+import { footed, notifications, toStaff } from "@/tests/notifications";
 import { conferenceCopy } from "./copy";
 import { createConference } from "./records.server";
 import { conferenceForSignup, signUp } from "./signups.server";
@@ -50,7 +50,7 @@ async function signs(name: string, email: string, events: string[], bed: boolean
     email,
     phone: null,
     postcode: "SW1A 1AA",
-    addressLine: null,
+    addressFirstLine: null,
     consent: false,
     utmSource: null,
     events,
@@ -176,9 +176,9 @@ describeWithDatabase("people waiting at a conference", () => {
   it("notifies those watching a conference of how many wait for a place, and ends it when none do", async () => {
     lumaDecides();
     const sent = await notifications();
-    // Jo made it, so watches it, and sees supporters; Sam watches it without, so isn't emailed.
+    // Jo made it, so watches it; Sam pressed Watch. Nobody is on All for events.
     await saveStaffAccount(JO, ["supporters"], "test");
-    await saveStaffAccount(SAM, [], "test");
+    await saveStaffAccount(SAM, ["supporters"], "test");
     const id = await pausecon();
     await query("INSERT INTO watchers (conference_id, email, why) VALUES ($1, $2, 'pressed watch')", [id, SAM]);
     // A conference with nobody waiting has none.
@@ -190,7 +190,7 @@ describeWithDatabase("people waiting at a conference", () => {
     expect(await open()).toEqual([{ conference: id, people: 2 }]);
     expect(sent).toEqual([
       expect.objectContaining({
-        To: JO,
+        To: toStaff(JO, SAM),
         Subject: `${words.title("PauseCon")} (2)`,
         TextBody: footed(
           `${words.detail}\n\n${words.action}: https://pauseai.uk/staff/conferences/pausecon#conference-waiting`,
