@@ -63,12 +63,12 @@ describe("PauseCon's page", () => {
     expect(photos[5].getAttribute("src")).toContain("london-2026-parliament-chandeliers");
   });
 
-  it("has a strip of three photos of the last protest, there for the look of the page", async () => {
+  it("has a strip of three photos of people at past PauseCons, there for the look of the page", async () => {
     const { container } = await render(<PauseConPhotos />);
     const photos = [...container.querySelectorAll("img")];
     expect(photos).toHaveLength(3);
     expect(photos.every((photo) => photo.alt === "")).toBe(true);
-    expect(photos[0].getAttribute("src")).toContain("brussels-2026-protest-banner");
+    expect(photos[0].getAttribute("src")).toContain("brussels-2026-workshop-table");
   });
 
   it("gives the logistics, with London alone for where, and how to sign up", async () => {

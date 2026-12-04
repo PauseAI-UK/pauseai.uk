@@ -1,12 +1,12 @@
 import Image from "next/image";
 import styles from "./pausecon.module.css";
 
-/** Photos of the protest at PauseCon Brussels 2026: the whole crowd, people holding up their signs, and one man cheering. */
-const PHOTOS = ["brussels-2026-protest-banner", "brussels-2026-protest-signs", "brussels-2026-protest-cheering"];
+/** Photos of people at past PauseCons: a workshop's table, a group talking, and a conversation between sessions. */
+const PHOTOS = ["brussels-2026-workshop-table", "london-2025-group-talking", "brussels-2026-conversation"];
 
 /**
  * A strip of photos across the page, edge to edge with no words, between
- * two bands: three of the last PauseCon's protest. They're there for the
+ * two bands: three of people at past PauseCons, working and talking together. They're there for the
  * look of the page, as the photos over What to expect are, so a screen
  * reader passes them by.
  */

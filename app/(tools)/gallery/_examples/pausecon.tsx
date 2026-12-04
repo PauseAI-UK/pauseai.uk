@@ -91,7 +91,7 @@ export const pausecon: Group = {
     {
       name: "PauseConPhotos",
       file: "app/(march)/pausecon-london-2027/_components/PauseConPhotos.tsx",
-      variants: [{ label: "A strip of photos of the last protest", render: () => inFrame(<PauseConPhotos />) }],
+      variants: [{ label: "A strip of photos of people at past PauseCons", render: () => inFrame(<PauseConPhotos />) }],
     },
     {
       name: "PauseConLogistics",
