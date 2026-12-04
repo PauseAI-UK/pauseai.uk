@@ -114,7 +114,7 @@ export type CampaignPageProps = {
   discard?: (form: FormData) => Promise<FormResult<never>>;
   letters: { letters: LetterSummary[]; total: number; pages: number; pageSize: number };
   search: LettersSearch;
-  /** Who's watching, at its top right, then Edit, one line of words (Watching). */
+  /** Who's watching, at its top right, then Edit, one group of buttons (Watching). */
   watch?: Watch;
 };
 

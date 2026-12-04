@@ -29,6 +29,9 @@ export const conferencesCopy = {
   conference: {
     // The button at its top right, to its form.
     edit: "Edit",
+    // The last of its band's facts: a link to its page on the site, as a campaign's page has.
+    publicPage: "Public page",
+    seePublicPage: "See it",
     // At the band's right, each under its number: how many have signed up, how many wait for staff to decide a
     // place at an event, and how many wait for them to decide a bed, each of those in two rows.
     counts: {

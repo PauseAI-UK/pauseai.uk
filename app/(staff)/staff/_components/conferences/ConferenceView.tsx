@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { daysSpanned, nightRanges } from "@/lib/conferences/conferences";
+import { conferencePath, daysSpanned, nightRanges } from "@/lib/conferences/conferences";
 import type { ConferenceEvent, ConferencePage } from "@/lib/conferences/records.server";
 import {
   SIGNUP_SORTS,
@@ -140,7 +140,8 @@ const waitsForPlace = (signup: ConferenceSignup) =>
 
 /**
  * A conference's band, its page's head: the days its events span, how many
- * it has and the nights it offers beds for, at its right how its sign-ups
+ * it has, the nights it offers beds for and a link to its public page
+ * (conferencePath); at its right how its sign-ups
  * stand (`counts`): how many there are, how many people wait for staff to
  * decide a place (`placesWaiting`), leading staff who see supporters
  * (`people`) to the review of places, and how many wait for a bed; and at
@@ -161,7 +162,7 @@ export function ConferenceBand({
   placesWaiting: number;
   /** How its sign-ups stand. */
   counts: SignupCounts;
-  /** Who's watching, at its top right, then Edit, one line of words (Watching). */
+  /** Who's watching, at its top right, then Edit, one group of buttons (Watching). */
   watch?: Watch;
 }) {
   const { events, nights } = conference;
@@ -200,6 +201,9 @@ export function ConferenceBand({
       </BandFact>
       <BandFact label={copy.events}>{events.length}</BandFact>
       <BandFact label={copy.nights}>{nights.length > 0 ? nightRanges(nights) : copy.noNights}</BandFact>
+      <BandFact label={copy.publicPage}>
+        <StaffLink href={conferencePath(conference)}>{copy.seePublicPage}</StaffLink>
+      </BandFact>
     </Band>
   );
 }
