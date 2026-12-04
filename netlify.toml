@@ -12,6 +12,12 @@
       ':(exclude,glob)**/*.test.tsx'
   """
 
+# ESLint's typed rules hold the whole TypeScript program, and it needs over
+# 2 GB of heap: Node's default on Netlify's build machine, a quarter of its
+# memory, runs out partway. 4 GB lets it finish, at about 3.4 GB at its peak.
+[build.environment]
+  NODE_OPTIONS = "--max-old-space-size=4096"
+
 [[plugins]]
   package = "@netlify/plugin-nextjs"
 
