@@ -193,9 +193,17 @@
 .footnote a:hover {
   color: var(--accent);
 }
+/* Closer set on a phone, so the button is on the first screen. */
 @media (max-width: 600px) {
   .form {
-    padding: 24px 20px;
+    padding: 20px 16px;
     border-radius: 12px;
+  }
+  .toggle,
+  .amounts {
+    margin-bottom: 16px;
+  }
+  .amount {
+    padding-block: 10px;
   }
 }

@@ -120,7 +120,7 @@
 }
 @media (max-width: 720px) {
   .intro {
-    padding: 40px 0 56px;
+    padding: 16px 0 56px;
   }
   .grid {
     grid-template-columns: 1fr;
@@ -129,9 +129,58 @@
       "text"
       "form"
       "photo";
-    row-gap: 24px;
+    row-gap: 16px;
   }
   .intro h1 {
-    margin-bottom: 0;
+    margin: 0;
+    /* An h2's size, as the page's own below it, so the form comes sooner. */
+    font-size: 1.5em;
+    letter-spacing: normal;
+  }
+  /* Why to give, cut to three lines until Read more opens it (DonateLede). */
+  .folded {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+  .readMore {
+    display: block;
+    padding: 2px 0;
+    border: none;
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    color: var(--accent);
+    cursor: pointer;
+  }
+  /* The three links, as a line of links rather than cards. */
+  .links {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin-top: 8px;
+  }
+  .link,
+  .link:hover {
+    padding: 0;
+    border: none;
+    background: none;
+    box-shadow: none;
+    transform: none;
+  }
+  .linkTitle {
+    color: var(--accent);
+  }
+  .linkDesc,
+  .thumb {
+    display: none;
+  }
+}
+/* Read more is the phone's alone: wider, the words show whole. */
+@media (min-width: 721px) {
+  .readMore {
+    display: none;
   }
 }

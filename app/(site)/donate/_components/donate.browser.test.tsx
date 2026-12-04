@@ -5,6 +5,7 @@ import DonateBottom from "./DonateBottom";
 import { ONE_OFF_URL } from "@/lib/content/donate";
 import DonateForm, { DEFAULT_AMOUNT, MONTHLY_URLS } from "./DonateForm";
 import DonateIntro from "./DonateIntro";
+import DonateLede from "./DonateLede";
 import DonateThanks from "./DonateThanks";
 import { exampleDonors } from "./DonateThanks.examples";
 import type { ThankedDonor } from "@/lib/server/outside-services/stripe.server";
@@ -70,6 +71,16 @@ describe("donate page sections", () => {
       .toHaveAttribute("href", "/governance#donation-policies");
     await expect.element(page.getByRole("button", { name: /Donate £/ })).toBeVisible();
     await expect.element(page.getByText("Ada Pemberton")).toBeVisible();
+  });
+});
+
+describe("DonateLede", () => {
+  it("opens the rest of why to give with Read more, which then goes", async () => {
+    await render(<DonateLede>Why to give.</DonateLede>);
+    const readMore = page.getByRole("button", { name: /Read more/ });
+    await readMore.click();
+    await expect.element(readMore).not.toBeInTheDocument();
+    await expect.element(page.getByText("Why to give.")).toBeVisible();
   });
 });
 
