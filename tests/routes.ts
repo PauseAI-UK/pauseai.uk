@@ -24,6 +24,8 @@ export const DYNAMIC_EXAMPLES: Record<string, string> = {
   "/campaigns/[slug]/preview": "/campaigns/ban-superintelligence/preview",
   "/campaigns/[slug]/sent": "/campaigns/ban-superintelligence/sent",
   "/people/[slug]": `/people/${personSlug(people[0])}`,
+  // A link that's no one's: the page saying so, as the fixture build has no approved bed's token to show.
+  "/pausecon-london-2027/nights/[token]": "/pausecon-london-2027/nights/no-such-link",
   // Without a session this redirects to the login page, which is what the
   // smoke test sees.
   // Jo's account, on All for broadcasts and supporters, with sessions open (tests/fixtures/staff-data.sql).

@@ -175,7 +175,7 @@ export const signedUpAt = (conference: string) => `(SELECT count(DISTINCT who)::
  * `conference`, in SQL: for a place (pendingAt), a bed, or both, each
  * person once, as the review's queue holds them.
  */
-export const peopleWaitingAt = (conference: string) => `(SELECT count(DISTINCT who)::int FROM (
+const peopleWaitingAt = (conference: string) => `(SELECT count(DISTINCT who)::int FROM (
     SELECT coalesce(k.supporter_id::text, g.user_id) AS who FROM ${pendingAt(conference)}
     UNION SELECT k.supporter_id::text FROM conference_signups s JOIN supporter_links k ON k.form_entry_id = s.entry_id
       WHERE s.conference_id = ${conference} AND s.bed = 'waiting'
