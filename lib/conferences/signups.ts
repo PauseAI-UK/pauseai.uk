@@ -92,11 +92,9 @@ export type SignupsPage = {
 
 /**
  * How a conference's sign-ups stand, for its page's band: how many there
- * are, how many wait for a place at any of its events, and how many wait
- * for a bed. The last two are for staff to decide, and one sign-up may be
- * in both.
+ * are, and how many wait for staff to decide a bed.
  */
-export type SignupCounts = { signedUp: number; places: number; beds: number };
+export type SignupCounts = { signedUp: number; beds: number };
 
 /** One of a conference's events as a column of sign-ups: headed by when it starts, and named on hover. */
 export type SignupColumn = Pick<SignupEvent, "id" | "name" | "startAt">;

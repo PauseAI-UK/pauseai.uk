@@ -247,35 +247,11 @@ export async function signupsToShow(id: number, people: boolean, search?: Signup
   return people ? listSignups(id, search) : null;
 }
 
-/**
- * How conference `id`'s sign-ups stand (SignupCounts). A sign-up waits for
- * a place while Luma has its supporter waiting for approval at one of the
- * conference's events and going to it under no other address; or, until
- * the import has their registration there, while the form's asking Luma
- * was taken for an event that needs approval. That's what its row says of
- * the event (eventStatuses).
- */
+/** How conference `id`'s sign-ups stand (SignupCounts): how many, and how many wait for a bed. */
 export async function signupCounts(id: number): Promise<SignupCounts> {
   const [counts] = await query<SignupCounts>(
-    `SELECT count(*)::int AS "signedUp", count(*) FILTER (WHERE s.bed = 'waiting')::int AS beds,
-       count(*) FILTER (WHERE EXISTS (
-           SELECT 1 FROM supporter_links u JOIN luma_guests g ON g.user_id = u.luma_user_id
-             JOIN conference_events ce ON ce.luma_event_id = g.event_id AND ce.conference_id = s.conference_id
-           WHERE u.supporter_id = k.supporter_id AND g.removed_at IS NULL AND g.approval_status = 'pending_approval'
-             AND NOT EXISTS (
-               SELECT 1 FROM supporter_links u2 JOIN luma_guests g2 ON g2.user_id = u2.luma_user_id
-               WHERE u2.supporter_id = k.supporter_id AND g2.event_id = g.event_id AND g2.removed_at IS NULL
-                 AND g2.approval_status = 'approved'))
-         OR EXISTS (
-           SELECT 1 FROM form_entry_luma l JOIN luma_events e ON e.id = l.event_id
-           WHERE l.entry_id = f.id AND l.status = 'added' AND e.require_approval
-             AND NOT EXISTS (
-               SELECT 1 FROM supporter_links u JOIN luma_guests g ON g.user_id = u.luma_user_id
-               WHERE u.supporter_id = k.supporter_id AND g.event_id = l.event_id AND g.removed_at IS NULL)))::int AS places
-     FROM conference_signups s
-     JOIN form_entries f ON f.id = s.entry_id
-     JOIN supporter_links k ON k.form_entry_id = f.id
-     WHERE s.conference_id = $1`,
+    `SELECT count(*)::int AS "signedUp", count(*) FILTER (WHERE bed = 'waiting')::int AS beds
+     FROM conference_signups WHERE conference_id = $1`,
     [id],
   );
   return counts;

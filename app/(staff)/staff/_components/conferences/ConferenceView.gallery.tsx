@@ -10,9 +10,7 @@ import {
   exampleConferenceNow,
   exampleSignupCounts,
   exampleSignupsPage,
-  exampleWaiting,
 } from "./Conference.examples";
-import { WaitingListExample } from "./WaitingList.gallery.client";
 
 export const conferenceViewGallery: Example[] = [
   {
@@ -21,7 +19,7 @@ export const conferenceViewGallery: Example[] = [
     variants: [
       {
         label:
-          "Its events, one needing approval, with the button to email everyone going, the people waiting for a decision, and its sign-ups",
+          "Its events, one needing approval, with the button to email everyone going, a strip for the people waiting for a place, and its sign-ups, each waiting with Review",
         render: () => (
           <StaffPage as="div">
             <ConferenceView
@@ -30,7 +28,7 @@ export const conferenceViewGallery: Example[] = [
               counts={exampleSignupCounts}
               people
               signups={exampleSignupsPage}
-              waiting={<WaitingListExample people={exampleWaiting} />}
+              placesWaiting={2}
               broadcast={<EmailGoingExample />}
             />
           </StaffPage>
@@ -46,14 +44,14 @@ export const conferenceViewGallery: Example[] = [
               counts={exampleSignupCounts}
               people={false}
               signups={null}
-              waiting={<WaitingListExample people={[]} />}
+              placesWaiting={0}
               broadcast={<EmailGoingExample />}
             />
           </StaffPage>
         ),
       },
       {
-        label: "Just made: no events, no beds, nobody waiting and nobody signed up",
+        label: "Just made: no events, no beds, and nobody signed up",
         render: () => (
           <StaffPage as="div">
             <ConferenceView
@@ -62,7 +60,7 @@ export const conferenceViewGallery: Example[] = [
               counts={exampleSignupCounts}
               people
               signups={{ ...exampleSignupsPage, signups: [], total: 0 }}
-              waiting={<WaitingListExample people={[]} />}
+              placesWaiting={0}
               broadcast={<EmailGoingExample />}
             />
           </StaffPage>

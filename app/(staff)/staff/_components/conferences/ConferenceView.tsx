@@ -8,7 +8,9 @@ import {
   type SignupSort,
   type SignupsPage,
 } from "@/lib/conferences/signups";
+import { reviewHref } from "@/lib/conferences/waiting";
 import { ownerNeeded } from "@/lib/events/list";
+import { buttonClass } from "@/components/ui/Button";
 import { filtersPath, pageParam, type Params } from "@/lib/list-params";
 import { sortHref, type SortSpec } from "@/lib/staff-sort";
 import { staffDate, staffTime } from "@/lib/staff-time";
@@ -20,6 +22,7 @@ import Counts from "../ui/Counts";
 import details from "../ui/Details.module.css";
 import Empty from "../ui/Empty";
 import Grid, { Card } from "../ui/Grid";
+import Strip from "../ui/Strip";
 import ListFrame, { ListTable, type ListColumn } from "../ui/ListFrame";
 import SortHeading from "../ui/SortHeading";
 import StaffLink from "../ui/StaffLink";
@@ -27,6 +30,10 @@ import { eventsCopy } from "../events/copy";
 import { conferenceHref } from "./ConferencesList";
 import { conferencesCopy } from "./copy";
 import { BedTag, signupEventColumns, SignupNights } from "./SupporterSignups";
+import styles from "./ConferenceView.module.css";
+
+/** The look of the strip's Review: the page's main button for what waits, small, as a notification's is. */
+const STRIP_BUTTON = buttonClass({ variant: "primary", size: "small", fit: true });
 
 const copy = conferencesCopy.conference;
 const words = eventsCopy.events.columns;
@@ -66,11 +73,13 @@ function eventColumns(now: Date): ListColumn<ConferenceEvent>[] {
  * bed, and where that stands; the nights they chose, or that they haven't
  * yet, once the bed is approved; and when they signed up. Who and when are
  * headings that sort the list by them (SIGNUP_SORTS), from its `path`,
- * each with an arrow while it's `current`.
+ * each with an arrow while it's `current`; and for one waiting for a place,
+ * Review, to them on the review of conference `slug`'s places.
  */
 function signupColumns(
   events: ConferenceEvent[],
   path: string,
+  slug: string,
   current: SortSpec<SignupSort>,
 ): ListColumn<ConferenceSignup>[] {
   const sorts = (key: SignupSort, label: string) => (
@@ -106,28 +115,48 @@ function signupColumns(
       short: true,
       cell: (signup) => staffDate(signup.at),
     },
+    {
+      key: "review",
+      label: copy.signups.review,
+      short: true,
+      cell: (signup) =>
+        waitsForPlace(signup) && (
+          <StaffLink className={REVIEW_BUTTON} href={reviewHref(slug, `s${signup.supporter}`)}>
+            {copy.signups.review}
+          </StaffLink>
+        ),
+    },
   ];
 }
+
+/** The look of a sign-up's Review: a small button. */
+const REVIEW_BUTTON = buttonClass({ variant: "ghost", size: "small", fit: true });
+
+/** Whether a sign-up waits for a place at one of its conference's events, as Luma has them or the form asked. */
+const waitsForPlace = (signup: ConferenceSignup) =>
+  Object.values(signup.events).some(({ status }) => status === "pending_approval" || status === "pending");
 
 /**
  * A conference's page: the band, with the days its events span, how many
  * it has and the nights it offers beds for, at its right how its sign-ups
- * stand (`counts`): how many there are, and how many wait for staff to
- * decide a place or a bed; and at its top right who's watching it and the
- * way to its form, as a campaign's page has them; then a card of its events, each as the events
- * list has it at `now`, with `broadcast` at its title's right, the button
- * to email everyone going to any of them, for staff who see supporters
- * (`people`); and for them a card of those `waiting` for staff to decide
- * a place or a bed (WaitingList), and a card of its `signups`, everyone who has sent
- * its form, a page of them at a time, newest first unless sorted, as every
- * staff list is framed.
+ * stand (`counts`): how many there are, how many people wait for staff to
+ * decide a place (`placesWaiting`), leading staff who see supporters
+ * (`people`) to the review of places, and how many wait for a bed; and at
+ * its top right who's watching it and the way to its form, as a campaign's
+ * page has them. For staff who see supporters, while anyone waits for a
+ * place, a strip saying so, with the way to the review. Then a card of its
+ * events, each as the events list has it at `now`, with `broadcast` at its
+ * title's right, the button to email everyone going to any of them, for
+ * staff who see supporters; and for them a card of its `signups`, everyone
+ * who has sent its form, a page of them at a time, newest first unless
+ * sorted, as every staff list is framed.
  */
 export default function ConferenceView({
   conference,
   now,
   people,
   signups,
-  waiting,
+  placesWaiting,
   counts,
   watch,
   broadcast,
@@ -138,8 +167,8 @@ export default function ConferenceView({
   people: boolean;
   /** A page of its sign-ups, for staff who see supporters; null for those who don't. */
   signups: SignupsPage | null;
-  /** The list of who waits for staff to decide something (WaitingList), shown to staff who see supporters. */
-  waiting: ReactNode;
+  /** How many people wait for a place at one of its events. */
+  placesWaiting: number;
   /** How its sign-ups stand, for the band. */
   counts: SignupCounts;
   /** Who's watching, at its top right, then Edit, one line of words (Watching). */
@@ -168,7 +197,13 @@ export default function ConferenceView({
             <Counts
               counts={[
                 { key: "signedUp", n: counts.signedUp, label: copy.counts.signedUp, tone: "green" },
-                { key: "places", n: counts.places, label: copy.counts.places, tone: "blue" },
+                {
+                  key: "places",
+                  n: placesWaiting,
+                  label: copy.counts.places,
+                  tone: "blue",
+                  ...(people && { href: reviewHref(conference.slug) }),
+                },
                 { key: "beds", n: counts.beds, label: copy.counts.beds, tone: "blue" },
               ]}
             />
@@ -181,6 +216,20 @@ export default function ConferenceView({
         <BandFact label={copy.events}>{events.length}</BandFact>
         <BandFact label={copy.nights}>{nights.length > 0 ? nightRanges(nights) : copy.noNights}</BandFact>
       </Band>
+      {people && placesWaiting > 0 && (
+        <Strip
+          tone="blue"
+          icon={false}
+          action={
+            <StaffLink className={STRIP_BUTTON} href={reviewHref(conference.slug)}>
+              {copy.waiting.review}
+            </StaffLink>
+          }
+        >
+          <span className={styles.stripTitle}>{copy.waiting.title(placesWaiting)}</span>
+          {copy.waiting.detail}
+        </Strip>
+      )}
       <Grid>
         <Card
           span={6}
@@ -194,11 +243,6 @@ export default function ConferenceView({
             <Empty>{copy.noEvents}</Empty>
           )}
         </Card>
-        {people && (
-          <Card span={6} title={copy.waiting.title} id="conference-waiting">
-            {waiting}
-          </Card>
-        )}
         {signups && (
           <Card span={6} title={copy.signups.title} id="conference-signups">
             <ListFrame
@@ -208,7 +252,7 @@ export default function ConferenceView({
               pages={signups.pages}
               pageSize={signups.pageSize}
               href={(n) => filtersPath(path, { ...sorted, ...pageParam(n) })}
-              columns={signupColumns(events, path, signups.sort)}
+              columns={signupColumns(events, path, conference.slug, signups.sort)}
               rows={signups.signups}
               rowKey={(signup) => signup.id}
               empty={copy.signups.none}

@@ -6,7 +6,7 @@ import type {
   EventChoice,
 } from "@/lib/conferences/records.server";
 import type { ConferenceSignup, SignupCounts, SignupsPage, SupporterSignup } from "@/lib/conferences/signups";
-import type { WaitingPerson } from "@/lib/conferences/waiting";
+import type { PlaceReview, WaitingPerson } from "@/lib/conferences/waiting";
 
 // A made-up conference for the conferences' gallery entries and browser
 // tests: three days of events over a weekend, one of them a panel whose
@@ -57,7 +57,7 @@ export const exampleConference: ConferencePage = {
 };
 
 /** How its sign-ups stand, for its band. */
-export const exampleSignupCounts: SignupCounts = { signedUp: 268, places: 31, beds: 12 };
+export const exampleSignupCounts: SignupCounts = { signedUp: 268, beds: 12 };
 
 /**
  * Its sign-ups, newest first: Tom, just signed up, as the form left him,
@@ -256,3 +256,11 @@ export const exampleWaiting: WaitingPerson[] = [
     answers: [],
   },
 ];
+
+/** The review of the example conference's places at Jane, the second of two, Priya after her. */
+export const exampleReview: PlaceReview = {
+  person: exampleWaiting[0],
+  position: 2,
+  total: 2,
+  next: exampleWaiting[1],
+};

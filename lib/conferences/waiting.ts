@@ -31,3 +31,14 @@ export type WaitingPerson = {
 
 /** What staff decide of a place. */
 export type PlaceDecision = "approved" | "declined";
+
+/**
+ * A conference's review of places, as its page shows it: the person on it,
+ * their place in the queue of `total`, and who's after them.
+ */
+export type PlaceReview = { person: WaitingPerson | null; position: number; total: number; next: WaitingPerson | null };
+
+/** The review of conference `slug`'s places, at the person whose key is `who`, or at the first. */
+export function reviewHref(slug: string, who?: string): string {
+  return `/staff/conferences/${slug}/review${who ? `?who=${encodeURIComponent(who)}` : ""}`;
+}

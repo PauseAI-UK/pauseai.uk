@@ -1,8 +1,8 @@
-/* A conference's people waiting for staff: what each waits for, a line each, with its buttons at the line's end. */
+/* A conference's review of places: what the person waits for, a line each, with its buttons at the line's end. */
 .requests {
   display: grid;
   gap: var(--space-2);
-  margin: 0 0 var(--space-3);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -44,4 +44,9 @@
 
 .answers dd:last-child {
   margin-bottom: 0;
+}
+
+/* A line of words in an aside, with no margin of its own: the card spaces its parts. */
+.line {
+  margin: 0;
 }

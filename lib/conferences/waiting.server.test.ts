@@ -13,7 +13,15 @@ import { conferenceCopy } from "./copy";
 import { createConference } from "./records.server";
 import { conferenceForSignup, signUp } from "./signups.server";
 import type { NewSignup } from "./signups";
-import { conferenceWaiting, countConferenceWaiting, decidePlace, waitingFor, waitingToShow } from "./waiting.server";
+import {
+  conferenceWaiting,
+  countConferenceWaiting,
+  decidePlace,
+  placesWaiting,
+  reviewOf,
+  reviewToShow,
+  waitingFor,
+} from "./waiting.server";
 
 const JO = "jo@pauseai.uk";
 const SAM = "sam@pauseai.uk";
@@ -169,8 +177,15 @@ describeWithDatabase("people waiting at a conference", () => {
     expect(jane.since).toEqual(new Date("2026-01-01T10:00:00Z"));
     expect(tom).toMatchObject({ places: [], bed: true, signedUp: true, answers: [] });
     // Staff who don't see supporters see nobody.
-    expect(await waitingToShow(id, false)).toEqual([]);
-    expect(await waitingToShow(id, true)).toEqual(waiting);
+    // The review goes through those waiting for a place, Priya first; Tom waits only for a bed, so it starts at
+    // the first when he's named, as it does for nobody.
+    expect(await reviewOf(id)).toEqual({ person: priya, position: 1, total: 2, next: jane });
+    expect(await reviewOf(id, jane.key)).toEqual({ person: jane, position: 2, total: 2, next: priya });
+    expect(await reviewOf(id, tom.key)).toMatchObject({ person: priya, position: 1 });
+    // Staff who don't see supporters have no review.
+    expect(await reviewToShow(id, true, jane.key)).toEqual(await reviewOf(id, jane.key));
+    expect(await reviewToShow(id, false, jane.key)).toBeUndefined();
+    expect(await placesWaiting(id)).toBe(2);
   });
 
   it("notifies those watching a conference of how many wait for a place, and ends it when none do", async () => {
@@ -192,9 +207,7 @@ describeWithDatabase("people waiting at a conference", () => {
       expect.objectContaining({
         To: toStaff(ADMIN, JO, SAM),
         Subject: `${words.title("PauseCon")} (2)`,
-        TextBody: footed(
-          `${words.detail}\n\n${words.action}: https://pauseai.uk/staff/conferences/pausecon#conference-waiting`,
-        ),
+        TextBody: footed(`${words.detail}\n\n${words.action}: https://pauseai.uk/staff/conferences/pausecon/review`),
       }),
     ]);
     // The sidebar counts the people, Jo's as they're Jo's.
@@ -203,8 +216,11 @@ describeWithDatabase("people waiting at a conference", () => {
     await query("UPDATE luma_guests SET approval_status = 'approved' WHERE id = 'gst-jane'");
     await sweepNotifications([conferenceWaiting], undefined);
     expect(await open()).toEqual([{ conference: id, people: 1 }]);
+    // One alone has nobody after them; once they're decided, the review has nobody.
+    expect(await reviewOf(id)).toMatchObject({ position: 1, total: 1, next: null });
     expect(await decidePlace("pausecon", "gst-priya", "evt-panel", "declined", SAM)).toEqual({ ok: true });
     expect(await open()).toEqual([]);
+    expect(await reviewOf(id)).toEqual({ person: null, position: 1, total: 0, next: null });
     expect(sent).toHaveLength(1);
   });
 

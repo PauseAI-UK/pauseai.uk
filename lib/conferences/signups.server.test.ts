@@ -11,6 +11,7 @@ import { notifications } from "@/tests/notifications";
 import { createConference } from "./records.server";
 import { conferenceEmailsCopy, conferenceProblems } from "./sent-copy";
 import { conferenceForSignup, listSignups, signUp, signupCounts, signupsOf, signupsToShow } from "./signups.server";
+import { placesWaiting } from "./waiting.server";
 import { signupEventLinks, type NewSignup, type SignupConference } from "./signups";
 
 const ADD = "https://public-api.luma.com/v1/events/guests/add";
@@ -294,7 +295,7 @@ describeWithDatabase("signing up for a conference", () => {
     );
 
     // The band counts them: two signed up; Jane's bed is approved, and her panel place too, so nothing waits.
-    expect(await signupCounts(conference.id)).toEqual({ signedUp: 2, places: 0, beds: 0 });
+    expect(await signupCounts(conference.id)).toEqual({ signedUp: 2, beds: 0 });
     const listed = await listSignups(conference.id);
     expect(listed).toMatchObject({ total: 2, page: 1, pages: 1, pageSize: 100, sort: { key: "at", dir: "desc" } });
     const [ali, janes] = listed.signups;
@@ -371,7 +372,7 @@ describeWithDatabase("signing up for a conference", () => {
     await notifications();
     lumaAdds();
     const conference = await pausecon();
-    expect(await signupCounts(conference.id)).toEqual({ signedUp: 0, places: 0, beds: 0 });
+    expect(await signupCounts(conference.id)).toEqual({ signedUp: 0, beds: 0 });
     // Jane asks for the panel and a bed, Ali for the Saturday alone, and Bea for the panel without a bed.
     await signUp(conference, FORM, jane());
     await signUp(
@@ -384,8 +385,9 @@ describeWithDatabase("signing up for a conference", () => {
       FORM,
       jane({ name: "Bea Jones", email: "bea@example.com", phone: null, events: ["evt-panel"], bed: false }),
     );
-    // Before the import has their registrations, what the form asked of Luma says who waits for a place.
-    expect(await signupCounts(conference.id)).toEqual({ signedUp: 3, places: 2, beds: 1 });
+    // Nobody waits for a place till the import brings their registrations from Luma.
+    expect(await signupCounts(conference.id)).toEqual({ signedUp: 3, beds: 1 });
+    expect(await placesWaiting(conference.id)).toBe(0);
 
     // The import copies them. Jane's place is approved since; Bea still waits, and is going under another
     // address of hers besides, which is the one that counts.
@@ -399,7 +401,7 @@ describeWithDatabase("signing up for a conference", () => {
          ('gst-2', 'evt-panel', 'usr-bea', 'pending_approval', now())`,
     );
     await linkSupporters();
-    expect(await signupCounts(conference.id)).toEqual({ signedUp: 3, places: 1, beds: 1 });
+    expect(await placesWaiting(conference.id)).toBe(1);
     await query(
       `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at) VALUES
          ('gst-3', 'evt-panel', 'usr-bea-2', 'approved', now())`,
@@ -409,12 +411,12 @@ describeWithDatabase("signing up for a conference", () => {
       `UPDATE supporter_links SET supporter_id = (SELECT supporter_id FROM supporter_links WHERE luma_user_id = 'usr-bea')
        WHERE luma_user_id = 'usr-bea-2'`,
     );
-    expect(await signupCounts(conference.id)).toEqual({ signedUp: 3, places: 0, beds: 1 });
+    expect(await placesWaiting(conference.id)).toBe(0);
     // A bed decided no longer waits.
     await query(
       "UPDATE conference_signups SET bed = 'declined', bed_decided_by = 'jo@pauseai.uk', bed_decided_at = now() WHERE bed = 'waiting'",
     );
-    expect(await signupCounts(conference.id)).toEqual({ signedUp: 3, places: 0, beds: 0 });
+    expect(await signupCounts(conference.id)).toEqual({ signedUp: 3, beds: 0 });
   });
 
   it("gives a conference's sign-ups a page at a time, sorted by name or by when they signed up", async () => {

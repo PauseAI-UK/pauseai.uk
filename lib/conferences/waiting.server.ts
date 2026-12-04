@@ -10,7 +10,7 @@ import { lumaProblems } from "@/lib/server/outside-services/luma-copy";
 import { decideLumaGuest } from "@/lib/server/outside-services/luma-guests.server";
 import { conferenceCopy } from "./copy";
 import type { SignupAnswer } from "./signups";
-import type { PlaceDecision, WaitingPerson, WaitingPlace } from "./waiting";
+import { reviewHref, type PlaceDecision, type PlaceReview, type WaitingPerson, type WaitingPlace } from "./waiting";
 
 // The people waiting for staff at a conference: a place at one of its
 // events that needs approval, which Luma holds as pending, whether they
@@ -103,12 +103,41 @@ export async function waitingFor(id: number): Promise<WaitingPerson[]> {
   return [...people.values()].sort((a, b) => a.since.getTime() - b.since.getTime());
 }
 
-/** People waiting for staff at conference `id`, for its page: nobody for staff who don't see supporters (`people`). */
-export async function waitingToShow(id: number, people: boolean): Promise<WaitingPerson[]> {
-  return people ? waitingFor(id) : [];
+/**
+ * Conference `id`'s review of places: those waiting for one, who asked
+ * first first; the one `who` names, by their key, or the first, where `who`
+ * names nobody still waiting; and the one after them, the first again
+ * after the last, or nobody for one alone.
+ */
+export async function reviewOf(id: number, who?: string): Promise<PlaceReview> {
+  const queue = (await waitingFor(id)).filter((person) => person.places.length > 0);
+  const at = Math.max(
+    0,
+    queue.findIndex((person) => person.key === who),
+  );
+  return {
+    person: queue[at] ?? null,
+    position: at + 1,
+    total: queue.length,
+    next: queue.length > 1 ? queue[(at + 1) % queue.length] : null,
+  };
 }
 
-/** The notification of a conference's people waiting for a place: its name and a link to its page. */
+/** Conference `id`'s review of places at `who` (reviewOf), for staff who see supporters (`people`): undefined for those who don't. */
+export async function reviewToShow(id: number, people: boolean, who: string): Promise<PlaceReview | undefined> {
+  return people ? reviewOf(id, who) : undefined;
+}
+
+/** How many people wait for a place at one of conference `id`'s events (pendingAt). */
+export async function placesWaiting(id: number): Promise<number> {
+  const [{ people }] = await query<{ people: number }>(
+    `SELECT count(DISTINCT coalesce(k.supporter_id::text, g.user_id))::int AS people FROM ${pendingAt("$1")}`,
+    [id],
+  );
+  return people;
+}
+
+/** The notification of a conference's people waiting for a place: its name and a link to its review. */
 export const conferenceWaiting = defineKind({
   kind: "conference-waiting",
   look: conferenceOf,
@@ -116,7 +145,7 @@ export const conferenceWaiting = defineKind({
     title: conferenceCopy.waitingNotification.title(conference.name),
     detail: conferenceCopy.waitingNotification.detail,
     action: conferenceCopy.waitingNotification.action,
-    href: `/staff/conferences/${conference.slug}#conference-waiting`,
+    href: reviewHref(conference.slug),
   }),
   sweep: (_open, request) => countConferenceWaiting(request),
 });

@@ -53,24 +53,40 @@ export const conferencesCopy = {
       nightsNotSent: "Not sent yet",
       // For an event they ticked that Luma didn't take them for.
       notOnLuma: "Not on Luma",
+      // In the last column, for someone waiting for a place: the button to their review.
+      review: "⁂ Review",
     },
-    // The card of people waiting for staff to decide something, for staff who see supporters: a row each, under
-    // their name what they've done with us, or that they're new; opened, each place they wait for with its
-    // buttons, their bed, and their answers to the form, or that they registered on Luma without it.
+    // For staff who see supporters, while anyone waits for a place: the strip at the top saying how many, and its
+    // button to the review of places.
     waiting: {
-      title: "⁂ Waiting for a decision",
-      none: "⁂ Nobody is waiting for a decision.",
-      newToUs: "⁂ New to us",
-      place: (event: string) => `⁂ A place at ${event}`,
-      decide: { approved: "⁂ Approve", declined: "⁂ Decline" },
-      bed: "⁂ Accommodation",
-      bedLater: "⁂ Can't be decided on the site yet",
-      onLumaOnly: "⁂ Registered on Luma without the sign-up form, so there are no answers.",
-      // Why Approve or Decline didn't go through.
-      refused: {
-        gone: "⁂ Someone has decided this place since the page loaded.",
-        luma: "⁂ Luma didn't take the decision. Try again in a minute.",
-      },
+      title: (people: number) => `⁂ ${count(people, "person is", "people are")} waiting for a place`,
+      detail: "⁂ Approve or decline each person's place, one at a time.",
+      review: "⁂ Review",
+    },
+  },
+  // The review of a conference's places (/staff/conferences/<slug>/review), one person at a time: its title, where
+  // the person is in the queue, and when they asked; their card, each place they wait for with its buttons, their
+  // bed, and their answers to the form, or that they registered on Luma without it; beside it what they've done
+  // with us, as the supporters list counts it, or that they're new, and who's next. And what it says with nobody
+  // waiting.
+  review: {
+    title: "⁂ Decide places",
+    position: (at: number, of: number) => `⁂ ${at} of ${of} waiting`,
+    asked: (when: string) => `⁂ Asked ${when}`,
+    none: "⁂ Nobody is waiting for a place.",
+    place: (event: string) => `⁂ A place at ${event}`,
+    decide: { approved: "⁂ Approve", declined: "⁂ Decline" },
+    bed: "⁂ Accommodation",
+    bedLater: "⁂ Can't be decided on the site yet",
+    onLumaOnly: "⁂ Registered on Luma without the sign-up form, so there are no answers.",
+    history: "⁂ What they've done with us",
+    newToUs: "⁂ New to us",
+    supporterPage: "⁂ Their supporter page",
+    next: "⁂ Next",
+    // Why Approve or Decline didn't go through.
+    refused: {
+      gone: "⁂ Someone has decided this place since the page loaded.",
+      luma: "⁂ Luma didn't take the decision. Try again in a minute.",
     },
   },
   // The card of a supporter's sign-ups to conferences, on their page: its title. Its tables' headings are the
