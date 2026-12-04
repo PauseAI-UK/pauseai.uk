@@ -58,7 +58,7 @@ test("Choosing what you're notified about", async ({ page, flowDatabase }) => {
   colleagues(flowDatabase);
   await logIn(page, flowDatabase, ["supporters"], "/staff/me");
   const notifications = card(page);
-  await expect(notifications.choose(categories.events, copy.choices.none)).toHaveAttribute("aria-checked", "true");
+  await expect(notifications.choose(categories.events, copy.choices.own)).toHaveAttribute("aria-checked", "true");
   await expect(notifications.row(categories.technical)).toHaveCount(0);
   await frame(page, "Your account");
 

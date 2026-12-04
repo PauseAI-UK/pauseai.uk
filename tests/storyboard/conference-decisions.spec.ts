@@ -5,7 +5,7 @@ import { addPauseCon, addPauseConEvents, addPauseConPlace, signUpByForm } from "
 import { emailFrame } from "./email-frame";
 import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
 import { addStaffAccount, logInAsStaff, staffEmail } from "./login-steps";
-import { newestEmailTo } from "./outbox-steps";
+import { newestEmail } from "./outbox-steps";
 import type { Section } from "./report/frames";
 import { inView } from "./settle";
 
@@ -86,10 +86,11 @@ test("People waiting for a decision", async ({ page, flowDatabase }) => {
   await setUp(page, flowDatabase);
 
   story(
-    "Every quarter of an hour the site counts the people waiting at each conference. Finding two, it emails the staff watching PauseCon who can see supporters. Whoever made the conference watches it.",
+    "Every quarter of an hour the site counts the people waiting at each conference. Finding two, it emails the staff watching PauseCon, and those notified about all of Events. Whoever made the conference watches it.",
   );
   await sweep(page);
-  const email = newestEmailTo(staffEmail())!;
+  // It goes to the admin on All for Events too, so the staff member's address is one of those it's to.
+  const email = newestEmail((one) => one.To.includes(staffEmail()))!;
   expect(email.Subject).toContain("PauseCon London 2027");
   await emailFrame(page, email, "The email to staff watching PauseCon");
 
