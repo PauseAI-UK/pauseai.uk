@@ -37,6 +37,12 @@ const SPEAKERS: { name: string; photo: string; role?: string; where?: string }[]
     photo: "chi-onwurah",
   },
   {
+    name: "Dame Anneliese Dodds MP",
+    role: "⁂ MP for Oxford East, and former Shadow Chancellor",
+    where: "⁂ Oxford panel, October 2026",
+    photo: "anneliese-dodds",
+  },
+  {
     name: "Shami Chakrabarti",
     photo: "shami-chakrabarti",
     role: "Life peer, and director of Liberty from 2003 to 2016",
