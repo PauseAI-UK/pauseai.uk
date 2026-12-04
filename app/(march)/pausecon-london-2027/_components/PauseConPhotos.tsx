@@ -1,8 +1,8 @@
 import Image from "next/image";
 import styles from "./pausecon.module.css";
 
-/** Photos of the protest at PauseCon Brussels 2026: the whole crowd, a smiling pair, and one man cheering. */
-const PHOTOS = ["brussels-2026-protest-banner", "brussels-2026-protest-pause-now", "brussels-2026-protest-cheering"];
+/** Photos of the protest at PauseCon Brussels 2026: the whole crowd, people holding up their signs, and one man cheering. */
+const PHOTOS = ["brussels-2026-protest-banner", "brussels-2026-protest-signs", "brussels-2026-protest-cheering"];
 
 /**
  * A strip of photos across the page, edge to edge with no words, between
