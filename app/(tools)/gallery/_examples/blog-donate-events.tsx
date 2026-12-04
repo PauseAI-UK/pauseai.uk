@@ -7,6 +7,7 @@ import PostList from "@/components/posts/PostList";
 import DonateBottom from "@/app/(site)/donate/_components/DonateBottom";
 import DonateForm from "@/app/(site)/donate/_components/DonateForm";
 import DonateIntro from "@/app/(site)/donate/_components/DonateIntro";
+import DonateLede from "@/app/(site)/donate/_components/DonateLede";
 import DonateThanks from "@/app/(site)/donate/_components/DonateThanks";
 import { exampleDonors } from "@/app/(site)/donate/_components/DonateThanks.examples";
 import FindYourGroup from "@/app/(site)/events/_components/FindYourGroup";
@@ -89,6 +90,22 @@ export const blogDonateEvents: Group = {
           render: () => <DonateIntro donors={exampleDonors} />,
         },
         { label: "Before anyone has said yes", render: () => <DonateIntro donors={[]} /> },
+      ],
+    },
+    {
+      name: "DonateLede",
+      file: "app/(site)/donate/_components/DonateLede.tsx",
+      variants: [
+        {
+          label: "Why to give: cut to three lines on a phone, whole wider",
+          render: () => (
+            <DonateLede>
+              PauseAI UK runs entirely on donations. We use our funding to pay for event venues, merchandise,
+              administrative software and staff salaries. PauseAI Global has covered our costs so far, but from mid-2026
+              we need to fund ourselves.
+            </DonateLede>
+          ),
+        },
       ],
     },
     {

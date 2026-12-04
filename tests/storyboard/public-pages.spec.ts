@@ -128,6 +128,24 @@ for (const { opening, section, post } of [
   });
 }
 
+test("Donating on a phone", { tag: "@phone-only" }, async ({ page }) => {
+  story(
+    "On a phone, the donate page cuts why to give to three lines and shows its links as one line, so the Donate button is on the first screen.",
+  );
+  await page.goto(`${BASE}/donate`);
+  await hydrated(page);
+  const donate = page.getByRole("button", { name: /^Donate £\d+ a month$/ });
+  const { y, height } = (await donate.boundingBox())!;
+  expect(y + height, "the Donate button's foot, within the first screen").toBeLessThan(page.viewportSize()!.height);
+  await frame(page, "The donate page");
+  story("Read more opens the rest of why to give.");
+  const readMore = page.getByRole("button", { name: /Read more/ });
+  await readMore.click();
+  await expect(readMore).toBeHidden();
+  await expect(page.getByText(/from mid-2026 we need to fund ourselves/)).toBeVisible();
+  await frame(page, "Why to give, opened");
+});
+
 test("The Groups menu", { tag: "@desktop-only" }, async ({ page }) => {
   story(
     "The Groups menu in the header lists the local groups in one column, and beside them the communities, such as parents and teachers.",

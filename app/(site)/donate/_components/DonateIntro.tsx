@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ThankedDonor } from "@/lib/server/outside-services/stripe.server";
 import DonateForm from "./DonateForm";
+import DonateLede from "./DonateLede";
 import DonateThanks from "./DonateThanks";
 import styles from "./DonateIntro.module.css";
 
@@ -26,7 +27,7 @@ export default function DonateIntro({ donors }: { donors: ThankedDonor[] }) {
           </div>
 
           <div className={styles.text}>
-            <p className={styles.lede}>
+            <DonateLede>
               PauseAI UK runs entirely on donations. We use our funding to pay for event venues, merchandise,
               administrative software and staff salaries. PauseAI Global has covered our costs so far, but from mid-2026
               we need to fund ourselves. You can see our full expenses and projected costs in our{" "}
@@ -34,7 +35,7 @@ export default function DonateIntro({ donors }: { donors: ThankedDonor[] }) {
                 Donor Prospectus
               </a>
               .
-            </p>
+            </DonateLede>
             <div className={styles.links}>
               <Link className={styles.link} href="/track-record/">
                 <span className={styles.linkTitle}>Track record</span>
