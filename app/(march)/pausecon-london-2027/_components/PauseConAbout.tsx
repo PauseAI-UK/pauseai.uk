@@ -118,7 +118,7 @@ export function PauseConExpect() {
             </p>
           </div>
           <div className={styles.item}>
-            <ExpectPhoto photo="london-2026-parliament-room" />
+            <ExpectPhoto photo="london-2026-parliament-chandeliers" />
             <h3 className={m("subheading")}>Lobbying Parliament</h3>
             <p>
               We hope <strong>Tuesday 2 March</strong> will be the largest Parliament lobby for AI safety ever, with a

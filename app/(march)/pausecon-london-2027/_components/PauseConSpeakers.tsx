@@ -8,7 +8,7 @@ import styles from "./pausecon.module.css";
  * they spoke at, where the organisers have said; and their photo, a file
  * of public/images/pausecon-speakers/. The photos are pausecon.org's of
  * them, a parliamentarian's official portrait from Parliament, Tim
- * Gowers's from Wikipedia, Andrea Miotti's from ControlAI's site and John
+ * Gowers's from Cambridge's mathematics faculty, Andrea Miotti's from ControlAI's site and John
  * Sherman's own profile photo.
  */
 const SPEAKERS: { name: string; photo: string; role?: string; where?: string }[] = [
@@ -20,7 +20,7 @@ const SPEAKERS: { name: string; photo: string; role?: string; where?: string }[]
   },
   {
     name: "Tim Gowers",
-    photo: "tim-gowers",
+    photo: "tim-gowers-cambridge",
     role: "Professor of Combinatorics, Collège de France, and Fields Medallist",
     where: "PauseFest 2026",
   },

@@ -60,7 +60,7 @@ describe("PauseCon's page", () => {
     const photos = [...document.querySelectorAll("img")];
     expect(photos).toHaveLength(6);
     expect(photos.every((photo) => photo.alt === "")).toBe(true);
-    expect(photos[5].getAttribute("src")).toContain("london-2026-parliament-room");
+    expect(photos[5].getAttribute("src")).toContain("london-2026-parliament-chandeliers");
   });
 
   it("has a strip of three photos of the last protest, there for the look of the page", async () => {
