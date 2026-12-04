@@ -359,7 +359,6 @@ describeWithDatabase("signing up for a conference", () => {
         events: janes.events,
         bed: "approved",
         nights: ["2027-02-26", "2027-02-27"],
-        hotelConfirmedAt: null,
       },
     ]);
     // Those events' pages on Luma are how her activity names them, for her page to list each once.

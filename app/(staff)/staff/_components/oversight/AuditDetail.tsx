@@ -308,6 +308,7 @@ const LEADS: { [A in AuditAction]: LeadOf<A> } = {
   "download supporters": none,
   "download blocked emails": none,
   "download letters": none,
+  "download conference sign-ups": none,
 };
 
 /**

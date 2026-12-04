@@ -9,7 +9,9 @@ import { query } from "@/lib/server/db.server";
 import { randomId } from "@/lib/server/random-id.server";
 import { siteUrl } from "@/lib/site-url.server";
 import { hashOf } from "@/lib/supporters/email-settings.server";
+import { now } from "@/lib/now";
 import { conferenceEmailsCopy } from "./sent-copy";
+import type { KeptAnswer, SignupAnswer } from "./signups";
 import { countConferenceWaiting } from "./waiting.server";
 import type { PlaceDecision } from "./waiting";
 
@@ -77,4 +79,51 @@ export async function decideBed(
   await watch({ conference: decided.conference }, by, "decided");
   await countConferenceWaiting(undefined);
   return { ok: true };
+}
+
+/**
+ * The nights form for a conference that a link opens, as its page needs
+ * it: the sign-up, the name they signed up with, the nights the conference
+ * offers, as yyyy-mm-dd, in order, and whether they've sent their nights
+ * already.
+ */
+export type NightsLink = { signup: number; name: string; offered: string[]; sent: boolean };
+
+/** The nights form for conference `slug` that `token` opens (NightsLink): undefined for a token no sign-up there has, or one whose bed isn't approved now. */
+export async function nightsLinkOf(slug: string, token: string): Promise<NightsLink | undefined> {
+  const [link] = await query<NightsLink>(
+    `SELECT s.id::int AS signup, f.name,
+       (SELECT coalesce(array_agg(night::text ORDER BY night), '{}') FROM unnest(c.nights) AS night) AS offered,
+       s.nights IS NOT NULL AS sent
+     FROM conference_signups s JOIN conferences c ON c.id = s.conference_id JOIN form_entries f ON f.id = s.entry_id
+     WHERE c.slug = $1 AND s.nights_link_hash = $2 AND s.bed = 'approved'`,
+    [slug, hashOf(token)],
+  );
+  return link;
+}
+
+/**
+ * Keeps what the nights form that `token` opens sent, once its conference's
+ * own code has checked it: their `nights`, as yyyy-mm-dd, and `answers`,
+ * which join their sign-up's, marked as the accommodation form's and when
+ * it was sent. Refused for a link that's no one's (nightsLinkOf), and once
+ * they've sent their nights.
+ */
+export async function keepNights(
+  slug: string,
+  token: string,
+  nights: string[],
+  answers: SignupAnswer[],
+): Promise<FormResult<"gone" | "sent">> {
+  const link = await nightsLinkOf(slug, token);
+  if (!link) return refused("gone");
+  const at = now().toISOString();
+  const kept: KeptAnswer[] = answers.map((answer) => ({ form: "accommodation", at, ...answer }));
+  // Not if they've sent them since the link was read, as from two tabs at once.
+  const [saved] = await query(
+    `UPDATE conference_signups SET nights = $2::date[], answers = answers || $3::jsonb
+     WHERE id = $1 AND nights IS NULL RETURNING id`,
+    [link.signup, nights, JSON.stringify(kept)],
+  );
+  return saved ? { ok: true } : refused("sent");
 }

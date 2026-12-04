@@ -71,7 +71,8 @@ type SyncedMp = {
 type PoliticianEdit = { id: number; name: string; changed: Record<string, FieldChange> };
 
 /** What a list's download is logged as (staffDownload). */
-export type DownloadAction = "download supporters" | "download blocked emails" | "download letters";
+export type DownloadAction =
+  "download supporters" | "download blocked emails" | "download letters" | "download conference sign-ups";
 
 /** Each action logChange logs, and its details. */
 export type AuditDetails = { [A in DownloadAction]: DownloadDetails } & {

@@ -153,7 +153,6 @@ export const exampleSupporterSignups: SupporterSignup[] = [
     },
     bed: "approved",
     nights: ["2027-02-26", "2027-02-27"],
-    hotelConfirmedAt: null,
   },
   {
     conference: {
@@ -172,7 +171,6 @@ export const exampleSupporterSignups: SupporterSignup[] = [
     events: { "evt-2026": { from: "luma", status: "approved" } },
     bed: null,
     nights: null,
-    hotelConfirmedAt: null,
   },
 ];
 

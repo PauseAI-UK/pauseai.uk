@@ -86,6 +86,18 @@ export type ConferenceSignup = {
   nights: string[] | null;
 };
 
+/**
+ * A sign-up as the download of a conference's has it: with the email and
+ * phone number they gave its form, and their answers to its forms but
+ * those everyone gives (SignupAnswer's `fixed`), each beside its question;
+ * none of these for someone who registered on Luma without it.
+ */
+export type SignupToDownload = ConferenceSignup & {
+  email: string | null;
+  phone: string | null;
+  answers: SignupAnswer[];
+};
+
 /** The columns a conference's sign-ups sort by, each with the direction a first click gives: newest first unless one is chosen. */
 export const SIGNUP_SORTS = { name: "asc", at: "desc" } as const satisfies SortColumns<string>;
 export type SignupSort = keyof typeof SIGNUP_SORTS;
@@ -119,7 +131,6 @@ export type SupporterSignup = {
   events: Record<string, SignupEventStatus>;
   bed: BedState | null;
   nights: string[] | null;
-  hotelConfirmedAt: Date | null;
 };
 
 /**

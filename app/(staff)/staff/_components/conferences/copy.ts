@@ -58,6 +58,10 @@ export const conferencesCopy = {
       bed: "Accommodation",
       nights: "Nights",
       at: "Signed up",
+      // In the download alone: the email and number they gave, and in a night's column, for a night they chose.
+      email: "⁂ Email",
+      phone: "⁂ Phone",
+      chosen: "⁂ Yes",
       // Where a request for a bed stands.
       beds: { waiting: "Waiting", approved: "Approved", declined: "Declined" },
       // In the nights' column, for someone whose bed is approved and who hasn't sent their nights.

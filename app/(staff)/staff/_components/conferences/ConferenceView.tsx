@@ -220,7 +220,8 @@ export function ConferenceBand({
  * supporters (`people`), a card of its `signups`, everyone signed up by its
  * form or on Luma, a page of them at a time, newest first unless sorted, as
  * every staff list is framed, its events their columns, with `broadcast` at
- * its title's right, the button to email everyone going to any of them; or
+ * its title's right, the button to email everyone going to any of them,
+ * and Download over it, every sign-up as a spreadsheet for booking beds; or
  * that it has no events yet. Staff who don't see supporters get a card of
  * its events, each as the events list has it at `now`.
  */
@@ -270,6 +271,7 @@ export default function ConferenceView({
             rows={signups.signups}
             rowKey={(signup) => signup.key}
             empty={copy.signups.none}
+            download={(format) => `${path}/download?format=${format}`}
           />
         </Card>
       )}

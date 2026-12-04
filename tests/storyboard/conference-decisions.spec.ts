@@ -1,23 +1,27 @@
 import type { Page } from "@playwright/test";
 import { conferencesCopy } from "@/app/(staff)/staff/_components/conferences/copy";
 import { conferenceCopy } from "@/lib/conferences/copy";
+import { conferenceEmailsCopy as emails } from "@/lib/conferences/sent-copy";
+import { pauseConNightsCopy as nights } from "@/lib/content/pausecon-nights";
+import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { eventsCopy } from "@/app/(staff)/staff/_components/events/copy";
 import { addPauseCon, addPauseConEvents, addPauseConPlace, signUpByForm } from "./conference-steps";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
 import { addStaffAccount, logInAsStaff, staffEmail } from "./login-steps";
-import { newestEmail } from "./outbox-steps";
+import { newestEmail, newestEmailTo } from "./outbox-steps";
 import type { Section } from "./report/frames";
-import { inView } from "./settle";
+import { hydrated, inView, openBubble } from "./settle";
 
 export const section: Section = { name: "PauseCon decisions", part: "Staff pages", order: 123 };
 
 // Staff deciding who gets a place at PauseCon London 2027's special guest
-// panel, whose places Luma holds as waiting until a host approves them. The
-// same made-up people as the sign-up's flows: Jane asks by the form for the
-// panel and a bed, Ali comes to the lobby and needs no decision, Tom asks
-// for a bed alone, and Priya registers for the panel on Luma without our
-// form.
+// panel, whose places Luma holds as waiting until a host approves them, and
+// who gets a bed, which the site decides itself; and someone whose bed is
+// approved choosing their nights. The same made-up people as the sign-up's
+// flows: Jane asks by the form for the panel and a bed, Ali comes to the
+// lobby and needs no decision, Tom asks for a bed alone, and Priya
+// registers for the panel on Luma without our form.
 
 const STAFF_PAGE = "/staff/conferences/pausecon-london-2027";
 const copy = conferencesCopy.conference;
@@ -94,7 +98,7 @@ test("People waiting for a decision", async ({ page, flowDatabase }) => {
   await setUp(page, flowDatabase);
 
   story(
-    "Every quarter of an hour the site counts the people waiting at each conference. Finding two, it emails the staff watching PauseCon, and those notified about all of Events. Whoever made the conference watches it.",
+    "Every quarter of an hour the site counts the people waiting at each conference, for a place or a bed. Finding three, it emails the staff watching PauseCon, and those notified about all of Events. Whoever made the conference watches it.",
   );
   await sweep(page);
   // It goes to the admin on All for Events too, so the staff member's address is one of those it's to.
@@ -103,7 +107,7 @@ test("People waiting for a decision", async ({ page, flowDatabase }) => {
   await emailFrame(page, email, "The email to staff watching PauseCon");
 
   story(
-    "The sidebar counts them beside Conferences. On the conference's page the same notification shows as a strip, its pill counting the two, and the band counts them too. Jane's row in the sign-ups has Review beside it.",
+    "The sidebar counts them beside Conferences. On the conference's page the same notification shows as a strip, its pill counting the three, and the band counts the places and beds waiting. Jane's and Tom's rows in the sign-ups have Decide beside them.",
   );
   await openConference(page);
   await expect(page.getByText(waitingWords.title("PauseCon London 2027"))).toBeVisible();
@@ -117,11 +121,11 @@ test("People waiting for a decision", async ({ page, flowDatabase }) => {
   await frame(page, "The conference's page, with the strip");
 
   story(
-    "The strip's button, like the email's link, opens the review of places at whoever asked first: Priya. Everyone waiting is listed beside her. She registered on Luma alone, so she has no answers, and is new to us.",
+    "The strip's button, like the email's link, opens the review at whoever asked first: Priya. Everyone waiting is listed beside her. She registered on Luma alone, so she has no answers, and is new to us.",
   );
   await page.getByRole("link", { name: waitingWords.action }).click();
   const priya = await onReview(page, "Priya Patel");
-  await expect(where(page, 1, 2)).toBeVisible();
+  await expect(where(page, 1, 3)).toBeVisible();
   await expect(priya).toContainText(review.onLumaOnly);
   await frame(page, "The review, at Priya");
 });
@@ -135,11 +139,12 @@ test("Staff approve panel places", async ({ page, flowDatabase }) => {
   const priya = await onReview(page, "Priya Patel");
 
   story(
-    "They press Approve for Priya's place. The site tells Luma, which emails her to say she's going, and the review moves on to Jane, the last waiting. Her name heads the page and leads to her supporter page, with what she has done with us under it, and her answers to the form below.",
+    "They press Approve for Priya's place. The site tells Luma, which emails her to say she's going, and the top of the page says so. The review moves on to Jane. Her name heads the page and leads to her supporter page, with what she has done with us under it, and her answers to the form below.",
   );
   await priya.getByRole("button", { name: review.decide.approved }).first().click();
   const jane = await onReview(page, "Jane Smith");
-  await expect(where(page, 1, 1)).toBeVisible();
+  await expect(page.getByText(review.decided.place.approved("Priya Patel"))).toBeVisible();
+  await expect(where(page, 1, 2)).toBeVisible();
   await expect(jane).toContainText("Nobody knows how to control what the labs are racing to build.");
   await expect(page.getByRole("heading", { level: 1 }).getByRole("link", { name: "Jane Smith" })).toHaveAttribute(
     "href",
@@ -148,26 +153,26 @@ test("Staff approve panel places", async ({ page, flowDatabase }) => {
   await frame(page, "Priya approved, Jane next");
 
   story(
-    "They approve Jane's place too, and Luma emails her. Her bed's buttons can't be pressed yet, as beds come later, so nobody is left to review.",
+    "They approve Jane's place too, and Luma emails her. She stays on the review, as her bed still waits, now the only thing she asks for.",
   );
   await jane.getByRole("button", { name: review.decide.approved }).first().click();
-  await expect(page.getByText(review.none)).toBeVisible();
-  await frame(page, "Nobody left waiting");
+  await expect(page.getByText(review.decided.place.approved("Jane Smith"))).toBeVisible();
+  await expect(jane.getByRole("button", { name: review.decide.approved })).toHaveCount(1);
+  await frame(page, "Jane's place approved, her bed waiting");
 
-  story("Back on the conference's page the strip has gone, and Jane's row says she's going to the panel.");
+  story("Back on the conference's page, Jane's row says she's going to the panel.");
   await page.goto(`${BASE}${STAFF_PAGE}`);
-  await expect(page.getByText(waitingWords.title("PauseCon London 2027"))).toHaveCount(0);
   const signups = page.getByRole("region", { name: copy.signups.title });
   await expect(signups.getByRole("row").filter({ hasText: "Jane Smith" })).not.toContainText(
     eventsCopy.event.statuses.pending_approval,
   );
   await inView(signups);
-  await frame(page, "The conference's page, nobody waiting");
+  await frame(page, "The conference's page, Jane going to the panel");
 });
 
 test("Staff decline a place, straight from the sign-ups", async ({ page, flowDatabase }) => {
   story(
-    "Staff want to decide Jane's place now, without going through the queue. Her row in the sign-ups has Review, which opens the review at her, though Priya asked first.",
+    "Staff want to decide Jane's place now, without going through the queue. Her row in the sign-ups has Decide, which opens the review at her, though Priya asked first.",
   );
   await setUp(page, flowDatabase);
   await sweep(page);
@@ -179,14 +184,126 @@ test("Staff decline a place, straight from the sign-ups", async ({ page, flowDat
     .getByRole("link", { name: copy.signups.review })
     .click();
   const jane = await onReview(page, "Jane Smith");
-  await expect(where(page, 2, 2)).toBeVisible();
+  await expect(where(page, 2, 3)).toBeVisible();
   await frame(page, "The review, at Jane");
 
   story(
-    "The panel has fewer places than people who want one, so they press Decline. The site tells Luma, which emails Jane to say she hasn't got a place, and the review moves on to Priya.",
+    "The panel has fewer places than people who want one, so they press Decline for her place. The site tells Luma, which emails Jane to say she hasn't got a place, and the top of the page says so. Her bed still waits, so she stays on the review.",
   );
   await jane.getByRole("button", { name: review.decide.declined }).first().click();
-  await onReview(page, "Priya Patel");
-  await expect(where(page, 1, 1)).toBeVisible();
-  await frame(page, "Jane declined, Priya next");
+  await expect(page.getByText(review.decided.place.declined("Jane Smith"))).toBeVisible();
+  await expect(where(page, 2, 3)).toBeVisible();
+  await frame(page, "Jane's place declined");
+});
+
+/** Tom's address, as he signed up. */
+const tom = () => madeUpAddress("Tom Brown", 24);
+
+/** The review at Tom, who waits for a bed alone, opened from his row in the conference's sign-ups. */
+async function reviewTom(page: Page) {
+  await openConference(page);
+  await page
+    .getByRole("region", { name: copy.signups.title })
+    .getByRole("row")
+    .filter({ hasText: "Tom Brown" })
+    .getByRole("link", { name: copy.signups.review })
+    .click();
+  return onReview(page, "Tom Brown");
+}
+
+test("Staff approve a bed, and the nights are chosen", async ({ page, flowDatabase }) => {
+  story(
+    "Tom asked for a bed and nothing else. Staff open the review at him from his row in the conference's sign-ups.",
+  );
+  await setUp(page, flowDatabase);
+  const tomOnReview = await reviewTom(page);
+  await expect(tomOnReview).toContainText(review.bedLine);
+  await frame(page, "The review, at Tom's bed");
+
+  story(
+    "They press Approve. The site keeps the decision and emails Tom his own link to tell us his nights, and the top of the page says so. The review moves on to whoever's next.",
+  );
+  await tomOnReview.getByRole("button", { name: review.decide.approved }).click();
+  await expect(page.getByText(review.decided.bed.approved("Tom Brown"))).toBeVisible();
+  await frame(page, "Tom's bed approved");
+
+  story("The email Tom gets, from our own address, so a reply reaches us.");
+  const email = newestEmailTo(tom())!;
+  expect(email.Subject).toBe(emails.bedApproved.subject("PauseCon London 2027"));
+  await emailFrame(page, email, "The email saying Tom has a bed");
+
+  story(
+    "The link opens the organisers' accommodation form, greeting him by name. The first night is for those arriving the night before, and the last says how few places it has.",
+  );
+  const path = new URL(/https?:\/\/\S+\/nights\/[\w-]+/.exec(email.TextBody)![0]).pathname;
+  await page.goto(`${BASE}${path}`);
+  await hydrated(page);
+  await expect(page.getByText(nights.hello("Tom Brown"))).toBeVisible();
+  await frame(page, "The accommodation form");
+
+  story(
+    "He fills it in: an emergency contact, two nights, who he'd like to share with, and the box saying he'll come.",
+  );
+  await page.getByLabel(nights.emergency.label).fill("Sam Brown, 07700 900456");
+  await page.getByRole("checkbox", { name: /^Saturday 27 February/ }).check();
+  await page.getByRole("checkbox", { name: /^Sunday 28 February/ }).check();
+  await page.getByRole("textbox", { name: /^Is there anyone/ }).fill("Jane Smith");
+  await page.getByRole("checkbox", { name: nights.confirm.label }).check();
+  await frame(page, "The form filled in");
+
+  story("He sends it, and the organisers' thanks takes the form's place.");
+  await page.getByRole("button", { name: nights.submit }).click();
+  await expect(page.getByRole("heading", { name: nights.done })).toBeVisible();
+  await frame(page, "Thanks for the nights");
+
+  story("The conference's page shows his nights in his row of the sign-ups.");
+  await openConference(page);
+  const signups = page.getByRole("region", { name: copy.signups.title });
+  await expect(signups.getByRole("row").filter({ hasText: "Tom Brown" })).toContainText("Sat 27 Feb – Sun 28 Feb");
+  await inView(signups);
+  await frame(page, "Tom's nights on the conference's page");
+
+  story(
+    "Download, over the sign-ups, gives every sign-up as a spreadsheet for booking beds: a column for each night, and every answer, his emergency contact among them.",
+  );
+  const menu = await openBubble(signups.getByRole("button", { name: staffVocabulary.lists.download }));
+  const csv = menu.getByRole("link", { name: staffVocabulary.lists.formats.csv });
+  const download = await (await page.request.get(`${BASE}${await csv.getAttribute("href")}`)).text();
+  expect(download).toContain("Sam Brown, 07700 900456");
+  await frame(page, "The sign-ups' downloads", { window: true });
+});
+
+test("The nights link, used again", async ({ page, flowDatabase }) => {
+  story("Tom's bed is approved, and he has told us his nights. He opens the link in the email again.");
+  await setUp(page, flowDatabase);
+  await (await reviewTom(page)).getByRole("button", { name: review.decide.approved }).click();
+  await expect(page.getByText(review.decided.bed.approved("Tom Brown"))).toBeVisible();
+  const path = new URL(/https?:\/\/\S+\/nights\/[\w-]+/.exec(newestEmailTo(tom())!.TextBody)![0]).pathname;
+  const sent = await page.request.post(`${BASE}/api/pausecon-london-2027/nights`, {
+    data: { token: path.split("/").at(-1), emergency: "Sam Brown", nights: ["2027-02-27"], confirm: true },
+  });
+  expect(await sent.json()).toEqual({ ok: true });
+  await page.goto(`${BASE}${path}`);
+  await hydrated(page);
+  await expect(page.getByRole("heading", { name: nights.sent.title })).toBeVisible();
+  await frame(page, "The nights already sent");
+
+  story("A link cut short when it was copied finds nobody's form.");
+  await page.goto(`${BASE}${path.slice(0, -4)}`);
+  await hydrated(page);
+  await expect(page.getByRole("heading", { name: nights.broken.title })).toBeVisible();
+  await frame(page, "A link that doesn't work");
+});
+
+test("Staff decline a bed", async ({ page, flowDatabase }) => {
+  story("There are fewer beds than people who want one. Staff open the review at Tom, and press Decline for his bed.");
+  await setUp(page, flowDatabase);
+  await (await reviewTom(page)).getByRole("button", { name: review.decide.declined }).click();
+  await expect(page.getByText(review.decided.bed.declined("Tom Brown"))).toBeVisible();
+  await frame(page, "Tom's bed declined");
+
+  story("The site emails Tom to say so, with no link.");
+  const email = newestEmailTo(tom())!;
+  expect(email.Subject).toBe(emails.bedDeclined.subject("PauseCon London 2027"));
+  await emailFrame(page, email, "The email saying there's no bed");
 });

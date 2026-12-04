@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
@@ -7,7 +8,7 @@ import { hashOf } from "@/lib/supporters/email-settings.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
 import { notifications } from "@/tests/notifications";
-import { decideBed, nightsPath } from "./beds.server";
+import { decideBed, keepNights, nightsLinkOf, nightsPath } from "./beds.server";
 import { createConference } from "./records.server";
 import { conferenceEmailsCopy } from "./sent-copy";
 import { conferenceForSignup, signUp } from "./signups.server";
@@ -138,5 +139,34 @@ describeWithDatabase("deciding a bed", () => {
     expect(await decideBed("pausecon", ali, "approved", SAM)).toEqual({ ok: false, reason: "gone" });
     expect(await decideBed("other", kim, "approved", SAM)).toEqual({ ok: false, reason: "gone" });
     expect(await bedOf(kim)).toMatchObject({ bed: "waiting", decided: false });
+  });
+
+  it("opens the nights form only for an approved bed, by its link, at its own conference", async () => {
+    const sent = await notifications();
+    await pausecon();
+    const jane = await signs("Jane Smith", "jane@example.com", true);
+    await decideBed("pausecon", jane, "approved", SAM);
+    const token = /nights\/([\w-]+)/.exec(sent[sent.length - 1].TextBody)![1];
+    expect(await nightsLinkOf("pausecon", token)).toEqual({
+      signup: jane,
+      name: "Jane Smith",
+      offered: ["2027-02-26", "2027-02-27"],
+      sent: false,
+    });
+    expect(await nightsLinkOf("other", token)).toBeUndefined();
+    expect(await keepNights("other", token, ["2027-02-26"], [])).toEqual({ ok: false, reason: "gone" });
+    // A bed declined after all closes its link.
+    await query("UPDATE conference_signups SET bed = 'declined' WHERE id = $1", [jane]);
+    expect(await nightsLinkOf("pausecon", token)).toBeUndefined();
+  });
+
+  it("gives a sign-up the same link each time in a fixture build, so the storyboard's are the same each run", async () => {
+    await notifications();
+    await pausecon();
+    const jane = await signs("Jane Smith", "jane@example.com", true);
+    vi.stubEnv("DATA_FIXTURES", "1");
+    expect(await decideBed("pausecon", jane, "approved", SAM)).toEqual({ ok: true });
+    const token = createHash("sha256").update(`nights ${jane}`).digest().subarray(0, 18).toString("base64url");
+    expect((await bedOf(jane)).link).toBe(hashOf(token));
   });
 });
