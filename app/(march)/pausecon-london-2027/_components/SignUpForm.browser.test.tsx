@@ -153,7 +153,7 @@ describe("SignUpForm", () => {
     const words = day("panel").element().querySelectorAll("span > span");
     expect([...words].map((line) => line.textContent)).toEqual([
       "Special Guest Panel",
-      "6:30pm to 8:30pm · headline speakers, limited places",
+      "7pm to 9pm · headline speakers, limited places",
     ]);
   });
 

@@ -41,7 +41,7 @@ PauseCon for short. Its five Luma events are:
 - Saturday 27 February, 10am to 5pm: training, then canvassing.
 - Sunday 28 February, 10am to 5pm: talks, workshops and meeting other
   members.
-- Sunday 28 February, 6:30pm to 8:30pm: a special guest panel. Places
+- Sunday 28 February, 7pm to 9pm: a special guest panel. Places
   are limited, and its Luma event requires approval.
 - Monday 1 March, 9:30am to 5pm: talks and workshops, then a poster
   competition.

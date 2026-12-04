@@ -50,7 +50,7 @@ export const pauseConSignupCopy = {
       panel: {
         name: "Special Guest Panel",
         when: "Sunday 28 February",
-        times: "6:30pm to 8:30pm",
+        times: "7pm to 9pm",
         what: "headline speakers, limited places",
       },
       monday: {

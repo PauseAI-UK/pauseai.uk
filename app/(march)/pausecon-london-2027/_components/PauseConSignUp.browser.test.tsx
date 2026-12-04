@@ -59,7 +59,7 @@ describe("PauseConSignUp", () => {
     const lines = page.getByRole("listitem").all();
     expect(lines.map((line) => line.element().textContent)).toEqual([
       `Training and Canvassing10am to 5pm${copy.done.status.registered}`,
-      `Special Guest Panel6:30pm to 8:30pm${copy.done.status.pending}`,
+      `Special Guest Panel7pm to 9pm${copy.done.status.pending}`,
       `Parliament Lobby11am to 5pm${copy.done.status["not-registered"]}${copy.done.onLuma}`,
     ]);
     expect(page.getByRole("group", { name: "Sunday 28 February" }).element().textContent).toMatch(/^Sun28Feb/);
