@@ -28,7 +28,7 @@ export type PauseConDay = (typeof PAUSECON_DAYS)[number];
  * 2027 in London, which is on GMT then. From this moment the form says it's
  * too late to book, and every sign-up says No to a bed. The events stay open.
  */
-export const PAUSECON_BEDS_CLOSE = new Date("2027-02-13T00:00:00Z");
+const PAUSECON_BEDS_CLOSE = new Date("2027-02-13T00:00:00Z");
 
 /** Whether the form still offers accommodation `at` a moment. */
 export const pauseConBedsOpen = (at: Date) => at < PAUSECON_BEDS_CLOSE;
