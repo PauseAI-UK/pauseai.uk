@@ -161,7 +161,7 @@ test("Staff change a conference", async ({ page, flowDatabase }) => {
 
 test("Writing to everyone going", async ({ page, request, flowDatabase }) => {
   story(
-    "People have registered on Luma for PauseCon's days, some for several. Staff who see supporters have a button over the conference's events, which counts everyone going to any of them, once each. Someone still waiting for approval isn't counted.",
+    "People have registered on Luma for PauseCon's days, some for several. Staff who see supporters have a button over the list of people signed up, which counts everyone going to any of the conference's events, once each. Someone still waiting for approval isn't counted.",
   );
   // The import brings the people, and links each to their supporter.
   await importLuma(request, BASE);
@@ -181,8 +181,8 @@ test("Writing to everyone going", async ({ page, request, flowDatabase }) => {
   await logIn(page, flowDatabase, ["supporters"]);
   addPauseCon(flowDatabase, staffEmail());
   await page.goto(`${BASE}/staff/conferences/pausecon-london-2027`);
-  const events = page.getByRole("region", { name: view.eventsTitle });
-  const button = events.getByRole("button", { name: broadcastsCopy.broadcastPages.emailGoing(4) });
+  const signups = page.getByRole("region", { name: view.signups.title });
+  const button = signups.getByRole("button", { name: broadcastsCopy.broadcastPages.emailGoing(4) });
   await expect(button).toBeVisible();
   await frame(page, "PauseCon London 2027's page, with the button to email those going");
 

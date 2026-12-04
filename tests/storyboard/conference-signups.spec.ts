@@ -329,7 +329,13 @@ test("Sorting the sign-ups", async ({ page, flowDatabase }) => {
   );
   setUp(flowDatabase);
   for (const [i, name] of ["Cleo Adams", "Ali Khan", "Bea Jones"].entries())
-    await signUpByForm(page, { name, email: madeUpAddress(name, 7 + i), days: ["saturday"], bed: false });
+    await signUpByForm(page, {
+      name,
+      email: madeUpAddress(name, 7 + i),
+      days: ["saturday"],
+      bed: false,
+      phone: `07700 90031${i}`,
+    });
   await logInAsStaff(page, BASE, staffEmail());
   await page.goto(`${BASE}${STAFF_PAGE}`);
   const signups = page.getByRole("region", { name: conferencesCopy.conference.signups.title });
