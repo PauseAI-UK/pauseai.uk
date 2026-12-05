@@ -72,7 +72,7 @@ describe("ConferenceView", () => {
     expect(counts).toContain(`2 ${copy.counts.places}`);
     // Those waiting for a place lead to their review.
     await expect
-      .element(page.getByRole("link", { name: new RegExp(`^2 ${copy.counts.places.split("\n")[0]}`) }))
+      .element(page.getByRole("link", { name: new RegExp(`^2 ${copy.counts.places}`) }))
       .toHaveAttribute("href", "/staff/conferences/pausecon-2027/review");
     expect(counts).toContain(`12 ${copy.counts.beds}`);
     // At its top right, who's watching, then Edit, as a campaign's page has them.

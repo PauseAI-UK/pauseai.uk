@@ -33,11 +33,11 @@ export const conferencesCopy = {
     publicPage: "Public page",
     seePublicPage: "See it",
     // At the band's right, each under its number: how many have signed up, how many wait for staff to decide a
-    // place at an event, and how many wait for them to decide a bed, each of those in two rows.
+    // place at an event, and how many wait for them to decide a bed.
     counts: {
       signedUp: "signed up",
-      places: "awaiting approval\nfor an event",
-      beds: "awaiting approval\nfor accommodation",
+      places: "places to decide",
+      beds: "beds to decide",
     },
     // The band's facts: the days its events span, how many events it has, and the nights it offers beds for.
     when: "When",
