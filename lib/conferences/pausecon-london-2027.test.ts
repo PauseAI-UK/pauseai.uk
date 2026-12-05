@@ -122,7 +122,7 @@ describe("checkPauseConSignup", () => {
 
   it("asks someone who ticks the panel without a bed only about the march", () => {
     expect(wrong({ ...ali, days: ["panel"] })).toEqual({ march: "missing" });
-    expect(checkPauseConSignup({ ...ali, days: ["panel"], march: true }, EVENTS)).toMatchObject({
+    expect(checkPauseConSignup({ ...ali, days: ["panel"], march: true }, EVENTS, true)).toMatchObject({
       ok: true,
       signup: {
         answers: [
