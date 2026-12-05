@@ -474,7 +474,7 @@ describe("Bubble", () => {
     await expect.element(page.getByText("Inside")).toBeVisible();
   });
 
-  it("with hover, opens while a mouse rests on its button or on it, and a click keeps it open; a touch doesn't", async () => {
+  it("with hover, opens while a mouse that moved onto its button rests there or on it, and a click keeps it open; a touch doesn't", async () => {
     await render(
       <StaffPage as="div">
         <Bubble id="hovered" label="Hover me" hover>
@@ -487,14 +487,21 @@ describe("Bubble", () => {
     const bubble = document.getElementById("hovered")!;
     const isOpen = () => bubble.matches(":popover-open");
     // A touch passes it by.
-    button.element().dispatchEvent(new PointerEvent("pointerenter", { pointerType: "touch" }));
+    button.element().dispatchEvent(new PointerEvent("pointermove", { pointerType: "touch" }));
     button.element().dispatchEvent(new PointerEvent("pointerleave", { pointerType: "touch" }));
+    bubble.dispatchEvent(new PointerEvent("pointerenter", { pointerType: "touch" }));
     // Passing over closed, it stays closed: the mouse in and out at once, as a pointer moved by a test may take
     // longer than the bubble waits to open.
-    button.element().dispatchEvent(new PointerEvent("pointerenter", { pointerType: "mouse" }));
+    button.element().dispatchEvent(new PointerEvent("pointermove", { pointerType: "mouse" }));
+    button.element().dispatchEvent(new PointerEvent("pointermove", { pointerType: "mouse" }));
     button.element().dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse" }));
     await new Promise((done) => setTimeout(done, 400));
     expect(isOpen()).toBe(false);
+    // A button that comes to lie under a still mouse, as a page loads under where the last was clicked, stays closed.
+    button.element().dispatchEvent(new PointerEvent("pointerenter", { pointerType: "mouse" }));
+    await new Promise((done) => setTimeout(done, 400));
+    expect(isOpen()).toBe(false);
+    button.element().dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse" }));
     // Resting on it opens it, and it stays open over the bubble.
     await userEvent.hover(button);
     await vi.waitFor(() => expect(isOpen()).toBe(true));
