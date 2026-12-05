@@ -965,7 +965,7 @@ const eslintConfig = defineConfig([
     // Agents' worktrees: whole checkouts of other branches.
     ".claude/**",
     // Netlify's build folder: its plugins, and the Deno and Node code they
-    // bring with them. It's there during a Netlify build, which lints.
+    // bring with them.
     ".netlify/**",
   ]),
 ]);
