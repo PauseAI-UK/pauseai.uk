@@ -54,6 +54,8 @@ const jane = {
 beforeEach(() => {
   vi.stubEnv("TURNSTILE_SECRET_KEY", "0xreal");
   vi.stubEnv("LUMA_API_KEY", "key");
+  // Before accommodation closes, whatever day the tests run.
+  vi.stubEnv("FIXTURE_NOW", "2027-02-12T23:59:59Z");
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -107,6 +109,13 @@ describeWithDatabase("POST /api/pausecon-london-2027/sign-up", () => {
       reason: "invalid",
       fields: { name: "missing", adult: "under-18" },
     });
+  });
+
+  it("refuses a bed once accommodation has closed, and takes the same sign-up without one", async () => {
+    vi.stubEnv("FIXTURE_NOW", "2027-02-13T00:00:00Z");
+    await pausecon();
+    expect(await signUp(jane)).toEqual({ ok: false, reason: "invalid", fields: { bed: "closed" } });
+    expect(await signUp({ ...jane, bed: "no" })).toMatchObject({ ok: true, bed: false });
   });
 
   it("isn't open until staff have made the conference, with an event for each day", async () => {

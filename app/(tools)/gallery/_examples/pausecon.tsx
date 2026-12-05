@@ -140,7 +140,13 @@ export const pausecon: Group = {
     {
       name: "SignUpForm",
       file: "app/(march)/pausecon-london-2027/_components/SignUpForm.tsx",
-      variants: [{ label: "The form, whose sending logs what it's sent", render: () => <SignUpFormExample /> }],
+      variants: [
+        { label: "The form, whose sending logs what it's sent", render: () => <SignUpFormExample /> },
+        {
+          label: "Once accommodation has closed: No chosen, and too late to book",
+          render: () => <SignUpFormExample bedsOpen={false} />,
+        },
+      ],
     },
     {
       name: "DateBlock",

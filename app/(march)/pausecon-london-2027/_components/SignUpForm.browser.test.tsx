@@ -39,8 +39,8 @@ const SIGNED_UP: PauseConSignupResult = {
   waiting: false,
 };
 
-/** The form, answering each send with the next of `answers`, an error thrown. */
-async function form(answers: (PauseConSignupResult | Error)[], turnstileSiteKey?: string) {
+/** The form, answering each send with the next of `answers`, an error thrown; not `bedsOpen`, once accommodation has closed. */
+async function form(answers: (PauseConSignupResult | Error)[], turnstileSiteKey?: string, bedsOpen = true) {
   const signUp = vi.fn<(input: unknown) => Promise<PauseConSignupResult>>(async () => {
     const answer = answers.shift()!;
     if (answer instanceof Error) throw answer;
@@ -50,7 +50,13 @@ async function form(answers: (PauseConSignupResult | Error)[], turnstileSiteKey?
   const onAlready = vi.fn();
   await render(
     <MarchSignupFrame>
-      <SignUpForm turnstileSiteKey={turnstileSiteKey} signUp={signUp} onSignedUp={onSignedUp} onAlready={onAlready} />
+      <SignUpForm
+        bedsOpen={bedsOpen}
+        turnstileSiteKey={turnstileSiteKey}
+        signUp={signUp}
+        onSignedUp={onSignedUp}
+        onAlready={onAlready}
+      />
     </MarchSignupFrame>,
   );
   return { signUp, onSignedUp, onAlready };
@@ -158,7 +164,7 @@ describe("SignUpForm", () => {
   });
 
   it("keeps what's filled in as it goes, and finds it again when the form is opened anew", async () => {
-    const props = { signUp: async () => SIGNED_UP, onSignedUp: () => {}, onAlready: () => {} };
+    const props = { bedsOpen: true, signUp: async () => SIGNED_UP, onSignedUp: () => {}, onAlready: () => {} };
     const first = await render(<SignUpForm {...props} />);
     await day("lobby").click();
     await choose(copy.events.bed, copy.events.no);
@@ -179,6 +185,39 @@ describe("SignUpForm", () => {
     await expect
       .element(page.getByRole("radiogroup", { name: copy.events.bed }).getByRole("radio", { name: copy.events.no }))
       .toHaveAttribute("aria-checked", "true");
+  });
+
+  it("once accommodation has closed, chooses No for it, says it's too late to book, and won't take Yes", async () => {
+    const { signUp } = await form([SIGNED_UP], undefined, false);
+    const bed = page.getByRole("radiogroup", { name: copy.events.bed });
+    await expect.element(page.getByText(copy.events.bedClosed)).toBeVisible();
+    expect(page.getByText(copy.events.bedHint).query()).toBeNull();
+    await expect.element(bed.getByRole("radio", { name: copy.events.no })).toHaveAttribute("aria-checked", "true");
+    await expect.element(bed.getByRole("radio", { name: copy.events.yes })).toBeDisabled();
+    await day("saturday").click();
+    await send();
+    await expect.poll(() => signUp.mock.calls).toHaveLength(1);
+    expect(signUp.mock.calls[0][0]).toMatchObject({ days: ["saturday"], bed: "no" });
+  });
+
+  it("chooses No for accommodation once it has closed, whatever the tab kept from before", async () => {
+    const props = { signUp: async () => SIGNED_UP, onSignedUp: () => {}, onAlready: () => {} };
+    const first = await render(<SignUpForm bedsOpen {...props} />);
+    await choose(copy.events.bed, copy.events.yes);
+    await expect.poll(() => readSignUpDraft()?.bed).toBe("yes");
+    await first.unmount();
+
+    await render(<SignUpForm bedsOpen={false} {...props} />);
+    await expect
+      .element(page.getByRole("radiogroup", { name: copy.events.bed }).getByRole("radio", { name: copy.events.no }))
+      .toHaveAttribute("aria-checked", "true");
+  });
+
+  it("says it's too late to book to someone who asked for a bed on a form opened before accommodation closed", async () => {
+    await form([{ ok: false, reason: "invalid", fields: { bed: "closed" } }]);
+    await choose(copy.events.bed, copy.events.yes);
+    await send();
+    await expect.element(page.getByText(copy.errors.bed.closed)).toBeVisible();
   });
 
   it("keeps nothing once the form is sent, or was sent before, and leaves out the lobby's answers once it's unticked", async () => {
@@ -339,7 +378,7 @@ describe("SignUpForm", () => {
     await expect.element(page.getByRole("alert")).toHaveTextContent(copy.errors.fix);
     for (const words of [
       copy.errors.days,
-      copy.errors.bed,
+      copy.errors.bed.missing,
       copy.errors.name.check,
       copy.errors.email.invalid,
       copy.errors.phone.missing,
@@ -400,7 +439,7 @@ describe("SignUpForm", () => {
   it("says it's signing up while the form is on its way, and can't be sent twice", async () => {
     let finish: (result: PauseConSignupResult) => void = () => {};
     const signUp = vi.fn(() => new Promise<PauseConSignupResult>((resolve) => (finish = resolve)));
-    await render(<SignUpForm signUp={signUp} onSignedUp={() => {}} onAlready={() => {}} />);
+    await render(<SignUpForm bedsOpen signUp={signUp} onSignedUp={() => {}} onAlready={() => {}} />);
     await send();
     const button = page.getByRole("button", { name: copy.submitting });
     await expect.element(button).toBeDisabled();

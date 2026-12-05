@@ -16,15 +16,17 @@ import styles from "./pausecon.module.css";
  * page, for more about it, over the form, a card for each of its parts. Once the form is sent, what
  * became of each day takes its place, and the page's heading goes; or that the email has signed up
  * already, under the heading still. Not `open`, before staff have set the conference up, it says
- * only that. `signUp` sends the form: the site's own route unless a test
+ * only that. Not `bedsOpen`, the form offers no accommodation. `signUp` sends the form: the site's own route unless a test
  * or the gallery gives one.
  */
 export default function PauseConSignUp({
   open,
+  bedsOpen,
   turnstileSiteKey,
   signUp = sendPauseConSignUp,
 }: {
   open: boolean;
+  bedsOpen: boolean;
   turnstileSiteKey?: string;
   signUp?: (input: unknown) => Promise<PauseConSignupResult>;
 }) {
@@ -72,6 +74,7 @@ export default function PauseConSignUp({
             <SignUpDone result={after} />
           ) : (
             <SignUpForm
+              bedsOpen={bedsOpen}
               turnstileSiteKey={turnstileSiteKey}
               signUp={signUp}
               onSignedUp={setAfter}

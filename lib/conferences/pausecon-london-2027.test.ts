@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
-import { checkPauseConSignup, PAUSECON_DAYS, pauseConEvents } from "./pausecon-london-2027";
+import { checkPauseConSignup, PAUSECON_DAYS, pauseConBedsOpen, pauseConEvents } from "./pausecon-london-2027";
 import type { SignupEvent } from "./signups";
 
 const event = (id: string): SignupEvent => ({
@@ -30,7 +30,7 @@ const lobby = { days: ["lobby"], uk: "yes", postcode: "sw1a1aa", address: " 1 Hi
 const more = { adult: "yes", involved: "I flyer.", concerned: "Loss of control.", why: "To learn.", march: true };
 
 const wrong = (input: unknown) => {
-  const check = checkPauseConSignup(input, EVENTS);
+  const check = checkPauseConSignup(input, EVENTS, true);
   return check.ok ? "ok" : check.fields;
 };
 
@@ -45,9 +45,16 @@ describe("pauseConEvents", () => {
   });
 });
 
+describe("pauseConBedsOpen", () => {
+  it("offers accommodation until the end of Friday 12 February 2027 in London", () => {
+    expect(pauseConBedsOpen(new Date("2027-02-12T23:59:59Z"))).toBe(true);
+    expect(pauseConBedsOpen(new Date("2027-02-13T00:00:00Z"))).toBe(false);
+  });
+});
+
 describe("checkPauseConSignup", () => {
   it("takes a sign-up for a day, with the code of conduct as its one answer", () => {
-    expect(checkPauseConSignup(ali, EVENTS)).toEqual({
+    expect(checkPauseConSignup(ali, EVENTS, true)).toEqual({
       ok: true,
       signup: {
         name: "Ali Khan",
@@ -67,7 +74,7 @@ describe("checkPauseConSignup", () => {
   });
 
   it("takes the days in the form's order, whatever order they came in, and leaves out any it doesn't know", () => {
-    const check = checkPauseConSignup({ ...ali, days: ["monday", "nonsense", "saturday"] }, EVENTS);
+    const check = checkPauseConSignup({ ...ali, days: ["monday", "nonsense", "saturday"] }, EVENTS, true);
     expect(check).toMatchObject({ ok: true, signup: { events: ["evt-1", "evt-4"] } });
   });
 
@@ -82,7 +89,7 @@ describe("checkPauseConSignup", () => {
       consent: true,
       utmSource: " nl ",
     };
-    expect(checkPauseConSignup(jane, EVENTS)).toMatchObject({
+    expect(checkPauseConSignup(jane, EVENTS, true)).toMatchObject({
       ok: true,
       signup: {
         postcode: "SW1A 1AA",
@@ -115,7 +122,7 @@ describe("checkPauseConSignup", () => {
 
   it("asks someone who ticks the panel without a bed only about the march", () => {
     expect(wrong({ ...ali, days: ["panel"] })).toEqual({ march: "missing" });
-    expect(checkPauseConSignup({ ...ali, days: ["panel"], march: true }, EVENTS)).toMatchObject({
+    expect(checkPauseConSignup({ ...ali, days: ["panel"], march: true }, EVENTS, true)).toMatchObject({
       ok: true,
       signup: {
         answers: [
@@ -135,6 +142,7 @@ describe("checkPauseConSignup", () => {
     const check = checkPauseConSignup(
       { ...ali, days: ["lobby"], uk: "no", postcode: "75001", address: "1 Rue" },
       EVENTS,
+      true,
     );
     expect(check).toMatchObject({
       ok: true,
@@ -149,7 +157,7 @@ describe("checkPauseConSignup", () => {
   it("refuses a postcode that isn't a UK one", () => {
     for (const typed of ["France", "12345", "SW1A", "none", "SW1A\u00001AA"])
       expect(wrong({ ...ali, ...lobby, postcode: typed })).toEqual({ postcode: "check" });
-    expect(checkPauseConSignup({ ...ali, ...lobby, postcode: "m11ae" }, EVENTS)).toMatchObject({
+    expect(checkPauseConSignup({ ...ali, ...lobby, postcode: "m11ae" }, EVENTS, true)).toMatchObject({
       ok: true,
       signup: { postcode: "M1 1AE" },
     });
@@ -182,7 +190,7 @@ describe("checkPauseConSignup", () => {
     expect(wrong({ ...ali, email: "ali\u0007@example.com" })).toEqual({ email: "invalid" });
     expect(wrong({ ...ali, access: "A bell\u0007" })).toEqual({ access: "long" });
     // A utm_source that isn't one is left out, and the sign-up taken.
-    expect(checkPauseConSignup({ ...ali, utmSource: "x".repeat(101) }, EVENTS)).toMatchObject({
+    expect(checkPauseConSignup({ ...ali, utmSource: "x".repeat(101) }, EVENTS, true)).toMatchObject({
       ok: true,
       signup: { utmSource: null },
     });
@@ -196,7 +204,7 @@ describe("checkPauseConSignup", () => {
       postcode: "check",
       address: "check",
     });
-    expect(checkPauseConSignup({ ...ali, ...lobby }, EVENTS)).toMatchObject({
+    expect(checkPauseConSignup({ ...ali, ...lobby }, EVENTS, true)).toMatchObject({
       ok: true,
       signup: {
         postcode: "SW1A 1AA",
@@ -206,7 +214,7 @@ describe("checkPauseConSignup", () => {
     });
     // Any of them sent without the lobby ticked isn't asked for, or kept.
     expect(
-      checkPauseConSignup({ ...ali, uk: "yes", postcode: "SW1A 1AA", address: "1 High Street" }, EVENTS),
+      checkPauseConSignup({ ...ali, uk: "yes", postcode: "SW1A 1AA", address: "1 High Street" }, EVENTS, true),
     ).toMatchObject({
       ok: true,
       signup: { postcode: null, addressFirstLine: null, answers: [expect.anything()] },
@@ -218,6 +226,16 @@ describe("checkPauseConSignup", () => {
     expect(wrong({ ...under, bed: "yes" })).toEqual({ adult: "under-18" });
     expect(wrong({ ...under, days: ["saturday", "panel"] })).toBe("ok");
     expect(wrong(under)).toBe("ok");
+  });
+
+  it("refuses a bed once accommodation has closed, and takes the events without one", () => {
+    const closed = (input: unknown) => {
+      const check = checkPauseConSignup(input, EVENTS, false);
+      return check.ok ? "ok" : check.fields;
+    };
+    expect(closed({ ...ali, ...more, bed: "yes" })).toEqual({ bed: "closed" });
+    expect(closed(ali)).toBe("ok");
+    expect(closed({ ...ali, bed: undefined })).toEqual({ bed: "missing" });
   });
 
   it("needs every question about them answered, by someone who asks for a bed", () => {
