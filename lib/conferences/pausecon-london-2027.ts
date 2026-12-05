@@ -8,6 +8,7 @@ import type { SpamReason } from "@/lib/content/spam-check";
 import type { Refused, RefusedFields } from "@/lib/form-result";
 import { phoneNumber } from "@/lib/phone";
 import { displayPostcode } from "@/lib/postcodes";
+import { conferencePath } from "./conferences";
 import type { FormName } from "@/lib/supporters/forms";
 import type { NewSignup, SignupAnswer, SignupDayStatus, SignupEvent } from "./signups";
 
@@ -16,7 +17,7 @@ export const PAUSECON_SLUG = "pausecon-london-2027";
 export const PAUSECON_FORM = "pausecon-london-2027" satisfies FormName;
 
 /** Its public page, and its form's. */
-export const PAUSECON_PATH = "/pausecon-london-2027";
+export const PAUSECON_PATH = conferencePath({ slug: PAUSECON_SLUG });
 export const PAUSECON_SIGN_UP_PATH = "/pausecon-london-2027/sign-up";
 
 /** The form's days, in the order their events start: the panel is Sunday's evening, and the lobby Tuesday. */

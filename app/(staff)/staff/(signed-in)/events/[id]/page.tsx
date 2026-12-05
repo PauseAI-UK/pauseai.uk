@@ -11,6 +11,7 @@ import { saveEventNow } from "../../../_components/events/actions";
 import { EventEdit, EventsEditing } from "../../../_components/events/EventEdit";
 import EventRecord from "../../../_components/events/EventRecord";
 import Page from "../../../_components/ui/Page";
+import { cornerActionClass } from "../../../_components/ui/CornerActions";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -36,7 +37,14 @@ export default async function EventPage({ params }: Params) {
         <EventRecord
           {...event}
           now={now()}
-          edit={<EventEdit event={event.event} staff={await staffEmails()} save={saveEventNow} />}
+          edit={
+            <EventEdit
+              event={event.event}
+              staff={await staffEmails()}
+              save={saveEventNow}
+              trigger={cornerActionClass}
+            />
+          }
           broadcast={
             <BroadcastSupporters search={audience.search} total={audience.total} action={newBroadcast} going="email" />
           }

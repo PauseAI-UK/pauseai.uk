@@ -1,5 +1,6 @@
 "use client";
 
+import { campaignPath } from "@/lib/content/campaigns";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { useOptimistic, useState } from "react";
 import Actions from "@/components/ui/Actions";
@@ -11,6 +12,7 @@ import type { FormResult } from "@/lib/form-result";
 import type { EditableCampaign } from "@/lib/campaigns/made-campaigns.server";
 import { DeleteTwice } from "../ui/DeleteTwice";
 import Identified from "../ui/Identified";
+import PublicUrlField from "../ui/PublicUrlField";
 import { useSuggestedSlug } from "../ui/useSuggestedSlug";
 import StaffLink from "../ui/StaffLink";
 import Grid, { Card } from "../ui/Grid";
@@ -81,17 +83,13 @@ export default function CampaignForm({
             </Field>
           </Identified>
           {!campaign && (
-            <div className={forms.narrow}>
-              <Field label={copy.slug}>
-                <RefusedTextInput
-                  name="slug"
-                  value={slug.slug}
-                  onChange={(event) => slug.type(event.target.value)}
-                  wrong={["bad-slug", "slug-taken"]}
-                />
-              </Field>
-              <Hint>{copy.slugHint}</Hint>
-            </div>
+            <PublicUrlField
+              path={campaignPath({ slug: "" })}
+              value={slug.slug}
+              onChange={(event) => slug.type(event.target.value)}
+              wrong={["bad-slug", "slug-taken"]}
+              hint={copy.slugHint}
+            />
           )}
           {/* The ask, with its notes close under it, as a mailing's is, not a field's gap away. */}
           <div className={forms.narrow}>

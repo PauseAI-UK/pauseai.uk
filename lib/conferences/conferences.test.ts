@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   daysSpanned,
   eventSlot,
+  conferencePath,
   isConferenceSlug,
   isNight,
   nightDate,
@@ -20,6 +21,12 @@ describe("isConferenceSlug", () => {
 
   it("never takes the name of a page in the code", () => {
     expect(isConferenceSlug("new")).toBe(false);
+  });
+});
+
+describe("conferencePath", () => {
+  it("is the slug at the top of the site", () => {
+    expect(conferencePath({ slug: "pausecon-london-2027" })).toBe("/pausecon-london-2027");
   });
 });
 

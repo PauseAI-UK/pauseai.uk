@@ -29,12 +29,15 @@ export const conferencesCopy = {
   conference: {
     // The button at its top right, to its form.
     edit: "Edit",
+    // The last of its band's facts: a link to its page on the site, as a campaign's page has.
+    publicPage: "Public page",
+    seePublicPage: "See it",
     // At the band's right, each under its number: how many have signed up, how many wait for staff to decide a
-    // place at an event, and how many wait for them to decide a bed, each of those in two rows.
+    // place at an event, and how many wait for them to decide a bed.
     counts: {
       signedUp: "signed up",
-      places: "awaiting approval\nfor an event",
-      beds: "awaiting approval\nfor accommodation",
+      places: "places to decide",
+      beds: "beds to decide",
     },
     // The band's facts: the days its events span, how many events it has, and the nights it offers beds for.
     when: "When",
@@ -122,8 +125,7 @@ export const conferencesCopy = {
     editTitle: (name: string) => `Edit the conference “${name}”`,
     name: "Name",
     nameExample: "Pausetonbury 2027",
-    // The slug of a new one, which the name suggests until staff type their own, and what's under its box.
-    slug: "Identifier",
+    // What's under the box of a new one's slug, its Public URL, which the name suggests until staff type their own.
     slugHint: "This is used in the conference's web address. It can't be changed later.",
     // The tick boxes of our events still to come on Luma, and what's there with none.
     events: "Luma events",

@@ -56,19 +56,23 @@ const view = (more: Partial<Props> = {}) => {
 };
 
 describe("ConferenceView", () => {
-  it("shows the days its events span, how many it has and its nights, with Watch and the way to its form", async () => {
+  it("shows the days its events span, how many it has, its nights and its public page, with Watch and the way to its form", async () => {
     await render(view());
     await expect.element(page.getByRole("heading", { level: 1, name: "PauseCon 2027" })).toBeVisible();
     expect(fact(copy.when)).toBe("27 Feb – 28 Feb 2027");
     expect(fact(copy.events)).toBe("3");
     expect(fact(copy.nights)).toBe("Fri 26 Feb – Sun 28 Feb");
+    // Its public page, at the top of the site under its slug, in a new tab, as it may not be built yet.
+    await expect
+      .element(page.getByRole("link", { name: copy.seePublicPage }))
+      .toHaveAttribute("href", "/pausecon-2027");
     // At the band's right, how its sign-ups stand: how many, and how many wait for a place or a bed.
     const counts = document.querySelector("[class*=counts]")!.textContent;
     expect(counts).toContain(`268 ${copy.counts.signedUp}`);
     expect(counts).toContain(`2 ${copy.counts.places}`);
     // Those waiting for a place lead to their review.
     await expect
-      .element(page.getByRole("link", { name: new RegExp(`^2 ${copy.counts.places.split("\n")[0]}`) }))
+      .element(page.getByRole("link", { name: new RegExp(`^2 ${copy.counts.places}`) }))
       .toHaveAttribute("href", "/staff/conferences/pausecon-2027/review");
     expect(counts).toContain(`12 ${copy.counts.beds}`);
     // At its top right, who's watching, then Edit, as a campaign's page has them.

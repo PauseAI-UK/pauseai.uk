@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { daysSpanned, nightRanges } from "@/lib/conferences/conferences";
+import { conferencePath, daysSpanned, nightRanges } from "@/lib/conferences/conferences";
 import type { ConferenceEvent, ConferencePage } from "@/lib/conferences/records.server";
 import {
   SIGNUP_SORTS,
@@ -14,7 +14,8 @@ import { buttonClass } from "@/components/ui/Button";
 import { filtersPath, pageParam, type Params } from "@/lib/list-params";
 import { sortHref, type SortSpec } from "@/lib/staff-sort";
 import { staffDate, staffTime } from "@/lib/staff-time";
-import Watching, { cornerActionClass, type Watch } from "../email/Watching";
+import { cornerActionClass } from "../ui/CornerActions";
+import Watching, { type Watch } from "../email/Watching";
 import { EventName, Tags, Venue } from "../events/EventsTable";
 import { Muted } from "@/components/ui/Text";
 import Band, { BandFact } from "../ui/Band";
@@ -24,6 +25,7 @@ import Empty from "../ui/Empty";
 import Grid, { Card } from "../ui/Grid";
 import ListFrame, { ListTable, type ListColumn } from "../ui/ListFrame";
 import SortHeading from "../ui/SortHeading";
+import ExternalLink from "../ui/ExternalLink";
 import StaffLink from "../ui/StaffLink";
 import { eventsCopy } from "../events/copy";
 import { conferenceHref } from "./ConferencesList";
@@ -139,7 +141,8 @@ const waitsForPlace = (signup: ConferenceSignup) =>
 
 /**
  * A conference's band, its page's head: the days its events span, how many
- * it has and the nights it offers beds for, at its right how its sign-ups
+ * it has, the nights it offers beds for and a link to its public page
+ * (conferencePath), in a new tab, as one may not be built yet; at its right how its sign-ups
  * stand (`counts`): how many there are, how many people wait for staff to
  * decide a place (`placesWaiting`), leading staff who see supporters
  * (`people`) to the review of places, and how many wait for a bed; and at
@@ -160,7 +163,7 @@ export function ConferenceBand({
   placesWaiting: number;
   /** How its sign-ups stand. */
   counts: SignupCounts;
-  /** Who's watching, at its top right, then Edit, one line of words (Watching). */
+  /** Who's watching, at its top right, then Edit, one group of buttons (Watching). */
   watch?: Watch;
 }) {
   const { events, nights } = conference;
@@ -199,6 +202,9 @@ export function ConferenceBand({
       </BandFact>
       <BandFact label={copy.events}>{events.length}</BandFact>
       <BandFact label={copy.nights}>{nights.length > 0 ? nightRanges(nights) : copy.noNights}</BandFact>
+      <BandFact label={copy.publicPage}>
+        <ExternalLink href={conferencePath(conference)}>{copy.seePublicPage}</ExternalLink>
+      </BandFact>
     </Band>
   );
 }

@@ -31,7 +31,9 @@ const HOVER_CLOSES = 300;
 
 /**
  * Opens bubble `box` while a mouse rests on `button` or on it, and closes
- * it a moment after the mouse leaves both. A click on the button while
+ * it a moment after the mouse leaves both. Only a mouse that moves onto the
+ * button opens it, not a button that comes to lie under a still one, as when
+ * a page loads under where the last was clicked. A click on the button while
  * it's open that way keeps it open, as a click opens it for good; a touch
  * or a key works as on any bubble.
  */
@@ -43,20 +45,30 @@ function useHover(button: RefObject<HTMLButtonElement | null>, box: RefObject<HT
     let timer: ReturnType<typeof setTimeout> | undefined;
     // Whether it's open only while the mouse is over it, which a click turns into open for good.
     let byHover = false;
+    // Whether a mouse moving on the button has set it to open.
+    let opening = false;
     const later = (then: () => void, wait: number) => {
       clearTimeout(timer);
       timer = setTimeout(then, wait);
     };
-    const enter = (event: PointerEvent) => {
+    const move = (event: PointerEvent) => {
       if (event.pointerType !== "mouse") return;
       if (bubble.matches(":popover-open")) return clearTimeout(timer);
+      if (opening) return;
+      opening = true;
       later(() => {
+        opening = false;
         bubble.showPopover();
         byHover = true;
       }, HOVER_OPENS);
     };
+    // Back on the bubble, open, it stays.
+    const enter = (event: PointerEvent) => {
+      if (event.pointerType === "mouse") clearTimeout(timer);
+    };
     const leave = (event: PointerEvent) => {
       if (event.pointerType !== "mouse") return;
+      opening = false;
       if (!bubble.matches(":popover-open")) return clearTimeout(timer);
       if (byHover) later(() => bubble.hidePopover(), HOVER_CLOSES);
     };
@@ -70,18 +82,16 @@ function useHover(button: RefObject<HTMLButtonElement | null>, box: RefObject<HT
     const toggled = (event: Event) => {
       if ((event as ToggleEvent).newState === "closed") byHover = false;
     };
-    for (const element of [trigger, bubble]) {
-      element.addEventListener("pointerenter", enter);
-      element.addEventListener("pointerleave", leave);
-    }
+    trigger.addEventListener("pointermove", move);
+    bubble.addEventListener("pointerenter", enter);
+    for (const element of [trigger, bubble]) element.addEventListener("pointerleave", leave);
     trigger.addEventListener("click", click);
     bubble.addEventListener("toggle", toggled);
     return () => {
       clearTimeout(timer);
-      for (const element of [trigger, bubble]) {
-        element.removeEventListener("pointerenter", enter);
-        element.removeEventListener("pointerleave", leave);
-      }
+      trigger.removeEventListener("pointermove", move);
+      bubble.removeEventListener("pointerenter", enter);
+      for (const element of [trigger, bubble]) element.removeEventListener("pointerleave", leave);
       trigger.removeEventListener("click", click);
       bubble.removeEventListener("toggle", toggled);
     };

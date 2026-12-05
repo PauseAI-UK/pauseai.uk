@@ -7,7 +7,7 @@ import { ownerNeeded } from "@/lib/events/list";
 import type { StaffEvent } from "@/lib/events/staff-events-list.server";
 import { phoneWords } from "@/lib/phone";
 import { staffDate, staffTime } from "@/lib/staff-time";
-import { buttonClass } from "@/components/ui/Button";
+import CornerActions, { cornerActionClass } from "../ui/CornerActions";
 import Band, { BandFact } from "../ui/Band";
 import Counts from "../ui/Counts";
 import details from "../ui/Details.module.css";
@@ -19,7 +19,6 @@ import StaffLink from "../ui/StaffLink";
 import { Doc, EventMarks, Hosts, Owner, Tags, Venue } from "./EventsTable";
 import { lumaEditHref } from "@/lib/events/luma-links";
 import { eventsCopy } from "./copy";
-import tableStyles from "./EventsTable.module.css";
 
 const copy = eventsCopy.events;
 const words = eventsCopy.event;
@@ -72,15 +71,12 @@ function EventBand({
       title={event.name}
       tag={<EventMarks event={event} />}
       corner={
-        <span className={tableStyles.inline}>
-          <ExternalLink
-            href={lumaEditHref(event.id)}
-            className={buttonClass({ variant: "ghost", size: "small", fit: true })}
-          >
+        <CornerActions>
+          <ExternalLink href={lumaEditHref(event.id)} className={cornerActionClass}>
             {copy.editOnLuma}
           </ExternalLink>
           {edit}
-        </span>
+        </CornerActions>
       }
       aside={aside}
     >
