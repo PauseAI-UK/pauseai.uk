@@ -25,6 +25,7 @@ import Empty from "../ui/Empty";
 import Grid, { Card } from "../ui/Grid";
 import ListFrame, { ListTable, type ListColumn } from "../ui/ListFrame";
 import SortHeading from "../ui/SortHeading";
+import ExternalLink from "../ui/ExternalLink";
 import StaffLink from "../ui/StaffLink";
 import { eventsCopy } from "../events/copy";
 import { conferenceHref } from "./ConferencesList";
@@ -141,7 +142,7 @@ const waitsForPlace = (signup: ConferenceSignup) =>
 /**
  * A conference's band, its page's head: the days its events span, how many
  * it has, the nights it offers beds for and a link to its public page
- * (conferencePath); at its right how its sign-ups
+ * (conferencePath), in a new tab, as one may not be built yet; at its right how its sign-ups
  * stand (`counts`): how many there are, how many people wait for staff to
  * decide a place (`placesWaiting`), leading staff who see supporters
  * (`people`) to the review of places, and how many wait for a bed; and at
@@ -202,7 +203,7 @@ export function ConferenceBand({
       <BandFact label={copy.events}>{events.length}</BandFact>
       <BandFact label={copy.nights}>{nights.length > 0 ? nightRanges(nights) : copy.noNights}</BandFact>
       <BandFact label={copy.publicPage}>
-        <StaffLink href={conferencePath(conference)}>{copy.seePublicPage}</StaffLink>
+        <ExternalLink href={conferencePath(conference)}>{copy.seePublicPage}</ExternalLink>
       </BandFact>
     </Band>
   );
