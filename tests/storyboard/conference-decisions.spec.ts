@@ -32,6 +32,9 @@ const ON_LUMA = "2026-10-15T18:00:00Z";
 /** When Priya registered for the panel on Luma: before Jane, so she's first to review. */
 const PRIYA_ON_LUMA = "2026-10-15T09:00:00Z";
 
+/** The number Tom's address is made up with, unless a flow gives him one of its own. */
+const TOM = 24;
+
 /** Jane and Priya, each with an address of the flow's own, as a flow runs. */
 const jane = () => ({ name: "Jane Smith", email: madeUpAddress("Jane Smith", 21) });
 const priya = () => ({ name: "Priya Patel", email: madeUpAddress("Priya Patel", 22) });
@@ -42,7 +45,7 @@ const priya = () => ({ name: "Priya Patel", email: madeUpAddress("Priya Patel", 
  * Ali and Tom signed up by the form; and Luma holding Jane's place at the
  * panel and Priya's as waiting, as the import found them.
  */
-async function setUp(page: Page, database: string) {
+async function setUp(page: Page, database: string, tomAt = TOM) {
   addPauseConEvents(database);
   addStaffAccount(database, staffEmail(), ["supporters"]);
   addPauseCon(database, staffEmail());
@@ -57,7 +60,7 @@ async function setUp(page: Page, database: string) {
   });
   await signUpByForm(page, {
     name: "Tom Brown",
-    email: madeUpAddress("Tom Brown", 24),
+    email: madeUpAddress("Tom Brown", tomAt),
     days: ["sunday"],
     bed: true,
     phone: "07700 900203",
@@ -196,8 +199,15 @@ test("Staff decline a place, straight from the sign-ups", async ({ page, flowDat
   await frame(page, "Jane's place declined");
 });
 
-/** Tom's address, as he signed up. */
-const tom = () => madeUpAddress("Tom Brown", 24);
+/**
+ * Tom's address in each flow that emails him about his bed, its own, as
+ * flows running at once share the outbox: the number his address is made
+ * up with.
+ */
+const TOM_APPROVED = 25;
+const TOM_AGAIN = 26;
+const TOM_DECLINED = 27;
+const tom = (at: number) => madeUpAddress("Tom Brown", at);
 
 /** The review at Tom, who waits for a bed alone, opened from his row in the conference's sign-ups. */
 async function reviewTom(page: Page) {
@@ -215,7 +225,7 @@ test("Staff approve a bed, and the nights are chosen", async ({ page, flowDataba
   story(
     "Tom asked for a bed and nothing else. Staff open the review at him from his row in the conference's sign-ups.",
   );
-  await setUp(page, flowDatabase);
+  await setUp(page, flowDatabase, TOM_APPROVED);
   const tomOnReview = await reviewTom(page);
   await expect(tomOnReview).toContainText(review.bedLine);
   await frame(page, "The review, at Tom's bed");
@@ -228,7 +238,7 @@ test("Staff approve a bed, and the nights are chosen", async ({ page, flowDataba
   await frame(page, "Tom's bed approved");
 
   story("The email Tom gets, from our own address, so a reply reaches us.");
-  const email = newestEmailTo(tom())!;
+  const email = newestEmailTo(tom(TOM_APPROVED))!;
   expect(email.Subject).toBe(emails.bedApproved.subject("PauseCon London 2027"));
   await emailFrame(page, email, "The email saying Tom has a bed");
 
@@ -275,10 +285,10 @@ test("Staff approve a bed, and the nights are chosen", async ({ page, flowDataba
 
 test("The nights link, used again", async ({ page, flowDatabase }) => {
   story("Tom's bed is approved, and he has told us his nights. He opens the link in the email again.");
-  await setUp(page, flowDatabase);
+  await setUp(page, flowDatabase, TOM_AGAIN);
   await (await reviewTom(page)).getByRole("button", { name: review.decide.approved }).click();
   await expect(page.getByText(review.decided.bed.approved("Tom Brown"))).toBeVisible();
-  const path = new URL(/https?:\/\/\S+\/nights\/[\w-]+/.exec(newestEmailTo(tom())!.TextBody)![0]).pathname;
+  const path = new URL(/https?:\/\/\S+\/nights\/[\w-]+/.exec(newestEmailTo(tom(TOM_AGAIN))!.TextBody)![0]).pathname;
   const sent = await page.request.post(`${BASE}/api/pausecon-london-2027/nights`, {
     data: { token: path.split("/").at(-1), emergency: "Sam Brown", nights: ["2027-02-27"], confirm: true },
   });
@@ -297,13 +307,13 @@ test("The nights link, used again", async ({ page, flowDatabase }) => {
 
 test("Staff decline a bed", async ({ page, flowDatabase }) => {
   story("There are fewer beds than people who want one. Staff open the review at Tom, and press Decline for his bed.");
-  await setUp(page, flowDatabase);
+  await setUp(page, flowDatabase, TOM_DECLINED);
   await (await reviewTom(page)).getByRole("button", { name: review.decide.declined }).click();
   await expect(page.getByText(review.decided.bed.declined("Tom Brown"))).toBeVisible();
   await frame(page, "Tom's bed declined");
 
   story("The site emails Tom to say so, with no link.");
-  const email = newestEmailTo(tom())!;
+  const email = newestEmailTo(tom(TOM_DECLINED))!;
   expect(email.Subject).toBe(emails.bedDeclined.subject("PauseCon London 2027"));
   await emailFrame(page, email, "The email saying there's no bed");
 });
