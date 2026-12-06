@@ -1838,7 +1838,8 @@ Who they are is its form entry. It adds only what nothing else holds:
 - `bed`: empty if they asked for none, else where the request stands
   (`waiting`, `approved`, `declined`), with who decided and when;
 - `nights`, the nights they chose once the bed was approved, and
-  `hotel_confirmed_at`;
+  `nights_link_hash`, the hash of the token in their link to choose them
+  (below). `hotel_confirmed_at` is unused;
 - `answers`, every answer the site only shows, each with its question as
   the person saw it, the form it was on and when it was sent. So a
   question reworded needs no migration, and an old answer stays beside the
@@ -1857,7 +1858,24 @@ name or by when they signed up, as the page's URL says (`sort`, `dir`,
 A supporter's page has a card of their sign-ups: each conference, with
 where its bed stands, over the events of it they chose or are registered
 for. Their events' card leaves those events out, so each is listed once.
-Nothing on the site decides a bed or a place yet.
+
+Staff decide places and beds on the conference's review
+(`/staff/conferences/<slug>/review`), one person at a time, from a queue
+of everyone waiting for either. A place is Luma's: the site tells Luma,
+which emails the guest. A bed is the site's own
+(`lib/conferences/beds.server.ts`): it keeps the decision and emails the
+person, from hello@pauseai.uk. An approval's email has their own link to
+the conference's nights form, `/<slug>/nights/<token>`, which the
+conference's own code serves (PauseCon's is
+`app/(march)/pausecon-london-2027/nights/`). The sign-up keeps only the
+token's hash, so the database alone can't open anyone's form, and the link
+works while the bed stays approved, until they've sent the form once. The
+form's answers join the sign-up's, marked `"form": "accommodation"`, and
+the nights it chose fill `nights`.
+
+The conference's page downloads every sign-up as a spreadsheet, for
+booking beds: who they are and how to reach them, each event, the bed and
+a column for each night, and every question their forms asked.
 
 ## Opt-outs
 

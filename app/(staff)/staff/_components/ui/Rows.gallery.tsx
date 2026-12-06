@@ -38,6 +38,30 @@ export const rowsGallery: Example[] = [
     file: "app/(staff)/staff/_components/ui/Rows.tsx",
     variants: [
       {
+        label: "With a pair of buttons at its end, which on a phone go under its words (wideEnd)",
+        render: () => (
+          <StaffPage as="div">
+            <Grid>
+              <Card span={4} title="What they ask for" id="rows-wide-end">
+                <Rows>
+                  <Row
+                    second="A place at the event · 28 Feb 2027, 18:30"
+                    wideEnd
+                    end={
+                      <>
+                        <Button variant="primary">Approve</Button> <Button variant="ghost">Decline</Button>
+                      </>
+                    }
+                  >
+                    The example panel
+                  </Row>
+                </Rows>
+              </Card>
+            </Grid>
+          </StaffPage>
+        ),
+      },
+      {
         label:
           "Led by a date, for things named by their day; in a box too narrow, the words wrap, the date and button don't",
         render: () => (

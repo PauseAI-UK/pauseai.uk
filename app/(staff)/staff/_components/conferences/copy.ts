@@ -58,6 +58,10 @@ export const conferencesCopy = {
       bed: "Accommodation",
       nights: "Nights",
       at: "Signed up",
+      // In the download alone: the email and number they gave, and in a night's column, for a night they chose.
+      email: "⁂ Email",
+      phone: "⁂ Phone",
+      chosen: "⁂ Yes",
       // Where a request for a bed stands.
       beds: { waiting: "Waiting", approved: "Approved", declined: "Declined" },
       // In the nights' column, for someone whose bed is approved and who hasn't sent their nights.
@@ -75,16 +79,16 @@ export const conferencesCopy = {
   // with us, as the supporters list counts it, or that they're new, and who's next. And what it says with nobody
   // waiting.
   review: {
-    title: "Decide places",
+    title: "⁂ Decide places and beds",
     position: (at: number, of: number) => `${at} of ${of} waiting`,
-    none: "Nobody is waiting for a place.",
+    none: "⁂ Nobody is waiting for a place or a bed.",
     // For staff who don't see supporters, in place of the people.
     withheld: "Only staff who can see supporters can see who's waiting.",
     // The queue, at the left, or on a phone folded under where they are in it: its name, for a screen reader; and
     // under each name, what they ask for and when they applied.
     queue: "Everyone waiting",
     queueLine: (places: number, bed: boolean, when: string) =>
-      `${count(places, "place", "places")}${bed ? ", a bed" : ""} · applied ${when}`,
+      `${[...(places > 0 ? [count(places, "place", "places")] : []), ...(bed ? ["a bed"] : [])].join(", ")} · applied ${when}`,
     // The arrows beside their name, for a screen reader.
     previous: (name: string) => `Previous: ${name}`,
     next: (name: string) => `Next: ${name}`,
@@ -96,12 +100,12 @@ export const conferencesCopy = {
     yes: "Yes",
     notes: "Notes from staff",
     // What they ask for, a row each: the event, with under it that it's a place there and when it starts; their bed,
-    // with under it that it's a bed, whose buttons can't be pressed yet. The card's title, and the list's name.
+    // with under it that it's a bed, whose nights they choose once it's approved. The card's title, and the list's name.
     requestsTitle: "What they ask for",
     place: (when: string) => `A place at the event · ${when}`,
     decide: { approved: "Approve", declined: "Decline" },
     bed: "Accommodation",
-    bedLater: "A bed · coming later",
+    bedLine: "⁂ A bed · they choose their nights once it's approved",
     // The card of their answers to the form, under what they ask for, titled as the form's part of questions about
     // them is; what it says when the form asked them nothing but what everyone answers the same; or, for someone who
     // registered on Luma alone, that there are none.
@@ -112,6 +116,20 @@ export const conferencesCopy = {
     refused: {
       gone: "Someone already decided this place since the page loaded.",
       luma: "Luma gave an error when we marked the approval. Try again in a minute.",
+    },
+    bedGone: "⁂ Someone already decided this bed since the page loaded.",
+    // At the top of the review once staff have decided something, by the person's name: what, and who has emailed
+    // them about it.
+    decided: {
+      place: {
+        approved: (name: string) => `⁂ ${name}'s place is approved. Luma has emailed them to say so.`,
+        declined: (name: string) => `⁂ ${name}'s place is declined. Luma has emailed them to say so.`,
+      },
+      bed: {
+        approved: (name: string) =>
+          `⁂ ${name}'s bed is approved. We've emailed them a link to tell us which nights they need.`,
+        declined: (name: string) => `⁂ ${name}'s bed is declined. We've emailed them to say so.`,
+      },
     },
   },
   // The card of a supporter's sign-ups to conferences, on their page: its title. Its tables' headings are the

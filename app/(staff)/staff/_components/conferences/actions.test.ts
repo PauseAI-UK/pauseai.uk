@@ -8,7 +8,9 @@ import { watchersOf } from "@/lib/email/watchers.server";
 import { query } from "@/lib/server/db.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
-import { decidePlaceNow, newConference, saveConference, watchConferenceNow } from "./actions";
+import { conferenceForSignup, signUp } from "@/lib/conferences/signups.server";
+import { notifications } from "@/tests/notifications";
+import { decideBedNow, decidePlaceNow, newConference, saveConference, watchConferenceNow } from "./actions";
 
 vi.mock("next/headers", () => import("@/tests/next-headers"));
 const { revalidatePath } = vi.hoisted(() => ({ revalidatePath: vi.fn() }));
@@ -48,6 +50,7 @@ describeWithDatabase("the conference pages' Server Actions", () => {
       () => watchConferenceNow(form({ id: "1", watch: "on" })),
       () =>
         decidePlaceNow(form({ slug: "pausecon-2027", guest: "gst-jane", event: "evt-saturday", decision: "approved" })),
+      () => decideBedNow(form({ slug: "pausecon-2027", signup: "1", decision: "approved" })),
     ]) {
       expect(await expectRedirect(attempt)).toBe("/staff/login");
     }
@@ -112,6 +115,34 @@ describeWithDatabase("the conference pages' Server Actions", () => {
     );
     const decide = (decision: string) =>
       decidePlaceNow(form({ slug: PAUSECON.slug, guest: "gst-jane", event: "evt-saturday", decision }));
+    await expect(decide("maybe")).rejects.toThrow();
+    revalidatePath.mockClear();
+    expect(await decide("approved")).toEqual({ ok: true });
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
+    expect(await decide("declined")).toEqual({ ok: false, reason: "gone" });
+    vi.unstubAllEnvs();
+  });
+
+  it("decides a bed at a conference, for staff who see supporters; throws on a decision that's neither", async () => {
+    vi.stubEnv("LUMA_API_KEY", "key");
+    server.use(http.post("https://public-api.luma.com/v1/events/guests/add", () => HttpResponse.json({})));
+    await notifications();
+    await saveStaffAccount(JO, ["supporters"], "test");
+    await expectRedirect(() => newConference(form(PAUSECON)));
+    await signUp((await conferenceForSignup(PAUSECON.slug))!, "pausecon-london-2027", {
+      name: "Jane Smith",
+      email: "jane@example.com",
+      phone: null,
+      postcode: null,
+      addressFirstLine: null,
+      consent: false,
+      utmSource: null,
+      events: ["evt-saturday"],
+      bed: true,
+      answers: [],
+    });
+    const [{ id }] = await query<{ id: string }>("SELECT id::text FROM conference_signups");
+    const decide = (decision: string) => decideBedNow(form({ slug: PAUSECON.slug, signup: id, decision }));
     await expect(decide("maybe")).rejects.toThrow();
     revalidatePath.mockClear();
     expect(await decide("approved")).toEqual({ ok: true });

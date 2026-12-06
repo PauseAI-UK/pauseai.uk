@@ -30,17 +30,20 @@ export default function Rows({
  * it; under it `second`, a quieter line of what else there is to say; and
  * at its right `end`, something of the row's own, such as a button or how
  * it stands. `lead` comes before them all, for a thing named by its day:
- * its date.
+ * its date. `wideEnd`, for an end too wide to share a phone's width with
+ * the words, such as a pair of buttons: there it goes under them.
  */
 export function Row({
   lead,
   second,
   end,
+  wideEnd = false,
   children,
 }: {
   lead?: ReactNode;
   second?: ReactNode;
   end?: ReactNode;
+  wideEnd?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -50,7 +53,7 @@ export function Row({
         <div className={styles.main}>{children}</div>
         {second && <div className={styles.second}>{second}</div>}
       </div>
-      {end && <div className={styles.end}>{end}</div>}
+      {end && <div className={wideEnd ? `${styles.end} ${styles.wideEnd}` : styles.end}>{end}</div>}
     </li>
   );
 }

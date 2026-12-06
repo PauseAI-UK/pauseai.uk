@@ -10,6 +10,7 @@ import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { conferenceFrom, conferenceSlugFrom } from "@/lib/conferences/forms";
 import { createConference, editConference } from "@/lib/conferences/records.server";
+import { decideBed } from "@/lib/conferences/beds.server";
 import { decidePlace } from "@/lib/conferences/waiting.server";
 import { changeWatching } from "@/lib/email/watchers.server";
 import { refused, type FormResult } from "@/lib/form-result";
@@ -65,6 +66,22 @@ export async function decidePlaceNow(form: FormData): Promise<FormResult<"gone" 
     decision,
     email,
   );
+  refreshStaff();
+  return result;
+}
+
+/**
+ * Approve or Decline, beside someone's bed on a conference's review:
+ * decides the bed the form's sign-up waits for, by its ID, one of the
+ * form's conference's, by its slug. Thrown on a decision that's neither,
+ * which the form fills in itself; refused for a bed decided since the page
+ * loaded.
+ */
+export async function decideBedNow(form: FormData): Promise<FormResult<"gone">> {
+  const { email } = await requireStaff("supporters");
+  const decision = ownText(form, "decision");
+  if (decision !== "approved" && decision !== "declined") throw new Error(`Not a decision: ${decision}`);
+  const result = await decideBed(ownText(form, "slug"), ownId(form, "signup"), decision, email);
   refreshStaff();
   return result;
 }

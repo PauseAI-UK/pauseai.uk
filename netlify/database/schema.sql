@@ -1413,6 +1413,7 @@ CREATE TABLE public.conference_signups (
     nights date[],
     hotel_confirmed_at timestamp with time zone,
     note text,
+    nights_link_hash text,
     CONSTRAINT conference_signups_answers_check CHECK ((jsonb_typeof(answers) = 'array'::text)),
     CONSTRAINT conference_signups_bed_check CHECK ((bed = ANY (ARRAY['waiting'::text, 'approved'::text, 'declined'::text]))),
     CONSTRAINT conference_signups_bed_decided_by_check CHECK ((bed_decided_by = lower(bed_decided_by))),
@@ -3633,6 +3634,13 @@ ALTER TABLE ONLY public.conference_events
 
 ALTER TABLE ONLY public.conference_signups
     ADD CONSTRAINT conference_signups_entry_id_key UNIQUE (entry_id);
+
+--
+-- Name: conference_signups conference_signups_nights_link_hash_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conference_signups
+    ADD CONSTRAINT conference_signups_nights_link_hash_key UNIQUE (nights_link_hash);
 
 --
 -- Name: conference_signups conference_signups_pkey; Type: CONSTRAINT; Schema: public; Owner: -

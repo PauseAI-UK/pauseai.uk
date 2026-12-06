@@ -14,3 +14,4 @@ Move the email's making and sending out of `notify.server.ts` into a module of i
 
 - 2026-12-02: a one-line footer on every notification email reached 603 of 846 flows, through `lib/email/copy.ts` (303 of 422) and `lib/email/notify.server.ts` (288 of 422)
 - 2026-12-03: one line in the Luma event lookup reached 267 of 427 flows, through `lib/email/notification-lookups.server.ts`; the tag notification's own file reaches 121
+- 2026-12-04: deciding beds reached 335 of 889 flows, through the conference notification's kind and words: `lib/conferences/copy.ts` and `lib/conferences/waiting.ts` reach 92 of 437 each, as every staff page's sidebar imports each kind's definition

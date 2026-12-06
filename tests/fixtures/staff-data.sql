@@ -783,8 +783,8 @@ SELECT id, 'evt-hfOj1RR5K1gBNEW', CASE WHEN email LIKE 'mo.%' THEN 'skipped' ELS
 
 -- Sign-ups for PauseCon, as its form keeps them, three weeks ago, each
 -- registered on Luma for the days they ticked. Jane asked for the panel and
--- a bed: Jo approved the bed, and she has sent her nights and confirmed the
--- hotel. She ticked the lobby, so gave her postcode and address. Alex asked
+-- a bed: Jo approved the bed, and she has sent her nights and the rest of
+-- the accommodation form. She ticked the lobby, so gave her postcode and address. Alex asked
 -- for the panel and a bed too, and waits for each. Pat asked for the panel
 -- and no bed, with a French mobile. Sam registered for the lobby on Luma,
 -- without the form, so has no sign-up.
@@ -800,7 +800,7 @@ WITH entries AS (
   JOIN luma_people p ON p.email = e.email
   JOIN luma_guests g ON g.user_id = p.user_id AND g.event_id LIKE 'evt-seed-pausecon-%'
 )
-INSERT INTO conference_signups (conference_id, entry_id, answers, bed, bed_decided_by, bed_decided_at, nights, hotel_confirmed_at, note)
+INSERT INTO conference_signups (conference_id, entry_id, answers, bed, bed_decided_by, bed_decided_at, nights, note)
 SELECT c.id, e.id,
   (SELECT coalesce(jsonb_agg(jsonb_build_object('form', 'signup', 'at', e.created_at, 'question', a.question, 'answer', a.answer)
        || CASE WHEN a.fixed THEN '{"fixed": true}'::jsonb ELSE '{}' END ORDER BY a.n), '[]')
@@ -817,15 +817,27 @@ SELECT c.id, e.id,
        (8, NULL, 'I''ve signed up for the PauseAI march on Saturday 10 April 2027, or I can''t be in London that day.', 'Yes', true)
      ) a (n, who, question, answer, fixed) WHERE a.who IS NULL OR e.email LIKE a.who || '.%'),
   -- Jane's nights are the first two the conference offers.
-  s.bed, s.decided_by, now() - s.decided, CASE WHEN s.bed = 'approved' THEN c.nights[1:2] END, now() - s.confirmed, s.note
+  s.bed, s.decided_by, now() - s.decided, CASE WHEN s.bed = 'approved' THEN c.nights[1:2] END, s.note
 FROM entries e
 JOIN (VALUES
-  ('jane.fixture@example.com', 'approved', 'jo@pauseai.uk', interval '14 days', interval '10 days', 'Sharing with a friend who signs up later.'),
-  ('alex.fixture@example.com', 'waiting', NULL, NULL, NULL, NULL),
-  ('pat.fixture@example.com', NULL, NULL, NULL, NULL, NULL)
-) s (email, bed, decided_by, decided, confirmed, note) ON s.email = e.email
+  ('jane.fixture@example.com', 'approved', 'jo@pauseai.uk', interval '14 days', 'Sharing with a friend who signs up later.'),
+  ('alex.fixture@example.com', 'waiting', NULL, NULL, NULL),
+  ('pat.fixture@example.com', NULL, NULL, NULL, NULL)
+) s (email, bed, decided_by, decided, note) ON s.email = e.email
 CROSS JOIN conferences c
 WHERE c.slug = 'pausecon-london-2027';
+
+-- Jane's answers to the accommodation form, ten days ago, as its questions
+-- word them.
+UPDATE conference_signups s SET answers = s.answers || (
+  SELECT jsonb_agg(jsonb_build_object('form', 'accommodation', 'at', now() - interval '10 days', 'question', a.question,
+      'answer', a.answer) || CASE WHEN a.fixed THEN '{"fixed": true}'::jsonb ELSE '{}' END ORDER BY a.n)
+  FROM (VALUES
+    (1, 'Emergency contact name and phone number', 'Sam Fixture, 07700 900399', false),
+    (2, 'Is there anyone you''d like to stay with?', 'Alex Fixture', false),
+    (3, 'I understand that PauseAI is paying for my accommodation, and I confirm I will definitely come.', 'Yes', true)
+  ) a (n, question, answer, fixed))
+FROM form_entries f WHERE f.id = s.entry_id AND f.email = 'jane.fixture@example.com';
 
 -- PauseAI's emails, as they were copied from Airtable's Emails table:
 -- one of each mailing, personalised or not, the DeepMind letter's by its title, as it has no box.

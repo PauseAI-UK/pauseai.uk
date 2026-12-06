@@ -4,7 +4,7 @@ import { conferencePage } from "@/lib/conferences/records.server";
 import { reviewToShow } from "@/lib/conferences/waiting.server";
 import { found } from "@/lib/found";
 import { firstOf, type ParamValue } from "@/lib/list-params";
-import { decidePlaceNow } from "../../../../_components/conferences/actions";
+import { decideBedNow, decidePlaceNow } from "../../../../_components/conferences/actions";
 import { conferencesCopy } from "../../../../_components/conferences/copy";
 import PlaceReview from "../../../../_components/conferences/PlaceReview";
 import Page from "../../../../_components/ui/Page";
@@ -19,9 +19,10 @@ export async function generateMetadata({ params }: Pick<Params, "params">): Prom
 }
 
 /**
- * A conference's review of places, for staff who see supporters, or for
- * others, that it's kept from them: one person at a time, the one the URL's `who` names or whoever asked first,
- * to approve or decline each place they wait for.
+ * A conference's review of places and beds, for staff who see supporters,
+ * or for others, that it's kept from them: one person at a time, the one
+ * the URL's `who` names or whoever asked first, to approve or decline each
+ * place and bed they wait for.
  */
 export default async function ReviewPage({ params, searchParams }: Params) {
   const staff = await requireStaff();
@@ -34,7 +35,7 @@ export default async function ReviewPage({ params, searchParams }: Params) {
       via={[{ href: `/staff/conferences/${conference.slug}`, label: conference.name }]}
       here={copy.title}
     >
-      <PlaceReview slug={conference.slug} review={review} decide={decidePlaceNow} />
+      <PlaceReview slug={conference.slug} review={review} decide={{ place: decidePlaceNow, bed: decideBedNow }} />
     </Page>
   );
 }

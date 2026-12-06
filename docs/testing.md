@@ -1266,12 +1266,15 @@ that drives it or why nothing does.
   - the lists by owner without those tagged Online, on Future then Past;
   - an event earlier today staying on Future and in the lists by owner, and yesterday's on Past.
 - `conference-decisions.spec.ts`: PauseCon decisions:
-  - the people waiting at a conference: the email to staff watching it, the sidebar's count, and the list on its page, with someone who registered on Luma alone and someone waiting for a bed;
-  - a panel place approved, with the person's answers and history, and another approved for someone who registered on Luma alone;
-  - a panel place declined, and the list afterwards.
+  - the people waiting at a conference for a place or a bed: the email to staff watching it, the sidebar's count, the strip on its page, and the review at someone who registered on Luma alone;
+  - panel places approved on the review, with the person's answers and history, the line at the top saying Luma has emailed them, and the conference's page afterwards;
+  - a panel place declined from the sign-ups, its person staying on the review for their bed;
+  - a bed approved, the email with its link, the accommodation form filled in and sent, the nights on the conference's page, and the sign-ups' download;
+  - the accommodation link opened once the nights are sent, and one cut short;
+  - a bed declined, and its email.
 - `conferences.spec.ts`: Conferences:
   - the Conferences page with none, then a new conference's form: its name, the identifier it suggests, its events ticked and the nights they offer;
-  - the conference's page, with each event's guests going and waiting for approval, who's watching it, and the list with it;
+  - the conference's page, with everyone signed up, a column for each event, who's watching it, and the list with it;
   - a conference edited, a night unticked, and a new one refused for an identifier that's taken;
   - for staff who see supporters, the button making an event message to everyone going to any of its events.
 - `press.spec.ts`: The press survey and the staff Press page:
@@ -1367,6 +1370,7 @@ that drives it or why nothing does.
   - `march-signup`: registering, Luma failing, and an email the server won't take.
   - `supporters`: a sign-up kept, on the supporter's page.
 - `/api/pausecon-london-2027/sign-up`: `conference-signups`: signing up, a day Luma doesn't take, an email that has signed up already, and answers missing. Vitest-tested beside it, refused by the spam check and before the conference is set up.
+- `/api/pausecon-london-2027/nights`: `conference-decisions`: sending the accommodation form, and sending it again. Vitest-tested beside it, with answers it can't take and a link that's no one's.
 - `/api/march/signups`: `march-signup`: the count asked for again when the page comes back into view. Vitest-tested beside it.
 - `/api/unsubscribe/[token]`: a mail app's one-click Unsubscribe, which a person never sees, so no flow drives it; Vitest-tested with the page's actions (`app/(site)/contact-preferences/actions.test.ts`).
 - `/api/postmark/bounce`, `/api/postmark/inbound`, Postmark's webhooks. Replies to the letters that the letters inbox sends, and their bounces, come through `read-gmail`, below.
@@ -1408,7 +1412,7 @@ that drives it or why nothing does.
 - `/staff/api/dev-login`: `staff-login`: the dev login, a fixture build's one-click sign-in as a seeded account. Every other section logs in with it (`logInAsStaff` in `tests/storyboard/login-steps.ts`).
 - `/staff/mailings/[id]/files/[file]`: Not driven: the mailings flows' files are drawn from it, but no flow opens one. Vitest-tested.
 - `/staff/broadcasts/[id]/files/[file]`: Not driven, as the broadcasts flows attach no files. It's the twin of the mailings' route, and is Vitest-tested.
-- `/staff/politicians/download`, `/staff/supporters/download`, `/staff/politicians/addresses-to-fix/download`, `/staff/supporters/blocked-addresses/download`, `/staff/audit-log/download`, `/staff/emails/download`, the lists' downloads. Each route is Vitest-tested beside it.
+- `/staff/politicians/download`, `/staff/supporters/download`, `/staff/politicians/addresses-to-fix/download`, `/staff/supporters/blocked-addresses/download`, `/staff/audit-log/download`, `/staff/emails/download`, `/staff/conferences/[slug]/download`, the lists' downloads. Each route is Vitest-tested beside it.
   - `politicians`: the list of 250 opens its Download menu and downloads the CSV, every page of it.
   - `supporters`: the supporters as vCards, which the audit log records.
   - `audit-log` and `permissions`: the audit log's download. It holds what the search found, and without `supporters` nothing about supporters.

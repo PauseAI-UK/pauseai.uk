@@ -40,11 +40,16 @@ const FROM_FORM: Record<SignupDayStatus, { words: string; tone: TagTone }> = {
   "not-registered": { words: copy.notOnLuma, tone: "red" },
 };
 
-/** Where a sign-up stands for one event, as a tag: Luma's status for it, or what the form's registering came to. */
+/** Where a sign-up stands for one event, in words: Luma's status for it, or what the form's registering came to. */
+export function eventStatusWords(status: SignupEventStatus): string {
+  return status.from === "form" ? FROM_FORM[status.status].words : eventsCopy.event.statuses[status.status];
+}
+
+/** Where a sign-up stands for one event, as a tag (eventStatusWords). */
 function EventStatus({ status }: { status: SignupEventStatus | undefined }) {
   if (!status) return null;
-  if (status.from === "form") return <Tag tone={FROM_FORM[status.status].tone}>{FROM_FORM[status.status].words}</Tag>;
-  return <Tag tone={GUEST_TONES[status.status]}>{eventsCopy.event.statuses[status.status]}</Tag>;
+  const tone = status.from === "form" ? FROM_FORM[status.status].tone : GUEST_TONES[status.status];
+  return <Tag tone={tone}>{eventStatusWords(status)}</Tag>;
 }
 
 /** An event as a column of a conference's sign-ups: with how many are going to it. */
