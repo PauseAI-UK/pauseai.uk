@@ -524,6 +524,28 @@ describe("Bubble", () => {
     await button.click();
     expect(isOpen()).toBe(true);
   });
+
+  it("with hover, stays open after a click quicker than the hover, once the mouse goes", async () => {
+    await render(
+      <StaffPage as="div">
+        <Bubble id="clicked" label="Click me" hover>
+          <p>Who it is for</p>
+        </Bubble>
+        <p>Elsewhere</p>
+      </StaffPage>,
+    );
+    const button = page.getByRole("button", { name: "Click me" });
+    const bubble = document.getElementById("clicked")!;
+    // The mouse comes onto the button and clicks before the bubble would open by hover.
+    button.element().dispatchEvent(new PointerEvent("pointermove", { pointerType: "mouse" }));
+    (button.element() as HTMLButtonElement).click();
+    expect(bubble.matches(":popover-open")).toBe(true);
+    // Past when the hover would have opened it, the mouse leaves: the click opened it for good.
+    await new Promise((done) => setTimeout(done, 400));
+    button.element().dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse" }));
+    await new Promise((done) => setTimeout(done, 400));
+    expect(bubble.matches(":popover-open")).toBe(true);
+  });
 });
 
 describe("FilterBar", () => {
