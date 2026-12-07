@@ -23,15 +23,15 @@ export const conferenceEmailsCopy = {
   // To someone whose bed staff approve: that it's approved, with their own link to the form that asks which nights
   // they'll stay.
   bedApproved: {
-    subject: (conference: string) => `⁂ Your accommodation for ${conference}`,
+    subject: (conference: string) => `Your accommodation for ${conference}`,
     body: (p: { name: string; conference: string; link: string }) =>
-      `⁂ Hello ${p.name},\n\nWe can give you accommodation for ${p.conference}. Please tell us which nights you need, and a few things we need to know for your stay, on this form.\n\n${p.link}\n\nThe link is yours alone, so please don't share it.\n\nPauseAI UK`,
+      `Hello ${p.name},\n\nWe can give you accommodation for ${p.conference}. Please tell us which nights you need, and a few things we need to know for your stay, on this form.\n\n${p.link}\n\nThe link is yours alone, so please don't share it.\n\nPauseAI UK`,
   },
   // To someone whose bed staff decline.
   bedDeclined: {
     subject: (conference: string) => `⁂ Your accommodation for ${conference}`,
     body: (p: { name: string; conference: string }) =>
-      `⁂ Hello ${p.name},\n\nThank you for asking for accommodation for ${p.conference}. We're sorry, but we can't give you accommodation this time, as we have only a few places. We'd still love to see you there.\n\nPauseAI UK`,
+      `Hello ${p.name},\n\nThank you for asking for accommodation for ${p.conference}. We're sorry, but we can't give you accommodation this time, as we have only a few places. We'd still love to see you at the conference.\n\nPauseAI UK`,
   },
 };
 

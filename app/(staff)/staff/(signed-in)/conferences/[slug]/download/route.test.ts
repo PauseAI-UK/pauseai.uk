@@ -89,13 +89,13 @@ describeWithDatabase("GET /staff/conferences/<slug>/download", () => {
     expect(res.status).toBe(200);
     const lines = (await res.text()).replace(/^﻿/, "").trim().split("\r\n");
     expect(lines[0]).toBe(
-      "Name,⁂ Email,⁂ Phone,Sat 10:00 Training,Tue 11:00 Lobby,Accommodation,Fri 26 Feb,Sat 27 Feb,Why do you want to come?,Emergency contact,Signed up",
+      "Name,Email,Phone,Sat 10:00 Training,Tue 11:00 Lobby,Accommodation,Fri 26 Feb,Sat 27 Feb,Why do you want to come?,Emergency contact,Signed up",
     );
     expect(lines.slice(1).map((line) => line.replace(/,\d{4}-\d{2}-\d{2}$/, ""))).toEqual([
       // Nobody's going to the lobby.
       "Ali Khan,ali@example.com,'+447700900457,Going,,,,,Ali Khan wants to learn.,",
       "Priya Patel,,,Going,,,,,,",
-      "Tom Brown,tom@example.com,'+447700900456,Going,,Approved,,⁂ Yes,Tom Brown wants to learn.,Sam Brown",
+      "Tom Brown,tom@example.com,'+447700900456,Going,,Approved,,Yes,Tom Brown wants to learn.,Sam Brown",
     ]);
     const [logged] = await query("SELECT action, details FROM audit_log WHERE action LIKE 'download%'");
     expect(logged).toEqual({
