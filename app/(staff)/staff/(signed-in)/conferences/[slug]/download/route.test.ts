@@ -12,6 +12,7 @@ import { server } from "@/tests/fixtures/msw";
 import { requestCookies } from "@/tests/next-headers";
 import { notifications } from "@/tests/notifications";
 import { downloadAs } from "@/tests/staff-download";
+import { PAUSECON_SLUG } from "@/lib/conferences/pausecon-london-2027";
 import { GET } from "./route";
 
 vi.mock("next/headers", () => import("@/tests/next-headers"));
@@ -26,7 +27,7 @@ const download = (slug: string, format = "csv") =>
 
 /** Someone signing up by the form for Saturday, asking for a bed or not, answering one question: their sign-up's ID. */
 async function signs(name: string, email: string, phone: PhoneNumber, bed: boolean): Promise<number> {
-  await signUp((await conferenceForSignup("pausecon"))!, "pausecon-london-2027", {
+  await signUp((await conferenceForSignup(PAUSECON_SLUG))!, "pausecon-london-2027", {
     name,
     email,
     phone,
@@ -62,13 +63,13 @@ describeWithDatabase("GET /staff/conferences/<slug>/download", () => {
          ('evt-lobby', 'Lobby', 'lobby', '2027-03-02T11:00:00Z', 'manage')`,
     );
     await createConference(
-      "pausecon",
+      PAUSECON_SLUG,
       { name: "PauseCon", nights: ["2027-02-26", "2027-02-27"], events: ["evt-sat", "evt-lobby"] },
       "jo@pauseai.uk",
     );
     const tom = await signs("Tom Brown", "tom@example.com", phoneNumber("07700 900456")!, true);
     await signs("Ali Khan", "ali@example.com", phoneNumber("07700 900457")!, false);
-    await decideBed("pausecon", tom, "approved", "jo@pauseai.uk");
+    await decideBed(PAUSECON_SLUG, tom, "approved", "jo@pauseai.uk");
     // Tom's nights and his answer to the accommodation form, as the form keeps them.
     await query("UPDATE conference_signups SET nights = '{2027-02-27}', answers = answers || $2::jsonb WHERE id = $1", [
       tom,
@@ -85,7 +86,7 @@ describeWithDatabase("GET /staff/conferences/<slug>/download", () => {
        VALUES ('gst-priya', 'evt-sat', 'usr-priya', 'approved', '2027-01-04T10:00:00Z')`,
     );
     await linkSupporters();
-    const res = await download("pausecon");
+    const res = await download(PAUSECON_SLUG);
     expect(res.status).toBe(200);
     const lines = (await res.text()).replace(/^﻿/, "").trim().split("\r\n");
     expect(lines[0]).toBe(

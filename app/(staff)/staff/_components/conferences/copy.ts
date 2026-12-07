@@ -109,6 +109,9 @@ export const conferencesCopy = {
     decide: { approved: "Approve", declined: "Decline" },
     bed: "Accommodation",
     bedLine: "They choose their nights once it's approved",
+    // Under it instead, for a conference with no nights form for the email approving it to link to, and why Approve
+    // was refused for one.
+    noForm: "This conference has no nights form yet, so its accommodation can't be approved",
     // The card of their answers to the form, under what they ask for, titled as the form's part of questions about
     // them is; what it says when the form asked them nothing but what everyone answers the same; or, for someone who
     // registered on Luma alone, that there are none.

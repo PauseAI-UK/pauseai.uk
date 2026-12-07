@@ -92,18 +92,22 @@ const STEP = buttonClass({ variant: "ghost", size: "small", fit: true });
  * card of their answers to the conference's form, or that they registered
  * on Luma without it. Deciding the last thing they ask for brings the next
  * one up, and the top of the page says what was decided (Decisions). With
- * nobody waiting, it says so.
+ * nobody waiting, it says so. At a conference with no nights form
+ * (`nightsForm`), a bed's row says so, and its Approve can't be pressed.
  */
 export default function PlaceReview({
   slug,
   review,
   decide,
+  nightsForm,
 }: {
   slug: string;
   /** The review, or null for staff who don't see supporters, who are told it's kept from them. */
   review: Review | null;
   /** What Approve and Decline send, for a place and for a bed. */
   decide: { place: DecideAction; bed: DecideAction };
+  /** Whether the conference has a nights form, for the email approving a bed to link to (hasNightsForm). */
+  nightsForm: boolean;
 }) {
   if (!review)
     return (
@@ -112,7 +116,11 @@ export default function PlaceReview({
         <Withheld>{copy.withheld}</Withheld>
       </>
     );
-  return <Decisions>{review.person ? <Person slug={slug} review={review} decide={decide} /> : <Nobody />}</Decisions>;
+  return (
+    <Decisions>
+      {review.person ? <Person slug={slug} review={review} decide={decide} nightsForm={nightsForm} /> : <Nobody />}
+    </Decisions>
+  );
 }
 
 /** The review with nobody waiting. */
@@ -130,10 +138,12 @@ function Person({
   slug,
   review,
   decide,
+  nightsForm,
 }: {
   slug: string;
   review: Review;
   decide: { place: DecideAction; bed: DecideAction };
+  nightsForm: boolean;
 }) {
   const person = review.person!;
   const active = staffDateSpan(person.firstSeen, person.lastActive);
@@ -183,10 +193,16 @@ function Person({
             ))}
             {person.bed && (
               <Row
-                second={copy.bedLine}
+                second={nightsForm ? copy.bedLine : copy.noForm}
                 wideEnd
                 end={
-                  <Decide name={person.name} what="bed" fields={{ slug, signup: person.signup! }} decide={decide.bed} />
+                  <Decide
+                    name={person.name}
+                    what="bed"
+                    fields={{ slug, signup: person.signup! }}
+                    decide={decide.bed}
+                    approvable={nightsForm}
+                  />
                 }
               >
                 {copy.bed}

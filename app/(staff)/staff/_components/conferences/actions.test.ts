@@ -10,6 +10,7 @@ import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
 import { conferenceForSignup, signUp } from "@/lib/conferences/signups.server";
 import { notifications } from "@/tests/notifications";
+import { PAUSECON_SLUG } from "@/lib/conferences/pausecon-london-2027";
 import { decideBedNow, decidePlaceNow, newConference, saveConference, watchConferenceNow } from "./actions";
 
 vi.mock("next/headers", () => import("@/tests/next-headers"));
@@ -128,8 +129,8 @@ describeWithDatabase("the conference pages' Server Actions", () => {
     server.use(http.post("https://public-api.luma.com/v1/events/guests/add", () => HttpResponse.json({})));
     await notifications();
     await saveStaffAccount(JO, ["supporters"], "test");
-    await expectRedirect(() => newConference(form(PAUSECON)));
-    await signUp((await conferenceForSignup(PAUSECON.slug))!, "pausecon-london-2027", {
+    await expectRedirect(() => newConference(form({ ...PAUSECON, slug: PAUSECON_SLUG })));
+    await signUp((await conferenceForSignup(PAUSECON_SLUG))!, "pausecon-london-2027", {
       name: "Jane Smith",
       email: "jane@example.com",
       phone: null,
@@ -142,7 +143,7 @@ describeWithDatabase("the conference pages' Server Actions", () => {
       answers: [],
     });
     const [{ id }] = await query<{ id: string }>("SELECT id::text FROM conference_signups");
-    const decide = (decision: string) => decideBedNow(form({ slug: PAUSECON.slug, signup: id, decision }));
+    const decide = (decision: string) => decideBedNow(form({ slug: PAUSECON_SLUG, signup: id, decision }));
     await expect(decide("maybe")).rejects.toThrow();
     revalidatePath.mockClear();
     expect(await decide("approved")).toEqual({ ok: true });

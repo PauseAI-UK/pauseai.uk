@@ -12,7 +12,7 @@ import styles from "./PlaceReview.module.css";
 const copy = conferencesCopy.review;
 
 /** What Approve and Decline send, for a place or a bed. */
-export type DecideAction = (form: FormData) => Promise<FormResult<"gone" | "luma">>;
+export type DecideAction = (form: FormData) => Promise<FormResult<"gone" | "luma" | "no-form">>;
 
 /** Tells the review what was just decided. */
 const Said = createContext<(decided: Decided) => void>(() => undefined);
@@ -36,18 +36,22 @@ export function Decisions({ children }: { children: ReactNode }) {
 /**
  * Approve and Decline, each its own form, as staff press each one they
  * mean: for a place or a bed (`what`) of `name`'s, by the hidden fields
- * `fields`, sent to `decide`. Done, it tells the review (Decisions).
+ * `fields`, sent to `decide`. Done, it tells the review (Decisions). Not
+ * `approvable`, as for a bed at a conference with no nights form, Approve
+ * can't be pressed.
  */
 export function Decide({
   name,
   what,
   fields,
   decide,
+  approvable = true,
 }: {
   name: string;
   what: Decided["what"];
   fields: Record<string, string | number>;
   decide: DecideAction;
+  approvable?: boolean;
 }) {
   const said = use(Said);
   const buttons: [PlaceDecision, "primary" | "ghost"][] = [
@@ -60,7 +64,7 @@ export function Decide({
         <ResultForm
           key={decision}
           action={decide}
-          says={what === "place" ? copy.refused : { ...copy.refused, gone: copy.bedGone }}
+          says={{ ...copy.refused, ...(what === "bed" && { gone: copy.bedGone }), "no-form": copy.noForm }}
           atTop={["gone"]}
           done={() => said({ name, what, decision })}
         >
@@ -68,7 +72,9 @@ export function Decide({
             <input key={field} type="hidden" name={field} value={value} />
           ))}
           <input type="hidden" name="decision" value={decision} />
-          <SubmitButton variant={variant}>{copy.decide[decision]}</SubmitButton>
+          <SubmitButton variant={variant} disabled={decision === "approved" && !approvable}>
+            {copy.decide[decision]}
+          </SubmitButton>
           <Refusal />
         </ResultForm>
       ))}
