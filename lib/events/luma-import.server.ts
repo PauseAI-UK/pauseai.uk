@@ -326,6 +326,19 @@ async function guestsUnseen(eventId: string, seen: string[]): Promise<string[]> 
 }
 
 /**
+ * When a guest became one, kept as their registration's time: when they
+ * registered, or when a host added them to the event, as Luma gives one a
+ * host added no time of registering. Null for one who isn't a guest: invited
+ * and never answered, or declined without registering, as an invite turned
+ * down, or one Luma declines once the event is over.
+ */
+function guestSince(guest: EventGuest): string | null {
+  if (!isGuestStatus(guest.approvalStatus)) return null;
+  if (guest.registeredAt) return guest.registeredAt;
+  return guest.approvalStatus === "declined" ? null : guest.invitedAt;
+}
+
+/**
  * Every page of one event's guests, in one go, a list for each registration
  * status, as the whole list's invitees can be thousands; the statuses' lists
  * read side by side, so an event takes about as long as one list; skipping
@@ -343,10 +356,9 @@ async function importGuests(eventId: string, budget: Budget): Promise<GuestCount
   const seen: string[] = [];
   /** Keeps a page's registrations, each noted as seen; returns how many it had. */
   const keep = async (entries: EventGuest[]): Promise<number> => {
-    const guests = entries.filter(
-      (guest): guest is EventGuest & { registeredAt: string } =>
-        isGuestStatus(guest.approvalStatus) && guest.registeredAt !== null,
-    );
+    const guests = entries
+      .map((guest) => ({ ...guest, registeredAt: guestSince(guest) }))
+      .filter((guest): guest is EventGuest & { registeredAt: string } => guest.registeredAt !== null);
     const { rows: unique, unread } = withNumbersRead([...new Map(guests.map((guest) => [guest.id, guest])).values()]);
     if (unread > 0) problem(eventProblems.numbersUnread({ unread, event: outsideId(eventId) }));
     // Each added once it's known, as other lists add theirs in the meantime.

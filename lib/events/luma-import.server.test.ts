@@ -524,6 +524,32 @@ describeWithDatabase("importLuma", () => {
     expect(luma.listsAtOnce).toBe(4);
   });
 
+  it("keeps a guest a host added as going, from when they were added, but not an invite turned down", async () => {
+    const added = "2026-09-02T21:11:48.424Z";
+    fakeLuma({
+      events: [event("evt-1", days(1))],
+      guests: {
+        "evt-1": [
+          // Added by a host: going, with no time of registering, only of being added.
+          guest(1, { registered_at: null, invited_at: added }),
+          guest(2, { approval_status: "waitlist", registered_at: null, invited_at: added }),
+          // Going, with neither time: nothing to date them by.
+          guest(3, { registered_at: null }),
+          // An invite turned down, or one Luma declines once the event is over.
+          guest(4, { approval_status: "declined", registered_at: null, invited_at: added }),
+          guest(5, { invited_at: added }),
+        ],
+      },
+    });
+    await importLuma("jo@pauseai.uk");
+    expect(await query("SELECT id, approval_status, registered_at FROM luma_guests ORDER BY id")).toEqual([
+      { id: "gst-1", approval_status: "approved", registered_at: new Date(added) },
+      { id: "gst-2", approval_status: "waitlist", registered_at: new Date(added) },
+      // Registered, so dated by that, not by when they were invited.
+      { id: "gst-5", approval_status: "approved", registered_at: new Date(guest(5).registered_at as string) },
+    ]);
+  });
+
   it("asks about a guest no list had before marking them removed, keeping one whose status changed between lists", async () => {
     const luma = fakeLuma({ events: [event("evt-1", days(1))], guests: { "evt-1": [guest(1), guest(2), guest(3)] } });
     await importLuma("jo@pauseai.uk");
