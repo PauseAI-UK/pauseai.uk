@@ -70,8 +70,31 @@ export async function lumaGet<T>(
     ...(revalidate === undefined ? { cache: "no-store" } : { next: { revalidate } }),
   });
   if (!res.ok) throw await lumaRefusal(res, path);
+  return { data: (await outsideJson("luma", res)) as T, remaining: remainingOf(res) };
+}
+
+/** The requests left in this minute, by Luma's x-ratelimit-remaining header, which it sends on a 404 too. */
+function remainingOf(res: Response): number | undefined {
   const remaining = res.headers.get("x-ratelimit-remaining");
-  return { data: (await outsideJson("luma", res)) as T, remaining: remaining === null ? undefined : Number(remaining) };
+  return remaining === null ? undefined : Number(remaining);
+}
+
+/**
+ * Fetches `path` with `params`, uncached, as lumaGet does, but answers null
+ * for a 404, as for something Luma doesn't have, with the requests left in
+ * this minute either way. Throws as lumaGet does for any other failure.
+ */
+export async function lumaGetIfFound<T>(
+  path: string,
+  params: URLSearchParams,
+): Promise<{ data: T | null; remaining?: number }> {
+  const res = await outsideFetch(LUMA, `https://public-api.luma.com${path}?${params}`, {
+    headers: { "x-luma-api-key": lumaKey(), accept: "application/json" },
+    cache: "no-store",
+  });
+  if (res.status === 404) return { data: null, remaining: remainingOf(res) };
+  if (!res.ok) throw await lumaRefusal(res, path);
+  return { data: (await outsideJson("luma", res)) as T, remaining: remainingOf(res) };
 }
 
 /** Fetches one page of `path` with `params`, as lumaGet does, as raw entries. */

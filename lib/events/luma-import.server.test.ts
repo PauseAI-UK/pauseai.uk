@@ -29,6 +29,8 @@ type FakeLuma = {
   unlisted: Record<string, Guest[]>;
   /** How many more times asking for a guest alone is answered before it answers 429; no end if not set. */
   lookupsLeft?: number;
+  /** The requests left in Luma's minute, as a lookup's answer says; none said if not set. */
+  lookupRemaining?: number;
   /** Each event's hosts, as its details list them. */
   hosts: Record<string, unknown[]>;
   /** Each event's questions, as its details list them; none for one not named. */
@@ -132,7 +134,12 @@ function fakeLuma(fake: Partial<FakeLuma> = {}): FakeLuma {
       const found = [...(luma.guests[id] ?? []), ...(luma.unlisted[id] ?? [])]
         .map((g) => (g.guest as Guest | undefined) ?? g)
         .find((g) => g.id === guestId);
-      return found ? HttpResponse.json(found) : notFound();
+      // Luma's requests left, on a 404 as on any answer.
+      const headers: Record<string, string> =
+        luma.lookupRemaining === undefined ? {} : { "x-ratelimit-remaining": String(luma.lookupRemaining) };
+      return found
+        ? HttpResponse.json(found, { headers })
+        : HttpResponse.json({ message: "Sorry, we could not find that guest.", code: null }, { status: 404, headers });
     }),
     http.get(`${API}/events/get`, ({ request }) => {
       const id = new URL(request.url).searchParams.get("event_id")!;
@@ -534,6 +541,22 @@ describeWithDatabase("importLuma", () => {
       { id: "gst-2", approval_status: "declined", removed: false },
       { id: "gst-3", approval_status: "approved", removed: true },
     ]);
+  });
+
+  it("stops asking about guests alone once Luma says its minute is nearly used, by its answer for a guest it doesn't have", async () => {
+    const luma = fakeLuma({
+      events: [event("evt-1", days(1))],
+      guests: { "evt-1": [1, 2, 3, 4].map((n) => guest(n)) },
+    });
+    await importLuma("jo@pauseai.uk");
+    // Three gone from Luma; its 404 for the first says 49 requests are left, under what the run leaves the site.
+    luma.guests["evt-1"] = [guest(1)];
+    luma.lookupRemaining = 49;
+    await setSynced("evt-1", "2 hours");
+    luma.requests.length = 0;
+    expect(await importLuma("jo@pauseai.uk")).toMatchObject({ guestsChanged: 1, stoppedBy: "rate-limit" });
+    expect(luma.requests.filter((r) => r.startsWith("guest:"))).toEqual(["guest:evt-1:gst-2"]);
+    expect((await guestRows()).filter((g) => g.removed_at !== null).map((g) => g.id)).toEqual(["gst-2"]);
   });
 
   it("keeps each answer about a guest no list had when Luma's limit stops the run, and finishes the event on the next", async () => {

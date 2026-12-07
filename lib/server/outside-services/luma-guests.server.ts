@@ -2,7 +2,7 @@ import "server-only";
 import { config } from "@/lib/server/config.server";
 import { tallySources, type GuestEntry, type SourceCounts } from "@/lib/trackers";
 import type { GuestStatus } from "@/lib/events/guests";
-import { LUMA_PAGE_SIZE, lumaGet, lumaList, lumaPost, type LumaPage } from "./luma-api.server";
+import { LUMA_PAGE_SIZE, lumaGetIfFound, lumaList, lumaPost, type LumaPage } from "./luma-api.server";
 import { orFallback } from "./fallback.server";
 import { OutsideFailure, outsideJson, refusal, retryAfterOf } from "./outside-failure.server";
 import { lumaFake } from "@/lib/server/fixtures/fakes/luma";
@@ -220,21 +220,15 @@ export async function listEventGuests(
 /**
  * One guest of an event, by their guest ID
  * (https://docs.luma.com/reference/get_v1-events-guests-get.md), as a page
- * of one, for the import; a page of none when Luma has no such guest.
- * Throws as lumaGet does for any other failure.
+ * of one, for the import; a page of none when Luma has no such guest; with
+ * the requests left in this minute either way. Throws as lumaGetIfFound does.
  */
 export async function getEventGuest(eventId: string, guestId: string): Promise<LumaPage<EventGuest>> {
-  const found = await lumaGet<ApiGuest>(
+  const { data, remaining } = await lumaGetIfFound<ApiGuest>(
     "/v1/events/guests/get",
     new URLSearchParams({ event_id: eventId, id: guestId }),
-  ).catch(noneIfNotFound);
-  return found ? { entries: eventGuest(found.data), remaining: found.remaining } : { entries: [] };
-}
-
-/** Null for a guest Luma doesn't have; any other failure is thrown. */
-function noneIfNotFound(error: unknown): null {
-  if (error instanceof OutsideFailure && error.kind === "not-found") return null;
-  throw error;
+  );
+  return { entries: data ? eventGuest(data) : [], remaining };
 }
 
 /** How long adding a guest may take, Luma's answers and any waits included, before the sign-up gives up and says so. */

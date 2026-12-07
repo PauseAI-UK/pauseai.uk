@@ -152,8 +152,7 @@ const OWN_CATCHES = [
   "lib/server/outside-services/link-pages.server.ts",
   // Luma's binding: an address that isn't a contact is off the calendar already, and any other failure is thrown on.
   "lib/server/outside-services/luma-calendar.server.ts",
-  // Luma's binding: adding a guest never throws, so a visitor signing up is told it failed whatever went wrong;
-  // a guest who isn't there is an answer (noneIfNotFound), and any other failure is thrown on.
+  // Luma's binding: adding a guest never throws, so a visitor signing up is told it failed whatever went wrong.
   "lib/server/outside-services/luma-guests.server.ts",
   // Turns a body that isn't JSON into an OutsideFailure.
   "lib/server/outside-services/outside-failure.server.ts",
@@ -176,7 +175,6 @@ const OWN_CATCHES = [
 const ANSWERING_HANDLERS = new Map([
   ["unlessGone", "a message deleted since is gone, not a failure"],
   ["goneIfNotFound", "a Luma event deleted since is gone, and marked removed, not a failure"],
-  ["noneIfNotFound", "a Luma guest who isn't there is an answer: the import marks them removed"],
 ]);
 
 /** Whether `node` is, or has in it, a throw or a call to a reporter. */

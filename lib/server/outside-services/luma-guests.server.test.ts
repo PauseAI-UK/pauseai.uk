@@ -246,9 +246,16 @@ describe("getEventGuest", () => {
     expect(asked && Object.fromEntries(asked)).toEqual({ event_id: "evt-1", id: "gst-1" });
   });
 
-  it("gives a page of none for a guest Luma doesn't have, and throws on any other failure", async () => {
-    server.use(http.get(GUEST, () => HttpResponse.json({ message: "Not found", code: null }, { status: 404 })));
-    expect(await getEventGuest("evt-1", "gst-gone")).toEqual({ entries: [] });
+  it("gives a page of none for a guest Luma doesn't have, with Luma's requests left, and throws on any other failure", async () => {
+    server.use(
+      http.get(GUEST, () =>
+        HttpResponse.json(
+          { message: "Not found", code: null },
+          { status: 404, headers: { "x-ratelimit-remaining": "48" } },
+        ),
+      ),
+    );
+    expect(await getEventGuest("evt-1", "gst-gone")).toEqual({ entries: [], remaining: 48 });
     server.use(http.get(GUEST, () => new HttpResponse(null, { status: 500 })));
     await expect(getEventGuest("evt-1", "gst-1")).rejects.toMatchObject({ kind: "refused", status: 500 });
   });

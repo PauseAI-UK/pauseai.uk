@@ -93,13 +93,17 @@ class Budget {
 
   constructor(private readonly ms: number) {}
 
-  /** Fetches a page, counting it and noting Luma's rate limit; a 429 ends the run. */
+  /**
+   * Fetches a page, counting it and noting Luma's rate limit, the last count
+   * kept for a page that gives none, as a guest Luma doesn't have; a 429
+   * ends the run.
+   */
   async page<Page extends LumaPage<unknown>>(load: () => Promise<Page>): Promise<Page | undefined> {
     if (this.exhausted()) return undefined;
     try {
       const page = await load();
       this.requests++;
-      this.remaining = page.remaining;
+      this.remaining = page.remaining ?? this.remaining;
       return page;
     } catch (error) {
       if (!(error instanceof OutsideFailure && error.kind === "rate-limited")) throw error;
