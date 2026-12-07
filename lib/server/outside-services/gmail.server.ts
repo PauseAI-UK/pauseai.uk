@@ -1,6 +1,7 @@
 import "server-only";
 import { config } from "@/lib/server/config.server";
 import { saveRawToOutbox, saveToOutbox } from "@/lib/server/fixtures/outbox";
+import { flowDatabase } from "../flow-database.server";
 import { toMime, type MimeEmail } from "../mime.server";
 import { decodedText, messageIds } from "@/lib/email-parsing/mime.server";
 import { googleFake } from "@/lib/server/fixtures/fakes/google";
@@ -245,7 +246,7 @@ export async function sendGmail(
   threadId?: string,
 ): Promise<{ id: string; threadId: string }> {
   const outbox = config.outboxDir;
-  if (config.fixtures && outbox) saveToOutbox(outbox, { ...email, Tag: "gmail" });
+  if (config.fixtures && outbox) saveToOutbox(outbox, { ...email, Tag: "gmail" }, await flowDatabase());
   return api(accessToken, "/messages/send", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -260,7 +261,7 @@ export async function sendGmail(
  */
 export async function sendRawGmail(accessToken: string, raw: Buffer): Promise<{ id: string; threadId: string }> {
   const outbox = config.outboxDir;
-  if (config.fixtures && outbox) saveRawToOutbox(outbox, raw);
+  if (config.fixtures && outbox) saveRawToOutbox(outbox, raw, await flowDatabase());
   return api(accessToken, "/messages/send", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

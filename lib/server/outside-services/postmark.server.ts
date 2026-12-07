@@ -2,6 +2,7 @@ import "server-only";
 import { config } from "@/lib/server/config.server";
 import { randomUUID } from "node:crypto";
 import { saveToOutbox } from "@/lib/server/fixtures/outbox";
+import { flowDatabase } from "../flow-database.server";
 import { bareAddress } from "@/lib/email-parsing/addresses";
 import { kindOfStatus, OutsideFailure } from "./outside-failure.server";
 import { postmarkFake } from "@/lib/server/fixtures/fakes/postmark";
@@ -133,9 +134,11 @@ export async function sendEmail(email: Email, stream: PostmarkStream = "transact
       : token === TEST_TOKEN
         ? "POSTMARK_SERVER_TOKEN is Postmark's test token"
         : undefined;
+  // The storyboard flow that sent it, so the flow finds its own among every flow's (lib/server/fixtures/outbox.ts).
+  const flow = outbox ? await flowDatabase() : undefined;
   const saved = () =>
     outbox
-      ? `Written to ${saveToOutbox(outbox, body)} instead.`
+      ? `Written to ${saveToOutbox(outbox, body, flow)} instead.`
       : "There's no outbox, so it isn't saved anywhere either.";
 
   // The dev server, without a real token, doesn't ask Postmark at all.

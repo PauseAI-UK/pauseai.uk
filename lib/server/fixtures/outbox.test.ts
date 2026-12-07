@@ -28,6 +28,18 @@ describe("the test outbox", () => {
     expect(readFileSync(join(dir, files[0]), "utf8")).toMatch(/^From: a@example.org\r\nTo: b@example.org\r\n/);
   });
 
+  it("names the storyboard flow's database that sent each email, plain or relayed, and none when no flow did", () => {
+    dir = mkdtempSync(join(tmpdir(), "outbox-"));
+    saveToOutbox(dir, email(1), "storyboard_flow_a");
+    saveToOutbox(dir, email(2));
+    saveRawToOutbox(dir, Buffer.from(toEml(email(3))), "storyboard_flow_b");
+    expect(readOutbox(dir).map((e) => [e.Subject, e.FlowDatabase])).toEqual([
+      ["Letter 1", "storyboard_flow_a"],
+      ["Letter 2", undefined],
+      ["Letter 3", "storyboard_flow_b"],
+    ]);
+  });
+
   it("keeps both of two sent in the same millisecond by two copies of this module, in the order sent", async () => {
     // A build has one copy of this module for its routes and another for its pages, each with its own state.
     dir = mkdtempSync(join(tmpdir(), "outbox-"));

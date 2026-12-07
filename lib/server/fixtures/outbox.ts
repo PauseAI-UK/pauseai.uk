@@ -28,7 +28,15 @@ export type OutboxEmail = {
   References?: string;
   /** Marks of an automatic reply, kept on a relay of one. */
   AutoSubmitted?: string;
+  /**
+   * The database of the storyboard flow that sent it (FLOW_DATABASE_HEADER),
+   * so a flow reads only its own emails from the outbox every flow shares.
+   */
+  FlowDatabase?: string;
 };
+
+/** The header an email in the outbox names its flow's database by. Only the outbox has it, never a real send. */
+export const FLOW_DATABASE_HEADER = "X-Storyboard-Flow-Database";
 
 type PostmarkEmail = Partial<Omit<OutboxEmail, "Attachments" | "Date" | "MessageId">> & {
   /** As a Gmail send has it, without its angle brackets. */
@@ -51,11 +59,15 @@ const CRLF = "\r\n";
  */
 const sentName = (ending: string) => `${Date.now()}-${String(process.hrtime.bigint()).padStart(20, "0")}.${ending}`;
 
-/** Saves an email, as Postmark would have been sent it, in the outbox `dir`. Returns the file's path. */
-export function saveToOutbox(dir: string, email: PostmarkEmail): string {
+/**
+ * Saves an email, as Postmark would have been sent it, in the outbox `dir`,
+ * with the database of the storyboard flow that sent it, if any (`flow`).
+ * Returns the file's path.
+ */
+export function saveToOutbox(dir: string, email: PostmarkEmail, flow?: string): string {
   mkdirSync(dir, { recursive: true });
   const file = join(dir, sentName("eml"));
-  writeFileSync(file, toEml(email));
+  writeFileSync(file, toEml(email, flow));
   return file;
 }
 
@@ -73,12 +85,13 @@ export function saveNoteToOutbox(dir: string, words: string): string {
 
 /**
  * Saves a whole message as it was sent, a relay of another's, in the outbox
- * `dir`. Returns the file's path.
+ * `dir`, with the flow's database (`flow`) as a header before its own.
+ * Returns the file's path.
  */
-export function saveRawToOutbox(dir: string, raw: Buffer): string {
+export function saveRawToOutbox(dir: string, raw: Buffer, flow?: string): string {
   mkdirSync(dir, { recursive: true });
   const file = join(dir, sentName("eml"));
-  writeFileSync(file, raw);
+  writeFileSync(file, flow ? Buffer.concat([Buffer.from(`${FLOW_DATABASE_HEADER}: ${flow}${CRLF}`), raw]) : raw);
   return file;
 }
 
@@ -99,7 +112,7 @@ export function readOutbox(dir: string): OutboxEmail[] {
  * A Postmark email as a MIME message. Headers and text are left as UTF-8
  * (8bit), not encoded, so the file stays readable.
  */
-export function toEml(email: PostmarkEmail): string {
+export function toEml(email: PostmarkEmail, flow?: string): string {
   const headers = [
     ["From", email.From],
     ["To", email.To],
@@ -114,6 +127,7 @@ export function toEml(email: PostmarkEmail): string {
     ...Object.entries(email.Metadata ?? {}).map(([name, value]) => [`X-PM-Metadata-${name}`, value]),
     ...(email.Headers ?? []).map((h) => [h.Name, h.Value]),
     ["MIME-Version", "1.0"],
+    [FLOW_DATABASE_HEADER, flow],
   ].filter((h): h is [string, string] => h[1] !== undefined && h[1] !== "");
 
   const text = (type: string, body: string) =>
@@ -169,6 +183,7 @@ export function fromEml(eml: string): OutboxEmail {
     InReplyTo: header("In-Reply-To"),
     References: header("References"),
     AutoSubmitted: header("Auto-Submitted"),
+    FlowDatabase: header(FLOW_DATABASE_HEADER),
     TextBody: body("plain") ?? "",
     HtmlBody: body("html"),
     Attachments: all
