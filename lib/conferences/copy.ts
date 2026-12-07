@@ -10,6 +10,6 @@ export const conferenceCopy = {
   waitingNotification: {
     title: (name: string) => `People waiting for approval to go to ${name}`,
     detail: "⁂ Approve or decline each person's place and accommodation.",
-    action: "⁂ Decide places and accommodation",
+    action: "⁂ See approvals",
   },
 };

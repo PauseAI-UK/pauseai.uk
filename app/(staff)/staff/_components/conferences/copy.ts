@@ -76,13 +76,13 @@ export const conferencesCopy = {
       review: "Decide",
     },
   },
-  // The review of a conference's places (/staff/conferences/<slug>/review), one person at a time: its title, where
-  // the person is in the queue, and when they asked; their card, each place they wait for with its buttons, their
-  // bed, and their answers to the form, or that they registered on Luma without it; beside it what they've done
+  // A conference's approvals (/staff/conferences/<slug>/review), its places and accommodation, one person at a time:
+  // its title, where the person is in the queue, and when they asked; their card, each place they wait for with its
+  // buttons, their bed, and their answers to the form, or that they registered on Luma without it; beside it what they've done
   // with us, as the supporters list counts it, or that they're new, and who's next. And what it says with nobody
   // waiting.
   review: {
-    title: "⁂ Decide places and accommodation",
+    title: "⁂ Approvals",
     position: (at: number, of: number) => `${at} of ${of} waiting`,
     none: "⁂ Nobody is waiting for a place or accommodation.",
     // For staff who don't see supporters, in place of the people.
