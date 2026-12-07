@@ -5,6 +5,22 @@
 // the consent rules read: a form is in both, or
 // netlify/database/check-constraints.test.ts fails.
 
+/**
+ * What Luma said when a form asked it to register someone for an event
+ * (form_entry_luma's status): it took them, declined them, the site has no
+ * key for it, or it failed, so the Luma import tries again.
+ */
+export type RegisteringStatus = "added" | "skipped" | "not-configured" | "failed";
+
+/**
+ * How long after someone signs up the Luma import tries again to register
+ * them for an event Luma failed, as a Postgres interval. Each failed try is
+ * a problem on the import's run, so one that keeps failing alerts staff and
+ * turns the jobs' health check red; past this, the import stops, so a
+ * registration Luma never takes doesn't keep that check red until the event.
+ */
+export const RETRY_REGISTERING_FOR = "3 days";
+
 /** A form's phrases. */
 export type FormWords = {
   /** Its name for staff: in the supporters list, the dashboard's chart and a supporter's history. */

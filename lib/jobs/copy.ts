@@ -69,6 +69,8 @@ export const jobsCopy = {
     hostsChanged: (n: number) => `${count(n, "host", "hosts")} changed.`,
     // After that, how many pages of contacts the run read (runs kept before this was recorded don't say).
     contactPages: (pages: number) => `${pages} pages of contacts read.`,
+    // After that, how many people the run registered on Luma whom a form's registering had failed, when any.
+    registered: (n: number) => `${count(n, "sign-up", "sign-ups")} registered on Luma at a second try.`,
     // After that, how many upcoming events the run tagged on Luma, when any.
     eventsTagged: (n: number) => `${count(n, "event", "events")} tagged on Luma.`,
     // After that, the postcodes and towns looked up at postcodes.io for where supporters are (runs kept before this was recorded don't say).

@@ -55,6 +55,10 @@ type FakeLuma = {
    * "hosts:evt-1" or "contacts", with the cursor if any.
    */
   requests: string[];
+  /** Each guest the site asked Luma to register, as "evt-1:jane.smith@example.com". */
+  added: string[];
+  /** Whether registering guests answers 500. */
+  failAdd: boolean;
   /** Guest lists being answered now, each held a moment, and the most at one time. */
   listsOpen: number;
   listsAtOnce: number;
@@ -98,6 +102,8 @@ function fakeLuma(fake: Partial<FakeLuma> = {}): FakeLuma {
     rateLimitHosts: [],
     failEvents: false,
     requests: [],
+    added: [],
+    failAdd: false,
     listsOpen: 0,
     listsAtOnce: 0,
     ...fake,
@@ -153,6 +159,13 @@ function fakeLuma(fake: Partial<FakeLuma> = {}): FakeLuma {
         { hosts: luma.hosts[id] ?? [], registration_questions: luma.questions[id] },
         { headers },
       );
+    }),
+    http.post(`${API}/events/guests/add`, async ({ request }) => {
+      const body = (await request.json()) as { event_id: string; guests: { email: string }[] };
+      note(`add:${body.event_id}`, null);
+      luma.added.push(...body.guests.map((g) => `${body.event_id}:${g.email}`));
+      if (luma.failAdd) return new HttpResponse(null, { status: 500 });
+      return HttpResponse.json({ skipped: [] });
     }),
     http.get(`${API}/calendars/contacts/list`, ({ request }) => {
       const cursor = new URL(request.url).searchParams.get("pagination_cursor");
@@ -866,6 +879,105 @@ describeWithDatabase("importLuma", () => {
       stoppedBy: "time",
     });
     expect((await runs()).at(-1)).toMatchObject({ status: "unchanged" });
+  });
+
+  /** A form entry for `email`, signed up `ago`, with what Luma said of registering them for `eventId`. */
+  const signedUp = async (email: string, eventId: string, status = "failed", ago = "1 hour") => {
+    const [{ id }] = await query<{ id: number }>(
+      `INSERT INTO form_entries (form, name, email, contact_consent, created_at)
+       VALUES ('pausecon-london-2027', 'Jane Smith', $1, false, now() - $2::interval) RETURNING id::int AS id`,
+      [email, ago],
+    );
+    await query("INSERT INTO form_entry_luma (entry_id, event_id, status) VALUES ($1, $2, $3)", [id, eventId, status]);
+    return id;
+  };
+  const registering = () =>
+    query<{ entry_id: number; event_id: string; status: string }>(
+      "SELECT entry_id::int, event_id, status FROM form_entry_luma ORDER BY entry_id, event_id",
+    );
+
+  it("registers again anyone Luma failed to register, signed up within three days, for an event still to come, and counts them", async () => {
+    const luma = fakeLuma({
+      events: [event("evt-1", days(5)), event("evt-past", days(-1)), event("evt-gone", days(5))],
+      guests: { "evt-1": [guest(5)] },
+    });
+    await importLuma("jo@pauseai.uk");
+    // Deleted on Luma since, so no longer listed, and marked removed as a full pass would.
+    luma.events = luma.events.filter((e) => e.id !== "evt-gone");
+    await query("UPDATE luma_events SET removed_at = now() WHERE id = 'evt-gone'");
+    const jane = await signedUp("jane.smith@example.com", "evt-1");
+    const past = await signedUp("past@example.com", "evt-past");
+    const gone = await signedUp("gone@example.com", "evt-gone");
+    const old = await signedUp("old@example.com", "evt-1", "failed", "4 days");
+    const added = await signedUp("added@example.com", "evt-1", "added");
+    // Person 5 registered on Luma themselves since, so the event's guests have them.
+    const themselves = await signedUp(" Person5@Example.com ", "evt-1");
+
+    expect(await importLuma("jo@pauseai.uk")).toMatchObject({ registered: 1 });
+    expect(luma.added).toEqual(["evt-1:jane.smith@example.com"]);
+    expect(await registering()).toEqual([
+      { entry_id: jane, event_id: "evt-1", status: "added" },
+      { entry_id: past, event_id: "evt-past", status: "failed" },
+      { entry_id: gone, event_id: "evt-gone", status: "failed" },
+      { entry_id: old, event_id: "evt-1", status: "failed" },
+      { entry_id: added, event_id: "evt-1", status: "added" },
+      { entry_id: themselves, event_id: "evt-1", status: "failed" },
+    ]);
+    // The event's guests are read again in the same run, after registering her, to copy her registration.
+    expect(luma.requests.lastIndexOf("guests:evt-1")).toBeGreaterThan(luma.requests.indexOf("add:evt-1"));
+    expect((await runs()).at(-1)).toMatchObject({ status: "ok", result: { registered: 1 } });
+
+    // Jane is registered now, so the next run asks nothing.
+    luma.added = [];
+    expect(await importLuma("jo@pauseai.uk")).not.toHaveProperty("registered");
+    expect(luma.added).toEqual([]);
+  });
+
+  it("registers again before reading guests, so a run Luma's rate limit stops while reading them still does", async () => {
+    const luma = fakeLuma({ events: [event("evt-1", days(5))] });
+    await importLuma("jo@pauseai.uk");
+    await setSynced("evt-1", null);
+    luma.rateLimitGuests = ["evt-1"];
+    await signedUp("jane.smith@example.com", "evt-1");
+
+    expect(await importLuma("jo@pauseai.uk")).toMatchObject({ registered: 1, stoppedBy: "rate-limit" });
+    expect(luma.added).toEqual(["evt-1:jane.smith@example.com"]);
+  });
+
+  it("leaves a paper sign-up upload's registrations to the upload, which staff send again", async () => {
+    const luma = fakeLuma({ events: [event("evt-1", days(5))] });
+    await importLuma("jo@pauseai.uk");
+    const entry = await signedUp("jane.smith@example.com", "evt-1");
+    const [{ id: upload }] = await query<{ id: number }>(
+      `INSERT INTO signup_uploads (filename, signed_on, event_id, imported, held_back, uploaded_by, uploaded_at)
+       VALUES ('paper.csv', current_date, 'evt-1', 1, 0, 'jo@pauseai.uk', now()) RETURNING id::int AS id`,
+    );
+    await query(
+      "INSERT INTO signup_upload_entries (entry_id, upload_id, new_entry, luma) VALUES ($1, $2, true, 'failed')",
+      [entry, upload],
+    );
+
+    expect(await importLuma("jo@pauseai.uk")).not.toHaveProperty("registered");
+    expect(luma.added).toEqual([]);
+  });
+
+  it("keeps a registration Luma fails again for the next run, as a problem on this one, and leaves it once the run's budget is spent", async () => {
+    const luma = fakeLuma({ events: [event("evt-1", days(5))], failAdd: true });
+    await importLuma("jo@pauseai.uk");
+    const jane = await signedUp("jane.smith@example.com", "evt-1");
+
+    expect(await importLuma("jo@pauseai.uk")).not.toHaveProperty("registered");
+    expect(luma.added).toEqual(["evt-1:jane.smith@example.com"]);
+    expect(await registering()).toEqual([{ entry_id: jane, event_id: "evt-1", status: "failed" }]);
+    const [{ problems }] = await query<{ problems: { code: string }[] }>(
+      "SELECT problems FROM import_runs ORDER BY id DESC LIMIT 1",
+    );
+    expect(problems).toEqual([expect.objectContaining({ code: "server.lumaRefusedGuest" })]);
+    expect((await eventRows())[0].guests_synced_at).not.toBeNull();
+
+    luma.added = [];
+    await importLuma("jo@pauseai.uk", 0);
+    expect(luma.added).toEqual([]);
   });
 
   it("gives new events their owners by the rules, and emails each owner once the run is kept", async () => {

@@ -69,7 +69,9 @@ export const conferencesCopy = {
       beds: { waiting: "Waiting", approved: "Approved", declined: "Declined" },
       // In the nights' column, for someone whose bed is approved and who hasn't sent their nights.
       nightsNotSent: "Not sent yet",
-      // For an event they ticked that Luma didn't take them for.
+      // For an event they ticked that Luma failed to register them for, which the Luma import tries again.
+      notOnLumaYet: "Not on Luma yet",
+      // For an event they ticked that Luma declined them for, or that the Luma import has stopped trying to register them for.
       notOnLuma: "Not on Luma",
       // The last column, and in it, for someone waiting for a place, the button to their review.
       approval: "Approval",

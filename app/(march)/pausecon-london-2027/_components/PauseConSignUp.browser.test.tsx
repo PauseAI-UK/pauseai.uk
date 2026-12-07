@@ -44,6 +44,7 @@ describe("PauseConSignUp", () => {
       days: [
         { day: "saturday", status: "registered", url: "https://luma.com/saturday" },
         { day: "panel", status: "pending", url: "https://luma.com/panel" },
+        { day: "monday", status: "retrying", url: "https://luma.com/monday" },
         { day: "lobby", status: "not-registered", url: "https://luma.com/lobby" },
       ],
       bed: true,
@@ -60,12 +61,13 @@ describe("PauseConSignUp", () => {
     expect(lines.map((line) => line.element().textContent)).toEqual([
       `Training and Canvassing10am to 5pm${copy.done.status.registered}`,
       `Special Guest Panel7pm to 9pm${copy.done.status.pending}`,
+      `Talks and Poster Competition10am to 5pm${copy.done.status.retrying}`,
       `Parliament Lobby11am to 5pm${copy.done.status["not-registered"]}${copy.done.onLuma}`,
     ]);
     expect(page.getByRole("group", { name: "Sunday 28 February" }).element().textContent).toMatch(/^Sun28Feb/);
-    // Under them, what each of the three means, once.
+    // Under them, what each of the four means, once.
     for (const note of Object.values(copy.done.day)) await expect.element(page.getByText(note)).toBeVisible();
-    // Only the day Luma didn't take links to its page there.
+    // Only the day Luma declined links to its page there: the site tries again for the one Luma failed.
     const onLuma = page.getByRole("link", { name: copy.done.onLuma }).all();
     expect(onLuma).toHaveLength(1);
     await expect.element(onLuma[0]).toHaveAttribute("href", "https://luma.com/lobby");

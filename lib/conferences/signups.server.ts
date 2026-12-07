@@ -11,7 +11,7 @@ import { problem } from "@/lib/server/problems.server";
 import { parseSort } from "@/lib/staff-sort";
 import { sendBulkNotice } from "@/lib/supporters/email-settings.server";
 import { addFormEntry } from "@/lib/supporters/form-entries.server";
-import type { FormName } from "@/lib/supporters/forms";
+import { RETRY_REGISTERING_FOR, type FormName, type RegisteringStatus } from "@/lib/supporters/forms";
 import { conferenceEmailsCopy, conferenceProblems } from "./sent-copy";
 import { signedUpAt } from "./waiting.server";
 import {
@@ -137,7 +137,7 @@ export async function signUp(
 
   const days: SignupDay[] = events.map((event, i) => ({
     event: event.id,
-    status: dayStatus(answers[i].status === "added", event.requireApproval),
+    status: dayStatus(answers[i].status, event.requireApproval),
   }));
   const pending = events.filter((_, i) => days[i].status === "pending").map((event) => event.name);
   const waiting = signup.bed || pending.length > 0;
@@ -165,7 +165,7 @@ export async function signUp(
 /** A sign-up as the query gives it: `luma` is where Luma has them for each event, `asked` what the form asked of Luma. */
 type SignupRow = Omit<ConferenceSignup, "events"> & {
   luma: { event: string; status: GuestStatus }[];
-  asked: { event: string; added: boolean; requireApproval: boolean }[];
+  asked: { event: string; status: RegisteringStatus; requireApproval: boolean; stillTrying: boolean }[];
 };
 
 /**
@@ -174,11 +174,22 @@ type SignupRow = Omit<ConferenceSignup, "events"> & {
  */
 function eventStatuses(row: Pick<SignupRow, "luma" | "asked">): Record<string, SignupEventStatus> {
   const statuses: Record<string, SignupEventStatus> = {};
-  for (const { event, added, requireApproval } of row.asked)
-    statuses[event] = { from: "form", status: dayStatus(added, requireApproval) };
+  for (const { event, status, requireApproval, stillTrying } of row.asked)
+    statuses[event] = { from: "form", status: dayStatus(status, requireApproval, stillTrying) };
   for (const { event, status } of row.luma) statuses[event] = { from: "luma", status };
   return statuses;
 }
+
+/**
+ * What the form asked of Luma for form entry `entry`, in SQL: for each
+ * event, what Luma said, whether the event needs approval, and whether the
+ * Luma import still tries again after a failure (RETRY_REGISTERING_FOR).
+ */
+const askedOf = (entry: string) => `(SELECT coalesce(json_agg(json_build_object('event', l.event_id, 'status', l.status,
+            'requireApproval', e.require_approval,
+            'stillTrying', fe.created_at > now() - '${RETRY_REGISTERING_FOR}'::interval)), '[]')
+          FROM form_entry_luma l JOIN luma_events e ON e.id = l.event_id JOIN form_entries fe ON fe.id = l.entry_id
+          WHERE l.entry_id = ${entry})`;
 
 /**
  * Where a sign-up stands, as two columns of a query whose `s` is the
@@ -195,9 +206,7 @@ const STANDING = `
           FROM supporter_links u JOIN luma_guests g ON g.user_id = u.luma_user_id
           JOIN conference_events ce ON ce.luma_event_id = g.event_id AND ce.conference_id = s.conference_id
          WHERE u.supporter_id = k.supporter_id AND g.removed_at IS NULL) AS luma,
-       (SELECT coalesce(json_agg(json_build_object('event', l.event_id, 'added', l.status = 'added',
-            'requireApproval', e.require_approval)), '[]')
-          FROM form_entry_luma l JOIN luma_events e ON e.id = l.event_id WHERE l.entry_id = f.id) AS asked`;
+       ${askedOf("f.id")} AS asked`;
 
 /** How many sign-ups a page of a conference's shows. */
 const SIGNUPS_PAGE_SIZE = 100;
@@ -260,9 +269,7 @@ export async function listSignups(
            su.signup, su.bed, su.nights,
            (SELECT coalesce(json_agg(json_build_object('event', g.event_id, 'status', g.approval_status)
                ORDER BY g.approval_status = 'approved', g.id), '[]') FROM ${THEIR_GUESTS}) AS luma,
-           (SELECT coalesce(json_agg(json_build_object('event', l.event_id, 'added', l.status = 'added',
-               'requireApproval', e.require_approval)), '[]')
-             FROM form_entry_luma l JOIN luma_events e ON e.id = l.event_id WHERE l.entry_id = su.entry) AS asked
+           ${askedOf("su.entry")} AS asked
          FROM (${PEOPLE}) p
          LEFT JOIN LATERAL (
            SELECT f.id AS entry, s.id::int AS signup, f.name, f.created_at AS at, s.bed,

@@ -1,6 +1,6 @@
 import "server-only";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
-import type { FormName } from "./forms";
+import type { FormName, RegisteringStatus } from "./forms";
 import { linkSupporters } from "./records.server";
 import type { PhoneNumber } from "@/lib/phone";
 
@@ -23,7 +23,7 @@ export type FormEntry = {
 };
 
 /** What adding them to a Luma event came to, for each event a form registers them on. */
-export type EntryLuma = { eventId: string; status: "added" | "skipped" | "not-configured" | "failed" };
+export type EntryLuma = { eventId: string; status: RegisteringStatus };
 
 /**
  * Keeps an entry, and what Luma said for each event the form registered them

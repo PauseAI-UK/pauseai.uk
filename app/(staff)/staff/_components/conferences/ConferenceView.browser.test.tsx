@@ -145,11 +145,11 @@ describe("ConferenceView", () => {
     const tip = panel.querySelector("[aria-describedby]")!.getAttribute("aria-describedby")!;
     await expect.poll(() => document.getElementById(tip)?.textContent).toBe("PauseCon: special guest panel");
     expect(rows(SIGNUPS)).toEqual([
-      // Just signed up: what the form asked of Luma, and the day Luma didn't take.
+      // Just signed up: what the form asked of Luma, and the day Luma failed, which the import tries again.
       [
         "Tom Brown",
         status.approved,
-        words.notOnLuma,
+        words.notOnLumaYet,
         status.pending_approval,
         words.beds.waiting,
         "",
