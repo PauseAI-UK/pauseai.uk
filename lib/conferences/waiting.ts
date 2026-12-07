@@ -1,28 +1,28 @@
 import type { SignupAnswer } from "./signups";
 
-// The people waiting for staff to decide something at a conference, as its
+// The registrations waiting for staff to decide something at a conference, as its
 // page lists them (waiting.server.ts).
 
-/**
- * A place someone waits for at one of a conference's events: their guest on
- * Luma, and the event, with when it starts; and the address they registered
- * on Luma with, which Luma emails when it's decided.
- */
-export type WaitingPlace = { guest: string; event: string; eventName: string; startAt: Date; email: string };
+/** A place someone waits for at one of a conference's events: their guest on Luma, and the event, with when it starts. */
+export type WaitingPlace = { guest: string; event: string; eventName: string; startAt: Date };
 
 /**
- * Someone waiting for staff: who they are, their supporter if the site has
- * linked them to one, and what they've done with us, as the supporters list
- * counts it (waitingFor); the places they wait for, each to approve or decline; whether
- * they wait for a bed; and their answers to the conference's form, none for
- * someone who registered on Luma without it.
+ * A registration waiting for staff (lib/conferences/registrations.server.ts):
+ * a sign-up by the conference's form, or a Luma user who registered without
+ * it. Who they are, by its address, and their supporter if the site has
+ * linked them to one, with what that supporter has done with us, as the
+ * supporters list counts it (waitingFor); the places it waits for, each to
+ * approve or decline; whether it waits for a bed; and its answers to the
+ * conference's form, none for a Luma user.
  */
 export type WaitingPerson = {
-  /** Who they are, for the list's key: their supporter's ID, or their Luma user's for one with none. */
+  /** Which registration, for the list's key and the review's URL: `f` and its sign-up's ID, or `u` and its Luma user's. */
   key: string;
   supporter: number | null;
   name: string;
-  /** When they first asked for something here, whether by the form or on Luma. */
+  /** Its address: the one the form gave, which the email deciding a bed goes to, or the Luma user's, which Luma emails. */
+  email: string;
+  /** When they first asked for something here: sent the form, or registered on Luma for a place they wait for. */
   since: Date;
   events: number;
   letters: number;
@@ -35,9 +35,7 @@ export type WaitingPerson = {
   notes: number;
   places: WaitingPlace[];
   bed: boolean;
-  /** Whether they sent the conference's form. */
-  signedUp: boolean;
-  /** Their sign-up by the form, whose bed staff decide: null for someone who registered on Luma without it. */
+  /** Its sign-up by the form, whose bed staff decide: null for a Luma user who registered without it. */
   signup: number | null;
   answers: SignupAnswer[];
 };

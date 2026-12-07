@@ -6,7 +6,7 @@ import { now } from "@/lib/now";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import type { ConferenceFields } from "./conferences";
-import { placesWaitingAt, signedUpAt } from "./waiting.server";
+import { registrationCounts, type RegistrationCounts } from "./registrations.server";
 
 // The conferences staff make (conferences), and each one's events
 // (conference_events), which are rows of the Luma import's. Everything
@@ -22,31 +22,26 @@ export type SummaryEvent = { id: string; startAt: Date; going: number };
 
 /**
  * A conference as the list of them has it: how many nights it offers beds
- * for, its events, soonest first, and how its sign-ups stand: how many
- * people have signed up, by its form or on Luma (signedUpAt), how many wait
- * for a place, as Luma has them, and how many sign-ups wait for a bed.
+ * for, its events, soonest first, and how its registrations stand
+ * (RegistrationCounts).
  */
-export type ConferenceSummary = {
+export type ConferenceSummary = RegistrationCounts & {
   slug: string;
   name: string;
   nights: number;
   events: SummaryEvent[];
-  signedUp: number;
-  placesWaiting: number;
-  bedsWaiting: number;
 };
 
 /**
  * Every conference, the one whose events start latest first, and before
  * them any with no events yet, newest first. There are only ever a few, so
- * each one's guests are counted for it alone.
+ * each one's registrations are counted for it alone (registrationCounts).
  */
 export async function listConferences(): Promise<ConferenceSummary[]> {
-  const rows = await query<Omit<ConferenceSummary, "events"> & { events: (SummaryEvent & { startAt: string })[] }>(
-    `SELECT c.slug, c.name, cardinality(c.nights) AS nights,
-       ${signedUpAt("c.id")} AS "signedUp",
-       ${placesWaitingAt("c.id")} AS "placesWaiting",
-       (SELECT count(*)::int FROM conference_signups s WHERE s.conference_id = c.id AND s.bed = 'waiting') AS "bedsWaiting",
+  const rows = await query<
+    Pick<ConferenceSummary, "slug" | "name" | "nights"> & { id: number; events: (SummaryEvent & { startAt: string })[] }
+  >(
+    `SELECT c.id::int AS id, c.slug, c.name, cardinality(c.nights) AS nights,
        (SELECT coalesce(json_agg(json_build_object('id', e.id, 'startAt', e.start_at,
            'going', (SELECT count(*)::int FROM luma_guests g WHERE g.event_id = e.id AND ${IS_GOING}))
            ORDER BY e.start_at, e.id), '[]')
@@ -55,10 +50,13 @@ export async function listConferences(): Promise<ConferenceSummary[]> {
      ORDER BY (SELECT min(e.start_at) FROM conference_events ce JOIN luma_events e ON e.id = ce.luma_event_id
        WHERE ce.conference_id = c.id) DESC NULLS FIRST, c.id DESC`,
   );
-  return rows.map((row) => ({
-    ...row,
-    events: row.events.map((event) => ({ ...event, startAt: new Date(event.startAt) })),
-  }));
+  return Promise.all(
+    rows.map(async ({ id, ...row }) => ({
+      ...row,
+      ...(await registrationCounts(id)),
+      events: row.events.map((event) => ({ ...event, startAt: new Date(event.startAt) })),
+    })),
+  );
 }
 
 /** One of a conference's events, as the events list has it, with how many guests wait for a host's approval. */

@@ -181,7 +181,7 @@ describe("ConferenceView", () => {
     // Review, beside each waiting for a place, goes straight to them.
     await expect
       .element(page.getByRole("row", { name: /Tom Brown/ }).getByRole("link", { name: words.review }))
-      .toHaveAttribute("href", "/staff/conferences/pausecon-2027/review?who=s15");
+      .toHaveAttribute("href", "/staff/conferences/pausecon-2027/review?who=f5");
     await expect
       .element(page.getByLabelText(copy.signups.title).getByRole("link", { name: "Jane Smith" }))
       .toHaveAttribute("href", "/staff/supporters/14");
@@ -205,7 +205,7 @@ describe("ConferenceView", () => {
     await render(view({ signups: { ...exampleSignupsPage, signups: [bedAlone], total: 1 } }));
     await expect
       .element(page.getByRole("row", { name: /Tom Brown/ }).getByRole("link", { name: copy.signups.review }))
-      .toHaveAttribute("href", "/staff/conferences/pausecon-2027/review?who=s15");
+      .toHaveAttribute("href", "/staff/conferences/pausecon-2027/review?who=f5");
   });
 
   it("gives the way to the sign-ups' other pages, keeping a sort that isn't the list's own", async () => {

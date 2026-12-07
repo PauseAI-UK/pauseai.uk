@@ -1703,7 +1703,10 @@ was made on Luma, as Luma doesn't say when someone became a host.
 Each event's name leads to its own page (`/staff/events/<id>`,
 `lib/events/event-page.server.ts`), with what the list says of it and a
 link to it on Luma. For staff who see supporters, it lists the guests
-Luma lists, with how many have each status. Each guest has their status
+Luma lists, with how many have each status. Each guest is a row, linked
+to their supporter where the site has made one, and never merged with
+another guest of the same supporter's: the rule every list of people at
+our events keeps ("Conferences", below). Each guest has their status
 on Luma, when they registered and when that last changed. Their postcode,
 the first line of their address, their phone and the `utm_source` they
 came by are shown too, each column only when a guest has one, as only some
@@ -1793,8 +1796,8 @@ conferences and a conference's page (`/staff/conferences/<slug>`) read
 each event, and how many of its guests are going and how many wait for a
 host's approval, from what the Luma import has, as the events list does.
 The list is set out as the mailings' is, a row each under the month its
-first event starts in. Under its name is how many people are going to any
-of its events, each person once, and at its right a count for each event.
+first event starts in. Under its name is how many have signed up, a
+registration each (below), and at its right a count for each event.
 For staff who see
 supporters, a conference's
 button makes an event message to everyone going to any of its events,
@@ -1846,22 +1849,32 @@ Who they are is its form entry. It adds only what nothing else holds:
   question that was asked;
 - `note`, which staff write.
 
-The days they're coming aren't in the row. A conference's page shows, for
-staff who see supporters, each sign-up with where the person stands for
-every event: as Luma has them (`luma_guests`), found through their
-supporter, or, until the import has copied a new registration, what the
-form asked of Luma and whether Luma took them. The sign-ups are a list as
+The days they're coming aren't in the row. A conference's page lists, for
+staff who see supporters, a row for each registration
+(`lib/conferences/registrations.server.ts`): each sign-up, with the Luma
+guests under the address it gave, and each Luma user who registered for
+its events without the form. It keeps the rule every list of people at our
+events keeps, as an event's page has a row for each of Luma's guests: a
+row is one registration, linked to its supporter where the site has made
+one, and never merged with another of the same supporter's. So someone
+who signed up twice, or registered under two addresses, has two rows, each
+with its own address, bed and answers, and nothing has to choose which is
+theirs. The counts of sign-ups, of places waiting and of beds waiting
+count the same rows, so they agree with the list and the review. Each row
+says where it stands for every event: as Luma has its guests
+(`luma_guests`), or, until the import has copied a new registration, what
+the form asked of Luma and whether Luma took them. The sign-ups are a list as
 any staff list is: a page of them at a time, newest first, or sorted by
 name or by when they signed up, as the page's URL says (`sort`, `dir`,
 `page`).
 
 A supporter's page has a card of their sign-ups: each conference, with
 where its bed stands, over the events of it they chose or are registered
-for. Their events' card leaves those events out, so each is listed once.
+for, under any of their addresses, as the page is the supporter's. Their events' card leaves those events out, so each is listed once.
 
 Staff decide places and beds on the conference's review
-(`/staff/conferences/<slug>/review`), one person at a time, from a queue
-of everyone waiting for either. A place is Luma's: the site tells Luma,
+(`/staff/conferences/<slug>/review`), one registration at a time, from a
+queue of every one waiting for either, each with its address at the top. A place is Luma's: the site tells Luma,
 which emails the guest. A bed is the site's own
 (`lib/conferences/beds.server.ts`): it keeps the decision and emails the
 person, from hello@pauseai.uk. An approval's email has their own link to

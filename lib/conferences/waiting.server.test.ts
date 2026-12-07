@@ -150,11 +150,12 @@ describeWithDatabase("people waiting at a conference", () => {
     await signs("Tom Brown", "tom@example.com", ["evt-lobby"], true);
     // Ali comes to the lobby, wanting nothing staff decide.
     await signs("Ali Khan", "ali@example.com", ["evt-lobby"], false);
-    // Kim's pending under one address, but going under another, so isn't waiting; Lee's pending was taken off Luma.
-    await guest("gst-kim-1", "usr-kim-1", "kim@example.com", "evt-panel", "pending_approval", "2026-12-20T10:00:00Z");
-    await guest("gst-lee", "usr-lee", "lee@example.com", "evt-panel", "pending_approval", "2026-12-20T10:00:00Z", true);
+    // Kim's pending under one Luma account, and going under another with the same address: each account is its
+    // own registration, so the pending one waits. Lee's pending was taken off Luma.
+    await guest("gst-kim-1", "usr-kim-1", "kim@example.com", "evt-panel", "pending_approval", "2025-12-31T10:00:00Z");
+    await guest("gst-lee", "usr-lee", "lee@example.com", "evt-panel", "pending_approval", "2025-12-31T10:00:00Z", true);
     await linkSupporters();
-    await guest("gst-kim-2", "usr-kim-2", "kim@example.com", "evt-panel", "approved", "2026-12-21T10:00:00Z");
+    await guest("gst-kim-2", "usr-kim-2", "kim@example.com", "evt-panel", "approved", "2026-01-02T10:00:00Z");
     await query(
       `INSERT INTO luma_people (user_id, email) VALUES ('usr-kim-2', 'kim@example.com') ON CONFLICT DO NOTHING`,
     );
@@ -167,12 +168,14 @@ describeWithDatabase("people waiting at a conference", () => {
     );
     await refreshSupportersList();
     const waiting = await waitingFor(id);
-    expect(waiting.map((person) => person.name)).toEqual(["Priya", "Jane Smith", "Tom Brown"]);
-    const [priya, jane, tom] = waiting;
+    expect(waiting.map((person) => person.name)).toEqual(["Priya", "Kim", "Jane Smith", "Tom Brown"]);
+    const [priya, kim, jane, tom] = waiting;
+    expect(kim).toMatchObject({ key: "uusr-kim-1", places: [{ guest: "gst-kim-1" }] });
     expect(priya).toEqual({
       key: "uusr-priya",
       supporter: null,
       name: "Priya",
+      email: "priya@example.com",
       since: new Date("2025-12-30T09:00:00Z"),
       events: 0,
       letters: 0,
@@ -187,11 +190,9 @@ describeWithDatabase("people waiting at a conference", () => {
           event: "evt-panel",
           eventName: "The evt-panel",
           startAt: new Date("2027-02-28T18:30:00Z"),
-          email: "priya@example.com",
         },
       ],
       bed: false,
-      signedUp: false,
       signup: null,
       answers: [],
     });
@@ -211,30 +212,29 @@ describeWithDatabase("people waiting at a conference", () => {
           event: "evt-panel",
           eventName: "The evt-panel",
           startAt: new Date("2027-02-28T18:30:00Z"),
-          email: "jane@example.com",
         },
       ],
       bed: true,
-      signedUp: true,
       signup: expect.any(Number),
+      email: "jane@example.com",
       // The answer everyone gives is left out.
       answers: [{ question: "Why do you want to come?", answer: "To hear the panel." }],
     });
     // Jane asked on Luma before her form arrived, so that's when she first asked.
     expect(jane.since).toEqual(new Date("2026-01-01T10:00:00Z"));
-    expect(tom).toMatchObject({ places: [], bed: true, signedUp: true, answers: [] });
+    expect(tom).toMatchObject({ places: [], bed: true, signup: expect.any(Number), answers: [] });
     // The review goes through everyone waiting, for a place or a bed, Priya first, round from Tom to her.
     expect(await reviewOf(id)).toEqual({
-      queue: [priya, jane, tom],
+      queue: [priya, kim, jane, tom],
       person: priya,
       position: 1,
       previous: tom,
-      next: jane,
+      next: kim,
     });
     expect(await reviewOf(id, tom.key)).toEqual({
-      queue: [priya, jane, tom],
+      queue: [priya, kim, jane, tom],
       person: tom,
-      position: 3,
+      position: 4,
       previous: jane,
       next: priya,
     });
@@ -243,59 +243,51 @@ describeWithDatabase("people waiting at a conference", () => {
     // Staff who don't see supporters have no review.
     expect(await reviewToShow(id, true, jane.key)).toEqual(await reviewOf(id, jane.key));
     expect(await reviewToShow(id, false, jane.key)).toBeNull();
-    expect(await placesWaiting(id)).toBe(2);
-    // The notification counts the three, Jane once for her place and her bed.
+    expect(await placesWaiting(id)).toBe(3);
+    // The notification counts the four, Jane once for her place and her bed.
     await countConferenceWaiting(undefined);
-    expect(await open()).toEqual([{ conference: id, people: 3 }]);
+    expect(await open()).toEqual([{ conference: id, people: 4 }]);
   });
 
-  it("keeps someone's bed waiting when they sign up again without one, and decides it by the sign-up that asked", async () => {
+  it("gives each sign-up of someone's its own place in the queue, with its own address, bed and answers", async () => {
     const id = await pausecon();
     // Jane signs up for the panel asking for a bed, then again under another address with the same number,
-    // without one. Luma holds her place at the panel as pending under each address.
+    // without one, so the site links both to her; and Tom asks for a bed alone. All three forms came at once.
     const phone = phoneNumber("+447700900123");
     await signs("Jane Smith", "jane@example.com", ["evt-panel"], true, [{ question: "Why?", answer: "First" }], phone);
-    await signs(
-      "Jane Smith",
-      "jane.s@example.com",
-      ["evt-panel"],
-      false,
-      [{ question: "Why?", answer: "Second" }],
-      phone,
-    );
-    await guest(
-      "gst-jane-1",
-      "usr-jane-1",
-      "jane@example.com",
-      "evt-panel",
-      "pending_approval",
-      "2026-12-20T10:00:00Z",
-    );
-    await guest(
-      "gst-jane-2",
-      "usr-jane-2",
-      "jane.s@example.com",
-      "evt-panel",
-      "pending_approval",
-      "2026-12-21T10:00:00Z",
-    );
+    await signs("Jane", "jane.s@example.com", ["evt-panel"], false, [{ question: "Why?", answer: "Second" }], phone);
+    await signs("Tom Brown", "tom@example.com", ["evt-lobby"], true);
+    await query("UPDATE form_entries SET created_at = '2026-11-01T10:00:00Z'");
+    // Luma holds her place at the panel as pending under each address: she registered under the first before
+    // she sent the form, and under the second after.
+    await guest("gst-1", "usr-jane-1", "jane@example.com", "evt-panel", "pending_approval", "2025-06-01T10:00:00Z");
+    await guest("gst-2", "usr-jane-2", "jane.s@example.com", "evt-panel", "pending_approval", "2030-01-01T10:00:00Z");
     await linkSupporters();
-    const [asked] = await query<{ id: number }>(`SELECT id::int FROM conference_signups WHERE bed = 'waiting'`);
+    const [first, second, toms] = await query<{ id: number }>("SELECT id::int FROM conference_signups ORDER BY id");
     const waiting = await waitingFor(id);
-    expect(waiting).toHaveLength(1);
-    const [jane] = waiting;
-    // Her bed waits, decided by the sign-up that asked for it, whose answers are hers; each place says whose address it's under.
+    // Each is its own, as an event's page lists each guest: her first address asked when she registered on Luma,
+    // and her second and Tom when they sent the form, at once, so by which they are.
+    expect(waiting.map((one) => one.key)).toEqual([`f${first.id}`, `f${second.id}`, `f${toms.id}`]);
+    const [jane, janeAgain] = waiting;
     expect(jane).toMatchObject({
+      name: "Jane Smith",
+      email: "jane@example.com",
+      since: new Date("2025-06-01T10:00:00Z"),
       bed: true,
-      signedUp: true,
-      signup: asked.id,
+      signup: first.id,
       answers: [{ answer: "First" }],
-      places: [
-        { guest: "gst-jane-1", email: "jane@example.com" },
-        { guest: "gst-jane-2", email: "jane.s@example.com" },
-      ],
+      places: [{ guest: "gst-1" }],
     });
-    expect(await reviewOf(id)).toMatchObject({ queue: [jane] });
+    expect(janeAgain).toMatchObject({
+      name: "Jane",
+      email: "jane.s@example.com",
+      since: new Date("2026-11-01T10:00:00Z"),
+      bed: false,
+      signup: second.id,
+      answers: [{ answer: "Second" }],
+      places: [{ guest: "gst-2" }],
+    });
+    expect(janeAgain.supporter).toBe(jane.supporter);
   });
 
   it("notifies those watching a conference of how many wait for a place, and ends it when none do", async () => {

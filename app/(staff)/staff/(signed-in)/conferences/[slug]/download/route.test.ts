@@ -93,9 +93,9 @@ describeWithDatabase("GET /staff/conferences/<slug>/download", () => {
       "Name,Email,Phone,Sat 10:00 Training,Tue 11:00 Lobby,Accommodation,Fri 26 Feb,Sat 27 Feb,Why do you want to come?,Emergency contact,Signed up",
     );
     expect(lines.slice(1).map((line) => line.replace(/,\d{4}-\d{2}-\d{2}$/, ""))).toEqual([
-      // Nobody's going to the lobby.
+      // Nobody's going to the lobby. Priya registered on Luma alone, so her address is Luma's, and she gave no number.
       "Ali Khan,ali@example.com,'+447700900457,Going,,,,,Ali Khan wants to learn.,",
-      "Priya Patel,,,Going,,,,,,",
+      "Priya Patel,priya@example.com,,Going,,,,,,",
       "Tom Brown,tom@example.com,'+447700900456,Going,,Approved,,Yes,Tom Brown wants to learn.,Sam Brown",
     ]);
     const [logged] = await query("SELECT action, details FROM audit_log WHERE action LIKE 'download%'");
