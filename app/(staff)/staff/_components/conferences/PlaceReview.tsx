@@ -239,10 +239,11 @@ function Person({
                   key={place.event}
                   second={staffTime(place.startAt)}
                   end={
+                    // Not registered is grey, as declined is: nothing amiss, just not going.
                     place.status ? (
                       <Tag tone={GUEST_TONES[place.status]}>{eventsCopy.event.statuses[place.status]}</Tag>
                     ) : (
-                      <Muted>{copy.notRegistered}</Muted>
+                      <Tag>{copy.notRegistered}</Tag>
                     )
                   }
                 >
