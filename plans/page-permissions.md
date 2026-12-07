@@ -1,0 +1,96 @@
+# Permissions that open pages
+
+## What staff notice
+
+| | Today | New |
+|---|---|---|
+| Permissions | Two: `supporters` and `admin` | Seven, each opening a page or a few (below) |
+| A first login | Opens Politicians, Asks, Mailings, Emails, Addresses to fix, Events, Conferences, Press and Scheduled jobs | Opens nothing but Your account until an admin gives it pages |
+| A page you haven't been given | Sends you to the staff home without saying why | Says you don't have that page and that an admin can give it to you |
+| Pages anyone can open | Hide supporters' names, words and sign-ups from staff without `supporters` | Show everything to whoever has the page |
+| Giving someone the waiting room | Means giving them every supporter page | Means ticking Waiting room |
+
+The reason: staff who run the WhatsApp groups or Luma already see supporters' details there, so the site doesn't need to hide supporter data inside a page from someone who's been given that page.
+
+## The permissions
+
+| Permission | Pages, each with the pages under it | Notification categories it lets you take |
+|---|---|---|
+| `waiting-room` | Waiting room | waiting-room |
+| `broadcasts` | Broadcasts | broadcasts |
+| `supporters` | Supporters (a supporter's page, their letters, erasing them, downloading them), Blocked addresses, Sign-up upload | none |
+| `campaigns` | Campaigns (a campaign, its letter, editing it), each letter's page | campaigns, with `politicians` too |
+| `politicians` | Politicians, Asks, Mailings, Emails (and one-off threads), Addresses to fix | mailings |
+| `events` | Events, Conferences (with their review), Press | events, press |
+| `admin` | Scheduled jobs, Sent emails, Changes, Errors, Accounts, and every page above | technical |
+
+`admin` brings every other permission with it, as it does today (`held()`).
+
+A notification category is yours to take only if you can open the page of every kind in it, as today (`lib/accounts/deals-with.ts`). The campaigns category needs `politicians` as well, because "address blocked" is in it, and that waits on Addresses to fix.
+
+Your account and the staff home stay open to everyone logged in. A dashboard tile links to its page only if you can open it, as today.
+
+## The table
+
+`staff_accounts.permissions` stays a list of names, kept in alphabetical order. Only the names it may hold change.
+
+| | Today | New |
+|---|---|---|
+| `staff_accounts_permissions_check` | `permissions <@ ARRAY['admin', 'supporters']` | `permissions <@ ARRAY['admin', 'broadcasts', 'campaigns', 'events', 'politicians', 'supporters', 'waiting-room']` |
+
+`supporters` keeps its name but means less: the Supporters pages, not every page with supporter data.
+
+The migration gives each account what it opens today, so nobody loses a page the day it ships, except Scheduled jobs, which becomes admin's:
+
+| Account today | New |
+|---|---|
+| none | `events`, `politicians` |
+| `supporters` | `broadcasts`, `campaigns`, `events`, `politicians`, `supporters`, `waiting-room` |
+| `admin` (with or without `supporters`) | `admin` and all six others |
+
+```sql
+ALTER TABLE staff_accounts DROP CONSTRAINT staff_accounts_permissions_check;
+
+UPDATE staff_accounts SET permissions = ARRAY(
+  SELECT p FROM unnest(
+    ARRAY['events', 'politicians']
+    || CASE WHEN permissions && ARRAY['supporters', 'admin']
+         THEN ARRAY['broadcasts', 'campaigns', 'supporters', 'waiting-room'] ELSE '{}' END
+    || CASE WHEN 'admin' = ANY(permissions) THEN ARRAY['admin'] ELSE '{}' END
+  ) p ORDER BY p);
+
+ALTER TABLE staff_accounts ADD CONSTRAINT staff_accounts_permissions_check
+  CHECK (permissions <@ ARRAY['admin', 'broadcasts', 'campaigns', 'events', 'politicians', 'supporters', 'waiting-room']);
+```
+
+The column's default stays `'{}'`, so a first login gets no pages. `deals_with` needs nothing: every category someone takes today, they can still take.
+
+## What goes from the pages
+
+Each page checks one permission when it opens, and nothing inside it checks again. These pages stop hiding supporter data:
+
+- a politician's page: who wrote each letter, and the links to the letters;
+- Emails, and a one-off thread: supporters' names and words;
+- Addresses to fix: the link to a letter held for an address;
+- Events: each event's hosts;
+- an event's page: its guests, and the button to email those going;
+- a conference's page and review: its sign-ups, and approving places and beds;
+- notes on a supporter (the Supporters pages only, so `supporters`).
+
+A link to a page you haven't been given still shows, and leads to the "you don't have this page" page.
+
+## Data protection
+
+No new data and no new use, so the privacy policy and erasure don't change. `docs/data-protection.md` does:
+
+- "security in proportion" and the risk of disclosure through a staff account name a permission for each page, given by an admin, in place of "the `supporters` permission on every page with supporter data";
+- the storyboard's leak check becomes simpler and stronger: logged in with no permissions, every staff page is the "you don't have this page" page;
+- the line about admins without `supporters` goes, as `admin` has brought `supporters` with it since `held()`.
+
+## The work
+
+- `PERMISSIONS`, its names and what each opens on the accounts form (placeholders for the words).
+- Each page and action's `requireStaff()` names its page's permission, and `lib/staff-sections.ts` gives every page one.
+- The checks of `supporters` inside pages go, with what they hid.
+- The "you don't have this page" page in place of the redirect (`lib/accounts/auth.server.ts`).
+- `docs/development.md` ("Staff accounts"), `docs/testing.md` (`permissions.spec.ts`) and `docs/data-protection.md` as above.
