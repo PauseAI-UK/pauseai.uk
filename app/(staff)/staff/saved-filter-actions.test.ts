@@ -5,7 +5,8 @@ import { createSession } from "@/lib/accounts/auth.server";
 import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
 import { deleteFilter, renameFilter, saveFilter, updateFilter } from "./saved-filter-actions";
-import { openSavedList } from "./saved-lists.server";
+import { openSavedList } from "@/lib/server/saved-lists.server";
+import { eventsSavedList } from "./_components/events/saved-list.server";
 import { SAVED } from "./saved-lists";
 
 vi.mock("next/headers", () => import("@/tests/next-headers"));
@@ -130,7 +131,7 @@ describeWithDatabase("the saved filters' Server Actions", () => {
       updateFilter(form({ list: "events", id: String(id), back: `/staff/events?tag=Stall&saved=${id}` })),
     );
     expect(to).toBe(`/staff/events?tag=Stall&saved=${id}`);
-    expect((await savedOf("events", { saved: String(id), tag: "Stall" })).loaded?.edited).toBe(false);
+    expect((await savedOf(eventsSavedList, { saved: String(id), tag: "Stall" })).loaded?.edited).toBe(false);
   });
 
   it("update nothing that isn't that list's", async () => {

@@ -9,7 +9,7 @@ import { AUDIT_LOG_LIST } from "@/lib/oversight/list-search";
 import { POLITICIANS_LIST } from "@/lib/politicians/list-search";
 import { SAVED_LISTS, type SavedList, type SavedListOf } from "@/lib/saved-filters";
 import { typedText } from "@/lib/staff-forms";
-import { SUPPORTERS_LIST } from "@/lib/supporters/list-search";
+import { SUPPORTERS_LIST } from "@/lib/supporters/supporters-list";
 
 export const SAVED = {
   politicians: POLITICIANS_LIST,

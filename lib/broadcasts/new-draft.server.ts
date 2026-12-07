@@ -10,7 +10,7 @@ import { query, transaction } from "@/lib/server/db.server";
 import { watch } from "@/lib/email/watchers.server";
 import { storedFilter } from "@/lib/stored-filters";
 import { consentLeftOut, type Topic } from "@/lib/supporters/contact-permissions";
-import { SUPPORTERS_LIST } from "@/lib/supporters/list-search";
+import { SUPPORTERS_LIST } from "@/lib/supporters/supporters-list";
 import {
   BROADCAST_SENDER,
   broadcastTerms,

@@ -26,20 +26,39 @@ import type { WatchReason, Watched } from "./watchers";
 // true, then sends what failed to go (sweepNotifications).
 
 /**
- * What a notification is about: a blocked address, a mailing, a campaign,
- * a conference, an event on Luma, a staff account's Gmail, a WhatsApp template, an error
- * seen on the site, or a job; or nothing, for a kind open once, such as
- * WhatsApp's alerts.
+ * What a notification can be about, each once: a blocked address, a mailing,
+ * an event on Luma, a staff account's Gmail, a WhatsApp template, an error
+ * seen on the site, a campaign or a conference. Each is a column of
+ * `notifications`, with its type and the name a kind's code reads it by
+ * (OpenNotification). `About`, the columns a notification is written and
+ * found by, and what's read back are all made from this list, and a test
+ * compares it with the database's `notifications_about_one` check and
+ * `notifications_open` index. A job is a fact, not a column.
+ */
+export const ABOUTS = [
+  { key: "blockedAddress", column: "blocked_address", type: "text", read: "blockedAddress" },
+  { key: "mailing", column: "mailing_id", type: "bigint", read: "mailingId" },
+  { key: "lumaEvent", column: "luma_event_id", type: "text", read: "lumaEventId" },
+  { key: "gmailAccount", column: "gmail_account", type: "text", read: "gmailAccount" },
+  { key: "template", column: "template_id", type: "bigint", read: "templateId" },
+  { key: "error", column: "error_id", type: "bigint", read: "errorId" },
+  { key: "campaign", column: "campaign_slug", type: "text", read: "campaignSlug" },
+  { key: "conference", column: "conference_id", type: "bigint", read: "conferenceId" },
+] as const;
+
+type AboutColumn = (typeof ABOUTS)[number];
+
+/** A column's values in TypeScript, by its SQL type. */
+type ValueOf<Type extends AboutColumn["type"]> = Type extends "bigint" ? number : string;
+
+/**
+ * What a notification is about: one of ABOUTS, a job, or nothing, for a kind
+ * open once, such as WhatsApp's alerts.
  */
 export type About =
-  | { blockedAddress: string }
-  | { mailing: number }
-  | { campaign: string }
-  | { conference: number }
-  | { lumaEvent: string }
-  | { gmailAccount: string }
-  | { template: number }
-  | { error: number }
+  | {
+      [Column in AboutColumn as Column["key"]]: { [Key in Column["key"]]: ValueOf<Column["type"]> };
+    }[AboutColumn["key"]]
   | { job: ImportJob }
   | { nothing: true };
 
@@ -67,19 +86,10 @@ type Facts = {
   alert?: WhatsAppAlert;
 };
 
-/** An open notification, as a kind's code reads it. */
-export type OpenNotification = {
-  id: number;
-  blockedAddress: string | null;
-  mailingId: number | null;
-  lumaEventId: string | null;
-  gmailAccount: string | null;
-  templateId: number | null;
-  errorId: number | null;
-  campaignSlug: string | null;
-  conferenceId: number | null;
-  facts: Facts;
-};
+/** An open notification, as a kind's code reads it: each of ABOUTS by its `read` name, null but for the one it's about. */
+export type OpenNotification = { id: number } & {
+  [Column in AboutColumn as Column["read"]]: ValueOf<Column["type"]> | null;
+} & { facts: Facts };
 
 /**
  * A notification's words, the same wherever it shows: its title, one line
@@ -185,25 +195,23 @@ function countOf(kind: NotificationKindName, facts: Facts): number | undefined {
   return declared.counts && facts[declared.counts];
 }
 
-/**
- * The columns `about` sets: the blocked address, the mailing, the event, the
- * Gmail, the template, the error, the campaign, the conference, and the job, a fact.
- */
-const columns = (about: About) => [
-  "blockedAddress" in about ? about.blockedAddress : null,
-  "mailing" in about ? about.mailing : null,
-  "lumaEvent" in about ? about.lumaEvent : null,
-  "gmailAccount" in about ? about.gmailAccount : null,
-  "template" in about ? about.template : null,
-  "error" in about ? about.error : null,
-  "campaign" in about ? about.campaign : null,
-  "conference" in about ? about.conference : null,
+/** The values `about` sets, one for each of ABOUTS, in its order, then the job, a fact. */
+const columns = (about: About): (string | number | null)[] => [
+  ...ABOUTS.map(({ key }) => (key in about ? (about as Record<string, string | number>)[key] : null)),
   "job" in about ? about.job : null,
 ];
 
 /** The columns that say what a notification is about, as `columns()` gives their values. */
-const ABOUT =
-  "blocked_address, mailing_id, luma_event_id, gmail_account, template_id, error_id, campaign_slug, conference_id";
+const ABOUT = ABOUTS.map(({ column }) => column).join(", ");
+
+/** How many columns say what a notification is about: `columns()` gives one more, the job. */
+const ABOUT_COUNT = ABOUTS.length;
+
+/** The SQL parameters from `$first` for `columns()`'s values, the job's last, each cast to its type with `typed`. */
+const aboutParameters = (first: number, typed = false): string[] => [
+  ...ABOUTS.map(({ type }, at) => `$${first + at}${typed ? `::${type}` : ""}`),
+  `$${first + ABOUT_COUNT}${typed ? "::text" : ""}`,
+];
 
 /**
  * The letters in `from`, mailings' or supporters', held for the address of
@@ -286,10 +294,10 @@ const EMAIL_TO = `SELECT a.email FROM notifications n JOIN ${KINDS} ON k.kind = 
 /** The staff whose the notification `n` is. */
 const WHOSE = `SELECT each.email FROM (${EACH}) each`;
 
-const SELECT_OPEN = `n.id::int AS id, n.blocked_address AS "blockedAddress", n.mailing_id::int AS "mailingId",
-  n.luma_event_id AS "lumaEventId", n.gmail_account AS "gmailAccount", n.template_id::int AS "templateId",
-  n.error_id::int AS "errorId", n.campaign_slug AS "campaignSlug",
-  n.conference_id::int AS "conferenceId", n.facts`;
+/** What's read back of a notification `n`, as OpenNotification has it. */
+const SELECT_OPEN = `n.id::int AS id, ${ABOUTS.map(
+  ({ column, type, read }) => `n.${column}${type === "bigint" ? "::int" : ""} AS "${read}"`,
+).join(", ")}, n.facts`;
 
 /**
  * How a notification is emailed: by default, once, when it opens. `quiet`
@@ -313,13 +321,17 @@ export async function notify(
   request: Request | undefined,
   sending: Sending = {},
 ): Promise<void> {
+  // After the kind, columns()'s values, the job's last; then the facts, and whether it's quiet.
+  const job = `$${2 + ABOUT_COUNT}`;
+  const factsAt = `$${3 + ABOUT_COUNT}`;
+  const quiet = `$${4 + ABOUT_COUNT}`;
   const [notification] = await query<OpenNotification & { opened: boolean }>(
     `INSERT INTO notifications AS n (kind, ${ABOUT}, facts)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
-       $11::jsonb || CASE WHEN $10::text IS NULL THEN '{}' ELSE jsonb_build_object('job', $10::text) END)
+     VALUES ($1, ${aboutParameters(2).slice(0, -1).join(", ")},
+       ${factsAt}::jsonb || CASE WHEN ${job}::text IS NULL THEN '{}' ELSE jsonb_build_object('job', ${job}::text) END)
      ON CONFLICT (kind, ${ABOUT}, (facts ->> 'job'))
        WHERE ended_at IS NULL
-       DO UPDATE SET facts = CASE WHEN $12 THEN n.facts ELSE EXCLUDED.facts END
+       DO UPDATE SET facts = CASE WHEN ${quiet} THEN n.facts ELSE EXCLUDED.facts END
      RETURNING ${SELECT_OPEN}, xmax = 0 AS opened`,
     [open.kind, ...columns(about), facts, !!sending.quiet],
   );
@@ -337,11 +349,9 @@ export async function notify(
 export async function ended(kind: NotificationKindName, about: About): Promise<void> {
   await query(
     `UPDATE notifications SET ended_at = now(), ended_how = 'done'
-     WHERE kind = $1 AND ended_at IS NULL AND blocked_address IS NOT DISTINCT FROM $2
-       AND mailing_id IS NOT DISTINCT FROM $3 AND luma_event_id IS NOT DISTINCT FROM $4
-       AND gmail_account IS NOT DISTINCT FROM $5 AND template_id IS NOT DISTINCT FROM $6
-       AND error_id IS NOT DISTINCT FROM $7 AND campaign_slug IS NOT DISTINCT FROM $8
-       AND conference_id IS NOT DISTINCT FROM $9 AND facts ->> 'job' IS NOT DISTINCT FROM $10`,
+     WHERE kind = $1 AND ended_at IS NULL
+       AND ${ABOUTS.map(({ column }, at) => `${column} IS NOT DISTINCT FROM $${2 + at}`).join(" AND ")}
+       AND facts ->> 'job' IS NOT DISTINCT FROM $${2 + ABOUT_COUNT}`,
     [kind, ...columns(about)],
   );
 }
@@ -500,7 +510,7 @@ function watchedOf(
 }
 
 /** The columns that say what a notification is about, and its job, each cast to its type, to compare with `columns()`'s values from $3. */
-const ABOUT_ROW = `ROW($3::text, $4::bigint, $5::text, $6::text, $7::bigint, $8::bigint, $9::text, $10::bigint, $11::text)`;
+const ABOUT_ROW = `ROW(${aboutParameters(3, true).join(", ")})`;
 
 /**
  * Which notifications' strips a staff page's frame shows (Page, PageStrips):

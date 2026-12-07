@@ -4,7 +4,7 @@ import { WAYS, listsBy, listValue, type List, type Way } from "./contact-permiss
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import type { SupporterChoices, SupportersPage } from "./records.server";
 import { WINDOW_OPTIONS } from "@/lib/time-windows";
-import { SUPPORTERS_LIST } from "./list-search";
+import { SUPPORTERS_LIST } from "./supporters-list";
 import { staffDate } from "@/lib/staff-time";
 import { ANY_MP, NEAR_MILES, SUPPORTER_BADGES } from "./supporters";
 import { supportersCopy } from "./copy";

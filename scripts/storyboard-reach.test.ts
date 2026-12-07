@@ -14,6 +14,7 @@ import {
   importGraph,
   importsOf,
   NAMED,
+  changedFlows,
   reachContext,
   RECORDING,
   readByNoFlow,
@@ -420,6 +421,41 @@ describe("flowReach", () => {
   });
 });
 
+describe("changedFlows", () => {
+  const spec = (...parts: string[]) => [`import { test } from "./fixtures";`, ...parts].join("\n");
+  const one = `test("One", async ({ page }) => { await page.goto("/"); });`;
+  const two = `test("Two", async ({ page }) => { await page.goto("/two"); });`;
+
+  it("names each flow whose own test changed, was added or went", () => {
+    expect(changedFlows(spec(one, two), spec(one, two))).toEqual(new Set());
+    expect(changedFlows(spec(one, two), spec(one, two.replace("/two", "/2")))).toEqual(new Set(["Two"]));
+    expect(changedFlows(spec(one), spec(one, two))).toEqual(new Set(["Two"]));
+    expect(changedFlows(spec(one, two), spec(two))).toEqual(new Set(["One"]));
+  });
+
+  it("opens a describe with a fixed title, its flows named by their own titles", () => {
+    const within = (test: string) => spec(`test.describe("menu", () => {`, `  test.beforeEach(() => {});`, test, `});`);
+    expect(changedFlows(within(one), within(one.replace('"/"', '"/home"')))).toEqual(new Set(["One"]));
+    // A hook inside it changed: every flow.
+    expect(changedFlows(within(one), within(one).replace("beforeEach(() => {})", "beforeEach(() => go())"))).toBe(
+      undefined,
+    );
+  });
+
+  it("is undefined for any other change: an import, a helper, or a test whose title isn't fixed text", () => {
+    expect(changedFlows(spec(one), spec(one).replace("{ test }", "{ test, expect }"))).toBe(undefined);
+    expect(changedFlows(spec(one), spec("const help = 1;", one))).toBe(undefined);
+    const looped = (path: string) => `for (const p of ["${path}"]) test(p, async () => {});`;
+    expect(changedFlows(spec(looped("/a")), spec(looped("/b")))).toBe(undefined);
+    const named = (title: string) => `test(TITLE, async () => { go("${title}"); });`;
+    expect(changedFlows(spec(named("a")), spec(named("b")))).toBe(undefined);
+    // A describe whose body isn't a block is left whole too.
+    expect(changedFlows(spec(`test.describe("x", () => go(1));`), spec(`test.describe("x", () => go(2));`))).toBe(
+      undefined,
+    );
+  });
+});
+
 describe("reachedFlows", () => {
   const reached = (files: string[]) => reachedFlows({ files, runs, context: reachContext(root) });
 
@@ -436,6 +472,27 @@ describe("reachedFlows", () => {
       graph: new Map([...context.graph, ["tests/storyboard/home.spec.ts", ["lib/x.test.ts"]]]),
     };
     expect(reachedFlows({ files: ["lib/x.test.ts"], runs, context: imported }).keys).toEqual(
+      keysOf(home, post, sitemap),
+    );
+  });
+
+  it("reruns, for a spec file changed only in some flows, those flows, and every flow in it for any other change", () => {
+    const now = `import { test } from "./fixtures";`;
+    const reachedFrom = (before: string | undefined, addedOrDeleted: string[] = []) =>
+      reachedFlows({
+        files: ["tests/storyboard/home.spec.ts"],
+        addedOrDeleted,
+        before: () => before,
+        runs,
+        context: reachContext(root),
+      }).keys;
+    // "A post" was there before and has gone: only it.
+    expect(reachedFrom(`${now}\ntest("A post", async () => {});`)).toEqual(keysOf(post));
+    // An import changed: every flow in the file.
+    expect(reachedFrom(`import { test, expect } from "./fixtures";`)).toEqual(keysOf(home, post, sitemap));
+    // Nothing known of it before, or a spec added: every flow in it, as a review runs a new one anyway.
+    expect(reachedFrom(undefined)).toEqual(keysOf(home, post, sitemap));
+    expect(reachedFrom(`${now}\ntest("A post", async () => {});`, ["tests/storyboard/home.spec.ts"])).toEqual(
       keysOf(home, post, sitemap),
     );
   });

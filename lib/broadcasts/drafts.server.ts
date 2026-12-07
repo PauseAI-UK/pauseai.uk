@@ -85,7 +85,7 @@ import { consentLeftOut } from "@/lib/supporters/contact-permissions";
 import { broadcastProblems, broadcastsCopy } from "./copy";
 import { DELAYED } from "./delayed";
 import { publicText } from "@/lib/problems";
-import { SUPPORTERS_LIST } from "@/lib/supporters/list-search";
+import { SUPPORTERS_LIST } from "@/lib/supporters/supporters-list";
 import {
   type WhatsAppVariant,
   type WrittenBroadcast,

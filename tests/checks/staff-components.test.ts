@@ -119,8 +119,10 @@ const STAYS: Record<string, string[]> = {
     "audit",
     // Building a MIME message, which the Gmail binding (outside-services/) sends and the sending layer builds.
     "mime",
-    // The staff lists' search, downloads and saved filters.
+    // The staff lists' search, downloads and saved filters, and opening a list with them, which each feature's
+    // list hands its own definition.
     "saved-filters",
+    "saved-lists",
     "search",
     "staff-download",
     "stored-filters",

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { savedParams } from "@/lib/saved-filters";
-import { SUPPORTERS_LIST, supportersSearch } from "./list-search";
+import { supportersSearch } from "./list-search";
+import { SUPPORTERS_LIST } from "./supporters-list";
 
 describe("supportersSearch", () => {
   const blank = {

@@ -14,7 +14,8 @@ import {
   untickAll,
 } from "../../_components/mailings/pick-actions";
 import { deleteFilter, renameFilter, saveFilter, updateFilter } from "../../saved-filter-actions";
-import { openSavedList } from "../../saved-lists.server";
+import { openSavedList } from "@/lib/server/saved-lists.server";
+import { politiciansSavedList } from "../../_components/politicians/saved-list.server";
 import PoliticianFilters, { politicianWords } from "../../_components/politicians/PoliticianFilters";
 import PoliticiansList, { ChoosingHead, HouseTabs } from "../../_components/politicians/PoliticiansList";
 import Page from "../../_components/ui/Page";
@@ -26,7 +27,7 @@ type Props = { searchParams: Promise<Partial<PoliticiansSearch>> };
 /** The list's title, with its house and filters. */
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   await requireStaff();
-  const list = await openSavedList("politicians", await searchParams);
+  const list = await openSavedList(politiciansSavedList, await searchParams);
   const [asks, parties] = await Promise.all([listAsks(), listParties()]);
   return { title: await list.title((search) => politicianWords(search, parties, asks)) };
 }
@@ -34,7 +35,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 /** The politicians list; while it's choosing who a draft is for, its tick boxes, ticked tab and names pasted. */
 export default async function PoliticiansPage({ searchParams }: Props) {
   await requireStaff();
-  const { saved } = await openSavedList("politicians", await searchParams);
+  const { saved } = await openSavedList(politiciansSavedList, await searchParams);
   const { search, choosing, filtersHidden, list, asks, parties, tickedHere, pasted } = await politiciansPageData(
     saved.params,
   );

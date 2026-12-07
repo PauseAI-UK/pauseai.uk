@@ -50,7 +50,7 @@ import { supportersFilterProblems } from "@/lib/supporters/filter-problems.serve
 import { supporterChoices, type SupporterChoices } from "@/lib/supporters/records.server";
 import { broadcastsCopy } from "./copy";
 import { COPY_STATE, COPY_STATES, COPY_WHY, HELD, TO_LOOK_AT, type CopyState } from "./copy-states.server";
-import { SUPPORTERS_LIST } from "@/lib/supporters/list-search";
+import { SUPPORTERS_LIST } from "@/lib/supporters/supporters-list";
 
 // What the pages of broadcasts to supporters show: the list of them, a draft
 // to write, one scheduled or sent with its recipients, and one copy as sent.

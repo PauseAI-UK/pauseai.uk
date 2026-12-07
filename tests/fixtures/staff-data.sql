@@ -418,6 +418,11 @@ UPDATE luma_events SET tags = '{West of England}' WHERE id = 'evt-fixture-bristo
 UPDATE luma_events SET tags = '{Leicester}' WHERE id = 'evt-fixture-leicester-meetup';
 -- Taken off Luma: the import found it gone from the calendar.
 UPDATE luma_events SET removed_at = now() - interval '3 days' WHERE id = 'evt-seed-cancelled-picnic';
+-- An event in a town the calendar has no tag for, so the import couldn't tell how to tag it, and asked staff to.
+INSERT INTO luma_events (id, name, url, start_at, access, location, latitude, longitude, location_type, tags, tags_checked_at, first_seen_at, changed_at)
+VALUES ('evt-seed-norwich-meetup', 'PauseAI Norwich meetup', 'seed-norwich-meetup', now() + interval '18 days', 'manage',
+  '{"city": "Norwich", "region": "England", "country": "United Kingdom"}', 52.6309, 1.2974, 'offline', '{}',
+  now() - interval '2 hours', now() - interval '2 hours', now() - interval '2 hours');
 -- Each made on Luma six weeks before it starts, and seen by the import no earlier.
 UPDATE luma_events SET created_at = start_at - interval '42 days';
 UPDATE luma_events SET first_seen_at = greatest(first_seen_at, created_at);
@@ -1981,5 +1986,53 @@ INSERT INTO notifications (kind, facts, opened_at) VALUES
   ('unmatched-mail', '{"messages": 1}', now() - interval '2 days'),
   -- Sam, held, and Lee, a stray number waiting: the waiting room's To check.
   ('waiting-room', '{"people": 2}', now() - interval '3 hours');
+-- Each campaign with letters whose replies wait for staff (countCampaignReplies in
+-- lib/campaigns/reply-notifications.server.ts), as the mailings' above.
+INSERT INTO notifications (kind, campaign_slug, facts, opened_at)
+SELECT 'campaign-replies', c.slug, jsonb_build_object('replies', count(DISTINCT l.id)), min(r.at)
+FROM letter_replies r
+  JOIN letters l ON l.id = r.letter_id
+  JOIN letters_from_supporters s ON s.id = l.id
+  JOIN campaigns c ON c.slug = s.campaign
+WHERE l.status NOT IN ('queued', 'scheduled', 'sending') AND NOT r.from_us AND NOT r.from_supporter
+  AND NOT EXISTS (SELECT 1 FROM letter_events e WHERE e.letter_id = r.letter_id AND e.status = 'auto_reply'
+    AND e.details->>'gmailMessageId' = r.gmail_message_id)
+  AND NOT EXISTS (SELECT 1 FROM letter_replies d WHERE d.letter_id = r.letter_id AND (d.at, d.id) >= (r.at, r.id)
+    AND (d.from_us OR d.dealt_at IS NOT NULL))
+  AND NOT EXISTS (SELECT 1 FROM ask_statuses st JOIN letters sl ON sl.notable_person_id = st.notable_person_id
+    WHERE sl.id = r.letter_id AND st.ask = c.ask AND st.updated_at >= r.at AND st.updated_by LIKE '%@%')
+GROUP BY c.slug;
+-- The stall's email, scheduled, waits for CiviCRM, which didn't answer when it was to go.
+UPDATE mailings SET waiting_since = now() - interval '40 minutes', wait_reason = 'civicrm', wait_said = 'CiviCRM answered 503'
+WHERE audience = 'supporters' AND title = 'Stall on Saturday';
+INSERT INTO notifications (kind, mailing_id, opened_at)
+SELECT 'broadcast-waiting', id, waiting_since FROM mailings WHERE audience = 'supporters' AND title = 'Stall on Saturday';
+-- The flyering template, paused by WhatsApp, stopping its texts.
+UPDATE whatsapp_template_variants v SET status = 'paused', stopped_at = now() - interval '6 hours'
+FROM whatsapp_templates t WHERE t.default_variant_id = v.id AND t.name = 'We are flyering on Saturday.';
+INSERT INTO notifications (kind, template_id, facts, opened_at)
+SELECT 'template-stopped', t.id, jsonb_build_object('variant', t.default_variant_id, 'texts',
+    (SELECT count(*) FROM broadcast_messages b JOIN mailings m ON m.id = b.mailing_id WHERE m.template_id = t.id)),
+  now() - interval '6 hours'
+FROM whatsapp_templates t WHERE t.name = 'We are flyering on Saturday.';
+-- The Norwich meetup, which the import couldn't tag.
+INSERT INTO notifications (kind, luma_event_id, opened_at) VALUES ('event-untagged', 'evt-seed-norwich-meetup', now() - interval '2 hours');
+-- Samuel's Gmail and the policy inbox's, which Google disconnected: neither has a token.
+INSERT INTO notifications (kind, gmail_account, opened_at) VALUES
+  ('gmail-disconnected', 'samuel.whitlock@pauseai.uk', now() - interval '1 day'),
+  ('inbox-disconnected', 'policy@pauseai.uk', now() - interval '4 hours');
+-- The newest Luma import's problem, below; the press finds waiting; the letters inbox's newest read's mail it
+-- couldn't account for.
+INSERT INTO notifications (kind, facts, opened_at)
+SELECT 'press-finds', jsonb_build_object('job', 'import-press', 'finds', count(*)), min(found_at)
+FROM press_finds WHERE state = 'waiting';
+INSERT INTO notifications (kind, facts, opened_at) VALUES
+  ('letters-not-understood', '{"job": "read-gmail", "messages": 1}', now() - interval '30 minutes');
+-- The newest Luma import reported guests' numbers it couldn't read, as the job's own problem.
+UPDATE import_runs SET problems = jsonb_build_array(jsonb_build_object(
+    'code', 'events.numbersUnread', 'values', jsonb_build_object('unread', 2, 'event', 'evt-fixture-london-protest'),
+    'what', 'Some guests'' phone numbers were badly formatted, so they were imported without them. Fix them in Luma: 2 on event evt-fixture-london-protest'))
+WHERE id = (SELECT id FROM import_runs WHERE job = 'import-luma' ORDER BY at DESC, id DESC LIMIT 1);
+INSERT INTO notifications (kind, facts, opened_at) VALUES ('job-problems', '{"job": "import-luma"}', now() - interval '1 hour');
 INSERT INTO notification_sends (notification_id, channel, recipient, sent_at)
 SELECT id, 'email', 'fixture-notifications@pauseai.uk', opened_at FROM notifications;

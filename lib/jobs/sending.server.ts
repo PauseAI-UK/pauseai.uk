@@ -41,7 +41,7 @@ const JOB = "send-mailings";
  * defines it, in the order the sweep takes them. A kind left out, or under
  * another's name, is a type error.
  */
-const OPEN_KINDS: { [Name in NotificationKindName]: OpenKind<unknown, Name> } = {
+export const OPEN_KINDS: { [Name in NotificationKindName]: OpenKind<unknown, Name> } = {
   "address-blocked": addressBlocked,
   "mailing-replies": mailingReplies,
   "campaign-replies": campaignReplies,

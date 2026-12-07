@@ -107,7 +107,8 @@ export default defineConfig({
     url: LOCAL_URL,
     reuseExistingServer: !process.env.CI,
     // CI always builds from cold (reuseExistingServer is off there), and a
-    // cold `next build` on a runner is slower than on a warm laptop.
-    timeout: 300_000,
+    // cold `next build` on a runner is slower than on a warm laptop; so is
+    // one here after a rebase empties the build's cache, on a busy machine.
+    timeout: 15 * 60_000,
   },
 });

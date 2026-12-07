@@ -7,7 +7,8 @@ import type { EventsSearch } from "@/lib/events/list-search";
 import { type ParamValue } from "@/lib/list-params";
 import { saveEventNow } from "../../_components/events/actions";
 import { deleteFilter, renameFilter, saveFilter, updateFilter } from "../../saved-filter-actions";
-import { openSavedList } from "../../saved-lists.server";
+import { openSavedList } from "@/lib/server/saved-lists.server";
+import { eventsSavedList } from "../../_components/events/saved-list.server";
 import EventFilters, { eventWords } from "../../_components/events/EventFilters";
 import { EventsList } from "../../_components/events/EventColumns";
 import { EventsIntro, EventTabs } from "../../_components/events/EventsTable";
@@ -21,7 +22,7 @@ type Props = { searchParams: Promise<Params> };
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const hosts = canSeeSupporters(await requireStaff());
-  const list = await openSavedList("events", await searchParams);
+  const list = await openSavedList(eventsSavedList, await searchParams);
   return { title: await list.title(async (search) => eventWords(search, await eventsPage(search.filter, hosts))) };
 }
 
@@ -35,7 +36,7 @@ export default async function EventsPage({ searchParams }: Props) {
   const {
     saved,
     search: { filter, ...search },
-  } = await openSavedList("events", await searchParams);
+  } = await openSavedList(eventsSavedList, await searchParams);
   const { events, total, pages, removed, staff, tags, now } = await eventsPage(filter, hosts);
   return (
     <Page

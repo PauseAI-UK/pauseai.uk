@@ -686,6 +686,59 @@ function graphImported(graph, path) {
   return false;
 }
 
+/** A spec file's path: its section's name. */
+const SPEC = /^tests\/storyboard\/([\w-]+)\.spec\.ts$/;
+
+/**
+ * A spec file's statements, split into its flows, each by its title with its
+ * text, and everything else, in order: imports, helpers, `section`, hooks,
+ * and a test whose title isn't fixed text, such as one made in a loop, which
+ * can't be matched to its flows' names. A `test.describe` with a fixed title
+ * is opened, its own statements split the same way, as its flows are named
+ * by their own titles.
+ */
+function specParts(text) {
+  const source = ts.createSourceFile("spec.ts", text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const flows = new Map();
+  const rest = [];
+  const titled = (call) => call.arguments.length > 0 && ts.isStringLiteralLike(call.arguments[0]);
+  const callee = (call) => call.expression.getText(source);
+  const visit = (statements, within) => {
+    for (const statement of statements) {
+      const call =
+        ts.isExpressionStatement(statement) && ts.isCallExpression(statement.expression) && statement.expression;
+      const body = call && call.arguments[1];
+      if (call && callee(call) === "test" && titled(call)) flows.set(call.arguments[0].text, statement.getText(source));
+      else if (
+        call &&
+        callee(call) === "test.describe" &&
+        titled(call) &&
+        body &&
+        (ts.isArrowFunction(body) || ts.isFunctionExpression(body)) &&
+        ts.isBlock(body.body)
+      )
+        visit(body.body.statements, [...within, call.arguments[0].text]);
+      else rest.push(`${within.join(" › ")}|${statement.getText(source)}`);
+    }
+  };
+  visit(source.statements, []);
+  return { flows, rest };
+}
+
+/**
+ * The flows of a spec file that changed from `before` to `after`, its texts,
+ * by their titles: each whose own `test(…)` changed, was added or went. Or
+ * undefined when anything else in the file changed, which can change any of
+ * its flows.
+ */
+export function changedFlows(before, after) {
+  const was = specParts(before);
+  const now = specParts(after);
+  if (was.rest.join("\n") !== now.rest.join("\n")) return undefined;
+  const titles = new Set([...was.flows.keys(), ...now.flows.keys()]);
+  return new Set([...titles].filter((title) => was.flows.get(title) !== now.flows.get(title)));
+}
+
 /** What working out reach needs of the checkout at `root`, built once for every call of reachedFlows. */
 export function reachContext(root) {
   return { root, graph: importGraph(root), routes: appRoutes(root), reaches: new Map() };
@@ -701,8 +754,12 @@ export function reachContext(root) {
  *   (carriedFrames), by key;
  * - `everything`, the files that reach every flow, if any changed;
  * - `unknown`, the files the map can't place.
+ *
+ * With `before`, a file's text before the change (undefined for one that
+ * wasn't there), a changed spec file reaches only its flows whose own
+ * `test(…)` changed, when nothing else in it did (changedFlows).
  */
-export function reachedFlows({ files, addedOrDeleted = [], runs, context }) {
+export function reachedFlows({ files, addedOrDeleted = [], before, runs, context }) {
   const { graph } = context;
   // The files whose flows are reached, each run then checked once against all of them, below.
   const reaching = new Set();
@@ -714,6 +771,14 @@ export function reachedFlows({ files, addedOrDeleted = [], runs, context }) {
   const everything = [];
   const unknown = [];
   for (const path of files) {
+    // A spec file changed only in some of its flows: those flows, not every flow in it.
+    const section = SPEC.exec(path)?.[1];
+    const was = section && !addedOrDeleted.includes(path) && before?.(path);
+    const flows = was && changedFlows(was, readFileSync(join(context.root, path), "utf8"));
+    if (flows) {
+      add(runs.filter((run) => run.section === section && flows.has(run.flow)).map((run) => run.key));
+      continue;
+    }
     // Imported, whatever kind of file it is: the flows whose reach has it.
     reachThrough([path]);
     if (EVERYTHING.some((re) => re.test(path))) {

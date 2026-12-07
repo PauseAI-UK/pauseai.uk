@@ -14,7 +14,7 @@ import { changeBroadcastFilter, createBroadcastDraft } from "@/lib/broadcasts/ne
 import { filtersPath, type Params } from "@/lib/list-params";
 import { ownNumber } from "@/lib/staff-forms";
 import { storedFilter } from "@/lib/stored-filters";
-import { SUPPORTERS_LIST } from "@/lib/supporters/list-search";
+import { SUPPORTERS_LIST } from "@/lib/supporters/supporters-list";
 import { pageOf } from "./paths";
 
 /** The form's fields, as the supporters list's parameters that choose who. */

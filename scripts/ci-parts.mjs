@@ -93,6 +93,8 @@ function changedSince(base) {
   return {
     files: status.map(([, file]) => file),
     addedOrDeleted: status.filter(([how]) => how === "A" || how === "D").map(([, file]) => file),
+    // A changed file's text at `base`, so a spec file can reach only the flows it changed (reachedFlows).
+    before: (path) => spawnSync("git", ["show", `${base}:${path}`], { encoding: "utf8" }).stdout,
   };
 }
 
