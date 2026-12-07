@@ -33,19 +33,19 @@ export async function newConference(form: FormData): Promise<FormResult<"no-name
   const made = await createConference(slug.slug, read.fields, email);
   if (!made.saved) return refused(made.reason);
   refreshStaff();
-  redirect(`${LIST}/${slug.slug}`);
+  redirect(`${LIST}/${made.id}`);
 }
 
-/** Saves a conference, the form's `slug`, and goes back to its page. Refused without a name, and for one that's gone. */
+/** Saves a conference, the form's `id`, and goes back to its page. Refused without a name, and for one that's gone. */
 export async function saveConference(form: FormData): Promise<FormResult<"no-name" | "gone">> {
   const { email } = await requireStaff();
-  const slug = ownText(form, "slug");
+  const id = ownId(form, "id");
   const read = conferenceFrom(form);
   if (!read.ok) return read;
-  const result = await editConference(slug, read.fields, email);
+  const result = await editConference(id, read.fields, email);
   refreshStaff();
   if (!result.saved) return refused(result.reason);
-  redirect(`${LIST}/${slug}`);
+  redirect(`${LIST}/${id}`);
 }
 
 /**

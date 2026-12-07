@@ -25,7 +25,7 @@ export const DYNAMIC_EXAMPLES: Record<string, string> = {
   "/campaigns/[slug]/sent": "/campaigns/ban-superintelligence/sent",
   "/people/[slug]": `/people/${personSlug(people[0])}`,
   // A link that's no one's: the page saying so, as the fixture build has no approved bed's token to show.
-  "/pausecon-london-2027/nights/[token]": "/pausecon-london-2027/nights/no-such-link",
+  "/pausecon-uk-2027/nights/[token]": "/pausecon-uk-2027/nights/no-such-link",
   // Without a session this redirects to the login page, which is what the
   // smoke test sees.
   // Jo's account, on All for broadcasts and supporters, with sessions open (tests/fixtures/staff-data.sql).
@@ -37,9 +37,9 @@ export const DYNAMIC_EXAMPLES: Record<string, string> = {
   // Jo's campaign, made on the staff site (tests/fixtures/staff-data.sql).
   "/staff/campaigns/[slug]/edit": "/staff/campaigns/ban-superintelligence/edit",
   // Jo's conference (tests/fixtures/staff-data.sql).
-  "/staff/conferences/[slug]": "/staff/conferences/pausecon-london-2027",
-  "/staff/conferences/[slug]/edit": "/staff/conferences/pausecon-london-2027/edit",
-  "/staff/conferences/[slug]/review": "/staff/conferences/pausecon-london-2027/review",
+  "/staff/conferences/[id]": "/staff/conferences/1",
+  "/staff/conferences/[id]/edit": "/staff/conferences/1/edit",
+  "/staff/conferences/[id]/review": "/staff/conferences/1/review",
   "/staff/one-off/[id]": "/staff/one-off/1",
   // The Postgres error in a staff page (tests/fixtures/staff-data.sql).
   "/staff/errors/[id]": "/staff/errors/1",

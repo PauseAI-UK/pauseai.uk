@@ -69,7 +69,7 @@ export type PlaceReview = {
   next: WaitingPerson | null;
 };
 
-/** The review of conference `slug`'s places, at the person whose key is `who`, or at the first. */
-export function reviewHref(slug: string, who?: string): string {
-  return `/staff/conferences/${slug}/review${who ? `?who=${encodeURIComponent(who)}` : ""}`;
+/** The review of conference `id`'s places, at the person whose key is `who`, or at the first. */
+export function reviewHref(id: number, who?: string): string {
+  return `/staff/conferences/${id}/review${who ? `?who=${encodeURIComponent(who)}` : ""}`;
 }

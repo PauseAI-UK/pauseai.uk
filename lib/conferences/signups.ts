@@ -133,7 +133,7 @@ export type SignupColumn = Pick<SignupEvent, "id" | "name" | "startAt">;
 /** A supporter's sign-up to a conference, on their page. */
 export type SupporterSignup = {
   /** The conference, with its events, soonest first, each with its page on Luma. */
-  conference: { slug: string; name: string; events: (SignupColumn & Pick<SignupEvent, "url">)[] };
+  conference: { id: number; slug: string; name: string; events: (SignupColumn & Pick<SignupEvent, "url">)[] };
   at: Date;
   /** Where they stand for each of its events they ticked or are registered for, by the event's ID. */
   events: Record<string, SignupEventStatus>;

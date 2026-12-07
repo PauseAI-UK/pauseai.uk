@@ -73,14 +73,14 @@ function eventColumns(now: Date): ListColumn<ConferenceEvent>[] {
  * yet, once the bed is approved; and when they signed up. Who and when are
  * headings that sort the list by them (SIGNUP_SORTS), from its `path`,
  * each with an arrow while it's `current`; for one waiting for a place
- * or a bed, Decide, to them on conference `slug`'s review; and in a
+ * or a bed, Decide, to them on conference `id`'s review; and in a
  * fixture build (`fixtures`), for an approved bed, a link to its nights
  * form, as the email approving it carries (DevLink).
  */
 function signupColumns(
   events: ConferenceEvent[],
   path: string,
-  slug: string,
+  id: number,
   current: SortSpec<SignupSort>,
   fixtures: boolean,
 ): ListColumn<ConferenceSignup>[] {
@@ -128,7 +128,7 @@ function signupColumns(
       short: true,
       cell: (signup) =>
         (waitsForPlace(signup) || signup.bed === "waiting") && (
-          <StaffLink className={REVIEW_BUTTON} href={reviewHref(slug, signup.key)}>
+          <StaffLink className={REVIEW_BUTTON} href={reviewHref(id, signup.key)}>
             {copy.signups.review}
           </StaffLink>
         ),
@@ -187,7 +187,7 @@ export function ConferenceBand({
   watch?: Watch;
 }) {
   const { events, nights } = conference;
-  const path = conferenceHref(conference.slug);
+  const path = conferenceHref(conference.id);
   return (
     <Band
       className={details.band}
@@ -209,14 +209,14 @@ export function ConferenceBand({
                 n: placesWaiting,
                 label: copy.counts.places,
                 tone: "blue",
-                ...(people && { href: reviewHref(conference.slug) }),
+                ...(people && { href: reviewHref(conference.id) }),
               },
               {
                 key: "beds",
                 n: counts.beds,
                 label: copy.counts.beds,
                 tone: "blue",
-                ...(people && { href: reviewHref(conference.slug) }),
+                ...(people && { href: reviewHref(conference.id) }),
               },
             ]}
           />
@@ -261,7 +261,7 @@ export default function ConferenceView({
   fixtures?: boolean;
 }) {
   const { events } = conference;
-  const path = conferenceHref(conference.slug);
+  const path = conferenceHref(conference.id);
   // What the sign-ups' other pages keep of the URL: the sort, where it isn't the list's own.
   const own = signups?.sort.key === "at" && signups.sort.dir === SIGNUP_SORTS.at;
   const sorted: Params = signups && !own ? { sort: signups.sort.key, dir: signups.sort.dir } : {};
@@ -290,7 +290,7 @@ export default function ConferenceView({
             pages={signups.pages}
             pageSize={signups.pageSize}
             href={(n) => filtersPath(path, { ...sorted, ...pageParam(n) })}
-            columns={signupColumns(events, path, conference.slug, signups.sort, fixtures)}
+            columns={signupColumns(events, path, conference.id, signups.sort, fixtures)}
             rows={signups.signups}
             rowKey={(signup) => signup.key}
             empty={copy.signups.none}

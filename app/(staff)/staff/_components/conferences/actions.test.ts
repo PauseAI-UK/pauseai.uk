@@ -3,7 +3,7 @@ import { createSession } from "@/lib/accounts/auth.server";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { conferencePage, conferenceToEdit } from "@/lib/conferences/records.server";
+import { conferenceToEdit } from "@/lib/conferences/records.server";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { query } from "@/lib/server/db.server";
 import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
@@ -11,7 +11,7 @@ import { sql } from "@/tests/build";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
 import { conferenceForSignup, signUp } from "@/lib/conferences/signups.server";
 import { notifications } from "@/tests/notifications";
-import { PAUSECON_SLUG } from "@/lib/conferences/pausecon-london-2027";
+import { PAUSECON_SLUG } from "@/lib/conferences/pausecon-uk-2027";
 import { decideBedNow, decidePlaceNow, newConference, saveConference, watchConferenceNow } from "./actions";
 
 vi.mock("next/headers", () => import("@/tests/next-headers"));
@@ -58,13 +58,15 @@ describeWithDatabase("the conference pages' Server Actions", () => {
     ]) {
       expect(await expectRedirect(attempt)).toBe("/staff/login");
     }
-    expect(await conferenceToEdit(PAUSECON.slug)).toBeUndefined();
+    expect(await query("SELECT id FROM conferences")).toEqual([]);
   });
 
   it("makes a conference and opens its page, for any staff member", async () => {
-    expect(await expectRedirect(() => newConference(form(PAUSECON)))).toBe("/staff/conferences/pausecon-2027");
+    const to = await expectRedirect(() => newConference(form(PAUSECON)));
+    const [{ id }] = await query<{ id: number }>("SELECT id::int FROM conferences");
+    expect(to).toBe(`/staff/conferences/${id}`);
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
-    expect(await conferenceToEdit(PAUSECON.slug)).toEqual(PAUSECON);
+    expect(await conferenceToEdit(id)).toEqual({ id, ...PAUSECON });
   });
 
   it("refuses a new one with no name, with a slug that can't be one, or with one that's taken", async () => {
@@ -72,30 +74,35 @@ describeWithDatabase("the conference pages' Server Actions", () => {
     expect(await newConference(form({ ...PAUSECON, slug: "Pause Con" }))).toEqual({ ok: false, reason: "bad-slug" });
     await expectRedirect(() => newConference(form(PAUSECON)));
     expect(await newConference(form({ ...PAUSECON, name: "Another" }))).toEqual({ ok: false, reason: "slug-taken" });
-    expect((await conferenceToEdit(PAUSECON.slug))!.name).toBe("PauseCon 2027");
+    expect(await query("SELECT name FROM conferences")).toEqual([{ name: "PauseCon 2027" }]);
   });
 
   it("saves a conference's changes and goes back to its page; refuses no name, and one that's gone", async () => {
     await expectRedirect(() => newConference(form(PAUSECON)));
-    expect(await saveConference(form({ ...PAUSECON, name: "" }))).toEqual({ ok: false, reason: "no-name" });
-    expect(await expectRedirect(() => saveConference(form({ slug: PAUSECON.slug, name: "PauseCon" })))).toBe(
-      "/staff/conferences/pausecon-2027",
+    const [{ id }] = await query<{ id: number }>("SELECT id::int FROM conferences");
+    expect(await saveConference(form({ ...PAUSECON, id: String(id), name: "" }))).toEqual({
+      ok: false,
+      reason: "no-name",
+    });
+    expect(await expectRedirect(() => saveConference(form({ id: String(id), name: "PauseCon" })))).toBe(
+      `/staff/conferences/${id}`,
     );
-    expect(await conferenceToEdit(PAUSECON.slug)).toEqual({
+    expect(await conferenceToEdit(id)).toEqual({
+      id,
       slug: PAUSECON.slug,
       name: "PauseCon",
       nights: [],
       events: [],
     });
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
-    expect(await saveConference(form({ slug: "gone", name: "PauseCon" }))).toEqual({ ok: false, reason: "gone" });
-    // Its slug is the form's own.
+    expect(await saveConference(form({ id: String(id + 1), name: "PauseCon" }))).toEqual({ ok: false, reason: "gone" });
+    // Its ID is the form's own.
     await expect(saveConference(form({ name: "PauseCon" }))).rejects.toThrow();
   });
 
   it("starts and stops the staff member watching a conference; refuses one that's gone", async () => {
     await expectRedirect(() => newConference(form(PAUSECON)));
-    const { id } = (await conferencePage(PAUSECON.slug))!;
+    const [{ id }] = await query<{ id: number }>("SELECT id::int FROM conferences");
     const watching = async () => (await watchersOf({ conference: id })).map((watcher) => watcher.email);
     // Whoever made it watches it already.
     expect(await watching()).toEqual([JO]);

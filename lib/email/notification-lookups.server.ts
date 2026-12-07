@@ -63,9 +63,10 @@ export async function campaignOf({ campaignSlug }: OpenNotification) {
 
 /** A conference's slug and name. */
 export async function conferenceOf({ conferenceId }: OpenNotification) {
-  const [conference] = await query<{ slug: string; name: string }>("SELECT slug, name FROM conferences WHERE id = $1", [
-    conferenceId,
-  ]);
+  const [conference] = await query<{ id: number; slug: string; name: string }>(
+    "SELECT id::int, slug, name FROM conferences WHERE id = $1",
+    [conferenceId],
+  );
   return conference;
 }
 

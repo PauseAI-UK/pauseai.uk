@@ -1090,7 +1090,7 @@ that drives it or why nothing does.
   - See all details, to the day's details;
   - a heading highlighted as it comes into view;
   - the share card, saying they're registered, its apps all showing on a desktop and a row to swipe on a phone, and registering someone new, with the events sent to GA.
-- `conference-signups.spec.ts`: Signing up for PauseCon London 2027:
+- `conference-signups.spec.ts`: Signing up for PauseCon UK 2027:
   - its page, and the form on a page of its own, filled in for one day, with the first line of an address for the lobby;
   - the page after sending, a row for each event, and the sign-up on the conference's staff page;
   - a day Luma doesn't take, with its link to Luma;
@@ -1378,8 +1378,8 @@ that drives it or why nothing does.
 - `/api/march/register`:
   - `march-signup`: registering, Luma failing, and an email the server won't take.
   - `supporters`: a sign-up kept, on the supporter's page.
-- `/api/pausecon-london-2027/sign-up`: `conference-signups`: signing up, a day Luma doesn't take, an email that has signed up already, and answers missing. Vitest-tested beside it, refused by the spam check and before the conference is set up.
-- `/api/pausecon-london-2027/nights`: `conference-decisions`: sending the accommodation form, and sending it again. Vitest-tested beside it, with answers it can't take and a link that's no one's.
+- `/api/pausecon-uk-2027/sign-up`: `conference-signups`: signing up, a day Luma doesn't take, an email that has signed up already, and answers missing. Vitest-tested beside it, refused by the spam check and before the conference is set up.
+- `/api/pausecon-uk-2027/nights`: `conference-decisions`: sending the accommodation form, and sending it again. Vitest-tested beside it, with answers it can't take and a link that's no one's.
 - `/api/march/signups`: `march-signup`: the count asked for again when the page comes back into view. Vitest-tested beside it.
 - `/api/unsubscribe/[token]`: a mail app's one-click Unsubscribe, which a person never sees, so no flow drives it; Vitest-tested with the page's actions (`app/(site)/contact-preferences/actions.test.ts`).
 - `/api/postmark/bounce`, `/api/postmark/inbound`, Postmark's webhooks. Replies to the letters that the letters inbox sends, and their bounces, come through `read-gmail`, below.
@@ -1422,7 +1422,7 @@ that drives it or why nothing does.
 - `/staff/api/dev-login`: `staff-login`: the dev login, a fixture build's one-click sign-in as a seeded account. Every other section logs in with it (`logInAsStaff` in `tests/storyboard/login-steps.ts`).
 - `/staff/mailings/[id]/files/[file]`: Not driven: the mailings flows' files are drawn from it, but no flow opens one. Vitest-tested.
 - `/staff/broadcasts/[id]/files/[file]`: Not driven, as the broadcasts flows attach no files. It's the twin of the mailings' route, and is Vitest-tested.
-- `/staff/politicians/download`, `/staff/supporters/download`, `/staff/politicians/addresses-to-fix/download`, `/staff/supporters/blocked-addresses/download`, `/staff/audit-log/download`, `/staff/emails/download`, `/staff/conferences/[slug]/download`, the lists' downloads. Each route is Vitest-tested beside it.
+- `/staff/politicians/download`, `/staff/supporters/download`, `/staff/politicians/addresses-to-fix/download`, `/staff/supporters/blocked-addresses/download`, `/staff/audit-log/download`, `/staff/emails/download`, `/staff/conferences/[id]/download`, the lists' downloads. Each route is Vitest-tested beside it.
   - `politicians`: the list of 250 opens its Download menu and downloads the CSV, every page of it.
   - `supporters`: the supporters as vCards, which the audit log records.
   - `audit-log` and `permissions`: the audit log's download. It holds what the search found, and without `supporters` nothing about supporters.

@@ -2,7 +2,7 @@
 
 ## The problem
 
-PauseCon London 2027 is five events over four days. People sign up for
+PauseCon UK 2027 is five events over four days. People sign up for
 several of them at once. One event, the panel, has limited places, so
 staff approve who comes. We also book hotel beds for some people
 travelling to London, and staff approve those too.
@@ -33,9 +33,9 @@ and register the person on Luma.
 Luma still lists the events, sends each person a confirmation and a
 calendar invitation, and holds the approval of places at an event.
 
-## PauseCon London 2027, the first conference
+## PauseCon UK 2027, the first conference
 
-The plan uses PauseCon London 2027 as its example, and calls it
+The plan uses PauseCon UK 2027 as its example, and calls it
 PauseCon for short. Its five Luma events are:
 
 - Saturday 27 February, 10am to 5pm: training, then canvassing.
@@ -240,9 +240,9 @@ sign-up, is recorded in the audit log.
 
 Each phase is one pull request, and each needs the one before it, so
 they're built one after another. Phases 1 and 2 are done. Staff can set
-up PauseCon London 2027, see its five events on one page, watch it, and
+up PauseCon UK 2027, see its five events on one page, watch it, and
 write to everyone going. The public can sign up at
-`/pausecon-london-2027/sign-up`, anyone who asked for something that needs
+`/pausecon-uk-2027/sign-up`, anyone who asked for something that needs
 approval has an email saying we'll reply, and staff see who has signed up,
 but can't yet decide anything on the site. Phase 3 should follow within
 two weeks of sign-ups opening, and phase 4 by mid-January, before we book
@@ -365,15 +365,15 @@ with its five events, the form's page says only that sign-ups aren't open
 yet. Two aren't on Luma:
 
 - Staff make the conference on the staff site, named "PauseCon London
-  2027", with the identifier `pausecon-london-2027`. The form's code
+  2027", with the identifier `pausecon-uk-2027`. The form's code
   names its conference by that identifier.
-- Whoever holds pausecon.org points it at `/pausecon-london-2027`,
+- Whoever holds pausecon.org points it at `/pausecon-uk-2027`,
   which replaces that site. Its menu had Past Editions, Apply to Speak
   and Sponsor, and the new page has none of them.
 
 The rest are set by hand on Luma's website. The site can't set them.
 
-- Name the five events for PauseCon London 2027. People see those
+- Name the five events for PauseCon UK 2027. People see those
   names in Luma's confirmation emails and calendar invitations.
 - Turn off "Send Automatic Reminders" on each of PauseCon's five
   events (Blasts, System Messages, Event Reminders, Manage).
@@ -397,7 +397,7 @@ linked here, as this repo is public.
 
 The page and the sign-up form are built from the documents as they stood
 on 3 December 2026. The page's words are in its components
-(`app/(march)/pausecon-london-2027/_components/`), and the form's in
+(`app/(march)/pausecon-uk-2027/_components/`), and the form's in
 `lib/content/pausecon-signup.ts`. When the organisers change a document,
 ask the person you're working with for the latest version, and change
 those to match. These decisions hold over the organisers' wording: the

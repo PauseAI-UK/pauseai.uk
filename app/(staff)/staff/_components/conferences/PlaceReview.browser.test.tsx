@@ -19,7 +19,9 @@ const fact = (label: string) =>
 
 describe("PlaceReview", () => {
   it("shows the queue, the one on show marked, each leading to them on the review", async () => {
-    await render(<PlaceReview nightsForm slug="pausecon-2027" review={exampleReview} decide={decide} />);
+    await render(
+      <PlaceReview nightsForm conference={{ id: 3, slug: "pausecon-2027" }} review={exampleReview} decide={decide} />,
+    );
     await expect.element(page.getByRole("navigation", { name: copy.queue })).toBeInTheDocument();
     // The list is there twice, beside them on a wide page and folded on a narrow one; each the same.
     const nav = document.querySelector("nav")!;
@@ -29,26 +31,24 @@ describe("PlaceReview", () => {
       a.textContent,
     ]);
     const queued = [
-      ["/staff/conferences/pausecon-2027/review?who=f1", "page", `Jane Smith${copy.queueLine(1, true, "28 Dec 2026")}`],
-      [
-        "/staff/conferences/pausecon-2027/review?who=uusr-priya",
-        null,
-        `Priya Patel${copy.queueLine(1, false, "30 Dec 2026")}`,
-      ],
-      ["/staff/conferences/pausecon-2027/review?who=f3", null, `Tom Brown${copy.queueLine(0, true, "2 Jan 2027")}`],
+      ["/staff/conferences/1/review?who=f1", "page", `Jane Smith${copy.queueLine(1, true, "28 Dec 2026")}`],
+      ["/staff/conferences/1/review?who=uusr-priya", null, `Priya Patel${copy.queueLine(1, false, "30 Dec 2026")}`],
+      ["/staff/conferences/1/review?who=f3", null, `Tom Brown${copy.queueLine(0, true, "2 Jan 2027")}`],
     ];
     expect(links).toEqual([...queued, ...queued]);
     expect(nav.textContent).toContain(copy.position(1, 3));
   });
 
   it("heads the page with their name, leading to their supporter page, the arrows through the queue beside it, their address, and what they've done with us", async () => {
-    await render(<PlaceReview nightsForm slug="pausecon-2027" review={exampleReview} decide={decide} />);
+    await render(
+      <PlaceReview nightsForm conference={{ id: 3, slug: "pausecon-2027" }} review={exampleReview} decide={decide} />,
+    );
     await expect
       .element(page.getByRole("heading", { level: 1, name: "Jane Smith" }).getByRole("link"))
       .toHaveAttribute("href", "/staff/supporters/1");
     await expect
       .element(page.getByRole("link", { name: copy.previous("Tom Brown") }))
-      .toHaveAttribute("href", "/staff/conferences/pausecon-2027/review?who=f3");
+      .toHaveAttribute("href", "/staff/conferences/1/review?who=f3");
     await expect.element(page.getByRole("link", { name: copy.next("Priya Patel") })).toBeVisible();
     expect(fact(conferencesCopy.conference.signups.email)).toBe("jane.smith@example.com");
     expect(fact(copy.applied)).toBe("28 Dec 2026");
@@ -61,7 +61,9 @@ describe("PlaceReview", () => {
   });
 
   it("lists what they ask for, a row each with its buttons, and their answers", async () => {
-    await render(<PlaceReview nightsForm slug="pausecon-2027" review={exampleReview} decide={decide} />);
+    await render(
+      <PlaceReview nightsForm conference={{ id: 3, slug: "pausecon-2027" }} review={exampleReview} decide={decide} />,
+    );
     await expect.element(page.getByText("PauseCon: special guest panel")).toBeVisible();
     await expect.element(page.getByText(copy.place("28 Feb 2027, 18:30"))).toBeVisible();
     await expect.element(page.getByText(copy.bedLine)).toBeVisible();
@@ -70,7 +72,9 @@ describe("PlaceReview", () => {
   });
 
   it("lists the big events to come, each leading to its page, with where they stand for it", async () => {
-    await render(<PlaceReview nightsForm slug="pausecon-2027" review={exampleReview} decide={decide} />);
+    await render(
+      <PlaceReview nightsForm conference={{ id: 3, slug: "pausecon-2027" }} review={exampleReview} decide={decide} />,
+    );
     const big = page.getByRole("list", { name: copy.bigEventsTitle });
     await expect
       .element(big.getByRole("link", { name: "March Against AI Extinction" }))
@@ -83,7 +87,7 @@ describe("PlaceReview", () => {
     await render(
       <PlaceReview
         nightsForm
-        slug="pausecon-2027"
+        conference={{ id: 3, slug: "pausecon-2027" }}
         review={{ ...exampleReview, person: tom, position: 3 }}
         decide={decide}
       />,
@@ -99,7 +103,7 @@ describe("PlaceReview", () => {
     await render(
       <PlaceReview
         nightsForm
-        slug="pausecon-2027"
+        conference={{ id: 3, slug: "pausecon-2027" }}
         review={{ queue: [priya], person: priya, position: 1, previous: null, next: null }}
         decide={decide}
       />,
@@ -122,7 +126,7 @@ describe("PlaceReview", () => {
     await render(
       <PlaceReview
         nightsForm
-        slug="pausecon-2027"
+        conference={{ id: 3, slug: "pausecon-2027" }}
         review={{ ...exampleReview, person: { ...jane, answers: [], firstSource: null } }}
         decide={decide}
       />,
@@ -134,7 +138,12 @@ describe("PlaceReview", () => {
   it("sends Approve and Decline for a place, each its own form, with the place's guest and event, then says what was decided", async () => {
     const sent = vi.fn<(form: FormData) => Promise<{ ok: true }>>(async () => ({ ok: true }));
     await render(
-      <PlaceReview nightsForm slug="pausecon-2027" review={exampleReview} decide={{ place: sent, bed: done }} />,
+      <PlaceReview
+        nightsForm
+        conference={{ id: 3, slug: "pausecon-2027" }}
+        review={exampleReview}
+        decide={{ place: sent, bed: done }}
+      />,
     );
     expect(page.getByRole("status").query()).toBeNull();
     await page.getByRole("button", { name: copy.decide.declined }).first().click();
@@ -151,7 +160,12 @@ describe("PlaceReview", () => {
   it("sends Approve for a bed with its sign-up, then says we've emailed them", async () => {
     const sent = vi.fn<(form: FormData) => Promise<{ ok: true }>>(async () => ({ ok: true }));
     await render(
-      <PlaceReview nightsForm slug="pausecon-2027" review={exampleReview} decide={{ place: done, bed: sent }} />,
+      <PlaceReview
+        nightsForm
+        conference={{ id: 3, slug: "pausecon-2027" }}
+        review={exampleReview}
+        decide={{ place: done, bed: sent }}
+      />,
     );
     await page.getByRole("button", { name: copy.decide.approved }).nth(1).click();
     await expect.poll(() => sent.mock.calls.length).toBe(1);
@@ -168,7 +182,7 @@ describe("PlaceReview", () => {
       <RefusalPlace>
         <PlaceReview
           nightsForm
-          slug="pausecon-2027"
+          conference={{ id: 3, slug: "pausecon-2027" }}
           review={exampleReview}
           decide={{ place: done, bed: async () => refused("gone") }}
         />
@@ -180,7 +194,9 @@ describe("PlaceReview", () => {
   });
 
   it("says it's kept from staff who don't see supporters", async () => {
-    await render(<PlaceReview nightsForm slug="pausecon-2027" review={null} decide={decide} />);
+    await render(
+      <PlaceReview nightsForm conference={{ id: 3, slug: "pausecon-2027" }} review={null} decide={decide} />,
+    );
     await expect.element(page.getByText(copy.withheld)).toBeVisible();
     expect(page.getByRole("navigation", { name: copy.queue }).query()).toBeNull();
   });
@@ -189,7 +205,7 @@ describe("PlaceReview", () => {
     await render(
       <PlaceReview
         nightsForm
-        slug="pausecon-2027"
+        conference={{ id: 3, slug: "pausecon-2027" }}
         review={{ queue: [], person: null, position: 1, previous: null, next: null }}
         decide={decide}
       />,
@@ -202,7 +218,7 @@ describe("PlaceReview", () => {
     await render(
       <PlaceReview
         nightsForm={false}
-        slug="pausecon-2027"
+        conference={{ id: 3, slug: "pausecon-2027" }}
         review={{ ...exampleReview, person: tom }}
         decide={decide}
       />,
@@ -217,7 +233,7 @@ describe("PlaceReview", () => {
     await render(
       <PlaceReview
         nightsForm
-        slug="pausecon-2027"
+        conference={{ id: 3, slug: "pausecon-2027" }}
         review={{ ...exampleReview, person: tom }}
         decide={{ place: done, bed: async () => refused("no-form") }}
       />,

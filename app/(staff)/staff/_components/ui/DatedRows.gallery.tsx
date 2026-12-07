@@ -65,7 +65,7 @@ export const datedRowsGallery: Example[] = [
                 when="27 Feb – 2 Mar 2027"
                 standing={<StandingSentence tone="grey">212 going</StandingSentence>}
               >
-                <RowTitle href="/staff/conferences/pausecon-2027">PauseCon 2027</RowTitle>
+                <RowTitle href="/staff/conferences/1">PauseCon 2027</RowTitle>
                 <Muted>5 events</Muted>
               </DatedRow>
             </ul>

@@ -2,7 +2,7 @@
 // of a PauseCon, as the Luma import would have copied them from our calendar,
 // their guests, and people signing up by its form.
 import { expect, type Page } from "@playwright/test";
-import type { PauseConDay as FormDay } from "@/lib/conferences/pausecon-london-2027";
+import type { PauseConDay as FormDay } from "@/lib/conferences/pausecon-uk-2027";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { BASE } from "./fixtures";
 import { addNewRowsTo, addRowsTo, addRowTo } from "./rows";
@@ -58,11 +58,11 @@ export function addPauseConGuests(database: string, guests: [day: PauseConDay, u
   );
 }
 
-/** PauseCon London 2027 itself, made by `by`, who watches it, with all five events and the nights around them. */
-export function addPauseCon(database: string, by: string) {
+/** PauseCon UK 2027 itself, made by `by`, who watches it, with all five events and the nights around them: its staff page. */
+export function addPauseCon(database: string, by: string): string {
   const { id } = addRowTo(database, "conferences", {
-    slug: "pausecon-london-2027",
-    name: "PauseCon London 2027",
+    slug: "pausecon-uk-2027",
+    name: "PauseCon UK 2027",
     nights: ["2027-02-26", "2027-02-27", "2027-02-28", "2027-03-01", "2027-03-02"],
     created_by: by,
   });
@@ -72,6 +72,7 @@ export function addPauseCon(database: string, by: string) {
     `INSERT INTO conference_events (conference_id, luma_event_id)
      SELECT ${id}, e.id FROM luma_events e WHERE e.id LIKE 'evt-pausecon-%'`,
   );
+  return `/staff/conferences/${id}`;
 }
 
 /** The Luma user addPauseConPlace makes for someone's `email`. */
@@ -118,7 +119,7 @@ export type PauseConSignup = {
 
 /** Signs `person` up as the form does, without a page: what the form posts, to the route it posts to. */
 export async function signUpByForm(page: Page, person: PauseConSignup) {
-  const res = await page.request.post(`${BASE}/api/pausecon-london-2027/sign-up`, {
+  const res = await page.request.post(`${BASE}/api/pausecon-uk-2027/sign-up`, {
     data: {
       turnstileToken: "fixture-token",
       days: person.days,

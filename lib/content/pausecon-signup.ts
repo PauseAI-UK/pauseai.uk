@@ -1,8 +1,8 @@
 // Every word of PauseCon UK 2027's sign-up form and of what follows it
-// (app/(march)/pausecon-london-2027/sign-up), and how its pages are named
+// (app/(march)/pausecon-uk-2027/sign-up), and how its pages are named
 // to a browser. The questions are the organisers', and each is kept with
 // its answer exactly as it's worded here
-// (lib/conferences/pausecon-london-2027.ts). The words of its own page are
+// (lib/conferences/pausecon-uk-2027.ts). The words of its own page are
 // in that page's components.
 import { marchSignupCopy } from "./march-signup";
 import { site } from "./site";

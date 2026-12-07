@@ -72,6 +72,6 @@ describe("ConferencesList", () => {
   });
 
   it("names a conference's page by its slug", () => {
-    expect(conferenceHref("pausecon-2027")).toBe("/staff/conferences/pausecon-2027");
+    expect(conferenceHref(1)).toBe("/staff/conferences/1");
   });
 });

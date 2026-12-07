@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { conferencesCopy } from "@/app/(staff)/staff/_components/conferences/copy";
 import { eventsCopy } from "@/app/(staff)/staff/_components/events/copy";
-import type { PauseConDay } from "@/lib/conferences/pausecon-london-2027";
+import type { PauseConDay } from "@/lib/conferences/pausecon-uk-2027";
 import { conferenceEmailsCopy } from "@/lib/conferences/sent-copy";
 import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
 import { addPauseCon, addPauseConEvents, PAUSECON, signUpByForm } from "./conference-steps";
@@ -15,15 +15,14 @@ import { fakeTurnstile } from "./turnstile-steps";
 
 export const section: Section = { name: "PauseCon sign-up", part: "Public site", order: 42 };
 
-// Signing up for PauseCon London 2027: its page, its form on a page of its
+// Signing up for PauseCon UK 2027: its page, its form on a page of its
 // own, what the form's page says once it's sent, the email to someone who
 // asked for a bed or the panel, and the sign-up as staff then see it. The
 // same made-up people as the flows of the conference's later steps: Ali
 // comes to one day and needs no decision, Jane asks for the panel and a bed.
 
-const PAGE = "/pausecon-london-2027";
+const PAGE = "/pausecon-uk-2027";
 const FORM = `${PAGE}/sign-up`;
-const STAFF_PAGE = "/staff/conferences/pausecon-london-2027";
 
 type Person = {
   name: string;
@@ -41,12 +40,12 @@ type Person = {
 /**
  * PauseCon as staff have set it up: its five events, copied from Luma, and
  * the conference made of them by this flow's staff member, who sees
- * supporters.
+ * supporters: its staff page.
  */
-function setUp(database: string) {
+function setUp(database: string): string {
   addPauseConEvents(database);
   addStaffAccount(database, staffEmail(), ["supporters"]);
-  addPauseCon(database, staffEmail());
+  return addPauseCon(database, staffEmail());
 }
 
 /** The form's page, past the spam check. */
@@ -103,9 +102,9 @@ const dayLine = (page: Page, day: PauseConDay) =>
 
 test("Signing up for one day", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "PauseCon London 2027 is five events over four days. Staff have set it up on the staff site, from its events on Luma. Ali opens its page, which says what it is, what happens each day, and how to sign up.",
+    "PauseCon UK 2027 is five events over four days. Staff have set it up on the staff site, from its events on Luma. Ali opens its page, which says what it is, what happens each day, and how to sign up.",
   );
-  setUp(flowDatabase);
+  const staffPage = setUp(flowDatabase);
   await page.goto(`${BASE}${PAGE}`);
   await hydrated(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("PauseCon UK 2027");
@@ -141,7 +140,7 @@ test("Signing up for one day", { tag: "@phone" }, async ({ page, flowDatabase })
     "Staff who see supporters open the conference's page. Ali is under its sign-ups, going on the Tuesday, with no bed asked for. The Luma import hasn't run since, so the page says what the form's registration came to.",
   );
   await logInAsStaff(page, BASE, staffEmail());
-  await page.goto(`${BASE}${STAFF_PAGE}`);
+  await page.goto(`${BASE}${staffPage}`);
   const signups = page.getByRole("region", { name: conferencesCopy.conference.signups.title });
   const row = signups.getByRole("row").filter({ hasText: "Ali Khan" });
   await expect(row).toContainText(eventsCopy.event.statuses.approved);
@@ -153,7 +152,7 @@ test("Luma doesn't take a day", { tag: "@phone" }, async ({ page, flowDatabase }
   story(
     "Sam signs up for the Saturday and the Monday. Luma takes the Saturday, but the call for the Monday fails, as one does now and then, such as when Luma is too busy. His sign-up is kept all the same. The page says the Monday will be registered soon, as the Luma import tries again every few minutes, so it gives him no link to register himself.",
   );
-  setUp(flowDatabase);
+  const staffPage = setUp(flowDatabase);
   await openForm(page);
   await fillIn(page, {
     name: "Sam Jones",
@@ -172,7 +171,7 @@ test("Luma doesn't take a day", { tag: "@phone" }, async ({ page, flowDatabase }
     "Staff open the conference's page. Sam's Monday says he isn't on Luma yet. If Luma keeps failing, the import's problem tells them, and they can register him by hand.",
   );
   await logInAsStaff(page, BASE, staffEmail());
-  await page.goto(`${BASE}${STAFF_PAGE}`);
+  await page.goto(`${BASE}${staffPage}`);
   const signups = page.getByRole("region", { name: conferencesCopy.conference.signups.title });
   await expect(signups.getByRole("row").filter({ hasText: "Sam Jones" })).toContainText(
     conferencesCopy.conference.signups.notOnLumaYet,
@@ -185,7 +184,7 @@ test("Asking for the panel and a bed", { tag: "@phone" }, async ({ page, flowDat
   story(
     "Jane wants to come on the Saturday and to the special guest panel on the Sunday evening, and needs a bed. The beds have limited places, so asking for one adds a part of questions about her: whether she's 18 or over, how she's been involved, why she's concerned, and why she wants to come. Choosing the panel or a bed adds a box in Taking part, that she has signed up for the march in April, with a link to our own sign-up for it.",
   );
-  setUp(flowDatabase);
+  const staffPage = setUp(flowDatabase);
   await openForm(page);
   const jane = {
     name: "Jane Smith",
@@ -211,7 +210,7 @@ test("Asking for the panel and a bed", { tag: "@phone" }, async ({ page, flowDat
     "Staff see what she asked for: on the conference's page she waits for approval for the panel, and for a bed. Deciding them is in the flows of PauseCon decisions.",
   );
   await logInAsStaff(page, BASE, staffEmail());
-  await page.goto(`${BASE}${STAFF_PAGE}`);
+  await page.goto(`${BASE}${staffPage}`);
   const signups = page.getByRole("region", { name: conferencesCopy.conference.signups.title });
   const row = signups.getByRole("row").filter({ hasText: "Jane Smith" });
   await expect(row).toContainText(eventsCopy.event.statuses.pending_approval);
@@ -225,7 +224,7 @@ test("Asking for the panel and a bed", { tag: "@phone" }, async ({ page, flowDat
   await row.getByRole("link", { name: "Jane Smith" }).click();
   await expect(page).toHaveURL(/\/staff\/supporters\/\d+$/);
   const card = page.getByRole("region", { name: conferencesCopy.supporter.title });
-  await expect(card.getByRole("link", { name: "PauseCon London 2027" })).toHaveAttribute("href", STAFF_PAGE);
+  await expect(card.getByRole("link", { name: "PauseCon UK 2027" })).toHaveAttribute("href", staffPage);
   await expect(card).toContainText(conferencesCopy.conference.signups.beds.waiting);
   await expect(card.getByRole("row").filter({ hasText: PAUSECON.panel.name })).toContainText(
     eventsCopy.event.statuses.pending_approval,
@@ -280,7 +279,7 @@ test("A request is received", { tag: "@phone" }, async ({ page, flowDatabase }) 
   const jane = madeUpAddress("Jane Smith", 5);
   await signUpByForm(page, { name: "Jane Smith", email: jane, days: ["panel"], bed: true });
   const email = newestEmailTo(jane)!;
-  expect(email.Subject).toBe(conferenceEmailsCopy.requestReceived.subject("PauseCon London 2027"));
+  expect(email.Subject).toBe(conferenceEmailsCopy.requestReceived.subject("PauseCon UK 2027"));
   expect(email.TextBody).toContain(`accommodation and a place at ${PAUSECON.panel.name}`);
   await emailFrame(page, email, "The email Jane gets");
 });
@@ -361,7 +360,7 @@ test("Sorting the sign-ups", async ({ page, flowDatabase }) => {
   story(
     "Three people have signed up. Staff who see supporters open the conference's page. Its sign-ups are a list like any other on the staff site, newest first, with how many there are over it.",
   );
-  setUp(flowDatabase);
+  const staffPage = setUp(flowDatabase);
   for (const [i, name] of ["Cleo Adams", "Ali Khan", "Bea Jones"].entries())
     await signUpByForm(page, {
       name,
@@ -371,7 +370,7 @@ test("Sorting the sign-ups", async ({ page, flowDatabase }) => {
       phone: `07700 90031${i}`,
     });
   await logInAsStaff(page, BASE, staffEmail());
-  await page.goto(`${BASE}${STAFF_PAGE}`);
+  await page.goto(`${BASE}${staffPage}`);
   const signups = page.getByRole("region", { name: conferencesCopy.conference.signups.title });
   const names = () => signups.locator("tbody tr td:first-child");
   await expect(names()).toHaveText(["Bea Jones", "Ali Khan", "Cleo Adams"]);

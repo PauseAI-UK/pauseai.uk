@@ -26,6 +26,7 @@ export type SummaryEvent = { id: string; startAt: Date; going: number };
  * (RegistrationCounts).
  */
 export type ConferenceSummary = RegistrationCounts & {
+  id: number;
   slug: string;
   name: string;
   nights: number;
@@ -39,7 +40,7 @@ export type ConferenceSummary = RegistrationCounts & {
  */
 export async function listConferences(): Promise<ConferenceSummary[]> {
   const rows = await query<
-    Pick<ConferenceSummary, "slug" | "name" | "nights"> & { id: number; events: (SummaryEvent & { startAt: string })[] }
+    Pick<ConferenceSummary, "id" | "slug" | "name" | "nights"> & { events: (SummaryEvent & { startAt: string })[] }
   >(
     `SELECT c.id::int AS id, c.slug, c.name, cardinality(c.nights) AS nights,
        (SELECT coalesce(json_agg(json_build_object('id', e.id, 'startAt', e.start_at,
@@ -51,9 +52,9 @@ export async function listConferences(): Promise<ConferenceSummary[]> {
        WHERE ce.conference_id = c.id) DESC NULLS FIRST, c.id DESC`,
   );
   return Promise.all(
-    rows.map(async ({ id, ...row }) => ({
+    rows.map(async (row) => ({
       ...row,
-      ...(await registrationCounts(id)),
+      ...(await registrationCounts(row.id)),
       events: row.events.map((event) => ({ ...event, startAt: new Date(event.startAt) })),
     })),
   );
@@ -73,21 +74,21 @@ export type ConferencePage = {
 
 type ConferenceRow = { id: number; slug: string; name: string; nights: string[]; events: string[] };
 
-/** The conference with `slug`, and its events' IDs. */
-async function conferenceRow(slug: string): Promise<ConferenceRow | undefined> {
+/** Conference `id`, and its events' IDs. */
+async function conferenceRow(id: number): Promise<ConferenceRow | undefined> {
   const [row] = await query<ConferenceRow>(
     `SELECT c.id::int AS id, c.slug, c.name,
        ARRAY(SELECT night::text FROM unnest(c.nights) AS night ORDER BY night) AS nights,
        ARRAY(SELECT ce.luma_event_id FROM conference_events ce WHERE ce.conference_id = c.id ORDER BY ce.luma_event_id) AS events
-     FROM conferences c WHERE c.slug = $1`,
-    [slug],
+     FROM conferences c WHERE c.id = $1`,
+    [id],
   );
   return row;
 }
 
-/** The conference with `slug`, with its events; undefined for none. Once a request. */
-export const conferencePage = cache(async function conferencePage(slug: string): Promise<ConferencePage | undefined> {
-  const row = await conferenceRow(slug);
+/** Conference `id`, with its events; undefined for none. Once a request. */
+export const conferencePage = cache(async function conferencePage(id: number): Promise<ConferencePage | undefined> {
+  const row = await conferenceRow(id);
   if (!row) return undefined;
   const [events, waiting] = await Promise.all([
     listEvents(row.events),
@@ -107,13 +108,13 @@ export const conferencePage = cache(async function conferencePage(slug: string):
   };
 });
 
-/** A conference as its form edits it: what staff gave it, and its slug, which stays. */
-export type EditableConference = ConferenceFields & { slug: string };
+/** A conference as its form edits it: what staff gave it, its ID, and its slug, which stays. */
+export type EditableConference = ConferenceFields & { id: number; slug: string };
 
-/** The conference with `slug`, as its form edits it; undefined for none. */
-export async function conferenceToEdit(slug: string): Promise<EditableConference | undefined> {
-  const row = await conferenceRow(slug);
-  return row && { slug: row.slug, name: row.name, nights: row.nights, events: row.events };
+/** Conference `id`, as its form edits it; undefined for none. */
+export async function conferenceToEdit(id: number): Promise<EditableConference | undefined> {
+  const row = await conferenceRow(id);
+  return row && { id: row.id, slug: row.slug, name: row.name, nights: row.nights, events: row.events };
 }
 
 /** An event a conference's form offers: its name and when it starts. */
@@ -150,7 +151,7 @@ async function setEvents(id: number, events: string[], db: Queryable): Promise<v
 
 /**
  * Makes a conference with `slug` by `by`, who starts watching it, and logs
- * it. Refused when a conference has the slug already. An event Luma's
+ * it, and answers its ID. Refused when a conference has the slug already. An event Luma's
  * import doesn't have, which the form never offers, is thrown on by the
  * table's foreign key.
  */
@@ -158,7 +159,7 @@ export async function createConference(
   slug: string,
   fields: ConferenceFields,
   by: string,
-): Promise<{ saved: true } | { saved: false; reason: "slug-taken" }> {
+): Promise<{ saved: true; id: number } | { saved: false; reason: "slug-taken" }> {
   return transaction(async (db) => {
     const [made] = await query<{ id: number }>(
       `INSERT INTO conferences (slug, name, nights, created_by) VALUES ($1, $2, $3::date[], lower($4))
@@ -170,25 +171,25 @@ export async function createConference(
     await setEvents(made.id, fields.events, db);
     await logChange(by, "add conference", { slug, ...fields }, db);
     await watch({ conference: made.id }, by, "created", db);
-    return { saved: true };
+    return { saved: true, id: made.id };
   });
 }
 
-/** Changes the name, nights and events of the conference with `slug`, as `by`, and logs it. Refused for one that's gone. */
+/** Changes the name, nights and events of conference `id`, as `by`, and logs it. Refused for one that's gone. */
 export async function editConference(
-  slug: string,
+  id: number,
   fields: ConferenceFields,
   by: string,
 ): Promise<{ saved: true } | { saved: false; reason: "gone" }> {
   return transaction(async (db) => {
-    const [row] = await query<{ id: number }>(
-      "UPDATE conferences SET name = $2, nights = $3::date[] WHERE slug = $1 RETURNING id::int AS id",
-      [slug, fields.name, fields.nights],
+    const [row] = await query<{ slug: string }>(
+      "UPDATE conferences SET name = $2, nights = $3::date[] WHERE id = $1 RETURNING slug",
+      [id, fields.name, fields.nights],
       db,
     );
     if (!row) return { saved: false, reason: "gone" };
-    await setEvents(row.id, fields.events, db);
-    await logChange(by, "edit conference", { slug, ...fields }, db);
+    await setEvents(id, fields.events, db);
+    await logChange(by, "edit conference", { slug: row.slug, ...fields }, db);
     return { saved: true };
   });
 }

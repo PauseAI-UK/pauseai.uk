@@ -4,11 +4,11 @@
 // and their pages, whose sending is a stand-in that logs what it's sent and
 // answers as the example says.
 import MarchSignupFrame from "@/app/(march)/_components/MarchSignupFrame";
-import NightsForm from "@/app/(march)/pausecon-london-2027/_components/NightsForm";
-import PauseConNights from "@/app/(march)/pausecon-london-2027/_components/PauseConNights";
-import PauseConSignUp from "@/app/(march)/pausecon-london-2027/_components/PauseConSignUp";
-import SignUpForm from "@/app/(march)/pausecon-london-2027/_components/SignUpForm";
-import type { PauseConSignupResult } from "@/lib/conferences/pausecon-london-2027";
+import NightsForm from "@/app/(march)/pausecon-uk-2027/_components/NightsForm";
+import PauseConNights from "@/app/(march)/pausecon-uk-2027/_components/PauseConNights";
+import PauseConSignUp from "@/app/(march)/pausecon-uk-2027/_components/PauseConSignUp";
+import SignUpForm from "@/app/(march)/pausecon-uk-2027/_components/SignUpForm";
+import type { PauseConSignupResult } from "@/lib/conferences/pausecon-uk-2027";
 import type { NightsOpened, NightsResult } from "@/lib/conferences/pausecon-nights";
 import { EXAMPLE_NIGHTS } from "./pausecon.examples";
 import { Logged } from "../_components/wiring";

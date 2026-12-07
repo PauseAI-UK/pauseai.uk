@@ -1,5 +1,5 @@
-// PauseCon London 2027's nights form: its nights, and checking what it
-// sends (app/api/pausecon-london-2027/nights/route.ts). The checks run on
+// PauseCon UK 2027's nights form: its nights, and checking what it
+// sends (app/api/pausecon-uk-2027/nights/route.ts). The checks run on
 // the server, where they count: the route can be posted to directly. What
 // passes is kept by the shared code for beds (./beds.server.ts).
 import { pauseConNightsCopy as copy } from "@/lib/content/pausecon-nights";

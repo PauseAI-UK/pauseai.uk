@@ -1,4 +1,4 @@
-import { PAUSECON_SLUG } from "./pausecon-london-2027";
+import { PAUSECON_SLUG } from "./pausecon-uk-2027";
 
 // The conferences whose own code has a nights form, which the email
 // approving someone's accommodation links to. A conference's nights form is

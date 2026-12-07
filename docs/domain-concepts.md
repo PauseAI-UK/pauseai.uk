@@ -1792,7 +1792,7 @@ Any staff member can make one and change its name, events and nights.
 Each is logged in the audit log.
 
 Nothing about an event is kept with the conference. The list of
-conferences and a conference's page (`/staff/conferences/<slug>`) read
+conferences and a conference's page (`/staff/conferences/<id>`) read
 each event, and how many of its guests are going and how many wait for a
 host's approval, from what the Luma import has, as the events list does.
 The list is set out as the mailings' is, a row each under the month its
@@ -1806,10 +1806,10 @@ conference starts watching it ("Watching", below).
 
 **Signing up.** People sign up for a conference on a public form written
 for it, as each march has its own, since each conference asks different
-questions. PauseCon London 2027's is at `/pausecon-london-2027/sign-up`,
-which its page, `/pausecon-london-2027`, leads to
-(`app/(march)/pausecon-london-2027/`; its checks are
-`lib/conferences/pausecon-london-2027.ts`). The form names its conference
+questions. PauseCon UK 2027's is at `/pausecon-uk-2027/sign-up`,
+which its page, `/pausecon-uk-2027`, leads to
+(`app/(march)/pausecon-uk-2027/`; its checks are
+`lib/conferences/pausecon-uk-2027.ts`). The form names its conference
 by its slug, and its days by the order the conference's events start in,
 so it's open only once staff have made the conference with an event for
 each day. Every form hands what it checked to the same code, `signUp()`
@@ -1873,7 +1873,7 @@ where its bed stands, over the events of it they chose or are registered
 for, under any of their addresses, as the page is the supporter's. Their events' card leaves those events out, so each is listed once.
 
 Staff decide places and beds on the conference's review
-(`/staff/conferences/<slug>/review`), one registration at a time, from a
+(`/staff/conferences/<id>/review`), one registration at a time, from a
 queue of every one waiting for either, each with its address at the top. Under their answers, it lists the
 big events to come, those tagged Big events on Luma but the conference's own, with where they stand for each, such
 as whether someone asking for a bed has registered for the march; `BIG_EVENTS_LEFT_OUT` in
@@ -1883,7 +1883,7 @@ which emails the guest. A bed is the site's own
 person, from hello@pauseai.uk. An approval's email has their own link to
 the conference's nights form, `/<slug>/nights/<token>`, which the
 conference's own code serves (PauseCon's is
-`app/(march)/pausecon-london-2027/nights/`), as listed in
+`app/(march)/pausecon-uk-2027/nights/`), as listed in
 `lib/conferences/nights-forms.ts`. A conference with none can't approve
 accommodation, as the email's link would lead nowhere: Approvals says so
 on the accommodation row, and the server refuses it. The sign-up keeps only the

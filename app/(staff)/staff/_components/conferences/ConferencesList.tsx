@@ -11,8 +11,8 @@ import { conferencesCopy } from "./copy";
 const copy = conferencesCopy.conferences;
 
 /** A conference's page on the staff site. */
-export function conferenceHref(slug: string): string {
-  return `/staff/conferences/${slug}`;
+export function conferenceHref(id: number): string {
+  return `/staff/conferences/${id}`;
 }
 
 /**
@@ -38,14 +38,14 @@ function Standing({ conference, now }: { conference: ConferenceSummary; now: Dat
             n: conference.placesWaiting,
             label: copy.placesToDecide(conference.placesWaiting),
             tone: "blue",
-            href: reviewHref(conference.slug),
+            href: reviewHref(conference.id),
           },
           {
             key: "beds",
             n: conference.bedsWaiting,
             label: copy.bedsToDecide(conference.bedsWaiting),
             tone: "blue",
-            href: reviewHref(conference.slug),
+            href: reviewHref(conference.id),
           },
           ...events.map((event) => ({
             key: event.id,
@@ -73,7 +73,7 @@ function Row({ conference, now }: { conference: ConferenceSummary; now: Date }) 
       when={events.length > 0 ? daysSpanned(events[0].startAt, events[events.length - 1].startAt) : copy.noEvents}
       standing={events.length > 0 && <Standing conference={conference} now={now} />}
     >
-      <RowTitle href={conferenceHref(conference.slug)}>{conference.name}</RowTitle>
+      <RowTitle href={conferenceHref(conference.id)}>{conference.name}</RowTitle>
       <Muted>{copy.made(events.length, conference.nights)}</Muted>
     </DatedRow>
   );
@@ -94,14 +94,14 @@ export default function ConferencesList({ conferences, now }: { conferences: Con
       {none.length > 0 && (
         <RowGroup>
           {none.map((conference) => (
-            <Row key={conference.slug} conference={conference} now={new Date(now)} />
+            <Row key={conference.id} conference={conference} now={new Date(now)} />
           ))}
         </RowGroup>
       )}
       {monthsAndYears(dated, starts, new Date(now)).map((group) => (
         <RowGroup key={group.key} id={`conferences-${group.key}`} heading={group.heading}>
           {group.items.map((conference) => (
-            <Row key={conference.slug} conference={conference} now={new Date(now)} />
+            <Row key={conference.id} conference={conference} now={new Date(now)} />
           ))}
         </RowGroup>
       ))}

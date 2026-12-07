@@ -8,7 +8,7 @@ import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database"
 import { server } from "@/tests/fixtures/msw";
 import { requestCookies } from "@/tests/next-headers";
 import { downloadAs } from "@/tests/staff-download";
-import { PAUSECON_SLUG } from "@/lib/conferences/pausecon-london-2027";
+import { PAUSECON_SLUG } from "@/lib/conferences/pausecon-uk-2027";
 import { GET } from "./route";
 
 vi.mock("next/headers", () => import("@/tests/next-headers"));
@@ -60,7 +60,7 @@ describeWithDatabase("GET /staff/api/dev-nights", () => {
     const res = await downloadAs(GET, `${URL}?signup=${signup}`, ["supporters"]);
     expect(res.status).toBe(303);
     const location = res.headers.get("location")!;
-    expect(location).toMatch(/^https:\/\/pauseai\.uk\/pausecon-london-2027\/nights\/[\w-]+$/);
+    expect(location).toMatch(/^https:\/\/pauseai\.uk\/pausecon-uk-2027\/nights\/[\w-]+$/);
     expect(await nightsLinkOf(PAUSECON_SLUG, location.split("/").at(-1)!)).toMatchObject({ signup, sent: false });
   });
 
