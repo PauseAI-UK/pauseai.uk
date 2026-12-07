@@ -68,6 +68,9 @@ export function addPauseCon(database: string, by: string) {
   );
 }
 
+/** The Luma user addPauseConPlace makes for someone's `email`. */
+export const lumaUserOf = (email: string) => `usr-${email.split("@")[0].replaceAll(/[^a-z0-9]/g, "-")}`;
+
 /**
  * Someone's place at PauseCon's `day` as Luma holds it, waiting for
  * approval or going, under their address `email`, since `at`: a Luma user of the
@@ -83,7 +86,7 @@ export function addPauseConPlace(
   at: string,
 ) {
   const { name, email } = person;
-  const user = `usr-${email.split("@")[0].replaceAll(/[^a-z0-9]/g, "-")}`;
+  const user = lumaUserOf(email);
   runSql(
     database,
     `WITH person AS (
