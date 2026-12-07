@@ -61,7 +61,7 @@ describe("PlaceReview", () => {
   it("lists what they ask for, a row each with its buttons, and their answers", async () => {
     await render(<PlaceReview nightsForm slug="pausecon-2027" review={exampleReview} decide={decide} />);
     await expect.element(page.getByText("PauseCon: special guest panel")).toBeVisible();
-    await expect.element(page.getByText(copy.place("28 Feb 2027, 18:30"))).toBeVisible();
+    await expect.element(page.getByText(copy.place("28 Feb 2027, 18:30", "jane.smith@example.com"))).toBeVisible();
     await expect.element(page.getByText(copy.bedLine)).toBeVisible();
     expect(page.getByRole("button", { name: copy.decide.approved }).all()).toHaveLength(2);
     await expect.element(page.getByText("Step-free access, please.")).toBeVisible();
@@ -77,7 +77,7 @@ describe("PlaceReview", () => {
       />,
     );
     await expect.element(page.getByText(copy.bedLine)).toBeVisible();
-    expect(page.getByText(copy.place("28 Feb 2027, 18:30")).query()).toBeNull();
+    expect(page.getByText(copy.place("28 Feb 2027, 18:30", "jane.smith@example.com")).query()).toBeNull();
     expect(page.getByRole("button", { name: copy.decide.approved }).all()).toHaveLength(1);
   });
 
