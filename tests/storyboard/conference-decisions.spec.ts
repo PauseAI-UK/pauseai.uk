@@ -125,6 +125,7 @@ test("People waiting for a decision", async ({ page, flowDatabase }) => {
   // It goes to the admin on All for Events too, so the staff member's address is one of those it's to.
   const email = newestEmail((one) => one.To.includes(staffEmail()))!;
   expect(email.Subject).toContain("PauseCon UK 2027");
+  expect(email.TextBody).toContain(`${staffPage}/review`);
   await emailFrame(page, email, "The email to staff watching PauseCon");
 
   story(
@@ -151,6 +152,10 @@ test("People waiting for a decision", async ({ page, flowDatabase }) => {
   await expect(bigEvent(priya)).toContainText(review.notRegistered);
   await expect(priya).toContainText(review.onLumaOnly);
   await frame(page, "The review, at Priya");
+
+  // A link to the review by the conference's old name, as emails to staff had, opens the same review.
+  await page.goto(`${BASE}/staff/conferences/pausecon-london-2027/review`);
+  await expect(page).toHaveURL(`${BASE}${staffPage}/review`);
 });
 
 test("Staff approve panel places", async ({ page, flowDatabase }) => {
