@@ -34,7 +34,7 @@ npm install
 Optionally, `npm run hooks:install` sets up Git hooks, with
 [prek](https://prek.j178.dev/):
 
-- On a commit, one runs Prettier, ESLint and Stylelint on the files you
+- On a commit, one runs Prettier, Oxlint and Stylelint on the files you
   commit, in a couple of seconds, and stops the commit if they fail.
   Prettier formats the files itself, so after it stops a commit, `git add`
   them and commit again.

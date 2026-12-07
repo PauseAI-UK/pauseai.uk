@@ -22,12 +22,12 @@ export default function ExternalLink({
   // A staff page is never left in a new tab: StaffLink goes to it.
   if (href.startsWith("/staff")) throw new Error(`ExternalLink to a staff page, ${href}: use StaffLink`);
   return (
-    // eslint-disable-next-line jsx-a11y/role-supports-aria-props -- aria-description is ARIA 1.3's, which the rule doesn't know yet
     <a
       href={href}
       target="_blank"
       rel="noreferrer"
       className={[styles.link, className].filter(Boolean).join(" ")}
+      // eslint-disable-next-line jsx-a11y/role-supports-aria-props -- aria-description is ARIA 1.3's, which the rule doesn't know yet
       aria-description={staffVocabulary.opensInNewTab}
     >
       {children}

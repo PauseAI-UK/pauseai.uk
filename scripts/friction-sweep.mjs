@@ -43,7 +43,7 @@ const GATE_CHECKS = [
   /\bnpm run format:check\b/,
   /\bnpm run test:storyboard\b/,
   /\bnpx tsc\b/,
-  /\bnpx (eslint|stylelint)\b/,
+  /\bnpx (oxlint|eslint|stylelint)\b/,
 ];
 
 /**

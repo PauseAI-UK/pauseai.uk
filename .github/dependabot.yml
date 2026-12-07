@@ -21,13 +21,14 @@ updates:
     patterns: ["*"]
     multi-ecosystem-group: weekly
     ignore:
-      # eslint-config-next brings eslint-plugin-react, -import and -jsx-a11y,
-      # which accept ESLint 9 at most.
+      # eslint-plugin-react, one of whose rules oxlint-plugin.mjs runs,
+      # accepts ESLint 9 at most.
       - dependency-name: eslint
         update-types: ["version-update:semver-major"]
-      # typescript-eslint (through eslint-config-next) needs TypeScript below
-      # 6.1, and tests/checks/staff-auth.test.ts and thin-pages.test.ts use
-      # the compiler API, which TypeScript 7.0 doesn't have.
+      # @typescript-eslint/eslint-plugin, one of whose rules
+      # oxlint-plugin.mjs runs, needs TypeScript below 6.1; and the type
+      # check (scripts/typecheck.mjs) and tests/checks/ use the compiler
+      # API, which TypeScript 7.0 doesn't have.
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
       # The types follow the Node version in .nvmrc.

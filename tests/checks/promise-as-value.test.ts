@@ -1,29 +1,15 @@
-import parser from "@typescript-eslint/parser";
-import { ESLint } from "eslint";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { SITE_PLUGIN } from "../../eslint.config.mjs";
+import { promiseAsValue } from "../../scripts/typecheck.mjs";
 
-// The rule that refuses a promise used where its value was meant
-// (PROMISE_AS_VALUE in eslint.config.mjs), on a made-up file, typed as one
-// outside the project, as made-up files have no place in it.
-const eslint = new ESLint({
-  overrideConfigFile: true,
-  overrideConfig: [
-    {
-      files: ["**/*.ts"],
-      languageOptions: {
-        parser,
-        parserOptions: { projectService: { allowDefaultProject: ["tmp/*.ts"] }, tsconfigRootDir: process.cwd() },
-      },
-      plugins: { site: SITE_PLUGIN },
-      rules: { "site/promise-as-value": "error" },
-    },
-  ],
-});
-
-// Typing a file the first time takes a few seconds, more beside the gate's other checks.
+// The type check's refusal of a promise used where its value was meant
+// (promiseAsValue in scripts/typecheck.mjs), on a made-up file in a
+// program of its own.
 describe("a promise used as a value", { timeout: 60_000 }, () => {
-  it("is refused in Boolean() and on the left of ??, and neither its awaited value nor one that may be text is", async () => {
+  it("is refused in Boolean() and on the left of ??, and neither its awaited value nor one that may be text is", () => {
     const code = [
       'async function later(): Promise<string | undefined> { return "a"; }',
       "const maybe = Math.random() > 1 ? later() : undefined;",
@@ -37,11 +23,28 @@ describe("a promise used as a value", { timeout: 60_000 }, () => {
       'export const mixed = node ?? "";',
       "export const any = Boolean(node);",
     ];
-    const [result] = await eslint.lintText(code.join("\n"), { filePath: "tmp/promise-as-value.ts" });
-    expect(result.messages.map((message) => [message.line, message.messageId])).toEqual([
-      [3, "boolean"],
-      [4, "nullish"],
-      [5, "nullish"],
-    ]);
+    const folder = mkdtempSync(join(tmpdir(), "promise-as-value-"));
+    try {
+      const path = join(folder, "made-up.ts");
+      writeFileSync(path, code.join("\n"));
+      const program = ts.createProgram([path], {
+        strict: true,
+        target: ts.ScriptTarget.ES2022,
+        module: ts.ModuleKind.ESNext,
+      });
+      const file = program.getSourceFile(path)!;
+      expect(
+        promiseAsValue(program, file).map(({ node, kind }) => [
+          file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1,
+          kind,
+        ]),
+      ).toEqual([
+        [3, "boolean"],
+        [4, "nullish"],
+        [5, "nullish"],
+      ]);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 });

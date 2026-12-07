@@ -45,7 +45,7 @@ export async function hydrated(page: Page): Promise<void> {
  * Reloads the page from the top. The browser puts a reloaded page back where
  * it was scrolled, at a moment that depends on how far the page has loaded,
  * so a frame after a reload of a scrolled page lands a few dozen pixels
- * apart between runs. ESLint keeps page.reload() out of the flows.
+ * apart between runs. Oxlint keeps page.reload() out of the flows.
  */
 export async function reload(page: Page): Promise<void> {
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -129,6 +129,7 @@ export async function atRest(page: Page): Promise<void> {
       STILL_POLLS,
       POLL,
     )
+    // eslint-disable-next-line typescript/no-misused-promises -- finally() waits for the promise its callback returns
     .finally(() =>
       page
         .evaluate(() => {
@@ -207,7 +208,7 @@ export async function scrollSettled(page: Page): Promise<number> {
  * half of one. Playwright's scrollIntoViewIfNeeded does nothing when the
  * element is already on screen, so a frame after it shows wherever the steps
  * before left the page, which under a full review's load isn't always the
- * same place: ESLint keeps it out of tests/storyboard (eslint.config.mjs,
+ * same place: Oxlint keeps it out of tests/storyboard (oxlint.config.mts,
  * SCROLL_INTO_VIEW_RULE), and the DOM's own scrollIntoView too.
  */
 export async function inView(
@@ -254,8 +255,8 @@ export async function inView(
  * Returns what's open, to find things in, and to check it has closed
  * (`toHaveCount(0)`). It's every open popover, so with a bubble opened from
  * inside a menu it's both, the bubble last. A flow can't find an open popover
- * by its selector instead: ESLint keeps `:popover-open` out of the rest of
- * tests/storyboard (eslint.config.mjs, OPEN_BUBBLE_RULES).
+ * by its selector instead: Oxlint keeps `:popover-open` out of the rest of
+ * tests/storyboard (oxlint.config.mts, OPEN_BUBBLE_RULES).
  */
 export async function openBubble(trigger: Locator): Promise<Locator> {
   const page = trigger.page();

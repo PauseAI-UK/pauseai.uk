@@ -1,6 +1,7 @@
 "use client";
 
 // CampaignLetterWriter's example, which logs what its buttons send (CampaignLetterWriter.gallery.tsx).
+import { useRef } from "react";
 import CampaignLetterWriter from "./CampaignLetterWriter";
 import {
   exampleAsks,
@@ -12,7 +13,7 @@ import { Logged } from "@/app/(tools)/gallery/_components/wiring";
 
 /** The bill's draft letter, its actions logged; saves go through, as a draft's would. */
 export function CampaignLetterWriterExample() {
-  let version = exampleCampaignDraft.version;
+  const version = useRef(exampleCampaignDraft.version);
   return (
     <Logged>
       {(log) => (
@@ -25,7 +26,7 @@ export function CampaignLetterWriterExample() {
           actions={{
             save: async (...args) => {
               log("saveCampaignLetter")(...args);
-              return { ok: true as const, version: ++version };
+              return { ok: true as const, version: ++version.current };
             },
             publish: async (...args) => {
               log("publishCampaignLetter")(...args);

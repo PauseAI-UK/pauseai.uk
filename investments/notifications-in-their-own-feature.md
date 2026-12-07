@@ -8,7 +8,7 @@ Notifications and watching are their own thing, but their code and words are in 
 
 ## Fix
 
-Move notifications and watching into a feature of their own, `lib/notifications/` and `_components/notifications/`, with a `copy.ts` of their words, and list it in `FEATURES` in `eslint.config.mjs` with the features that open notifications using it. The email feature keeps sending, blocked addresses and Gmail, and a notification's email calls it to send.
+Move notifications and watching into a feature of their own, `lib/notifications/` and `_components/notifications/`, with a `copy.ts` of their words, and list it in `FEATURES` in `oxlint.config.mts` with the features that open notifications using it. The email feature keeps sending, blocked addresses and Gmail, and a notification's email calls it to send.
 
 ## Hits
 

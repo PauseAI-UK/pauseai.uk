@@ -309,7 +309,7 @@ test.describe("onboarding embed", () => {
         window.dispatchEvent(new MessageEvent("message", { data: { height }, origin: "https://pauseai.info" }));
       send(1200);
       return new Promise<void>((resolve) =>
-        // eslint-disable-next-line no-restricted-syntax -- the second height comes after the embed's own 400ms settle delay
+        // eslint-disable-next-line site/no-restricted-syntax -- the second height comes after the embed's own 400ms settle delay
         setTimeout(() => {
           send(700);
           resolve();

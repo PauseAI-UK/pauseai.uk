@@ -58,7 +58,7 @@ Two more scripts check the migrations:
 
 `gate.mjs`, run with `npm run gate`, is the CI gate. It has two parts:
 
-1. Prettier, the types, ESLint and Stylelint on the files changed since `origin/main`, and the migrations' order.
+1. Prettier, the types, Oxlint and Stylelint on the files changed since `origin/main`, and the migrations' order.
 2. What CI runs, in parallel, with the storyboard as the review of the flows a change can reach.
 
 Each command has a time limit and a log in `tmp/gate/`, and the gate ends with a table of exit codes. `--fast` stops after the first part, and `--no-storyboard` leaves out the storyboard. `docs/testing.md`, "`npm run gate`", covers it.
@@ -67,7 +67,7 @@ Each command has a time limit and a log in `tmp/gate/`, and the gate ends with a
 
 ## Lint rules
 
-`lint-try.mjs`, run with `npm run lint:try -- <rule> [<rule>…] [-- <files>]`, tries ESLint rules before they're adopted. It adds them, for that run only, beside the typed rules, so a rule that needs the types works, and prints how many lines each flags in the site's code and in its tests, then each line. A rule's options follow an `=` as JSON (`'eqeqeq=["always"]'`). With no files named it lints the whole repo, which takes a minute or two.
+`lint-try.mjs`, run with `npm run lint:try -- <rule> [<rule>…] [-- <files>]`, tries Oxlint's rules before they're adopted (`npx oxlint --rules` lists them). It adds them, for that run only, beside the rules in `oxlint.config.mts`, with the types, so a rule that needs them works, and prints how many lines each flags in the site's code and in its tests, then each line. A rule's options follow an `=` as JSON (`'eqeqeq=["always"]'`). With no files named it lints the whole repo, in a few seconds.
 
 ## Worktrees
 

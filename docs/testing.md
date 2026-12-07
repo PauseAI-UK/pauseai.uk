@@ -962,12 +962,13 @@ order, alongside the others:
   `press`, or a wait for the page with `hydrated`, first). A flow that
   does one on purpose says so with `expectConsole()`, as
   `storyboard-checks.spec.ts` does to check that each is caught.
-- No fixed waits. A flow waits for the thing it's waiting for. ESLint
+- No fixed waits. A flow waits for the thing it's waiting for. Oxlint
   refuses `waitForTimeout`, and a timer with a delay, outside `settle.ts`
   and `frame.ts`: a wait long enough on a quiet machine is too short under
   a full review's load. A timer with no delay waits only for the tasks
   already queued, so it's allowed. One that outlasts a delay of the site's
-  own on purpose says why in an `eslint-disable-next-line` comment.
+  own on purpose says why in an
+  `eslint-disable-next-line site/no-restricted-syntax` comment.
   `tests/storyboard/settle.ts` has:
   - `hydrated`: mounted, fonts in, console quiet;
   - `scrollSettled`: a scroll at rest;
@@ -975,7 +976,7 @@ order, alongside the others:
     its top or foot (`below` leaves room above it, as for a sticky header),
     wherever the page was. It waits for the page to be still first, lands
     on a whole pixel, and waits for the scroll to rest, so a frame of the
-    window after it lands in the same place every run. ESLint keeps
+    window after it lands in the same place every run. Oxlint keeps
     Playwright's `scrollIntoViewIfNeeded` and the DOM's `scrollIntoView` out
     of the flows. The first does nothing when the thing is on screen
     already, so the frame shows wherever the steps before left the page,
@@ -991,7 +992,7 @@ order, alongside the others:
     presses the button itself can take its frame, or press inside the
     bubble, while the page still scrolls, and a menu opened while the page
     still moves picks above or below its button by where the button was
-    then, and keeps that place. ESLint keeps `:popover-open` out of the
+    then, and keeps that place. Oxlint keeps `:popover-open` out of the
     flows, so none finds an open one by its selector instead;
   - `openGroup`: opens a group in a menu by its row, and waits for the
     scroll that starts. A menu of conditions scrolls the page as a group
@@ -1007,7 +1008,7 @@ order, alongside the others:
     a fraction of a pixel that differs from run to run.
 - The caret goes to an editor's start or end with `caretAtStart` or
   `caretAtEnd` (`tests/storyboard/editor-steps.ts`), which wait until it's
-  there. ESLint refuses Ctrl+Home and Ctrl+End pressed anywhere else.
+  there. Oxlint refuses Ctrl+Home and Ctrl+End pressed anywhere else.
 - `frame()` waits for the page to be at rest, and for a picture of one
   element (`of`), again after scrolling to the top: that scroll can show
   or hide what an IntersectionObserver watches. A flow needs nothing for
@@ -1558,8 +1559,8 @@ not a mock.
   holds for the site's. To reach a failure, it injects one at a seam:
   `vi.mock` of the module, with `importOriginal` passing the real functions
   through, and one made to reject once with `mockRejectedValueOnce`
-  (`app/api/email-your-mp/letters/mp-letters.server.test.ts`). An ESLint
-  rule (`SCHEMA_CHANGE_RULES` in `eslint.config.mjs`) fails a test whose
+  (`app/api/email-your-mp/letters/mp-letters.server.test.ts`). An Oxlint
+  rule (`SCHEMA_CHANGE_RULES` in `oxlint.config.mts`) fails a test whose
   strings alter, drop or create a table or the like; the few tests whose
   subject is a schema are named there.
 - **A data migration gets a test while its tables are still changing.** A
@@ -1728,11 +1729,11 @@ rerun them once "Build CI's image" has passed. Both workflows are in
 npm run gate              # the CI gate: the fast checks on the changed files, then everything CI runs (below)
 npm run gate -- --fast    # the fast checks alone
 npm run gate -- --only test   # one group of the gate's commands or more (checks, test, flows), kept in its status
-npm run typecheck         # types (also runs in npm run build)
+npm run typecheck         # types, and a promise used as its value (scripts/typecheck.mjs; also runs in npm run build)
 npm test                  # both Vitest projects, with the coverage gate (what CI runs, in three parts)
 npm run test:changed      # the tests for the files changed since origin/main, and those files' uncovered lines and branches
 npm run test:node         # Vitest node project (also runs in npm run build)
-npm run lint              # ESLint, failing on warnings too
+npm run lint              # Oxlint (oxlint.config.mts), with the types, failing on warnings too
 npm run lint:css          # Stylelint
 npm run lint:unused       # Knip: unused files, exports and dependencies
 npm run format:check      # Prettier, on everything .prettierignore doesn't list (npm run format fixes it)
@@ -1747,11 +1748,10 @@ npm run test:report       # open the last Playwright report
 
 - `npm run build` runs the types and the Node project first, then
   `next build`. Only the Node project, because Netlify's build has no
-  browser. The linters are left to CI, which requires them before a merge,
-  so a deploy isn't slowed or failed by ESLint, whose typed rules take a
-  minute and over 2 GB. It leaves out the placeholder check too, so a
-  branch with placeholder copy still gets a deploy preview. CI runs the check, and requires it before
-  a merge, so placeholders can't reach main (AGENTS.md).
+  browser. The linters are left to CI, which requires them before a merge.
+  It leaves out the placeholder check too, so a branch with placeholder
+  copy still gets a deploy preview. CI runs the check, and requires it
+  before a merge, so placeholders can't reach main (AGENTS.md).
 - **Ports.** The storyboard builds and starts the site itself on this
   checkout's own port, or reuses a server already there (except in CI). The
   port, and main's beside it for the review, come from a hash of the
@@ -1785,7 +1785,7 @@ files. Nothing is fetched. Then these run at once:
   route types a build left for routes since dropped don't fail it. If every
   error is in other generated types (`.next/dev/types`, `.next-serve/`),
   the gate says they're stale and which folder to remove;
-- ESLint on the changed scripts;
+- Oxlint on the changed scripts;
 - Stylelint on the changed CSS;
 - `scripts/migration-order.mjs` (new migrations after main's, the list of
   migrations up to date, and none sharing an open PR's number);

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { featureLibFolders } from "../../eslint.config.mjs";
+import { featureLibFolders } from "../../oxlint.config.mts";
 
 // Every job runs as a run of the import log: inside asRun()
 // (lib/server/import-runs.server.ts), so that a failure is kept as a failed run and

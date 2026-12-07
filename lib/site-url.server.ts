@@ -1,8 +1,8 @@
 import "server-only";
 
 // Every absolute URL on this site, for a link in an email or a redirect,
-// comes from siteUrl(). ESLint keeps the other ways of finding the site's
-// address out of the rest of the code (SITE_URL_RULE in eslint.config.mjs).
+// comes from siteUrl(). Oxlint keeps the other ways of finding the site's
+// address out of the rest of the code (SITE_URL_RULE in oxlint.config.mts).
 
 import { headers } from "next/headers";
 import { config } from "@/lib/server/config.server";

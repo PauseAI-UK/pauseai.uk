@@ -53,7 +53,7 @@ jobs:
       # Every check runs even if an earlier one fails, so one push reports
       # them all.
       # Fails on warnings too. Our own rules keep Airtable, Luma and the
-      # database each behind one file (eslint.config.mjs).
+      # database each behind one file (oxlint.config.mts).
       - name: Lint
         if: ${{ !cancelled() }}
         run: npm run lint

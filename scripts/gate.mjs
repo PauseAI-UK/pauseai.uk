@@ -8,7 +8,7 @@
 //
 // The fast checks look at the files changed since this branch left
 // origin/main, committed or not, and untracked ones: Prettier formats them,
-// then the types, ESLint and Stylelint check them, and new migrations are
+// then the types, Oxlint and Stylelint check them, and new migrations are
 // checked to come after main's (scripts/migration-order.mjs). If one fails, the gate
 // stops there. Then what .github/workflows/ci.yml runs, in parallel lanes as
 // CI's jobs are: the types then the storyboard (both write .next), the tests with coverage, the linters and the
@@ -54,7 +54,7 @@ import { postgresDir, startPostgres, stopPostgres, sweepPostgres } from "./own-p
 
 export const LOG_DIR = "tmp/gate";
 const MINUTE = 60_000;
-/** Files ESLint checks. */
+/** Files Oxlint checks. */
 const SCRIPT = /\.[cm]?[jt]sx?$/;
 
 /** The groups of commands the status shows, and `--only` picks from (`groupOf`). */
@@ -146,10 +146,10 @@ export function fastPlan(files) {
       [npm("tsc", ["run", "typecheck"], 5)],
       [
         npx(
-          "eslint",
-          "npx eslint <changed scripts>",
-          ["eslint", "--max-warnings", "0", "--no-warn-ignored", ...scripts],
-          5,
+          "oxlint",
+          "npx oxlint <changed scripts>",
+          ["oxlint", "--type-aware", "--max-warnings", "0", ...scripts],
+          2,
           scripts.length ? undefined : "no changed scripts",
         ),
       ],
