@@ -7,7 +7,7 @@ import { takeReported } from "@/tests/browser/reported";
 import MarchSignupFrame from "../../_components/MarchSignupFrame";
 import PauseConNights from "./PauseConNights";
 
-const OPENED: NightsOpened = { name: "Jane Smith", offered: offeredNights(["2027-02-26", "2027-02-27", "2027-03-02"]) };
+const OPENED: NightsOpened = { offered: offeredNights(["2027-02-26", "2027-02-27", "2027-03-02"]) };
 
 /** The page for Jane's link, `opened` as given, sending to `send`. */
 const show = (send: (input: unknown) => Promise<NightsResult>, opened: NightsOpened = OPENED) =>
@@ -25,7 +25,6 @@ describe("PauseConNights", () => {
   it("greets them by name over the form, each night offered a box, the first and last with their notes, and the note on donating", async () => {
     await show(async () => ({ ok: true }));
     await expect.element(page.getByRole("heading", { level: 1, name: copy.title })).toBeVisible();
-    await expect.element(page.getByText(copy.hello("Jane Smith"))).toBeVisible();
     await expect.element(page.getByRole("checkbox", { name: `Friday 26 February ${copy.nights.first}` })).toBeVisible();
     await expect.element(page.getByRole("checkbox", { name: "Saturday 27 February" })).toBeVisible();
     await expect.element(page.getByRole("checkbox", { name: `Tuesday 2 March ${copy.nights.last}` })).toBeVisible();
@@ -57,7 +56,6 @@ describe("PauseConNights", () => {
       access: "A ground floor room.",
       confirm: true,
     });
-    expect(page.getByText(copy.hello("Jane Smith")).query()).toBeNull();
     expect(page.getByRole("button", { name: copy.submit }).query()).toBeNull();
   });
 

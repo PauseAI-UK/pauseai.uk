@@ -15,7 +15,7 @@ export function pauseConNightsLink(token: string): Promise<NightsLink | undefine
 export async function pauseConNightsOpened(token: string): Promise<NightsOpened> {
   const link = await pauseConNightsLink(token);
   if (!link) return "broken";
-  return link.sent ? "sent" : { name: link.name, offered: offeredNights(link.offered) };
+  return link.sent ? "sent" : { offered: offeredNights(link.offered) };
 }
 
 /**

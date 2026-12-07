@@ -30,8 +30,8 @@ export function offeredNights(nights: string[]): OfferedNight[] {
   });
 }
 
-/** What a link opens, as the page shows it: their name and the nights on offer; or that it's been used, or is no one's. */
-export type NightsOpened = { name: string; offered: OfferedNight[] } | "sent" | "broken";
+/** What a link opens, as the page shows it: the nights on offer; or that it's been used, or is no one's. */
+export type NightsOpened = { offered: OfferedNight[] } | "sent" | "broken";
 
 /** What can be wrong with each answer: the form says each in its own words. */
 export type NightsFieldsWrong = {

@@ -243,12 +243,12 @@ test("Staff approve a bed, and the nights are chosen", async ({ page, flowDataba
   await emailFrame(page, email, "The email saying Tom has a bed");
 
   story(
-    "The link opens the organisers' accommodation form, greeting him by name. The first night is for those arriving the night before, and the last says how few places it has.",
+    "The link opens the organisers' accommodation form. The first night is for those arriving the night before, and the last says how few places it has.",
   );
   const path = new URL(/https?:\/\/\S+\/nights\/[\w-]+/.exec(email.TextBody)![0]).pathname;
   await page.goto(`${BASE}${path}`);
   await hydrated(page);
-  await expect(page.getByText(nights.hello("Tom Brown"))).toBeVisible();
+  await expect(page.getByRole("textbox", { name: nights.emergency.label })).toBeVisible();
   await frame(page, "The accommodation form");
 
   story(

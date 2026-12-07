@@ -14,8 +14,7 @@ import styles from "./pausecon.module.css";
 /**
  * PauseCon London 2027's nights page, for someone whose bed is approved,
  * by the link `token` from their email: a link back to the conference's
- * page, the title, and by their name, that we have a bed for them; then the
- * form (NightsForm). Once it's sent, the organisers' thanks takes its place.
+ * page and the title over the form (NightsForm). Once it's sent, the organisers' thanks takes its place.
  * A link used already says to email us about a change, and one that's no
  * one's says to check it. `send` sends the form: the site's own route
  * unless a test or the gallery gives one.
@@ -50,7 +49,6 @@ export default function PauseConNights({
             </Link>
           </p>
           <h1 className={m("heading")}>{copy.title}</h1>
-          {typeof opened === "object" && !after && <p className={m("prose")}>{copy.hello(opened.name)}</p>}
         </div>
 
         <div ref={card} className={styles.card} tabIndex={-1}>

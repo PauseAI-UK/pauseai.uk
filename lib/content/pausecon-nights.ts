@@ -9,8 +9,6 @@ export const pauseConNightsCopy = {
   // The page's title in a browser's tab.
   meta: { title: "Your accommodation at PauseCon London 2027" },
   title: "Your accommodation at PauseCon London 2027",
-  // Under the title, by their name, from their sign-up.
-  hello: (name: string) => `⁂ Hello ${name}. We have accommodation for you. Please tell us which nights you need it.`,
 
   emergency: {
     label: "Emergency contact name and phone number",
@@ -61,15 +59,15 @@ export const pauseConNightsCopy = {
 
   errors: {
     emergency: {
-      missing: "⁂ Please give someone we can contact in an emergency.",
-      check: "⁂ Please make this shorter.",
+      missing: "Please give someone we can contact in an emergency.",
+      check: "Please make this shorter.",
     },
-    nights: "⁂ Please choose at least one night.",
-    together: "⁂ Please make this shorter.",
-    access: "⁂ Please make this shorter.",
+    nights: "Please choose at least one night.",
+    together: "Please make this shorter.",
+    access: "Please make this shorter.",
     confirm: "⁂ Please tick the box to confirm you'll come.",
     // Above the button: something to fix further up, or the form couldn't be sent at all.
-    fix: "⁂ Please check the answers marked above.",
-    failed: "⁂ Sorry, your answers didn't go through. Please try again.",
+    fix: "Please check the answers marked above.",
+    failed: "Sorry, your answers didn't go through. Please try again.",
   },
 };

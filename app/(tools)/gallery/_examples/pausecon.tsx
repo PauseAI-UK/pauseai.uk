@@ -161,10 +161,7 @@ export const pausecon: Group = {
         {
           label: "The nights page for someone whose bed is approved, whose form says they've sent it already",
           render: () => (
-            <PauseConNightsExample
-              opened={{ name: "Jane Smith", offered: EXAMPLE_NIGHTS }}
-              answer={{ ok: false, reason: "sent" }}
-            />
+            <PauseConNightsExample opened={{ offered: EXAMPLE_NIGHTS }} answer={{ ok: false, reason: "sent" }} />
           ),
         },
         {
