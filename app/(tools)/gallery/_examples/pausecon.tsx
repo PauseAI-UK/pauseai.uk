@@ -16,13 +16,8 @@ import SignUpButton from "@/app/(march)/pausecon-london-2027/_components/SignUpB
 import SignUpDone from "@/app/(march)/pausecon-london-2027/_components/SignUpDone";
 import type { PauseConSignupResult } from "@/lib/conferences/pausecon-london-2027";
 import type { Group } from "../_components/types";
-import {
-  EXAMPLE_NIGHTS,
-  NightsFormExample,
-  PauseConNightsExample,
-  PauseConSignUpExample,
-  SignUpFormExample,
-} from "./pausecon.client";
+import { EXAMPLE_NIGHTS } from "./pausecon.examples";
+import { NightsFormExample, PauseConNightsExample, PauseConSignUpExample, SignUpFormExample } from "./pausecon.client";
 
 /** A sign-up with a day of each kind, a bed asked for, as the route answers it. */
 const SIGNED_UP_EXAMPLE: Extract<PauseConSignupResult, { ok: true }> = {

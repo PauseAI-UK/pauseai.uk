@@ -4910,6 +4910,12 @@ CREATE INDEX signup_upload_entries_upload ON public.signup_upload_entries USING 
 CREATE INDEX staff_sessions_expires_at ON public.staff_sessions USING btree (expires_at);
 
 --
+-- Name: supporter_links_luma_user; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX supporter_links_luma_user ON public.supporter_links USING btree (luma_user_id) WHERE (luma_user_id IS NOT NULL);
+
+--
 -- Name: supporter_links_matched; Type: INDEX; Schema: public; Owner: -
 --
 

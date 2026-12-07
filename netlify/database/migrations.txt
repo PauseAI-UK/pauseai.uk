@@ -187,3 +187,4 @@
 0188_form_entries_address_gone.sql
 0189_conference_notifications.sql
 0190_conference_nights_link.sql
+0191_supporter_links_luma_user.sql

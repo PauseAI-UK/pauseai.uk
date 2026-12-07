@@ -26,13 +26,18 @@ export default function GallerySections({ sections }: { sections: Section[] }) {
   );
 }
 
-/** The sections `?only=` asks for. */
+/**
+ * The sections `?only=` asks for. The one picked is put on the page afresh,
+ * as if it were alone: an example that opens a bubble as it loads opens it
+ * again, though another example's bubble had closed it, as opening one
+ * closes any other.
+ */
 function Only({ sections }: { sections: Section[] }) {
   const only = useSearchParams().get("only");
   const picked = sections.filter((section) => section.id === only);
-  return <Shown sections={picked.length ? picked : sections} />;
+  return picked.length ? <Shown sections={picked} alone /> : <Shown sections={sections} />;
 }
 
-function Shown({ sections }: { sections: Section[] }) {
-  return sections.map(({ id, section }) => <Fragment key={id}>{section}</Fragment>);
+function Shown({ sections, alone = false }: { sections: Section[]; alone?: boolean }) {
+  return sections.map(({ id, section }) => <Fragment key={alone ? `alone:${id}` : id}>{section}</Fragment>);
 }

@@ -142,3 +142,12 @@ export const exampleMailboxBlock: Block = listed({
   purpose: null,
   mailbox: "joseph@pauseai.uk",
 });
+
+/** Every kind of block a supporters' list holds. */
+export const supportersBlocks: Block[] = [
+  exampleBroadcastBlock,
+  exampleNumber,
+  listed(exampleComplaint),
+  exampleHold,
+  exampleMailboxBlock,
+];

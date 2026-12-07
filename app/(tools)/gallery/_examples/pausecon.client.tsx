@@ -9,7 +9,8 @@ import PauseConNights from "@/app/(march)/pausecon-london-2027/_components/Pause
 import PauseConSignUp from "@/app/(march)/pausecon-london-2027/_components/PauseConSignUp";
 import SignUpForm from "@/app/(march)/pausecon-london-2027/_components/SignUpForm";
 import type { PauseConSignupResult } from "@/lib/conferences/pausecon-london-2027";
-import { offeredNights, type NightsOpened, type NightsResult } from "@/lib/conferences/pausecon-nights";
+import type { NightsOpened, NightsResult } from "@/lib/conferences/pausecon-nights";
+import { EXAMPLE_NIGHTS } from "./pausecon.examples";
 import { Logged } from "../_components/wiring";
 
 /**
@@ -57,9 +58,6 @@ export function PauseConSignUpExample({ open = true, answer }: { open?: boolean;
     </Logged>
   );
 }
-
-/** PauseCon's five nights, as the nights form offers them. */
-export const EXAMPLE_NIGHTS = offeredNights(["2027-02-26", "2027-02-27", "2027-02-28", "2027-03-01", "2027-03-02"]);
 
 /** The nights form on its own, at the width it has on its page: sending it says there's something to fix. */
 export function NightsFormExample() {
