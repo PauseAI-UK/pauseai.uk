@@ -10,6 +10,8 @@ import { accountsCopy } from "@/app/(staff)/staff/_components/accounts/copy";
 import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { dashboardCopy } from "@/app/(staff)/staff/_components/dashboard/copy";
+import { flowId } from "./flow-id";
+import { fixtureName } from "@/lib/server/fixtures/fakes/google";
 
 export const section: Section = { name: "Logging in, and your account", part: "Staff pages", order: 10 };
 
@@ -115,11 +117,11 @@ test("Logging in with Google", async ({ page, flowDatabase }) => {
   await frame(page, "Signing in didn't work");
 });
 
-test("Staff accounts", async ({ page, flowDatabase }, testInfo) => {
+test("Staff accounts", async ({ page, flowDatabase }) => {
   story(
     "Someone logs in for the first time. An account is made for them, with no permissions, so they see the dashboard and the pages any account opens, but not the admin's.",
   );
-  const colleague = `colleague-${testInfo.testId.replace(/\W/g, "").slice(-8)}@pauseai.uk`;
+  const colleague = `colleague-${flowId()}@pauseai.uk`;
   // Logged in for the first time, with no account: one is made, with no permissions, so the dashboard and the pages any account opens.
   await logInWithGoogle(page, BASE, staffEmail());
   // The sidebar has a heading of the same name, before the dashboard's.
@@ -146,7 +148,7 @@ test("Staff accounts", async ({ page, flowDatabase }, testInfo) => {
   await frame(page, "The staff accounts page");
   story("Their name is beside their address, as Google gave it when they logged in.");
   await expect(page.getByRole("row").filter({ hasText: staffEmail() }).getByRole("cell").nth(1)).toContainText(
-    `Staff ${staffEmail().split("@")[0].slice(6)}`,
+    fixtureName(staffEmail()),
   );
   story("Add staff asks for a colleague's address.");
   // Added from Add staff, at the top right, at once: an account with no permissions.

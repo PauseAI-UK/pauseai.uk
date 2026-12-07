@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { readTextNote, readTexts, textNote, type OutboxText } from "./whatsapp-outbox";
+import { readTextNote, readTexts, textNote, withFlow, type OutboxText } from "./whatsapp-outbox";
 
 const onTemplate: OutboxText = {
   to: "+447700900001",
@@ -71,4 +71,12 @@ it("reads every text in the outbox, oldest first, passing over emails and templa
     rmSync(dir, { recursive: true, force: true });
   }
   expect(readTexts(join(dir, "gone"))).toEqual([]);
+});
+
+it("reads which storyboard flow's database sent a text, on a template or in words, and none when no flow did", () => {
+  const flow = "pauseai_sb_abc_123";
+  expect(withFlow("Hi\n", undefined)).toBe("Hi\n");
+  expect(readTextNote(withFlow(textNote("+44 7700 900000", onTemplate), flow))).toEqual({ ...onTemplate, flow });
+  expect(readTextNote(withFlow(textNote("+44 7700 900000", ownWords), flow))).toEqual({ ...ownWords, flow });
+  expect(readTextNote(withFlow("WhatsApp template sent for approval: march_day_1\n\nHi\n", flow))).toBeUndefined();
 });

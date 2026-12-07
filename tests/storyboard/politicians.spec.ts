@@ -19,6 +19,7 @@ import { jobsCopy } from "@/app/(staff)/staff/_components/jobs/copy";
 import { notesCopy } from "@/app/(staff)/staff/_components/notes/copy";
 import { asksCopy } from "@/lib/asks/copy";
 import { EDM_ASK } from "@/lib/asks/asks";
+import { flowId } from "./flow-id";
 
 export const section: Section = { name: "Politicians", part: "Staff pages", order: 30 };
 
@@ -30,7 +31,7 @@ export const section: Section = { name: "Politicians", part: "Staff pages", orde
 const copy = politiciansCopy.politician;
 
 /** This flow's own staff address: flows run alongside each other, and share the outbox. */
-const staffEmail = () => `pol-${test.info().testId.replace(/\W/g, "").slice(-8)}@pauseai.uk`;
+const staffEmail = () => `pol-${flowId()}@pauseai.uk`;
 
 async function logIn(page: Page, database: string, permissions: string[] = []) {
   addStaffAccount(database, staffEmail(), permissions);

@@ -3,7 +3,7 @@
 // (lib/server/fixtures/whatsapp-outbox.ts): a template's name and its
 // fields' words, as WhatsApp is sent them. WhatsApp keeps the template's
 // words, so they're read from the flow's database, as the site has them.
-import type { Page } from "@playwright/test";
+import { test, type Page } from "@playwright/test";
 import { TEXT_SENDER_NAME } from "@/lib/broadcasts/broadcasts";
 import { readTexts, type OutboxText } from "@/lib/server/fixtures/whatsapp-outbox";
 import type { MailingDoc } from "@/lib/mailings/doc";
@@ -11,15 +11,21 @@ import { filledTemplate, templateText } from "@/lib/broadcasts/whatsapp-template
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { OUTBOX_DIR } from "../checkout.mjs";
 import { textView, type TextShown } from "../fixtures/text-view";
+import { flowDatabaseName } from "./flow-database-name";
 import { frame } from "./frame";
 
 /** Our chat, as a supporter's WhatsApp names it: our name, and the fake's number. */
 export const OUR_CHAT = { name: TEXT_SENDER_NAME, number: "+44 7700 900000" };
 
-/** The newest text the build under test has sent to `to` (+447…) that `matches`. */
+/**
+ * The newest text the build under test has sent for this flow to `to`
+ * (+447…) that `matches`. Every flow's texts land in one outbox, so it keeps
+ * to those sent for this flow's database, as newestEmail does.
+ */
 export function newestText(to: string, matches: (text: OutboxText) => boolean = () => true): OutboxText | undefined {
+  const flow = flowDatabaseName(test.info());
   return readTexts(OUTBOX_DIR)
-    .filter((text) => text.to === to && matches(text))
+    .filter((text) => text.flow === flow && text.to === to && matches(text))
     .at(-1);
 }
 

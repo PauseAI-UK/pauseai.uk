@@ -13,7 +13,7 @@ import { sql } from "../build";
 import { lumaPersonWebhook, lumaWebhookHeaders } from "../luma-webhooks";
 import { fillLetter, lookUpTestMp, sendLetter } from "./letter-steps";
 import { addFilter, changeFilter } from "./list-steps";
-import { addStaffAccount, logInAsStaff } from "./login-steps";
+import { addStaffAccount, logInAsStaff, staffEmail } from "./login-steps";
 import { importPoliticians } from "./politician-steps";
 import { importCivicrm, importLuma } from "./supporter-steps";
 import { fakeTurnstile } from "./turnstile-steps";
@@ -34,8 +34,6 @@ export const section: Section = { name: "Supporters", part: "Staff pages", order
 // The supporter pages, behind the supporters permission, on the fixture
 // Luma calendar (five guests at every event, three contacts) and the
 // letters a flow writes. Each flow on its own database.
-
-const staffEmail = () => `staff-${test.info().testId.replace(/\W/g, "").slice(-8)}@pauseai.uk`;
 
 /** Gives this flow's staff member the supporters permission, then logs them in. */
 async function logInWithSupporters(page: Page, database: string) {

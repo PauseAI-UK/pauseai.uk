@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { addStaffAccount, logInAsStaff } from "./login-steps";
+import { addStaffAccount, logInAsStaff, staffEmail } from "./login-steps";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import { openBubble, reload, saved } from "./settle";
 import type { Section } from "./report/frames";
@@ -17,7 +17,6 @@ export const section: Section = { name: "What you're notified about", part: "Sta
 // broadcasts and the waiting room, and Samuel for mailings and press
 // (colleagues()).
 
-const staffEmail = () => `staff-${test.info().testId.replace(/\W/g, "").slice(-8)}@pauseai.uk`;
 const categories = emailCopy.categories;
 const copy = accountsCopy.notifications;
 

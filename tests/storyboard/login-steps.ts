@@ -6,11 +6,12 @@ import { DEV_LOGIN_PATH, NEXT_PARAM } from "@/lib/accounts/session";
 import type { NotificationCategory } from "@/lib/email/notification-kinds";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { addNewRowsTo } from "./rows";
-import { BASE, test } from "./fixtures";
+import { BASE } from "./fixtures";
 import { openBubble } from "./settle";
+import { flowId } from "./flow-id";
 
-/** This flow's own staff address: flows run alongside each other, and share the outbox. Short, as real ones are. */
-export const staffEmail = () => `staff-${test.info().testId.replace(/\W/g, "").slice(-8)}@pauseai.uk`;
+/** This flow's own staff address: flows run alongside each other (flowId). Short, as real ones are. */
+export const staffEmail = () => `staff-${flowId()}@pauseai.uk`;
 
 /**
  * Each of `people`, a staff address and why they started, watching

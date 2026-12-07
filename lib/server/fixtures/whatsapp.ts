@@ -3,7 +3,7 @@ import { config } from "../config.server";
 import { GRAPH_VERSION } from "../outside-services/graph-api";
 import { note } from "../problems.server";
 import { saveNoteToOutbox } from "./outbox";
-import { textNote } from "./whatsapp-outbox";
+import { textNote, withFlow } from "./whatsapp-outbox";
 
 // The fake WhatsApp Cloud API a fixture build and the tests talk to: the
 // account's one number, sends it takes, and templates it takes for
@@ -31,10 +31,14 @@ export const FIXTURE_BODY_LIMIT = 1024;
 /** An ID that depends only on what was sent, so the same send has the same ID every run. */
 const idOf = (text: string): string => createHash("sha256").update(text).digest("hex").slice(0, 16);
 
-/** Writes `words` to the outbox, as Postmark's fake does an email: OUTBOX_DIR, or tmp/outbox in the dev server. */
-function toOutbox(words: string): void {
+/**
+ * Writes `words` to the outbox, as Postmark's fake does an email: OUTBOX_DIR,
+ * or tmp/outbox in the dev server; with the storyboard flow's database that
+ * sent it, if any (`scope`, withFlow).
+ */
+function toOutbox(words: string, scope: string | undefined): void {
   const outbox = config.outboxDir ?? (config.nodeEnv === "development" ? "tmp/outbox" : undefined);
-  if (outbox) note(`WhatsApp's fake wrote ${saveNoteToOutbox(outbox, words)}`);
+  if (outbox) note(`WhatsApp's fake wrote ${saveNoteToOutbox(outbox, withFlow(words, scope))}`);
 }
 
 type Send = {
@@ -117,8 +121,8 @@ function templateWords(template: NewTemplate): string {
   ].join("\n");
 }
 
-/** The fake's answer to a call to the Graph API, if it's one it knows. */
-export function whatsAppResponse(pathname: string, init?: RequestInit): Response | undefined {
+/** The fake's answer to a call to the Graph API, if it's one it knows; `scope` is the storyboard flow's database. */
+export function whatsAppResponse(pathname: string, init?: RequestInit, scope?: string): Response | undefined {
   const path = pathname.replace(`/${GRAPH_VERSION}/`, "");
   const method = init?.method ?? "GET";
   if (path.endsWith("/phone_numbers")) {
@@ -130,7 +134,7 @@ export function whatsAppResponse(pathname: string, init?: RequestInit): Response
   if (path === `${FIXTURE_PHONE_ID}/messages` && method === "POST") {
     const body = String(init!.body);
     const send = JSON.parse(body) as Send;
-    toOutbox(sendWords(send));
+    toOutbox(sendWords(send), scope);
     return json({ messaging_product: "whatsapp", messages: [{ id: `wamid.fixture-${idOf(body)}` }] });
   }
   if (path.endsWith("/message_templates") && method === "POST") {
@@ -150,7 +154,7 @@ export function whatsAppResponse(pathname: string, init?: RequestInit): Response
         400,
       );
     }
-    toOutbox(templateWords(template));
+    toOutbox(templateWords(template), scope);
     return json({ id: `fixture-template-${idOf(template.name)}`, status: "PENDING", category: "MARKETING" });
   }
   // A picture uploaded for a template's approval: a session, then the file into it, which gives its handle.

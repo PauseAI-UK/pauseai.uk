@@ -11,6 +11,7 @@ import { BASE, expect, expectConsole, frame, story, test } from "./fixtures";
 import { hydrated, inView, openBubble, reload } from "./settle";
 import type { Section } from "./report/frames";
 import { addRowTo } from "./rows";
+import { flowId } from "./flow-id";
 
 export const section: Section = { name: "Contact preferences", part: "Public site", order: 55 };
 
@@ -34,7 +35,7 @@ const ALEX = "alex.fixture@example.com";
 
 /** A link to `address`'s settings, made `daysAgo`, with this flow's own token; its path. */
 function link(database: string, address: string, daysAgo = 0): string {
-  const token = `flow-${test.info().testId.replace(/\W/g, "").slice(-10)}-${address.split("@")[0].replace(/\W/g, "")}`;
+  const token = `flow-${flowId(10)}-${address.split("@")[0].replace(/\W/g, "")}`;
   addRowTo(database, "preference_links", {
     token_hash: sql(`encode(sha256('${token}'::bytea), 'hex')`),
     address,
@@ -46,7 +47,7 @@ function link(database: string, address: string, daysAgo = 0): string {
 
 /** A copy of an events broadcast to `address`, sent `daysAgo`, under `topics`; its unsubscribe link's path. */
 function copyLink(database: string, address: string, topics: string, daysAgo: number): string {
-  const token = `flow-copy-${test.info().testId.replace(/\W/g, "").slice(-10)}`;
+  const token = `flow-copy-${flowId(10)}`;
   const sentAt = sql(`now() - interval '${daysAgo} days'`);
   const mailing = addRowTo(database, "mailings", {
     title: "Events this month",

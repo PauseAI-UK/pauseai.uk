@@ -73,10 +73,12 @@ function useHover(button: RefObject<HTMLButtonElement | null>, box: RefObject<HT
       if (byHover) later(() => bubble.hidePopover(), HOVER_CLOSES);
     };
     const click = (event: MouseEvent) => {
+      // A click opens it for good, so a hover still waiting to open it can't make it open by hover after.
+      clearTimeout(timer);
+      opening = false;
       if (!byHover) return;
       // The button would toggle it shut; the click keeps it open instead.
       event.preventDefault();
-      clearTimeout(timer);
       byHover = false;
     };
     const toggled = (event: Event) => {

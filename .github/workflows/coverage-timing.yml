@@ -1,0 +1,96 @@
+name: Coverage timing
+
+# Every night, the tests run six times, two at once to load the machine as
+# CI's is, and this fails on any statement, branch or function covered in
+# some runs and not others (scripts/coverage-timing.mjs). Such a count fails
+# CI's per-file coverage gate now and then, on a pull request that never
+# touched its file, so each one found wants a test that reaches it on
+# purpose. It can be run by hand too, from the Actions tab.
+on:
+  schedule:
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  timing:
+    name: Coverage timing
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # As CI's test job (ci.yml, test-shard): its own image, and a Postgres
+    # the tests make their databases in.
+    permissions:
+      contents: read
+      packages: read
+    container:
+      image: ghcr.io/pauseai-uk/ci:4a78405e3585
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          # Production's collation, not the image's en_US (docs/development.md, "Collation").
+          POSTGRES_INITDB_ARGS: --locale-provider=builtin --builtin-locale=C.UTF-8 --locale=C.UTF-8 --encoding=UTF8
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: postgres
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      LOCAL_POSTGRES_HOST: postgres
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        id: node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          check-latest: true
+
+      - name: Cache dependencies
+        id: node-modules
+        uses: actions/cache@v6
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ steps.node.outputs.node-version }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install dependencies
+        if: steps.node-modules.outputs.cache-hit != 'true'
+        run: npm ci
+
+      - name: Read Playwright's version
+        id: playwright
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Chromium
+        id: chromium
+        uses: actions/cache@v6
+        with:
+          path: /ms-playwright
+          key: chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Chromium
+        if: steps.chromium.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
+
+      - name: Run the tests six times
+        run: npm run coverage:timing -- --runs 6 --at-once 2
+
+      - name: Keep what differed
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-timing
+          path: tmp/coverage-timing/
+          retention-days: 14

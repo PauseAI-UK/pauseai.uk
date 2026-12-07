@@ -13,7 +13,7 @@ import { ADMIN, sentTo } from "./staff-inboxes";
 import { caretAtEnd, caretInLink } from "./editor-steps";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, frame, story, test } from "./fixtures";
-import { inView, openBubble, openGroup, reload } from "./settle";
+import { inView, openBubble, openGroup, reload, press } from "./settle";
 import type { Section } from "./report/frames";
 import { addRowTo } from "./rows";
 import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
@@ -22,6 +22,7 @@ import { mailingsCopy } from "@/app/(staff)/staff/_components/mailings/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { asksCopy } from "@/lib/asks/copy";
+import { flowId } from "./flow-id";
 
 export const section: Section = { name: "Mailings", part: "Staff pages", order: 40 };
 
@@ -46,7 +47,7 @@ const choosing = politiciansCopy.choosing;
 const stateWords = lettersCopy.copyStates;
 
 /** This flow's own staff address: flows run alongside each other, and share the outbox. */
-const staffEmail = () => `mail-${test.info().testId.replace(/\W/g, "").slice(-8)}@pauseai.uk`;
+const staffEmail = () => `mail-${flowId()}@pauseai.uk`;
 
 async function logIn(page: Page, database: string) {
   addStaffAccount(database, staffEmail());
@@ -274,10 +275,12 @@ test("A link, and a part made for everyone", async ({ page, request, flowDatabas
   await page.keyboard.press("Enter");
   story("With the cursor in the link, where it goes shows under it.");
 
+  // Saved before the cursor goes in, as the save draws the editor again, which can take the cursor out of the
+  // link and the button with it between the frame and the press.
+  await saved();
   await caretInLink(letter, letter.getByRole("link", { name: "pauseai.uk/march" }));
   const peek = page.getByRole("button", { name: "https://pauseai.uk/march" });
   await expect(peek).toBeVisible();
-  await saved();
   await frame(page, "Where a link goes, under it", { window: true });
   story("Pressing it opens the link bar, to change where it goes.");
 
@@ -684,7 +687,7 @@ test("A stopped mailing", async ({ page, request, flowDatabase }) => {
   );
 
   await row.getByRole("link", { name: "Briefing on the bill", exact: true }).click();
-  await page.getByRole("link", { name: `4 ${stateWords.counts["not-sent"]}` }).click();
+  await press(page.getByRole("link", { name: `4 ${stateWords.counts["not-sent"]}` }));
   await expect(page.getByRole("row")).toHaveCount(5);
   await frame(page, "The four not sent");
   story("The error count shows the one Gmail refused.");
@@ -747,7 +750,7 @@ test("Sending from your Gmail", async ({ page, request, flowDatabase }) => {
 
   // Connected on your account page, it's the one a new mailing is sent from.
   await from.getByRole("link", { name: copy.connectOne }).click();
-  await page.getByRole("link", { name: emailCopy.gmail.connect }).click();
+  await press(page.getByRole("link", { name: emailCopy.gmail.connect }));
   await expect(page.getByText(emailCopy.gmail.outcomes.connected)).toBeVisible();
   await startFromList(page, "nation=scotland", 1);
   await page.getByLabel(copy.subject).fill("See you in Edinburgh");
@@ -880,7 +883,7 @@ test("Old mailings", async ({ page, request, flowDatabase }) => {
   await frame(page, "The invitation's page");
 
   await page.getByRole("link", { name: "Polly Placeholder" }).click();
-  await page.locator("summary", { hasText: politiciansCopy.politician.historyTitle }).click();
+  await press(page.locator("summary", { hasText: politiciansCopy.politician.historyTitle }));
   await page
     .getByRole("list", { name: politiciansCopy.politician.historyTitle })
     .getByRole("link", { name: invitation })
