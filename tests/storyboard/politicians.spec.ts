@@ -11,6 +11,7 @@ import { POLLY_PERSONAL } from "@/lib/server/fixtures/policy-mailbox";
 import { importPath } from "@/lib/import-runs";
 import { STAND_IN_PHOTO } from "@/lib/politicians/photo-hosts";
 import type { Section } from "./report/frames";
+import { addRowTo } from "./rows";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { politiciansCopy } from "@/app/(staff)/staff/_components/politicians/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
@@ -192,11 +193,12 @@ test("An answer to a new ask", async ({ page, request, flowDatabase }) => {
   story(
     "Staff have added an ask of their own, a letter about a giant pause button. Polly has no answer to it yet, so it isn't among her asks.",
   );
-  runSql(
-    flowDatabase,
-    `INSERT INTO asks (slug, title, kind, date)
-     VALUES ('giant-pause-button-oct-2026', 'Giant pause button', 'letter', '2026-10-29')`,
-  );
+  addRowTo(flowDatabase, "asks", {
+    slug: "giant-pause-button-oct-2026",
+    title: "Giant pause button",
+    kind: "letter",
+    date: "2026-10-29",
+  });
   await importPoliticians(request, BASE, flowDatabase);
   await logIn(page, flowDatabase);
   await openPolitician(page, "Polly Placeholder");
@@ -781,18 +783,27 @@ test("A one-off thread", async ({ page, request, flowDatabase }) => {
   await importPoliticians(request, BASE, flowDatabase);
   await logIn(page, flowDatabase, ["supporters"]);
   const [polly] = runSql(flowDatabase, "SELECT id FROM notable_people WHERE airtable_id = 'recPlaceholder'");
-  const [thread] = runSql(
-    flowDatabase,
-    "INSERT INTO one_off_threads (subject, someone_else, latest_at) VALUES ('Re: Coffee next week?', false, '2026-08-02T09:00:00Z') RETURNING id",
-  );
+  const { id: thread } = addRowTo(flowDatabase, "one_off_threads", {
+    subject: "Re: Coffee next week?",
+    someone_else: false,
+    latest_at: "2026-08-02T09:00:00Z",
+  });
   const address = "polly.placeholder.mp@parliament.uk";
-  runSql(
-    flowDatabase,
-    `INSERT INTO one_off_thread_people (thread_id, notable_person_id) VALUES (${thread}, ${polly});
-     INSERT INTO one_off_messages (thread_id, account, gmail_message_id, gmail_thread_id, from_address, from_name, to_line, addresses, subject, at, from_us, blob_key, size)
-     VALUES (${thread}, 'joseph@pauseai.uk', '19a0f00d', '19a0f00d', '${address}', '', 'Joseph Example <joseph@pauseai.uk>', ARRAY['${address}', 'joseph@pauseai.uk'],
-       'Re: Coffee next week?', '2026-08-02T09:00:00Z', false, 'fixture/one-off-polly.eml.gz', 1);`,
-  );
+  addRowTo(flowDatabase, "one_off_thread_people", { thread_id: thread, notable_person_id: Number(polly) });
+  addRowTo(flowDatabase, "one_off_messages", {
+    thread_id: thread,
+    account: "joseph@pauseai.uk",
+    gmail_message_id: "19a0f00d",
+    gmail_thread_id: "19a0f00d",
+    from_address: address,
+    from_name: "",
+    to_line: "Joseph Example <joseph@pauseai.uk>",
+    addresses: [address, "joseph@pauseai.uk"],
+    subject: "Re: Coffee next week?",
+    at: "2026-08-02T09:00:00Z",
+    blob_key: "fixture/one-off-polly.eml.gz",
+    size: 1,
+  });
   await page.goto(`${BASE}/staff/one-off/${thread}`);
   await expect(page.getByRole("heading", { level: 1, name: "Thread with Polly Placeholder" })).toBeVisible();
   await expect(page.getByRole("link", { name: lettersCopy.lettersInbox.openInGmail })).toHaveAttribute(

@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { query } from "@/lib/server/db.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { server } from "@/tests/fixtures/msw";
 import { importCivicrm } from "./civicrm-import.server";
 import { unblock } from "@/lib/oversight/delivery-problems.server";
@@ -181,10 +182,14 @@ describeWithDatabase("importCivicrm", () => {
   it("leaves an opt-out begun after the list was joined", async () => {
     serve([contact(1, "kit@example.com", {}, { newsletter: "subscribed" })]);
     await importCivicrm("nightly");
-    await query(
-      `INSERT INTO opt_outs (address, list, way, source, source_ref, unsubscribed_at)
-       VALUES ('kit@example.com', 'newsletter', 'email', 'luma-webhook', 'later', now() + interval '1 minute')`,
-    );
+    await addRow("opt_outs", {
+      address: "kit@example.com",
+      list: "newsletter",
+      way: "email",
+      source: "luma-webhook",
+      source_ref: "later",
+      unsubscribed_at: sql("now() + interval '1 minute'"),
+    });
     expect(await importCivicrm("nightly")).toMatchObject({ optOuts: 0 });
     expect(await optOuts()).toEqual([
       { address: "kit@example.com", list: "newsletter", way: "email", source: "luma-webhook", open: true },
@@ -241,7 +246,7 @@ describeWithDatabase("importCivicrm", () => {
   });
 
   it("skips an erased contact", async () => {
-    await query("INSERT INTO civicrm_erased (contact_id) VALUES (7)");
+    await addRow("civicrm_erased", { contact_id: 7 });
     serve([contact(7, "erin@example.com", {}, { newsletter: "subscribed" }), contact(8, "sam@example.com")]);
     expect(await importCivicrm("nightly")).toMatchObject({ contacts: 2, added: 1 });
     expect((await kept()).map((c) => c.id)).toEqual([8]);
@@ -249,10 +254,8 @@ describeWithDatabase("importCivicrm", () => {
 
   it("blocks an address for a new hold, once, which staff can lift without Postmark, until a new hold", async () => {
     serve([contact(1, "held@example.com", { on_hold: true }), contact(2, "also@example.com", { on_hold: true })]);
-    await query(
-      `WITH p AS (INSERT INTO email_problems (address, kind, reason, can_reset) VALUES ('also@example.com', 'complaint', 'spam', false) RETURNING id, address)
-       INSERT INTO email_blocks (address, problem_id) SELECT address, id FROM p`,
-    );
+    const problem = await addRow("email_problems", { address: "also@example.com", kind: "complaint", reason: "spam" });
+    await addRow("email_blocks", { address: problem.address, problem_id: problem.id });
     // The other address is blocked already, by a complaint, which stays.
     expect(await importCivicrm("nightly")).toMatchObject({ blocked: 1 });
     expect(

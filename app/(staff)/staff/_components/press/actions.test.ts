@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { createSession } from "@/lib/accounts/auth.server";
 import { query } from "@/lib/server/db.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
 import {
   addFindNow,
@@ -30,19 +30,20 @@ const piece = (changes: Record<string, string> = {}) =>
 
 /** A find waiting for staff, and a piece on /press; their ids. */
 async function findAndPiece(): Promise<{ find: string; piece: string }> {
-  const [{ id: outlet }] = await query<{ id: number }>(
-    "INSERT INTO press_outlets (name) VALUES ('The Example Gazette') RETURNING id::int",
-  );
-  const [{ id: shown }] = await query<{ id: number }>(
-    `INSERT INTO press_coverage (outlet_id, title, medium, url, created_by)
-     VALUES ($1, 'On /press', 'Article', 'https://www.example.com/on-press', 'test') RETURNING id::int`,
-    [outlet],
-  );
-  const [{ id: waiting }] = await query<{ id: number }>(
-    `INSERT INTO press_finds (google_link, title, outlet_name, state, url)
-     VALUES ('https://news.google.com/rss/articles/a', 'A find', 'Example Weekly', 'waiting', 'https://www.example.com/find')
-     RETURNING id::int`,
-  );
+  const { id: outlet } = await addRow("press_outlets", { name: "The Example Gazette" });
+  const { id: shown } = await addRow("press_coverage", {
+    outlet_id: outlet,
+    title: "On /press",
+    url: "https://www.example.com/on-press",
+    created_by: "test",
+  });
+  const { id: waiting } = await addRow("press_finds", {
+    google_link: "https://news.google.com/rss/articles/a",
+    title: "A find",
+    outlet_name: "Example Weekly",
+    state: "waiting",
+    url: "https://www.example.com/find",
+  });
   return { find: String(waiting), piece: String(shown) };
 }
 

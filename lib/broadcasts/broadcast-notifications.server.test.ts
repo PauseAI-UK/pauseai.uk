@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { notifications } from "@/tests/notifications";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { addTemplate, EVENT_WORDS, variantsOf } from "@/tests/broadcast-fixtures";
 import { notify, sweepNotifications, type OpenNotification } from "@/lib/email/notify.server";
 import { query } from "@/lib/server/db.server";
@@ -44,12 +44,18 @@ async function broadcast(
   more: Record<string, unknown> = {},
   { channel = "email", state = "scheduled" }: { channel?: "email" | "text"; state?: string } = {},
 ): Promise<number> {
-  const [{ id }] = await query<{ id: number }>(
-    `INSERT INTO mailings (title, audience, channel, topic, filter, body, created_by, state, due_at, sent_from, from_name)
-     VALUES ('March day', 'supporters', $1, 'newsletter', '{}', '{}', 'jo@pauseai.uk', $2, $3, 'hello@pauseai.uk',
-       'PauseAI UK') RETURNING id::int AS id`,
-    [channel, state, DUE],
-  );
+  const { id } = await addRow("mailings", {
+    title: "March day",
+    channel,
+    topic: "newsletter",
+    filter: {},
+    body: {},
+    created_by: "jo@pauseai.uk",
+    state,
+    due_at: DUE,
+    sent_from: "hello@pauseai.uk",
+    from_name: "PauseAI UK",
+  });
   const columns = Object.keys(more);
   if (columns.length) {
     const set = columns.map((column, i) => `${column} = $${i + 2}`).join(", ");
@@ -244,10 +250,11 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     await sweepNotifications([templateRejected], undefined);
     expect(await opened()).toHaveLength(1);
     // Sent again, a new variant takes its place.
-    const [{ id: again }] = await query<{ id: number }>(
-      `INSERT INTO whatsapp_template_variants (name, body, status) VALUES ('march', $1, 'pending') RETURNING id::int AS id`,
-      [JSON.stringify(EVENT_WORDS)],
-    );
+    const { id: again } = await addRow("whatsapp_template_variants", {
+      name: "march",
+      body: EVENT_WORDS,
+      status: "pending",
+    });
     await query("UPDATE whatsapp_templates SET default_variant_id = $2 WHERE id = $1", [template, again]);
     expect(await templateRejected.look(open({ templateId: template }, { variant: first }))).toBeNull();
     await sweepNotifications([templateRejected], undefined);

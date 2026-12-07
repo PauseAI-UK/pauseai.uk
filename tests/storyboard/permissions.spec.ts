@@ -2,6 +2,7 @@ import type { APIRequestContext, Browser, Page } from "@playwright/test";
 import { IMPORT_JOBS, importPath } from "@/lib/import-runs";
 import { TEST_MPS } from "@/lib/politicians/test-mps";
 import { runSql } from "@/scripts/fresh-database.mjs";
+import { sql } from "../build";
 import { ROUTES } from "../routes";
 import { addPauseCon, addPauseConEvents, addPauseConGuests } from "./conference-steps";
 import { fillLetter, lookUpTestMp, sendLetter } from "./letter-steps";
@@ -13,6 +14,7 @@ import { fakeTurnstile } from "./turnstile-steps";
 import { BASE, expect, flowStorageState, madeUpAddress, frame, story, test } from "./fixtures";
 import { openBubble, reload } from "./settle";
 import type { Section } from "./report/frames";
+import { addRowTo } from "./rows";
 import { accountsCopy } from "@/app/(staff)/staff/_components/accounts/copy";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { politiciansCopy } from "@/app/(staff)/staff/_components/politicians/copy";
@@ -101,16 +103,25 @@ test("No permissions", async ({ page, request, flowDatabase }) => {
     "SELECT '/staff/mailings/' || mailing_id || '/letters/' || id FROM letters_from_pauseai ORDER BY id LIMIT 1",
   );
   // A one-off email Jane sent her MP: her name and address stay hidden too.
-  const [thread] = runSql(
-    flowDatabase,
-    `INSERT INTO one_off_threads (subject, someone_else, latest_at) VALUES ('${sender}', true, now()) RETURNING id`,
-  );
-  runSql(
-    flowDatabase,
-    `INSERT INTO one_off_thread_people (thread_id, notable_person_id) VALUES (${thread}, ${testyId});
-     INSERT INTO one_off_messages (thread_id, account, gmail_message_id, gmail_thread_id, from_address, from_name, addresses, subject, at, from_us, blob_key, size)
-     VALUES (${thread}, 'policy@pauseai.uk', 'leak-1', 't', '${sender}', 'Jane Smith', ARRAY['${sender}'], '${sender}', now(), false, 'fixture/one-off-volunteer.eml.gz', 1);`,
-  );
+  const { id: thread } = addRowTo(flowDatabase, "one_off_threads", {
+    subject: sender,
+    someone_else: true,
+    latest_at: sql("now()"),
+  });
+  addRowTo(flowDatabase, "one_off_thread_people", { thread_id: thread, notable_person_id: Number(testyId) });
+  addRowTo(flowDatabase, "one_off_messages", {
+    thread_id: thread,
+    account: "policy@pauseai.uk",
+    gmail_message_id: "leak-1",
+    gmail_thread_id: "t",
+    from_address: sender,
+    from_name: "Jane Smith",
+    addresses: [sender],
+    subject: sender,
+    at: sql("now()"),
+    blob_key: "fixture/one-off-volunteer.eml.gz",
+    size: 1,
+  });
   // The route list's examples of letters and asks are the fixture database's.
   const routes = [
     ...ROUTES.filter(

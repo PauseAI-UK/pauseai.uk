@@ -6,7 +6,7 @@ import { pauseConNightsLink, pauseConNightsOpened } from "@/lib/conferences/paus
 import { conferenceForSignup, signUp } from "@/lib/conferences/signups.server";
 import { pauseConNightsCopy as copy } from "@/lib/content/pausecon-nights";
 import { query } from "@/lib/server/db.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
 import { notifications } from "@/tests/notifications";
 import { POST } from "./route";
@@ -27,9 +27,7 @@ async function send(body: unknown) {
  */
 async function janeApproved(): Promise<string> {
   const emails = await notifications();
-  await query(
-    `INSERT INTO luma_events (id, name, url, start_at, access) VALUES ('evt-sat', 'Saturday', 'sat', '2027-02-27T10:00:00Z', 'manage')`,
-  );
+  await addRow("luma_events", { id: "evt-sat", name: "Saturday", url: "sat", start_at: "2027-02-27T10:00:00Z" });
   await createConference(
     "pausecon-london-2027",
     { name: "PauseCon London 2027", nights: ["2027-02-26", "2027-02-27"], events: ["evt-sat"] },

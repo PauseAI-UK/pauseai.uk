@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { Topic, Way } from "./contact-permissions";
-import { addTestLetter, addTestMp, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addNewRows, addRow, addTestLetter, addTestMp, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { permissionsFor } from "./permissions-for.server";
 import { isInternational } from "@/lib/phone";
@@ -8,11 +8,7 @@ import { PHONE_NUMBERS } from "@/tests/phone-numbers";
 
 /** A Luma account, a contact of the calendar since `since` or not one. */
 async function luma(email: string, since: string | null) {
-  await query("INSERT INTO luma_people (user_id, email, contact_since) VALUES ($1, $2, $3)", [
-    `usr-${email}`,
-    email,
-    since,
-  ]);
+  await addRow("luma_people", { user_id: `usr-${email}`, email, contact_since: since });
 }
 
 type Civicrm = {
@@ -31,51 +27,47 @@ let contactIds = 0;
 async function civicrm(email: string, since: string, contact: Civicrm = {}) {
   const flags = { on_hold: false, no_bulk_email: false, do_not_email: false, do_not_phone: false, do_not_sms: false };
   Object.assign(flags, contact.flags);
-  await query(
-    `INSERT INTO civicrm_contacts (contact_id, airtable_id, email, on_hold, on_hold_since, no_bulk_email, no_bulk_email_since,
-       do_not_email, do_not_email_since, do_not_phone, do_not_phone_since, do_not_sms, do_not_sms_since,
-       newsletter, newsletter_since, volunteer_updates, volunteer_updates_since, first_seen_at, gone_at, phone, intent,
-       joined_date)
-     VALUES ($1, $2, $3, $4, $11, $5, $11, $6, $11, $7, $11, $8, $11, $9, $11, $10, $11, $11, $12, $13, $14, $15)`,
-    [
-      ++contactIds,
-      null,
-      email,
-      flags.on_hold,
-      flags.no_bulk_email,
-      flags.do_not_email,
-      flags.do_not_phone,
-      flags.do_not_sms,
-      contact.newsletter ?? "not_on_list",
-      contact.volunteer ?? "not_on_list",
-      since,
-      contact.gone ?? null,
-      contact.phone ?? null,
-      contact.intent ?? null,
-      contact.joined ?? null,
-    ],
-  );
+  await addRow("civicrm_contacts", {
+    contact_id: ++contactIds,
+    airtable_id: null,
+    email,
+    on_hold: flags.on_hold,
+    on_hold_since: since,
+    no_bulk_email: flags.no_bulk_email,
+    no_bulk_email_since: since,
+    do_not_email: flags.do_not_email,
+    do_not_email_since: since,
+    do_not_phone: flags.do_not_phone,
+    do_not_phone_since: since,
+    do_not_sms: flags.do_not_sms,
+    do_not_sms_since: since,
+    newsletter: contact.newsletter ?? "not_on_list",
+    newsletter_since: since,
+    volunteer_updates: contact.volunteer ?? "not_on_list",
+    volunteer_updates_since: since,
+    first_seen_at: since,
+    gone_at: contact.gone ?? null,
+    phone: contact.phone ?? null,
+    intent: contact.intent ?? null,
+    joined_date: contact.joined ?? null,
+  });
 }
 
 /** A registration for an event by `email`'s Luma account, giving `phone`. */
 async function lumaGuest(email: string, phone: string) {
-  await query(
-    `INSERT INTO luma_events (id, name, url, start_at, access) VALUES ('evt-1', 'E', 'e', '2026-10-01T18:00:00Z', 'manage')
-     ON CONFLICT DO NOTHING`,
-  );
-  await query(
-    `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at, phone)
-     VALUES ($1, 'evt-1', $2, 'approved', '2026-09-30T00:00:00Z', $3)`,
-    [`gst-${email}-${phone}`, `usr-${email}`, phone],
-  );
+  await addNewRows("luma_events", { id: "evt-1", name: "E", url: "e", start_at: "2026-10-01T18:00:00Z" });
+  await addRow("luma_guests", {
+    id: `gst-${email}-${phone}`,
+    event_id: "evt-1",
+    user_id: `usr-${email}`,
+    registered_at: "2026-09-30T00:00:00Z",
+    phone,
+  });
 }
 
 /** An entry on `form` from `email`, giving `phone`, with the consent box ticked or not. */
 async function formEntry(email: string, form: string, phone: string | null, consent: boolean, at: string) {
-  await query(
-    `INSERT INTO form_entries (form, created_at, name, email, phone, contact_consent) VALUES ($1, $2, 'X', $3, $4, $5)`,
-    [form, at, email, phone, consent],
-  );
+  await addRow("form_entries", { form, created_at: at, name: "X", email, phone, contact_consent: consent });
 }
 
 /** A letter from `email`, with the consent box ticked or not. */
@@ -95,21 +87,21 @@ async function optOut(
   at: string,
   { list = "events", way = "email", source = "luma-webhook", resubscribedAt = null as string | null } = {},
 ) {
-  await query(
-    `INSERT INTO opt_outs (address, list, way, source, source_ref, unsubscribed_at, resubscribed_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-    [address, list, way, source, `w-${address}-${list}-${at}`, at, resubscribedAt],
-  );
+  await addRow("opt_outs", {
+    address,
+    list,
+    way,
+    source,
+    source_ref: `w-${address}-${list}-${at}`,
+    unsubscribed_at: at,
+    resubscribed_at: resubscribedAt,
+  });
 }
 
 /** A block on an address, from a problem of `kind`. */
 async function block(address: string, kind: string, at: string) {
-  await query(
-    `WITH p AS (INSERT INTO email_problems (at, address, kind, reason, can_reset) VALUES ($2, $1, $3, '', $3 <> 'complaint')
-       RETURNING id)
-     INSERT INTO email_blocks (address, problem_id) SELECT $1, id FROM p`,
-    [address, at, kind],
-  );
+  const problem = await addRow("email_problems", { at, address, kind, reason: "", can_reset: kind !== "complaint" });
+  await addRow("email_blocks", { address, problem_id: problem.id });
 }
 
 /** One address's answer for a topic by email, as [send, reason, at, source]; undefined when it has none. */
@@ -256,10 +248,7 @@ describeWithDatabase("permissionsFor", () => {
 
   it("says yes to the newsletter for volunteering chosen on the preferences page, unless they've opted out of it", async () => {
     const choose = (address: string, way: Way, at: string) =>
-      query(
-        `INSERT INTO preference_choices (address, way, topic, wording, chosen_at) VALUES ($1, $2, 'volunteering', 'w', $3)`,
-        [address, way, at],
-      );
+      addRow("preference_choices", { address, way, topic: "volunteering", wording: "w", chosen_at: at });
     await choose("vol@example.com", "email", "2026-11-01T00:00:00Z");
     await choose("+447700900040", "text", "2026-11-01T00:00:00Z");
     await choose("+447700900040", "call", "2026-11-01T00:00:00Z");

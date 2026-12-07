@@ -5,6 +5,8 @@ import { readGmail } from "@/lib/jobs/gmail-reading.server";
 import { submitLetter } from "../../app/api/email-your-mp/letters/mp-letters.server";
 import { expect, it, vi } from "vitest";
 import {
+  addRow,
+  addRows,
   addTestLetter,
   addTestMp,
   addTestPolitician,
@@ -71,8 +73,10 @@ describeWithDatabase("recentLetters", () => {
         status,
       });
     }
-    await query(
-      "INSERT INTO letter_events (letter_id, status, details) VALUES (1, 'sending', '{}'), (1, 'sent', '{\"messageId\":\"m\"}')",
+    await addRows(
+      "letter_events",
+      { letter_id: 1, status: "sending", details: {} },
+      { letter_id: 1, status: "sent", details: { messageId: "m" } },
     );
 
     const letters = await recentLetters();
@@ -101,7 +105,7 @@ describeWithDatabase("recentLetters", () => {
       await addTestLetter({ politicianId: mp, senderName: name, senderEmail: email, subject, postmarkMailbox: hash });
     }
     await query("UPDATE letters SET replied_at = now() WHERE id = 2");
-    await query("INSERT INTO supporters DEFAULT VALUES");
+    await addRow("supporters", {});
     await query(
       `INSERT INTO supporter_links (supporter_id, form_entry_id, matched_by, matched_value)
        SELECT 1, entry_id, 'email', 'jane@example.com' FROM letters_from_supporters WHERE id = 1`,
@@ -116,10 +120,11 @@ describeWithDatabase("recentLetters", () => {
     expect(await ids({ answered: "auto" })).toEqual([]);
     expect(await ids({ answered: "no" })).toEqual([1]);
     // An automatic reply: from the first, when it came; a written reply outweighs one.
-    await query(
-      `INSERT INTO letter_events (letter_id, status, details, at) VALUES
-         (1, 'auto_reply', '{}', '2026-10-13T09:00:00Z'), (1, 'auto_reply', '{}', '2026-10-14T09:00:00Z'),
-         (2, 'auto_reply', '{}', '2026-10-13T09:00:00Z')`,
+    await addRows(
+      "letter_events",
+      { letter_id: 1, status: "auto_reply", details: {}, at: "2026-10-13T09:00:00Z" },
+      { letter_id: 1, status: "auto_reply", details: {}, at: "2026-10-14T09:00:00Z" },
+      { letter_id: 2, status: "auto_reply", details: {}, at: "2026-10-13T09:00:00Z" },
     );
     expect(await ids({ answered: "yes" })).toEqual([2]);
     expect(await ids({ answered: "auto" })).toEqual([1]);
@@ -133,11 +138,12 @@ describeWithDatabase("recentLetters", () => {
     expect(await ids({ not: { campaign: ["support-sobel-bill"] } })).toEqual([1]);
     // What sent it: Airtable, for one copied from it, or the backend of its newest send that went.
     await query("UPDATE letters_from_supporters SET airtable_id = 'rec1', postmark_mailbox = NULL WHERE id = 2");
-    await query(
-      `INSERT INTO email_sends (at, purpose, letter_id, address, outcome, message_id, backend, sender) VALUES
-         ('2026-10-01T09:00:00Z', 'letter', 1, 'test-mp@parliament.example', 'sent', 'pm-1', 'postmark', NULL),
-         ('2026-10-02T09:00:00Z', 'letter', 1, 'test-mp@parliament.example', 'sent', 'gm-1', 'gmail', 'staff@pauseai.uk'),
-         ('2026-10-03T09:00:00Z', 'letter', 1, 'test-mp@parliament.example', 'failed', NULL, 'postmark', NULL)`,
+    const sendOf = { purpose: "letter", letter_id: 1, address: "test-mp@parliament.example" };
+    await addRows(
+      "email_sends",
+      { ...sendOf, at: "2026-10-01T09:00:00Z", message_id: "pm-1", backend: "postmark", sender: null },
+      { ...sendOf, at: "2026-10-02T09:00:00Z", message_id: "gm-1", backend: "gmail", sender: "staff@pauseai.uk" },
+      { ...sendOf, at: "2026-10-03T09:00:00Z", outcome: "failed", message_id: null, backend: "postmark", sender: null },
     );
     expect((await recentLetters()).map((l) => [l.id, l.backend])).toEqual([
       [2, "airtable"],
@@ -170,10 +176,10 @@ describeWithDatabase("recentLetters", () => {
     await query(
       "UPDATE letters_from_supporters SET draft = 'x', draft_approximate = false, own_words = 0.2 WHERE id = 2",
     );
-    await query(
-      `INSERT INTO ask_statuses (notable_person_id, ask, ask_kind, status, updated_by)
-       VALUES ($1, 'frontier-ai-letter', 'letter', 'signed', 'test'), ($2, 'frontier-ai-letter', 'letter', 'invited', 'test')`,
-      [polly, dora],
+    await addRows(
+      "ask_statuses",
+      { notable_person_id: polly, ask: "frontier-ai-letter", ask_kind: "letter", status: "signed", updated_by: "test" },
+      { notable_person_id: dora, ask: "frontier-ai-letter", ask_kind: "letter", status: "invited", updated_by: "test" },
     );
     const ids = async (tab: LetterTab) => (await recentLetters({ tab })).map((l) => l.id);
     // Each letter in one state: Polly's answered the ask, so hers isn't counted as sent. Dora, whom staff marked
@@ -216,9 +222,7 @@ describeWithDatabase("recentLetters", () => {
     expect(await ids({ key: "replied", dir: "desc" })).toEqual([3, 2, 1]);
     expect(await ids({ key: "replied", dir: "asc" })).toEqual([3, 2, 1]);
     // By when an automatic reply came, for one with no written reply.
-    await query(
-      "INSERT INTO letter_events (letter_id, status, details, at) VALUES (1, 'auto_reply', '{}', '2026-10-05T09:00:00Z')",
-    );
+    await addRow("letter_events", { letter_id: 1, status: "auto_reply", details: {}, at: "2026-10-05T09:00:00Z" });
     expect(await ids({ key: "replied", dir: "desc" })).toEqual([1, 3, 2]);
     expect(await ids({ key: "replied", dir: "asc" })).toEqual([3, 1, 2]);
   });
@@ -268,10 +272,7 @@ describeWithDatabase("pauseaiLetters", () => {
       ["2026-06-10T09:00:00Z", false],
       ["2026-10-01T09:00:00Z", true],
     ] as const) {
-      const [{ id }] = await query<{ id: number }>(
-        "INSERT INTO letters (kind, notable_person_id, status, created_at, sent_at) VALUES ('pauseai', $1, 'sent', $2, $2) RETURNING id::int AS id",
-        [mp, at],
-      );
+      const { id } = await addRow("letters", { kind: "pauseai", notable_person_id: mp, created_at: at, sent_at: at });
       await query(
         `INSERT INTO letters_from_pauseai (id, mailing_id, personalised)
          SELECT $1, id, $2 FROM mailings WHERE airtable_field = 'CSRB Iqbal Amendment'`,
@@ -310,14 +311,27 @@ describeWithDatabase("a letter for its page", () => {
     vi.stubEnv("POLICY_INBOX", "policy@pauseai.uk");
     const mp = await addTestMp();
     const id = await addTestLetter({ politicianId: mp, senderName: "Jane Smith" });
-    await query(
-      `INSERT INTO email_sends (at, purpose, letter_id, address, outcome, message_id) VALUES
-         ('2026-10-01T09:00:00Z', 'letter', $1, 'test-mp@parliament.example', 'sent', 'pm-old'),
-         ('2026-10-02T09:00:00Z', 'letter', $1, 'test-mp@parliament.example', 'sent', 'pm-new'),
-         ('2026-10-03T09:00:00Z', 'letter', $1, 'test-mp@parliament.example', 'failed', NULL),
-         ('2026-10-05T09:00:00Z', 'forwarded-reply', $1, 'jane@example.com', 'refused', NULL),
-         ('2026-10-04T09:00:00Z', 'forwarded-reply', $1, 'policy@pauseai.uk', 'sent', 'fwd-1')`,
-      [id],
+    const toMp = { purpose: "letter", letter_id: id, address: "test-mp@parliament.example" };
+    await addRows(
+      "email_sends",
+      { ...toMp, at: "2026-10-01T09:00:00Z", message_id: "pm-old" },
+      { ...toMp, at: "2026-10-02T09:00:00Z", message_id: "pm-new" },
+      { ...toMp, at: "2026-10-03T09:00:00Z", outcome: "failed", message_id: null },
+      {
+        at: "2026-10-05T09:00:00Z",
+        purpose: "forwarded-reply",
+        letter_id: id,
+        address: "jane@example.com",
+        outcome: "refused",
+        message_id: null,
+      },
+      {
+        at: "2026-10-04T09:00:00Z",
+        purpose: "forwarded-reply",
+        letter_id: id,
+        address: "policy@pauseai.uk",
+        message_id: "fwd-1",
+      },
     );
     const letter = await getSupporterLetter(id);
     // Its replies' forwards, oldest first, for the history of replies recorded before their handling was.
@@ -370,11 +384,16 @@ describeWithDatabase("a letter for its page", () => {
     const doc = JSON.stringify(docFromMarkup("Dear MP"));
     const form = await addTestLetter({ politicianId, sentAt: "2026-06-01T09:00:00Z" });
     await query("UPDATE letters_from_supporters SET letter = $2 WHERE id = $1", [form, doc]);
-    await query(
-      `INSERT INTO email_sends (purpose, letter_id, address, outcome, message_id, backend, sender, rfc_message_id, imported)
-       VALUES ('letter', $1, 'mp@parliament.uk', 'sent', 'g1', 'gmail', 'joseph@pauseai.uk', 'r1@mail.gmail.com', true)`,
-      [form],
-    );
+    await addRow("email_sends", {
+      purpose: "letter",
+      letter_id: form,
+      address: "mp@parliament.uk",
+      message_id: "g1",
+      backend: "gmail",
+      sender: "joseph@pauseai.uk",
+      rfc_message_id: "r1@mail.gmail.com",
+      imported: true,
+    });
     expect((await getSupporterLetter(form))?.gmail).toEqual({
       mailbox: "joseph@pauseai.uk",
       search: "rfc822msgid:r1@mail.gmail.com",
@@ -385,10 +404,12 @@ describeWithDatabase("a letter for its page", () => {
       sentAt: "2026-11-01T09:00:00Z",
     });
     await query("UPDATE letters_from_supporters SET letter = $2 WHERE id = $1", [postmark, doc]);
-    await query(
-      `INSERT INTO email_sends (purpose, letter_id, address, outcome, message_id) VALUES ('letter', $1, 'mp@parliament.uk', 'sent', 'pm-1')`,
-      [postmark],
-    );
+    await addRow("email_sends", {
+      purpose: "letter",
+      letter_id: postmark,
+      address: "mp@parliament.uk",
+      message_id: "pm-1",
+    });
     const letter = await getSupporterLetter(postmark);
     expect(letter?.gmail).toEqual({ mailbox: "policy@pauseai.uk", search: "rfc822msgid:pm-1@mtasv.net" });
     expect(letter?.sent?.text).toBe("Dear MP");
@@ -458,10 +479,12 @@ describeWithDatabase("a letter for its page", () => {
 
   it("gives PauseAI's letter in its mailing, with the mailing and the MP's address; not in another, nor as a supporter's", async () => {
     const mp = await addTestMp("mp@example.org");
-    const [{ id }] = await query<{ id: number }>(
-      "INSERT INTO letters (kind, notable_person_id, status, created_at, sent_at) VALUES ('pauseai', $1, 'sent', $2, $2) RETURNING id::int AS id",
-      [mp, "2026-10-01T09:00:00Z"],
-    );
+    const { id } = await addRow("letters", {
+      kind: "pauseai",
+      notable_person_id: mp,
+      created_at: "2026-10-01T09:00:00Z",
+      sent_at: "2026-10-01T09:00:00Z",
+    });
     await query(
       `INSERT INTO letters_from_pauseai (id, mailing_id, personalised)
        SELECT $1, id, true FROM mailings WHERE airtable_field = 'CSRB Iqbal Amendment'`,
@@ -507,25 +530,32 @@ describeWithDatabase("a letter for its page", () => {
       "UPDATE mailings SET sent_from = 'policy@pauseai.uk' WHERE airtable_field = 'CSRB Iqbal Amendment' RETURNING id::int AS mailing",
     );
     const letter = async (sentAt: string | null, to = mp) => {
-      const [{ id }] = await query<{ id: number }>(
-        "INSERT INTO letters (kind, notable_person_id, status, sent_at) VALUES ('pauseai', $1, 'sent', $2) RETURNING id::int AS id",
-        [to, sentAt],
-      );
-      await query("INSERT INTO letters_from_pauseai (id, mailing_id) VALUES ($1, $2)", [id, mailing]);
+      const { id } = await addRow("letters", { kind: "pauseai", notable_person_id: to, sent_at: sentAt });
+      await addRow("letters_from_pauseai", { id, mailing_id: mailing });
       return id;
     };
     const send = (id: number, rfc: string | null) =>
-      query(
-        `INSERT INTO email_sends (purpose, letter_id, address, outcome, message_id, backend, sender, rfc_message_id, gmail_thread_id)
-         VALUES ('mailing', $1, 'mp@example.org', 'sent', 'g-1', 'gmail', 'policy@pauseai.uk', $2, 'thread-1')`,
-        [id, rfc],
-      );
+      addRow("email_sends", {
+        letter_id: id,
+        address: "mp@example.org",
+        message_id: "g-1",
+        backend: "gmail",
+        sender: "policy@pauseai.uk",
+        rfc_message_id: rfc,
+        gmail_thread_id: "thread-1",
+      });
     const reply = (id: number, rfc: string | null, at: string) =>
-      query(
-        `INSERT INTO letter_replies (letter_id, account, gmail_message_id, gmail_thread_id, rfc_message_id, from_address, at, from_us, blob_key, size)
-         VALUES ($1, 'jo@pauseai.uk', $3, 'thread-2', $2, 'mp@example.org', $4, false, $3, 0)`,
-        [id, rfc, `g-${at}`, at],
-      );
+      addRow("letter_replies", {
+        letter_id: id,
+        account: "jo@pauseai.uk",
+        gmail_message_id: `g-${at}`,
+        gmail_thread_id: "thread-2",
+        rfc_message_id: rfc,
+        from_address: "mp@example.org",
+        at,
+        blob_key: `g-${at}`,
+        size: 0,
+      });
     const at = "2026-10-01T09:00:00Z";
 
     // Sent from Gmail: by the Message-ID it went with, in the mailbox it went from.

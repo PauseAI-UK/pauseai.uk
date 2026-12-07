@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { campaignBySlug } from "@/lib/content/email-your-mp";
 import { query } from "@/lib/server/db.server";
 import { watchersOf } from "@/lib/email/watchers.server";
@@ -33,7 +33,7 @@ describeWithDatabase("campaigns staff make", () => {
   useTestDatabase();
 
   it("makes one with the slug staff gave, by whom and when, and logs it, its maker watching it", async () => {
-    await query("INSERT INTO staff_accounts (email, added_by) VALUES ($1, 'test')", [JO]);
+    await addRow("staff_accounts", { email: JO });
     const slug = await made("Stop the race", "frontier-ai-letter");
     expect((await watchersOf({ campaign: slug })).map((watcher) => [watcher.email, watcher.why])).toEqual([
       [JO, "created"],

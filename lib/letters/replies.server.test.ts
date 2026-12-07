@@ -2,7 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { stubBlobsEnv } from "@/tests/gmail-sends";
 import { allResults, atOnce } from "@/tests/at-once";
 import { gzipSync } from "node:zlib";
+import { sql } from "@/tests/build";
 import {
+  addRow,
+  addRows,
   addTestLetter,
   addTestPolitician,
   describeWithDatabase,
@@ -43,19 +46,17 @@ describeWithDatabase("a letter's thread", () => {
 
   /** A message kept on a letter, as a read of Gmail keeps one. */
   async function onLetter(letterId: number, row: { gmail: string; thread: string; rfc?: string; account?: string }) {
-    await query(
-      `INSERT INTO letter_replies (letter_id, account, gmail_message_id, gmail_thread_id, rfc_message_id, from_address, at,
-         from_us, blob_key, size)
-       VALUES ($1, $2, $3, $4, $5, 'polly@parliament.uk', '2026-06-01', false, $6, 1)`,
-      [
-        letterId,
-        row.account ?? "joseph@pauseai.uk",
-        row.gmail,
-        row.thread,
-        row.rfc ?? null,
-        `joseph@pauseai.uk/${row.gmail}`,
-      ],
-    );
+    await addRow("letter_replies", {
+      letter_id: letterId,
+      account: row.account ?? "joseph@pauseai.uk",
+      gmail_message_id: row.gmail,
+      gmail_thread_id: row.thread,
+      rfc_message_id: row.rfc ?? null,
+      from_address: "polly@parliament.uk",
+      at: "2026-06-01",
+      blob_key: `joseph@pauseai.uk/${row.gmail}`,
+      size: 1,
+    });
   }
 
   /** A one-off message, in a thread of its own unless `thread` is given. Returns its thread. */
@@ -70,33 +71,27 @@ describeWithDatabase("a letter's thread", () => {
     thread?: number;
     text?: string;
   }): Promise<number> {
-    const thread =
-      row.thread ??
-      (
-        await query<{ id: number }>(
-          "INSERT INTO one_off_threads (subject, latest_at) VALUES ('A thread', now()) RETURNING id::int AS id",
-        )
-      )[0].id;
+    const thread = row.thread ?? (await addRow("one_off_threads", { subject: "A thread", latest_at: sql("now()") })).id;
     const key = `one-off/joseph@pauseai.uk/${row.gmail}.eml.gz`;
     const subject = row.subject ?? "Re: A letter";
     await saveLetterReply(key, gzipSync(Buffer.from(`Subject: ${subject}\r\n\r\n${row.text ?? "Hello"}`)));
-    await query(
-      `INSERT INTO one_off_messages (thread_id, account, gmail_message_id, gmail_thread_id, rfc_message_id, in_reply_to,
-         from_address, from_name, to_line, cc_line, addresses, subject, at, from_us, blob_key, size)
-       VALUES ($1, 'joseph@pauseai.uk', $2, $3, $4, $5, $6, 'Someone', 'polly@parliament.uk', 'cc@example.org', '{}', $7,
-         '2026-06-02', $8, $9, 10)`,
-      [
-        thread,
-        row.gmail,
-        row.gmailThread ?? `gt-${row.gmail}`,
-        row.rfc ?? null,
-        row.inReplyTo ?? [],
-        row.from ?? "polly@parliament.uk",
-        subject,
-        row.fromUs ?? false,
-        key,
-      ],
-    );
+    await addRow("one_off_messages", {
+      thread_id: thread,
+      account: "joseph@pauseai.uk",
+      gmail_message_id: row.gmail,
+      gmail_thread_id: row.gmailThread ?? `gt-${row.gmail}`,
+      rfc_message_id: row.rfc ?? null,
+      in_reply_to: row.inReplyTo ?? [],
+      from_address: row.from ?? "polly@parliament.uk",
+      from_name: "Someone",
+      to_line: "polly@parliament.uk",
+      cc_line: "cc@example.org",
+      subject,
+      at: "2026-06-02",
+      from_us: row.fromUs ?? false,
+      blob_key: key,
+      size: 10,
+    });
     return thread;
   }
 
@@ -129,11 +124,25 @@ describeWithDatabase("a letter's thread", () => {
   it("moves one that answers a message the letter has, or an email it went as, by Gmail or Postmark", async () => {
     const id = await letter();
     await onLetter(id, { gmail: "r1", thread: "gt-r1", rfc: "kept@parliament.uk" });
-    await query(
-      `INSERT INTO email_sends (purpose, letter_id, address, outcome, message_id, backend, sender, rfc_message_id)
-       VALUES ('mailing', $1, 'x', 'sent', 'g-sent', 'gmail', 'joseph@pauseai.uk', 'sent@pauseai.uk'),
-              ('letter', $1, 'x', 'sent', 'pm-sent', 'postmark', NULL, NULL)`,
-      [id],
+    await addRows(
+      "email_sends",
+      {
+        letter_id: id,
+        address: "x",
+        message_id: "g-sent",
+        backend: "gmail",
+        sender: "joseph@pauseai.uk",
+        rfc_message_id: "sent@pauseai.uk",
+      },
+      {
+        purpose: "letter",
+        letter_id: id,
+        address: "x",
+        message_id: "pm-sent",
+        backend: "postmark",
+        sender: null,
+        rfc_message_id: null,
+      },
     );
     await oneOff({ gmail: "o1", inReplyTo: ["kept@parliament.uk"] });
     await oneOff({ gmail: "o2", inReplyTo: ["sent@pauseai.uk"] });
@@ -146,11 +155,14 @@ describeWithDatabase("a letter's thread", () => {
 
   it("moves one in a Gmail thread an email of the letter's went in, from the mailbox it went from", async () => {
     const id = await letter();
-    await query(
-      `INSERT INTO email_sends (purpose, letter_id, address, outcome, message_id, backend, sender, gmail_thread_id)
-       VALUES ('mailing', $1, 'x', 'sent', 'g-sent', 'gmail', 'joseph@pauseai.uk', 'gt-sent')`,
-      [id],
-    );
+    await addRow("email_sends", {
+      letter_id: id,
+      address: "x",
+      message_id: "g-sent",
+      backend: "gmail",
+      sender: "joseph@pauseai.uk",
+      gmail_thread_id: "gt-sent",
+    });
     await oneOff({ gmail: "o1", gmailThread: "gt-sent" });
     expect(await claimOneOffs(id)).toBe(1);
   });

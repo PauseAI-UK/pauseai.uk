@@ -1,9 +1,9 @@
 import type { Page } from "@playwright/test";
-import { runSql } from "@/scripts/fresh-database.mjs";
 import { addStaffAccount, logInAsStaff } from "./login-steps";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import { openBubble, reload, saved } from "./settle";
 import type { Section } from "./report/frames";
+import { addRowsTo } from "./rows";
 import { accountsCopy } from "@/app/(staff)/staff/_components/accounts/copy";
 import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
@@ -25,10 +25,13 @@ const copy = accountsCopy.notifications;
 function colleagues(database: string) {
   addStaffAccount(database, "jo@pauseai.uk", ["supporters"]);
   addStaffAccount(database, "samuel.whitlock@pauseai.uk", []);
-  runSql(
+  addRowsTo(
     database,
-    `INSERT INTO deals_with (email, category) VALUES ('jo@pauseai.uk', 'broadcasts'), ('jo@pauseai.uk', 'waiting-room'),
-       ('samuel.whitlock@pauseai.uk', 'mailings'), ('samuel.whitlock@pauseai.uk', 'press')`,
+    "deals_with",
+    { category: "broadcasts" },
+    { category: "waiting-room" },
+    { email: "samuel.whitlock@pauseai.uk", category: "mailings" },
+    { email: "samuel.whitlock@pauseai.uk", category: "press" },
   );
 }
 

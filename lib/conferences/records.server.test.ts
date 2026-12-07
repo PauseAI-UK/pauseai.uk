@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addNewRows, addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { query } from "@/lib/server/db.server";
 import {
@@ -17,24 +18,27 @@ const logged = (action: string) =>
 
 /** One of our events on Luma, starting at `startAt`; `more` are any other columns. */
 async function event(id: string, startAt: string, more: { access?: string; removed?: boolean } = {}) {
-  await query(
-    `INSERT INTO luma_events (id, name, url, start_at, access, removed_at)
-     VALUES ($1, $1, $1, $2, $3, CASE WHEN $4 THEN now() END)`,
-    [id, startAt, more.access ?? "manage", more.removed ?? false],
-  );
+  await addRow("luma_events", {
+    id,
+    name: id,
+    url: id,
+    start_at: startAt,
+    access: more.access ?? "manage",
+    removed_at: more.removed ? sql("now()") : null,
+  });
 }
 
 /** Luma user `id` a guest of `eventId` with `status`, still listed unless `removed`. */
 async function guest(id: string, eventId: string, status: string, removed = false) {
-  await query("INSERT INTO luma_people (user_id, email) VALUES ($1, $2) ON CONFLICT DO NOTHING", [
-    id,
-    `${id}@example.com`,
-  ]);
-  await query(
-    `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at, removed_at)
-     VALUES ($1, $2, $3, $4, '2027-01-04T10:00:00Z', CASE WHEN $5 THEN now() END)`,
-    [`gst-${id}-${eventId}`, eventId, id, status, removed],
-  );
+  await addNewRows("luma_people", { user_id: id, email: `${id}@example.com` });
+  await addRow("luma_guests", {
+    id: `gst-${id}-${eventId}`,
+    event_id: eventId,
+    user_id: id,
+    approval_status: status,
+    registered_at: "2027-01-04T10:00:00Z",
+    removed_at: removed ? sql("now()") : null,
+  });
 }
 
 const PAUSECON = { name: "PauseCon 2027", nights: ["2027-02-26", "2027-02-27"], events: ["evt-saturday", "evt-panel"] };
@@ -44,7 +48,7 @@ describeWithDatabase("conferences", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it("makes one with its slug, nights and events, logs it, and its maker watches it", async () => {
-    await query("INSERT INTO staff_accounts (email, added_by) VALUES ($1, 'test')", [JO]);
+    await addRow("staff_accounts", { email: JO });
     await event("evt-saturday", "2027-02-27T10:00:00Z");
     await event("evt-panel", "2027-02-28T18:30:00Z");
     expect(await createConference("pausecon-2027", PAUSECON, "Jo@PauseAI.uk")).toEqual({ saved: true });

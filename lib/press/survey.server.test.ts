@@ -1,6 +1,6 @@
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
 import { notifications } from "@/tests/notifications";
 import { newsPagesFake } from "@/lib/server/fixtures/fakes/news-pages";
@@ -64,10 +64,7 @@ function askedClaude(): { finds: Candidate[][]; sites: string[][] } {
 /** One find left unread from an earlier night, under `title`, with nothing left to search; its page is the Gazette's march. */
 async function oneFind(title: string): Promise<void> {
   await query("UPDATE press_search SET searched_to = '2026-10-15'");
-  await query(
-    "INSERT INTO press_finds (google_link, title) VALUES ('https://news.google.com/rss/articles/fixture-march', $1)",
-    [title],
-  );
+  await addRow("press_finds", { google_link: "https://news.google.com/rss/articles/fixture-march", title });
 }
 
 /** The Gazette's march page, which the find leads to, answered with `body`. */
@@ -88,9 +85,7 @@ const HTML = { "Content-Type": "text/html; charset=utf-8" };
 
 /** The Gazette's site, as Claude judged it on an earlier night. */
 const gazetteTier = (tier: number) =>
-  query("INSERT INTO press_sources (site, name, tier) VALUES ('examplegazette.co.uk', 'The Example Gazette', $1)", [
-    tier,
-  ]);
+  addRow("press_sources", { site: "examplegazette.co.uk", name: "The Example Gazette", tier });
 
 const findState = async () =>
   (await query<{ state: string; verdict: string | null }>("SELECT state, verdict FROM press_finds"))[0];
@@ -118,14 +113,13 @@ function gapsTaken(): { count: number } {
 
 /** The Japan Times piece on /press already, as the migration has it. */
 async function coverageOnPress() {
-  const [{ id }] = await query<{ id: number }>(
-    "INSERT INTO press_outlets (name) VALUES ('The Japan Times') RETURNING id::int",
-  );
-  await query(
-    `INSERT INTO press_coverage (outlet_id, title, medium, url, created_by)
-     VALUES ($1, 'Hedging the AI doomsday risk', 'Article', $2, 'test')`,
-    [id, JAPAN_TIMES],
-  );
+  const { id } = await addRow("press_outlets", { name: "The Japan Times" });
+  await addRow("press_coverage", {
+    outlet_id: id,
+    title: "Hedging the AI doomsday risk",
+    url: JAPAN_TIMES,
+    created_by: "test",
+  });
 }
 
 const finds = () =>
@@ -413,10 +407,10 @@ describeWithDatabase("runPressSurvey", () => {
 
   it("stops reading when Google blocks us, spending none of the find's tries, and says so", async () => {
     await query("UPDATE press_search SET searched_to = '2026-10-15'");
-    await query(
-      `INSERT INTO press_finds (google_link, title) VALUES
-         ('https://news.google.com/rss/articles/fixture-march', 'A find'),
-         ('https://news.google.com/rss/articles/fixture-global', 'Another')`,
+    await addRows(
+      "press_finds",
+      { google_link: "https://news.google.com/rss/articles/fixture-march", title: "A find" },
+      { google_link: "https://news.google.com/rss/articles/fixture-global", title: "Another" },
     );
     server.use(
       http.get(
@@ -518,19 +512,18 @@ describeWithDatabase("runPressSurvey", () => {
 
   it("sets aside a find at an address the coverage has on another of its outlet's sites", async () => {
     await oneFind("Protesters march on Whitehall");
-    const [{ id }] = await query<{ id: number }>(
-      "INSERT INTO press_outlets (name) VALUES ('The Example Gazette') RETURNING id::int",
+    const { id } = await addRow("press_outlets", { name: "The Example Gazette" });
+    await addRows(
+      "press_sources",
+      { site: "examplegazette.co.uk", name: "The Example Gazette", outlet_id: id },
+      { site: "examplegazette.com", name: "The Example Gazette", outlet_id: id },
     );
-    await query(
-      `INSERT INTO press_sources (site, name, outlet_id)
-       VALUES ('examplegazette.co.uk', 'The Example Gazette', $1), ('examplegazette.com', 'The Example Gazette', $1)`,
-      [id],
-    );
-    await query(
-      `INSERT INTO press_coverage (outlet_id, title, medium, url, created_by)
-       VALUES ($1, 'Whitehall march', 'Article', 'https://www.examplegazette.com/news/march', 'test')`,
-      [id],
-    );
+    await addRow("press_coverage", {
+      outlet_id: id,
+      title: "Whitehall march",
+      url: "https://www.examplegazette.com/news/march",
+      created_by: "test",
+    });
     await notifications();
     expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ read: 0, known: 1 });
     expect(await findState()).toEqual({ state: "known", verdict: null });
@@ -538,11 +531,13 @@ describeWithDatabase("runPressSurvey", () => {
 
   it("sets aside a find with the headline of a piece on the same site, at whatever address", async () => {
     await oneFind("Protesters march on Whitehall");
-    await query(
-      `INSERT INTO press_finds (google_link, title, site, url, state)
-       VALUES ('https://news.google.com/rss/articles/earlier', '  protesters  MARCH on Whitehall', 'examplegazette.co.uk',
-               'https://www.examplegazette.co.uk/amp/news/march-video', 'not ours')`,
-    );
+    await addRow("press_finds", {
+      google_link: "https://news.google.com/rss/articles/earlier",
+      title: "  protesters  MARCH on Whitehall",
+      site: "examplegazette.co.uk",
+      url: "https://www.examplegazette.co.uk/amp/news/march-video",
+      state: "not ours",
+    });
     await notifications();
     expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ read: 0, known: 1 });
     expect(await query("SELECT state FROM press_finds WHERE google_link LIKE '%fixture-march'")).toEqual([
@@ -552,11 +547,13 @@ describeWithDatabase("runPressSurvey", () => {
 
   it("sets aside a find with the headline of one judged without its address, on the site Google News gave", async () => {
     await oneFind("Protesters march on Whitehall");
-    await query(
-      `INSERT INTO press_finds (google_link, title, site, reads, state)
-       VALUES ('https://news.google.com/rss/articles/earlier', 'Protesters march on Whitehall', 'examplegazette.co.uk',
-               ${MOST_READS}, 'not ours')`,
-    );
+    await addRow("press_finds", {
+      google_link: "https://news.google.com/rss/articles/earlier",
+      title: "Protesters march on Whitehall",
+      site: "examplegazette.co.uk",
+      reads: MOST_READS,
+      state: "not ours",
+    });
     await notifications();
     expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ read: 0, known: 1 });
   });
@@ -564,7 +561,7 @@ describeWithDatabase("runPressSurvey", () => {
   it("sets aside the second of two finds with one headline on one site read the same night", async () => {
     await oneFind("Protesters march on Whitehall");
     const again = "https://news.google.com/rss/articles/fixture-march-video";
-    await query("INSERT INTO press_finds (google_link, title) VALUES ($1, 'Protesters march on Whitehall')", [again]);
+    await addRow("press_finds", { google_link: again, title: "Protesters march on Whitehall" });
     const real = vi.mocked(googleNews.articleAddress).getMockImplementation()!;
     vi.mocked(googleNews.articleAddress).mockImplementation(async (link) =>
       link === again ? "https://www.examplegazette.co.uk/video/march" : real(link),
@@ -577,37 +574,34 @@ describeWithDatabase("runPressSurvey", () => {
     // The find was tried before, and failed; a later find of the same piece was set aside for it meanwhile.
     await oneFind("Protesters march on Whitehall");
     await query("UPDATE press_finds SET reads = 1");
-    await query(
-      `INSERT INTO press_finds (google_link, title, site, url, state)
-       VALUES ('https://news.google.com/rss/articles/later', 'Protesters march on Whitehall', 'examplegazette.co.uk',
-               'https://www.examplegazette.co.uk/news/march', 'known')`,
-    );
+    await addRow("press_finds", {
+      google_link: "https://news.google.com/rss/articles/later",
+      title: "Protesters march on Whitehall",
+      site: "examplegazette.co.uk",
+      url: "https://www.examplegazette.co.uk/news/march",
+      state: "known",
+    });
     await notifications();
     expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ read: 1, known: 0 });
   });
 
   it("passes over an address in the coverage that isn't a web address, as no article has it", async () => {
     await query("UPDATE press_search SET searched_to = '2026-10-15'");
-    const [{ id }] = await query<{ id: number }>(
-      "INSERT INTO press_outlets (name) VALUES ('The Example Gazette') RETURNING id::int",
-    );
-    await query(
-      `INSERT INTO press_coverage (outlet_id, title, medium, links, created_by)
-       VALUES ($1, 'Letters page', 'Article', '[{"label": "Email", "url": "mailto:letters@example.org"}]', 'test')`,
-      [id],
-    );
-    await query(
-      "INSERT INTO press_finds (google_link, title) VALUES ('https://news.google.com/rss/articles/fixture-march', 'A find')",
-    );
+    const { id } = await addRow("press_outlets", { name: "The Example Gazette" });
+    await addRow("press_coverage", {
+      outlet_id: id,
+      title: "Letters page",
+      links: [{ label: "Email", url: "mailto:letters@example.org" }],
+      created_by: "test",
+    });
+    await addRow("press_finds", { google_link: "https://news.google.com/rss/articles/fixture-march", title: "A find" });
     await notifications();
     expect(await runPressSurvey("nightly", undefined, 0)).toMatchObject({ read: 1, known: 0 });
   });
 
   it("reads a page with no title, leaving out a caption that's blank once its hidden characters are gone", async () => {
     await query("UPDATE press_search SET searched_to = '2026-10-15'");
-    await query(
-      "INSERT INTO press_finds (google_link, title) VALUES ('https://news.google.com/rss/articles/fixture-march', 'A find')",
-    );
+    await addRow("press_finds", { google_link: "https://news.google.com/rss/articles/fixture-march", title: "A find" });
     server.use(
       http.get(
         "https://www.examplegazette.co.uk/news/march",
@@ -637,10 +631,10 @@ describeWithDatabase("runPressSurvey", () => {
   ])("pauses $gaps time(s) between reading two finds on $build", async ({ env, gaps }) => {
     for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
     await query("UPDATE press_search SET searched_to = '2026-10-15'");
-    await query(
-      `INSERT INTO press_finds (google_link, title) VALUES
-         ('https://news.google.com/rss/articles/fixture-march', 'A find'),
-         ('https://news.google.com/rss/articles/fixture-global', 'Another')`,
+    await addRows(
+      "press_finds",
+      { google_link: "https://news.google.com/rss/articles/fixture-march", title: "A find" },
+      { google_link: "https://news.google.com/rss/articles/fixture-global", title: "Another" },
     );
     const taken = gapsTaken();
     await notifications();
@@ -650,10 +644,10 @@ describeWithDatabase("runPressSurvey", () => {
 
   it("counts a page the reader fails on as a try that failed, keeping why, and reads on", async () => {
     await query("UPDATE press_search SET searched_to = '2026-10-15'");
-    await query(
-      `INSERT INTO press_finds (google_link, title) VALUES
-         ('https://news.google.com/rss/articles/fixture-march', 'A find'),
-         ('https://news.google.com/rss/articles/fixture-global', 'Another')`,
+    await addRows(
+      "press_finds",
+      { google_link: "https://news.google.com/rss/articles/fixture-march", title: "A find" },
+      { google_link: "https://news.google.com/rss/articles/fixture-global", title: "Another" },
     );
     vi.mocked(readPage).mockImplementationOnce(() => {
       throw new TypeError("Cannot read properties of null (reading 'tagName')");

@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { ADMIN, footed, notifications, toStaff } from "@/tests/notifications";
-import { addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { stripsOf, sweepNotifications, waitingByPage } from "@/lib/email/notify.server";
 import { watch } from "@/lib/email/watchers.server";
@@ -22,11 +23,14 @@ async function letterIn(campaign: string, name: string): Promise<number> {
 
 /** A reply on `letter`, `ago`, from the politician's office or from us. */
 const reply = (letter: number, key: string, ago: string, fromUs = false) =>
-  query(
-    `INSERT INTO letter_replies (letter_id, account, from_address, at, from_us, blob_key, size)
-     VALUES ($1, 'letters@pauseai.uk', 'office@parliament.uk', now() - $2::interval, $3, $4, 1)`,
-    [letter, ago, fromUs, key],
-  );
+  addRow("letter_replies", {
+    letter_id: letter,
+    from_address: "office@parliament.uk",
+    at: sql(`now() - interval '${ago}'`),
+    from_us: fromUs,
+    blob_key: key,
+    size: 1,
+  });
 
 /** Each open notification of replies: its campaign, and how many. */
 const open = () =>

@@ -2,28 +2,36 @@ import { expect, it } from "vitest";
 import { http, HttpResponse } from "msw";
 import { query } from "@/lib/server/db.server";
 import { server } from "@/tests/fixtures/msw";
-import { addTestContact, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addTestContact, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { linkSupporters } from "./records.server";
 import { lookUpPlaces } from "./places.server";
 
 /** An event, in `city` at a point, with `tags`. */
 async function event(id: string, city: string | null, tags: string[] = []) {
-  await query(
-    `INSERT INTO luma_events (id, name, url, start_at, access, location, latitude, longitude, tags)
-     VALUES ($1, $1, $1, '2026-10-01T18:00:00Z', 'manage', $2, 53.4, -2.2, $3)`,
-    [id, city && { city }, tags],
-  );
+  await addRow("luma_events", {
+    id,
+    name: id,
+    url: id,
+    start_at: "2026-10-01T18:00:00Z",
+    location: city && { city },
+    latitude: 53.4,
+    longitude: -2.2,
+    tags,
+  });
 }
 
 /** A Luma user registered for `events`, in order, a day apart, giving `postcode` with the first. */
 async function guest(id: string, events: string[], postcode: string | null = null, status = "approved") {
-  await query("INSERT INTO luma_people (user_id, email, name) VALUES ($1, $2, $1)", [id, `${id}@example.com`]);
+  await addRow("luma_people", { user_id: id, email: `${id}@example.com`, name: id });
   for (const [i, eventId] of events.entries()) {
-    await query(
-      `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at, postcode)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
-      [`gst-${id}-${eventId}`, eventId, id, status, `2026-09-${10 + i}T10:00:00Z`, i === 0 ? postcode : null],
-    );
+    await addRow("luma_guests", {
+      id: `gst-${id}-${eventId}`,
+      event_id: eventId,
+      user_id: id,
+      approval_status: status,
+      registered_at: `2026-09-${10 + i}T10:00:00Z`,
+      postcode: i === 0 ? postcode : null,
+    });
   }
 }
 
@@ -136,10 +144,13 @@ describeWithDatabase("lookUpPlaces and supporter_place", () => {
   it("looks up again a postcode looked up before constituencies were kept, for its constituency", async () => {
     await member("westminster", "London", "SW1A 1AA");
     await linkSupporters();
-    await query(
-      `INSERT INTO postcode_places (postcode, latitude, longitude, place, country)
-       VALUES ('SW1A1AA', 51.5, -0.14, 'Westminster', 'england')`,
-    );
+    await addRow("postcode_places", {
+      postcode: "SW1A1AA",
+      latitude: 51.5,
+      longitude: -0.14,
+      place: "Westminster",
+      country: "england",
+    });
     expect(await lookUpPlaces()).toMatchObject({ postcodes: 1 });
     expect(await query("SELECT constituency, constituency_checked FROM postcode_places")).toEqual([
       { constituency: "Cities of London and Westminster", constituency_checked: true },

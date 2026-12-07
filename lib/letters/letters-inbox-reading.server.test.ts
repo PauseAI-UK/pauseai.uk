@@ -8,6 +8,8 @@ import { NIGHTLY, runStatus } from "@/lib/import-runs";
 import type { GmailReading } from "@/lib/import-run-types";
 import { docFromMarkup } from "./format";
 import {
+  addRow,
+  addRows,
   addTestMp,
   addTestPolitician,
   connectTestGmail,
@@ -552,14 +554,12 @@ describeWithDatabase("reading the letters inbox", () => {
       letter.id,
     ]);
     const other = await addTestPolitician({ airtableId: null, email: "other.mp@parliament.uk" });
-    await query(
-      `INSERT INTO politician_domains (domain, notable_person_id) VALUES ('testy.example', $1), ('other.example', $2)`,
-      [mp, other],
+    await addRows(
+      "politician_domains",
+      { domain: "testy.example", notable_person_id: mp },
+      { domain: "other.example", notable_person_id: other },
     );
-    await query(
-      "INSERT INTO politician_addresses (address, notable_person_id, source) VALUES ('testy.office@gmail.example', $1, 'parliament')",
-      [mp],
-    );
+    await addRow("politician_addresses", { address: "testy.office@gmail.example", notable_person_id: mp });
     deliver({ from: "testy@testy.example", to: JANES_PROXY });
     deliver({ from: "testy.office@gmail.example", to: JANES_PROXY });
     deliver({ from: "other@other.example", to: JANES_PROXY });

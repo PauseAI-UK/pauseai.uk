@@ -46,15 +46,19 @@ const priya = () => ({ name: "Priya Patel", email: madeUpAddress("Priya Patel", 
 
 /**
  * PauseCon as its sign-ups have left it: its events and the conference, made
- * by this flow's staff member, who sees supporters and so watches it; Jane,
- * Ali and Tom signed up by the form; Luma holding Jane's place at the
- * panel and Priya's as waiting, as the import found them; and Jane going to
- * the march.
+ * by this flow's staff member, who sees supporters and so watches it; Luma
+ * holding Jane's place at the panel and Priya's as waiting, as the import
+ * found them; Jane, Ali and Tom signed up by the form, whose first sign-up
+ * links Jane's and Priya's Luma users to supporters, as the import's run
+ * would (addPauseConPlace); and Jane going to the march.
  */
 async function setUp(page: Page, database: string, tomAt = TOM) {
   addPauseConEvents(database);
   addStaffAccount(database, staffEmail(), ["supporters"]);
   addPauseCon(database, staffEmail());
+  addPauseConPlace(database, "saturday", jane(), false, ON_LUMA);
+  addPauseConPlace(database, "panel", jane(), true, ON_LUMA);
+  addPauseConPlace(database, "panel", priya(), true, PRIYA_ON_LUMA);
   await signUpByForm(page, { ...jane(), days: ["saturday", "panel"], bed: true, phone: "07700 900201" });
   await signUpByForm(page, {
     name: "Ali Khan",
@@ -71,9 +75,6 @@ async function setUp(page: Page, database: string, tomAt = TOM) {
     bed: true,
     phone: "07700 900203",
   });
-  addPauseConPlace(database, "saturday", jane(), false, ON_LUMA);
-  addPauseConPlace(database, "panel", jane(), true, ON_LUMA);
-  addPauseConPlace(database, "panel", priya(), true, PRIYA_ON_LUMA);
   runSql(
     database,
     `INSERT INTO luma_events (id, name, url, start_at, access, tags)
@@ -141,11 +142,12 @@ test("People waiting for a decision", async ({ page, flowDatabase }) => {
   await frame(page, "The conference's page, with the strip");
 
   story(
-    "The strip's button, like the email's link, opens the review at whoever asked first: Priya. Everyone waiting is listed beside her. She registered on Luma alone, so she has no answers, and is new to us. Under them are the big events to come, and she isn't registered for the march in April.",
+    "The strip's button, like the email's link, opens the review at whoever asked first: Priya. Everyone waiting is listed beside her. She registered on Luma alone, so she has no answers. The import made her a supporter, so her name leads to her page, and she first came through Luma. Under them are the big events to come, and she isn't registered for the march in April.",
   );
   await page.getByRole("link", { name: waitingWords.action }).click();
   const priya = await onReview(page, "Priya Patel");
   await expect(where(page, 1, 3)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Priya Patel" }).getByRole("link")).toBeVisible();
   await expect(bigEvent(priya)).toContainText(review.notRegistered);
   await expect(priya).toContainText(review.onLumaOnly);
   await frame(page, "The review, at Priya");

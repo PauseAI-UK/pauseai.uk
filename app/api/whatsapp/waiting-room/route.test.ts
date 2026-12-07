@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { waitingRoomJoinCopy } from "@/lib/content/whatsapp";
 import { chatLink, joinMessage } from "@/lib/broadcasts/waiting-room";
 import { query } from "@/lib/server/db.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { POST } from "./route";
 
 /** Posts a body, JSON unless it's a string already, and reads the answer. */
@@ -24,9 +24,7 @@ describeWithDatabase("POST /api/whatsapp/waiting-room", () => {
   useTestDatabase();
 
   beforeEach(async () => {
-    await query(
-      "INSERT INTO waiting_room_links (link, set_by) VALUES ('https://chat.whatsapp.com/TestInvite', 'jo@pauseai.uk')",
-    );
+    await addRow("waiting_room_links", { link: "https://chat.whatsapp.com/TestInvite", set_by: "jo@pauseai.uk" });
   });
 
   it("answers past the spam check with a link to a chat with our number, asking to join from the button's page", async () => {

@@ -6,7 +6,8 @@ import { query } from "@/lib/server/db.server";
 import { inRun } from "@/lib/server/run-store.server";
 import { RETRY_REGISTERING_FOR } from "@/lib/supporters/forms";
 import { linkSupporters } from "@/lib/supporters/records.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { server } from "@/tests/fixtures/msw";
 import { notifications } from "@/tests/notifications";
 import { createConference } from "./records.server";
@@ -20,11 +21,14 @@ const FORM = "pausecon-london-2027";
 
 /** One of our events on Luma, starting at `startAt`: `more` are any other columns. */
 async function event(id: string, startAt: string, more: { approval?: boolean; removed?: boolean } = {}) {
-  await query(
-    `INSERT INTO luma_events (id, name, url, start_at, access, require_approval, removed_at)
-     VALUES ($1, 'The ' || $1, 'page-' || $1, $2, 'manage', $3, CASE WHEN $4 THEN now() END)`,
-    [id, startAt, more.approval ?? false, more.removed ?? false],
-  );
+  await addRow("luma_events", {
+    id,
+    name: `The ${id}`,
+    url: `page-${id}`,
+    start_at: startAt,
+    require_approval: more.approval ?? false,
+    removed_at: more.removed ? sql("now()") : null,
+  });
 }
 
 /** A conference of three days, the panel's places needing approval, and an event since taken off Luma. */
@@ -287,17 +291,33 @@ describeWithDatabase("signing up for a conference", () => {
     // The import has copied Jane's Saturday, and her panel place, approved since. She has registered for the
     // lobby on Luma herself, at another address of hers, where she's declined, and at her own, where she's going;
     // and at that other address, for the Saturday too, where she's going.
-    await query(
-      `INSERT INTO luma_people (user_id, email) VALUES ('usr-jane', 'jane.smith@example.com'), ('usr-jane-2', 'j.smith@example.com')`,
+    await addRows(
+      "luma_people",
+      { user_id: "usr-jane", email: "jane.smith@example.com" },
+      { user_id: "usr-jane-2", email: "j.smith@example.com" },
     );
-    await query(
-      `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at, removed_at) VALUES
-         ('gst-1', 'evt-saturday', 'usr-jane', 'approved', now(), NULL),
-         ('gst-2', 'evt-panel', 'usr-jane', 'approved', now(), NULL),
-         ('gst-3', 'evt-lobby', 'usr-jane', 'approved', now(), NULL),
-         ('gst-4', 'evt-lobby', 'usr-jane-2', 'declined', now(), NULL),
-         ('gst-5', 'evt-cancelled', 'usr-jane', 'approved', now(), now()),
-         ('gst-7', 'evt-saturday', 'usr-jane-2', 'approved', '2026-06-01T10:00:00Z', NULL)`,
+    const now = sql("now()");
+    await addRows(
+      "luma_guests",
+      { id: "gst-1", event_id: "evt-saturday", user_id: "usr-jane", registered_at: now, removed_at: null },
+      { id: "gst-2", event_id: "evt-panel", user_id: "usr-jane", registered_at: now, removed_at: null },
+      { id: "gst-3", event_id: "evt-lobby", user_id: "usr-jane", registered_at: now, removed_at: null },
+      {
+        id: "gst-4",
+        event_id: "evt-lobby",
+        user_id: "usr-jane-2",
+        approval_status: "declined",
+        registered_at: now,
+        removed_at: null,
+      },
+      { id: "gst-5", event_id: "evt-cancelled", user_id: "usr-jane", registered_at: now, removed_at: now },
+      {
+        id: "gst-7",
+        event_id: "evt-saturday",
+        user_id: "usr-jane-2",
+        registered_at: "2026-06-01T10:00:00Z",
+        removed_at: null,
+      },
     );
     await linkSupporters();
     await query(
@@ -309,11 +329,13 @@ describeWithDatabase("signing up for a conference", () => {
     );
 
     // Lee registered for the Saturday on Luma alone, and the site hasn't linked him to a supporter yet.
-    await query(`INSERT INTO luma_people (user_id, email, name) VALUES ('usr-lee', 'lee@example.com', 'Lee Chen')`);
-    await query(
-      `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at)
-       VALUES ('gst-6', 'evt-saturday', 'usr-lee', 'approved', '2026-01-01T10:00:00Z')`,
-    );
+    await addRow("luma_people", { user_id: "usr-lee", email: "lee@example.com", name: "Lee Chen" });
+    await addRow("luma_guests", {
+      id: "gst-6",
+      event_id: "evt-saturday",
+      user_id: "usr-lee",
+      registered_at: "2026-01-01T10:00:00Z",
+    });
 
     // The band counts them, a row each registration: Ali's and Jane's sign-ups, Jane's other address, which is going
     // to the Saturday, and Lee. Jane's bed is approved, and her panel place too, so nothing waits.
@@ -442,21 +464,31 @@ describeWithDatabase("signing up for a conference", () => {
     expect(await placesWaiting(conference.id)).toBe(0);
 
     // The import copies them. Jane's place is approved since; Bea's still waits.
-    await query(
-      `INSERT INTO luma_people (user_id, email) VALUES ('usr-jane', 'jane.smith@example.com'),
-         ('usr-bea', 'bea@example.com'), ('usr-bea-2', 'b.jones@example.com')`,
+    await addRows(
+      "luma_people",
+      { user_id: "usr-jane", email: "jane.smith@example.com" },
+      { user_id: "usr-bea", email: "bea@example.com" },
+      { user_id: "usr-bea-2", email: "b.jones@example.com" },
     );
-    await query(
-      `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at) VALUES
-         ('gst-1', 'evt-panel', 'usr-jane', 'approved', now()),
-         ('gst-2', 'evt-panel', 'usr-bea', 'pending_approval', now())`,
+    await addRows(
+      "luma_guests",
+      { id: "gst-1", event_id: "evt-panel", user_id: "usr-jane", registered_at: sql("now()") },
+      {
+        id: "gst-2",
+        event_id: "evt-panel",
+        user_id: "usr-bea",
+        approval_status: "pending_approval",
+        registered_at: sql("now()"),
+      },
     );
     await linkSupporters();
     expect(await placesWaiting(conference.id)).toBe(1);
-    await query(
-      `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at) VALUES
-         ('gst-3', 'evt-panel', 'usr-bea-2', 'approved', now())`,
-    );
+    await addRow("luma_guests", {
+      id: "gst-3",
+      event_id: "evt-panel",
+      user_id: "usr-bea-2",
+      registered_at: sql("now()"),
+    });
     await linkSupporters();
     await query(
       `UPDATE supporter_links SET supporter_id = (SELECT supporter_id FROM supporter_links WHERE luma_user_id = 'usr-bea')

@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { createSession } from "@/lib/accounts/auth.server";
 import { query } from "@/lib/server/db.server";
-import { addTestPolitician, describeWithDatabase, MIGRATION_ASKS, useTestDatabase } from "@/tests/database";
+import { addRow, addTestPolitician, describeWithDatabase, MIGRATION_ASKS, useTestDatabase } from "@/tests/database";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
 import { deleteAskNow, saveAskNow } from "./actions";
 
@@ -61,11 +61,12 @@ describeWithDatabase("the asks pages' Server Actions", () => {
     ).toBe("/staff/asks?notice=saved");
     // Answered, so its kind can't change.
     const polly = await addTestPolitician();
-    await query(
-      `INSERT INTO ask_statuses (notable_person_id, ask, ask_kind, status, updated_by)
-       VALUES ($1, 'winter-reception-dec-2026', 'event', 'going', 'jo@pauseai.uk')`,
-      [polly],
-    );
+    await addRow("ask_statuses", {
+      notable_person_id: polly,
+      ask: "winter-reception-dec-2026",
+      ask_kind: "event",
+      status: "going",
+    });
     expect(await saveAskNow(reception({ slug: "winter-reception-dec-2026", kind: "letter" }))).toEqual({
       ok: false,
       reason: "kind-in-use",

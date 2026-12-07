@@ -2,7 +2,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { addAdmin } from "@/tests/notifications";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
+import { sql } from "@/tests/build";
 import {
+  addRow,
+  addRows,
   addTestContact,
   addTestLetter,
   addTestMp,
@@ -453,11 +456,14 @@ describeWithDatabase("send, of a broadcast's copy", () => {
 
   it("goes on Postmark's broadcast stream with its own headers and Message-ID, and is kept with its copy", async () => {
     vi.stubEnv("POSTMARK_SERVER_TOKEN", "token");
-    const [{ copy }] = await query<{ copy: number }>(
-      `WITH m AS (INSERT INTO mailings (title, audience, channel, topic, filter, body, created_by, state)
-                  VALUES ('', 'supporters', 'email', 'newsletter', '{}', '{}', 'jo@pauseai.uk', 'draft') RETURNING id)
-       INSERT INTO broadcast_messages (mailing_id, status) SELECT m.id, 'scheduled' FROM m RETURNING id::int AS copy`,
-    );
+    const mailing = await addRow("mailings", {
+      title: "",
+      topic: "newsletter",
+      filter: {},
+      body: {},
+      created_by: "jo@pauseai.uk",
+    });
+    const { id: copy } = await addRow("broadcast_messages", { mailing_id: mailing.id, status: "scheduled" });
     let body: { MessageStream: string; Headers: { Name: string; Value: string }[] } | undefined;
     server.use(
       http.post(POSTMARK, async ({ request }) => {
@@ -492,9 +498,12 @@ describeWithDatabase("send to an address with “Do not email”", () => {
   it("refuses all but what the person asked for or did", async () => {
     vi.stubEnv("POSTMARK_SERVER_TOKEN", "token");
     server.use(http.post(POSTMARK, () => HttpResponse.json({ ErrorCode: 0, MessageID: "m" })));
-    await query(
-      `INSERT INTO opt_outs (address, list, source, source_ref, unsubscribed_at) VALUES ('jo@example.org', 'all', 'civicrm-check', 'x', now())`,
-    );
+    await addRow("opt_outs", {
+      address: "jo@example.org",
+      source: "civicrm-check",
+      source_ref: "x",
+      unsubscribed_at: sql("now()"),
+    });
     const email = { From: "a@notify.pauseai.uk", To: "jo@example.org", Subject: "S", TextBody: "T" };
     expect(await send(email, "mailing")).toEqual({ sent: false, reason: "blocked" });
     expect(await send(email, "preferences-link")).toMatchObject({ sent: true });
@@ -583,11 +592,13 @@ describeWithDatabase("emailBlocks and blockOn", () => {
     const mp = await addTestMp();
     const polly = await addTestPolitician({ email: "Test-MP@parliament.example" });
     const letterId = await addTestLetter({ politicianId: mp, senderName: "Jane", senderEmail: "jane@example.com" });
-    await query(
-      `INSERT INTO email_sends (at, purpose, letter_id, address, outcome, message_id)
-       VALUES (now() - interval '1 day', 'letter', $1, 'test-mp@parliament.example', 'sent', 'msg-1')`,
-      [letterId],
-    );
+    await addRow("email_sends", {
+      at: sql("now() - interval '1 day'"),
+      purpose: "letter",
+      letter_id: letterId,
+      address: "test-mp@parliament.example",
+      message_id: "msg-1",
+    });
     await recordProblem({ ...BOUNCE, address: "test-mp@parliament.example" });
     await recordProblem({ ...BOUNCE, address: "other@example.org", messageId: null, kind: "complaint" });
     await recordProblem({
@@ -605,10 +616,20 @@ describeWithDatabase("emailBlocks and blockOn", () => {
       details: { status: "5.1.1", account: "jo@pauseai.uk" },
     });
     // One refused before the bounce, which doesn't count, and one after.
-    await query(
-      `INSERT INTO email_sends (at, purpose, address, outcome) VALUES
-       (now() - interval '2 days', 'letter', 'test-mp@parliament.example', 'refused'),
-       (now() + interval '1 minute', 'letter', 'test-mp@parliament.example', 'refused')`,
+    await addRows(
+      "email_sends",
+      {
+        at: sql("now() - interval '2 days'"),
+        purpose: "letter",
+        address: "test-mp@parliament.example",
+        outcome: "refused",
+      },
+      {
+        at: sql("now() + interval '1 minute'"),
+        purpose: "letter",
+        address: "test-mp@parliament.example",
+        outcome: "refused",
+      },
     );
 
     expect(await emailBlocks(["test-mp@parliament.example"], false)).toEqual([
@@ -649,11 +670,8 @@ describeWithDatabase("emailBlocks and blockOn", () => {
     ]);
     // A supporter's address names them, as the supporters list does: the newest name they gave.
     await addTestContact(1, "other@example.org", { name: "Olly Other" });
-    const [{ id: olly }] = await query<{ id: number }>("INSERT INTO supporters DEFAULT VALUES RETURNING id::int");
-    await query(
-      `INSERT INTO supporter_links (supporter_id, civicrm_contact_id, matched_by, matched_value) VALUES ($1, 1, 'email', 'other@example.org')`,
-      [olly],
-    );
+    const { id: olly } = await addRow("supporters", {});
+    await addRow("supporter_links", { supporter_id: olly, civicrm_contact_id: 1, matched_value: "other@example.org" });
     // Linked, as the imports link: the kept supporters list made again.
     await query("REFRESH MATERIALIZED VIEW supporters_list");
     expect((await emailBlocks(["other@example.org"], true))[0].supporters).toEqual([{ id: olly, name: "Olly Other" }]);

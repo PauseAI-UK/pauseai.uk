@@ -3,7 +3,7 @@ import { waitingRoomJoinCopy } from "@/lib/content/whatsapp";
 import { waitingRoomCopy } from "@/lib/broadcasts/waiting-room-copy";
 import { mailingsCopy } from "@/app/(staff)/staff/_components/mailings/copy";
 import { FIXTURE_NOW } from "@/lib/server/fixtures/fixture-env.mjs";
-import { runSql } from "@/scripts/fresh-database.mjs";
+import { sql } from "../build";
 import { emailCopy } from "@/lib/email/copy";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { postWhatsAppWebhook } from "../whatsapp-webhooks";
@@ -16,6 +16,7 @@ import { newestText, OUR_CHAT, textFrame } from "./whatsapp-steps";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import { hydrated, inView, openBubble } from "./settle";
 import type { Section } from "./report/frames";
+import { addRowTo } from "./rows";
 
 export const section: Section = { name: "The WhatsApp waiting room", part: "Public site", order: 45 };
 
@@ -68,10 +69,11 @@ async function messageUs(request: APIRequestContext, number: string, name: strin
 /** The community's link, as a staff member set it a while ago. */
 const LINK = "https://chat.whatsapp.com/FixtureInvite";
 function linkSet(database: string) {
-  runSql(
-    database,
-    `INSERT INTO waiting_room_links (link, set_by, set_at) VALUES ('${LINK}', 'jo@pauseai.uk', now() - interval '20 days')`,
-  );
+  addRowTo(database, "waiting_room_links", {
+    link: LINK,
+    set_by: "jo@pauseai.uk",
+    set_at: sql("now() - interval '20 days'"),
+  });
 }
 
 /** The newest words our number sent `number` (+447…). */

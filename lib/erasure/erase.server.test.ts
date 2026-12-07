@@ -3,7 +3,16 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { query } from "@/lib/server/db.server";
 import { docFromMarkup } from "@/lib/letters/format";
-import { addTestLetter, addTestMp, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import {
+  addRow,
+  addRows,
+  addTestLetter,
+  addTestMp,
+  connectTestGmail,
+  describeWithDatabase,
+  useTestDatabase,
+} from "@/tests/database";
+import { sql } from "@/tests/build";
 import { deliverToLettersInbox, lettersMailbox, resetLettersInbox } from "@/lib/server/fixtures/letters-inbox";
 import { LETTERS_INBOX, stubLettersInboxEnv, testMail, testProxy } from "@/tests/gmail-sends";
 import { readGmail } from "@/lib/jobs/gmail-reading.server";
@@ -27,20 +36,50 @@ afterEach(() => vi.unstubAllEnvs());
 
 /** Jane as the Luma and CiviCRM imports would save her: a Luma user who registered for and hosts an event, and a member in CiviCRM. */
 async function janeFromImports(): Promise<void> {
-  await query(
-    `INSERT INTO luma_events (id, name, url, start_at, access)
-       VALUES ('evt-fixture-london-protest', 'London protest', 'london', '2026-10-10T12:00:00Z', 'manage');
-     INSERT INTO luma_people (user_id, email, name, contact_since)
-       VALUES ('usr-fixture-1', 'jane.fixture@example.com', 'Jane Fixture', '2026-09-20T09:00:00Z');
-     INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at, phone, postcode, utm_source)
-       VALUES ('gst-1', 'evt-fixture-london-protest', 'usr-fixture-1', 'approved', '2026-09-26T12:00:00Z', '+447700900001', 'M1 1AE', 'brixton');
-     INSERT INTO luma_event_hosts (event_id, user_id) VALUES ('evt-fixture-london-protest', 'usr-fixture-1');
-     INSERT INTO civicrm_contacts (contact_id, airtable_id, email, on_hold, on_hold_since, no_bulk_email, no_bulk_email_since,
-         do_not_email, do_not_email_since, do_not_phone, do_not_phone_since, do_not_sms, do_not_sms_since,
-         newsletter, newsletter_since, volunteer_updates, volunteer_updates_since, joined_date, intent)
-       VALUES (101, 'recMemberJane', 'jane.fixture@example.com', false, '2026-09-12', false, '2026-09-12', false, '2026-09-12',
-         false, '2026-09-12', false, '2026-09-12', 'subscribed', '2026-09-12', 'subscribed', '2026-09-12', '2026-09-12', 'volunteer')`,
-  );
+  await addRow("luma_events", {
+    id: "evt-fixture-london-protest",
+    name: "London protest",
+    url: "london",
+    start_at: "2026-10-10T12:00:00Z",
+  });
+  await addRow("luma_people", {
+    user_id: "usr-fixture-1",
+    email: "jane.fixture@example.com",
+    name: "Jane Fixture",
+    contact_since: "2026-09-20T09:00:00Z",
+  });
+  await addRow("luma_guests", {
+    id: "gst-1",
+    event_id: "evt-fixture-london-protest",
+    user_id: "usr-fixture-1",
+    registered_at: "2026-09-26T12:00:00Z",
+    phone: "+447700900001",
+    postcode: "M1 1AE",
+    utm_source: "brixton",
+  });
+  await addRow("luma_event_hosts", { event_id: "evt-fixture-london-protest", user_id: "usr-fixture-1" });
+  const since = "2026-09-12";
+  await addRow("civicrm_contacts", {
+    contact_id: 101,
+    airtable_id: "recMemberJane",
+    email: "jane.fixture@example.com",
+    on_hold: false,
+    on_hold_since: since,
+    no_bulk_email: false,
+    no_bulk_email_since: since,
+    do_not_email: false,
+    do_not_email_since: since,
+    do_not_phone: false,
+    do_not_phone_since: since,
+    do_not_sms: false,
+    do_not_sms_since: since,
+    newsletter: "subscribed",
+    newsletter_since: since,
+    volunteer_updates: "subscribed",
+    volunteer_updates_since: since,
+    joined_date: since,
+    intent: "volunteer",
+  });
 }
 
 async function janeWithEverything(mp: number): Promise<number> {
@@ -53,27 +92,30 @@ async function janeWithEverything(mp: number): Promise<number> {
     contactConsent: true,
     postmarkMailbox: "h1",
   });
-  await query("INSERT INTO letter_events (letter_id, status, details) VALUES ($1, 'sent', '{}')", [letterId]);
-  await query(
-    `INSERT INTO email_sends (purpose, letter_id, address, outcome, message_id) VALUES
-       ('letter', $1, 'test-mp@parliament.example', 'sent', 'm1'),
-       ('forwarded-reply', $1, 'jane.fixture@example.com', 'sent', 'm2'),
-       ('forwarded-reply', $1, 'policy@example.org', 'sent', 'm3')`,
-    [letterId],
+  await addRow("letter_events", { letter_id: letterId, details: {} });
+  await addRows(
+    "email_sends",
+    { purpose: "letter", letter_id: letterId, address: "test-mp@parliament.example", message_id: "m1" },
+    { purpose: "forwarded-reply", letter_id: letterId, address: "jane.fixture@example.com", message_id: "m2" },
+    { purpose: "forwarded-reply", letter_id: letterId, address: "policy@example.org", message_id: "m3" },
   );
-  await query(
-    `INSERT INTO email_problems (address, kind, reason, can_reset) VALUES ('jane.fixture@example.com', 'hard', 'gone', true)`,
-  );
-  await query(
-    `INSERT INTO opt_outs (address, list, source, source_ref, unsubscribed_at) VALUES ('jane.fixture@example.com', 'events', 'luma-webhook', 'w', now())`,
-  );
+  await addRow("email_problems", { address: "jane.fixture@example.com", reason: "gone", can_reset: true });
+  await addRow("opt_outs", {
+    address: "jane.fixture@example.com",
+    list: "events",
+    source: "luma-webhook",
+    source_ref: "w",
+    unsubscribed_at: sql("now()"),
+  });
   // A march sign-up: an entry with no letter, and what Luma said.
-  await query(
-    `WITH entry AS (
-       INSERT INTO form_entries (form, name, email, phone, contact_consent)
-       VALUES ('march-2026-11', 'Jane', 'jane.fixture@example.com', '+447700900000', true) RETURNING id)
-     INSERT INTO form_entry_luma (entry_id, event_id, status) SELECT id, 'evt-march', 'added' FROM entry`,
-  );
+  const entry = await addRow("form_entries", {
+    form: "march-2026-11",
+    name: "Jane",
+    email: "jane.fixture@example.com",
+    phone: "+447700900000",
+    contact_consent: true,
+  });
+  await addRow("form_entry_luma", { entry_id: entry.id, event_id: "evt-march", status: "added" });
   await linkSupporters();
   const [{ id }] = await query<{ id: number }>(
     `SELECT k.supporter_id::int AS id FROM supporter_links k JOIN letters_from_supporters s ON s.entry_id = k.form_entry_id
@@ -94,15 +136,25 @@ describeWithDatabase("eraseSupporter", () => {
       { event_id: "evt-fixture-london-protest" },
     ]);
     // A mailing that went to her.
-    await query(
-      `WITH m AS (
-         INSERT INTO mailings (title, audience, channel, topic, filter, body, created_by, sent_from, from_name, due_at, state)
-         VALUES ('Events', 'supporters', 'email', 'events', '{}', '{}', 'jo@pauseai.uk', 'jo@pauseai.uk', 'PauseAI UK', now(), 'sent')
-         RETURNING id)
-       INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, merge_values, sent_at)
-       SELECT id, $1, 'jane.fixture@example.com', 'delivered', '{"name": "Jane"}', now() FROM m`,
-      [id],
-    );
+    const mailing = await addRow("mailings", {
+      title: "Events",
+      topic: "events",
+      filter: {},
+      body: {},
+      created_by: "jo@pauseai.uk",
+      sent_from: "jo@pauseai.uk",
+      from_name: "PauseAI UK",
+      due_at: sql("now()"),
+      state: "sent",
+    });
+    await addRow("broadcast_messages", {
+      mailing_id: mailing.id,
+      supporter_id: id,
+      address: "jane.fixture@example.com",
+      status: "delivered",
+      merge_values: { name: "Jane" },
+      sent_at: sql("now()"),
+    });
 
     expect(await eraseSupporter(id, "ICO-123", "jo@pauseai.uk")).toEqual({
       lumaUsers: 1,
@@ -251,11 +303,30 @@ describeWithDatabase("eraseSupporter", () => {
     );
     await saveLetterReply("joseph@pauseai.uk/on-form.eml.gz", Buffer.from("x"));
     await saveLetterReply("postmark/on-form.eml.gz", Buffer.from("x"));
-    await query(
-      `INSERT INTO letter_replies (letter_id, account, gmail_message_id, gmail_thread_id, rfc_message_id, from_address, at, from_us, blob_key, size)
-       VALUES ($1, 'joseph@pauseai.uk', 'on-form', 't', 'on-form@mail.gmail.com', 'joseph@pauseai.info', now(), true, 'joseph@pauseai.uk/on-form.eml.gz', 1),
-              ($1, 'jane.482913@letters.pauseai.uk', NULL, NULL, 'office@parliament.uk', 'mp@parliament.uk', now(), false, 'postmark/on-form.eml.gz', 1)`,
-      [letter],
+    await addRows(
+      "letter_replies",
+      {
+        letter_id: letter,
+        account: "joseph@pauseai.uk",
+        gmail_message_id: "on-form",
+        gmail_thread_id: "t",
+        rfc_message_id: "on-form@mail.gmail.com",
+        from_address: "joseph@pauseai.info",
+        at: sql("now()"),
+        from_us: true,
+        blob_key: "joseph@pauseai.uk/on-form.eml.gz",
+        size: 1,
+      },
+      {
+        letter_id: letter,
+        account: "jane.482913@letters.pauseai.uk",
+        gmail_message_id: null,
+        gmail_thread_id: null,
+        rfc_message_id: "office@parliament.uk",
+        at: sql("now()"),
+        blob_key: "postmark/on-form.eml.gz",
+        size: 1,
+      },
     );
     await eraseSupporter(id, "ICO-10", "jo@pauseai.uk");
     expect(await letterReply("joseph@pauseai.uk/on-form.eml.gz")).toBeUndefined();
@@ -273,14 +344,18 @@ describeWithDatabase("eraseSupporter", () => {
       "SELECT matched_value AS email FROM supporter_links WHERE supporter_id = $1 LIMIT 1",
       [id],
     );
-    const [{ thread }] = await query<{ thread: number }>(
-      "INSERT INTO one_off_threads (latest_at) VALUES (now()) RETURNING id::int AS thread",
-    );
-    await query(
-      `INSERT INTO one_off_messages (thread_id, account, gmail_message_id, gmail_thread_id, from_address, addresses, at, from_us, blob_key, size)
-       VALUES ($1, 'policy@pauseai.uk', 'g', 't', $2, ARRAY[$2], now(), false, 'one-off/x', 1)`,
-      [thread, email],
-    );
+    const { id: thread } = await addRow("one_off_threads", { latest_at: sql("now()") });
+    await addRow("one_off_messages", {
+      thread_id: thread,
+      account: "policy@pauseai.uk",
+      gmail_message_id: "g",
+      gmail_thread_id: "t",
+      from_address: email,
+      addresses: [email],
+      at: sql("now()"),
+      blob_key: "one-off/x",
+      size: 1,
+    });
     server.use(http.delete("https://blobs.fixture.invalid/*", () => new HttpResponse(null, { status: 500 })));
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await eraseSupporter(id, "ICO-9", "jo@pauseai.uk")).toMatchObject({
@@ -304,45 +379,48 @@ describeWithDatabase("eraseSupporter", () => {
       "SELECT lower(matched_value) AS email FROM supporter_links WHERE supporter_id = $1 AND matched_by = 'email' LIMIT 1",
       [id],
     );
-    const [{ copy }] = await query<{ copy: number }>(
-      `WITH m AS (
-         INSERT INTO mailings (title, audience, channel, topic, filter, body, created_by, state)
-         VALUES ('', 'supporters', 'email', 'newsletter', '{}', '{}', 'jo@pauseai.uk', 'draft') RETURNING id)
-       INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status) SELECT id, $1, $2, 'sent' FROM m
-       RETURNING id::int AS copy`,
-      [id, email],
-    );
+    const mailing = { title: "", topic: "newsletter", filter: {}, body: {}, created_by: "jo@pauseai.uk" };
+    const sentMailing = await addRow("mailings", mailing);
+    const { id: copy } = await addRow("broadcast_messages", {
+      mailing_id: sentMailing.id,
+      supporter_id: id,
+      address: email,
+    });
     // Their reply, and our answer to it.
-    await query(
-      `WITH r AS (
-         INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, account, gmail_message_id,
-           gmail_thread_id, blob_key, automatic)
-         VALUES ($1, now(), $2, 'Re', 'hello@pauseai.uk', 'g-reply', 't-reply', 'hello@pauseai.uk/g-reply.eml.gz', false)
-         RETURNING id)
-       INSERT INTO broadcast_answers (reply_id, draft_id, sent_by, body, status, sent_at)
-       SELECT id, gen_random_uuid(), 'jo@pauseai.uk', '{}', 'sent', now() FROM r`,
-      [copy, email],
-    );
+    const reply = await addRow("broadcast_replies", {
+      message_id: copy,
+      received_at: sql("now()"),
+      from_address: email,
+      subject: "Re",
+      account: "hello@pauseai.uk",
+      gmail_message_id: "g-reply",
+      gmail_thread_id: "t-reply",
+      blob_key: "hello@pauseai.uk/g-reply.eml.gz",
+    });
+    await addRow("broadcast_answers", {
+      reply_id: reply.id,
+      draft_id: sql("gen_random_uuid()"),
+      body: {},
+      sent_at: sql("now()"),
+    });
     // A broadcast whose copy to them hasn't gone yet.
-    await query(
-      `WITH m AS (
-         INSERT INTO mailings (title, audience, channel, topic, filter, body, created_by, state)
-         VALUES ('', 'supporters', 'email', 'newsletter', '{}', '{}', 'jo@pauseai.uk', 'draft') RETURNING id)
-       INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status) SELECT id, $1, $2, 'scheduled' FROM m`,
-      [id, email],
+    const waitingMailing = await addRow("mailings", mailing);
+    await addRow("broadcast_messages", {
+      mailing_id: waitingMailing.id,
+      supporter_id: id,
+      address: email,
+      status: "scheduled",
+    });
+    await addRows(
+      "email_sends",
+      { purpose: "broadcast", address: email, message_id: "b-1", broadcast_message_id: copy },
+      { purpose: "preferences-link", address: email, message_id: "p-1", broadcast_message_id: null },
+      { purpose: "bulk-notice", address: email, message_id: "n-1", broadcast_message_id: null },
+      { purpose: "broadcast-answer", address: email, message_id: "a-1", broadcast_message_id: null },
+      { purpose: "preferences-link", address: "someone@example.com", message_id: "p-2", broadcast_message_id: null },
     );
-    await query(
-      `INSERT INTO email_sends (purpose, address, outcome, message_id, broadcast_message_id) VALUES
-         ('broadcast', $1, 'sent', 'b-1', $2), ('preferences-link', $1, 'sent', 'p-1', NULL),
-         ('bulk-notice', $1, 'sent', 'n-1', NULL), ('broadcast-answer', $1, 'sent', 'a-1', NULL),
-         ('preferences-link', 'someone@example.com', 'sent', 'p-2', NULL)`,
-      [email, copy],
-    );
-    await query("INSERT INTO preference_links (token_hash, address, expires_at) VALUES ('h', $1, now())", [email]);
-    await query(
-      "INSERT INTO preference_choices (address, way, topic, wording) VALUES ($1, 'email', 'volunteering', 'Yes')",
-      [email],
-    );
+    await addRow("preference_links", { token_hash: "h", address: email, expires_at: sql("now()") });
+    await addRow("preference_choices", { address: email, topic: "volunteering", wording: "Yes" });
     await recordOptOut({
       address: email,
       list: "newsletter",
@@ -383,11 +461,12 @@ describeWithDatabase("eraseSupporter", () => {
   it("takes their details out of saved filters, while it can still find them", async () => {
     const mp = await addTestMp();
     const id = await janeWithEverything(mp);
-    const [filter] = await query<{ id: number }>(
-      `INSERT INTO saved_filters (list, name, params, created_by)
-       VALUES ('supporters', 'Supporters: Search jane.fixture@example.com', '{"q": "jane.fixture@example.com"}', 'sam@pauseai.uk')
-       RETURNING id::int AS id`,
-    );
+    const filter = await addRow("saved_filters", {
+      list: "supporters",
+      name: "Supporters: Search jane.fixture@example.com",
+      params: { q: "jane.fixture@example.com" },
+      created_by: "sam@pauseai.uk",
+    });
     await eraseSupporter(id, "ICO-1", "jo@pauseai.uk");
     const [after] = await query("SELECT name, params FROM saved_filters WHERE id = $1", [filter.id]);
     expect(after).toEqual({ name: "Supporters: Search", params: {} });
@@ -406,11 +485,14 @@ describeWithDatabase("eraseSupporter", () => {
        WHERE k.supporter_id = $1 LIMIT 1`,
       [id],
     );
-    await query(
-      `INSERT INTO email_sends (purpose, letter_id, address, outcome, message_id, subject, from_address)
-       VALUES ('letter', $1, 'mp@parliament.uk', 'sent', 'kept-1', 'Her own subject', 'jane.smith@letters.example')`,
-      [letter],
-    );
+    await addRow("email_sends", {
+      purpose: "letter",
+      letter_id: letter,
+      address: "mp@parliament.uk",
+      message_id: "kept-1",
+      subject: "Her own subject",
+      from_address: "jane.smith@letters.example",
+    });
     await eraseSupporter(id, "ICO-2", "jo@pauseai.uk");
     expect(
       await query("SELECT letter_id, subject, from_address, address FROM email_sends WHERE message_id = 'kept-1'"),

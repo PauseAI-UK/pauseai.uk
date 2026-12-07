@@ -1,6 +1,6 @@
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
 import { query } from "@/lib/server/db.server";
 import { CAREFUL_MODEL } from "@/lib/server/outside-services/anthropic.server";
@@ -48,7 +48,7 @@ describeWithDatabase("judgeSources", () => {
   useTestDatabase();
 
   it("asks the careful model about each new site in one request, and keeps its tier and the outlet it is", async () => {
-    await query("INSERT INTO press_outlets (name) VALUES ('The Example Gazette')");
+    await addRow("press_outlets", { name: "The Example Gazette" });
     const asked = askedClaude();
     // A site met twice in one run is asked about once.
     await judgeSources([GAZETTE, WIRE, TIMES, LOCAL, GAZETTE]);
@@ -114,13 +114,11 @@ describeWithDatabase("sourcesOf", () => {
   useTestDatabase();
 
   it("gives the tier and outlet of each site met, and nothing for one that isn't", async () => {
-    const [{ id }] = await query<{ id: number }>(
-      "INSERT INTO press_outlets (name) VALUES ('The Example Gazette') RETURNING id::int",
-    );
-    await query(
-      `INSERT INTO press_sources (site, name, tier, outlet_id) VALUES
-         ('examplegazette.co.uk', 'The Example Gazette', 3, $1), ('news.example.org', 'Example Local News', NULL, NULL)`,
-      [id],
+    const { id } = await addRow("press_outlets", { name: "The Example Gazette" });
+    await addRows(
+      "press_sources",
+      { site: "examplegazette.co.uk", name: "The Example Gazette", tier: 3, outlet_id: id },
+      { site: "news.example.org", name: "Example Local News", tier: null, outlet_id: null },
     );
     expect(await sourcesOf(["examplegazette.co.uk", "news.example.org", "examplewire.com"])).toEqual(
       new Map([

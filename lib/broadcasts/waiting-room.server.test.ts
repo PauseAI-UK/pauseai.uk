@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { query } from "@/lib/server/db.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { server } from "@/tests/fixtures/msw";
 import { notifications, type Notification } from "@/tests/notifications";
 import { addFormEntry } from "@/lib/supporters/form-entries.server";
@@ -621,11 +622,12 @@ describeWithDatabase("a stray message, answering no text and not asking to join"
   it("from someone we've texted, is welcomed only for the button's message, as their \"join\" may be about something else", async () => {
     const supporter = await addFollower("usr-kim", "kim@example.com", "Kim Lee", { phone: KIM });
     const text = (await createBroadcastDraft("jo@pauseai.uk", { contact: "text:events:yes" }))!;
-    await query(
-      `INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, sent_at)
-       VALUES ($1, $2, $3, 'sent', now())`,
-      [text, supporter, KIM],
-    );
+    await addRow("broadcast_messages", {
+      mailing_id: text,
+      supporter_id: supporter,
+      address: KIM,
+      sent_at: sql("now()"),
+    });
     await keepStray(kim("Hello?"));
     await receiveWaitingRoomMessage(kim("Can I join the march?"));
     expect(await kims()).toMatchObject({ state: "stray" });

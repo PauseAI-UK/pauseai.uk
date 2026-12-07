@@ -7,7 +7,8 @@ import { query } from "@/lib/server/db.server";
 import { refreshSupportersList } from "@/lib/supporters/facts.server";
 import { phoneNumber } from "@/lib/phone";
 import { linkSupporters } from "@/lib/supporters/records.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addNewRows, addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { server } from "@/tests/fixtures/msw";
 import { ADMIN, footed, notifications, toStaff } from "@/tests/notifications";
 import { conferenceCopy } from "./copy";
@@ -31,11 +32,13 @@ const words = conferenceCopy.waitingNotification;
 
 /** One of our events on Luma, the panel's places needing approval. */
 async function event(id: string, startAt: string, approval = false) {
-  await query(
-    `INSERT INTO luma_events (id, name, url, start_at, access, require_approval)
-     VALUES ($1, 'The ' || $1, 'page-' || $1, $2, 'manage', $3)`,
-    [id, startAt, approval],
-  );
+  await addRow("luma_events", {
+    id,
+    name: `The ${id}`,
+    url: `page-${id}`,
+    start_at: startAt,
+    require_approval: approval,
+  });
 }
 
 /** PauseCon, of a Saturday, the panel and the lobby, made by Jo, who so watches it: its ID. */
@@ -89,16 +92,17 @@ async function guest(
   at: string,
   removed = false,
 ) {
-  await query(
-    `INSERT INTO luma_people (user_id, email, name) VALUES ($1, $2, initcap(split_part($2, '@', 1)))
-     ON CONFLICT (user_id) DO NOTHING`,
-    [user, email],
-  );
-  await query(
-    `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at, removed_at)
-     VALUES ($1, $2, $3, $4, $5, CASE WHEN $6 THEN now() END)`,
-    [id, event, user, status, at, removed],
-  );
+  // Their name on Luma is their address's first part, capitalised: Jane for jane@example.com.
+  const local = email.split("@")[0];
+  await addNewRows("luma_people", { user_id: user, email, name: local[0].toUpperCase() + local.slice(1) });
+  await addRow("luma_guests", {
+    id,
+    event_id: event,
+    user_id: user,
+    approval_status: status,
+    registered_at: at,
+    removed_at: removed ? sql("now()") : null,
+  });
 }
 
 /** The notifications open of people waiting: each conference's ID and how many. */
@@ -156,9 +160,7 @@ describeWithDatabase("people waiting at a conference", () => {
     await guest("gst-lee", "usr-lee", "lee@example.com", "evt-panel", "pending_approval", "2025-12-31T10:00:00Z", true);
     await linkSupporters();
     await guest("gst-kim-2", "usr-kim-2", "kim@example.com", "evt-panel", "approved", "2026-01-02T10:00:00Z");
-    await query(
-      `INSERT INTO luma_people (user_id, email) VALUES ('usr-kim-2', 'kim@example.com') ON CONFLICT DO NOTHING`,
-    );
+    await addNewRows("luma_people", { user_id: "usr-kim-2", email: "kim@example.com" });
     await linkSupporters();
     // Priya registers for the panel on Luma alone, and the site hasn't linked her to a supporter yet.
     await guest("gst-priya", "usr-priya", "priya@example.com", "evt-panel", "pending_approval", "2025-12-30T09:00:00Z");
@@ -348,7 +350,7 @@ describeWithDatabase("people waiting at a conference", () => {
     await saveStaffAccount(JO, ["supporters"], "test");
     await saveStaffAccount(SAM, ["supporters"], "test");
     const id = await pausecon();
-    await query("INSERT INTO watchers (conference_id, email, why) VALUES ($1, $2, 'pressed watch')", [id, SAM]);
+    await addRow("watchers", { conference_id: id, email: SAM, why: "pressed watch" });
     // A conference with nobody waiting has none.
     await countConferenceWaiting(undefined);
     expect(await open()).toEqual([]);

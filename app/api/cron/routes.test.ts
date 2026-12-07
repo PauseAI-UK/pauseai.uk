@@ -4,7 +4,8 @@ import { server } from "@/tests/fixtures/msw";
 import { query } from "@/lib/server/db.server";
 import { startRunning } from "@/lib/server/import-runs.server";
 import { listRuns, runningNow } from "@/lib/server/import-run-lists.server";
-import { connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addRows, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { JOBS } from "@/lib/import-runs";
 
 beforeEach(() => {
@@ -141,14 +142,15 @@ describeWithDatabase("POST /api/cron/<job>", () => {
   });
 
   it("tidies the logs and the empty drafts, and says how much went", async () => {
-    await query(
-      "INSERT INTO import_runs (job, at, status) VALUES ('import-luma', now() - interval '8 days', 'ok'), ('import-luma', now(), 'ok')",
-    );
-    await query(
-      `INSERT INTO mailings (title, audience, channel, filter, body, created_by, state, opened_at)
-       VALUES ('', 'politicians', 'email', '{"list": "politicians", "params": {}}', '{"type": "doc", "content": []}',
-         'jo@pauseai.uk', 'draft', now() - interval '2 days')`,
-    );
+    await addRows("import_runs", { at: sql("now() - interval '8 days'") }, { at: sql("now()") });
+    await addRow("mailings", {
+      title: "",
+      audience: "politicians",
+      filter: { list: "politicians", params: {} },
+      body: { type: "doc", content: [] },
+      created_by: "jo@pauseai.uk",
+      opened_at: sql("now() - interval '2 days'"),
+    });
     expect(await answer("tidy-logs")).toEqual({ importRuns: 1, auditEntries: 0, drafts: 1, errors: 0 });
   });
 

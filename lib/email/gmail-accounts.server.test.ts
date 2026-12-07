@@ -2,7 +2,14 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { footed, notifications } from "@/tests/notifications";
-import { connectTestGmail, describeWithDatabase, TEST_GMAIL_TOKEN_KEY, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
+import {
+  addRow,
+  connectTestGmail,
+  describeWithDatabase,
+  TEST_GMAIL_TOKEN_KEY,
+  useTestDatabase,
+} from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { GMAIL_DAILY_LIMIT, gmailAccount, gmailAccounts, gmailReadingState, sentToday } from "./gmail-accounts.server";
 import { connectGmail, disconnectGmail, gmailAccess, saveHistoryId } from "./gmail-access.server";
@@ -36,17 +43,20 @@ const audit = () => query("SELECT actor, action, details FROM audit_log ORDER BY
 
 /** A send from `sender`, `ago` back. */
 const sendFrom = (sender: string, ago: string, outcome = "sent") =>
-  query(
-    `INSERT INTO email_sends (purpose, address, outcome, message_id, backend, sender, at)
-     VALUES ('mailing', 'p@example.org', $2, CASE WHEN $2 = 'sent' THEN gen_random_uuid()::text END, 'gmail', $1, now() - $3::interval)`,
-    [sender, outcome, ago],
-  );
+  addRow("email_sends", {
+    address: "p@example.org",
+    outcome,
+    message_id: outcome === "sent" ? sql("gen_random_uuid()::text") : null,
+    backend: "gmail",
+    sender,
+    at: sql(`now() - interval '${ago}'`),
+  });
 
 describeWithDatabase("connected Gmail accounts", () => {
   useTestDatabase();
 
   it("connects a staff member's own Gmail, keeping the token encrypted, read from now on", async () => {
-    await query("INSERT INTO staff_accounts (email, added_by) VALUES ($1, 'test')", [JO]);
+    await addRow("staff_accounts", { email: JO });
     expect(await connectGmail("Jo@pauseai.uk", "fixture:jo@pauseai.uk", "https://pauseai.uk/cb")).toEqual({
       connected: true,
     });
@@ -63,7 +73,7 @@ describeWithDatabase("connected Gmail accounts", () => {
   });
 
   it("refuses another account than their own, and lets go of its token", async () => {
-    await query("INSERT INTO staff_accounts (email, added_by) VALUES ($1, 'test')", [JO]);
+    await addRow("staff_accounts", { email: JO });
     let revoked = "";
     server.use(
       http.post(REVOKE, ({ request }) => {
@@ -82,7 +92,7 @@ describeWithDatabase("connected Gmail accounts", () => {
   it("lists the connected accounts with what each has sent in the last day, and what's left", async () => {
     await connectTestGmail(JO);
     await connectTestGmail("al@pauseai.uk");
-    await query("INSERT INTO staff_accounts (email, added_by) VALUES ('samuel.whitlock@pauseai.uk', 'test')");
+    await addRow("staff_accounts", { email: "samuel.whitlock@pauseai.uk" });
     await sendFrom(JO, "1 hour");
     await sendFrom(JO, "2 hours");
     await sendFrom(JO, "2 hours", "failed");
@@ -216,7 +226,7 @@ describeWithDatabase("connected Gmail accounts", () => {
 
   it("keeps where reading each account got to", async () => {
     await connectTestGmail(JO, "5");
-    await query("INSERT INTO staff_accounts (email, added_by) VALUES ('samuel.whitlock@pauseai.uk', 'test')");
+    await addRow("staff_accounts", { email: "samuel.whitlock@pauseai.uk" });
     await saveHistoryId(JO, "9");
     await saveHistoryId("samuel.whitlock@pauseai.uk", "9");
     expect(await gmailReadingState()).toEqual([{ email: JO, historyId: "9" }]);

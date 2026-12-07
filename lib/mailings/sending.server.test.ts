@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
+  addRow,
   addTestPolitician,
   connectTestGmail,
   describeWithDatabase,
@@ -107,10 +108,12 @@ describeWithDatabase("sending mailings", () => {
       email: "dora@example.org",
     });
     const id = await scheduled();
-    await query(
-      "INSERT INTO mailing_attachments (mailing_id, filename, content_type, content) VALUES ($1, 'a.pdf', 'application/pdf', 'PDF')",
-      [id],
-    );
+    await addRow("mailing_attachments", {
+      mailing_id: id,
+      filename: "a.pdf",
+      content_type: "application/pdf",
+      content: Buffer.from("PDF"),
+    });
     vi.setSystemTime(new Date("2026-11-01T10:00:00Z"));
     await startDueMailings();
     const { sent, channel } = recording(SENT);

@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { query } from "@/lib/server/db.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
+import { addRow, addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
 import {
   civicrmChange,
@@ -59,17 +60,32 @@ const updates = () =>
        answered_at IS NOT NULL AS answered FROM civicrm_updates ORDER BY id`,
   );
 
+/** A CiviCRM contact's flags, each off as of now. */
+const NO_FLAGS = {
+  on_hold: false,
+  on_hold_since: sql("now()"),
+  no_bulk_email: false,
+  no_bulk_email_since: sql("now()"),
+  do_not_email: false,
+  do_not_email_since: sql("now()"),
+  do_not_phone: false,
+  do_not_phone_since: sql("now()"),
+  do_not_sms: false,
+  do_not_sms_since: sql("now()"),
+  newsletter_since: sql("now()"),
+  volunteer_updates_since: sql("now()"),
+};
+
 /** Contacts with `emails`, on both of CiviCRM's lists in the last pull, numbered from 1000. */
 async function onLists(...emails: string[]) {
   for (const [n, email] of emails.entries()) {
-    await query(
-      `INSERT INTO civicrm_contacts (contact_id, email, on_hold, no_bulk_email, do_not_email, do_not_phone, do_not_sms,
-         newsletter, volunteer_updates, on_hold_since, no_bulk_email_since, do_not_email_since, do_not_phone_since,
-         do_not_sms_since, newsletter_since, volunteer_updates_since)
-       VALUES ($1, $2, false, false, false, false, false, 'subscribed', 'subscribed',
-         now(), now(), now(), now(), now(), now(), now())`,
-      [1000 + n, email],
-    );
+    await addRow("civicrm_contacts", {
+      ...NO_FLAGS,
+      contact_id: 1000 + n,
+      email,
+      newsletter: "subscribed",
+      volunteer_updates: "subscribed",
+    });
   }
 }
 
@@ -100,13 +116,13 @@ describeWithDatabase("our opt-outs sent to CiviCRM", () => {
   useTestDatabase();
 
   it("queues an opt-out of ours with the opt-out, with the contact ID of the address's contact", async () => {
-    await query(
-      `INSERT INTO civicrm_contacts (contact_id, email, on_hold, no_bulk_email, do_not_email, do_not_phone, do_not_sms,
-         newsletter, volunteer_updates, on_hold_since, no_bulk_email_since, do_not_email_since, do_not_phone_since,
-         do_not_sms_since, newsletter_since, volunteer_updates_since)
-       VALUES (77, 'jane@example.com', false, false, false, false, false, 'subscribed', 'not_on_list',
-         now(), now(), now(), now(), now(), now(), now())`,
-    );
+    await addRow("civicrm_contacts", {
+      ...NO_FLAGS,
+      contact_id: 77,
+      email: "jane@example.com",
+      newsletter: "subscribed",
+      volunteer_updates: "not_on_list",
+    });
     await recordOptOut(optOut());
     await recordOptOut(optOut({ address: "sam@example.com", list: "bulk", source: "postmark-complaint" }));
     // Sent with the contact's ID, for the address CiviCRM has.
@@ -140,14 +156,24 @@ describeWithDatabase("our opt-outs sent to CiviCRM", () => {
   });
 
   it("queues an unsubscribe only from a list the last pull has the address on, and every bulk email always", async () => {
-    await query(
-      `INSERT INTO civicrm_contacts (contact_id, email, on_hold, no_bulk_email, do_not_email, do_not_phone, do_not_sms,
-         newsletter, volunteer_updates, on_hold_since, no_bulk_email_since, do_not_email_since, do_not_phone_since,
-         do_not_sms_since, newsletter_since, volunteer_updates_since, gone_at)
-       VALUES (1, 'jane@example.com', false, false, false, false, false, 'not_opted_in', 'unsubscribed',
-         now(), now(), now(), now(), now(), now(), now(), NULL),
-         (2, 'jane@example.com', false, false, false, false, false, 'subscribed', 'not_on_list',
-         now(), now(), now(), now(), now(), now(), now(), now())`,
+    await addRows(
+      "civicrm_contacts",
+      {
+        ...NO_FLAGS,
+        contact_id: 1,
+        email: "jane@example.com",
+        newsletter: "not_opted_in",
+        volunteer_updates: "unsubscribed",
+        gone_at: null,
+      },
+      {
+        ...NO_FLAGS,
+        contact_id: 2,
+        email: "jane@example.com",
+        newsletter: "subscribed",
+        volunteer_updates: "not_on_list",
+        gone_at: sql("now()"),
+      },
     );
     // Contact 2, the only one on the newsletter, is gone; nobody has sam@.
     expect(await recordOptOut(optOut())).toBe(true);
@@ -162,10 +188,11 @@ describeWithDatabase("our opt-outs sent to CiviCRM", () => {
     await onLists("jane@example.com");
     await recordOptOut(optOut());
     await recordOptOut(optOut({ list: "volunteering", sourceRef: "ref-2" }));
-    const [{ id }] = await query<{ id: number }>(
-      `INSERT INTO preference_choices (address, way, topic, wording) VALUES ('jane@example.com', 'email', 'bulk', 'Email me again')
-       RETURNING id::int AS id`,
-    );
+    const { id } = await addRow("preference_choices", {
+      address: "jane@example.com",
+      topic: "bulk",
+      wording: "Email me again",
+    });
     await queueBulkLift({ id, address: "jane@example.com", at: AT, wording: "Email me again" });
     expect(await sendCivicrmUpdates("key")).toEqual({ sent: 3, refused: 0, unanswered: 0 });
     expect(calls).toEqual([
@@ -191,10 +218,11 @@ describeWithDatabase("our opt-outs sent to CiviCRM", () => {
 
   it("sends a resubscribe with the box's words, and keeps a refused one without marking the yes", async () => {
     const calls = serve((event) => ({ event_id: event.event_id, status: "refused", reason: "not_opted_in" }));
-    const [{ id }] = await query<{ id: number }>(
-      `INSERT INTO preference_choices (address, way, topic, wording) VALUES ('jane@example.com', 'email', 'newsletter', 'News')
-       RETURNING id::int AS id`,
-    );
+    const { id } = await addRow("preference_choices", {
+      address: "jane@example.com",
+      topic: "newsletter",
+      wording: "News",
+    });
     const choice = { id, address: "jane@example.com", way: "email", at: AT, wording: "News" };
     expect(await queueResubscribe({ ...choice, topic: "events" })).toBe(false);
     expect(await queueResubscribe({ ...choice, topic: "newsletter" })).toBe(true);
@@ -217,14 +245,13 @@ describeWithDatabase("our opt-outs sent to CiviCRM", () => {
   it("keeps the list as an accepted change made it, from when the person made it, for the pull to find", async () => {
     serve();
     const contact = (id: number, email: string, volunteering: string) =>
-      query(
-        `INSERT INTO civicrm_contacts (contact_id, email, newsletter, newsletter_since, volunteer_updates,
-           volunteer_updates_since, on_hold, on_hold_since, no_bulk_email, no_bulk_email_since, do_not_email,
-           do_not_email_since, do_not_phone, do_not_phone_since, do_not_sms, do_not_sms_since)
-         VALUES ($1, $2, 'subscribed', now(), $3, now(), false, now(), false, now(), false, now(), false, now(),
-           false, now())`,
-        [id, email, volunteering],
-      );
+      addRow("civicrm_contacts", {
+        ...NO_FLAGS,
+        contact_id: id,
+        email,
+        newsletter: "subscribed",
+        volunteer_updates: volunteering,
+      });
     await contact(1, "jane@example.com", "subscribed");
     await contact(2, "jane@example.com", "unsubscribed");
     await contact(3, "sam@example.com", "subscribed");
@@ -242,10 +269,11 @@ describeWithDatabase("our opt-outs sent to CiviCRM", () => {
       { id: 2, newsletter: "subscribed", volunteering: "unsubscribed", fromThen: false },
       { id: 3, newsletter: "subscribed", volunteering: "subscribed", fromThen: false },
     ]);
-    const [{ id }] = await query<{ id: number }>(
-      `INSERT INTO preference_choices (address, way, topic, wording) VALUES ('jane@example.com', 'email', 'volunteering', 'Help')
-       RETURNING id::int AS id`,
-    );
+    const { id } = await addRow("preference_choices", {
+      address: "jane@example.com",
+      topic: "volunteering",
+      wording: "Help",
+    });
     await queueResubscribe({
       id,
       address: "jane@example.com",
@@ -264,10 +292,7 @@ describeWithDatabase("our opt-outs sent to CiviCRM", () => {
 
   it("marks a lift CiviCRM refused, so its newer “No bulk emails” still stands", async () => {
     serve((event) => ({ event_id: event.event_id, status: "refused", reason: "newer_no_bulk_email" }));
-    const [{ id }] = await query<{ id: number }>(
-      `INSERT INTO preference_choices (address, way, topic, wording) VALUES ('jane@example.com', 'email', 'bulk', 'Again')
-       RETURNING id::int AS id`,
-    );
+    const { id } = await addRow("preference_choices", { address: "jane@example.com", topic: "bulk", wording: "Again" });
     await queueBulkLift({ id, address: "jane@example.com", at: AT, wording: "Again" });
     expect(await sendCivicrmUpdates("key")).toEqual({ sent: 0, refused: 1, unanswered: 0 });
     expect(await updates()).toEqual([expect.objectContaining({ status: "refused", reason: "newer_no_bulk_email" })]);
@@ -364,15 +389,20 @@ describeWithDatabase("our stops of a number, kept from CiviCRM", () => {
   });
 
   it("never sends a number's Do not SMS or Do not phone left waiting", async () => {
-    const [{ id }] = await query<{ id: number }>(
-      `INSERT INTO opt_outs (address, list, way, source, source_ref, unsubscribed_at)
-       VALUES ('+447700900001', 'all', 'text', 'whatsapp', 'setting all', now()) RETURNING id::int AS id`,
-    );
-    await query(
-      `INSERT INTO civicrm_updates (opt_out_id, change, phone, occurred_at, source)
-       VALUES ($1, 'do_not_sms', '+447700900001', now(), 'pauseai.uk:whatsapp')`,
-      [id],
-    );
+    const { id } = await addRow("opt_outs", {
+      address: "+447700900001",
+      way: "text",
+      source: "whatsapp",
+      source_ref: "setting all",
+      unsubscribed_at: sql("now()"),
+    });
+    await addRow("civicrm_updates", {
+      opt_out_id: id,
+      change: "do_not_sms",
+      phone: "+447700900001",
+      occurred_at: sql("now()"),
+      source: "pauseai.uk:whatsapp",
+    });
     const calls = serve();
     expect(await sendCivicrmUpdates("key")).toEqual({ sent: 0, refused: 0, unanswered: 0 });
     expect(calls).toEqual([]);

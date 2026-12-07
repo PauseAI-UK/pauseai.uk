@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { createSavedFilter } from "@/lib/server/saved-filters.server";
 import { createSession } from "@/lib/accounts/auth.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
 import { deleteFilter, renameFilter, saveFilter, updateFilter } from "./saved-filter-actions";
 import { openSavedList } from "./saved-lists.server";
@@ -34,10 +34,7 @@ describeWithDatabase("the saved filters' Server Actions", () => {
   beforeEach(async () => {
     requestCookies.clear();
     revalidatePath.mockClear();
-    await query(
-      "INSERT INTO staff_accounts (email, permissions, added_by) VALUES ($1, '{supporters}', 'admin@pauseai.uk')",
-      [JO],
-    );
+    await addRow("staff_accounts", { email: JO, permissions: ["supporters"], added_by: "admin@pauseai.uk" });
     requestCookies.set("staff_session", await createSession(JO));
   });
 

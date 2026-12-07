@@ -1,6 +1,7 @@
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
-import { connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addRows, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { addFollower, addTemplate, EVENT_WORDS, startSending } from "@/tests/broadcast-fixtures";
 import { saveBroadcastDraft, scheduleBroadcast, stopBroadcast } from "./drafts.server";
 import { createBroadcastDraft } from "./new-draft.server";
@@ -104,7 +105,7 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
       ["skipped", "blocked"],
       ["skipped", "no-permission"],
     ]);
-    await query("INSERT INTO broadcast_message_events (message_id, kind) VALUES ($1, 'read')", [copies[0]]);
+    await addRow("broadcast_message_events", { message_id: copies[0], kind: "read" });
     const { groups, now } = await broadcastsPage();
     expect(typeof now).toBe("string");
     expect(groups.map((group) => [group.key, group.mailings.map((m) => m.state)])).toEqual([
@@ -369,7 +370,7 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
       "SELECT id::int AS delivered FROM broadcast_messages WHERE mailing_id = $1 AND status = 'delivered'",
       [id],
     );
-    await query("INSERT INTO broadcast_message_events (message_id, kind) VALUES ($1, 'read')", [delivered]);
+    await addRow("broadcast_message_events", { message_id: delivered, kind: "read" });
     const all = await broadcastPageData(id, {}, JO);
     expect(all).toMatchObject({ kind: "written", tab: "all", recipientsTotal: 2, page: 1, pages: 1, pageSize: 100 });
     expect(all!.kind === "written" && all!.recipients[0]).toMatchObject({ name: "Jane Smith" });
@@ -404,10 +405,7 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
       )[0].id;
     // Sam's arrived an hour after it went, Jane's has nothing in its history, and Pat's never went.
     const arrived = new Date("2026-10-20T09:00:00Z");
-    await query("INSERT INTO broadcast_message_events (message_id, kind, at) VALUES ($1, 'delivered', $2)", [
-      await copyOf("Sam"),
-      arrived,
-    ]);
+    await addRow("broadcast_message_events", { message_id: await copyOf("Sam"), at: arrived });
     await query("DELETE FROM broadcast_message_events WHERE message_id = $1", [await copyOf("Jane Smith")]);
     await query(
       "UPDATE broadcast_messages SET status = 'skipped', skip_reason = 'blocked', sent_at = NULL WHERE id = $1",
@@ -481,9 +479,11 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
     // another, then delivered it; and said the last was marked as spam, so it reached them.
     await query("UPDATE broadcast_messages SET sent_at = now() - interval '11 minutes' WHERE mailing_id = $1", [id]);
     await query("UPDATE broadcast_messages SET sent_at = now() WHERE id = $1", [copies[3]]);
-    await query(
-      "INSERT INTO broadcast_message_events (message_id, kind) VALUES ($1, 'soft-bounced'), ($2, 'soft-bounced'), ($3, 'opted-out')",
-      [copies[2], copies[4], copies[5]],
+    await addRows(
+      "broadcast_message_events",
+      { message_id: copies[2], kind: "soft-bounced" },
+      { message_id: copies[4], kind: "soft-bounced" },
+      { message_id: copies[5], kind: "opted-out" },
     );
     const stands = async () => {
       const data = await broadcastPageData(id, {}, JO);
@@ -709,9 +709,10 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
       // Its broadcast as written, for the version they got, its top and buttons.
       written: { id, channel: "text", textVersion: null },
     });
-    await query(
-      "INSERT INTO broadcast_message_events (message_id, kind, at) VALUES ($1, 'delivered', '2026-10-20T08:01:00Z'), ($1, 'read', '2026-10-20T08:02:00Z')",
-      [copy],
+    await addRows(
+      "broadcast_message_events",
+      { message_id: copy, at: "2026-10-20T08:01:00Z" },
+      { message_id: copy, kind: "read", at: "2026-10-20T08:02:00Z" },
     );
     expect((await messageCopy(id, copy))!.events).toEqual([
       { at: new Date("2026-10-20T08:02:00Z"), kind: "read", details: {} },
@@ -776,12 +777,16 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
       },
     ]);
     // Their reply, waiting for staff.
-    await query(
-      `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, account, gmail_message_id,
-         gmail_thread_id, blob_key, automatic)
-       VALUES ($1, now(), 'jane@example.com', 'Re: Events', 'hello@pauseai.uk', 'g1', 't1', 'k', false)`,
-      [copy],
-    );
+    await addRow("broadcast_replies", {
+      message_id: copy,
+      received_at: sql("now()"),
+      from_address: "jane@example.com",
+      subject: "Re: Events",
+      account: "hello@pauseai.uk",
+      gmail_message_id: "g1",
+      gmail_thread_id: "t1",
+      blob_key: "k",
+    });
     expect(await broadcastsToSupporter(jane)).toMatchObject([{ state: "look" }]);
   });
 
@@ -800,28 +805,32 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
       ["sent", null],
     ]);
     const event = (copy: number, kind: string, details = {}) =>
-      query("INSERT INTO broadcast_message_events (message_id, kind, details) VALUES ($1, $2, $3)", [
-        copy,
-        kind,
-        JSON.stringify(details),
-      ]);
+      addRow("broadcast_message_events", { message_id: copy, kind, details });
     // Opted out because of it: replied stop.
-    await query(
-      `INSERT INTO opt_outs (address, list, way, source, source_ref, unsubscribed_at, message_id)
-       VALUES ('+447700900001', 'events', 'text', 'whatsapp', 'reply w1 events', now(), $1)`,
-      [copies[0]],
-    );
+    await addRow("opt_outs", {
+      address: "+447700900001",
+      list: "events",
+      way: "text",
+      source: "whatsapp",
+      source_ref: "reply w1 events",
+      unsubscribed_at: sql("now()"),
+      message_id: copies[0],
+    });
     await event(copies[1], "bounced");
     await event(copies[2], "failed", { unfinished: true });
     await event(copies[3], "failed", { reason: "Recipient address rejected" });
     // Found not on WhatsApp by this one, and known before.
-    await query("INSERT INTO whatsapp_unreachable (number, message_id) VALUES ('+447700900005', $1)", [copies[4]]);
-    await query(
-      `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, account, gmail_message_id,
-         gmail_thread_id, blob_key, automatic)
-       VALUES ($1, now(), 'p8@example.com', 'Re: Events', 'hello@pauseai.uk', 'g8', 't8', 'k', false)`,
-      [copies[7]],
-    );
+    await addRow("whatsapp_unreachable", { number: "+447700900005", message_id: copies[4] });
+    await addRow("broadcast_replies", {
+      message_id: copies[7],
+      received_at: sql("now()"),
+      from_address: "p8@example.com",
+      subject: "Re: Events",
+      account: "hello@pauseai.uk",
+      gmail_message_id: "g8",
+      gmail_thread_id: "t8",
+      blob_key: "k",
+    });
     const states = async () => {
       const data = await broadcastPageData(id, {}, JO);
       const rows = data!.kind === "written" ? data!.recipients : [];

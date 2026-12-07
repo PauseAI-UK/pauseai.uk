@@ -15,6 +15,7 @@ import { emailFrame } from "./email-frame";
 import { inView, press, reload } from "./settle";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
+import { addRowTo } from "./rows";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { importRunsCopy } from "@/lib/import-runs-copy";
 import { supporterProblems } from "@/lib/supporters/copy";
@@ -91,7 +92,7 @@ test("The CiviCRM import", async ({ page, flowDatabase }) => {
   story(
     "Staff run the CiviCRM import, which copies everyone Global's CRM has in the UK chapter, the members: their details, lists and stops. Every contact is copied but one, who was erased.",
   );
-  runSql(flowDatabase, "INSERT INTO civicrm_erased (contact_id) VALUES (199)");
+  addRowTo(flowDatabase, "civicrm_erased", { contact_id: 199 });
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}${importPath("import-civicrm")}`);
   await press(page.getByRole("button", { name: jobsCopy.civicrm.importNow }));
@@ -146,7 +147,7 @@ test("Reading Gmail", async ({ page, flowDatabase }) => {
     "While the scheduled read is going, the page says so, and its button can't be pressed: only one reads at a time.",
   );
   // The scheduled read, as far as the page can tell: the job marked running on its schedule's behalf.
-  runSql(flowDatabase, "INSERT INTO job_presses (job, started_by) VALUES ('read-gmail', 'nightly')");
+  addRowTo(flowDatabase, "job_presses", { job: "read-gmail", started_by: "nightly" });
   await reload(page);
   // The words either side of the time it started.
   const [before, after] = jobsCopy.import.runningScheduled("\n").split("\n");
@@ -525,7 +526,7 @@ test("Mail that matches nothing", async ({ page, request, flowDatabase }) => {
   connectPolicyMailboxes(flowDatabase);
   await logIn(page, flowDatabase, ["supporters", "admin"]);
   putOnAll(flowDatabase, ["technical"]);
-  runSql(flowDatabase, "INSERT INTO unmatched_mail (account, gmail_message_id) VALUES ('policy@pauseai.uk', '0b02')");
+  addRowTo(flowDatabase, "unmatched_mail", { account: "policy@pauseai.uk", gmail_message_id: "0b02" });
   await page.goto(`${BASE}${importPath("read-gmail")}`);
   await page.getByRole("button", { name: jobsCopy.gmailReading.readNow }).click();
   const subject = emailCopy.notificationCount(lettersCopy.oneOff.unmatchedAlert.title, 1);

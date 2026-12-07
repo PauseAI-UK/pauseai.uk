@@ -1,5 +1,13 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { addTestLetter, addTestMp, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import {
+  addRow,
+  addRows,
+  addTestLetter,
+  addTestMp,
+  addTestPolitician,
+  describeWithDatabase,
+  useTestDatabase,
+} from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { recordFailure, recordRun } from "@/lib/server/import-runs.server";
 import { dashboardOf, spanOf } from "./dashboard";
@@ -52,84 +60,147 @@ describeWithDatabase("dashboard", () => {
       `INSERT INTO mailings (title, airtable_field, audience, channel, state) VALUES ('M', 'dashboard', 'politicians', 'email', 'sent')
        ON CONFLICT (airtable_field) DO UPDATE SET title = EXCLUDED.title RETURNING id::int`,
     );
-    const [{ id: pauseai }] = await query<{ id: number }>(
-      `INSERT INTO letters (notable_person_id, status, sent_at, kind)
-       VALUES ($1, 'sent', '2026-10-20T11:00:00Z', 'pauseai') RETURNING id::int`,
-      [real],
-    );
-    await query("INSERT INTO letters_from_pauseai (id, mailing_id) VALUES ($1, $2)", [pauseai, mailing]);
+    const { id: pauseai } = await addRow("letters", {
+      notable_person_id: real,
+      sent_at: "2026-10-20T11:00:00Z",
+      kind: "pauseai",
+    });
+    await addRow("letters_from_pauseai", { id: pauseai, mailing_id: mailing });
     // The real MP signed two letters this week, one of them an ask no campaign in code makes; the test MP's
     // status doesn't count, nor does Airtable's, which records signatures from before the site.
-    await query(
-      `INSERT INTO ask_statuses (notable_person_id, ask, ask_kind, status, updated_by, updated_at)
-       VALUES ($1, 'frontier-ai-letter', 'letter', 'signed', 'x', '2026-10-15T00:00:00Z'),
-              ($1, 'deepmind-letter', 'letter', 'signed', 'x', '2026-10-17T00:00:00Z'),
-              ($1, 'controlai-letter', 'letter', 'signed', 'airtable', '2026-10-18T00:00:00Z'),
-              ($2, 'controlai-letter', 'letter', 'signed', 'x', '2026-10-16T00:00:00Z'),
-              ($1, 'edinburgh-conference-2026', 'event', 'going', 'x', '2026-10-18T00:00:00Z')`,
-      [real, test],
+    const signed = { ask_kind: "letter", status: "signed", updated_by: "x" };
+    await addRows(
+      "ask_statuses",
+      { ...signed, notable_person_id: real, ask: "frontier-ai-letter", updated_at: "2026-10-15T00:00:00Z" },
+      { ...signed, notable_person_id: real, ask: "deepmind-letter", updated_at: "2026-10-17T00:00:00Z" },
+      {
+        ...signed,
+        notable_person_id: real,
+        ask: "controlai-letter",
+        updated_by: "airtable",
+        updated_at: "2026-10-18T00:00:00Z",
+      },
+      { ...signed, notable_person_id: test, ask: "controlai-letter", updated_at: "2026-10-16T00:00:00Z" },
+      {
+        notable_person_id: real,
+        ask: "edinburgh-conference-2026",
+        ask_kind: "event",
+        status: "going",
+        updated_by: "x",
+        updated_at: "2026-10-18T00:00:00Z",
+      },
     );
     // Supporters first seen this week, the week before, and five weeks ago; and two linked this week, one first
     // seen last year and one by no record with a time, which aren't new.
-    await query(
-      `INSERT INTO supporters (created_at, first_seen_at) VALUES
-         ('2026-10-20T00:00:00Z', '2026-10-20T00:00:00Z'), ('2026-10-20T00:00:00Z', '2026-10-10T00:00:00Z'),
-         ('2026-10-20T00:00:00Z', '2026-09-15T00:00:00Z'), ('2026-10-20T00:00:00Z', '2025-10-20T00:00:00Z'),
-         ('2026-10-20T00:00:00Z', NULL)`,
+    const created_at = "2026-10-20T00:00:00Z";
+    const [thisWeek, lastWeek, , , noTime] = await addRows(
+      "supporters",
+      { created_at, first_seen_at: "2026-10-20T00:00:00Z" },
+      { created_at, first_seen_at: "2026-10-10T00:00:00Z" },
+      { created_at, first_seen_at: "2026-09-15T00:00:00Z" },
+      { created_at, first_seen_at: "2025-10-20T00:00:00Z" },
+      { created_at, first_seen_at: null },
     );
     // Events: one held this week, one the week before, one to come, one this week gone from the calendar; registrations this week, three weeks ago, and ones that don't count.
-    await query(
-      `INSERT INTO luma_events (id, name, url, start_at, access, removed_at) VALUES
-         ('e1', 'This week', 'e1', '2026-10-18T18:00:00Z', 'manage', NULL),
-         ('e2', 'Last week', 'e2', '2026-10-08T18:00:00Z', 'manage', NULL),
-         ('e3', 'To come', 'e3', '2030-01-01T00:00:00Z', 'manage', NULL),
-         ('e4', 'Removed', 'e4', '2026-10-18T18:00:00Z', 'manage', '2026-10-19T00:00:00Z');
-       INSERT INTO luma_people (user_id, email, name) VALUES ('u1', 'u1@example.com', 'U1'), ('u2', 'u2@example.com', 'U2'), ('u3', 'u3@example.com', 'U3');
-       INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at, removed_at) VALUES
-         ('g1', 'e3', 'u1', 'approved', '2026-10-19T00:00:00Z', NULL),
-         ('g2', 'e3', 'u2', 'approved', '2026-10-20T00:00:00Z', NULL),
-         ('g3', 'e3', 'u3', 'declined', '2026-10-19T00:00:00Z', NULL),
-         ('g4', 'e3', 'u3', 'approved', '2026-10-19T00:00:00Z', '2026-10-20T00:00:00Z'),
-         ('g5', 'e1', 'u3', 'approved', '2026-10-01T00:00:00Z', NULL);
-       -- Unsubscribed: u1, whose block is its answer instead; u2, back again; u3, who counts.
-       INSERT INTO opt_outs (address, list, source, source_ref, unsubscribed_at, resubscribed_at) VALUES
-         ('u1@example.com', 'events', 'luma-webhook', 'r1', '2026-10-20T00:00:00Z', NULL),
-         ('u2@example.com', 'events', 'luma-webhook', 'r2', '2026-10-20T00:00:00Z', '2026-10-21T00:00:00Z'),
-         ('u3@example.com', 'events', 'luma-webhook', 'r3', '2026-10-20T00:00:00Z', NULL),
-         ('deleted.contact@example.com', 'events', 'luma-webhook', 'r4', '2026-10-20T00:00:00Z', NULL);
-       -- u1's number stopped the newsletter by text, which counts though u1's address is blocked.
-       INSERT INTO opt_outs (address, list, way, source, source_ref, unsubscribed_at) VALUES
-         ('+447700900001', 'newsletter', 'text', 'civicrm', 'r5', '2026-10-20T00:00:00Z');
-       -- Sources: this week's supporter was a member before they were a Luma contact; last week's is on Luma; five weeks ago's has no record to say; u3 has an opt-out that counts.
-       INSERT INTO civicrm_contacts (contact_id, email, first_name, phone, joined_date, on_hold, on_hold_since,
-         no_bulk_email, no_bulk_email_since, do_not_email, do_not_email_since, do_not_phone, do_not_phone_since,
-         do_not_sms, do_not_sms_since, newsletter, newsletter_since, volunteer_updates, volunteer_updates_since,
-         first_seen_at) VALUES
-         (1, 'u1@example.com', 'U1', '+447700900001', '2026-10-01', false, '2026-10-21T00:00:00Z', false,
-          '2026-10-21T00:00:00Z', false, '2026-10-21T00:00:00Z', false, '2026-10-21T00:00:00Z', false,
-          '2026-10-21T00:00:00Z', 'not_on_list', '2026-10-21T00:00:00Z', 'not_on_list', '2026-10-21T00:00:00Z',
-          '2026-10-21T00:00:00Z');
-       INSERT INTO supporter_links (supporter_id, luma_user_id, civicrm_contact_id, matched_by, matched_value) VALUES
-         ((SELECT id FROM supporters WHERE first_seen_at = '2026-10-20T00:00:00Z'), 'u1', NULL, 'email', 'u1@example.com'),
-         ((SELECT id FROM supporters WHERE first_seen_at = '2026-10-20T00:00:00Z'), NULL, 1, 'email', 'u1@example.com'),
-         ((SELECT id FROM supporters WHERE first_seen_at = '2026-10-10T00:00:00Z'), 'u2', NULL, 'email', 'u2@example.com'),
-         ((SELECT id FROM supporters WHERE first_seen_at IS NULL), 'u3', NULL, 'email', 'u3@example.com');`,
+    await addRows(
+      "luma_events",
+      { id: "e1", name: "This week", url: "e1", start_at: "2026-10-18T18:00:00Z" },
+      { id: "e2", name: "Last week", url: "e2", start_at: "2026-10-08T18:00:00Z" },
+      { id: "e3", name: "To come", url: "e3", start_at: "2030-01-01T00:00:00Z" },
+      { id: "e4", name: "Removed", url: "e4", start_at: "2026-10-18T18:00:00Z", removed_at: "2026-10-19T00:00:00Z" },
+    );
+    await addRows(
+      "luma_people",
+      { user_id: "u1", email: "u1@example.com", name: "U1" },
+      { user_id: "u2", email: "u2@example.com", name: "U2" },
+      { user_id: "u3", email: "u3@example.com", name: "U3" },
+    );
+    await addRows(
+      "luma_guests",
+      { id: "g1", event_id: "e3", user_id: "u1", registered_at: "2026-10-19T00:00:00Z" },
+      { id: "g2", event_id: "e3", user_id: "u2", registered_at: "2026-10-20T00:00:00Z" },
+      { id: "g3", event_id: "e3", user_id: "u3", approval_status: "declined", registered_at: "2026-10-19T00:00:00Z" },
+      {
+        id: "g4",
+        event_id: "e3",
+        user_id: "u3",
+        registered_at: "2026-10-19T00:00:00Z",
+        removed_at: "2026-10-20T00:00:00Z",
+      },
+      { id: "g5", event_id: "e1", user_id: "u3", registered_at: "2026-10-01T00:00:00Z" },
+    );
+    // Unsubscribed: u1, whose block is its answer instead; u2, back again; u3, who counts.
+    const fromLuma = { list: "events", source: "luma-webhook", unsubscribed_at: "2026-10-20T00:00:00Z" };
+    await addRows(
+      "opt_outs",
+      { ...fromLuma, address: "u1@example.com", source_ref: "r1" },
+      { ...fromLuma, address: "u2@example.com", source_ref: "r2", resubscribed_at: "2026-10-21T00:00:00Z" },
+      { ...fromLuma, address: "u3@example.com", source_ref: "r3" },
+      { ...fromLuma, address: "deleted.contact@example.com", source_ref: "r4" },
+    );
+    // u1's number stopped the newsletter by text, which counts though u1's address is blocked.
+    await addRow("opt_outs", {
+      address: "+447700900001",
+      list: "newsletter",
+      way: "text",
+      source: "civicrm",
+      source_ref: "r5",
+      unsubscribed_at: "2026-10-20T00:00:00Z",
+    });
+    // Sources: this week's supporter was a member before they were a Luma contact; last week's is on Luma; five weeks ago's has no record to say; u3 has an opt-out that counts.
+    const since = "2026-10-21T00:00:00Z";
+    await addRow("civicrm_contacts", {
+      contact_id: 1,
+      email: "u1@example.com",
+      first_name: "U1",
+      phone: "+447700900001",
+      joined_date: "2026-10-01",
+      on_hold: false,
+      on_hold_since: since,
+      no_bulk_email: false,
+      no_bulk_email_since: since,
+      do_not_email: false,
+      do_not_email_since: since,
+      do_not_phone: false,
+      do_not_phone_since: since,
+      do_not_sms: false,
+      do_not_sms_since: since,
+      newsletter: "not_on_list",
+      newsletter_since: since,
+      volunteer_updates: "not_on_list",
+      volunteer_updates_since: since,
+      first_seen_at: since,
+    });
+    await addRows(
+      "supporter_links",
+      { supporter_id: thisWeek.id, luma_user_id: "u1", matched_value: "u1@example.com" },
+      { supporter_id: thisWeek.id, civicrm_contact_id: 1, matched_value: "u1@example.com" },
+      { supporter_id: lastWeek.id, luma_user_id: "u2", matched_value: "u2@example.com" },
+      { supporter_id: noTime.id, luma_user_id: "u3", matched_value: "u3@example.com" },
     );
     // Blocked: the real MP's address, which needs a person; a politician who has left, and a supporter, which don't.
-    await query(
-      `INSERT INTO email_problems (id, at, address, kind, reason, can_reset) OVERRIDING SYSTEM VALUE VALUES
-         (1, '2026-10-19T09:30:00Z', 'polly.placeholder.mp@parliament.uk', 'hard', 'Mailbox full', true),
-         (2, '2026-10-01T00:00:00Z', 'gone@parliament.uk', 'hard', 'Mailbox closed', true),
-         (3, '2026-10-19T00:00:00Z', 'u1@example.com', 'complaint', '', false);
-       INSERT INTO email_blocks (address, problem_id) VALUES ('polly.placeholder.mp@parliament.uk', 1), ('gone@parliament.uk', 2), ('u1@example.com', 3);`,
+    const problems = await addRows(
+      "email_problems",
+      {
+        at: "2026-10-19T09:30:00Z",
+        address: "polly.placeholder.mp@parliament.uk",
+        reason: "Mailbox full",
+        can_reset: true,
+      },
+      { at: "2026-10-01T00:00:00Z", address: "gone@parliament.uk", reason: "Mailbox closed", can_reset: true },
+      { at: "2026-10-19T00:00:00Z", address: "u1@example.com", kind: "complaint", reason: "" },
     );
+    await addRows("email_blocks", ...problems.map((problem) => ({ address: problem.address, problem_id: problem.id })));
     // Runs: the Luma import's newest failed; a politician sync is held; the check is well.
     await recordRun("import-luma", "jo", "ok", { events: 1 });
     await recordFailure("import-luma", "jo", new Error("Luma answered 500"));
-    await query(
-      `INSERT INTO import_runs (at, job, started_by, status, result) VALUES
-         ('2026-10-21T00:00:00Z', 'import-parliament', 'nightly', 'held', '{"changes": {"added": [], "left": [{"id": 1}, {"id": 2}], "changed": []}, "members": []}')`,
-    );
+    await addRow("import_runs", {
+      at: "2026-10-21T00:00:00Z",
+      job: "import-parliament",
+      started_by: "nightly",
+      status: "held",
+      result: { changes: { added: [], left: [{ id: 1 }, { id: 2 }], changed: [] }, members: [] },
+    });
     await recordRun("import-parliament", "nightly", "ok", { problems: [] });
     return { real, gone, test };
   }
@@ -190,11 +261,14 @@ describeWithDatabase("dashboard", () => {
       constituency: null,
       email: null,
     });
-    await query(
-      `INSERT INTO ask_statuses (notable_person_id, ask, ask_kind, status, updated_by, updated_at)
-       VALUES ($1, 'controlai-letter', 'letter', 'signed', 'x', '2026-10-17T00:00:00Z')`,
-      [peer],
-    );
+    await addRow("ask_statuses", {
+      notable_person_id: peer,
+      ask: "controlai-letter",
+      ask_kind: "letter",
+      status: "signed",
+      updated_by: "x",
+      updated_at: "2026-10-17T00:00:00Z",
+    });
     expect((await dashboard(7)).agreedMp).toBeNull();
   });
 });

@@ -1,21 +1,54 @@
 import { expect, it } from "vitest";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { query } from "@/lib/server/db.server";
+import { addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { shownCoverage } from "./coverage.server";
 
 describeWithDatabase("shownCoverage", () => {
   useTestDatabase();
 
   it("lists the pieces shown, newest first and undated last, each with only the address and date it has", async () => {
-    await query("INSERT INTO press_outlets (id, name) VALUES (1, 'The Example Gazette'), (2, 'Example TV')");
-    await query(
-      `INSERT INTO press_coverage (outlet_id, title, medium, url, links, published, state, created_by) VALUES
-         (1, 'Older', 'Article', 'https://www.examplegazette.co.uk/older', NULL, '2026-09-01', 'shown', 'test'),
-         (2, 'Undated, added first', 'Video', 'https://www.example.tv/first', NULL, NULL, 'shown', 'test'),
-         (1, 'Taken off', 'Article', 'https://www.examplegazette.co.uk/off', NULL, '2026-10-01', 'removed', 'test'),
-         (2, 'Cross-posted', 'Video', NULL, '[{"label": "YouTube", "url": "https://www.youtube.com/watch?v=x"}]',
-           '2026-09-20', 'shown', 'test'),
-         (1, 'Undated, added next', 'Article', 'https://www.examplegazette.co.uk/next', NULL, NULL, 'shown', 'test')`,
+    await addRows("press_outlets", { id: 1, name: "The Example Gazette" }, { id: 2, name: "Example TV" });
+    const piece = { links: null, state: "shown", created_by: "test" };
+    await addRows(
+      "press_coverage",
+      {
+        ...piece,
+        outlet_id: 1,
+        title: "Older",
+        url: "https://www.examplegazette.co.uk/older",
+        published: "2026-09-01",
+      },
+      {
+        ...piece,
+        outlet_id: 2,
+        title: "Undated, added first",
+        medium: "Video",
+        url: "https://www.example.tv/first",
+        published: null,
+      },
+      {
+        ...piece,
+        outlet_id: 1,
+        title: "Taken off",
+        url: "https://www.examplegazette.co.uk/off",
+        published: "2026-10-01",
+        state: "removed",
+      },
+      {
+        ...piece,
+        outlet_id: 2,
+        title: "Cross-posted",
+        medium: "Video",
+        url: null,
+        links: [{ label: "YouTube", url: "https://www.youtube.com/watch?v=x" }],
+        published: "2026-09-20",
+      },
+      {
+        ...piece,
+        outlet_id: 1,
+        title: "Undated, added next",
+        url: "https://www.examplegazette.co.uk/next",
+        published: null,
+      },
     );
     expect(await shownCoverage()).toStrictEqual([
       {

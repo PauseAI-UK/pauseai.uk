@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { query } from "@/lib/server/db.server";
 import { allResults, heldAtOnce } from "@/tests/at-once";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { server } from "@/tests/fixtures/msw";
 import { startRunning } from "@/lib/server/import-runs.server";
 import type { KeptError } from "@/lib/server/problems.server";
@@ -629,7 +630,7 @@ describeWithDatabase("importLuma", () => {
   });
 
   it("never brings back an erased user, as a guest or a contact", async () => {
-    await query("INSERT INTO luma_erased (user_id) VALUES ('usr-1')");
+    await addRow("luma_erased", { user_id: "usr-1" });
     fakeLuma({ events: [event("evt-1", days(1))], guests: { "evt-1": [guest(1), guest(2)] }, contacts: [contact(1)] });
     expect(await importLuma("jo@pauseai.uk")).toMatchObject({ guestsChanged: 1, people: 1, contacts: 0 });
     expect((await query("SELECT user_id FROM luma_people")).map((p) => p.user_id)).toEqual(["usr-2"]);
@@ -720,9 +721,9 @@ describeWithDatabase("importLuma", () => {
   });
 
   it("adds an event's hosts as people, dated from the second read on, takes off those no longer listed, and never brings back an erased one", async () => {
-    await query("INSERT INTO luma_erased (user_id) VALUES ('usr-9'), ('usr-8')");
+    await addRows("luma_erased", { user_id: "usr-9" }, { user_id: "usr-8" });
     // Erased, yet still a person here: never a host either.
-    await query("INSERT INTO luma_people (user_id, email) VALUES ('usr-8', 'person8@example.com')");
+    await addRow("luma_people", { user_id: "usr-8", email: "person8@example.com" });
     const host = (n: number, name: string | null = `Person ${n}`) => ({
       id: `usr-${n}`,
       email: ` Person${n}@Example.com `,
@@ -883,12 +884,12 @@ describeWithDatabase("importLuma", () => {
 
   /** A form entry for `email`, signed up `ago`, with what Luma said of registering them for `eventId`. */
   const signedUp = async (email: string, eventId: string, status = "failed", ago = "1 hour") => {
-    const [{ id }] = await query<{ id: number }>(
-      `INSERT INTO form_entries (form, name, email, contact_consent, created_at)
-       VALUES ('pausecon-london-2027', 'Jane Smith', $1, false, now() - $2::interval) RETURNING id::int AS id`,
-      [email, ago],
-    );
-    await query("INSERT INTO form_entry_luma (entry_id, event_id, status) VALUES ($1, $2, $3)", [id, eventId, status]);
+    const { id } = await addRow("form_entries", {
+      form: "pausecon-london-2027",
+      email,
+      created_at: sql(`now() - interval '${ago}'`),
+    });
+    await addRow("form_entry_luma", { entry_id: id, event_id: eventId, status });
     return id;
   };
   const registering = () =>
@@ -948,14 +949,16 @@ describeWithDatabase("importLuma", () => {
     const luma = fakeLuma({ events: [event("evt-1", days(5))] });
     await importLuma("jo@pauseai.uk");
     const entry = await signedUp("jane.smith@example.com", "evt-1");
-    const [{ id: upload }] = await query<{ id: number }>(
-      `INSERT INTO signup_uploads (filename, signed_on, event_id, imported, held_back, uploaded_by, uploaded_at)
-       VALUES ('paper.csv', current_date, 'evt-1', 1, 0, 'jo@pauseai.uk', now()) RETURNING id::int AS id`,
-    );
-    await query(
-      "INSERT INTO signup_upload_entries (entry_id, upload_id, new_entry, luma) VALUES ($1, $2, true, 'failed')",
-      [entry, upload],
-    );
+    const { id: upload } = await addRow("signup_uploads", {
+      filename: "paper.csv",
+      signed_on: sql("current_date"),
+      event_id: "evt-1",
+      imported: 1,
+      held_back: 0,
+      uploaded_by: "jo@pauseai.uk",
+      uploaded_at: sql("now()"),
+    });
+    await addRow("signup_upload_entries", { entry_id: entry, upload_id: upload, new_entry: true, luma: "failed" });
 
     expect(await importLuma("jo@pauseai.uk")).not.toHaveProperty("registered");
     expect(luma.added).toEqual([]);
@@ -990,7 +993,7 @@ describeWithDatabase("importLuma", () => {
       }),
     );
     for (const email of ["joseph@pauseai.uk", "sean@pauseai.uk"]) {
-      await query("INSERT INTO staff_accounts (email, added_by) VALUES ($1, 'admin@pauseai.uk')", [email]);
+      await addRow("staff_accounts", { email, added_by: "admin@pauseai.uk" });
     }
     fakeLuma({
       events: [
@@ -1058,9 +1061,7 @@ describeWithDatabase("importLuma", () => {
     const luma = fakeLuma({ contacts, pageSize: 1 });
     const contactRequests = () => luma.requests.filter((r) => r.startsWith("contacts"));
     // A contact from an earlier import that Luma no longer lists: only a finished pass says they've gone.
-    await query(
-      "INSERT INTO luma_people (user_id, email, contact_since) VALUES ('usr-99', 'person99@example.com', now())",
-    );
+    await addRow("luma_people", { user_id: "usr-99", email: "person99@example.com", contact_since: sql("now()") });
 
     // The first run starts the first pass: ten pages, and the cursor kept.
     expect(await importLuma("jo@pauseai.uk")).toMatchObject({ contacts: 10, contactPages: 10 });
@@ -1103,7 +1104,7 @@ describeWithDatabase("importLuma", () => {
 
   it("reads no more than ten pages of the newest while a pass is going", async () => {
     const luma = fakeLuma({ contacts: Array.from({ length: 12 }, (_, i) => contact(i + 1)), pageSize: 1 });
-    await query("INSERT INTO luma_import_state (list, cursor, pass_started_at) VALUES ('contacts', '5', now())");
+    await addRow("luma_import_state", { list: "contacts", cursor: "5", pass_started_at: sql("now()") });
     expect(await importLuma("jo@pauseai.uk")).toMatchObject({ contacts: 10, contactPages: 10 });
     expect(luma.requests.filter((r) => r.startsWith("contacts"))).toHaveLength(10);
     expect(await query("SELECT cursor FROM luma_import_state WHERE list = 'contacts'")).toEqual([{ cursor: "5" }]);
@@ -1112,7 +1113,7 @@ describeWithDatabase("importLuma", () => {
   it("keeps a pass's cursor when the run runs out before reading the newest", async () => {
     // Luma's rate limit is near after the events' page, so no contacts are read.
     const luma = fakeLuma({ contacts: [contact(1), contact(2)], pageSize: 1, remaining: 10 });
-    await query("INSERT INTO luma_import_state (list, cursor, pass_started_at) VALUES ('contacts', '1', now())");
+    await addRow("luma_import_state", { list: "contacts", cursor: "1", pass_started_at: sql("now()") });
     expect(await importLuma("jo@pauseai.uk")).toMatchObject({ contactPages: 0, stoppedBy: "rate-limit" });
     expect(luma.requests.filter((r) => r.startsWith("contacts"))).toEqual([]);
     expect(await query("SELECT cursor FROM luma_import_state WHERE list = 'contacts'")).toEqual([{ cursor: "1" }]);
@@ -1134,7 +1135,7 @@ describeWithDatabase("importLuma", () => {
 
   it("drops a contacts cursor Luma no longer honours, failing that run, and starts the pass again on the next", async () => {
     const luma = fakeLuma({ contacts: [contact(1), contact(2)], pageSize: 1, failContactsCursor: "stale" });
-    await query("INSERT INTO luma_import_state (list, cursor) VALUES ('contacts', 'stale')");
+    await addRow("luma_import_state", { list: "contacts", cursor: "stale" });
     await expect(importLuma("jo@pauseai.uk")).rejects.toThrow("Luma answered 500");
     expect(await query("SELECT cursor FROM luma_import_state WHERE list = 'contacts'")).toEqual([{ cursor: "" }]);
     // The newest contacts it read before the cursor failed are kept.
@@ -1155,7 +1156,7 @@ describeWithDatabase("importLuma", () => {
   it("opts out a contact a full pass doesn't list, once, and ends that when a later pass lists them again", async () => {
     const luma = fakeLuma({ contacts: [contact(1), contact(2), contact(3)] });
     // Someone who only registered for an event was never a contact, so can't leave.
-    await query("INSERT INTO luma_people (user_id, email) VALUES ('usr-9', 'person9@example.com')");
+    await addRow("luma_people", { user_id: "usr-9", email: "person9@example.com" });
     expect((await importLuma("jo@pauseai.uk")).contacts).toBe(3);
     expect(await optOuts()).toEqual([]);
 
@@ -1180,14 +1181,15 @@ describeWithDatabase("importLuma", () => {
     const luma = fakeLuma({ contacts: [contact(1), contact(2)] });
     await importLuma("jo@pauseai.uk");
     // Person 1 unsubscribes after this pass reads their page; Luma's webhook says so.
-    await query(
-      `INSERT INTO opt_outs (address, list, source, source_ref, unsubscribed_at)
-       VALUES ('person1@example.com', 'events', 'luma-webhook', 'msg_1', now() + interval '1 minute')`,
-    );
+    await addRow("opt_outs", {
+      address: "person1@example.com",
+      list: "events",
+      source: "luma-webhook",
+      source_ref: "msg_1",
+      unsubscribed_at: sql("now() + interval '1 minute'"),
+    });
     // A second Luma account with person 2's address, no longer listed, while the first still is.
-    await query(
-      "INSERT INTO luma_people (user_id, email, contact_since) VALUES ('usr-20', 'person2@example.com', now())",
-    );
+    await addRow("luma_people", { user_id: "usr-20", email: "person2@example.com", contact_since: sql("now()") });
     luma.contacts = [contact(1), contact(2)];
     expect((await importLuma("jo@pauseai.uk")).contacts).toBe(0);
     expect(await optOuts()).toEqual([
@@ -1199,10 +1201,13 @@ describeWithDatabase("importLuma", () => {
     const luma = fakeLuma({ contacts: [contact(1), contact(2)] });
     await importLuma("jo@pauseai.uk");
     // Person 2 turned events off on the contact preferences page, and Luma failed to take them off.
-    await query(
-      `INSERT INTO opt_outs (address, list, source, source_ref, unsubscribed_at)
-       VALUES ('person2@example.com', 'events', 'preferences', 'p', now() - interval '1 minute')`,
-    );
+    await addRow("opt_outs", {
+      address: "person2@example.com",
+      list: "events",
+      source: "preferences",
+      source_ref: "p",
+      unsubscribed_at: sql("now() - interval '1 minute'"),
+    });
     const removed: unknown[] = [];
     server.use(
       http.post(`${API}/calendars/contacts/remove`, async ({ request }) => {
@@ -1224,10 +1229,13 @@ describeWithDatabase("importLuma", () => {
   it("reports on its run Luma failing again to take someone off the calendar", async () => {
     const luma = fakeLuma({ contacts: [contact(1), contact(2)] });
     await importLuma("jo@pauseai.uk");
-    await query(
-      `INSERT INTO opt_outs (address, list, source, source_ref, unsubscribed_at)
-       VALUES ('person2@example.com', 'events', 'preferences', 'p', now() - interval '1 minute')`,
-    );
+    await addRow("opt_outs", {
+      address: "person2@example.com",
+      list: "events",
+      source: "preferences",
+      source_ref: "p",
+      unsubscribed_at: sql("now() - interval '1 minute'"),
+    });
     server.use(http.post(`${API}/calendars/contacts/remove`, () => new HttpResponse("Down", { status: 500 })));
     vi.stubEnv("DEPLOY_CONTEXT", "production");
     luma.contacts = [contact(1), contact(2)];
@@ -1240,10 +1248,8 @@ describeWithDatabase("importLuma", () => {
 
   it("finishes a pass whose start wasn't noted without opting anyone out", async () => {
     fakeLuma({ contacts: [contact(1), contact(2)], pageSize: 1 });
-    await query("INSERT INTO luma_import_state (list, cursor) VALUES ('contacts', '1')");
-    await query(
-      "INSERT INTO luma_people (user_id, email, contact_since) VALUES ('usr-5', 'person5@example.com', now())",
-    );
+    await addRow("luma_import_state", { list: "contacts", cursor: "1" });
+    await addRow("luma_people", { user_id: "usr-5", email: "person5@example.com", contact_since: sql("now()") });
     // The newest first, both new, then the pass's last page.
     expect(await importLuma("jo@pauseai.uk")).toMatchObject({ contacts: 2, contactPages: 3 });
     expect(await optOuts()).toEqual([]);

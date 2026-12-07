@@ -5,7 +5,7 @@ import { query } from "@/lib/server/db.server";
 import { isBlocked, recordProblem } from "@/lib/email/email.server";
 import { createSession } from "@/lib/accounts/auth.server";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
-import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
 import { dismissNotificationNow, setErrorDoneNow, unblockAddress } from "./actions";
 
@@ -47,9 +47,7 @@ describeWithDatabase("oversight's Server Actions", () => {
   });
 
   it("setErrorDoneNow marks an error done as the admin, back to the list, or to do again, staying, refreshing the errors pages", async () => {
-    await query(
-      "INSERT INTO errors_seen (key, kind, route, name, words, latest_words) VALUES ('k', 'route', '/api', 'Error', 'W', 'W')",
-    );
+    await addRow("errors_seen", { key: "k", route: "/api", words: "W", latest_words: "W" });
     const done = () => query('SELECT done_by AS "doneBy", done_at IS NOT NULL AS "done" FROM errors_seen');
     const open = () => query("SELECT 1 FROM notifications WHERE kind = 'error-seen' AND ended_at IS NULL");
     // Without admin, nothing changes.
@@ -125,9 +123,7 @@ describeWithDatabase("oversight's Server Actions", () => {
   });
 
   it("dismisses news for everyone, showing the pages afresh; refuses it dismissed already; throws on a form without its ID", async () => {
-    const [{ id }] = await query<{ id: number }>(
-      `INSERT INTO notifications (kind, facts) VALUES ('letters-not-understood', '{"job": "read-gmail"}') RETURNING id::int AS id`,
-    );
+    const { id } = await addRow("notifications", { kind: "letters-not-understood", facts: { job: "read-gmail" } });
     await expect(dismissNotificationNow(form({}))).rejects.toThrow(/"id" isn't a row's ID/);
     expect(await dismissNotificationNow(form({ id: String(id) }))).toEqual({ ok: true });
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");

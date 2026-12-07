@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { ADMIN, addAdmin, toStaff } from "@/tests/notifications";
-import { addTestLetter, addTestMp, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addTestLetter, addTestMp, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { watch } from "@/lib/email/watchers.server";
 import { handleDeliveryProblem, unblock } from "./delivery-problems.server";
@@ -49,10 +49,12 @@ describeWithDatabase("handleDeliveryProblem", () => {
   async function sentEmail(purpose: Purpose = "letter"): Promise<number> {
     const mp = await addTestMp();
     const id = await addTestLetter({ politicianId: mp, senderName: "Jane", senderEmail: "jane@example.com" });
-    await query(
-      "INSERT INTO email_sends (purpose, letter_id, address, outcome, message_id) VALUES ($1, $2, 'test-mp@parliament.example', 'sent', 'msg-1')",
-      [purpose, purpose === "letter" ? id : null],
-    );
+    await addRow("email_sends", {
+      purpose,
+      letter_id: purpose === "letter" ? id : null,
+      address: "test-mp@parliament.example",
+      message_id: "msg-1",
+    });
     return id;
   }
 
@@ -61,14 +63,14 @@ describeWithDatabase("handleDeliveryProblem", () => {
 
   it("marks a mailing's letter that bounced, and tells staff of the MP's address", async () => {
     const mp = await addTestMp();
-    const [{ id }] = await query<{ id: number }>(
-      "INSERT INTO letters (kind, notable_person_id, status) VALUES ('pauseai', $1, 'sent') RETURNING id::int AS id",
-      [mp],
-    );
-    await query(
-      "INSERT INTO email_sends (purpose, letter_id, address, outcome, message_id, backend, sender) VALUES ('mailing', $1, 'test-mp@parliament.example', 'sent', 'msg-1', 'gmail', 'jo@pauseai.uk')",
-      [id],
-    );
+    const { id } = await addRow("letters", { kind: "pauseai", notable_person_id: mp });
+    await addRow("email_sends", {
+      letter_id: id,
+      address: "test-mp@parliament.example",
+      message_id: "msg-1",
+      backend: "gmail",
+      sender: "jo@pauseai.uk",
+    });
     const sent = postmark();
     await handleDeliveryProblem(BOUNCE, REQUEST);
     expect(await letter()).toBe("bounced");
@@ -99,19 +101,16 @@ describeWithDatabase("handleDeliveryProblem", () => {
 
   it("marks a copy of a broadcast that bounced failed, notes a complaint, and notes a soft bounce, changing nothing", async () => {
     postmark();
-    const [{ mailing }] = await query<{ mailing: number }>(
-      `INSERT INTO mailings (title, audience, channel, topic, filter, body, created_by, state)
-       VALUES ('', 'supporters', 'email', 'newsletter', '{}', '{}', 'staff@pauseai.uk', 'draft') RETURNING id::int AS mailing`,
-    );
+    const { id: mailing } = await addRow("mailings", {
+      title: "",
+      topic: "newsletter",
+      filter: {},
+      body: {},
+      created_by: "staff@pauseai.uk",
+    });
     for (const n of [1, 2, 3]) {
-      await query(`INSERT INTO broadcast_messages (mailing_id, status, provider_message_id) VALUES ($1, 'sent', $2)`, [
-        mailing,
-        `pm-${n}`,
-      ]);
-      await query(
-        `INSERT INTO email_sends (purpose, address, outcome, message_id) VALUES ('broadcast', $1, 'sent', $2)`,
-        [`p${n}@example.com`, `pm-${n}`],
-      );
+      await addRow("broadcast_messages", { mailing_id: mailing, provider_message_id: `pm-${n}` });
+      await addRow("email_sends", { purpose: "broadcast", address: `p${n}@example.com`, message_id: `pm-${n}` });
     }
     const problem = { messageId: "", reason: "Nope", canReset: true };
     await handleDeliveryProblem({ ...problem, address: "p1@example.com", messageId: "pm-1", kind: "hard" });
@@ -140,7 +139,7 @@ describeWithDatabase("handleDeliveryProblem", () => {
 
   it("marks a letter that hard-bounced, blocks the address, and emails staff and its campaign's watchers a link to the blocked addresses", async () => {
     const id = await sentEmail();
-    await query("INSERT INTO staff_accounts (email, added_by) VALUES ('jo@pauseai.uk', 'test')");
+    await addRow("staff_accounts", { email: "jo@pauseai.uk" });
     const [{ campaign }] = await query<{ campaign: string }>(
       "SELECT campaign FROM letters_from_supporters WHERE id = $1",
       [id],
@@ -230,7 +229,7 @@ describeWithDatabase("unblock", () => {
   });
 
   it("forgets that WhatsApp couldn't reach a number, so the next text tries it", async () => {
-    await query("INSERT INTO whatsapp_unreachable (number) VALUES ('+447700900001')");
+    await addRow("whatsapp_unreachable", { number: "+447700900001" });
     expect(await unblock("+447700900001", "samuel.whitlock@pauseai.uk", "On WhatsApp now")).toBe(true);
     expect(await query("SELECT * FROM whatsapp_unreachable")).toEqual([]);
   });

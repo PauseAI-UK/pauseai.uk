@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { copy } from "@/lib/content/email-your-mp";
-import { addTestLetter, addTestMp, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
+import { addRow, addRows, addTestLetter, addTestMp, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { recordProblem } from "@/lib/email/email.server";
 import { forwardReply, isAutoReply } from "./inbound.server";
@@ -134,10 +135,10 @@ describeWithDatabase("forwardReply", () => {
   it("puts the forward in the letter's thread, by the Message-ID Postmark gave the letter", async () => {
     const mailbox = await sentLetter();
     const [{ id }] = await query<{ id: number }>("SELECT id::int AS id FROM letters");
-    await query(
-      `INSERT INTO email_sends (purpose, letter_id, address, outcome, message_id)
-       VALUES ('letter', $1, 'test-mp@parliament.example', 'sent', 'letter-1'), ('letter', $1, 'test-mp@parliament.example', 'failed', NULL)`,
-      [id],
+    await addRows(
+      "email_sends",
+      { purpose: "letter", letter_id: id, address: "test-mp@parliament.example", message_id: "letter-1" },
+      { purpose: "letter", letter_id: id, address: "test-mp@parliament.example", outcome: "failed", message_id: null },
     );
     const sent = postmark();
     await forwardReply(reply(mailbox));
@@ -417,19 +418,19 @@ describeWithDatabase("forwardReply", () => {
     it("brings onto the letter a one-off kept from a mailbox that answers the letter", async () => {
       const mailbox = await sentLetter();
       const [{ id: letter }] = await query<{ id: number }>("SELECT id::int AS id FROM letters");
-      await query(
-        `INSERT INTO email_sends (purpose, letter_id, address, outcome, message_id) VALUES ('letter', $1, 'x', 'sent', 'pm-letter')`,
-        [letter],
-      );
-      const [{ id: thread }] = await query<{ id: number }>(
-        "INSERT INTO one_off_threads (subject, latest_at) VALUES ('Re: S', now()) RETURNING id::int AS id",
-      );
-      await query(
-        `INSERT INTO one_off_messages (thread_id, account, gmail_message_id, gmail_thread_id, in_reply_to, from_address,
-           addresses, at, from_us, blob_key, size)
-         VALUES ($1, 'policy@pauseai.uk', 'g1', 'gt1', ARRAY['pm-letter@mtasv.net'], 'aide@parliament.example', '{}', now(), false, 'one-off/g1', 1)`,
-        [thread],
-      );
+      await addRow("email_sends", { purpose: "letter", letter_id: letter, address: "x", message_id: "pm-letter" });
+      const { id: thread } = await addRow("one_off_threads", { subject: "Re: S", latest_at: sql("now()") });
+      await addRow("one_off_messages", {
+        thread_id: thread,
+        account: "policy@pauseai.uk",
+        gmail_message_id: "g1",
+        gmail_thread_id: "gt1",
+        in_reply_to: ["pm-letter@mtasv.net"],
+        from_address: "aide@parliament.example",
+        at: sql("now()"),
+        blob_key: "one-off/g1",
+        size: 1,
+      });
       postmark();
       await forwardReply(withRaw(mailbox));
       expect((await kept()).map((row) => row.key)).toEqual(["postmark/inbound-1.eml.gz", "one-off/g1"]);

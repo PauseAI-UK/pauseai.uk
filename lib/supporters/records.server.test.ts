@@ -1,7 +1,10 @@
 import { expect, it, vi } from "vitest";
 import { query, transaction } from "@/lib/server/db.server";
 import { migrate } from "@/scripts/db-migrate.mjs";
+import { sql } from "@/tests/build";
 import {
+  addRow,
+  addRows,
   addTestContact,
   addTestLetter,
   addTestMp,
@@ -160,16 +163,22 @@ describeWithDatabase("linkSupporters", () => {
     await lumaUser("usr-2", "jo@example.com", "Jo", "evt-1");
     await linkSupporters();
     const [jane, other] = await Promise.all(["jane@example.com", "jo@example.com"].map(supporterWith));
-    const [both, one] = await query<{ id: number }>(
-      `INSERT INTO mailings (title, audience, channel, topic, filter, body, created_by, sent_from, from_name, due_at, state)
-       SELECT title, 'supporters', 'email', 'events', '{}', '{}', 'jo@pauseai.uk', 'jo@pauseai.uk', 'PauseAI UK',
-         now(), 'sent' FROM unnest(ARRAY['Both', 'One']) title RETURNING id::int AS id`,
-    );
-    await query(
-      `INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, merge_values) VALUES
-       ($1, $3, 'jane@example.com', 'sent', '{}'), ($1, $4, 'jo@example.com', 'sent', '{}'),
-       ($2, $4, 'jo@example.com', 'sent', '{}')`,
-      [both.id, one.id, jane, other],
+    const sentMailing = {
+      topic: "events",
+      filter: {},
+      body: {},
+      created_by: "jo@pauseai.uk",
+      sent_from: "jo@pauseai.uk",
+      from_name: "PauseAI UK",
+      due_at: sql("now()"),
+      state: "sent",
+    };
+    const [both, one] = await addRows("mailings", { ...sentMailing, title: "Both" }, { ...sentMailing, title: "One" });
+    await addRows(
+      "broadcast_messages",
+      { mailing_id: both.id, supporter_id: jane, address: "jane@example.com", merge_values: {} },
+      { mailing_id: both.id, supporter_id: other, address: "jo@example.com", merge_values: {} },
+      { mailing_id: one.id, supporter_id: other, address: "jo@example.com", merge_values: {} },
     );
     // Jo gives Jane's number: only a pass over everyone's numbers finds it, as Jo was linked before.
     await query("UPDATE luma_guests SET phone = '+447700900001' WHERE user_id = 'usr-2'");
@@ -205,10 +214,24 @@ describeWithDatabase("linkSupporters", () => {
       createdAt: "2026-10-05T09:00:00Z",
       repliedAt: "2026-10-06T09:00:00Z",
     });
-    await query(
-      `INSERT INTO opt_outs (address, list, source, source_ref, unsubscribed_at, resubscribed_at)
-       VALUES ('jane@example.com', 'events', 'luma-webhook', 'w1', '2026-09-01T00:00:00Z', '2026-09-02T00:00:00Z'),
-              ('jane@example.com', 'events', 'luma-webhook', 'w2', '2026-10-07T00:00:00Z', NULL)`,
+    await addRows(
+      "opt_outs",
+      {
+        address: "jane@example.com",
+        list: "events",
+        source: "luma-webhook",
+        source_ref: "w1",
+        unsubscribed_at: "2026-09-01T00:00:00Z",
+        resubscribed_at: "2026-09-02T00:00:00Z",
+      },
+      {
+        address: "jane@example.com",
+        list: "events",
+        source: "luma-webhook",
+        source_ref: "w2",
+        unsubscribed_at: "2026-10-07T00:00:00Z",
+        resubscribed_at: null,
+      },
     );
     await linkSupporters();
 
@@ -316,19 +339,36 @@ describeWithDatabase("linkSupporters", () => {
   });
   it("counts the different events someone registered for, not declined, or hosted: one they did both for, once; and lists each hosted one, dated when they were added, else when it was made", async () => {
     await lumaUser("usr-1", "jane@example.com", "Jane", "evt-1");
-    await query(
-      `INSERT INTO luma_events (id, name, url, start_at, access, created_at) VALUES
-         ('evt-2', 'Hosted only', 'evt-2', '2026-11-01T18:00:00Z', 'manage', '2026-09-01T10:00:00Z'),
-         ('evt-3', 'Declined', 'evt-3', '2026-11-02T18:00:00Z', 'manage', NULL),
-         ('evt-4', 'Host added later', 'evt-4', '2026-11-03T18:00:00Z', 'manage', '2026-09-01T10:00:00Z')`,
+    await addRows(
+      "luma_events",
+      {
+        id: "evt-2",
+        name: "Hosted only",
+        url: "evt-2",
+        start_at: "2026-11-01T18:00:00Z",
+        created_at: "2026-09-01T10:00:00Z",
+      },
+      { id: "evt-3", name: "Declined", url: "evt-3", start_at: "2026-11-02T18:00:00Z", created_at: null },
+      {
+        id: "evt-4",
+        name: "Host added later",
+        url: "evt-4",
+        start_at: "2026-11-03T18:00:00Z",
+        created_at: "2026-09-01T10:00:00Z",
+      },
     );
-    await query(
-      `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at)
-       VALUES ('gst-3', 'evt-3', 'usr-1', 'declined', now())`,
-    );
-    await query(
-      `INSERT INTO luma_event_hosts (event_id, user_id, added_at) VALUES
-         ('evt-1', 'usr-1', NULL), ('evt-2', 'usr-1', NULL), ('evt-4', 'usr-1', '2026-10-05T09:00:00Z')`,
+    await addRow("luma_guests", {
+      id: "gst-3",
+      event_id: "evt-3",
+      user_id: "usr-1",
+      approval_status: "declined",
+      registered_at: sql("now()"),
+    });
+    await addRows(
+      "luma_event_hosts",
+      { event_id: "evt-1", user_id: "usr-1", added_at: null },
+      { event_id: "evt-2", user_id: "usr-1", added_at: null },
+      { event_id: "evt-4", user_id: "usr-1", added_at: "2026-10-05T09:00:00Z" },
     );
     await linkSupporters();
     expect(await query("SELECT events FROM supporters_summary")).toEqual([{ events: 3 }]);
@@ -352,15 +392,13 @@ describeWithDatabase("linkSupporters", () => {
   it("lists two registrations at the same time in the same order every time, by their events' links", async () => {
     await lumaUser("usr-1", "jane@example.com", "Jane", "evt-m");
     for (const event of ["evt-z", "evt-a", "evt-q"]) {
-      await query(
-        `INSERT INTO luma_events (id, name, url, start_at, access) VALUES ($1, $1, $1, '2026-10-01T18:00:00Z', 'manage')`,
-        [event],
-      );
-      await query(
-        `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at)
-         VALUES ($1, $2, 'usr-1', 'approved', '2026-09-20T10:00:00Z')`,
-        [`gst-${event}`, event],
-      );
+      await addRow("luma_events", { id: event, name: event, url: event, start_at: "2026-10-01T18:00:00Z" });
+      await addRow("luma_guests", {
+        id: `gst-${event}`,
+        event_id: event,
+        user_id: "usr-1",
+        registered_at: "2026-09-20T10:00:00Z",
+      });
     }
     await linkSupporters();
     const { activity } = (await getSupporter(await supporterWith("jane@example.com")))!;
@@ -391,10 +429,13 @@ describeWithDatabase("listSupporters and getSupporter", () => {
     });
     await lumaUser("usr-3", "old@example.com", "Old", "evt-1", { registeredAt: "2024-01-10T10:00:00Z" });
     await letter("pat@example.com", "Pat", mp, { createdAt: "2026-06-01T09:00:00Z" });
-    await query(
-      `INSERT INTO opt_outs (address, list, source, source_ref, unsubscribed_at)
-       VALUES ('sam@example.com', 'events', 'luma-webhook', 'w1', '2026-10-12T00:00:00Z')`,
-    );
+    await addRow("opt_outs", {
+      address: "sam@example.com",
+      list: "events",
+      source: "luma-webhook",
+      source_ref: "w1",
+      unsubscribed_at: "2026-10-12T00:00:00Z",
+    });
     await linkSupporters();
     await query("UPDATE luma_guests SET registered_at = '2024-01-10T10:00:00Z' WHERE user_id = 'usr-3'");
   }
@@ -502,10 +543,13 @@ describeWithDatabase("listSupporters and getSupporter", () => {
     await refreshSupportersList();
     const contacts = () => names({ activity: ["lumaContact"] });
     expect(await contacts()).toEqual(["Jane"]);
-    await query(
-      `INSERT INTO opt_outs (address, list, source, source_ref, unsubscribed_at)
-       VALUES ('jane@example.com', 'events', 'luma-webhook', 'w2', '2026-10-15T00:00:00Z')`,
-    );
+    await addRow("opt_outs", {
+      address: "jane@example.com",
+      list: "events",
+      source: "luma-webhook",
+      source_ref: "w2",
+      unsubscribed_at: "2026-10-15T00:00:00Z",
+    });
     expect(await contacts()).toEqual([]);
     expect(
       (await listSupporters({ sort: "active", dir: "desc", page: 1 })).supporters.find((s) => s.name === "Jane")!
@@ -514,10 +558,13 @@ describeWithDatabase("listSupporters and getSupporter", () => {
     await query("UPDATE opt_outs SET resubscribed_at = '2026-10-16T00:00:00Z' WHERE source_ref = 'w2'");
     expect(await contacts()).toEqual(["Jane"]);
     // An opt-out of every bulk email that takes them off the calendar counts too; one told CiviCRM doesn't.
-    await query(
-      `INSERT INTO opt_outs (address, list, source, source_ref, unsubscribed_at)
-       VALUES ('jane@example.com', 'bulk', 'civicrm', 'c1', '2026-10-17T00:00:00Z')`,
-    );
+    await addRow("opt_outs", {
+      address: "jane@example.com",
+      list: "bulk",
+      source: "civicrm",
+      source_ref: "c1",
+      unsubscribed_at: "2026-10-17T00:00:00Z",
+    });
     expect(await contacts()).toEqual(["Jane"]);
     await query("UPDATE opt_outs SET source = 'link' WHERE source_ref = 'c1'");
     expect(await contacts()).toEqual([]);
@@ -526,7 +573,7 @@ describeWithDatabase("listSupporters and getSupporter", () => {
   it("finds them by their proxy, its tag or the whole address, in any case", async () => {
     vi.stubEnv("LETTERS_INBOX", "letters@example.org");
     await people();
-    await query("INSERT INTO proxies (tag, supporter_email) VALUES ('jane.smith', 'jane@example.com')");
+    await addRow("proxies", { tag: "jane.smith", supporter_email: "jane@example.com" });
     expect(await names({ search: "smith" })).toEqual(["Jane"]);
     expect(await names({ search: "Letters+Jane.Smith@example.org" })).toEqual(["Jane"]);
     expect(await names({ search: "letters+nobody@example.org" })).toEqual([]);
@@ -561,10 +608,8 @@ describeWithDatabase("listSupporters and getSupporter", () => {
     expect(await names({ contact: [...unsubscribed] })).toEqual(["Sam"]);
     expect(await names({ contact: [{ way: "email", topic: "newsletter", reason: "member" }] })).toEqual(["Old"]);
     // A block is a no for each of the address's topics, and outranks the unsubscribe.
-    await query(
-      `WITH p AS (INSERT INTO email_problems (address, kind, at, can_reset) VALUES ('sam@example.com', 'hard', '2026-10-13T00:00:00Z', false) RETURNING id)
-       INSERT INTO email_blocks (address, problem_id) SELECT 'sam@example.com', id FROM p`,
-    );
+    const problem = await addRow("email_problems", { address: "sam@example.com", at: "2026-10-13T00:00:00Z" });
+    await addRow("email_blocks", { address: "sam@example.com", problem_id: problem.id });
     expect(await names({ contact: [...unsubscribed] })).toEqual([]);
     expect(await names({ contact: [{ way: "email", topic: "events", reason: "blocked" }] })).toEqual(["Sam"]);
     // Any answer for a topic, and a yes.
@@ -582,13 +627,18 @@ describeWithDatabase("listSupporters and getSupporter", () => {
     expect(await names({ sort: "letters", dir: "desc" })).toEqual(["Pat", "Sam", "Jane", "Old"]);
     expect(await names({ sort: "active", dir: "asc" })).toEqual(["Old", "Pat", "Jane", "Sam"]);
     // Broadcasts each was sent a copy of, whether it went or not: both to Old, the first to Jane, skipped.
-    const mailings = await query<{ id: number }>(
-      `INSERT INTO mailings (title, subject, audience, channel, topic, filter, body, created_by, sent_from, from_name, due_at,
-         state)
-       SELECT 'News ' || n, 'News', 'supporters', 'email', 'newsletter', '{"list": "supporters", "params": {}}',
-         '{"type": "doc", "content": []}', 'jo@pauseai.uk', 'hello@pauseai.uk', 'PauseAI UK', now(), 'sent'
-       FROM generate_series(1, 2) n RETURNING id::int AS id`,
-    );
+    const news = {
+      subject: "News",
+      topic: "newsletter",
+      filter: { list: "supporters", params: {} },
+      body: { type: "doc", content: [] },
+      created_by: "jo@pauseai.uk",
+      sent_from: "hello@pauseai.uk",
+      from_name: "PauseAI UK",
+      due_at: sql("now()"),
+      state: "sent",
+    };
+    const mailings = await addRows("mailings", { ...news, title: "News 1" }, { ...news, title: "News 2" });
     await query(
       `INSERT INTO broadcast_messages (mailing_id, supporter_id, status, skip_reason, address)
        SELECT m, s.id, CASE WHEN s.name = 'Jane' THEN 'skipped' ELSE 'sent' END,
@@ -616,10 +666,13 @@ describeWithDatabase("listSupporters and getSupporter", () => {
     const jane = async () =>
       (await listSupporters({ sort: "active", dir: "desc", page: 1 })).supporters.find((s) => s.name === "Jane")!;
     // Jane gave Luma her number; once she unsubscribes from the calendar, it's one we may not use.
-    await query(
-      `INSERT INTO opt_outs (address, list, source, source_ref, unsubscribed_at)
-       VALUES ('jane@example.com', 'events', 'luma-webhook', 'w3', '2026-10-15T00:00:00Z')`,
-    );
+    await addRow("opt_outs", {
+      address: "jane@example.com",
+      list: "events",
+      source: "luma-webhook",
+      source_ref: "w3",
+      unsubscribed_at: "2026-10-15T00:00:00Z",
+    });
     expect(await jane()).toMatchObject({ phones: ["+447700900001"] });
     const lumaPhone = { way: "text", topic: "events" } as const;
     expect(await names({ contact: [{ ...lumaPhone, reason: "unsubscribed" }] })).toEqual(["Jane"]);
@@ -693,10 +746,13 @@ describeWithDatabase("listSupporters and getSupporter", () => {
     expect(others.supporters[0]).not.toHaveProperty("wroteAt");
     expect(others.supporters[0]).not.toHaveProperty("registrations");
     // Jane's postcode places her in Manchester; the others' events are in London.
-    await query(
-      `INSERT INTO postcode_places (postcode, latitude, longitude, place, country)
-       VALUES ('M11AE', 53.4794, -2.2353, 'Manchester', 'england')`,
-    );
+    await addRow("postcode_places", {
+      postcode: "M11AE",
+      latitude: 53.4794,
+      longitude: -2.2353,
+      place: "Manchester",
+      country: "england",
+    });
     const page = await listSupporters({ sort: "name", dir: "asc", page: 1 });
     expect(page.supporters.map((s) => [s.name, s.place?.name, s.place?.basis])).toEqual([
       ["Jane", "Manchester", "postcode"],
@@ -725,13 +781,17 @@ describeWithDatabase("listSupporters and getSupporter", () => {
   it("leaves out those with any of a filter's values, alone and with those it finds", async () => {
     await people();
     // At evt-2, Jane is approved and Sam declined, which isn't being at it.
-    await query(
-      `INSERT INTO luma_events (id, name, url, start_at, access) VALUES ('evt-2', 'evt-2', 'evt-2', '2026-11-01T18:00:00Z', 'manage')`,
-    );
-    await query(
-      `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at) VALUES
-       ('gst-j2', 'evt-2', 'usr-1', 'approved', '2026-10-20T10:00:00Z'),
-       ('gst-s2', 'evt-2', 'usr-2', 'declined', '2026-10-20T10:00:00Z')`,
+    await addRow("luma_events", { id: "evt-2", name: "evt-2", url: "evt-2", start_at: "2026-11-01T18:00:00Z" });
+    await addRows(
+      "luma_guests",
+      { id: "gst-j2", event_id: "evt-2", user_id: "usr-1", registered_at: "2026-10-20T10:00:00Z" },
+      {
+        id: "gst-s2",
+        event_id: "evt-2",
+        user_id: "usr-2",
+        approval_status: "declined",
+        registered_at: "2026-10-20T10:00:00Z",
+      },
     );
     expect(await names({ not: { event: ["evt-2"] } })).toEqual(["Sam", "Pat", "Old"]);
     expect(await names({ not: { event: ["evt-1", "evt-2"] } })).toEqual(["Pat"]);
@@ -745,20 +805,28 @@ describeWithDatabase("listSupporters and getSupporter", () => {
       "Old",
     ]);
     // Jane's postcode places her in England; Pat has no place, so isn't in England either.
-    await query(
-      `INSERT INTO postcode_places (postcode, latitude, longitude, place, country)
-       VALUES ('M11AE', 53.4794, -2.2353, 'Manchester', 'england')`,
-    );
+    await addRow("postcode_places", {
+      postcode: "M11AE",
+      latitude: 53.4794,
+      longitude: -2.2353,
+      place: "Manchester",
+      country: "england",
+    });
     expect(await names({ not: { country: ["england"] } })).toEqual(["Sam", "Pat", "Old"]);
   });
 
   it("gives a supporter's MP, in office for the constituency of the postcode that places them, and none without one", async () => {
     await people();
     const id = await supporterWith("jane@example.com");
-    await query(
-      `INSERT INTO postcode_places (postcode, latitude, longitude, place, country, constituency, constituency_checked)
-       VALUES ('M11AE', 53.4794, -2.2353, 'Manchester', 'england', 'Manchester Central', true)`,
-    );
+    await addRow("postcode_places", {
+      postcode: "M11AE",
+      latitude: 53.4794,
+      longitude: -2.2353,
+      place: "Manchester",
+      country: "england",
+      constituency: "Manchester Central",
+      constituency_checked: true,
+    });
     expect((await getSupporter(id))!.mp).toBeNull();
     const mp = await addTestPolitician({
       name: "Mo Manchester",
@@ -845,10 +913,25 @@ describeWithDatabase("listSupporters and getSupporter", () => {
   it("has, for an opt-out staff recorded, who recorded it and how the person told them, and nothing for another", async () => {
     await lumaUser("usr-7", "kim@example.com", "Kim", "evt-7");
     await linkSupporters();
-    await query(
-      `INSERT INTO opt_outs (address, list, source, source_ref, unsubscribed_at, recorded_by, how)
-       VALUES ('kim@example.com', 'newsletter', 'staff', 's1', '2026-10-01T00:00:00Z', 'jo@pauseai.uk', 'At a stall'),
-              ('kim@example.com', 'events', 'luma-webhook', 'w1', '2026-10-02T00:00:00Z', NULL, NULL)`,
+    await addRows(
+      "opt_outs",
+      {
+        address: "kim@example.com",
+        list: "newsletter",
+        source_ref: "s1",
+        unsubscribed_at: "2026-10-01T00:00:00Z",
+        recorded_by: "jo@pauseai.uk",
+        how: "At a stall",
+      },
+      {
+        address: "kim@example.com",
+        list: "events",
+        source: "luma-webhook",
+        source_ref: "w1",
+        unsubscribed_at: "2026-10-02T00:00:00Z",
+        recorded_by: null,
+        how: null,
+      },
     );
     const { activity } = (await getSupporter(await supporterWith("kim@example.com")))!;
     expect(activity.filter((a) => a.kind === "opted-out").map((a) => [a.title, a.how, a.recordedBy])).toEqual([

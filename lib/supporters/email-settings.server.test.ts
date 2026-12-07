@@ -3,7 +3,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { emailSettingsCopy } from "@/lib/content/email-settings";
 import { query } from "@/lib/server/db.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
 import { notifications } from "@/tests/notifications";
 import {
@@ -60,15 +61,21 @@ async function jane(consent = true) {
 
 /** A copy of a broadcast to Jane, under `topics`, sent `daysAgo`: its link's token. */
 async function copyTo(topics: string[], daysAgo = 1): Promise<string> {
-  const [{ id }] = await query<{ id: number }>(
-    `INSERT INTO mailings (title, audience, channel, topic, filter, body, created_by, state)
-     VALUES ('', 'supporters', 'email', 'newsletter', '{}', '{}', 'staff@pauseai.uk', 'draft') RETURNING id::int AS id`,
-  );
-  await query(
-    `INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, link_token_hash, topics, sent_at)
-     VALUES ($1, (SELECT min(supporter_id) FROM supporter_links), $2, 'sent', $5, $3, now() - make_interval(days => $4))`,
-    [id, JANE, topics, daysAgo, hashOf(`tok-${id}`)],
-  );
+  const { id } = await addRow("mailings", {
+    title: "",
+    topic: "newsletter",
+    filter: {},
+    body: {},
+    created_by: "staff@pauseai.uk",
+  });
+  await addRow("broadcast_messages", {
+    mailing_id: id,
+    supporter_id: sql("(SELECT min(supporter_id) FROM supporter_links)"),
+    address: JANE,
+    link_token_hash: hashOf(`tok-${id}`),
+    topics,
+    sent_at: sql(`now() - make_interval(days => ${daysAgo})`),
+  });
   return `tok-${id}`;
 }
 
@@ -90,14 +97,24 @@ function lumaRemoves() {
 
 /** Jane's address, in CiviCRM with "No bulk emails". */
 async function noBulkInCivicrm() {
-  await query(
-    `INSERT INTO civicrm_contacts (contact_id, email, on_hold, no_bulk_email, do_not_email, do_not_phone, do_not_sms,
-       newsletter, volunteer_updates, on_hold_since, no_bulk_email_since, do_not_email_since, do_not_phone_since,
-       do_not_sms_since, newsletter_since, volunteer_updates_since)
-     VALUES (7, $1, false, true, false, false, false, 'subscribed', 'not_on_list',
-       now(), now() - interval '1 day', now(), now(), now(), now(), now())`,
-    [JANE],
-  );
+  await addRow("civicrm_contacts", {
+    contact_id: 7,
+    email: JANE,
+    on_hold: false,
+    on_hold_since: sql("now()"),
+    no_bulk_email: true,
+    no_bulk_email_since: sql("now() - interval '1 day'"),
+    do_not_email: false,
+    do_not_email_since: sql("now()"),
+    do_not_phone: false,
+    do_not_phone_since: sql("now()"),
+    do_not_sms: false,
+    do_not_sms_since: sql("now()"),
+    newsletter: "subscribed",
+    newsletter_since: sql("now()"),
+    volunteer_updates: "not_on_list",
+    volunteer_updates_since: sql("now()"),
+  });
 }
 
 afterEach(() => vi.unstubAllEnvs());
@@ -318,9 +335,7 @@ describeWithDatabase("the contact preferences page", () => {
   it("takes the address off the Luma calendar when events by email goes off, on the live site only", async () => {
     const removed = lumaRemoves();
     vi.stubEnv("LUMA_API_KEY", "k");
-    await query("INSERT INTO luma_people (user_id, email, name, contact_since) VALUES ('usr-1', $1, 'Jane', now())", [
-      JANE,
-    ]);
+    await addRow("luma_people", { user_id: "usr-1", email: JANE, name: "Jane", contact_since: sql("now()") });
     await saveSettings(JANE, new Set([LUMA_OFFERED]));
     expect(removed).toEqual([]);
     await query("DELETE FROM opt_outs");
@@ -334,9 +349,7 @@ describeWithDatabase("the contact preferences page", () => {
     vi.stubEnv("LUMA_API_KEY", "k");
     server.use(http.post(REMOVE, () => new HttpResponse("Down", { status: 500 })));
     const warned = vi.spyOn(console, "info").mockImplementation(() => {});
-    await query("INSERT INTO luma_people (user_id, email, name, contact_since) VALUES ('usr-1', $1, 'Jane', now())", [
-      JANE,
-    ]);
+    await addRow("luma_people", { user_id: "usr-1", email: JANE, name: "Jane", contact_since: sql("now()") });
     const problems = await inRun(async (run) => {
       await saveSettings(JANE, new Set([LUMA_OFFERED]));
       return run.problems;
@@ -388,9 +401,7 @@ describeWithDatabase("the contact preferences page", () => {
     const removed = lumaRemoves();
     vi.stubEnv("DEPLOY_CONTEXT", "production");
     vi.stubEnv("LUMA_API_KEY", "k");
-    await query("INSERT INTO luma_people (user_id, email, name, contact_since) VALUES ('usr-1', $1, 'Jane', now())", [
-      JANE,
-    ]);
+    await addRow("luma_people", { user_id: "usr-1", email: JANE, name: "Jane", contact_since: sql("now()") });
     const view = await settingsFor(JANE);
     expect(view.onLuma).toBe(true);
     expect(settingsTopics(view)[0].boxes).toEqual([{ way: "email", on: true, locked: false }]);
@@ -416,9 +427,7 @@ describeWithDatabase("the contact preferences page", () => {
   it("makes no new yes for Updates by email as Luma goes, where it was their own already", async () => {
     lumaRemoves();
     await jane();
-    await query("INSERT INTO luma_people (user_id, email, name, contact_since) VALUES ('usr-1', $1, 'Jane', now())", [
-      JANE,
-    ]);
+    await addRow("luma_people", { user_id: "usr-1", email: JANE, name: "Jane", contact_since: sql("now()") });
     expect(await saveSettings(JANE, new Set(["newsletter:email", "newsletter:text", LUMA_OFFERED]))).toEqual([
       { topic: "events", way: "email", on: false },
     ]);
@@ -430,9 +439,7 @@ describeWithDatabase("the contact preferences page", () => {
     vi.stubEnv("DEPLOY_CONTEXT", "production");
     vi.stubEnv("LUMA_API_KEY", "k");
     await noBulkInCivicrm();
-    await query("INSERT INTO luma_people (user_id, email, name, contact_since) VALUES ('usr-1', $1, 'Jane', now())", [
-      JANE,
-    ]);
+    await addRow("luma_people", { user_id: "usr-1", email: JANE, name: "Jane", contact_since: sql("now()") });
     expect((await settingsFor(JANE)).onLuma).toBe(true);
     expect(await saveSettings(JANE, new Set([LUMA_OFFERED]))).toEqual([]);
     expect(removed).toEqual([]);
@@ -480,9 +487,7 @@ describeWithDatabase("the contact preferences page", () => {
     // The stops of texts and calls stay ours, so Restart can lift them all.
     expect(await query("SELECT change FROM civicrm_updates ORDER BY id")).toEqual([{ change: "no_bulk_email" }]);
     // Every text and call, those it had no yes for too, and any yes that comes later.
-    await query(
-      "INSERT INTO preference_choices (address, way, topic, wording) VALUES ('+447700900123', 'text', 'volunteering', 'w')",
-    );
+    await addRow("preference_choices", { address: "+447700900123", way: "text", topic: "volunteering", wording: "w" });
     const sends = await query<{ consent: string; send: string }>(
       `SELECT c.topic || ':' || c.way AS consent, d.send
        FROM (VALUES ('newsletter', 'text'), ('events', 'text'), ('volunteering', 'text'), ('volunteering', 'call')) c (topic, way)
@@ -577,9 +582,7 @@ describeWithDatabase("the contact preferences page", () => {
     vi.stubEnv("LUMA_API_KEY", "k");
     await jane();
     // On our Luma calendar too, which no copy's link takes her off.
-    await query("INSERT INTO luma_people (user_id, email, name, contact_since) VALUES ('usr-1', $1, 'Jane', now())", [
-      JANE,
-    ]);
+    await addRow("luma_people", { user_id: "usr-1", email: JANE, name: "Jane", contact_since: sql("now()") });
     const fresh = await copyTo(["newsletter"]);
     // PauseAI UK Updates inc. Luma: its link stops PauseAI UK Updates alone.
     const old = await copyTo(["newsletter", "events"], 40);

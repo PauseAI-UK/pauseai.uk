@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
-import { addTestLetter, addTestMp, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addTestLetter, addTestMp, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { webhookRequest } from "@/tests/postmark-webhooks";
 import { POST } from "./route";
 
@@ -27,10 +27,12 @@ describeWithDatabase("POST /api/postmark/bounce", () => {
   it("records a bounce on the letter, and blocks the address", async () => {
     const mp = await addTestMp();
     const id = await addTestLetter({ politicianId: mp, senderName: "Jane", senderEmail: "jane@example.com" });
-    await query(
-      "INSERT INTO email_sends (purpose, letter_id, address, outcome, message_id) VALUES ('letter', $1, 'test-mp@parliament.example', 'sent', 'msg-1')",
-      [id],
-    );
+    await addRow("email_sends", {
+      purpose: "letter",
+      letter_id: id,
+      address: "test-mp@parliament.example",
+      message_id: "msg-1",
+    });
     const res = await POST(webhookRequest("/api/postmark/bounce", bounce));
     expect(await res.json()).toEqual({ recorded: true });
     expect(await query("SELECT status FROM letters")).toEqual([{ status: "bounced" }]);
@@ -38,14 +40,14 @@ describeWithDatabase("POST /api/postmark/bounce", () => {
   });
 
   it("marks a copy of a broadcast delivered, once, from the delivery webhook", async () => {
-    const [{ id: mailing }] = await query<{ id: number }>(
-      `INSERT INTO mailings (title, audience, channel, topic, filter, body, created_by, state)
-       VALUES ('', 'supporters', 'email', 'newsletter', '{}', '{}', 'staff@pauseai.uk', 'draft') RETURNING id::int AS id`,
-    );
-    await query(
-      "INSERT INTO broadcast_messages (mailing_id, status, provider_message_id) VALUES ($1, 'sent', 'pm-1')",
-      [mailing],
-    );
+    const { id: mailing } = await addRow("mailings", {
+      title: "",
+      topic: "newsletter",
+      filter: {},
+      body: {},
+      created_by: "staff@pauseai.uk",
+    });
+    await addRow("broadcast_messages", { mailing_id: mailing, provider_message_id: "pm-1" });
     const delivered = { RecordType: "Delivery", MessageID: "pm-1", DeliveredAt: "2026-11-02T10:00:00Z" };
     expect(await (await POST(webhookRequest("/api/postmark/bounce", delivered))).json()).toEqual({ recorded: true });
     await POST(webhookRequest("/api/postmark/bounce", { ...delivered, DeliveredAt: "not a time" }));
@@ -67,10 +69,12 @@ describeWithDatabase("POST /api/postmark/bounce", () => {
   it("records an automatic reply to our bounce address on the letter, once, without marking it bounced", async () => {
     const mp = await addTestMp();
     const id = await addTestLetter({ politicianId: mp, senderName: "Jane", senderEmail: "jane@example.com" });
-    await query(
-      "INSERT INTO email_sends (purpose, letter_id, address, outcome, message_id) VALUES ('letter', $1, 'test-mp@parliament.example', 'sent', 'msg-1')",
-      [id],
-    );
+    await addRow("email_sends", {
+      purpose: "letter",
+      letter_id: id,
+      address: "test-mp@parliament.example",
+      message_id: "msg-1",
+    });
     const [{ status }] = await query<{ status: string }>("SELECT status FROM letters");
     const autoReply = {
       RecordType: "Bounce",

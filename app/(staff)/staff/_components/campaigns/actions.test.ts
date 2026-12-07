@@ -2,7 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { createSession } from "@/lib/accounts/auth.server";
 import { watchersOf } from "@/lib/email/watchers.server";
-import { addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import {
+  addRow,
+  addRows,
+  addTestLetter,
+  addTestPolitician,
+  describeWithDatabase,
+  useTestDatabase,
+} from "@/tests/database";
+import { sql } from "@/tests/build";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
 import { campaignDraft, openDraft, publishedLetter } from "@/lib/campaigns/campaign-letters.server";
 import {
@@ -216,11 +224,13 @@ describeWithDatabase("a campaign's replies to check", () => {
   async function replied(): Promise<{ reply: number; politician: number }> {
     const politician = await addTestPolitician({ name: "Amy Able MP", airtableId: "recAmy" });
     const letter = await addTestLetter({ politicianId: politician });
-    const [{ reply }] = await query<{ reply: number }>(
-      `INSERT INTO letter_replies (letter_id, account, from_address, at, from_us, blob_key, size)
-       VALUES ($1, 'letters@pauseai.uk', 'office@parliament.uk', now(), false, 'k', 1) RETURNING id::int AS reply`,
-      [letter],
-    );
+    const { id: reply } = await addRow("letter_replies", {
+      letter_id: letter,
+      from_address: "office@parliament.uk",
+      at: sql("now()"),
+      blob_key: "k",
+      size: 1,
+    });
     return { reply, politician };
   }
   const open = () => query("SELECT kind FROM notifications WHERE ended_at IS NULL");
@@ -243,9 +253,11 @@ describeWithDatabase("a campaign's replies to check", () => {
   it("sets the MP's answer to the campaign's ask, which ends the notification of their replies; refuses one without a note", async () => {
     const { politician } = await replied();
     // Counted by the sweep or a read of Gmail.
-    await query(
-      `INSERT INTO notifications (kind, campaign_slug, facts) VALUES ('campaign-replies', 'regulate-letter-pm', '{"replies": 1}')`,
-    );
+    await addRow("notifications", {
+      kind: "campaign-replies",
+      campaign_slug: "regulate-letter-pm",
+      facts: { replies: 1 },
+    });
     const answer = { politicianId: String(politician), ask: "frontier-ai-letter", status: "other" };
     expect(await setAskStatusOnCampaign(form({ ...answer, note: " " }))).toEqual({ ok: false, reason: "blank" });
     expect(await open()).toEqual([{ kind: "campaign-replies" }]);
@@ -258,27 +270,33 @@ describeWithDatabase("a campaign's replies to check", () => {
   it("sets an answer from a politician's page or a mailing's letter, for any staff member, counting the replies waiting again at once: a campaign's and a mailing's it deals with end; refuses one without a note", async () => {
     await query("UPDATE staff_accounts SET permissions = '{}' WHERE email = $1", [JO]);
     const { politician } = await replied();
-    const [{ mailing }] = await query<{ mailing: number }>(
-      `INSERT INTO mailings (title, audience, channel, filter, created_by, state, ask)
-       VALUES ('Frontier', 'politicians', 'email', '{}', 'jo@pauseai.uk', 'sent', 'frontier-ai-letter')
-       RETURNING id::int AS mailing`,
-    );
-    const [{ letter }] = await query<{ letter: number }>(
-      `INSERT INTO letters (kind, notable_person_id, status, sent_at) VALUES ('pauseai', $1, 'sent', now())
-       RETURNING id::int AS letter`,
-      [politician],
-    );
-    await query("INSERT INTO letters_from_pauseai (id, mailing_id) VALUES ($1, $2)", [letter, mailing]);
-    await query(
-      `INSERT INTO letter_replies (letter_id, account, from_address, at, from_us, blob_key, size)
-       VALUES ($1, 'policy@pauseai.uk', 'office@parliament.uk', now() - interval '1 hour', false, 'm', 1)`,
-      [letter],
-    );
+    const { id: mailing } = await addRow("mailings", {
+      title: "Frontier",
+      audience: "politicians",
+      filter: {},
+      created_by: "jo@pauseai.uk",
+      state: "sent",
+      ask: "frontier-ai-letter",
+    });
+    const { id: letter } = await addRow("letters", {
+      kind: "pauseai",
+      notable_person_id: politician,
+      sent_at: sql("now()"),
+    });
+    await addRow("letters_from_pauseai", { id: letter, mailing_id: mailing });
+    await addRow("letter_replies", {
+      letter_id: letter,
+      account: "policy@pauseai.uk",
+      from_address: "office@parliament.uk",
+      at: sql("now() - interval '1 hour'"),
+      blob_key: "m",
+      size: 1,
+    });
     // Counted by the sweep or a read of Gmail.
-    await query(
-      `INSERT INTO notifications (kind, campaign_slug, mailing_id, facts) VALUES
-         ('campaign-replies', 'regulate-letter-pm', NULL, '{"replies": 1}'), ('mailing-replies', NULL, $1, '{"replies": 1}')`,
-      [mailing],
+    await addRows(
+      "notifications",
+      { kind: "campaign-replies", campaign_slug: "regulate-letter-pm", mailing_id: null, facts: { replies: 1 } },
+      { kind: "mailing-replies", campaign_slug: null, mailing_id: mailing, facts: { replies: 1 } },
     );
     const answer = { politicianId: String(politician), ask: "frontier-ai-letter", status: "other" };
     expect(await setAnswerAndCount(form({ ...answer, note: " " }))).toEqual({ ok: false, reason: "blank" });

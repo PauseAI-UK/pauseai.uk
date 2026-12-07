@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 import { DEV_LOGIN_PATH, NEXT_PARAM } from "@/lib/accounts/session";
 import type { NotificationCategory } from "@/lib/email/notification-kinds";
 import { runSql } from "@/scripts/fresh-database.mjs";
+import { addNewRowsTo } from "./rows";
 import { BASE, test } from "./fixtures";
 import { openBubble } from "./settle";
 
@@ -19,15 +20,12 @@ export const staffEmail = () => `staff-${test.info().testId.replace(/\W/g, "").s
  * permission, which making or scheduling a broadcast takes.
  */
 export function watchedBy(database: string, mailing: string, people: [email: string, why: string][]) {
-  const rows = people.map(([email, why]) => `('${email}', '${why}')`).join(", ");
-  runSql(
+  addNewRowsTo(
     database,
-    `INSERT INTO staff_accounts (email, permissions, added_by)
-     SELECT email, '{supporters}', 'admin@pauseai.uk' FROM (VALUES ${rows}) w (email, why)
-     ON CONFLICT DO NOTHING;
-     INSERT INTO watchers (mailing_id, email, why) SELECT ${mailing}, email, why FROM (VALUES ${rows}) w (email, why)
-     ON CONFLICT DO NOTHING`,
+    "staff_accounts",
+    ...people.map(([email]) => ({ email, permissions: ["supporters"], added_by: "admin@pauseai.uk" })),
   );
+  addNewRowsTo(database, "watchers", ...people.map(([email, why]) => ({ mailing_id: Number(mailing), email, why })));
 }
 
 /**
@@ -68,11 +66,7 @@ export async function logInAsStaff(page: Page, base: string, email = "staff@paus
  * them is theirs.
  */
 export function putOnAll(database: string, categories: NotificationCategory[], email = staffEmail()) {
-  runSql(
-    database,
-    `INSERT INTO deals_with (email, category) SELECT '${email}', unnest('{${categories.join(",")}}'::text[])
-     ON CONFLICT DO NOTHING`,
-  );
+  addNewRowsTo(database, "deals_with", ...categories.map((category) => ({ email, category })));
 }
 
 /** Gives this flow's staff member an account, then logs them in, landing on `to` if given (logInAsStaff). */

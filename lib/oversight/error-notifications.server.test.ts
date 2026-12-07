@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { notify, stripsOf, sweepNotifications } from "@/lib/email/notify.server";
 import { errorSeenKind } from "./error-notifications.server";
@@ -9,11 +9,14 @@ const words = oversightCopy.errorsSeen.notification;
 
 /** An error seen, to do, by its kind, route and words. Returns its ID. */
 async function seen(kind: string, route: string, errorWords: string): Promise<number> {
-  const [{ id }] = await query<{ id: number }>(
-    `INSERT INTO errors_seen (key, kind, route, name, words, latest_words, count)
-     VALUES ($1, $2, $3, 'Error', $4, $4, 3) RETURNING id::int AS id`,
-    [`${kind} ${route} ${errorWords}`, kind, route, errorWords],
-  );
+  const { id } = await addRow("errors_seen", {
+    key: `${kind} ${route} ${errorWords}`,
+    kind,
+    route,
+    words: errorWords,
+    latest_words: errorWords,
+    count: 3,
+  });
   await notify(errorSeenKind, { error: id }, {}, undefined, { quiet: true });
   return id;
 }

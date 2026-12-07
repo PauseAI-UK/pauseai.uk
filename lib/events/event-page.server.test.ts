@@ -1,14 +1,19 @@
 import { expect, it } from "vitest";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { query } from "@/lib/server/db.server";
 import { eventPage } from "./event-page.server";
 
 /** One of our events, or with `view`, one another calendar runs. */
 async function addEvent(id: string, access = "manage") {
-  await query(
-    `INSERT INTO luma_events (id, name, url, start_at, access, location) VALUES ($1, $2, $1, '2026-12-01T18:00:00Z', $3, '{"city": "London"}')`,
-    [id, `Event ${id}`, access],
-  );
+  await addRow("luma_events", {
+    id,
+    name: `Event ${id}`,
+    url: id,
+    start_at: "2026-12-01T18:00:00Z",
+    access,
+    location: { city: "London" },
+  });
 }
 
 /** A guest of `eventId`, with their name on Luma, and what's on their registration. */
@@ -25,27 +30,20 @@ async function addGuest(
     cameFrom?: string;
   } = {},
 ) {
-  await query("INSERT INTO luma_people (user_id, email, name) VALUES ($1, $2, $3)", [
-    `usr-${id}`,
-    `${id}@example.com`,
-    name,
-  ]);
-  await query(
-    `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at, changed_at, postcode, phone, utm_source,
-       removed_at, address_first_line)
-     VALUES ($1, $2, $3, $4, '2026-11-01T10:00:00Z', '2026-11-03T10:00:00Z', $5, $6, $7, CASE WHEN $8 THEN now() END, $9)`,
-    [
-      id,
-      eventId,
-      `usr-${id}`,
-      more.status ?? "approved",
-      more.postcode ?? null,
-      more.phone ?? null,
-      more.cameFrom ?? null,
-      more.removed ?? false,
-      more.addressFirstLine ?? null,
-    ],
-  );
+  await addRow("luma_people", { user_id: `usr-${id}`, email: `${id}@example.com`, name });
+  await addRow("luma_guests", {
+    id,
+    event_id: eventId,
+    user_id: `usr-${id}`,
+    approval_status: more.status ?? "approved",
+    registered_at: "2026-11-01T10:00:00Z",
+    changed_at: "2026-11-03T10:00:00Z",
+    postcode: more.postcode ?? null,
+    phone: more.phone ?? null,
+    utm_source: more.cameFrom ?? null,
+    removed_at: more.removed ? sql("now()") : null,
+    address_first_line: more.addressFirstLine ?? null,
+  });
 }
 
 describeWithDatabase("eventPage", () => {
@@ -67,11 +65,12 @@ describeWithDatabase("eventPage", () => {
     await addGuest("gst-removed", "evt-1", "Gone", { removed: true });
     await addEvent("evt-other");
     await addGuest("gst-other", "evt-other", "Other");
-    await query("INSERT INTO supporters (id) OVERRIDING SYSTEM VALUE VALUES (7)");
-    await query(
-      `INSERT INTO supporter_links (supporter_id, luma_user_id, matched_by, matched_value)
-       VALUES (7, 'usr-gst-ann', 'email', 'gst-ann@example.com')`,
-    );
+    const supporter = await addRow("supporters", {});
+    await addRow("supporter_links", {
+      supporter_id: supporter.id,
+      luma_user_id: "usr-gst-ann",
+      matched_value: "gst-ann@example.com",
+    });
 
     const found = await eventPage("evt-1", true);
     expect(found!.event).toMatchObject({ id: "evt-1", name: "Event evt-1", going: 3, url: "https://luma.com/evt-1" });
@@ -88,7 +87,7 @@ describeWithDatabase("eventPage", () => {
       id: "gst-ann",
       name: "ann",
       email: "gst-ann@example.com",
-      supporterId: 7,
+      supporterId: supporter.id,
       status: "approved",
       registeredAt: new Date("2026-11-01T10:00:00Z"),
       changedAt: new Date("2026-11-03T10:00:00Z"),

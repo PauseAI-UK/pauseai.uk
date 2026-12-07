@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { stubLettersInboxEnv } from "@/tests/gmail-sends";
 import { query } from "@/lib/server/db.server";
 import { keepOneOff } from "./one-off-emails.server";
@@ -115,11 +115,12 @@ describeWithDatabase("relinking one-off threads", () => {
   it("doesn't guess an office's address staff rejected", async () => {
     const polly = await addTestPolitician();
     await keep("a", "aaron.lukas@parliament.uk", "Hi", "polly.placeholder.mp@parliament.uk");
-    await query(
-      `INSERT INTO politician_addresses (address, notable_person_id, source, added_by)
-       VALUES ('aaron.lukas@parliament.uk', $1, 'rejected', 'jo@pauseai.uk')`,
-      [polly],
-    );
+    await addRow("politician_addresses", {
+      address: "aaron.lukas@parliament.uk",
+      notable_person_id: polly,
+      source: "rejected",
+      added_by: "jo@pauseai.uk",
+    });
     expect(await relinkOneOffs(LATER())).toMatchObject({ offices: 0 });
     expect(await query("SELECT source FROM politician_addresses")).toEqual([{ source: "rejected" }]);
   });
@@ -129,10 +130,12 @@ describeWithDatabase("relinking one-off threads", () => {
     await keep("a", "polly.personal@example.com");
     const marked = async () => (await query<{ s: boolean }>("SELECT someone_else AS s FROM one_off_threads"))[0].s;
     expect(await marked()).toBe(true);
-    await query(
-      "INSERT INTO politician_addresses (address, notable_person_id, source, added_by) VALUES ('polly.personal@example.com', $1, 'staff', 'jo@pauseai.uk')",
-      [polly],
-    );
+    await addRow("politician_addresses", {
+      address: "polly.personal@example.com",
+      notable_person_id: polly,
+      source: "staff",
+      added_by: "jo@pauseai.uk",
+    });
     await relinkOneOffs(LATER());
     expect(await marked()).toBe(false);
   });

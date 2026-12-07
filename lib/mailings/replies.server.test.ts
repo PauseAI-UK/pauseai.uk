@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
+import { sql } from "@/tests/build";
 import {
+  addRow,
   addTestLetter,
   addTestPolitician,
   connectTestGmail,
@@ -29,33 +31,41 @@ const words = (text: string) => ({ type: "doc", content: [{ type: "paragraph", c
  */
 async function replied(account = POLICY): Promise<{ letter: number; reply: number }> {
   const polly = await addTestPolitician();
-  const [{ id: letter }] = await query<{ id: number }>(
-    `INSERT INTO letters (kind, notable_person_id, status, sent_at, replied_at)
-     VALUES ('pauseai', $1, 'sent', '2026-10-01', '2026-10-02') RETURNING id::int AS id`,
-    [polly],
-  );
+  const { id: letter } = await addRow("letters", {
+    kind: "pauseai",
+    notable_person_id: polly,
+    sent_at: "2026-10-01",
+    replied_at: "2026-10-02",
+  });
   await query(
     `UPDATE mailings SET sent_from = $1, from_name = 'PauseAI UK' WHERE title = 'Edinburgh Conference Nov 26 Invitation'`,
     [account],
   );
-  await query(
-    `INSERT INTO letters_from_pauseai (id, mailing_id)
-     SELECT $1, id FROM mailings WHERE title = 'Edinburgh Conference Nov 26 Invitation'`,
-    [letter],
+  const [{ mailing }] = await query<{ mailing: number }>(
+    "SELECT id::int AS mailing FROM mailings WHERE title = 'Edinburgh Conference Nov 26 Invitation'",
   );
-  await query(
-    `INSERT INTO email_sends (purpose, letter_id, address, outcome, backend, sender, rfc_message_id, message_id)
-     VALUES ('mailing', $1, 'polly.placeholder.mp@parliament.uk', 'sent', 'gmail', $2, 'letter-1@pauseai.uk', 'g-letter')`,
-    [letter, account],
-  );
-  const [{ id: reply }] = await query<{ id: number }>(
-    `INSERT INTO letter_replies (letter_id, account, gmail_message_id, gmail_thread_id, rfc_message_id, from_address,
-       from_name, subject, at, from_us, blob_key, size)
-     VALUES ($1, $2, 'g-reply', 't-1', 'reply-1@parliament.uk', 'polly.placeholder.mp@parliament.uk',
-       'Polly Placeholder', 'Re: Edinburgh', '2026-10-02', false, 'k-reply', 1)
-     RETURNING id::int AS id`,
-    [letter, account],
-  );
+  await addRow("letters_from_pauseai", { id: letter, mailing_id: mailing });
+  await addRow("email_sends", {
+    letter_id: letter,
+    address: "polly.placeholder.mp@parliament.uk",
+    backend: "gmail",
+    sender: account,
+    rfc_message_id: "letter-1@pauseai.uk",
+    message_id: "g-letter",
+  });
+  const { id: reply } = await addRow("letter_replies", {
+    letter_id: letter,
+    account,
+    gmail_message_id: "g-reply",
+    gmail_thread_id: "t-1",
+    rfc_message_id: "reply-1@parliament.uk",
+    from_address: "polly.placeholder.mp@parliament.uk",
+    from_name: "Polly Placeholder",
+    subject: "Re: Edinburgh",
+    at: "2026-10-02",
+    blob_key: "k-reply",
+    size: 1,
+  });
   return { letter, reply };
 }
 
@@ -133,17 +143,20 @@ describeWithDatabase("replies to mailings", () => {
     await query("UPDATE letter_replies SET dealt_by = NULL, dealt_at = NULL, from_us = true");
     expect(await markNothingToDo(reply, SAM)).toBe(false);
     const theirs = await addTestLetter({ politicianId: await addTestPolitician({ airtableId: "recOther" }) });
-    const [{ id }] = await query<{ id: number }>(
-      `INSERT INTO letter_replies (letter_id, account, from_address, at, from_us, blob_key, size)
-       VALUES ($1, $2, 'office@parliament.uk', now(), false, 'k-other', 1) RETURNING id::int AS id`,
-      [theirs, POLICY],
-    );
+    const { id } = await addRow("letter_replies", {
+      letter_id: theirs,
+      account: POLICY,
+      from_address: "office@parliament.uk",
+      at: sql("now()"),
+      blob_key: "k-other",
+      size: 1,
+    });
     expect(await markNothingToDo(id, SAM)).toBe(false);
   });
 
   it("go by Gmail from the mailbox the reply came to, as the mailing's name, in its thread, and are kept on the letter", async () => {
     await connectTestGmail(POLICY);
-    await query("INSERT INTO staff_accounts (email, added_by) VALUES ($1, 'test')", [SAM]);
+    await addRow("staff_accounts", { email: SAM });
     const sends = gmailTakes();
     const { letter, reply } = await replied();
     // A name with a comma, as an office's mail app writes it, is quoted, or it reads as two addresses.

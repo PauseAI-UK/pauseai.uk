@@ -1,5 +1,6 @@
 import { campaigns, copy } from "@/lib/content/email-your-mp";
 import { runSql } from "@/scripts/fresh-database.mjs";
+import { sql } from "../build";
 import { lookUpTestMp, openLookup, sentLetterId } from "./letter-steps";
 import { bounceLetter, postReply, sentEmail } from "./letters-inbox-steps";
 import { addStaffAccount, logIn, openWatching, putOnAll, staffEmail } from "./login-steps";
@@ -13,6 +14,7 @@ import { inView, openBubble, reload } from "./settle";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { TEST_MPS } from "@/lib/politicians/test-mps";
 import type { Section } from "./report/frames";
+import { addRowTo } from "./rows";
 import { politiciansCopy } from "@/app/(staff)/staff/_components/politicians/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
 import { dashboardCopy } from "@/app/(staff)/staff/_components/dashboard/copy";
@@ -80,16 +82,20 @@ test("Correspondence", async ({ page, flowDatabase }) => {
   runSql(
     flowDatabase,
     `UPDATE politicians SET is_test = false, test_postcode = NULL;
-     UPDATE letters SET replied_at = '2026-10-15T10:00:00Z';
-     WITH m AS (
-       INSERT INTO mailings (title, airtable_field, audience, channel, state)
-       VALUES ('A letter about the march', 'march', 'politicians', 'email', 'sent') RETURNING id
-     ), l AS (
-       INSERT INTO letters (notable_person_id, status, sent_at, kind)
-       SELECT notable_person_id, 'sent', '2026-10-14T10:00:00Z', 'pauseai' FROM letters LIMIT 1 RETURNING id
-     )
-     INSERT INTO letters_from_pauseai (id, mailing_id) SELECT l.id, m.id FROM l, m`,
+     UPDATE letters SET replied_at = '2026-10-15T10:00:00Z'`,
   );
+  const mailing = addRowTo(flowDatabase, "mailings", {
+    title: "A letter about the march",
+    airtable_field: "march",
+    audience: "politicians",
+    state: "sent",
+  });
+  const letter = addRowTo(flowDatabase, "letters", {
+    notable_person_id: sql("(SELECT notable_person_id FROM letters LIMIT 1)"),
+    sent_at: "2026-10-14T10:00:00Z",
+    kind: "pauseai",
+  });
+  addRowTo(flowDatabase, "letters_from_pauseai", { id: letter.id, mailing_id: mailing.id });
   await page.goto(`${BASE}/staff/emails`);
   await expect(page.getByRole("row")).toHaveCount(3);
   await expect(
@@ -209,12 +215,20 @@ test("A reply to a letter whose text isn't kept", async ({ page, flowDatabase })
   runSql(
     flowDatabase,
     `UPDATE letters_from_supporters SET letter = NULL, draft = NULL, draft_approximate = NULL, own_words = NULL,
-       proxy_id = NULL, copy_state = NULL, postmark_mailbox = 'old-letter' WHERE id = ${id};
-     INSERT INTO letter_replies (letter_id, account, gmail_message_id, gmail_thread_id, from_address, from_name, subject, at,
-       from_us, blob_key, size)
-     VALUES (${id}, 'policy@pauseai.uk', 'reply-1', 'thread-1', 'mp90001.office@parliament.uk', 'Dora Dummy',
-       'Re: Please support a pause', '2026-10-16T15:00:00Z', false, 'fixture/dora-reply.eml.gz', 512)`,
+       proxy_id = NULL, copy_state = NULL, postmark_mailbox = 'old-letter' WHERE id = ${id}`,
   );
+  addRowTo(flowDatabase, "letter_replies", {
+    letter_id: Number(id),
+    account: "policy@pauseai.uk",
+    gmail_message_id: "reply-1",
+    gmail_thread_id: "thread-1",
+    from_address: "mp90001.office@parliament.uk",
+    from_name: "Dora Dummy",
+    subject: "Re: Please support a pause",
+    at: "2026-10-16T15:00:00Z",
+    blob_key: "fixture/dora-reply.eml.gz",
+    size: 512,
+  });
   await page.goto(`${BASE}/staff/letters/${id}`);
   await expect(page.getByText(lettersCopy.letterThread.supporterNoText)).toBeVisible();
   await expect(page.getByText("I will raise this at the next opportunity.")).toBeVisible();
@@ -231,7 +245,14 @@ test("A letter bounces", async ({ page, request, flowDatabase }) => {
   await openWatching(page);
   await page.getByRole("button", { name: watching.start, exact: true }).click();
   await expect(page.getByRole("button", { name: watching.name(true, 1) })).toBeVisible();
-  await frame(page, "Watching the campaign");
+  // The list stays open after Watch, or closes as the page refreshes, by how busy the machine is: it's closed and
+  // opened afresh, and the pointer stays on its button, as moving away closes it.
+  const button = page.getByRole("button", { name: watching.name(true, 1) });
+  await page.keyboard.press("Escape");
+  await expect(page.getByText(watching.why["pressed watch"])).toBeHidden();
+  const list = await openBubble(button);
+  await expect(list.getByText(watching.why["pressed watch"])).toBeVisible();
+  await frame(page, "Watching the campaign", { hover: button });
   story(
     "The MP's address bounces Jane's letter. The address is blocked, and the admin, on All for campaigns, gets an email with a link to the MP's page, where the address is changed, as does the campaign's watcher, as the campaign has a letter held for it.",
   );

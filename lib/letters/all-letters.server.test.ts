@@ -1,5 +1,12 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { addTestLetter, addTestMp, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import {
+  addRow,
+  addTestLetter,
+  addTestMp,
+  addTestPolitician,
+  describeWithDatabase,
+  useTestDatabase,
+} from "@/tests/database";
 import { allLettersSearch } from "./list-search";
 import { emailPeople, listAllLetters } from "./all-letters.server";
 import { linkSupporters } from "@/lib/supporters/records.server";
@@ -25,12 +32,13 @@ describeWithDatabase("listAllLetters", () => {
       `INSERT INTO mailings (title, airtable_field, audience, channel, state) VALUES ('The March mailing', 'March', 'politicians', 'email', 'sent')
        ON CONFLICT (airtable_field) DO UPDATE SET title = EXCLUDED.title RETURNING id::int`,
     );
-    const [{ id }] = await query<{ id: number }>(
-      `INSERT INTO letters (notable_person_id, status, sent_at, replied_at, kind)
-       VALUES ($1, 'sent', '2026-10-18T10:00:00Z', '2026-10-01T10:00:00Z', 'pauseai') RETURNING id::int`,
-      [mp],
-    );
-    await query("INSERT INTO letters_from_pauseai (id, mailing_id) VALUES ($1, $2)", [id, mailing]);
+    const { id } = await addRow("letters", {
+      notable_person_id: mp,
+      sent_at: "2026-10-18T10:00:00Z",
+      replied_at: "2026-10-01T10:00:00Z",
+      kind: "pauseai",
+    });
+    await addRow("letters_from_pauseai", { id, mailing_id: mailing });
   }
 
   const found = async (params: Record<string, string | string[]>, supporters = true) =>
@@ -47,19 +55,28 @@ describeWithDatabase("listAllLetters", () => {
     copied: string[] = [],
     to = "",
   ) {
-    const [{ id }] = await query<{ id: number }>(
-      "INSERT INTO one_off_threads (subject, someone_else, latest_at) VALUES ($1, $2, $3) RETURNING id::int",
-      [subject, someoneElse, messages.at(-1)![1]],
-    );
+    const { id } = await addRow("one_off_threads", {
+      subject,
+      someone_else: someoneElse,
+      latest_at: messages.at(-1)![1],
+    });
     for (const [i, [from, at]] of messages.entries()) {
-      await query(
-        `INSERT INTO one_off_messages (thread_id, account, gmail_message_id, gmail_thread_id, from_address, addresses, at, from_us, blob_key, size, to_line)
-         VALUES ($1, 'jo@pauseai.uk', $2, $3, $4, $6, $5, $4 LIKE '%@pauseai.uk', $2, 1, $7)`,
-        [id, `${subject}-${i}`, subject, from, at, copied, to],
-      );
+      await addRow("one_off_messages", {
+        thread_id: id,
+        account: "jo@pauseai.uk",
+        gmail_message_id: `${subject}-${i}`,
+        gmail_thread_id: subject,
+        from_address: from,
+        addresses: copied,
+        at,
+        from_us: from.endsWith("@pauseai.uk"),
+        blob_key: `${subject}-${i}`,
+        size: 1,
+        to_line: to,
+      });
     }
     for (const person of people) {
-      await query("INSERT INTO one_off_thread_people (thread_id, notable_person_id) VALUES ($1, $2)", [id, person]);
+      await addRow("one_off_thread_people", { thread_id: id, notable_person_id: person });
     }
   }
 
@@ -146,7 +163,7 @@ describeWithDatabase("listAllLetters", () => {
     await thread("From us", [["jo@pauseai.uk", "2026-10-17T10:00:00Z"]]);
     await thread("From a politician", [["polly2@example.org", "2026-10-16T10:00:00Z"]]);
     await thread("From a stranger", [["stranger@example.org", "2026-10-13T10:00:00Z"]]);
-    await query("INSERT INTO luma_people (user_id, email, name) VALUES ('usr-vera', 'vera@example.com', 'Vera')");
+    await addRow("luma_people", { user_id: "usr-vera", email: "vera@example.com", name: "Vera" });
     await linkSupporters();
     await thread("From a supporter", [["vera@example.com", "2026-10-12T10:00:00Z"]]);
     expect(await found({ from: "pauseai" })).toEqual(["The March mailing", "From us"]);
@@ -244,11 +261,15 @@ describeWithDatabase("listAllLetters", () => {
     await fill();
     const [{ id }] = await query<{ id: number }>("SELECT id::int AS id FROM letters WHERE kind = 'pauseai'");
     for (const [i, fromUs] of [false, false, true].entries()) {
-      await query(
-        `INSERT INTO letter_replies (letter_id, account, from_address, at, from_us, blob_key, size)
-         VALUES ($1, 'jo@pauseai.uk', 'polly@example.org', '2026-10-02T10:00:00Z', $2, $3, 1)`,
-        [id, fromUs, `reply-${i}`],
-      );
+      await addRow("letter_replies", {
+        letter_id: id,
+        account: "jo@pauseai.uk",
+        from_address: "polly@example.org",
+        at: "2026-10-02T10:00:00Z",
+        from_us: fromUs,
+        blob_key: `reply-${i}`,
+        size: 1,
+      });
     }
     const { letters } = await listAllLetters(allLettersSearch({}).filter, true);
     expect(letters.map((letter) => letter.replies)).toEqual([1, 2, 0]);

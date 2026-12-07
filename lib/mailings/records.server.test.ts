@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
+import { addRow, addRows, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { letterState, letterStateSql } from "@/lib/letters/copy-states";
 import { LETTER_STATUSES } from "@/lib/letters/status";
@@ -21,16 +22,18 @@ async function addLetter(
   politicianId: number,
   { status = "sent", sent = "2026-10-01", replied = null as string | null, personalised = false } = {},
 ) {
-  const [{ id }] = await query<{ id: number }>(
-    `INSERT INTO letters (kind, notable_person_id, status, created_at, sent_at, replied_at)
-     VALUES ('pauseai', $1, $2, $3, CASE WHEN $2 = 'not_sent' THEN NULL ELSE $3::timestamptz END, $4) RETURNING id::int AS id`,
-    [politicianId, status, sent, replied],
-  );
-  await query(
-    `INSERT INTO letters_from_pauseai (id, mailing_id, personalised)
-     SELECT $1, id, $3 FROM mailings WHERE title = $2`,
-    [id, title, personalised],
-  );
+  const { id } = await addRow("letters", {
+    kind: "pauseai",
+    notable_person_id: politicianId,
+    status,
+    created_at: sent,
+    sent_at: status === "not_sent" ? null : sent,
+    replied_at: replied,
+  });
+  const [{ mailing }] = await query<{ mailing: number }>("SELECT id::int AS mailing FROM mailings WHERE title = $1", [
+    title,
+  ]);
+  await addRow("letters_from_pauseai", { id, mailing_id: mailing, personalised });
   return id;
 }
 
@@ -152,11 +155,12 @@ describeWithDatabase("mailings", () => {
     await addLetter(EDINBURGH, ann);
     // Polly answered, and so did Dora, whose letter bounced: a letter that didn't go is in its own state. Staff
     // marked Ann invited as well, which is no answer.
-    await query(
-      `INSERT INTO ask_statuses (notable_person_id, ask, ask_kind, status, updated_by)
-       VALUES ($1, 'edinburgh-conference-2026', 'event', 'going', 'staff'), ($2, 'edinburgh-conference-2026', 'event', 'going', 'staff'),
-         ($3, 'edinburgh-conference-2026', 'event', 'invited', 'staff')`,
-      [polly, dora, ann],
+    const going = { ask: "edinburgh-conference-2026", ask_kind: "event", status: "going", updated_by: "staff" };
+    await addRows(
+      "ask_statuses",
+      { ...going, notable_person_id: polly },
+      { ...going, notable_person_id: dora },
+      { ...going, notable_person_id: ann, status: "invited" },
     );
     const [{ id }] = await query<{ id: number }>("SELECT id::int AS id FROM mailings WHERE title = $1", [EDINBURGH]);
     const names = async (tab: RecipientTab) => (await getMailing(id, 1, tab))!.recipients.map((r) => r.name);
@@ -195,21 +199,30 @@ describeWithDatabase("mailings", () => {
     let gmail = 0;
     const message = async (name: string, at: string, { fromUs = false, dealtBy = null as string | null } = {}) => {
       gmail++;
-      const [{ id }] = await query<{ id: number }>(
-        `INSERT INTO letter_replies (letter_id, account, gmail_message_id, gmail_thread_id, from_address, at, from_us,
-           blob_key, size, dealt_by, dealt_at)
-         VALUES ($1, 'policy@pauseai.uk', $2, 't', $3, $4, $5, $2, 1, $6, CASE WHEN $6::text IS NOT NULL THEN now() END)
-         RETURNING id::int AS id`,
-        [letter(name), `g${gmail}`, fromUs ? "policy@pauseai.uk" : "office@parliament.uk", at, fromUs, dealtBy],
-      );
+      const { id } = await addRow("letter_replies", {
+        letter_id: letter(name),
+        account: "policy@pauseai.uk",
+        gmail_message_id: `g${gmail}`,
+        gmail_thread_id: "t",
+        from_address: fromUs ? "policy@pauseai.uk" : "office@parliament.uk",
+        at,
+        from_us: fromUs,
+        blob_key: `g${gmail}`,
+        size: 1,
+        dealt_by: dealtBy,
+        dealt_at: dealtBy === null ? null : sql("now()"),
+      });
       return { id, gmail: `g${gmail}` };
     };
     const ask = (name: string, by: string, at: string) =>
-      query(
-        `INSERT INTO ask_statuses (notable_person_id, ask, ask_kind, status, updated_by, updated_at)
-         VALUES ($1, 'edinburgh-conference-2026', 'event', 'going', $2, $3)`,
-        [ids.get(name), by, at],
-      );
+      addRow("ask_statuses", {
+        notable_person_id: ids.get(name)!,
+        ask: "edinburgh-conference-2026",
+        ask_kind: "event",
+        status: "going",
+        updated_by: by,
+        updated_at: at,
+      });
     // Polly's reply waits.
     await message("Polly", "2026-10-04");
     // Our answer after Dora's deals with it; Nothing to do on Rob's.
@@ -218,10 +231,11 @@ describeWithDatabase("mailings", () => {
     await message("Rob", "2026-10-04", { dealtBy: "jo@pauseai.uk" });
     // Jo's was automatic, as its event says.
     const auto = await message("Jo", "2026-10-04");
-    await query(
-      `INSERT INTO letter_events (letter_id, status, details) VALUES ($1, 'auto_reply', jsonb_build_object('gmailMessageId', $2::text))`,
-      [letter("Jo"), auto.gmail],
-    );
+    await addRow("letter_events", {
+      letter_id: letter("Jo"),
+      status: "auto_reply",
+      details: { gmailMessageId: auto.gmail },
+    });
     // A staff member set Sam's answer to the ask after it came; an import set Kim's; Lee's was set before.
     await message("Sam", "2026-10-04");
     await ask("Sam", "jo@pauseai.uk", "2026-10-05");

@@ -1,4 +1,6 @@
 import { query } from "@/lib/server/db.server";
+import { sql } from "@/tests/build";
+import { addNewRows, addRow } from "@/tests/database";
 import { getWrittenBroadcast } from "@/lib/broadcasts/written.server";
 import { supporterAudience } from "@/lib/broadcasts/recipients.server";
 import { refreshSupportersList } from "@/lib/supporters/facts.server";
@@ -34,27 +36,25 @@ export async function addFollower(
   name: string,
   more: { phone?: string; postcode?: string; addressFirstLine?: string } = {},
 ): Promise<number> {
-  await query("INSERT INTO luma_people (user_id, email, name, contact_since) VALUES ($1, $2, $3, $4)", [
-    id,
-    email,
-    name,
-    "2026-09-01T00:00:00Z",
-  ]);
-  await query(
-    `INSERT INTO luma_events (id, name, url, start_at, access, location, latitude, longitude)
-     VALUES ('evt-1', 'evt-1', 'evt-1', '2026-10-01T18:00:00Z', 'manage', '{"city": "Manchester"}', 53.48, -2.24) ON CONFLICT DO NOTHING`,
-  );
-  await query(
-    `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at, phone, postcode, address_first_line)
-     VALUES ($1, 'evt-1', $2, 'approved', '2026-09-20T10:00:00Z', $3, $4, $5)`,
-    [
-      `gst-${id}`,
-      id,
-      more.phone ? phoneNumber(more.phone) : null,
-      more.postcode ?? null,
-      more.addressFirstLine ?? null,
-    ],
-  );
+  await addRow("luma_people", { user_id: id, email, name, contact_since: "2026-09-01T00:00:00Z" });
+  await addNewRows("luma_events", {
+    id: "evt-1",
+    name: "evt-1",
+    url: "evt-1",
+    start_at: "2026-10-01T18:00:00Z",
+    location: { city: "Manchester" },
+    latitude: 53.48,
+    longitude: -2.24,
+  });
+  await addRow("luma_guests", {
+    id: `gst-${id}`,
+    event_id: "evt-1",
+    user_id: id,
+    registered_at: "2026-09-20T10:00:00Z",
+    phone: more.phone ? phoneNumber(more.phone) : null,
+    postcode: more.postcode ?? null,
+    address_first_line: more.addressFirstLine ?? null,
+  });
   await linkSupporters();
   await refreshSupportersList();
   const [{ supporter }] = await query<{ supporter: number }>(
@@ -77,23 +77,18 @@ type VariantMore = {
 /** A template variant in `status`, with these words, or the event's; returns its ID. */
 export async function addVariant(name: string, more: VariantMore = {}): Promise<number> {
   const status = more.status ?? "approved";
-  const [{ id }] = await query<{ id: number }>(
-    `INSERT INTO whatsapp_template_variants (name, body, status, created_by, approved_at, rejected_at, rejected_reason,
-       stopped_at, header, buttons)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, CASE WHEN $3 IN ('paused', 'disabled') THEN now() END, $8, $9)
-     RETURNING id::int AS id`,
-    [
-      name,
-      JSON.stringify(more.body ?? EVENT_WORDS),
-      status,
-      more.createdBy === undefined ? "jo@pauseai.uk" : more.createdBy,
-      status === "approved" ? "2026-10-01T10:00:00Z" : null,
-      status === "rejected" ? "2026-10-02T10:00:00Z" : null,
-      status === "rejected" ? (more.reason ?? "INVALID_FORMAT") : null,
-      more.header ?? null,
-      JSON.stringify(more.buttons ?? []),
-    ],
-  );
+  const { id } = await addRow("whatsapp_template_variants", {
+    name,
+    body: more.body ?? EVENT_WORDS,
+    status,
+    created_by: more.createdBy === undefined ? "jo@pauseai.uk" : more.createdBy,
+    approved_at: status === "approved" ? "2026-10-01T10:00:00Z" : null,
+    rejected_at: status === "rejected" ? "2026-10-02T10:00:00Z" : null,
+    rejected_reason: status === "rejected" ? (more.reason ?? "INVALID_FORMAT") : null,
+    stopped_at: status === "paused" || status === "disabled" ? sql("now()") : null,
+    header: more.header ?? null,
+    buttons: more.buttons ?? [],
+  });
   return id;
 }
 
@@ -108,11 +103,13 @@ export async function addTemplate(
   const { condition, conditional, ...first } = more;
   const one = await addVariant(name, first);
   const other = conditional ? await addVariant(`${name}, for some`, conditional) : null;
-  const [{ id }] = await query<{ id: number }>(
-    `INSERT INTO whatsapp_templates (name, condition, default_variant_id, conditional_variant_id, created_by)
-     VALUES ($1, $2, $3, $4, $5) RETURNING id::int AS id`,
-    [name, other ? condition : null, one, other, more.createdBy === undefined ? "jo@pauseai.uk" : more.createdBy],
-  );
+  const { id } = await addRow("whatsapp_templates", {
+    name,
+    condition: other ? condition : null,
+    default_variant_id: one,
+    conditional_variant_id: other,
+    created_by: more.createdBy === undefined ? "jo@pauseai.uk" : more.createdBy,
+  });
   return id;
 }
 
@@ -132,11 +129,13 @@ export async function variantsOf(id: number): Promise<{ first: number; second: n
 export async function startSending(id: number, state: "sending" | "sent" = "sending"): Promise<void> {
   const broadcast = (await getWrittenBroadcast(id))!;
   for (const r of (await supporterAudience(broadcast.filter, broadcast)).recipients) {
-    await query(
-      `INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, merge_values)
-       VALUES ($1, $2, $3, 'scheduled', $4)`,
-      [id, r.id, r.address, JSON.stringify({ name: r.name, place: r.place, values: r.values, meets: r.meets })],
-    );
+    await addRow("broadcast_messages", {
+      mailing_id: id,
+      supporter_id: r.id,
+      address: r.address,
+      status: "scheduled",
+      merge_values: { name: r.name, place: r.place, values: r.values, meets: r.meets },
+    });
   }
   await query("UPDATE mailings SET state = $2 WHERE id = $1", [id, state]);
 }

@@ -6,7 +6,8 @@ import { server } from "@/tests/fixtures/msw";
 import { conferencePage, conferenceToEdit } from "@/lib/conferences/records.server";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { query } from "@/lib/server/db.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
 import { conferenceForSignup, signUp } from "@/lib/conferences/signups.server";
 import { notifications } from "@/tests/notifications";
@@ -37,10 +38,12 @@ describeWithDatabase("the conference pages' Server Actions", () => {
     requestCookies.clear();
     revalidatePath.mockClear();
     requestCookies.set("staff_session", await createSession(JO));
-    await query(
-      `INSERT INTO luma_events (id, name, url, start_at, access)
-       VALUES ('evt-saturday', 'Saturday', 'sat', '2027-02-27T10:00:00Z', 'manage')`,
-    );
+    await addRow("luma_events", {
+      id: "evt-saturday",
+      name: "Saturday",
+      url: "sat",
+      start_at: "2027-02-27T10:00:00Z",
+    });
   });
 
   it("change nothing without a session", async () => {
@@ -109,11 +112,14 @@ describeWithDatabase("the conference pages' Server Actions", () => {
     server.use(http.post("https://public-api.luma.com/v1/events/guests/update-status", () => HttpResponse.json({})));
     await saveStaffAccount(JO, ["supporters"], "test");
     await expectRedirect(() => newConference(form(PAUSECON)));
-    await query(`INSERT INTO luma_people (user_id, email) VALUES ('usr-jane', 'jane@example.com')`);
-    await query(
-      `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at)
-       VALUES ('gst-jane', 'evt-saturday', 'usr-jane', 'pending_approval', now())`,
-    );
+    await addRow("luma_people", { user_id: "usr-jane", email: "jane@example.com" });
+    await addRow("luma_guests", {
+      id: "gst-jane",
+      event_id: "evt-saturday",
+      user_id: "usr-jane",
+      approval_status: "pending_approval",
+      registered_at: sql("now()"),
+    });
     const decide = (decision: string) =>
       decidePlaceNow(form({ slug: PAUSECON.slug, guest: "gst-jane", event: "evt-saturday", decision }));
     await expect(decide("maybe")).rejects.toThrow();

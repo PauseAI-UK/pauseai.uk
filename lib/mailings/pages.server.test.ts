@@ -1,7 +1,7 @@
 import { LETTERS_INBOX } from "@/tests/gmail-sends";
 import { expect, it } from "vitest";
 import { afterEach, vi } from "vitest";
-import { addTestPolitician, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addTestPolitician, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { GMAIL_DAILY_LIMIT } from "@/lib/email/gmail-accounts.server";
 import { query } from "@/lib/server/db.server";
 import { mailingChannel } from "./channels.server";
@@ -15,9 +15,7 @@ describeWithDatabase("the mailing pages' data", () => {
   it("gives a draft who it goes to, what its letter can use, who it can be from, and the names of those ticked", async () => {
     const polly = await addTestPolitician();
     const ned = await addTestPolitician({ name: "Ned Noaddress", airtableId: "rec2", email: null });
-    await query(
-      "INSERT INTO staff_accounts (email, added_by) VALUES ('samuel.whitlock@pauseai.uk', 'admin@pauseai.uk')",
-    );
+    await addRow("staff_accounts", { email: "samuel.whitlock@pauseai.uk", added_by: "admin@pauseai.uk" });
     await connectTestGmail("jo@pauseai.uk");
     // The letters inbox is connected too, but never offered.
     await connectTestGmail(LETTERS_INBOX);

@@ -3,7 +3,7 @@
 import { http, HttpResponse } from "msw";
 import { vi } from "vitest";
 import { server } from "./fixtures/msw";
-import { query } from "@/lib/server/db.server";
+import { addNewRows } from "./database";
 import { NOTIFICATION_CATEGORIES } from "@/lib/email/notification-kinds";
 import { emailCopy } from "@/lib/email/copy";
 
@@ -26,15 +26,8 @@ export const toStaff = (...staff: string[]) => [...staff].sort().join(", ");
  * so they can open every page, on All for every category.
  */
 export async function addAdmin(): Promise<void> {
-  await query(
-    `INSERT INTO staff_accounts (email, permissions, added_by) VALUES ($1, '{admin,supporters}', 'test')
-     ON CONFLICT (email) DO NOTHING`,
-    [ADMIN],
-  );
-  await query("INSERT INTO deals_with (email, category) SELECT $1, unnest($2::text[]) ON CONFLICT DO NOTHING", [
-    ADMIN,
-    NOTIFICATION_CATEGORIES,
-  ]);
+  await addNewRows("staff_accounts", { email: ADMIN, permissions: ["admin", "supporters"] });
+  await addNewRows("deals_with", ...NOTIFICATION_CATEGORIES.map((category) => ({ email: ADMIN, category })));
 }
 
 export type Notification = { To: string; Cc?: string; Subject: string; TextBody: string };

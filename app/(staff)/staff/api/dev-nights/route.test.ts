@@ -4,7 +4,7 @@ import { decideBed, nightsLinkOf } from "@/lib/conferences/beds.server";
 import { createConference } from "@/lib/conferences/records.server";
 import { conferenceForSignup, signUp } from "@/lib/conferences/signups.server";
 import { query } from "@/lib/server/db.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
 import { requestCookies } from "@/tests/next-headers";
 import { downloadAs } from "@/tests/staff-download";
@@ -17,9 +17,7 @@ const URL = "https://pauseai.uk/staff/api/dev-nights";
 
 /** PauseCon, and Jane signed up for it asking for a bed, approved by Jo or still waiting: her sign-up's ID. */
 async function jane(approved: boolean): Promise<number> {
-  await query(
-    `INSERT INTO luma_events (id, name, url, start_at, access) VALUES ('evt-sat', 'Saturday', 'sat', '2027-02-27T10:00:00Z', 'manage')`,
-  );
+  await addRow("luma_events", { id: "evt-sat", name: "Saturday", url: "sat", start_at: "2027-02-27T10:00:00Z" });
   await createConference(
     PAUSECON_SLUG,
     { name: "PauseCon", nights: ["2027-02-26"], events: ["evt-sat"] },

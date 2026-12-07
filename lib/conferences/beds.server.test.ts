@@ -5,7 +5,7 @@ import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { query } from "@/lib/server/db.server";
 import { hashOf } from "@/lib/supporters/email-settings.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
 import { notifications } from "@/tests/notifications";
 import { PAUSECON_SLUG } from "./pausecon-london-2027";
@@ -24,10 +24,13 @@ const NO_FORM = "a-conference";
 
 /** PauseCon, or another conference by `slug`, of one event, offering two nights, made by Jo, who so watches it: its ID. */
 async function pausecon(slug = SLUG): Promise<number> {
-  await query(
-    `INSERT INTO luma_events (id, name, url, start_at, access, require_approval)
-     VALUES ('evt-saturday', 'Saturday', 'page-saturday', '2027-02-27T10:00:00Z', 'manage', false)`,
-  );
+  await addRow("luma_events", {
+    id: "evt-saturday",
+    name: "Saturday",
+    url: "page-saturday",
+    start_at: "2027-02-27T10:00:00Z",
+    require_approval: false,
+  });
   await createConference(
     slug,
     { name: "PauseCon", nights: ["2027-02-26", "2027-02-27"], events: ["evt-saturday"] },

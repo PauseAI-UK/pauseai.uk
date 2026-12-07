@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { addFollower } from "@/tests/broadcast-fixtures";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { createBroadcastDraft } from "./new-draft.server";
 import { forgetUnreachable, markUnreachable, numberBlocks, numberRefusals, unreachable } from "./unreachable.server";
 
@@ -11,11 +11,13 @@ const NUMBER = "+447700900001";
 async function copyTo(supporter: number, title: string, due: string, status = "sent", skip: string | null = null) {
   const broadcast = (await createBroadcastDraft("jo@pauseai.uk", { contact: "text:events:yes" }))!;
   await query("UPDATE mailings SET title = $2, due_at = $3 WHERE id = $1", [broadcast, title, due]);
-  const [{ id }] = await query<{ id: number }>(
-    `INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, skip_reason)
-     VALUES ($1, $2, $3, $4, $5) RETURNING id::int AS id`,
-    [broadcast, supporter, NUMBER, status, skip],
-  );
+  const { id } = await addRow("broadcast_messages", {
+    mailing_id: broadcast,
+    supporter_id: supporter,
+    address: NUMBER,
+    status,
+    skip_reason: skip,
+  });
   return { broadcast, id };
 }
 

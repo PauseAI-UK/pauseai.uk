@@ -2,7 +2,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { ADMIN, footed, notifications, toStaff } from "@/tests/notifications";
-import { addTestLetter, addTestMp, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import {
+  addRow,
+  addRows,
+  addTestLetter,
+  addTestMp,
+  addTestPolitician,
+  describeWithDatabase,
+  useTestDatabase,
+} from "@/tests/database";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { query } from "@/lib/server/db.server";
 import { watch } from "./watchers.server";
@@ -33,26 +41,27 @@ afterEach(() => vi.unstubAllEnvs());
 
 /** Blocks `address`, by a hard bounce read from `gmail`'s mailbox if given. */
 async function block(address = ADDRESS, gmail?: { account: string; id: string }) {
-  const [{ id }] = await query<{ id: number }>(
-    `INSERT INTO email_problems (address, kind, reason, can_reset, details, gmail_message_id)
-     VALUES ($1, 'hard', 'Unknown user', true, $2, $3) RETURNING id::int AS id`,
-    [address, gmail ? { account: gmail.account } : {}, gmail?.id ?? null],
-  );
-  await query("INSERT INTO email_blocks (address, problem_id) VALUES ($1, $2)", [address, id]);
+  const { id } = await addRow("email_problems", {
+    address,
+    reason: "Unknown user",
+    can_reset: true,
+    details: gmail ? { account: gmail.account } : {},
+    gmail_message_id: gmail?.id ?? null,
+  });
+  await addRow("email_blocks", { address, problem_id: id });
 }
 
 /** A mailing to politicians made by `by`, with a letter of `status` to politician `mp`: the mailing's ID. */
 async function mailingTo(mp: number, status: string, by = SAM): Promise<number> {
-  const [{ id }] = await query<{ id: number }>(
-    `INSERT INTO mailings (title, audience, channel, filter, body, created_by, state)
-     VALUES ('Debate', 'politicians', 'email', '{}', '{}', $1, 'draft') RETURNING id::int AS id`,
-    [by],
-  );
-  const [{ letter }] = await query<{ letter: number }>(
-    "INSERT INTO letters (kind, notable_person_id, status) VALUES ('pauseai', $1, $2) RETURNING id::int AS letter",
-    [mp, status],
-  );
-  await query("INSERT INTO letters_from_pauseai (id, mailing_id) VALUES ($1, $2)", [letter, id]);
+  const { id } = await addRow("mailings", {
+    title: "Debate",
+    audience: "politicians",
+    filter: {},
+    body: {},
+    created_by: by,
+  });
+  const { id: letter } = await addRow("letters", { kind: "pauseai", notable_person_id: mp, status });
+  await addRow("letters_from_pauseai", { id: letter, mailing_id: id });
   return id;
 }
 
@@ -198,11 +207,10 @@ describeWithDatabase("notifications", () => {
       await notifyAfresh(kind, { nothing: true }, { messages: 1 }, undefined);
       return sent.map((email) => email.To);
     };
-    const notEmailed = (email: string) =>
-      query("INSERT INTO not_emailed (email, category) VALUES ($1, 'technical')", [email]);
+    const notEmailed = (email: string) => addRow("not_emailed", { email, category: "technical" });
     // The admin is on All for technical things, and nobody else.
     expect(await told()).toEqual([ADMIN]);
-    await query("INSERT INTO deals_with (email, category) VALUES ($1, 'technical')", [JO]);
+    await addRow("deals_with", { email: JO });
     expect(await told()).toEqual([toStaff(ADMIN, JO)]);
     expect((await stripsOf({ kinds: [kind] }, JO)).map((strip) => [strip.yours, strip.people])).toEqual([
       [
@@ -216,7 +224,7 @@ describeWithDatabase("notifications", () => {
     expect((await stripsOf({ kinds: [kind] }, KIM)).map((strip) => strip.yours)).toEqual([false]);
     // Asking not to be emailed about technical things, or anything else, leaves it theirs on the page.
     await notEmailed(ADMIN);
-    await query("INSERT INTO not_emailed (email, category) VALUES ($1, 'press')", [JO]);
+    await addRow("not_emailed", { email: JO, category: "press" });
     expect(await told()).toEqual([JO]);
     expect((await stripsOf({ kinds: [kind] }, ADMIN)).map((strip) => strip.yours)).toEqual([true]);
     // Once nobody's to be emailed, nothing is sent, and nothing waits to be.
@@ -229,7 +237,7 @@ describeWithDatabase("notifications", () => {
     const sent = await notifications();
     for (const email of [SAM, KIM]) await saveStaffAccount(email, [], "test");
     // Kim is on All for technical things, as only a hand in the database could put them, but can't open Errors.
-    await query("INSERT INTO deals_with (email, category) VALUES ($1, 'technical')", [KIM]);
+    await addRow("deals_with", { email: KIM });
     const errors = defineKind({
       kind: "error-seen",
       look: async () => "found",
@@ -251,7 +259,7 @@ describeWithDatabase("notifications", () => {
     await saveStaffAccount(SAM, [], "test");
     const mp = await addTestMp();
     await watch({ mailing: await mailingTo(mp, "scheduled") }, SAM, "created");
-    await query("INSERT INTO not_emailed (email, category) VALUES ($1, 'mailings')", [SAM]);
+    await addRow("not_emailed", { email: SAM, category: "mailings" });
     await block();
     await notifyIfPoliticianBlocked(ADDRESS, undefined);
     expect(sent.map((email) => email.To)).toEqual([ADMIN]);
@@ -264,7 +272,7 @@ describeWithDatabase("notifications", () => {
     await query("DELETE FROM deals_with WHERE email = $1 AND category IN ('campaigns', 'mailings')", [ADMIN]);
     await saveStaffAccount(JO, ["supporters"], "test");
     await saveStaffAccount(SAM, [], "test");
-    await query("INSERT INTO deals_with (email, category) VALUES ($1, 'campaigns'), ($2, 'mailings')", [JO, SAM]);
+    await addRows("deals_with", { email: JO, category: "campaigns" }, { email: SAM, category: "mailings" });
     const mp = await addTestMp();
     await block();
     const whose = async () => {
@@ -305,13 +313,13 @@ describeWithDatabase("notifications", () => {
     // Sam watches a mailing with a letter held for the address, and is on All for campaigns, emailed about mailings
     // alone; nothing of a campaign is held, so it's in both.
     await watch({ mailing: await mailingTo(mp, "scheduled") }, SAM, "created");
-    await query("INSERT INTO deals_with (email, category) VALUES ($1, 'campaigns')", [SAM]);
-    await query("INSERT INTO not_emailed (email, category) VALUES ($1, 'campaigns')", [SAM]);
+    await addRow("deals_with", { email: SAM, category: "campaigns" });
+    await addRow("not_emailed", { email: SAM, category: "campaigns" });
     await block();
     await notifyIfPoliticianBlocked(ADDRESS, undefined);
     expect(sent.map((email) => email.To)).toEqual([toStaff(ADMIN, SAM)]);
     // Not emailed about mailings either, Sam isn't emailed it.
-    await query("INSERT INTO not_emailed (email, category) VALUES ($1, 'mailings')", [SAM]);
+    await addRow("not_emailed", { email: SAM, category: "mailings" });
     await notifyAfresh(addressBlocked, { blockedAddress: ADDRESS }, {}, undefined);
     expect(sent.map((email) => email.To)).toEqual([toStaff(ADMIN, SAM), ADMIN]);
   });
@@ -363,11 +371,15 @@ describeWithDatabase("notifications", () => {
     await saveStaffAccount(ALEX, [], "test");
     await query("UPDATE staff_accounts SET permissions = '{admin}' WHERE email = $1", [ALEX]);
     const template = await addTemplate("event_invite");
-    const [{ text }] = await query<{ text: number }>(
-      `INSERT INTO mailings (title, audience, channel, filter, body, created_by, state, template_id, topic)
-       VALUES ('Invite', 'supporters', 'text', '{}', '{}', $1, 'draft', $2, 'events') RETURNING id::int AS text`,
-      [SAM, template],
-    );
+    const { id: text } = await addRow("mailings", {
+      title: "Invite",
+      channel: "text",
+      filter: {},
+      body: {},
+      created_by: SAM,
+      template_id: template,
+      topic: "events",
+    });
     await watch({ mailing: text }, SAM, "created");
     await watch({ mailing: text }, KIM, "pressed watch");
     await watch({ mailing: text }, ALEX, "pressed watch");

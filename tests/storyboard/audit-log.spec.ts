@@ -1,12 +1,13 @@
 import type { Page } from "@playwright/test";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
-import { runSql } from "@/scripts/fresh-database.mjs";
+import { sql } from "../build";
 import { addFilter, changeFilter } from "./list-steps";
 import { holdNextPage, settled } from "./loading-steps";
 import { logIn } from "./login-steps";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import { hydrated, openBubble, openGroup } from "./settle";
 import type { Section } from "./report/frames";
+import { addRowsTo } from "./rows";
 import { oversightCopy } from "@/lib/oversight/copy";
 
 export const section: Section = { name: "Audit log", part: "Staff pages", order: 70 };
@@ -21,14 +22,14 @@ const SAM = "sam.example@pauseai.uk";
 
 /** Adds entries by Jo, Sam and the sync, some from long ago. */
 function addEntries(database: string) {
-  runSql(
+  addRowsTo(
     database,
-    `INSERT INTO audit_log (actor, action, details, at) VALUES
-       ('${JO}', 'save filter', '{"id": 1, "list": "events"}', now() - interval '2 days'),
-       ('${SAM}', 'edit event', '{"owner": "${JO}"}', now() - interval '3 days'),
-       ('${SAM}', 'save filter', '{"id": 2, "list": "events"}', now() - interval '5 days'),
-       ('sync', 'sync politicians', '{}', now() - interval '6 days'),
-       ('${JO}', 'rename filter', '{"id": 1, "list": "events"}', now() - interval '60 days')`,
+    "audit_log",
+    { actor: JO, action: "save filter", details: { id: 1, list: "events" }, at: sql("now() - interval '2 days'") },
+    { actor: SAM, action: "edit event", details: { owner: JO }, at: sql("now() - interval '3 days'") },
+    { actor: SAM, action: "save filter", details: { id: 2, list: "events" }, at: sql("now() - interval '5 days'") },
+    { actor: "sync", action: "sync politicians", at: sql("now() - interval '6 days'") },
+    { actor: JO, action: "rename filter", details: { id: 1, list: "events" }, at: sql("now() - interval '60 days'") },
   );
 }
 

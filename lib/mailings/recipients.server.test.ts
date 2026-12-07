@@ -1,6 +1,5 @@
 import { expect, it } from "vitest";
-import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { query } from "@/lib/server/db.server";
+import { addRow, addRows, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { politicianAudience } from "./recipients.server";
 import { answerLabels } from "./fields";
 import { ASKED } from "./doc";
@@ -25,17 +24,32 @@ describeWithDatabase("politicianAudience", () => {
     const nobody = await addTestPolitician({ name: "Ned Noaddress", airtableId: "rec3", email: "  " });
     const bounced = await addTestPolitician({ name: "Bob Bounced", airtableId: "rec4", email: "Bob@Example.org" });
     await addTestPolitician({ name: "Lou Leftoffice", airtableId: "rec5", status: "left_office" });
-    await query(
-      `WITH p AS (INSERT INTO email_problems (address, kind, reason, can_reset) VALUES ('bob@example.org', 'hard', 'x', true) RETURNING id)
-       INSERT INTO email_blocks (address, problem_id) SELECT 'bob@example.org', id FROM p`,
-    );
-    await query(
-      `INSERT INTO ask_statuses (notable_person_id, ask, ask_kind, status, updated_by) VALUES
-         ($1, 'frontier-ai-letter', 'letter', 'signed', 'staff'),
-         ($2, 'frontier-ai-letter', 'letter', 'signed', 'staff'),
-         ($2, 'edinburgh-conference-2026', 'event', 'declined', 'staff'),
-         ($1, 'edinburgh-conference-2026', 'event', 'going', 'staff')`,
-      [polly, dora],
+    const problem = await addRow("email_problems", { address: "bob@example.org", reason: "x", can_reset: true });
+    await addRow("email_blocks", { address: "bob@example.org", problem_id: problem.id });
+    await addRows(
+      "ask_statuses",
+      {
+        notable_person_id: polly,
+        ask: "frontier-ai-letter",
+        ask_kind: "letter",
+        status: "signed",
+        updated_by: "staff",
+      },
+      { notable_person_id: dora, ask: "frontier-ai-letter", ask_kind: "letter", status: "signed", updated_by: "staff" },
+      {
+        notable_person_id: dora,
+        ask: "edinburgh-conference-2026",
+        ask_kind: "event",
+        status: "declined",
+        updated_by: "staff",
+      },
+      {
+        notable_person_id: polly,
+        ask: "edinburgh-conference-2026",
+        ask_kind: "event",
+        status: "going",
+        updated_by: "staff",
+      },
     );
 
     const audience = await politicianAudience({ list: "politicians", params: {} });

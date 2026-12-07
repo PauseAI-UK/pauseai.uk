@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addNewRows, addRow, addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { query, transaction } from "@/lib/server/db.server";
 import { recordProblem } from "@/lib/email/email.server";
 import { EVENTS_PAGE_SIZE } from "./list";
@@ -41,30 +42,36 @@ async function addEvent(
   } = {},
 ) {
   const location = city && { city, ...(venue && { address: venue }) };
-  await query(
-    `INSERT INTO luma_events (id, name, url, start_at, access, location, location_visibility, tags, removed_at)
-     VALUES ($1, $2, $1, $3, $4, $5, $6, $7, CASE WHEN $8 THEN now() END)`,
-    [id, `Event ${id}`, startAt, access, location, guestsOnly ? "guests-only" : "public", tags, removed],
-  );
+  await addRow("luma_events", {
+    id,
+    name: `Event ${id}`,
+    url: id,
+    start_at: startAt,
+    access,
+    location,
+    location_visibility: guestsOnly ? "guests-only" : "public",
+    tags,
+    removed_at: removed ? sql("now()") : null,
+  });
 }
 
 async function addStaff(...emails: string[]) {
   for (const email of emails) {
-    await query("INSERT INTO staff_accounts (email, added_by) VALUES ($1, 'admin@pauseai.uk')", [email]);
+    await addRow("staff_accounts", { email, added_by: "admin@pauseai.uk" });
   }
 }
 
 /** A guest of `eventId`, approved unless said otherwise, and on its list unless `removed`. */
 async function addGuest(id: string, eventId: string, status = "approved", removed = false) {
-  await query("INSERT INTO luma_people (user_id, email) VALUES ($1, $2) ON CONFLICT DO NOTHING", [
-    `usr-${id}`,
-    `${id}@example.com`,
-  ]);
-  await query(
-    `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at, removed_at)
-     VALUES ($1, $2, $3, $4, now(), CASE WHEN $5 THEN now() END)`,
-    [id, eventId, `usr-${id}`, status, removed],
-  );
+  await addNewRows("luma_people", { user_id: `usr-${id}`, email: `${id}@example.com` });
+  await addRow("luma_guests", {
+    id,
+    event_id: eventId,
+    user_id: `usr-${id}`,
+    approval_status: status,
+    registered_at: sql("now()"),
+    removed_at: removed ? sql("now()") : null,
+  });
 }
 
 const owners = () =>
@@ -115,12 +122,12 @@ describeWithDatabase("staff events", () => {
     await addGuest("gst-2", "evt-soon");
     await addGuest("gst-3", "evt-soon", "waitlist");
     await addGuest("gst-4", "evt-soon", "approved", true);
-    await query(
-      "INSERT INTO event_owners (event_id, owner, assigned_by) VALUES ('evt-october', 'jo@pauseai.uk', 'sync')",
-    );
-    await query(
-      "INSERT INTO event_docs (event_id, url, set_by) VALUES ('evt-soon', 'https://docs.google.com/document/d/soon', 'jo@pauseai.uk')",
-    );
+    await addRow("event_owners", { event_id: "evt-october", owner: "jo@pauseai.uk", assigned_by: "sync" });
+    await addRow("event_docs", {
+      event_id: "evt-soon",
+      url: "https://docs.google.com/document/d/soon",
+      set_by: "jo@pauseai.uk",
+    });
 
     const future = await eventsPage(eventsSearch({}).filter, false);
     expect(future.now).toEqual(new Date(NOW));
@@ -176,19 +183,20 @@ describeWithDatabase("staff events", () => {
   it("gives each event's hosts by name, those with none last, each with their supporter once linked, and searches their emails, but only for staff who see supporters, and never gives the emails", async () => {
     await addEvent("evt-1", "2026-11-10T18:00:00Z");
     await addEvent("evt-2", "2026-11-11T18:00:00Z");
-    await query(
-      `INSERT INTO luma_people (user_id, email, name) VALUES
-         ('usr-b', 'bea@example.com', 'bea Brown'), ('usr-a', 'al@example.com', 'Al Adams'), ('usr-n', 'nameless@example.com', '')`,
+    await addRows(
+      "luma_people",
+      { user_id: "usr-b", email: "bea@example.com", name: "bea Brown" },
+      { user_id: "usr-a", email: "al@example.com", name: "Al Adams" },
+      { user_id: "usr-n", email: "nameless@example.com", name: "" },
     );
-    await query(
-      "INSERT INTO luma_event_hosts (event_id, user_id) VALUES ('evt-1', 'usr-n'), ('evt-1', 'usr-b'), ('evt-1', 'usr-a')",
+    await addRows(
+      "luma_event_hosts",
+      { event_id: "evt-1", user_id: "usr-n" },
+      { event_id: "evt-1", user_id: "usr-b" },
+      { event_id: "evt-1", user_id: "usr-a" },
     );
-    const [{ id }] = await query<{ id: number }>("INSERT INTO supporters DEFAULT VALUES RETURNING id::int");
-    await query(
-      `INSERT INTO supporter_links (supporter_id, luma_user_id, matched_by, matched_value)
-       VALUES ($1, 'usr-a', 'email', 'al@example.com')`,
-      [id],
-    );
+    const { id } = await addRow("supporters", {});
+    await addRow("supporter_links", { supporter_id: id, luma_user_id: "usr-a", matched_value: "al@example.com" });
     const page = await eventsPage(eventsSearch({}).filter, true);
     expect(page.events.map((event) => [event.id, event.hosts])).toEqual([
       [
@@ -361,9 +369,7 @@ describeWithDatabase("staff events", () => {
     await addEvent("evt-past", days(-9));
     await addEvent("evt-removed", days(9), { removed: true });
     await addEvent("evt-theirs", days(9), { access: "view" });
-    await query(
-      "INSERT INTO event_owners (event_id, owner, assigned_by) VALUES ('evt-owned', 'jo@pauseai.uk', 'jo@pauseai.uk')",
-    );
+    await addRow("event_owners", { event_id: "evt-owned", owner: "jo@pauseai.uk", assigned_by: "jo@pauseai.uk" });
 
     const given = await transaction((db) => assignRuleOwners(db));
     expect(given).toEqual(

@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { addFollower } from "@/tests/broadcast-fixtures";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { createBroadcastDraft } from "./new-draft.server";
 import { numberOf, recordWhatsAppResume, recordWhatsAppStop } from "./whatsapp-stops.server";
 
@@ -43,10 +43,7 @@ describeWithDatabase("stops given in WhatsApp", () => {
   it("says Stopped in the history of the copy it came from", async () => {
     await addFollower("usr-jane", "jane@example.com", "Jane Smith", { phone: NUMBER });
     const id = (await createBroadcastDraft("jo@pauseai.uk", { contact: "text:events:yes" }))!;
-    const [{ copy }] = await query<{ copy: number }>(
-      `INSERT INTO broadcast_messages (mailing_id, status) VALUES ($1, 'sent') RETURNING id::int AS copy`,
-      [id],
-    );
+    const { id: copy } = await addRow("broadcast_messages", { mailing_id: id });
     expect(await recordWhatsAppStop(NUMBER, "reply", "wamid.1", AT, copy)).toBe(true);
     // A copy that doesn't say its topics: every text.
     expect((await stops()).map((stop) => [stop.list, stop.copy])).toEqual([["all", copy]]);
@@ -61,10 +58,7 @@ describeWithDatabase("stops given in WhatsApp", () => {
   it("stops only the topics of the copy a reply answers, as its footer says", async () => {
     await addFollower("usr-jane", "jane@example.com", "Jane Smith", { phone: NUMBER });
     const id = (await createBroadcastDraft("jo@pauseai.uk", { contact: "text:events:yes" }))!;
-    const [{ copy }] = await query<{ copy: number }>(
-      `INSERT INTO broadcast_messages (mailing_id, status, topics) VALUES ($1, 'sent', '{events}') RETURNING id::int AS copy`,
-      [id],
-    );
+    const { id: copy } = await addRow("broadcast_messages", { mailing_id: id, topics: ["events"] });
     expect(await recordWhatsAppStop(NUMBER, "reply", "wamid.1", AT, copy)).toBe(true);
     expect((await stops()).map((stop) => stop.ref)).toEqual(["reply wamid.1 events"]);
     // Not every text topic stopped: no "Do not SMS" for CiviCRM.

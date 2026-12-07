@@ -1,6 +1,7 @@
 import { gzipSync } from "node:zlib";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
+import { addRow, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { parseMime } from "@/lib/email-parsing/mime.server";
 import { messageContent } from "@/lib/letters/threads.server";
@@ -29,43 +30,60 @@ describeWithDatabase("a mailing's letter thread", () => {
   /** A mailing sent from Jo's Gmail, its letter to Polly, and the letter's ID; or with `imported`, one from Airtable. */
   async function letter(imported = false): Promise<{ mailing: number; letter: number }> {
     const polly = await addTestPolitician();
-    const [{ id: mailing }] = imported
-      ? await query<{ id: number }>("SELECT id::int AS id FROM mailings WHERE body IS NULL ORDER BY id LIMIT 1")
-      : await query<{ id: number }>(
-          `INSERT INTO mailings (title, subject, audience, channel, filter, body, created_by, sent_from, from_name, due_at, state)
-           VALUES ('AI', 'AI safety', 'politicians', 'email', '{"list": "politicians", "params": {}}', $1, 'jo@pauseai.uk',
-             'jo@pauseai.uk', 'Jo Staff', now(), 'sent') RETURNING id::int AS id`,
-          [JSON.stringify(LETTER)],
-        );
-    const [{ id }] = await query<{ id: number }>(
-      "INSERT INTO letters (kind, notable_person_id, status, sent_at) VALUES ('pauseai', $1, 'sent', '2026-11-02T10:00:00Z') RETURNING id::int AS id",
-      [polly],
-    );
-    await query("INSERT INTO letters_from_pauseai (id, mailing_id, merge_values) VALUES ($1, $2, $3)", [
+    const { id: mailing } = imported
+      ? (await query<{ id: number }>("SELECT id::int AS id FROM mailings WHERE body IS NULL ORDER BY id LIMIT 1"))[0]
+      : await addRow("mailings", {
+          title: "AI",
+          subject: "AI safety",
+          audience: "politicians",
+          filter: { list: "politicians", params: {} },
+          body: LETTER,
+          created_by: "jo@pauseai.uk",
+          sent_from: "jo@pauseai.uk",
+          from_name: "Jo Staff",
+          due_at: sql("now()"),
+          state: "sent",
+        });
+    const { id } = await addRow("letters", {
+      kind: "pauseai",
+      notable_person_id: polly,
+      sent_at: "2026-11-02T10:00:00Z",
+    });
+    await addRow("letters_from_pauseai", {
       id,
-      mailing,
-      imported ? null : JSON.stringify({ values: { salutation: "Ms Placeholder" }, meets: [] }),
-    ]);
+      mailing_id: mailing,
+      merge_values: imported ? null : { values: { salutation: "Ms Placeholder" }, meets: [] },
+    });
     return { mailing, letter: id };
   }
 
   async function keep(letterId: number, key: string, raw: string | null, at: string, fromUs = false) {
     if (raw !== null) await saveLetterReply(key, gzipSync(Buffer.from(raw, "latin1")));
-    await query(
-      `INSERT INTO letter_replies (letter_id, account, gmail_message_id, gmail_thread_id, from_address, from_name, subject, at,
-         from_us, blob_key, size)
-       VALUES ($1, 'jo@pauseai.uk', $2, 't1', 'polly@example.org', 'Polly', 'Re: AI safety', $3, $4, $2, 1)`,
-      [letterId, key, at, fromUs],
-    );
+    await addRow("letter_replies", {
+      letter_id: letterId,
+      account: "jo@pauseai.uk",
+      gmail_message_id: key,
+      gmail_thread_id: "t1",
+      from_address: "polly@example.org",
+      from_name: "Polly",
+      subject: "Re: AI safety",
+      at,
+      from_us: fromUs,
+      blob_key: key,
+      size: 1,
+    });
   }
 
   it("gives the letter as it went, its Gmail thread, and each reply's text, oldest first", async () => {
     const { mailing, letter: id } = await letter();
-    await query(
-      `INSERT INTO email_sends (purpose, letter_id, address, outcome, message_id, backend, sender, gmail_thread_id)
-       VALUES ('mailing', $1, 'p@example.org', 'sent', 'g1', 'gmail', 'jo@pauseai.uk', 'thread-1')`,
-      [id],
-    );
+    await addRow("email_sends", {
+      letter_id: id,
+      address: "p@example.org",
+      message_id: "g1",
+      backend: "gmail",
+      sender: "jo@pauseai.uk",
+      gmail_thread_id: "thread-1",
+    });
     await keep(
       id,
       "b.eml.gz",
@@ -107,9 +125,7 @@ describeWithDatabase("a mailing's letter thread", () => {
     const { mailing, letter: id } = await letter();
     await query("UPDATE mailings SET from_name = '' WHERE id = $1", [mailing]);
     expect(await letterThread(mailing, id)).toMatchObject({ fromName: null });
-    await query(
-      "INSERT INTO staff_accounts (email, added_by, gmail_name) VALUES ('jo@pauseai.uk', 'test', 'Jo Gmail')",
-    );
+    await addRow("staff_accounts", { email: "jo@pauseai.uk", gmail_name: "Jo Gmail" });
     expect(await letterThread(mailing, id)).toMatchObject({ fromName: "Jo Gmail" });
   });
 

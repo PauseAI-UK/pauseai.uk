@@ -1,15 +1,13 @@
 import { expect, it } from "vitest";
-import { query } from "@/lib/server/db.server";
-import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
+import { addRow, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { supportersFilterProblems } from "./filter-problems.server";
 
 describeWithDatabase("supportersFilterProblems", () => {
   useTestDatabase();
 
   it("checks a filter's events against those imported, and its MPs against those in office", async () => {
-    await query(
-      `INSERT INTO luma_events (id, name, url, start_at, access) VALUES ('evt-1', 'Meet-up', 'a', now(), 'manage')`,
-    );
+    await addRow("luma_events", { id: "evt-1", name: "Meet-up", url: "a", start_at: sql("now()") });
     const mp = await addTestPolitician({ name: "Mo Manchester", constituency: "Manchester Central" });
     expect(
       await supportersFilterProblems({

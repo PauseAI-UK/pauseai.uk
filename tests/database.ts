@@ -2,6 +2,7 @@
 // migrated template (tests/vitest.global-setup.node.ts). See docs/testing.md.
 import { afterAll, beforeAll, beforeEach, describe, inject, onTestFinished, vi } from "vitest";
 import { closeDb, query } from "@/lib/server/db.server";
+import { insertSql, type Added, type Row, type Table } from "./build";
 import { encryptToken } from "@/lib/email/gmail-tokens.server";
 import { copyDatabase, databaseUrl, dropDatabase, freshDatabase } from "@/scripts/fresh-database.mjs";
 
@@ -123,6 +124,24 @@ export function useDatabaseUpTo(upTo: string): { url: string } {
   return db;
 }
 
+/** Adds a row of `table` (tests/build.ts), its defaults filling what `row` leaves out, and returns it as added. */
+export async function addRow<T extends Table>(table: T, row: Row<T>): Promise<Added<T>> {
+  const [added] = await addRows(table, row);
+  return added;
+}
+
+/** Adds rows of `table` (tests/build.ts), as addRow does, and returns them as added, in order: none for none. */
+export async function addRows<T extends Table>(table: T, ...rows: Row<T>[]): Promise<Added<T>[]> {
+  if (rows.length === 0) return [];
+  return (await query<{ row: Added<T> }>(insertSql(table, rows))).map(({ row }) => row);
+}
+
+/** Adds the rows of `table` that don't clash with one already there (insertSql's `ifNew`), and returns those added. */
+export async function addNewRows<T extends Table>(table: T, ...rows: Row<T>[]): Promise<Added<T>[]> {
+  if (rows.length === 0) return [];
+  return (await query<{ row: Added<T> }>(insertSql(table, rows, true))).map(({ row }) => row);
+}
+
 type MpRow = {
   airtableId?: string | null;
   house?: string;
@@ -147,7 +166,12 @@ export const MIGRATION_ASKS = [
   "superintelligence-edm",
 ];
 
-/** Adds a politician straight into the tables, and returns their ID. */
+/**
+ * Adds a politician straight into the tables, and returns their ID. Written
+ * out rather than made by the builders (tests/build.ts), which know only the
+ * schema as it is: a migration's test calls it on a database migrated only
+ * part way (migration 0096's, in lib/letters/replies.server.test.ts).
+ */
 export async function addTestPolitician(row: MpRow = {}): Promise<number> {
   const [{ id }] = await query<{ id: number }>(
     `INSERT INTO notable_people (kind, airtable_id, name, salutation, email, status)
@@ -174,7 +198,11 @@ export async function addTestPolitician(row: MpRow = {}): Promise<number> {
   return id;
 }
 
-/** A letter from a supporter, straight into the tables: its row, and its sender's form entry. Returns its ID. */
+/**
+ * A letter from a supporter, straight into the tables: its row, and its
+ * sender's form entry. Returns its ID. Written out, as addTestPolitician is,
+ * for migrations' tests on a database migrated only part way.
+ */
 export async function addTestLetter(letter: {
   politicianId: number;
   campaign?: string;
@@ -267,39 +295,39 @@ export async function addTestContact(
   details: TestContactDetails = {},
   seen = "2026-09-01T00:00:00Z",
 ): Promise<void> {
-  await query(
-    `INSERT INTO civicrm_contacts (contact_id, email, first_name, city, postal_code, joined_date, intent, phone,
-       on_hold, on_hold_since, no_bulk_email, no_bulk_email_since, do_not_email, do_not_email_since, do_not_phone,
-       do_not_phone_since, do_not_sms, do_not_sms_since, newsletter, newsletter_since, volunteer_updates,
-       volunteer_updates_since, first_seen_at, gone_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, false, $9, false, $9, false, $9, false, $9, false, $9, $10, $9,
-       'not_on_list', $9, $9, $11)`,
-    [
-      id,
-      email,
-      details.name ?? null,
-      details.city ?? null,
-      details.postcode ?? null,
-      details.joined ?? null,
-      details.intent ?? null,
-      details.phone ?? null,
-      seen,
-      details.newsletter ?? "not_on_list",
-      details.gone ?? null,
-    ],
-  );
+  await addRow("civicrm_contacts", {
+    contact_id: id,
+    email,
+    first_name: details.name ?? null,
+    city: details.city ?? null,
+    postal_code: details.postcode ?? null,
+    joined_date: details.joined ?? null,
+    intent: details.intent ?? null,
+    phone: details.phone ?? null,
+    newsletter: details.newsletter ?? "not_on_list",
+    gone_at: details.gone ?? null,
+    first_seen_at: seen,
+    ...Object.fromEntries(SINCE_COLUMNS.map((column) => [column, seen])),
+  });
 }
+
+/** When each of a contact's flags and lists last changed, which addTestContact dates `seen`. */
+const SINCE_COLUMNS = [
+  "on_hold_since",
+  "no_bulk_email_since",
+  "do_not_email_since",
+  "do_not_phone_since",
+  "do_not_sms_since",
+  "newsletter_since",
+  "volunteer_updates_since",
+] as const;
 
 /**
  * Adds an entry straight into the audit log, of any action and details: only
  * what the reader of an entry needs, or an action logChange doesn't log.
  */
 export async function addAuditEntry(actor: string, action: string, details: object): Promise<void> {
-  await query("INSERT INTO audit_log (actor, action, details) VALUES ($1, $2, $3)", [
-    actor,
-    action,
-    JSON.stringify(details),
-  ]);
+  await addRow("audit_log", { actor, action, details });
 }
 
 /** Runs `work` with the database unreachable, then reconnects. */

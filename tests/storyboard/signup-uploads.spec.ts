@@ -2,12 +2,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { runSql } from "@/scripts/fresh-database.mjs";
+import { sql } from "../build";
 import { logIn } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { importCivicrm, importLuma } from "./supporter-steps";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
+import { addRowTo } from "./rows";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { supportersCopy } from "@/app/(staff)/staff/_components/supporters/copy";
 import { inView } from "./settle";
@@ -179,11 +181,8 @@ test("A file with a column it won't guess at", async ({ page, flowDatabase, requ
 });
 
 test("Rows held back, fixed and uploaded again", async ({ page, flowDatabase }) => {
-  runSql(
-    flowDatabase,
-    `WITH p AS (INSERT INTO email_problems (kind, address, can_reset) VALUES ('hard', 'blocked.person@example.com', true) RETURNING id)
-     INSERT INTO email_blocks (address, problem_id) SELECT 'blocked.person@example.com', id FROM p`,
-  );
+  const problem = addRowTo(flowDatabase, "email_problems", { address: "blocked.person@example.com", can_reset: true });
+  addRowTo(flowDatabase, "email_blocks", { address: "blocked.person@example.com", problem_id: problem.id });
   story("One row in this file is fine. Each of the others has something the site won't guess at.");
   await openUpload(page, flowDatabase);
   await chooseFile(page, "needs-fixing.csv");
@@ -274,10 +273,14 @@ test("Something changes before importing", async ({ page, flowDatabase, request 
   await chooseEvent(page, "Saturday march");
   const before = page.getByRole("button", { name: copy.preview.importNow(5, 1) });
   await expect(before).toBeVisible();
+  addRowTo(flowDatabase, "luma_people", {
+    user_id: "usr-robin",
+    email: "robin.newcomer@example.com",
+    name: "Robin Newcomer",
+  });
   runSql(
     flowDatabase,
-    `INSERT INTO luma_people (user_id, email, name) VALUES ('usr-robin', 'robin.newcomer@example.com', 'Robin Newcomer');
-     INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at)
+    `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at)
      SELECT 'gst-robin', id, 'usr-robin', 'approved', now() FROM luma_events WHERE name ~ 'Protest at Parliament'`,
   );
   story("Pressing Import does nothing yet, and shows what would happen now.");
@@ -377,7 +380,7 @@ test("Changing where they signed up", async ({ page, flowDatabase }) => {
 test("A big WhatsApp group", async ({ page, flowDatabase, request }) => {
   // Mara, a member, from CiviCRM; and the number of someone erased who's still in the group.
   await importCivicrm(request, BASE);
-  runSql(flowDatabase, "INSERT INTO whatsapp_erased (number_hash) VALUES (whatsapp_number_hash('+447700900999'))");
+  addRowTo(flowDatabase, "whatsapp_erased", { number_hash: sql("whatsapp_number_hash('+447700900999')") });
   story(
     "The whole community's export, a hundred members, with no town: profile names with emoji and WhatsApp's hidden marks, numbers written every way, some from abroad, a member already known, one who asked to be forgotten, and numbers that can't be used. Those held back are at the top.",
   );

@@ -13,7 +13,8 @@ import { createBroadcastDraft } from "@/lib/broadcasts/new-draft.server";
 import { getWrittenBroadcast } from "@/lib/broadcasts/written.server";
 import { createSession } from "@/lib/accounts/auth.server";
 import { watchersOf } from "@/lib/email/watchers.server";
-import { addTestPolitician, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addTestPolitician, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
 import {
   attachToMailing,
@@ -400,22 +401,26 @@ describeWithDatabase("the mailing pages' Server Actions", () => {
   async function pollyReplied(): Promise<number> {
     vi.stubEnv("POLICY_INBOX", "policy@pauseai.uk");
     const polly = await addTestPolitician();
-    const [{ letter }] = await query<{ letter: number }>(
-      "INSERT INTO letters (kind, notable_person_id, status, sent_at) VALUES ('pauseai', $1, 'sent', now()) RETURNING id::int AS letter",
-      [polly],
-    );
-    await query(
-      `INSERT INTO letters_from_pauseai (id, mailing_id)
-       SELECT $1, id FROM mailings WHERE title = 'Edinburgh Conference Nov 26 Invitation'`,
-      [letter],
-    );
-    const [{ reply }] = await query<{ reply: number }>(
-      `INSERT INTO letter_replies (letter_id, account, gmail_message_id, gmail_thread_id, from_address, subject, at,
-         from_us, blob_key, size)
-       VALUES ($1, 'policy@pauseai.uk', 'g1', 't1', 'polly@parliament.uk', 'Re', now(), false, 'k', 1)
-       RETURNING id::int AS reply`,
-      [letter],
-    );
+    const { id: letter } = await addRow("letters", {
+      kind: "pauseai",
+      notable_person_id: polly,
+      sent_at: sql("now()"),
+    });
+    await addRow("letters_from_pauseai", {
+      id: letter,
+      mailing_id: sql("(SELECT id FROM mailings WHERE title = 'Edinburgh Conference Nov 26 Invitation')"),
+    });
+    const { id: reply } = await addRow("letter_replies", {
+      letter_id: letter,
+      account: "policy@pauseai.uk",
+      gmail_message_id: "g1",
+      gmail_thread_id: "t1",
+      from_address: "polly@parliament.uk",
+      subject: "Re",
+      at: sql("now()"),
+      blob_key: "k",
+      size: 1,
+    });
     return reply;
   }
 

@@ -2,6 +2,7 @@ import type { APIRequestContext, Page } from "@playwright/test";
 import { copy } from "@/lib/content/email-your-mp";
 import { TEST_MPS } from "@/lib/politicians/test-mps";
 import { runSql } from "@/scripts/fresh-database.mjs";
+import { sql } from "../build";
 import { fillLetter, letterIdOf, lookUpTestMp, sentLetterId } from "./letter-steps";
 import {
   bounceOf,
@@ -45,6 +46,7 @@ import { failService } from "@/lib/server/fixtures/failing-services";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
+import { addRowTo } from "./rows";
 import { everyStrip } from "./strip-steps";
 
 export const section: Section = { name: "Replies to letters", part: "Staff pages", order: 110 };
@@ -73,7 +75,7 @@ Testy McTestface MP\r
 `;
 
 /** The letter's page, with its history's entries, the newest first. */
-async function openLetter(page: Page, id: string) {
+async function openLetter(page: Page, id: string | number) {
   await page.goto(`${BASE}/staff/letters/${id}`);
   const list = page.getByRole("list", { name: history.historyTitle });
   await expect(list).toBeVisible();
@@ -564,23 +566,33 @@ test("A reply to an older letter", async ({ page, request, flowDatabase }) => {
   );
   const sender = madeUpAddress("Jane Smith", 41);
   // A letter sent before the letters inbox, from its own address on letters.pauseai.uk by Postmark.
-  const [id] = runSql(
-    flowDatabase,
-    `WITH l AS (INSERT INTO letters (kind, notable_person_id, status, created_at, sent_at)
-                SELECT 'supporter', id, 'sent', now() - interval '20 days', now() - interval '20 days'
-                FROM politicians WHERE test_postcode = 'ZZ99ZZ' RETURNING id),
-          f AS (INSERT INTO form_entries (form, name, email, address_first_line, postcode, contact_consent, created_at)
-                VALUES ('email-your-mp', 'Jane Smith', '${sender}', '1 High Street', 'ZZ9 9ZZ', false, now() - interval '20 days')
-                RETURNING id)
-     INSERT INTO letters_from_supporters (id, entry_id, campaign, subject, postmark_mailbox)
-     SELECT l.id, f.id, 'regulate-letter-pm', 'Please back a pause', 'jane.smith.482913' FROM l, f RETURNING id`,
-  );
+  const twentyDaysAgo = sql("now() - interval '20 days'");
+  const { id } = addRowTo(flowDatabase, "letters", {
+    notable_person_id: sql("(SELECT id FROM politicians WHERE test_postcode = 'ZZ99ZZ')"),
+    created_at: twentyDaysAgo,
+    sent_at: twentyDaysAgo,
+  });
+  const entry = addRowTo(flowDatabase, "form_entries", {
+    email: sender,
+    address_first_line: "1 High Street",
+    postcode: "ZZ9 9ZZ",
+    created_at: twentyDaysAgo,
+  });
+  addRowTo(flowDatabase, "letters_from_supporters", {
+    id,
+    entry_id: entry.id,
+    subject: "Please back a pause",
+    postmark_mailbox: "jane.smith.482913",
+  });
   // Sent by Postmark, as every letter before the letters inbox was.
-  runSql(
-    flowDatabase,
-    `INSERT INTO email_sends (at, purpose, letter_id, address, outcome, message_id, backend)
-     VALUES (now() - interval '20 days', 'letter', ${id}, 'test-mp@parliament.example', 'sent', 'old-letter-1', 'postmark')`,
-  );
+  addRowTo(flowDatabase, "email_sends", {
+    at: twentyDaysAgo,
+    purpose: "letter",
+    letter_id: id,
+    address: "test-mp@parliament.example",
+    message_id: "old-letter-1",
+    backend: "postmark",
+  });
   const address = "jane.smith.482913@letters.pauseai.uk";
   const office = { Email: OFFICE_ADDRESS, Name: "Testy McTestface MP" };
   // With the server's RawEmailEnabled on, Postmark sends the whole message too.

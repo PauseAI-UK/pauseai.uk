@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { createSession } from "@/lib/accounts/auth.server";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
-import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
 import { addNoteNow, deleteNoteNow, editNoteNow } from "./actions";
 
@@ -44,9 +44,7 @@ describeWithDatabase("notes' Server Actions", () => {
 
   it("addNoteNow, editNoteNow and deleteNoteNow change notes as the staff member, refreshing the page they're on", async () => {
     const id = await addTestPolitician();
-    const [{ id: supporterId }] = await query<{ id: number }>(
-      "INSERT INTO supporters DEFAULT VALUES RETURNING id::int AS id",
-    );
+    const { id: supporterId } = await addRow("supporters", {});
     await saveStaffAccount("jo@pauseai.uk", ["supporters"], "a");
     expect(await addNoteNow(form({ politicianId: String(id), body: "Met them" }))).toEqual({ ok: true });
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
@@ -74,9 +72,7 @@ describeWithDatabase("notes' Server Actions", () => {
   });
 
   it("throw on a form without the one it's about or its note, or a supporter's note from someone who can't see supporters", async () => {
-    const [{ id: supporterId }] = await query<{ id: number }>(
-      "INSERT INTO supporters DEFAULT VALUES RETURNING id::int AS id",
-    );
+    const { id: supporterId } = await addRow("supporters", {});
     await expect(addNoteNow(form({ body: "On no one" }))).rejects.toThrow("without the one it's about");
     await expect(addNoteNow(form({ supporterId: String(supporterId), body: "Keen" }))).rejects.toThrow(
       "someone who can't see supporters",
