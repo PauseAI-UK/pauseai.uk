@@ -195,7 +195,8 @@ export const pausecon: Group = {
       file: "app/(march)/pausecon-london-2027/_components/SignUpDone.tsx",
       variants: [
         {
-          label: "A day registered, one waiting for approval, one Luma didn't take, and a bed asked for",
+          label:
+            "A day registered, one waiting for approval, one the site will register soon, one Luma declined, and a bed asked for",
           render: () => card(<SignUpDone result={SIGNED_UP_EXAMPLE} />),
         },
         {
