@@ -967,7 +967,8 @@ order, alongside the others:
   and `frame.ts`: a wait long enough on a quiet machine is too short under
   a full review's load. A timer with no delay waits only for the tasks
   already queued, so it's allowed. One that outlasts a delay of the site's
-  own on purpose says why in an `eslint-disable-next-line` comment.
+  own on purpose says why in an
+  `eslint-disable-next-line site/no-restricted-syntax` comment.
   `tests/storyboard/settle.ts` has:
   - `hydrated`: mounted, fonts in, console quiet;
   - `scrollSettled`: a scroll at rest;

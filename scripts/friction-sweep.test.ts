@@ -43,7 +43,7 @@ describe("commandMeasures", () => {
   it.each([
     ['export TEST_DATABASE_URL="postgresql://dev@localhost/postgres"', "testDatabaseUrl"],
     ["npm run typecheck && npm test && npm run lint:css", "gateByHand"],
-    ["npx tsc --noEmit; npx eslint lib/a.ts", "gateByHand"],
+    ["npx tsc --noEmit; npx oxlint lib/a.ts", "gateByHand"],
     ["git worktree add tmp/worktrees/x -b x origin/main", "worktreeByHand"],
     ["lsof -ti:3100 | xargs kill", "killedServer"],
     ["fuser -k 4798/tcp", "killedServer"],

@@ -347,6 +347,14 @@ new rule of that kind gets its check in the same change, and the check's
 message says where the code should go instead. Each rule below names what
 holds it.
 
+Our own rules are ESLint's `no-restricted-syntax`, with a selector for the
+code refused, and its import rules, which Oxlint runs from ESLint's code as
+the site's plugin (`oxlint-plugin.mjs`). So they're named `site/…`, as in a
+comment that turns one off for a line
+(`// eslint-disable-next-line site/no-restricted-syntax -- why`), and
+`tests/checks/` tries them on made-up files with Oxlint's command
+(`tests/checks/oxlint.ts`).
+
 ### Imports
 
 - **Which folders import which** (`LAYERS` in `oxlint.config.mts`):
