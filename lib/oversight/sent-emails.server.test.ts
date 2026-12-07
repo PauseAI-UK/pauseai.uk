@@ -73,13 +73,13 @@ describeWithDatabase("the sent emails", () => {
     const { emails, total } = await listSentEmails({});
     expect(total).toBe(4);
     expect(emails.map((e) => e.purpose)).toEqual(["office-notice", "relay", "letter-copy", "letter"]);
-    const politician = { name: "Polly Placeholder", href: `/staff/politicians/${polly}` };
-    const sender = { name: "Sam Sender", href: `/staff/supporters/${supporter}` };
+    const politician = { name: "Polly Placeholder", href: `/staff/politicians/people/${polly}` };
+    const sender = { name: "Sam Sender", href: `/staff/supporters/people/${supporter}` };
     expect(emails[3]).toMatchObject({
       to: politician,
       from: sender,
-      letterHref: `/staff/letters/${letter}`,
-      campaignHref: "/staff/campaigns/regulate-letter-pm",
+      letterHref: `/staff/supporters/campaigns/letters/${letter}`,
+      campaignHref: "/staff/supporters/campaigns/regulate-letter-pm",
       mailingHref: null,
     });
     expect(emails[2]).toMatchObject({ to: sender, from: null });
@@ -115,8 +115,8 @@ describeWithDatabase("the sent emails", () => {
     expect(emails[0]).toMatchObject({
       imported: true,
       fromAddress: "joseph@pauseai.uk",
-      letterHref: `/staff/mailings/${mailing}/letters/${id}`,
-      mailingHref: `/staff/mailings/${mailing}`,
+      letterHref: `/staff/politicians/mailings/${mailing}/letters/${id}`,
+      mailingHref: `/staff/politicians/mailings/${mailing}`,
       campaignHref: null,
     });
     expect(emails[1]).toMatchObject({ fromAddress: "jo@pauseai.uk", letterHref: null, to: null });
@@ -173,7 +173,7 @@ describeWithDatabase("the sent emails", () => {
       at: "2020-01-01",
     });
     const { emails } = await listSentEmails({});
-    expect(emails[0].to).toEqual({ name: "Polly Placeholder", href: `/staff/politicians/${polly}` });
+    expect(emails[0].to).toEqual({ name: "Polly Placeholder", href: `/staff/politicians/people/${polly}` });
     expect(emails[1].to).toBeNull();
   });
 

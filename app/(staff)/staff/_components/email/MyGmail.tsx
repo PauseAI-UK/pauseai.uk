@@ -23,8 +23,10 @@ function KeptNote({ keeps, broadcasts }: { keeps: boolean; broadcasts: boolean }
     return (
       <p>
         <em>
-          {both.before} <StaffLink href="/staff/mailings">{shellCopy.nav.mailings}</StaffLink> {both.and}{" "}
-          <StaffLink href="/staff/broadcasts">{shellCopy.nav.broadcasts}</StaffLink>
+          {both.before}{" "}
+          <StaffLink href="/staff/politicians/mailings">{shellCopy.nav.parts["politicians/mailings"]}</StaffLink>{" "}
+          {both.and}{" "}
+          <StaffLink href="/staff/supporters/broadcasts">{shellCopy.nav.parts["supporters/broadcasts"]}</StaffLink>
           {both.after}
         </em>
       </p>
@@ -36,9 +38,9 @@ function KeptNote({ keeps, broadcasts }: { keeps: boolean; broadcasts: boolean }
       <em>
         {before}{" "}
         {keeps ? (
-          <StaffLink href="/staff/emails?type=one-off">{words.oneOffEmails}</StaffLink>
+          <StaffLink href="/staff/politicians/correspondence?type=one-off">{words.oneOffEmails}</StaffLink>
         ) : (
-          <StaffLink href="/staff/mailings">{shellCopy.nav.mailings}</StaffLink>
+          <StaffLink href="/staff/politicians/mailings">{shellCopy.nav.parts["politicians/mailings"]}</StaffLink>
         )}
         {after}
       </em>

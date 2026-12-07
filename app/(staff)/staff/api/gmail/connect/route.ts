@@ -12,7 +12,7 @@ import { siteUrl } from "@/lib/site-url.server";
  * this browser, and the staff page to go back to (`back`).
  */
 export async function GET(request: NextRequest) {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("me");
   const state = randomBytes(24).toString("base64url");
   const back = backPath(request.nextUrl.searchParams.get("back"));
   const response = NextResponse.redirect(

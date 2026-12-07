@@ -17,7 +17,9 @@ export const copyCountsGallery: Example[] = [
     variants: [
       {
         label: "A mailing's counts, those that went and those that didn't, each under its total",
-        render: () => <CountGroups groups={wentAndGone(countsOpening("/staff/mailings/4", mailingCounts(sent)))} />,
+        render: () => (
+          <CountGroups groups={wentAndGone(countsOpening("/staff/politicians/mailings/4", mailingCounts(sent)))} />
+        ),
       },
     ],
   },
@@ -29,10 +31,10 @@ export const copyCountsGallery: Example[] = [
         label: "What needs a look, then the rest folded behind how many are fine; and one with nothing to look at",
         render: () => (
           <div style={{ display: "grid", gap: "1rem", justifyItems: "end" }}>
-            <NeedsAndFine counts={countsOpening("/staff/mailings/4", mailingCounts(sent))} />
+            <NeedsAndFine counts={countsOpening("/staff/politicians/mailings/4", mailingCounts(sent))} />
             <NeedsAndFine
               counts={countsOpening(
-                "/staff/mailings/7",
+                "/staff/politicians/mailings/7",
                 mailingCounts({ ...sent, id: 7, states: { ...sent.states, unreached: 0 } }),
               )}
             />
@@ -49,7 +51,7 @@ export const copyCountsGallery: Example[] = [
         label: "Every count, none folded, as the mailings page shows them",
         render: () => (
           <div style={{ display: "grid", justifyItems: "end" }}>
-            <EveryCount counts={countsOpening("/staff/mailings/4", mailingCounts(sent))} />
+            <EveryCount counts={countsOpening("/staff/politicians/mailings/4", mailingCounts(sent))} />
           </div>
         ),
       },

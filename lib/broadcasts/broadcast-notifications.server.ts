@@ -19,7 +19,7 @@ import { broadcastsCopy } from "./copy";
 const words = broadcastsCopy.notifications;
 
 /** A broadcast's page. */
-const broadcastPath = (id: number) => `/staff/broadcasts/${id}`;
+const broadcastPath = (id: number) => `/staff/supporters/broadcasts/${id}`;
 
 /** A broadcast as its notifications need it: why it waits, since when, and when it stops. */
 type Waiting = {

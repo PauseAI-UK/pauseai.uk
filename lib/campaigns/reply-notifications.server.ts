@@ -22,7 +22,7 @@ export const campaignReplies = defineKind({
     title: words.title(campaign.title),
     detail: words.detail,
     action: words.action,
-    href: `/staff/campaigns/${campaign.slug}?tab=look`,
+    href: `/staff/supporters/campaigns/${campaign.slug}?tab=look`,
   }),
   sweep: (_open, request) => countCampaignReplies(request),
 });

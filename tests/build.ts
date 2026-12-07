@@ -72,7 +72,7 @@ const DEFAULTS = {
     volunteer_updates_since: "2026-09-01T00:00:00Z",
   },
   conferences: { name: "PauseCon", created_by: "jo@pauseai.uk" },
-  deals_with: { email: "jo@pauseai.uk", category: "technical" },
+  deals_with: { email: "jo@pauseai.uk", part: "admin/errors" },
   email_problems: { address: "jane.smith@example.com", kind: "hard", can_reset: false },
   email_sends: { purpose: "mailing", address: "jane.smith@example.com", outcome: "sent" },
   errors_seen: {
@@ -103,7 +103,7 @@ const DEFAULTS = {
   luma_people: { email: "jane.smith@example.com" },
   mailing_attachments: { filename: "a.pdf", content_type: "application/pdf", content: Buffer.from("PDF") },
   mailings: { title: "A mailing", audience: "supporters", channel: "email", state: "draft" },
-  not_emailed: { email: "jo@pauseai.uk", category: "technical" },
+  not_emailed: { email: "jo@pauseai.uk", part: "admin/errors" },
   notable_people: { kind: "politician", name: "Polly Placeholder" },
   notes: { body: "A note", written_by: "jo@pauseai.uk", created_at: "2026-12-01T10:00:00Z" },
   one_off_messages: {

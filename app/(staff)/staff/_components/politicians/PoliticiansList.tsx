@@ -188,7 +188,10 @@ function ChoosingBar({
           {mailingCopy.writeToNone}
         </Button>
       ) : (
-        <StaffLink className={buttonClass({ variant: "primary", fit: true })} href={`/staff/mailings/${choosing.id}`}>
+        <StaffLink
+          className={buttonClass({ variant: "primary", fit: true })}
+          href={`/staff/politicians/mailings/${choosing.id}`}
+        >
           {choosing.blank ? mailingCopy.writeToThese(n) : n ? mailingCopy.useThese(n) : mailingCopy.backToDraft}
         </StaffLink>
       )}

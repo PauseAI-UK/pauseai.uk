@@ -2,7 +2,7 @@
 // form uses).
 import { typedText } from "@/lib/staff-forms";
 import { PERMISSIONS, type Permission } from "./permissions";
-import { NOTIFICATION_CATEGORIES, type NotificationCategory } from "@/lib/email/notification-kinds";
+import { NOTIFICATION_PARTS, type NotificationPartId } from "@/lib/email/notification-kinds";
 
 export type PermissionsForm = { email: string; permissions: Permission[] };
 
@@ -17,12 +17,12 @@ export function permissionsFrom(form: FormData): PermissionsForm {
   return { email, permissions: PERMISSIONS.filter((permission) => form.get(`permission:${permission}`) !== null) };
 }
 
-/** The categories of notification ticked in a form of what someone deals with, each a checkbox named "category:<name>". */
-export function categoriesFrom(form: FormData): NotificationCategory[] {
-  return NOTIFICATION_CATEGORIES.filter((category) => form.get(`category:${category}`) !== null);
+/** The parts ticked All for in a Notifications form, each a checkbox named "part:<id>". */
+export function partsFrom(form: FormData): NotificationPartId[] {
+  return NOTIFICATION_PARTS.filter((part) => form.get(`part:${part}`) !== null);
 }
 
-/** The categories a Notifications form says to email about, each a checkbox named "email:<category>". */
-export function emailedFrom(form: FormData): NotificationCategory[] {
-  return NOTIFICATION_CATEGORIES.filter((category) => form.get(`email:${category}`) !== null);
+/** The parts a Notifications form says to email about, each a checkbox named "email:<id>". */
+export function emailedFrom(form: FormData): NotificationPartId[] {
+  return NOTIFICATION_PARTS.filter((part) => form.get(`email:${part}`) !== null);
 }

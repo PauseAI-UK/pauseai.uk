@@ -46,7 +46,7 @@ export async function saveMailing(
   version: number,
   changes: unknown,
 ): Promise<FormResult<"conflict" | "not-draft" | "gone", { version: number }>> {
-  await requireStaff();
+  await requireStaff("politicians/mailings");
   await toPoliticians(ownNumber(id, "its ID"));
   const parsed = mailingChangesFrom(changes);
   if (!parsed) throw new Error("A draft's save came with changes that aren't a mailing's");
@@ -63,7 +63,7 @@ export async function attachToMailing(
     { version: number; attachments: MailingAttachmentSummary[] }
   >
 > {
-  await requireStaff();
+  await requireStaff("politicians/mailings");
   const id = ownId(form);
   const version = ownId(form, "version");
   const file = form.get("file");
@@ -85,7 +85,7 @@ export async function detachFromMailing(
 ): Promise<
   FormResult<"conflict" | "not-draft" | "gone", { version: number; attachments: MailingAttachmentSummary[] }>
 > {
-  await requireStaff();
+  await requireStaff("politicians/mailings");
   await toPoliticians(ownNumber(id, "its ID"));
   const result = await removeAttachment(id, ownNumber(version, "its version"), ownNumber(attachmentId, "its file"));
   return result.saved ? attachedAt(id, result.version) : refused(result.reason);
@@ -104,7 +104,7 @@ export async function sendMailingTest(
   politicianId: number,
   to = "",
 ): Promise<FormResult<"gone" | "not-recipient" | "not-sent", { to: string }>> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("politicians/mailings");
   ownNumber(id, "its ID");
   ownNumber(politicianId, "its politician");
   const address = to.trim() || email;
@@ -128,7 +128,7 @@ export async function scheduleMailingNow(
   id: number,
   version: number,
 ): Promise<FormResult<"conflict" | "not-draft" | "gone" | "problems">> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("politicians/mailings");
   await toPoliticians(ownNumber(id, "its ID"));
   const result = await scheduleMailing(id, ownNumber(version, "its version"), email);
   refreshStaff();
@@ -141,7 +141,7 @@ export async function scheduleMailingNow(
  * sending sends no more. Refused for one that's neither any more, or gone.
  */
 export async function stopMailingNow(form: FormData): Promise<FormResult<"gone">> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("politicians/mailings");
   const id = ownId(form);
   await toPoliticians(id);
   const stopped = await stopMailing(id, email);
@@ -156,7 +156,7 @@ export async function stopMailingNow(form: FormData): Promise<FormResult<"gone">
  * stays open, and for a mailing no longer scheduled, or gone.
  */
 export async function rescheduleMailingNow(form: FormData): Promise<FormResult<"too-soon" | "gone">> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("politicians/mailings");
   const id = ownId(form);
   const dueAt = dueAtFrom(form);
   if (!dueAt) throw new Error("A mailing's new time came as none the form offers");
@@ -173,7 +173,7 @@ export async function rescheduleMailingNow(form: FormData): Promise<FormResult<"
  * page shown afresh.
  */
 export async function copyMailingNow(form: FormData): Promise<FormResult<"gone">> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("politicians/mailings");
   const id = ownId(form);
   const copy = await copyMailing(id, email);
   refreshStaff();
@@ -188,7 +188,7 @@ export async function copyMailingNow(form: FormData): Promise<FormResult<"gone">
  * with since the page loaded, or that's gone.
  */
 export async function nothingToDoNow(form: FormData): Promise<FormResult<"gone">> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("politicians/mailings");
   const marked = await markNothingToDo(ownId(form, "replyId"), email);
   refreshStaff();
   return marked ? { ok: true } : refused("gone");
@@ -208,7 +208,7 @@ export async function answerLetterReplyNow(
   draftId: string,
   body: unknown,
 ): Promise<FormResult<"blank" | "gone" | "blocked" | "failed" | "window">> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("politicians/mailings");
   ownNumber(replyId, "its reply");
   if (!DRAFT_ID.test(draftId)) throw new Error("An answer to a reply came without its draft's ID");
   const result = await answerLetterReply(replyId, draftId, body, email);
@@ -222,7 +222,7 @@ export async function answerLetterReplyNow(
  * member watching the form's mailing. Refused for one that's gone.
  */
 export async function watchMailingNow(form: FormData): Promise<FormResult<"gone">> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("politicians/mailings");
   const id = ownId(form);
   const on = ownWatch(form);
   await toPoliticians(id);

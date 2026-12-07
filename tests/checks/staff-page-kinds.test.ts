@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { PAGE_KINDS } from "@/lib/staff-page-kinds";
-import { staffPageOf } from "@/lib/staff-sections";
+import { staffPartAt } from "@/lib/staff-sections";
 
 // Every staff page is one of a few kinds, and starts the way its kind does
 // (docs/style-guide.md, "Kinds of page"), so the pages can't each grow a
@@ -36,7 +36,7 @@ function files(dir: string, wanted: (name: string) => boolean): string[] {
   });
 }
 
-/** A page file's route: /staff/supporters/[id] for (signed-in)/supporters/[id]/page.tsx. */
+/** A page file's route: /staff/supporters/people/[id] for (signed-in)/supporters/people/[id]/page.tsx. */
 function routeOf(file: string): string {
   const folders = relative(PAGES, file).split("\\").join("/").split("/").slice(0, -1);
   return ["/staff", ...folders].join("/");
@@ -79,7 +79,7 @@ function problems(route: string, text: string): string[] {
   const { kind, under, here } = attributes(opening);
   const wrong: string[] = [];
   if (!(PAGE_KINDS as readonly string[]).includes(kind)) wrong.push(`kind="${kind}" isn't a kind of page`);
-  const nav = staffPageOf(route);
+  const nav = staffPartAt(route);
   if (!nav || nav.href === route) {
     if (under) wrong.push("has a trail, though the navigation leads to it");
   } else if (under !== nav.id || !here) {
@@ -108,44 +108,57 @@ describe("the kinds of staff page", () => {
 
   it("works out a page's route from its file", () => {
     expect(routeOf(join(PAGES, "page.tsx"))).toBe("/staff");
-    expect(routeOf(join(PAGES, "supporters", "[id]", "erase", "page.tsx"))).toBe("/staff/supporters/[id]/erase");
+    expect(routeOf(join(PAGES, "supporters", "people", "[id]", "erase", "page.tsx"))).toBe(
+      "/staff/supporters/people/[id]/erase",
+    );
   });
 
   const page = (jsx: string) =>
     `export default async function A() {\n  const b = () => { return 1; };\n  return (${jsx});\n}`;
 
   it("passes a page the navigation leads to that says its kind, and one under it that says where it is", () => {
-    expect(problems("/staff/supporters", page(`<Page kind="list"><Table /></Page>`))).toEqual([]);
+    expect(problems("/staff/supporters/people", page(`<Page kind="list"><Table /></Page>`))).toEqual([]);
     expect(problems("/staff/me", page(`<Page kind="board"><Sessions /></Page>`))).toEqual([]);
     expect(
-      problems("/staff/letters/[id]", page(`<Page kind="item" under="campaigns" via={[one]} here={title}>x</Page>`)),
+      problems(
+        "/staff/supporters/campaigns/letters/[id]",
+        page(`<Page kind="item" under="supporters/campaigns" via={[one]} here={title}>x</Page>`),
+      ),
     ).toEqual([]);
   });
 
   it("fails a page that returns something else, or no kind there is", () => {
-    expect(problems("/staff/supporters", page(`<><h1>Supporters</h1></>`))).toEqual(["doesn't return <Page>"]);
-    expect(problems("/staff/supporters", page(`<Table />`))).toEqual(["doesn't return <Page>"]);
-    expect(problems("/staff/supporters", `export default function A() {}`)).toEqual(["doesn't return <Page>"]);
-    expect(problems("/staff/supporters", page(`<Page kind="table">x</Page>`))).toEqual([
+    expect(problems("/staff/supporters/people", page(`<><h1>Supporters</h1></>`))).toEqual(["doesn't return <Page>"]);
+    expect(problems("/staff/supporters/people", page(`<Table />`))).toEqual(["doesn't return <Page>"]);
+    expect(problems("/staff/supporters/people", `export default function A() {}`)).toEqual(["doesn't return <Page>"]);
+    expect(problems("/staff/supporters/people", page(`<Page kind="table">x</Page>`))).toEqual([
       `kind="table" isn't a kind of page`,
     ]);
-    expect(problems("/staff/supporters", page(`<Page kind={kind}>x</Page>`))).toEqual([
+    expect(problems("/staff/supporters/people", page(`<Page kind={kind}>x</Page>`))).toEqual([
       `kind="{…}" isn't a kind of page`,
     ]);
-    expect(problems("/staff/supporters", page(`<Page {...props}>x</Page>`))).toEqual([
+    expect(problems("/staff/supporters/people", page(`<Page {...props}>x</Page>`))).toEqual([
       `kind="undefined" isn't a kind of page`,
     ]);
   });
 
   it("fails a trail on a page the navigation leads to, and a missing or mismatched one under it", () => {
-    expect(problems("/staff/supporters", page(`<Page kind="list" under="supporters" here="x">x</Page>`))).toEqual([
-      "has a trail, though the navigation leads to it",
-    ]);
-    const should = [`should say under="campaigns", as the sidebar marks it, and here`];
-    expect(problems("/staff/letters/[id]", page(`<Page kind="item">x</Page>`))).toEqual(should);
-    expect(problems("/staff/letters/[id]", page(`<Page kind="item" under="supporters" here="x">x</Page>`))).toEqual(
-      should,
-    );
-    expect(problems("/staff/letters/[id]", page(`<Page kind="item" under="campaigns">x</Page>`))).toEqual(should);
+    expect(
+      problems("/staff/supporters/people", page(`<Page kind="list" under="supporters/people" here="x">x</Page>`)),
+    ).toEqual(["has a trail, though the navigation leads to it"]);
+    const should = [`should say under="supporters/campaigns", as the sidebar marks it, and here`];
+    expect(problems("/staff/supporters/campaigns/letters/[id]", page(`<Page kind="item">x</Page>`))).toEqual(should);
+    expect(
+      problems(
+        "/staff/supporters/campaigns/letters/[id]",
+        page(`<Page kind="item" under="supporters/people" here="x">x</Page>`),
+      ),
+    ).toEqual(should);
+    expect(
+      problems(
+        "/staff/supporters/campaigns/letters/[id]",
+        page(`<Page kind="item" under="supporters/campaigns">x</Page>`),
+      ),
+    ).toEqual(should);
   });
 });

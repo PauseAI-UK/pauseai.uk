@@ -185,44 +185,16 @@ const nextConfig: NextConfig = {
       // PauseCon UK 2027 was announced as PauseCon London 2027, at
       // /pausecon-london-2027: links to its page and sign-up form were shared,
       // nights links emailed, and its form posts to its endpoint from a page
-      // loaded before the rename. A 308 keeps the post. Emails to staff linked
-      // to its staff pages by the old name too, which then go to the pages by ID.
+      // loaded before the rename. A 308 keeps the post.
       { source: "/pausecon-london-2027/:path*", destination: "/pausecon-uk-2027/:path*", permanent: true },
       { source: "/api/pausecon-london-2027/:path*", destination: "/api/pausecon-uk-2027/:path*", permanent: true },
+      // Folders in a staff page's address with no page of their own.
+      { source: "/staff/supporters/campaigns/letters", destination: "/staff/supporters/campaigns", permanent: true },
       {
-        source: "/staff/conferences/pausecon-london-2027/:path*",
-        destination: "/staff/conferences/pausecon-uk-2027/:path*",
+        source: "/staff/politicians/correspondence/one-off",
+        destination: "/staff/politicians/correspondence?type=one-off",
         permanent: true,
       },
-      // Staff alerts about bounced letters linked to the page of blocked
-      // addresses under its first two names, before it split in two; the
-      // letters were to politicians.
-      { source: "/staff/blocked-addresses", destination: "/staff/politicians/addresses-to-fix", permanent: true },
-      { source: "/staff/blocked-emails", destination: "/staff/politicians/addresses-to-fix", permanent: true },
-      // The two pages it split into, under the address each had first, which
-      // emails to staff linked to; a search or filter in the link is kept.
-      {
-        source: "/staff/politicians/blocked-emails",
-        destination: "/staff/politicians/addresses-to-fix",
-        permanent: true,
-      },
-      {
-        source: "/staff/supporters/blocked-emails",
-        destination: "/staff/supporters/blocked-addresses",
-        permanent: true,
-      },
-      {
-        source: "/staff/supporters/bounced-emails",
-        destination: "/staff/supporters/blocked-addresses",
-        permanent: true,
-      },
-      // Your sessions are on your own page, with your Gmail.
-      { source: "/staff/sessions", destination: "/staff/me#sessions", permanent: true },
-      { source: "/staff/letters", destination: "/staff/campaigns", permanent: true },
-      { source: "/staff/one-off", destination: "/staff/emails?type=one-off", permanent: true },
-      // The jobs' pages, under their old name, which emails to staff linked to.
-      { source: "/staff/import-data", destination: "/staff/scheduled-jobs", permanent: true },
-      { source: "/staff/import-data/:job", destination: "/staff/scheduled-jobs/:job", permanent: true },
       // The Glasgow local group became the Scotland local group.
       { source: "/glasgow", destination: "/scotland", permanent: true },
       // There's no list of demonstrations yet, so /demonstrations goes to the track record,

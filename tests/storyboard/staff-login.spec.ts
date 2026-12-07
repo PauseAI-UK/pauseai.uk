@@ -71,13 +71,13 @@ test("Logged out, nothing changes", async ({ request }) => {
   expect(logout.status()).toBe(401);
 
   // A Server Action is a POST to the page, naming the action in a header.
-  const action = await request.post(`${BASE}/staff/politicians`, {
+  const action = await request.post(`${BASE}/staff/politicians/people`, {
     headers: { "Next-Action": "0000000000000000000000000000000000000000" },
     multipart: { politicianId: "1", ask: "frontier-ai-letter", status: "signed" },
     maxRedirects: 0,
   });
   expect(action.status()).toBe(307);
-  expect(action.headers().location).toMatch(/\/staff\/login\?next=%2Fstaff%2Fpoliticians$/);
+  expect(action.headers().location).toMatch(/\/staff\/login\?next=%2Fstaff%2Fpoliticians%2Fpeople$/);
 
   // With a made-up cookie the proxy lets it through, and requireStaff() turns it away.
   const forged = await request.get(`${BASE}/staff`, { headers: { cookie: "staff_session=made-up" }, maxRedirects: 0 });
@@ -127,8 +127,8 @@ test("Staff accounts", async ({ page, flowDatabase }) => {
   // The sidebar has a heading of the same name, before the dashboard's.
   await expect(page.getByRole("heading", { level: 2, name: shellCopy.nav.sections.politicians }).last()).toBeVisible();
   // The sidebar (hidden behind the bar's menu on a phone, so read from the DOM) offers the ordinary pages and not the admin's.
-  await expect(page.locator('nav a[href="/staff/politicians"]').first()).toBeAttached();
-  await expect(page.locator('nav a[href="/staff/accounts"]')).toHaveCount(0);
+  await expect(page.locator('nav a[href="/staff/politicians/people"]').first()).toBeAttached();
+  await expect(page.locator('nav a[href="/staff/admin/accounts"]')).toHaveCount(0);
   await frame(page, "The dashboard, after a first login");
   story("The dashboard can show the last 30 days instead.");
   // The dashboard over a longer window, from the links under the day.
@@ -137,13 +137,13 @@ test("Staff accounts", async ({ page, flowDatabase }) => {
   await expect(page.getByText(dashboardCopy.home.dashboard.change.same(30)).first()).toBeVisible();
   await frame(page, "The dashboard, over 30 days");
   story("Without the Admin permission, the staff accounts page sends them back to the dashboard.");
-  await page.goto(`${BASE}/staff/accounts`);
+  await page.goto(`${BASE}/staff/admin/accounts`);
   await expect(page).toHaveURL(`${BASE}/staff`);
 
   // As an admin: the accounts page, where a colleague is added, given a permission, and removed.
   story("Given the Admin permission, they can open the staff accounts page.");
   addStaffAccount(flowDatabase, staffEmail(), ["admin"]);
-  await page.goto(`${BASE}/staff/accounts`);
+  await page.goto(`${BASE}/staff/admin/accounts`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(accountsCopy.accounts.title);
   await frame(page, "The staff accounts page");
   story("Their name is beside their address, as Google gave it when they logged in.");
@@ -187,7 +187,7 @@ test("Staff accounts", async ({ page, flowDatabase }) => {
   await frame(page, "The colleague, removed");
   story("The audit log shows the account the first login made, then the colleague added and removed.");
 
-  await page.goto(`${BASE}/staff/audit-log`);
+  await page.goto(`${BASE}/staff/admin/audit-log`);
   await expect(page.getByRole("cell", { name: "add staff account" }).first()).toBeVisible();
   await expect(page.getByRole("cell", { name: "remove staff account" })).toBeVisible();
   // The first login's account, added by the login itself.

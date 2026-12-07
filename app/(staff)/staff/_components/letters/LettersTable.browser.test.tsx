@@ -42,13 +42,13 @@ describe("LettersTable", () => {
     // The campaign leads to its page here, the MP to their page, the sender to their supporter.
     await expect
       .element(page.getByRole("link", { name: pm.title }).first())
-      .toHaveAttribute("href", `/staff/campaigns/${pm.slug}`);
+      .toHaveAttribute("href", `/staff/supporters/campaigns/${pm.slug}`);
     await expect
       .element(page.getByRole("link", { name: letter.mpName }).first())
-      .toHaveAttribute("href", "/staff/politicians/3");
+      .toHaveAttribute("href", "/staff/politicians/people/3");
     await expect
       .element(page.getByRole("link", { name: letter.senderName }).first())
-      .toHaveAttribute("href", "/staff/supporters/7");
+      .toHaveAttribute("href", "/staff/supporters/people/7");
     await expect.element(page.getByRole("cell", { name: /^Gone, from pauseai.info/ })).toBeInTheDocument();
     // How much of each is the sender's own words.
     await expect.element(page.getByRole("cell", { name: "18%", exact: true })).toBeInTheDocument();
@@ -56,12 +56,12 @@ describe("LettersTable", () => {
     expect(document.body.textContent).toContain("odd");
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.theLetter }).nth(1))
-      .toHaveAttribute("href", "/staff/letters/2");
+      .toHaveAttribute("href", "/staff/supporters/campaigns/letters/2");
     // Its history is on its page; when it was sent, or a dash.
     expect(document.body.textContent).not.toContain("strange");
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.theLetter }).first())
-      .toHaveAttribute("href", "/staff/letters/1");
+      .toHaveAttribute("href", "/staff/supporters/campaigns/letters/1");
     await expect.element(page.getByRole("cell", { name: staffTime(letter.sentAt!), exact: true })).toBeInTheDocument();
     await expect.element(page.getByRole("cell", { name: "–", exact: true })).toBeInTheDocument();
     expect(page.getByText(staffVocabulary.politicianFlags.test).all()).toHaveLength(1);

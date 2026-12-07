@@ -27,13 +27,13 @@ describe("pageParam", () => {
 
 describe("filtersPath", () => {
   it("keeps the filters given, with the changes, and leaves out the blank ones", () => {
-    expect(filtersPath("/staff/politicians", { q: "jo", house: "lords", party: "" }, { house: "" })).toBe(
-      "/staff/politicians?q=jo",
+    expect(filtersPath("/staff/politicians/people", { q: "jo", house: "lords", party: "" }, { house: "" })).toBe(
+      "/staff/politicians/people?q=jo",
     );
-    expect(filtersPath("/staff/politicians", { q: "jo" }, { status: "any" })).toBe(
-      "/staff/politicians?q=jo&status=any",
+    expect(filtersPath("/staff/politicians/people", { q: "jo" }, { status: "any" })).toBe(
+      "/staff/politicians/people?q=jo&status=any",
     );
-    expect(filtersPath("/staff/politicians", {})).toBe("/staff/politicians");
+    expect(filtersPath("/staff/politicians/people", {})).toBe("/staff/politicians/people");
   });
 });
 
@@ -48,8 +48,8 @@ describe("clearedTo", () => {
 
 describe("pagePath", () => {
   it("gives the first page at the list's own URL, and any other with its number", () => {
-    expect(pagePath("/staff/audit-log", 1)).toBe("/staff/audit-log");
-    expect(pagePath("/staff/audit-log", 2)).toBe("/staff/audit-log?page=2");
+    expect(pagePath("/staff/admin/audit-log", 1)).toBe("/staff/admin/audit-log");
+    expect(pagePath("/staff/admin/audit-log", 2)).toBe("/staff/admin/audit-log?page=2");
   });
 });
 

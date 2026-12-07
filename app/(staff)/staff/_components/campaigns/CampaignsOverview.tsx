@@ -45,7 +45,7 @@ export function letterRange(first: Date, last: Date, year: string): string {
 
 /** One campaign, a row: when its letters were written, or that it has none; its title, who it's from, how far it reached and its ask; then its counts. */
 function Row({ campaign, year }: { campaign: CampaignSummary; year: string }) {
-  const href = `/staff/campaigns/${campaign.slug}`;
+  const href = `/staff/supporters/campaigns/${campaign.slug}`;
   return (
     <DatedRow
       when={campaign.firstAt && campaign.lastAt ? letterRange(campaign.firstAt, campaign.lastAt, year) : copy.noLetters}

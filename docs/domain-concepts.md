@@ -147,7 +147,7 @@ an event (`asks`, `lib/asks/asks.ts`). Each has a slug, a title, a kind
 (`letter`, for anything signed, or `event`), a date, and a link to what's
 signed or the event.
 
-Staff add, change and delete asks on `/staff/asks`, or from a mailing's Ask,
+Staff add, change and delete asks on `/staff/politicians/asks`, or from a mailing's Ask,
 within these rules:
 
 - The slug is made from the title and the date's month and year, and never
@@ -224,15 +224,15 @@ session ends. Statuses with `updated_by` `airtable` were copied from Airtable's
 records before the site kept answers itself. Staff change them like any
 other.
 
-`/staff/asks` lists the asks, newest first: who asks each, how many are
+`/staff/politicians/asks` lists the asks, newest first: who asks each, how many are
 invited and how many gave each answer, how many were written to and how
-they were asked. An ask's own page (`/staff/asks/[slug]`) says what was
+they were asked. An ask's own page (`/staff/politicians/asks/[slug]`) says what was
 asked, in the words a politician's page uses, then has a column of those
 invited, then one for each answer, each with its first few people, and
 lists the campaigns and mailings that put it, by date. A column leads to all
 its people on the politicians list, out of office too when any of them are.
 Both pages leave out the test politicians, as that list does. An ask has no
-letters of its own. Its form is at `/staff/asks/[slug]/edit`.
+letters of its own. Its form is at `/staff/politicians/asks/[slug]/edit`.
 
 ## Campaigns
 
@@ -271,7 +271,7 @@ migration, its page in `app/(site)/campaigns/<slug>/`, and a link in the
 nav. Staff then write and publish its letter.
 
 Staff can make a campaign themselves, with no code, from New campaign on
-`/staff/campaigns` (`lib/campaigns/made-campaigns.server.ts`): its title and
+`/staff/supporters/campaigns` (`lib/campaigns/made-campaigns.server.ts`): its title and
 the ask it puts, if any, in a form laid out as an ask's. Its row names who
 made it and when (`created_by`, `created_at`), which no other campaign's
 does. Its slug is made from its title, and is never one a campaign or a
@@ -287,15 +287,15 @@ is published. It isn't in the nav, and no other campaign's page moves anyone
 on to it, as that order is the code's list.
 
 Staff see a campaign as a mailing, from supporters rather than PauseAI.
-`/staff/campaigns` lists them under the month of each one's most recent
+`/staff/supporters/campaigns` lists them under the month of each one's most recent
 letter, with a mailing's counts. A campaign's page
-(`/staff/campaigns/[slug]`, `lib/campaigns/campaigns.server.ts`) has:
+(`/staff/supporters/campaigns/[slug]`, `lib/campaigns/campaigns.server.ts`) has:
 
 - its header;
 - how many answered its ask;
 - "The letter", with each version of its text and how much people changed it,
   and for a campaign in the code or made by staff, a way to edit it
-  (`/staff/campaigns/[slug]/letter`): the draft beside a preview for an MP
+  (`/staff/supporters/campaigns/[slug]/letter`): the draft beside a preview for an MP
   chosen as a mailing's preview chooses, then Publish;
 - "Letters", the list its counts choose among.
 
@@ -630,7 +630,7 @@ refused it, and not Gmail's own words, as a broadcast's page can.
 A broadcast is an email or a text to many supporters at once, and each
 supporter's copy of it is a message (`broadcast_messages`). A broadcast is a
 row of `mailings` with the audience `supporters`. To staff it's apart from a
-mailing, in its own place: Broadcasts, at `/staff/broadcasts`, under
+mailing, in its own place: Broadcasts, at `/staff/supporters/broadcasts`, under
 Supporters, behind the `supporters` permission. Mailings to politicians are
 open to every staff member, so their pages, actions and the `send-mailings`
 job all leave broadcasts out.
@@ -642,7 +642,7 @@ job all leave broadcasts out.
   `alsoEvents`), as only an event invitation suits both: it can't be
   scheduled until staff tick that it's about our events. A draft is made in two
   ways:
-  - New broadcast (`/staff/broadcasts/new`) is the writer with nothing in
+  - New broadcast (`/staff/supporters/broadcasts/new`) is the writer with nothing in
     it yet but Said yes to. Choosing a Consent there makes the draft.
   - The supporters list's Broadcast button makes one too, when the list's
     Consent filter is answered yes.
@@ -966,7 +966,7 @@ job all leave broadcasts out.
   answer to a reply to a text goes by WhatsApp, as words of our own, which
   it takes only within a day of their message; after that the thread says
   so, and there's no Reply.
-- **A message's page**, Thread (`/staff/broadcasts/<id>/<copy>`), shows one
+- **A message's page**, Thread (`/staff/supporters/broadcasts/<id>/<copy>`), shows one
   person's copy as they got it, and when it was sent, delivered and read,
   with each reply under it and its buttons, our answers, and who dealt with
   each.
@@ -1066,7 +1066,7 @@ logged-in staff member's own address. The refresh token is kept encrypted
   staff can run it from its page under Scheduled jobs.
 
 - **Threads.** Each PauseAI letter has a page with its whole thread
-  (`/staff/mailings/<id>/letters/<letter>`), reached from the politician's
+  (`/staff/politicians/mailings/<id>/letters/<letter>`), reached from the politician's
   history and the mailing's recipients.
 - **Replies to check** (`lib/mailings/replies.server.ts`). A reply from the
   politician's side, not automatic, waits for staff, and its letter is "to
@@ -1132,7 +1132,7 @@ Threads with a politician that aren't a letter of a campaign or mailing: Joseph'
 own emails, a volunteer copying policy@, an MP writing to us.
 `lib/letters/one-off-emails.server.ts` keeps each message whole, in Netlify Blobs with a
 row in `one_off_messages`, in its thread (`one_off_threads`). Staff read them, and
-can't change them, on Correspondence (`/staff/emails`), in the navigation under
+can't change them, on Correspondence (`/staff/politicians/correspondence`), in the navigation under
 Politicians, and on the politician's and the supporter's pages. On Correspondence,
 staff without `supporters` don't see supporters' letters or a thread with someone
 else in it.
@@ -1311,7 +1311,7 @@ for a link, needs Turnstile as well, so it can't be used to send our mail to
 anyone. A honeypot alone isn't enough: the march sign-up has only that.
 
 **Paper sign-ups** (`paper-signup`) come from a CSV of forms collected while
-flyering, which staff import at `/staff/supporters/import`. The file itself
+flyering, which staff import at `/staff/supporters/import-sign-ups`. The file itself
 isn't kept: the page reads it in the browser, and sends it to the server only to
 preview and import it. Each import is a row of `signup_uploads`: the file's name,
 the date collected, where collected (`note`), the event, and how many it imported
@@ -1503,7 +1503,7 @@ the same UK mobile number (`+447…`) are made
 one person, whatever their emails. `merge_supporters_by_phone()` moves the
 newer supporter's links, messages and notes to the older, and deletes the
 newer. `supporter_merges` keeps the deleted one's ID, so its old page,
-`/staff/supporters/<id>`, redirects to the supporter it went into. Landlines
+`/staff/supporters/people/<id>`, redirects to the supporter it went into. Landlines
 and numbers abroad aren't matched, as households and offices share them,
 unless either supporter gave the number in a WhatsApp entry: a WhatsApp
 account is a phone one person carries, wherever its number is from.
@@ -1541,7 +1541,7 @@ on the supporter (`supporters.first_seen_at`). So the staff home counts new
 supporters by it without working it out each time.
 
 Only staff with the `supporters` permission see supporters
-(`/staff/supporters`), and each download of a list of them (supporters,
+(`/staff/supporters/people`), and each download of a list of them (supporters,
 their blocked addresses) is an audit log entry.
 
 Where they come from:
@@ -1666,7 +1666,7 @@ badge, and its part of erasure.
 ## Events and their owners
 
 Our events are Luma's, as the import copies them every 5 minutes
-(`luma_events`). The staff interface's events page (`/staff/events`) lists
+(`luma_events`). The staff interface's events page (`/staff/outreach/events`) lists
 our own as a table on two tabs: Future, soonest first, and Past, latest
 first. The table says how many are going, and is sorted and filtered there
 (`lib/events/list.ts`). An event is still to come until midnight in
@@ -1700,7 +1700,7 @@ for. Each hosted event is dated when the import first found them a host of
 it. For a host found on the event's first read, it's dated when the event
 was made on Luma, as Luma doesn't say when someone became a host.
 
-Each event's name leads to its own page (`/staff/events/<id>`,
+Each event's name leads to its own page (`/staff/outreach/events/<id>`,
 `lib/events/event-page.server.ts`), with what the list says of it and a
 link to it on Luma. For staff who see supporters, it lists the guests
 Luma lists, with how many have each status. Each guest is a row, linked
@@ -1777,7 +1777,7 @@ A conference is a named group of our Luma events that people sign up for
 together, such as the days of a PauseCon (`conferences`, and
 `conference_events`, a row for each event that belongs to one;
 `lib/conferences/`). Luma has nothing that joins the events, so staff
-make the conference on the staff site (`/staff/conferences`), from New
+make the conference on the staff site (`/staff/outreach/conferences`), from New
 conference. Its form asks for:
 
 - its name;
@@ -1792,7 +1792,7 @@ Any staff member can make one and change its name, events and nights.
 Each is logged in the audit log.
 
 Nothing about an event is kept with the conference. The list of
-conferences and a conference's page (`/staff/conferences/<id>`) read
+conferences and a conference's page (`/staff/outreach/conferences/<id>`) read
 each event, and how many of its guests are going and how many wait for a
 host's approval, from what the Luma import has, as the events list does.
 The list is set out as the mailings' is, a row each under the month its
@@ -1873,7 +1873,7 @@ where its bed stands, over the events of it they chose or are registered
 for, under any of their addresses, as the page is the supporter's. Their events' card leaves those events out, so each is listed once.
 
 Staff decide places and beds on the conference's review
-(`/staff/conferences/<id>/review`), one registration at a time, from a
+(`/staff/outreach/conferences/<id>/review`), one registration at a time, from a
 queue of every one waiting for either, each with its address at the top. Under their answers, it lists the
 big events to come, those tagged Big events on Luma but the conference's own, with where they stand for each, such
 as whether someone asking for a bed has registered for the march; `BIG_EVENTS_LEFT_OUT` in
@@ -2223,7 +2223,7 @@ The text itself goes unchanged beside it. Postmark is told to leave those links 
 written (`TrackLinks`), so a link to a page of someone's own never goes through
 Postmark's address. A relay is its sender's message, as it came.
 
-Admins read the log at `/staff/sent-emails` (`lib/oversight/sent-emails.server.ts`), a
+Admins read the log at `/staff/admin/sent-emails` (`lib/oversight/sent-emails.server.ts`), a
 page with no visible heading, as the menu names it. A row shows:
 
 - someone outside PauseAI by their name, linked to their page. They're
@@ -2276,10 +2276,6 @@ kind of email or text found it out. Each row's History has everything that
 happened to it: its bounces, soft ones too, and complaints and holds; a
 number's texts WhatsApp refused, and those skipped for it; and each time
 staff unblocked it, with why, from the audit log.
-
-The two pages' first addresses, `/staff/politicians/blocked-emails` and
-`/staff/supporters/blocked-emails`, redirect to them, as emails to staff
-linked there (`next.config.ts`).
 
 Staff can unblock an address that bounced, which asks Postmark to send to it
 again, on both its streams (`unsuppress`). The transactional stream refusing
@@ -2362,8 +2358,8 @@ own, such as a Gmail account Google disconnected, is marked told, so the
 run's email leaves it out. A run can be held for staff to decide on, as a
 body's import that would change too much is.
 
-`/staff/scheduled-jobs` shows each job's newest run on a card. Each job's own
-page (`/staff/scheduled-jobs/<slug>`, `importPath()` in `lib/import-runs.ts`)
+`/staff/admin/scheduled-jobs` shows each job's newest run on a card. Each job's own
+page (`/staff/admin/scheduled-jobs/<slug>`, `importPath()` in `lib/import-runs.ts`)
 has its button and every run it keeps (`lib/jobs/log-retention.server.ts`, run
 nightly):
 
@@ -2480,7 +2476,7 @@ counted; their emails have an hour's limit of their own
 real error; and an email about one says which page, and quotes none of it.
 A page tells of each error once, and of `REPORTS_A_PAGE` at most.
 
-**What people see.** Admins see every error at `/staff/errors`, the one
+**What people see.** Admins see every error at `/staff/admin/errors`, the one
 seen most recently first, and each on its own page, with the latest as it
 was thrown. An admin marks one done from its page, which moves it from the
 To do tab to Done, saying who and when; happening again moves it back.
@@ -2540,7 +2536,7 @@ parameters (`docs/data-protection.md`).
 Every change made by staff, or by something acting on its own, records who,
 what and the details (`audit_log`, `lib/oversight/audit-log.server.ts`). The actor is a
 staff email, or the name of what did it: `sync`, `controlai`, `postmark`,
-`send-mailings`, `google`. Admins read the log at `/staff/audit-log`,
+`send-mailings`, `google`. Admins read the log at `/staff/admin/audit-log`,
 searched and filtered by who, what and how recent, and sorted by date, who
 or what. A new kind of change logs itself the same way, inside the same
 transaction as the change. An entry is kept for a month. One that's part of
@@ -2627,7 +2623,7 @@ session lasts a day. With "Keep me signed in" it lasts 30 days, renewed on
 use. Anyone at pauseai.uk can be staff, paid or volunteer. The Google
 account decides who can log in: a leaver's is suspended or deleted, so
 Google won't sign them in. A session they already have lasts until it ends,
-or an admin ends it on `/staff/accounts`.
+or an admin ends it on `/staff/admin/accounts`.
 
 Google sends people back only to the live site, so a deploy preview's login
 goes through it: the live site passes the login on to the preview, signed
@@ -2636,7 +2632,7 @@ with a key only it holds, and the preview logs them in to its own database
 
 The first login gives an address a staff account (`staff_accounts`) with
 no permissions, added by `login`. Admins give permissions on
-`/staff/accounts`, where they can also add someone before their first
+`/staff/admin/accounts`, where they can also add someone before their first
 login. To limit someone who's staying, take away their permissions rather
 than removing the account: after Remove, logging in again makes a new
 account with none.
@@ -2678,27 +2674,43 @@ staff member's address in the navigation links to their own page
 their Gmail, which they connect there to send mailings from ("Mailings to
 politicians", above).
 
-Each page in the navigation, and so each page under it, has the permission
-`lib/staff-sections.ts` gives it, and asks for it in `requireStaff()`: an
-account (the default) or a permission.
-`tests/checks/staff-auth.test.ts` checks the two agree, and the
+The staff site is one tree, in `lib/staff-sections.ts`: four sections,
+Supporters, Politicians, Outreach and Admin, each with a few parts, such
+as Campaigns or Press. The sections are the sidebar's headings and the
+parts its links. Every page's address starts `/staff/<section>/<part>/`,
+the part's ID, so a part holds its list and every page reached from it: a
+campaign's page, and each of its letters at
+`/staff/supporters/campaigns/letters/123`. A supporter's page and their
+letters are in Supporters' people. The dashboard (`/staff`) and Your
+account (`/staff/me`) are outside the tree.
+
+Each part says what it needs (`needs`): the `supporters` permission, `admin`,
+or nothing. An admin opens every part. Every page, download and button
+names its part when it calls `requireStaff()`, which can't be called
+without one, and sends someone who can't open it to the dashboard; the
+dashboard and Your account name themselves. `canOpen()`, and `canOpenSql()`
+for a query, say whether someone can open a part, for the sidebar, the
+pages and who a notification is for. `tests/checks/staff-auth.test.ts`
+checks every page and download names its folder's part, and the
 `permissions` storyboard section checks that, with no permissions, no page
 holds a supporter's name or email. Every change to an account is an audit
 log entry.
 
 A new permission is a name in `PERMISSIONS` and the table's `CHECK`, and the
-pages it opens given it in `STAFF_SECTIONS`.
+parts it opens given it as their `needs` in `lib/staff-sections.ts`. A new
+page in the sidebar is a part there, with its name in the shell's copy and
+its icon, and needs no migration.
 
 A link in the navigation shows a "new" tag for 3 days after that person
-first sees it (a dot on the folded rail). That goes for any page added to
-`STAFF_SECTIONS`, with nothing else to do. `staff_nav_seen` has a row for
-each account and page, with when they first saw it, and the signed-in layout
-adds a row for each page an account has none for
-(`lib/accounts/nav-seen.server.ts`). A new account has no rows, so its pages
-are marked as long since seen, except a page whose entry gives the day it
+first sees it (a dot on the folded rail). That goes for any part added to
+the tree, with nothing else to do. `staff_nav_seen` has a row for each
+account and part, with when they first saw it, and the signed-in layout
+adds a row for each part an account has none for
+(`lib/accounts/nav-seen.server.ts`). A new account has no rows, so its parts
+are marked as long since seen, except a part whose entry gives the day it
 went live (`added`): that's marked as seen then, so for its first days it's
 new to a new account too, and to a fresh development database, whose
-accounts start with no rows. A permission gained opens pages that are new
+accounts start with no rows. A permission gained opens parts that are new
 to that person. The layout is kept between pages, so the tag goes at the
 next full page load.
 
@@ -2722,16 +2734,16 @@ are copied into the day's report of supporters' copies that bounced.
 
 The words, as the pages say them and as the code names them:
 
-| On the pages               | In the code                                  | What it is                                                                                                                                                                    |
-| -------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A notification             | `notifications`, a row                       | Something that needs staff, open till it's no longer true: replies to answer, a job that failed. Shown as a strip at the top of its page, counted in the sidebar, and emailed |
-| A kind                     | `NotificationKindName`                       | What sort of notification: replies on a mailing, a failed job. Each is declared in `lib/email/notification-kinds.ts`                                                          |
-| A part of the site         | a category, `NotificationCategory`           | A group of kinds that one person can look after: Broadcasts, Waiting room, Campaigns, Mailings, Events, Press, Technical. The "i" beside each on Your account lists its kinds |
-| Watching, Watch            | `watchers`                                   | Following one mailing, campaign or broadcast, by pressing Watch or by making, sending or answering it. Its notifications are then the watcher's                               |
-| Notified about All, on All | deals with, `deals_with`                     | Taking on a whole part of the site: every notification in it is yours. "Deals with" is the code's name for being on All                                                       |
-| Only mine                  | no `deals_with` row                          | Only the notifications that are yours anyway: about what you watch. In the waiting room, Events, Press and Technical nothing can be, so the pages say None                    |
-| Yours, counted in orange   | a notification is someone's (`WHO`, `yours`) | A notification is yours if you're on All for its part, you watch what it's about, or it's your own Gmail. Others' are counted in grey                                         |
-| Email, ticked              | no `not_emailed` row                         | Whether your notifications in a part are emailed to you too                                                                                                                   |
+| On the pages               | In the code                                  | What it is                                                                                                                                                                     |
+| -------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A notification             | `notifications`, a row                       | Something that needs staff, open till it's no longer true: replies to answer, a job that failed. Shown as a strip at the top of its page, counted in the sidebar, and emailed  |
+| A kind                     | `NotificationKindName`                       | What sort of notification: replies on a mailing, a failed job. Each is declared in `lib/email/notification-kinds.ts`                                                           |
+| A part of the site         | a part, `NotificationPartId`                 | A part of the staff site's tree (`lib/staff-sections.ts`), such as Broadcasts or Scheduled jobs. Each kind belongs to one. The "i" beside each on Your account lists its kinds |
+| Watching, Watch            | `watchers`                                   | Following one mailing, campaign or broadcast, by pressing Watch or by making, sending or answering it. Its notifications are then the watcher's                                |
+| Notified about All, on All | deals with, `deals_with`                     | Taking on a whole part of the site: every notification in it is yours. "Deals with" is the code's name for being on All                                                        |
+| All, unticked              | no `deals_with` row                          | Only the notifications that are yours anyway: about what you watch                                                                                                             |
+| Yours, counted in orange   | a notification is someone's (`WHO`, `yours`) | A notification is yours if you're on All for its part, you watch what it's about, or it's your own Gmail. Others' are counted in grey                                          |
+| Email, ticked              | no `not_emailed` row                         | Whether your notifications in a part are emailed to you too                                                                                                                    |
 
 Something that needs staff is a notification (`notifications`), kept open
 until it's no longer true. A feature opens one with `notify()`
@@ -2766,7 +2778,7 @@ the sweep ends it.
 
 The sidebar counts what waits beside each page: orange for the staff
 member's own, grey for others'. A notification is someone's if it's about
-something they watch, their own Gmail, or in a category they deal with. A kind that counts things, such as replies, counts
+something they watch, their own Gmail, or in a part they're on All for, and only while they can open its part. A kind that counts things, such as replies, counts
 each. Each notification is a strip at the top of its page, under its head
 (`NotificationStrips`), with the same pill, in its kind's colour: red for
 something broken or stopped, amber to decide or look into, blue to check.
@@ -2837,46 +2849,45 @@ The kinds, each declared with its page:
   since the last one ended. The email lists each by sender and subject,
   read from Gmail as it's sent.
 
-**Who deals with what.** Each kind is in a category, a part of the site:
-broadcasts, the waiting room, campaigns, mailings, events, press or
-technical (`NOTIFICATION_CATEGORIES`, and each kind's `categories`).
+**Who deals with what.** Each kind belongs to a part of the staff site
+(each kind's `part`; `NOTIFICATION_PARTS` lists the parts with any).
 Broadcasts has a broadcast's replies, the WhatsApp templates' news, a
 broadcast waiting or given up, and what WhatsApp says of our number;
-campaigns, a campaign's replies; mailings, a mailing's; technical, the
-letters inbox's mail not understood, mail that matched nothing, an import
-held, a job's failures and problems, an inbox disconnected and errors.
-For each, a staff member is notified about only their own (what's about
-mailings, campaigns and broadcasts they watch) or all of it, on their own
-page, and an admin can change it on the person's page under Staff
-accounts, logged as a permission is (`deals_with`,
-`lib/accounts/deals-with.server.ts`). Someone can be on All for a category
-only if they can open the page of every kind in it (`canDealWith` in
-`lib/accounts/deals-with.ts`), so technical needs admin, and broadcasts,
-the waiting room and campaigns need supporters. Everything in a category
-is theirs who are on All for it. Someone is always on All for each
-category: the migrations put the admins on All for every category they
-could open, and a change that would leave one with nobody is refused,
-whether to what someone's on All for, their permissions or their
-account's removal (`leavesNobody`). A Gmail disconnected is in no
-category, and only ever its owner's, as its page is their own.
+Campaigns, a campaign's replies; Mailings, a mailing's; Correspondence,
+the letters inbox's mail not understood and mail that matched nothing;
+Addresses to fix, a politician's address blocked; Events, an event to
+tag; Conferences, people waiting for a place; Press, finds to judge;
+Scheduled jobs, an import held, a job's failures and problems and an inbox
+disconnected; and Errors, an error on the site. Your account's
+Notifications card is laid out like the sidebar, a heading for each
+section and a row for each of its parts with notifications, with a tick
+for All and a tick for Email. On All, every notification in the part is
+theirs; without it, only what's about mailings, campaigns, broadcasts and
+conferences they watch. An admin can change both on the person's page
+under Staff accounts, logged as a permission is (`deals_with`,
+`lib/accounts/deals-with.server.ts`). Someone is offered only the parts
+they can open (`notificationPartsFor` in `lib/accounts/deals-with.ts`).
+Someone is always on All for each part: the migrations put the admins on
+All for every part nobody else was, and a change that would leave one
+with nobody is refused, whether to what someone's on All for, their
+permissions or their account's removal (`leavesNobody`). A Gmail
+disconnected belongs to Your account's page, and is only ever its
+owner's.
 
-A politician's address blocked is in campaigns, mailings or both, by
-what's held for it (`PARTS` in `lib/email/notify.server.ts`): campaigns
-if a campaign's letters are held for the address, mailings if a
-mailing's are, and both if both are or neither is. So for an MP whose address bounced a
-supporter's letter, it's theirs who are on All for campaigns, and the
-campaign's watchers'.
+A notification is theirs only while they can open its part
+(`canOpenSql()` in `EACH`, `lib/email/notify.server.ts`), whether they're on
+All for it or watch what it's about. So a politician's address blocked is
+theirs who are on All for Addresses to fix, and theirs who watch a
+campaign or mailing with letters held for the address.
 
-**Who's emailed.** Each person ticks, for each category, whether it's
-emailed to them, and an admin can on their page; unticked is a row in
-`not_emailed`. A notification is
-emailed, in one email to them all, to each of the staff it's for who can
-open its page, through a category they left ticked (`EMAIL_TO` in
-`lib/email/notify.server.ts`). It's someone's through the category of
-what they watch, or each category it's in that they're on All for; a
-Gmail's is its owner's through none, and so always emailed. The
-categories and kinds are held to the code's lists by constraints in the
-database (migration 0179), which a test checks.
+**Who's emailed.** Each person ticks, for each part, whether it's emailed
+to them, and an admin can on their page; unticked is a row in
+`not_emailed`. A notification is emailed, in one email to them all, to
+each of the staff it's for, but those who asked not to be emailed about
+its part (`EMAIL_TO` in `lib/email/notify.server.ts`). A Gmail's is its
+owner's, and always emailed. The kinds are held to the code's list by a
+constraint in the database, which a test checks; the parts are the code's
+alone.
 
 ## The public site's content
 

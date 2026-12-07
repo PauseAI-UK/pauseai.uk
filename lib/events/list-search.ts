@@ -11,8 +11,7 @@ import { EVENT_GROUPINGS, EVENT_MARKS, EVENT_SORTS, type EventFilter, type Event
 /** The events list. Its sorts are each tab's (EVENT_SORTS in ./list-terms.ts). */
 export const EVENTS_LIST = defineStaffList({
   name: "events",
-  path: "/staff/events",
-  needs: "account",
+  path: "/staff/outreach/events",
   params: {
     /** "past" for the Past tab; blank for Future. */
     when: "one",

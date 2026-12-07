@@ -75,7 +75,7 @@ export const pageHeadGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <PageHead
-              lead={<NavIcon id="import" />}
+              lead={<NavIcon id="admin/scheduled-jobs" />}
               tags={<Tag>Every 5 minutes</Tag>}
               intro="Reads our calendar, and everyone who has registered for each event, then adds any who are new as supporters."
               action={

@@ -285,8 +285,8 @@ describe("Tabs", () => {
         label="House"
         current="lords"
         tabs={[
-          { key: "", label: "All", href: "/staff/politicians" },
-          { key: "lords", label: "Lords", href: "/staff/politicians?house=lords" },
+          { key: "", label: "All", href: "/staff/politicians/people" },
+          { key: "lords", label: "Lords", href: "/staff/politicians/people?house=lords" },
         ]}
       />,
     );
@@ -295,7 +295,7 @@ describe("Tabs", () => {
     await expect.element(nav.getByRole("link", { name: "Lords" })).toHaveAttribute("aria-current", "page");
     await expect
       .element(nav.getByRole("link", { name: "Lords" }))
-      .toHaveAttribute("href", "/staff/politicians?house=lords");
+      .toHaveAttribute("href", "/staff/politicians/people?house=lords");
   });
 
   it("shows a tab's count after its words, in a pill, orange, or grey when asked", async () => {

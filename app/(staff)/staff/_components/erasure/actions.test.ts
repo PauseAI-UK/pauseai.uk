@@ -42,7 +42,7 @@ describeWithDatabase("erasing's Server Action", () => {
     expect(await expectRedirect(erase)).toBe("/staff");
     await saveStaffAccount("jo@pauseai.uk", ["supporters"], "a");
     await runJob("import-luma", "jo@pauseai.uk", undefined);
-    expect(await expectRedirect(erase)).toBe("/staff/supporters?erased=1");
+    expect(await expectRedirect(erase)).toBe("/staff/supporters/people?erased=1");
     expect(await query("SELECT 1 FROM supporters WHERE id = 1")).toEqual([]);
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });

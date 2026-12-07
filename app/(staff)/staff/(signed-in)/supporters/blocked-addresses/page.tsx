@@ -12,7 +12,7 @@ import PageHead from "../../../_components/ui/PageHead";
 import { supportersCopy } from "../../../_components/supporters/copy";
 import { shellCopy } from "../../../_components/shell/copy";
 
-export const metadata: Metadata = { title: shellCopy.nav.supporterEmails };
+export const metadata: Metadata = { title: shellCopy.nav.parts["supporters/blocked-addresses"] };
 
 /** Every blocked address but politicians', staff's and unknown ones included, and every number WhatsApp couldn't reach. */
 export default async function SupporterEmailsPage({
@@ -20,12 +20,14 @@ export default async function SupporterEmailsPage({
 }: {
   searchParams: Promise<Partial<Record<string, ParamValue>>>;
 }) {
-  await requireStaff("supporters");
+  await requireStaff("supporters/blocked-addresses");
   const { search, page, filter } = emailsSearch(await searchParams);
   const list = await listBlocks("others", filter, page);
   return (
     <Page kind="list">
-      <PageHead intro={supportersCopy.blockedAddresses.intro}>{shellCopy.nav.supporterEmails}</PageHead>
+      <PageHead intro={supportersCopy.blockedAddresses.intro}>
+        {shellCopy.nav.parts["supporters/blocked-addresses"]}
+      </PageHead>
       <EmailBlockFilters search={search} numbers action={BLOCKED_ADDRESSES_LIST.path} />
       <BlocksTable
         list={list}

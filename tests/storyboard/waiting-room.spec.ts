@@ -138,7 +138,7 @@ test("Let in by the check", async ({ page: browser, request, flowDatabase }) => 
   await expect.poll(() => ourNewest("+447700900321")).toContain("PauseAI Leeds");
   await frame(browser, "The follow-up, at the end of her chat");
   await jane.getByRole("link", { name: "Jane" }).click();
-  await browser.waitForURL(/\/staff\/supporters\/\d+$/);
+  await browser.waitForURL(/\/staff\/supporters\/people\/\d+$/);
   await expect(browser.getByText("I'm a parent worried about AI and my kids. LS6 1AA")).toBeVisible();
   await hydrated(browser);
   await frame(browser, "Her supporter page, with why she joined as a note");
@@ -288,10 +288,10 @@ test("Staff told someone waits", { tag: "@desktop-only" }, async ({ page: browse
   await emailFrame(browser, told, "The email to the admins");
   story("Staff see how many wait beside Waiting room in the menu, on every page, till they've dealt with them.");
   await logIn(browser, flowDatabase, ["supporters"]);
-  await browser.goto(`${BASE}/staff/supporters`);
+  await browser.goto(`${BASE}/staff/supporters/people`);
   await hydrated(browser);
   await expect(
-    browser.getByRole("link", { name: shellCopy.nav.waitingRoom }).getByRole("img", {
+    browser.getByRole("link", { name: shellCopy.nav.parts["supporters/waiting-room"] }).getByRole("img", {
       name: shellCopy.nav.waiting.others(1),
     }),
   ).toBeVisible();

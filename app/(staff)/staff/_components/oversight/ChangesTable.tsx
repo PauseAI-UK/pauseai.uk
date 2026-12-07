@@ -16,7 +16,7 @@ import { oversightCopy } from "@/lib/oversight/copy";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 
 const copy = oversightCopy.changes;
-const PATH = "/staff/audit-log";
+const PATH = "/staff/admin/audit-log";
 
 /**
  * The audit log's columns: the day and time; who; what; the details, in

@@ -8,7 +8,7 @@ import Withheld from "../ui/Withheld";
 import TestTag from "../ui/TestTag";
 import { lettersCopy } from "./copy";
 
-const PATH = "/staff/one-off";
+const PATH = "/staff/politicians/correspondence/one-off";
 const copy = lettersCopy.oneOff;
 
 const hidden = <Muted>–</Muted>;
@@ -41,7 +41,7 @@ const oneOffColumns: ListColumn<OneOffThreadRow>[] = [
       ) : (
         t.people.map((person) => (
           <div key={person.id}>
-            <StaffLink href={`/staff/politicians/${person.id}`}>{person.name}</StaffLink>
+            <StaffLink href={`/staff/politicians/people/${person.id}`}>{person.name}</StaffLink>
             <TestTag isTest={person.isTest} />
           </div>
         ))

@@ -77,7 +77,7 @@ function mailingSentence(mailing: MailingBase): Sentence {
 
 /** How a list of mailings to politicians looks. */
 const MAILINGS_LOOK: OverviewLook<MailingSummary> = {
-  base: "/staff/mailings",
+  base: "/staff/politicians/mailings",
   counts: mailingCounts,
   untitled: copy.untitled,
   none: mailingsCopy.mailings.none,

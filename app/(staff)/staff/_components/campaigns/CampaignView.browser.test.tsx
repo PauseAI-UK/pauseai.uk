@@ -48,7 +48,7 @@ describe("CampaignView's public page", () => {
     // Quiet words at the top right.
     await expect
       .element(page.getByRole("link", { name: asksCopy.asks.edit, exact: true }))
-      .toHaveAttribute("href", "/staff/campaigns/stop-the-race/edit");
+      .toHaveAttribute("href", "/staff/supporters/campaigns/stop-the-race/edit");
     await rerender(view({ ...exampleCampaign, slug: "gone", url: "https://example.org/letter.pdf" }));
     await expect.element(see()).toHaveAttribute("href", "https://example.org/letter.pdf");
     await rerender(view({ ...exampleCampaign, slug: "gone", url: null }));
@@ -75,10 +75,14 @@ describe("CampaignView's letter", () => {
     const edit = (name: string) => page.getByRole("link", { name });
     const remove = () => page.getByRole("button", { name: mailingsCopy.mailingPages.deleteDraft });
     const { rerender } = await render(view(null));
-    await expect.element(edit(copy.editLetter)).toHaveAttribute("href", `/staff/campaigns/${campaigns[0].slug}/letter`);
+    await expect
+      .element(edit(copy.editLetter))
+      .toHaveAttribute("href", `/staff/supporters/campaigns/${campaigns[0].slug}/letter`);
     expect(remove().query()).toBeNull();
     await rerender(view(DRAFT));
-    await expect.element(edit(copy.carryOn)).toHaveAttribute("href", `/staff/campaigns/${campaigns[0].slug}/letter`);
+    await expect
+      .element(edit(copy.carryOn))
+      .toHaveAttribute("href", `/staff/supporters/campaigns/${campaigns[0].slug}/letter`);
     await expect.element(remove()).toBeVisible();
     await says(copy.unpublished("27 Nov 2026", "jo@pauseai.uk"));
     await rerender(view({ ...DRAFT, updatedBy: null }));
@@ -114,7 +118,9 @@ describe("CampaignView", () => {
     await says(copy.supporters(10));
     await says(staffVocabulary.politicians(9));
     await says(mailingsCopy.mailingPages.answeredBar(3, 9));
-    await expect.element(link(exampleCampaign.askTitle!)).toHaveAttribute("href", `/staff/asks/${exampleCampaign.ask}`);
+    await expect
+      .element(link(exampleCampaign.askTitle!))
+      .toHaveAttribute("href", `/staff/politicians/asks/${exampleCampaign.ask}`);
     await says(asksCopy.statuses.signed);
     // Each letter's one tag: answered in place of sent; what refused one, where that's known.
     const tags = lettersCopy.copyStates.tags;
@@ -129,13 +135,13 @@ describe("CampaignView", () => {
     await expect.element(page.getByRole("group", { name: `11 ${lettersCopy.copyStates.groups.went}` })).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: `1 ${lettersCopy.copyStates.counts.unreached}` }))
-      .toHaveAttribute("href", `/staff/campaigns/${exampleCampaign.slug}?tab=unreached`);
+      .toHaveAttribute("href", `/staff/supporters/campaigns/${exampleCampaign.slug}?tab=unreached`);
     await expect
       .element(page.getByRole("link", { name: copy.changedLink(exampleChanged) }))
-      .toHaveAttribute("href", `/staff/campaigns/${exampleCampaign.slug}?tab=changed`);
+      .toHaveAttribute("href", `/staff/supporters/campaigns/${exampleCampaign.slug}?tab=changed`);
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.paging.next }))
-      .toHaveAttribute("href", `/staff/campaigns/${exampleCampaign.slug}?page=2`);
+      .toHaveAttribute("href", `/staff/supporters/campaigns/${exampleCampaign.slug}?page=2`);
   });
 
   it("with no ask, says so, with no bar and no answers", async () => {
@@ -151,7 +157,7 @@ describe("CampaignView", () => {
     await expect.element(page.getByRole("heading", { name: lettersCopy.copyStates.tabs.replied })).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: `2 ${lettersCopy.copyStates.counts.replied}` }))
-      .toHaveAttribute("href", "/staff/campaigns/pauseai-info-liability");
+      .toHaveAttribute("href", "/staff/supporters/campaigns/pauseai-info-liability");
     await expect.element(page.getByRole("link", { name: staffVocabulary.paging.previous })).toBeVisible();
     await again();
     await render(view(exampleCampaignEmpty, { ...emptyLettersSearch, tab: "changed" }));

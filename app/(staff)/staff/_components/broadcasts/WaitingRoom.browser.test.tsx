@@ -286,7 +286,9 @@ describe("WaitingRoom", () => {
     await expect.element(page.getByText(copy.linkNotSent)).toBeVisible();
     await expect.element(page.getByRole("listitem", { name: "06 12 34 56 78" })).not.toBeInTheDocument();
     await expect.element(page.getByRole("listitem", { name: "+33612345678" })).toBeVisible();
-    await expect.element(page.getByRole("link", { name: "Jane" })).toHaveAttribute("href", "/staff/supporters/7");
+    await expect
+      .element(page.getByRole("link", { name: "Jane" }))
+      .toHaveAttribute("href", "/staff/supporters/people/7");
     expect(page.getByRole("button", { name: copy.letIn }).elements()).toHaveLength(0);
   });
 

@@ -19,14 +19,19 @@ describeWithDatabase("GET /staff/api/gmail/connect", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it("goes to Google's consent for your account, keeping its state and the page to go back to", async () => {
-    const res = await GET(new NextRequest("https://pauseai.uk/staff/api/gmail/connect?back=%2Fstaff%2Fmailings%2F4"));
+    const res = await GET(
+      new NextRequest("https://pauseai.uk/staff/api/gmail/connect?back=%2Fstaff%2Fpoliticians%2Fmailings%2F4"),
+    );
     expect(res.status).toBe(303);
     const to = new URL(res.headers.get("location")!);
     expect(to.host).toBe("accounts.google.com");
     expect(to.searchParams.get("login_hint")).toBe("jo@pauseai.uk");
     expect(to.searchParams.get("redirect_uri")).toBe("https://pauseai.uk/staff/api/gmail/callback");
     const cookie = res.cookies.get("staff_gmail")!;
-    expect(JSON.parse(cookie.value)).toEqual({ state: to.searchParams.get("state"), back: "/staff/mailings/4" });
+    expect(JSON.parse(cookie.value)).toEqual({
+      state: to.searchParams.get("state"),
+      back: "/staff/politicians/mailings/4",
+    });
     expect(cookie).toMatchObject({ httpOnly: true, secure: true, sameSite: "lax", path: "/staff/api/gmail" });
   });
 

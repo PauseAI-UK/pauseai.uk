@@ -153,7 +153,9 @@ function Subject({ item }: { item: SupporterActivity }) {
           {item.letterId && (
             <>
               {" · "}
-              <StaffLink href={`/staff/letters/${item.letterId}`}>{staffVocabulary.theLetter}</StaffLink>
+              <StaffLink href={`/staff/supporters/campaigns/letters/${item.letterId}`}>
+                {staffVocabulary.theLetter}
+              </StaffLink>
             </>
           )}
         </Muted>
@@ -280,7 +282,7 @@ function SupporterBand({ supporter, counted }: { supporter: Details; counted: Co
       )}
       {mp && (
         <BandFact label={copy.detail.theirMp} detail={[mp.constituency, mp.party].filter(Boolean).join(" · ")}>
-          <StaffLink href={`/staff/politicians/${mp.id}`}>{mp.name}</StaffLink>
+          <StaffLink href={`/staff/politicians/people/${mp.id}`}>{mp.name}</StaffLink>
         </BandFact>
       )}
       <Active first={summary.firstSeenAt} last={summary.lastActiveAt} source={first?.source} />
@@ -334,7 +336,7 @@ const letterColumns: ListColumn<SupporterLetter>[] = [
     cell: (l) => (
       <>
         {statusOf(l.status)} ·{" "}
-        <StaffLink href={`/staff/letters/${l.id}`}>
+        <StaffLink href={`/staff/supporters/campaigns/letters/${l.id}`}>
           {l.replies ? staffVocabulary.letterAndReplies(l.replies) : staffVocabulary.theLetter}
         </StaffLink>
       </>
@@ -351,7 +353,7 @@ const letterColumns: ListColumn<SupporterLetter>[] = [
     label: copy.detail.columns.to,
     cell: (l) => (
       <>
-        <StaffLink href={`/staff/politicians/${l.politicianId}`}>{l.mpName}</StaffLink>
+        <StaffLink href={`/staff/politicians/people/${l.politicianId}`}>{l.mpName}</StaffLink>
         <TestTag isTest={l.isTest} />
       </>
     ),

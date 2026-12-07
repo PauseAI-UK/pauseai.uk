@@ -1509,7 +1509,7 @@ describeWithDatabase("sending texts", () => {
         "",
         ...words.extra("approval", null, staffTime(new Date("2026-11-09T09:00:00Z"))),
         "",
-        `${broadcastsCopy.notifications.seeBroadcast}: https://pauseai.uk/staff/broadcasts/${id}`,
+        `${broadcastsCopy.notifications.seeBroadcast}: https://pauseai.uk/staff/supporters/broadcasts/${id}`,
       ].join("\n"),
     );
     // Days on, still waiting, it says nothing more, and doesn't stop as a wait for CiviCRM would.

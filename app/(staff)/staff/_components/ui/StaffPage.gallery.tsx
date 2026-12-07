@@ -20,7 +20,10 @@ export const staffPageGallery: Example[] = [
       {
         label: "With the navigation beside it",
         render: () => (
-          <StaffPage as="div" nav={<StaffNav email="jo@pauseai.uk" permissions={["admin"]} current="campaigns" />}>
+          <StaffPage
+            as="div"
+            nav={<StaffNav email="jo@pauseai.uk" permissions={["admin"]} current="supporters/campaigns" />}
+          >
             <h1>Letters</h1>
             <p>The page takes the width beside the sidebar.</p>
           </StaffPage>

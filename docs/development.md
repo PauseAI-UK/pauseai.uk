@@ -388,7 +388,7 @@ service is off, as on a deploy preview.
 4. The letter is sent. It's the newest `.eml` file in `tmp/outbox/`, with
    its PDFs attached. Open it in a mail app or a text editor.
 
-Once you've logged in with the `supporters` permission, `/staff/campaigns`
+Once you've logged in with the `supporters` permission, `/staff/supporters/campaigns`
 shows the letter, on its campaign's page.
 
 The other test postcodes show other cases. Outside production, the form
@@ -430,7 +430,7 @@ build's Google comes straight back as staff@pauseai.uk, or as the address in
 the `fixture_google_account` cookie, if the browser has one, as the storyboard
 sets it. Any pauseai.uk address can log in, and gets an account with no
 permissions the first time. An admin gives it permissions on
-`/staff/accounts`.
+`/staff/admin/accounts`.
 
 You're then at `/staff`, logged in for a day, or for 30 days with "Keep me
 signed in" ticked.
@@ -866,26 +866,26 @@ Set up outside the code:
 
 - **The letters inbox:** a Gmail account of PauseAI UK's Workspace at pauseai.uk, which supporters' letters to MPs go from (`docs/domain-concepts.md`, "Letters through the letters inbox"). It's used for nothing else. To set it up:
   1. Put its address into Netlify as `LETTERS_INBOX`. It goes nowhere in the repo, which is public.
-  2. Give it a staff account (`/staff/accounts`).
+  2. Give it a staff account (`/staff/admin/accounts`).
   3. Log in as it, and connect its Gmail on `/staff/me`. There it also asks for `gmail.modify`, to label and trash its mail.
 
   Until it's connected, letters are kept and wait in the queue. From when it has its staff account, each read of Gmail records that it isn't connected, as it does for `POLICY_INBOX`.
 
 - **Notifications:** what needs a person is emailed to the staff it's for, by who deals with what (`docs/domain-concepts.md`, "Notifications"), so there's nothing to set.
-- **Staff accounts:** every database starts with one account, `admin@pauseai.uk`, with the admin permission. Anyone else at pauseai.uk gets an account with no permissions on their first login, or an admin adds them on `/staff/accounts`, where permissions are set. What an account opens depends on its permissions:
+- **Staff accounts:** every database starts with one account, `admin@pauseai.uk`, with the admin permission. Anyone else at pauseai.uk gets an account with no permissions on their first login, or an admin adds them on `/staff/admin/accounts`, where permissions are set. What an account opens depends on its permissions:
   - with none, the ordinary pages;
   - with supporters, the supporter pages too;
   - with admin, the accounts page, the audit log and the sent emails too.
 
   Give admin to at least one other person, as the last admin can't be removed. An erasure request is handled as `docs/data-protection.md` says.
 
-- **A new database:** from `/staff/scheduled-jobs`, run each body's import. Until Parliament's has run, Email your MP finds no MPs.
+- **A new database:** from `/staff/admin/scheduled-jobs`, run each body's import. Until Parliament's has run, Email your MP finds no MPs.
 
-  The Luma import fills the supporter pages over its first few runs, and links every letter already written. Run it from `/staff/scheduled-jobs` too, to watch it.
+  The Luma import fills the supporter pages over its first few runs, and links every letter already written. Run it from `/staff/admin/scheduled-jobs` too, to watch it.
 
 ### The scheduled jobs
 
-Each is a Netlify scheduled function in `netlify/functions/` that starts the background function that runs every job, which calls the job's route under `/api/cron/`, for up to 15 minutes (`docs/code-structure.md`, "Scheduled jobs"), and each has a page under `/staff/scheduled-jobs` with its runs and a button (`docs/domain-concepts.md`, "Imports"). Times here are UTC, as the schedules are; the staff pages give them in London, an hour later in summer.
+Each is a Netlify scheduled function in `netlify/functions/` that starts the background function that runs every job, which calls the job's route under `/api/cron/`, for up to 15 minutes (`docs/code-structure.md`, "Scheduled jobs"), and each has a page under `/staff/admin/scheduled-jobs` with its runs and a button (`docs/domain-concepts.md`, "Imports"). Times here are UTC, as the schedules are; the staff pages give them in London, an hour later in summer.
 
 | Job                                          | When                                  | Needs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | -------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

@@ -31,7 +31,7 @@ export const pressFinds = defineKind({
     title: words.title,
     detail: words.detail,
     action: words.action,
-    href: "/staff/press",
+    href: "/staff/outreach/press",
     extra: finds.flatMap((find) => words.find({ ...find, outlet: find.outlet || hostOf(find.url) })),
   }),
   sweep: (_open, request) => countPressFinds(request),

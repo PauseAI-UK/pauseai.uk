@@ -54,7 +54,7 @@ export default function CampaignForm({
   const [saving, setSaving] = useOptimistic(false);
   const [title, setTitle] = useState(campaign?.title ?? "");
   const slug = useSuggestedSlug(title);
-  const formPath = campaign ? `/staff/campaigns/${campaign.slug}/edit` : "/staff/campaigns/new";
+  const formPath = campaign ? `/staff/supporters/campaigns/${campaign.slug}/edit` : "/staff/supporters/campaigns/new";
   return (
     <Grid>
       <Card span={3}>
@@ -112,7 +112,7 @@ export default function CampaignForm({
             ) : (
               // Comes back here once the new ask is saved, to choose it.
               <Hint>
-                <StaffLink href={`/staff/asks/new?${new URLSearchParams({ back: formPath })}`}>
+                <StaffLink href={`/staff/politicians/asks/new?${new URLSearchParams({ back: formPath })}`}>
                   {mailingsCopy.mailingPages.newAsk}
                 </StaffLink>
               </Hint>

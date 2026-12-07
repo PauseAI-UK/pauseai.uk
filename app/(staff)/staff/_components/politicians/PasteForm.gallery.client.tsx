@@ -14,7 +14,7 @@ export function PasteFormExample() {
             log("pasteNames")(form);
             return Promise.resolve({ ok: true });
           }}
-          back="/staff/politicians?mailing=12"
+          back="/staff/politicians/people?mailing=12"
         />
       )}
     </Logged>

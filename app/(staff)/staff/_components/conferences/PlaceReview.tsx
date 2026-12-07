@@ -167,7 +167,7 @@ function Person({
             person.supporter === null ? (
               person.name
             ) : (
-              <StaffLink href={`/staff/supporters/${person.supporter}`}>{person.name}</StaffLink>
+              <StaffLink href={`/staff/supporters/people/${person.supporter}`}>{person.name}</StaffLink>
             )
           }
           corner={<Steps id={conference.id} review={review} />}

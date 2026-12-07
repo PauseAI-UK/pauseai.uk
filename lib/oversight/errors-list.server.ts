@@ -5,7 +5,7 @@ import type { ErrorKind } from "./error-key";
 import { errorSeenKind } from "./error-notifications.server";
 
 // The errors kept (./errors-seen.server.ts), as staff read them on
-// /staff/errors and mark them done, and as the log's retention tidies them.
+// /staff/admin/errors and mark them done, and as the log's retention tidies them.
 
 /** A row of the list. */
 export type ErrorSeen = {

@@ -11,7 +11,8 @@ import { unblock } from "@/lib/oversight/delivery-problems.server";
 import { isPoliticianAddress } from "@/lib/email/email.server";
 import { setErrorDone } from "@/lib/oversight/errors-list.server";
 import { ERRORS_LIST } from "@/lib/oversight/list-search";
-import { canSeeSupporters, requireStaff } from "@/lib/accounts/auth.server";
+import { requireStaff } from "@/lib/accounts/auth.server";
+import { canOpen } from "@/lib/staff-sections";
 
 /**
  * Unblocks an address, on either page of blocked addresses or a politician's.
@@ -23,10 +24,10 @@ import { canSeeSupporters, requireStaff } from "@/lib/accounts/auth.server";
  * thrown on, for the staff member to see and the errors page to keep.
  */
 export async function unblockAddress(form: FormData): Promise<FormResult<"blank">> {
-  const staff = await requireStaff();
+  const staff = await requireStaff("politicians/addresses-to-fix");
   const parsed = unblockFrom(form);
   if (!parsed.ok) return parsed;
-  if (!canSeeSupporters(staff) && !(await isPoliticianAddress(parsed.address)))
+  if (!canOpen(staff.permissions, "supporters/blocked-addresses") && !(await isPoliticianAddress(parsed.address)))
     throw new Error("An address that isn't a politician's came to be unblocked by someone who can't see supporters");
   await unblock(parsed.address, staff.email, parsed.note);
   // The addresses page, the politicians list and their pages all show it.
@@ -41,7 +42,7 @@ export async function unblockAddress(form: FormData): Promise<FormResult<"blank"
  * isn't one.
  */
 export async function setErrorDoneNow(form: FormData): Promise<FormResult<never>> {
-  const { email } = await requireStaff("admin");
+  const { email } = await requireStaff("admin/errors");
   const id = ownId(form);
   const done = form.get("done") === "yes";
   await setErrorDone(id, done ? email : null);
@@ -57,8 +58,8 @@ export async function setErrorDoneNow(form: FormData): Promise<FormResult<never>
  * Refused for one that's ended since the page loaded.
  */
 export async function dismissNotificationNow(form: FormData): Promise<FormResult<"gone">> {
-  const { email } = await requireStaff();
-  const dismissed = await dismiss(ownId(form), email);
+  const { email, permissions } = await requireStaff("dashboard");
+  const dismissed = await dismiss(ownId(form), email, (part) => canOpen(permissions, part));
   refreshStaff();
   return dismissed ? { ok: true } : refused("gone");
 }

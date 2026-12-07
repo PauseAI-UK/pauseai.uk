@@ -1,6 +1,6 @@
 // Asks: what we ask notable people to do whose answer we record, such as
 // signing a letter or coming to an event. Each is a row of the asks table,
-// added by staff on /staff/asks or by a migration; a person's answer to one
+// added by staff on /staff/politicians/asks or by a migration; a person's answer to one
 // is a status (ask_statuses), and each kind of ask allows its own statuses,
 // as the table ask_kind_statuses does, so a new status needs a migration.
 // Someone asked who hasn't answered is invited (INVITED).
@@ -85,7 +85,7 @@ export function asksAgreed(statuses: Record<string, { status: RecordedStatus }>)
 }
 
 /** Where an ask's name leads: its own page. */
-export const askHref = (slug: string) => `/staff/asks/${slug}`;
+export const askHref = (slug: string) => `/staff/politicians/asks/${slug}`;
 
 /**
  * The politicians list of those who stand on an ask as `answer` says, an
@@ -93,7 +93,7 @@ export const askHref = (slug: string) => `/staff/asks/${slug}`;
  * or with `anyStatus`, those out of office too.
  */
 export const askAnswersHref = (slug: string, answer: string, anyStatus: boolean) =>
-  `/staff/politicians?ask=${slug}&answer=${answer}${anyStatus ? "&status=any" : ""}`;
+  `/staff/politicians/people?ask=${slug}&answer=${answer}${anyStatus ? "&status=any" : ""}`;
 
 /** PauseAI's frontier AI letter to the Prime Minister. */
 export const FRONTIER_AI_LETTER_ASK = "frontier-ai-letter";

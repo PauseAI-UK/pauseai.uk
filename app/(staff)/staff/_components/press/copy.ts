@@ -1,7 +1,7 @@
 import { pressCopy } from "@/lib/press/copy";
 import type { NotRead } from "@/lib/press/finds";
 
-// The staff Press page's words (/staff/press).
+// The staff Press page's words (/staff/outreach/press).
 export const pressPageCopy = {
   ...pressCopy,
   title: "Press",

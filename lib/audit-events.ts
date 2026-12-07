@@ -11,7 +11,6 @@ import type { ImportedFields } from "@/lib/politicians/import-changes";
 import type { SavedList } from "./saved-filters";
 import type { DownloadFormat } from "./staff-list";
 import type { Permission } from "@/lib/accounts/permissions";
-import type { NotificationCategory } from "@/lib/email/notification-kinds";
 import type { Ask } from "@/lib/asks/records.server";
 import type { DeliveryProblem } from "@/lib/email/email.server";
 import type { ErasureResult } from "@/lib/erasure/erase.server";
@@ -115,7 +114,8 @@ export type AuditDetails = { [A in DownloadAction]: DownloadDetails } & {
   "add staff account": { email: string; to: Permission[] };
   "set staff permissions": { email: string; from: Permission[]; to: Permission[] };
   "remove staff account": { email: string; permissions: Permission[] };
-  "set deals with": { email: string; from: NotificationCategory[]; to: NotificationCategory[] };
+  /** The parts chosen All for (lib/staff-sections.ts); in an entry logged before there were parts, the categories of notification. */
+  "set deals with": { email: string; from: string[]; to: string[] };
   "end staff sessions": { email: string; sessions: number };
   "connect gmail": { email: string };
   "disconnect gmail": { email: string; why: string };

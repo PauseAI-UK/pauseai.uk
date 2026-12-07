@@ -18,8 +18,8 @@ describe("the session cookies", () => {
 
 describe("returning after login", () => {
   it("goes back to a staff page, with its query", () => {
-    expect(afterLogin("/staff/politicians/7")).toBe("/staff/politicians/7");
-    expect(afterLogin("/staff/politicians?house=lords")).toBe("/staff/politicians?house=lords");
+    expect(afterLogin("/staff/politicians/people/7")).toBe("/staff/politicians/people/7");
+    expect(afterLogin("/staff/politicians/people?house=lords")).toBe("/staff/politicians/people?house=lords");
     expect(afterLogin("/staff?x=1")).toBe("/staff?x=1");
   });
 
@@ -37,7 +37,7 @@ describe("returning after login", () => {
     }
     for (const next of [
       "/staff/login",
-      "/staff/login?next=/staff/letters",
+      "/staff/login?next=/staff/supporters/campaigns/letters",
       "/staff/api/logout",
       "/staff/api/google/callback",
     ]) {
@@ -46,8 +46,8 @@ describe("returning after login", () => {
   });
 
   it("puts the page to go back to in the login page's address, if there is one", () => {
-    expect(loginPath("/staff/politicians?house=lords")).toBe(
-      "/staff/login?next=%2Fstaff%2Fpoliticians%3Fhouse%3Dlords",
+    expect(loginPath("/staff/politicians/people?house=lords")).toBe(
+      "/staff/login?next=%2Fstaff%2Fpoliticians%2Fpeople%3Fhouse%3Dlords",
     );
     expect(loginPath("/staff")).toBe("/staff/login");
     expect(loginPath(undefined)).toBe("/staff/login");

@@ -14,7 +14,7 @@ export type JobSchedule = "frequent" | "quarter-hour" | "hourly" | "nightly";
 
 /**
  * Every job, by its name in the import log (`import_runs.job`): its page,
- * /staff/scheduled-jobs/<slug>, how often it runs, its cron (the same as its
+ * /staff/admin/scheduled-jobs/<slug>, how often it runs, its cron (the same as its
  * scheduled function's, which Netlify reads without running the code, so
  * it's written out there too; netlify/scheduled.test.ts checks they agree),
  * and, for one with more to
@@ -60,7 +60,7 @@ export function nextRun(job: ImportJob, now: Date): Date {
 
 /** Where a job's page is. */
 export function importPath(job: ImportJob): string {
-  return `/staff/scheduled-jobs/${JOBS[job].slug}`;
+  return `/staff/admin/scheduled-jobs/${JOBS[job].slug}`;
 }
 
 /** The job a page's slug names, if any. */

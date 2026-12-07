@@ -82,7 +82,7 @@ function recipientColumns(mailing: Mailing): ListColumn<MailingRecipient>[] {
       cell: (r) => (
         <span className={styles.who}>
           <span>
-            <StaffLink href={`/staff/politicians/${r.politicianId}`}>{r.name}</StaffLink>
+            <StaffLink href={`/staff/politicians/people/${r.politicianId}`}>{r.name}</StaffLink>
             <TestTag isTest={r.isTest} />
           </span>
           <Muted>
@@ -115,7 +115,7 @@ function recipientColumns(mailing: Mailing): ListColumn<MailingRecipient>[] {
           />
           <Muted>{staffDate(r.repliedAt ?? r.sentAt ?? mailing.updatedAt)}</Muted>
           {!r.skipReason && (
-            <StaffLink href={`/staff/mailings/${mailing.id}/letters/${r.letterId}`}>
+            <StaffLink href={`/staff/politicians/mailings/${mailing.id}/letters/${r.letterId}`}>
               {r.repliedAt ? staffVocabulary.letterAndReplies(Math.max(r.replies, 1)) : staffVocabulary.theLetter}
             </StaffLink>
           )}
@@ -315,7 +315,7 @@ export default function MailingView({
   /** Who's watching, at its top right, then Copy, one line of words (Watching). */
   watch?: Watch;
 }) {
-  const path = `/staff/mailings/${mailing.id}`;
+  const path = `/staff/politicians/mailings/${mailing.id}`;
   const groups = wentAndGone(countsFiltering(path, mailingCounts(mailing), mailing.tab));
   const state = written?.state;
   // A mailing with a bar under its band says how it stands there, not in a tag.
@@ -383,7 +383,7 @@ export default function MailingView({
             >
               <MailingLetter doc={written.body} {...letterLabels(asks)} />
               {written.attachments.length > 0 && (
-                <MailingFiles files={written.attachments} base={`/staff/mailings/${written.id}/files`} />
+                <MailingFiles files={written.attachments} base={`/staff/politicians/mailings/${written.id}/files`} />
               )}
             </MailEmail>
           </Card>

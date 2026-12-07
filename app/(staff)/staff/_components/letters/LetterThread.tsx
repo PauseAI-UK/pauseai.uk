@@ -178,7 +178,7 @@ export function SupporterLetterThread({
     letter.supporterId === null ? (
       sender
     ) : (
-      <StaffLink href={`/staff/supporters/${letter.supporterId}`}>{sender}</StaffLink>
+      <StaffLink href={`/staff/supporters/people/${letter.supporterId}`}>{sender}</StaffLink>
     );
   const email = { from, to: mp, at: letter.sentAt, subject: letter.subject || letter.campaignTitle };
   // One sent by Gmail opens there, at the right of the heading, as PauseAI's do.

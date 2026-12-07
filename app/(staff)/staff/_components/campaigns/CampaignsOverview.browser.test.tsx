@@ -19,7 +19,9 @@ describe("CampaignsOverview", () => {
       <CampaignsOverview campaigns={[exampleCampaign, exampleCampaignNoAsk, exampleCampaignEmpty]} now={NOW} />,
     );
     // What needs a look, leading to its letters, and the rest folded behind how many are fine.
-    expect(document.querySelector(`a[href="/staff/campaigns/${exampleCampaign.slug}?tab=unreached"]`)).not.toBeNull();
+    expect(
+      document.querySelector(`a[href="/staff/supporters/campaigns/${exampleCampaign.slug}?tab=unreached"]`),
+    ).not.toBeNull();
     expect(document.body.textContent).toContain(lettersCopy.copyStates.andFine(11));
     expect(document.body.textContent).toContain(lettersCopy.copyStates.allFine(12));
     // How many went, after a dot: all but the one that bounced; nothing for one with no letters, which says so.
@@ -32,8 +34,10 @@ describe("CampaignsOverview", () => {
     expect(headings).toEqual(["October 2026", "2025"]);
     await expect
       .element(link(exampleCampaign.title))
-      .toHaveAttribute("href", `/staff/campaigns/${exampleCampaign.slug}`);
-    await expect.element(link(exampleCampaign.askTitle!)).toHaveAttribute("href", `/staff/asks/${exampleCampaign.ask}`);
+      .toHaveAttribute("href", `/staff/supporters/campaigns/${exampleCampaign.slug}`);
+    await expect
+      .element(link(exampleCampaign.askTitle!))
+      .toHaveAttribute("href", `/staff/politicians/asks/${exampleCampaign.ask}`);
     expect(document.body.textContent).toContain(`${copy.fromSupporters} · ${copy.lettersTo(12, 9)}`);
     expect(document.body.textContent).toContain("18 Jun – 22 Oct");
     expect(document.body.textContent).toContain("20 May – 17 Jun 2025");

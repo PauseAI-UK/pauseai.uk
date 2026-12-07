@@ -15,7 +15,7 @@ export const SERIES_POINTS = 8;
 export const DASHBOARD_SECTIONS = {
   supporters: ["supportersAdded", "unsubscribes"],
   politicians: ["lettersSent", "lettersReplied", "politiciansAgreed"],
-  events: ["eventRegistrations", "eventsHeld"],
+  outreach: ["eventRegistrations", "eventsHeld"],
 } as const;
 export type DashboardSection = keyof typeof DASHBOARD_SECTIONS;
 export type DashboardMetric = (typeof DASHBOARD_SECTIONS)[DashboardSection][number];
@@ -78,19 +78,29 @@ export const METRIC_LINKS: Record<
   DashboardMetric,
   { href: (days: DashboardWindow) => string; permissions: readonly Permission[]; worse?: true }
 > = {
-  lettersSent: { href: (days) => `/staff/emails?type=campaign&sent=${days}`, permissions: ["supporters"] },
+  lettersSent: {
+    href: (days) => `/staff/politicians/correspondence?type=campaign&sent=${days}`,
+    permissions: ["supporters"],
+  },
   lettersReplied: {
-    href: (days) => `/staff/emails?type=campaign&type=mailing&replied=${days}`,
+    href: (days) => `/staff/politicians/correspondence?type=campaign&type=mailing&replied=${days}`,
     permissions: ["supporters"],
   },
-  politiciansAgreed: { href: (days) => `/staff/politicians?agreed=${days}&status=any&sort=asks`, permissions: [] },
-  eventRegistrations: { href: (days) => `/staff/supporters?registered=${days}`, permissions: ["supporters"] },
-  eventsHeld: { href: (days) => `/staff/events?when=past&held=${days}`, permissions: [] },
+  politiciansAgreed: {
+    href: (days) => `/staff/politicians/people?agreed=${days}&status=any&sort=asks`,
+    permissions: [],
+  },
+  eventRegistrations: { href: (days) => `/staff/supporters/people?registered=${days}`, permissions: ["supporters"] },
+  eventsHeld: { href: (days) => `/staff/outreach/events?when=past&held=${days}`, permissions: [] },
   supportersAdded: {
-    href: (days) => `/staff/supporters?first=${days}&sort=first&dir=desc`,
+    href: (days) => `/staff/supporters/people?first=${days}&sort=first&dir=desc`,
     permissions: ["supporters"],
   },
-  unsubscribes: { href: (days) => `/staff/supporters?unsubscribed=${days}`, permissions: ["supporters"], worse: true },
+  unsubscribes: {
+    href: (days) => `/staff/supporters/people?unsubscribed=${days}`,
+    permissions: ["supporters"],
+    worse: true,
+  },
 };
 
 export type Dashboard = {
@@ -113,7 +123,7 @@ export type Dashboard = {
 
 /** Where the politicians agreed tile leads: the page of the one politician who agreed in the window, or the list of those who did. */
 export function agreedHref({ agreedMp, days }: Pick<Dashboard, "agreedMp" | "days">): string {
-  return agreedMp !== null ? `/staff/politicians/${agreedMp}` : METRIC_LINKS.politiciansAgreed.href(days);
+  return agreedMp !== null ? `/staff/politicians/people/${agreedMp}` : METRIC_LINKS.politiciansAgreed.href(days);
 }
 
 export function isCampaignMetric(metric: DashboardMetric): metric is CampaignMetric {
@@ -148,7 +158,7 @@ export type PoliticiansTiles = Pick<Dashboard, "byCampaign" | "agreedMp"> & {
   counts: Record<SectionMetric<"politicians">, Count>;
 };
 /** The events' tiles' numbers (lib/dashboard/events.server.ts). */
-export type EventsTiles = Pick<Dashboard, "series"> & { counts: Record<SectionMetric<"events">, Count> };
+export type EventsTiles = Pick<Dashboard, "series"> & { counts: Record<SectionMetric<"outreach">, Count> };
 
 /** The dashboard over `span`, from each group of tiles' numbers. */
 export function dashboardOf(

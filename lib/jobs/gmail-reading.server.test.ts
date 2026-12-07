@@ -684,7 +684,7 @@ describeWithDatabase("reading Gmail", () => {
         "",
         `- ${jobProblems.couldntRead({ account: staffAccount("al@pauseai.uk") }).what} Gmail answered 500 for /history`,
         "",
-        `${importRunsCopy.notifications.see}: https://pauseai.uk/staff/scheduled-jobs/gmail`,
+        `${importRunsCopy.notifications.see}: https://pauseai.uk/staff/admin/scheduled-jobs/gmail`,
       ].join("\n"),
     );
     // Its first run, failing: told. Failing again: not.

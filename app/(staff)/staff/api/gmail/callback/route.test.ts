@@ -11,7 +11,7 @@ import { GET } from "./route";
 
 vi.mock("next/headers", () => import("@/tests/next-headers"));
 
-const STARTED = JSON.stringify({ state: "st", back: "/staff/mailings/4?x=1" });
+const STARTED = JSON.stringify({ state: "st", back: "/staff/politicians/mailings/4?x=1" });
 
 /** The callback, with the cookie the connect route left (`cookie`), and `params` from Google. */
 function callback(params: Record<string, string>, cookie: string | null = STARTED) {
@@ -37,7 +37,7 @@ describeWithDatabase("GET /staff/api/gmail/callback", () => {
 
   it("connects your Gmail and goes back to where it started, saying so, and forgets the state", async () => {
     const res = await callback({ code: "fixture:jo@pauseai.uk", state: "st" });
-    expect(res.headers.get("location")).toBe("https://pauseai.uk/staff/mailings/4?x=1&gmail=connected");
+    expect(res.headers.get("location")).toBe("https://pauseai.uk/staff/politicians/mailings/4?x=1&gmail=connected");
     expect(res.cookies.get("staff_gmail")?.value).toBe("");
     expect((await gmailAccounts()).map((a) => a.email)).toEqual(["jo@pauseai.uk"]);
   });
@@ -52,7 +52,7 @@ describeWithDatabase("GET /staff/api/gmail/callback", () => {
 
   it("fails without the state this browser started with: back where it started, or to your own page", async () => {
     expect((await callback({ code: "fixture:jo@pauseai.uk", state: "other" })).headers.get("location")).toBe(
-      "https://pauseai.uk/staff/mailings/4?x=1&gmail=failed",
+      "https://pauseai.uk/staff/politicians/mailings/4?x=1&gmail=failed",
     );
     for (const [params, cookie] of [
       [{ code: "fixture:jo@pauseai.uk", state: "st" }, null],

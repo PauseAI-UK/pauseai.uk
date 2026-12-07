@@ -52,7 +52,7 @@ export const oversightCopy = {
     },
   },
   // What went wrong on the site outside a job's run (lib/oversight/errors-seen.server.ts): the admins' list at
-  // /staff/errors, one error's page, and the emails to staff about them.
+  // /staff/admin/errors, one error's page, and the emails to staff about them.
   errorsSeen: {
     // Under the list's heading.
     intro: "Server and browser errors",

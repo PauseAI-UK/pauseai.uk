@@ -35,7 +35,7 @@ describe("reachedForCi", () => {
   const FILES: Record<string, string> = {
     "app/(site)/page.tsx": `import "@/components/Hero";\nexport default 1;`,
     "components/Hero.tsx": `export default 1;`,
-    "app/(staff)/staff/letters/page.tsx": `import "@/lib/letters";\nexport default 1;`,
+    "app/(staff)/staff/supporters/campaigns/letters/page.tsx": `import "@/lib/letters";\nexport default 1;`,
     "lib/letters.ts": `export default 1;`,
     "proxy.ts": `export const config = {};`,
     "tests/storyboard/home.spec.ts": `export default 1;`,
@@ -56,7 +56,7 @@ describe("reachedForCi", () => {
   const opened: Record<string, string[]> = {
     "desktop|home|The home page": ["/"],
     "phone|home|The home page": ["/"],
-    "desktop|staff|The letters": ["/staff/letters"],
+    "desktop|staff|The letters": ["/staff/supporters/campaigns/letters"],
     ...Object.fromEntries(others.map((key) => [key, ["/elsewhere"]])),
   };
   const keys = [...Object.keys(opened), "desktop|staff|A new flow"];

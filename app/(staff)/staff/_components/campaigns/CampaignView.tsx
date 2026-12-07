@@ -44,7 +44,7 @@ const campaignLetterColumns: ListColumn<LetterSummary>[] = [
     cell: (l) => (
       <span className={styles.who}>
         <span>
-          <StaffLink href={`/staff/politicians/${l.politicianId}`}>{l.mpName}</StaffLink>
+          <StaffLink href={`/staff/politicians/people/${l.politicianId}`}>{l.mpName}</StaffLink>
           <TestTag isTest={l.isTest} />
         </span>
         <Muted>{[l.constituency, l.party].filter(Boolean).join(" · ")}</Muted>
@@ -64,7 +64,7 @@ const campaignLetterColumns: ListColumn<LetterSummary>[] = [
         {l.supporterId === null ? (
           l.senderName
         ) : (
-          <StaffLink href={`/staff/supporters/${l.supporterId}`}>{l.senderName}</StaffLink>
+          <StaffLink href={`/staff/supporters/people/${l.supporterId}`}>{l.senderName}</StaffLink>
         )}
         <Muted>
           <When at={l.createdAt} day />
@@ -92,7 +92,7 @@ const campaignLetterColumns: ListColumn<LetterSummary>[] = [
           autoReplied={Boolean(l.autoRepliedAt)}
           sentBy={l.backend === "airtable" ? null : l.backend}
         />
-        <StaffLink href={`/staff/letters/${l.id}`}>{staffVocabulary.theLetter}</StaffLink>
+        <StaffLink href={`/staff/supporters/campaigns/letters/${l.id}`}>{staffVocabulary.theLetter}</StaffLink>
       </span>
     ),
   },
@@ -145,7 +145,7 @@ export default function CampaignView({
   search,
   watch,
 }: CampaignPageProps) {
-  const path = `/staff/campaigns/${campaign.slug}`;
+  const path = `/staff/supporters/campaigns/${campaign.slug}`;
   const { page, ...filters } = search;
   void page;
   // Each count shows those it counts, keeping the list's other filters; pressed again, it shows them all, as Show all the letters does.

@@ -20,8 +20,7 @@ import type { AskStanding, PoliticianFilter } from "./records.server";
 
 export const POLITICIANS_LIST = defineStaffList({
   name: "politicians",
-  path: "/staff/politicians",
-  needs: "account",
+  path: "/staff/politicians/people",
   params: {
     q: "one",
     house: "one",

@@ -17,7 +17,7 @@ import { refused, type FormResult } from "@/lib/form-result";
 import { ownId, ownText, ownWatch } from "@/lib/staff-forms";
 import { refreshStaff } from "../ui/refresh-staff";
 
-const LIST = "/staff/conferences";
+const LIST = "/staff/outreach/conferences";
 
 /**
  * New conference: makes it, by its form, and opens its page. Refused
@@ -25,7 +25,7 @@ const LIST = "/staff/conferences";
  * conference has.
  */
 export async function newConference(form: FormData): Promise<FormResult<"no-name" | "bad-slug" | "slug-taken">> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("outreach/conferences");
   const read = conferenceFrom(form);
   if (!read.ok) return read;
   const slug = conferenceSlugFrom(form);
@@ -38,7 +38,7 @@ export async function newConference(form: FormData): Promise<FormResult<"no-name
 
 /** Saves a conference, the form's `id`, and goes back to its page. Refused without a name, and for one that's gone. */
 export async function saveConference(form: FormData): Promise<FormResult<"no-name" | "gone">> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("outreach/conferences");
   const id = ownId(form, "id");
   const read = conferenceFrom(form);
   if (!read.ok) return read;
@@ -53,10 +53,11 @@ export async function saveConference(form: FormData): Promise<FormResult<"no-nam
  * page: decides the form's guest's place at its event, one of the form's
  * conference's, by its slug. Thrown on a decision that's neither, which the
  * form fills in itself; refused for a place decided since the page loaded,
- * and when Luma won't take it.
+ * and when Luma won't take it. A guest is a supporter, so it needs
+ * Supporters' people.
  */
 export async function decidePlaceNow(form: FormData): Promise<FormResult<"gone" | "luma">> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/people");
   const decision = ownText(form, "decision");
   if (decision !== "approved" && decision !== "declined") throw new Error(`Not a decision: ${decision}`);
   const result = await decidePlace(
@@ -75,10 +76,10 @@ export async function decidePlaceNow(form: FormData): Promise<FormResult<"gone" 
  * decides the bed the form's sign-up waits for, by its ID, one of the
  * form's conference's, by its slug. Thrown on a decision that's neither,
  * which the form fills in itself; refused for a bed decided since the page
- * loaded.
+ * loaded. A sign-up is a supporter's, so it needs Supporters' people.
  */
 export async function decideBedNow(form: FormData): Promise<FormResult<"gone" | "no-form">> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/people");
   const decision = ownText(form, "decision");
   if (decision !== "approved" && decision !== "declined") throw new Error(`Not a decision: ${decision}`);
   const result = await decideBed(ownText(form, "slug"), ownId(form, "signup"), decision, email);
@@ -92,7 +93,7 @@ export async function decideBedNow(form: FormData): Promise<FormResult<"gone" | 
  * that's gone.
  */
 export async function watchConferenceNow(form: FormData): Promise<FormResult<"gone">> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("outreach/conferences");
   const there = await changeWatching({ conference: ownId(form) }, email, ownWatch(form));
   refreshStaff();
   return there ? { ok: true } : refused("gone");

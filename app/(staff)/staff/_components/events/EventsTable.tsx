@@ -32,7 +32,7 @@ const copy = eventsCopy.events;
 
 /** Event `id`'s staff page, which its name in the table and the lists leads to. */
 export function eventHref(id: string): string {
-  return `/staff/events/${encodeURIComponent(id)}`;
+  return `/staff/outreach/events/${encodeURIComponent(id)}`;
 }
 
 /** Under the page's title: what it lists, and where the events come from, our calendar on Luma, which it links to. */
@@ -171,7 +171,11 @@ export function Hosts({ hosts }: { hosts: EventHost[] }) {
           <Fragment key={i}>
             {i > 0 && ", "}
             <span>
-              {host.supporterId ? <StaffLink href={`/staff/supporters/${host.supporterId}`}>{name}</StaffLink> : name}
+              {host.supporterId ? (
+                <StaffLink href={`/staff/supporters/people/${host.supporterId}`}>{name}</StaffLink>
+              ) : (
+                name
+              )}
             </span>
           </Fragment>
         );

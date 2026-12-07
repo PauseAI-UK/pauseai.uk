@@ -12,8 +12,7 @@ import { SUPPORTER_LETTER_STATUSES } from "./status";
 
 /** A campaign's letters, on the campaign's page. It's newest written first unless another sort is chosen. */
 export const LETTERS_LIST = defineStaffList({
-  path: "/staff/campaigns/[slug]",
-  needs: "supporters",
+  path: "/staff/supporters/campaigns/[slug]",
   params: {
     tab: "one",
     status: "one",
@@ -88,9 +87,9 @@ export type LetterFilter = {
   flags?: PoliticianFlag[];
   /** Sent by any of these. */
   backend?: LetterBackend[];
-  /** One supporter's letters (/staff/letters/supporter/[id]). */
+  /** One supporter's letters (/staff/supporters/people/[id]/letters). */
   supporterId?: number;
-  /** One letter (/staff/letters/[id]). */
+  /** One letter (/staff/supporters/campaigns/letters/[id]). */
   letterId?: number;
   /** Those with none of these, each a filter above that repeats. */
   not?: Pick<LetterFilter, NegatableLetterFilter>;
@@ -124,8 +123,7 @@ export function lettersSearch(
 
 /** Every email with a politician. It's newest sent first unless another sort is chosen. */
 export const ALL_EMAILS_LIST = defineStaffList({
-  path: "/staff/emails",
-  needs: "account",
+  path: "/staff/politicians/correspondence",
   params: {
     q: "one",
     /** Senders, as EMAIL_SENDERS, those marked ! left out. */

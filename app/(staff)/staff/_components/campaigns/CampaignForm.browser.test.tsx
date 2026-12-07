@@ -43,12 +43,17 @@ describe("CampaignForm", () => {
   it("leads to a new ask's form, which comes back to this one", async () => {
     const newAsk = () => page.getByRole("link", { name: mailingsCopy.mailingPages.newAsk });
     const { unmount } = await renderForm(null);
-    await expect.element(newAsk()).toHaveAttribute("href", "/staff/asks/new?back=%2Fstaff%2Fcampaigns%2Fnew");
+    await expect
+      .element(newAsk())
+      .toHaveAttribute("href", "/staff/politicians/asks/new?back=%2Fstaff%2Fsupporters%2Fcampaigns%2Fnew");
     await unmount();
     await renderForm(exampleNewCampaign);
     await expect
       .element(newAsk())
-      .toHaveAttribute("href", `/staff/asks/new?back=%2Fstaff%2Fcampaigns%2F${exampleNewCampaign.slug}%2Fedit`);
+      .toHaveAttribute(
+        "href",
+        `/staff/politicians/asks/new?back=%2Fstaff%2Fsupporters%2Fcampaigns%2F${exampleNewCampaign.slug}%2Fedit`,
+      );
   });
 
   it("suggests a new one's slug from its title, until staff type their own; an old one's is shown, and stays", async () => {

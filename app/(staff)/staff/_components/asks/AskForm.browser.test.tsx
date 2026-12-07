@@ -21,7 +21,7 @@ describe("AskForm", () => {
 
   it("a new ask: the kind first, the rest in its words, previewed as typed; PauseAI asking, and no slug or Delete", async () => {
     const save = done();
-    await render(<AskForm ask={null} back="/staff/mailings/4" save={save} remove={vi.fn()} />);
+    await render(<AskForm ask={null} back="/staff/politicians/mailings/4" save={save} remove={vi.fn()} />);
     expect(page.getByRole("button", { name: copy.delete }).query()).toBeNull();
     await expect.element(page.getByRole("button", { name: copy.save })).toBeDisabled();
     await expect
@@ -49,7 +49,7 @@ describe("AskForm", () => {
     expect([sent.get("title"), sent.get("kind"), sent.get("back"), sent.get("slug")]).toEqual([
       "Winter reception",
       "event",
-      "/staff/mailings/4",
+      "/staff/politicians/mailings/4",
       null,
     ]);
   });
@@ -57,7 +57,7 @@ describe("AskForm", () => {
   it("shows Save pending while it saves", async () => {
     let finish = () => {};
     const save = vi.fn(() => new Promise<{ ok: true }>((resolve) => (finish = () => resolve({ ok: true }))));
-    await render(<AskForm ask={exampleEditableAsk} back="/staff/asks" save={save} remove={vi.fn()} />);
+    await render(<AskForm ask={exampleEditableAsk} back="/staff/politicians/asks" save={save} remove={vi.fn()} />);
     const button = page.getByRole("button", { name: copy.save });
     await button.click();
     await expect.element(button).toHaveAttribute("aria-busy", "true");
@@ -69,7 +69,7 @@ describe("AskForm", () => {
   it("says over Save when a save fails, with what was typed still there", async () => {
     // As the server throws: an error with a digest, which the server has kept, so the browser tells no one.
     const save = done().mockRejectedValueOnce(Object.assign(new Error("The server threw"), { digest: "1" }));
-    await render(<AskForm ask={exampleEditableAsk} back="/staff/asks" save={save} remove={vi.fn()} />);
+    await render(<AskForm ask={exampleEditableAsk} back="/staff/politicians/asks" save={save} remove={vi.fn()} />);
     await field(copy.byKind.event.title).fill("Spring reception");
     const button = page.getByRole("button", { name: copy.save });
     await button.click();
@@ -86,7 +86,7 @@ describe("AskForm", () => {
   it("says in place why a save or a delete was refused, and says nothing there of an ask that's gone", async () => {
     const save = done().mockResolvedValueOnce({ ok: false, reason: "kind-in-use" });
     const remove = done().mockResolvedValueOnce({ ok: false, reason: "in-use" });
-    await render(<AskForm ask={exampleEditableAsk} back="/staff/asks" save={save} remove={remove} />);
+    await render(<AskForm ask={exampleEditableAsk} back="/staff/politicians/asks" save={save} remove={remove} />);
     await page.getByRole("button", { name: copy.save }).click();
     await expect.element(page.getByRole("alert")).toHaveTextContent(copy.refusals["kind-in-use"]);
     await page.getByRole("button", { name: copy.delete }).click();
@@ -101,7 +101,7 @@ describe("AskForm", () => {
 
   it("one staff added: its slug, which doesn't change, and Delete, pressed twice", async () => {
     const remove = done();
-    await render(<AskForm ask={exampleEditableAsk} back="/staff/asks" save={vi.fn()} remove={remove} />);
+    await render(<AskForm ask={exampleEditableAsk} back="/staff/politicians/asks" save={vi.fn()} remove={remove} />);
     await expect.element(page.getByText("winter-reception-dec-2026", { exact: true })).toBeVisible();
     await expect.element(field(copy.byKind.event.title)).toHaveValue("Winter reception");
     await page.getByRole("button", { name: copy.delete }).click();
@@ -115,7 +115,7 @@ describe("AskForm", () => {
     await render(
       <AskForm
         ask={{ ...exampleEditableAsk, kindFixed: true, deletable: false }}
-        back="/staff/asks"
+        back="/staff/politicians/asks"
         save={save}
         remove={vi.fn()}
       />,
@@ -135,7 +135,7 @@ describe("AskForm", () => {
     await render(
       <AskForm
         ask={{ ...exampleEditableAsk, named: true, deletable: false }}
-        back="/staff/asks"
+        back="/staff/politicians/asks"
         save={save}
         remove={vi.fn()}
       />,
@@ -160,7 +160,7 @@ describe("AskForm's example in the gallery", () => {
     await expect
       .element(log().nth(0))
       .toHaveTextContent(
-        'save({"back":"/staff/asks","slug":"winter-reception-dec-2026","kind":"event","title":"Winter reception","date":"2026-12-09","url":""})',
+        'save({"back":"/staff/politicians/asks","slug":"winter-reception-dec-2026","kind":"event","title":"Winter reception","date":"2026-12-09","url":""})',
       );
   });
 });

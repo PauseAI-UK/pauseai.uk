@@ -22,7 +22,7 @@ export const mailingReplies = defineKind({
     title: words.title(mailing.title),
     detail: words.detail,
     action: words.action,
-    href: `/staff/mailings/${mailing.id}?tab=look`,
+    href: `/staff/politicians/mailings/${mailing.id}?tab=look`,
   }),
   sweep: (_open, request) => countMailingReplies(request),
 });

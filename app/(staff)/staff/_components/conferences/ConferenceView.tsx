@@ -99,7 +99,7 @@ function signupColumns(
         signup.supporter === null ? (
           signup.name
         ) : (
-          <StaffLink href={`/staff/supporters/${signup.supporter}`}>{signup.name}</StaffLink>
+          <StaffLink href={`/staff/supporters/people/${signup.supporter}`}>{signup.name}</StaffLink>
         ),
     },
     ...signupEventColumns<ConferenceSignup>(events),

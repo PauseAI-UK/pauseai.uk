@@ -237,7 +237,7 @@ describeWithDatabase("importPoliticians", () => {
         title: politiciansCopy.notifications.importHeld.title(title, 21),
         action: politiciansCopy.notifications.importHeld.action,
         tone: "amber",
-        href: "/staff/scheduled-jobs/parliament",
+        href: "/staff/admin/scheduled-jobs/parliament",
       }),
     ]);
     // The newer run replaced the older, which can no longer be applied.

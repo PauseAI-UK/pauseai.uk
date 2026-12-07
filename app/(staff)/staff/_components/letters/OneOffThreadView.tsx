@@ -24,7 +24,7 @@ function Mailbox({ name, address, politicians }: { name: string; address: string
   if (politician === undefined) return named(name, address);
   return (
     <>
-      <StaffLink href={`/staff/politicians/${politician}`}>{name || address}</StaffLink>
+      <StaffLink href={`/staff/politicians/people/${politician}`}>{name || address}</StaffLink>
       {name && ` <${address}>`}
     </>
   );
@@ -53,7 +53,7 @@ function ThreadPeople({ people }: { people: OneOffThread["people"] }) {
         <ul className={styles.people}>
           {people.map((person) => (
             <li key={person.id}>
-              <StaffLink href={`/staff/politicians/${person.id}`}>{person.name}</StaffLink>
+              <StaffLink href={`/staff/politicians/people/${person.id}`}>{person.name}</StaffLink>
             </li>
           ))}
         </ul>
@@ -72,7 +72,7 @@ const gmailLinkOf = (message: OneOffMessage) => gmailMessageLink(message.account
  */
 function politicianFacts(people: OneOffThread["people"]): ReactNode[] {
   const link = (person: OneOffThread["people"][number]) => (
-    <StaffLink key={person.id} href={`/staff/politicians/${person.id}`}>
+    <StaffLink key={person.id} href={`/staff/politicians/people/${person.id}`}>
       {person.name}
     </StaffLink>
   );

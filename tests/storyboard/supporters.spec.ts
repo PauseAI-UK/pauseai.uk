@@ -86,10 +86,10 @@ test("Without the Supporters permission", async ({ page, flowDatabase }) => {
   );
   addStaffAccount(flowDatabase, staffEmail());
   await logInAsStaff(page, BASE, staffEmail(), "/staff");
-  await expect(page.getByRole("link", { name: shellCopy.nav.supporters })).toHaveCount(0);
-  await page.goto(`${BASE}/staff/supporters`);
+  await expect(page.getByRole("link", { name: shellCopy.nav.parts["supporters/people"] })).toHaveCount(0);
+  await page.goto(`${BASE}/staff/supporters/people`);
   await expect(page).toHaveURL(`${BASE}/staff`);
-  await page.goto(`${BASE}/staff/supporters/1`);
+  await page.goto(`${BASE}/staff/supporters/people/1`);
   await expect(page).toHaveURL(`${BASE}/staff`);
 });
 
@@ -99,7 +99,7 @@ test("Filtering supporters", async ({ page, request, flowDatabase }) => {
   );
   await importLuma(request, BASE);
   await logInWithSupporters(page, flowDatabase);
-  await page.goto(`${BASE}/staff/supporters`);
+  await page.goto(`${BASE}/staff/supporters/people`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(copy.title);
   // Five guests, a contact who never registered, and a host who never registered.
   await expect(page.getByText(copy.total(7), { exact: true })).toBeVisible();
@@ -110,7 +110,7 @@ test("Filtering supporters", async ({ page, request, flowDatabase }) => {
   // The search waits for its button; a filter applies as soon as it's chosen, keeping the search.
   await page.getByRole("searchbox", { name: copy.filters.search }).fill("fixture@example");
   await page.getByRole("button", { name: staffVocabulary.search }).click();
-  await expect(page).toHaveURL(/\/staff\/supporters\?q=fixture%40example$/);
+  await expect(page).toHaveURL(/\/staff\/supporters\/people\?q=fixture%40example$/);
   // Every one of them has an address at fixture@example.
   await expect(page.getByText(copy.total(7), { exact: true })).toBeVisible();
   await frame(page, "The list, searched");
@@ -118,7 +118,7 @@ test("Filtering supporters", async ({ page, request, flowDatabase }) => {
     "They filter to those with Luma events among their activities, and sort by name. Five registered for an event. The one with no name comes last.",
   );
   await addFilter(page, copy.columns.badges, copy.badges.registered);
-  await expect(page).toHaveURL(/\/staff\/supporters\?q=fixture%40example&activity=registered$/);
+  await expect(page).toHaveURL(/\/staff\/supporters\/people\?q=fixture%40example&activity=registered$/);
   await page.getByRole("link", { name: copy.columns.name, exact: true }).click();
   await expect(page).toHaveURL(/sort=name/);
   await expect(page.getByRole("link", { name: "Fay Follower" })).toHaveCount(0);
@@ -142,7 +142,7 @@ test("Filtering supporters", async ({ page, request, flowDatabase }) => {
   // Reset clears every filter, and the sort.
   await expect(page.getByRole("link", { name: staffVocabulary.resetFilters })).toHaveCount(2);
   await page.getByRole("table").getByRole("link", { name: staffVocabulary.resetFilters }).click();
-  await expect(page).toHaveURL(`${BASE}/staff/supporters`);
+  await expect(page).toHaveURL(`${BASE}/staff/supporters/people`);
   await expect(page.getByText(copy.total(7), { exact: true })).toBeVisible();
   await expect(page.getByRole("searchbox", { name: copy.filters.search })).toHaveValue("");
   await expect(page.getByRole("button", { name: `${copy.columns.badges}: ${copy.badges.letter}` })).toHaveCount(0);
@@ -165,7 +165,7 @@ test("Supporters not at an event", async ({ page, request, flowDatabase }) => {
   );
   await importLuma(request, BASE);
   await logInWithSupporters(page, flowDatabase);
-  await page.goto(`${BASE}/staff/supporters`);
+  await page.goto(`${BASE}/staff/supporters/people`);
   await expect(page.getByText(copy.total(7), { exact: true })).toBeVisible();
   const march = copy.filters.eventChoice("PauseAI London March", staffDate(new Date("2026-02-14T12:00:00Z")));
   const menu = await openBubble(page.getByRole("button", { name: staffVocabulary.filters.except }));
@@ -179,7 +179,7 @@ test("Supporters not at an event", async ({ page, request, flowDatabase }) => {
   await frame(page, "Except's events, narrowed");
   story("Three supporters weren't at the march: Dee, who declined, and Fay and a host, who never registered.");
   await menu.getByRole("link", { name: march, exact: true }).click();
-  await expect(page).toHaveURL(/\/staff\/supporters\?event=%21/);
+  await expect(page).toHaveURL(/\/staff\/supporters\/people\?event=%21/);
   // Four guests were approved for it; Dee declined, Fay follows the calendar but never registered, and the
   // protest's host with no name never registered either.
   await expect(page.getByText(copy.total(3), { exact: true })).toBeVisible();
@@ -206,7 +206,7 @@ test("Supporters by MP", async ({ page, request, flowDatabase }) => {
   await importLuma(request, BASE);
   await importPoliticians(request, BASE, flowDatabase);
   await logInWithSupporters(page, flowDatabase);
-  await page.goto(`${BASE}/staff/supporters`);
+  await page.goto(`${BASE}/staff/supporters/people`);
   await expect(page.getByText(copy.total(7), { exact: true })).toBeVisible();
   const mp = politiciansCopy.politician.roles.commons;
   const mo = staffVocabulary.mpChoice("Mo Example", "Manchester Central");
@@ -218,7 +218,7 @@ test("Supporters by MP", async ({ page, request, flowDatabase }) => {
   await frame(page, "The MP filter, narrowed");
   story("Only Jane Fixture's postcode is in Manchester Central. The page's title names the filter.");
   await menu.getByRole("link", { name: mo, exact: true }).click();
-  await expect(page).toHaveURL(/\/staff\/supporters\?mp=\d+$/);
+  await expect(page).toHaveURL(/\/staff\/supporters\/people\?mp=\d+$/);
   // Jane's postcode is the one in Manchester Central.
   await expect(page.getByText(copy.total(1), { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Jane Fixture" })).toBeVisible();
@@ -229,18 +229,18 @@ test("Supporters by MP", async ({ page, request, flowDatabase }) => {
   story(
     "Before anything's typed, the MP filter offers Has any MP: everyone whose postcode finds an MP, as a broadcast that names their MP needs. A column says whose MP each is.",
   );
-  await page.goto(`${BASE}/staff/supporters`);
+  await page.goto(`${BASE}/staff/supporters/people`);
   const add = await openBubble(page.getByRole("button", { name: staffVocabulary.filters.add }));
   await openGroup(add.locator("summary", { hasText: new RegExp(`^${mp}$`) }));
   await expect(add.getByRole("link", { name: copy.filters.anyMp, exact: true })).toBeVisible();
   await frame(page, "Has any MP, before anything's typed");
   await add.getByRole("link", { name: copy.filters.anyMp, exact: true }).click();
-  await expect(page).toHaveURL(/\/staff\/supporters\?mp=any$/);
+  await expect(page).toHaveURL(/\/staff\/supporters\/people\?mp=any$/);
   await expect(page.getByRole("columnheader", { name: copy.columns.mp, exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Jane Fixture" })).toBeVisible();
   await frame(page, "Those with an MP, and whose");
   story("Except leaves them out instead: the chip says MP: none.");
-  await page.goto(`${BASE}/staff/supporters?mp=!any`);
+  await page.goto(`${BASE}/staff/supporters/people?mp=!any`);
   await expect(page.getByText(`${mp}: ${copy.filters.noMp}`)).toBeVisible();
   await frame(page, "Those with no MP");
 });
@@ -266,7 +266,7 @@ test("A supporter's page", async ({ page, request, flowDatabase }) => {
     "Staff open Jane's page. It says she first came via Luma, and shows her phone number, her MP and that she opted out of the calendar's emails.",
   );
   await logInWithSupporters(page, flowDatabase);
-  await page.goto(`${BASE}/staff/supporters`);
+  await page.goto(`${BASE}/staff/supporters/people`);
   const jane = page.getByRole("row").filter({ hasText: "Jane Fixture" });
   await jane.getByRole("link", { name: "Jane Fixture" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Jane Fixture");
@@ -306,10 +306,10 @@ test("A supporter's page", async ({ page, request, flowDatabase }) => {
     "Staff download the supporters as contact cards for WhatsApp. The audit log records the download, but not looking at a supporter's page.",
   );
   // Downloading them, as cards for WhatsApp, is logged; looking isn't.
-  const cards = await page.request.get(`${BASE}/staff/supporters/download?format=vcf`);
+  const cards = await page.request.get(`${BASE}/staff/supporters/people/download?format=vcf`);
   expect(await cards.text()).toMatch(/^FN:PauseAI \w{4} - Jane Fixture$/m);
   addStaffAccount(flowDatabase, staffEmail(), ["admin", "supporters"]);
-  await page.goto(`${BASE}/staff/audit-log`);
+  await page.goto(`${BASE}/staff/admin/audit-log`);
   await expect(page.getByRole("cell", { name: "download supporters" }).first()).toBeVisible();
   await expect(page.getByRole("cell", { name: "view supporter" })).toHaveCount(0);
   await frame(page, "The audit log");
@@ -332,7 +332,7 @@ test("Notes on a supporter", async ({ page, request, flowDatabase }) => {
     created_at: "2026-10-09T10:00:00Z",
   });
   await logInWithSupporters(page, flowDatabase);
-  await page.goto(`${BASE}/staff/supporters/${jane}`);
+  await page.goto(`${BASE}/staff/supporters/people/${jane}`);
   const card = page.getByRole("region", { name: notesCopy.notes.title });
   const notes = card.getByRole("listitem");
   await expect(notes).toHaveCount(1);
@@ -390,7 +390,7 @@ test("Notes on a supporter", async ({ page, request, flowDatabase }) => {
   await frame(page, "The note, deleted");
   story("The audit log records who added, edited and deleted a note on Jane.");
 
-  await page.goto(`${BASE}/staff/audit-log`);
+  await page.goto(`${BASE}/staff/admin/audit-log`);
   for (const action of ["add note", "edit note", "delete note"]) {
     await expect(page.getByRole("cell", { name: action, exact: true })).toBeVisible();
   }
@@ -407,7 +407,7 @@ test("A note of only spaces", async ({ page, request, flowDatabase }) => {
     "SELECT supporter_id FROM supporter_links WHERE matched_value = 'jane.fixture@example.com' LIMIT 1",
   );
   await logInWithSupporters(page, flowDatabase);
-  await page.goto(`${BASE}/staff/supporters/${jane}`);
+  await page.goto(`${BASE}/staff/supporters/people/${jane}`);
   const card = page.getByRole("region", { name: notesCopy.notes.title });
   await card.getByRole("button", { name: notesCopy.notes.write }).click();
   const draft = card.getByRole("textbox", { name: notesCopy.notes.note });
@@ -440,7 +440,7 @@ test("A note a colleague deletes meanwhile", async ({ page, request, flowDatabas
     "SELECT supporter_id FROM supporter_links WHERE matched_value = 'jane.fixture@example.com' LIMIT 1",
   );
   await logInWithSupporters(page, flowDatabase);
-  await page.goto(`${BASE}/staff/supporters/${jane}`);
+  await page.goto(`${BASE}/staff/supporters/people/${jane}`);
   const card = page.getByRole("region", { name: notesCopy.notes.title });
   await card.getByRole("button", { name: notesCopy.notes.write }).click();
   await card.getByRole("textbox", { name: notesCopy.notes.note }).fill("Met her at the Leeds stall.");
@@ -477,8 +477,8 @@ test("Merged by phone number", async ({ page, request, flowDatabase }) => {
   runSql(flowDatabase, "SELECT count(*) FROM merge_supporters_by_phone(); REFRESH MATERIALIZED VIEW supporters_list");
   story("The other supporter's page now goes to Jane's, which has both email addresses.");
   await logInWithSupporters(page, flowDatabase);
-  await page.goto(`${BASE}/staff/supporters/${other}`);
-  await expect(page).toHaveURL(`${BASE}/staff/supporters/${jane}`);
+  await page.goto(`${BASE}/staff/supporters/people/${other}`);
+  await expect(page).toHaveURL(`${BASE}/staff/supporters/people/${jane}`);
   // Both addresses; the name the newest of them gave.
   await expect(page.getByText("jane.fixture@example.com").first()).toBeVisible();
   await expect(page.getByText(email).first()).toBeVisible();
@@ -495,7 +495,7 @@ test("A letter writer's page", async ({ page, request, flowDatabase }) => {
   await sendLetter(page, TEST_MPS[0]);
 
   await logInWithSupporters(page, flowDatabase);
-  await page.goto(`${BASE}/staff/campaigns/${campaigns[0].slug}`);
+  await page.goto(`${BASE}/staff/supporters/campaigns/${campaigns[0].slug}`);
   await page.getByRole("row").filter({ hasText: "Jane Smith" }).getByRole("link", { name: "Jane Smith" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Jane Smith");
   await expect(page.getByText(`1 ${copy.detail.lettersCounted(1)}`)).toBeVisible();
@@ -543,7 +543,7 @@ test("A march sign-up's page", async ({ page, flowDatabase }) => {
 
   story("In the supporters list, Marta has a March sign-up.");
   await logInWithSupporters(page, flowDatabase);
-  await page.goto(`${BASE}/staff/supporters`);
+  await page.goto(`${BASE}/staff/supporters/people`);
   const marta = page.getByRole("row").filter({ hasText: "Marta Marcher" });
   await expect(marta).toContainText(copy.badges.march);
   await frame(page, "The supporters list");
@@ -586,7 +586,7 @@ test("A march sign-up's number, without the box", async ({ page, flowDatabase })
   await page.getByRole("button", { name: form.submit, exact: true }).click();
   await expect(page.getByRole("heading", { name: marchSignupCopy.share.title })).toBeVisible();
   await logInWithSupporters(page, flowDatabase);
-  await page.goto(`${BASE}/staff/supporters`);
+  await page.goto(`${BASE}/staff/supporters/people`);
   await page.getByRole("row").filter({ hasText: "Noor Number" }).getByRole("link").first().click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Noor Number");
   const sources = copy.detail.permissions.sources;
@@ -615,7 +615,7 @@ test("A member who wrote to their MP", async ({ page, request, flowDatabase }) =
   await sendLetter(page, TEST_MPS[0]);
   await importCivicrm(request, BASE);
   await logInWithSupporters(page, flowDatabase);
-  await page.goto(`${BASE}/staff/supporters`);
+  await page.goto(`${BASE}/staff/supporters/people`);
   // The only member who wrote to their MP.
   const lee = page.getByRole("row").filter({ hasText: copy.badges.member }).filter({ hasText: copy.badges.letter });
   await expect(lee).toContainText(copy.badges.member);
@@ -626,7 +626,7 @@ test("A member who wrote to their MP", async ({ page, request, flowDatabase }) =
   );
 
   await lee.getByRole("link").first().click();
-  await expect(page).toHaveURL(/\/staff\/supporters\/\d+$/);
+  await expect(page).toHaveURL(/\/staff\/supporters\/people\/\d+$/);
   // The letter's sender's name, as the newest; how they first came, as a member.
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lee Letter");
   await expect(page.getByText(copy.detail.firstCame.civicrm)).toBeVisible();
@@ -649,7 +649,7 @@ test("Supporters by subscription", async ({ page, request, flowDatabase }) => {
   await postLumaWebhook(request, BASE, "calendar.person.unsubscribed", "jane.fixture@example.com", "msg_1");
   await importCivicrm(request, BASE);
   await logInWithSupporters(page, flowDatabase);
-  await page.goto(`${BASE}/staff/supporters`);
+  await page.goto(`${BASE}/staff/supporters/people`);
   await expect(page.getByRole("columnheader", { name: copy.columns.subscriptions })).toBeVisible();
   await frame(page, "The supporters list");
   story("Staff filter to those they can email Updates. Jane is there, as a member.");
@@ -691,7 +691,7 @@ test("Supporters by subscription", async ({ page, request, flowDatabase }) => {
 test("What the lists mean", async ({ page, flowDatabase }) => {
   story("In the Consent menu, a ? beside each list says what it means and who's on it.");
   await logInWithSupporters(page, flowDatabase);
-  await page.goto(`${BASE}/staff/supporters`);
+  await page.goto(`${BASE}/staff/supporters/people`);
   const consent = await openBubble(page.getByRole("button", { name: copy.columns.subscriptions, exact: true }));
   const bubble = await openBubble(
     consent.getByRole("button", { name: copy.detail.permissions.listHelp(copy.filters.lists["updates-luma"]) }).first(),
@@ -709,7 +709,7 @@ test("A member who never opted in", async ({ page, request, flowDatabase }) => {
   );
   await importCivicrm(request, BASE);
   await logInWithSupporters(page, flowDatabase);
-  await page.goto(`${BASE}/staff/supporters`);
+  await page.goto(`${BASE}/staff/supporters/people`);
   await page.getByRole("link", { name: "Owen Member" }).click();
   // On Updates, a member.
   await expect(page.getByText(said("member", "civicrm"), { exact: false })).toHaveCount(1);
@@ -725,7 +725,7 @@ test("A member with No bulk emails", async ({ page, request, flowDatabase }) => 
   );
   await importCivicrm(request, BASE);
   await logInWithSupporters(page, flowDatabase);
-  await page.goto(`${BASE}/staff/supporters`);
+  await page.goto(`${BASE}/staff/supporters/people`);
   await page.getByRole("link", { name: "Rhea Member" }).click();
   await expect(page.getByText(said("no-bulk-email", "civicrm"), { exact: false }).first()).toBeVisible();
   await openBubble(page.getByRole("button", { name: copy.detail.permissions.why }).first());
@@ -739,7 +739,7 @@ test("Their contact preferences, from their page", async ({ page, request, flowD
   );
   await importCivicrm(request, BASE);
   await logInWithSupporters(page, flowDatabase);
-  await page.goto(`${BASE}/staff/supporters`);
+  await page.goto(`${BASE}/staff/supporters/people`);
   await page.getByRole("link", { name: "Tom Seed" }).click();
   const dev = page.getByRole("region", { name: supportersCopy.devPreferences.title });
   await inView(dev);
@@ -755,7 +755,7 @@ test("A member who unsubscribed in CiviCRM", async ({ page, request, flowDatabas
   );
   await importCivicrm(request, BASE);
   await logInWithSupporters(page, flowDatabase);
-  await page.goto(`${BASE}/staff/supporters`);
+  await page.goto(`${BASE}/staff/supporters/people`);
   await page.getByRole("link", { name: "Kit Member" }).click();
   await expect(page.getByText(said("unsubscribed", "civicrm"), { exact: false })).toHaveCount(1);
   await expect(page.getByText(said("subscribed", "civicrm", "volunteering"), { exact: false })).toBeVisible();
@@ -766,7 +766,7 @@ test("Erasing a supporter", async ({ page, request, flowDatabase }) => {
   story("Sam Fixture asks to be erased. The button is at the end of Everything we hold, on Sam's page.");
   await importLuma(request, BASE);
   await logInWithSupporters(page, flowDatabase);
-  await page.goto(`${BASE}/staff/supporters`);
+  await page.goto(`${BASE}/staff/supporters/people`);
   await page.getByRole("link", { name: "Sam Fixture" }).click();
   await openEverything(page);
   const eraseLink = page.getByRole("link", { name: erasureCopy.erase.title });
@@ -774,7 +774,7 @@ test("Erasing a supporter", async ({ page, request, flowDatabase }) => {
   await frame(page, "The end of Sam's page");
   story("The erase page's button can't be pressed yet.");
   await eraseLink.click();
-  await expect(page).toHaveURL(/\/staff\/supporters\/\d+\/erase$/);
+  await expect(page).toHaveURL(/\/staff\/supporters\/people\/\d+\/erase$/);
   await expect(page.getByRole("button", { name: erasureCopy.erase.button })).toBeDisabled();
   await frame(page, "The erase page");
   story(
@@ -793,7 +793,7 @@ test("Erasing a supporter", async ({ page, request, flowDatabase }) => {
 
   await reference.fill("Request of 16 Oct 2026");
   await page.getByRole("button", { name: erasureCopy.erase.button }).click();
-  await expect(page).toHaveURL(`${BASE}/staff/supporters?erased=1`);
+  await expect(page).toHaveURL(`${BASE}/staff/supporters/people?erased=1`);
   await expect(page.getByRole("status")).toHaveText(erasureCopy.erase.done);
   await expect(page.getByRole("link", { name: "Sam Fixture" })).toHaveCount(0);
   await expect(page.getByText(copy.total(6), { exact: true })).toBeVisible();
@@ -809,7 +809,7 @@ test("Erasing a supporter", async ({ page, request, flowDatabase }) => {
   await expect(page.getByRole("link", { name: "Sam Fixture" })).toHaveCount(0);
 
   addStaffAccount(flowDatabase, staffEmail(), ["admin", "supporters"]);
-  await page.goto(`${BASE}/staff/audit-log`);
+  await page.goto(`${BASE}/staff/admin/audit-log`);
   await expect(page.getByRole("cell", { name: "erase supporter" })).toBeVisible();
   // In the entry's details; its JSON, behind its button, has it too.
   await expect(page.getByText("Request of 16 Oct 2026").filter({ visible: true })).toBeVisible();
@@ -820,7 +820,7 @@ test("Erasing a member", async ({ page, request, flowDatabase }) => {
   story("Staff erase Mara, a member. The next CiviCRM import leaves Mara out.");
   await importCivicrm(request, BASE);
   await logInWithSupporters(page, flowDatabase);
-  await page.goto(`${BASE}/staff/supporters`);
+  await page.goto(`${BASE}/staff/supporters/people`);
   await page.getByRole("link", { name: "Mara Member" }).click();
   await openEverything(page);
   await page.getByRole("link", { name: erasureCopy.erase.title }).click();
@@ -841,11 +841,11 @@ test("A supporter a colleague erases meanwhile", async ({ page, request, flowDat
   story("Staff open the erase page for Sam Fixture. Before they press Erase, a colleague erases Sam.");
   await importLuma(request, BASE);
   await logInWithSupporters(page, flowDatabase);
-  await page.goto(`${BASE}/staff/supporters`);
+  await page.goto(`${BASE}/staff/supporters/people`);
   await page.getByRole("link", { name: "Sam Fixture" }).click();
   await openEverything(page);
   await page.getByRole("link", { name: erasureCopy.erase.title }).click();
-  await expect(page).toHaveURL(/\/staff\/supporters\/\d+\/erase$/);
+  await expect(page).toHaveURL(/\/staff\/supporters\/people\/\d+\/erase$/);
   const sam = Number(/supporters\/(\d+)\/erase$/.exec(page.url())![1]);
   await page.getByRole("textbox", { name: erasureCopy.erase.referenceLabel }).fill("Request of 16 Oct 2026");
   await page.getByRole("checkbox", { name: erasureCopy.erase.confirm }).check();
@@ -864,7 +864,7 @@ test("A supporter a colleague erases meanwhile", async ({ page, request, flowDat
     flowDatabase,
     "SELECT supporter_id FROM supporter_links WHERE matched_value = 'jane.fixture@example.com' LIMIT 1",
   );
-  await page.goto(`${BASE}/staff/supporters/${jane}`);
+  await page.goto(`${BASE}/staff/supporters/people/${jane}`);
   const card = page.getByRole("region", { name: notesCopy.notes.title });
   await card.getByRole("button", { name: notesCopy.notes.write }).click();
   await card.getByRole("textbox", { name: notesCopy.notes.note }).fill("Met her at the Leeds stall.");
@@ -902,7 +902,7 @@ test("Recording an opt-out told to staff", async ({ page, request, flowDatabase 
     flowDatabase,
     "SELECT supporter_id FROM supporter_links WHERE matched_value = 'jane.fixture@example.com'",
   );
-  await page.goto(`${BASE}/staff/supporters/${jane}`);
+  await page.goto(`${BASE}/staff/supporters/people/${jane}`);
   const words = copy.detail.permissions.recordOptOut;
   await page.getByRole("button", { name: words.open }).click();
   // The box near the window's top, so its menu opens below it, as it does wherever it fits.
@@ -933,7 +933,7 @@ test("Taking someone only Luma reaches off our emails", async ({ page, request, 
     flowDatabase,
     "SELECT supporter_id FROM supporter_links WHERE matched_value = 'alex.fixture@example.com'",
   );
-  await page.goto(`${BASE}/staff/supporters/${alex}`);
+  await page.goto(`${BASE}/staff/supporters/people/${alex}`);
   const { luma, recordOptOut: words } = copy.detail.permissions;
   const { lists, ways } = copy.filters;
   const consents = page.getByRole("region", { name: copy.detail.listsTitle });

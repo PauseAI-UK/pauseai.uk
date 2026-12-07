@@ -79,9 +79,9 @@ export default async function globalSetup(): Promise<void> {
   addNewRowsTo(
     TEMPLATE_DATABASE,
     "deals_with",
-    ...(["broadcasts", "waiting-room", "campaigns"] as const).map((category) => ({
+    ...(["supporters/broadcasts", "supporters/waiting-room", "supporters/campaigns"] as const).map((part) => ({
       email: "admin@pauseai.uk",
-      category,
+      part,
     })),
   );
   // Letters go from the letters inbox, so every flow has it connected.

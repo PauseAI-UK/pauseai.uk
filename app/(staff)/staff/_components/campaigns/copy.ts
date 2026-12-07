@@ -12,8 +12,8 @@ const campaignLimits = {
 };
 
 export const campaignsCopy = {
-  // The campaigns page (/staff/campaigns): letters supporters write to politicians, and each campaign's own page.
-  // Writing a campaign's letter (/staff/campaigns/<slug>/letter): its draft, a preview for an MP, and publishing it.
+  // The campaigns page (/staff/supporters/campaigns): letters supporters write to politicians, and each campaign's own page.
+  // Writing a campaign's letter (/staff/supporters/campaigns/<slug>/letter): its draft, a preview for an MP, and publishing it.
   campaignLetter: {
     title: (campaign: string) => `Editing the letter for “${campaign}”`,
     write: "Write",

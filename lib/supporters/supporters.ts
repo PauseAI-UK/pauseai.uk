@@ -285,6 +285,6 @@ export function supporterTitle(summary: Pick<SupporterSummary, "name">): string 
  * two supporters one, and an old link goes on to the one kept.
  */
 export function canonicalSupporter(given: number, supporter: SupporterDetails): SupporterDetails {
-  if (supporter.summary.id !== given) permanentRedirect(`/staff/supporters/${supporter.summary.id}`);
+  if (supporter.summary.id !== given) permanentRedirect(`/staff/supporters/people/${supporter.summary.id}`);
   return supporter;
 }

@@ -43,7 +43,7 @@ describe("LetterView", () => {
     await expect.element(page.getByText(lettersCopy.letters.personalised, { exact: false })).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: letter.mpName }))
-      .toHaveAttribute("href", `/staff/politicians/${letter.politicianId}`);
+      .toHaveAttribute("href", `/staff/politicians/people/${letter.politicianId}`);
   });
 
   it("not answered, with no ask: how it went, as a mailing's list says it", async () => {

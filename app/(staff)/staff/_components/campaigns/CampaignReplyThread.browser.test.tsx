@@ -18,7 +18,7 @@ const politician = { ...examplePolitician, statuses: {} };
 
 // The page's address, which the place a page says things at its top reads; and a router, for the thread's links.
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/staff/letters/1",
+  usePathname: () => "/staff/supporters/campaigns/letters/1",
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({}),
 }));

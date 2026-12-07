@@ -104,7 +104,11 @@ function EventBand({
 /** A guest's name, leading to their supporter's page once linked; their Luma email where Luma has no name. */
 function GuestName({ guest }: { guest: Guest }) {
   const name = guest.name || guest.email;
-  return guest.supporterId ? <StaffLink href={`/staff/supporters/${guest.supporterId}`}>{name}</StaffLink> : name;
+  return guest.supporterId ? (
+    <StaffLink href={`/staff/supporters/people/${guest.supporterId}`}>{name}</StaffLink>
+  ) : (
+    name
+  );
 }
 
 /**

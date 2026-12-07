@@ -207,7 +207,14 @@ describeWithDatabase("migration 0043_form_entries", MAKES_DATABASES, () => {
     const after = await views();
     const blankPostcode = (rows: Row[]) => rows.map((row) => (row.postcode === "" ? { ...row, postcode: null } : row));
     expect(after.identity).toEqual(renamed(before.identity));
-    expect(after.activity).toEqual(renamed(before.activity));
+    // Every migration since runs too, so a letter's politician is at their page's address in the staff site's tree.
+    const inTree = (rows: Row[]) =>
+      rows.map((row) =>
+        typeof row.href === "string"
+          ? { ...row, href: row.href.replace(/^\/staff\/politicians\//, "/staff/politicians/people/") }
+          : row,
+      );
+    expect(after.activity).toEqual(inTree(renamed(before.activity)));
     expect(after.contact).toEqual(blankPostcode(renamed(before.contact)));
     expect(after.summary).toEqual(blankPostcode(renamed(before.summary)));
     expect(after.firstSeen).toEqual(before.firstSeen);

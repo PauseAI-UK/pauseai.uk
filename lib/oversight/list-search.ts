@@ -11,8 +11,7 @@ import type { SentEmailsFilter } from "./sent-emails.server";
 /** The audit log. It's newest first unless another sort is chosen. */
 export const AUDIT_LOG_LIST = defineStaffList({
   name: "audit-log",
-  path: "/staff/audit-log",
-  needs: "admin",
+  path: "/staff/admin/audit-log",
   params: {
     q: "one",
     /** Who did it: a staff email, or "sync". */
@@ -57,8 +56,7 @@ export function changesSearch(params: Partial<Record<string, ParamValue>>): Chan
 
 /** The send log. It's newest first unless another sort is chosen. */
 export const SENT_EMAILS_LIST = defineStaffList({
-  path: "/staff/sent-emails",
-  needs: "admin",
+  path: "/staff/admin/sent-emails",
   params: {
     q: "one",
     purpose: "many",
@@ -110,8 +108,7 @@ export function sentEmailsSearch(params: Partial<Record<string, ParamValue>>): S
 
 /** What has gone wrong on the site (./errors-seen.server.ts). It's the one seen most recently first, with no other sort. */
 export const ERRORS_LIST = defineStaffList({
-  path: "/staff/errors",
-  needs: "admin",
+  path: "/staff/admin/errors",
   params: {
     /** "yes" for the Done tab; blank for those to do. */
     done: "one",

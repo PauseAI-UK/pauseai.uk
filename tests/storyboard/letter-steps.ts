@@ -100,9 +100,9 @@ export async function sentLetterId(
   await lookUpTestMp(page, BASE, mp, name);
   await fillLetter(page, sender);
   await sendLetter(page, mp);
-  await page.goto(`${BASE}/staff/campaigns/${campaigns[0].slug}`);
+  await page.goto(`${BASE}/staff/supporters/campaigns/${campaigns[0].slug}`);
   if (new URL(page.url()).pathname === "/staff/login") await logIn(page, database, ["supporters"]);
-  await page.goto(`${BASE}/staff/campaigns/${campaigns[0].slug}`);
+  await page.goto(`${BASE}/staff/supporters/campaigns/${campaigns[0].slug}`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   return letterIdOf(database, sender);
 }

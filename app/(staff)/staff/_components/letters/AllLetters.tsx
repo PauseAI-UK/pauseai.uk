@@ -29,9 +29,9 @@ const when = (at: Date | null) => (at ? staffTime(at) : <Muted>–</Muted>);
 
 /** A row's own page: a thread's, or a letter's, under its mailing for one of PauseAI's. */
 function pathOf(letter: AnyLetter): string {
-  if (letter.kind === "one-off") return `/staff/one-off/${letter.id}`;
-  if (letter.kind === "pauseai") return `/staff/mailings/${letter.mailingId}/letters/${letter.id}`;
-  return `/staff/letters/${letter.id}`;
+  if (letter.kind === "one-off") return `/staff/politicians/correspondence/one-off/${letter.id}`;
+  if (letter.kind === "pauseai") return `/staff/politicians/mailings/${letter.mailingId}/letters/${letter.id}`;
+  return `/staff/supporters/campaigns/letters/${letter.id}`;
 }
 
 /** How a row stands: a thread's kind, as it has no status, or a letter's status. */
@@ -68,7 +68,7 @@ function From({ letter }: { letter: AnyLetter }) {
   return letter.kind !== "supporter" || letter.supporterId === null ? (
     fromText(letter)
   ) : (
-    <StaffLink href={`/staff/supporters/${letter.supporterId}`}>{letter.senderName}</StaffLink>
+    <StaffLink href={`/staff/supporters/people/${letter.supporterId}`}>{letter.senderName}</StaffLink>
   );
 }
 
@@ -77,7 +77,7 @@ function To({ letter }: { letter: AnyLetter }) {
   if (letter.kind !== "one-off") {
     return letter.people.map((person) => (
       <div key={person.id}>
-        <StaffLink href={`/staff/politicians/${person.id}`}>{person.name}</StaffLink>
+        <StaffLink href={`/staff/politicians/people/${person.id}`}>{person.name}</StaffLink>
       </div>
     ));
   }
@@ -89,7 +89,7 @@ function To({ letter }: { letter: AnyLetter }) {
       ) : person.politicianId === null ? (
         person.name
       ) : (
-        <StaffLink href={`/staff/politicians/${person.politicianId}`}>{person.name}</StaffLink>
+        <StaffLink href={`/staff/politicians/people/${person.politicianId}`}>{person.name}</StaffLink>
       )}
     </div>
   ));
@@ -121,7 +121,7 @@ function Topic({ letter }: { letter: AnyLetter }) {
   if (letter.kind === "pauseai") {
     return (
       <>
-        <StaffLink href={`/staff/mailings/${letter.mailingId}`}>{letter.mailingTitle}</StaffLink>{" "}
+        <StaffLink href={`/staff/politicians/mailings/${letter.mailingId}`}>{letter.mailingTitle}</StaffLink>{" "}
         <Tag>{copy.topicKinds.mailing}</Tag>
       </>
     );

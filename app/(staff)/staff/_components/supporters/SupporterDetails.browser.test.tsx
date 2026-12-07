@@ -65,7 +65,7 @@ describe("SupporterDetails", () => {
     expect(band.querySelector("svg circle")).not.toBeNull();
     await expect.element(page.getByText("Manchester, England", { exact: true })).toBeVisible();
     await expect.element(page.getByText(copy.detail.placeFrom.postcode("M1 1AE"), { exact: true })).toBeVisible();
-    expect(band.querySelector("a[href='/staff/politicians/1']")!.textContent).toBe("Polly Placeholder");
+    expect(band.querySelector("a[href='/staff/politicians/people/1']")!.textContent).toBe("Polly Placeholder");
     expect(band.textContent).toContain("Manchester Central · Labour (Co-op)");
     expect(band.textContent).toContain(copy.detail.firstCame.luma);
     const counts = band.querySelector("[class*=counts]")!;
@@ -121,12 +121,12 @@ describe("SupporterDetails", () => {
     const letters = page.getByRole("region", { name: copy.detail.lettersTitle });
     await expect
       .element(letters.getByRole("link", { name: "Polly Placeholder" }))
-      .toHaveAttribute("href", "/staff/politicians/1");
+      .toHaveAttribute("href", "/staff/politicians/people/1");
     await expect
       .element(letters.getByRole("link", { name: staffVocabulary.letterAndReplies(1) }))
-      .toHaveAttribute("href", "/staff/letters/12");
+      .toHaveAttribute("href", "/staff/supporters/campaigns/letters/12");
     // So does the same letter in the history.
-    expect(document.querySelector('a[href="/staff/letters/99"]')).not.toBeNull();
+    expect(document.querySelector('a[href="/staff/supporters/campaigns/letters/99"]')).not.toBeNull();
     // Beside the facts, whether we'd contact her on each list: by email, and by the phone she gave Luma, which
     // she unsubscribed in Luma, under Updates + Luma. Then Luma's own messages, which that took her address off too.
     const subscriptions = page.getByRole("region", { name: copy.detail.listsTitle });
@@ -152,10 +152,10 @@ describe("SupporterDetails", () => {
     // A letter: the MP links to their page, the campaign to its public page, and the letter's status follows.
     await expect
       .element(history.getByRole("link", { name: "Polly Placeholder" }).first())
-      .toHaveAttribute("href", "/staff/politicians/1");
+      .toHaveAttribute("href", "/staff/politicians/people/1");
     await expect
       .element(history.getByRole("link", { name: campaigns[0].title }).first())
-      .toHaveAttribute("href", `/staff/campaigns/${campaigns[0].slug}`);
+      .toHaveAttribute("href", `/staff/supporters/campaigns/${campaigns[0].slug}`);
     expect(history.element().textContent).toContain(
       `${copy.detail.kinds.letter} Polly Placeholder ${copy.detail.about} ${campaigns[0].title} · ${lettersCopy.letters.status.sent}`,
     );
@@ -194,7 +194,7 @@ describe("SupporterDetails", () => {
         .getByRole("link")
         .all()
         .map((link) => link.element().getAttribute("href")),
-    ).toEqual(["/staff/campaigns/old-campaign"]);
+    ).toEqual(["/staff/supporters/campaigns/old-campaign"]);
 
     // The same postcode, typed differently by two sources.
     await first.unmount();
@@ -378,7 +378,7 @@ describe("SupporterDetails", () => {
               status: null,
               how: null,
               recordedBy: "sam@pauseai.uk",
-              thread: "/staff/broadcasts/3/7",
+              thread: "/staff/supporters/broadcasts/3/7",
             },
             {
               source: "reply",
@@ -402,7 +402,7 @@ describe("SupporterDetails", () => {
               detail: "y@example.com",
               href: null,
               status: null,
-              thread: "/staff/broadcasts/3/8",
+              thread: "/staff/supporters/broadcasts/3/8",
             },
             {
               source: "x",
@@ -476,23 +476,27 @@ describe("SupporterDetails", () => {
     // "their reply" links to it, in its thread, where it's kept.
     await expect
       .element(page.getByRole("link", { name: copy.detail.theirReply }))
-      .toHaveAttribute("href", "/staff/broadcasts/3/7");
+      .toHaveAttribute("href", "/staff/supporters/broadcasts/3/7");
     await expect
       .element(page.getByText(copy.detail.fromReply("lee@pauseai.uk").trim(), { exact: false }))
       .toBeVisible();
     // One by an email's link: the email it came from.
     await expect
       .element(page.getByRole("link", { name: copy.detail.theEmail }))
-      .toHaveAttribute("href", "/staff/broadcasts/3/8");
+      .toHaveAttribute("href", "/staff/supporters/broadcasts/3/8");
     await expect.element(page.getByText("Gone campaign", { exact: false }).first()).toBeVisible();
     // A letter's status, as stored when it's no status we know, beside the link to its page.
     await expect.element(page.getByText("odd", { exact: false }).first()).toBeVisible();
-    expect(document.querySelector('a[href="/staff/letters/5"]')?.textContent).toBe(staffVocabulary.theLetter);
+    expect(document.querySelector('a[href="/staff/supporters/campaigns/letters/5"]')?.textContent).toBe(
+      staffVocabulary.theLetter,
+    );
     // A reply, which has no status, links to the letter and its reply too.
     expect(history.find((line) => line.includes(copy.detail.kinds["letter-replied"]))).toContain(
       staffVocabulary.theLetter,
     );
-    expect(document.querySelector('a[href="/staff/letters/6"]')?.textContent).toBe(staffVocabulary.theLetter);
+    expect(document.querySelector('a[href="/staff/supporters/campaigns/letters/6"]')?.textContent).toBe(
+      staffVocabulary.theLetter,
+    );
   });
 
   it("says where they are and what it's from, and nothing when we don't know", async () => {
@@ -810,7 +814,7 @@ describe("SupporterDetails, a WhatsApp member", () => {
               title: "whatsapp-community",
               campaignTitle: null,
               detail: "Oxford",
-              href: "/staff/supporters/import/previous/2",
+              href: "/staff/supporters/import-sign-ups/previous/2",
               status: null,
             },
           ],
@@ -820,7 +824,7 @@ describe("SupporterDetails, a WhatsApp member", () => {
     openHistory();
     await expect
       .element(page.getByRole("link", { name: "Oxford" }))
-      .toHaveAttribute("href", "/staff/supporters/import/previous/2");
+      .toHaveAttribute("href", "/staff/supporters/import-sign-ups/previous/2");
     expect(page.getByRole("listitem").all().at(-1)!.element().textContent).toContain(
       `${copy.detail.kinds["whatsapp-joined"]} Oxford`,
     );

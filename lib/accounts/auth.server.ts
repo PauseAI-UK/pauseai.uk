@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { held, heldSql, type Permission } from "./permissions";
+import { canOpen, type StaffPlace } from "@/lib/staff-sections";
 import { KEEP_DAYS, loginPath, SESSION_COOKIE, SESSION_HOURS, STAFF_PATH_HEADER } from "./session";
 import { logChange } from "@/lib/server/audit.server";
 import { query } from "@/lib/server/db.server";
@@ -134,27 +135,38 @@ export async function deleteSession(token: string): Promise<void> {
 /** The logged-in staff member: who, their session's token, their permissions, and how many sessions they have open. */
 export type Staff = { email: string; token: string; permissions: Permission[]; sessions: number };
 
-/** What a page needs: an account (the default), or a permission. */
-export type StaffNeeds = "account" | Permission;
-
-/** Where someone without the permission a page needs is sent: the staff home. */
+/** Where someone who can't open a page's part is sent: the staff home. */
 const STAFF_HOME = "/staff";
 
-/**
- * The logged-in staff member, with their permissions. Anyone else, and a
- * session whose account has gone, is sent to the login page; someone
- * without the permission the page needs, to the staff home.
- */
-export async function requireStaff(needs: StaffNeeds = "account"): Promise<Staff> {
+/** The logged-in staff member, or, for anyone else or a session whose account has gone, the login page. */
+async function signedIn(): Promise<Staff> {
   const asked = await headers();
   logTiming(`${asked.get(STAFF_PATH_HEADER)}${asked.has("next-action") ? " (a button)" : ""}`);
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   const session = token ? await sessionOf(token) : undefined;
   const permissions = session?.permissions;
   if (!token || !session || !permissions) redirect(loginPath(asked.get(STAFF_PATH_HEADER) ?? undefined));
-  if (needs !== "account" && !permissions.includes(needs)) redirect(STAFF_HOME);
   return { email: session.email, token, permissions, sessions: session.sessions };
 }
+
+/**
+ * The logged-in staff member, with their permissions, on a page, download
+ * or button in `place`: a part of the tree (lib/staff-sections.ts), or the
+ * dashboard or Your account, which anyone logged in can open. Anyone else,
+ * and a session whose account has gone, is sent to the login page; someone
+ * who can't open the part, to the staff home.
+ */
+export async function requireStaff(place: StaffPlace): Promise<Staff> {
+  const staff = await signedIn();
+  if (place !== "dashboard" && place !== "me" && !canOpen(staff.permissions, place)) redirect(STAFF_HOME);
+  return staff;
+}
+
+/**
+ * The logged-in staff member, for a component drawn by a page that has
+ * called requireStaff() already, such as the strips under its head.
+ */
+export const staffViewing = cache(signedIn);
 
 /** Whether the staff member `requireStaff()` gave has the `supporters` permission, so may see supporters. */
 export const canSeeSupporters = (staff: Pick<Staff, "permissions">) => held(staff.permissions).includes("supporters");

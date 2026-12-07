@@ -359,7 +359,7 @@ describeWithDatabase("linkSupporters", () => {
         kind: "letter",
         title: "regulate-letter-pm",
         detail: "Testy McTestface MP",
-        href: `/staff/politicians/${mp}`,
+        href: `/staff/politicians/people/${mp}`,
         status: "sent",
       },
       {
@@ -367,7 +367,7 @@ describeWithDatabase("linkSupporters", () => {
         kind: "letter-replied",
         title: "regulate-letter-pm",
         detail: "Testy McTestface MP",
-        href: `/staff/politicians/${mp}`,
+        href: `/staff/politicians/people/${mp}`,
         status: null,
       },
       {

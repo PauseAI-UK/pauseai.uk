@@ -22,5 +22,5 @@ export default function CampaignName({
   linked?: boolean;
 }) {
   const name = campaignName(slug, title);
-  return linked ? <StaffLink href={`/staff/campaigns/${slug}`}>{name}</StaffLink> : <>{name}</>;
+  return linked ? <StaffLink href={`/staff/supporters/campaigns/${slug}`}>{name}</StaffLink> : <>{name}</>;
 }

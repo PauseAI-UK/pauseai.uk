@@ -15,10 +15,25 @@
   justify-self: stretch;
 }
 
-/* Under a category: who else gets all of it on a phone, what All needs, or that what's broken is still emailed. */
+/* Under a part's name on a phone: who else gets all of it. */
 .note {
   color: var(--text-secondary);
   font-size: var(--note-font-size);
+}
+
+/* A section's heading, over its parts' rows. */
+.sectionRow > * {
+  padding-top: var(--space-4);
+}
+
+.sectionName {
+  text-align: left;
+  font-weight: 600;
+}
+
+/* A part's name, set in under its section's. */
+.name {
+  padding-left: var(--space-5);
 }
 
 /* The bubble of what's in a part, from the "i" after its name: its heading, then a line for each kind. */
@@ -31,17 +46,12 @@
   padding-left: var(--space-4);
 }
 
-/* The two choices, on one line. */
-.choice {
-  width: max-content;
-}
-
-/* The email tick's cell, which holds its words for a screen reader. */
-.email {
+/* A tick's cell, which holds its words for a screen reader. */
+.tick {
   position: relative;
 }
 
-/* The email tick's words, for a screen reader: the column's heading says it to the eye. */
+/* A tick's words, for a screen reader: the column's heading says them to the eye. */
 .hidden {
   position: absolute;
   width: 1px;
@@ -51,12 +61,11 @@
   white-space: nowrap;
 }
 
-/* Who else gets all: its own column on a wide screen, under the category on a phone. */
+/* Who else gets all: its own column on a wide screen, under the part's name on a phone. */
 .narrow {
   display: none;
 }
 
-/* On a phone, with the headings gone: the category and its email tick, then the choices on a line of their own. */
 @media (max-width: 720px) {
   .wide {
     display: none;
@@ -64,25 +73,5 @@
 
   .narrow {
     display: block;
-  }
-
-  .row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .name {
-    grid-row: 1;
-    grid-column: 1;
-  }
-
-  .email {
-    grid-row: 1;
-    grid-column: 2;
-  }
-
-  .choices {
-    grid-row: 2;
-    grid-column: 1 / -1;
   }
 }

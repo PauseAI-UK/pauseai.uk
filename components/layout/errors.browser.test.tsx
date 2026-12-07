@@ -146,7 +146,7 @@ describe("ErrorReporter", () => {
     const report = reports();
     const on = new EventTarget();
     await render(<ErrorReporter report={report} on={on} />);
-    for (const signal of [getRedirectError("/staff/broadcasts/1", "push"), lost!].map(ourStack)) {
+    for (const signal of [getRedirectError("/staff/supporters/broadcasts/1", "push"), lost!].map(ourStack)) {
       const failed = Promise.reject(signal);
       failed.catch(() => {});
       on.dispatchEvent(new PromiseRejectionEvent("unhandledrejection", { promise: failed, reason: signal }));

@@ -17,7 +17,7 @@ import { erasedPath } from "@/lib/erasure/leftovers";
  * the page loaded, which the page, refreshed, says over its not being there.
  */
 export async function eraseSupporterNow(form: FormData): Promise<FormResult<"blank" | "gone">> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/people");
   const parsed = eraseFrom(form);
   if (!parsed.ok) return parsed;
   const result = await eraseSupporter(parsed.id, parsed.reference, email);

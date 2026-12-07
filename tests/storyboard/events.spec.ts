@@ -54,7 +54,7 @@ test("Event owners", async ({ page, request, flowDatabase }) => {
   );
   addStaffAccount(flowDatabase, "sean@pauseai.uk");
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/events`);
+  await page.goto(`${BASE}/staff/outreach/events`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(copy.title);
   await expect(page.getByRole("link", { name: copy.intro.link })).toHaveAttribute("href", site.social.luma);
   const talk = page.getByRole("row").filter({ hasText: "AI risk talk" });
@@ -110,7 +110,7 @@ test("Tagging new events on Luma", async ({ page, request, flowDatabase }) => {
     }),
   ]);
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/events`);
+  await page.goto(`${BASE}/staff/outreach/events`);
   const oxford = page.getByRole("row").filter({ hasText: "Pub social in the city" });
   await expect(oxford.getByText("Oxford", { exact: true })).toBeVisible();
   await expect((await everyStrip(page)).filter({ hasText: eventEmailsCopy.untagged.title(unclear) })).toBeVisible();
@@ -128,16 +128,16 @@ test("Past events", async ({ page, request, flowDatabase }) => {
   );
   await importLuma(request, BASE);
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/events`);
+  await page.goto(`${BASE}/staff/outreach/events`);
   await page.getByRole("link", { name: copy.tabs.past }).click();
-  await expect(page).toHaveURL(`${BASE}/staff/events?when=past`);
+  await expect(page).toHaveURL(`${BASE}/staff/outreach/events?when=past`);
   const names = page.locator("tbody tr td:nth-child(2) a");
   await expect(names).toHaveText(["PauseAI London March", "Glasgow street stall", "Members' meeting"]);
   await frame(page, "Past events");
 
   story("Staff sort them by how many went, most first, then search for Glasgow. They stay on the Past tab.");
   await page.locator("thead th").filter({ hasText: copy.columns.going }).getByRole("link").click();
-  await expect(page).toHaveURL(`${BASE}/staff/events?when=past&sort=going&dir=desc`);
+  await expect(page).toHaveURL(`${BASE}/staff/outreach/events?when=past&sort=going&dir=desc`);
   await frame(page, "Past events, by how many went");
 
   await page.getByRole("searchbox", { name: copy.filters.search }).fill("Glasgow");
@@ -153,7 +153,7 @@ test("Event hosts", async ({ page, request, flowDatabase }) => {
   );
   await importLuma(request, BASE);
   await logIn(page, flowDatabase, ["supporters"]);
-  await page.goto(`${BASE}/staff/events`);
+  await page.goto(`${BASE}/staff/outreach/events`);
   const protest = page.getByRole("row").filter({ hasText: "Protest at Parliament" });
   const hosts = protest.getByRole("cell").nth(5);
   await expect(hosts).toHaveText(`Jane Fixture, Sam Fixture, ${supportersCopy.supporters.noName}`);
@@ -197,7 +197,7 @@ test("An event's page", async ({ page, request, flowDatabase }) => {
   );
   await importLuma(request, BASE);
   await logIn(page, flowDatabase, ["supporters"]);
-  await page.goto(`${BASE}/staff/events`);
+  await page.goto(`${BASE}/staff/outreach/events`);
   await addFilter(page, copy.filters.mark, copy.customQuestions);
   await expect(page.getByRole("row").filter({ hasText: copy.customQuestions })).toHaveCount(1);
   await expect(page.getByRole("row").filter({ hasText: "Protest at Parliament" })).toContainText(copy.customQuestions);
@@ -259,7 +259,7 @@ test("An event's page", async ({ page, request, flowDatabase }) => {
     "The button over the guests counts everyone going, whatever lists they're on, the declined left out. It starts an event message to them, an email about this event, and opens it to write.",
   );
   await guests.getByRole("button", { name: broadcastsCopy.broadcastPages.emailGoing(4) }).click();
-  await expect(page).toHaveURL(/\/staff\/broadcasts\/\d+$/);
+  await expect(page).toHaveURL(/\/staff\/supporters\/broadcasts\/\d+$/);
   await expect(page.getByText(broadcastsCopy.broadcastPages.willGetGoing(4, 2, "email", 1))).toBeVisible();
   await frame(page, "The new event message to those going to the protest");
 });
@@ -362,9 +362,9 @@ test("Events by owner", async ({ page, request, flowDatabase }) => {
   );
   await busyCalendar(request, flowDatabase);
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/events`);
+  await page.goto(`${BASE}/staff/outreach/events`);
   await groupBy(page, "owner");
-  await expect(page).toHaveURL(`${BASE}/staff/events?group=owner`);
+  await expect(page).toHaveURL(`${BASE}/staff/outreach/events?group=owner`);
   await expect(
     page.getByRole("listitem").filter({ hasText: "Breakfast with organisers" }).getByText(copy.locationGuestsOnly),
   ).toBeVisible();
@@ -413,9 +413,9 @@ test("Events by tag", async ({ page, request, flowDatabase }) => {
   );
   await busyCalendar(request, flowDatabase);
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/events`);
+  await page.goto(`${BASE}/staff/outreach/events`);
   await groupBy(page, "tag");
-  await expect(page).toHaveURL(`${BASE}/staff/events?group=tag`);
+  await expect(page).toHaveURL(`${BASE}/staff/outreach/events?group=tag`);
   const titles = await listHeadings(page).allTextContents();
   expect(titles.map((title) => title.replace(/\d+$/, ""))).toEqual([
     "London",
@@ -455,7 +455,7 @@ test("In-person events by owner", async ({ page, request, flowDatabase }) => {
   );
   await busyCalendar(request, flowDatabase);
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/events?group=owner`);
+  await page.goto(`${BASE}/staff/outreach/events?group=owner`);
   await expect(eventList(page, /^maya/).getByRole("link", { name: "Scotland organisers' call" })).toBeVisible();
   await frame(page, "Every event to come, by owner");
 
@@ -488,7 +488,7 @@ test("An event stays on Future until the end of its day", async ({ page, request
   );
   await busyCalendar(request, flowDatabase);
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/events`);
+  await page.goto(`${BASE}/staff/outreach/events`);
   const today = page.getByRole("row").filter({ hasText: "Breakfast with organisers" });
   await expect(today.getByRole("cell").nth(5).getByText(copy.noOwner)).toBeVisible();
   await expect(page.getByRole("row").filter({ hasText: "Yesterday's pub social" })).toHaveCount(0);
@@ -503,9 +503,9 @@ test("An event stays on Future until the end of its day", async ({ page, request
 
   story("Yesterday's is on Past, and this morning's isn't yet.");
   await page.getByRole("link", { name: copy.tabs.past }).click();
-  await expect(page).toHaveURL(`${BASE}/staff/events?when=past&group=owner`);
+  await expect(page).toHaveURL(`${BASE}/staff/outreach/events?when=past&group=owner`);
   await groupBy(page, "table");
-  await expect(page).toHaveURL(`${BASE}/staff/events?when=past`);
+  await expect(page).toHaveURL(`${BASE}/staff/outreach/events?when=past`);
   await expect(page.getByRole("row").filter({ hasText: "Yesterday's pub social" })).toBeVisible();
   await expect(page.getByRole("row").filter({ hasText: "Breakfast with organisers" })).toHaveCount(0);
   await frame(page, "Past, with yesterday's event");

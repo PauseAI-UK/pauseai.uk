@@ -7,7 +7,7 @@ export const exampleErrorsSeen: ErrorSeen[] = [
   {
     id: 4,
     kind: "render",
-    route: "/staff/politicians/[id]",
+    route: "/staff/politicians/people/[id]",
     name: "error",
     code: "23505 notes_pkey",
     words: "duplicate key value violates unique constraint <text>",

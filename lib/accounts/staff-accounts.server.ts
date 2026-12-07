@@ -4,13 +4,13 @@ import { ADDED_BY_LOGIN, held, heldSql, isStaffEmail, type Permission } from "./
 import type { SortSpec } from "@/lib/staff-sort";
 import { logChange } from "@/lib/server/audit.server";
 import { keepDealsWithin, leavesNobody } from "./deals-with.server";
-import { canDealWith } from "./deals-with";
-import { NOTIFICATION_CATEGORIES, type NotificationCategory } from "@/lib/email/notification-kinds";
+import { NOTIFICATION_PARTS, type NotificationPartId } from "@/lib/email/notification-kinds";
+import { canOpen } from "@/lib/staff-sections";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 
 // Who uses the staff pages, and with which permissions (staff_accounts):
 // read on every request by requireStaff(), kept by admins on
-// /staff/accounts, each change in the audit log. Any pauseai.uk address can
+// /staff/admin/accounts, each change in the audit log. Any pauseai.uk address can
 // log in, and gets an account with no permissions the first time it does,
 // so the mailbox decides who can log in. admin@pauseai.uk starts with an
 // account and the admin permission (the migration), as an ordinary row.
@@ -33,8 +33,8 @@ export type StaffAccount = {
    * still connected was working when last used.
    */
   gmailConnectedAt: Date | null;
-  /** The categories of notification it deals with, in their order. */
-  dealsWith: NotificationCategory[];
+  /** The parts it chose All for, in the sidebar's order. */
+  dealsWith: NotificationPartId[];
 };
 
 /** The account for `email`, if it has one. */
@@ -73,7 +73,7 @@ const SORT_COLUMNS: Record<AccountSort, string> = {
 const ACCOUNT_SELECT = `SELECT a.email, a.name, ${heldSql("a.permissions")} AS permissions, a.added_by AS "addedBy", a.added_at AS "addedAt",
        a.last_login_at AS "lastLoginAt", a.last_seen_at AS "lastSeenAt", coalesce(s.sessions, 0) AS sessions,
        a.gmail_connected_at AS "gmailConnectedAt",
-       coalesce((SELECT array_agg(d.category ORDER BY array_position($1::text[], d.category))
+       coalesce((SELECT array_agg(d.part ORDER BY array_position($1::text[], d.part))
                  FROM deals_with d WHERE d.email = a.email), '{}') AS "dealsWith"
      FROM staff_accounts a
      LEFT JOIN (SELECT lower(email) AS email, count(*)::int AS sessions FROM staff_sessions
@@ -86,14 +86,14 @@ export async function listStaffAccounts(
   return query<StaffAccount>(
     `${ACCOUNT_SELECT}
      ORDER BY ${SORT_COLUMNS[sort.key]} ${sort.dir === "asc" ? "ASC" : "DESC"} NULLS LAST, a.email`,
-    [NOTIFICATION_CATEGORIES],
+    [NOTIFICATION_PARTS],
   );
 }
 
 /** The account of `email`, as the list has it, if there is one. */
 export async function staffAccount(email: string): Promise<StaffAccount | undefined> {
   const [account] = await query<StaffAccount>(`${ACCOUNT_SELECT} WHERE a.email = $2`, [
-    NOTIFICATION_CATEGORIES,
+    NOTIFICATION_PARTS,
     email.trim().toLowerCase(),
   ]);
   return account;
@@ -121,8 +121,8 @@ export async function admins(db?: Queryable): Promise<string[]> {
 
 /**
  * How a change to an account ended: done, nothing to do, or refused,
- * because it would leave no admin, or a category of notification with
- * nobody dealing with it, or the address isn't at pauseai.uk.
+ * because it would leave no admin, or a part with notifications with
+ * nobody on All for it, or the address isn't at pauseai.uk.
  */
 export type AccountChange = "changed" | "unchanged" | "last-admin" | "last" | "not-pauseai";
 
@@ -141,7 +141,7 @@ async function wouldLeaveNoAdmin(email: string, db: Queryable): Promise<boolean>
  * Gives `email` an account with exactly `permissions`, or an existing
  * account exactly those, as `by`, logging the change, and takes from it
  * what they no longer let it deal with. Refuses to take admin from the last
- * admin, to take what the last to deal with a category needs, and an
+ * admin, to take a part from the last on All for it, and an
  * address not at pauseai.uk, which the table refuses too.
  */
 export async function saveStaffAccount(email: string, permissions: Permission[], by: string): Promise<AccountChange> {
@@ -156,7 +156,7 @@ export async function saveStaffAccount(email: string, permissions: Permission[],
     const from = row ? [...row.permissions].sort() : undefined;
     if (from && from.join() === to.join()) return "unchanged";
     if (from?.includes("admin") && !to.includes("admin") && (await wouldLeaveNoAdmin(address, db))) return "last-admin";
-    if (await leavesNobody(address, (category) => canDealWith(category, to), db)) return "last";
+    if (await leavesNobody(address, (part) => canOpen(to, part), db)) return "last";
     await query(
       `INSERT INTO staff_accounts (email, permissions, added_by) VALUES ($1, $2, $3)
        ON CONFLICT (email) DO UPDATE SET permissions = $2`,
@@ -172,7 +172,7 @@ export async function saveStaffAccount(email: string, permissions: Permission[],
 
 /**
  * Removes `email`'s account and ends their sessions, as `by`, logging it.
- * Refuses for the last admin, and the last to deal with a category; nothing
+ * Refuses for the last admin, and the last on All for a part; nothing
  * to do for an address with none.
  */
 export async function removeStaffAccount(email: string, by: string): Promise<AccountChange> {

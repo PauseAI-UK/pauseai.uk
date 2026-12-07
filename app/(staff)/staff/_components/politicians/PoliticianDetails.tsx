@@ -72,7 +72,7 @@ function Sender({ letter }: { letter: LetterSummary }) {
       {letter.supporterId === null ? (
         letter.senderName
       ) : (
-        <StaffLink href={`/staff/supporters/${letter.supporterId}`}>{letter.senderName}</StaffLink>
+        <StaffLink href={`/staff/supporters/people/${letter.supporterId}`}>{letter.senderName}</StaffLink>
       )}
       <Muted>
         {" · "}
@@ -127,14 +127,14 @@ function letterEntries({ senders, letters }: PoliticianLetters): Entry[] {
           {" · "}
           {statusOf(letter.status)}
           {" · "}
-          <StaffLink href={`/staff/letters/${letter.id}`}>{staffVocabulary.theLetter}</StaffLink>
+          <StaffLink href={`/staff/supporters/campaigns/letters/${letter.id}`}>{staffVocabulary.theLetter}</StaffLink>
         </Muted>
       </>,
       <>
         {copy.history["letter-replied"]} <Sender letter={letter} />
         <Muted>
           {" · "}
-          <StaffLink href={`/staff/letters/${letter.id}`}>{staffVocabulary.theLetter}</StaffLink>
+          <StaffLink href={`/staff/supporters/campaigns/letters/${letter.id}`}>{staffVocabulary.theLetter}</StaffLink>
         </Muted>
       </>,
     ),
@@ -152,13 +152,13 @@ function pauseaiEntries(letters: PauseaiLetter[]): Entry[] {
     what: (
       <>
         {copy.history["pauseai-letter"]}{" "}
-        <StaffLink href={`/staff/mailings/${letter.mailingId}`}>{letter.mailing}</StaffLink>
+        <StaffLink href={`/staff/politicians/mailings/${letter.mailingId}`}>{letter.mailing}</StaffLink>
         <Muted>
           {letter.personalised && ` · ${copy.personalised}`}
           {" · "}
           {statusOf(letter.status)}
           {" · "}
-          <StaffLink href={`/staff/mailings/${letter.mailingId}/letters/${letter.id}`}>
+          <StaffLink href={`/staff/politicians/mailings/${letter.mailingId}/letters/${letter.id}`}>
             {staffVocabulary.theLetter}
           </StaffLink>
         </Muted>
@@ -305,7 +305,7 @@ function PoliticianBand({
               label: copy.band.asksAgreed(asksAgreed(politician.statuses)),
               // Good news, so green, as an answered letter's count is; none stays grey.
               tone: "green",
-              href: `/staff/politicians/${politician.id}#asks-title`,
+              href: `/staff/politicians/people/${politician.id}#asks-title`,
             },
             ...emailCounts,
           ]}
@@ -422,7 +422,9 @@ export default function PoliticianDetails({
                 {thread.subject || lettersCopy.oneOff.noSubject}
                 <Muted>
                   {" · "}
-                  <StaffLink href={`/staff/one-off/${thread.id}`}>{lettersCopy.allLetters.theThread}</StaffLink>
+                  <StaffLink href={`/staff/politicians/correspondence/one-off/${thread.id}`}>
+                    {lettersCopy.allLetters.theThread}
+                  </StaffLink>
                 </Muted>
               </>
             )}
@@ -473,13 +475,13 @@ export default function PoliticianDetails({
       key: "to-them",
       n: politician.emailsToThem,
       label: copy.band.emailsToThem,
-      href: `/staff/politicians/${politician.id}#correspondence-title`,
+      href: `/staff/politicians/people/${politician.id}#correspondence-title`,
     },
     {
       key: "from-them",
       n: politician.emailsFromThem,
       label: copy.band.emailsFromThem,
-      href: `/staff/politicians/${politician.id}${onlyReplies ? "" : "?correspondence=replies"}`,
+      href: `/staff/politicians/people/${politician.id}${onlyReplies ? "" : "?correspondence=replies"}`,
       current: onlyReplies,
     },
   ].filter((count) => count.n > 0);
@@ -520,7 +522,7 @@ export default function PoliticianDetails({
                   <h3>{copy.blocked.wrong.title}</h3>
                   <p>
                     {copy.blocked.wrong.before}
-                    <StaffLink href={`/staff/politicians/${politician.id}?aliases=open`}>
+                    <StaffLink href={`/staff/politicians/people/${politician.id}?aliases=open`}>
                       {copy.blocked.wrong.link}
                     </StaffLink>
                     {copy.blocked.wrong.after}
@@ -552,12 +554,12 @@ export default function PoliticianDetails({
                     {
                       key: "all",
                       label: copy.correspondence.allEmails,
-                      href: `/staff/politicians/${politician.id}#correspondence-title`,
+                      href: `/staff/politicians/people/${politician.id}#correspondence-title`,
                     },
                     {
                       key: "replies",
                       label: copy.correspondence.repliesOnly,
-                      href: `/staff/politicians/${politician.id}?correspondence=replies#correspondence-title`,
+                      href: `/staff/politicians/people/${politician.id}?correspondence=replies#correspondence-title`,
                     },
                   ]}
                 />

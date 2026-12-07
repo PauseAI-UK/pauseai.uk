@@ -396,11 +396,14 @@ describe("MailingWriter", () => {
     await page.getByRole("button", { name: copy.whoTheyAre }).first().click();
     await expect
       .element(page.getByRole("link", { name: "Ned Noaddress" }))
-      .toHaveAttribute("href", "/staff/politicians/9");
+      .toHaveAttribute("href", "/staff/politicians/people/9");
     await expect.element(page.getByText(copy.leftOutReasons.blocked)).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: copy.changeWho }))
-      .toHaveAttribute("href", "/staff/politicians?house=commons&party=%21Labour&ask=frontier-ai-letter&mailing=12");
+      .toHaveAttribute(
+        "href",
+        "/staff/politicians/people?house=commons&party=%21Labour&ask=frontier-ai-letter&mailing=12",
+      );
   });
 
   it("warns under Who of those who've already answered its ask, following the ask chosen, and names them with their answers", async () => {
@@ -421,7 +424,7 @@ describe("MailingWriter", () => {
     await toggle.click();
     await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
     const polly = page.getByRole("link", { name: "Polly Placeholder" });
-    await expect.element(polly).toHaveAttribute("href", "/staff/politicians/7");
+    await expect.element(polly).toHaveAttribute("href", "/staff/politicians/people/7");
     // Her answer after her name.
     expect(polly.element().parentElement!.textContent).toBe(`Polly Placeholder ${asksCopy.statuses.signed}`);
     await toggle.click();
@@ -437,7 +440,7 @@ describe("MailingWriter", () => {
     await buttons.first().click();
     await expect.poll(() => actions.leaveOut.mock.calls).toEqual([[12, [9, 10]]]);
     expect(actions.save).toHaveBeenCalled();
-    await expect.poll(() => leavePage.mock.calls).toEqual([["/staff/mailings/12"]]);
+    await expect.poll(() => leavePage.mock.calls).toEqual([["/staff/politicians/mailings/12"]]);
     // Both wait for the draft to come again, as either may have changed who it's to.
     await expect.element(buttons.last()).toBeDisabled();
   });
@@ -482,12 +485,12 @@ describe("MailingWriter", () => {
       .element(page.getByRole("link", { name: copy.chooseWho }))
       .toHaveAttribute(
         "href",
-        "/staff/politicians?ask=frontier-ai-letter&answer=frontier-ai-letter.invited&answer=frontier-ai-letter.never&mailing=12",
+        "/staff/politicians/people?ask=frontier-ai-letter&answer=frontier-ai-letter.invited&answer=frontier-ai-letter.never&mailing=12",
       );
     await field(copy.ask).selectOptions(copy.noAsk);
     await expect
       .element(page.getByRole("link", { name: copy.chooseWho }))
-      .toHaveAttribute("href", "/staff/politicians?mailing=12");
+      .toHaveAttribute("href", "/staff/politicians/people?mailing=12");
   });
 
   it("explains the ask behind its ?", async () => {
@@ -904,7 +907,7 @@ describe("MailingWriter", () => {
     const { view } = await renderWriter({ data: examplePickedList });
     await expect
       .element(page.getByRole("link", { name: copy.changeWho }))
-      .toHaveAttribute("href", "/staff/politicians?mailing=12&tab=ticked");
+      .toHaveAttribute("href", "/staff/politicians/people?mailing=12&tab=ticked");
     await view.unmount();
     await renderWriter({
       data: { ...examplePickedList, filter: { list: "politicians", params: {}, picked: { ids: [] } } },
@@ -919,7 +922,9 @@ describe("MailingWriter", () => {
     await expect.poll(() => leavePage.mock.calls.length, WAIT).toBe(1);
     // Marked for the line along the top, till the asks page comes.
     await expect.element(link).toHaveAttribute("data-pending", "true");
-    expect(leavePage.mock.calls[0][0]).toMatch(/\/staff\/asks\/new\?back=%2Fstaff%2Fmailings%2F12$/);
+    expect(leavePage.mock.calls[0][0]).toMatch(
+      /\/staff\/politicians\/asks\/new\?back=%2Fstaff%2Fpoliticians%2Fmailings%2F12$/,
+    );
   });
 
   it("previews an empty letter for one it can't read, such as a part for only some in a list", async () => {

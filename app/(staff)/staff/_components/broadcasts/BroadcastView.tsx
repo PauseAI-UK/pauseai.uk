@@ -218,7 +218,7 @@ function recipientColumns(
       cell: (r) => (
         <span className={styles.stack}>
           {r.supporterId ? (
-            <StaffLink href={`/staff/supporters/${r.supporterId}`}>
+            <StaffLink href={`/staff/supporters/people/${r.supporterId}`}>
               {r.name ?? supportersCopy.supporters.noName}
             </StaffLink>
           ) : (
@@ -244,7 +244,7 @@ function recipientColumns(
             )}
             {r.heldTill && <Muted>{copy.heldTill(staffTime(sendsAt(r.heldTill)))}</Muted>}
             {copyWent(r) && (
-              <StaffLink href={`/staff/broadcasts/${broadcast.id}/${r.copyId}`}>{copy.threadLink}</StaffLink>
+              <StaffLink href={`/staff/supporters/broadcasts/${broadcast.id}/${r.copyId}`}>{copy.threadLink}</StaffLink>
             )}
           </span>
         );
@@ -295,7 +295,7 @@ function BroadcastWords({
       >
         <MailingLetter doc={written.body} fields={FIELD_WORDS} conditions={parts} />
         {written.attachments.length > 0 && (
-          <MailingFiles files={written.attachments} base={`/staff/broadcasts/${written.id}/files`} />
+          <MailingFiles files={written.attachments} base={`/staff/supporters/broadcasts/${written.id}/files`} />
         )}
       </MailEmail>
     </Card>
@@ -337,7 +337,7 @@ export default function BroadcastView({
   // waiting, as Postmark's tries can't be stopped.
   const delayed = summary.pause?.kind === "delayed";
   const written = delayed ? { ...data.written, state: "sending" as const } : data.written;
-  const path = `/staff/broadcasts/${written.id}`;
+  const path = `/staff/supporters/broadcasts/${written.id}`;
   const scheduled = written.state === "scheduled";
   // What the recipients' links keep of the URL: the tab, and the sort where it isn't the list's own.
   const shown = tab === "all" ? "" : tab;

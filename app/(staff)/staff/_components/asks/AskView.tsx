@@ -68,7 +68,7 @@ function AnswerColumn({ group, kind, slug }: { group: AskAnswerGroup; kind: AskK
           {group.people.map((person) => (
             <li key={person.politicianId}>
               <span className={styles.person}>
-                <StaffLink href={`/staff/politicians/${person.politicianId}`}>{person.name}</StaffLink>
+                <StaffLink href={`/staff/politicians/people/${person.politicianId}`}>{person.name}</StaffLink>
                 <Muted>
                   {[
                     person.party,
@@ -100,7 +100,7 @@ function AnswerColumn({ group, kind, slug }: { group: AskAnswerGroup; kind: AskK
  * It has no letters of its own.
  */
 export default function AskView({ ask }: { ask: AskPageData }) {
-  const path = `/staff/asks/${ask.slug}`;
+  const path = `/staff/politicians/asks/${ask.slug}`;
   const answered = answeredOf(ask);
   const linkText = ask.url && whereItIs(ask.url);
   return (

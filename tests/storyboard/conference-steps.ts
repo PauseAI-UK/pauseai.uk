@@ -70,7 +70,7 @@ export function addPauseCon(database: string, by: string): string {
     `INSERT INTO conference_events (conference_id, luma_event_id)
      SELECT ${id}, e.id FROM luma_events e WHERE e.id LIKE 'evt-pausecon-%'`,
   );
-  return `/staff/conferences/${id}`;
+  return `/staff/outreach/conferences/${id}`;
 }
 
 /** Someone signing up for PauseCon by its form: the days they choose, whether they need a bed, and their number. */

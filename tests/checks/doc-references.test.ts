@@ -158,7 +158,7 @@ describe("the docs' references", () => {
     const markdown = [
       "The pool is in `lib/server/db.server.ts`, and `lib/server/` holds the rest.",
       "See `lib/server/db.server.ts:12` and `components/ui/Table`.",
-      "Not paths: `npm run gate`, `/staff/errors`, `tmp/gate/test.log`, `node_modules/.vitest-cache`, `db.ts`.",
+      "Not paths: `npm run gate`, `/staff/admin/errors`, `tmp/gate/test.log`, `node_modules/.vitest-cache`, `db.ts`.",
       "Many paths: `lib/content/<feature>.ts`, `netlify/functions/*/*.ts`, `app/**/*.{ts,tsx}`, `lib/…`.",
       "```bash",
       "cat `lib/server/gone.ts`",

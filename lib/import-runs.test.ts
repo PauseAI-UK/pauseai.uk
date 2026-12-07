@@ -46,7 +46,7 @@ it("lists a job's newest run, or none", () => {
 });
 
 it("gives each job a page of its own, and finds the job from its page's slug", () => {
-  expect(importPath("import-parliament")).toBe("/staff/scheduled-jobs/parliament");
+  expect(importPath("import-parliament")).toBe("/staff/admin/scheduled-jobs/parliament");
   for (const job of IMPORT_JOBS) expect(jobBySlug(importPath(job).split("/").pop()!)).toBe(job);
   expect(jobBySlug("history")).toBeUndefined();
 });

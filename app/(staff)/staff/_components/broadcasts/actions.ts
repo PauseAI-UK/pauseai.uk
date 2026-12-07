@@ -73,7 +73,7 @@ function saved(result: SaveResult): FormResult<SaveRefusal, { version: number }>
  * The Consent is one of the writer's own, so thrown when it's none.
  */
 export async function newBroadcastWith(consent: string): Promise<never> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/broadcasts");
   const terms = choiceTerms(consent);
   const id =
     terms && toGoing(terms)
@@ -95,7 +95,7 @@ export async function changeBroadcastConsentNow(
   id: number,
   consent: string,
 ): Promise<FormResult<"gone" | "conflict", { version: number }>> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/broadcasts");
   ownNumber(id, "its ID");
   if (!choiceTerms(consent)) throw new Error("A broadcast's Consent came as none of its lists'");
   const changed = await changeBroadcastConsent(id, consent, email);
@@ -115,7 +115,7 @@ const DECISIONS: readonly ReplyDecision[] = ["topics", "bulk", "nothing"];
  * any more, as someone has recorded it since, or it's gone.
  */
 export async function dealWithReplyNow(form: FormData): Promise<FormResult<"gone">> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/broadcasts");
   const replyId = ownId(form, "replyId");
   const decision = DECISIONS.find((one) => one === form.get("decision"));
   if (!decision) throw new Error("A reply's form came without what to record it as");
@@ -138,7 +138,7 @@ export async function answerReplyNow(
   draftId: string,
   body: unknown,
 ): Promise<FormResult<Exclude<AnswerResult, { sent: true }>["reason"]>> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/broadcasts");
   ownNumber(replyId, "a reply's ID");
   if (!DRAFT_ID.test(draftId)) throw new Error("An answer came without its draft's ID");
   const result = await answerReply(replyId, draftId, body, email);
@@ -157,7 +157,7 @@ export async function reactToReplyNow(
   replyId: number,
   emoji: string,
 ): Promise<FormResult<Exclude<ReactionResult, { sent: true }>["reason"]>> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/broadcasts");
   ownNumber(replyId, "a reply's ID");
   if (emoji !== "" && !(REACTIONS as readonly unknown[]).includes(emoji)) {
     throw new Error("A reaction came as an emoji that isn't one of ours");
@@ -175,7 +175,7 @@ export async function saveBroadcast(
   version: number,
   changes: unknown,
 ): Promise<FormResult<SaveRefusal, { version: number }>> {
-  await requireStaff("supporters");
+  await requireStaff("supporters/broadcasts");
   ownNumber(id, "its ID");
   ownNumber(version, "its version");
   const broadcast = await getWrittenBroadcast(id);
@@ -187,7 +187,7 @@ export async function saveBroadcast(
 
 /** Attaches the form's file to a draft email at its version. */
 export async function attachToBroadcast(form: FormData): Promise<FormResult<SaveRefusal | "too-big", Files>> {
-  await requireStaff("supporters");
+  await requireStaff("supporters/broadcasts");
   const id = ownId(form);
   const version = ownId(form, "version");
   const file = form.get("file");
@@ -208,7 +208,7 @@ export async function attachToBroadcast(form: FormData): Promise<FormResult<Save
  * WhatsApp won't take.
  */
 export async function uploadTextPicture(form: FormData): Promise<FormResult<PictureRefusal, { pictureId: string }>> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/broadcasts");
   const file = form.get("file");
   if (!(file instanceof File)) throw new Error("A text's picture came without the file");
   const kept = await keepPicture({ type: file.type, content: Buffer.from(await file.arrayBuffer()) }, email);
@@ -221,7 +221,7 @@ export async function detachFromBroadcast(
   version: number,
   attachmentId: number,
 ): Promise<FormResult<SaveRefusal, Files>> {
-  await requireStaff("supporters");
+  await requireStaff("supporters/broadcasts");
   ownNumber(version, "its version");
   ownNumber(attachmentId, "a file's ID");
   if (!(await getWrittenBroadcast(ownNumber(id, "its ID")))) return refused("gone");
@@ -242,7 +242,7 @@ export async function sendBroadcastTestNow(
   meets: unknown,
   to = "",
 ): Promise<FormResult<"gone" | "not-sent", { to: string }>> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/broadcasts");
   if (!Array.isArray(meets) || !meets.every((one) => typeof one === "string")) {
     throw new Error("A test copy came without what its recipient meets");
   }
@@ -271,7 +271,7 @@ export async function scheduleBroadcastNow(
   id: number,
   version: number,
 ): Promise<FormResult<SaveRefusal | TemplateRefusal | "not-taken", object, NotTaken>> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/broadcasts");
   const result = await scheduleBroadcast(ownNumber(id, "its ID"), ownNumber(version, "its version"), email);
   await sweepBroadcastNotifications();
   refreshStaff();
@@ -291,7 +291,7 @@ export async function scheduleBroadcastNow(
 export async function submitTemplateNow(
   id: number,
 ): Promise<FormResult<TemplateRefusal | "not-taken", object, NotTaken>> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/broadcasts");
   const result = await submitTemplate(ownNumber(id, "its ID"), email);
   await sweepBroadcastNotifications();
   refreshStaff();
@@ -306,7 +306,7 @@ export async function submitTemplateNow(
  * afresh either way.
  */
 export async function withdrawTemplateNow(id: number): Promise<FormResult<"gone">> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/broadcasts");
   const withdrawn = await withdrawTemplate(ownNumber(id, "its ID"), email);
   await sweepBroadcastNotifications();
   refreshStaff();
@@ -317,7 +317,7 @@ export async function withdrawTemplateNow(id: number): Promise<FormResult<"gone"
 export async function deleteTemplateNow(
   templateId: number,
 ): Promise<FormResult<Exclude<TemplateDeleteResult, "deleted">>> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/broadcasts");
   const result = await deleteApprovedTemplate(ownNumber(templateId, "a template's ID"), email);
   await sweepBroadcastNotifications();
   refreshStaff();
@@ -326,21 +326,21 @@ export async function deleteTemplateNow(
 
 /** The card WhatsApp would show at the top of a text for its link to `url`, for the writer's preview; null for none. */
 export async function linkCardFor(url: string): Promise<FormResult<never, { card: LinkCard | null }>> {
-  await requireStaff("supporters");
+  await requireStaff("supporters/broadcasts");
   if (typeof url !== "string") throw new Error("A link's card was asked for without its link");
   return { ok: true, card: await linkCard(url) };
 }
 
 /** The places a Google Maps link or words point at, for a text's map. */
 export async function findPlacesFor(input: string): Promise<FormResult<never, { places: Place[] }>> {
-  await requireStaff("supporters");
+  await requireStaff("supporters/broadcasts");
   if (typeof input !== "string") throw new Error("Places were asked for without words to find them by");
   return { ok: true, places: await findPlaces(input) };
 }
 
 /** Deletes the form's draft, then goes to the list of broadcasts. One that's gone already is as deleted as was asked. */
 export async function deleteBroadcastDraft(form: FormData): Promise<never> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/broadcasts");
   const id = ownId(form);
   if (await getWrittenBroadcast(id)) {
     await deleteDraft(id, email);
@@ -358,7 +358,7 @@ export async function deleteBroadcastDraft(form: FormData): Promise<never> {
  * gone, was stopped already, or is gone; its page is shown afresh either way.
  */
 export async function stopBroadcastNow(form: FormData): Promise<FormResult<"gone">> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/broadcasts");
   const id = ownId(form);
   const stopped = await stopBroadcast(id, email);
   await sweepBroadcastNotifications();
@@ -372,7 +372,7 @@ export async function stopBroadcastNow(form: FormData): Promise<FormResult<"gone
  * gone, the list shown afresh.
  */
 export async function copyBroadcastNow(form: FormData): Promise<FormResult<"gone">> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/broadcasts");
   const id = ownId(form);
   const copy = await copyBroadcast(id, email);
   refreshStaff();
@@ -386,7 +386,7 @@ export async function copyBroadcastNow(form: FormData): Promise<FormResult<"gone
  * page is shown afresh either way.
  */
 export async function resumeBroadcastNow(form: FormData): Promise<FormResult<"gone">> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/broadcasts");
   const id = ownId(form);
   const resumed = await resumeBroadcast(id, email);
   await sweepBroadcastNotifications();
@@ -404,7 +404,7 @@ export async function resumeBroadcastNow(form: FormData): Promise<FormResult<"go
  * its page is shown afresh either way.
  */
 export async function rescheduleBroadcastNow(form: FormData): Promise<FormResult<"gone" | "too-soon">> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/broadcasts");
   const id = ownId(form);
   const minutes = Number(form.get("finish-minutes"));
   if (!Number.isInteger(minutes) || !finishFits(finishKept(minutes))) {
@@ -424,7 +424,7 @@ export async function rescheduleBroadcastNow(form: FormData): Promise<FormResult
  * member watching the form's broadcast. Refused for one that's gone.
  */
 export async function watchBroadcastNow(form: FormData): Promise<FormResult<"gone">> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/broadcasts");
   const id = ownId(form);
   const there = await changeWatching({ mailing: id }, email, ownWatch(form));
   refreshStaff();

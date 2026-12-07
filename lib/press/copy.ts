@@ -2,7 +2,7 @@ import { importRunsCopy } from "@/lib/import-runs-copy";
 import { defineProblems, type SafeText } from "@/lib/problems";
 
 export const pressCopy = {
-  // The nightly press survey, on /staff/scheduled-jobs.
+  // The nightly press survey, on /staff/admin/scheduled-jobs.
   job: {
     title: importRunsCopy.jobTitles["import-press"],
     // Under the title: what it does, ending in a link to the Press page, where its finds wait.

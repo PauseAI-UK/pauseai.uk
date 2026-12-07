@@ -26,10 +26,14 @@ describeWithDatabase("/staff/api/local-login", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it("prints a link for the address typed, and says to look for it, then the link logs in as asked", async () => {
-    const { res, token } = await ask({ email: " Jo@pauseai.uk ", remember: "on", next: "/staff/letters" });
+    const { res, token } = await ask({
+      email: " Jo@pauseai.uk ",
+      remember: "on",
+      next: "/staff/supporters/campaigns/letters",
+    });
     expect(res.headers.get("location")).toBe("http://localhost:3000/staff/login?printed=1");
     const used = await GET(new NextRequest(`${BASE}?token=${token}`));
-    expect(used.headers.get("location")).toBe("http://localhost:3000/staff/letters");
+    expect(used.headers.get("location")).toBe("http://localhost:3000/staff/supporters/campaigns/letters");
     expect(await sessionEmail(used.cookies.get("staff_session")!.value)).toBe("jo@pauseai.uk");
     expect(used.cookies.get("staff_keep")?.value).toBe("1");
   });

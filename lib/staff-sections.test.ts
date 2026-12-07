@@ -1,56 +1,94 @@
 import { describe, expect, it } from "vitest";
-import { sectionsFor, staffPageAdded, staffPageHref, staffPageOf } from "./staff-sections";
+import {
+  canOpen,
+  canOpenSql,
+  partOf,
+  partsFor,
+  sectionOf,
+  sectionsFor,
+  staffPartAt,
+  STAFF_PARTS,
+} from "./staff-sections";
 
-describe("staffPageAdded", () => {
-  it("says nothing of a page whose entry has no day it went live", () => {
-    expect(staffPageAdded("supporters")).toBeUndefined();
-  });
-});
-
-const pages = (permissions: Parameters<typeof sectionsFor>[0]) =>
-  sectionsFor(permissions).map((s) => [s.id, s.pages.map((p) => p.id)]);
+const parts = (permissions: Parameters<typeof sectionsFor>[0]) =>
+  sectionsFor(permissions).map((s) => [s.id, s.parts.map((p) => p.id)]);
 
 describe("sectionsFor", () => {
-  it("shows each section with only the pages the permissions open, and hides an empty one", () => {
-    expect(pages([])).toEqual([
-      ["politicians", ["politicians", "asks", "mailings", "emails", "mpEmails"]],
-      ["events", ["events", "conferences", "press"]],
-      ["admin", ["import"]],
+  it("shows each section with only the parts the permissions open, and hides an empty one", () => {
+    const open = [
+      [
+        "politicians",
+        [
+          "politicians/people",
+          "politicians/asks",
+          "politicians/mailings",
+          "politicians/correspondence",
+          "politicians/addresses-to-fix",
+        ],
+      ],
+      ["outreach", ["outreach/events", "outreach/conferences", "outreach/press"]],
+    ];
+    expect(parts([])).toEqual([...open, ["admin", ["admin/scheduled-jobs"]]]);
+    expect(parts(["supporters"])).toEqual([
+      [
+        "supporters",
+        [
+          "supporters/people",
+          "supporters/campaigns",
+          "supporters/broadcasts",
+          "supporters/blocked-addresses",
+          "supporters/import-sign-ups",
+          "supporters/waiting-room",
+        ],
+      ],
+      ...open,
+      ["admin", ["admin/scheduled-jobs"]],
     ]);
-    expect(pages(["supporters"])).toEqual([
-      ["supporters", ["supporters", "campaigns", "broadcasts", "supporterEmails", "signupUpload", "waitingRoom"]],
-      ["politicians", ["politicians", "asks", "mailings", "emails", "mpEmails"]],
-      ["events", ["events", "conferences", "press"]],
-      ["admin", ["import"]],
-    ]);
-    expect(pages(["admin"])).toEqual([
-      ["politicians", ["politicians", "asks", "mailings", "emails", "mpEmails"]],
-      ["events", ["events", "conferences", "press"]],
-      ["admin", ["import", "sentEmails", "changes", "errors", "accounts"]],
-    ]);
+    // An admin opens every part.
+    expect(partsFor(["admin"])).toEqual(STAFF_PARTS);
   });
 });
 
-describe("staffPageOf", () => {
-  it("finds the page a path is, or is under, by the longest whole segment", () => {
-    expect(staffPageOf("/staff/supporters")?.id).toBe("supporters");
-    expect(staffPageOf("/staff/supporters/[id]/erase")?.id).toBe("supporters");
-    expect(staffPageOf("/staff/supporters/blocked-addresses")?.id).toBe("supporterEmails");
-    expect(staffPageOf("/staff/letters/supporter/[id]")?.id).toBe("supporters");
-    expect(staffPageOf("/staff/letters/[id]")?.id).toBe("campaigns");
-    expect(staffPageOf("/staff/campaigns/[slug]")?.id).toBe("campaigns");
-    expect(staffPageOf("/staff/politicians/[id]")).toEqual({ id: "politicians", href: "/staff/politicians" });
-    expect(staffPageOf("/staff/one-off/[id]")?.id).toBe("emails");
-    expect(staffPageOf("/staff/mailings/[id]")?.id).toBe("mailings");
-    expect(staffPageOf("/staff/lettersx")).toBeUndefined();
-    expect(staffPageOf("/staff")).toBeUndefined();
+describe("canOpen", () => {
+  it("opens a part that needs nothing to anyone, and one that needs a permission to those with it or admin", () => {
+    expect(canOpen([], "outreach/press")).toBe(true);
+    expect(canOpen([], "supporters/people")).toBe(false);
+    expect(canOpen(["supporters"], "supporters/people")).toBe(true);
+    expect(canOpen(["admin"], "supporters/people")).toBe(true);
+    expect(canOpen(["supporters"], "admin/errors")).toBe(false);
+  });
+
+  it("asks the same in SQL, of a column and a part's expression", () => {
+    const sql = canOpenSql("a.permissions", "k.part");
+    expect(sql).toContain("k.part = ANY(ARRAY['politicians/people'");
+    expect(sql).toContain("'admin' = ANY(a.permissions)");
+    expect(sql).toContain("k.part = ANY(ARRAY['supporters/people'");
   });
 });
 
-describe("staffPageHref", () => {
-  it("says where a page in the navigation is", () => {
-    expect(staffPageHref("supporters")).toBe("/staff/supporters");
-    expect(staffPageHref("import")).toBe("/staff/scheduled-jobs");
-    expect(staffPageHref("mpEmails")).toBe("/staff/politicians/addresses-to-fix");
+describe("staffPartAt", () => {
+  it("finds the part a path is in, by its first two folders", () => {
+    expect(staffPartAt("/staff/supporters/people")?.id).toBe("supporters/people");
+    expect(staffPartAt("/staff/supporters/people/[id]/erase")?.id).toBe("supporters/people");
+    expect(staffPartAt("/staff/supporters/blocked-addresses")?.id).toBe("supporters/blocked-addresses");
+    expect(staffPartAt("/staff/supporters/campaigns/letters/[id]")?.id).toBe("supporters/campaigns");
+    expect(staffPartAt("/staff/politicians/people/[id]")).toEqual({
+      id: "politicians/people",
+      href: "/staff/politicians/people",
+    });
+    expect(staffPartAt("/staff/supporters/peoplex")).toBeUndefined();
+    expect(staffPartAt("/staff")).toBeUndefined();
+  });
+});
+
+describe("partOf and sectionOf", () => {
+  it("give a part's entry, and its section", () => {
+    expect(partOf("supporters/waiting-room")).toEqual({
+      id: "supporters/waiting-room",
+      href: "/staff/supporters/waiting-room",
+      needs: "supporters",
+      added: "2026-11-27",
+    });
+    expect(sectionOf("outreach/press")).toBe("outreach");
   });
 });

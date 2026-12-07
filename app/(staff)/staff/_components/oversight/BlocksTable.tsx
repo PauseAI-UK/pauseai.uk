@@ -96,14 +96,14 @@ export function blockColumns(letterLinks: boolean, unblock?: Unblock): ListColum
         ...b.politicians.map((p, i) => (
           <span key={`p${p.id}`}>
             {i > 0 && ", "}
-            <StaffLink href={`/staff/politicians/${p.id}`}>{p.name}</StaffLink>
+            <StaffLink href={`/staff/politicians/people/${p.id}`}>{p.name}</StaffLink>
             <TestTag isTest={p.isTest} />
           </span>
         )),
         ...b.supporters.map((s, i) => (
           <span key={`s${s.id}`}>
             {(i > 0 || b.politicians.length > 0) && ", "}
-            <StaffLink href={`/staff/supporters/${s.id}`}>{supporterName(s)}</StaffLink>
+            <StaffLink href={`/staff/supporters/people/${s.id}`}>{supporterName(s)}</StaffLink>
           </span>
         )),
       ],
@@ -137,7 +137,8 @@ export function blockColumns(letterLinks: boolean, unblock?: Unblock): ListColum
       cell: (b) => {
         const words = detailWords(b);
         if (b.copy) return <CutLink href={copyPath(b.copy)} words={b.copy.title} />;
-        if (b.letter && letterLinks) return <CutLink href={`/staff/letters/${b.letter.id}`} words={words!} />;
+        if (b.letter && letterLinks)
+          return <CutLink href={`/staff/supporters/campaigns/letters/${b.letter.id}`} words={words!} />;
         return words && <Cut words={words} />;
       },
     },

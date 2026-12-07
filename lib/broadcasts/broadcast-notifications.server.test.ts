@@ -99,7 +99,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
         title: words.broadcastWaiting.title("March day"),
         detail: words.broadcastWaiting.detail("March day", reason),
         action: words.seeBroadcast,
-        href: `/staff/broadcasts/${id}`,
+        href: `/staff/supporters/broadcasts/${id}`,
         extra: words.broadcastWaiting.extra(reason, said, stops(null, reason)),
       });
     }
@@ -118,7 +118,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
       title: words.broadcastHeldBack.title("March day"),
       detail: words.broadcastHeldBack.detail("March day", "email", staffTime(SINCE), "Rate limit hit"),
       action: words.seeBroadcast,
-      href: `/staff/broadcasts/${told}`,
+      href: `/staff/supporters/broadcasts/${told}`,
       extra: words.broadcastHeldBack.extra(staffTime(sendingStopsAt({ dueAt: DUE, finishMinutes: null }))),
     });
     const other = (await broadcastWaiting.look(open({ mailingId: limited })))!;
@@ -150,7 +150,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
       title: words.broadcastGaveUp.title("March day", "limit"),
       detail: words.broadcastGaveUp.detail("March day", "limit", "text"),
       action: words.broadcastGaveUp.action,
-      href: `/staff/broadcasts/${id}`,
+      href: `/staff/supporters/broadcasts/${id}`,
       extra: [words.broadcastGaveUp.notReached(3)],
     });
     expect(broadcastGaveUp.words(found, {})?.extra).toEqual([words.broadcastGaveUp.notReached(0)]);
@@ -178,7 +178,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
       title: words.templateSubmitted.title("march, march, for some"),
       detail: words.templateSubmitted.detail("jo@pauseai.uk"),
       action: words.templateSubmitted.action,
-      href: `/staff/broadcasts/${text}`,
+      href: `/staff/supporters/broadcasts/${text}`,
       extra: [SAID, SAID],
     });
     // One made in WhatsApp Manager has no one who sent it.
@@ -214,8 +214,8 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
       title: words.templateApproved.title("march"),
       detail: words.templateApproved.detail,
       action: words.templateApproved.action,
-      href: `/staff/broadcasts/${draft}`,
-      extra: [SAID, `https://pauseai.uk/staff/broadcasts/${draft}`],
+      href: `/staff/supporters/broadcasts/${draft}`,
+      extra: [SAID, `https://pauseai.uk/staff/supporters/broadcasts/${draft}`],
     });
     await notify(templateApproved, { template }, { variant: first }, undefined);
     await sweepNotifications([templateApproved], undefined);
@@ -234,12 +234,12 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     const { first } = await variantsOf(template);
     const text = await textOn(template);
     const found = (await templateRejected.look(open({ templateId: template }, { variant: first })))!;
-    const link = `https://pauseai.uk/staff/broadcasts/${text}`;
+    const link = `https://pauseai.uk/staff/supporters/broadcasts/${text}`;
     expect(templateRejected.words(found, { texts: 2 })).toEqual({
       title: words.templateRejected.title("march"),
       detail: words.templateRejected.detail(rejectionWords("SCAM")),
       action: words.updateTemplate,
-      href: `/staff/broadcasts/${text}`,
+      href: `/staff/supporters/broadcasts/${text}`,
       extra: [words.templateRejected.unscheduled(2), SAID, link],
     });
     expect(templateRejected.words(found, {})?.extra).toEqual([SAID, link]);
@@ -271,7 +271,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
       title: words.templatePaused.title("march"),
       detail: words.templatePaused.detail("march", 1),
       action: words.updateTemplate,
-      href: `/staff/broadcasts/${text}`,
+      href: `/staff/supporters/broadcasts/${text}`,
     });
     expect(templateStopped.words(found, {})?.detail).toBe(words.templatePaused.detail("march", 0));
     await notify(templateStopped, { template }, { variant: first }, undefined);
@@ -292,7 +292,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
       title: words.templateQuality.title("march"),
       detail: words.templateQuality.detail(true),
       action: words.seeBroadcast,
-      href: `/staff/broadcasts/${text}`,
+      href: `/staff/supporters/broadcasts/${text}`,
     });
     expect(templateQuality.words(found, { quality: "YELLOW" })?.detail).toBe(words.templateQuality.detail(false));
     await notify(templateQuality, { template }, { variant: first, quality: "YELLOW" }, undefined);

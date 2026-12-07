@@ -59,12 +59,12 @@ async function logIn(page: Page, database: string) {
  * they find, `n`, ticked, and goes on to write it.
  */
 async function startFromList(page: Page, filters: string, n: number) {
-  await page.goto(`${BASE}/staff/politicians?${filters}`);
+  await page.goto(`${BASE}/staff/politicians/people?${filters}`);
   await page.getByRole("button", { name: choosing.mailThese(n) }).click();
   await expect(page.getByText(choosing.choosingNew)).toBeVisible();
   const bar = page.getByRole("region", { name: choosing.choosingCount(n) });
   await bar.getByRole("link", { name: choosing.writeToThese(n) }).click();
-  await expect(page).toHaveURL(/\/staff\/mailings\/\d+$/);
+  await expect(page).toHaveURL(/\/staff\/politicians\/mailings\/\d+$/);
 }
 
 /**
@@ -167,14 +167,14 @@ test("A new mailing", async ({ page, request, flowDatabase }) => {
   await page.goto(`${BASE}/staff/me`);
   await page.getByRole("link", { name: emailCopy.gmail.connect }).click();
   await expect(page.getByText(emailCopy.gmail.outcomes.connected)).toBeVisible();
-  await page.goto(`${BASE}/staff/mailings`);
+  await page.goto(`${BASE}/staff/politicians/mailings`);
   await frame(page, "The mailings page");
   story(
     "New mailing makes a draft and opens it at its first section, the ask, as what it asks shapes who it's to. They choose the Edinburgh conference.",
   );
 
   await page.getByRole("button", { name: choosing.newTitle }).click();
-  await expect(page).toHaveURL(/\/staff\/mailings\/\d+$/);
+  await expect(page).toHaveURL(/\/staff\/politicians\/mailings\/\d+$/);
   await page.getByLabel(copy.ask, { exact: true }).selectOption({ label: "Edinburgh conference" });
   await expect(page.getByRole("status").first()).toHaveText(copy.savePill.saved);
   await frame(page, "The new draft, its ask chosen");
@@ -221,7 +221,7 @@ test("A new mailing", async ({ page, request, flowDatabase }) => {
   await caretAtEnd(letter);
   await page.keyboard.type("We hope to see you there.");
   await expect(page.getByRole("status").first()).toHaveText(copy.savePill.saved);
-  await expect(page).toHaveURL(/\/staff\/mailings\/\d+$/);
+  await expect(page).toHaveURL(/\/staff\/politicians\/mailings\/\d+$/);
   const preview = page.getByRole("region", { name: copy.sections.preview });
   await expect(preview.getByText("We hope to see you there.")).toBeVisible();
   await expect(preview.getByText("Dear Ms Example,")).toBeVisible();
@@ -249,11 +249,11 @@ test("A new mailing from the whole list", async ({ page, request, flowDatabase }
   story("On the politicians list with no filter, the button is New mailing.");
   await importPoliticians(request, BASE, flowDatabase);
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/politicians`);
+  await page.goto(`${BASE}/staff/politicians/people`);
   await frame(page, "The politicians list");
   story("It makes an empty draft, with no one ticked, rather than one to everyone, and opens it at its ask.");
   await page.getByRole("button", { name: choosing.newTitle }).click();
-  await expect(page).toHaveURL(/\/staff\/mailings\/\d+$/);
+  await expect(page).toHaveURL(/\/staff\/politicians\/mailings\/\d+$/);
   await expect(page.getByRole("link", { name: copy.chooseWho })).toBeVisible();
   await frame(page, "The new draft, no one ticked");
 });
@@ -329,7 +329,7 @@ test("Changing and deleting a draft", async ({ page, request, flowDatabase }) =>
   );
   await importPoliticians(request, BASE, flowDatabase);
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/politicians?house=lords`);
+  await page.goto(`${BASE}/staff/politicians/people?house=lords`);
   await frame(page, "The Lords");
   story(
     "They write the draft's subject, then press Change who. The draft is saved, and the button waits while the politicians list comes.",
@@ -338,7 +338,7 @@ test("Changing and deleting a draft", async ({ page, request, flowDatabase }) =>
   await page.getByLabel(copy.subject).fill("Lords only");
   await expect(page.getByRole("status").first()).toHaveText(copy.savePill.saved);
   // The list kept from coming, so the button can be seen waiting for it.
-  const list = await stayOnPage(page, /\/staff\/politicians/);
+  const list = await stayOnPage(page, /\/staff\/politicians\/people/);
   const changeWho = page.getByRole("link", { name: copy.changeWho });
   // From the top, where the button shows on a phone too, rather than wherever filling in the subject scrolled.
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
@@ -387,7 +387,7 @@ test("Changing and deleting a draft", async ({ page, request, flowDatabase }) =>
   await frame(page, "Delete draft, pressed once", { window: true });
   story("Pressed again, the draft is deleted, and gone from the mailings page.");
   await page.getByRole("button", { name: staffVocabulary.deleteIt }).click();
-  await expect(page).toHaveURL(`${BASE}/staff/mailings`);
+  await expect(page).toHaveURL(`${BASE}/staff/politicians/mailings`);
   await expect(page.getByRole("link", { name: "Lords only" })).toHaveCount(0);
   await frame(page, "The mailings page");
 });
@@ -396,7 +396,7 @@ test("Pasting names", async ({ page, request, flowDatabase }) => {
   story("On the Commons, staff press Mail these: all three MPs it finds are ticked, and the box over them too.");
   await importPoliticians(request, BASE, flowDatabase);
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/politicians?house=commons`);
+  await page.goto(`${BASE}/staff/politicians/people?house=commons`);
   await page.getByRole("button", { name: choosing.mailThese(3) }).click();
   await expect(page.getByText(choosing.choosingNew)).toBeVisible();
   await expect(page.getByRole("checkbox", { name: choosing.tickAll(3) })).toBeChecked();
@@ -466,7 +466,7 @@ test("Rescheduling a mailing", async ({ page, request, flowDatabase }) => {
   await logIn(page, flowDatabase);
   const id = addMailing(flowDatabase, "Edinburgh reminder", "scheduled", ["scheduled", "scheduled", "scheduled"]);
   runSql(flowDatabase, `UPDATE mailings SET due_at = '2026-10-30T09:00:00Z' WHERE id = ${id}`);
-  await page.goto(`${BASE}/staff/mailings`);
+  await page.goto(`${BASE}/staff/politicians/mailings`);
   await expect(page.getByRole("listitem").filter({ hasText: "Edinburgh reminder" })).toContainText(
     copy.states.scheduled,
   );
@@ -517,13 +517,13 @@ test("Copying a mailing", async ({ page, request, flowDatabase }) => {
   recordAnswers(flowDatabase);
   await logIn(page, flowDatabase);
   const sent = addMailing(flowDatabase, "Edinburgh invitation", "sent", ["sent", "sent", "sent", "sent"]);
-  await page.goto(`${BASE}/staff/mailings/${sent}`);
+  await page.goto(`${BASE}/staff/politicians/mailings/${sent}`);
   await expect(page.getByRole("button", { name: copy.copyMailing })).toBeVisible();
   await frame(page, "The sent mailing, Copy mailing at its top right");
   story("Pressed, it opens a new draft to the same people, with the same subject, letter and ask.");
   await page.getByRole("button", { name: copy.copyMailing }).click();
-  await expect(page).not.toHaveURL(new RegExp(`/staff/mailings/${sent}$`));
-  await expect(page).toHaveURL(/\/staff\/mailings\/\d+$/);
+  await expect(page).not.toHaveURL(new RegExp(`/staff/politicians/mailings/${sent}$`));
+  await expect(page).toHaveURL(/\/staff\/politicians\/mailings\/\d+$/);
   await expect(page.getByLabel(copy.subject)).toHaveValue("Edinburgh invitation");
   await frame(page, "The copy, a draft");
   story(
@@ -547,7 +547,7 @@ test("Sending and sent", async ({ page, request, flowDatabase }) => {
   await importPoliticians(request, BASE, flowDatabase);
   await logIn(page, flowDatabase);
   const sending = addMailing(flowDatabase, "Going out now", "sending", ["sent", "scheduled", "scheduled"]);
-  await page.goto(`${BASE}/staff/mailings/${sending}`);
+  await page.goto(`${BASE}/staff/politicians/mailings/${sending}`);
   await expect(page.getByText(copy.sendingBar(1, 3))).toBeVisible();
   await frame(page, "A mailing sending");
   story(
@@ -555,7 +555,7 @@ test("Sending and sent", async ({ page, request, flowDatabase }) => {
   );
 
   const sent = addMailing(flowDatabase, "Edinburgh follow-up", "sent", ["sent", "bounced", "skipped", "sent"]);
-  await page.goto(`${BASE}/staff/mailings/${sent}`);
+  await page.goto(`${BASE}/staff/politicians/mailings/${sent}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Edinburgh follow-up");
   await expect(page.getByRole("link", { name: `1 ${stateWords.counts.unreached}` })).toBeVisible();
   await frame(page, "The sent mailing");
@@ -568,7 +568,7 @@ test("Sending and sent", async ({ page, request, flowDatabase }) => {
 
   // Each recipient leads to their letter's own page, under the mailing, back to which it goes.
   await page.getByRole("table").getByRole("link", { name: staffVocabulary.theLetter }).click();
-  await expect(page).toHaveURL(new RegExp(`/staff/mailings/${sent}/letters/\\d+$`));
+  await expect(page).toHaveURL(new RegExp(`/staff/politicians/mailings/${sent}/letters/\\d+$`));
   await expect(page.getByRole("navigation").getByRole("link", { name: "Edinburgh follow-up" })).toBeVisible();
   await frame(page, "The bounced letter's page");
 });
@@ -585,7 +585,7 @@ test("A run stops while sending", async ({ page, request, flowDatabase }) => {
     `UPDATE letters l SET taken_at = now() - interval '1 hour' FROM letters_from_pauseai p
      WHERE p.id = l.id AND p.mailing_id = ${id} AND l.status = 'sending' RETURNING l.id`,
   );
-  await page.goto(`${BASE}/staff/mailings/${id}`);
+  await page.goto(`${BASE}/staff/politicians/mailings/${id}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Going out now");
   await frame(page, "The mailing, still sending");
   story(
@@ -601,7 +601,7 @@ test("A run stops while sending", async ({ page, request, flowDatabase }) => {
   await frame(page, "The mailing sent, one letter uncertain");
   story("The letter's page says so, and its history says when and to whom it may have gone, for someone to check.");
 
-  await page.goto(`${BASE}/staff/mailings/${id}/letters/${letter}`);
+  await page.goto(`${BASE}/staff/politicians/mailings/${id}/letters/${letter}`);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(lettersCopy.letters.fromPauseai);
   await frame(page, "The uncertain letter's page");
 });
@@ -668,7 +668,7 @@ test("A stopped mailing", async ({ page, request, flowDatabase }) => {
     ["skipped:left-office", "skipped:no-email", "sent", "skipped", "not_sent", "cancelled"],
     true,
   );
-  await page.goto(`${BASE}/staff/mailings`);
+  await page.goto(`${BASE}/staff/politicians/mailings`);
   const row = page.getByRole("listitem").filter({ hasText: "Briefing on the bill" });
   await expect(row.getByRole("link", { name: `1 ${stateWords.counts.error}` })).toBeVisible();
   await expect(row).not.toContainText(stateWords.andFine(5));
@@ -691,7 +691,7 @@ test("A stopped mailing", async ({ page, request, flowDatabase }) => {
 
   // Pressed again, the count shows everyone.
   await page.getByRole("link", { name: `1 ${stateWords.counts.error}` }).click();
-  await expect(page).toHaveURL(/\/staff\/mailings\/\d+$/);
+  await expect(page).toHaveURL(/\/staff\/politicians\/mailings\/\d+$/);
   await expect(page.getByRole("row")).toHaveCount(7);
   await frame(page, "Everyone");
   story("The count of those that went shows the one letter that went.");
@@ -715,12 +715,12 @@ test("Gmail refuses a letter", async ({ page, request, flowDatabase }) => {
      SELECT l.id, 'failed', '{"detail": "Invalid To header"}' FROM letters_from_pauseai p JOIN letters l USING (id)
      WHERE p.mailing_id = ${id} AND l.status = 'not_sent' RETURNING letter_id`,
   );
-  await page.goto(`${BASE}/staff/mailings/${id}`);
+  await page.goto(`${BASE}/staff/politicians/mailings/${id}`);
   await expect(page.getByText(stateWords.tags["error:gmail"]!)).toBeVisible();
   await frame(page, "The mailing, one letter refused");
   story("The letter's page says what Gmail said, in its history.");
 
-  await page.goto(`${BASE}/staff/mailings/${id}/letters/${letter}`);
+  await page.goto(`${BASE}/staff/politicians/mailings/${id}/letters/${letter}`);
   await expect(page.locator("dd").filter({ hasText: "Invalid To header" })).toBeVisible();
   await frame(page, "The refused letter's page");
 });
@@ -749,7 +749,7 @@ test("Sending from your Gmail", async ({ page, request, flowDatabase }) => {
   await caretAtEnd(page.getByRole("textbox", { name: copy.letter }));
   await page.keyboard.type("We hope to see you there.");
   await expect(page.getByRole("status").first()).toHaveText(copy.savePill.saved);
-  await expect(page).toHaveURL(/\/staff\/mailings\/\d+$/);
+  await expect(page).toHaveURL(/\/staff\/politicians\/mailings\/\d+$/);
   await expect(page.getByLabel(copy.fromLegend, { exact: false })).toHaveValue(staffEmail());
   await expect(from.getByText(emailCopy.gmail.sentToday(0, "1,800"))).toBeVisible();
   // Yours connected, there's no link to connect it, and the name is the Gmail's, filled in.
@@ -846,7 +846,7 @@ test("Old mailings", async ({ page, request, flowDatabase }) => {
   await logIn(page, flowDatabase);
   const mailings = mailingsCopy.mailings;
   addPauseaiEmails(flowDatabase);
-  await page.goto(`${BASE}/staff/mailings`);
+  await page.goto(`${BASE}/staff/politicians/mailings`);
   const invitation = "Edinburgh Conference Nov 26 Invitation";
   await expect(page.getByRole("listitem").filter({ hasText: invitation })).toContainText(mailings.imported);
   await frame(page, "The mailings");
@@ -869,7 +869,7 @@ test("Old mailings", async ({ page, request, flowDatabase }) => {
     .getByRole("list", { name: politiciansCopy.politician.historyTitle })
     .getByRole("link", { name: invitation })
     .click();
-  await expect(page).toHaveURL(/\/staff\/mailings\/\d+$/);
+  await expect(page).toHaveURL(/\/staff\/politicians\/mailings\/\d+$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(invitation);
 });
 
@@ -940,12 +940,12 @@ test("A politician's reply to check", async ({ page, request, flowDatabase }) =>
       sentTo(email, ADMIN) && email.Subject === `${mailingsCopy.replyNotification.title("Edinburgh follow-up")} (1)`,
   )!;
   expect(sentTo(alert, "jo@pauseai.uk")).toBe(true);
-  expect(alert.TextBody).toContain(`/staff/mailings/${mailing}?tab=look`);
+  expect(alert.TextBody).toContain(`/staff/politicians/mailings/${mailing}?tab=look`);
   await emailFrame(page, alert, "The email staff get, copied to the mailing's watcher");
   story(
     "On Mailings, a grey strip at the top says there's one for Jo, folded, as it's hers, not theirs, and the sidebar counts it beside Mailings in grey.",
   );
-  await logInAsStaff(page, BASE, staffEmail(), "/staff/mailings");
+  await logInAsStaff(page, BASE, staffEmail(), "/staff/politicians/mailings");
   const row = page.getByRole("listitem").filter({ hasText: "Edinburgh follow-up" });
   await expect(page.getByText(emailCopy.notificationStrips.others.summary(false, ["jo@pauseai.uk"]))).toBeVisible();
   await expect(
@@ -954,13 +954,13 @@ test("A politician's reply to check", async ({ page, request, flowDatabase }) =>
   await frame(page, "Mailings, with a reply to check");
   story("Its count of letters to check opens the mailing's letters with a reply to check. Hers is in blue.");
   await row.getByRole("link", { name: `1 ${stateWords.counts.look}` }).click();
-  await expect(page).toHaveURL(`${BASE}/staff/mailings/${mailing}?tab=look`);
+  await expect(page).toHaveURL(`${BASE}/staff/politicians/mailings/${mailing}?tab=look`);
   await expect(page.getByRole("row").filter({ hasText: "Polly Placeholder" })).toBeVisible();
   await frame(page, "The mailing's replies to check");
   story(
     "Her letter's page has Reply, Set answer and Nothing to do under her reply. Reply is the main one, as her reply came to their own mailbox; setting her answer to the ask would deal with it too.",
   );
-  await page.goto(`${BASE}/staff/mailings/${mailing}/letters/${letter}`);
+  await page.goto(`${BASE}/staff/politicians/mailings/${mailing}/letters/${letter}`);
   const answers = mailingsCopy.answers;
   await expect(page.getByRole("button", { name: answers.reply })).toBeVisible();
   await expect(page.getByRole("button", { name: politiciansCopy.politician.setAnswer })).toBeVisible();
@@ -988,7 +988,7 @@ test("A reply to someone else's mailbox", async ({ page, request, flowDatabase }
   await importPoliticians(request, BASE, flowDatabase);
   const { mailing, letter } = await pollyReplied(request, flowDatabase, "jo@pauseai.uk");
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/mailings/${mailing}/letters/${letter}`);
+  await page.goto(`${BASE}/staff/politicians/mailings/${mailing}/letters/${letter}`);
   const answers = mailingsCopy.answers;
   await expect(page.getByText(answers.answerElsewhere("jo@pauseai.uk"))).toBeVisible();
   await frame(page, "Only Jo can reply");
@@ -1006,7 +1006,7 @@ test("Setting the answer from a reply", async ({ page, request, flowDatabase }) 
   await importPoliticians(request, BASE, flowDatabase);
   const { mailing, letter } = await pollyReplied(request, flowDatabase, "jo@pauseai.uk");
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/mailings/${mailing}/letters/${letter}`);
+  await page.goto(`${BASE}/staff/politicians/mailings/${mailing}/letters/${letter}`);
   const words = politiciansCopy.politician;
   const set = page.getByRole("button", { name: words.setAnswer });
   await expect(set).toBeVisible();
@@ -1032,13 +1032,13 @@ test("From a mailing to its ask", async ({ page, request, flowDatabase }) => {
   recordAnswers(flowDatabase);
   await logIn(page, flowDatabase);
   addPauseaiEmails(flowDatabase);
-  await page.goto(`${BASE}/staff/mailings`);
+  await page.goto(`${BASE}/staff/politicians/mailings`);
   await page
     .getByRole("listitem")
     .filter({ hasText: "Edinburgh Conference Nov 26 Invitation" })
     .getByRole("link", { name: "Edinburgh conference", exact: true })
     .click();
-  await expect(page).toHaveURL(`${BASE}/staff/asks/edinburgh-conference-2026`);
+  await expect(page).toHaveURL(`${BASE}/staff/politicians/asks/edinburgh-conference-2026`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Edinburgh conference");
   await frame(page, "The conference's page");
   story("On its page, each answer's column heading lists those who gave it. One is going.");
@@ -1059,7 +1059,7 @@ test("A scheduled mailing a colleague unschedules meanwhile", async ({ page, req
     addMailing(flowDatabase, title, "scheduled", ["scheduled", "scheduled", "scheduled"]),
   );
   runSql(flowDatabase, `UPDATE mailings SET due_at = '2026-10-30T09:00:00Z' WHERE id IN (${first}, ${second})`);
-  await page.goto(`${BASE}/staff/mailings/${first}`);
+  await page.goto(`${BASE}/staff/politicians/mailings/${first}`);
   await openBubble(page.getByRole("button", { name: copy.changeTime }));
   await page.getByLabel(copy.hour, { exact: false }).selectOption("14");
   unscheduleElsewhere(flowDatabase, first);
@@ -1073,7 +1073,7 @@ test("A scheduled mailing a colleague unschedules meanwhile", async ({ page, req
   story(
     "They open the second, which the colleague unschedules too before they press Unschedule. There was nothing left to stop, and the page says so.",
   );
-  await page.goto(`${BASE}/staff/mailings/${second}`);
+  await page.goto(`${BASE}/staff/politicians/mailings/${second}`);
   await expect(page.getByRole("button", { name: copy.unschedule })).toBeVisible();
   unscheduleElsewhere(flowDatabase, second);
   await page.getByRole("button", { name: copy.unschedule }).click();
@@ -1090,7 +1090,7 @@ test("A new time that has passed", async ({ page, request, flowDatabase }) => {
   await logIn(page, flowDatabase);
   const id = addMailing(flowDatabase, "Edinburgh reminder", "scheduled", ["scheduled", "scheduled", "scheduled"]);
   runSql(flowDatabase, `UPDATE mailings SET due_at = '2026-10-16T16:00:00Z' WHERE id = ${id}`);
-  await page.goto(`${BASE}/staff/mailings/${id}`);
+  await page.goto(`${BASE}/staff/politicians/mailings/${id}`);
   await openBubble(page.getByRole("button", { name: copy.changeTime }));
   // The form's clock put three hours behind the site's, at 10:00 in London, so it offers 11:03, which the site has
   // as gone. Its hours are drawn again for that clock once one is chosen.
@@ -1114,7 +1114,7 @@ test("Choosing who for a mailing a colleague deletes meanwhile", async ({ page, 
   /** Deletes the draft the list is choosing for, as the colleague's Delete draft does. */
   const deleteElsewhere = () =>
     runSql(flowDatabase, `DELETE FROM mailings WHERE id = ${new URL(page.url()).searchParams.get("mailing")}`);
-  await page.goto(`${BASE}/staff/politicians?house=lords`);
+  await page.goto(`${BASE}/staff/politicians/people?house=lords`);
   await page.getByRole("button", { name: choosing.mailThese(1) }).click();
   await expect(page.getByText(choosing.choosingNew)).toBeVisible();
   await expect(page).toHaveURL(/mailing=\d+/);
@@ -1131,7 +1131,7 @@ test("Choosing who for a mailing a colleague deletes meanwhile", async ({ page, 
   story(
     "They start again from the Commons, and paste a name to find. The colleague deletes that draft too, before they press Find these, and the page says the same.",
   );
-  await page.goto(`${BASE}/staff/politicians?house=commons`);
+  await page.goto(`${BASE}/staff/politicians/people?house=commons`);
   await page.getByRole("button", { name: choosing.mailThese(3) }).click();
   await expect(page.getByText(choosing.choosingNew)).toBeVisible();
   await expect(page).toHaveURL(/mailing=\d+/);
@@ -1154,10 +1154,10 @@ test("A draft a colleague schedules meanwhile", async ({ page, request, flowData
   const sent = addMailing(flowDatabase, "Edinburgh invitation", "sent", ["sent", "sent", "sent", "sent"]);
   /** Copies the invitation, and says the draft's ID once its page has come. */
   const copyIt = async (not: string[]) => {
-    await page.goto(`${BASE}/staff/mailings/${sent}`);
+    await page.goto(`${BASE}/staff/politicians/mailings/${sent}`);
     await page.getByRole("button", { name: copy.copyMailing }).click();
-    await expect(page).not.toHaveURL(new RegExp(`/staff/mailings/(${not.join("|")})$`));
-    await expect(page).toHaveURL(/\/staff\/mailings\/\d+$/);
+    await expect(page).not.toHaveURL(new RegExp(`/staff/politicians/mailings/(${not.join("|")})$`));
+    await expect(page).toHaveURL(/\/staff\/politicians\/mailings\/\d+$/);
     await expect(page.getByLabel(copy.subject)).toHaveValue("Edinburgh invitation");
     return page.url().split("/").at(-1)!;
   };
@@ -1192,9 +1192,9 @@ test("A test copy for someone who's no longer a recipient", async ({ page, reque
   await importPoliticians(request, BASE, flowDatabase);
   await logIn(page, flowDatabase);
   const sent = addMailing(flowDatabase, "Edinburgh invitation", "sent", ["sent", "sent", "sent", "sent"]);
-  await page.goto(`${BASE}/staff/mailings/${sent}`);
+  await page.goto(`${BASE}/staff/politicians/mailings/${sent}`);
   await page.getByRole("button", { name: copy.copyMailing }).click();
-  await expect(page).not.toHaveURL(new RegExp(`/staff/mailings/${sent}$`));
+  await expect(page).not.toHaveURL(new RegExp(`/staff/politicians/mailings/${sent}$`));
   await expect(page.getByLabel(copy.subject)).toHaveValue("Edinburgh invitation");
   const preview = page.getByRole("region", { name: copy.sections.preview });
   const whose = preview.getByRole("combobox", { name: copy.chooseRecipient });
@@ -1218,7 +1218,7 @@ test("A reply a colleague deals with meanwhile", async ({ page, request, flowDat
   await importPoliticians(request, BASE, flowDatabase);
   const { mailing, letter } = await pollyReplied(request, flowDatabase, "jo@pauseai.uk");
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/mailings/${mailing}/letters/${letter}`);
+  await page.goto(`${BASE}/staff/politicians/mailings/${mailing}/letters/${letter}`);
   const nothing = page.getByRole("button", { name: mailingsCopy.answers.nothing });
   await expect(nothing).toBeVisible();
   runSql(

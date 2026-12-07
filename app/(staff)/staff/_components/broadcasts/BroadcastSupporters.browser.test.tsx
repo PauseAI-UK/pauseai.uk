@@ -124,7 +124,7 @@ describe("the supporters list", () => {
       await expect.element(page.getByText(copy.choosingNew)).not.toBeInTheDocument();
       await expect
         .element(page.getByRole("link", { name: copy.choosingCancel }))
-        .toHaveAttribute("href", "/staff/broadcasts/3");
+        .toHaveAttribute("href", "/staff/supporters/broadcasts/3");
       await expect.element(page.getByText(copy.choosingCount(430))).toBeVisible();
       await expect.element(button(copy.useThese(430))).toBeVisible();
     });

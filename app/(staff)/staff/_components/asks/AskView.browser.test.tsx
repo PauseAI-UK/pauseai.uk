@@ -11,10 +11,10 @@ const link = (name: string) => page.getByRole("link", { name, exact: true });
 const says = (text: string) => expect.poll(() => document.body.textContent).toContain(text);
 
 describe("AskView", () => {
-  const path = `/staff/asks/${exampleAskPage.slug}`;
+  const path = `/staff/politicians/asks/${exampleAskPage.slug}`;
   const words = asksCopy.asks.page;
   const list = (answer: string, anyStatus = false) =>
-    `/staff/politicians?ask=${exampleAskPage.slug}&answer=${answer}${anyStatus ? "&status=any" : ""}`;
+    `/staff/politicians/people?ask=${exampleAskPage.slug}&answer=${answer}${anyStatus ? "&status=any" : ""}`;
 
   it("sizes its kind's picture as its title's words, at whatever size they are", async () => {
     // Words larger than the page's own: the title, a heading of 2em, grows with them, and its picture with it.
@@ -42,7 +42,7 @@ describe("AskView", () => {
     await expect.element(link(asksCopy.asks.edit)).toHaveAttribute("href", `${path}/edit`);
     await says(`5 ${words.replied}`);
     await says(`40 ${words.lettersWord(40)}`);
-    await expect.element(link("Polly Placeholder")).toHaveAttribute("href", "/staff/politicians/10");
+    await expect.element(link("Polly Placeholder")).toHaveAttribute("href", "/staff/politicians/people/10");
   });
 
   it("gives a letter the months of its letters, or with none the month typed, and an event its day", async () => {

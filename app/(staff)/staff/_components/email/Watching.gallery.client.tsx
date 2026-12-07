@@ -21,7 +21,7 @@ const logged = (log: Log) => (form: FormData) => {
 
 /** Edit, after who's watching, as a campaign's page has it. */
 const edit = (
-  <StaffLink className={cornerActionClass} href="/staff/campaigns/back-the-bill/edit">
+  <StaffLink className={cornerActionClass} href="/staff/supporters/campaigns/back-the-bill/edit">
     Edit
   </StaffLink>
 );

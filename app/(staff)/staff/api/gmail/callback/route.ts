@@ -37,7 +37,7 @@ async function connect(email: string, code: string, request: NextRequest): Promi
  * back to the page it started from, saying how it ended.
  */
 export async function GET(request: NextRequest) {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("me");
   const params = request.nextUrl.searchParams;
   const start = started(request.cookies.get(GMAIL_STATE_COOKIE)?.value);
   const code = params.get("code");

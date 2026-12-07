@@ -10,7 +10,7 @@ import { politiciansCopy } from "../../../../_components/politicians/copy";
 
 /** Every politician's blocked address the page's filters find, every page, in its columns, named for its filters. */
 export async function GET(request: NextRequest) {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("politicians/addresses-to-fix");
   return staffDownload(request, email, async (params) => {
     const { search, filter } = emailsSearch(params);
     return {

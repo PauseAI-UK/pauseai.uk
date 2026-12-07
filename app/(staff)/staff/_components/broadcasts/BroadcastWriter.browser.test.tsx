@@ -540,7 +540,9 @@ describe("BroadcastWriter, by email", () => {
     await renderWriter();
     await page.getByRole("link", { name: mailingsCopy.mailingPages.changeWho }).click();
     await vi.waitFor(() =>
-      expect(leavePage).toHaveBeenCalledWith("/staff/supporters?contact=email%3Anewsletter%3Ayes&near=LS1&broadcast=3"),
+      expect(leavePage).toHaveBeenCalledWith(
+        "/staff/supporters/people?contact=email%3Anewsletter%3Ayes&near=LS1&broadcast=3",
+      ),
     );
   });
 

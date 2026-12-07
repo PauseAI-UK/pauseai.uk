@@ -31,7 +31,8 @@ const columns: ListColumn<LetterSummary>[] = [
     short: true,
     cell: (l) => (
       <>
-        {statusOf(l.status)} · <StaffLink href={`/staff/letters/${l.id}`}>{staffVocabulary.theLetter}</StaffLink>
+        {statusOf(l.status)} ·{" "}
+        <StaffLink href={`/staff/supporters/campaigns/letters/${l.id}`}>{staffVocabulary.theLetter}</StaffLink>
       </>
     ),
   },
@@ -43,7 +44,7 @@ const columns: ListColumn<LetterSummary>[] = [
         {l.supporterId === null ? (
           l.senderName
         ) : (
-          <StaffLink href={`/staff/supporters/${l.supporterId}`}>{l.senderName}</StaffLink>
+          <StaffLink href={`/staff/supporters/people/${l.supporterId}`}>{l.senderName}</StaffLink>
         )}
         <br />
         <Muted>{l.senderEmail}</Muted>
@@ -55,7 +56,7 @@ const columns: ListColumn<LetterSummary>[] = [
     label: copy.columns.to,
     cell: (l) => (
       <>
-        <StaffLink href={`/staff/politicians/${l.politicianId}`}>{l.mpName}</StaffLink>
+        <StaffLink href={`/staff/politicians/people/${l.politicianId}`}>{l.mpName}</StaffLink>
         <TestTag isTest={l.isTest} />
       </>
     ),

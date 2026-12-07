@@ -110,7 +110,7 @@ function Person({ person, actions }: { person: WaitingPerson; actions: WaitingRo
       half
       title={
         person.supporterId ? (
-          <StaffLink href={`/staff/supporters/${person.supporterId}`}>{whoOf(person)}</StaffLink>
+          <StaffLink href={`/staff/supporters/people/${person.supporterId}`}>{whoOf(person)}</StaffLink>
         ) : (
           whoOf(person)
         )

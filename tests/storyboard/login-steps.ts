@@ -3,7 +3,7 @@
 // section logs in with Google itself.
 import type { Page } from "@playwright/test";
 import { DEV_LOGIN_PATH, NEXT_PARAM } from "@/lib/accounts/session";
-import type { NotificationCategory } from "@/lib/email/notification-kinds";
+import type { NotificationPartId } from "@/lib/email/notification-kinds";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { addNewRowsTo } from "./rows";
 import { BASE } from "./fixtures";
@@ -31,7 +31,7 @@ export function watchedBy(database: string, mailing: string, people: [email: str
 
 /**
  * Gives `email` a staff account in a flow's database, with `permissions`,
- * as an admin would on /staff/accounts. Logging in without one makes one
+ * as an admin would on /staff/admin/accounts. Logging in without one makes one
  * with no permissions.
  */
 export function addStaffAccount(database: string, email: string, permissions: string[] = []) {
@@ -63,11 +63,11 @@ export async function logInAsStaff(page: Page, base: string, email = "staff@paus
 
 /**
  * Puts `email`, this flow's staff member unless given, on All for each of
- * `categories`, as they would on Your account, so every notification in
+ * `parts`, as they would on Your account, so every notification in
  * them is theirs.
  */
-export function putOnAll(database: string, categories: NotificationCategory[], email = staffEmail()) {
-  addNewRowsTo(database, "deals_with", ...categories.map((category) => ({ email, category })));
+export function putOnAll(database: string, parts: NotificationPartId[], email = staffEmail()) {
+  addNewRowsTo(database, "deals_with", ...parts.map((part) => ({ email, part })));
 }
 
 /** Gives this flow's staff member an account, then logs them in, landing on `to` if given (logInAsStaff). */

@@ -9,7 +9,7 @@ import { siteUrl } from "@/lib/site-url.server";
 // the email approving its bed carries, and goes to it. Anywhere else it
 // doesn't exist: a 404.
 export async function GET(request: NextRequest) {
-  await requireStaff("supporters");
+  await requireStaff("supporters/people");
   const signup = Number(request.nextUrl.searchParams.get("signup"));
   if (!config.fixtures || !Number.isSafeInteger(signup) || signup < 1) return new NextResponse(null, { status: 404 });
   const path = await newNightsLink(signup);

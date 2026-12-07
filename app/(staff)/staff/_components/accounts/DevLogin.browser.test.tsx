@@ -27,8 +27,15 @@ describe("DevLogin", () => {
   });
 
   it("passes on the page to go to once logged in", async () => {
-    await render(<DevLogin accounts={[{ email: "jo@pauseai.uk", description: "no account" }]} next="/staff/letters" />);
-    expect(document.querySelector<HTMLInputElement>('input[name="next"]')!.value).toBe("/staff/letters");
+    await render(
+      <DevLogin
+        accounts={[{ email: "jo@pauseai.uk", description: "no account" }]}
+        next="/staff/supporters/campaigns/letters"
+      />,
+    );
+    expect(document.querySelector<HTMLInputElement>('input[name="next"]')!.value).toBe(
+      "/staff/supporters/campaigns/letters",
+    );
   });
 
   it("is nothing outside a fixture build, where there are no accounts to offer", async () => {

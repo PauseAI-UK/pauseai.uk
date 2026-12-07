@@ -55,12 +55,12 @@ describe("SupporterFilters", () => {
     expect(box.textContent).not.toContain(staffVocabulary.filters.justOne);
     expect(found).toContainEqual([
       staffVocabulary.filters.exceptThese,
-      `/staff/supporters?activity=registered&contact=%21${textLumaParam}&contact=email%3Anewsletter%3Aasked&contact=%21email%3Anewsletter%3Ayes&contact=%21email%3Avolunteering%3Ayes`,
+      `/staff/supporters/people?activity=registered&contact=%21${textLumaParam}&contact=email%3Anewsletter%3Aasked&contact=%21email%3Anewsletter%3Ayes&contact=%21email%3Avolunteering%3Ayes`,
     ]);
     // The one left out swaps to any list no other chip has, still left out, and can turn to found.
     const out = await menu(staffVocabulary.filters.notChip(wayChips.text, lists["updates-luma"]));
     const keeping =
-      "/staff/supporters?activity=registered&contact=email%3Anewsletter%3Ayes&contact=email%3Avolunteering%3Ayes&contact=email%3Anewsletter%3Aasked";
+      "/staff/supporters/people?activity=registered&contact=email%3Anewsletter%3Ayes&contact=email%3Avolunteering%3Ayes&contact=email%3Anewsletter%3Aasked";
     expect(out).toContainEqual([lists.updates, `${keeping}&contact=%21text%3Anewsletter%3Ayes`]);
     expect(out.map(([words]) => words)).toContain(staffVocabulary.filters.onlyThis);
     expect(out.map(([words]) => words)).not.toContain(staffVocabulary.filters.addChoice);
@@ -83,7 +83,7 @@ describe("SupporterFilters", () => {
     expect(chips()).toEqual([staffVocabulary.filters.notChip(wayChips.text, lists["updates-luma"])]);
     expect(await menu(new RegExp(`^${label}$`))).toContainEqual([
       lists.updates,
-      `/staff/supporters?contact=%21${textLumaParam}&contact=email%3Anewsletter%3Ayes`,
+      `/staff/supporters/people?contact=%21${textLumaParam}&contact=email%3Anewsletter%3Ayes`,
     ]);
   });
 
@@ -118,7 +118,7 @@ describe("SupporterFilters", () => {
     expect(out.map(([words]) => words)).not.toContain(staffVocabulary.filters.onlyThis);
     expect(out.at(-1)).toEqual([
       staffVocabulary.filters.remove,
-      "/staff/supporters?contact=email%3Anewsletter%3Ayes&near=LS1&broadcast=3",
+      "/staff/supporters/people?contact=email%3Anewsletter%3Ayes&near=LS1&broadcast=3",
     ]);
     // + Filter doesn't offer Consent; Except does.
     expect((await menu(staffVocabulary.filters.add)).map(([words]) => words)).not.toContain(lists.volunteering);
@@ -126,7 +126,7 @@ describe("SupporterFilters", () => {
     // Clear filters keeps what it finds, not what it leaves out.
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.resetFilters }))
-      .toHaveAttribute("href", "/staff/supporters?contact=email%3Anewsletter%3Ayes");
+      .toHaveAttribute("href", "/staff/supporters/people?contact=email%3Anewsletter%3Ayes");
   });
 
   it("starts with the Event filter's choices open, ready to search, for an event message with no event yet", async () => {
@@ -177,7 +177,9 @@ describe("SupporterFilters", () => {
     const chip = `${copy.filters.registered}: ${staffVocabulary.filters.lastDays(30)}`;
     const choicesOfChip = await menu(chip);
     expect(choicesOfChip.map(([text]) => text)).toContain(staffVocabulary.filters.lastDays(90));
-    expect(choicesOfChip.find(([text]) => text === staffVocabulary.filters.remove)![1]).toBe("/staff/supporters");
+    expect(choicesOfChip.find(([text]) => text === staffVocabulary.filters.remove)![1]).toBe(
+      "/staff/supporters/people",
+    );
     await page.getByRole("button", { name: chip }).click();
     await page.getByRole("button", { name: staffVocabulary.filters.add }).click();
     const offered = [...document.querySelectorAll("#filter-add details > summary")].map((p) => p.textContent);
@@ -203,12 +205,12 @@ describe("SupporterFilters", () => {
     const consent = await menu(copy.columns.subscriptions);
     expect(consent).toContainEqual([
       copy.filters.lists["updates-luma"],
-      "/staff/supporters?contact=email%3Anewsletter%3Ayes+email%3Aevents%3Ayes",
+      "/staff/supporters/people?contact=email%3Anewsletter%3Ayes+email%3Aevents%3Ayes",
     ]);
     const links = await menu(staffVocabulary.filters.add);
     expect(links).toContainEqual([
       copy.filters.eventChoice("Oxford talk", "12 Oct 2026"),
-      "/staff/supporters?event=evt-2",
+      "/staff/supporters/people?event=evt-2",
     ]);
     // Except offers the filters that repeat, each choice to leave out, Consent first, as on the bar.
     await menu(staffVocabulary.filters.except);
@@ -221,7 +223,7 @@ describe("SupporterFilters", () => {
     ]);
     expect(await menu(staffVocabulary.filters.except)).toContainEqual([
       copy.filters.eventChoice("Oxford talk", "12 Oct 2026"),
-      "/staff/supporters?event=%21evt-2",
+      "/staff/supporters/people?event=%21evt-2",
     ]);
   });
 
@@ -236,7 +238,7 @@ describe("SupporterFilters", () => {
     const { filter: unused, ...unfiltered } = supportersSearch({});
     void unused;
     await rerender(<SupporterFilters search={unfiltered} choices={choices} />);
-    expect(await menu(staffVocabulary.filters.add)).toContainEqual([mo, "/staff/supporters?mp=7"]);
+    expect(await menu(staffVocabulary.filters.add)).toContainEqual([mo, "/staff/supporters/people?mp=7"]);
   });
 
   it("has a chip for the events they're at and one, marked, for those they're not", async () => {
@@ -253,13 +255,13 @@ describe("SupporterFilters", () => {
     expect(await menu(`${copy.filters.event}: ${leeds}`)).toContainEqual([
       // Leaving out this one too would leave out every event, so it takes off the filter.
       staffVocabulary.filters.exceptThis,
-      "/staff/supporters",
+      "/staff/supporters/people",
     ]);
     const out = await menu(staffVocabulary.filters.notChip(copy.filters.event, oxford));
-    expect(out).toContainEqual([staffVocabulary.filters.onlyThis, "/staff/supporters?event=evt-1&event=evt-2"]);
+    expect(out).toContainEqual([staffVocabulary.filters.onlyThis, "/staff/supporters/people?event=evt-1&event=evt-2"]);
     // The one it finds isn't offered.
     expect(out.map(([text]) => text)).not.toContain(leeds);
-    expect(out.at(-1)).toEqual([staffVocabulary.filters.remove, "/staff/supporters?event=evt-1"]);
+    expect(out.at(-1)).toEqual([staffVocabulary.filters.remove, "/staff/supporters/people?event=evt-1"]);
   });
 
   it("says what Near found, or that it found nothing, or couldn't look", async () => {

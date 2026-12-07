@@ -144,7 +144,7 @@ describe("SignupUploadForm", () => {
       town: "",
     });
     await importButton().click();
-    await expect.poll(() => push.mock.calls.at(-1)).toEqual(["/staff/supporters/import/previous/9"]);
+    await expect.poll(() => push.mock.calls.at(-1)).toEqual(["/staff/supporters/import-sign-ups/previous/9"]);
     expect(finish).toHaveBeenCalled();
   });
 
@@ -314,7 +314,7 @@ describe("SignupUploadPreview", () => {
     await expect.poll(() => preview.mock.calls.length).toBe(1);
     answer(exampleSignupPlan);
     await button().click();
-    await expect.poll(() => push.mock.calls.at(-1)).toEqual(["/staff/supporters/import/previous/7"]);
+    await expect.poll(() => push.mock.calls.at(-1)).toEqual(["/staff/supporters/import-sign-ups/previous/7"]);
     expect(finish).toHaveBeenCalledWith(input, exampleSignupPlan.signature);
   });
 
@@ -456,7 +456,9 @@ describe("SignupUploadHead", () => {
 describe("SignupUploadResult", () => {
   it("shows what became of each person, a link for those with a supporter", async () => {
     await render(<SignupUploadResult upload={exampleSignupUploadPeople} />);
-    await expect.element(page.getByRole("link", { name: "Person 1" })).toHaveAttribute("href", "/staff/supporters/1");
+    await expect
+      .element(page.getByRole("link", { name: "Person 1" }))
+      .toHaveAttribute("href", "/staff/supporters/people/1");
     expect(page.getByRole("link", { name: "Person 3" }).elements()).toEqual([]);
     const said = copy.preview.happens;
     const luma = copy.result.luma;
@@ -519,7 +521,7 @@ describe("SignupUploadsList", () => {
     await expect.element(page.getByRole("heading", { name: "2025" })).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: "Flyering at Camden Town" }))
-      .toHaveAttribute("href", "/staff/supporters/import/previous/1");
+      .toHaveAttribute("href", "/staff/supporters/import-sign-ups/previous/1");
     await expect.element(page.getByText("31 Oct", { exact: true })).toBeVisible();
     await expect.element(page.getByText("14 Jun 2025")).toBeVisible();
     await expect
@@ -527,7 +529,7 @@ describe("SignupUploadsList", () => {
       .toHaveAttribute("href", "https://luma.com/example");
     await expect
       .element(page.getByRole("link", { name: "flyering.csv" }))
-      .toHaveAttribute("href", "/staff/supporters/import/previous/2");
+      .toHaveAttribute("href", "/staff/supporters/import-sign-ups/previous/2");
   });
 
   it("says there are none before the first", async () => {
@@ -552,7 +554,7 @@ describe("the upload's examples in the gallery", () => {
     const importNow = page.getByRole("button", { name: supportersCopy.signupUpload.preview.importNow(3, 1) });
     await expect.element(importNow).toBeEnabled();
     await importNow.click();
-    await expect.poll(() => push.mock.calls.at(-1)).toEqual(["/staff/supporters/import/previous/6"]);
+    await expect.poll(() => push.mock.calls.at(-1)).toEqual(["/staff/supporters/import-sign-ups/previous/6"]);
   });
 });
 
@@ -670,7 +672,7 @@ describe("a WhatsApp group's upload", () => {
     );
     await expect
       .element(page.getByRole("link", { name: supportersCopy.supporters.noName }))
-      .toHaveAttribute("href", "/staff/supporters/6");
+      .toHaveAttribute("href", "/staff/supporters/people/6");
     const lines = page
       .getByRole("row")
       .all()

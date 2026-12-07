@@ -28,12 +28,16 @@ describe("SentEmails", () => {
     const words = oversightCopy.sentEmails.columns;
     const heading = (name: string) => page.getByRole("link", { name, exact: false });
     const { rerender } = await render(list({ q: "x" }));
-    await expect.element(heading(words.when)).toHaveAttribute("href", "/staff/sent-emails?q=x&sort=when&dir=asc");
-    await expect.element(heading(words.subject)).toHaveAttribute("href", "/staff/sent-emails?q=x&sort=subject&dir=asc");
+    await expect.element(heading(words.when)).toHaveAttribute("href", "/staff/admin/sent-emails?q=x&sort=when&dir=asc");
+    await expect
+      .element(heading(words.subject))
+      .toHaveAttribute("href", "/staff/admin/sent-emails?q=x&sort=subject&dir=asc");
     expect(page.getByRole("link", { name: words.links }).query()).toBeNull();
     expect(heading(words.when).element().closest("th")!.getAttribute("aria-sort")).toBe("descending");
     await rerender(list({ sort: "subject", dir: "asc" }));
-    await expect.element(heading(words.subject)).toHaveAttribute("href", "/staff/sent-emails?sort=subject&dir=desc");
+    await expect
+      .element(heading(words.subject))
+      .toHaveAttribute("href", "/staff/admin/sent-emails?sort=subject&dir=desc");
     expect(heading(words.subject).element().closest("th")!.getAttribute("aria-sort")).toBe("ascending");
   });
 
@@ -41,24 +45,26 @@ describe("SentEmails", () => {
     await render(
       <SentEmails emails={exampleSentEmails} total={150} pages={2} page={1} pageSize={100} search={NO_SEARCH} />,
     );
-    await expect.element(page.getByRole("heading", { level: 1, name: shellCopy.nav.sentEmails })).toBeVisible();
+    await expect
+      .element(page.getByRole("heading", { level: 1, name: shellCopy.nav.parts["admin/sent-emails"] }))
+      .toBeVisible();
     const words = oversightCopy.sentEmails;
     expect([...document.querySelectorAll("th")].map((th) => th.textContent!.replace(/[ ▲▼]+$/, ""))).toEqual(
       Object.values(words.columns),
     );
     await says(words.backends.postmark);
-    await expect.element(link("Jane Smith").first()).toHaveAttribute("href", "/staff/supporters/5");
+    await expect.element(link("Jane Smith").first()).toHaveAttribute("href", "/staff/supporters/people/5");
     expect(document.body.textContent).toContain("Sam Brown");
     expect(page.getByRole("link", { name: "Sam Brown" }).query()).toBeNull();
     await says(words.imported);
     await says(words.outcomes.bounced);
-    await expect.element(link(words.mailingLink)).toHaveAttribute("href", "/staff/mailings/3");
+    await expect.element(link(words.mailingLink)).toHaveAttribute("href", "/staff/politicians/mailings/3");
     await expect
       .element(link(words.campaignLink).first())
-      .toHaveAttribute("href", "/staff/campaigns/support-sobel-bill");
+      .toHaveAttribute("href", "/staff/supporters/campaigns/support-sobel-bill");
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.paging.next }))
-      .toHaveAttribute("href", "/staff/sent-emails?page=2");
+      .toHaveAttribute("href", "/staff/admin/sent-emails?page=2");
   });
 
   it("cuts a long subject short at a word, with … to unfold the whole of it; one a word or two over is whole", async () => {

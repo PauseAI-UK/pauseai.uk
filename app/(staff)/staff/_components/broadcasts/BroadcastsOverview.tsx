@@ -27,7 +27,7 @@ function sentence(b: BroadcastSummary): Sentence | undefined {
 }
 
 const LOOK: OverviewLook<BroadcastSummary> = {
-  base: "/staff/broadcasts",
+  base: "/staff/supporters/broadcasts",
   counts: broadcastCounts,
   sentence,
   // Waiting for WhatsApp's approval, its sentence says so, as it does before its time.

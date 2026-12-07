@@ -24,7 +24,7 @@ export const metadata: Metadata = { title: accountsCopy.me.title };
  * in, with the way to log out of them all.
  */
 export default async function MePage({ searchParams }: { searchParams: Promise<Record<string, ParamValue>> }) {
-  const { email, token, permissions } = await requireStaff();
+  const { email, token, permissions } = await requireStaff("me");
   const [account, sessions, choices] = await Promise.all([
     gmailAccount(email),
     listSessions(email, token),

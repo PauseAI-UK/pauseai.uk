@@ -28,24 +28,31 @@ describe("Page", () => {
 
   it("starts a page under one of the navigation's with the trail to it, from the navigation's own name", async () => {
     await render(
-      <Page kind="record" under="supporters" here="Jane Smith">
+      <Page kind="record" under="supporters/people" here="Jane Smith">
         <h1>Jane Smith</h1>
       </Page>,
     );
-    expect(steps()).toEqual([shellCopy.nav.supporters, "Jane Smith"]);
+    expect(steps()).toEqual([shellCopy.nav.parts["supporters/people"], "Jane Smith"]);
     await expect
-      .element(page.getByRole("link", { name: shellCopy.nav.supporters }))
-      .toHaveAttribute("href", "/staff/supporters");
+      .element(page.getByRole("link", { name: shellCopy.nav.parts["supporters/people"] }))
+      .toHaveAttribute("href", "/staff/supporters/people");
   });
 
   it("puts the pages it's reached through between the two", async () => {
     await render(
-      <Page kind="form" under="supporters" via={[{ href: "/staff/supporters/7", label: "Jane Smith" }]} here="Erase">
+      <Page
+        kind="form"
+        under="supporters/people"
+        via={[{ href: "/staff/supporters/people/7", label: "Jane Smith" }]}
+        here="Erase"
+      >
         <h1>Erase Jane Smith</h1>
       </Page>,
     );
-    expect(steps()).toEqual([shellCopy.nav.supporters, "Jane Smith", "Erase"]);
-    await expect.element(page.getByRole("link", { name: "Jane Smith" })).toHaveAttribute("href", "/staff/supporters/7");
+    expect(steps()).toEqual([shellCopy.nav.parts["supporters/people"], "Jane Smith", "Erase"]);
+    await expect
+      .element(page.getByRole("link", { name: "Jane Smith" }))
+      .toHaveAttribute("href", "/staff/supporters/people/7");
   });
 
   it("puts the strips of what waits there under its head, before the rest", async () => {
@@ -59,7 +66,7 @@ describe("Page", () => {
 
   it("puts what's in its corner at the trail's right, on the trail's line", async () => {
     await render(
-      <Page kind="record" under="broadcasts" here="Leafleting" corner={<button type="button">Watch</button>}>
+      <Page kind="record" under="supporters/broadcasts" here="Leafleting" corner={<button type="button">Watch</button>}>
         <h1>Leafleting</h1>
       </Page>,
     );

@@ -79,7 +79,7 @@ describe("MessageCopyView", () => {
     await expect.element(page.getByText(stateWords.tags.read!, { exact: true }).first()).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: "Jane Example", exact: true }))
-      .toHaveAttribute("href", "/staff/supporters/7");
+      .toHaveAttribute("href", "/staff/supporters/people/7");
     expect(page.getByRole("banner").element().querySelector("p")!.textContent).toBe("Jane Example · Leeds");
     await expect
       .element(page.getByLabelText(copy.threadTitle).getByText(staffTime(exampleMessageCopy.sentAt!)))

@@ -41,9 +41,11 @@ describe("standing", () => {
   });
 
   it("leads to those who stand on an ask one way on the politicians list, out of office too when asked to", () => {
-    expect(askAnswersHref("our-letter", INVITED, false)).toBe("/staff/politicians?ask=our-letter&answer=invited");
+    expect(askAnswersHref("our-letter", INVITED, false)).toBe(
+      "/staff/politicians/people?ask=our-letter&answer=invited",
+    );
     expect(askAnswersHref("our-letter", "signed", true)).toBe(
-      "/staff/politicians?ask=our-letter&answer=signed&status=any",
+      "/staff/politicians/people?ask=our-letter&answer=signed&status=any",
     );
   });
 });

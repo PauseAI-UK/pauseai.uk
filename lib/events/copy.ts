@@ -6,7 +6,7 @@
 import { count } from "@/lib/content/plural";
 
 export const eventsCopy = {
-  // The events page (/staff/events): our events on Luma, as the Luma import has them, and who on staff owns each.
+  // The events page (/staff/outreach/events): our events on Luma, as the Luma import has them, and who on staff owns each.
   events: {
     title: "Events",
     // Under the title: what the page lists, ending in a link to our calendar on Luma.

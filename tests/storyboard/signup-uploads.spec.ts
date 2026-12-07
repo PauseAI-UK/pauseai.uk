@@ -31,7 +31,7 @@ const SIGNUP_KIND_NAMES = { paper: copy.kind.paper, whatsapp: copy.kind.whatsapp
 
 /** Goes to the page and picks what's being imported, paper sign-ups unless it's a WhatsApp group. */
 async function openImport(page: Page, kind: Kind = "paper") {
-  await page.goto(`${BASE}/staff/supporters/import`);
+  await page.goto(`${BASE}/staff/supporters/import-sign-ups`);
   await page.getByRole("radio", { name: SIGNUP_KIND_NAMES[kind] }).click();
 }
 
@@ -75,9 +75,9 @@ test("A flyering file, linked to an event", async ({ page, flowDatabase, request
   await importLuma(request, BASE);
   story("Staff open Import sign-ups, under Supporters in the navigation. First it asks where the people signed up.");
   await logIn(page, flowDatabase, ["supporters"]);
-  await page.goto(`${BASE}/staff/supporters`);
+  await page.goto(`${BASE}/staff/supporters/people`);
   // On a phone the navigation is behind the bar's menu.
-  const navLink = page.getByRole("link", { name: new RegExp(`^${shellCopy.nav.signupUpload}`) });
+  const navLink = page.getByRole("link", { name: new RegExp(`^${shellCopy.nav.parts["supporters/import-sign-ups"]}`) });
   if (!(await navLink.first().isVisible())) await page.locator("nav details > summary").click();
   await navLink.filter({ visible: true }).click();
   await expect(page.getByRole("heading", { name: copy.title, level: 1 })).toBeVisible();
@@ -124,7 +124,7 @@ test("A flyering file, linked to an event", async ({ page, flowDatabase, request
   await frame(page, "On the supporter's page");
 
   story("The page links to every import so far, by the date on the forms.");
-  await page.goto(`${BASE}/staff/supporters/import`);
+  await page.goto(`${BASE}/staff/supporters/import-sign-ups`);
   await page.getByRole("link", { name: copy.uploads.see }).click();
   await expect(page.getByRole("link", { name: "Flyering at Camden Town" })).toBeVisible();
   await frame(page, "Past imports");

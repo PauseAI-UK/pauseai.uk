@@ -4,7 +4,6 @@ import { clearedPath, defineStaffList } from "./staff-lists";
 describe("a staff list's definition", () => {
   const list = defineStaffList({
     path: "/staff/things",
-    needs: "admin",
     params: { q: "one", tag: "many", tab: "one", sort: "one", dir: "one", page: "one" },
     choosing: ["q", "tag"],
     kept: ["tab"],
@@ -35,7 +34,7 @@ describe("a staff list's definition", () => {
   });
 
   it("has no columns, nothing chosen, nothing kept and no name, when its definition gives none", () => {
-    const bare = defineStaffList({ path: "/staff/bare", needs: "account", params: { sort: "one", dir: "one" } });
+    const bare = defineStaffList({ path: "/staff/bare", params: { sort: "one", dir: "one" } });
     expect(bare.columns).toEqual({});
     expect(bare.choosing).toEqual([]);
     expect(bare.saved).toEqual(["sort", "dir"]);
@@ -43,9 +42,7 @@ describe("a staff list's definition", () => {
   });
 
   it("has the name its filters are kept under, when its definition gives one", () => {
-    expect(defineStaffList({ name: "things", path: "/staff/things", needs: "account", params: {} }).name).toBe(
-      "things",
-    );
+    expect(defineStaffList({ name: "things", path: "/staff/things", params: {} }).name).toBe("things");
   });
 
   it("clears to its URL with only what's kept, and has nothing to clear with no search, filter or saved filter on", () => {

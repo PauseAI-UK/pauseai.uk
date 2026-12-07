@@ -26,6 +26,6 @@ describe("PlaceMap", () => {
     await expect.element(page.getByText("© OpenStreetMap")).toBeVisible();
     const tiles = [...container.querySelectorAll("img")].map((tile) => tile.getAttribute("src"));
     expect(tiles).toHaveLength(9);
-    expect(tiles[4]).toBe("/staff/map-tiles/16/32744/21794");
+    expect(tiles[4]).toBe("/staff/supporters/broadcasts/map-tiles/16/32744/21794");
   });
 });

@@ -602,7 +602,7 @@ export const getSupporter = cache(async function getSupporter(given: number): Pr
          CASE WHEN a.kind IN ('letter', 'letter-replied') THEN (
            SELECT l.id::int FROM letters_from_supporters s JOIN letters l USING (id)
              JOIN supporter_links k ON k.form_entry_id = s.entry_id
-           WHERE k.supporter_id = a.supporter_id AND s.campaign = a.title AND '/staff/politicians/' || l.notable_person_id = a.href
+           WHERE k.supporter_id = a.supporter_id AND s.campaign = a.title AND '/staff/politicians/people/' || l.notable_person_id = a.href
            ORDER BY abs(extract(epoch FROM l.created_at - a.at)) LIMIT 1
          ) END AS "letterId"
        FROM supporter_activity a LEFT JOIN campaigns c ON a.kind IN ('letter', 'letter-replied') AND c.slug = a.title

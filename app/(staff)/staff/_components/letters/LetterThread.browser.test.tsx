@@ -40,7 +40,7 @@ describe("SupporterLetterThread", () => {
     ]);
     await expect
       .element(page.getByRole("link", { name: "Jane Smith <jane@example.com>" }))
-      .toHaveAttribute("href", "/staff/supporters/7");
+      .toHaveAttribute("href", "/staff/supporters/people/7");
     await expect.element(page.getByText(copy.supporterNoText)).toBeVisible();
   });
 

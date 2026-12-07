@@ -20,26 +20,26 @@ const DATABASE = "fixture_urls";
 const PAGES = [
   {
     kind: "broadcast",
-    sql: "SELECT '/staff/broadcasts/' || id, title || ' (' || channel || ', ' || state || ')' FROM mailings WHERE audience = 'supporters' ORDER BY id",
+    sql: "SELECT '/staff/supporters/broadcasts/' || id, title || ' (' || channel || ', ' || state || ')' FROM mailings WHERE audience = 'supporters' ORDER BY id",
   },
   {
     kind: "mailing",
-    sql: "SELECT '/staff/mailings/' || id, title || ' (' || channel || ', ' || state || ')' FROM mailings WHERE audience <> 'supporters' ORDER BY id",
+    sql: "SELECT '/staff/politicians/mailings/' || id, title || ' (' || channel || ', ' || state || ')' FROM mailings WHERE audience <> 'supporters' ORDER BY id",
   },
   {
     kind: "supporter",
-    sql: "SELECT '/staff/supporters/' || id, coalesce(name, '(no name)') FROM supporters_list ORDER BY id",
+    sql: "SELECT '/staff/supporters/people/' || id, coalesce(name, '(no name)') FROM supporters_list ORDER BY id",
   },
   {
     kind: "politician",
-    sql: "SELECT '/staff/politicians/' || p.id, n.name || coalesce(', ' || p.constituency, '') FROM politicians p JOIN notable_people n USING (id) ORDER BY p.id",
+    sql: "SELECT '/staff/politicians/people/' || p.id, n.name || coalesce(', ' || p.constituency, '') FROM politicians p JOIN notable_people n USING (id) ORDER BY p.id",
   },
-  { kind: "event", sql: "SELECT '/staff/events/' || id, name FROM luma_events ORDER BY start_at, id" },
+  { kind: "event", sql: "SELECT '/staff/outreach/events/' || id, name FROM luma_events ORDER BY start_at, id" },
   {
     kind: "sign-up upload",
-    sql: "SELECT '/staff/supporters/import/previous/' || id, filename FROM signup_uploads ORDER BY id",
+    sql: "SELECT '/staff/supporters/import-sign-ups/previous/' || id, filename FROM signup_uploads ORDER BY id",
   },
-  { kind: "error", sql: "SELECT '/staff/errors/' || id, name FROM errors_seen ORDER BY id" },
+  { kind: "error", sql: "SELECT '/staff/admin/errors/' || id, name FROM errors_seen ORDER BY id" },
 ];
 
 /**

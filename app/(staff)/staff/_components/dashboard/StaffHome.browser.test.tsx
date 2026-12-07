@@ -17,6 +17,6 @@ describe("StaffHome", () => {
         .getByRole("heading", { level: 2 })
         .all()
         .map((heading) => heading.element().textContent),
-    ).toEqual([sections.supporters, sections.politicians, sections.events]);
+    ).toEqual([sections.supporters, sections.politicians, sections.outreach]);
   });
 });

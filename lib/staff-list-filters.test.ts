@@ -6,7 +6,6 @@ import { supportersCopy } from "@/lib/supporters/copy";
 
 const LIST = defineStaffList({
   path: "/staff/things",
-  needs: "account",
   params: { colour: "many", size: "one", tag: "many" },
 });
 

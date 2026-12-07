@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { notifications } from "@/tests/notifications";
-import { sweepNotifications, waitingByPage } from "@/lib/email/notify.server";
+import { sweepNotifications, waitingByPart } from "@/lib/email/notify.server";
 import { query } from "@/lib/server/db.server";
 import { countPressFinds, pressFinds } from "./find-notifications.server";
 import { pressCopy } from "./copy";
@@ -30,7 +30,7 @@ describeWithDatabase("press finds waiting", () => {
     expect(sent.map((email) => email.Subject)).toEqual([`${pressCopy.waiting.title} (2)`]);
     expect(sent[0].TextBody).toContain("The Example Gazette: March on Whitehall");
     expect(sent[0].TextBody).toContain("example-9.co.uk: Pause now");
-    expect(await waitingByPage("jo@pauseai.uk")).toEqual({ press: { yours: 0, others: 2 } });
+    expect(await waitingByPart("jo@pauseai.uk")).toEqual({ "outreach/press": { yours: 0, others: 2 } });
     await query("UPDATE press_finds SET state = 'not ours'");
     // Until the sweep, it has no words, as nothing waits.
     const [open] = await query<{ id: number }>("SELECT id::int AS id FROM notifications");

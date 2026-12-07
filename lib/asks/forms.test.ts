@@ -9,11 +9,11 @@ function form(fields: Record<string, string | Blob>) {
 
 describe("askFormSearch", () => {
   it("goes back to a staff page given, else the asks page, and says how the last save went", () => {
-    expect(askFormSearch({ back: "/staff/mailings/4", notice: "added" })).toEqual({
-      back: "/staff/mailings/4",
+    expect(askFormSearch({ back: "/staff/politicians/mailings/4", notice: "added" })).toEqual({
+      back: "/staff/politicians/mailings/4",
       notice: "added",
     });
-    expect(askFormSearch({ back: "https://evil.example" })).toEqual({ back: "/staff/asks", notice: "" });
+    expect(askFormSearch({ back: "https://evil.example" })).toEqual({ back: "/staff/politicians/asks", notice: "" });
   });
 });
 

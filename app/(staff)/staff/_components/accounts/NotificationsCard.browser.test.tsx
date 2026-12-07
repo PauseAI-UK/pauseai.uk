@@ -2,128 +2,138 @@ import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { refused } from "@/lib/form-result";
-import type { NotificationCategory } from "@/lib/email/notification-kinds";
+import type { NotificationPartId } from "@/lib/email/notification-kinds";
 import { action } from "@/tests/browser/staff";
 import NotificationsCard from "./NotificationsCard";
 import { RefusalPlace } from "../ui/ResultForm";
 import { emailCopy } from "../email/copy";
+import { shellCopy } from "../shell/copy";
 import { accountsCopy } from "./copy";
 
-const names = emailCopy.categories;
+const names = shellCopy.nav.parts;
 const copy = accountsCopy.notifications;
 
-const others: Record<NotificationCategory, string[]> = {
-  broadcasts: [],
-  "waiting-room": [],
-  campaigns: [],
-  mailings: ["sam@pauseai.uk", "kim@pauseai.uk"],
-  events: [],
-  press: ["admin@pauseai.uk"],
-  technical: ["admin@pauseai.uk"],
+const others: Record<NotificationPartId, string[]> = {
+  "supporters/campaigns": [],
+  "supporters/broadcasts": [],
+  "supporters/waiting-room": [],
+  "politicians/mailings": ["sam@pauseai.uk", "kim@pauseai.uk"],
+  "politicians/correspondence": [],
+  "politicians/addresses-to-fix": [],
+  "outreach/events": [],
+  "outreach/conferences": [],
+  "outreach/press": ["admin@pauseai.uk"],
+  "admin/scheduled-jobs": ["admin@pauseai.uk"],
+  "admin/errors": ["admin@pauseai.uk"],
 };
 
-/** A category's choices, Only mine (or None) and All. */
-const choices = (category: NotificationCategory) => page.getByRole("radiogroup", { name: copy.label(names[category]) });
-const choice = (category: NotificationCategory, label: string) =>
-  choices(category).getByRole("radio", { name: label, exact: true });
-/** A category's row's cells' words, as a wide screen shows them. */
-const cells = (category: NotificationCategory) =>
+/** A part's tick for All. */
+const all = (part: NotificationPartId) => page.getByRole("checkbox", { name: copy.label(names[part]), exact: true });
+/** A part's row's cells' words, as a wide screen shows them. */
+const cells = (part: NotificationPartId) =>
   page
     .getByRole("row")
-    .filter({ hasText: names[category] })
+    .filter({ hasText: names[part] })
     .getByRole("cell")
     .all()
     .map((cell) => cell.element().textContent);
 const saveButton = () => page.getByRole("button", { name: accountsCopy.accounts.save });
 
 describe("NotificationsCard", () => {
-  it("has a row for each category yours to deal with, saying who else gets all of it, and saves your choices and ticks", async () => {
+  it("has a row for each part yours to open, under its section, saying who else gets all of it, and saves your ticks", async () => {
     await page.viewport(1280, 800);
     const save = action();
     await render(
       <NotificationsCard
-        allowed={["mailings", "events", "press"]}
-        dealsWith={["press"]}
+        allowed={["politicians/mailings", "outreach/events", "outreach/press"]}
+        dealsWith={["outreach/press"]}
         others={others}
-        notEmailed={["events"]}
+        notEmailed={["outreach/events"]}
         save={save.fn}
       />,
     );
     await expect.element(page.getByText(copy.intro)).toBeVisible();
-    await expect.element(page.getByText(copy.columns.whoElse)).toBeVisible();
     expect([...document.querySelectorAll("thead th")].map((th) => th.textContent)).toEqual([
-      copy.columns.category,
-      copy.columns.notified,
-      copy.columns.whoElse,
+      copy.columns.part,
+      copy.columns.all,
       copy.columns.email,
+      copy.columns.whoElse,
     ]);
-    expect(page.getByRole("radiogroup").all()).toHaveLength(3);
-    // Mailings and events can be your own, as a mailing or conference you watch is.
-    await expect.element(choice("mailings", copy.choices.own)).toHaveAttribute("aria-checked", "true");
-    await expect.element(choice("events", copy.choices.own)).toHaveAttribute("aria-checked", "true");
-    await expect.element(choice("press", copy.choices.all)).toHaveAttribute("aria-checked", "true");
+    // A heading for each section with a part of theirs, in the sidebar's order.
+    expect([...document.querySelectorAll("tbody th")].map((th) => th.textContent)).toEqual([
+      shellCopy.nav.sections.politicians,
+      shellCopy.nav.sections.outreach,
+    ]);
+    expect(page.getByRole("checkbox").all()).toHaveLength(6);
+    await expect.element(all("politicians/mailings")).not.toBeChecked();
+    await expect.element(all("outreach/press")).toBeChecked();
     // Who else gets all of each, or a dash for nobody.
-    expect(cells("mailings")[2]).toBe("sam@pauseai.uk, kim@pauseai.uk");
-    expect(cells("events")[2]).toBe(copy.nobodyElse);
-    const emailed = (category: NotificationCategory) =>
-      page.getByRole("checkbox", { name: copy.emailLabel(names[category]) });
-    await expect.element(emailed("mailings")).toBeChecked();
-    await expect.element(emailed("events")).not.toBeChecked();
+    expect(cells("politicians/mailings")[3]).toBe("sam@pauseai.uk, kim@pauseai.uk");
+    expect(cells("outreach/events")[3]).toBe(copy.nobodyElse);
+    const emailed = (part: NotificationPartId) =>
+      page.getByRole("checkbox", { name: copy.emailLabel(names[part]), exact: true });
+    await expect.element(emailed("politicians/mailings")).toBeChecked();
+    await expect.element(emailed("outreach/events")).not.toBeChecked();
 
     // Save is off till something differs from what's saved, and off again once it's put back.
     await expect.element(saveButton()).toBeDisabled();
-    await emailed("mailings").click();
+    await emailed("politicians/mailings").click();
     await expect.element(saveButton()).toBeEnabled();
-    await emailed("mailings").click();
+    await emailed("politicians/mailings").click();
     await expect.element(saveButton()).toBeDisabled();
-    await choice("mailings", copy.choices.all).click();
+    await all("politicians/mailings").click();
     await expect.element(saveButton()).toBeEnabled();
-    await choice("press", copy.choices.none).click();
-    await emailed("events").click();
-    await emailed("press").click();
+    await all("outreach/press").click();
+    await emailed("outreach/events").click();
+    await emailed("outreach/press").click();
     await saveButton().click();
     await vi.waitFor(() =>
-      expect(save.sent).toEqual([{ "category:mailings": "on", "email:mailings": "on", "email:events": "on" }]),
+      expect(save.sent).toEqual([
+        {
+          "part:politicians/mailings": "on",
+          "email:politicians/mailings": "on",
+          "email:outreach/events": "on",
+        },
+      ]),
     );
   });
 
-  it("shows an admin every category of a staff member's, All and Email off where their permissions don't allow it, and saves both", async () => {
+  it("shows an admin every part of a staff member's, its ticks off where their permissions don't open it, and saves both", async () => {
     await page.viewport(1280, 800);
     const save = action();
     await render(
       <NotificationsCard
-        allowed={["mailings", "events", "press"]}
-        dealsWith={["mailings"]}
+        allowed={["politicians/mailings", "outreach/events", "outreach/press"]}
+        dealsWith={["politicians/mailings"]}
         others={others}
-        notEmailed={["mailings"]}
+        notEmailed={["politicians/mailings"]}
         of="jo@pauseai.uk"
         save={save.fn}
       />,
     );
     await expect.element(page.getByText(copy.introFor)).toBeVisible();
-    expect(page.getByRole("radiogroup").all()).toHaveLength(7);
-    await expect.element(choice("technical", copy.choices.all)).toBeDisabled();
-    await expect.element(choice("events", copy.choices.all)).toBeEnabled();
-    const emailed = (category: NotificationCategory) =>
-      page.getByRole("checkbox", { name: copy.emailLabelFor(names[category]) });
-    expect(page.getByRole("checkbox").all()).toHaveLength(7);
-    await expect.element(emailed("mailings")).not.toBeChecked();
-    await expect.element(emailed("press")).toBeChecked();
-    await expect.element(emailed("technical")).toBeDisabled();
-    await expect.element(emailed("press")).toBeEnabled();
-    await choice("events", copy.choices.all).click();
-    await emailed("mailings").click();
-    await emailed("press").click();
+    expect(page.getByRole("checkbox").all()).toHaveLength(22);
+    await expect.element(all("admin/errors")).toBeDisabled();
+    await expect.element(all("outreach/events")).toBeEnabled();
+    const emailed = (part: NotificationPartId) =>
+      page.getByRole("checkbox", { name: copy.emailLabelFor(names[part]), exact: true });
+    await expect.element(emailed("politicians/mailings")).not.toBeChecked();
+    await expect.element(emailed("outreach/press")).toBeChecked();
+    await expect.element(emailed("admin/errors")).toBeDisabled();
+    await expect.element(emailed("outreach/press")).toBeEnabled();
+    await all("outreach/events").click();
+    await emailed("politicians/mailings").click();
+    await emailed("outreach/press").click();
     await saveButton().click();
-    // Email is sent for the categories their permissions allow, ticked.
+    // Email is sent for the parts their permissions open, ticked.
     await vi.waitFor(() =>
       expect(save.sent).toEqual([
         {
-          "category:mailings": "on",
-          "category:events": "on",
+          "part:politicians/mailings": "on",
+          "part:outreach/events": "on",
           email: "jo@pauseai.uk",
-          "email:mailings": "on",
-          "email:events": "on",
+          "email:politicians/mailings": "on",
+          "email:outreach/events": "on",
         },
       ]),
     );
@@ -132,26 +142,27 @@ describe("NotificationsCard", () => {
   it('lists what\'s in a part in a bubble from the "i" after its name', async () => {
     await render(
       <NotificationsCard
-        allowed={["campaigns", "events"]}
+        allowed={["admin/scheduled-jobs"]}
         dealsWith={[]}
         others={others}
         notEmailed={[]}
         save={action().fn}
       />,
     );
-    await page.getByRole("button", { name: copy.kindsName(names.campaigns) }).click();
-    await expect.element(page.getByText(copy.kindsHeading(names.campaigns))).toBeVisible();
-    // A blocked address is in campaigns, and in mailings too.
+    await page.getByRole("button", { name: copy.kindsName(names["admin/scheduled-jobs"]) }).click();
+    await expect.element(page.getByText(copy.kindsHeading(names["admin/scheduled-jobs"]))).toBeVisible();
     expect([...document.querySelectorAll("[popover]:popover-open li")].map((item) => item.textContent)).toEqual([
-      emailCopy.kinds["address-blocked"],
-      emailCopy.kinds["campaign-replies"],
+      emailCopy.kinds["import-held"],
+      emailCopy.kinds["job-failed"],
+      emailCopy.kinds["job-problems"],
+      emailCopy.kinds["inbox-disconnected"],
     ]);
   });
 
   it("shows the choices the page sends it anew, as after a permission taken takes someone off All", async () => {
-    const card = (dealsWith: NotificationCategory[]) => (
+    const card = (dealsWith: NotificationPartId[]) => (
       <NotificationsCard
-        allowed={["mailings", "events"]}
+        allowed={["politicians/mailings", "outreach/events"]}
         dealsWith={dealsWith}
         others={others}
         notEmailed={[]}
@@ -159,34 +170,34 @@ describe("NotificationsCard", () => {
         save={action().fn}
       />
     );
-    const { rerender } = await render(card(["events"]));
-    await expect.element(choice("events", copy.choices.all)).toHaveAttribute("aria-checked", "true");
+    const { rerender } = await render(card(["outreach/events"]));
+    await expect.element(all("outreach/events")).toBeChecked();
     await rerender(card([]));
-    await expect.element(choice("events", copy.choices.own)).toHaveAttribute("aria-checked", "true");
+    await expect.element(all("outreach/events")).not.toBeChecked();
     await expect.element(saveButton()).toBeDisabled();
   });
 
-  it("says under Save that the change would leave a category with nobody on All, keeping the choices", async () => {
+  it("says under Save that the change would leave a part with nobody on All, keeping the ticks", async () => {
     await render(
       <NotificationsCard
-        allowed={["mailings", "events", "press"]}
-        dealsWith={["press"]}
+        allowed={["politicians/mailings", "outreach/events", "outreach/press"]}
+        dealsWith={["outreach/press"]}
         others={others}
         notEmailed={[]}
         save={() => Promise.resolve(refused("last"))}
       />,
     );
-    await choice("press", copy.choices.none).click();
+    await all("outreach/press").click();
     await saveButton().click();
     await expect.element(page.getByRole("alert")).toHaveTextContent(accountsCopy.accounts.lastOnAll);
-    await expect.element(choice("press", copy.choices.none)).toHaveAttribute("aria-checked", "true");
+    await expect.element(all("outreach/press")).not.toBeChecked();
   });
 
-  it("on a phone, says who else gets all of a category under its name, with no headings", async () => {
+  it("on a phone, says who else gets all of a part under its name", async () => {
     await page.viewport(390, 800);
     await render(
       <NotificationsCard
-        allowed={["mailings", "events"]}
+        allowed={["politicians/mailings", "outreach/events"]}
         dealsWith={[]}
         others={others}
         notEmailed={[]}
@@ -195,25 +206,18 @@ describe("NotificationsCard", () => {
     );
     await expect.element(page.getByText(copy.columns.whoElse)).not.toBeVisible();
     // Under the part's name, and its "i".
-    const under = (category: NotificationCategory) =>
-      page.getByRole("row").filter({ hasText: names[category] }).getByRole("cell").first().element().lastElementChild!;
-    expect(under("mailings").textContent).toBe("sam@pauseai.uk, kim@pauseai.uk");
-    expect((under("mailings") as HTMLElement).checkVisibility()).toBe(true);
-    expect(under("events").textContent).toBe(copy.nobodyElse);
-    // The email tick has the column's heading beside it, and its own name for a screen reader.
-    expect(page.getByRole("row").filter({ hasText: names.mailings }).element().textContent).toContain(
-      copy.columns.email,
-    );
-    await expect
-      .element(page.getByRole("checkbox", { name: copy.emailLabel(names.mailings), exact: true }))
-      .toBeVisible();
+    const under = (part: NotificationPartId) =>
+      page.getByRole("row").filter({ hasText: names[part] }).getByRole("cell").first().element().lastElementChild!;
+    expect(under("politicians/mailings").textContent).toBe("sam@pauseai.uk, kim@pauseai.uk");
+    expect((under("politicians/mailings") as HTMLElement).checkVisibility()).toBe(true);
+    expect(under("outreach/events").textContent).toBe(copy.nobodyElse);
   });
 
   it("says at the top of the page that the account has gone since it loaded", async () => {
     await render(
       <RefusalPlace>
         <NotificationsCard
-          allowed={["mailings"]}
+          allowed={["politicians/mailings"]}
           dealsWith={[]}
           others={others}
           notEmailed={[]}
@@ -222,7 +226,7 @@ describe("NotificationsCard", () => {
         />
       </RefusalPlace>,
     );
-    await choice("mailings", copy.choices.all).click();
+    await all("politicians/mailings").click();
     await saveButton().click();
     const alert = page.getByRole("alert");
     await expect.element(alert).toHaveTextContent(accountsCopy.account.gone);

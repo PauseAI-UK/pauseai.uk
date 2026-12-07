@@ -33,7 +33,7 @@ test(
       at: sql("now() - interval '2 days'"),
     });
     await logIn(page, flowDatabase, ["admin"]);
-    await page.goto(`${BASE}/staff/audit-log`);
+    await page.goto(`${BASE}/staff/admin/audit-log`);
     const menu = await openBubble(page.getByRole("button", { name: staffVocabulary.filters.add }));
     await openGroup(menu.locator("summary", { hasText: new RegExp(`^${copy.actor}$`) }));
     await expect(menu.locator("details[open]")).toHaveCount(1);

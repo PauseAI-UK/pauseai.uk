@@ -73,18 +73,18 @@ describe("ConferenceView", () => {
     // Those waiting for a place lead to their review.
     await expect
       .element(page.getByRole("link", { name: new RegExp(`^2 ${copy.counts.places}`) }))
-      .toHaveAttribute("href", "/staff/conferences/1/review");
+      .toHaveAttribute("href", "/staff/outreach/conferences/1/review");
     expect(counts).toContain(`12 ${copy.counts.beds}`);
     await expect
       .element(page.getByRole("link", { name: new RegExp(`^12 ${copy.counts.beds.split("\n")[0]}`) }))
-      .toHaveAttribute("href", "/staff/conferences/1/review");
+      .toHaveAttribute("href", "/staff/outreach/conferences/1/review");
     // At its top right, who's watching, then Edit, as a campaign's page has them.
     await expect
       .element(page.getByRole("button", { name: emailCopy.watching.name(true, exampleWatchers.length) }))
       .toBeVisible();
     await expect
       .element(page.getByRole("link", { name: copy.edit }))
-      .toHaveAttribute("href", "/staff/conferences/1/edit");
+      .toHaveAttribute("href", "/staff/outreach/conferences/1/edit");
   });
 
   it("lists its events as the events list does, for staff who don't see the people signed up", async () => {
@@ -110,7 +110,7 @@ describe("ConferenceView", () => {
     expect(rows()[0].at(-1)).toBe("–");
     await expect
       .element(page.getByRole("link", { name: "PauseCon: special guest panel" }))
-      .toHaveAttribute("href", "/staff/events/evt-panel");
+      .toHaveAttribute("href", "/staff/outreach/events/evt-panel");
   });
 
   it("lists its sign-ups, each with where they stand for every event, their bed and their nights", async () => {
@@ -133,10 +133,10 @@ describe("ConferenceView", () => {
     ]);
     await expect
       .element(page.getByRole("link", { name: eventsCopy.event.columns.name, exact: true }))
-      .toHaveAttribute("href", "/staff/conferences/1?sort=name&dir=asc");
+      .toHaveAttribute("href", "/staff/outreach/conferences/1?sort=name&dir=asc");
     await expect
       .element(page.getByRole("link", { name: words.at }))
-      .toHaveAttribute("href", "/staff/conferences/1?sort=at&dir=asc");
+      .toHaveAttribute("href", "/staff/outreach/conferences/1?sort=at&dir=asc");
     // Over the table, how many there are; one page of them has no pages to go to.
     await expect.element(page.getByText(words.count(6))).toBeVisible();
     expect(page.getByRole("navigation", { name: staffVocabulary.paging.label }).query()).toBeNull();
@@ -176,15 +176,15 @@ describe("ConferenceView", () => {
     expect(page.getByRole("link", { name: "Lee Chen" }).query()).toBeNull();
     await expect
       .element(page.getByRole("link", { name: /^Sat/ }))
-      .toHaveAttribute("href", "/staff/events/evt-saturday");
+      .toHaveAttribute("href", "/staff/outreach/events/evt-saturday");
     await expect.element(page.getByRole("button", { name: "Email them" })).toBeVisible();
     // Review, beside each waiting for a place, goes straight to them.
     await expect
       .element(page.getByRole("row", { name: /Tom Brown/ }).getByRole("link", { name: words.review }))
-      .toHaveAttribute("href", "/staff/conferences/1/review?who=f5");
+      .toHaveAttribute("href", "/staff/outreach/conferences/1/review?who=f5");
     await expect
       .element(page.getByLabelText(copy.signups.title).getByRole("link", { name: "Jane Smith" }))
-      .toHaveAttribute("href", "/staff/supporters/14");
+      .toHaveAttribute("href", "/staff/supporters/people/14");
   });
 
   it("in a fixture build, links each approved bed to its nights form, and only then", async () => {
@@ -205,7 +205,7 @@ describe("ConferenceView", () => {
     await render(view({ signups: { ...exampleSignupsPage, signups: [bedAlone], total: 1 } }));
     await expect
       .element(page.getByRole("row", { name: /Tom Brown/ }).getByRole("link", { name: copy.signups.review }))
-      .toHaveAttribute("href", "/staff/conferences/1/review?who=f5");
+      .toHaveAttribute("href", "/staff/outreach/conferences/1/review?who=f5");
   });
 
   it("gives the way to the sign-ups' other pages, keeping a sort that isn't the list's own", async () => {
@@ -214,23 +214,23 @@ describe("ConferenceView", () => {
     const pages = page.getByRole("navigation", { name: staffVocabulary.paging.label });
     await expect
       .element(pages.getByRole("link", { name: staffVocabulary.paging.next }))
-      .toHaveAttribute("href", "/staff/conferences/1?page=3");
+      .toHaveAttribute("href", "/staff/outreach/conferences/1?page=3");
     await expect
       .element(pages.getByRole("link", { name: staffVocabulary.paging.previous }))
-      .toHaveAttribute("href", "/staff/conferences/1");
+      .toHaveAttribute("href", "/staff/outreach/conferences/1");
     // Sorted by name, the other pages are too, and name's heading leads the other way.
     await rerender(view({ signups: { ...more, sort: { key: "name", dir: "asc" } } }));
     await expect
       .element(pages.getByRole("link", { name: staffVocabulary.paging.next }))
-      .toHaveAttribute("href", "/staff/conferences/1?sort=name&dir=asc&page=3");
+      .toHaveAttribute("href", "/staff/outreach/conferences/1?sort=name&dir=asc&page=3");
     await expect
       .element(page.getByRole("link", { name: eventsCopy.event.columns.name, exact: false }).first())
-      .toHaveAttribute("href", "/staff/conferences/1?sort=name&dir=desc");
+      .toHaveAttribute("href", "/staff/outreach/conferences/1?sort=name&dir=desc");
     // Oldest first isn't the list's own sort either.
     await rerender(view({ signups: { ...more, sort: { key: "at", dir: "asc" } } }));
     await expect
       .element(pages.getByRole("link", { name: staffVocabulary.paging.next }))
-      .toHaveAttribute("href", "/staff/conferences/1?sort=at&dir=asc&page=3");
+      .toHaveAttribute("href", "/staff/outreach/conferences/1?sort=at&dir=asc&page=3");
   });
 
   it("says so when nobody has signed up", async () => {

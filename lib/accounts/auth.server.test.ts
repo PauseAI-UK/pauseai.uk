@@ -11,6 +11,7 @@ import {
   requireStaff,
   sessionEmail,
   sessionId,
+  staffViewing,
 } from "./auth.server";
 import { saveStaffAccount } from "./staff-accounts.server";
 import { logTiming } from "@/lib/server/request-timing.server";
@@ -94,20 +95,23 @@ describeWithDatabase("staff sessions", () => {
     ).toEqual([{ actor: "jo@pauseai.uk", action: "add staff account", details: { email: "jo@pauseai.uk", to: [] } }]);
   });
 
-  it("requireStaff returns the staff member for a current session, with their permissions", async () => {
+  it("requireStaff returns the staff member for a current session, in a place they can open", async () => {
     const token = await createSession("jo@pauseai.uk");
     requestCookies.set("staff_session", token);
-    expect(await requireStaff()).toEqual({ email: "jo@pauseai.uk", token, permissions: [], sessions: 1 });
-    expect(await expectRedirect(() => requireStaff("supporters"))).toBe("/staff");
+    expect(await requireStaff("dashboard")).toEqual({ email: "jo@pauseai.uk", token, permissions: [], sessions: 1 });
+    expect(await requireStaff("me")).toMatchObject({ email: "jo@pauseai.uk" });
+    expect(await requireStaff("outreach/press")).toMatchObject({ email: "jo@pauseai.uk" });
+    expect(await expectRedirect(() => requireStaff("supporters/people"))).toBe("/staff");
     // An admin kept with admin alone has every permission.
     await query("UPDATE staff_accounts SET permissions = '{admin}' WHERE email = 'jo@pauseai.uk'");
-    expect((await requireStaff("supporters")).permissions).toEqual(["admin", "supporters"]);
+    expect((await requireStaff("supporters/people")).permissions).toEqual(["admin", "supporters"]);
     await query("UPDATE staff_accounts SET permissions = '{supporters}' WHERE email = 'jo@pauseai.uk'");
-    expect(await requireStaff("supporters")).toMatchObject({ permissions: ["supporters"] });
-    expect(await expectRedirect(() => requireStaff("admin"))).toBe("/staff");
+    expect(await requireStaff("supporters/waiting-room")).toMatchObject({ permissions: ["supporters"] });
+    expect(await expectRedirect(() => requireStaff("admin/errors"))).toBe("/staff");
+    expect(await staffViewing()).toMatchObject({ email: "jo@pauseai.uk" });
     // A session whose account has gone goes to the login page.
     await query("DELETE FROM staff_accounts WHERE email = 'jo@pauseai.uk'");
-    expect(await expectRedirect(() => requireStaff())).toBe("/staff/login");
+    expect(await expectRedirect(() => requireStaff("dashboard"))).toBe("/staff/login");
   });
 
   it("requireStaff counts the sessions open, and listSessions lists them, newest first, marking this one", async () => {
@@ -121,7 +125,7 @@ describeWithDatabase("staff sessions", () => {
     );
     await createSession("samuel.whitlock@pauseai.uk");
     requestCookies.set("staff_session", token);
-    expect(await requireStaff()).toMatchObject({ email: "jo@pauseai.uk", sessions: 2 });
+    expect(await requireStaff("dashboard")).toMatchObject({ email: "jo@pauseai.uk", sessions: 2 });
     const sessions = await listSessions("jo@pauseai.uk", token);
     expect(sessions.map((s) => [s.remember, s.current])).toEqual([
       [false, true],
@@ -164,29 +168,31 @@ describeWithDatabase("staff sessions", () => {
   });
 
   it("requireStaff sends anyone else to the login page", async () => {
-    expect(await expectRedirect(requireStaff)).toBe("/staff/login");
+    expect(await expectRedirect(() => requireStaff("dashboard"))).toBe("/staff/login");
     requestCookies.set("staff_session", "made-up");
-    expect(await expectRedirect(requireStaff)).toBe("/staff/login");
+    expect(await expectRedirect(() => requireStaff("dashboard"))).toBe("/staff/login");
   });
 
   it("requireStaff sends someone whose session has ended to the login page, to come back to the page they asked for", async () => {
     requestCookies.set("staff_session", "ended");
-    requestHeaders.set("x-staff-path", "/staff/letters?page=2");
+    requestHeaders.set("x-staff-path", "/staff/supporters/campaigns/letters?page=2");
     try {
-      expect(await expectRedirect(requireStaff)).toBe("/staff/login?next=%2Fstaff%2Fletters%3Fpage%3D2");
+      expect(await expectRedirect(() => requireStaff("dashboard"))).toBe(
+        "/staff/login?next=%2Fstaff%2Fsupporters%2Fcampaigns%2Fletters%3Fpage%3D2",
+      );
     } finally {
       requestHeaders.delete("x-staff-path");
     }
   });
 
   it("requireStaff times the request, by its page and whether a button asked", async () => {
-    requestHeaders.set("x-staff-path", "/staff/supporters/1");
+    requestHeaders.set("x-staff-path", "/staff/supporters/people/1");
     try {
-      await expectRedirect(requireStaff);
-      expect(vi.mocked(logTiming)).toHaveBeenLastCalledWith("/staff/supporters/1");
+      await expectRedirect(() => requireStaff("dashboard"));
+      expect(vi.mocked(logTiming)).toHaveBeenLastCalledWith("/staff/supporters/people/1");
       requestHeaders.set("next-action", "abc123");
-      await expectRedirect(requireStaff);
-      expect(vi.mocked(logTiming)).toHaveBeenLastCalledWith("/staff/supporters/1 (a button)");
+      await expectRedirect(() => requireStaff("dashboard"));
+      expect(vi.mocked(logTiming)).toHaveBeenLastCalledWith("/staff/supporters/people/1 (a button)");
     } finally {
       requestHeaders.delete("x-staff-path");
       requestHeaders.delete("next-action");

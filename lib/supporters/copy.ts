@@ -8,7 +8,7 @@ import { count, plural } from "@/lib/content/plural";
 import { defineProblems } from "@/lib/problems";
 
 export const supportersCopy = {
-  // The supporters list (/staff/supporters) and a supporter's page.
+  // The supporters list (/staff/supporters/people) and a supporter's page.
   supporters: {
     title: "Supporters",
     // Under the title.

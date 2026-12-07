@@ -199,7 +199,7 @@ export type Insert = {
   };
   deals_with: {
     email: string;
-    category: string;
+    part: string;
   };
   email_blocks: {
     address: string;
@@ -510,7 +510,7 @@ export type Insert = {
   };
   not_emailed: {
     email: string;
-    category: string;
+    part: string;
   };
   notable_people: {
     id?: number;

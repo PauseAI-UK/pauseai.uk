@@ -17,7 +17,7 @@ import { NotesCardExample } from "./NotesCard.gallery.client";
 
 // The page's address, which the place a page says things at its top reads.
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/staff/supporters/4",
+  usePathname: () => "/staff/supporters/people/4",
   useSearchParams: () => new URLSearchParams(),
 }));
 

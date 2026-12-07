@@ -50,11 +50,15 @@ describe("BroadcastsOverview", () => {
     );
     await expect.element(page.getByText(mailingsCopy.mailingPages.sendingBar(4, 7)).first()).toBeVisible();
     const need = (words: string) => page.getByRole("link", { name: words, exact: true });
-    await expect.element(need(`2 ${stateWords.counts.error}`)).toHaveAttribute("href", "/staff/broadcasts/4?tab=error");
+    await expect
+      .element(need(`2 ${stateWords.counts.error}`))
+      .toHaveAttribute("href", "/staff/supporters/broadcasts/4?tab=error");
     await expect
       .element(need(`1 ${stateWords.counts["opted-out"]}`))
-      .toHaveAttribute("href", "/staff/broadcasts/4?tab=opted-out");
-    await expect.element(need(`1 ${stateWords.counts.look}`)).toHaveAttribute("href", "/staff/broadcasts/4?tab=look");
+      .toHaveAttribute("href", "/staff/supporters/broadcasts/4?tab=opted-out");
+    await expect
+      .element(need(`1 ${stateWords.counts.look}`))
+      .toHaveAttribute("href", "/staff/supporters/broadcasts/4?tab=look");
     // Nothing to look at, nothing under the bar.
     expect(page.getByRole("link", { name: new RegExp(stateWords.counts.error!) }).elements()).toHaveLength(1);
   });
@@ -167,7 +171,9 @@ describe("BroadcastsOverview", () => {
         now={now}
       />,
     );
-    await expect.element(page.getByRole("link", { name: "Waiting" })).toHaveAttribute("href", "/staff/broadcasts/4");
+    await expect
+      .element(page.getByRole("link", { name: "Waiting" }))
+      .toHaveAttribute("href", "/staff/supporters/broadcasts/4");
     // Its channel's icon before its title, named.
     await expect.element(page.getByRole("img", { name: copy.channels.text }).first()).toBeVisible();
     await expect.element(page.getByRole("img", { name: copy.channels.email }).first()).toBeVisible();

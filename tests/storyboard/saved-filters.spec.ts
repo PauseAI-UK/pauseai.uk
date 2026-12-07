@@ -21,7 +21,7 @@ export const section: Section = { name: "Saved filters", part: "Staff pages", or
 
 const copy = staffVocabulary.filters.saved;
 
-const POLITICIANS = `${BASE}/staff/politicians`;
+const POLITICIANS = `${BASE}/staff/politicians/people`;
 
 /** Adds a saved filter, as a colleague made it, and returns its ID. */
 function addSaved(database: string, list: string, name: string, params: object, by = "sam.jones@pauseai.uk"): number {
@@ -293,7 +293,7 @@ test("Who can see saved filters", async ({ page, request, flowDatabase }) => {
   await importPoliticians(request, BASE, flowDatabase);
   await logIn(page, flowDatabase, ["supporters"]);
   const id = addSaved(flowDatabase, "supporters", "Near Manchester", { near: "Manchester", within: "25", q: "jane" });
-  await page.goto(`${BASE}/staff/supporters?near=Manchester&within=25&q=jane&saved=${id}`);
+  await page.goto(`${BASE}/staff/supporters/people?near=Manchester&within=25&q=jane&saved=${id}`);
   await expect(page.getByRole("button", { name: "Near Manchester" })).toBeVisible();
   await frame(page, "With the permission, on Supporters");
 
@@ -306,7 +306,7 @@ test("Who can see saved filters", async ({ page, request, flowDatabase }) => {
 
   story("Staff without the permission are turned away from Supporters, as ever, link or no link.");
   runSql(flowDatabase, `UPDATE staff_accounts SET permissions = '{}' WHERE email = '${staffEmail()}'`);
-  await page.goto(`${BASE}/staff/supporters?saved=${id}`);
+  await page.goto(`${BASE}/staff/supporters/people?saved=${id}`);
   await expect(page).toHaveURL(`${BASE}/staff`);
   await frame(page, "Without the permission");
 });
@@ -314,7 +314,7 @@ test("Who can see saved filters", async ({ page, request, flowDatabase }) => {
 test("A saved filter on Events", async ({ page, flowDatabase }) => {
   story("Events has saved filters too, kept with their tab. Saving what's on the Past tab keeps it there.");
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/events?when=past&q=talk`);
+  await page.goto(`${BASE}/staff/outreach/events?when=past&q=talk`);
   const form = await openBubble(save(page));
   await form.getByRole("textbox", { name: copy.name }).fill("Past talks");
   await frame(page, "Saving it");
@@ -357,9 +357,9 @@ test("Loading a saved filter while choosing who a broadcast goes to", async ({ p
   await importLuma(request, BASE);
   await logIn(page, flowDatabase, ["supporters"]);
   addSaved(flowDatabase, "supporters", "Fixture emails", { contact: "email:events:yes", q: "fixture" });
-  await page.goto(`${BASE}/staff/supporters?contact=email%3Aevents%3Ayes`);
+  await page.goto(`${BASE}/staff/supporters/people?contact=email%3Aevents%3Ayes`);
   await page.getByRole("button", { name: broadcasts.broadcastButton(3) }).click();
-  await expect(page).toHaveURL(/\/staff\/broadcasts\/\d+$/);
+  await expect(page).toHaveURL(/\/staff\/supporters\/broadcasts\/\d+$/);
   await page.getByLabel(broadcasts.subject).fill("Saved for later");
   await expect(page.getByRole("status").first()).toHaveText(mailingsCopy.mailingPages.savePill.saved);
   await page.getByRole("link", { name: broadcasts.narrowDown }).click();
@@ -378,7 +378,7 @@ test("Loading a saved filter while choosing who a broadcast goes to", async ({ p
 
   story("Using them takes the draft those the filter found.");
   await bar.getByRole("button", { name: broadcasts.useThese(3) }).click();
-  await expect(page).toHaveURL(/\/staff\/broadcasts\/\d+$/);
+  await expect(page).toHaveURL(/\/staff\/supporters\/broadcasts\/\d+$/);
   await expect(page.getByRole("list", { name: mailingsCopy.mailingPages.whoLabel })).toContainText("fixture");
   await frame(page, "The draft, to those found");
 });

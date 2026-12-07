@@ -21,7 +21,7 @@ import Bubble from "@/components/ui/Bubble";
 import When from "../ui/When";
 import styles from "./StaffAccountsTable.module.css";
 import { accountsCopy } from "./copy";
-import { emailCopy } from "../email/copy";
+import { shellCopy } from "../shell/copy";
 
 /** Add staff's form: it goes on to the new account's page, or back to say why it was refused, so it answers no refusal. */
 type Action = (form: FormData) => Promise<FormResult<never>>;
@@ -91,7 +91,7 @@ export function AddStaff({ accounts, add }: { accounts: StaffAccount[]; add: Act
 
 /**
  * Every account, sorted by address or when last seen: its address, a link
- * to its page; the name from its Google account, if it's logged in with it; their permissions; the categories of notification they're
+ * to its page; the name from its Google account, if it's logged in with it; their permissions; the parts they're
  * notified about; and when they were last seen. Under the rows, everyone
  * else at pauseai.uk, who can log in with no permissions.
  */
@@ -142,7 +142,7 @@ export default function StaffAccountsTable({
             </td>
             <td>{account.name ?? <Muted>–</Muted>}</td>
             <td>{tags(account.permissions, copy.names)}</td>
-            <td>{tags(account.dealsWith, emailCopy.categories, "blue")}</td>
+            <td>{tags(account.dealsWith, shellCopy.nav.parts, "blue")}</td>
             <td>{account.lastSeenAt ? <When at={account.lastSeenAt} /> : copy.never}</td>
           </tr>
         ))}

@@ -44,7 +44,7 @@ describe("CSP reporting endpoint", () => {
 });
 
 describe("redirects", () => {
-  it("keeps old story links, the campaigns-v2 links, PauseCon London 2027's, /campaigns to the first campaign, old staff alert links, the Glasgow group's old path, the demonstrations' old /protests paths and malformed backlinks working", async () => {
+  it("keeps old story links, the campaigns-v2 links, PauseCon London 2027's, /campaigns to the first campaign, the Glasgow group's old path, the demonstrations' old /protests paths and malformed backlinks working", async () => {
     const config = await loadConfig({});
     const redirects = await config.redirects!();
     expect(redirects).toContainEqual({ source: "/stories", destination: "/people", permanent: true });
@@ -59,25 +59,14 @@ describe("redirects", () => {
       destination: "/campaigns/:path*",
       permanent: true,
     });
-    for (const path of ["", "/api", "/staff/conferences"]) {
+    for (const path of ["", "/api"]) {
       expect(redirects).toContainEqual({
         source: `${path}/pausecon-london-2027/:path*`,
         destination: `${path}/pausecon-uk-2027/:path*`,
         permanent: true,
       });
     }
-    for (const source of ["/staff/blocked-addresses", "/staff/blocked-emails", "/staff/politicians/blocked-emails"]) {
-      expect(redirects).toContainEqual({ source, destination: "/staff/politicians/addresses-to-fix", permanent: true });
-    }
-    for (const source of ["/staff/supporters/blocked-emails", "/staff/supporters/bounced-emails"]) {
-      expect(redirects).toContainEqual({ source, destination: "/staff/supporters/blocked-addresses", permanent: true });
-    }
     expect(redirects).toContainEqual({ source: "/glasgow", destination: "/scotland", permanent: true });
-    expect(redirects).toContainEqual({
-      source: "/staff/import-data/:job",
-      destination: "/staff/scheduled-jobs/:job",
-      permanent: true,
-    });
     expect(redirects).toContainEqual({
       source: "/protests/:path+",
       destination: "/demonstrations/:path+",

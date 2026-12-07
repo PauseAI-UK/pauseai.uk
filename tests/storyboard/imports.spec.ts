@@ -41,7 +41,7 @@ test("The Luma import", async ({ page, flowDatabase }) => {
     "Staff run the Luma import by hand. It runs in the background, so the page comes back at once, saying it's running. The first run copies every event on our Luma calendar, who registered for each, the hosts and the calendar's contacts, and adds them as supporters.",
   );
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/scheduled-jobs/luma`);
+  await page.goto(`${BASE}/staff/admin/scheduled-jobs/luma`);
   // Luma slow to answer, so the import is still going when the page comes back.
   holdService(flowDatabase, "public-api.luma.com", FAILING_DIR);
   await press(page.getByRole("button", { name: jobsCopy.luma.importNow }));
@@ -130,7 +130,7 @@ test("Reading Gmail", async ({ page, flowDatabase }) => {
   await page.goto(`${BASE}/staff/me`);
   await page.getByRole("link", { name: emailCopy.gmail.connect }).click();
   await expect(page.getByText(emailCopy.gmail.outcomes.connected)).toBeVisible();
-  await page.goto(`${BASE}/staff/scheduled-jobs/gmail`);
+  await page.goto(`${BASE}/staff/admin/scheduled-jobs/gmail`);
   await expect(page.getByText(jobsCopy.import.never)).toBeVisible();
   await frame(page, "The Gmail import's page");
 
@@ -265,7 +265,7 @@ test("Google disconnects a Gmail", async ({ page, request, flowDatabase }) => {
   story(
     "The Gmail import's page shows that run failed, and why. It also says the letters inbox isn't connected, as every read does until it is.",
   );
-  await page.goto(`${BASE}/staff/scheduled-jobs/gmail`);
+  await page.goto(`${BASE}/staff/admin/scheduled-jobs/gmail`);
   await expect(page.getByText(jobsCopy.gmailReading.disconnected)).toBeVisible();
   await frame(page, "The Gmail import's page");
 
@@ -297,7 +297,7 @@ test("An import's runs", async ({ page, request, flowDatabase }) => {
   await importPoliticians(request, BASE, flowDatabase);
   await logIn(page, flowDatabase);
   // The import, twice: its page lists both runs, under the day's heading, and none of the other bodies'.
-  await page.goto(`${BASE}/staff/scheduled-jobs/parliament`);
+  await page.goto(`${BASE}/staff/admin/scheduled-jobs/parliament`);
   const run = page.getByRole("button", { name: politiciansCopy.politicianImports.importNow["import-parliament"] });
   // One a run, and one in the line under the title, saying how it stands.
   const unchanged = page.getByText(jobsCopy.runs.status.unchanged, { exact: true });
@@ -319,7 +319,7 @@ test("An import's runs", async ({ page, request, flowDatabase }) => {
     .getByRole("navigation", { name: staffVocabulary.breadcrumb })
     .getByRole("link", { name: jobsCopy.import.pageTitle })
     .click();
-  await expect(page).toHaveURL(`${BASE}/staff/scheduled-jobs`);
+  await expect(page).toHaveURL(`${BASE}/staff/admin/scheduled-jobs`);
   const card = (job: ImportJob) =>
     page.locator("section").filter({ has: page.getByRole("link", { name: importRunsCopy.jobTitles[job] }) });
   await expect(card("import-parliament").getByText(jobsCopy.runs.status.unchanged)).toBeVisible();
@@ -344,13 +344,13 @@ test("An import fails", async ({ page, request, flowDatabase }) => {
   expect(notified(words.title(importRunsCopy.jobTitles["import-luma"]))!.MessageId).toBe(email.MessageId);
   story("Scheduled jobs says so at its top in a red strip, which clears once a run works.");
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/scheduled-jobs`);
+  await page.goto(`${BASE}/staff/admin/scheduled-jobs`);
   const failed = (await everyStrip(page)).filter({ hasText: words.title(importRunsCopy.jobTitles["import-luma"]) });
   await expect(failed).toBeVisible();
   await frame(page, "Scheduled jobs, the import failed");
   story("Its button leads to the import's runs.");
   await failed.getByRole("link", { name: importRunsCopy.notifications.see }).click();
-  await expect(page).toHaveURL(`${BASE}/staff/scheduled-jobs/luma`);
+  await expect(page).toHaveURL(`${BASE}/staff/admin/scheduled-jobs/luma`);
   // Each run, and the line under the title, saying how it stands.
   await expect(page.getByText(jobsCopy.runs.status.failed, { exact: true })).toHaveCount(3);
   await frame(page, "The Luma import's runs");
@@ -373,7 +373,7 @@ test("An import has problems", async ({ page, request, flowDatabase }) => {
   expect((await luma()).ok()).toBe(true);
   expect(notified(words.title(importRunsCopy.jobTitles["import-luma"]))!.MessageId).toBe(email.MessageId);
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/scheduled-jobs/luma`);
+  await page.goto(`${BASE}/staff/admin/scheduled-jobs/luma`);
   // Each run, and the line under the title, saying how it stands.
   await expect(page.getByText(jobsCopy.runs.status.problems, { exact: true })).toHaveCount(3);
   await expect(page.getByText(supporterProblems.placesFailed().what, { exact: false }).first()).toBeVisible();
@@ -415,8 +415,8 @@ test("A held politician import", async ({ page, request, flowDatabase }) => {
 
   story("The import's page shows the run held, with what it would change.");
   await logIn(page, flowDatabase, ["admin"]);
-  putOnAll(flowDatabase, ["technical"]);
-  await page.goto(`${BASE}/staff/scheduled-jobs/parliament`);
+  putOnAll(flowDatabase, ["admin/scheduled-jobs"]);
+  await page.goto(`${BASE}/staff/admin/scheduled-jobs/parliament`);
   const words = politiciansCopy.politicianImports;
   await expect(page.getByRole("button", { name: words.apply })).toBeVisible();
   await expect(page.getByText(`${words.left} (21)`).first()).toBeVisible();
@@ -427,7 +427,7 @@ test("A held politician import", async ({ page, request, flowDatabase }) => {
   story(
     "Scheduled jobs says so at its top, in a strip with a button back to the decision, and the sidebar counts it beside the page.",
   );
-  await page.goto(`${BASE}/staff/scheduled-jobs`);
+  await page.goto(`${BASE}/staff/admin/scheduled-jobs`);
   const held = (await everyStrip(page)).filter({ hasText: politiciansCopy.notifications.importHeld.title(title, 21) });
   await expect(held).toBeVisible();
   await expect(
@@ -435,7 +435,7 @@ test("A held politician import", async ({ page, request, flowDatabase }) => {
   ).toBeAttached();
   await frame(page, "Scheduled jobs, the import held");
   await held.getByRole("link", { name: politiciansCopy.notifications.importHeld.action }).click();
-  await expect(page).toHaveURL(`${BASE}/staff/scheduled-jobs/parliament`);
+  await expect(page).toHaveURL(`${BASE}/staff/admin/scheduled-jobs/parliament`);
 
   story("An admin discards it. Nothing changes: all 21 are still in office here.");
   await page.getByRole("button", { name: words.discard }).click();
@@ -458,7 +458,7 @@ test("A held politician import", async ({ page, request, flowDatabase }) => {
   await frame(page, "The import, applied");
 
   story("The audit log records who discarded it and who applied it.");
-  await page.goto(`${BASE}/staff/audit-log`);
+  await page.goto(`${BASE}/staff/admin/audit-log`);
   await expect(page.getByRole("cell", { name: "apply held politician import" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "discard held politician import" })).toBeVisible();
   await frame(page, "The audit log");
@@ -471,7 +471,7 @@ test("A held rename", async ({ page, request, flowDatabase }) => {
   await importPoliticians(request, BASE, flowDatabase);
   runSql(flowDatabase, "UPDATE notable_people SET name = 'Penny Previous' WHERE name = 'Polly Placeholder'");
   await logIn(page, flowDatabase, ["admin"]);
-  await page.goto(`${BASE}/staff/scheduled-jobs/parliament`);
+  await page.goto(`${BASE}/staff/admin/scheduled-jobs/parliament`);
   await press(page.getByRole("button", { name: politiciansCopy.politicianImports.importNow["import-parliament"] }));
   await expect(page.getByRole("button", { name: politiciansCopy.politicianImports.apply })).toBeVisible();
   await expect(page.getByText("Penny Previous → Polly Placeholder")).toBeVisible();
@@ -483,7 +483,7 @@ test("A held import a colleague decides meanwhile", async ({ page, request, flow
   await importPoliticians(request, BASE, flowDatabase);
   runSql(flowDatabase, "UPDATE notable_people SET name = 'Penny Previous' WHERE name = 'Polly Placeholder'");
   await logIn(page, flowDatabase, ["admin"]);
-  await page.goto(`${BASE}/staff/scheduled-jobs/parliament`);
+  await page.goto(`${BASE}/staff/admin/scheduled-jobs/parliament`);
   const words = politiciansCopy.politicianImports;
   await page.getByRole("button", { name: words.importNow["import-parliament"] }).click();
   await expect(page.getByRole("button", { name: words.apply })).toBeVisible();
@@ -525,7 +525,7 @@ test("Mail that matches nothing", async ({ page, request, flowDatabase }) => {
   await importPoliticians(request, BASE, flowDatabase);
   connectPolicyMailboxes(flowDatabase);
   await logIn(page, flowDatabase, ["supporters", "admin"]);
-  putOnAll(flowDatabase, ["technical"]);
+  putOnAll(flowDatabase, ["politicians/correspondence"]);
   addRowTo(flowDatabase, "unmatched_mail", { account: "policy@pauseai.uk", gmail_message_id: "0b02" });
   await page.goto(`${BASE}${importPath("read-gmail")}`);
   await page.getByRole("button", { name: jobsCopy.gmailReading.readNow }).click();
@@ -537,7 +537,7 @@ test("Mail that matches nothing", async ({ page, request, flowDatabase }) => {
   await emailFrame(page, report, "The email staff get");
 
   story("Correspondence shows it too, with a button to open policy@ in Gmail, till someone dismisses it.");
-  await page.goto(`${BASE}/staff/emails`);
+  await page.goto(`${BASE}/staff/politicians/correspondence`);
   await expect(page.getByText(lettersCopy.oneOff.unmatchedAlert.title)).toBeVisible();
   await frame(page, "The news on Correspondence");
 });

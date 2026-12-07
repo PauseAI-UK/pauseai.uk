@@ -1,139 +1,123 @@
 import type { Permission } from "@/lib/accounts/permissions";
 
-// The staff interface's pages, in sections, for the navigation. A page with
-// a permission shows only to those who have it, and requires it
-// (requireStaff(permission)), as do the pages under it: a supporter's page
-// is under Supporters, a letter's under Campaigns. A section shows the pages
-// you can open, and hides when there are none.
-// tests/checks/staff-auth.test.ts checks every page asks for what its place
-// here says.
-
-export type StaffPageId =
-  | "supporters"
-  | "broadcasts"
-  | "signupUpload"
-  | "waitingRoom"
-  | "campaigns"
-  | "events"
-  | "conferences"
-  | "press"
-  | "supporterEmails"
-  | "politicians"
-  | "asks"
-  | "mailings"
-  | "emails"
-  | "mpEmails"
-  | "import"
-  | "accounts"
-  | "changes"
-  | "sentEmails"
-  | "errors";
-export type StaffSectionId = "supporters" | "events" | "politicians" | "admin";
+// The staff site's one tree: four sections, each with a few parts. Sections
+// are the sidebar's headings and parts its links; every page's address
+// starts /staff/<section>/<part>/, the part's ID, so a part holds its list
+// and every page reached from it, such as a campaign's page and its letters;
+// every page, download and button names its part when it checks who is
+// logged in (requireStaff()); and each kind of notification belongs to a
+// part (lib/email/notification-kinds.ts). The dashboard and Your account
+// are outside the tree.
+// tests/checks/staff-auth.test.ts checks every page names its folder's part.
 
 /**
- * A page in the navigation: which, where, and the permission it needs. The
- * paths `under` it too, besides its own: pages that belong with it but live
- * elsewhere. `added`, the day a page went live (as 2026-11-13), so for its first days
- * it's new even to an account seeing the navigation for the first time
- * (lib/accounts/nav-seen.server.ts).
+ * Each section's parts, in the sidebar's order. A part's `needs`, the
+ * permission that opens it, if any. `added`, the day a part went live (as
+ * 2026-11-13), so for its first days it's new even to an account seeing the
+ * sidebar for the first time (lib/accounts/nav-seen.server.ts).
  */
-export type StaffPageLink = {
-  id: StaffPageId;
-  href: string;
-  permission?: Permission;
-  under?: string[];
-  added?: string;
-};
+const TREE = {
+  supporters: [
+    { part: "people", needs: "supporters" },
+    { part: "campaigns", needs: "supporters" },
+    { part: "broadcasts", needs: "supporters" },
+    { part: "blocked-addresses", needs: "supporters" },
+    { part: "import-sign-ups", needs: "supporters" },
+    { part: "waiting-room", needs: "supporters", added: "2026-11-27" },
+  ],
+  politicians: [
+    { part: "people" },
+    { part: "asks" },
+    { part: "mailings" },
+    { part: "correspondence" },
+    { part: "addresses-to-fix" },
+  ],
+  outreach: [{ part: "events" }, { part: "conferences", added: "2026-12-03" }, { part: "press", added: "2026-11-25" }],
+  admin: [
+    { part: "scheduled-jobs" },
+    { part: "sent-emails", needs: "admin" },
+    { part: "audit-log", needs: "admin" },
+    { part: "errors", needs: "admin" },
+    { part: "accounts", needs: "admin" },
+  ],
+} as const satisfies Record<string, readonly { part: string; needs?: Permission; added?: string }[]>;
 
-export type StaffSection = { id: StaffSectionId; pages: StaffPageLink[] };
+export type StaffSectionId = keyof typeof TREE;
 
-const STAFF_SECTIONS: readonly StaffSection[] = [
-  {
-    id: "supporters",
-    pages: [
-      // A supporter's letters are a page of the supporter's.
-      { id: "supporters", href: "/staff/supporters", permission: "supporters", under: ["/staff/letters/supporter"] },
-      // A letter's page stays at /staff/letters/[id], and shows in Campaigns.
-      { id: "campaigns", href: "/staff/campaigns", permission: "supporters", under: ["/staff/letters"] },
-      { id: "broadcasts", href: "/staff/broadcasts", permission: "supporters" },
-      { id: "supporterEmails", href: "/staff/supporters/blocked-addresses", permission: "supporters" },
-      { id: "signupUpload", href: "/staff/supporters/import", permission: "supporters" },
-      { id: "waitingRoom", href: "/staff/supporters/waiting-room", permission: "supporters", added: "2026-11-27" },
-    ],
-  },
-  {
-    id: "politicians",
-    pages: [
-      { id: "politicians", href: "/staff/politicians" },
-      { id: "asks", href: "/staff/asks" },
-      { id: "mailings", href: "/staff/mailings" },
-      { id: "emails", href: "/staff/emails", under: ["/staff/one-off"] },
-      { id: "mpEmails", href: "/staff/politicians/addresses-to-fix" },
-    ],
-  },
-  {
-    id: "events",
-    // Our events and who owns each, our conferences and their events, and our press coverage and the press
-    // survey's finds: no one's personal details, so open to all staff.
-    pages: [
-      { id: "events", href: "/staff/events" },
-      { id: "conferences", href: "/staff/conferences", added: "2026-12-03" },
-      { id: "press", href: "/staff/press", added: "2026-11-25" },
-    ],
-  },
-  {
-    id: "admin",
-    pages: [
-      { id: "import", href: "/staff/scheduled-jobs" },
-      { id: "sentEmails", href: "/staff/sent-emails", permission: "admin" },
-      { id: "changes", href: "/staff/audit-log", permission: "admin" },
-      { id: "errors", href: "/staff/errors", permission: "admin" },
-      { id: "accounts", href: "/staff/accounts", permission: "admin" },
-    ],
-  },
-];
+/** The sections, in the sidebar's order. */
+export const STAFF_SECTIONS = Object.keys(TREE) as StaffSectionId[];
 
-/** The sections a staff member with `permissions` sees, each with only the pages they can open. */
+/** A part, as `section/part`: its ID, and its address after /staff/. */
+export type StaffPartId = {
+  [Section in StaffSectionId]: `${Section}/${(typeof TREE)[Section][number]["part"]}`;
+}[StaffSectionId];
+
+/** What a page names as its place when it checks who is logged in: a part, or one of the two pages outside the tree. */
+export type StaffPlace = StaffPartId | "dashboard" | "me";
+
+export type StaffPart = { id: StaffPartId; href: string; needs?: Permission; added?: string };
+
+export type StaffSection = { id: StaffSectionId; parts: StaffPart[] };
+
+const SECTIONS: readonly StaffSection[] = STAFF_SECTIONS.map((id) => ({
+  id,
+  parts: TREE[id].map(({ part, ...rest }) => ({
+    id: `${id}/${part}` as StaffPartId,
+    href: `/staff/${id}/${part}`,
+    ...rest,
+  })),
+}));
+
+const PARTS: readonly StaffPart[] = SECTIONS.flatMap((section) => section.parts);
+
+/** Every part, in the sidebar's order. */
+export const STAFF_PARTS: readonly StaffPartId[] = PARTS.map((part) => part.id);
+
+/** Whether someone with `permissions` can open `part`: it needs nothing, or a permission they hold. */
+export function canOpen(permissions: readonly Permission[], part: StaffPartId): boolean {
+  const { needs } = partOf(part);
+  return !needs || permissions.includes(needs) || permissions.includes("admin");
+}
+
+/**
+ * canOpen() in SQL: whether the permissions in the column `permissions` open
+ * the part the text expression `part` names. Every query that asks who can
+ * open a part asks this.
+ */
+export function canOpenSql(permissions: string, part: string): string {
+  const needing = (needs: Permission | undefined) =>
+    `ARRAY[${PARTS.filter((one) => one.needs === needs)
+      .map((one) => `'${one.id}'`)
+      .join(", ")}]::text[]`;
+  return `(${part} = ANY(${needing(undefined)}) OR 'admin' = ANY(${permissions})
+    OR (${part} = ANY(${needing("supporters")}) AND 'supporters' = ANY(${permissions})))`;
+}
+
+/** The sections a staff member with `permissions` sees, each with only the parts they can open. */
 export function sectionsFor(permissions: readonly Permission[]): StaffSection[] {
-  return STAFF_SECTIONS.map((section) => ({
+  return SECTIONS.map((section) => ({
     ...section,
-    pages: section.pages.filter((page) => !page.permission || permissions.includes(page.permission)),
-  })).filter((section) => section.pages.length > 0);
+    parts: section.parts.filter((part) => canOpen(permissions, part.id)),
+  })).filter((section) => section.parts.length > 0);
 }
 
-/** The IDs of the pages a staff member with `permissions` can open. */
-export function pagesFor(permissions: readonly Permission[]): StaffPageId[] {
-  return sectionsFor(permissions).flatMap((section) => section.pages.map((page) => page.id));
+/** The parts a staff member with `permissions` can open. */
+export function partsFor(permissions: readonly Permission[]): StaffPartId[] {
+  return STAFF_PARTS.filter((part) => canOpen(permissions, part));
 }
 
-/**
- * The page in the navigation a path is, or is under: the one with the
- * longest whole-segment prefix of it, its href or one it has `under` it. So
- * /staff/supporters/7 is under Supporters, /staff/supporters/blocked-addresses
- * is its own page, and /staff/letters/supporter/7 is under Supporters too.
- */
-export function staffPageOf(path: string): StaffPageLink | undefined {
-  const within = (prefix: string) => (path === prefix || path.startsWith(`${prefix}/`) ? prefix.length : 0);
-  return STAFF_SECTIONS.flatMap((section) => section.pages)
-    .map((page) => ({ page, length: Math.max(...[page.href, ...(page.under ?? [])].map(within)) }))
-    .filter(({ length }) => length > 0)
-    .sort((a, b) => b.length - a.length)[0]?.page;
+/** The part a path is in, by its first two folders after /staff/: /staff/supporters/campaigns/letters/7 is in Campaigns. */
+export function staffPartAt(path: string): StaffPart | undefined {
+  return PARTS.find((part) => path === part.href || path.startsWith(`${part.href}/`));
 }
 
-/** Where a page in the navigation is. */
-export function staffPageHref(id: StaffPageId): string {
-  return STAFF_SECTIONS.flatMap((section) => section.pages).find((page) => page.id === id)!.href;
+/** A part's entry in the tree. */
+export function partOf(id: StaffPartId): StaffPart {
+  return PARTS.find((part) => part.id === id)!;
 }
 
-/** The permission a page in the navigation needs, if any. */
-export function staffPagePermission(id: StaffPageId): Permission | undefined {
-  return STAFF_SECTIONS.flatMap((section) => section.pages).find((page) => page.id === id)!.permission;
-}
+/** The section a part is in. */
+export const sectionOf = (part: StaffPartId): StaffSectionId => part.split("/")[0] as StaffSectionId;
 
-/** The day a page went live, if its entry says. */
-export function staffPageAdded(id: StaffPageId): string | undefined {
-  return STAFF_SECTIONS.flatMap((section) => section.pages).find((page) => page.id === id)!.added;
-}
-
-/** How long a page shows as new after someone first saw it. */
+/** How long a part shows as new after someone first saw it. */
 export const NEW_FOR_DAYS = 3;

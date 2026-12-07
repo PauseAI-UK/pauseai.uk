@@ -15,7 +15,7 @@ describe("ConferencesList", () => {
     await render(<ConferencesList conferences={exampleConferences} now={NOW} />);
     await expect.element(page.getByRole("heading", { level: 2, name: "February 2027" })).toBeVisible();
     // Each row's title, not the lozenges at its right, which lead to the conference too.
-    const names = [...document.querySelectorAll("li a[href^='/staff/conferences/']")]
+    const names = [...document.querySelectorAll("li a[href^='/staff/outreach/conferences/']")]
       .map((a) => a.textContent!)
       .filter((name) => name.startsWith("PauseCon"));
     expect(names).toEqual(["PauseCon 2028", "PauseCon 2027", "PauseCon 2026"]);
@@ -31,7 +31,7 @@ describe("ConferencesList", () => {
     expect(words).toContain(copy.made(3, 3));
     await expect
       .element(page.getByRole("link", { name: "PauseCon 2027" }))
-      .toHaveAttribute("href", "/staff/conferences/1");
+      .toHaveAttribute("href", "/staff/outreach/conferences/1");
   });
 
   it("says at the right how many signed up, those waiting for staff, and those going to each event folded away", async () => {
@@ -40,15 +40,15 @@ describe("ConferencesList", () => {
     await expect.element(pausecon.getByText(copy.signedUp(268))).toBeVisible();
     await expect
       .element(pausecon.getByRole("link", { name: `2 ${copy.placesToDecide(2)}` }))
-      .toHaveAttribute("href", "/staff/conferences/1/review");
+      .toHaveAttribute("href", "/staff/outreach/conferences/1/review");
     await expect
       .element(pausecon.getByRole("link", { name: `12 ${copy.bedsToDecide(12)}` }))
-      .toHaveAttribute("href", "/staff/conferences/1/review");
+      .toHaveAttribute("href", "/staff/outreach/conferences/1/review");
     // Those going to each event unfold, each leading to its event.
     await pausecon.getByRole("button", { expanded: false }).click();
     await expect
       .element(pausecon.getByRole("link", { name: `212 ${copy.goingTo("Sat 10:00")}` }))
-      .toHaveAttribute("href", "/staff/events/evt-saturday");
+      .toHaveAttribute("href", "/staff/outreach/events/evt-saturday");
   });
 
   it("says a conference whose last event has started is over, with nothing waiting", async () => {
@@ -72,6 +72,6 @@ describe("ConferencesList", () => {
   });
 
   it("names a conference's page by its ID", () => {
-    expect(conferenceHref(1)).toBe("/staff/conferences/1");
+    expect(conferenceHref(1)).toBe("/staff/outreach/conferences/1");
   });
 });

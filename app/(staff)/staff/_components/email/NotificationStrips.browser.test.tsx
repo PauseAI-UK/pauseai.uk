@@ -5,6 +5,7 @@ import type { FormResult } from "@/lib/form-result";
 import NotificationStrips from "./NotificationStrips";
 import { exampleStrips } from "./NotificationStrips.examples";
 import { emailCopy } from "./copy";
+import { shellCopy } from "../shell/copy";
 
 const copy = emailCopy.notificationStrips;
 type Action = (form: FormData) => Promise<FormResult<"gone">>;
@@ -134,11 +135,11 @@ describe("NotificationStrips", () => {
       ...exampleStrips[1],
       id: 5,
       yours: true,
-      people: [{ email: "al@pauseai.uk", why: "deals with" as const, part: "technical" as const }],
+      people: [{ email: "al@pauseai.uk", why: "deals with" as const, part: "admin/errors" as const }],
     };
     await render(<NotificationStrips strips={[dealt]} dismiss={async () => ({ ok: true })} />);
     await page.getByRole("button", { name: copy.whose.name(1, true) }).click();
-    await expect.element(page.getByText(copy.whose.dealsWith(emailCopy.categories.technical))).toBeVisible();
+    await expect.element(page.getByText(copy.whose.dealsWith(shellCopy.nav.parts["admin/errors"]))).toBeVisible();
   });
 
   it("shows nothing when nothing waits", async () => {

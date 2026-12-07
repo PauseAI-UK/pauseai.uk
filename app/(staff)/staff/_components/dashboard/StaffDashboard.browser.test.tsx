@@ -32,10 +32,10 @@ describe("StaffDashboard", () => {
     const { rerender } = await render(
       <StaffDashboard dashboard={exampleDashboard} permissions={["admin", "supporters"]} />,
     );
-    const group = (section: string) =>
+    const group = (section: "supporters" | "politicians" | "outreach") =>
       page.getByRole("list", { name: shellCopy.nav.sections[section] }).getByRole("listitem").all();
     const mps = group("politicians");
-    const events = group("events");
+    const events = group("outreach");
     const supporters = group("supporters");
     expect(mps).toHaveLength(3);
     expect(events).toHaveLength(2);
@@ -98,29 +98,33 @@ describe("StaffDashboard", () => {
     // The whole tile is the link, to the page that lists what it counts.
     const tileLink = (text: string) => page.getByText(text).element().closest("a");
     const lands = (text: string) => tileLink(text)?.getAttribute("href");
-    expect(lands(copy.metrics.lettersSent(12))).toBe("/staff/emails?type=campaign&sent=7");
-    expect(lands(copy.metrics.lettersReplied(3))).toBe("/staff/emails?type=campaign&type=mailing&replied=7");
-    expect(lands(copy.metrics.supportersAdded(176))).toBe("/staff/supporters?first=7&sort=first&dir=desc");
-    expect(lands(copy.metrics.eventRegistrations(277))).toBe("/staff/supporters?registered=7");
-    expect(lands(copy.metrics.unsubscribes(1))).toBe("/staff/supporters?unsubscribed=7");
-    expect(lands(copy.metrics.eventsHeld(9))).toBe("/staff/events?when=past&held=7");
+    expect(lands(copy.metrics.lettersSent(12))).toBe("/staff/politicians/correspondence?type=campaign&sent=7");
+    expect(lands(copy.metrics.lettersReplied(3))).toBe(
+      "/staff/politicians/correspondence?type=campaign&type=mailing&replied=7",
+    );
+    expect(lands(copy.metrics.supportersAdded(176))).toBe("/staff/supporters/people?first=7&sort=first&dir=desc");
+    expect(lands(copy.metrics.eventRegistrations(277))).toBe("/staff/supporters/people?registered=7");
+    expect(lands(copy.metrics.unsubscribes(1))).toBe("/staff/supporters/people?unsubscribed=7");
+    expect(lands(copy.metrics.eventsHeld(9))).toBe("/staff/outreach/events?when=past&held=7");
 
     // Letters are for staff who see supporters.
     await rerender(<StaffDashboard dashboard={exampleDashboard} permissions={["admin"]} />);
     expect(tileLink(copy.metrics.lettersSent(12))).toBeNull();
     await rerender(<StaffDashboard dashboard={exampleDashboard} permissions={["supporters"]} />);
-    expect(lands(copy.metrics.lettersReplied(3))).toBe("/staff/emails?type=campaign&type=mailing&replied=7");
-    expect(lands(copy.metrics.supportersAdded(176))).toBe("/staff/supporters?first=7&sort=first&dir=desc");
+    expect(lands(copy.metrics.lettersReplied(3))).toBe(
+      "/staff/politicians/correspondence?type=campaign&type=mailing&replied=7",
+    );
+    expect(lands(copy.metrics.supportersAdded(176))).toBe("/staff/supporters/people?first=7&sort=first&dir=desc");
 
     await rerender(<StaffDashboard dashboard={exampleDashboard} permissions={[]} />);
     expect(tileLink(copy.metrics.supportersAdded(176))).toBeNull();
     await expect.element(page.getByText(copy.metrics.supportersAdded(176))).toBeVisible();
     expect(tileLink(copy.metrics.lettersSent(12))).toBeNull();
     // Our events are open to all staff.
-    expect(lands(copy.metrics.eventsHeld(9))).toBe("/staff/events?when=past&held=7");
+    expect(lands(copy.metrics.eventsHeld(9))).toBe("/staff/outreach/events?when=past&held=7");
     // Several signed: those who signed in the window, newest first.
     expect(tileLink(copy.metrics.politiciansAgreed(5))?.getAttribute("href")).toBe(
-      "/staff/politicians?agreed=7&status=any&sort=asks",
+      "/staff/politicians/people?agreed=7&status=any&sort=asks",
     );
     // One signed: their page.
     await rerender(
@@ -134,7 +138,7 @@ describe("StaffDashboard", () => {
         permissions={[]}
       />,
     );
-    expect(tileLink(copy.metrics.politiciansAgreed(1))?.getAttribute("href")).toBe("/staff/politicians/7");
+    expect(tileLink(copy.metrics.politiciansAgreed(1))?.getAttribute("href")).toBe("/staff/politicians/people/7");
 
     // A quiet month: nothing reads "No", with no test letters and no bar; the change is over 30 days.
     await rerender(<StaffDashboard dashboard={exampleQuietDashboard} permissions={[]} />);
@@ -156,7 +160,7 @@ describe("StaffDashboard", () => {
     expect(quiet[0].element().querySelectorAll("[data-campaign]")).toHaveLength(0);
     // With no signature in the window: its list, empty, as the tile says none.
     expect(tileLink(copy.metrics.politiciansAgreed(0))?.getAttribute("href")).toBe(
-      "/staff/politicians?agreed=30&status=any&sort=asks",
+      "/staff/politicians/people?agreed=30&status=any&sort=asks",
     );
     // With no bar the letters tile takes a sixth like the rest; a line of nothing but zeros isn't drawn.
     expect(quiet[0].element().className).toBe(spanClass(1));

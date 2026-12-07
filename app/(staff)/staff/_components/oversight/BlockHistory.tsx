@@ -10,7 +10,7 @@ import styles from "./BlockHistory.module.css";
 const copy = emailCopy.emails;
 
 /** A broadcast's copy's page. */
-export const copyPath = (c: NonNullable<Block["copy"]>) => `/staff/broadcasts/${c.broadcast}/${c.id}`;
+export const copyPath = (c: NonNullable<Block["copy"]>) => `/staff/supporters/broadcasts/${c.broadcast}/${c.id}`;
 
 /** What happened, in words, with what whoever told us said, or staff's note. */
 function Happened({ event }: { event: BlockEvent }) {

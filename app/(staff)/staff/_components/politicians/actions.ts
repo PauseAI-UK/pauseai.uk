@@ -21,7 +21,7 @@ import { londonDayTime } from "@/lib/staff-time";
  * something.
  */
 export async function setAskStatus(form: FormData): Promise<FormResult<"blank">> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("politicians/people");
   const parsed = statusFrom(form);
   if (!parsed.ok) return parsed;
   const today = londonDayTime(now()).day;
@@ -37,7 +37,7 @@ export async function setAskStatus(form: FormData): Promise<FormResult<"blank">>
 
 /** A marker's button in a politician's band: turns it on or off, as its form says. */
 export async function setMarkNow(form: FormData): Promise<FormResult<never>> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("politicians/people");
   const id = ownId(form, "politicianId");
   const mark = ownText(form, "mark");
   const on = ownText(form, "on");
@@ -53,7 +53,7 @@ export async function setMarkNow(form: FormData): Promise<FormResult<never>> {
  * not. One no longer there to edit is "gone", and the staff pages catch up.
  */
 export async function editPoliticianNow(form: FormData): Promise<FormResult<EditRefusal>> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("politicians/people");
   const id = ownId(form, "politicianId");
   const given = form.get("email");
   const result = await editPoliticianDetails(
@@ -75,7 +75,7 @@ export async function editPoliticianNow(form: FormData): Promise<FormResult<Edit
  * not. A politician no longer there is "gone", and the staff pages catch up.
  */
 export async function addAliasNow(form: FormData): Promise<FormResult<AddRefusal>> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("politicians/people");
   const politicianId = ownId(form, "politicianId");
   const result = await addPoliticianAddress(
     politicianId,
@@ -90,7 +90,7 @@ export async function addAliasNow(form: FormData): Promise<FormResult<AddRefusal
 
 /** The button by an address staff added to a politician's: removes it. One gone already is as removed as was asked. */
 export async function removeAliasNow(form: FormData): Promise<FormResult<never>> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("politicians/people");
   const politicianId = ownId(form, "politicianId");
   if (await removePoliticianAddress(politicianId, ownText(form, "address"), email)) refreshStaff();
   return { ok: true };

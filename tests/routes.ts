@@ -29,35 +29,35 @@ export const DYNAMIC_EXAMPLES: Record<string, string> = {
   // Without a session this redirects to the login page, which is what the
   // smoke test sees.
   // Jo's account, on All for broadcasts and supporters, with sessions open (tests/fixtures/staff-data.sql).
-  "/staff/accounts/[email]": "/staff/accounts/jo%40pauseai.uk",
-  "/staff/asks/[slug]": "/staff/asks/winter-reception-dec-2026",
-  "/staff/asks/[slug]/edit": "/staff/asks/winter-reception-dec-2026/edit",
-  "/staff/campaigns/[slug]": "/staff/campaigns/regulate-letter-pm",
-  "/staff/campaigns/[slug]/letter": "/staff/campaigns/support-sobel-bill/letter",
+  "/staff/admin/accounts/[email]": "/staff/admin/accounts/jo%40pauseai.uk",
+  "/staff/politicians/asks/[slug]": "/staff/politicians/asks/winter-reception-dec-2026",
+  "/staff/politicians/asks/[slug]/edit": "/staff/politicians/asks/winter-reception-dec-2026/edit",
+  "/staff/supporters/campaigns/[slug]": "/staff/supporters/campaigns/regulate-letter-pm",
+  "/staff/supporters/campaigns/[slug]/letter": "/staff/supporters/campaigns/support-sobel-bill/letter",
   // Jo's campaign, made on the staff site (tests/fixtures/staff-data.sql).
-  "/staff/campaigns/[slug]/edit": "/staff/campaigns/ban-superintelligence/edit",
+  "/staff/supporters/campaigns/[slug]/edit": "/staff/supporters/campaigns/ban-superintelligence/edit",
   // Jo's conference (tests/fixtures/staff-data.sql).
-  "/staff/conferences/[id]": "/staff/conferences/1",
-  "/staff/conferences/[id]/edit": "/staff/conferences/1/edit",
-  "/staff/conferences/[id]/review": "/staff/conferences/1/review",
-  "/staff/one-off/[id]": "/staff/one-off/1",
+  "/staff/outreach/conferences/[id]": "/staff/outreach/conferences/1",
+  "/staff/outreach/conferences/[id]/edit": "/staff/outreach/conferences/1/edit",
+  "/staff/outreach/conferences/[id]/review": "/staff/outreach/conferences/1/review",
+  "/staff/politicians/correspondence/one-off/[id]": "/staff/politicians/correspondence/one-off/1",
   // The Postgres error in a staff page (tests/fixtures/staff-data.sql).
-  "/staff/errors/[id]": "/staff/errors/1",
+  "/staff/admin/errors/[id]": "/staff/admin/errors/1",
   // The protest at Parliament, with guests of every kind (tests/fixtures/staff-data.sql).
-  "/staff/events/[id]": "/staff/events/evt-fixture-london-protest",
-  "/staff/scheduled-jobs/[job]": "/staff/scheduled-jobs/luma",
-  "/staff/letters/[id]": "/staff/letters/1",
-  "/staff/letters/supporter/[id]": "/staff/letters/supporter/1",
-  "/staff/mailings/[id]": "/staff/mailings/1",
+  "/staff/outreach/events/[id]": "/staff/outreach/events/evt-fixture-london-protest",
+  "/staff/admin/scheduled-jobs/[job]": "/staff/admin/scheduled-jobs/luma",
+  "/staff/supporters/campaigns/letters/[id]": "/staff/supporters/campaigns/letters/1",
+  "/staff/supporters/people/[id]/letters": "/staff/supporters/people/1/letters",
+  "/staff/politicians/mailings/[id]": "/staff/politicians/mailings/1",
   // Edinburgh follow-up's letter to Polly, which she answered (tests/fixtures/staff-data.sql).
-  "/staff/mailings/[id]/letters/[letter]": "/staff/mailings/11/letters/38",
+  "/staff/politicians/mailings/[id]/letters/[letter]": "/staff/politicians/mailings/11/letters/38",
   // The supporters mailing, and its first message (tests/fixtures/staff-data.sql).
-  "/staff/broadcasts/[id]": "/staff/broadcasts/13",
-  "/staff/broadcasts/[id]/[copy]": "/staff/broadcasts/13/1",
-  "/staff/politicians/[id]": "/staff/politicians/1",
-  "/staff/supporters/import/previous/[id]": "/staff/supporters/import/previous/1",
-  "/staff/supporters/[id]": "/staff/supporters/1",
-  "/staff/supporters/[id]/erase": "/staff/supporters/1/erase",
+  "/staff/supporters/broadcasts/[id]": "/staff/supporters/broadcasts/13",
+  "/staff/supporters/broadcasts/[id]/[copy]": "/staff/supporters/broadcasts/13/1",
+  "/staff/politicians/people/[id]": "/staff/politicians/people/1",
+  "/staff/supporters/import-sign-ups/previous/[id]": "/staff/supporters/import-sign-ups/previous/1",
+  "/staff/supporters/people/[id]": "/staff/supporters/people/1",
+  "/staff/supporters/people/[id]/erase": "/staff/supporters/people/1/erase",
   // Jane's contact preferences, by a link she asked for, and by her copy of a broadcast's unsubscribe link
   // (tests/fixtures/staff-data.sql).
   "/contact-preferences/[token]": "/contact-preferences/seed-settings-jane",
@@ -72,7 +72,7 @@ export function discoverDynamicRoutes(dir = APP_DIR, base = ""): string[] {
     if (!entry.isDirectory() || entry.name === "api" || entry.name.startsWith("_")) return [];
     const isGroup = entry.name.startsWith("(") && entry.name.endsWith(")");
     const path = isGroup ? base : `${base}/${entry.name}`;
-    // A page under a dynamic segment, such as /staff/supporters/[id]/erase, is dynamic too.
+    // A page under a dynamic segment, such as /staff/supporters/people/[id]/erase, is dynamic too.
     const here = path.includes("[") && readdirSync(join(dir, entry.name)).includes("page.tsx") ? [path] : [];
     return [...here, ...discoverDynamicRoutes(join(dir, entry.name), path)];
   });

@@ -11,7 +11,7 @@ import { mediumOf } from "./medium";
 import { siteNames } from "./sources.server";
 import { hostOf, urlKey } from "./urls";
 
-// The staff Press page (/staff/press): what the press survey found that's
+// The staff Press page (/staff/outreach/press): what the press survey found that's
 // waiting for staff, the coverage on /press, and what's not on it, and
 // what staff decide of each. Any staff member can.
 

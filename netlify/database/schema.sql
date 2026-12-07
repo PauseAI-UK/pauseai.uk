@@ -510,7 +510,7 @@ CREATE VIEW public.supporter_activity_form AS
     'letter'::text AS kind,
     s.campaign AS title,
     p.name AS detail,
-    ('/staff/politicians/'::text || p.id) AS href,
+    ('/staff/politicians/people/'::text || p.id) AS href,
     l.status,
     NULL::jsonb AS luma
    FROM ((public.letters_from_supporters s
@@ -522,7 +522,7 @@ UNION ALL
     'letter-replied'::text AS kind,
     s.campaign AS title,
     p.name AS detail,
-    ('/staff/politicians/'::text || p.id) AS href,
+    ('/staff/politicians/people/'::text || p.id) AS href,
     NULL::text AS status,
     NULL::jsonb AS luma
    FROM ((public.letters_from_supporters s
@@ -538,7 +538,7 @@ UNION ALL
         END AS kind,
     f.form AS title,
     COALESCE(u.note, f.utm_source) AS detail,
-    ('/staff/supporters/import/previous/'::text || u.id) AS href,
+    ('/staff/supporters/import-sign-ups/previous/'::text || u.id) AS href,
     NULL::text AS status,
     ( SELECT jsonb_agg(jsonb_build_object('event', COALESCE(v.name, g.event_id), 'status', g.status) ORDER BY v.start_at, g.event_id) AS jsonb_agg
            FROM (public.form_entry_luma g
@@ -1972,8 +1972,7 @@ CREATE VIEW public.contact_unsubscribes AS
 
 CREATE TABLE public.deals_with (
     email text NOT NULL,
-    category text NOT NULL,
-    CONSTRAINT deals_with_category_check CHECK ((category = ANY (ARRAY['broadcasts'::text, 'waiting-room'::text, 'campaigns'::text, 'mailings'::text, 'events'::text, 'press'::text, 'technical'::text])))
+    part text CONSTRAINT deals_with_category_not_null NOT NULL
 );
 
 --
@@ -2464,8 +2463,7 @@ ALTER TABLE public.mailings ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
 
 CREATE TABLE public.not_emailed (
     email text NOT NULL,
-    category text NOT NULL,
-    CONSTRAINT not_emailed_category_check CHECK ((category = ANY (ARRAY['broadcasts'::text, 'waiting-room'::text, 'campaigns'::text, 'mailings'::text, 'events'::text, 'press'::text, 'technical'::text])))
+    part text CONSTRAINT not_emailed_category_not_null NOT NULL
 );
 
 --
@@ -3668,7 +3666,7 @@ ALTER TABLE ONLY public.conferences
 --
 
 ALTER TABLE ONLY public.deals_with
-    ADD CONSTRAINT deals_with_pkey PRIMARY KEY (email, category);
+    ADD CONSTRAINT deals_with_pkey PRIMARY KEY (email, part);
 
 --
 -- Name: email_blocks email_blocks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -3955,7 +3953,7 @@ ALTER TABLE ONLY public.named_places
 --
 
 ALTER TABLE ONLY public.not_emailed
-    ADD CONSTRAINT not_emailed_pkey PRIMARY KEY (email, category);
+    ADD CONSTRAINT not_emailed_pkey PRIMARY KEY (email, part);
 
 --
 -- Name: notable_people notable_people_airtable_id_key; Type: CONSTRAINT; Schema: public; Owner: -

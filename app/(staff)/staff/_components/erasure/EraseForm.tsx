@@ -62,7 +62,7 @@ export default function EraseForm({
               <SubmitButton variant="danger" size="small" fit disabled={!sure}>
                 {copy.button}
               </SubmitButton>
-              <StaffLink href={`/staff/supporters/${supporterId}`}>{copy.cancel}</StaffLink>
+              <StaffLink href={`/staff/supporters/people/${supporterId}`}>{copy.cancel}</StaffLink>
             </Actions>
           </ResultForm>
         </Card>

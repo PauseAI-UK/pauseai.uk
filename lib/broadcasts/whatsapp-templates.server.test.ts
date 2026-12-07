@@ -148,7 +148,7 @@ describeWithDatabase("what WhatsApp decides of our templates", () => {
     ]);
     expect(sent[0]!.TextBody).toContain(quality.detail(false));
     expect(sent[0]!.TextBody).toContain(
-      `${broadcastsCopy.notifications.seeBroadcast}: https://pauseai.uk/staff/broadcasts/${text}`,
+      `${broadcastsCopy.notifications.seeBroadcast}: https://pauseai.uk/staff/supporters/broadcasts/${text}`,
     );
     // Lower again: emailed again, the one before ended.
     expect(await applyTemplateQuality("march_1", "RED")).toBe(true);

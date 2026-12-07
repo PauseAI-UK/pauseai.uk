@@ -139,7 +139,7 @@ export default function SentEmails({
   );
   return (
     <>
-      <PageHead intro={copy.intro}>{shellCopy.nav.sentEmails}</PageHead>
+      <PageHead intro={copy.intro}>{shellCopy.nav.parts["admin/sent-emails"]}</PageHead>
       <FilterBar
         path={PATH}
         values={search}

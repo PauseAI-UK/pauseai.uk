@@ -885,7 +885,7 @@ order, alongside the others:
   closed when idle. Otherwise it queries the database `NETLIFY_DB_URL`
   names. Flows that need the fixture politicians import them with
   `importPoliticians()` (`tests/storyboard/politician-steps.ts`). So the staff pages that list
-  what's happened, like `/staff/campaigns`, are compared unmasked.
+  what's happened, like `/staff/supporters/campaigns`, are compared unmasked.
 - **A fixed clock.** `FIXTURE_NOW` (`lib/server/fixtures/fixture-env.mjs`)
   is the moment every clock is fixed to:
   - the server's: `now()` in `lib/now.ts` reads it, and the server uses
@@ -1141,7 +1141,7 @@ that drives it or why nothing does.
   - mail in policy@ that matched nothing: the email to staff listing it, and the news on Correspondence;
   - a held import a colleague decides meanwhile.
 - `staff-campaigns.spec.ts`: Campaigns, asks and sent emails:
-  - campaigns: the list by the month of each one's last letter, a campaign's page with its versions, its counts choosing its letters, and `/staff/letters` redirecting;
+  - campaigns: the list by the month of each one's last letter, a campaign's page with its versions, its counts choosing its letters, and `/staff/supporters/campaigns/letters` redirecting;
   - MPs' replies to a campaign's letters waiting for staff: the email to staff and the campaign's watcher, its count on Campaigns, its "to check" tab with each MP's replies together, Nothing to do on an acknowledgement, and one answer set dealing with an MP's two replies;
   - a campaign's letter edited: its draft opened from the campaign's page, the menu of who a part can be for, with where an MP can stand on an ask open under it, set in as the politicians list sets them, the preview for an MP who signed an ask, the subject saved, published, and a supporter starting from it;
   - a campaign made by staff: New campaign refused without a title, then made, its page on the site not open till its letter is written and published, then a supporter starting from it;
@@ -1412,7 +1412,7 @@ that drives it or why nothing does.
 - `/api/browser-error`: `errors`: a page breaking in someone's browser, which the error page posts, and a button's click throwing, which the listener does.
 - `/api/whatsapp`: `broadcasts`: WhatsApp's webhook, signed as Meta signs it (`postWhatsAppWebhook` in `tests/whatsapp-webhooks.ts`): a template approved and rejected, a text delivered and read, a reply, a reaction made and taken back, a photo, our answer delivered, read and failed, and Stop pressed. Its check of the callback URL is Vitest-tested.
 - `/api/text-pictures/[id]`: `broadcasts`: a text's picture, which the writer's preview shows and WhatsApp fetches as each text goes. Vitest-tested.
-- `/staff/map-tiles/[zoom]/[x]/[y]`: `broadcasts`: a square of OpenStreetMap's map for a text's place, fetched for staff. The storyboard draws a map instead, as it can't reach OpenStreetMap; the route is Vitest-tested.
+- `/staff/supporters/broadcasts/map-tiles/[zoom]/[x]/[y]`: `broadcasts`: a square of OpenStreetMap's map for a text's place, fetched for staff. The storyboard draws a map instead, as it can't reach OpenStreetMap; the route is Vitest-tested.
 - `/api/luma/webhook`: `supporters`: Luma's unsubscribe and subscribe webhooks for a supporter, signed as Luma signs them (`postLumaWebhook` in `supporters.spec.ts`), and the redelivery that changes nothing.
 - `/staff/api/google/start`, `/staff/api/google/callback`: `staff-login`: logging in with the fixture build's Google (`logInWithGoogle` in `staff-login.spec.ts`).
 - `/staff/api/google/handoff`: Not driven: only a deploy preview uses it, with a login the live site signed. Vitest-tested.
@@ -1424,9 +1424,9 @@ that drives it or why nothing does.
 - `/staff/api/dev-contact-preferences`: `supporters`: their contact preferences, from their page, a fixture build's link per address; its links to an email's unsubscribe page, per topic and for an old email, go to the page as `email-settings` pictures it.
 - `/staff/api/dev-nights`: no flow, as it's a fixture build's shortcut to the nights form that `conference-decisions` reaches by the emailed link. Vitest-tested beside it, in a fixture build and outside one.
 - `/staff/api/dev-login`: `staff-login`: the dev login, a fixture build's one-click sign-in as a seeded account. Every other section logs in with it (`logInAsStaff` in `tests/storyboard/login-steps.ts`).
-- `/staff/mailings/[id]/files/[file]`: Not driven: the mailings flows' files are drawn from it, but no flow opens one. Vitest-tested.
-- `/staff/broadcasts/[id]/files/[file]`: Not driven, as the broadcasts flows attach no files. It's the twin of the mailings' route, and is Vitest-tested.
-- `/staff/politicians/download`, `/staff/supporters/download`, `/staff/politicians/addresses-to-fix/download`, `/staff/supporters/blocked-addresses/download`, `/staff/audit-log/download`, `/staff/emails/download`, `/staff/conferences/[id]/download`, the lists' downloads. Each route is Vitest-tested beside it.
+- `/staff/politicians/mailings/[id]/files/[file]`: Not driven: the mailings flows' files are drawn from it, but no flow opens one. Vitest-tested.
+- `/staff/supporters/broadcasts/[id]/files/[file]`: Not driven, as the broadcasts flows attach no files. It's the twin of the mailings' route, and is Vitest-tested.
+- `/staff/politicians/people/download`, `/staff/supporters/people/download`, `/staff/politicians/addresses-to-fix/download`, `/staff/supporters/blocked-addresses/download`, `/staff/admin/audit-log/download`, `/staff/politicians/correspondence/download`, `/staff/outreach/conferences/[id]/download`, the lists' downloads. Each route is Vitest-tested beside it.
   - `politicians`: the list of 250 opens its Download menu and downloads the CSV, every page of it.
   - `supporters`: the supporters as vCards, which the audit log records.
   - `audit-log` and `permissions`: the audit log's download. It holds what the search found, and without `supporters` nothing about supporters.

@@ -66,12 +66,12 @@ describe("PoliticianFilters", () => {
     expect(inset(asksCopy.neverAsked.event)).toBe(inset(everyone));
     const asks = await menu(edinburgh);
     expect(asks.find(([text]) => text === ask("frontier-ai-letter").title)![1]).toBe(
-      "/staff/politicians?q=blake&house=lords&status=retired&party=Labour&ask=frontier-ai-letter&answer=frontier-ai-letter.replied&sort=asks&dir=asc",
+      "/staff/politicians/people?q=blake&house=lords&status=retired&party=Labour&ask=frontier-ai-letter&answer=frontier-ai-letter.replied&sort=asks&dir=asc",
     );
     // Status goes back to those in office by its blank choice.
     expect((await menu(`${copy.status}: ${politiciansCopy.personStatuses.retired}`))[0]).toEqual([
       politiciansCopy.personStatuses.in_office,
-      "/staff/politicians?q=blake&house=lords&party=Labour&ask=edinburgh-conference-2026&answer=edinburgh-conference-2026.declined&sort=asks&dir=asc",
+      "/staff/politicians/people?q=blake&house=lords&party=Labour&ask=edinburgh-conference-2026&answer=edinburgh-conference-2026.declined&sort=asks&dir=asc",
     ]);
     // The party can be chosen again, from those not chosen; the other filters not on are there too.
     const add = await menu(staffVocabulary.filters.add);
@@ -85,11 +85,11 @@ describe("PoliticianFilters", () => {
       ...exampleAsks.map((one) => one.title),
     ]);
     expect(add.find(([text]) => text === "Green")![1]).toBe(
-      "/staff/politicians?q=blake&house=lords&status=retired&party=Labour&party=Green&ask=edinburgh-conference-2026&answer=edinburgh-conference-2026.declined&sort=asks&dir=asc",
+      "/staff/politicians/people?q=blake&house=lords&status=retired&party=Labour&party=Green&ask=edinburgh-conference-2026&answer=edinburgh-conference-2026.declined&sort=asks&dir=asc",
     );
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.resetFilters }))
-      .toHaveAttribute("href", "/staff/politicians?house=lords");
+      .toHaveAttribute("href", "/staff/politicians/people?house=lords");
   });
 
   it("offers an answer only once there's an ask", async () => {
@@ -177,13 +177,13 @@ describe("PoliticianFilters, more than one ask", () => {
     await render(<PoliticianFilters search={search} asks={exampleAsks} parties={[]} />);
     const chip = await menu(edinburgh);
     expect(chip.find(([text]) => text === staffVocabulary.filters.remove)![1]).toBe(
-      "/staff/politicians?ask=frontier-ai-letter&answer=frontier-ai-letter.signed",
+      "/staff/politicians/people?ask=frontier-ai-letter&answer=frontier-ai-letter.signed",
     );
     // The other ask chosen isn't offered to swap to.
     expect(chip.map(([text]) => text)).not.toContain(letter);
     const other = exampleAsks.find((one) => one.title !== letter && one.title !== edinburgh)!;
     expect(chip.find(([text]) => text === other.title)![1]).toBe(
-      `/staff/politicians?ask=frontier-ai-letter&ask=${other.slug}&answer=frontier-ai-letter.signed&answer=${other.slug}.replied`,
+      `/staff/politicians/people?ask=frontier-ai-letter&ask=${other.slug}&answer=frontier-ai-letter.signed&answer=${other.slug}.replied`,
     );
     // An ask whose answers are all left out has no chip of everyone asked.
     expect(chips()).not.toContain(asksCopy.everyoneAsked.event);
@@ -203,7 +203,7 @@ describe("PoliticianFilters, chosen more than once", () => {
     const both = `${party}: ${staffVocabulary.filters.anyOf(["Green", "Labour"])}`;
     expect(chips()).toEqual([both]);
     const chip = await menu(both);
-    expect(chip.find(([text]) => text === staffVocabulary.filters.remove)![1]).toBe("/staff/politicians");
+    expect(chip.find(([text]) => text === staffVocabulary.filters.remove)![1]).toBe("/staff/politicians/people");
     // Several are chosen, so its rows are boxes, those two ticked, and no row is a link to swap to.
     const boxes = [...document.querySelectorAll<HTMLInputElement>("[popover]:popover-open input[type=checkbox]")];
     expect(boxes.map((box) => box.checked)).toEqual([true, true, false]);
@@ -217,6 +217,8 @@ describe("PoliticianFilters, chosen more than once", () => {
       <PoliticianFilters search={{ ...emptyPoliticiansSearch, flag: ["important"] }} asks={exampleAsks} parties={[]} />,
     );
     const chip = `${politiciansCopy.politicians.flag}: ${staffVocabulary.politicianFlags.important}`;
-    expect((await menu(chip)).find(([text]) => text === staffVocabulary.filters.remove)![1]).toBe("/staff/politicians");
+    expect((await menu(chip)).find(([text]) => text === staffVocabulary.filters.remove)![1]).toBe(
+      "/staff/politicians/people",
+    );
   });
 });
