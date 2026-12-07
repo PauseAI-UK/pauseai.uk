@@ -20,6 +20,7 @@ import { EventName, Tags, Venue } from "../events/EventsTable";
 import { Muted } from "@/components/ui/Text";
 import Band, { BandFact } from "../ui/Band";
 import Counts from "../ui/Counts";
+import { DevLink } from "../ui/Dev";
 import details from "../ui/Details.module.css";
 import Empty from "../ui/Empty";
 import Grid, { Card } from "../ui/Grid";
@@ -71,14 +72,17 @@ function eventColumns(now: Date): ListColumn<ConferenceEvent>[] {
  * bed, and where that stands; the nights they chose, or that they haven't
  * yet, once the bed is approved; and when they signed up. Who and when are
  * headings that sort the list by them (SIGNUP_SORTS), from its `path`,
- * each with an arrow while it's `current`; and for one waiting for a place,
- * Review, to them on the review of conference `slug`'s places.
+ * each with an arrow while it's `current`; for one waiting for a place
+ * or a bed, Decide, to them on conference `slug`'s review; and in a
+ * fixture build (`fixtures`), for an approved bed, a link to its nights
+ * form, as the email approving it carries (DevLink).
  */
 function signupColumns(
   events: ConferenceEvent[],
   path: string,
   slug: string,
   current: SortSpec<SignupSort>,
+  fixtures: boolean,
 ): ListColumn<ConferenceSignup>[] {
   const sorts = (key: SignupSort, label: string) => (
     <SortHeading key={key} sortKey={key} current={current} href={sortHref(path, {}, SIGNUP_SORTS, current, key)}>
@@ -123,14 +127,30 @@ function signupColumns(
       label: copy.signups.approval,
       short: true,
       cell: (signup) =>
-        waitsForPlace(signup) && (
+        (waitsForPlace(signup) || signup.bed === "waiting") && (
           <StaffLink className={REVIEW_BUTTON} href={reviewHref(slug, signup.key)}>
             {copy.signups.review}
           </StaffLink>
         ),
     },
+    ...(fixtures
+      ? [
+          {
+            key: "dev",
+            label: copy.signups.dev,
+            short: true,
+            cell: (signup: ConferenceSignup) =>
+              signup.bed === "approved" && (
+                <DevLink href={`${DEV_NIGHTS}?signup=${signup.signup}`}>{copy.signups.devNights}</DevLink>
+              ),
+          },
+        ]
+      : []),
   ];
 }
+
+/** Where a dev link to a sign-up's nights form goes, for a fresh link (app/(staff)/staff/api/dev-nights). */
+const DEV_NIGHTS = "/staff/api/dev-nights";
 
 /** The look of a sign-up's Review: a small button. */
 const REVIEW_BUTTON = buttonClass({ variant: "ghost", size: "small", fit: true });
@@ -144,8 +164,8 @@ const waitsForPlace = (signup: ConferenceSignup) =>
  * it has, the nights it offers beds for and a link to its public page
  * (conferencePath), in a new tab, as one may not be built yet; at its right how its sign-ups
  * stand (`counts`): how many there are, how many people wait for staff to
- * decide a place (`placesWaiting`), leading staff who see supporters
- * (`people`) to the review of places, and how many wait for a bed; and at
+ * decide a place (`placesWaiting`) and how many wait for a bed, each
+ * leading staff who see supporters (`people`) to the review; and at
  * its top right who's watching it and the way to its form, as a campaign's
  * page has them.
  */
@@ -191,7 +211,13 @@ export function ConferenceBand({
                 tone: "blue",
                 ...(people && { href: reviewHref(conference.slug) }),
               },
-              { key: "beds", n: counts.beds, label: copy.counts.beds, tone: "blue" },
+              {
+                key: "beds",
+                n: counts.beds,
+                label: copy.counts.beds,
+                tone: "blue",
+                ...(people && { href: reviewHref(conference.slug) }),
+              },
             ]}
           />
         )
@@ -214,7 +240,8 @@ export function ConferenceBand({
  * supporters (`people`), a card of its `signups`, everyone signed up by its
  * form or on Luma, a page of them at a time, newest first unless sorted, as
  * every staff list is framed, its events their columns, with `broadcast` at
- * its title's right, the button to email everyone going to any of them; or
+ * its title's right, the button to email everyone going to any of them,
+ * and Download over it, every sign-up as a spreadsheet for booking beds; or
  * that it has no events yet. Staff who don't see supporters get a card of
  * its events, each as the events list has it at `now`.
  */
@@ -223,12 +250,15 @@ export default function ConferenceView({
   now,
   signups,
   broadcast,
+  fixtures = false,
 }: {
   conference: ConferencePage;
   now: Date;
   /** A page of its sign-ups, for staff who see supporters; null for those who don't. */
   signups: SignupsPage | null;
   broadcast: ReactNode;
+  /** Whether this is a fixture build, whose sign-ups link to each approved bed's nights form. */
+  fixtures?: boolean;
 }) {
   const { events } = conference;
   const path = conferenceHref(conference.slug);
@@ -260,10 +290,11 @@ export default function ConferenceView({
             pages={signups.pages}
             pageSize={signups.pageSize}
             href={(n) => filtersPath(path, { ...sorted, ...pageParam(n) })}
-            columns={signupColumns(events, path, conference.slug, signups.sort)}
+            columns={signupColumns(events, path, conference.slug, signups.sort, fixtures)}
             rows={signups.signups}
             rowKey={(signup) => signup.key}
             empty={copy.signups.none}
+            download={(format) => `${path}/download?format=${format}`}
           />
         </Card>
       )}

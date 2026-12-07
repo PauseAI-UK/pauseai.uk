@@ -310,6 +310,7 @@ describeWithDatabase("signing up for a conference", () => {
     expect(lee).toEqual({
       key: "uusr-lee",
       supporter: null,
+      signup: null,
       name: "Lee Chen",
       at: new Date("2026-01-01T10:00:00Z"),
       events: { "evt-saturday": { from: "luma", status: "approved" } },
@@ -319,6 +320,7 @@ describeWithDatabase("signing up for a conference", () => {
     expect(ali).toEqual({
       key: expect.stringMatching(/^s\d+$/),
       supporter: expect.any(Number),
+      signup: expect.any(Number),
       name: "Ali Khan",
       at: expect.any(Date),
       events: { "evt-lobby": { from: "form", status: "not-registered" } },
@@ -359,7 +361,6 @@ describeWithDatabase("signing up for a conference", () => {
         events: janes.events,
         bed: "approved",
         nights: ["2027-02-26", "2027-02-27"],
-        hotelConfirmedAt: null,
       },
     ]);
     // Those events' pages on Luma are how her activity names them, for her page to list each once.

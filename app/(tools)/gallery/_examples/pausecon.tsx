@@ -1,4 +1,4 @@
-// PauseCon London 2027's page and its sign-up form
+// PauseCon London 2027's page, its sign-up form and its nights form
 // (app/(march)/pausecon-london-2027/_components/), each in the march
 // sub-site's frame, which gives it its type and colours.
 import type { ReactNode } from "react";
@@ -16,7 +16,13 @@ import SignUpButton from "@/app/(march)/pausecon-london-2027/_components/SignUpB
 import SignUpDone from "@/app/(march)/pausecon-london-2027/_components/SignUpDone";
 import type { PauseConSignupResult } from "@/lib/conferences/pausecon-london-2027";
 import type { Group } from "../_components/types";
-import { PauseConSignUpExample, SignUpFormExample } from "./pausecon.client";
+import {
+  EXAMPLE_NIGHTS,
+  NightsFormExample,
+  PauseConNightsExample,
+  PauseConSignUpExample,
+  SignUpFormExample,
+} from "./pausecon.client";
 
 /** A sign-up with a day of each kind, a bed asked for, as the route answers it. */
 const SIGNED_UP_EXAMPLE: Extract<PauseConSignupResult, { ok: true }> = {
@@ -147,6 +153,31 @@ export const pausecon: Group = {
           render: () => <SignUpFormExample bedsOpen={false} />,
         },
       ],
+    },
+    {
+      name: "PauseConNights",
+      file: "app/(march)/pausecon-london-2027/_components/PauseConNights.tsx",
+      variants: [
+        {
+          label: "The nights page for someone whose bed is approved, whose form says they've sent it already",
+          render: () => (
+            <PauseConNightsExample opened={{ offered: EXAMPLE_NIGHTS }} answer={{ ok: false, reason: "sent" }} />
+          ),
+        },
+        {
+          label: "A link whose nights were sent already",
+          render: () => <PauseConNightsExample opened="sent" answer={{ ok: false, reason: "sent" }} />,
+        },
+        {
+          label: "A link that's no one's",
+          render: () => <PauseConNightsExample opened="broken" answer={{ ok: false, reason: "gone" }} />,
+        },
+      ],
+    },
+    {
+      name: "NightsForm",
+      file: "app/(march)/pausecon-london-2027/_components/NightsForm.tsx",
+      variants: [{ label: "The nights form, whose sending logs what it's sent", render: () => <NightsFormExample /> }],
     },
     {
       name: "DateBlock",

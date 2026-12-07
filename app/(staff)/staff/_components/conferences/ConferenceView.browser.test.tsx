@@ -75,6 +75,9 @@ describe("ConferenceView", () => {
       .element(page.getByRole("link", { name: new RegExp(`^2 ${copy.counts.places}`) }))
       .toHaveAttribute("href", "/staff/conferences/pausecon-2027/review");
     expect(counts).toContain(`12 ${copy.counts.beds}`);
+    await expect
+      .element(page.getByRole("link", { name: new RegExp(`^12 ${copy.counts.beds.split("\n")[0]}`) }))
+      .toHaveAttribute("href", "/staff/conferences/pausecon-2027/review");
     // At its top right, who's watching, then Edit, as a campaign's page has them.
     await expect
       .element(page.getByRole("button", { name: emailCopy.watching.name(true, exampleWatchers.length) }))
@@ -182,6 +185,27 @@ describe("ConferenceView", () => {
     await expect
       .element(page.getByLabelText(copy.signups.title).getByRole("link", { name: "Jane Smith" }))
       .toHaveAttribute("href", "/staff/supporters/14");
+  });
+
+  it("in a fixture build, links each approved bed to its nights form, and only then", async () => {
+    await render(view({ fixtures: true }));
+    const links = page.getByRole("link", { name: copy.signups.devNights }).all();
+    // Jane's and Sam's beds are approved; Tom's waits and Priya's was declined.
+    expect(links.map((link) => link.element().getAttribute("href"))).toEqual([
+      "/staff/api/dev-nights?signup=4",
+      "/staff/api/dev-nights?signup=1",
+    ]);
+    await render(view());
+    expect(page.getByRole("columnheader", { name: copy.signups.dev }).query()).toBeNull();
+  });
+
+  it("gives Decide to someone waiting for a bed alone", async () => {
+    const [tom] = exampleSignupsPage.signups;
+    const bedAlone = { ...tom, events: {} };
+    await render(view({ signups: { ...exampleSignupsPage, signups: [bedAlone], total: 1 } }));
+    await expect
+      .element(page.getByRole("row", { name: /Tom Brown/ }).getByRole("link", { name: copy.signups.review }))
+      .toHaveAttribute("href", "/staff/conferences/pausecon-2027/review?who=s15");
   });
 
   it("gives the way to the sign-ups' other pages, keeping a sort that isn't the list's own", async () => {

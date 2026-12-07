@@ -45,7 +45,7 @@ function Standing({ conference, now }: { conference: ConferenceSummary; now: Dat
             n: conference.bedsWaiting,
             label: copy.bedsToDecide(conference.bedsWaiting),
             tone: "blue",
-            href: conferenceHref(conference.slug),
+            href: reviewHref(conference.slug),
           },
           ...events.map((event) => ({
             key: event.id,

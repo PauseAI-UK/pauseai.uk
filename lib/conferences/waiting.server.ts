@@ -14,10 +14,11 @@ import { reviewHref, type PlaceDecision, type PlaceReview, type WaitingPerson, t
 
 // The people waiting for staff at a conference: a place at one of its
 // events that needs approval, which Luma holds as pending, whether they
-// asked by the conference's form or on Luma itself; or a bed, which staff
-// can't decide yet. Staff decide a place on the conference's page, and the
-// site tells Luma, which emails the guest. A notification for each
-// conference with places waiting counts the people, for those watching it,
+// asked by the conference's form or on Luma itself; or a bed, which only
+// the form asks for. Staff decide each on the conference's review. For a
+// place the site tells Luma, which emails the guest; for a bed the site
+// emails them itself (./beds.server.ts). A notification for each conference
+// with anyone waiting counts the people, each once, for those watching it,
 // counted again after each decision and in each sweep, which finds those the
 // Luma import brought.
 
@@ -39,7 +40,7 @@ const pendingAt = (conference: string) => `luma_guests g
         AND g2.approval_status = 'approved')`;
 
 type PlaceRow = WaitingPlace & { at: Date; name: string; supporter: number | null; user: string };
-type SignupRow = { supporter: number; name: string; at: Date; bed: boolean; answers: SignupAnswer[] };
+type SignupRow = { id: number; supporter: number; name: string; at: Date; bed: boolean; answers: SignupAnswer[] };
 /** What someone has done with us, as a person waiting carries it. */
 type History = Pick<
   WaitingPerson,
@@ -74,7 +75,7 @@ export async function waitingFor(id: number): Promise<WaitingPerson[]> {
     [id],
   );
   const signups = await query<SignupRow>(
-    `SELECT k.supporter_id::int AS supporter, f.name, f.created_at AS at, s.bed = 'waiting' AS bed,
+    `SELECT s.id::int AS id, k.supporter_id::int AS supporter, f.name, f.created_at AS at, s.bed = 'waiting' AS bed,
        coalesce((SELECT json_agg(json_build_object('question', a ->> 'question', 'answer', a ->> 'answer'))
          FROM jsonb_array_elements(s.answers) a WHERE a ->> 'form' = 'signup' AND a ->> 'fixed' IS NULL), '[]') AS answers
      FROM conference_signups s JOIN form_entries f ON f.id = s.entry_id
@@ -107,6 +108,7 @@ export async function waitingFor(id: number): Promise<WaitingPerson[]> {
       places: [],
       bed: false,
       signedUp: false,
+      signup: null,
       answers: [],
     };
     people.set(key, person);
@@ -114,7 +116,7 @@ export async function waitingFor(id: number): Promise<WaitingPerson[]> {
   };
   for (const signup of signups) {
     const person = personOf(`s${signup.supporter}`, signup);
-    Object.assign(person, { bed: signup.bed, signedUp: true, answers: signup.answers });
+    Object.assign(person, { bed: signup.bed, signedUp: true, signup: signup.id, answers: signup.answers });
   }
   for (const { guest, event, eventName, startAt, ...place } of places) {
     const person = personOf(place.supporter === null ? `u${place.user}` : `s${place.supporter}`, place);
@@ -126,12 +128,12 @@ export async function waitingFor(id: number): Promise<WaitingPerson[]> {
 }
 
 /**
- * Conference `id`'s review of places (PlaceReview): those waiting for
- * one, at the one `who` names, by their key, or the first, where `who`
- * names nobody still waiting.
+ * Conference `id`'s review of places and beds (PlaceReview): those waiting
+ * for either, at the one `who` names, by their key, or the first, where
+ * `who` names nobody still waiting.
  */
 export async function reviewOf(id: number, who?: string): Promise<PlaceReview> {
-  const queue = (await waitingFor(id)).filter((person) => person.places.length > 0);
+  const queue = (await waitingFor(id)).filter((person) => person.places.length > 0 || person.bed);
   const at = Math.max(
     0,
     queue.findIndex((person) => person.key === who),
@@ -168,13 +170,24 @@ export const signedUpAt = (conference: string) => `(SELECT count(DISTINCT who)::
       WHERE s.conference_id = ${conference}
   ) signed)`;
 
+/**
+ * How many people wait for staff at the conference whose ID is
+ * `conference`, in SQL: for a place (pendingAt), a bed, or both, each
+ * person once, as the review's queue holds them.
+ */
+const peopleWaitingAt = (conference: string) => `(SELECT count(DISTINCT who)::int FROM (
+    SELECT coalesce(k.supporter_id::text, g.user_id) AS who FROM ${pendingAt(conference)}
+    UNION SELECT k.supporter_id::text FROM conference_signups s JOIN supporter_links k ON k.form_entry_id = s.entry_id
+      WHERE s.conference_id = ${conference} AND s.bed = 'waiting'
+  ) waiting)`;
+
 /** How many people wait for a place at one of conference `id`'s events (pendingAt). */
 export async function placesWaiting(id: number): Promise<number> {
   const [{ people }] = await query<{ people: number }>(`SELECT ${placesWaitingAt("$1")} AS people`, [id]);
   return people;
 }
 
-/** The notification of a conference's people waiting for a place: its name and a link to its review. */
+/** The notification of a conference's people waiting for a place or a bed: its name and a link to its review. */
 export const conferenceWaiting = defineKind({
   kind: "conference-waiting",
   look: conferenceOf,
@@ -188,15 +201,15 @@ export const conferenceWaiting = defineKind({
 });
 
 /**
- * Counts each conference's people waiting for a place (pendingAt): opening a
- * notification for one with any, emailed with links to the site `request`
- * came to; updating how many for one open; and ending those of conferences
- * with none left.
+ * Counts each conference's people waiting for a place or a bed
+ * (peopleWaitingAt): opening a notification for one with any, emailed with
+ * links to the site `request` came to; updating how many for one open; and
+ * ending those of conferences with none left.
  */
 export async function countConferenceWaiting(request: Request | undefined): Promise<void> {
   const waiting = await query<{ id: number; people: number }>(
     `SELECT c.id::int AS id,
-       ${placesWaitingAt("c.id")} AS people
+       ${peopleWaitingAt("c.id")} AS people
      FROM conferences c ORDER BY c.id`,
   );
   for (const { id, people } of waiting) {

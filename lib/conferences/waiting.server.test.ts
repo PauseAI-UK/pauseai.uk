@@ -179,6 +179,7 @@ describeWithDatabase("people waiting at a conference", () => {
       ],
       bed: false,
       signedUp: false,
+      signup: null,
       answers: [],
     });
     expect(jane).toMatchObject({
@@ -201,34 +202,37 @@ describeWithDatabase("people waiting at a conference", () => {
       ],
       bed: true,
       signedUp: true,
+      signup: expect.any(Number),
       // The answer everyone gives is left out.
       answers: [{ question: "Why do you want to come?", answer: "To hear the panel." }],
     });
     // Jane asked on Luma before her form arrived, so that's when she first asked.
     expect(jane.since).toEqual(new Date("2026-01-01T10:00:00Z"));
     expect(tom).toMatchObject({ places: [], bed: true, signedUp: true, answers: [] });
-    // Staff who don't see supporters see nobody.
-    // The review goes through those waiting for a place, Priya first; Tom waits only for a bed, so it starts at
-    // the first when he's named, as it does for nobody.
+    // The review goes through everyone waiting, for a place or a bed, Priya first, round from Tom to her.
     expect(await reviewOf(id)).toEqual({
-      queue: [priya, jane],
+      queue: [priya, jane, tom],
       person: priya,
       position: 1,
-      previous: jane,
+      previous: tom,
       next: jane,
     });
-    expect(await reviewOf(id, jane.key)).toEqual({
-      queue: [priya, jane],
-      person: jane,
-      position: 2,
-      previous: priya,
+    expect(await reviewOf(id, tom.key)).toEqual({
+      queue: [priya, jane, tom],
+      person: tom,
+      position: 3,
+      previous: jane,
       next: priya,
     });
-    expect(await reviewOf(id, tom.key)).toMatchObject({ person: priya, position: 1 });
+    // Someone not waiting starts it at the first.
+    expect(await reviewOf(id, "s999")).toMatchObject({ person: priya, position: 1 });
     // Staff who don't see supporters have no review.
     expect(await reviewToShow(id, true, jane.key)).toEqual(await reviewOf(id, jane.key));
     expect(await reviewToShow(id, false, jane.key)).toBeNull();
     expect(await placesWaiting(id)).toBe(2);
+    // The notification counts the three, Jane once for her place and her bed.
+    await countConferenceWaiting(undefined);
+    expect(await open()).toEqual([{ conference: id, people: 3 }]);
   });
 
   it("notifies those watching a conference of how many wait for a place, and ends it when none do", async () => {

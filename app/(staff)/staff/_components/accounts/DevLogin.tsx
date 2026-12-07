@@ -2,6 +2,7 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 import { Muted } from "@/components/ui/Text";
 import type { DevLoginChoice } from "@/lib/accounts/dev-login.server";
 import { DEV_LOGIN_PATH, NEXT_PARAM } from "@/lib/accounts/session";
+import { devClass } from "../ui/Dev";
 import StaffMember from "../ui/StaffMember";
 import styles from "./DevLogin.module.css";
 import { accountsCopy } from "./copy";
@@ -20,7 +21,7 @@ const copy = accountsCopy.devLogin;
 export default function DevLogin({ accounts, next }: { accounts: DevLoginChoice[] | undefined; next?: string }) {
   if (!accounts) return null;
   return (
-    <section className={styles.dev} aria-label={copy.title}>
+    <section className={`${devClass} ${styles.dev}`} aria-label={copy.title}>
       <h2 className={styles.title}>{copy.title}</h2>
       <p className={styles.hint}>{copy.hint}</p>
       <ul className={styles.choices}>

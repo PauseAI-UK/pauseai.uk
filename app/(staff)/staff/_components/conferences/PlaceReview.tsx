@@ -1,55 +1,22 @@
 import { Fragment } from "react";
-import { Button, buttonClass } from "@/components/ui/Button";
-import { SubmitButton } from "@/components/ui/SubmitButton";
+import { buttonClass } from "@/components/ui/Button";
 import { Muted } from "@/components/ui/Text";
-import type { FormResult } from "@/lib/form-result";
 import { staffDate, staffDateSpan, staffTime } from "@/lib/staff-time";
-import {
-  reviewHref,
-  type PlaceDecision,
-  type PlaceReview as Review,
-  type WaitingPerson,
-  type WaitingPlace,
-} from "@/lib/conferences/waiting";
+import { reviewHref, type PlaceReview as Review, type WaitingPerson } from "@/lib/conferences/waiting";
 import { supportersCopy } from "@/lib/supporters/copy";
 import Band, { BandFact } from "../ui/Band";
 import Empty from "../ui/Empty";
 import Grid, { Card, Column } from "../ui/Grid";
 import Rows, { Row } from "../ui/Rows";
 import PageHead from "../ui/PageHead";
-import { Refusal, ResultForm } from "../ui/ResultForm";
 import StaffLink from "../ui/StaffLink";
 import Withheld from "../ui/Withheld";
 import { conferencesCopy } from "./copy";
+import { Decide, Decisions, type DecideAction } from "./Decide";
 import styles from "./PlaceReview.module.css";
 
 const copy = conferencesCopy.review;
 const supporter = supportersCopy.supporters.detail;
-
-/** What Approve and Decline send. */
-export type DecidePlace = (form: FormData) => Promise<FormResult<"gone" | "luma">>;
-
-/** Approve and Decline for a place, each its own form, as staff press each one they mean. */
-function Decide({ slug, place, decide }: { slug: string; place: WaitingPlace; decide: DecidePlace }) {
-  const buttons: [PlaceDecision, "primary" | "ghost"][] = [
-    ["approved", "primary"],
-    ["declined", "ghost"],
-  ];
-  return (
-    <span className={styles.buttons}>
-      {buttons.map(([decision, variant]) => (
-        <ResultForm key={decision} action={decide} says={copy.refused} atTop={["gone"]}>
-          <input type="hidden" name="slug" value={slug} />
-          <input type="hidden" name="guest" value={place.guest} />
-          <input type="hidden" name="event" value={place.event} />
-          <input type="hidden" name="decision" value={decision} />
-          <SubmitButton variant={variant}>{copy.decide[decision]}</SubmitButton>
-          <Refusal />
-        </ResultForm>
-      ))}
-    </span>
-  );
-}
 
 /** What someone asks for, in a word or two, and when they applied: a line under their name in the queue. */
 function asksFor(person: WaitingPerson): string {
@@ -116,16 +83,16 @@ function Steps({ slug, review }: { slug: string; review: Review }) {
 const STEP = buttonClass({ variant: "ghost", size: "small", fit: true });
 
 /**
- * A conference's review of places, one person at a time: the queue at the
- * left (Queue); at the right their band, their name leading to their
- * supporter page where they have one, with the arrows through the queue,
- * and as its facts when they applied and what they've done with us, as
- * their supporter page says it; then a card of what they ask for, a row
- * each, its buttons at its right: each place, with Approve and Decline, and
- * their bed, its buttons there but disabled, as beds are decided later; and
- * a card of their answers to the conference's form, or that they registered
- * on Luma without it. Deciding their last place brings the next one up.
- * With nobody waiting, it says so.
+ * A conference's review of places and beds, one person at a time: the
+ * queue at the left (Queue); at the right their band, their name leading to
+ * their supporter page where they have one, with the arrows through the
+ * queue, and as its facts when they applied and what they've done with us,
+ * as their supporter page says it; then a card of what they ask for, a row
+ * each, Approve and Decline at its right: each place, then their bed; and a
+ * card of their answers to the conference's form, or that they registered
+ * on Luma without it. Deciding the last thing they ask for brings the next
+ * one up, and the top of the page says what was decided (Decisions). With
+ * nobody waiting, it says so.
  */
 export default function PlaceReview({
   slug,
@@ -135,7 +102,8 @@ export default function PlaceReview({
   slug: string;
   /** The review, or null for staff who don't see supporters, who are told it's kept from them. */
   review: Review | null;
-  decide: DecidePlace;
+  /** What Approve and Decline send, for a place and for a bed. */
+  decide: { place: DecideAction; bed: DecideAction };
 }) {
   if (!review)
     return (
@@ -144,14 +112,30 @@ export default function PlaceReview({
         <Withheld>{copy.withheld}</Withheld>
       </>
     );
-  const { person } = review;
-  if (!person)
-    return (
-      <>
-        <PageHead>{copy.title}</PageHead>
-        <Empty>{copy.none}</Empty>
-      </>
-    );
+  return <Decisions>{review.person ? <Person slug={slug} review={review} decide={decide} /> : <Nobody />}</Decisions>;
+}
+
+/** The review with nobody waiting. */
+function Nobody() {
+  return (
+    <>
+      <PageHead>{copy.title}</PageHead>
+      <Empty>{copy.none}</Empty>
+    </>
+  );
+}
+
+/** The review at its person on show (PlaceReview). */
+function Person({
+  slug,
+  review,
+  decide,
+}: {
+  slug: string;
+  review: Review;
+  decide: { place: DecideAction; bed: DecideAction };
+}) {
+  const person = review.person!;
   const active = staffDateSpan(person.firstSeen, person.lastActive);
   return (
     <Grid>
@@ -184,23 +168,25 @@ export default function PlaceReview({
               <Row
                 key={place.guest}
                 second={copy.place(staffTime(place.startAt))}
-                end={<Decide slug={slug} place={place} decide={decide} />}
+                wideEnd
+                end={
+                  <Decide
+                    name={person.name}
+                    what="place"
+                    fields={{ slug, guest: place.guest, event: place.event }}
+                    decide={decide.place}
+                  />
+                }
               >
                 {place.eventName}
               </Row>
             ))}
             {person.bed && (
               <Row
-                second={copy.bedLater}
+                second={copy.bedLine}
+                wideEnd
                 end={
-                  <span className={styles.buttons}>
-                    <Button variant="primary" disabled>
-                      {copy.decide.approved}
-                    </Button>
-                    <Button variant="ghost" disabled>
-                      {copy.decide.declined}
-                    </Button>
-                  </span>
+                  <Decide name={person.name} what="bed" fields={{ slug, signup: person.signup! }} decide={decide.bed} />
                 }
               >
                 {copy.bed}

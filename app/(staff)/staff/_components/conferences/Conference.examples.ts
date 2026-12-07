@@ -73,6 +73,7 @@ const exampleSignups: ConferenceSignup[] = [
   {
     key: "s15",
     supporter: 15,
+    signup: 5,
     name: "Tom Brown",
     at: new Date("2027-01-04T11:55:00.000Z"),
     events: {
@@ -86,6 +87,7 @@ const exampleSignups: ConferenceSignup[] = [
   {
     key: "s14",
     supporter: 14,
+    signup: 4,
     name: "Jane Smith",
     at: new Date("2027-01-02T19:02:00.000Z"),
     events: {
@@ -98,6 +100,7 @@ const exampleSignups: ConferenceSignup[] = [
   {
     key: "s13",
     supporter: 13,
+    signup: 3,
     name: "Ali Khan",
     at: new Date("2027-01-02T09:30:00.000Z"),
     events: { "evt-sunday": { from: "luma", status: "approved" }, "evt-panel": { from: "luma", status: "waitlist" } },
@@ -107,6 +110,7 @@ const exampleSignups: ConferenceSignup[] = [
   {
     key: "s12",
     supporter: 12,
+    signup: 2,
     name: "Priya Patel",
     at: new Date("2027-01-01T15:10:00.000Z"),
     events: { "evt-panel": { from: "luma", status: "declined" } },
@@ -116,6 +120,7 @@ const exampleSignups: ConferenceSignup[] = [
   {
     key: "s11",
     supporter: 11,
+    signup: 1,
     name: "Sam Jones",
     at: new Date("2026-12-30T08:40:00.000Z"),
     events: { "evt-saturday": { from: "luma", status: "approved" } },
@@ -125,6 +130,7 @@ const exampleSignups: ConferenceSignup[] = [
   {
     key: "uusr-lee",
     supporter: null,
+    signup: null,
     name: "Lee Chen",
     at: new Date("2026-12-29T18:00:00.000Z"),
     events: { "evt-sunday": { from: "luma", status: "approved" } },
@@ -153,7 +159,6 @@ export const exampleSupporterSignups: SupporterSignup[] = [
     },
     bed: "approved",
     nights: ["2027-02-26", "2027-02-27"],
-    hotelConfirmedAt: null,
   },
   {
     conference: {
@@ -172,7 +177,6 @@ export const exampleSupporterSignups: SupporterSignup[] = [
     events: { "evt-2026": { from: "luma", status: "approved" } },
     bed: null,
     nights: null,
-    hotelConfirmedAt: null,
   },
 ];
 
@@ -269,6 +273,7 @@ export const exampleWaiting: WaitingPerson[] = [
     ],
     bed: true,
     signedUp: true,
+    signup: 1,
     answers: [
       { question: "Why do you want to come to the panel?", answer: "To hear how we win the vote." },
       { question: "Any access needs?", answer: "Step-free access, please." },
@@ -296,6 +301,7 @@ export const exampleWaiting: WaitingPerson[] = [
     ],
     bed: false,
     signedUp: false,
+    signup: null,
     answers: [],
   },
   {
@@ -313,16 +319,17 @@ export const exampleWaiting: WaitingPerson[] = [
     places: [],
     bed: true,
     signedUp: true,
+    signup: 3,
     answers: [],
   },
 ];
 
-/** The review of the example conference's places at Jane, the first of two waiting for one, Priya the other. */
+/** The review of the example conference's places and beds at Jane, the first of the three waiting. */
 export const exampleReview: PlaceReview = {
-  queue: [exampleWaiting[0], exampleWaiting[1]],
+  queue: exampleWaiting,
   person: exampleWaiting[0],
   position: 1,
-  previous: exampleWaiting[1],
+  previous: exampleWaiting[2],
   next: exampleWaiting[1],
 };
 

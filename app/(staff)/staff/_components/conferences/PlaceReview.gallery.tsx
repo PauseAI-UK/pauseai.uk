@@ -36,6 +36,14 @@ export const placeReviewGallery: Example[] = [
         ),
       },
       {
+        label: "Someone waiting for a bed alone, the last of three",
+        render: () => (
+          <StaffPage as="div">
+            <PlaceReviewExample review={{ ...exampleReview, person: exampleWaiting[2], position: 3 }} />
+          </StaffPage>
+        ),
+      },
+      {
         label: "Nobody waiting",
         render: () => (
           <StaffPage as="div">

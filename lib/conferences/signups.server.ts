@@ -27,7 +27,9 @@ import {
   type SignupEventStatus,
   type SignupResult,
   type SignupSort,
+  type SignupAnswer,
   type SignupsPage,
+  type SignupToDownload,
   type SupporterSignup,
 } from "./signups";
 
@@ -255,7 +257,7 @@ export async function listSignups(
            coalesce(su.name, sl.name,
              (SELECT coalesce(nullif(lp.name, ''), lp.email) FROM luma_people lp WHERE lp.user_id = p.usr)) AS name,
            coalesce(su.at, (SELECT min(g.registered_at) FROM ${THEIR_GUESTS})) AS at,
-           su.bed, su.nights,
+           su.signup, su.bed, su.nights,
            (SELECT coalesce(json_agg(json_build_object('event', g.event_id, 'status', g.approval_status)
                ORDER BY g.approval_status = 'approved', g.id), '[]') FROM ${THEIR_GUESTS}) AS luma,
            (SELECT coalesce(json_agg(json_build_object('event', l.event_id, 'added', l.status = 'added',
@@ -263,7 +265,7 @@ export async function listSignups(
              FROM form_entry_luma l JOIN luma_events e ON e.id = l.event_id WHERE l.entry_id = su.entry) AS asked
          FROM (${PEOPLE}) p
          LEFT JOIN LATERAL (
-           SELECT f.id AS entry, f.name, f.created_at AS at, s.bed,
+           SELECT f.id AS entry, s.id::int AS signup, f.name, f.created_at AS at, s.bed,
              (SELECT array_agg(night::text ORDER BY night) FROM unnest(s.nights) AS night) AS nights
            FROM conference_signups s JOIN form_entries f ON f.id = s.entry_id
            JOIN supporter_links k ON k.form_entry_id = f.id
@@ -285,6 +287,27 @@ export async function listSignups(
     pages: Math.max(1, Math.ceil(total / pageSize)),
     pageSize,
   };
+}
+
+/**
+ * Every one of conference `id`'s sign-ups (listSignups), by name, for its
+ * download (SignupToDownload).
+ */
+export async function signupsToDownload(id: number): Promise<SignupToDownload[]> {
+  const [{ signups }, given] = await Promise.all([
+    listSignups(id, { sort: "name" }, Number.MAX_SAFE_INTEGER),
+    query<{ key: string; email: string | null; phone: string | null; answers: SignupAnswer[] }>(
+      `SELECT DISTINCT ON (k.supporter_id) 's' || k.supporter_id AS key, f.email, f.phone,
+         coalesce((SELECT json_agg(json_build_object('question', a ->> 'question', 'answer', a ->> 'answer'))
+           FROM jsonb_array_elements(s.answers) a WHERE a ->> 'fixed' IS NULL), '[]') AS answers
+       FROM conference_signups s JOIN form_entries f ON f.id = s.entry_id
+       JOIN supporter_links k ON k.form_entry_id = f.id
+       WHERE s.conference_id = $1 ORDER BY k.supporter_id, s.id`,
+      [id],
+    ),
+  ]);
+  const byKey = new Map(given.map(({ key, ...rest }) => [key, rest]));
+  return signups.map((signup) => ({ email: null, phone: null, answers: [], ...signup, ...byKey.get(signup.key) }));
 }
 
 /** A page of conference `id`'s sign-ups for its page, for staff who see supporters (`people`): null for those who don't. */
@@ -327,8 +350,7 @@ export async function signupsOf(id: number): Promise<SupporterSignup[]> {
             FROM conference_events ce JOIN luma_events e ON e.id = ce.luma_event_id
            WHERE ce.conference_id = c.id AND e.removed_at IS NULL)) AS conference,
        f.created_at AS at, s.bed,
-       (SELECT array_agg(night::text ORDER BY night) FROM unnest(s.nights) AS night) AS nights,
-       s.hotel_confirmed_at AS "hotelConfirmedAt",${STANDING}
+       (SELECT array_agg(night::text ORDER BY night) FROM unnest(s.nights) AS night) AS nights,${STANDING}
      FROM supporter_links k
      JOIN conference_signups s ON s.entry_id = k.form_entry_id
      JOIN form_entries f ON f.id = s.entry_id
