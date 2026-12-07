@@ -130,7 +130,7 @@ export const conferencesCopy = {
       },
       bed: {
         approved: (name: string) =>
-          `⁂ ${name}'s accommodation is approved. We've emailed them a link to the form so they can tell us which nights they need.`,
+          `⁂ ${name}'s accommodation is approved. We've emailed them a form to choose their nights.`,
         declined: (name: string) => `⁂ ${name}'s accommodation is declined. We've emailed them to say so.`,
       },
     },
