@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { buttonClass } from "@/components/ui/Button";
+import Tag from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
 import { staffDate, staffDateSpan, staffTime } from "@/lib/staff-time";
 import { reviewHref, type PlaceReview as Review, type WaitingPerson } from "@/lib/conferences/waiting";
@@ -11,6 +12,9 @@ import Rows, { Row } from "../ui/Rows";
 import PageHead from "../ui/PageHead";
 import StaffLink from "../ui/StaffLink";
 import Withheld from "../ui/Withheld";
+import { eventsCopy } from "../events/copy";
+import { GUEST_TONES } from "../events/EventRecord";
+import { eventHref } from "../events/EventsTable";
 import { conferencesCopy } from "./copy";
 import { Decide, Decisions, type DecideAction } from "./Decide";
 import styles from "./PlaceReview.module.css";
@@ -227,6 +231,28 @@ function Person({
             <Muted>{copy.noAnswers}</Muted>
           )}
         </Card>
+        {person.bigEvents.length > 0 && (
+          <Card title={copy.bigEventsTitle}>
+            <Rows label={copy.bigEventsTitle}>
+              {person.bigEvents.map((place) => (
+                <Row
+                  key={place.event}
+                  second={staffTime(place.startAt)}
+                  end={
+                    // Not registered is grey, as declined is: nothing amiss, just not going.
+                    place.status ? (
+                      <Tag tone={GUEST_TONES[place.status]}>{eventsCopy.event.statuses[place.status]}</Tag>
+                    ) : (
+                      <Tag>{copy.notRegistered}</Tag>
+                    )
+                  }
+                >
+                  <StaffLink href={eventHref(place.event)}>{place.eventName}</StaffLink>
+                </Row>
+              ))}
+            </Rows>
+          </Card>
+        )}
       </Column>
     </Grid>
   );

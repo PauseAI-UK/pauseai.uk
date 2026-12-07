@@ -195,6 +195,7 @@ describeWithDatabase("people waiting at a conference", () => {
       bed: false,
       signup: null,
       answers: [],
+      bigEvents: [],
     });
     expect(jane).toMatchObject({
       supporter: expect.any(Number),
@@ -288,6 +289,56 @@ describeWithDatabase("people waiting at a conference", () => {
       places: [{ guest: "gst-2" }],
     });
     expect(janeAgain.supporter).toBe(jane.supporter);
+  });
+
+  it("gives each person where they stand for each big event to come but the conference's own", async () => {
+    const id = await pausecon();
+    /** An event on Luma tagged Big events, or with `tags`, taken off Luma if `removed`. */
+    const big = (eventId: string, startAt: string, tags = ["Big events", "London"], removed = false) =>
+      query(
+        `INSERT INTO luma_events (id, name, url, start_at, access, tags, removed_at)
+         VALUES ($1, 'The ' || $1, 'page-' || $1, $2, 'manage', $3, CASE WHEN $4 THEN now() END)`,
+        [eventId, startAt, tags, removed],
+      );
+    // Two big events to come, the later one first in the table; one that's been; one taken off Luma; a local
+    // event; the party no one plans around; and the conference's own panel, tagged too.
+    await big("evt-strike", "2027-06-01T12:00:00Z");
+    await big("evt-march", "2027-04-10T12:00:00Z");
+    await big("evt-rally", "2026-11-01T12:00:00Z");
+    await big("evt-gone", "2027-05-01T12:00:00Z", undefined, true);
+    await big("evt-social", "2027-02-01T19:00:00Z", ["London"]);
+    await big("evt-BU1BvPxeYPQb6cw", "2028-01-01T19:00:00Z");
+    await query(`UPDATE luma_events SET tags = '{Big events}' WHERE id = 'evt-panel'`);
+    // Jane asks for a bed, and is on the march's waitlist under her address, and going under another Luma account
+    // linked to her supporter by her number; she was at the rally, and registered for the one taken off Luma.
+    const phone = phoneNumber("+447700900123");
+    await signs("Jane Smith", "jane@example.com", ["evt-lobby"], true, [], phone);
+    await guest("gst-march-1", "usr-jane", "jane@example.com", "evt-march", "waitlist", "2026-01-01T10:00:00Z");
+    await linkSupporters();
+    await query(`INSERT INTO luma_people (user_id, email, name) VALUES ('usr-jane-2', 'js@example.com', 'Jane')`);
+    await query(
+      `INSERT INTO supporter_links (supporter_id, luma_user_id, matched_by, matched_value)
+       SELECT supporter_id, 'usr-jane-2', 'phone', '+447700900123' FROM supporter_links WHERE form_entry_id IS NOT NULL`,
+    );
+    await guest("gst-march-2", "usr-jane-2", "js@example.com", "evt-march", "approved", "2026-01-02T10:00:00Z");
+    await guest("gst-rally", "usr-jane", "jane@example.com", "evt-rally", "approved", "2026-01-01T10:00:00Z");
+    await guest("gst-gone", "usr-jane", "jane@example.com", "evt-gone", "approved", "2026-01-01T10:00:00Z");
+    // Her place at the strike was taken off Luma.
+    await guest("gst-strike", "usr-jane", "jane@example.com", "evt-strike", "approved", "2026-01-01T10:00:00Z", true);
+    // Priya, on Luma alone, waits for the panel, and has registered for nothing else.
+    await guest("gst-priya", "usr-priya", "priya@example.com", "evt-panel", "pending_approval", "2025-12-30T09:00:00Z");
+    const [priya, jane] = await waitingFor(id);
+    const march = { event: "evt-march", eventName: "The evt-march", startAt: new Date("2027-04-10T12:00:00Z") };
+    const strike = { event: "evt-strike", eventName: "The evt-strike", startAt: new Date("2027-06-01T12:00:00Z") };
+    // Of Jane's two guests at the march, the one going counts.
+    expect(jane.bigEvents).toEqual([
+      { ...march, status: "approved" },
+      { ...strike, status: null },
+    ]);
+    expect(priya.bigEvents).toEqual([
+      { ...march, status: null },
+      { ...strike, status: null },
+    ]);
   });
 
   it("notifies those watching a conference of how many wait for a place, and ends it when none do", async () => {

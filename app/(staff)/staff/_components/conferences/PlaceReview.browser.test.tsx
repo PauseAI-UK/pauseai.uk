@@ -3,6 +3,7 @@ import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { refused } from "@/lib/form-result";
 import { supportersCopy } from "@/lib/supporters/copy";
+import { eventsCopy } from "../events/copy";
 import { exampleReview, exampleWaiting } from "./Conference.examples";
 import { conferencesCopy } from "./copy";
 import PlaceReview from "./PlaceReview";
@@ -68,6 +69,16 @@ describe("PlaceReview", () => {
     await expect.element(page.getByText("Step-free access, please.")).toBeVisible();
   });
 
+  it("lists the big events to come, each leading to its page, with where they stand for it", async () => {
+    await render(<PlaceReview nightsForm slug="pausecon-2027" review={exampleReview} decide={decide} />);
+    const big = page.getByRole("list", { name: copy.bigEventsTitle });
+    await expect
+      .element(big.getByRole("link", { name: "March Against AI Extinction" }))
+      .toHaveAttribute("href", "/staff/events/evt-march");
+    await expect.element(big.getByText("10 Apr 2027, 13:00")).toBeVisible();
+    await expect.element(big.getByText(eventsCopy.event.statuses.approved)).toBeVisible();
+  });
+
   it("shows someone waiting for a bed alone, with its buttons and no place", async () => {
     await render(
       <PlaceReview
@@ -80,6 +91,8 @@ describe("PlaceReview", () => {
     await expect.element(page.getByText(copy.bedLine)).toBeVisible();
     expect(page.getByText(copy.place("28 Feb 2027, 18:30")).query()).toBeNull();
     expect(page.getByRole("button", { name: copy.decide.approved }).all()).toHaveLength(1);
+    // With no big events to come, there's no card of them.
+    expect(page.getByText(copy.bigEventsTitle).query()).toBeNull();
   });
 
   it("shows someone who registered on Luma alone, new to us and no supporter yet, alone in the queue with no arrows", async () => {
@@ -94,6 +107,10 @@ describe("PlaceReview", () => {
     await expect.element(page.getByRole("heading", { level: 1, name: "Priya Patel" })).toBeVisible();
     expect(page.getByRole("heading", { level: 1 }).getByRole("link").query()).toBeNull();
     await expect.element(page.getByText(copy.onLumaOnly)).toBeVisible();
+    // She isn't registered for the march.
+    await expect
+      .element(page.getByRole("list", { name: copy.bigEventsTitle }).getByText(copy.notRegistered))
+      .toBeVisible();
     expect(page.getByRole("link", { name: copy.next("Priya Patel") }).query()).toBeNull();
     // Nothing done with us: no facts but when they applied.
     expect(fact(copy.events)).toBeUndefined();

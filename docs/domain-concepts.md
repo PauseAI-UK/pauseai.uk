@@ -1874,7 +1874,10 @@ for, under any of their addresses, as the page is the supporter's. Their events'
 
 Staff decide places and beds on the conference's review
 (`/staff/conferences/<slug>/review`), one registration at a time, from a
-queue of every one waiting for either, each with its address at the top. A place is Luma's: the site tells Luma,
+queue of every one waiting for either, each with its address at the top. Under their answers, it lists the
+big events to come, those tagged Big events on Luma but the conference's own, with where they stand for each, such
+as whether someone asking for a bed has registered for the march; `BIG_EVENTS_LEFT_OUT` in
+`lib/conferences/waiting.server.ts` names those no one plans around. A place is Luma's: the site tells Luma,
 which emails the guest. A bed is the site's own
 (`lib/conferences/beds.server.ts`): it keeps the decision and emails the
 person, from hello@pauseai.uk. An approval's email has their own link to

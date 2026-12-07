@@ -1,6 +1,9 @@
 import "server-only";
 import { logChange } from "@/lib/server/audit.server";
 import { query } from "@/lib/server/db.server";
+import { GUEST_STATUSES } from "@/lib/events/guests";
+import { BIG_EVENTS_TAG } from "@/lib/events/tags";
+import { now } from "@/lib/now";
 import { defineKind, ended, notify } from "@/lib/email/notify.server";
 import { conferenceOf } from "@/lib/email/notification-lookups.server";
 import { watch } from "@/lib/email/watchers.server";
@@ -10,7 +13,14 @@ import { lumaProblems } from "@/lib/server/outside-services/luma-copy";
 import { decideLumaGuest } from "@/lib/server/outside-services/luma-guests.server";
 import { conferenceCopy } from "./copy";
 import { guestsOf, placesWaitingAt, registrationsAt, waitingCountAt, waitsAt } from "./registrations.server";
-import { reviewHref, type PlaceDecision, type PlaceReview, type WaitingPerson, type WaitingPlace } from "./waiting";
+import {
+  reviewHref,
+  type BigEventPlace,
+  type PlaceDecision,
+  type PlaceReview,
+  type WaitingPerson,
+  type WaitingPlace,
+} from "./waiting";
 
 // The registrations waiting for staff at a conference
 // (./registrations.server.ts): for a place at one of its events that needs
@@ -28,6 +38,8 @@ type WaitingRow = Pick<WaitingPerson, "key" | "supporter" | "signup" | "name" | 
 };
 /** A place a registration waits for, as the query gives it: whose, and when it was registered for. */
 type PlaceRow = WaitingPlace & { key: string; at: Date };
+/** Where a registration stands for a big event to come, as the query gives it: whose. */
+type BigEventRow = BigEventPlace & { key: string };
 /** What someone has done with us, as a registration waiting carries its supporter's. */
 type History = Pick<
   WaitingPerson,
@@ -53,10 +65,11 @@ const NO_HISTORY: History = {
  * those everyone gives (SignupAnswer's `fixed`), and what its supporter has
  * done with us, as the supporters list last counted it: their events and
  * letters, whether they're a member, when they were first and last active
- * and what they first came by, and how many notes staff have written.
+ * and what they first came by, and how many notes staff have written; and
+ * where they stand for each big event to come (bigEventsOf).
  */
 export async function waitingFor(id: number): Promise<WaitingPerson[]> {
-  const [rows, places] = await Promise.all([
+  const [rows, places, bigEvents] = await Promise.all([
     query<WaitingRow>(
       `SELECT r.key, r.supporter, r.signup, r.email, coalesce(f.name, nullif(p.name, ''), r.email) AS name,
          f.created_at AS sent, coalesce(s.bed = 'waiting', false) AS bed,
@@ -79,6 +92,7 @@ export async function waitingFor(id: number): Promise<WaitingPerson[]> {
        ORDER BY g.registered_at, g.id`,
       [id],
     ),
+    bigEventsOf(id),
   ]);
   const supporters = rows.flatMap((row) => row.supporter ?? []);
   const known = await query<History & { supporter: number }>(
@@ -91,8 +105,8 @@ export async function waitingFor(id: number): Promise<WaitingPerson[]> {
     [supporters],
   );
   const history = new Map(known.map(({ supporter, ...done }) => [supporter, done]));
-  const theirs = new Map<string, PlaceRow[]>();
-  for (const place of places) theirs.set(place.key, [...(theirs.get(place.key) ?? []), place]);
+  const theirs = Map.groupBy(places, (place) => place.key);
+  const big = Map.groupBy(bigEvents, (place) => place.key);
   return rows
     .map(({ sent, ...row }): WaitingPerson => {
       const own = theirs.get(row.key) ?? [];
@@ -103,9 +117,48 @@ export async function waitingFor(id: number): Promise<WaitingPerson[]> {
         ...((row.supporter !== null && history.get(row.supporter)) || NO_HISTORY),
         since: asked.reduce((soonest, at) => (at < soonest ? at : soonest)),
         places: own.map(({ guest, event, eventName, startAt }) => ({ guest, event, eventName, startAt })),
+        bigEvents: (big.get(row.key) ?? []).map(({ event, eventName, startAt, status }) => ({
+          event,
+          eventName,
+          startAt,
+          status,
+        })),
       };
     })
     .sort((a, b) => a.since.getTime() - b.since.getTime() || a.key.localeCompare(b.key));
+}
+
+/**
+ * Big events no one plans around, by their Luma IDs: the Global Pause
+ * Achieved Party (https://luma.com/event/evt-BU1BvPxeYPQb6cw), whose date
+ * stands in for whenever a pause comes.
+ */
+const BIG_EVENTS_LEFT_OUT: readonly string[] = ["evt-BU1BvPxeYPQb6cw"];
+
+/**
+ * Where each registration waiting at conference `id` stands for each big
+ * event to come: those tagged Big events on Luma, still there, but the
+ * conference's own and those no one plans around (BIG_EVENTS_LEFT_OUT),
+ * soonest first. Their guest is found under any Luma user with their
+ * address, or linked to their supporter; of two, the furthest on, as an
+ * event's page orders guests (GUEST_STATUSES).
+ */
+function bigEventsOf(id: number): Promise<BigEventRow[]> {
+  return query<BigEventRow>(
+    `SELECT r.key, e.id AS event, e.name AS "eventName", e.start_at AS "startAt",
+       (SELECT g.approval_status FROM luma_guests g
+        WHERE g.event_id = e.id AND g.removed_at IS NULL
+          AND (g.user_id = ANY(r.users)
+            OR g.user_id IN (SELECT k.luma_user_id FROM supporter_links k WHERE k.supporter_id = r.supporter))
+        ORDER BY array_position($5::text[], g.approval_status) LIMIT 1) AS status
+     FROM ${registrationsAt("$1")} r
+     CROSS JOIN luma_events e
+     WHERE ${waitsAt("$1", "r")} AND $2 = ANY(e.tags) AND e.removed_at IS NULL AND e.start_at > $3
+       AND e.id <> ALL($4::text[])
+       AND e.id NOT IN (SELECT ce.luma_event_id FROM conference_events ce WHERE ce.conference_id = $1)
+     ORDER BY e.start_at, e.id`,
+    [id, BIG_EVENTS_TAG, now(), BIG_EVENTS_LEFT_OUT, GUEST_STATUSES],
+  );
 }
 
 /**

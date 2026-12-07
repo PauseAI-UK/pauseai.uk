@@ -115,6 +115,10 @@ export const conferencesCopy = {
     // Under it instead, for a conference with no nights form for the email approving it to link to, and why Approve
     // was refused for one.
     noForm: "This conference has no nights form yet, so its accommodation can't be approved",
+    // The card under their answers, of the big events to come that aren't this conference's (tagged Big events on Luma), such
+    // as a march: its title, and beside each event, for someone not registered for it, in place of their status.
+    bigEventsTitle: "Are they signed up to future big events?",
+    notRegistered: "Not registered",
     // The card of their answers to the form, under what they ask for, titled as the form's part of questions about
     // them is; what it says when the form asked them nothing but what everyone answers the same; or, for someone who
     // registered on Luma alone, that there are none.

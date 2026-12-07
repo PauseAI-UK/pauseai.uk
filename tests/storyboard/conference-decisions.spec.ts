@@ -1,11 +1,12 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { conferencesCopy } from "@/app/(staff)/staff/_components/conferences/copy";
 import { conferenceCopy } from "@/lib/conferences/copy";
 import { conferenceEmailsCopy as emails } from "@/lib/conferences/sent-copy";
 import { pauseConNightsCopy as nights } from "@/lib/content/pausecon-nights";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { eventsCopy } from "@/app/(staff)/staff/_components/events/copy";
-import { addPauseCon, addPauseConEvents, addPauseConPlace, signUpByForm } from "./conference-steps";
+import { runSql } from "@/scripts/fresh-database.mjs";
+import { addPauseCon, addPauseConEvents, addPauseConPlace, lumaUserOf, signUpByForm } from "./conference-steps";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
 import { addStaffAccount, logInAsStaff, staffEmail } from "./login-steps";
@@ -21,7 +22,8 @@ export const section: Section = { name: "PauseCon decisions", part: "Staff pages
 // approved choosing their nights. The same made-up people as the sign-up's
 // flows: Jane asks by the form for the panel and a bed, Ali comes to the
 // lobby and needs no decision, Tom asks for a bed alone, and Priya
-// registers for the panel on Luma without our form.
+// registers for the panel on Luma without our form. Jane is going to the
+// march in April, a big event on our Luma calendar.
 
 const STAFF_PAGE = "/staff/conferences/pausecon-london-2027";
 const copy = conferencesCopy.conference;
@@ -31,6 +33,9 @@ const waitingWords = conferenceCopy.waitingNotification;
 const ON_LUMA = "2026-10-15T18:00:00Z";
 /** When Priya registered for the panel on Luma: before Jane, so she's first to review. */
 const PRIYA_ON_LUMA = "2026-10-15T09:00:00Z";
+
+/** A big event to come, tagged Big events on Luma: a march, after PauseCon. */
+const MARCH = { id: "evt-big-march", name: "March Against AI Extinction", at: "2027-04-10T12:00:00Z" };
 
 /** The number Tom's address is made up with, unless a flow gives him one of its own. */
 const TOM = 24;
@@ -42,8 +47,9 @@ const priya = () => ({ name: "Priya Patel", email: madeUpAddress("Priya Patel", 
 /**
  * PauseCon as its sign-ups have left it: its events and the conference, made
  * by this flow's staff member, who sees supporters and so watches it; Jane,
- * Ali and Tom signed up by the form; and Luma holding Jane's place at the
- * panel and Priya's as waiting, as the import found them.
+ * Ali and Tom signed up by the form; Luma holding Jane's place at the
+ * panel and Priya's as waiting, as the import found them; and Jane going to
+ * the march.
  */
 async function setUp(page: Page, database: string, tomAt = TOM) {
   addPauseConEvents(database);
@@ -68,6 +74,13 @@ async function setUp(page: Page, database: string, tomAt = TOM) {
   addPauseConPlace(database, "saturday", jane(), false, ON_LUMA);
   addPauseConPlace(database, "panel", jane(), true, ON_LUMA);
   addPauseConPlace(database, "panel", priya(), true, PRIYA_ON_LUMA);
+  runSql(
+    database,
+    `INSERT INTO luma_events (id, name, url, start_at, access, tags)
+     VALUES ('${MARCH.id}', '${MARCH.name}', 'big-march', '${MARCH.at}', 'manage', '{Big events,London}');
+     INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at)
+     VALUES ('gst-march-jane', '${MARCH.id}', '${lumaUserOf(jane().email)}', 'approved', '${ON_LUMA}')`,
+  );
 }
 
 /** Runs the sending job, whose sweep counts the people waiting at each conference. */
@@ -90,6 +103,10 @@ async function onReview(page: Page, name: string) {
   await expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
   return page.getByRole("main");
 }
+
+/** The march's row in the review's card of big events to come. */
+const bigEvent = (person: Locator) =>
+  person.getByRole("list", { name: review.bigEventsTitle }).getByRole("listitem").filter({ hasText: MARCH.name });
 
 /** Where the review is in the queue, as the page shows it: over the list, or on a phone the line that opens it. */
 const where = (page: Page, at: number, of: number) => page.getByText(review.position(at, of)).filter({ visible: true });
@@ -124,11 +141,12 @@ test("People waiting for a decision", async ({ page, flowDatabase }) => {
   await frame(page, "The conference's page, with the strip");
 
   story(
-    "The strip's button, like the email's link, opens the review at whoever asked first: Priya. Everyone waiting is listed beside her. She registered on Luma alone, so she has no answers, and is new to us.",
+    "The strip's button, like the email's link, opens the review at whoever asked first: Priya. Everyone waiting is listed beside her. She registered on Luma alone, so she has no answers, and is new to us. Under them are the big events to come, and she isn't registered for the march in April.",
   );
   await page.getByRole("link", { name: waitingWords.action }).click();
   const priya = await onReview(page, "Priya Patel");
   await expect(where(page, 1, 3)).toBeVisible();
+  await expect(bigEvent(priya)).toContainText(review.notRegistered);
   await expect(priya).toContainText(review.onLumaOnly);
   await frame(page, "The review, at Priya");
 });
@@ -142,12 +160,13 @@ test("Staff approve panel places", async ({ page, flowDatabase }) => {
   const priya = await onReview(page, "Priya Patel");
 
   story(
-    "They press Approve for Priya's place. The site tells Luma, which emails her to say she's going, and the top of the page says so. The review moves on to Jane. Her name heads the page and leads to her supporter page, with what she has done with us under it, and her answers to the form below.",
+    "They press Approve for Priya's place. The site tells Luma, which emails her to say she's going, and the top of the page says so. The review moves on to Jane. Her name heads the page and leads to her supporter page, with what she has done with us under it. Below are her answers to the form, then the march in April, which she's going to.",
   );
   await priya.getByRole("button", { name: review.decide.approved }).first().click();
   const jane = await onReview(page, "Jane Smith");
   await expect(page.getByText(review.decided.place.approved("Priya Patel"))).toBeVisible();
   await expect(where(page, 1, 2)).toBeVisible();
+  await expect(bigEvent(jane)).toContainText(eventsCopy.event.statuses.approved);
   await expect(jane).toContainText("Nobody knows how to control what the labs are racing to build.");
   await expect(page.getByRole("heading", { level: 1 }).getByRole("link", { name: "Jane Smith" })).toHaveAttribute(
     "href",

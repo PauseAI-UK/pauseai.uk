@@ -254,7 +254,8 @@ export const exampleEditableConference: EditableConference = {
  * Registrations waiting at the example conference: a sign-up by the form
  * for the panel and a bed, whose supporter has a history; a Luma user who
  * registered for the panel on Luma alone, new to us and not yet a
- * supporter; and a sign-up waiting for a bed alone.
+ * supporter, who isn't registered for the march; and a sign-up waiting for
+ * a bed alone, shown with no big events to come. Jane is going to the march.
  */
 export const exampleWaiting: WaitingPerson[] = [
   {
@@ -284,6 +285,14 @@ export const exampleWaiting: WaitingPerson[] = [
       { question: "Why do you want to come to the panel?", answer: "To hear how we win the vote." },
       { question: "Any access needs?", answer: "Step-free access, please." },
     ],
+    bigEvents: [
+      {
+        event: "evt-march",
+        eventName: "March Against AI Extinction",
+        startAt: new Date("2027-04-10T12:00:00.000Z"),
+        status: "approved",
+      },
+    ],
   },
   {
     key: "uusr-priya",
@@ -309,6 +318,14 @@ export const exampleWaiting: WaitingPerson[] = [
     bed: false,
     signup: null,
     answers: [],
+    bigEvents: [
+      {
+        event: "evt-march",
+        eventName: "March Against AI Extinction",
+        startAt: new Date("2027-04-10T12:00:00.000Z"),
+        status: null,
+      },
+    ],
   },
   {
     key: "f3",
@@ -327,6 +344,7 @@ export const exampleWaiting: WaitingPerson[] = [
     bed: true,
     signup: 3,
     answers: [],
+    bigEvents: [],
   },
 ];
 

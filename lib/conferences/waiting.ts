@@ -1,3 +1,4 @@
+import type { GuestStatus } from "@/lib/events/guests";
 import type { SignupAnswer } from "./signups";
 
 // The registrations waiting for staff to decide something at a conference, as its
@@ -6,14 +7,18 @@ import type { SignupAnswer } from "./signups";
 /** A place someone waits for at one of a conference's events: their guest on Luma, and the event, with when it starts. */
 export type WaitingPlace = { guest: string; event: string; eventName: string; startAt: Date };
 
+/** A big event to come, and where someone stands for it on Luma: null for someone not registered. */
+export type BigEventPlace = { event: string; eventName: string; startAt: Date; status: GuestStatus | null };
+
 /**
  * A registration waiting for staff (lib/conferences/registrations.server.ts):
  * a sign-up by the conference's form, or a Luma user who registered without
  * it. Who they are, by its address, and their supporter if the site has
  * linked them to one, with what that supporter has done with us, as the
  * supporters list counts it (waitingFor); the places it waits for, each to
- * approve or decline; whether it waits for a bed; and its answers to the
- * conference's form, none for a Luma user.
+ * approve or decline; whether it waits for a bed; its answers to the
+ * conference's form, none for a Luma user; and where it stands for each big
+ * event to come that isn't the conference's own.
  */
 export type WaitingPerson = {
   /** Which registration, for the list's key and the review's URL: `f` and its sign-up's ID, or `u` and its Luma user's. */
@@ -38,6 +43,7 @@ export type WaitingPerson = {
   /** Its sign-up by the form, whose bed staff decide: null for a Luma user who registered without it. */
   signup: number | null;
   answers: SignupAnswer[];
+  bigEvents: BigEventPlace[];
 };
 
 /** What staff decide of a place or a bed. */
