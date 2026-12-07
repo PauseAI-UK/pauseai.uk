@@ -71,7 +71,7 @@ Jane is an admin. Sam runs the waiting room and the events. Alex logged in for t
 
 ### Who gets a notification
 
-1. On Your account, a person chooses "All" or "Only mine" for each part that has notifications, or for a whole section, and whether to be emailed. They are offered only what they can open.
+1. On Your account, the Notifications card has a row for each part that has notifications, under its section's heading, with a tick for "All" and a tick for "Email". A section the person has as a whole has a tick for "All" on its heading too. Ticking it covers every part in the section, including a part added later, and greys out their ticks, as a section's tick does on the Permissions card. Without a tick for "All", the person is notified only about what they watch. They are offered only the parts they can open.
 2. A person gets a notification if they chose "All" for its part, or if they are watching the thing it's about, such as a mailing they sent.
 3. In both cases they get it only while they can open its part.
 4. Unticking a part for someone doesn't delete their choices or what they watch. Those stop having any effect, and work again if the part is ticked again.
