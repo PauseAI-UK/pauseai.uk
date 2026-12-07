@@ -177,9 +177,31 @@ for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exi
 const runAt = new Date().toISOString();
 const runDir = join(RUNS, runFolder(runAt));
 
-/** Runs the suite against `url`, with screenshots, its frames going to runDir/<side>. Returns the exit code. */
+/** What the suite's set-up leaves in runDir/<side> once its server is up (tests/storyboard/global-setup.ts). */
+const SERVER_UP = "server-up";
+
+/**
+ * Runs the suite against `url`, with screenshots, its frames going to
+ * runDir/<side>. Returns the exit code. If its server never came up, it says
+ * so and ends the review, with no frames to count and no page to write.
+ */
 function runSuite(side, url, extraEnv = {}, extraArgs = []) {
   console.log(`\n▶ Storyboard: ${side} (${url})\n`);
+  const up = join(runDir, side, SERVER_UP);
+  rmSync(up, { force: true });
+  const result = runPlaywright(side, url, extraEnv, extraArgs);
+  if (!existsSync(up)) {
+    console.error(
+      `\n▶ Storyboard: ${side}'s server never came up, so no flow ran and there's no review to show. Playwright's output above says why: a build that took longer than it waits, or one that failed.\n`,
+    );
+    process.exit(result || 1);
+  }
+  rmSync(up, { force: true });
+  return result;
+}
+
+/** Playwright's run of the suite for runSuite. Returns the exit code. */
+function runPlaywright(side, url, extraEnv, extraArgs) {
   const result = spawnSync(
     "npx",
     [

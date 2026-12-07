@@ -1,4 +1,5 @@
-import { rmSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   addTestMps,
   connectLettersInbox,
@@ -42,6 +43,13 @@ import { addNewRowsTo } from "./rows";
 // So a letter's sent time and an audit entry's time are the same on every
 // run, and the storyboard compares those pages unmasked.
 export default async function globalSetup(): Promise<void> {
+  // Playwright starts this once its server is up, so a review can tell a run whose server never came up, as when
+  // a cold build takes longer than Playwright waits, from one whose flows ran (scripts/storyboard.mjs, SERVER_UP).
+  const { STORYBOARD_DIR: dir, STORYBOARD_SIDE: side } = process.env;
+  if (dir && side) {
+    mkdirSync(join(dir, side), { recursive: true });
+    writeFileSync(join(dir, side, "server-up"), "");
+  }
   if (LOCAL_URL === OWN_URL) {
     const res = await fetch(OWN_URL, { method: "HEAD", redirect: "manual" });
     const foreign = foreignServer(res.headers.get(CHECKOUT_HEADER));
