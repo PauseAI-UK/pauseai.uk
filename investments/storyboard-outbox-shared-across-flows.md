@@ -1,17 +1,15 @@
-# A flow can read another flow's email from the shared outbox
+# A flow can read another flow's WhatsApp text from the shared outbox
 
 Size: S. Kind: small fix.
 
 ## Problem
 
-Every storyboard flow's emails land in one outbox (`OUTBOX_DIR`, read by `newestEmail()` in `tests/storyboard/outbox-steps.ts`), and flows run at once. A flow that picks the newest email by its subject alone, or by its subject and an address every flow shares, such as the admin's, can pick up another flow's email when both send the same kind at the same moment. Its checks then fail on an email it didn't cause.
-
-"Jane's letter bounces" (`tests/storyboard/replies.spec.ts`) still does this: it takes the newest "An email to Bouncy McTestface MP bounced" sent to the admin, and "A letter bounces" and "Letters by count" (`tests/storyboard/letters.spec.ts`) send that email too. "A letter bounces" itself now picks the one sent to its own staff member, which no other flow emails.
+Every storyboard flow's WhatsApp texts land in one outbox, as its emails do, and flows run at once. `newestText()` (`tests/storyboard/whatsapp-steps.ts`) picks the newest text to a number, so two flows that text the same fixture number at the same moment can read each other's. Emails don't have this problem: each one in the outbox names the database of the flow that sent it, and `newestEmail()` (`tests/storyboard/outbox-steps.ts`) keeps to the flow's own.
 
 ## Fix
 
-Make it hard to read another flow's email: give `newestEmail()` a required argument that only this flow's emails match, such as an address the flow made (`staffEmail()`) or an ID from its own database, and move every caller to it. For "Jane's letter bounces", have the bounce reach a staff member only that flow has, as "A letter bounces" does by watching the campaign.
+Do the same for texts. WhatsApp's fake gets the flow's database already (`scope`, from `outsideFetch`), so it can write it into the text's file (`textNote` in `lib/server/fixtures/whatsapp-outbox.ts`), and `newestText()` can keep to the texts whose database is `flowDatabaseName(test.info())`.
 
 ## Hits
 
-- 2026-12-02: "A letter bounces" failed once in CI on #577, which doesn't touch letters: it read another flow's alert, sent only to the admin, ~15 min
+None yet.
