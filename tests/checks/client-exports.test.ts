@@ -41,13 +41,18 @@ function clientValuesTaken(source: ts.SourceFile, clientFile: (spec: string) => 
   });
 }
 
+/** Whether each file of the repo read so far is a client file. */
+const clientFiles = new Map<string, boolean>();
+
 /** The client file that `spec`, imported by `importer`, names in the repo. */
 function repoClientFile(importer: string, spec: string): string | undefined {
   const file = resolveImport(ROOT, importer, spec);
-  return file && /\.tsx?$/.test(file) && isClient(readFileSync(join(ROOT, file), "utf8")) ? file : undefined;
+  if (!file || !/\.tsx?$/.test(file)) return undefined;
+  if (!clientFiles.has(file)) clientFiles.set(file, isClient(readFileSync(join(ROOT, file), "utf8")));
+  return clientFiles.get(file) ? file : undefined;
 }
 
-describe("what server files take from client files", () => {
+describe("what server files take from client files", { timeout: 60_000 }, () => {
   it("is only components and hooks", () => {
     const taken = siteSources().flatMap((source) =>
       clientValuesTaken(source, (spec) => repoClientFile(source.fileName, spec)),
