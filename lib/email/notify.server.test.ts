@@ -17,6 +17,7 @@ import { watch } from "./watchers.server";
 import { addressBlocked, notifyIfPoliticianBlocked } from "./address-notifications.server";
 import { addTemplate } from "@/tests/broadcast-fixtures";
 import {
+  ABOUTS,
   defineKind,
   endWhenGone,
   ended,
@@ -73,6 +74,26 @@ const sends = () =>
 
 describeWithDatabase("notifications", () => {
   useTestDatabase();
+
+  it("say what they're about in the columns ABOUTS lists, as the database's check and index have them, each of its type", async () => {
+    const columns = ABOUTS.map(({ column }) => column);
+    const [check] = await query<{ definition: string }>(
+      `SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE conname = 'notifications_about_one'`,
+    );
+    expect(check.definition).toBe(`CHECK ((num_nonnulls(${columns.join(", ")}) <= 1))`);
+    const [index] = await query<{ definition: string }>(
+      `SELECT indexdef AS definition FROM pg_indexes WHERE indexname = 'notifications_open'`,
+    );
+    expect(index.definition).toContain(`(kind, ${columns.join(", ")}, ((facts ->> 'job'::text)))`);
+    const types = await query<{ column: string; type: string }>(
+      `SELECT column_name AS column, data_type AS type FROM information_schema.columns
+       WHERE table_name = 'notifications' AND column_name = ANY($1)`,
+      [columns],
+    );
+    expect(Object.fromEntries(types.map(({ column, type }) => [column, type]))).toEqual(
+      Object.fromEntries(ABOUTS.map(({ column, type }) => [column, type])),
+    );
+  });
 
   it("opens one for a blocked politician's address, emailed once to whoever watches a mailing or campaign with a letter held for it, and to whoever's on All for either", async () => {
     const sent = await notifications();
