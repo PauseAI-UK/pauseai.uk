@@ -13,8 +13,8 @@ export default function PauseConAbout() {
           </h2>
           <div className={m("stack prose")}>
             <p>
-              PauseCon is PauseAI’s flagship training event: a gathering for volunteers who want to take real action on
-              one of the most urgent issues of our time, making sure that AI development does not outpace humanity’s
+              PauseCon is PauseAI UK’s flagship training event: a gathering for volunteers who want to take real action
+              on one of the most urgent issues of our time, making sure that AI development does not outpace humanity’s
               ability to remain in control.
             </p>
             <p>
