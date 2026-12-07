@@ -8,7 +8,8 @@ import type { ImportRunStatus } from "@/lib/import-run-types";
 import { RECORDED_LETTER_EVENTS } from "@/lib/letters/status";
 import { COUNTRIES } from "@/lib/politicians/filters";
 import { query } from "@/lib/server/db.server";
-import type { Backend, ProblemKind, Purpose } from "@/lib/email/email.server";
+import type { Backend, ProblemKind } from "@/lib/email/email.server";
+import { PURPOSES } from "@/lib/email/purposes";
 import type { EntryLuma } from "@/lib/supporters/form-entries.server";
 import { FORM_NAMES } from "@/lib/supporters/forms";
 import type { ImportList } from "@/lib/events/luma-import.server";
@@ -71,25 +72,7 @@ const LISTED: Record<string, readonly string[]> = {
   "civicrm_contacts.newsletter": LIST_STATUSES,
   "civicrm_contacts.volunteer_updates": LIST_STATUSES,
   "email_sends.backend": every<Backend["name"]>()(["postmark", "gmail"]),
-  "email_sends.purpose": every<Purpose>()([
-    "letter",
-    "letter-copy",
-    "relay",
-    "supporter-notice",
-    "office-notice",
-    "forwarded-reply",
-    "staff-login",
-    "staff-alert",
-    "staff-report",
-    "mailing",
-    "mailing-test",
-    "broadcast",
-    "preferences-link",
-    "bulk-notice",
-    "conference-notice",
-    "broadcast-answer",
-    "mailing-answer",
-  ]),
+  "email_sends.purpose": Object.keys(PURPOSES),
   "preference_choices.way": WAYS,
   "preference_choices.topic": every<Topic | "bulk">()(["newsletter", "events", "volunteering", "bulk"]),
   "errors_seen.kind": ERROR_KINDS,
