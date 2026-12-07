@@ -72,18 +72,21 @@ export type SignupResult = { ok: true; days: SignupDay[]; waiting: boolean } | R
 export type SignupEventStatus = { from: "luma"; status: GuestStatus } | { from: "form"; status: SignupDayStatus };
 
 /**
- * Someone signed up on their conference's staff page, by its form or on
- * Luma: who, as the review of places keys them; their supporter's ID, for
- * the link to their page, none for someone the site hasn't linked to one;
- * their name, and when they signed up; where they stand for each event;
- * and, for someone who sent the form, their bed and nights.
+ * A registration on its conference's staff page
+ * (lib/conferences/registrations.server.ts), a sign-up by its form or a
+ * Luma user who registered without it: which, as the review of places keys
+ * them; their supporter's ID, for the link to their page, none for someone
+ * the site hasn't linked to one; their name and address, and when they
+ * signed up; where they stand for each event; and, for a sign-up, its bed
+ * and nights.
  */
 export type ConferenceSignup = {
   key: string;
   supporter: number | null;
-  /** Their sign-up by the form, by its ID; null for someone who registered on Luma without it. */
+  /** The sign-up by the form, by its ID; null for a Luma user who registered without it. */
   signup: number | null;
   name: string;
+  email: string;
   at: Date;
   /** Where they stand for each of the conference's events they ticked or are registered for, by the event's ID. */
   events: Record<string, SignupEventStatus>;
@@ -93,13 +96,12 @@ export type ConferenceSignup = {
 };
 
 /**
- * A sign-up as the download of a conference's has it: with the email and
- * phone number they gave its form, and their answers to its forms but
- * those everyone gives (SignupAnswer's `fixed`), each beside its question;
- * none of these for someone who registered on Luma without it.
+ * A sign-up as the download of a conference's has it: with the phone
+ * number they gave its form, and their answers to its forms but those
+ * everyone gives (SignupAnswer's `fixed`), each beside its question; none
+ * of these for a Luma user who registered without it.
  */
 export type SignupToDownload = ConferenceSignup & {
-  email: string | null;
   phone: string | null;
   answers: SignupAnswer[];
 };
@@ -119,9 +121,9 @@ export type SignupsPage = {
 };
 
 /**
- * How a conference's sign-ups stand, for its page's band: how many people
- * have signed up, by its form or on Luma, and how many wait for staff to
- * decide a bed.
+ * How a conference's sign-ups stand, for its page's band: how many have
+ * signed up, by its form or on Luma, and how many wait for staff to decide
+ * a bed.
  */
 export type SignupCounts = { signedUp: number; beds: number };
 

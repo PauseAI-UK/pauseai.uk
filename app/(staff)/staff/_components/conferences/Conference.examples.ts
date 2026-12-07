@@ -71,10 +71,11 @@ export const exampleSignupCounts: SignupCounts = { signedUp: 268, beds: 12 };
  */
 const exampleSignups: ConferenceSignup[] = [
   {
-    key: "s15",
+    key: "f5",
     supporter: 15,
     signup: 5,
     name: "Tom Brown",
+    email: "tom.brown@example.com",
     at: new Date("2027-01-04T11:55:00.000Z"),
     events: {
       "evt-saturday": { from: "form", status: "registered" },
@@ -85,10 +86,11 @@ const exampleSignups: ConferenceSignup[] = [
     nights: null,
   },
   {
-    key: "s14",
+    key: "f4",
     supporter: 14,
     signup: 4,
     name: "Jane Smith",
+    email: "jane.smith@example.com",
     at: new Date("2027-01-02T19:02:00.000Z"),
     events: {
       "evt-saturday": { from: "luma", status: "approved" },
@@ -98,30 +100,33 @@ const exampleSignups: ConferenceSignup[] = [
     nights: ["2027-02-26", "2027-02-27"],
   },
   {
-    key: "s13",
+    key: "f3",
     supporter: 13,
     signup: 3,
     name: "Ali Khan",
+    email: "ali.khan@example.com",
     at: new Date("2027-01-02T09:30:00.000Z"),
     events: { "evt-sunday": { from: "luma", status: "approved" }, "evt-panel": { from: "luma", status: "waitlist" } },
     bed: null,
     nights: null,
   },
   {
-    key: "s12",
+    key: "f2",
     supporter: 12,
     signup: 2,
     name: "Priya Patel",
+    email: "priya.patel@example.com",
     at: new Date("2027-01-01T15:10:00.000Z"),
     events: { "evt-panel": { from: "luma", status: "declined" } },
     bed: "declined",
     nights: null,
   },
   {
-    key: "s11",
+    key: "f1",
     supporter: 11,
     signup: 1,
     name: "Sam Jones",
+    email: "sam.jones@example.com",
     at: new Date("2026-12-30T08:40:00.000Z"),
     events: { "evt-saturday": { from: "luma", status: "approved" } },
     bed: "approved",
@@ -132,6 +137,7 @@ const exampleSignups: ConferenceSignup[] = [
     supporter: null,
     signup: null,
     name: "Lee Chen",
+    email: "lee.chen@example.com",
     at: new Date("2026-12-29T18:00:00.000Z"),
     events: { "evt-sunday": { from: "luma", status: "approved" } },
     bed: null,
@@ -245,16 +251,17 @@ export const exampleEditableConference: EditableConference = {
 };
 
 /**
- * People waiting at the example conference: one who asked by the form for
- * the panel and a bed, with a history; one who registered for the panel on
- * Luma alone, new to us and not yet a supporter; and one waiting for a bed
- * alone.
+ * Registrations waiting at the example conference: a sign-up by the form
+ * for the panel and a bed, whose supporter has a history; a Luma user who
+ * registered for the panel on Luma alone, new to us and not yet a
+ * supporter; and a sign-up waiting for a bed alone.
  */
 export const exampleWaiting: WaitingPerson[] = [
   {
-    key: "s1",
+    key: "f1",
     supporter: 1,
     name: "Jane Smith",
+    email: "jane.smith@example.com",
     since: new Date("2026-12-28T10:00:00.000Z"),
     events: 4,
     letters: 2,
@@ -269,11 +276,9 @@ export const exampleWaiting: WaitingPerson[] = [
         event: "evt-panel",
         eventName: "PauseCon: special guest panel",
         startAt: new Date("2027-02-28T18:30:00.000Z"),
-        email: "jane.smith@example.com",
       },
     ],
     bed: true,
-    signedUp: true,
     signup: 1,
     answers: [
       { question: "Why do you want to come to the panel?", answer: "To hear how we win the vote." },
@@ -284,6 +289,7 @@ export const exampleWaiting: WaitingPerson[] = [
     key: "uusr-priya",
     supporter: null,
     name: "Priya Patel",
+    email: "priya.patel@example.com",
     since: new Date("2026-12-30T09:00:00.000Z"),
     events: 0,
     letters: 0,
@@ -298,18 +304,17 @@ export const exampleWaiting: WaitingPerson[] = [
         event: "evt-panel",
         eventName: "PauseCon: special guest panel",
         startAt: new Date("2027-02-28T18:30:00.000Z"),
-        email: "priya.patel@example.com",
       },
     ],
     bed: false,
-    signedUp: false,
     signup: null,
     answers: [],
   },
   {
-    key: "s3",
+    key: "f3",
     supporter: 3,
     name: "Tom Brown",
+    email: "tom.brown@example.com",
     since: new Date("2027-01-02T16:30:00.000Z"),
     events: 1,
     letters: 0,
@@ -320,7 +325,6 @@ export const exampleWaiting: WaitingPerson[] = [
     notes: 0,
     places: [],
     bed: true,
-    signedUp: true,
     signup: 3,
     answers: [],
   },

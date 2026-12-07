@@ -285,7 +285,8 @@ describeWithDatabase("signing up for a conference", () => {
       jane({ name: "Ali Khan", email: "ali@example.com", phone: null, events: ["evt-lobby"], bed: false }),
     );
     // The import has copied Jane's Saturday, and her panel place, approved since. She has registered for the
-    // lobby on Luma herself, at another address of hers, where she's declined, and at her own, where she's going.
+    // lobby on Luma herself, at another address of hers, where she's declined, and at her own, where she's going;
+    // and at that other address, for the Saturday too, where she's going.
     await query(
       `INSERT INTO luma_people (user_id, email) VALUES ('usr-jane', 'jane.smith@example.com'), ('usr-jane-2', 'j.smith@example.com')`,
     );
@@ -295,7 +296,8 @@ describeWithDatabase("signing up for a conference", () => {
          ('gst-2', 'evt-panel', 'usr-jane', 'approved', now(), NULL),
          ('gst-3', 'evt-lobby', 'usr-jane', 'approved', now(), NULL),
          ('gst-4', 'evt-lobby', 'usr-jane-2', 'declined', now(), NULL),
-         ('gst-5', 'evt-cancelled', 'usr-jane', 'approved', now(), now())`,
+         ('gst-5', 'evt-cancelled', 'usr-jane', 'approved', now(), now()),
+         ('gst-7', 'evt-saturday', 'usr-jane-2', 'approved', '2026-06-01T10:00:00Z', NULL)`,
     );
     await linkSupporters();
     await query(
@@ -313,34 +315,53 @@ describeWithDatabase("signing up for a conference", () => {
        VALUES ('gst-6', 'evt-saturday', 'usr-lee', 'approved', '2026-01-01T10:00:00Z')`,
     );
 
-    // The band counts them: three signed up, by the form or on Luma; Jane's bed is approved, and her panel place
-    // too, so nothing waits.
-    expect(await signupCounts(conference.id)).toEqual({ signedUp: 3, beds: 0 });
+    // The band counts them, a row each registration: Ali's and Jane's sign-ups, Jane's other address, which is going
+    // to the Saturday, and Lee. Jane's bed is approved, and her panel place too, so nothing waits.
+    expect(await signupCounts(conference.id)).toEqual({ signedUp: 4, beds: 0 });
     const listed = await listSignups(conference.id);
-    expect(listed).toMatchObject({ total: 3, page: 1, pages: 1, pageSize: 100, sort: { key: "at", dir: "desc" } });
-    const [ali, janes, lee] = listed.signups;
+    expect(listed).toMatchObject({ total: 4, page: 1, pages: 1, pageSize: 100, sort: { key: "at", dir: "desc" } });
+    const [ali, janes, janesOther, lee] = listed.signups;
     expect(lee).toEqual({
       key: "uusr-lee",
       supporter: null,
       signup: null,
       name: "Lee Chen",
+      email: "lee@example.com",
       at: new Date("2026-01-01T10:00:00Z"),
       events: { "evt-saturday": { from: "luma", status: "approved" } },
       bed: null,
       nights: null,
     });
     expect(ali).toEqual({
-      key: expect.stringMatching(/^s\d+$/),
+      key: expect.stringMatching(/^f\d+$/),
       supporter: expect.any(Number),
       signup: expect.any(Number),
       name: "Ali Khan",
+      email: "ali@example.com",
       at: expect.any(Date),
       events: { "evt-lobby": { from: "form", status: "retrying" } },
       bed: null,
       nights: null,
     });
+    // Her sign-up has only the guests under the address it gave; her other address is its own row, linked to her
+    // supporter, without a name on Luma, and with only its own guests: the lobby it's declined for isn't one.
+    expect(janesOther).toEqual({
+      key: "uusr-jane-2",
+      supporter: janes.supporter,
+      signup: null,
+      name: "j.smith@example.com",
+      email: "j.smith@example.com",
+      at: new Date("2026-06-01T10:00:00Z"),
+      events: {
+        "evt-saturday": { from: "luma", status: "approved" },
+        "evt-lobby": { from: "luma", status: "declined" },
+      },
+      bed: null,
+      nights: null,
+    });
     expect(janes).toMatchObject({
       name: "Jane Smith",
+      email: "jane.smith@example.com",
       events: {
         "evt-saturday": { from: "luma", status: "approved" },
         "evt-panel": { from: "luma", status: "approved" },
@@ -351,7 +372,8 @@ describeWithDatabase("signing up for a conference", () => {
     });
     expect(Object.keys(janes.events)).toHaveLength(3);
 
-    // On her own page: the conference's events still on Luma, soonest first, and where she stands for each.
+    // On her own page: the conference's events still on Luma, soonest first, and where she stands for each, under
+    // any of her addresses.
     const column = (id: string, startAt: string) => ({
       id,
       name: `The ${id}`,
@@ -370,7 +392,7 @@ describeWithDatabase("signing up for a conference", () => {
           ],
         },
         at: expect.any(Date),
-        events: janes.events,
+        events: { ...janes.events, "evt-saturday": { from: "luma", status: "approved" } },
         bed: "approved",
         nights: ["2027-02-26", "2027-02-27"],
       },
@@ -419,8 +441,7 @@ describeWithDatabase("signing up for a conference", () => {
     expect(await signupCounts(conference.id)).toEqual({ signedUp: 3, beds: 1 });
     expect(await placesWaiting(conference.id)).toBe(0);
 
-    // The import copies them. Jane's place is approved since; Bea still waits, and is going under another
-    // address of hers besides, which is the one that counts.
+    // The import copies them. Jane's place is approved since; Bea's still waits.
     await query(
       `INSERT INTO luma_people (user_id, email) VALUES ('usr-jane', 'jane.smith@example.com'),
          ('usr-bea', 'bea@example.com'), ('usr-bea-2', 'b.jones@example.com')`,
@@ -441,12 +462,14 @@ describeWithDatabase("signing up for a conference", () => {
       `UPDATE supporter_links SET supporter_id = (SELECT supporter_id FROM supporter_links WHERE luma_user_id = 'usr-bea')
        WHERE luma_user_id = 'usr-bea-2'`,
     );
-    expect(await placesWaiting(conference.id)).toBe(0);
-    // A bed decided no longer waits.
+    // Bea going under another address of hers is its own registration, so the place her sign-up waits for still
+    // does, for staff to decide.
+    expect(await placesWaiting(conference.id)).toBe(1);
+    // A bed decided no longer waits. Bea's other address has signed up too, on Luma.
     await query(
       "UPDATE conference_signups SET bed = 'declined', bed_decided_by = 'jo@pauseai.uk', bed_decided_at = now() WHERE bed = 'waiting'",
     );
-    expect(await signupCounts(conference.id)).toEqual({ signedUp: 3, beds: 0 });
+    expect(await signupCounts(conference.id)).toEqual({ signedUp: 4, beds: 0 });
   });
 
   it("gives a conference's sign-ups a page at a time, sorted by name or by when they signed up", async () => {

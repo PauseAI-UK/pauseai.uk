@@ -28,27 +28,28 @@ describe("PlaceReview", () => {
       a.textContent,
     ]);
     const queued = [
-      ["/staff/conferences/pausecon-2027/review?who=s1", "page", `Jane Smith${copy.queueLine(1, true, "28 Dec 2026")}`],
+      ["/staff/conferences/pausecon-2027/review?who=f1", "page", `Jane Smith${copy.queueLine(1, true, "28 Dec 2026")}`],
       [
         "/staff/conferences/pausecon-2027/review?who=uusr-priya",
         null,
         `Priya Patel${copy.queueLine(1, false, "30 Dec 2026")}`,
       ],
-      ["/staff/conferences/pausecon-2027/review?who=s3", null, `Tom Brown${copy.queueLine(0, true, "2 Jan 2027")}`],
+      ["/staff/conferences/pausecon-2027/review?who=f3", null, `Tom Brown${copy.queueLine(0, true, "2 Jan 2027")}`],
     ];
     expect(links).toEqual([...queued, ...queued]);
     expect(nav.textContent).toContain(copy.position(1, 3));
   });
 
-  it("heads the page with their name, leading to their supporter page, the arrows through the queue beside it, and what they've done with us", async () => {
+  it("heads the page with their name, leading to their supporter page, the arrows through the queue beside it, their address, and what they've done with us", async () => {
     await render(<PlaceReview nightsForm slug="pausecon-2027" review={exampleReview} decide={decide} />);
     await expect
       .element(page.getByRole("heading", { level: 1, name: "Jane Smith" }).getByRole("link"))
       .toHaveAttribute("href", "/staff/supporters/1");
     await expect
       .element(page.getByRole("link", { name: copy.previous("Tom Brown") }))
-      .toHaveAttribute("href", "/staff/conferences/pausecon-2027/review?who=s3");
+      .toHaveAttribute("href", "/staff/conferences/pausecon-2027/review?who=f3");
     await expect.element(page.getByRole("link", { name: copy.next("Priya Patel") })).toBeVisible();
+    expect(fact(conferencesCopy.conference.signups.email)).toBe("jane.smith@example.com");
     expect(fact(copy.applied)).toBe("28 Dec 2026");
     expect(fact(supportersCopy.supporters.detail.active)).toBe("14 Mar – 28 Dec 2026");
     await expect.element(page.getByText("first came through Luma")).toBeVisible();
@@ -61,7 +62,7 @@ describe("PlaceReview", () => {
   it("lists what they ask for, a row each with its buttons, and their answers", async () => {
     await render(<PlaceReview nightsForm slug="pausecon-2027" review={exampleReview} decide={decide} />);
     await expect.element(page.getByText("PauseCon: special guest panel")).toBeVisible();
-    await expect.element(page.getByText(copy.place("28 Feb 2027, 18:30", "jane.smith@example.com"))).toBeVisible();
+    await expect.element(page.getByText(copy.place("28 Feb 2027, 18:30"))).toBeVisible();
     await expect.element(page.getByText(copy.bedLine)).toBeVisible();
     expect(page.getByRole("button", { name: copy.decide.approved }).all()).toHaveLength(2);
     await expect.element(page.getByText("Step-free access, please.")).toBeVisible();
@@ -77,7 +78,7 @@ describe("PlaceReview", () => {
       />,
     );
     await expect.element(page.getByText(copy.bedLine)).toBeVisible();
-    expect(page.getByText(copy.place("28 Feb 2027, 18:30", "jane.smith@example.com")).query()).toBeNull();
+    expect(page.getByText(copy.place("28 Feb 2027, 18:30")).query()).toBeNull();
     expect(page.getByRole("button", { name: copy.decide.approved }).all()).toHaveLength(1);
   });
 

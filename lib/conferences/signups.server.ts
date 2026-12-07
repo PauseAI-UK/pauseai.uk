@@ -13,7 +13,7 @@ import { sendBulkNotice } from "@/lib/supporters/email-settings.server";
 import { addFormEntry } from "@/lib/supporters/form-entries.server";
 import { RETRY_REGISTERING_FOR, type FormName, type RegisteringStatus } from "@/lib/supporters/forms";
 import { conferenceEmailsCopy, conferenceProblems } from "./sent-copy";
-import { signedUpAt } from "./waiting.server";
+import { guestsOf, registrationCounts, registrationsAt, signedUpAt } from "./registrations.server";
 import {
   dayStatus,
   SIGNUP_SORTS,
@@ -215,40 +215,14 @@ const SIGNUPS_PAGE_SIZE = 100;
 export type SignupsSearch = { page?: ParamValue; sort?: ParamValue; dir?: ParamValue };
 
 /**
- * Everyone signed up for conference $1, once each, as signedUpAt counts
- * them: by its form, or on Luma for one of its events, going or waiting.
- * Each is `key`, as the review of places keys them: `s` and their
- * supporter's ID, or `u` and their Luma user's for one the site hasn't
- * linked to a supporter; `supporter`, and `usr`, that Luma user.
- */
-const PEOPLE = `SELECT DISTINCT ON (key) key, supporter, usr FROM (
-    SELECT 's' || k.supporter_id AS key, k.supporter_id AS supporter, NULL AS usr FROM conference_signups s
-      JOIN supporter_links k ON k.form_entry_id = s.entry_id WHERE s.conference_id = $1
-    UNION SELECT coalesce('s' || k.supporter_id, 'u' || g.user_id), k.supporter_id,
-        CASE WHEN k.supporter_id IS NULL THEN g.user_id END
-      FROM luma_guests g JOIN conference_events ce ON ce.luma_event_id = g.event_id AND ce.conference_id = $1
-      LEFT JOIN supporter_links k ON k.luma_user_id = g.user_id
-      WHERE g.removed_at IS NULL AND g.approval_status <> 'declined'
-  ) p`;
-
-/**
- * Someone signed up's guests at conference $1's events, of all their Luma
- * users, as a query's `p` (PEOPLE) has them, `g` each guest.
- */
-const THEIR_GUESTS = `luma_guests g JOIN conference_events ce ON ce.luma_event_id = g.event_id AND ce.conference_id = $1
-  WHERE g.removed_at IS NULL AND (g.user_id = p.usr
-    OR g.user_id IN (SELECT u.luma_user_id FROM supporter_links u WHERE u.supporter_id = p.supporter))`;
-
-/**
- * A page of the people signed up for conference `id` (PEOPLE), `pageSize`
- * to a page: each with their name, from their sign-up, their supporter or
- * their Luma user; when they signed up, by the form or, for someone who
- * only registered on Luma, when they first did; their sign-up's bed and
- * nights, if they sent the form; and where they stand for each of its
- * events (eventStatuses), as Luma has them, of all their Luma users, the
- * one that's going last, to be the one said, or as the form asked. As
- * `search` sorts them, by name or by when they signed up, newest first
- * unless it says.
+ * A page of conference `id`'s registrations (registrationsAt), `pageSize`
+ * to a page: each with its name and address, from its sign-up or its Luma
+ * user; when it signed up, by the form or, for a Luma user, when they
+ * first registered; its sign-up's bed and nights; and where it stands for
+ * each of the conference's events (eventStatuses), as Luma has its guests,
+ * of two for one event the one that's going last, to be the one said, or
+ * as the form asked. As `search` sorts them, by name or by when they
+ * signed up, newest first unless it says.
  */
 export async function listSignups(
   id: number,
@@ -257,29 +231,22 @@ export async function listSignups(
 ): Promise<SignupsPage> {
   const page = pageNumber(firstOf(search.page));
   const sort = parseSort<SignupSort>(SIGNUP_SORTS, "at", firstOf(search.sort), firstOf(search.dir));
-  // Two of a name, or at a time, by who they are, so a page holds the same rows each time it's opened.
+  // Two of a name, or at a time, by which they are, so a page holds the same rows each time it's opened.
   const order = sort.key === "name" ? `name COLLATE english ${sort.dir}, key` : `at ${sort.dir}, key ${sort.dir}`;
   const [rows, [{ total }]] = await Promise.all([
     query<SignupRow>(
       `SELECT * FROM (
-         SELECT p.key, p.supporter::int AS supporter,
-           coalesce(su.name, sl.name,
-             (SELECT coalesce(nullif(lp.name, ''), lp.email) FROM luma_people lp WHERE lp.user_id = p.usr)) AS name,
-           coalesce(su.at, (SELECT min(g.registered_at) FROM ${THEIR_GUESTS})) AS at,
-           su.signup, su.bed, su.nights,
+         SELECT r.key, r.supporter, r.signup, r.email, coalesce(f.name, nullif(p.name, ''), r.email) AS name,
+           coalesce(f.created_at, (SELECT min(g.registered_at) FROM ${guestsOf("$1", "r")})) AS at,
+           s.bed, (SELECT array_agg(night::text ORDER BY night) FROM unnest(s.nights) AS night) AS nights,
            (SELECT coalesce(json_agg(json_build_object('event', g.event_id, 'status', g.approval_status)
-               ORDER BY g.approval_status = 'approved', g.id), '[]') FROM ${THEIR_GUESTS}) AS luma,
-           ${askedOf("su.entry")} AS asked
-         FROM (${PEOPLE}) p
-         LEFT JOIN LATERAL (
-           SELECT f.id AS entry, s.id::int AS signup, f.name, f.created_at AS at, s.bed,
-             (SELECT array_agg(night::text ORDER BY night) FROM unnest(s.nights) AS night) AS nights
-           FROM conference_signups s JOIN form_entries f ON f.id = s.entry_id
-           JOIN supporter_links k ON k.form_entry_id = f.id
-           WHERE s.conference_id = $1 AND k.supporter_id = p.supporter ORDER BY s.id LIMIT 1
-         ) su ON true
-         LEFT JOIN supporters_listed sl ON sl.id = p.supporter
-       ) people
+               ORDER BY g.approval_status = 'approved', g.id), '[]') FROM ${guestsOf("$1", "r")}) AS luma,
+           ${askedOf("r.entry")} AS asked
+         FROM ${registrationsAt("$1")} r
+         LEFT JOIN conference_signups s ON s.id = r.signup
+         LEFT JOIN form_entries f ON f.id = r.entry
+         LEFT JOIN luma_people p ON p.user_id = r.usr
+       ) registered
        ORDER BY ${order}
        LIMIT $2 OFFSET $3`,
       [id, pageSize, (page - 1) * pageSize],
@@ -303,18 +270,17 @@ export async function listSignups(
 export async function signupsToDownload(id: number): Promise<SignupToDownload[]> {
   const [{ signups }, given] = await Promise.all([
     listSignups(id, { sort: "name" }, Number.MAX_SAFE_INTEGER),
-    query<{ key: string; email: string | null; phone: string | null; answers: SignupAnswer[] }>(
-      `SELECT DISTINCT ON (k.supporter_id) 's' || k.supporter_id AS key, f.email, f.phone,
+    query<{ key: string; phone: string | null; answers: SignupAnswer[] }>(
+      `SELECT 'f' || s.id AS key, f.phone,
          coalesce((SELECT json_agg(json_build_object('question', a ->> 'question', 'answer', a ->> 'answer'))
            FROM jsonb_array_elements(s.answers) a WHERE a ->> 'fixed' IS NULL), '[]') AS answers
        FROM conference_signups s JOIN form_entries f ON f.id = s.entry_id
-       JOIN supporter_links k ON k.form_entry_id = f.id
-       WHERE s.conference_id = $1 ORDER BY k.supporter_id, s.id`,
+       WHERE s.conference_id = $1`,
       [id],
     ),
   ]);
   const byKey = new Map(given.map(({ key, ...rest }) => [key, rest]));
-  return signups.map((signup) => ({ email: null, phone: null, answers: [], ...signup, ...byKey.get(signup.key) }));
+  return signups.map((signup) => ({ phone: null, answers: [], ...signup, ...byKey.get(signup.key) }));
 }
 
 /** A page of conference `id`'s sign-ups for its page, for staff who see supporters (`people`): null for those who don't. */
@@ -323,17 +289,13 @@ export async function signupsToShow(id: number, people: boolean, search?: Signup
 }
 
 /**
- * How conference `id`'s sign-ups stand (SignupCounts): how many people have
- * signed up, by its form or on Luma (signedUpAt), and how many sign-ups wait
- * for a bed, which only its form asks for.
+ * How conference `id`'s sign-ups stand (SignupCounts): how many have signed
+ * up, by its form or on Luma (signedUpAt), and how many sign-ups wait for a
+ * bed, which only its form asks for.
  */
 export async function signupCounts(id: number): Promise<SignupCounts> {
-  const [counts] = await query<SignupCounts>(
-    `SELECT ${signedUpAt("$1")} AS "signedUp",
-       (SELECT count(*)::int FROM conference_signups WHERE conference_id = $1 AND bed = 'waiting') AS beds`,
-    [id],
-  );
-  return counts;
+  const { signedUp, bedsWaiting } = await registrationCounts(id);
+  return { signedUp, beds: bedsWaiting };
 }
 
 /** A supporter's sign-up as the query gives it: its conference's events' starts as text, and where it stands as a sign-up's row has it. */

@@ -97,18 +97,18 @@ export const conferencesCopy = {
     // The arrows beside their name, for a screen reader.
     previous: (name: string) => `Previous: ${name}`,
     next: (name: string) => `Next: ${name}`,
-    // Their band's facts: when they applied, then what they've done with us, as their supporter page says it.
+    // Their band's facts: when they applied, then what they've done with us, as their supporter page says it. Their
+    // address comes first, headed as in the sign-ups' download (conference.signups.email).
     applied: "Applied",
     events: "Events",
     letters: "Letters to MPs",
     member: "Member",
     yes: "Yes",
     notes: "Notes from staff",
-    // What they ask for, a row each: the event, with under it that it's a place there, when it starts and the
-    // address they registered on Luma with; their bed, with under it that they choose its nights once it's approved.
-    // The card's title, and the list's name.
+    // What they ask for, a row each: the event, with under it that it's a place there and when it starts; their bed,
+    // with under it that they choose its nights once it's approved. The card's title, and the list's name.
     requestsTitle: "What they ask for",
-    place: (when: string, email: string) => `A place at the event · ${when} · ${email}`,
+    place: (when: string) => `A place at the event · ${when}`,
     decide: { approved: "Approve", declined: "Decline" },
     bed: "Accommodation",
     bedLine: "They choose their nights once it's approved",

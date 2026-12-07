@@ -86,8 +86,8 @@ const STEP = buttonClass({ variant: "ghost", size: "small", fit: true });
  * A conference's review of places and beds, one person at a time: the
  * queue at the left (Queue); at the right their band, their name leading to
  * their supporter page where they have one, with the arrows through the
- * queue, and as its facts when they applied and what they've done with us,
- * as their supporter page says it; then a card of what they ask for, a row
+ * queue, and as its facts their address, when they applied and what
+ * they've done with us, as their supporter page says it; then a card of what they ask for, a row
  * each, Approve and Decline at its right: each place, then their bed; and a
  * card of their answers to the conference's form, or that they registered
  * on Luma without it. Deciding the last thing they ask for brings the next
@@ -163,6 +163,7 @@ function Person({
           }
           corner={<Steps slug={slug} review={review} />}
         >
+          <BandFact label={conferencesCopy.conference.signups.email}>{person.email}</BandFact>
           <BandFact label={copy.applied}>{staffDate(person.since)}</BandFact>
           <BandFact label={supporter.active} detail={person.firstSource && supporter.firstCame[person.firstSource]}>
             {active}
@@ -177,7 +178,7 @@ function Person({
             {person.places.map((place) => (
               <Row
                 key={place.guest}
-                second={copy.place(staffTime(place.startAt), place.email)}
+                second={copy.place(staffTime(place.startAt))}
                 wideEnd
                 end={
                   <Decide
@@ -211,7 +212,7 @@ function Person({
           </Rows>
         </Card>
         <Card title={copy.answersTitle}>
-          {!person.signedUp ? (
+          {person.signup === null ? (
             <Muted>{copy.onLumaOnly}</Muted>
           ) : person.answers.length > 0 ? (
             <dl className={styles.answers}>
