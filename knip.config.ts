@@ -33,6 +33,9 @@ const config: KnipConfig = {
         // Comes with next, at the same version. scripts/db-reset.mjs loads
         // .env.local with it, as next does.
         "@next/env",
+        // netlify.toml names it as a build plugin, and Netlify installs it for
+        // the build, at the version Netlify chooses.
+        "@netlify/plugin-nextjs",
       ],
       // Postgres's own tools, installed with Postgres rather than from npm, and
       // OpenSSL's, which scripts/measure-replay.mjs makes a certificate with.
