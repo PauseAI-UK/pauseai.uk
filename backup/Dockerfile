@@ -9,7 +9,7 @@
 # last build, however old, so POSTGRES_AT_LEAST is the live database's
 # version: raising it rebuilds the step, and the build fails if apt gives an
 # older one.
-FROM node:24.22.3-bookworm-slim
+FROM node:24.23.0-bookworm-slim
 
 ARG POSTGRES_AT_LEAST=18.7
 
