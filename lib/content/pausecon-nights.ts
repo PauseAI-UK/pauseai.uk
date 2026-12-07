@@ -42,8 +42,8 @@ export const pauseConNightsCopy = {
     link: "Donate here",
   },
 
-  submit: "⁂ Send",
-  submitting: "⁂ Sending…",
+  submit: "Send",
+  submitting: "Sending…",
   // In the form's place once it's sent.
   done: "Thanks! We'll email you your accommodation details soon. See you at PauseCon!",
 
@@ -53,8 +53,8 @@ export const pauseConNightsCopy = {
     body: "If something has changed, please email",
   },
   broken: {
-    title: "⁂ This link doesn't work",
-    body: "⁂ Please check you've used the whole link from your email, or email us at",
+    title: "This link doesn't work",
+    body: "Please check you've used the whole link from your email, or email us at",
   },
 
   errors: {
@@ -65,7 +65,7 @@ export const pauseConNightsCopy = {
     nights: "Please choose at least one night.",
     together: "Please make this shorter.",
     access: "Please make this shorter.",
-    confirm: "⁂ Please tick the box to confirm you'll come.",
+    confirm: "Please tick the box to confirm you'll come.",
     // Above the button: something to fix further up, or the form couldn't be sent at all.
     fix: "Please check the answers marked above.",
     failed: "Sorry, your answers didn't go through. Please try again.",

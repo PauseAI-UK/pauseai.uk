@@ -29,7 +29,7 @@ export const conferenceEmailsCopy = {
   },
   // To someone whose bed staff decline.
   bedDeclined: {
-    subject: (conference: string) => `⁂ Your accommodation for ${conference}`,
+    subject: (conference: string) => `Your accommodation for ${conference}`,
     body: (p: { name: string; conference: string }) =>
       `Hello ${p.name},\n\nThank you for asking for accommodation for ${p.conference}. We're sorry, but we can't give you accommodation this time, as we have only a few places. We'd still love to see you at the conference.\n\nPauseAI UK`,
   },
