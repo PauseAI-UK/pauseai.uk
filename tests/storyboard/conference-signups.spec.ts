@@ -151,7 +151,7 @@ test("Signing up for one day", { tag: "@phone" }, async ({ page, flowDatabase })
 
 test("Luma doesn't take a day", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "Sam signs up for the Saturday and the Monday. Luma takes the Saturday, but the call for the Monday fails, as one does now and then. His sign-up is kept all the same. The page says which day didn't register, with a link to that day's page on Luma, where he can register himself.",
+    "Sam signs up for the Saturday and the Monday. Luma takes the Saturday, but the call for the Monday fails, as one does now and then, such as when Luma is too busy. His sign-up is kept all the same. The page says the Monday will be registered soon, as the Luma import tries again every few minutes, so it gives him no link to register himself.",
   );
   setUp(flowDatabase);
   await openForm(page);
@@ -163,12 +163,22 @@ test("Luma doesn't take a day", { tag: "@phone" }, async ({ page, flowDatabase }
   });
   await send(page);
   await expect(dayLine(page, "saturday")).toContainText(copy.done.status.registered);
-  await expect(dayLine(page, "monday")).toContainText(copy.done.status["not-registered"]);
-  // Only the day that didn't register links to Luma, to that day's own page.
-  const link = page.getByRole("link", { name: copy.done.onLuma });
-  await expect(link).toHaveCount(1);
-  await expect(link).toHaveAttribute("href", `https://luma.com/${PAUSECON.monday.id.slice(4)}`);
-  await frame(page, "The page after sending, with the day that didn't register");
+  await expect(dayLine(page, "monday")).toContainText(copy.done.status.retrying);
+  await expect(page.getByText(copy.done.day.retrying)).toBeVisible();
+  await expect(page.getByRole("link", { name: copy.done.onLuma })).toHaveCount(0);
+  await frame(page, "The page after sending, with the day still to register");
+
+  story(
+    "Staff open the conference's page. Sam's Monday says he isn't on Luma yet. If Luma keeps failing, the import's problem tells them, and they can register him by hand.",
+  );
+  await logInAsStaff(page, BASE, staffEmail());
+  await page.goto(`${BASE}${STAFF_PAGE}`);
+  const signups = page.getByRole("region", { name: conferencesCopy.conference.signups.title });
+  await expect(signups.getByRole("row").filter({ hasText: "Sam Jones" })).toContainText(
+    conferencesCopy.conference.signups.notOnLumaYet,
+  );
+  await inView(signups);
+  await frame(page, "Sam on the conference's page");
 });
 
 test("Asking for the panel and a bed", { tag: "@phone" }, async ({ page, flowDatabase }) => {

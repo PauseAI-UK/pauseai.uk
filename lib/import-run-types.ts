@@ -121,6 +121,8 @@ export type LumaImportResult = {
   eventsLeft: number;
   /** Guest rows added, changed or marked as removed. */
   guestsChanged: number;
+  /** Registrations a form asked Luma for, which Luma failed and took when the run asked again (runs kept before it asked again don't say). */
+  registered?: number;
   /** Hosts added to or taken off events (runs kept before hosts were copied don't say). */
   hostsChanged?: number;
   /** People added or changed. */

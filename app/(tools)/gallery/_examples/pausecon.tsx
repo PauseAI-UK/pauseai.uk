@@ -30,6 +30,7 @@ const SIGNED_UP_EXAMPLE: Extract<PauseConSignupResult, { ok: true }> = {
   days: [
     { day: "saturday", status: "registered", url: "https://luma.com/example-saturday" },
     { day: "panel", status: "pending", url: "https://luma.com/example-panel" },
+    { day: "monday", status: "retrying", url: "https://luma.com/example-monday" },
     { day: "lobby", status: "not-registered", url: "https://luma.com/example-lobby" },
   ],
   bed: true,

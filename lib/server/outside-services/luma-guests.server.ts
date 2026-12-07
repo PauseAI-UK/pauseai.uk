@@ -288,7 +288,7 @@ export async function addLumaGuest(
 }
 
 /** How many guests go in one call to Luma, and how long the call may take. */
-const GUESTS_AT_ONCE = 100;
+export const GUESTS_AT_ONCE = 100;
 const ADD_GUESTS_TIMEOUT_MS = 15000;
 
 /**

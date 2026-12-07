@@ -1,6 +1,7 @@
 import type { GuestStatus } from "@/lib/events/guests";
 import type { Refused } from "@/lib/form-result";
 import type { PhoneNumber } from "@/lib/phone";
+import type { RegisteringStatus } from "@/lib/supporters/forms";
 import type { SortColumns, SortSpec } from "@/lib/staff-sort";
 import type { BedState } from "./conferences";
 
@@ -45,9 +46,12 @@ export type NewSignup = {
 
 /**
  * What became of an event they ticked: registered on Luma, or waiting for
- * a host's approval there, or not registered, as Luma didn't take them.
+ * a host's approval there; not registered yet, as Luma failed, so the Luma
+ * import tries again (retryRegistrations in lib/events/luma-import.server.ts);
+ * or not registered, as Luma declined them, the site has no key for it, or
+ * the import has stopped trying.
  */
-export type SignupDayStatus = "registered" | "pending" | "not-registered";
+export type SignupDayStatus = "registered" | "pending" | "retrying" | "not-registered";
 
 /** One event they ticked, with what became of it. */
 export type SignupDay = { event: string; status: SignupDayStatus };
@@ -144,7 +148,13 @@ export function signupEventLinks(signups: SupporterSignup[]): string[] {
   return signups.flatMap(({ conference }) => conference.events.map((event) => event.url));
 }
 
-/** What became of an event the form asked Luma to add them to: `added` is Luma's taking them. */
-export function dayStatus(added: boolean, requireApproval: boolean): SignupDayStatus {
-  return !added ? "not-registered" : requireApproval ? "pending" : "registered";
+/**
+ * What became of an event the form asked Luma to add them to, by what Luma
+ * said, and for a failure, whether the Luma import is still trying again
+ * (RETRY_REGISTERING_FOR).
+ */
+export function dayStatus(status: RegisteringStatus, requireApproval: boolean, stillTrying = true): SignupDayStatus {
+  if (status === "failed") return stillTrying ? "retrying" : "not-registered";
+  if (status !== "added") return "not-registered";
+  return requireApproval ? "pending" : "registered";
 }

@@ -37,6 +37,7 @@ export function SignupNights({ bed, nights }: { bed: BedState | null; nights: st
 const FROM_FORM: Record<SignupDayStatus, { words: string; tone: TagTone }> = {
   registered: { words: eventsCopy.event.statuses.approved, tone: "green" },
   pending: { words: eventsCopy.event.statuses.pending_approval, tone: "blue" },
+  retrying: { words: copy.notOnLumaYet, tone: "amber" },
   "not-registered": { words: copy.notOnLuma, tone: "red" },
 };
 

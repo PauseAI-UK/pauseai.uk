@@ -12,6 +12,7 @@ import styles from "./pausecon.module.css";
 const STATUSES: { status: SignupDayStatus; tone: TagTone }[] = [
   { status: "registered", tone: "green" },
   { status: "pending", tone: "amber" },
+  { status: "retrying", tone: "amber" },
   { status: "not-registered", tone: "red" },
 ];
 const TONES = Object.fromEntries(STATUSES.map(({ status, tone }) => [status, tone])) as Record<
@@ -24,7 +25,7 @@ const TONES = Object.fromEntries(STATUSES.map(({ status, tone }) => [status, ton
  * a large tick beside the thanks, as the first thing the eye lands on, then
  * the events they chose, set out as the form's timetable is, each with what
  * became of it in a tag at its end, and a link to Luma's page for one Luma
- * didn't take. Under them, a note for each thing that happened, said once
+ * declined them for, rather than one the site will try again. Under them, a note for each thing that happened, said once
  * however many events it happened to. Someone who asked for a bed gets a
  * second card under it, headed as the first is but with a ring where its
  * tick is, as nothing is decided yet: that we have the request, and the

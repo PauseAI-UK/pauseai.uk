@@ -4,6 +4,7 @@ import { emailProblems } from "@/lib/email/copy";
 import { phoneNumber } from "@/lib/phone";
 import { query } from "@/lib/server/db.server";
 import { inRun } from "@/lib/server/run-store.server";
+import { RETRY_REGISTERING_FOR } from "@/lib/supporters/forms";
 import { linkSupporters } from "@/lib/supporters/records.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
@@ -184,7 +185,7 @@ describeWithDatabase("signing up for a conference", () => {
     expect(sent[0].TextBody).toContain("You asked for a place at The evt-panel.");
   });
 
-  it("keeps the sign-up when Luma doesn't take a day, and says which", async () => {
+  it("keeps the sign-up when Luma fails for a day, and says the day is still to register", async () => {
     const sent = await notifications();
     lumaAdds(["evt-panel"]);
     const conference = await pausecon();
@@ -194,7 +195,7 @@ describeWithDatabase("signing up for a conference", () => {
       ok: true,
       days: [
         { event: "evt-saturday", status: "registered" },
-        { event: "evt-panel", status: "not-registered" },
+        { event: "evt-panel", status: "retrying" },
       ],
       waiting: false,
     });
@@ -261,6 +262,17 @@ describeWithDatabase("signing up for a conference", () => {
     expect(await kept()).toHaveLength(1);
   });
 
+  it("says a day Luma failed for is still to register until the import stops trying, then not registered", async () => {
+    await notifications();
+    lumaAdds(["evt-lobby"]);
+    const conference = await pausecon();
+    await signUp(conference, FORM, jane({ events: ["evt-lobby"], bed: false }));
+    const lobby = async () => (await listSignups(conference.id)).signups[0].events["evt-lobby"];
+    expect(await lobby()).toEqual({ from: "form", status: "retrying" });
+    await query(`UPDATE form_entries SET created_at = now() - $1::interval`, [RETRY_REGISTERING_FOR]);
+    expect(await lobby()).toEqual({ from: "form", status: "not-registered" });
+  });
+
   it("lists a conference's sign-ups, newest first, each with where they stand for its events", async () => {
     await notifications();
     lumaAdds(["evt-lobby"]);
@@ -323,7 +335,7 @@ describeWithDatabase("signing up for a conference", () => {
       signup: expect.any(Number),
       name: "Ali Khan",
       at: expect.any(Date),
-      events: { "evt-lobby": { from: "form", status: "not-registered" } },
+      events: { "evt-lobby": { from: "form", status: "retrying" } },
       bed: null,
       nights: null,
     });

@@ -233,10 +233,10 @@ function ControlAiRun({ run, open, variant }: { run: ControlAiImport; open?: boo
   );
 }
 
-/** A copy of the Luma calendar: the counts, the hosts changed, the places looked up, and why it stopped early if it did. */
+/** A copy of the Luma calendar: the counts, the hosts changed, the sign-ups registered again, the places looked up, and why it stopped early if it did. */
 function LumaRun({ run, open, variant }: { run: LumaImport; open?: boolean; variant?: Variant }) {
   if (run.status === "failed") return <RunBox run={run} summary={null} open={open} variant={variant} />;
-  const { stoppedBy, hostsChanged, contactPages, eventsTagged, places } = run.result;
+  const { stoppedBy, hostsChanged, contactPages, registered, eventsTagged, places } = run.result;
   return (
     <RunBox
       run={run}
@@ -247,6 +247,7 @@ function LumaRun({ run, open, variant }: { run: LumaImport; open?: boolean; vari
           {jobsCopy.luma.result(run.result)}
           {hostsChanged !== undefined && <> {jobsCopy.luma.hostsChanged(hostsChanged)}</>}
           {contactPages !== undefined && <> {jobsCopy.luma.contactPages(contactPages)}</>}
+          {Boolean(registered) && <> {jobsCopy.luma.registered(registered!)}</>}
           {Boolean(eventsTagged) && <> {jobsCopy.luma.eventsTagged(eventsTagged!)}</>}
           {places && <> {jobsCopy.luma.places(places)}</>}
           {stoppedBy && <> {jobsCopy.luma.stoppedBy[stoppedBy]}</>}

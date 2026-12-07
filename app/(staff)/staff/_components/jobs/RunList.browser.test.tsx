@@ -514,18 +514,22 @@ describe("RunList", () => {
       .toBeVisible();
   });
 
-  it("says how many hosts a Luma run changed and how many pages of contacts it read", async () => {
+  it("says how many hosts a Luma run changed, how many pages of contacts it read and how many sign-ups it registered again", async () => {
     await render(
       <RunList
         runs={[
-          ran("import-luma", { ...exampleLumaResult, hostsChanged: 3, contactPages: 10, eventsTagged: 2 }, { id: 1 }),
+          ran(
+            "import-luma",
+            { ...exampleLumaResult, hostsChanged: 3, contactPages: 10, registered: 1, eventsTagged: 2 },
+            { id: 1 },
+          ),
         ]}
         none="None"
       />,
     );
     const [run] = rowsText();
     expect(run).toContain(
-      `${jobsCopy.luma.result(exampleLumaResult)} ${jobsCopy.luma.hostsChanged(3)} ${jobsCopy.luma.contactPages(10)} ${jobsCopy.luma.eventsTagged(2)}`,
+      `${jobsCopy.luma.result(exampleLumaResult)} ${jobsCopy.luma.hostsChanged(3)} ${jobsCopy.luma.contactPages(10)} ${jobsCopy.luma.registered(1)} ${jobsCopy.luma.eventsTagged(2)}`,
     );
     expect(run).toMatch(new RegExp(`^03:00${jobsCopy.runs.status.ok}`));
   });

@@ -21,17 +21,26 @@ import {
   type CalendarContact,
 } from "@/lib/server/outside-services/luma-calendar.server";
 import { getEventHostsAndQuestions, type EventHost } from "@/lib/server/outside-services/luma-event.server";
-import { type EventGuest, getEventGuest, listEventGuests } from "@/lib/server/outside-services/luma-guests.server";
+import {
+  addLumaGuests,
+  type EventGuest,
+  getEventGuest,
+  GUESTS_AT_ONCE,
+  listEventGuests,
+  type NewGuest,
+} from "@/lib/server/outside-services/luma-guests.server";
 import { keptError, problem } from "@/lib/server/problems.server";
 import { withNumbersRead, type NumbersRead } from "@/lib/phone";
 import { eventProblems } from "./sent-copy";
 import { GUEST_STATUSES, type GuestStatus, isGuestStatus } from "./guests";
 import { outsideId } from "@/lib/problems";
+import { RETRY_REGISTERING_FOR } from "@/lib/supporters/forms";
 
 // Copies our Luma calendar into luma_events, luma_people, luma_guests and
 // luma_event_hosts: every public event, the guests who registered for each,
 // our own events' hosts and the questions each asks, and the calendar's contacts, and from them who has
-// left the calendar or come back (recordContactsPass); then where new supporters and events are
+// left the calendar or come back (recordContactsPass). It registers again anyone a form asked Luma to register
+// and Luma failed (retryRegistrations). Then where new supporters and events are
 // (supporter-places.ts), tags on Luma for upcoming events with none (event-tagging.ts), and owners for events
 // with none (staff-events.server.ts). Every 5 minutes (/api/cron/import-luma) or when staff
 // ask, each run in the import log (import-runs.server.ts, as "import-luma").
@@ -112,6 +121,11 @@ class Budget {
       this.stoppedBy = "rate-limit";
       return undefined;
     }
+  }
+
+  /** Counts `n` requests made by a call that doesn't say how many Luma has left, such as adding guests. */
+  spent(n: number): void {
+    this.requests += n;
   }
 
   /** Whether the run should stop choosing more work, and why. */
@@ -302,6 +316,53 @@ function goneIfNotFound(error: unknown): typeof GONE {
 /** Marks an event Luma no longer has removed, as the full pass would, keeping its guests. A listing on a later pass brings it back. */
 async function markGone(eventId: string): Promise<void> {
   await query("UPDATE luma_events SET removed_at = now(), changed_at = now() WHERE id = $1", [eventId]);
+}
+
+/** A registration a form asked Luma for and Luma failed: its form entry, the event, and who to register. */
+type FailedRegistration = NewGuest & { entryId: number; eventId: string };
+
+/** The requests registering a batch of guests for one event makes: asking about the event, then adding them. */
+const REQUESTS_PER_REGISTERING = 2;
+
+/**
+ * Registers again everyone whom a form asked Luma to register and Luma
+ * failed (form_entry_luma's 'failed'), within RETRY_REGISTERING_FOR of their
+ * signing up, for an event still to come and not removed, an event at a
+ * time while the budget lasts, keeping what Luma says this time. Luma
+ * failing again is a problem on the run (addLumaGuests). Leaves out someone the event's guests here already have,
+ * by their email, whatever their status, as they registered on Luma
+ * themselves since, or an organiser declined them. An event with anyone
+ * registered has its guests read on the next run (eventsDueGuests). Returns
+ * how many Luma took.
+ */
+async function retryRegistrations(budget: Budget): Promise<number> {
+  const failed = await query<FailedRegistration>(
+    `SELECT l.entry_id::int AS "entryId", l.event_id AS "eventId", f.name, f.email, f.postcode,
+       f.address_first_line AS "addressFirstLine"
+     FROM form_entry_luma l JOIN form_entries f ON f.id = l.entry_id JOIN luma_events e ON e.id = l.event_id
+     WHERE l.status = 'failed' AND f.email IS NOT NULL AND f.created_at > now() - $1::interval
+       AND e.start_at > now() AND e.removed_at IS NULL
+       AND NOT EXISTS (SELECT 1 FROM luma_guests g JOIN luma_people p USING (user_id)
+         WHERE g.event_id = l.event_id AND g.removed_at IS NULL AND p.email = lower(trim(f.email)))
+     ORDER BY l.event_id, l.entry_id`,
+    [RETRY_REGISTERING_FOR],
+  );
+  let registered = 0;
+  for (const [eventId, guests] of Map.groupBy(failed, (row) => row.eventId)) {
+    if (budget.exhausted()) break;
+    const statuses = await addLumaGuests(eventId, guests);
+    budget.spent(REQUESTS_PER_REGISTERING * Math.ceil(guests.length / GUESTS_AT_ONCE));
+    const said = guests.map((guest) => statuses.get(guest.email.toLowerCase())!);
+    await query(
+      `UPDATE form_entry_luma l SET status = s.status
+       FROM unnest($1::bigint[], $2::text[]) AS s(entry_id, status) WHERE l.entry_id = s.entry_id AND l.event_id = $3`,
+      [guests.map((guest) => guest.entryId), said, eventId],
+    );
+    const took = said.filter((status) => status === "added").length;
+    if (took > 0) await query("UPDATE luma_events SET guests_synced_at = NULL WHERE id = $1", [eventId]);
+    registered += took;
+  }
+  return registered;
 }
 
 /** What a read of one event's guests changed; cut short when the run's budget ran out partway, with what it changed before. */
@@ -644,6 +705,8 @@ async function run(
     if (counts.removed) result.events++;
   }
   result.eventsLeft = due.length - result.eventsSynced;
+  const registered = await retryRegistrations(budget);
+  if (registered > 0) result.registered = registered;
   for (const eventId of await eventsDueHosts()) {
     const counts = await importHosts(eventId, budget);
     if (!counts) break;
@@ -664,6 +727,7 @@ async function run(
   result.eventsTagged = tagging.tagged;
   const changed =
     result.events +
+      registered +
       tagging.tagged +
       result.guestsChanged +
       result.hostsChanged! +

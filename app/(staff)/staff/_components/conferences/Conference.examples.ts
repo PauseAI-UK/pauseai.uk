@@ -78,7 +78,7 @@ const exampleSignups: ConferenceSignup[] = [
     at: new Date("2027-01-04T11:55:00.000Z"),
     events: {
       "evt-saturday": { from: "form", status: "registered" },
-      "evt-sunday": { from: "form", status: "not-registered" },
+      "evt-sunday": { from: "form", status: "retrying" },
       "evt-panel": { from: "form", status: "pending" },
     },
     bed: "waiting",
