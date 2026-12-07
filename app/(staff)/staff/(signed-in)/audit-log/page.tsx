@@ -8,7 +8,8 @@ import ChangesFilters, { changeWords } from "../../_components/oversight/Changes
 import ChangesTable from "../../_components/oversight/ChangesTable";
 import Page from "../../_components/ui/Page";
 import PageHead from "../../_components/ui/PageHead";
-import { openSavedList } from "../../saved-lists.server";
+import { openSavedList } from "@/lib/server/saved-lists.server";
+import { auditLogSavedList } from "../../_components/oversight/saved-list.server";
 import { oversightCopy } from "@/lib/oversight/copy";
 
 type Props = { searchParams: Promise<Partial<Record<keyof ChangesSearch, ParamValue>>> };
@@ -16,7 +17,7 @@ type Props = { searchParams: Promise<Partial<Record<keyof ChangesSearch, ParamVa
 /** The log's title, with its filters. */
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   await requireStaff("admin");
-  return { title: await (await openSavedList("audit-log", await searchParams)).title(changeWords) };
+  return { title: await (await openSavedList(auditLogSavedList, await searchParams)).title(changeWords) };
 }
 
 /** The log, filtered, for admins, who see every entry. */
@@ -25,7 +26,7 @@ export default async function ChangesPage({ searchParams }: Props) {
   const {
     saved,
     search: { filter, ...search },
-  } = await openSavedList("audit-log", await searchParams);
+  } = await openSavedList(auditLogSavedList, await searchParams);
   const [log, choices] = await Promise.all([recentChanges(filter), changeChoices()]);
   return (
     <Page kind="list">

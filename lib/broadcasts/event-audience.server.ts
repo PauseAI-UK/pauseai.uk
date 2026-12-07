@@ -1,5 +1,6 @@
 import "server-only";
-import { SUPPORTERS_LIST, supportersSearch, type SupportersSearch } from "@/lib/supporters/list-search";
+import { supportersSearch, type SupportersSearch } from "@/lib/supporters/list-search";
+import { SUPPORTERS_LIST } from "@/lib/supporters/supporters-list";
 import { storedFilter } from "@/lib/stored-filters";
 import { audienceSizes } from "./recipients.server";
 

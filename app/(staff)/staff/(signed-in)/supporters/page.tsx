@@ -11,7 +11,8 @@ import SupportersTable from "../../_components/supporters/SupportersTable";
 import Page from "../../_components/ui/Page";
 import PageHead from "../../_components/ui/PageHead";
 import { keepFilterForBroadcast, newBroadcast } from "../../_components/broadcasts/start-actions";
-import { openSavedList } from "../../saved-lists.server";
+import { openSavedList } from "@/lib/server/saved-lists.server";
+import { supportersSavedList } from "../../_components/supporters/saved-list.server";
 import { supportersCopy } from "../../_components/supporters/copy";
 
 type Props = { searchParams: Promise<Partial<SupportersSearch>> };
@@ -19,7 +20,7 @@ type Props = { searchParams: Promise<Partial<SupportersSearch>> };
 /** The list's title, with its filters: the Near filter as typed, not looked up. */
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   await requireStaff("supporters");
-  const list = await openSavedList("supporters", await searchParams);
+  const list = await openSavedList(supportersSavedList, await searchParams);
   return { title: await list.title(async (search) => supporterWords(search, await supporterChoices())) };
 }
 
@@ -31,7 +32,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 export default async function SupportersPage({ searchParams }: Props) {
   await requireStaff("supporters");
   const asked = await searchParams;
-  const { saved } = await openSavedList("supporters", asked);
+  const { saved } = await openSavedList(supportersSavedList, asked);
   const { choosing, params, needsEvents } = await withChoosing(saved.params, asked.broadcast);
   const { filter, ...search } = supportersSearch(params);
   const [page, choices] = await Promise.all([listSupporters(filter), supporterChoices()]);

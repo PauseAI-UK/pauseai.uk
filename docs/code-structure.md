@@ -424,7 +424,9 @@ comment that turns one off for a line
   knows (`lib/<feature>/filter-problems.server.ts`). A list with saved
   filters is one of `SAVED` (`app/(staff)/staff/saved-lists.ts`), and its
   page calls `requireStaff()`, then `openSavedList()`
-  (`app/(staff)/staff/saved-lists.server.ts`).
+  (`lib/server/saved-lists.server.ts`) with its feature's own definition of
+  the list (`app/(staff)/staff/_components/<feature>/saved-list.server.ts`),
+  so it imports no other list's feature.
 - **Notifications' strips are the frame's.** A staff page shows the
   notifications waiting on it only through `Page`: it gives its head
   (`head`) and `strips`, a `PageStrips` of the kinds it names with

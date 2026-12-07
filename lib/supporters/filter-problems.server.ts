@@ -5,7 +5,7 @@ import { query } from "@/lib/server/db.server";
 import { unknownValues, type Known } from "@/lib/server/stored-filters.server";
 import { DASHBOARD_WINDOWS } from "@/lib/time-windows";
 import { contactState } from "./contact-permissions";
-import { SUPPORTERS_LIST } from "./list-search";
+import { SUPPORTERS_LIST } from "./supporters-list";
 import { MP_CHOICES } from "./mp-choices.server";
 import { ANY_MP, NEAR_MILES, SUPPORTER_BADGES } from "./supporters";
 

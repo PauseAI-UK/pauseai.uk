@@ -4,7 +4,7 @@ import { EVENTS_LIST, eventsSearch } from "@/lib/events/list-search";
 import { politiciansFilterProblems } from "@/lib/politicians/filter-problems.server";
 import { POLITICIANS_LIST } from "@/lib/politicians/list-search";
 import { supportersFilterProblems } from "@/lib/supporters/filter-problems.server";
-import { SUPPORTERS_LIST } from "@/lib/supporters/list-search";
+import { SUPPORTERS_LIST } from "@/lib/supporters/supporters-list";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { newRequest } from "@/tests/request-cache";
 import { askToEdit, listAsks } from "@/lib/asks/records.server";

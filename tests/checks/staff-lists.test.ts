@@ -6,7 +6,7 @@ import { ALL_EMAILS_LIST, LETTERS_LIST } from "@/lib/letters/list-search";
 import { AUDIT_LOG_LIST, ERRORS_LIST, SENT_EMAILS_LIST } from "@/lib/oversight/list-search";
 import { POLITICIANS_LIST } from "@/lib/politicians/list-search";
 import { staffPageOf } from "@/lib/staff-sections";
-import { SUPPORTERS_LIST } from "@/lib/supporters/list-search";
+import { SUPPORTERS_LIST } from "@/lib/supporters/supporters-list";
 
 // Each staff list is defined in its feature's folder (lib/<feature>/list-search.ts),
 // and its page's place in the navigation is the staff frame's

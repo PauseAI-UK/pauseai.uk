@@ -8,7 +8,7 @@ import { checkMailingDoc, type MailingDoc } from "@/lib/mailings/doc";
 import { getWrittenMailing, openWrittenMailing, type WrittenMailing } from "@/lib/mailings/drafts.server";
 import { query, type Queryable } from "@/lib/server/db.server";
 import type { Topic } from "@/lib/supporters/contact-permissions";
-import { SUPPORTERS_LIST } from "@/lib/supporters/list-search";
+import { SUPPORTERS_LIST } from "@/lib/supporters/supporters-list";
 import type { BroadcastChannel, BroadcastSendBy } from "./broadcasts";
 import type { TextButton, TextHeader, TextPlace, TextVersion } from "./text-parts";
 

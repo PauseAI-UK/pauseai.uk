@@ -17,7 +17,8 @@ import { phoneWords } from "@/lib/phone";
 import { datesHeldTogether, staffDate } from "@/lib/staff-time";
 import { sortHref } from "@/lib/staff-sort";
 import { clearedPath } from "@/lib/staff-lists";
-import { SUPPORTERS_LIST, type SupporterSort } from "@/lib/supporters/list-search";
+import type { SupporterSort } from "@/lib/supporters/list-search";
+import { SUPPORTERS_LIST } from "@/lib/supporters/supporters-list";
 import {
   registrationStatus,
   SUPPORTERS_PAGE_SIZE,

@@ -1,4 +1,4 @@
-import { SUPPORTERS_LIST } from "@/lib/supporters/list-search";
+import { SUPPORTERS_LIST } from "@/lib/supporters/supporters-list";
 import { supportersSearch, type SupportersSearch } from "@/lib/supporters/list-search";
 import type { Params } from "@/lib/list-params";
 import { consentLeftOut, type List, type Way } from "@/lib/supporters/contact-permissions";
