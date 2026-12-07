@@ -28,13 +28,18 @@ export function unsteadyHits(counts) {
   return min !== max && (min === 0 || min <= 2);
 }
 
+/** Whether a count is none in one run and some in another: what fails CI's per-file coverage gate on one run and not another. */
+export function sometimesNone(counts) {
+  return Math.min(...counts) === 0 && Math.max(...counts) > 0;
+}
+
 /**
  * The counts that differ between runs (`runs`, each a coverage-final.json
- * parsed), as "file:line what (hits in each run)", by file and line, with
- * files relative to `root`. A file one run has and another hasn't counts
- * as none there.
+ * parsed), each with its file, line, what it is and its hits in each run,
+ * by file and line, with files relative to `root`. A file one run has and
+ * another hasn't counts as none there.
  */
-export function unsteady(runs, root = "") {
+export function unsteadyCounts(runs, root = "") {
   const files = [...new Set(runs.flatMap((run) => Object.keys(run)))].sort();
   const found = [];
   for (const path of files) {
@@ -57,9 +62,14 @@ export function unsteady(runs, root = "") {
       if (unsteadyHits(counts)) found.push({ name, line: fn.loc.start.line, what: `function ${fn.name}`, counts });
     }
   }
-  return found
-    .sort((a, b) => a.name.localeCompare(b.name) || a.line - b.line)
-    .map(({ name, line, what, counts }) => `${name}:${line} ${what} (${counts.join(", ")})`);
+  return found.sort((a, b) => a.name.localeCompare(b.name) || a.line - b.line);
+}
+
+/** unsteadyCounts's, each as "file:line what (hits in each run)". */
+export function unsteady(runs, root = "") {
+  return unsteadyCounts(runs, root).map(
+    ({ name, line, what, counts }) => `${name}:${line} ${what} (${counts.join(", ")})`,
+  );
 }
 
 /** `--runs` and `--at-once`, as numbers. */
@@ -127,4 +137,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       : `Every count was the same in ${reports.length} runs, or never fewer than three.`;
   writeFileSync(join(OUT, "unsteady.txt"), `${text}\n`);
   console.log(`\n${text}`);
+  // A count that's none in some runs fails CI's coverage gate on those, so it fails here too (the nightly run,
+  // .github/workflows/coverage-timing.yml). One that's only a few that differ is listed, and passes.
+  const risky = unsteadyCounts(reports).filter(({ counts }) => sometimesNone(counts));
+  if (risky.length > 0) {
+    console.log(`\n${risky.length} of them are none in some runs: each wants a test that reaches it on purpose.`);
+    process.exit(1);
+  }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseTiming, unsteady, unsteadyHits } from "./coverage-timing.mjs";
+import { parseTiming, sometimesNone, unsteady, unsteadyCounts, unsteadyHits } from "./coverage-timing.mjs";
 
 const loc = (line: number) => ({ start: { line, column: 0 }, end: { line, column: 9 } });
 
@@ -23,6 +23,22 @@ describe("unsteadyHits", () => {
     expect(unsteadyHits([2, 1])).toBe(true);
     expect(unsteadyHits([1, 1])).toBe(false);
     expect(unsteadyHits([5, 9])).toBe(false);
+  });
+});
+
+describe("sometimesNone", () => {
+  it("is none in one run and some in another, which fails the coverage gate in one of them", () => {
+    expect(sometimesNone([0, 3])).toBe(true);
+    expect(sometimesNone([2, 1])).toBe(false);
+    expect(sometimesNone([0, 0])).toBe(false);
+  });
+});
+
+describe("unsteadyCounts", () => {
+  it("gives each count with its hits in each run, to tell those sometimes none", () => {
+    expect(unsteadyCounts([run(1, [0, 1], 1), run(1, [2, 1], 1)], "/repo")).toEqual([
+      { name: "lib/a.ts", line: 2, what: "if, way 1", counts: [0, 2] },
+    ]);
   });
 });
 
