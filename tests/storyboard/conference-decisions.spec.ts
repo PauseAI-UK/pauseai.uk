@@ -139,7 +139,7 @@ test("People waiting for a decision", async ({ page, flowDatabase }) => {
   await frame(page, "The conference's page, with the strip");
 
   story(
-    "The strip's button, like the email's link, opens the review at whoever asked first: Priya. Everyone waiting is listed beside her. Under what she asks for are the big events to come, and she isn't registered for the protest at Parliament. She registered on Luma alone, so she has no answers, and is new to us.",
+    "The strip's button, like the email's link, opens the review at whoever asked first: Priya. Everyone waiting is listed beside her. She registered on Luma alone, so she has no answers, and is new to us. Under them are the big events to come, and she isn't registered for the protest at Parliament.",
   );
   await page.getByRole("link", { name: waitingWords.action }).click();
   const priya = await onReview(page, "Priya Patel");
@@ -158,7 +158,7 @@ test("Staff approve panel places", async ({ page, flowDatabase }) => {
   const priya = await onReview(page, "Priya Patel");
 
   story(
-    "They press Approve for Priya's place. The site tells Luma, which emails her to say she's going, and the top of the page says so. The review moves on to Jane. Her name heads the page and leads to her supporter page, with what she has done with us under it. Below are the protest at Parliament, which she's going to, and her answers to the form.",
+    "They press Approve for Priya's place. The site tells Luma, which emails her to say she's going, and the top of the page says so. The review moves on to Jane. Her name heads the page and leads to her supporter page, with what she has done with us under it. Below are her answers to the form, then the protest at Parliament, which she's going to.",
   );
   await priya.getByRole("button", { name: review.decide.approved }).first().click();
   const jane = await onReview(page, "Jane Smith");

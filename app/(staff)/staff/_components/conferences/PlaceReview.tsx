@@ -215,6 +215,22 @@ function Person({
             )}
           </Rows>
         </Card>
+        <Card title={copy.answersTitle}>
+          {person.signup === null ? (
+            <Muted>{copy.onLumaOnly}</Muted>
+          ) : person.answers.length > 0 ? (
+            <dl className={styles.answers}>
+              {person.answers.map((answer) => (
+                <Fragment key={answer.question}>
+                  <dt>{answer.question}</dt>
+                  <dd>{answer.answer}</dd>
+                </Fragment>
+              ))}
+            </dl>
+          ) : (
+            <Muted>{copy.noAnswers}</Muted>
+          )}
+        </Card>
         {person.bigEvents.length > 0 && (
           <Card title={copy.bigEventsTitle}>
             <Rows label={copy.bigEventsTitle}>
@@ -236,22 +252,6 @@ function Person({
             </Rows>
           </Card>
         )}
-        <Card title={copy.answersTitle}>
-          {person.signup === null ? (
-            <Muted>{copy.onLumaOnly}</Muted>
-          ) : person.answers.length > 0 ? (
-            <dl className={styles.answers}>
-              {person.answers.map((answer) => (
-                <Fragment key={answer.question}>
-                  <dt>{answer.question}</dt>
-                  <dd>{answer.answer}</dd>
-                </Fragment>
-              ))}
-            </dl>
-          ) : (
-            <Muted>{copy.noAnswers}</Muted>
-          )}
-        </Card>
       </Column>
     </Grid>
   );
