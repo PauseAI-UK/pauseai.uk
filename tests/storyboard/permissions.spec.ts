@@ -4,12 +4,12 @@ import { TEST_MPS } from "@/lib/politicians/test-mps";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { sql } from "../build";
 import { ROUTES } from "../routes";
-import { addPauseCon, addPauseConEvents, addPauseConGuests } from "./conference-steps";
+import { addPauseCon, pauseConOnLuma } from "./conference-steps";
 import { fillLetter, lookUpTestMp, sendLetter } from "./letter-steps";
 import { addStaffAccount, logInAsStaff, staffEmail } from "./login-steps";
 import { addPauseaiEmails, importPoliticians } from "./politician-steps";
 import { WEBHOOK_AUTH } from "./postmark-steps";
-import { importCivicrm, importLuma } from "./supporter-steps";
+import { importCivicrm, importFromLuma, importLuma } from "./supporter-steps";
 import { fakeTurnstile } from "./turnstile-steps";
 import { BASE, expect, flowStorageState, madeUpAddress, frame, story, test } from "./fixtures";
 import { openBubble, reload } from "./settle";
@@ -72,7 +72,9 @@ test("No permissions", async ({ page, request, flowDatabase }) => {
     "Supporters have registered for events, joined as members and written to their MP, and one supporter's address has bounced. A staff member with no permissions logs in.",
   );
   await importPoliticians(request, BASE, flowDatabase);
-  await importLuma(request, BASE);
+  // The conference of the route list's example, with Jane Fixture, one of the Luma import's people, going to a day of it.
+  const jane = { name: "Jane Fixture", email: "jane.fixture@example.com", user: "usr-fixture-1" };
+  await importFromLuma(request, flowDatabase, pauseConOnLuma([{ day: "saturday", ...jane }]));
   await importCivicrm(request, BASE);
   const sender = madeUpAddress("Jane Smith", 31);
   await writeLetter(page, sender);
@@ -87,9 +89,6 @@ test("No permissions", async ({ page, request, flowDatabase }) => {
 
   await logIn(page, flowDatabase);
   addPauseaiEmails(flowDatabase);
-  // The conference of the route list's example, with Jane Fixture, one of the Luma import's people, going to a day of it.
-  addPauseConEvents(flowDatabase);
-  addPauseConGuests(flowDatabase, [["saturday", "usr-fixture-1"]]);
   addPauseCon(flowDatabase, staffEmail());
   await page.goto(`${BASE}/staff`);
   await frame(page, "The dashboard");

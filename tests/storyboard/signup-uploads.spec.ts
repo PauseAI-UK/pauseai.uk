@@ -5,7 +5,7 @@ import { runSql } from "@/scripts/fresh-database.mjs";
 import { sql } from "../build";
 import { logIn } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
-import { importCivicrm, importLuma } from "./supporter-steps";
+import { importCivicrm, importFromLuma, importLuma, lumaGuest } from "./supporter-steps";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
@@ -22,6 +22,8 @@ export const section: Section = { name: "Import sign-ups", part: "Staff pages", 
 
 const copy = supportersCopy.signupUpload;
 const EVENT = /PauseAI London: Protest at Parliament/;
+/** The protest's ID on Luma. */
+const PROTEST = "evt-fixture-london-protest";
 const FILES = join(__dirname, "..", "fixtures", "signup-uploads");
 
 type Kind = keyof typeof SIGNUP_KIND_NAMES;
@@ -273,16 +275,11 @@ test("Something changes before importing", async ({ page, flowDatabase, request 
   await chooseEvent(page, "Saturday march");
   const before = page.getByRole("button", { name: copy.preview.importNow(5, 1) });
   await expect(before).toBeVisible();
-  addRowTo(flowDatabase, "luma_people", {
-    user_id: "usr-robin",
-    email: "robin.newcomer@example.com",
-    name: "Robin Newcomer",
-  });
-  runSql(
-    flowDatabase,
-    `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at)
-     SELECT 'gst-robin', id, 'usr-robin', 'approved', now() FROM luma_events WHERE name ~ 'Protest at Parliament'`,
-  );
+  // The next import, five minutes on, reads the protest's guests again; the flow's clock stands still, so it
+  // marks them due as those minutes would.
+  runSql(flowDatabase, `UPDATE luma_events SET guests_synced_at = NULL WHERE id = '${PROTEST}'`);
+  const robin = { name: "Robin Newcomer", email: "robin.newcomer@example.com" };
+  await importFromLuma(request, flowDatabase, [], { [PROTEST]: [lumaGuest(PROTEST, robin, "2026-10-16T11:58:00Z")] });
   story("Pressing Import does nothing yet, and shows what would happen now.");
   await before.click();
   await expect(page.getByText(copy.preview.changed)).toBeVisible();

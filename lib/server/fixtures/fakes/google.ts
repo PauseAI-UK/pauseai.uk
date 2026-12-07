@@ -1,7 +1,7 @@
 import { now } from "@/lib/now";
 import { json, type Fake } from "../fake";
 import { fixtureUuid, UUIDS } from "../fixture-uuid";
-import { historyIdOf, keepSent, lettersInboxResponse, lettersMailbox } from "../letters-inbox";
+import { historyIdOf, keepSent, lettersInboxResponse, mailboxOf } from "../letters-inbox";
 import { policyMailResponse } from "../policy-mailbox";
 
 /** Each email the fixture Gmail sent, whole, and when, by its ID, for the life of the process. */
@@ -19,8 +19,9 @@ export function fixtureName(account: string): string {
 
 // Google's OAuth and Gmail, for any account. A token names its account
 // (lib/server/outside-services/gmail.server.ts makes the code "fixture:<account>"),
-// so the profile says whose it is. A mailbox has no messages, but joseph@'s
-// and policy@'s (policy-mailbox.ts): the tests that read one give their own.
+// so the profile says whose it is. A mailbox has no messages, but the
+// letters inbox's and those a test delivered to (letters-inbox.ts), and
+// joseph@'s and policy@'s (policy-mailbox.ts).
 function googleResponse(
   hostname: string,
   pathname: string,
@@ -46,12 +47,14 @@ function googleResponse(
   const account = new Headers(init!.headers).get("authorization")!.replace(/^Bearer fixture-access:/, "");
   const letters = account === process.env.LETTERS_INBOX?.toLowerCase();
   const path = pathname.replace(/^\/gmail\/v1\/users\/me/, "");
-  const inbox = letters && lettersInboxResponse(path, params, init, scope);
+  // The letters inbox, and any other mailbox a test delivered to; then policy@'s and Joseph's own fakes.
+  const mailbox = mailboxOf(scope, account);
+  const inbox = (letters || mailbox.messages.length > 0) && lettersInboxResponse(path, params, init, scope, account);
   if (inbox) return inbox;
   const policy = policyMailResponse(account, path, params);
   if (policy) return policy;
   if (pathname.endsWith("/profile")) {
-    return json({ emailAddress: account, historyId: String(letters ? historyIdOf(lettersMailbox(scope)) : 1000) });
+    return json({ emailAddress: account, historyId: String(historyIdOf(mailbox)) });
   }
   if (pathname.endsWith("/settings/sendAs")) {
     return json({ sendAs: [{ sendAsEmail: account, displayName: fixtureName(account), isPrimary: true }] });

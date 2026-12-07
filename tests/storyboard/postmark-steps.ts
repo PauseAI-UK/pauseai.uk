@@ -31,3 +31,24 @@ export async function postBounce(request: APIRequestContext, messageId?: string)
   });
   expect(await bounce.json()).toEqual({ recorded: true });
 }
+
+/** Postmark's inbound webhook, as it posts an email to an old letter's own address; gives how many it was forwarded to. */
+export async function inbound(
+  request: APIRequestContext,
+  address: string,
+  email: Record<string, unknown>,
+): Promise<number> {
+  const res = await request.post(`${BASE}/api/postmark/inbound`, {
+    headers: { Authorization: WEBHOOK_AUTH },
+    data: {
+      OriginalRecipient: address,
+      MailboxHash: "",
+      ToFull: [{ Email: address, Name: "" }],
+      CcFull: [],
+      Subject: "Re: Please back a pause",
+      Date: "Fri, 16 Oct 2026 13:00:00 +0100",
+      ...email,
+    },
+  });
+  return ((await res.json()) as { forwarded: number }).forwarded;
+}

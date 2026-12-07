@@ -100,6 +100,7 @@
     "@vitest/istanbul-lib-coverage": "^2.1.1",
     "eslint": "9.39.5",
     "eslint-plugin-react": "7.37.5",
+    "jiti": "2.7.0",
     "knip": "6.51.1",
     "msw": "^3.0.8",
     "oxlint": "1.96.0",

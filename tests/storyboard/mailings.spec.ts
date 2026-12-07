@@ -1,11 +1,10 @@
-import type { Page } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { runSql } from "@/scripts/fresh-database.mjs";
-import { sql } from "../build";
-import { runQueue } from "./letters-inbox-steps";
+import { readInbox, runQueue } from "./letters-inbox-steps";
 import { stayOnPage } from "./loading-steps";
 import { addStaffAccount, logInAsStaff, watchedBy } from "./login-steps";
-import { connectGmail } from "./gmail-steps";
+import { connectGmail, deliverReply } from "./gmail-steps";
 import { newestEmail } from "./outbox-steps";
 import { addPauseaiEmails, importPoliticians, recordAnswers } from "./politician-steps";
 import { WEBHOOK_AUTH } from "./postmark-steps";
@@ -825,20 +824,9 @@ test("Sending from your Gmail", async ({ page, request, flowDatabase }) => {
     "Morag replies. Within the hour their Gmail is read, and her reply shows under the letter, without the letter she quotes.",
   );
 
-  // Morag answers, and the hourly read of your Gmail keeps her reply (lib/server/fixtures/letter-replies/).
-  const letterId = page.url().split("/").at(-1);
-  addRowTo(flowDatabase, "letter_replies", {
-    letter_id: Number(letterId),
-    account: staffEmail(),
-    gmail_message_id: "reply-1",
-    gmail_thread_id: "thread-1",
-    from_address: "morag.example.msp@parliament.example",
-    from_name: "Morag Example",
-    subject: "Re: See you in Edinburgh",
-    at: "2026-10-16T15:00:00Z",
-    blob_key: "fixture/morag-edinburgh.eml.gz",
-    size: 512,
-  });
+  // Morag answers in their Gmail, and the hourly read keeps her reply.
+  deliverReply(flowDatabase, staffEmail(), "morag-edinburgh.eml", letter.MessageId!);
+  await readInbox(request);
   await reload(page);
   await expect(page.getByText("I look", { exact: false })).toBeVisible();
   // Her signature, and the letter she quotes, which is above it already, are folded away.
@@ -894,18 +882,23 @@ test("Old mailings", async ({ page, request, flowDatabase }) => {
 
 /**
  * A sent mailing, Edinburgh follow-up, with one letter, to Polly
- * Placeholder, sent from `mailbox` as PauseAI UK, and her reply to it there
- * the next day, before the flow's now, which nobody has dealt with. Returns
- * the mailing's and the letter's IDs.
+ * Placeholder, which the sending job sent from `mailbox`'s Gmail as PauseAI
+ * UK, and her reply to it there, which the hourly read kept and nobody has
+ * dealt with. Returns the mailing's and the letter's IDs.
  */
-function pollyReplied(database: string, mailbox: string): { mailing: string; letter: string } {
-  const polly = (column: string) => sql(`(SELECT ${column} FROM notable_people WHERE name = 'Polly Placeholder')`);
+async function pollyReplied(
+  request: APIRequestContext,
+  database: string,
+  mailbox: string,
+): Promise<{ mailing: string; letter: string }> {
+  const [polly] = runSql(database, "SELECT id FROM notable_people WHERE name = 'Polly Placeholder'");
+  connectGmail(database, mailbox);
   const mailing = String(
     addRowTo(database, "mailings", {
       title: "Edinburgh follow-up",
       subject: "Edinburgh follow-up",
       audience: "politicians",
-      filter: { list: "politicians", params: {} },
+      filter: { list: "politicians", params: {}, picked: { ids: [Number(polly)] } },
       body: {
         type: "doc",
         content: [{ type: "paragraph", content: [{ type: "text", text: "Will you come and meet us?" }] }],
@@ -913,43 +906,32 @@ function pollyReplied(database: string, mailbox: string): { mailing: string; let
       created_by: "jo@pauseai.uk",
       sent_from: mailbox,
       from_name: "PauseAI UK",
-      due_at: "2026-10-14T08:00:00Z",
-      state: "sent",
+      due_at: "2026-10-16T11:00:00Z",
+      state: "scheduled",
       ask: "edinburgh-conference-2026",
     }).id,
   );
   watchedBy(database, mailing, [["jo@pauseai.uk", "created"]]);
+  // Her letter, waiting to go, as scheduling the mailing leaves it.
   const { id } = addRowTo(database, "letters", {
     kind: "pauseai",
-    notable_person_id: polly("id"),
-    sent_at: "2026-10-14T08:00:00Z",
-    replied_at: "2026-10-15T10:00:00Z",
+    notable_person_id: Number(polly),
+    status: "scheduled",
   });
-  addRowTo(database, "letters_from_pauseai", { id, mailing_id: Number(mailing), merge_values: {} });
-  addRowTo(database, "email_sends", {
-    at: "2026-10-14T08:00:00Z",
-    letter_id: id,
-    address: polly("lower(email)"),
-    message_id: `gmail-flow-${id}`,
-    backend: "gmail",
-    sender: mailbox,
-    rfc_message_id: "fixture-letter-3@pauseai.uk",
-    gmail_thread_id: `thread-flow-${id}`,
+  addRowTo(database, "letters_from_pauseai", {
+    id,
+    mailing_id: Number(mailing),
+    merge_values: { values: { salutation: "Dear Polly Placeholder", name: "Polly Placeholder" }, meets: [] },
   });
-  addRowTo(database, "letter_replies", {
-    letter_id: id,
-    account: mailbox,
-    gmail_message_id: `gmail-flow-reply-${id}`,
-    gmail_thread_id: `thread-flow-${id}`,
-    rfc_message_id: "fixture-polly-thanks@example.org",
-    from_address: polly("lower(email)"),
-    from_name: polly("name"),
-    subject: "Re: Edinburgh follow-up",
-    at: "2026-10-15T10:00:00Z",
-    blob_key: "fixture/polly-thanks.eml.gz",
-    size: 512,
-  });
-  return { mailing, letter: String(id) };
+  await runQueue(request);
+  const [letter, sent] = runSql(
+    database,
+    `SELECT l.id, s.rfc_message_id FROM letters_from_pauseai l JOIN email_sends s ON s.letter_id = l.id
+     WHERE l.mailing_id = ${mailing}`,
+  )[0].split("\t");
+  deliverReply(database, mailbox, "polly-thanks.eml", sent);
+  await readInbox(request);
+  return { mailing, letter };
 }
 
 test("A politician's reply to check", async ({ page, request, flowDatabase }) => {
@@ -958,8 +940,7 @@ test("A politician's reply to check", async ({ page, request, flowDatabase }) =>
   );
   await importPoliticians(request, BASE, flowDatabase);
   // Their account, with their Gmail connected, as they'd connect it on /staff/me.
-  connectGmail(flowDatabase, staffEmail());
-  const { mailing, letter } = pollyReplied(flowDatabase, staffEmail());
+  const { mailing, letter } = await pollyReplied(request, flowDatabase, staffEmail());
   await runQueue(request);
   const alert = newestEmail(
     (email) =>
@@ -1012,7 +993,7 @@ test("A reply to someone else's mailbox", async ({ page, request, flowDatabase }
     "Polly's reply came to Jo's own Gmail, so only Jo can answer it from the site. Anyone else is told so, and can say there's nothing to do.",
   );
   await importPoliticians(request, BASE, flowDatabase);
-  const { mailing, letter } = pollyReplied(flowDatabase, "jo@pauseai.uk");
+  const { mailing, letter } = await pollyReplied(request, flowDatabase, "jo@pauseai.uk");
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/mailings/${mailing}/letters/${letter}`);
   const answers = mailingsCopy.answers;
@@ -1030,7 +1011,7 @@ test("Setting the answer from a reply", async ({ page, request, flowDatabase }) 
     "Polly's reply says she'll come to the Edinburgh conference. Set answer, under her reply, opens the ask's form there, so her answer is set without going back up the page.",
   );
   await importPoliticians(request, BASE, flowDatabase);
-  const { mailing, letter } = pollyReplied(flowDatabase, "jo@pauseai.uk");
+  const { mailing, letter } = await pollyReplied(request, flowDatabase, "jo@pauseai.uk");
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/mailings/${mailing}/letters/${letter}`);
   const words = politiciansCopy.politician;
@@ -1242,7 +1223,7 @@ test("A reply a colleague deals with meanwhile", async ({ page, request, flowDat
     "Polly's reply to a mailing's letter came to Jo's Gmail. Staff open her letter's page. Before they press Nothing to do, Jo says so first.",
   );
   await importPoliticians(request, BASE, flowDatabase);
-  const { mailing, letter } = pollyReplied(flowDatabase, "jo@pauseai.uk");
+  const { mailing, letter } = await pollyReplied(request, flowDatabase, "jo@pauseai.uk");
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/mailings/${mailing}/letters/${letter}`);
   const nothing = page.getByRole("button", { name: mailingsCopy.answers.nothing });

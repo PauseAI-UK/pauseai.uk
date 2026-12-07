@@ -5,8 +5,8 @@ import { conferenceEmailsCopy as emails } from "@/lib/conferences/sent-copy";
 import { pauseConNightsCopy as nights } from "@/lib/content/pausecon-nights";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { eventsCopy } from "@/app/(staff)/staff/_components/events/copy";
-import { runSql } from "@/scripts/fresh-database.mjs";
-import { addPauseCon, addPauseConEvents, addPauseConPlace, lumaUserOf, signUpByForm } from "./conference-steps";
+import { addPauseCon, pauseConOnLuma, signUpByForm, type LumaPlace } from "./conference-steps";
+import { importFromLuma, lumaEvent, lumaGuest } from "./supporter-steps";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
 import { addStaffAccount, logInAsStaff, staffEmail } from "./login-steps";
@@ -44,20 +44,40 @@ const jane = () => ({ name: "Jane Smith", email: madeUpAddress("Jane Smith", 21)
 const priya = () => ({ name: "Priya Patel", email: madeUpAddress("Priya Patel", 22) });
 
 /**
- * PauseCon as its sign-ups have left it: its events and the conference, made
- * by this flow's staff member, who sees supporters and so watches it; Luma
- * holding Jane's place at the panel and Priya's as waiting, as the import
- * found them; Jane, Ali and Tom signed up by the form, whose first sign-up
- * links Jane's and Priya's Luma users to supporters, as the import's run
- * would (addPauseConPlace); and Jane going to the march. Answers its staff page.
+ * The march on Luma, with Jane going: an event we manage, tagged Big events
+ * and London.
+ */
+const march = () =>
+  lumaEvent(
+    MARCH.id,
+    MARCH.name,
+    MARCH.at,
+    { city: "London" },
+    {
+      tags: [
+        { id: "tag-fixture-big-events", name: "Big events" },
+        { id: "tag-fixture-london", name: "London" },
+      ],
+      guests: [lumaGuest(MARCH.id, jane(), ON_LUMA)],
+    },
+  );
+
+/**
+ * PauseCon as its sign-ups have left it: Luma holding Jane's place at the
+ * panel and Priya's as waiting, and Jane going to the march, which the
+ * import copied, linking each to a supporter; the conference, made by this
+ * flow's staff member, who sees supporters and so watches it; and Jane, Ali
+ * and Tom signed up by the form. Answers its staff page.
  */
 async function setUp(page: Page, database: string, tomAt = TOM): Promise<string> {
-  addPauseConEvents(database);
+  const places: LumaPlace[] = [
+    { day: "saturday", ...jane(), at: ON_LUMA },
+    { day: "panel", ...jane(), pending: true, at: ON_LUMA },
+    { day: "panel", ...priya(), pending: true, at: PRIYA_ON_LUMA },
+  ];
+  await importFromLuma(page.request, database, [...pauseConOnLuma(places), march()]);
   addStaffAccount(database, staffEmail(), ["supporters"]);
   const staffPage = addPauseCon(database, staffEmail());
-  addPauseConPlace(database, "saturday", jane(), false, ON_LUMA);
-  addPauseConPlace(database, "panel", jane(), true, ON_LUMA);
-  addPauseConPlace(database, "panel", priya(), true, PRIYA_ON_LUMA);
   await signUpByForm(page, { ...jane(), days: ["saturday", "panel"], bed: true, phone: "07700 900201" });
   await signUpByForm(page, {
     name: "Ali Khan",
@@ -74,13 +94,6 @@ async function setUp(page: Page, database: string, tomAt = TOM): Promise<string>
     bed: true,
     phone: "07700 900203",
   });
-  runSql(
-    database,
-    `INSERT INTO luma_events (id, name, url, start_at, access, tags)
-     VALUES ('${MARCH.id}', '${MARCH.name}', 'big-march', '${MARCH.at}', 'manage', '{Big events,London}');
-     INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at)
-     VALUES ('gst-march-jane', '${MARCH.id}', '${lumaUserOf(jane().email)}', 'approved', '${ON_LUMA}')`,
-  );
   return staffPage;
 }
 

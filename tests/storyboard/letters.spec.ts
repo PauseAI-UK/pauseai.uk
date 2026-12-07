@@ -2,10 +2,10 @@ import { campaigns, copy } from "@/lib/content/email-your-mp";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { sql } from "../build";
 import { lookUpTestMp, openLookup, sentLetterId } from "./letter-steps";
-import { bounceLetter, postReply, sentEmail } from "./letters-inbox-steps";
+import { bounceLetter, OFFICE_ADDRESS, postReply, sentEmail } from "./letters-inbox-steps";
 import { addStaffAccount, logIn, openWatching, putOnAll, staffEmail } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
-import { bouncy, BOUNCY_ADDRESS, postBounce } from "./postmark-steps";
+import { bouncy, BOUNCY_ADDRESS, inbound, postBounce } from "./postmark-steps";
 import { ADMIN, sentTo } from "./staff-inboxes";
 import { fakeTurnstile } from "./turnstile-steps";
 import { emailFrame } from "./email-frame";
@@ -209,7 +209,7 @@ test("A letter's page", async ({ page, flowDatabase }) => {
   await frame(page, "The letter, answered");
 });
 
-test("A reply to a letter whose text isn't kept", async ({ page, flowDatabase }) => {
+test("A reply to a letter whose text isn't kept", async ({ page, request, flowDatabase }) => {
   story("A letter from before its text was kept says so on its page. The MP's reply was kept, and shows under it.");
   const id = await sentLetterId(page, flowDatabase, madeUpAddress("Jane Smith", 17));
   runSql(
@@ -217,17 +217,23 @@ test("A reply to a letter whose text isn't kept", async ({ page, flowDatabase })
     `UPDATE letters_from_supporters SET letter = NULL, draft = NULL, draft_approximate = NULL, own_words = NULL,
        proxy_id = NULL, copy_state = NULL, postmark_mailbox = 'old-letter' WHERE id = ${id}`,
   );
-  addRowTo(flowDatabase, "letter_replies", {
-    letter_id: Number(id),
-    account: "policy@pauseai.uk",
-    gmail_message_id: "reply-1",
-    gmail_thread_id: "thread-1",
-    from_address: "mp90001.office@parliament.uk",
-    from_name: "Dora Dummy",
-    subject: "Re: Please support a pause",
-    at: "2026-10-16T15:00:00Z",
-    blob_key: "fixture/dora-reply.eml.gz",
-    size: 512,
+  // The MP's reply, to the letter's own address, as Postmark's inbound webhook passes it on.
+  const address = "old-letter@letters.pauseai.uk";
+  const text = "Thank you for getting in touch. I will raise this at the next opportunity.";
+  await inbound(request, address, {
+    FromFull: { Email: OFFICE_ADDRESS, Name: "Testy McTestface MP" },
+    MessageID: "dora-reply-1",
+    TextBody: text,
+    RawEmail: [
+      `From: Testy McTestface MP <${OFFICE_ADDRESS}>`,
+      `To: ${address}`,
+      "Subject: Re: Please back a pause",
+      "Date: Fri, 16 Oct 2026 13:00:00 +0100",
+      "Message-ID: <dora-reply-1@parliament.example>",
+      "Content-Type: text/plain; charset=utf-8",
+      "",
+      text,
+    ].join("\r\n"),
   });
   await page.goto(`${BASE}/staff/letters/${id}`);
   await expect(page.getByText(lettersCopy.letterThread.supporterNoText)).toBeVisible();

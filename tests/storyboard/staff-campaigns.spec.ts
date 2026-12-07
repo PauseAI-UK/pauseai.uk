@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { TEST_MPS } from "@/lib/politicians/test-mps";
 import { longDay } from "@/lib/calendar-days";
 import { DATE_PICKER_WORDS } from "@/lib/content/date-picker";
 import { campaigns, copy as emailYourMpCopy } from "@/lib/content/email-your-mp";
@@ -7,7 +8,8 @@ import { runSql } from "@/scripts/fresh-database.mjs";
 import { BILL_THANKS, openLookup, sentLetterId, SUBJECTS } from "./letter-steps";
 import { caretInEmpty } from "./editor-steps";
 import { addFilter } from "./list-steps";
-import { runQueue } from "./letters-inbox-steps";
+import { deliver, readInbox, runQueue, testProxy } from "./letters-inbox-steps";
+import { fixtureReply } from "./gmail-steps";
 import { logIn, staffEmail } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { ADMIN, sentTo } from "./staff-inboxes";
@@ -74,53 +76,30 @@ test("Campaigns", async ({ page, flowDatabase }) => {
   await frame(page, "The letters sent");
 });
 
-/**
- * Kim's letter, as Jane's (`jane`) but to Signy McTestface MP, as the form
- * would have sent it had Kim lived in Signy's seat.
- */
-function kimsLetter(database: string, jane: string): string {
-  const [id] = runSql(
-    database,
-    `WITH e AS (
-       INSERT INTO form_entries (form, created_at, name, email, address_first_line, postcode, contact_consent)
-       SELECT form, created_at, 'Kim Seed', 'kim.seed@example.com', address_first_line, postcode, contact_consent FROM form_entries
-       WHERE id = (SELECT entry_id FROM letters_from_supporters WHERE id = ${jane}) RETURNING id),
-     l AS (
-       INSERT INTO letters (kind, notable_person_id, status, created_at, sent_at)
-       SELECT 'supporter', id, 'sent', now(), now() FROM notable_people WHERE name = 'Signy McTestface MP' RETURNING id)
-     INSERT INTO letters_from_supporters (id, entry_id, campaign, subject, postmark_mailbox)
-     SELECT l.id, e.id, s.campaign, s.subject, 'flow-kim' FROM l, e, letters_from_supporters s WHERE s.id = ${jane}
-     RETURNING id`,
-  );
-  return id;
-}
+/** Backy McTestface MP, whom Kim writes to. */
+const BACKY = TEST_MPS.find((mp) => mp.name === "Backy McTestface MP")!;
 
-/** An MP's reply to `letter`, as Postmark passes it on, kept as the fixture message `file`. */
+/** An MP's reply to `letter`, the fixture message `file`, arriving at its sender's proxy, for the hourly read to relay. */
 function mpReplied(database: string, letter: string, file: string) {
-  runSql(
+  const [tag] = runSql(
     database,
-    `INSERT INTO letter_replies (letter_id, account, from_address, from_name, subject, at, from_us, blob_key, size)
-     SELECT l.id, 'fixture-letters@pauseai.uk', lower(n.email), n.name, 'Re: ' || s.subject, now(), false,
-       'fixture/${file}.eml.gz', 512
-     FROM letters l JOIN letters_from_supporters s USING (id) JOIN notable_people n ON n.id = l.notable_person_id
-     WHERE l.id = ${letter};
-     UPDATE letters SET replied_at = now() WHERE id = ${letter}`,
+    `SELECT p.tag FROM letters_from_supporters s JOIN proxies p ON p.id = s.proxy_id WHERE s.id = ${letter}`,
   );
+  // Sent as a plain reply, as some offices send their acknowledgements, with nothing marking it automatic.
+  const plain = fixtureReply(`${file}.eml`, testProxy(tag))
+    .replace(/^Auto-Submitted: .*\n/m, "")
+    .replace(/^Subject: Automatic reply: /m, "Subject: Re: ");
+  deliver(database, plain);
 }
 
 test("MPs' replies to check", async ({ page, request, flowDatabase }) => {
   const title = "Regulate AI developers now";
   story(
-    `Jane wrote to Testy McTestface MP in "${title}", and Kim to Signy McTestface MP. Testy sent a template reply; Signy's office sent an acknowledgement. The site relays each to the supporter, and nobody on the staff has dealt with them.`,
+    `Jane wrote to Testy McTestface MP in "${title}", and Kim to Backy McTestface MP. Testy sent a template reply; Backy's office sent an acknowledgement. The site relays each to the supporter, and nobody on the staff has dealt with them.`,
   );
   const jane = await sentLetterId(page, flowDatabase, madeUpAddress("Jane Smith", 41));
-  const kim = kimsLetter(flowDatabase, jane);
-  mpReplied(flowDatabase, jane, "mp-template");
-  mpReplied(flowDatabase, kim, "office-acknowledgement");
-
-  story(
-    "The site counts the replies waiting each time it reads Gmail or sends, and the first time, the admin, on All for campaigns, and Jo, who watches the campaign, get an email.",
-  );
+  const kim = await sentLetterId(page, flowDatabase, madeUpAddress("Kim Seed", 41), BACKY, "Kim Seed");
+  // Jo watches the campaign.
   addNewRowsTo(flowDatabase, "staff_accounts", {
     email: "jo@pauseai.uk",
     permissions: ["supporters"],
@@ -131,6 +110,13 @@ test("MPs' replies to check", async ({ page, request, flowDatabase }) => {
     email: "jo@pauseai.uk",
     why: "pressed watch",
   });
+  mpReplied(flowDatabase, jane, "mp-template");
+  mpReplied(flowDatabase, kim, "office-acknowledgement");
+  await readInbox(request);
+
+  story(
+    "The site counts the replies waiting each time it reads Gmail or sends, and the first time, the admin, on All for campaigns, and Jo, who watches the campaign, get an email.",
+  );
   await runQueue(request);
   const words = notificationWords.replyNotification;
   const alert = newestEmail((email) => email.Subject === `${words.title(title)} (2)`)!;
@@ -154,16 +140,16 @@ test("MPs' replies to check", async ({ page, request, flowDatabase }) => {
   await expect(page.getByRole("heading", { name: lettersCopy.copyStates.tabs.look })).toBeVisible();
   const letterOf = (mp: string) =>
     page.getByRole("row").filter({ hasText: mp }).getByRole("link", { name: staffVocabulary.theLetter });
-  await expect(letterOf("Signy McTestface MP")).toBeVisible();
+  await expect(letterOf("Backy McTestface MP")).toBeVisible();
   await frame(page, "The campaign's letters to check");
 
   story(
-    "Kim's letter's page has Set answer and Nothing to do under Signy's reply. It's only an acknowledgement, which doesn't say so in a way the site can tell, so it waits too.",
+    "Kim's letter's page has Set answer and Nothing to do under Backy's reply. It's only an acknowledgement, which doesn't say so in a way the site can tell, so it waits too.",
   );
-  await letterOf("Signy McTestface MP").click();
+  await letterOf("Backy McTestface MP").click();
   const nothing = page.getByRole("button", { name: mailingsCopy.answers.nothing });
   await inView(nothing);
-  await frame(page, "Signy's acknowledgement, waiting", { window: true });
+  await frame(page, "Backy's acknowledgement, waiting", { window: true });
   story("Nothing to do deals with it, and says who said so.");
   await nothing.click();
   await expect(page.getByText(mailingsCopy.answers.nothingDone(staffEmail(), ""))).toBeVisible();

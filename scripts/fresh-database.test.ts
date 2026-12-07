@@ -452,7 +452,7 @@ describe.skipIf(process.env.NETLIFY === "true")("copying a database", () => {
           lettersReplied: ["letters WHERE replied_at IS NOT NULL", "replied_at"],
           lettersBounced: ["letter_events WHERE status = 'bounced'", "at"],
           mpsSigned: ["ask_statuses WHERE status = 'signed'", "updated_at"],
-          supportersAdded: ["supporters WHERE true", "created_at"],
+          supportersAdded: ["supporters WHERE true", "first_seen_at"],
           eventRegistrations: [
             "luma_guests WHERE approval_status = 'approved' AND removed_at IS NULL",
             "registered_at",

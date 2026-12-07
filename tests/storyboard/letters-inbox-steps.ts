@@ -6,7 +6,7 @@
 import { expect, type APIRequestContext } from "@playwright/test";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { LETTERS_INBOX_DIR } from "../checkout.mjs";
-import { deliverToLettersInbox } from "@/lib/server/fixtures/letters-inbox";
+import { deliverToGmail } from "@/lib/server/fixtures/letters-inbox";
 import { LETTERS_INBOX, testMail, testProxy, type TestMail } from "../fixtures/test-mail";
 import type { OutboxEmail } from "@/lib/server/fixtures/outbox";
 import { BASE } from "./fixtures";
@@ -23,7 +23,7 @@ export const MPS_PROXY = testProxy("testy.mctestface.mp");
 
 /** Puts a message in the letters inbox of the flow on `database`, in Spam if `spam`. */
 export function deliver(database: string, mail: TestMail | string, spam = false): void {
-  deliverToLettersInbox(typeof mail === "string" ? mail : testMail(mail), {
+  deliverToGmail(LETTERS_INBOX, typeof mail === "string" ? mail : testMail(mail), {
     scope: database,
     spam,
     dir: LETTERS_INBOX_DIR,

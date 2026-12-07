@@ -1,16 +1,18 @@
-// The fake Gmail's letters inbox (LETTERS_INBOX): a mailbox that keeps
-// what's sent to its addresses, the plain one and every proxy, and serves
-// it to the site's reading of it, so letters can be relayed end to end on
-// fixture data. Every other account's mailbox is empty
-// (outside-services.ts).
+// The fake Gmail's mailboxes: the letters inbox (LETTERS_INBOX), which
+// keeps what's sent to its addresses, the plain one and every proxy, and
+// serves it to the site's reading of it, so letters can be relayed end to
+// end on fixture data; and any other account a test delivers mail to, such
+// as a politician's reply to a mailing from a staff member's Gmail. An
+// account nobody delivers to has an empty mailbox (fakes/google.ts).
 //
-// One mailbox for each storyboard flow, by the database it names
+// One set of mailboxes for each storyboard flow, by the database it names
 // (`scope`), as flows run at once against one server; one for each Vitest
 // process. Mail from outside, an MP's reply or a bounce, is a file a test
-// writes in LETTERS_INBOX_DIR/<scope>/ (deliverToLettersInbox), which the
-// server picks up the next time it looks, or in Vitest, put straight in.
-// A file whose name ends .spam.eml arrives in Spam; one that ends .empty
-// empties the mailbox (emptyLettersInbox).
+// writes in LETTERS_INBOX_DIR/<scope>/ (deliverToGmail), which the server
+// picks up the next time it looks, or in Vitest, put straight in. A file's
+// name says the account it's for, after a ~, the letters inbox if none; one
+// whose name ends .spam.eml arrives in Spam; one that ends .empty empties
+// every mailbox of the scope (emptyLettersInbox).
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -18,7 +20,10 @@ import { historyIdNow } from "./inbox-clock";
 
 export type InboxMessage = { id: string; raw: string; labels: Set<string>; historyId: number };
 
-type Mailbox = { messages: InboxMessage[]; files: Set<string> };
+type Mailbox = { messages: InboxMessage[] };
+
+/** A scope's mailboxes, by account, and the files of theirs already picked up. */
+type Mailboxes = { accounts: Map<string, Mailbox>; files: Set<string> };
 
 /** The history ID of a mailbox with nothing in it, as the fake profile says for any account. */
 const FIRST_HISTORY = 1000;
@@ -34,27 +39,48 @@ function nextHistoryId(): number {
   return lastHistory;
 }
 
-const MAILBOXES = ((globalThis as { fixtureLettersInbox?: Map<string, Mailbox> }).fixtureLettersInbox ??= new Map());
+const MAILBOXES = ((globalThis as { fixtureGmail?: Map<string, Mailboxes> }).fixtureGmail ??= new Map());
 
-/** The mailbox of `scope`, with any files written for it since it was last looked at. */
-export function lettersMailbox(scope = "default"): Mailbox {
-  let mailbox = MAILBOXES.get(scope);
+/** The letters inbox's account, as the fake Gmail names it. */
+const lettersAccount = () => process.env.LETTERS_INBOX!.toLowerCase();
+
+/** `account`'s mailbox among `mailboxes`, made empty if it has none yet. */
+function mailboxIn(mailboxes: Mailboxes, account: string): Mailbox {
+  let mailbox = mailboxes.accounts.get(account);
   if (!mailbox) {
-    mailbox = { messages: [], files: new Set() };
-    MAILBOXES.set(scope, mailbox);
+    mailbox = { messages: [] };
+    mailboxes.accounts.set(account, mailbox);
+  }
+  return mailbox;
+}
+
+/** `account`'s mailbox in `scope`, with any files written for the scope since it was last looked at. */
+export function mailboxOf(scope = "default", account = lettersAccount()): Mailbox {
+  let mailboxes = MAILBOXES.get(scope);
+  if (!mailboxes) {
+    mailboxes = { accounts: new Map(), files: new Set() };
+    MAILBOXES.set(scope, mailboxes);
   }
   // Each turbopackIgnore here and below: a path known only when it runs, in a folder of fixture builds alone, which
   // left to itself Turbopack answers by tracing the whole project into every build's server code.
   const dir = process.env.LETTERS_INBOX_DIR && join(/*turbopackIgnore: true*/ process.env.LETTERS_INBOX_DIR, scope);
   if (dir && existsSync(/*turbopackIgnore: true*/ dir)) {
     for (const file of readdirSync(/*turbopackIgnore: true*/ dir).sort()) {
-      if (mailbox.files.has(file)) continue;
-      mailbox.files.add(file);
-      if (file.endsWith(".empty")) mailbox.messages = [];
-      else receive(mailbox, readFileSync(join(dir, file), "latin1"), file.endsWith(".spam.eml"));
+      if (mailboxes.files.has(file)) continue;
+      mailboxes.files.add(file);
+      if (file.endsWith(".empty")) mailboxes.accounts.clear();
+      else {
+        const to = /~(.+?)(?:\.spam)?\.eml$/.exec(file)?.[1] ?? lettersAccount();
+        receive(mailboxIn(mailboxes, to), readFileSync(join(dir, file), "latin1"), file.endsWith(".spam.eml"));
+      }
     }
   }
-  return mailbox;
+  return mailboxIn(mailboxes, account.toLowerCase());
+}
+
+/** The letters inbox of `scope` (mailboxOf). */
+export function lettersMailbox(scope = "default"): Mailbox {
+  return mailboxOf(scope);
 }
 
 /**
@@ -99,7 +125,7 @@ export function keepSent(raw: string, id: string, toSelf: boolean, scope?: strin
 let written = 0;
 
 /**
- * Empties the mailbox of `scope` in the server that reads `dir`
+ * Empties every mailbox of `scope` in the server that reads `dir`
  * (LETTERS_INBOX_DIR), by a file it picks up the next time it looks: a
  * storyboard flow's database is new each run but has the same name, and
  * mail the server kept from a run before would change the IDs it gives
@@ -111,22 +137,31 @@ export function emptyLettersInbox(scope: string, dir: string): void {
 }
 
 /**
- * Delivers `raw`, a whole message, to the letters inbox of `scope`: a
+ * Delivers `raw`, a whole message, to `account`'s mailbox in `scope`: a
  * file for the server to pick up in `dir` (LETTERS_INBOX_DIR, unless a
  * storyboard flow names the build's), else straight into this process's
  * mailbox. In Spam if `spam`.
  */
-export function deliverToLettersInbox(
+export function deliverToGmail(
+  account: string,
   raw: string,
   { scope = "default", spam = false, dir = process.env.LETTERS_INBOX_DIR } = {},
 ): void {
   if (!dir) {
-    receive(lettersMailbox(scope), raw, spam);
+    receive(mailboxOf(scope, account), raw, spam);
     return;
   }
   mkdirSync(join(/*turbopackIgnore: true*/ dir, scope), { recursive: true });
-  const name = `${Date.now()}-${process.pid}-${String(++written).padStart(4, "0")}${spam ? ".spam" : ""}.eml`;
+  const name = `${Date.now()}-${process.pid}-${String(++written).padStart(4, "0")}~${account.toLowerCase()}${spam ? ".spam" : ""}.eml`;
   writeFileSync(join(dir, scope, name), raw, "latin1");
+}
+
+/** Delivers `raw` to the letters inbox of `scope`, as deliverToGmail does. */
+export function deliverToLettersInbox(
+  raw: string,
+  options: { scope?: string; spam?: boolean; dir?: string | undefined } = {},
+): void {
+  deliverToGmail(lettersAccount(), raw, options);
 }
 
 /** A message's headers, by name as written, unfolded. */
@@ -150,18 +185,19 @@ function json(body: unknown): Response {
 const LABELS = ((globalThis as { fixtureInboxLabels?: Map<string, string> }).fixtureInboxLabels ??= new Map());
 
 /**
- * The Gmail API, for the letters inbox: its history, its messages'
- * headers and whole, labelling and trashing them, and its labels.
- * Undefined for a call it doesn't answer, which the fake for every
- * account does.
+ * The Gmail API, for a mailbox here, the letters inbox's unless `account`
+ * names another: its history, its messages' headers and whole, labelling
+ * and trashing them, and its labels. Undefined for a call it doesn't
+ * answer, which the fake for every account does.
  */
 export function lettersInboxResponse(
   path: string,
   params: URLSearchParams,
   init: RequestInit | undefined,
   scope: string | undefined,
+  account?: string,
 ): Response | undefined {
-  const mailbox = lettersMailbox(scope);
+  const mailbox = mailboxOf(scope, account);
   const body = () => JSON.parse(String(init!.body)) as Record<string, unknown>;
   if (path === "/profile") return undefined;
   if (path === "/history") {
@@ -188,6 +224,10 @@ export function lettersInboxResponse(
       ],
     });
   }
+  // A thread: each message here is one of its own, under its ID.
+  const thread = /^\/threads\/(\w+)$/.exec(path)?.[1];
+  if (thread)
+    return json({ id: thread, messages: mailbox.messages.filter((m) => m.id === thread).map(({ id }) => ({ id })) });
   const match = /^\/messages\/(\w+)(\/modify|\/trash)?$/.exec(path);
   const message = match && mailbox.messages.find((m) => m.id === match[1]);
   if (!message) return undefined;

@@ -26,6 +26,8 @@ import { checkoutPostgres, defaultHost } from "./own-postgres.mjs";
 const MIGRATIONS = join(process.cwd(), "netlify", "database", "migrations");
 const TEST_MPS = JSON.parse(readFileSync(join(process.cwd(), "lib", "politicians", "test-mps.json"), "utf8"));
 const FIXTURE_DATA = join(process.cwd(), "tests", "fixtures", "staff-data.sql");
+const FIXTURE_DATA_LINKED = join(process.cwd(), "tests", "fixtures", "staff-data-linked.sql");
+const LINK_SUPPORTERS = join(process.cwd(), "scripts", "link-supporters.mjs");
 
 /**
  * Whether a database URL points at this machine: localhost, a Unix socket,
@@ -270,11 +272,18 @@ export function giveAdminSupporters(url) {
 
 /**
  * Adds the fake supporters (tests/fixtures/staff-data.sql): Luma guests and
- * contacts, letters to the test MPs, an opt-out. For a development database
- * with DATA_FIXTURES=1, after addTestMps.
+ * contacts, letters to the test MPs, an opt-out; then links them to
+ * supporters with the site's own linking (scripts/link-supporters.mjs), and
+ * adds what's found by a supporter (staff-data-linked.sql). For a
+ * development database with DATA_FIXTURES=1, after addTestMps.
  */
 export function addFixtureData(url) {
   psql(url, "-1", "-f", FIXTURE_DATA);
+  execFileSync("node", [LINK_SUPPORTERS], {
+    env: { ...process.env, NETLIFY_DB_URL: url },
+    stdio: ["ignore", "ignore", "inherit"],
+  });
+  psql(url, "-1", "-f", FIXTURE_DATA_LINKED);
 }
 
 /** The mailbox broadcasts go from and their replies come to (BROADCAST_SENDER in lib/broadcasts/broadcasts.ts). */
