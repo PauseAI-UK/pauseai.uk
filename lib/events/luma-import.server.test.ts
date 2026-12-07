@@ -27,8 +27,8 @@ type FakeLuma = {
   guests: Record<string, Guest[]>;
   /** Guests in no list, as when their status changes between two statuses' lists, found only when asked for alone. */
   unlisted: Record<string, Guest[]>;
-  /** Whether asking for a guest alone answers 429. */
-  rateLimitLookups: boolean;
+  /** How many more times asking for a guest alone is answered before it answers 429; no end if not set. */
+  lookupsLeft?: number;
   /** Each event's hosts, as its details list them. */
   hosts: Record<string, unknown[]>;
   /** Each event's questions, as its details list them; none for one not named. */
@@ -85,7 +85,6 @@ function fakeLuma(fake: Partial<FakeLuma> = {}): FakeLuma {
     events: [],
     guests: {},
     unlisted: {},
-    rateLimitLookups: false,
     hosts: {},
     questions: {},
     contacts: [],
@@ -129,7 +128,7 @@ function fakeLuma(fake: Partial<FakeLuma> = {}): FakeLuma {
       const params = new URL(request.url).searchParams;
       const [id, guestId] = [params.get("event_id")!, params.get("id")!];
       note(`guest:${id}:${guestId}`, null);
-      if (luma.rateLimitLookups) return new HttpResponse(null, { status: 429 });
+      if (luma.lookupsLeft !== undefined && luma.lookupsLeft-- <= 0) return new HttpResponse(null, { status: 429 });
       const found = [...(luma.guests[id] ?? []), ...(luma.unlisted[id] ?? [])]
         .map((g) => (g.guest as Guest | undefined) ?? g)
         .find((g) => g.id === guestId);
@@ -537,17 +536,34 @@ describeWithDatabase("importLuma", () => {
     ]);
   });
 
-  it("leaves a guest no list had as they were when Luma's limit stops the run before asking about them", async () => {
-    const luma = fakeLuma({ events: [event("evt-1", days(1))], guests: { "evt-1": [guest(1), guest(2)] } });
+  it("keeps each answer about a guest no list had when Luma's limit stops the run, and finishes the event on the next", async () => {
+    const luma = fakeLuma({
+      events: [event("evt-1", days(1))],
+      guests: { "evt-1": [1, 2, 3, 4, 5].map((n) => guest(n)) },
+    });
     await importLuma("jo@pauseai.uk");
+    // Four in no list: gst-2 gone from Luma, gst-3 back to invited, gst-4 and gst-5 gone. Luma answers two lookups.
     luma.guests["evt-1"] = [guest(1)];
-    luma.rateLimitLookups = true;
+    luma.unlisted["evt-1"] = [guest(3, { approval_status: "invited", registered_at: null })];
+    luma.lookupsLeft = 2;
     await setSynced("evt-1", "2 hours");
-    expect(await importLuma("jo@pauseai.uk")).toMatchObject({ stoppedBy: "rate-limit" });
-    expect((await guestRows()).map((g) => [g.id, g.removed_at])).toEqual([
-      ["gst-1", null],
-      ["gst-2", null],
-    ]);
+    expect(await importLuma("jo@pauseai.uk")).toMatchObject({ guestsChanged: 2, stoppedBy: "rate-limit" });
+    const removed = async () => (await guestRows()).filter((g) => g.removed_at !== null).map((g) => g.id);
+    const readJustNow = async () =>
+      (
+        await query<{ read: boolean }>("SELECT guests_synced_at > now() - interval '1 minute' AS read FROM luma_events")
+      )[0].read;
+    expect(await removed()).toEqual(["gst-2", "gst-3"]);
+    expect(await readJustNow()).toBe(false);
+
+    // The next run asks only about those left, and finishes the event.
+    luma.lookupsLeft = undefined;
+    luma.requests.length = 0;
+    await setSynced("evt-1", "2 hours");
+    expect(await importLuma("jo@pauseai.uk")).toMatchObject({ guestsChanged: 2 });
+    expect(luma.requests.filter((r) => r.startsWith("guest:"))).toEqual(["guest:evt-1:gst-4", "guest:evt-1:gst-5"]);
+    expect(await removed()).toEqual(["gst-2", "gst-3", "gst-4", "gst-5"]);
+    expect(await readJustNow()).toBe(true);
   });
 
   it("never brings back an erased user, as a guest or a contact", async () => {
