@@ -19,14 +19,14 @@ The reason: staff who run the WhatsApp groups or Luma already see supporters' de
 | `waiting-room` | Waiting room | waiting-room |
 | `broadcasts` | Broadcasts | broadcasts |
 | `supporters` | Supporters (a supporter's page, their letters, erasing them, downloading them), Blocked addresses, Sign-up upload | none |
-| `campaigns` | Campaigns (a campaign, its letter, editing it), each letter's page | campaigns, with `politicians` too |
+| `campaigns` | Campaigns (a campaign, its letter, editing it), each letter's page | campaigns |
 | `politicians` | Politicians, Mailings, Emails (and one-off threads), Addresses to fix | mailings |
 | `events` | Events, Conferences (with their review) | events |
 | `admin` | Scheduled jobs, Sent emails, Changes, Errors, Accounts, and every page above | technical |
 
-`admin` brings every other permission with it, as it does today (`held()`).
+`admin` brings every other permission with it, as it does today (`held()`). `campaigns` brings `politicians` with it, as Campaigns is the more private of the two, holding supporters' letters. On the accounts form, a permission brought with another shows ticked and can't be unticked.
 
-A notification category is yours to take only if you can open the page of every kind in it, as today (`lib/accounts/deals-with.ts`). The campaigns category needs `politicians` as well, because "address blocked" is in it, and that waits on Addresses to fix.
+A notification category is yours to take only if you can open the page of every kind in it, as today (`lib/accounts/deals-with.ts`). The campaigns category has "address blocked" in it, which waits on Addresses to fix, a Politicians page; `campaigns` bringing `politicians` is what lets whoever has Campaigns take it.
 
 Press and Asks need no permission: they're open to everyone logged in, so the press category is open to everyone too. Press is our coverage and the press survey's finds; Asks is what politicians answered and who was asked, never which supporter wrote. Neither holds a supporter's details.
 
