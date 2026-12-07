@@ -11,6 +11,7 @@ import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { dashboardCopy } from "@/app/(staff)/staff/_components/dashboard/copy";
 import { flowId } from "./flow-id";
+import { fixtureName } from "@/lib/server/fixtures/fakes/google";
 
 export const section: Section = { name: "Logging in, and your account", part: "Staff pages", order: 10 };
 
@@ -147,7 +148,7 @@ test("Staff accounts", async ({ page, flowDatabase }) => {
   await frame(page, "The staff accounts page");
   story("Their name is beside their address, as Google gave it when they logged in.");
   await expect(page.getByRole("row").filter({ hasText: staffEmail() }).getByRole("cell").nth(1)).toContainText(
-    `Staff ${staffEmail().split("@")[0].slice(6)}`,
+    fixtureName(staffEmail()),
   );
   story("Add staff asks for a colleague's address.");
   // Added from Add staff, at the top right, at once: an account with no permissions.

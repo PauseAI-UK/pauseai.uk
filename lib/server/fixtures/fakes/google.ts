@@ -9,7 +9,7 @@ const SENT_GMAIL = ((globalThis as { fixtureSentGmail?: Map<string, { raw: strin
   new Map());
 
 /** An account's name: its address's words, capitalised, as a person would set it. */
-function fixtureName(account: string): string {
+export function fixtureName(account: string): string {
   return account
     .split("@")[0]
     .split(/[.\-_]/)
