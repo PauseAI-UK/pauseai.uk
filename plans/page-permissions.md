@@ -6,7 +6,7 @@
 |---|---|---|
 | Permissions | Two: `supporters` and `admin` | Seven, each opening a page or a few (below) |
 | A first login | Opens Politicians, Asks, Mailings, Emails, Addresses to fix, Events, Conferences, Press and Scheduled jobs | Opens Press, Asks and Your account, and nothing else until an admin gives it pages |
-| A page you haven't been given | Sends you to the staff home without saying why | Says you don't have that page and that an admin can give it to you |
+| A page you haven't been given | Sends you to the staff home without saying why | Says you don't have that page, names the permission that opens it, and lists the admins, each with a link to email them |
 | Pages anyone can open | Hide supporters' names, words and sign-ups from staff without `supporters` | Show everything to whoever has the page |
 | Giving someone the waiting room | Means giving them every supporter page | Means ticking Waiting room |
 
