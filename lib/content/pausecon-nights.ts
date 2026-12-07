@@ -7,8 +7,8 @@ import { site } from "./site";
 
 export const pauseConNightsCopy = {
   // The page's title in a browser's tab.
-  meta: { title: "⁂ Your accommodation at PauseCon London 2027" },
-  title: "⁂ Your accommodation at PauseCon London 2027",
+  meta: { title: "Your accommodation at PauseCon London 2027" },
+  title: "Your accommodation at PauseCon London 2027",
   // Under the title, by their name, from their sign-up.
   hello: (name: string) => `⁂ Hello ${name}. We have accommodation for you. Please tell us which nights you need it.`,
 
@@ -51,8 +51,8 @@ export const pauseConNightsCopy = {
 
   // In the form's place for a link that's already been used, and one that doesn't work.
   sent: {
-    title: "⁂ You've told us your nights already",
-    body: "⁂ If something has changed, please email",
+    title: "You've told us the nights you'd like to stay already",
+    body: "If something has changed, please email",
   },
   broken: {
     title: "⁂ This link doesn't work",

@@ -267,6 +267,7 @@ describe.skipIf(process.env.NETLIFY === "true")("copying a database", () => {
           "{luma}",
           "{march-2026-11}",
           "{paper-signup}",
+          "{pausecon-london-2027}",
           "{web-form,web-form-before-box}",
           "{web-form-before-box}",
         ]);

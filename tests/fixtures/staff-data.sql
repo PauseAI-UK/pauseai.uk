@@ -839,6 +839,44 @@ UPDATE conference_signups s SET answers = s.answers || (
   ) a (n, question, answer, fixed))
 FROM form_entries f WHERE f.id = s.entry_id AND f.email = 'jane.fixture@example.com';
 
+-- More sign-ups by the form, just now, asking for accommodation and not the
+-- panel, each where Luma took them for Saturday, as the import hasn't run
+-- since: Kim's and Robin's accommodation is approved, their nights not sent
+-- yet, so each has a nights form to fill in; Chris's is declined; Max's
+-- waits. Made last of all, so no other supporter's ID moves.
+WITH entries AS (
+  INSERT INTO form_entries (form, created_at, name, email, phone, contact_consent) VALUES
+    ('pausecon-london-2027', now(), 'Kim Fixture', 'kim.fixture@example.com', '+447700900304', true),
+    ('pausecon-london-2027', now(), 'Robin Fixture', 'robin.fixture@example.com', '+447700900305', false),
+    ('pausecon-london-2027', now(), 'Chris Fixture', 'chris.fixture@example.com', '+447700900306', false),
+    ('pausecon-london-2027', now(), 'Max Fixture', 'max.fixture@example.com', '+447700900307', true)
+  RETURNING id, email, created_at
+), registered AS (
+  INSERT INTO form_entry_luma (entry_id, event_id, status)
+  SELECT e.id, 'evt-seed-pausecon-saturday', 'added' FROM entries e
+)
+INSERT INTO conference_signups (conference_id, entry_id, answers, bed, bed_decided_by, bed_decided_at)
+SELECT c.id, e.id,
+  (SELECT jsonb_agg(jsonb_build_object('form', 'signup', 'at', e.created_at, 'question', a.question, 'answer', a.answer)
+       || CASE WHEN a.fixed THEN '{"fixed": true}'::jsonb ELSE '{}' END ORDER BY a.n)
+     FROM (VALUES
+       (1, 'I have read and agree to follow the PauseAI code of conduct.', 'Yes', true),
+       (2, 'Are you 18 or over?', 'Yes', true),
+       (3, 'How have you been involved with PauseAI before, if at all?', 'I hand out flyers at our stalls.', false),
+       (4, 'Why are you concerned about the development of AI?', 'Nobody knows how to control what the labs are racing to build.', false),
+       (5, 'Why do you want to come to PauseCon?', 'To learn to lobby my MP.', false)
+     ) a (n, question, answer, fixed)),
+  s.bed, s.decided_by, CASE WHEN s.decided_by IS NOT NULL THEN now() END
+FROM entries e
+JOIN (VALUES
+  ('kim.fixture@example.com', 'approved', 'jo@pauseai.uk'),
+  ('robin.fixture@example.com', 'approved', 'jo@pauseai.uk'),
+  ('chris.fixture@example.com', 'declined', 'jo@pauseai.uk'),
+  ('max.fixture@example.com', 'waiting', NULL)
+) s (email, bed, decided_by) ON s.email = e.email
+CROSS JOIN conferences c
+WHERE c.slug = 'pausecon-london-2027';
+
 -- PauseAI's emails, as they were copied from Airtable's Emails table:
 -- one of each mailing, personalised or not, the DeepMind letter's by its title, as it has no box.
 CREATE TEMP TABLE seed_emails (airtable_id text, politician text, mailing text, personalised boolean, sent interval) ON COMMIT DROP;

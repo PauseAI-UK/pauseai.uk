@@ -82,7 +82,7 @@ export const conferencesCopy = {
   // with us, as the supporters list counts it, or that they're new, and who's next. And what it says with nobody
   // waiting.
   review: {
-    title: "⁂ Approvals",
+    title: "Approvals",
     position: (at: number, of: number) => `${at} of ${of} waiting`,
     none: "⁂ Nobody is waiting for a place or accommodation.",
     // For staff who don't see supporters, in place of the people.
@@ -130,7 +130,7 @@ export const conferencesCopy = {
       },
       bed: {
         approved: (name: string) =>
-          `⁂ ${name}'s accommodation is approved. We've emailed them a link to tell us which nights they need.`,
+          `⁂ ${name}'s accommodation is approved. We've emailed them a link to the form so they can tell us which nights they need.`,
         declined: (name: string) => `⁂ ${name}'s accommodation is declined. We've emailed them to say so.`,
       },
     },
