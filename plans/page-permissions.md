@@ -1,68 +1,105 @@
 # Permissions that open pages
 
+A permission opens a page, or a few. A page checks it once, when it opens, and shows everything on it to whoever got in.
+
+Today there are two permissions, and `supporters` means something wider than pages: "may see supporters' details". The pages that anyone can open check it again inside, and hide names, letters and sign-ups from staff without it. That makes it all or nothing. Nobody can be given the waiting room without every supporter page.
+
+Staff who run the WhatsApp groups or Luma see supporters' details there already. So the site stops hiding parts of a page, and an admin decides who gets each page.
+
 ## What staff notice
 
 | | Today | New |
 |---|---|---|
-| Permissions | Two: `supporters` and `admin` | Seven, each opening a page or a few (below) |
-| A first login | Opens Politicians, Asks, Mailings, Emails, Addresses to fix, Events, Conferences, Press and Scheduled jobs | Opens Press, Asks and Your account, and nothing else until an admin gives it pages |
-| A page you haven't been given | Sends you to the staff home without saying why | Says you don't have that page, names the permission that opens it, and lists the admins, each with a link to email them |
-| Pages anyone can open | Hide supporters' names, words and sign-ups from staff without `supporters` | Show everything to whoever has the page |
-| Giving someone the waiting room | Means giving them every supporter page | Means ticking Waiting room |
+| Permissions | Two, `supporters` and `admin` | Seven, each opening a page or a few |
+| Giving someone the waiting room | Gives them every supporter page | A tick of its own |
+| A first login | Opens Politicians, Asks, Mailings, Emails, Addresses to fix, Events, Conferences, Press and Scheduled jobs | Opens Press and Asks, and nothing else until an admin gives it pages |
+| A page you haven't been given | Sends you to the staff home, without saying why | Says you don't have the page, names the permission that opens it, and lists the admins, each with a link to email them |
+| A page anyone can open | Hides supporters' names, words and sign-ups from staff without `supporters` | Shows everything to whoever has the page |
+| A link to a page you haven't been given | Hidden | Shows, and leads to the page that says you don't have it |
 | Losing a permission | Takes you off the notification categories it opened, but you go on watching what it opened | Stops you watching what it opened too |
-
-The reason: staff who run the WhatsApp groups or Luma already see supporters' details there, so the site doesn't need to hide supporter data inside a page from someone who's been given that page.
 
 ## The permissions
 
-| Permission | Pages, each with the pages under it | Notification categories it lets you take |
+Every staff page is in this table. A page comes with the pages under it.
+
+| Permission | Pages it opens | Notification categories it lets you take |
 |---|---|---|
+| none needed | The staff home and its dashboard, Your account, Press, Asks (adding and editing asks too, as today) | press |
 | `waiting-room` | Waiting room | waiting-room |
 | `broadcasts` | Broadcasts | broadcasts |
-| `supporters` | Supporters (a supporter's page, their letters, erasing them, downloading them), Blocked addresses, Sign-up upload | none |
-| `campaigns` | Campaigns (a campaign, its letter, editing it), each letter's page | campaigns |
+| `supporters` | Supporters (a supporter's page and their letters, erasing them, the download), Blocked addresses, Sign-up upload | |
+| `campaigns` | Campaigns (a campaign, its letter, editing it), and each supporter's letter's page | campaigns |
 | `politicians` | Politicians, Mailings, Emails (and one-off threads), Addresses to fix | mailings |
-| `events` | Events, Conferences (with their review) | events |
-| `admin` | Scheduled jobs, Sent emails, Changes, Errors, Accounts, and every page above | technical |
+| `events` | Events, Conferences (a conference's review and download too) | events |
+| `admin` | Scheduled jobs, Sent emails, Changes, Errors, Accounts | technical |
 
-`admin` brings every other permission with it, as it does today (`held()`). `campaigns` brings `politicians` with it, as Campaigns is the more private of the two, holding supporters' letters. On the accounts form, a permission brought with another shows ticked and can't be unticked.
+Two permissions bring others with them. On the accounts form, a permission brought with another shows ticked and can't be unticked.
 
-A notification category is yours to take only if you can open the page of every kind in it, as today (`lib/accounts/deals-with.ts`). The campaigns category has "address blocked" in it, which waits on Addresses to fix, a Politicians page; `campaigns` bringing `politicians` is what lets whoever has Campaigns take it.
+- `admin` brings every other, as today.
+- `campaigns` brings `politicians`. Campaigns is the more private of the two, as it holds supporters' letters. And its notifications need it: "address blocked" is a campaigns notification that waits on Addresses to fix, a Politicians page.
 
-Watching follows the same rule. A watcher is copied on emails about what they watch and its notifications count as theirs, so someone watches only what they can open:
+Every other permission stands alone. So someone with `supporters` and not `campaigns` sees the list of a supporter's letters, and each letter's link leads to the page that says they don't have it.
 
-| Watching | Needs |
-|---|---|
-| a mailing to politicians | `politicians` |
-| a broadcast | `broadcasts` |
-| a campaign | `campaigns` |
-| a conference | `events` |
+The dashboard's numbers stay open to everyone logged in. They're totals, with nobody's name. A tile links to its list only for someone who can open it, as today.
 
-Taking a permission away stops the watches it no longer allows, beside taking the person off its categories.
+### Notifications and watching
 
-Press and Asks need no permission: they're open to everyone logged in, so the press category is open to everyone too. Press is our coverage and the press survey's finds; Asks is what politicians answered and who was asked, never which supporter wrote. Neither holds a supporter's details.
+Both keep today's rule, that nothing is yours that you couldn't open.
 
-Your account and the staff home stay open to everyone logged in. A dashboard tile links to its page only if you can open it, as today.
+- **Categories.** Someone can take a category only if they can open the page of every kind of notification in it (`lib/accounts/deals-with.ts`). The last column above is what that works out to.
+- **Watching.** A watcher is copied on emails about what they watch, and its notifications count as theirs. Today, losing a permission leaves the watches it allowed. Instead it stops them, as it takes the person off its categories. A mailing to politicians needs `politicians`, a broadcast `broadcasts`, a campaign `campaigns` and a conference `events`.
+
+## What the pages stop hiding
+
+Each of these checks `supporters` inside the page today. The checks go, with the words that stand in for what's hidden ("Only staff who can see supporters…").
+
+| Page | Opened by | Hidden today from staff without `supporters` |
+|---|---|---|
+| A politician's page | `politicians` | Who wrote each supporter's letter and the link to it, supporters' own emails in a letter's thread, and one-off threads with someone else in them |
+| Emails, and its download | `politicians` | Supporters' letters, and one-off threads with someone else in them |
+| A one-off thread | `politicians` | The thread, when someone other than us and the politician is in it |
+| Addresses to fix | `politicians` | The link to each letter held for an address |
+| Events | `events` | Each event's hosts |
+| An event's page | `events` | Its guests on Luma, and the button to email those going |
+| A conference's page | `events` | Its sign-ups, and the button to email everyone going |
+| A conference's review | `events` | Who's waiting for a place or a bed, with Approve and Decline |
+| A conference's download | `events` | All of it |
+
+Two actions are shared by pages that different permissions open. Each checks the permission of the page it's used on:
+
+- a note, which is on a supporter (`supporters`) or a politician (`politicians`);
+- unblocking an address, which is a politician's on Addresses to fix (`politicians`), or anyone else's on Blocked addresses (`supporters`).
 
 ## The table
 
-`staff_accounts.permissions` stays a list of names, kept in alphabetical order. Only the names it may hold change.
+`staff_accounts.permissions` is the list of permissions an account was given, in alphabetical order. That doesn't change. The names it may hold do:
 
 | | Today | New |
 |---|---|---|
-| `staff_accounts_permissions_check` | `permissions <@ ARRAY['admin', 'supporters']` | `permissions <@ ARRAY['admin', 'broadcasts', 'campaigns', 'events', 'politicians', 'supporters', 'waiting-room']` |
+| `staff_accounts_permissions_check` | `admin`, `supporters` | `admin`, `broadcasts`, `campaigns`, `events`, `politicians`, `supporters`, `waiting-room` |
 
-`supporters` keeps its name but means less: the Supporters pages, not every page with supporter data.
+`supporters` keeps its name and means less: the Supporters pages, not every page with a supporter on it.
 
-The migration gives the accounts with `supporters` or `admin` what they open today. Accounts with neither get no permissions: on the day it ships they keep Press and Asks and lose the rest, as the pages they had stop hiding supporter data. An admin gives pages to those who need them.
+Three things aren't stored, and are worked out from that list each time:
 
-| Account today | New |
-|---|---|
-| none | none |
-| `supporters` | `broadcasts`, `campaigns`, `events`, `politicians`, `supporters`, `waiting-room` |
-| `admin` (with or without `supporters`) | `admin` and all six others |
+- which pages a permission opens (`lib/staff-sections.ts`);
+- which permissions it brings (`held()` in `lib/accounts/permissions.ts`);
+- which notification categories someone can take.
 
-An account with no permissions today may deal with mailings or events, which it can't once it has neither. The migration takes it off them, as taking a permission away does (`keepDealsWithin()`). Every category must have someone dealing with it (`leavesNobody()`), so one left with nobody gets every admin. An account left with no permissions can open nothing that's watched, so it stops watching everything.
+### What the migration gives each account
+
+Those with `supporters` or `admin` keep every page they open today. Those with neither get nothing. On the day it ships they keep Press and Asks, and lose Politicians, Mailings, Emails, Addresses to fix, Events, Conferences and Scheduled jobs, as those pages stop hiding supporters' details. An admin then gives pages to whoever needs them.
+
+| Account | Today | New |
+|---|---|---|
+| `jane.smith@pauseai.uk` | `{admin}` | `{admin,broadcasts,campaigns,events,politicians,supporters,waiting-room}` |
+| `sam.jones@pauseai.uk` | `{supporters}` | `{broadcasts,campaigns,events,politicians,supporters,waiting-room}` |
+| `alex.lee@pauseai.uk` | `{}` | `{}` |
+
+An account left with none can't deal with mailings or events any more, or watch anything. So for each such account the migration:
+
+- takes it off the mailings and events categories. Every category must have someone dealing with it (`leavesNobody()`), so one this leaves with nobody gets every admin;
+- stops everything it watches.
 
 ```sql
 ALTER TABLE staff_accounts DROP CONSTRAINT staff_accounts_permissions_check;
@@ -88,36 +125,23 @@ WHERE 'admin' = ANY(a.permissions)
 DELETE FROM watchers w USING staff_accounts a WHERE a.email = w.email AND a.permissions = '{}';
 ```
 
-The column's default stays `'{}'`, so a first login gets no permissions.
-
-## What goes from the pages
-
-Each page checks one permission when it opens, and nothing inside it checks again. These pages stop hiding supporter data:
-
-- a politician's page: who wrote each letter, and the links to the letters;
-- Emails, and a one-off thread: supporters' names and words;
-- Addresses to fix: the link to a letter held for an address;
-- Events: each event's hosts;
-- an event's page: its guests, and the button to email those going;
-- a conference's page and review: its sign-ups, and approving places and beds;
-- notes on a supporter (the Supporters pages only, so `supporters`).
-
-A link to a page you haven't been given still shows, and leads to the "you don't have this page" page.
+Run on a scratch database with an account of each kind, this gave the rows above.
 
 ## Data protection
 
-No new data and no new use, so the privacy policy and erasure don't change. `docs/data-protection.md` does:
+No new data and no new use, so the privacy policy and erasure don't change. More staff may see supporters' details than before, each because an admin gave them a page. `docs/data-protection.md` changes to say so:
 
-- "security in proportion" and the risk of disclosure through a staff account name a permission for each page, given by an admin, in place of "the `supporters` permission on every page with supporter data";
-- the storyboard's leak check becomes simpler and stronger: logged in with no permissions, every staff page but Press, Asks, the staff home and Your account is the "you don't have this page" page, and those four hold no supporter's name or email;
-- the line about admins without `supporters` goes, as `admin` has brought `supporters` with it since `held()`.
+- where it names "the `supporters` permission on every page with supporter data" as a safeguard, it names a permission for each page, given by an admin;
+- its storyboard check gets simpler. Logged in with no permissions, every staff page is the one that says you don't have it, except the staff home, Your account, Press and Asks, and those four hold no supporter's name or email;
+- its line about admins without `supporters` goes, as `admin` already brings `supporters`.
 
 ## The work
 
-- `PERMISSIONS`, its names and what each opens on the accounts form (placeholders for the words).
-- Each page and action's `requireStaff()` names its page's permission, and `lib/staff-sections.ts` gives every page one.
-- The checks of `supporters` inside pages go, with what they hid.
-- The "you don't have this page" page in place of the redirect (`lib/accounts/auth.server.ts`).
-- Watching checks the permission, and a change of permissions stops the watches it no longer allows, where it calls `keepDealsWithin()`.
-- Who a notification is emailed to (`EMAIL_TO`, `lib/email/notify.server.ts`) reads the permissions an account holds, those brought with another included, from the one place that says which brings which.
-- `docs/development.md` ("Staff accounts"), `docs/testing.md` (`permissions.spec.ts`) and `docs/data-protection.md` as above.
+- The permissions (`PERMISSIONS`), which brings which (`held()`, `heldSql()`), and the accounts form's name for each and what it opens, as placeholders.
+- `lib/staff-sections.ts` says which permission opens each page. Each page and action says which page it belongs to, not which permission it needs, so regrouping the permissions later is that one table and a migration. There are about 230 such checks.
+- The page that says you don't have a page, in place of the redirect (`lib/accounts/auth.server.ts`).
+- The checks inside pages go, with what they hid and the queries that left supporters out.
+- A change of permissions stops the watches it no longer allows, where it calls `keepDealsWithin()`.
+- Who a notification is emailed to (`EMAIL_TO` in `lib/email/notify.server.ts`) has its own copy of "admin opens every page". It reads the permissions an account holds, those brought with another too, from the one place that says so.
+- `permissions.spec.ts` drives the new check, the page that says you don't have one, and an account with one permission.
+- `docs/development.md` ("Staff accounts"), `docs/testing.md` and `docs/data-protection.md`.
