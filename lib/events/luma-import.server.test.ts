@@ -923,12 +923,40 @@ describeWithDatabase("importLuma", () => {
       { entry_id: added, event_id: "evt-1", status: "added" },
       { entry_id: themselves, event_id: "evt-1", status: "failed" },
     ]);
-    // The event's guests are read again on the next run, to copy Jane's registration.
-    expect((await eventRows()).find((row) => row.id === "evt-1")?.guests_synced_at).toBeNull();
+    // The event's guests are read again in the same run, after registering her, to copy her registration.
+    expect(luma.requests.lastIndexOf("guests:evt-1")).toBeGreaterThan(luma.requests.indexOf("add:evt-1"));
     expect((await runs()).at(-1)).toMatchObject({ status: "ok", result: { registered: 1 } });
 
     // Jane is registered now, so the next run asks nothing.
     luma.added = [];
+    expect(await importLuma("jo@pauseai.uk")).not.toHaveProperty("registered");
+    expect(luma.added).toEqual([]);
+  });
+
+  it("registers again before reading guests, so a run Luma's rate limit stops while reading them still does", async () => {
+    const luma = fakeLuma({ events: [event("evt-1", days(5))] });
+    await importLuma("jo@pauseai.uk");
+    await setSynced("evt-1", null);
+    luma.rateLimitGuests = ["evt-1"];
+    await signedUp("jane.smith@example.com", "evt-1");
+
+    expect(await importLuma("jo@pauseai.uk")).toMatchObject({ registered: 1, stoppedBy: "rate-limit" });
+    expect(luma.added).toEqual(["evt-1:jane.smith@example.com"]);
+  });
+
+  it("leaves a paper sign-up upload's registrations to the upload, which staff send again", async () => {
+    const luma = fakeLuma({ events: [event("evt-1", days(5))] });
+    await importLuma("jo@pauseai.uk");
+    const entry = await signedUp("jane.smith@example.com", "evt-1");
+    const [{ id: upload }] = await query<{ id: number }>(
+      `INSERT INTO signup_uploads (filename, signed_on, event_id, imported, held_back, uploaded_by, uploaded_at)
+       VALUES ('paper.csv', current_date, 'evt-1', 1, 0, 'jo@pauseai.uk', now()) RETURNING id::int AS id`,
+    );
+    await query(
+      "INSERT INTO signup_upload_entries (entry_id, upload_id, new_entry, luma) VALUES ($1, $2, true, 'failed')",
+      [entry, upload],
+    );
+
     expect(await importLuma("jo@pauseai.uk")).not.toHaveProperty("registered");
     expect(luma.added).toEqual([]);
   });

@@ -329,11 +329,13 @@ const REQUESTS_PER_REGISTERING = 2;
  * failed (form_entry_luma's 'failed'), within RETRY_REGISTERING_FOR of their
  * signing up, for an event still to come and not removed, an event at a
  * time while the budget lasts, keeping what Luma says this time. Luma
- * failing again is a problem on the run (addLumaGuests). Leaves out someone the event's guests here already have,
- * by their email, whatever their status, as they registered on Luma
- * themselves since, or an organiser declined them. An event with anyone
- * registered has its guests read on the next run (eventsDueGuests). Returns
- * how many Luma took.
+ * failing again is a problem on the run (addLumaGuests). Leaves out someone
+ * the event's guests here already have, as of the last read of them, by
+ * their email, whatever their status, as they registered on Luma themselves
+ * since, or an organiser declined them; and a paper sign-up upload's, whose
+ * page keeps what Luma said and offers to send the file again. An event with
+ * anyone registered is due its guests read again (eventsDueGuests), which the
+ * run does next, budget allowing. Returns how many Luma took.
  */
 async function retryRegistrations(budget: Budget): Promise<number> {
   const failed = await query<FailedRegistration>(
@@ -342,6 +344,7 @@ async function retryRegistrations(budget: Budget): Promise<number> {
      FROM form_entry_luma l JOIN form_entries f ON f.id = l.entry_id JOIN luma_events e ON e.id = l.event_id
      WHERE l.status = 'failed' AND f.email IS NOT NULL AND f.created_at > now() - $1::interval
        AND e.start_at > now() AND e.removed_at IS NULL
+       AND NOT EXISTS (SELECT 1 FROM signup_upload_entries u WHERE u.entry_id = l.entry_id)
        AND NOT EXISTS (SELECT 1 FROM luma_guests g JOIN luma_people p USING (user_id)
          WHERE g.event_id = l.event_id AND g.removed_at IS NULL AND p.email = lower(trim(f.email)))
      ORDER BY l.event_id, l.entry_id`,
@@ -695,6 +698,9 @@ async function run(
   };
   const budget = new Budget(budgetMs);
   result.events = await importEvents(budget);
+  // Before the guests, so a run Luma's rate limit stops while reading them still registers someone Luma failed.
+  const registered = await retryRegistrations(budget);
+  if (registered > 0) result.registered = registered;
   const due = await eventsDueGuests();
   for (const eventId of due) {
     const counts = await importGuests(eventId, budget);
@@ -705,8 +711,6 @@ async function run(
     if (counts.removed) result.events++;
   }
   result.eventsLeft = due.length - result.eventsSynced;
-  const registered = await retryRegistrations(budget);
-  if (registered > 0) result.registered = registered;
   for (const eventId of await eventsDueHosts()) {
     const counts = await importHosts(eventId, budget);
     if (!counts) break;
