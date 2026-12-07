@@ -1,38 +1,48 @@
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { query } from "@/lib/server/db.server";
 import { server } from "@/tests/fixtures/msw";
-import { addRow, addTestContact, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addTestContact, describeWithDatabase, importFromLuma, useTestDatabase } from "@/tests/database";
+import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
+import type { FlowLumaGuest } from "@/lib/server/fixtures/flow-luma";
 import { linkSupporters } from "./records.server";
 import { lookUpPlaces } from "./places.server";
 
-/** An event, in `city` at a point, with `tags`. */
-async function event(id: string, city: string | null, tags: string[] = []) {
-  await addRow("luma_events", {
-    id,
-    name: id,
-    url: id,
-    start_at: "2026-10-01T18:00:00Z",
-    location: city && { city },
-    latitude: 53.4,
-    longitude: -2.2,
-    tags,
-  });
+/** A registration for an event, by the event's ID. */
+type Registration = [eventId: string, guest: FlowLumaGuest];
+
+/** Luma user `id`'s registrations for `events`, in order, a day apart, giving `postcode` with the first. */
+function guest(
+  id: string,
+  events: string[],
+  postcode: string | null = null,
+  status: FlowLumaGuest["approval_status"] = "approved",
+): Registration[] {
+  return events.map((eventId, i) => [
+    eventId,
+    {
+      ...lumaGuest(eventId, { name: id, email: `${id}@example.com`, user: id }, `2026-09-${10 + i}T10:00:00Z`),
+      approval_status: status,
+      ...(i === 0 && postcode && { registration_answers: [{ label: "What's your postcode?", answer: postcode }] }),
+    },
+  ]);
 }
 
-/** A Luma user registered for `events`, in order, a day apart, giving `postcode` with the first. */
-async function guest(id: string, events: string[], postcode: string | null = null, status = "approved") {
-  await addRow("luma_people", { user_id: id, email: `${id}@example.com`, name: id });
-  for (const [i, eventId] of events.entries()) {
-    await addRow("luma_guests", {
-      id: `gst-${id}-${eventId}`,
-      event_id: eventId,
-      user_id: id,
-      approval_status: status,
-      registered_at: `2026-09-${10 + i}T10:00:00Z`,
-      postcode: i === 0 ? postcode : null,
-    });
-  }
+/**
+ * Imports from Luma `events`, each in its city, if it has one, at a point,
+ * with its tags, and the `registrations` for them.
+ */
+function importEvents(events: [id: string, city: string | null, tags?: string[]][], registrations: Registration[]) {
+  vi.stubEnv("LUMA_API_KEY", "key");
+  return importFromLuma({
+    events: events.map(([id, city, tags = []]) =>
+      lumaEvent(id, id, "2026-10-01T18:00:00Z", city ? { city } : null, {
+        coordinate: { latitude: 53.4, longitude: -2.2 },
+        tags: tags.map((name) => ({ id: `tag-${name}`, name })),
+        guests: registrations.flatMap(([eventId, registration]) => (eventId === id ? [registration] : [])),
+      }),
+    ),
+  });
 }
 
 let contacts = 0;
@@ -55,6 +65,7 @@ const places = () =>
 
 describeWithDatabase("lookUpPlaces and supporter_place", () => {
   useTestDatabase();
+  afterEach(() => vi.unstubAllEnvs());
 
   it("places someone by a postcode's first half alone, with no constituency", async () => {
     await member("half", "", "se15");
@@ -79,19 +90,27 @@ describeWithDatabase("lookUpPlaces and supporter_place", () => {
   });
 
   it("looks up postcodes and towns once, and places each supporter by postcode, city, then a local event", async () => {
-    await event("evt-manchester", "Manchester", ["Manchester"]);
-    await event("evt-march", "London", ["Big events"]);
-    await event("evt-online", null, ["Online"]);
-    await guest("by-postcode", ["evt-manchester"], "m1 1ae");
-    await guest("by-event", ["evt-manchester", "evt-march", "evt-online"]);
-    await guest("by-march", ["evt-march"]);
-    await guest("declined", ["evt-manchester"], null, "declined");
+    // The import looks up its guests' postcode and its events' towns.
+    const imported = await importEvents(
+      [
+        ["evt-manchester", "Manchester", ["Manchester"]],
+        ["evt-march", "London", ["Big events"]],
+        ["evt-online", null, ["Online"]],
+      ],
+      [
+        ...guest("by-postcode", ["evt-manchester"], "m1 1ae"),
+        ...guest("by-event", ["evt-manchester", "evt-march", "evt-online"]),
+        ...guest("by-march", ["evt-march"]),
+        ...guest("declined", ["evt-manchester"], null, "declined"),
+      ],
+    );
+    expect(imported.places).toEqual({ postcodes: 1, towns: 2, failed: false });
     await member("by-city", "Cardiff", "ZZ99ZZ");
     // A town postcodes.io doesn't know: kept as looked up, placing no one.
     await member("unknown-town", "Nowhere Fixture");
     await linkSupporters();
 
-    expect(await lookUpPlaces()).toEqual({ postcodes: 2, towns: 4, failed: false });
+    expect(await lookUpPlaces()).toEqual({ postcodes: 1, towns: 2, failed: false });
     expect(await query("SELECT postcode, place, constituency_checked FROM postcode_places ORDER BY 1")).toEqual([
       { postcode: "M11AE", place: "Manchester", constituency_checked: true },
       { postcode: "ZZ99ZZ", place: null, constituency_checked: true },
@@ -118,17 +137,24 @@ describeWithDatabase("lookUpPlaces and supporter_place", () => {
   });
 
   it("places someone who registered for two events at once by the same one, whichever was written first", async () => {
-    await event("evt-manchester", "Manchester");
-    await event("evt-cardiff", "Cardiff");
-    for (const [id, events] of [
-      ["cardiff-first", ["evt-cardiff", "evt-manchester"]],
-      ["manchester-first", ["evt-manchester", "evt-cardiff"]],
-    ] as const) {
-      await guest(id, [...events]);
-      await query("UPDATE luma_guests SET registered_at = '2026-09-10T10:00:00Z' WHERE user_id = $1", [id]);
-    }
-    await linkSupporters();
-    await lookUpPlaces();
+    const events: [string, string][] = [
+      ["evt-manchester", "Manchester"],
+      ["evt-cardiff", "Cardiff"],
+    ];
+    const registration = (id: string, eventId: string): Registration => [
+      eventId,
+      lumaGuest(eventId, { name: id, email: `${id}@example.com`, user: id }, "2026-09-10T10:00:00Z"),
+    ];
+    // Each registers for one event, then, once the import has read it, the other.
+    const first = [registration("cardiff-first", "evt-cardiff"), registration("manchester-first", "evt-manchester")];
+    await importEvents(events, first);
+    // Due their guests read again, as when a run registers someone for them.
+    await query("UPDATE luma_events SET guests_synced_at = NULL");
+    await importEvents(events, [
+      ...first,
+      registration("cardiff-first", "evt-manchester"),
+      registration("manchester-first", "evt-cardiff"),
+    ]);
     expect(await places()).toEqual([
       { email: "cardiff-first@example.com", place: "Cardiff", basis: "event", given: "evt-cardiff", country: "wales" },
       {

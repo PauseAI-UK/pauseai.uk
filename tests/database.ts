@@ -3,6 +3,7 @@
 import { afterAll, beforeAll, beforeEach, describe, inject, onTestFinished, vi } from "vitest";
 import { closeDb, query } from "@/lib/server/db.server";
 import { insertSql, type Added, type Row, type Table } from "./build";
+import { addToLuma, giveLuma, type FlowLuma } from "@/lib/server/fixtures/flow-luma";
 import { encryptToken } from "@/lib/email/gmail-tokens.server";
 import { copyDatabase, databaseUrl, dropDatabase, freshDatabase } from "@/scripts/fresh-database.mjs";
 
@@ -144,6 +145,46 @@ export async function addRows<T extends Table>(table: T, ...rows: Row<T>[]): Pro
 export async function addNewRows<T extends Table>(table: T, ...rows: Row<T>[]): Promise<Added<T>[]> {
   if (rows.length === 0) return [];
   return (await query<{ row: Added<T> }>(insertSql(table, rows, true))).map(({ row }) => row);
+}
+
+/**
+ * Puts `luma` on the fake Luma calendar as this test's part
+ * (lib/server/fixtures/flow-luma.ts), alone unless it says otherwise, and
+ * runs the Luma import, with Luma's key set, which copies it and links each guest to a
+ * supporter, as it does in production. Gives the run's result.
+ */
+export async function importFromLuma(luma: FlowLuma) {
+  addToLuma({ alone: true, ...luma });
+  // The events given are read again, guests and hosts, as the next run would minutes on, whatever the clock.
+  const given = [...(luma.events ?? []).map((event) => event.id), ...Object.keys(luma.guests ?? {})];
+  await query("UPDATE luma_events SET guests_synced_at = NULL, hosts_synced_at = NULL WHERE id = ANY($1::text[])", [
+    given,
+  ]);
+  // Loaded when it's used: most test files never import from Luma.
+  const { importLuma } = await import("@/lib/events/luma-import.server");
+  // Luma's key for the run alone, so the test's other code sees the environment it set.
+  const key = process.env.LUMA_API_KEY;
+  process.env.LUMA_API_KEY = "fixture";
+  try {
+    return await importLuma("test");
+  } finally {
+    if (key === undefined) delete process.env.LUMA_API_KEY;
+    else process.env.LUMA_API_KEY = key;
+  }
+}
+
+/**
+ * The Luma import's run a day on, with `luma` as the whole of this test's
+ * calendar now, alone unless it says otherwise: every event's guests read
+ * again, and a full pass over the events due, so an event or a guest gone
+ * from it is marked removed, as production's runs would by then. Gives the
+ * run's result.
+ */
+export async function importFromLumaLater(luma: FlowLuma) {
+  giveLuma({ alone: true, ...luma });
+  await query("UPDATE luma_events SET guests_synced_at = NULL, hosts_synced_at = NULL");
+  await query("UPDATE luma_import_state SET full_pass_at = NULL WHERE list = 'events'");
+  return importFromLuma({});
 }
 
 type MpRow = {

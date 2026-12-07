@@ -1729,11 +1729,47 @@ rerun them once "Build CI's image" has passed. Both workflows are in
   `tests/checks/staff-page-kinds.test.ts` fails.
 - A date in a staff table stays on one line, or the flows that picture
   the table fail ("The storyboard", above).
+- **Rows a job writes come from the job** (below), or
+  `tests/checks/job-rows.test.ts` fails.
 - A new page needs nothing extra: the route list picks it up. A new dynamic
   route (`[slug]`) needs an example in `tests/routes.ts`, or
   `tests/routes.test.ts` fails.
 - Run `npm run storyboard` on any PR, and look over every changed frame on
   both viewports (above).
+
+### Rows a job writes
+
+A row that a job or a webhook writes in production comes, in a test, from
+that job or webhook, fed by the fake of the outside service it reads. It
+isn't the test's own copy of the job. A copy drifts from the job, so a flow
+shows staff a state production never reaches. A copy also skips what the
+job works out on the way, such as which supporter a guest is, or which
+letter a reply answers.
+
+| Rows                                                             | Come from                          | In a flow                                                | In a Vitest test                                                        |
+| ---------------------------------------------------------------- | ---------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Luma events, people, guests and hosts                            | the Luma import                    | `importFromLuma` (`tests/storyboard/supporter-steps.ts`) | `importFromLuma` (`tests/database.ts`)                                  |
+| supporters and their links                                       | linking, after a form or an import | a form's own route, or an import                         | `importFromLuma`, or a form's server code                               |
+| replies to letters, mailings and broadcasts, and one-off threads | reading Gmail                      | `deliverReply` or `deliver`, then `readInbox`            | `deliverToGmail`, then `readGmail` (`lib/jobs/gmail-reading.server.ts`) |
+| a reply to an old letter                                         | Postmark's inbound webhook         | `inbound` (`postmark-steps.ts`)                          | `webhookRequest` (`tests/postmark-webhooks.ts`)                         |
+| a broadcast's copies, and email sends                            | sending                            | `runSending` or `runQueue`                               | the sending function                                                    |
+| what became of a copy                                            | Postmark's and WhatsApp's webhooks | `postBounce`, `postWhatsAppWebhook`                      | the webhook's handler                                                   |
+
+The events and guests on the fake Luma calendar are a test's own
+(`lib/server/fixtures/flow-luma.ts`). A flow's sit beside the fixture's
+calendar. A Vitest test's are the whole calendar unless it says otherwise.
+Guests a form asks Luma to add are kept there too, so the next import
+finds them. `lumaEvent` and `lumaGuest` (`tests/luma-calendar.ts`) build
+the calendar's entries. The fake Gmail keeps a mailbox for each account a
+test delivers to (`lib/server/fixtures/letters-inbox.ts`).
+
+A row stays hand-written only for a state no job reaches in a test's
+time. Examples are thousands of sends for a daily limit, or a send stopped
+part-way that Postmark or WhatsApp left over hours. The check lists each
+such row with why. It covers a flow's writes to any job's table, and a
+Vitest test's writes of Luma people and guests. The seed
+(`tests/fixtures/staff-data.sql`) stays SQL, but its supporters come from
+the site's own linking (`scripts/link-supporters.mjs`).
 
 ## Commands
 

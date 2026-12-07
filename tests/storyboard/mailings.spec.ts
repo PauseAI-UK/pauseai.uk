@@ -1,13 +1,14 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { runSql } from "@/scripts/fresh-database.mjs";
-import { readInbox, runQueue } from "./letters-inbox-steps";
+import { bounceOf, readInbox, runQueue } from "./letters-inbox-steps";
+import { deliverToGmail } from "@/lib/server/fixtures/letters-inbox";
+import { LETTERS_INBOX_DIR } from "../checkout.mjs";
 import { stayOnPage } from "./loading-steps";
 import { addStaffAccount, logInAsStaff, watchedBy } from "./login-steps";
 import { connectGmail, deliverReply } from "./gmail-steps";
 import { newestEmail } from "./outbox-steps";
 import { addPauseaiEmails, importPoliticians, recordAnswers } from "./politician-steps";
-import { WEBHOOK_AUTH } from "./postmark-steps";
 import { ADMIN, sentTo } from "./staff-inboxes";
 import { caretAtEnd, caretInLink } from "./editor-steps";
 import { emailFrame } from "./email-frame";
@@ -68,7 +69,7 @@ async function startFromList(page: Page, filters: string, n: number) {
 
 /**
  * A mailing written here, in `state`, from Jo, to every politician with
- * an address, as scheduling makes one: a PauseAI letter each, in `statuses`
+ * an address, as scheduling makes one: a PauseAI letter each, with its merge values, in `statuses`
  * by name, or with `everyone`, to those with no address too. A status
  * "skipped" is skipped as the address was blocked; "skipped:left-office"
  * says why. Returns its ID.
@@ -114,9 +115,10 @@ function addMailing(database: string, title: string, state: string, statuses: st
        SELECT 'pauseai', r.id, r.status, CASE WHEN r.status IN ('sent', 'bounced') THEN '2026-10-20T08:00:00Z'::timestamptz END,
          CASE WHEN r.status = 'sent' AND r.id = (SELECT min(id) FROM r) THEN '2026-10-21T10:00:00Z'::timestamptz END
        FROM r WHERE r.status IS NOT NULL RETURNING id, notable_person_id, status)
-     INSERT INTO letters_from_pauseai (id, mailing_id, skip_reason)
-     SELECT l.id, ${id}, CASE WHEN l.status = 'skipped' THEN coalesce(r.reason, 'blocked') END
-     FROM l JOIN r ON r.id = l.notable_person_id`,
+     INSERT INTO letters_from_pauseai (id, mailing_id, skip_reason, merge_values)
+     SELECT l.id, ${id}, CASE WHEN l.status = 'skipped' THEN coalesce(r.reason, 'blocked') END,
+       json_build_object('values', json_build_object('salutation', n.salutation, 'name', n.name), 'meets', '[]'::json)
+     FROM l JOIN r ON r.id = l.notable_person_id JOIN notable_people n ON n.id = l.notable_person_id`,
   );
   return id;
 }
@@ -610,36 +612,27 @@ test("A mailing's letters bounce", async ({ page, request, flowDatabase }) => {
   );
   await importPoliticians(request, BASE, flowDatabase);
   await logIn(page, flowDatabase);
-  const sent = addMailing(flowDatabase, "Edinburgh follow-up", "sent", ["sent", "skipped:left-office", "sent"]);
+  // Jo's mailing, scheduled for an hour ago, sent from Jo's Gmail by the sending job, which skips the one who left
+  // office.
+  connectGmail(flowDatabase, "jo@pauseai.uk");
+  const sent = addMailing(flowDatabase, "Edinburgh follow-up", "scheduled", ["scheduled", "scheduled", "scheduled"]);
+  runSql(flowDatabase, `UPDATE mailings SET due_at = now() - interval '1 hour' WHERE id = ${sent}`);
+  await runQueue(request);
   const letters = runSql(
     flowDatabase,
-    `SELECT l.id, n.email, n.name FROM letters_from_pauseai m JOIN letters l USING (id) JOIN notable_people n ON n.id = l.notable_person_id
+    `SELECT l.id, n.email, n.name, s.rfc_message_id FROM letters_from_pauseai m JOIN letters l USING (id)
+       JOIN notable_people n ON n.id = l.notable_person_id JOIN email_sends s ON s.letter_id = l.id
      WHERE m.mailing_id = ${sent} AND l.status = 'sent' ORDER BY l.id`,
   ).map((row) => row.split("\t"));
   expect(letters).toHaveLength(2);
-  for (const [letter, address] of letters) {
-    addRowTo(flowDatabase, "email_sends", {
-      letter_id: Number(letter),
-      address: address.toLowerCase(),
-      message_id: `mailing-bounce-${letter}`,
+  // Each address's mail server refuses its letter, and its bounce comes back to Jo's Gmail, which the hourly read finds.
+  for (const [, address, , messageId] of letters) {
+    deliverToGmail("jo@pauseai.uk", bounceOf(messageId, address).replace(/^To: .*$/m, "To: jo@pauseai.uk"), {
+      scope: flowDatabase,
+      dir: LETTERS_INBOX_DIR,
     });
-    const bounce = await request.post(`${BASE}/api/postmark/bounce`, {
-      headers: { Authorization: WEBHOOK_AUTH },
-      data: {
-        RecordType: "Bounce",
-        Type: "HardBounce",
-        TypeCode: 1,
-        MessageID: `mailing-bounce-${letter}`,
-        Name: "Hard bounce",
-        Description: "The server was unable to deliver your message (ex: unknown user, mailbox not found).",
-        Email: address,
-        BouncedAt: "2026-10-20T09:00:00Z",
-        Inactive: true,
-        CanActivate: true,
-      },
-    });
-    expect(await bounce.json()).toEqual({ recorded: true });
   }
+  await readInbox(request);
   const [[, , name]] = letters;
   const alert = newestEmail((email) => sentTo(email, ADMIN) && email.Subject === emailCopy.addressBlocked.title(name))!;
   expect(sentTo(alert, "jo@pauseai.uk")).toBe(true);

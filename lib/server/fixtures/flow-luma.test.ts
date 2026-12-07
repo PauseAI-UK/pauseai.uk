@@ -1,8 +1,16 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
-import { flowLuma, type FlowLuma, type FlowLumaEvent, type FlowLumaGuest } from "./flow-luma";
+import {
+  addGuests,
+  addToLuma,
+  flowLuma,
+  giveLuma,
+  type FlowLumaContact,
+  type FlowLumaEvent,
+  type FlowLumaGuest,
+} from "./flow-luma";
 import { fixtureResponse } from "./outside-services";
 
 const guest = (id: string, status: FlowLumaGuest["approval_status"] = "approved"): FlowLumaGuest => ({
@@ -14,9 +22,13 @@ const guest = (id: string, status: FlowLumaGuest["approval_status"] = "approved"
   registered_at: "2026-10-01T10:00:00Z",
 });
 
-/** Writes a flow's part of the calendar, as the storyboard's steps do. */
-const giveLuma = (scope: string, luma: FlowLuma, dir: string) =>
-  writeFileSync(join(dir, `${scope}.json`), JSON.stringify(luma));
+const contact = (id: string, since = "2026-09-01T00:00:00Z"): FlowLumaContact => ({
+  id: `usr-${id}`,
+  user_id: `usr-${id}`,
+  email: `${id}@example.com`,
+  name: `Contact ${id}`,
+  created_at: since,
+});
 
 const conference: FlowLumaEvent = {
   id: "evt-flow-conference",
@@ -32,37 +44,144 @@ const conference: FlowLumaEvent = {
   guests: [guest("going"), guest("waiting", "pending_approval")],
 };
 
-describe("a flow's part of the Luma calendar", () => {
+const luma = "https://public-api.luma.com/v1";
+const ask = async (path: string, scope?: string, init?: RequestInit) =>
+  fixtureResponse(`${luma}${path}`, init, scope)!.json();
+
+describe("a test's part of the Luma calendar", () => {
   const dir = mkdtempSync(join(tmpdir(), "flow-luma-"));
   afterEach(() => vi.unstubAllEnvs());
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-  it("is what the flow gave, for it alone, and nothing for a flow that gave none", () => {
-    giveLuma("flow_a", { events: [conference] }, dir);
-    expect(flowLuma("flow_a", dir)).toEqual({ events: [conference], guests: {} });
-    expect(flowLuma("flow_b", dir)).toEqual({ events: [], guests: {} });
-    expect(flowLuma(undefined, dir)).toEqual({ events: [], guests: {} });
-    expect(flowLuma("flow_a", undefined)).toEqual({ events: [], guests: {} });
+  it("is what a flow gave, in its file, for it alone, and nothing for a flow that gave none", () => {
+    giveLuma({ events: [conference] }, { scope: "flow_a", dir });
+    expect(flowLuma("flow_a", dir)).toEqual({ events: [conference], guests: {}, contacts: [], alone: false });
+    expect(flowLuma("flow_b", dir)).toEqual({ events: [], guests: {}, contacts: [], alone: false });
   });
 
-  it("is on the fake calendar the flow's import reads, beside the fixture's, from LUMA_DIR", async () => {
+  it("is in memory with no folder, and adds to what's there: an event or contact in place of its own, guests after", () => {
+    giveLuma({
+      events: [conference],
+      guests: { "evt-other": [guest("one")] },
+      contacts: [contact("kim"), contact("lee")],
+    });
+    addToLuma({
+      events: [{ ...conference, name: "Renamed" }],
+      guests: { "evt-other": [guest("two")] },
+      contacts: [contact("kim", "2026-10-01T00:00:00Z")],
+      alone: true,
+    });
+    expect(flowLuma()).toMatchObject({
+      events: [{ name: "Renamed" }],
+      guests: { "evt-other": [{ id: "one" }, { id: "two" }] },
+      contacts: [{ user_id: "usr-lee" }, { user_id: "usr-kim", created_at: "2026-10-01T00:00:00Z" }],
+      alone: true,
+    });
+    addToLuma({});
+    expect(flowLuma().alone).toBe(true);
+  });
+
+  it("keeps each guest added once, on the test's own event or beside the fixture's guests", () => {
+    giveLuma({ events: [conference] });
+    addGuests(
+      undefined,
+      conference.id,
+      [{ email: "New@Example.com", name: "New" }, { email: "going@example.com" }],
+      "pending_approval",
+      "2026-10-16T12:00:00Z",
+    );
+    addGuests(undefined, "evt-fixture", [{ email: "late@example.com" }], "approved", "2026-10-16T12:00:00Z");
+    const { events, guests } = flowLuma();
+    expect(events[0].guests.map((g) => [g.user_email, g.user_name, g.approval_status])).toEqual([
+      ["going@example.com", "Guest going", "approved"],
+      ["waiting@example.com", "Guest waiting", "pending_approval"],
+      ["new@example.com", "New", "pending_approval"],
+    ]);
+    expect(guests["evt-fixture"].map((g) => [g.user_email, g.user_name])).toEqual([["late@example.com", ""]]);
+  });
+
+  it("is on the fake calendar the import reads, beside the fixture's or alone, from LUMA_DIR", async () => {
     vi.stubEnv("LUMA_DIR", dir);
-    giveLuma("flow_c", { events: [conference], guests: { "evt-fixture-london-protest": [guest("late")] } }, dir);
-    const luma = "https://public-api.luma.com/v1";
-    const list = await fixtureResponse(`${luma}/calendars/events/list?x=1`, undefined, "flow_c")!.json();
+    giveLuma(
+      { events: [conference], guests: { "evt-fixture-london-protest": [guest("late")] } },
+      { scope: "flow_c", dir },
+    );
+    const list = await ask("/calendars/events/list?x=1", "flow_c");
     expect(list.entries.at(-1)).toMatchObject({ id: conference.id, access: "manage", visibility: "private" });
     expect(list.entries.length).toBeGreaterThan(8);
-    const own = `${luma}/events/guests/list?event_id=${conference.id}`;
-    const waiting = await fixtureResponse(`${own}&approval_status=pending_approval`, undefined, "flow_c")!.json();
+    const waiting = await ask(
+      `/events/guests/list?event_id=${conference.id}&approval_status=pending_approval`,
+      "flow_c",
+    );
     expect(waiting.entries.map((g: FlowLumaGuest) => g.id)).toEqual(["waiting"]);
     // The fixture's event has the fixture's guests, and the flow's too, on the page after the first.
-    const protest = `${luma}/events/guests/list?event_id=evt-fixture-london-protest&pagination_cursor=page-2`;
-    const rest = await fixtureResponse(protest, undefined, "flow_c")!.json();
+    const rest = await ask(
+      "/events/guests/list?event_id=evt-fixture-london-protest&pagination_cursor=page-2",
+      "flow_c",
+    );
     expect(rest.entries.at(-1).id).toBe("late");
-    const details = await fixtureResponse(`${luma}/events/get?event_id=${conference.id}`, undefined, "flow_c")!.json();
-    expect(details).toEqual({ id: conference.id, access: "manage", hosts: [], registration_questions: [] });
-    // Another flow's calendar is the fixture's alone.
-    const other = await fixtureResponse(`${luma}/calendars/events/list?x=1`, undefined, "flow_d")!.json();
-    expect(other.entries.map((e: { id: string }) => e.id)).not.toContain(conference.id);
+    expect(await ask(`/events/get?event_id=${conference.id}`, "flow_c")).toEqual({
+      id: conference.id,
+      access: "manage",
+      hosts: [],
+      registration_questions: [],
+    });
+    expect((await ask("/calendars/contacts/list?x=1", "flow_c")).entries.length).toBeGreaterThan(0);
+    // Another flow's calendar is the fixture's alone; one given alone is its own alone, with no contacts.
+    expect((await ask("/calendars/events/list?x=1", "flow_d")).entries.map((e: { id: string }) => e.id)).not.toContain(
+      conference.id,
+    );
+    giveLuma({ events: [conference], alone: true }, { scope: "flow_e", dir });
+    expect((await ask("/calendars/events/list?x=1", "flow_e")).entries.map((e: { id: string }) => e.id)).toEqual([
+      conference.id,
+    ]);
+    expect((await ask("/calendars/contacts/list?x=1", "flow_e")).entries).toEqual([]);
+    // A flow's own contacts are listed after the fixture's, or alone.
+    giveLuma({ contacts: [contact("kim")] }, { scope: "flow_f", dir });
+    const contacts = async (scope: string, cursor = "") =>
+      (await ask(`/calendars/contacts/list?pagination_cursor=${cursor}`, scope)).entries.map(
+        (c: FlowLumaContact) => c.user_id,
+      );
+    expect(await contacts("flow_f", "page-2")).toEqual(["usr-fixture-6", "usr-kim"]);
+    giveLuma({ contacts: [contact("kim")], alone: true }, { scope: "flow_g", dir });
+    expect(await contacts("flow_g")).toEqual(["usr-kim"]);
+  });
+
+  it("keeps whom Luma takes as guests of the event, waiting if it needs approval", async () => {
+    giveLuma({ events: [conference] });
+    const add = (body: object) =>
+      ask("/events/guests/add", undefined, {
+        method: "POST",
+        body: JSON.stringify({ event_id: conference.id, ...body }),
+      });
+    expect(
+      await add({
+        guests: [{ email: "jane@example.com", name: "Jane" }, { email: "luma-skips@example.com" }],
+        approval_status: "pending_approval",
+      }),
+    ).toEqual({ skipped: [{ email: "luma-skips@example.com" }] });
+    await add({ guests: [{ email: "sam@example.com", name: "Sam" }] });
+    expect(
+      flowLuma()
+        .events[0].guests.slice(2)
+        .map((g) => [g.user_email, g.approval_status]),
+    ).toEqual([
+      ["jane@example.com", "pending_approval"],
+      ["sam@example.com", "approved"],
+    ]);
+  });
+
+  it("gives one guest by ID, of the test's own event or one it gave a fixture event, and not found for anyone else", async () => {
+    giveLuma({ events: [conference], guests: { "evt-fixture": [guest("late")] } });
+    const one = (event: string, id: string) =>
+      fixtureResponse(`${luma}/events/guests/get?event_id=${event}&id=${id}`, undefined, undefined)!;
+    expect(await one(conference.id, "going").json()).toMatchObject({ id: "going", user_email: "going@example.com" });
+    expect(await one("evt-fixture", "late").json()).toMatchObject({ id: "late" });
+    expect(one(conference.id, "gone").status).toBe(404);
+    expect(one("evt-other", "late").status).toBe(404);
+    // Its hosts, as given.
+    const host = { id: "usr-host", email: "host@example.com", name: "Hostie" };
+    giveLuma({ events: [{ ...conference, hosts: [host] }] });
+    expect((await ask(`/events/get?event_id=${conference.id}`)).hosts).toEqual([host]);
   });
 });

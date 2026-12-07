@@ -6,8 +6,10 @@ import {
   addTestLetter,
   addTestPolitician,
   describeWithDatabase,
+  importFromLuma,
   useTestDatabase,
 } from "@/tests/database";
+import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
 import { IMPORT_JOBS, type ImportJob } from "@/lib/import-runs";
 import { query } from "@/lib/server/db.server";
 import { HEALTH_GROUP_NAMES, type HealthCheck, type HealthGroup } from "./health";
@@ -279,9 +281,16 @@ describeWithDatabase("the health checks", () => {
       first_seen_at: firstSeen,
     });
     await addRows("civicrm_contacts", contact(1, ago(30)), contact(2, ago(2)));
-    await addRow("luma_events", { id: "evt", name: "A march", url: "evt", start_at: now });
-    await addRow("luma_people", { user_id: "usr", email: "jane@example.com", name: "Jane" });
-    await addRow("luma_guests", { id: "gst", event_id: "evt", user_id: "usr", registered_at: ago(25) });
+    /** Event `id` at NOW, with one guest, who registered `hours` before. */
+    const signedUp = (id: string, name: string, hours: number) =>
+      importFromLuma({
+        events: [
+          lumaEvent(id, "A march", NOW.toISOString(), null, {
+            guests: [lumaGuest(id, { name, email: `${name.toLowerCase()}@example.com` }, ago(hours).toISOString())],
+          }),
+        ],
+      });
+    await signedUp("evt-1", "Jane", 25);
     expect(await checkHealth("product/sign-ups", NOW)).toMatchObject({
       status: "bad",
       checks: {
@@ -289,7 +298,8 @@ describeWithDatabase("the health checks", () => {
         "new-luma-sign-ups": { status: "bad", hoursSinceLast: 25 },
       },
     });
-    await query("UPDATE luma_guests SET registered_at = $1", [ago(1)]);
+    // Then Sam registers for another.
+    await signedUp("evt-2", "Sam", 1);
     expect((await checkHealth("product/sign-ups", NOW)).status).toBe("ok");
   });
 

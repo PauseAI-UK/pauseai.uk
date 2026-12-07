@@ -10,6 +10,7 @@ import { emailFrame } from "./email-frame";
 import { BASE, expect, expectConsole, frame, story, test } from "./fixtures";
 import { hydrated, inView, openBubble, reload } from "./settle";
 import type { Section } from "./report/frames";
+import { sentCopyToken } from "./broadcast-steps";
 import { addRowTo } from "./rows";
 import { flowId } from "./flow-id";
 
@@ -45,8 +46,11 @@ function link(database: string, address: string, daysAgo = 0): string {
   return `/contact-preferences/${token}`;
 }
 
-/** A copy of an events broadcast to `address`, sent `daysAgo`, under `topics`; its unsubscribe link's path. */
-function copyLink(database: string, address: string, topics: string, daysAgo: number): string {
+/**
+ * A copy of an events broadcast to `address`, sent `daysAgo`, under `topics`; its unsubscribe link's path. Written
+ * as sending leaves one, as no flow's fixed clock reaches an email weeks old.
+ */
+function oldCopyLink(database: string, address: string, topics: string, daysAgo: number): string {
   const token = `flow-copy-${flowId(10)}`;
   const sentAt = sql(`now() - interval '${daysAgo} days'`);
   const mailing = addRowTo(database, "mailings", {
@@ -238,11 +242,12 @@ test("An address we can't email", async ({ page, request, flowDatabase }) => {
 
 test("An email's unsubscribe link", { tag: "@phone" }, async ({ page, request, flowDatabase }) => {
   story(
-    "Jane presses Unsubscribe at the foot of yesterday's newsletter. The page opens with one button: following a link changes nothing, as mail scanners follow links nobody clicked.",
+    "Jane presses Unsubscribe at the foot of today's newsletter. The page opens with one button: following a link changes nothing, as mail scanners follow links nobody clicked.",
   );
   await importCivicrm(request, BASE);
   await importLuma(request, BASE);
-  await open(page, copyLink(flowDatabase, JANE, "newsletter", 1));
+  const token = await sentCopyToken(request, flowDatabase, "Events this month", "newsletter", JANE);
+  await open(page, `/contact-preferences/m/${token}`);
   await expect(page.getByRole("heading", { name: copy.unsubscribe.title(copy.inSentence.newsletter) })).toBeVisible();
   await frame(page, "One button");
   story("She presses it. The page says what stopped, and that she can choose what else she gets below.");
@@ -269,7 +274,7 @@ test("An old email's unsubscribe link", async ({ page, request, flowDatabase }) 
     "An email from two months ago: its button still unsubscribes, but the rest of the page needs a fresh link, emailed to the address.",
   );
   await importCivicrm(request, BASE);
-  await open(page, copyLink(flowDatabase, JANE, "newsletter", 60));
+  await open(page, oldCopyLink(flowDatabase, JANE, "newsletter", 60));
   await expect(page.getByRole("heading", { name: copy.pageExpired.title })).toBeVisible();
   await frame(page, "The button, and an offer of a fresh link");
   await page.getByRole("button", { name: copy.expired.button }).click();

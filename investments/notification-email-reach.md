@@ -10,7 +10,7 @@ Most of that isn't the sidebar. Of the 308, only 52 reach `notify.server.ts` thr
 
 ## Fix
 
-Make the flows' set-up not run the import's code. A flow that only needs politicians or Luma's events in its database could have the rows written for it (`addRowTo`, `tests/storyboard/rows.ts`), as `investments/fixture-data.md` plans for rows a job makes, and only the flows about an import would call its route. `npm run reach -- --doors lib/email/notify.server.ts` shows each way in, and how many flows come by it.
+Narrow what the imports' code reaches, not whether flows run it: a flow's rows come from the job that writes them (`docs/testing.md`, "Rows a job writes"), so the imports stay in their set-up. An import opens only a few kinds of notification ("job failed", "import held"), yet importing `notify.server.ts` brings every kind's definition and words. Split it so a job imports only the kinds it opens, and the sidebar only the reading of them. `npm run reach -- --doors lib/email/notify.server.ts` shows each way in, and how many flows come by it.
 
 ## Hits
 

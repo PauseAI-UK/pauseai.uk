@@ -220,9 +220,13 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
   });
 
   it("goes to none with no yes, a stop or a blocked address", async () => {
-    await addFollower("usr-1", "pat@example.com", "Pat");
-    await query("UPDATE luma_people SET contact_since = NULL WHERE user_id = 'usr-1'");
+    await addFollower("usr-1", "pat@example.com", "Pat", { follows: false });
     await addFollower("usr-2", "sam@example.com", "Sam");
+    await addFollower("usr-3", "bob@example.com", "Bob");
+    const problem = await addRow("email_problems", { address: "bob@example.com", at: "2026-10-13T00:00:00Z" });
+    await addRow("email_blocks", { address: "bob@example.com", problem_id: problem.id });
+    const nobody = await addFollower("usr-4", "nobody@example.com", "");
+    // Sam unsubscribed on Luma, and no import has run since.
     await addRow("opt_outs", {
       address: "sam@example.com",
       list: "events",
@@ -230,10 +234,6 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
       source_ref: "msg-1",
       unsubscribed_at: "2026-10-01T00:00:00Z",
     });
-    await addFollower("usr-3", "bob@example.com", "Bob");
-    const problem = await addRow("email_problems", { address: "bob@example.com", at: "2026-10-13T00:00:00Z" });
-    await addRow("email_blocks", { address: "bob@example.com", problem_id: problem.id });
-    const nobody = await addFollower("usr-4", "nobody@example.com", "");
     const { recipients } = await supporterAudience(FILTER, { channel: "text", topics: ["newsletter"] });
     expect(recipients).toEqual([]);
     // Pat never said yes, Sam asked us to stop and Bob's address is blocked: only the one with no name goes.
@@ -253,8 +253,7 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
   it("sends an event message to everyone going to its events, whatever they've said, but for a blocked address", async () => {
     const jane = await addFollower("usr-1", "jane@example.com", "Jane Smith");
     // Never followed the calendar, so on none of our lists.
-    const pat = await addFollower("usr-2", "pat@example.com", "Pat Brown");
-    await query("UPDATE luma_people SET contact_since = NULL WHERE user_id = 'usr-2'");
+    const pat = await addFollower("usr-2", "pat@example.com", "Pat Brown", { follows: false });
     // Opted out of everything.
     const sam = await addFollower("usr-3", "sam@example.com", "Sam Jones");
     await addRow("opt_outs", {
@@ -323,8 +322,7 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
   it("counts several broadcasts' recipients at once, as each one's own count does", async () => {
     await addFollower("usr-1", "jane@example.com", "Jane Smith", { phone: "07700 900001" });
     await addFollower("usr-2", "sam@example.com", "Sam Jones");
-    await addFollower("usr-3", "pat@example.com", "Pat Brown");
-    await query("UPDATE luma_people SET contact_since = NULL WHERE user_id = 'usr-3'");
+    await addFollower("usr-3", "pat@example.com", "Pat Brown", { follows: false });
     const broadcasts = [
       { filter: FILTER, terms: EMAIL },
       { filter: FILTER, terms: { channel: "text" as const, topics: ["events" as const] } },

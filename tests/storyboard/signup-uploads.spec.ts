@@ -275,9 +275,6 @@ test("Something changes before importing", async ({ page, flowDatabase, request 
   await chooseEvent(page, "Saturday march");
   const before = page.getByRole("button", { name: copy.preview.importNow(5, 1) });
   await expect(before).toBeVisible();
-  // The next import, five minutes on, reads the protest's guests again; the flow's clock stands still, so it
-  // marks them due as those minutes would.
-  runSql(flowDatabase, `UPDATE luma_events SET guests_synced_at = NULL WHERE id = '${PROTEST}'`);
   const robin = { name: "Robin Newcomer", email: "robin.newcomer@example.com" };
   await importFromLuma(request, flowDatabase, [], { [PROTEST]: [lumaGuest(PROTEST, robin, "2026-10-16T11:58:00Z")] });
   story("Pressing Import does nothing yet, and shows what would happen now.");

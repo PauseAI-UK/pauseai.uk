@@ -9,11 +9,9 @@ import { emailFrame } from "./email-frame";
 import { BASE, expect, madeUpAddress, frame, story, test } from "./fixtures";
 import { caretAt, caretInLink, editor, newParagraphAboveSignOff, paste, toolbar } from "./editor-steps";
 import { inView, reload, wholePage } from "./settle";
-import { sql } from "../build";
-import { importLuma } from "./supporter-steps";
+import { importCivicrm, importLuma } from "./supporter-steps";
+import { sentCopyToken } from "./broadcast-steps";
 import type { Section } from "./report/frames";
-import { addRowTo } from "./rows";
-import { flowId } from "./flow-id";
 
 export const section: Section = { name: "Write to your MP", part: "Public site", order: 20 };
 
@@ -108,29 +106,15 @@ test("A broadcast's link to write to your MP", async ({ page, request, flowDatab
   );
   // Jane Fixture, as the Luma import makes her, with the postcode and address she registered with.
   await importLuma(request, BASE);
-  const token = `flow-write-${flowId(10)}`;
-  const mailing = addRowTo(flowDatabase, "mailings", {
-    title: "Write to your MP",
-    subject: "Write to your MP",
-    topic: "newsletter",
-    filter: { list: "supporters", params: {} },
-    body: { type: "doc", content: [] },
-    created_by: "jo@pauseai.uk",
-    sent_from: "hello@pauseai.uk",
-    from_name: "PauseAI UK",
-    due_at: sql("now() - interval '1 day'"),
-    state: "sent",
-  });
-  addRowTo(flowDatabase, "broadcast_messages", {
-    mailing_id: mailing.id,
-    supporter_id: sql("(SELECT supporter_id FROM supporter_links WHERE luma_user_id = 'usr-fixture-1')"),
-    address: "jane.fixture@example.com",
-    status: "delivered",
-    merge_values: { name: "Jane Fixture", values: {}, meets: [] },
-    link_token_hash: sql(`encode(sha256(convert_to('${token}', 'UTF8')), 'hex')`),
-    topics: ["newsletter"],
-    sent_at: sql("now() - interval '1 day'"),
-  });
+  await importCivicrm(request, BASE);
+  // The newsletter she got, by the sending job; its links carry her copy's code.
+  const token = await sentCopyToken(
+    request,
+    flowDatabase,
+    "Write to your MP",
+    "newsletter",
+    "jane.fixture@example.com",
+  );
   await page.goto(`${BASE}/write/${token}/${campaigns[1].slug}`);
   // Her details are taken off the address once the form has them.
   await expect(page).toHaveURL(`${BASE}/campaigns/${campaigns[1].slug}`);

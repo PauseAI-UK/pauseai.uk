@@ -6,9 +6,16 @@ import { watchersOf } from "@/lib/email/watchers.server";
 import { query } from "@/lib/server/db.server";
 import { refreshSupportersList } from "@/lib/supporters/facts.server";
 import { phoneNumber } from "@/lib/phone";
-import { linkSupporters } from "@/lib/supporters/records.server";
-import { addNewRows, addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { sql } from "@/tests/build";
+import type { FlowLumaGuest } from "@/lib/server/fixtures/flow-luma";
+import {
+  addRow,
+  describeWithDatabase,
+  importFromLuma,
+  importFromLumaLater,
+  refuseWrites,
+  useTestDatabase,
+} from "@/tests/database";
+import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
 import { server } from "@/tests/fixtures/msw";
 import { ADMIN, footed, notifications, toStaff } from "@/tests/notifications";
 import { conferenceCopy } from "./copy";
@@ -30,22 +37,51 @@ const SAM = "sam@pauseai.uk";
 const UPDATE = "https://public-api.luma.com/v1/events/guests/update-status";
 const words = conferenceCopy.waitingNotification;
 
-/** One of our events on Luma, the panel's places needing approval. */
-async function event(id: string, startAt: string, approval = false) {
-  await addRow("luma_events", {
+/** A guest on Luma, and the event they're a guest of. */
+type Guest = FlowLumaGuest & { event: string };
+
+/** A guest on Luma: their user, at `event`, with a status, registered `at`, giving Luma `phone` if any. */
+function guest(
+  id: string,
+  user: string,
+  email: string,
+  event: string,
+  status: FlowLumaGuest["approval_status"],
+  at: string,
+  phone?: string,
+): Guest {
+  // Their name on Luma is their address's first part, capitalised: Jane for jane@example.com.
+  const local = email.split("@")[0];
+  const name = local[0].toUpperCase() + local.slice(1);
+  return {
+    ...lumaGuest(event, { name, email, user }, at),
     id,
-    name: `The ${id}`,
-    url: `page-${id}`,
-    start_at: startAt,
+    approval_status: status,
+    event,
+    ...(phone && { phone_number: phone }),
+  };
+}
+
+/** One of our events on Luma, starting at `startAt`, with those of `guests` at it, tagged with `tags`. */
+function event(id: string, startAt: string, guests: Guest[], { approval = false, tags = [] as string[] } = {}) {
+  return lumaEvent(id, `The ${id}`, startAt, null, {
+    url: `https://luma.com/page-${id}`,
     require_approval: approval,
+    tags: tags.map((name) => ({ id: `tag-${name}`, name })),
+    guests: guests.filter((one) => one.event === id),
   });
 }
 
-/** PauseCon, of a Saturday, the panel and the lobby, made by Jo, who so watches it: its ID. */
-async function pausecon(): Promise<number> {
-  await event("evt-saturday", "2027-02-27T10:00:00Z");
-  await event("evt-panel", "2027-02-28T18:30:00Z", true);
-  await event("evt-lobby", "2027-03-02T11:00:00Z");
+/** Our calendar on Luma: the conference's Saturday, panel, its places needing approval, and lobby, with `guests`. */
+const calendar = (guests: Guest[] = []) => [
+  event("evt-saturday", "2027-02-27T10:00:00Z", guests),
+  event("evt-panel", "2027-02-28T18:30:00Z", guests, { approval: true }),
+  event("evt-lobby", "2027-03-02T11:00:00Z", guests),
+];
+
+/** PauseCon, of a Saturday, the panel and the lobby, made by Jo, who so watches it, with our calendar's `events`: its ID. */
+async function pausecon(events = calendar()): Promise<number> {
+  await importFromLuma({ events });
   await createConference(
     "pausecon",
     { name: "PauseCon", nights: ["2027-02-26"], events: ["evt-saturday", "evt-panel", "evt-lobby"] },
@@ -79,29 +115,6 @@ async function signs(
     events,
     bed,
     answers,
-  });
-}
-
-/** A guest on Luma, as the import keeps them: their user, at `event`, with a status, registered `at`. */
-async function guest(
-  id: string,
-  user: string,
-  email: string,
-  event: string,
-  status: string,
-  at: string,
-  removed = false,
-) {
-  // Their name on Luma is their address's first part, capitalised: Jane for jane@example.com.
-  const local = email.split("@")[0];
-  await addNewRows("luma_people", { user_id: user, email, name: local[0].toUpperCase() + local.slice(1) });
-  await addRow("luma_guests", {
-    id,
-    event_id: event,
-    user_id: user,
-    approval_status: status,
-    registered_at: at,
-    removed_at: removed ? sql("now()") : null,
   });
 }
 
@@ -142,28 +155,29 @@ describeWithDatabase("people waiting at a conference", () => {
 
   it("lists each person waiting for a place or a bed, who asked first first, with their answers and history", async () => {
     lumaDecides();
-    const id = await pausecon();
+    // Lee's pending place was on Luma, then taken off.
+    const lee = guest("gst-lee", "usr-lee", "lee@example.com", "evt-panel", "pending_approval", "2025-12-31T10:00:00Z");
+    const id = await pausecon(calendar([lee]));
     // Jane asks by the form for the panel and a bed; Luma holds her place as pending.
     await signs("Jane Smith", "jane@example.com", ["evt-saturday", "evt-panel"], true, [
       { question: "Are you 18 or over?", answer: "Yes", fixed: true },
       { question: "Why do you want to come?", answer: "To hear the panel." },
     ]);
-    await guest("gst-jane-sat", "usr-jane", "jane@example.com", "evt-saturday", "approved", "2026-01-01T10:00:00Z");
-    await guest("gst-jane", "usr-jane", "jane@example.com", "evt-panel", "pending_approval", "2026-01-01T10:00:00Z");
     // Tom asks for a bed alone.
     await signs("Tom Brown", "tom@example.com", ["evt-lobby"], true);
     // Ali comes to the lobby, wanting nothing staff decide.
     await signs("Ali Khan", "ali@example.com", ["evt-lobby"], false);
     // Kim's pending under one Luma account, and going under another with the same address: each account is its
-    // own registration, so the pending one waits. Lee's pending was taken off Luma.
-    await guest("gst-kim-1", "usr-kim-1", "kim@example.com", "evt-panel", "pending_approval", "2025-12-31T10:00:00Z");
-    await guest("gst-lee", "usr-lee", "lee@example.com", "evt-panel", "pending_approval", "2025-12-31T10:00:00Z", true);
-    await linkSupporters();
-    await guest("gst-kim-2", "usr-kim-2", "kim@example.com", "evt-panel", "approved", "2026-01-02T10:00:00Z");
-    await addNewRows("luma_people", { user_id: "usr-kim-2", email: "kim@example.com" });
-    await linkSupporters();
-    // Priya registers for the panel on Luma alone, and the site hasn't linked her to a supporter yet.
-    await guest("gst-priya", "usr-priya", "priya@example.com", "evt-panel", "pending_approval", "2025-12-30T09:00:00Z");
+    // own registration, so the pending one waits. Priya registers for the panel on Luma alone.
+    await importFromLumaLater({
+      events: calendar([
+        guest("gst-jane-sat", "usr-jane", "jane@example.com", "evt-saturday", "approved", "2026-01-01T10:00:00Z"),
+        guest("gst-jane", "usr-jane", "jane@example.com", "evt-panel", "pending_approval", "2026-01-01T10:00:00Z"),
+        guest("gst-kim-1", "usr-kim-1", "kim@example.com", "evt-panel", "pending_approval", "2025-12-31T10:00:00Z"),
+        guest("gst-kim-2", "usr-kim-2", "kim@example.com", "evt-panel", "approved", "2026-01-02T10:00:00Z"),
+        guest("gst-priya", "usr-priya", "priya@example.com", "evt-panel", "pending_approval", "2025-12-30T09:00:00Z"),
+      ]),
+    });
     await query(
       `INSERT INTO notes (supporter_id, body, written_by, created_at)
        SELECT supporter_id, 'Ran the Leeds stall', 'jo@pauseai.uk', now() FROM supporter_links WHERE luma_user_id = 'usr-jane'`,
@@ -175,16 +189,17 @@ describeWithDatabase("people waiting at a conference", () => {
     expect(kim).toMatchObject({ key: "uusr-kim-1", places: [{ guest: "gst-kim-1" }] });
     expect(priya).toEqual({
       key: "uusr-priya",
-      supporter: null,
+      // The import linked her to a supporter, whom her registration is all the site knows of.
+      supporter: expect.any(Number),
       name: "Priya",
       email: "priya@example.com",
       since: new Date("2025-12-30T09:00:00Z"),
-      events: 0,
+      events: 1,
       letters: 0,
       member: false,
-      firstSeen: null,
-      lastActive: null,
-      firstSource: null,
+      firstSeen: new Date("2025-12-30T09:00:00Z"),
+      lastActive: new Date("2025-12-30T09:00:00Z"),
+      firstSource: "luma",
       notes: 0,
       places: [
         {
@@ -253,7 +268,14 @@ describeWithDatabase("people waiting at a conference", () => {
   });
 
   it("gives each sign-up of someone's its own place in the queue, with its own address, bed and answers", async () => {
-    const id = await pausecon();
+    // Luma holds her place at the panel as pending under each address: she registered under the first before
+    // she sent the form, and under the second after.
+    const id = await pausecon(
+      calendar([
+        guest("gst-1", "usr-jane-1", "jane@example.com", "evt-panel", "pending_approval", "2025-06-01T10:00:00Z"),
+        guest("gst-2", "usr-jane-2", "jane.s@example.com", "evt-panel", "pending_approval", "2030-01-01T10:00:00Z"),
+      ]),
+    );
     // Jane signs up for the panel asking for a bed, then again under another address with the same number,
     // without one, so the site links both to her; and Tom asks for a bed alone. All three forms came at once.
     const phone = phoneNumber("+447700900123");
@@ -261,11 +283,6 @@ describeWithDatabase("people waiting at a conference", () => {
     await signs("Jane", "jane.s@example.com", ["evt-panel"], false, [{ question: "Why?", answer: "Second" }], phone);
     await signs("Tom Brown", "tom@example.com", ["evt-lobby"], true);
     await query("UPDATE form_entries SET created_at = '2026-11-01T10:00:00Z'");
-    // Luma holds her place at the panel as pending under each address: she registered under the first before
-    // she sent the form, and under the second after.
-    await guest("gst-1", "usr-jane-1", "jane@example.com", "evt-panel", "pending_approval", "2025-06-01T10:00:00Z");
-    await guest("gst-2", "usr-jane-2", "jane.s@example.com", "evt-panel", "pending_approval", "2030-01-01T10:00:00Z");
-    await linkSupporters();
     const [first, second, toms] = await query<{ id: number }>("SELECT id::int FROM conference_signups ORDER BY id");
     const waiting = await waitingFor(id);
     // Each is its own, as an event's page lists each guest: her first address asked when she registered on Luma,
@@ -293,42 +310,72 @@ describeWithDatabase("people waiting at a conference", () => {
     expect(janeAgain.supporter).toBe(jane.supporter);
   });
 
-  it("gives each person where they stand for each big event to come but the conference's own", async () => {
+  it("lists someone waiting whom no supporter is linked to yet, as when the import's linking failed, with no history", async () => {
     const id = await pausecon();
-    /** An event on Luma tagged Big events, or with `tags`, taken off Luma if `removed`. */
-    const big = (eventId: string, startAt: string, tags = ["Big events", "London"], removed = false) =>
-      query(
-        `INSERT INTO luma_events (id, name, url, start_at, access, tags, removed_at)
-         VALUES ($1, 'The ' || $1, 'page-' || $1, $2, 'manage', $3, CASE WHEN $4 THEN now() END)`,
-        [eventId, startAt, tags, removed],
-      );
-    // Two big events to come, the later one first in the table; one that's been; one taken off Luma; a local
-    // event; the party no one plans around; and the conference's own panel, tagged too.
-    await big("evt-strike", "2027-06-01T12:00:00Z");
-    await big("evt-march", "2027-04-10T12:00:00Z");
-    await big("evt-rally", "2026-11-01T12:00:00Z");
-    await big("evt-gone", "2027-05-01T12:00:00Z", undefined, true);
-    await big("evt-social", "2027-02-01T19:00:00Z", ["London"]);
-    await big("evt-BU1BvPxeYPQb6cw", "2028-01-01T19:00:00Z");
-    await query(`UPDATE luma_events SET tags = '{Big events}' WHERE id = 'evt-panel'`);
-    // Jane asks for a bed, and is on the march's waitlist under her address, and going under another Luma account
-    // linked to her supporter by her number; she was at the rally, and registered for the one taken off Luma.
-    const phone = phoneNumber("+447700900123");
-    await signs("Jane Smith", "jane@example.com", ["evt-lobby"], true, [], phone);
-    await guest("gst-march-1", "usr-jane", "jane@example.com", "evt-march", "waitlist", "2026-01-01T10:00:00Z");
-    await linkSupporters();
-    await query(`INSERT INTO luma_people (user_id, email, name) VALUES ('usr-jane-2', 'js@example.com', 'Jane')`);
-    await query(
-      `INSERT INTO supporter_links (supporter_id, luma_user_id, matched_by, matched_value)
-       SELECT supporter_id, 'usr-jane-2', 'phone', '+447700900123' FROM supporter_links WHERE form_entry_id IS NOT NULL`,
+    // The import keeps Priya's registration, then fails to link her: the next run would.
+    await refuseWrites("supporter_links", "NEW.luma_user_id = 'usr-priya'", "INSERT");
+    const priya = guest(
+      "gst-priya",
+      "usr-priya",
+      "priya@example.com",
+      "evt-panel",
+      "pending_approval",
+      "2027-01-02T10:00:00Z",
     );
-    await guest("gst-march-2", "usr-jane-2", "js@example.com", "evt-march", "approved", "2026-01-02T10:00:00Z");
-    await guest("gst-rally", "usr-jane", "jane@example.com", "evt-rally", "approved", "2026-01-01T10:00:00Z");
-    await guest("gst-gone", "usr-jane", "jane@example.com", "evt-gone", "approved", "2026-01-01T10:00:00Z");
-    // Her place at the strike was taken off Luma.
-    await guest("gst-strike", "usr-jane", "jane@example.com", "evt-strike", "approved", "2026-01-01T10:00:00Z", true);
-    // Priya, on Luma alone, waits for the panel, and has registered for nothing else.
-    await guest("gst-priya", "usr-priya", "priya@example.com", "evt-panel", "pending_approval", "2025-12-30T09:00:00Z");
+    await expect(importFromLuma({ events: calendar([priya]) })).rejects.toThrow();
+    expect(await waitingFor(id)).toEqual([
+      expect.objectContaining({
+        key: "uusr-priya",
+        supporter: null,
+        name: "Priya",
+        events: 0,
+        firstSeen: null,
+        notes: 0,
+        places: [expect.objectContaining({ guest: "gst-priya" })],
+      }),
+    ]);
+  });
+
+  it("gives each person where they stand for each big event to come but the conference's own", async () => {
+    // Jane is on the march's waitlist under her address, and going under another Luma account, which gave Luma her
+    // number; she was at the rally, and registered for the strike and for one since taken off Luma. Priya, on
+    // Luma alone, waits for the panel, and has registered for nothing else.
+    const at = "2026-01-01T10:00:00Z";
+    const guests = [
+      guest("gst-march-1", "usr-jane", "jane@example.com", "evt-march", "waitlist", at),
+      guest(
+        "gst-march-2",
+        "usr-jane-2",
+        "js@example.com",
+        "evt-march",
+        "approved",
+        "2026-01-02T10:00:00Z",
+        "+447700900123",
+      ),
+      guest("gst-rally", "usr-jane", "jane@example.com", "evt-rally", "approved", at),
+      guest("gst-gone", "usr-jane", "jane@example.com", "evt-gone", "approved", at),
+      guest("gst-priya", "usr-priya", "priya@example.com", "evt-panel", "pending_approval", "2025-12-30T09:00:00Z"),
+    ];
+    const strikePlace = guest("gst-strike", "usr-jane", "jane@example.com", "evt-strike", "approved", at);
+    /** An event on Luma tagged Big events, or with `tags`, with its guests. */
+    const big = (eventId: string, startAt: string, tags = ["Big events", "London"], also: Guest[] = []) =>
+      event(eventId, startAt, [...guests, ...also], { tags });
+    // Two big events to come, the later one first in the table; one that's been; a local event; the party no one
+    // plans around; and the conference's own panel, tagged too.
+    const events = (strikeGuests: Guest[]) => [
+      event("evt-saturday", "2027-02-27T10:00:00Z", guests),
+      event("evt-panel", "2027-02-28T18:30:00Z", guests, { approval: true, tags: ["Big events"] }),
+      event("evt-lobby", "2027-03-02T11:00:00Z", guests),
+      big("evt-strike", "2027-06-01T12:00:00Z", undefined, strikeGuests),
+      big("evt-march", "2027-04-10T12:00:00Z"),
+      big("evt-rally", "2026-11-01T12:00:00Z"),
+      big("evt-social", "2027-02-01T19:00:00Z", ["London"]),
+      big("evt-BU1BvPxeYPQb6cw", "2028-01-01T19:00:00Z"),
+    ];
+    const id = await pausecon([...events([strikePlace]), big("evt-gone", "2027-05-01T12:00:00Z")]);
+    // Jane asks for a bed, giving her number. Then one big event is taken off Luma, and her place at the strike.
+    await signs("Jane Smith", "jane@example.com", ["evt-lobby"], true, [], phoneNumber("+447700900123"));
+    await importFromLumaLater({ events: events([]) });
     const [priya, jane] = await waitingFor(id);
     const march = { event: "evt-march", eventName: "The evt-march", startAt: new Date("2027-04-10T12:00:00Z") };
     const strike = { event: "evt-strike", eventName: "The evt-strike", startAt: new Date("2027-06-01T12:00:00Z") };
@@ -354,8 +401,17 @@ describeWithDatabase("people waiting at a conference", () => {
     // A conference with nobody waiting has none.
     await countConferenceWaiting(undefined);
     expect(await open()).toEqual([]);
-    await guest("gst-jane", "usr-jane", "jane@example.com", "evt-panel", "pending_approval", "2027-01-01T10:00:00Z");
-    await guest("gst-priya", "usr-priya", "priya@example.com", "evt-panel", "pending_approval", "2027-01-02T10:00:00Z");
+    const priya = guest(
+      "gst-priya",
+      "usr-priya",
+      "priya@example.com",
+      "evt-panel",
+      "pending_approval",
+      "2027-01-02T10:00:00Z",
+    );
+    const jane = (status: FlowLumaGuest["approval_status"]) =>
+      guest("gst-jane", "usr-jane", "jane@example.com", "evt-panel", status, "2027-01-01T10:00:00Z");
+    await importFromLumaLater({ events: calendar([jane("pending_approval"), priya]) });
     await countConferenceWaiting(undefined);
     expect(await open()).toEqual([{ conference: id, people: 2 }]);
     expect(sent).toEqual([
@@ -378,8 +434,8 @@ describeWithDatabase("people waiting at a conference", () => {
     expect(await stripsOf({ kinds: [conferenceWaiting], about: { conference: id + 1 } }, JO)).toEqual([]);
     // The sidebar counts the people, Jo's as they're Jo's.
     expect((await waitingByPage(JO)).conferences).toEqual({ yours: 2, others: 0 });
-    // The sweep counts them again; deciding the last place ends it.
-    await query("UPDATE luma_guests SET approval_status = 'approved' WHERE id = 'gst-jane'");
+    // Jane's place is approved on Luma. The sweep counts them again; deciding the last place ends it.
+    await importFromLumaLater({ events: calendar([jane("approved"), priya]) });
     await sweepNotifications([conferenceWaiting], undefined);
     expect(await open()).toEqual([{ conference: id, people: 1 }]);
     // One alone has nobody after them; once they're decided, the review has nobody.
@@ -394,15 +450,12 @@ describeWithDatabase("people waiting at a conference", () => {
     const told = lumaDecides(["gst-luma-fails"]);
     await saveStaffAccount(JO, ["supporters"], "test");
     await saveStaffAccount(SAM, ["supporters"], "test");
-    const id = await pausecon();
-    await guest("gst-jane", "usr-jane", "jane@example.com", "evt-panel", "pending_approval", "2027-01-01T10:00:00Z");
-    await guest(
-      "gst-luma-fails",
-      "usr-pat",
-      "pat@example.com",
-      "evt-panel",
-      "pending_approval",
-      "2027-01-01T10:00:00Z",
+    const at = "2027-01-01T10:00:00Z";
+    const id = await pausecon(
+      calendar([
+        guest("gst-jane", "usr-jane", "jane@example.com", "evt-panel", "pending_approval", at),
+        guest("gst-luma-fails", "usr-pat", "pat@example.com", "evt-panel", "pending_approval", at),
+      ]),
     );
     expect(await decidePlace("pausecon", "gst-jane", "evt-panel", "approved", SAM)).toEqual({ ok: true });
     expect(told).toEqual([{ event_id: "evt-panel", guest_id: "gst-jane", status: "approved" }]);

@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, inject } from "vitest";
 import { server } from "./fixtures/msw";
 import { count, JIT_ABOVE_COST, keepTally, priceQueries, tooCostly, type Priced, type Tally } from "./query-costs";
 import { LETTERS_INBOX } from "@/lib/server/fixtures/fixture-env.mjs";
+import { resetFlowLuma } from "@/lib/server/fixtures/flow-luma";
 
 // Unit tests choose their responses through MSW, and their clock with fake
 // timers. A DATA_FIXTURES=1 or FIXTURE_NOW inherited from a Playwright build
@@ -14,9 +15,15 @@ delete process.env.FIXTURE_NOW;
 // process (lib/server/fixtures/letters-inbox.ts), which every test has.
 delete process.env.LETTERS_INBOX_DIR;
 process.env.LETTERS_INBOX = LETTERS_INBOX;
+// A test's part of the fake Luma calendar is in this process's memory (lib/server/fixtures/flow-luma.ts).
+delete process.env.LUMA_DIR;
 
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
-afterEach(() => server.resetHandlers());
+afterEach(() => {
+  server.resetHandlers();
+  // Each test starts with the fixture's calendar alone, whatever the one before gave the fake or added to it.
+  resetFlowLuma();
+});
 afterAll(() => server.close());
 
 // Every query a test runs is priced, and one over JIT's threshold fails it

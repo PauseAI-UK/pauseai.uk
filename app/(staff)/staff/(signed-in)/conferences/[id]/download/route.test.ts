@@ -7,7 +7,8 @@ import { createConference } from "@/lib/conferences/records.server";
 import { conferenceForSignup, signUp } from "@/lib/conferences/signups.server";
 import { query } from "@/lib/server/db.server";
 import { linkSupporters } from "@/lib/supporters/records.server";
-import { addRow, addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { describeWithDatabase, importFromLuma, useTestDatabase } from "@/tests/database";
+import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
 import { server } from "@/tests/fixtures/msw";
 import { requestCookies } from "@/tests/next-headers";
 import { notifications } from "@/tests/notifications";
@@ -57,11 +58,15 @@ describeWithDatabase("GET /staff/conferences/<id>/download", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it("gives every sign-up, by name: each event, the bed, a column for each night, and every answer but those everyone gives", async () => {
-    await addRows(
-      "luma_events",
-      { id: "evt-sat", name: "Training", url: "sat", start_at: "2027-02-27T10:00:00Z" },
-      { id: "evt-lobby", name: "Lobby", url: "lobby", start_at: "2027-03-02T11:00:00Z" },
-    );
+    // Priya registered on Luma alone.
+    await importFromLuma({
+      events: [
+        lumaEvent("evt-sat", "Training", "2027-02-27T10:00:00Z", null, {
+          guests: [lumaGuest("evt-sat", { name: "Priya Patel", email: "priya@example.com" }, "2027-01-04T10:00:00Z")],
+        }),
+        lumaEvent("evt-lobby", "Lobby", "2027-03-02T11:00:00Z", null),
+      ],
+    });
     const made = await createConference(
       PAUSECON_SLUG,
       { name: "PauseCon", nights: ["2027-02-26", "2027-02-27"], events: ["evt-sat", "evt-lobby"] },
@@ -77,14 +82,6 @@ describeWithDatabase("GET /staff/conferences/<id>/download", () => {
         { form: "accommodation", at: "2027-01-20T10:00:00Z", question: "Emergency contact", answer: "Sam Brown" },
       ]),
     ]);
-    // Priya registered on Luma alone.
-    await addRow("luma_people", { user_id: "usr-priya", email: "priya@example.com", name: "Priya Patel" });
-    await addRow("luma_guests", {
-      id: "gst-priya",
-      event_id: "evt-sat",
-      user_id: "usr-priya",
-      registered_at: "2027-01-04T10:00:00Z",
-    });
     await linkSupporters();
     const res = await download(String((made as { id: number }).id));
     expect(res.status).toBe(200);
