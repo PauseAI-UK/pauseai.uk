@@ -1,10 +1,10 @@
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import type { Page } from "@playwright/test";
-import { addPauseCon, addPauseConEvents, addPauseConGuests, PAUSECON } from "./conference-steps";
+import { addPauseCon, PAUSECON, pauseConOnLuma, type LumaPlace, type PauseConDay } from "./conference-steps";
 import { logIn, staffEmail } from "./login-steps";
-import { importLuma } from "./supporter-steps";
+import { importFromLuma } from "./supporter-steps";
 import { openBubble, press } from "./settle";
-import { BASE, expect, frame, story, test } from "./fixtures";
+import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
 import { conferencesCopy } from "@/app/(staff)/staff/_components/conferences/copy";
 import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
@@ -36,24 +36,39 @@ const eventBox = (page: Page, event: { name: string }) => page.getByRole("checkb
 /** A row of the conference's events, by the event's name. */
 const eventRow = (page: Page, event: { name: string }) => page.getByRole("row").filter({ hasText: event.name });
 
-test("Staff set up a conference", async ({ page, flowDatabase }) => {
+/** Made-up people's places on Luma at PauseCon: each a day, a person by number, and whether their place waits for approval. */
+function placesOf(guests: [day: PauseConDay, person: number, pending?: boolean][]): LumaPlace[] {
+  return guests.map(([day, n, pending]) => ({
+    day,
+    name: `Guest ${n}`,
+    email: madeUpAddress(`Guest ${n}`, 0),
+    pending,
+  }));
+}
+
+test("Staff set up a conference", async ({ page, request, flowDatabase }) => {
   story(
     "PauseCon UK 2027 is five events on Luma, over four days. Luma has nothing that joins them. Staff open Conferences, in the sidebar under Events, which has none yet.",
   );
-  addPauseConEvents(flowDatabase);
-  addPauseConGuests(flowDatabase, [
-    ["saturday", "usr-1"],
-    ["saturday", "usr-2"],
-    ["saturday", "usr-3"],
-    ["sunday", "usr-1"],
-    ["sunday", "usr-2"],
-    ["panel", "usr-1"],
-    ["panel", "usr-2", true],
-    ["panel", "usr-4", true],
-    ["monday", "usr-3"],
-    ["lobby", "usr-1"],
-    ["lobby", "usr-5"],
-  ]);
+  await importFromLuma(
+    request,
+    flowDatabase,
+    pauseConOnLuma(
+      placesOf([
+        ["saturday", 1],
+        ["saturday", 2],
+        ["saturday", 3],
+        ["sunday", 1],
+        ["sunday", 2],
+        ["panel", 1],
+        ["panel", 2, true],
+        ["panel", 4, true],
+        ["monday", 3],
+        ["lobby", 1],
+        ["lobby", 5],
+      ]),
+    ),
+  );
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/conferences`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(copy.title);
@@ -119,11 +134,11 @@ test("Staff set up a conference", async ({ page, flowDatabase }) => {
   await frame(page, "Conferences, with PauseCon UK 2027");
 });
 
-test("Staff change a conference", async ({ page, flowDatabase }) => {
+test("Staff change a conference", async ({ page, request, flowDatabase }) => {
   story(
     "PauseCon UK 2027 is set up, with its five events and five nights. The organisers decide not to offer a bed on the Tuesday night, after the lobby. Staff press Edit on the conference's page.",
   );
-  addPauseConEvents(flowDatabase);
+  await importFromLuma(request, flowDatabase, pauseConOnLuma());
   await logIn(page, flowDatabase);
   const staffPage = addPauseCon(flowDatabase, staffEmail());
   await page.goto(`${BASE}${staffPage}`);
@@ -162,21 +177,25 @@ test("Writing to everyone going", async ({ page, request, flowDatabase }) => {
   story(
     "People have registered on Luma for PauseCon's days, some for several. Staff who see supporters have a button over the list of people signed up, which counts everyone going to any of the conference's events, once each. Someone still waiting for approval isn't counted.",
   );
-  // The import brings the people, and links each to their supporter.
-  await importLuma(request, BASE);
-  addPauseConEvents(flowDatabase);
-  addPauseConGuests(flowDatabase, [
-    ["saturday", "usr-fixture-1"],
-    ["saturday", "usr-fixture-2"],
-    ["saturday", "usr-fixture-3"],
-    ["sunday", "usr-fixture-1"],
-    ["sunday", "usr-fixture-2"],
-    ["panel", "usr-fixture-1"],
-    ["panel", "usr-fixture-4", true],
-    ["monday", "usr-fixture-3"],
-    ["lobby", "usr-fixture-1"],
-    ["lobby", "usr-fixture-5"],
-  ]);
+  // The fixture's people, who have supporters: the import links each guest to theirs.
+  const jane = { name: "Jane Fixture", email: "jane.fixture@example.com", user: "usr-fixture-1" };
+  const sam = { name: "Sam Fixture", email: "sam.fixture@example.com", user: "usr-fixture-2" };
+  const alex = { name: "Alex Fixture", email: "alex.fixture@example.com", user: "usr-fixture-3" };
+  const dee = { name: "Dee Clined", email: "declined.fixture@example.com", user: "usr-fixture-4" };
+  const pat = { name: "Pat Fixture", email: "pat.fixture@example.com", user: "usr-fixture-5" };
+  const places: LumaPlace[] = [
+    { day: "saturday", ...jane },
+    { day: "saturday", ...sam },
+    { day: "saturday", ...alex },
+    { day: "sunday", ...jane },
+    { day: "sunday", ...sam },
+    { day: "panel", ...jane },
+    { day: "panel", ...dee, pending: true },
+    { day: "monday", ...alex },
+    { day: "lobby", ...jane },
+    { day: "lobby", ...pat },
+  ];
+  await importFromLuma(request, flowDatabase, pauseConOnLuma(places));
   await logIn(page, flowDatabase, ["supporters"]);
   await page.goto(`${BASE}${addPauseCon(flowDatabase, staffEmail())}`);
   const signups = page.getByRole("region", { name: view.signups.title });

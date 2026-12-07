@@ -8,6 +8,7 @@ import { TEST_MPS, type TestMp } from "@/lib/politicians/test-mps";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { BASE } from "./fixtures";
 import { logIn } from "./login-steps";
+import { hydrated } from "./settle";
 import { fakeTurnstile } from "./turnstile-steps";
 
 // Redirects to the first campaign.
@@ -32,7 +33,8 @@ export async function openLookup(
 ) {
   const response = await page.goto(`${base}${path}`);
   if (!response?.ok()) throw new Error(`${base}${path} returned ${response?.status()}: is the tool deployed there?`);
-  await page.waitForLoadState("load");
+  // Hydrated, so Find my MP looks up rather than going nowhere.
+  await hydrated(page);
   // Filling scrolls the field into view; a font that swaps in afterwards
   // moves the page under it, and the frame with it.
   await page.evaluate(() => document.fonts.ready);

@@ -1,31 +1,24 @@
 # Fixture data: rows a job makes come from the job
 
-Size: L. Kind: architecture.
+Size: M. Kind: architecture.
 
 ## Problem
 
-Tests make most rows with the builders (`tests/build.ts`), typed by the schema. But flows, tests and the seed (`tests/fixtures/staff-data.sql`) still write by hand the rows the site's jobs and webhooks write. A copy of what a job does drifts from it, so a flow can show a state production never reaches, and its frames show staff something they'll never see. A copy also skips what the job works out on the way, such as which supporter a record is, or which letter a reply answers.
+Most flows now get the rows a job writes from the job: a flow puts its own events and guests on the fake Luma calendar (`importFromLuma` in `tests/storyboard/supporter-steps.ts`), and replies arrive in the fake Gmail's mailboxes, for any account, for the hourly read to keep (`deliverReply` in `gmail-steps.ts`). But some flows and tests still write such rows by hand, as the test's idea of the job, and a copy of a job drifts from it:
 
-| Rows | Written in production by | Written by hand in |
+| Rows | Written in production by | Still written by hand in |
 | --- | --- | --- |
-| `luma_people`, `luma_guests` | the Luma import | `conference-steps.ts`, `events.spec.ts`, `signup-uploads.spec.ts`, many Vitest files |
-| `letter_replies`, `broadcast_replies` | reading Gmail, which matches each reply to what it answers | `broadcasts.spec.ts`, `letters.spec.ts`, `mailings.spec.ts`, `politicians.spec.ts`, `staff-campaigns.spec.ts` |
-| `email_sends` | sending, through Postmark | `broadcasts.spec.ts`, `mailings.spec.ts`, `replies.spec.ts` |
-| `supporters`, `form_entries` | the forms, then linking | `broadcasts.spec.ts` (supporters in bulk, with no links), `replies.spec.ts`, `staff-campaigns.spec.ts` |
-| `supporter_links` | linking (`linkSupporters`) | `tests/fixtures/staff-data.sql` |
+| `broadcast_messages` and their events, for a sent broadcast | sending | `addSent` in `broadcasts.spec.ts`: each copy's address isn't its supporter's, and a text's copies have no WhatsApp message, so a reply to one is a row too |
+| `one_off_messages`, `letter_replies` to PauseAI's emails | reading Gmail | `politicians.spec.ts` (a politician's correspondence, a one-off thread), `permissions.spec.ts` |
+| `luma_people`, `luma_guests` | the Luma import | many Vitest files, which can use the fake's flow calendar (`lib/server/fixtures/flow-luma.ts`) through `importLuma` |
 
-These rows are made with the builders now, so they type-check, but they're still the test's idea of what the job does. `conference-steps.ts` writes Luma rows unlinked and relies on the flow's next form sign-up to link them, so its flows must add their places before their first sign-up. The fakes are partly there: Luma, Postmark and Google, with Gmail messages in `tests/fixtures/gmail/`. But the fake Luma (`lib/server/fixtures/fakes/luma.ts`) serves the same guests for every event, so a flow can't put its own guests through the import.
+The fake Luma doesn't keep the guests a form asks it to add, so a flow that imports after a sign-up doesn't see them as guests.
 
 ## Fix
 
-1. Let a flow give the fakes its own data, keyed by its database as other fakes are: Luma guests for its events, and Gmail messages for its mailboxes.
-2. Move flows' Luma rows, replies, sends and links onto the jobs' own routes (`importLuma` in `tests/storyboard/supporter-steps.ts`, reading Gmail, sending, linking), and the seed's links onto running the linking.
-3. Keep a builder or hand-written row only for state no job reaches in a flow's time, such as thousands of supporters for a count, with a comment saying why.
+1. Send `addSent`'s broadcasts through the sending job, and their texts' replies through WhatsApp's webhook.
+2. Deliver the one-off threads' and correspondence's replies to the mailboxes they came to, and read them.
+3. Have the fake Luma keep the guests it's asked to add, for the flow that asked.
+4. Move Vitest's Luma rows onto the import where the test isn't about a part-migrated database (those stay written out).
 
-Frames change wherever a hand-made state was wrong, and each is looked at.
-
-The seed stays SQL: most of its rows select the rows they belong to, which the builders can only wrap as SQL, and it fails loudly on a changed column, as every storyboard run loads it.
-
-## Hits
-
-- 2026-12-07: a conference flow showed someone who registered on Luma alone with no supporter, as its helper linked only form sign-ups; production's import links everyone. Found by reading a frame, ~20 min
+A row stays hand-made only for state no job reaches in a flow's time, such as thousands of sends for a daily limit, with a comment saying why.

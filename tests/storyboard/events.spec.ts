@@ -5,7 +5,7 @@ import { runSql } from "@/scripts/fresh-database.mjs";
 import { addStaffAccount, logInAsStaff } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { ADMIN, sentTo } from "./staff-inboxes";
-import { importLuma } from "./supporter-steps";
+import { importFromLuma, importLuma, lumaEvent } from "./supporter-steps";
 import { addFilter } from "./list-steps";
 import { emailFrame } from "./email-frame";
 import { handled, inView, openBubble, openGroup } from "./settle";
@@ -93,31 +93,22 @@ test("Tagging new events on Luma", async ({ page, request, flowDatabase }) => {
   );
   await importLuma(request, BASE);
   const unclear = "Kent flyering";
-  addRowsTo(
-    flowDatabase,
-    "luma_events",
-    {
-      id: "evt-new-oxford",
-      name: "Pub social in the city",
-      url: "new-oxford",
-      start_at: "2026-11-20T18:00:00Z",
-      location: { address: "The Oxford Blue", city: "Oxford", region: "England" },
-      location_type: "offline",
-    },
-    {
-      id: "evt-new-kent",
-      name: unclear,
-      url: "new-kent",
-      start_at: "2026-11-21T10:00:00Z",
-      location: { address: "Calverley Grounds", city: "Tunbridge Wells", region: "England" },
-      location_type: "offline",
-    },
-  );
 
   story(
     "The next import gives the Oxford event its tag on Luma, as its city says which. It doesn't make a new tag for the other, so a strip at the top of Events asks for it to be tagged by hand, and the sidebar counts it.",
   );
-  await importLuma(request, BASE);
+  await importFromLuma(request, flowDatabase, [
+    lumaEvent("evt-new-oxford", "Pub social in the city", "2026-11-20T18:00:00Z", {
+      address: "The Oxford Blue",
+      city: "Oxford",
+      region: "England",
+    }),
+    lumaEvent("evt-new-kent", unclear, "2026-11-21T10:00:00Z", {
+      address: "Calverley Grounds",
+      city: "Tunbridge Wells",
+      region: "England",
+    }),
+  ]);
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/events`);
   const oxford = page.getByRole("row").filter({ hasText: "Pub social in the city" });
@@ -278,6 +269,11 @@ test("An event's page", async ({ page, request, flowDatabase }) => {
  * of list by owner and by tag, one owner past the fold, events with no owner
  * and with no tag, a call in both Scotland and Online, one earlier today and
  * yesterday's.
+ *
+ * Written as rows rather than put through the Luma import: the import would
+ * tag the events it can and give each event with no owner one by the rules,
+ * and this is the calendar as staff have left it, with owners they chose and
+ * events they've left untagged, which their choices reach and no run does.
  */
 function busyCalendar(database: string) {
   const owners = ["joseph", "annabelle", "sean", "priya", "maya"];

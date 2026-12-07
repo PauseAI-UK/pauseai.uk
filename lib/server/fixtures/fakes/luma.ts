@@ -3,6 +3,7 @@ import lumaFuture from "../luma-calendar-future.json";
 import lumaPast from "../luma-calendar-past.json";
 import lumaGuests from "../luma-guests.json";
 import lumaContacts from "../luma-contacts.json";
+import { flowLuma } from "../flow-luma";
 
 // Luma's API and its event pages, as a fixture build's calendar, guests,
 // contacts and tags.
@@ -77,32 +78,45 @@ const LUMA_QUESTIONS: Record<string, object[]> = {
   ],
 };
 
-export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init) => {
+export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init, scope) => {
+  const flow = flowLuma(scope);
+  const flowEvent = flow.events.find((event) => event.id === searchParams.get("event_id"));
   if (hostname === "public-api.luma.com" && pathname === "/v1/calendars/events/list") {
     // lib/server/outside-services/luma-calendar.server.ts asks for past events with
     // "before", upcoming with "after", and keeps the public ones; the import
-    // asks for every event, and gets both, and those that aren't public.
+    // asks for every event, and gets both, and those that aren't public, and
+    // the flow's own (flow-luma.ts).
     if (searchParams.has("before")) return json(lumaPast);
     if (searchParams.has("after")) return json(lumaFuture);
-    return json({ entries: [...lumaFuture.entries, ...lumaPast.entries, ...LUMA_HIDDEN_EVENTS], has_more: false });
+    // With their guests, which the site doesn't read from a list of events.
+    const own = flow.events.map((event) => ({ ...event, access: "manage", platform: "luma" }));
+    return json({
+      entries: [...lumaFuture.entries, ...lumaPast.entries, ...LUMA_HIDDEN_EVENTS, ...own],
+      has_more: false,
+    });
   }
   if (hostname === "public-api.luma.com" && pathname === "/v1/events/guests/list") {
-    // The same guests for every event, each guest row's ID made unique to
-    // the event, those with the status asked for if one is, over two pages:
+    // A flow's own event's guests; or else the same guests for every event,
+    // each guest row's ID made unique to the event, and any more the flow
+    // gave it. Those with the status asked for if one is, over two pages:
     // the first three, then the rest.
     const eventId = searchParams.get("event_id") ?? "";
     const status = searchParams.get("approval_status");
-    const guests = lumaGuests.entries
-      .filter((guest) => !status || guest.approval_status === status)
-      .map((guest) => ({ ...guest, id: `${guest.id}-${eventId}`, api_id: undefined }));
+    const guests = (
+      flowEvent?.guests ?? [
+        ...lumaGuests.entries.map((guest) => ({ ...guest, id: `${guest.id}-${eventId}`, api_id: undefined })),
+        ...(flow.guests[eventId] ?? []),
+      ]
+    ).filter((guest) => !status || guest.approval_status === status);
     return json(pageOf(guests, searchParams.get("pagination_cursor"), 3));
   }
   if (hostname === "public-api.luma.com" && pathname === "/v1/events/get") {
     // Any event's details, as far as the site reads them: its guest counts,
     // its hosts and its questions, which Luma gives for an event our
-    // calendar manages.
+    // calendar manages. A flow's own event has no hosts and asks nothing.
     const status = (guests: number) => ({ guests, tickets: guests });
     const eventId = searchParams.get("event_id") ?? "";
+    if (flowEvent) return json({ id: eventId, access: "manage", hosts: [], registration_questions: [] });
     return json({
       id: eventId,
       access: "manage",

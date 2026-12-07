@@ -1,4 +1,4 @@
-import type { APIRequestContext, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { copy } from "@/lib/content/email-your-mp";
 import { TEST_MPS } from "@/lib/politicians/test-mps";
 import { runSql } from "@/scripts/fresh-database.mjs";
@@ -19,7 +19,7 @@ import {
 } from "./letters-inbox-steps";
 import { logIn } from "./login-steps";
 import { newestEmail, newestEmailTo } from "./outbox-steps";
-import { bouncy, BOUNCY_ADDRESS, WEBHOOK_AUTH } from "./postmark-steps";
+import { bouncy, BOUNCY_ADDRESS, inbound } from "./postmark-steps";
 import { ADMIN, POLICY_INBOX, sentTo } from "./staff-inboxes";
 import { fakeTurnstile } from "./turnstile-steps";
 import { editor, newParagraphAboveSignOff } from "./editor-steps";
@@ -422,7 +422,8 @@ test("The daily limit", async ({ page, request, flowDatabase }) => {
   );
   const jane = madeUpAddress("Jane Smith", 38);
   const janes = await writeLetter(page, flowDatabase, jane);
-  // A day's sends from the letters inbox, all but one: room for a relay, but not a letter and its copy.
+  // A day's sends from the letters inbox, all but one: room for a relay, but not a letter and its copy. Rows, as
+  // no flow sends thousands in its time.
   runSql(
     flowDatabase,
     `INSERT INTO email_sends (purpose, address, outcome, message_id, backend, sender)
@@ -542,23 +543,6 @@ test("Jane changes the letter", async ({ page, flowDatabase }) => {
   await expect(letter.getByRole("button", { name: words.showChanges })).toBeVisible();
   await frame(page, "The letter as sent");
 });
-
-/** Postmark's inbound webhook, as it posts an email to an old letter's own address; gives how many it was forwarded to. */
-async function inbound(request: APIRequestContext, address: string, email: Record<string, unknown>): Promise<number> {
-  const res = await request.post(`${BASE}/api/postmark/inbound`, {
-    headers: { Authorization: WEBHOOK_AUTH },
-    data: {
-      OriginalRecipient: address,
-      MailboxHash: "",
-      ToFull: [{ Email: address, Name: "" }],
-      CcFull: [],
-      Subject: "Re: Please back a pause",
-      Date: "Fri, 16 Oct 2026 13:00:00 +0100",
-      ...email,
-    },
-  });
-  return ((await res.json()) as { forwarded: number }).forwarded;
-}
 
 test("A reply to an older letter", async ({ page, request, flowDatabase }) => {
   story(

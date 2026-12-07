@@ -5,10 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LETTERS_INBOX } from "./fixture-env.mjs";
 import { historyIdNow } from "./inbox-clock";
 import {
+  deliverToGmail,
   deliverToLettersInbox,
   emptyLettersInbox,
   labelNames,
   lettersMailbox,
+  mailboxOf,
   resetLettersInbox,
 } from "./letters-inbox";
 import { fixtureResponse } from "./outside-services";
@@ -136,6 +138,33 @@ describe("the fake letters inbox", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it("keeps a mailbox for any other account a test delivers to, served as the letters inbox's is", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "gmail-"));
+    try {
+      vi.stubEnv("LETTERS_INBOX_DIR", dir);
+      deliverToGmail("Jo@pauseai.uk", "Subject: To Jo", { scope: "flow_c" });
+      deliverToLettersInbox("Subject: To the letters inbox", { scope: "flow_c" });
+      expect(mailboxOf("flow_c", "jo@pauseai.uk").messages.map((m) => m.raw)).toEqual(["Subject: To Jo"]);
+      expect(lettersMailbox("flow_c").messages.map((m) => m.raw)).toEqual(["Subject: To the letters inbox"]);
+      const jo = await gmail("/history?startHistoryId=1000", {}, "flow_c", "jo@pauseai.uk").json();
+      expect(jo.history).toHaveLength(1);
+      // Each message is a thread of its own.
+      const [{ id }] = mailboxOf("flow_c", "jo@pauseai.uk").messages;
+      expect(await gmail(`/threads/${id}`, {}, "flow_c", "jo@pauseai.uk").json()).toEqual({ id, messages: [{ id }] });
+      expect(await gmail("/profile", {}, "flow_c", "jo@pauseai.uk").json()).toMatchObject({
+        historyId: String(mailboxOf("flow_c", "jo@pauseai.uk").messages[0].historyId),
+      });
+      // Emptied with the rest of the flow's.
+      emptyLettersInbox("flow_c", dir);
+      expect(mailboxOf("flow_c", "jo@pauseai.uk").messages).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    // Without a folder, straight into this process's mailbox.
+    deliverToGmail("sam@pauseai.uk", "Subject: To Sam", { scope: "flow_d", dir: undefined });
+    expect(mailboxOf("flow_d", "sam@pauseai.uk").messages.map((m) => m.raw)).toEqual(["Subject: To Sam"]);
   });
 
   it("knows no letters inbox where LETTERS_INBOX isn't set", async () => {

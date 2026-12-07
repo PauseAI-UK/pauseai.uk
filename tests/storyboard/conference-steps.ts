@@ -1,11 +1,13 @@
 // A made-up conference's events, for the flows about conferences: the days
-// of a PauseCon, as the Luma import would have copied them from our calendar,
-// their guests, and people signing up by its form.
+// of a PauseCon on the flow's Luma calendar, with their guests, which the
+// Luma import copies, and people signing up by its form.
 import { expect, type Page } from "@playwright/test";
 import type { PauseConDay as FormDay } from "@/lib/conferences/pausecon-uk-2027";
+import type { FlowLumaEvent } from "@/lib/server/fixtures/flow-luma";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { BASE } from "./fixtures";
-import { addNewRowsTo, addRowsTo, addRowTo } from "./rows";
+import { addRowTo } from "./rows";
+import { lumaEvent, lumaGuest } from "./supporter-steps";
 
 /** PauseCon's events on Luma: five over four days, all private for now, the panel's guests needing approval. */
 export const PAUSECON = {
@@ -18,43 +20,39 @@ export const PAUSECON = {
 
 export type PauseConDay = keyof typeof PAUSECON;
 
-/** Puts PauseCon's five events in a flow's database, as the Luma import would have. */
-export function addPauseConEvents(database: string) {
-  addRowsTo(
-    database,
-    "luma_events",
-    ...Object.entries(PAUSECON).map(([day, event]) => ({
-      id: event.id,
-      name: event.name,
-      url: event.id.slice(4),
-      start_at: event.at,
-      location: { address: "Friends House", city: "London" },
-      location_type: "offline",
-      tags: ["London"],
-      visibility: "private",
-      require_approval: day === "panel",
-    })),
-  );
-}
+/** Someone's place at one of PauseCon's days, as Luma holds it: waiting for approval if `pending`, registered `at`. */
+export type LumaPlace = {
+  day: PauseConDay;
+  name: string;
+  email: string;
+  pending?: boolean;
+  /** When they registered; the default is before the flow starts. */
+  at?: string;
+  /** Their Luma user, when they're one of the fixture's; else one is made from their address. */
+  user?: string;
+};
 
 /**
- * Registers Luma users on PauseCon's days: each of `guests` is a day, a
- * user's ID, and whether their place still waits for approval. A user the
- * database doesn't have is added, with a made-up name and address.
+ * PauseCon's five events on Luma, at Friends House, tagged London, private
+ * for now, the panel's guests needing approval, with `places` as their
+ * guests; for the flow to put on its calendar (importFromLuma).
  */
-export function addPauseConGuests(database: string, guests: [day: PauseConDay, user: string, pending?: boolean][]) {
-  const rows = guests.map(
-    ([day, user, pending]) => `('${PAUSECON[day].id}', '${user}', '${pending ? "pending_approval" : "approved"}')`,
-  );
-  runSql(
-    database,
-    `WITH g (event, usr, status) AS (VALUES ${rows.join(", ")}),
-     people AS (
-       INSERT INTO luma_people (user_id, email, name)
-       SELECT DISTINCT usr, usr || '@example.com', 'Guest ' || usr FROM g ON CONFLICT (user_id) DO NOTHING
-     )
-     INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at)
-     SELECT 'gst-' || event || '-' || usr, event, usr, status, '2027-01-04T10:00:00Z' FROM g`,
+export function pauseConOnLuma(places: LumaPlace[] = []): FlowLumaEvent[] {
+  return Object.entries(PAUSECON).map(([day, event]) =>
+    lumaEvent(
+      event.id,
+      event.name,
+      event.at,
+      { address: "Friends House", city: "London" },
+      {
+        visibility: "private",
+        require_approval: day === "panel",
+        tags: [{ id: "tag-fixture-london", name: "London" }],
+        guests: places
+          .filter((place) => place.day === day)
+          .map((place) => lumaGuest(event.id, place, place.at ?? "2026-10-04T10:00:00Z", place.pending)),
+      },
+    ),
   );
 }
 
@@ -73,36 +71,6 @@ export function addPauseCon(database: string, by: string): string {
      SELECT ${id}, e.id FROM luma_events e WHERE e.id LIKE 'evt-pausecon-%'`,
   );
   return `/staff/conferences/${id}`;
-}
-
-/** The Luma user addPauseConPlace makes for someone's `email`. */
-export const lumaUserOf = (email: string) => `usr-${email.split("@")[0].replaceAll(/[^a-z0-9]/g, "-")}`;
-
-/**
- * Someone's place at PauseCon's `day` as Luma holds it, waiting for
- * approval or going, under their address `email`, since `at`: a Luma user of
- * the address and their guest, as the import copies them, linked to no
- * supporter yet. The import links them at the end of its run; in a flow,
- * the site's own linking does it at the next sign-up by a form, which links
- * every record not yet linked, so a flow adds its places before its first.
- */
-export function addPauseConPlace(
-  database: string,
-  day: PauseConDay,
-  person: { name: string; email: string },
-  pending: boolean,
-  at: string,
-) {
-  const { name, email } = person;
-  const user = lumaUserOf(email);
-  addNewRowsTo(database, "luma_people", { user_id: user, email, name });
-  addRowTo(database, "luma_guests", {
-    id: `gst-${day}-${user}`,
-    event_id: PAUSECON[day].id,
-    user_id: user,
-    approval_status: pending ? "pending_approval" : "approved",
-    registered_at: at,
-  });
 }
 
 /** Someone signing up for PauseCon by its form: the days they choose, whether they need a bed, and their number. */

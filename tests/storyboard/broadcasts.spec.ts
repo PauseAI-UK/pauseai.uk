@@ -6,10 +6,14 @@ import { SENDING_DAYS } from "@/lib/broadcasts/days";
 import { GMAIL_DAILY_LIMIT } from "@/lib/email/gmail-connect";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { sql } from "../build";
-import { connectGmail } from "./gmail-steps";
+import { connectGmail, fixtureReply } from "./gmail-steps";
+import { readInbox } from "./letters-inbox-steps";
+import { deliverToGmail } from "@/lib/server/fixtures/letters-inbox";
+import { FIXTURE_NOW } from "@/lib/server/fixtures/fixture-env.mjs";
+import { LETTERS_INBOX_DIR } from "../checkout.mjs";
 import { addStaffAccount, logInAsStaff, openWatching, watchedBy } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
-import { importCivicrm, importLuma } from "./supporter-steps";
+import { importCivicrm, importFromLuma, importLuma, lumaEvent, lumaGuest } from "./supporter-steps";
 import { caretAtEnd, caretAtStart, caretInEmpty } from "./editor-steps";
 import { emailFrame } from "./email-frame";
 import { holdActions } from "./loading-steps";
@@ -188,12 +192,14 @@ function addSent(database: string, channel: "email" | "text", title: string): { 
     `WITH people AS (
        SELECT s.id, row_number() OVER (ORDER BY s.id) AS n FROM supporters s),
      c AS (
-       INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, skip_reason, merge_values, sent_at)
+       INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, skip_reason, merge_values, sent_at,
+         rfc_message_id)
        SELECT ${id}, p.id, 'person' || p.n || '${channel === "email" ? "@example.com" : ""}',
          (ARRAY['delivered', 'failed', 'skipped'])[least(p.n, 3)],
          CASE WHEN p.n >= 3 THEN 'unsubscribed' END,
          json_build_object('name', 'Person ' || p.n, 'place', 'Leeds', 'values', json_build_object('firstName', 'Person'), 'meets', '[]'::json),
-         CASE WHEN p.n < 3 THEN '2026-10-15T08:18:00Z'::timestamptz END
+         CASE WHEN p.n < 3 THEN '2026-10-15T08:18:00Z'::timestamptz END,
+         ${channel === "email" ? `'copy-${id}-' || p.n || '@pauseai.uk'` : "NULL"}
        FROM people p WHERE p.n <= 4 RETURNING id, status)
      SELECT min(id) FROM c`,
   );
@@ -204,6 +210,47 @@ function addSent(database: string, channel: "email" | "text", title: string): { 
     { message_id: Number(first), kind: "read", at: "2026-10-15T09:00:00Z" },
   );
   return { id, copy: first };
+}
+
+/**
+ * People 1 to `n`, at person<n>@example.com, each registered on Luma for a
+ * march, which the import copies and links to a supporter: whom a flow's
+ * copies, written as sending leaves them, go to.
+ */
+async function peopleOnLuma(request: APIRequestContext, database: string, n: number) {
+  const guests = Array.from({ length: n }, (_, i) =>
+    lumaGuest(
+      "evt-leeds-march",
+      { name: `Person ${i + 1}`, email: `person${i + 1}@example.com` },
+      "2026-10-01T10:00:00Z",
+    ),
+  );
+  await importFromLuma(request, database, [
+    lumaEvent("evt-leeds-march", "Leeds march", "2026-10-24T11:00:00Z", { city: "Leeds" }, { guests }),
+  ]);
+}
+
+/**
+ * A reply to copy `copy` of an email broadcast, `file` of
+ * lib/server/fixtures/letter-replies/, arriving in hello@'s Gmail, which the
+ * hourly read then keeps. Connects hello@'s Gmail first, unless `connected`.
+ */
+async function replyToCopy(
+  request: APIRequestContext,
+  database: string,
+  copy: string,
+  file: string,
+  connected = false,
+) {
+  if (!connected) connectGmail(database, HELLO);
+  const [sent, address] = runSql(
+    database,
+    `SELECT rfc_message_id, address FROM broadcast_messages WHERE id = ${copy}`,
+  )[0].split("\t");
+  // From the address the copy went to.
+  const reply = fixtureReply(file, HELLO, sent).replace(/^From: .*$/m, `From: ${address}`);
+  deliverToGmail(HELLO, reply, { scope: database, dir: LETTERS_INBOX_DIR });
+  await readInbox(request);
 }
 
 test("New broadcast, from the Broadcasts page", async ({ page, request, flowDatabase }) => {
@@ -2045,6 +2092,7 @@ test("An email that takes more than a day", async ({ page, request, flowDatabase
   await importLuma(request, BASE);
   await importCivicrm(request, BASE);
   connectGmail(flowDatabase, HELLO);
+  // The day's sends so far, all but two of its limit: rows, as no flow sends thousands in its time.
   runSql(
     flowDatabase,
     `INSERT INTO email_sends (purpose, address, outcome, message_id, backend, sender)
@@ -2099,6 +2147,7 @@ test("Postmark says nothing of an email's copies", async ({ page, request, flowD
     "An email is going out by Postmark. Postmark said it was delivered to one person, soft-bounced another and is trying it again, and took four more twenty minutes ago and has said nothing of them since. It usually says within seconds, but it can hold emails for hours.",
   );
   const title = "March on Saturday";
+  await peopleOnLuma(request, flowDatabase, 7);
   const id = addDue(flowDatabase, title, staffEmail());
   // As sending leaves it, started at 11:30: one delivered, one soft-bounced, four Postmark took at 11:40 and said no
   // more of, one to go.
@@ -2106,8 +2155,8 @@ test("Postmark says nothing of an email's copies", async ({ page, request, flowD
     flowDatabase,
     `UPDATE mailings SET send_by = 'postmark', state = 'sending', due_at = '2026-10-16T11:30:00Z',
        updated_at = '2026-10-16T11:30:00Z' WHERE id = ${id};
-     WITH added AS (INSERT INTO supporters (created_at) SELECT '2026-10-01' FROM generate_series(1, 7) RETURNING id),
-     people AS (SELECT id, row_number() OVER (ORDER BY id) AS n FROM added),
+     WITH people AS (SELECT k.supporter_id AS id, split_part(split_part(p.email, '@', 1), 'person', 2)::int AS n
+       FROM luma_people p JOIN supporter_links k ON k.luma_user_id = p.user_id WHERE p.email LIKE 'person%@example.com'),
      c AS (
        INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, merge_values, sent_at, provider_message_id)
        SELECT ${id}, p.id, 'person' || p.n || '@example.com',
@@ -2151,18 +2200,19 @@ test("Postmark says nothing of an email's copies", async ({ page, request, flowD
   await frame(page, "Sent, errors once its days ran out");
 });
 
-test("Giving up on delayed emails", async ({ page, flowDatabase }) => {
+test("Giving up on delayed emails", async ({ page, request, flowDatabase }) => {
   story(
     "An email went by Postmark yesterday. All of it has gone, but Postmark is still trying two of its copies, and staff would rather not wait the rest of the week to hear.",
   );
   const title = "March on Saturday";
+  await peopleOnLuma(request, flowDatabase, 3);
   const id = addDue(flowDatabase, title, staffEmail());
   runSql(
     flowDatabase,
     `UPDATE mailings SET send_by = 'postmark', state = 'sent', due_at = '2026-10-15T14:30:00Z',
        updated_at = '2026-10-15T14:30:00Z' WHERE id = ${id};
-     WITH added AS (INSERT INTO supporters (created_at) SELECT '2026-10-01' FROM generate_series(1, 3) RETURNING id),
-     people AS (SELECT id, row_number() OVER (ORDER BY id) AS n FROM added),
+     WITH people AS (SELECT k.supporter_id AS id, split_part(split_part(p.email, '@', 1), 'person', 2)::int AS n
+       FROM luma_people p JOIN supporter_links k ON k.luma_user_id = p.user_id WHERE p.email LIKE 'person%@example.com'),
      c AS (
        INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, merge_values, sent_at, provider_message_id)
        SELECT ${id}, p.id, 'person' || p.n || '@example.com', CASE WHEN p.n = 1 THEN 'delivered' ELSE 'sent' END,
@@ -2196,17 +2246,8 @@ test("A reply that asks us to stop", async ({ page, request, flowDatabase }) => 
   );
   await importLuma(request, BASE);
   const sent = addSent(flowDatabase, "email", "Thank you for marching");
-  addRowTo(flowDatabase, "broadcast_replies", {
-    message_id: Number(sent.copy),
-    received_at: "2026-10-15T10:00:00Z",
-    from_address: "person1@example.com",
-    subject: "Re: Thank you for marching",
-    account: "hello@pauseai.uk",
-    gmail_message_id: "flow-reply",
-    gmail_thread_id: "flow-reply",
-    blob_key: "fixture/broadcast-reply-stop.eml.gz",
-  });
   runSql(flowDatabase, `UPDATE broadcast_messages SET topics = '{events}' WHERE mailing_id = ${sent.id}`);
+  await replyToCopy(request, flowDatabase, sent.copy, "broadcast-reply-stop.eml");
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/broadcasts/${sent.id}`);
   await expect(page.getByText(stateWords.tags.look!)).toBeVisible();
@@ -2235,18 +2276,7 @@ test("Answering a reply", async ({ page, request, flowDatabase }) => {
   );
   await importLuma(request, BASE);
   const sent = addSent(flowDatabase, "email", "Thank you for marching");
-  connectGmail(flowDatabase, "hello@pauseai.uk");
-  addRowTo(flowDatabase, "broadcast_replies", {
-    message_id: Number(sent.copy),
-    received_at: "2026-10-15T10:00:00Z",
-    from_address: "person1@example.com",
-    subject: "Re: Thank you for marching",
-    account: "hello@pauseai.uk",
-    gmail_message_id: "flow-thanks",
-    gmail_thread_id: "flow-thanks",
-    rfc_message_id: "fixture-broadcast-reply-thanks@example.com",
-    blob_key: "fixture/broadcast-reply-thanks.eml.gz",
-  });
+  await replyToCopy(request, flowDatabase, sent.copy, "broadcast-reply-thanks.eml");
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/broadcasts/${sent.id}/${sent.copy}`);
   await expect(page.getByText(/See you at the next one/)).toBeVisible();
@@ -2278,30 +2308,23 @@ test("An answer written in Gmail", async ({ page, request, flowDatabase }) => {
   );
   await importLuma(request, BASE);
   const sent = addSent(flowDatabase, "email", "Thank you for marching");
-  const reply = addRowTo(flowDatabase, "broadcast_replies", {
-    message_id: Number(sent.copy),
-    received_at: "2026-10-15T10:00:00Z",
-    from_address: "person1@example.com",
-    subject: "Re: Thank you for marching",
-    account: HELLO,
-    gmail_message_id: "flow-thanks",
-    gmail_thread_id: "flow-thanks",
-    rfc_message_id: "fixture-broadcast-reply-thanks@example.com",
-    blob_key: "fixture/broadcast-reply-thanks.eml.gz",
-    outcome: "answered",
-    dealt_by: HELLO,
-    dealt_at: "2026-10-15T11:00:00Z",
-  });
-  addRowTo(flowDatabase, "broadcast_answers", {
-    reply_id: reply.id,
-    draft_id: sql("gen_random_uuid()"),
-    sent_by: HELLO,
-    body: paragraph({ type: "text", text: "Thank you! The next march is on 6 December." }),
-    created_at: "2026-10-15T11:00:00Z",
-    sent_at: "2026-10-15T11:00:00Z",
-    gmail_message_id: "flow-gmail-answer",
-    from_gmail: true,
-  });
+  await replyToCopy(request, flowDatabase, sent.copy, "broadcast-reply-thanks.eml");
+  // hello@'s answer, written in its Gmail, in the conversation: it names our copy and their reply.
+  const [copyId] = runSql(flowDatabase, `SELECT rfc_message_id FROM broadcast_messages WHERE id = ${sent.copy}`);
+  const answer = [
+    `From: PauseAI UK <${HELLO}>`,
+    "To: person1@example.com",
+    "Subject: Re: Thank you for marching",
+    `Date: ${new Date(FIXTURE_NOW).toUTCString()}`,
+    "Message-ID: <flow-gmail-answer@mail.gmail.com>",
+    "In-Reply-To: <fixture-broadcast-reply-thanks@example.com>",
+    `References: <${copyId}> <fixture-broadcast-reply-thanks@example.com>`,
+    "Content-Type: text/plain; charset=utf-8",
+    "",
+    "Thank you! The next march is on 6 December.",
+  ].join("\r\n");
+  deliverToGmail(HELLO, answer, { scope: flowDatabase, dir: LETTERS_INBOX_DIR });
+  await readInbox(request);
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/broadcasts/${sent.id}/${sent.copy}`);
   await expect(page.getByText(copy.replies.sentInGmail(HELLO))).toBeVisible();
@@ -2315,29 +2338,9 @@ test("Replies waiting on two broadcasts", async ({ page, request, flowDatabase }
   await importLuma(request, BASE);
   const email = addSent(flowDatabase, "email", "Thank you for marching");
   const text = addSent(flowDatabase, "text", "March day: where to meet");
-  const toEmail = {
-    message_id: Number(email.copy),
-    from_address: "person1@example.com",
-    subject: "Re: Thank you for marching",
-    account: HELLO,
-    gmail_thread_id: "flow-wait-1",
-  };
-  addRowsTo(
-    flowDatabase,
-    "broadcast_replies",
-    {
-      ...toEmail,
-      received_at: "2026-10-15T10:00:00Z",
-      gmail_message_id: "flow-wait-1",
-      blob_key: "fixture/broadcast-reply-thanks.eml.gz",
-    },
-    {
-      ...toEmail,
-      received_at: "2026-10-15T10:30:00Z",
-      gmail_message_id: "flow-wait-2",
-      blob_key: "fixture/broadcast-reply-stop.eml.gz",
-    },
-  );
+  await replyToCopy(request, flowDatabase, email.copy, "broadcast-reply-thanks.eml");
+  await replyToCopy(request, flowDatabase, email.copy, "broadcast-reply-stop.eml", true);
+  // The text's reply as a row: addSent's copies of a text have no WhatsApp message for a reply to answer.
   addRowTo(flowDatabase, "broadcast_replies", {
     message_id: Number(text.copy),
     received_at: "2026-10-15T11:00:00Z",
@@ -2522,6 +2525,7 @@ test("A broadcast's times, changed too late", async ({ page, request, flowDataba
   await importLuma(request, BASE);
   await importCivicrm(request, BASE);
   connectGmail(flowDatabase, HELLO);
+  // The day's sends so far, all but two of its limit: rows, as no flow sends thousands in its time.
   runSql(
     flowDatabase,
     `INSERT INTO email_sends (purpose, address, outcome, message_id, backend, sender)
@@ -2591,17 +2595,7 @@ test("A reply a colleague deals with first", async ({ page, request, flowDatabas
   );
   await importLuma(request, BASE);
   const sent = addSent(flowDatabase, "email", "Thank you for marching");
-  addRowTo(flowDatabase, "broadcast_replies", {
-    message_id: Number(sent.copy),
-    received_at: "2026-10-15T10:00:00Z",
-    from_address: "person1@example.com",
-    subject: "Re: Thank you for marching",
-    account: "hello@pauseai.uk",
-    gmail_message_id: "flow-thanks",
-    gmail_thread_id: "flow-thanks",
-    rfc_message_id: "fixture-broadcast-reply-thanks@example.com",
-    blob_key: "fixture/broadcast-reply-thanks.eml.gz",
-  });
+  await replyToCopy(request, flowDatabase, sent.copy, "broadcast-reply-thanks.eml");
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/broadcasts/${sent.id}/${sent.copy}`);
   await expect(page.getByText(/See you at the next one/)).toBeVisible();

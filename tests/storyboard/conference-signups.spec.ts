@@ -4,7 +4,8 @@ import { eventsCopy } from "@/app/(staff)/staff/_components/events/copy";
 import type { PauseConDay } from "@/lib/conferences/pausecon-uk-2027";
 import { conferenceEmailsCopy } from "@/lib/conferences/sent-copy";
 import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
-import { addPauseCon, addPauseConEvents, PAUSECON, signUpByForm } from "./conference-steps";
+import { addPauseCon, PAUSECON, signUpByForm, pauseConOnLuma } from "./conference-steps";
+import { importFromLuma } from "./supporter-steps";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
 import { addStaffAccount, logInAsStaff, staffEmail } from "./login-steps";
@@ -38,12 +39,12 @@ type Person = {
 };
 
 /**
- * PauseCon as staff have set it up: its five events, copied from Luma, and
- * the conference made of them by this flow's staff member, who sees
- * supporters: its staff page.
+ * PauseCon as staff have set it up: its five events, which the Luma import
+ * copied, and the conference made of them by this flow's staff member, who
+ * sees supporters: its staff page.
  */
-function setUp(database: string): string {
-  addPauseConEvents(database);
+async function setUp(page: Page, database: string): Promise<string> {
+  await importFromLuma(page.request, database, pauseConOnLuma());
   addStaffAccount(database, staffEmail(), ["supporters"]);
   return addPauseCon(database, staffEmail());
 }
@@ -104,7 +105,7 @@ test("Signing up for one day", { tag: "@phone" }, async ({ page, flowDatabase })
   story(
     "PauseCon UK 2027 is five events over four days. Staff have set it up on the staff site, from its events on Luma. Ali opens its page by a link shared when it was PauseCon London 2027, which takes him to its address now. The page says what it is, what happens each day, and how to sign up.",
   );
-  const staffPage = setUp(flowDatabase);
+  const staffPage = await setUp(page, flowDatabase);
   await page.goto(`${BASE}/pausecon-london-2027`);
   await expect(page).toHaveURL(`${BASE}${PAGE}`);
   await hydrated(page);
@@ -153,7 +154,7 @@ test("Luma doesn't take a day", { tag: "@phone" }, async ({ page, flowDatabase }
   story(
     "Sam signs up for the Saturday and the Monday. Luma takes the Saturday, but the call for the Monday fails, as one does now and then, such as when Luma is too busy. His sign-up is kept all the same. The page says the Monday will be registered soon, as the Luma import tries again every few minutes, so it gives him no link to register himself.",
   );
-  const staffPage = setUp(flowDatabase);
+  const staffPage = await setUp(page, flowDatabase);
   await openForm(page);
   await fillIn(page, {
     name: "Sam Jones",
@@ -185,7 +186,7 @@ test("Asking for the panel and a bed", { tag: "@phone" }, async ({ page, flowDat
   story(
     "Jane wants to come on the Saturday and to the special guest panel on the Sunday evening, and needs a bed. The beds have limited places, so asking for one adds a part of questions about her: whether she's 18 or over, how she's been involved, why she's concerned, and why she wants to come. Choosing the panel or a bed adds a box in Taking part, that she has signed up for the march in April, with a link to our own sign-up for it.",
   );
-  const staffPage = setUp(flowDatabase);
+  const staffPage = await setUp(page, flowDatabase);
   await openForm(page);
   const jane = {
     name: "Jane Smith",
@@ -238,7 +239,7 @@ test("Asking for the panel alone", { tag: "@phone" }, async ({ page, flowDatabas
   story(
     "Noor wants to come to the special guest panel, and needs no bed. The form asks her nothing more about herself, only, in Taking part, that she has signed up for the march in April.",
   );
-  setUp(flowDatabase);
+  await setUp(page, flowDatabase);
   await openForm(page);
   const noor = { name: "Noor Ali", email: madeUpAddress("Noor Ali", 30), days: ["panel" as const] };
   await fillIn(page, { ...noor, bed: false, march: true });
@@ -258,7 +259,7 @@ test("Signing up twice", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
     "Ali has signed up for the Tuesday. Later he decides to come on the Monday too, and fills in the form again with the same email address. A person signs up once, so the page says he already has, and asks him to email us about any change. Nothing new goes to Luma, and his first sign-up stands.",
   );
-  setUp(flowDatabase);
+  await setUp(page, flowDatabase);
   const ali = { name: "Ali Khan", email: madeUpAddress("Ali Khan", 4), bed: false };
   await signUpByForm(page, { ...ali, days: ["lobby"], address: "1 High Street" });
   await openForm(page);
@@ -276,7 +277,7 @@ test("A request is received", { tag: "@phone" }, async ({ page, flowDatabase }) 
   story(
     "Jane signs up for the panel and asks for a bed. Both wait for staff to decide, so as she signs up the site emails her that we have her request and will reply. Someone who asks for neither gets no email from us, only Luma's confirmations.",
   );
-  setUp(flowDatabase);
+  await setUp(page, flowDatabase);
   const jane = madeUpAddress("Jane Smith", 5);
   await signUpByForm(page, { name: "Jane Smith", email: jane, days: ["panel"], bed: true });
   const email = newestEmailTo(jane)!;
@@ -289,7 +290,7 @@ test("Under 18", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
     "The beds are for people aged 18 or over. Kit, who is 16, chooses the Saturday, asks for a bed, and answers No to being 18 or over. The form says at once that a bed isn't for them, and how to sign up for the other days.",
   );
-  setUp(flowDatabase);
+  await setUp(page, flowDatabase);
   await openForm(page);
   const kit = { name: "Kit Young", email: madeUpAddress("Kit Young", 6), march: true };
   await fillIn(page, { ...kit, days: ["saturday"], bed: true });
@@ -313,7 +314,7 @@ test("Answers missing", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
     "Someone presses Sign up before filling the form in. The server checks every answer, and the form says what's missing under each question, and above the button that there are answers to check.",
   );
-  setUp(flowDatabase);
+  await setUp(page, flowDatabase);
   await openForm(page);
   await page.getByRole("button", { name: copy.submit, exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: copy.errors.fix })).toBeVisible();
@@ -328,7 +329,7 @@ test("Coming back to the form", { tag: "@phone" }, async ({ page, flowDatabase }
   story(
     "Bea starts the form: she chooses the Sunday's talks and types her name. Then she wants to read about the conference again, so she follows the link above the form back to its page.",
   );
-  setUp(flowDatabase);
+  await setUp(page, flowDatabase);
   await openForm(page);
   await daySwitch(page, "sunday").check();
   await page.getByLabel(copy.about.name).fill("Bea Jones");
@@ -361,7 +362,7 @@ test("Sorting the sign-ups", async ({ page, flowDatabase }) => {
   story(
     "Three people have signed up. Staff who see supporters open the conference's page. Its sign-ups are a list like any other on the staff site, newest first, with how many there are over it.",
   );
-  const staffPage = setUp(flowDatabase);
+  const staffPage = await setUp(page, flowDatabase);
   for (const [i, name] of ["Cleo Adams", "Ali Khan", "Bea Jones"].entries())
     await signUpByForm(page, {
       name,
