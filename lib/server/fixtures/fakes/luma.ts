@@ -88,9 +88,13 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init) => {
   }
   if (hostname === "public-api.luma.com" && pathname === "/v1/events/guests/list") {
     // The same guests for every event, each guest row's ID made unique to
-    // the event, over two pages: the first three, then the rest.
+    // the event, those with the status asked for if one is, over two pages:
+    // the first three, then the rest.
     const eventId = searchParams.get("event_id") ?? "";
-    const guests = lumaGuests.entries.map((guest) => ({ ...guest, id: `${guest.id}-${eventId}`, api_id: undefined }));
+    const status = searchParams.get("approval_status");
+    const guests = lumaGuests.entries
+      .filter((guest) => !status || guest.approval_status === status)
+      .map((guest) => ({ ...guest, id: `${guest.id}-${eventId}`, api_id: undefined }));
     return json(pageOf(guests, searchParams.get("pagination_cursor"), 3));
   }
   if (hostname === "public-api.luma.com" && pathname === "/v1/events/get") {
