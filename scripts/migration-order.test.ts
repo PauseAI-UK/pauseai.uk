@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   check,
+  fetchMain,
   highest,
   LIST,
   LIST_HEADER,
@@ -210,6 +211,39 @@ describe("check", () => {
       "Warning: main has migrations this checkout lacks, 0003_mains.sql, 0004_mains_too.sql. A deploy preview's database may have them already, and Netlify fails a deploy that lacks one it has applied: rebase onto origin/main.",
     );
     expect(missingFromMain(["0001_a.sql", "notes.md"], [])).toEqual(["0001_a.sql"]);
+  });
+
+  it("fails, with a head, when that commit lacks one of main's, whatever is on disk", () => {
+    git("checkout", "-q", "main");
+    migration("0003_mains.sql");
+    git("add", "-A");
+    git("commit", "-q", "-m", "main's");
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    // The checkout is main, as CI's merge has main's migrations.
+    expect(check({ cwd: repo }).ok).toBe(true);
+    const { ok, lines } = check({ cwd: repo, head: "feature" });
+    expect(ok).toBe(false);
+    expect(lines).toContain(
+      "Main has migrations feature lacks, 0003_mains.sql. A deploy preview's database has them already, and Netlify fails a deploy that lacks one it has applied: rebase onto origin/main.",
+    );
+    expect(check({ cwd: repo, head: "main" }).ok).toBe(true);
+  });
+
+  it("fetches main, and says when it can't", () => {
+    expect(fetchMain(repo)).toBe("Migrations: couldn't fetch main, so checked against origin/main as last fetched.");
+    const remote = mkdtempSync(join(tmpdir(), "migration-order-remote-"));
+    try {
+      git("clone", "-q", "--bare", repo, remote);
+      git("remote", "add", "origin", remote);
+      git("checkout", "-q", "main");
+      git("commit", "-q", "--allow-empty", "-m", "newer");
+      git("push", "-q", "origin", "main");
+      git("update-ref", "refs/remotes/origin/main", "HEAD~1");
+      expect(fetchMain(repo)).toBeUndefined();
+      expect(git("rev-parse", "origin/main")).toBe(git("rev-parse", "main"));
+    } finally {
+      rmSync(remote, { recursive: true, force: true });
+    }
   });
 
   it("writes the list from the migrations on disk", () => {

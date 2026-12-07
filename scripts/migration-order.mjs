@@ -14,14 +14,21 @@
 // list, so once the first merges the second conflicts with main, and GitHub
 // won't merge it as it is.
 //
-// It warns, too, when main has migrations this checkout lacks. A deploy
-// preview's database may already have them applied, and Netlify fails a
-// deploy that lacks a migration it has applied, so the branch needs a rebase.
+// A deploy preview's database starts as a copy of production's, with every
+// migration main has deployed, and Netlify fails a deploy that lacks one it
+// has applied. So a branch that lacks one of main's needs a rebase before its
+// preview can deploy. With --head, the check fails when that commit lacks one
+// of main's; without it, it warns when the checkout does.
 //
 //   node scripts/migration-order.mjs              check, and say the next free number
 //   node scripts/migration-order.mjs --open-prs   and warn of an open pull request with the same number
+//   node scripts/migration-order.mjs --head <ref> and fail if that commit lacks one of main's ("" for none)
+//   node scripts/migration-order.mjs --fetch      fetch main first, so origin/main is main as it is
 //
-// CI's "Types, migrations" job, the gate and the pre-push hook run it. The
+// CI's "Types, migrations" job runs it with --head, the pull request's own
+// commit, as its checkout is the branch merged into main, which has main's
+// migrations whatever the branch lacks. The pre-push hook runs it with
+// --fetch and --head HEAD. The gate runs it as it is. The
 // open pull requests come from GitHub (`gh`): a warning, not a failure, as
 // whichever merges second must be renumbered, and a pushed migration can't be.
 import { execFileSync } from "node:child_process";
@@ -198,11 +205,26 @@ function gh(args, cwd) {
 }
 
 /**
- * Checks this checkout's migrations against origin/main's and against the
- * list, and with `prs`, against the open pull requests'. Returns the lines
- * to print and whether nothing would fail the deploy and the list is right.
+ * Fetches main, so origin/main is main as it is. Returns a line saying so
+ * when it can't, such as offline, and the check carries on with main as last
+ * fetched.
  */
-export function check({ cwd = process.cwd(), prs } = {}) {
+export function fetchMain(cwd = process.cwd()) {
+  try {
+    git(["fetch", "--quiet", "origin", "main"], cwd);
+    return undefined;
+  } catch {
+    return "Migrations: couldn't fetch main, so checked against origin/main as last fetched.";
+  }
+}
+
+/**
+ * Checks this checkout's migrations against origin/main's and against the
+ * list, and with `prs`, against the open pull requests'. With `head`, it
+ * fails if that commit lacks one of main's migrations. Returns the lines to
+ * print and whether nothing would fail the deploy and the list is right.
+ */
+export function check({ cwd = process.cwd(), prs, head } = {}) {
   const main = migrationsAt("origin/main", cwd);
   const own = migrationsOnDisk(cwd);
   const added = own.filter((name) => !main.includes(name));
@@ -214,10 +236,12 @@ export function check({ cwd = process.cwd(), prs } = {}) {
         `Number each after the last on main, from ${nextFree(main, own, prs ?? [])}. One that's been pushed can't be renamed: it needs a new branch and pull request (AGENTS.md, "Migrations are fixed once pushed").`,
       ]
     : [`Migrations: ${added.length ? `${added.join(", ")} after main's last` : "none added"}.`];
-  const missing = missingFromMain(main, own);
+  const missing = missingFromMain(main, head ? migrationsAt(head, cwd) : own);
   if (missing.length)
     lines.push(
-      `Warning: main has migrations this checkout lacks, ${missing.join(", ")}. A deploy preview's database may have them already, and Netlify fails a deploy that lacks one it has applied: rebase onto origin/main.`,
+      head
+        ? `Main has migrations ${head} lacks, ${missing.join(", ")}. A deploy preview's database has them already, and Netlify fails a deploy that lacks one it has applied: rebase onto origin/main.`
+        : `Warning: main has migrations this checkout lacks, ${missing.join(", ")}. A deploy preview's database may have them already, and Netlify fails a deploy that lacks one it has applied: rebase onto origin/main.`,
     );
   const listed = listIsRight(cwd);
   if (!listed)
@@ -232,12 +256,16 @@ export function check({ cwd = process.cwd(), prs } = {}) {
       lines.push("Warning: another open pull request has the same number:", ...clashes.map((c) => `  ${c}`));
   }
   lines.push(`Migrations: the next free number is ${nextFree(main, own, prs ?? [])}.`);
-  return { lines, ok: problems.length === 0 && listed };
+  return { lines, ok: problems.length === 0 && listed && !(head && missing.length) };
 }
 
 if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
-  const prs = process.argv.includes("--open-prs") ? (openPrs() ?? null) : undefined;
-  const { lines, ok } = check({ prs });
+  const args = process.argv.slice(2);
+  const fetched = args.includes("--fetch") ? fetchMain() : undefined;
+  if (fetched) console.log(fetched);
+  const prs = args.includes("--open-prs") ? (openPrs() ?? null) : undefined;
+  const head = args.includes("--head") ? args[args.indexOf("--head") + 1] || undefined : undefined;
+  const { lines, ok } = check({ prs, head });
   for (const line of lines) console.log(line);
   process.exit(ok ? 0 : 1);
 }

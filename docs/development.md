@@ -278,9 +278,13 @@ which fails the deploy. So:
 `scripts/migration-order.mjs` checks this:
 
 - CI's "Types, migrations" job fails if a new migration doesn't come after
-  main's. Its checkout of a PR is the branch merged into main.
-- The gate and the pre-push hook check the same against `origin/main` as
-  last fetched, and warn of an open PR with the same number (from `gh`).
+  main's. Its checkout of a PR is the branch merged into main. It fails, too,
+  if the PR's own commit lacks one of main's migrations, as its preview
+  would fail to deploy (below).
+- The gate and the pre-push hook check the same against `origin/main`, and
+  warn of an open PR with the same number (from `gh`). The pre-push hook
+  fetches main first, and refuses a push that lacks one of main's
+  migrations. The gate only warns of one.
 - They and `npm run worktree` say the number to take next.
 - All three fail while the list of migrations is out of date (below).
 
@@ -820,6 +824,12 @@ migrations in `netlify/database/migrations/` on deploy.
   that with a personal access token, though its database branch API refuses
   tokens ("must be performed from the Netlify dashboard"). Such a token
   reaches the whole account, so it never goes into GitHub or CI.
+- **A preview's database starts as a copy of production's**, with every
+  migration production has applied. A branch that left main before main
+  merged a migration lacks that file, so its preview fails to deploy with
+  `migration "…" has been removed after being applied`, even if it changes
+  no migration. Rebase it onto `origin/main`. CI and the pre-push hook say
+  so (`scripts/migration-order.mjs`).
 
 A Worker in `backup/` backs the database up to Cloudflare every night. It's
 deployed on its own (`backup/README.md`).
