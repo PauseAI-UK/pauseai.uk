@@ -2,7 +2,17 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { isSiteCode, keepFor, mostReaching, newestRuns, reachLines } from "./reach.mjs";
+import {
+  doorLines,
+  doorsTo,
+  importPath,
+  isSiteCode,
+  keepFor,
+  mostReaching,
+  newestRuns,
+  pathLines,
+  reachLines,
+} from "./reach.mjs";
 import { reachContext } from "./storyboard-reach.mjs";
 
 // A checkout of a few files: two pages that share a component and a loader, and the specs that open them.
@@ -17,6 +27,7 @@ const FILES: Record<string, string> = {
   "tests/storyboard/letters.spec.ts": `import "../steps";`,
   "tests/storyboard/events.spec.ts": `import "../steps";`,
   "tests/steps.ts": `export const step = 1;`,
+  "public/logo.svg": `<svg/>`,
 };
 
 let root: string;
@@ -89,6 +100,71 @@ describe("reachLines", () => {
     ];
     expect(reachLines(found, 120, 1)).toEqual([" 12/120  lib/format.ts"]);
     expect(reachLines(found, 120, Infinity)).toEqual([" 12/120  lib/format.ts", "  3/120  lib/letters.ts"]);
+  });
+});
+
+describe("doorsTo and doorLines", () => {
+  const both = run("letters", "Letters and events", ["/staff/letters", "/staff/events", "/staff/nowhere"]);
+  const LETTERS = "app/(staff)/staff/letters/page.tsx";
+  const EVENTS = "app/(staff)/staff/events/page.tsx";
+
+  it("counts the doors each flow reaching a file came in by, most first, and only those leading there", () => {
+    const another = run("letters", "Another letter", ["/staff/letters"]);
+    const answer = doorsTo([letters, events, both, another], reachContext(root), "lib/format.ts");
+    expect(answer).toEqual({
+      flows: 4,
+      doors: [
+        { door: LETTERS, flows: 3 },
+        { door: EVENTS, flows: 2 },
+      ],
+      onlyNamed: 0,
+    });
+    expect(doorLines("lib/format.ts", answer, 5)).toEqual([
+      "4/5 flows reach lib/format.ts, through:",
+      `3  ${LETTERS}`,
+      `2  ${EVENTS}`,
+    ]);
+  });
+
+  it("names a page with no file of its own by its address, and a spec by its file", () => {
+    const { doors } = doorsTo([both], reachContext(root), "app/layout.tsx");
+    expect(doors.map((d) => d.door)).toEqual(["/staff/nowhere", EVENTS, LETTERS]);
+    expect(doorsTo([both], reachContext(root), "tests/steps.ts").doors).toEqual([
+      { door: "tests/storyboard/letters.spec.ts", flows: 1 },
+    ]);
+  });
+
+  it("counts the flows that reach a file only through the doors named", () => {
+    const answer = doorsTo([letters, events, both], reachContext(root), "lib/format.ts", [LETTERS]);
+    expect(answer.onlyNamed).toBe(1);
+    expect(doorLines("lib/format.ts", answer, 3, [LETTERS]).at(-1)).toBe(`1 of them reach it only through ${LETTERS}.`);
+  });
+
+  it("finds a public file through the door that fetched it, and says when no flow reaches a file", () => {
+    const fetched = run("events", "A picture", ["/logo.svg"]);
+    expect(doorsTo([fetched], reachContext(root), "public/logo.svg").doors).toEqual([
+      { door: "public/logo.svg", flows: 1 },
+    ]);
+    const none = doorsTo([events], reachContext(root), "lib/letters.ts");
+    expect(none).toEqual({ flows: 0, doors: [], onlyNamed: 0 });
+    expect(doorLines("lib/letters.ts", none, 1)).toEqual(["No flow reaches lib/letters.ts."]);
+  });
+});
+
+describe("importPath and pathLines", () => {
+  it("finds the shortest chain of imports, and says when there's none", () => {
+    const { graph } = reachContext(root);
+    const chain = importPath(graph, "app/(staff)/staff/letters/page.tsx", "lib/format.ts");
+    expect(chain).toEqual(["app/(staff)/staff/letters/page.tsx", "components/Table.tsx", "lib/format.ts"]);
+    expect(pathLines("a", "b", chain)).toEqual([
+      "app/(staff)/staff/letters/page.tsx",
+      "  components/Table.tsx",
+      "    lib/format.ts",
+    ]);
+    expect(importPath(graph, "lib/format.ts", "components/Table.tsx")).toBeUndefined();
+    expect(pathLines("lib/format.ts", "components/Table.tsx", undefined)).toEqual([
+      "lib/format.ts doesn't import components/Table.tsx, directly or through other files.",
+    ]);
   });
 });
 

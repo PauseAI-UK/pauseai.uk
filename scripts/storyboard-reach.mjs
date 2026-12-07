@@ -576,20 +576,45 @@ export function flowReach(run, { graph, routes, root, reaches }, whole = false, 
   // The same flow, having opened the same things, reaches the same files, whichever run it's from.
   const cached = `${mode}|${run.section}|${run.flow}|${(run.opened ?? []).join("|")}|${[...(cut ?? [])].join("|")}`;
   if (reaches?.has(cached)) return keep(reaches.get(cached));
-  const entries = [
-    `tests/storyboard/${run.section}.spec.ts`,
-    ...[...ALWAYS, ...ALWAYS_IF_THERE].filter((path) => graph.has(path)),
-  ];
-  const files = new Set();
-  for (const path of run.opened ?? []) {
-    if (!path.startsWith("/")) entries.push(path);
-    else if (existsSync(join(root, "public", path)) && statSync(join(root, "public", path)).isFile())
-      files.add(`public${path}`);
-    else entries.push(...routeFiles(routes, path));
-  }
+  const doors = flowDoors(run, { graph, routes, root });
+  const files = new Set(doors.filter((door) => door.public).map((door) => door.door));
+  const entries = doors.filter((door) => !door.public).flatMap((door) => door.entries);
   for (const path of closure(whole ? graph : flowGraph(graph, run, cut), entries)) files.add(path);
   reaches?.set(cached, files);
   return keep(files);
+}
+
+/** A page's or route handler's own file, among the files that render it. */
+const LEAF_FILE = /^app\/(?:.*\/)?(page|route)\.[jt]sx?$/;
+
+/**
+ * The ways a flow's code starts, which flowReach follows the imports from:
+ * its spec file, what every flow runs (ALWAYS), and each thing it opened.
+ * Each door is named by a file: a page or route handler by its own file
+ * (its leaf), so every flow that opened one of its addresses names it the
+ * same way, or by the address if it has none, such as the not-found page.
+ * `entries` are the files the door starts from: for a page, those that
+ * render it. A public file the flow fetched is a door of its own, reaching
+ * only itself (`public`).
+ */
+export function flowDoors(run, { graph, routes, root }) {
+  const spec = `tests/storyboard/${run.section}.spec.ts`;
+  const doors = [
+    { door: spec, entries: [spec] },
+    ...[...ALWAYS, ...ALWAYS_IF_THERE]
+      .filter((path) => graph.has(path))
+      .map((path) => ({ door: path, entries: [path] })),
+  ];
+  for (const path of run.opened ?? []) {
+    if (!path.startsWith("/")) doors.push({ door: path, entries: [path] });
+    else if (existsSync(join(root, "public", path)) && statSync(join(root, "public", path)).isFile())
+      doors.push({ door: `public${path}`, entries: [], public: true });
+    else {
+      const entries = routeFiles(routes, path);
+      doors.push({ door: entries.find((file) => LEAF_FILE.test(file)) ?? path, entries });
+    }
+  }
+  return doors;
 }
 
 /** The text of a file of the checkout, read once for a context. */

@@ -17,4 +17,8 @@ export function writeList(cwd?: string): void;
 export function listIsRight(cwd?: string): boolean;
 export const LISTED_FILES: number;
 export function openPrs(cwd?: string, run?: (args: string[], cwd: string) => string): OpenPr[] | undefined;
-export function check(options?: { cwd?: string; prs?: OpenPr[] | null }): { lines: string[]; ok: boolean };
+export function fetchMain(cwd?: string): string | undefined;
+export function check(options?: { cwd?: string; prs?: OpenPr[] | null; head?: string }): {
+  lines: string[];
+  ok: boolean;
+};

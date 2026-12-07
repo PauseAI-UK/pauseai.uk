@@ -1,7 +1,6 @@
 // The storyboard's test object: every flow gets its own database, a fixed
 // clock, and the cookie that tells the build which database it's on. Specs
 // import `test` and `expect` from here, never from @playwright/test.
-import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -15,10 +14,11 @@ import {
   type Request,
 } from "@playwright/test";
 import { copyDatabase, dropDatabase, runSql } from "@/scripts/fresh-database.mjs";
-import { FLOW_DATABASES, LETTERS_INBOX_DIR, LOCAL_URL, REQUESTS_DIR, TEMPLATE_DATABASE } from "../checkout.mjs";
+import { LETTERS_INBOX_DIR, LOCAL_URL, REQUESTS_DIR, TEMPLATE_DATABASE } from "../checkout.mjs";
 import { FIXTURE_NOW, FLOW_DATABASE_COOKIE } from "@/lib/server/fixtures/fixture-env.mjs";
 import { historyIdNow } from "@/lib/server/fixtures/inbox-clock";
 import { emptyLettersInbox } from "@/lib/server/fixtures/letters-inbox";
+import { flowDatabaseName } from "./flow-database-name";
 import { OPENING_BUBBLE, OPENING_GROUP } from "./settle";
 
 export { expect } from "@playwright/test";
@@ -491,13 +491,10 @@ export const test = base.extend<{
     { auto: true },
   ],
   // A copy of the template (global-setup.ts), made in tens of milliseconds,
-  // for this flow alone, and dropped after it. Named after the test, so a
-  // flow run twice, or alongside others, never shares one: a hash, as the
-  // test's id and the checkout's are more than Postgres's 63 characters.
+  // for this flow alone, and dropped after it (flowDatabaseName).
   flowDatabase: [
     async ({}, provide, testInfo) => {
-      const flow = `${testInfo.testId} ${testInfo.repeatEachIndex} ${testInfo.retry}`;
-      const name = `${FLOW_DATABASES}${createHash("sha256").update(flow).digest("hex").slice(0, 24)}`;
+      const name = flowDatabaseName(testInfo);
       copyDatabase(name, TEMPLATE_DATABASE);
       // The fixed clock's now() first, before Postgres's own (global-setup.ts).
       runSql("postgres", `ALTER DATABASE "${name}" SET search_path = fixture, pg_catalog, public`);

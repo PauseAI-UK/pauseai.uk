@@ -748,6 +748,14 @@ origin/main, committed or not, so a review that pictures more flows than
 its change seems worth shows which file reaches them: `--plan` says so
 whenever a change reaches a flow.
 
+To narrow one file's reach, `npm run reach -- --doors <file>` lists the
+ways in by which flows reach it (the pages and routes they opened, their
+spec files, the proxy), each with how many flows came in by it. Name some
+of those doors after the file, and it says how many flows reach it only
+through them, which narrowing their imports would drop. Then
+`npm run reach -- --path <from> <to>` gives the shortest chain of imports
+from a door to the file, to see which import to cut.
+
 **Main's frames are main's own.** They come from main's suite, run on
 main's build, in a checkout of main's own: a git worktree in your temp
 folder (`scripts/main-checkout.mjs`), kept with its `node_modules` and

@@ -2203,11 +2203,8 @@ before they go.
 ## Email
 
 Everything the site sends, to anyone (`lib/email/email.server.ts`). Every email
-goes through `send()` with its purpose: `letter`, `letter-copy`, `relay`,
-`supporter-notice`, `office-notice`, `forwarded-reply`, `staff-login`,
-`staff-alert`, `staff-report`, `mailing`, `mailing-test`, `broadcast`,
-`preferences-link`, `bulk-notice`, `broadcast-answer`, `mailing-answer` or
-`conference-notice`. Each try is
+goes through `send()` with its purpose, one of those listed in
+`lib/email/purposes.ts`, such as `letter` or `broadcast`. Each try is
 logged (`email_sends`): when, why, to whom, whether it went, its subject,
 its From address, and which backend sent it. The backend is Postmark or a
 connected Gmail, either a staff member's or the letters inbox ("Mailings to
@@ -2299,9 +2296,12 @@ have a hook, which its feature hands the sending layer
 letter bounced and emails staff. A purpose without a hook needs nothing
 beyond the block.
 
-A new kind of email is a new purpose: add it to `Purpose` and to the
-`email_sends` CHECK in a migration, and a hook if a bounce should change
-anything. If the email is about one record, as a letter is, `email_sends`
+A new kind of email is a new purpose: add it to `PURPOSES`
+(`lib/email/purposes.ts`), which says whether it goes to an address with
+"Do not email", what kind it counts as among blocked addresses and whether
+erasing a supporter deletes it; give it a name for staff in
+`lib/email/copy.ts`; add it to the `email_sends` CHECK in a migration; and
+add a hook if a bounce should change anything. If the email is about one record, as a letter is, `email_sends`
 needs a column pointing at that kind of record, as `letter_id` does.
 
 An address with "Do not email", in CiviCRM or as an opt-out of all email,

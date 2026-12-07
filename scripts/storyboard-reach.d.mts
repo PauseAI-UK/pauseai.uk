@@ -29,6 +29,10 @@ export function appRoutes(root: string): Route[];
 export function routeFiles(routes: Route[], path: string): string[];
 export function folderRank(folder: string): number[];
 export function flowReach(run: Omit<Run, "key">, context: Context, whole?: boolean, cut?: Set<string>): Set<string>;
+export function flowDoors(
+  run: Omit<Run, "key">,
+  context: Pick<Context, "graph" | "routes" | "root">,
+): { door: string; entries: string[]; public?: boolean }[];
 export function reachContext(root: string): Context;
 export function reachedFlows<R extends Run>(args: {
   files: string[];

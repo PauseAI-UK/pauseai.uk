@@ -11,3 +11,8 @@ export function mostReaching(
 ): { path: string; flows: number }[];
 export function keepFor(arg: string, branch: () => string[]): (path: string) => boolean;
 export function reachLines(found: { path: string; flows: number }[], total: number, limit: number): string[];
+type Doors = { flows: number; doors: { door: string; flows: number }[]; onlyNamed: number };
+export function doorsTo(runs: Run[], context: Context, file: string, named?: string[]): Doors;
+export function doorLines(file: string, doors: Doors, total: number, named?: string[]): string[];
+export function importPath(graph: Map<string, string[]>, from: string, to: string): string[] | undefined;
+export function pathLines(from: string, to: string, chain: string[] | undefined): string[];

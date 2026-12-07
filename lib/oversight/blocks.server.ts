@@ -1,5 +1,6 @@
 import "server-only";
-import { emailBlocks, inScope, type EmailBlock, type EmailScope, type Purpose } from "@/lib/email/email.server";
+import { emailBlocks, inScope, type EmailBlock, type EmailScope } from "@/lib/email/email.server";
+import { PURPOSES } from "@/lib/email/purposes";
 import { numberBlocks, numberRefusals, type NumberBlock } from "@/lib/broadcasts/unreachable.server";
 import { query } from "@/lib/server/db.server";
 import { sql, type Sql } from "@/lib/server/sql.server";
@@ -12,35 +13,14 @@ import { BLOCKS_PAGE_SIZE, type BlockKind, type BlocksFilter, type FoundBy } fro
 // couldn't deliver to (whatsapp_unreachable). A politician's address is on
 // the politicians' list; every other, and every number, on the other.
 
-/** What kind of email or text each purpose is, for the list's filter of what found an address out. */
-const FOUND_BY_PURPOSE: Record<Purpose, Exclude<FoundBy, "unrecorded">> = {
-  broadcast: "broadcast",
-  "broadcast-answer": "broadcast",
-  letter: "letter",
-  "letter-copy": "letter",
-  relay: "letter",
-  "supporter-notice": "letter",
-  "office-notice": "letter",
-  "forwarded-reply": "letter",
-  mailing: "mailing",
-  "mailing-test": "mailing",
-  "mailing-answer": "mailing",
-  "bulk-notice": "other",
-  "conference-notice": "other",
-  "preferences-link": "other",
-  "staff-login": "other",
-  "staff-alert": "other",
-  "staff-report": "other",
-};
-
 /**
  * What was being sent when the block `k` came, from its purpose, a number's
  * always a broadcast; or with none, a hold, a bounce read from a mailbox, or
  * one the site can't place.
  */
 const FOUND = sql.raw(
-  `CASE ${Object.entries(FOUND_BY_PURPOSE)
-    .map(([purpose, found]) => `WHEN k.purpose = '${purpose}' THEN '${found}'`)
+  `CASE ${Object.entries(PURPOSES)
+    .map(([purpose, { foundBy }]) => `WHEN k.purpose = '${purpose}' THEN '${foundBy}'`)
     .join(" ")} WHEN k.kind = 'hold' THEN 'held' WHEN k.mailbox THEN 'mailbox' ELSE 'unrecorded' END`,
 );
 

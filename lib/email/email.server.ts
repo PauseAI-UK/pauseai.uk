@@ -15,6 +15,7 @@ import { now } from "@/lib/now";
 import { plainAsHtml } from "./plain-email-html";
 import { describeError, problem } from "@/lib/server/problems.server";
 import { emailProblems } from "./copy";
+import { type Purpose, purposesWhere } from "./purposes";
 import { staffAccount } from "@/lib/problems";
 
 // Every email the site sends goes through sendWith(), whatever it's for:
@@ -28,25 +29,7 @@ import { staffAccount } from "@/lib/problems";
 // the bottom of the email code, so it imports none of the modules that send
 // through it.
 
-/** What an email is for. Each has its own way of handling a bounce (delivery-problems.server.ts). */
-export type Purpose =
-  | "letter"
-  | "letter-copy"
-  | "relay"
-  | "supporter-notice"
-  | "office-notice"
-  | "forwarded-reply"
-  | "staff-login"
-  | "staff-alert"
-  | "staff-report"
-  | "mailing"
-  | "mailing-test"
-  | "broadcast"
-  | "preferences-link"
-  | "bulk-notice"
-  | "conference-notice"
-  | "broadcast-answer"
-  | "mailing-answer";
+export type { Purpose } from "./purposes";
 
 /** What sends an email: Postmark, or a staff member's connected Gmail, as that account. */
 export type Backend = { name: "postmark" } | { name: "gmail"; account: string };
@@ -156,32 +139,8 @@ export type DeliveryProblem = {
 /** Who the audit log says blocked an address. */
 const PROVIDER = "postmark";
 
-/**
- * The emails that go even to an address with "Do not email": what the
- * person just asked for, or that is about something they did, such as a
- * login link, their letter's copy, or their MP's reply to it, which to them
- * is mail from their MP that we pass on; and email to staff. Any other is
- * refused for such an address.
- */
-const TRANSACTIONAL: ReadonlySet<Purpose> = new Set([
-  "letter",
-  "letter-copy",
-  "relay",
-  "supporter-notice",
-  "office-notice",
-  "forwarded-reply",
-  "staff-login",
-  "staff-alert",
-  "staff-report",
-  "mailing-test",
-  "preferences-link",
-  "bulk-notice",
-  // About the conference they signed up for.
-  "conference-notice",
-  // An answer to what the person wrote to us.
-  "broadcast-answer",
-  "mailing-answer",
-]);
+/** The emails that go even to an address with "Do not email" (PURPOSES, ./purposes.ts). */
+const TRANSACTIONAL: ReadonlySet<Purpose> = new Set(purposesWhere("transactional"));
 
 /** Whether the address has "Do not email", in CiviCRM or as an opt-out of ours of all email. */
 async function doesNotEmail(address: string): Promise<boolean> {

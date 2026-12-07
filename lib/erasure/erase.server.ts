@@ -11,6 +11,7 @@ import { refreshSupportersList } from "@/lib/supporters/facts.server";
 import { problem } from "@/lib/server/problems.server";
 import type { EraseLeftover } from "./leftovers";
 import { erasureProblems } from "./copy";
+import { purposesWhere } from "@/lib/email/purposes";
 
 // Erasing a supporter, when they ask to be forgotten: for each source,
 // what that source holds about them goes. A form entry goes with its letter,
@@ -146,12 +147,13 @@ export async function eraseSupporter(id: number, reference: string, by: string):
       [id],
       db,
     );
-    // What we emailed them ourselves, by address or as a broadcast's copy, isn't kept in the log of sends.
+    // What we emailed them ourselves, by address or as a broadcast's copy, isn't kept in the log of sends
+    // (erasedByAddress, lib/email/purposes.ts).
     await query(
-      `DELETE FROM email_sends WHERE purpose IN ('broadcast', 'preferences-link', 'bulk-notice', 'broadcast-answer', 'conference-notice')
+      `DELETE FROM email_sends WHERE purpose = ANY($2::text[])
        AND (address IN (SELECT lower(matched_value) FROM supporter_links WHERE supporter_id = $1)
          OR broadcast_message_id IN (SELECT id FROM broadcast_messages WHERE supporter_id = $1))`,
-      [id],
+      [id, purposesWhere("erasedByAddress")],
       db,
     );
     // Their CiviCRM contacts, linked or by any of their addresses, kept in civicrm_erased.
