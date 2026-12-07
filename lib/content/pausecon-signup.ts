@@ -188,7 +188,7 @@ export const pauseConSignupCopy = {
     status: {
       registered: "Registered",
       pending: "Waiting for approval",
-      retrying: "⁂ Registering soon",
+      retrying: "Registering soon",
       "not-registered": "Not registered",
     },
     // Beside an event Luma declined them for: the link to its page on Luma. An event Luma failed for has none, as the
