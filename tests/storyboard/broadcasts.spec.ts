@@ -1810,10 +1810,9 @@ test("Watching a broadcast", async ({ page, request, flowDatabase }) => {
   await expect(page.getByText(watching.why.created)).toBeVisible();
   // The pointer stays on it, so the list stays open for Watch, as moving away closes it.
   await frame(page, "Who's watching", { hover: fact });
-  story("Watch, at the foot of that list, adds them, and it says they're watching, with Jo.");
+  story("Watch, at the foot of that list, adds them, and the list, still open, says they're watching, with Jo.");
   await page.getByRole("button", { name: watching.start, exact: true }).click();
   await expect(page.getByRole("button", { name: watching.name(true, 2) })).toBeVisible();
-  await openBubble(page.getByRole("button", { name: watching.name(true, 2) }));
   await expect(page.getByText(watching.why["pressed watch"])).toBeVisible();
   await frame(page, "Watching, with Jo");
 });
