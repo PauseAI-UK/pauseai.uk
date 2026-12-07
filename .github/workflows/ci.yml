@@ -103,8 +103,11 @@ jobs:
         # A pull request's checkout is the branch merged into main, so this
         # fails one whose number main has taken, or passed, since it began.
         # It fails while the list of migrations is out of date too
-        # (netlify/database/migrations.txt).
-        run: node scripts/migration-order.mjs
+        # (netlify/database/migrations.txt). The merge has main's migrations
+        # whatever the branch lacks, so --head checks the pull request's own
+        # commit, which its deploy preview builds: it fails if main has a
+        # migration that commit lacks. On a push to main it's empty.
+        run: node scripts/migration-order.mjs --head "${{ github.event.pull_request.head.sha }}"
 
       - name: Set up Node
         id: node
