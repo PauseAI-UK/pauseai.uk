@@ -42,30 +42,39 @@ Your account and the staff home stay open to everyone logged in. A dashboard til
 
 `supporters` keeps its name but means less: the Supporters pages, not every page with supporter data.
 
-The migration gives each account what it opens today, so nobody loses a page the day it ships, except Scheduled jobs, which becomes admin's:
+The migration gives the accounts with `supporters` or `admin` what they open today. Accounts with neither get no permissions: on the day it ships they keep Press and Asks and lose the rest, as the pages they had stop hiding supporter data. An admin gives pages to those who need them.
 
 | Account today | New |
 |---|---|
-| none | `events`, `politicians` |
+| none | none |
 | `supporters` | `broadcasts`, `campaigns`, `events`, `politicians`, `supporters`, `waiting-room` |
 | `admin` (with or without `supporters`) | `admin` and all six others |
+
+An account with no permissions today may deal with mailings or events, which it can't once it has neither. The migration takes it off them, as taking a permission away does (`keepDealsWithin()`). Every category must have someone dealing with it (`leavesNobody()`), so one left with nobody gets every admin.
 
 ```sql
 ALTER TABLE staff_accounts DROP CONSTRAINT staff_accounts_permissions_check;
 
 UPDATE staff_accounts SET permissions = ARRAY(
   SELECT p FROM unnest(
-    ARRAY['events', 'politicians']
-    || CASE WHEN permissions && ARRAY['supporters', 'admin']
-         THEN ARRAY['broadcasts', 'campaigns', 'supporters', 'waiting-room'] ELSE '{}' END
+    ARRAY['broadcasts', 'campaigns', 'events', 'politicians', 'supporters', 'waiting-room']
     || CASE WHEN 'admin' = ANY(permissions) THEN ARRAY['admin'] ELSE '{}' END
-  ) p ORDER BY p);
+  ) p ORDER BY p)
+WHERE permissions && ARRAY['supporters', 'admin'];
 
 ALTER TABLE staff_accounts ADD CONSTRAINT staff_accounts_permissions_check
   CHECK (permissions <@ ARRAY['admin', 'broadcasts', 'campaigns', 'events', 'politicians', 'supporters', 'waiting-room']);
+
+DELETE FROM deals_with d USING staff_accounts a
+WHERE a.email = d.email AND a.permissions = '{}' AND d.category IN ('mailings', 'events');
+
+INSERT INTO deals_with (email, category)
+SELECT a.email, c.category FROM staff_accounts a CROSS JOIN (VALUES ('mailings'), ('events')) c (category)
+WHERE 'admin' = ANY(a.permissions)
+  AND NOT EXISTS (SELECT 1 FROM deals_with d WHERE d.category = c.category);
 ```
 
-The column's default stays `'{}'`, so a first login gets no pages. `deals_with` needs nothing: every category someone takes today, they can still take.
+The column's default stays `'{}'`, so a first login gets no permissions.
 
 ## What goes from the pages
 
