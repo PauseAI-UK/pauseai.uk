@@ -220,10 +220,10 @@ describe("MessageCopyView", () => {
       copy.replies.numberOf("Jane Example", "07700 900001"),
     ];
     expect(history()).toEqual([
-      // WhatsApp's opt-out, the STOP and the site's answer to it, at the same moment, in the order they were recorded.
+      // The STOP, WhatsApp's opt-out and the site's answer to it, at the same moment: newest first, as they happened.
+      [ours, [us, jane, copy.replies.automatically], []],
       [copy.events["opted-out"], [], []],
       [copy.events.replied, [jane, us], []],
-      [ours, [us, jane, copy.replies.automatically], []],
       [copy.replies.historyNothing, ["sam@pauseai.uk"], []],
       [copy.events.replied, [jane, us], []],
       [
@@ -249,6 +249,28 @@ describe("MessageCopyView", () => {
     expect(list.getByText(mailingsCopy.mailingPages.sendFacts.whatsApp, { exact: true }).elements()).toHaveLength(6);
     // What's kept of it beside, IDs and all, opens as JSON.
     expect(list.getByRole("button", { name: staffVocabulary.logged.json }).elements().length).toBeGreaterThan(0);
+  });
+
+  it("lists what was done about a reply above it, newest first, when both have the same moment", async () => {
+    await render(
+      <MessageCopyView
+        one={{
+          ...exampleMessageCopy,
+          events: [],
+          replies: [
+            {
+              ...exampleTextReplies[0],
+              receivedAt: at("13:00"),
+              outcome: "nothing",
+              dealtBy: "jo@pauseai.uk",
+              dealtAt: at("13:00"),
+            },
+          ],
+          answers: [],
+        }}
+      />,
+    );
+    expect(history().map(([label]) => label)).toEqual([copy.replies.historyNothing, copy.events.replied]);
   });
 
   it("keeps what its provider said on lines of their own when no Sent was recorded, with WhatsApp's why", async () => {

@@ -103,8 +103,12 @@ function Message({ one, name }: { one: MessageCopy; name: string }) {
   );
 }
 
-/** Entries newest first, as a history lists them. */
-const newestFirst = (entries: HistoryEntry[]) => entries.sort((a, b) => b.at.getTime() - a.at.getTime());
+/**
+ * Entries newest first, as a history lists them: `entries` are in the order
+ * things happen, so of those at the same moment, the last is first, as what
+ * was done about a reply is listed after it.
+ */
+const newestFirst = (entries: HistoryEntry[]) => entries.reverse().sort((a, b) => b.at.getTime() - a.at.getTime());
 
 /** Entries to go under another, if there are any. */
 const under = (entries: HistoryEntry[]) => (entries.length ? { under: newestFirst(entries) } : {});
@@ -259,8 +263,8 @@ function historyOf(one: MessageCopy): HistoryEntry[] {
           },
         ]
       : []),
-    ...own.map(entry),
     ...replies,
+    ...own.map(entry),
     ...dealt,
     ...ours,
     ...reacted,
