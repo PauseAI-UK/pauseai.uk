@@ -56,7 +56,7 @@ function said(refusal: Refusal): string {
 }
 
 /**
- * PauseCon London 2027's sign-up form, a card for each part: the days and
+ * PauseCon UK 2027's sign-up form, a card for each part: the days and
  * a bed; who they are; for someone who ticks the lobby, whether they live
  * in the UK, and if so their postcode and address; for someone who asks for a bed, the questions about them;
  * and taking part, with the code of conduct to agree to, above the button, and for someone who ticks the panel

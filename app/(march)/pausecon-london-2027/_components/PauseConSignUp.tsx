@@ -12,7 +12,7 @@ import { sendPauseConSignUp } from "./sign-up";
 import styles from "./pausecon.module.css";
 
 /**
- * PauseCon London 2027's sign-up page: a link back to the conference's
+ * PauseCon UK 2027's sign-up page: a link back to the conference's
  * page, for more about it, over the form, a card for each of its parts. Once the form is sent, what
  * became of each day takes its place, and the page's heading goes; or that the email has signed up
  * already, under the heading still. Not `open`, before staff have set the conference up, it says

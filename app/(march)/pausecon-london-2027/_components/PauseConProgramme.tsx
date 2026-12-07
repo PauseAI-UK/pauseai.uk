@@ -51,8 +51,8 @@ export default function PauseConProgramme() {
             Programme
           </h2>
           <p className={`${m("prose")} ${styles.intro}`}>
-            The full four-day schedule for PauseCon London 2027 will be published here closer to the time. In the
-            meantime, here’s what each day looks like:
+            The full four-day schedule for PauseCon UK 2027 will be published here closer to the time. In the meantime,
+            here’s what each day looks like:
           </p>
         </div>
 

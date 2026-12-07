@@ -8,7 +8,7 @@ import PauseConNights from "../../_components/PauseConNights";
 export const metadata: Metadata = { title: copy.meta.title, robots: { index: false } };
 
 /**
- * PauseCon London 2027's nights form, for the person whose approved bed's
+ * PauseCon UK 2027's nights form, for the person whose approved bed's
  * link has `token`; or that they've sent it already, or that the link is
  * no one's.
  */

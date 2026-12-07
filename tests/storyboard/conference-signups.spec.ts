@@ -108,7 +108,7 @@ test("Signing up for one day", { tag: "@phone" }, async ({ page, flowDatabase })
   setUp(flowDatabase);
   await page.goto(`${BASE}${PAGE}`);
   await hydrated(page);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("PauseCon London 2027");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("PauseCon UK 2027");
   await frame(page, "PauseCon's page");
 
   story(

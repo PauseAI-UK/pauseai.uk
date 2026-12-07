@@ -16,7 +16,7 @@ export const metadata: Metadata = pageMetadata({
   path: PAUSECON_PATH,
 });
 
-/** PauseCon London 2027's page: what it is, each day, the logistics and how to sign up, in the organisers' words. */
+/** PauseCon UK 2027's page: what it is, each day, the logistics and how to sign up, in the organisers' words. */
 export default function PauseConPage() {
   return (
     <main id="main">

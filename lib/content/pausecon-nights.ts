@@ -1,4 +1,4 @@
-// Every word of PauseCon London 2027's nights form, which someone whose bed
+// Every word of PauseCon UK 2027's nights form, which someone whose bed
 // is approved reaches by their own link
 // (app/(march)/pausecon-london-2027/nights/[token]). The questions and the
 // note on donating are the organisers', and each answer is kept with its
@@ -7,8 +7,8 @@ import { site } from "./site";
 
 export const pauseConNightsCopy = {
   // The page's title in a browser's tab.
-  meta: { title: "Your accommodation at PauseCon London 2027" },
-  title: "Your accommodation at PauseCon London 2027",
+  meta: { title: "Your accommodation at PauseCon UK 2027" },
+  title: "Your accommodation at PauseCon UK 2027",
 
   emergency: {
     label: "Emergency contact name and phone number",

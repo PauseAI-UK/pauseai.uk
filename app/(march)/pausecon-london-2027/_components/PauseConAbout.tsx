@@ -18,12 +18,12 @@ export default function PauseConAbout() {
               ability to remain in control.
             </p>
             <p>
-              PauseCon London 2027 will consist of <strong>five events over four days</strong> in London. It opens with
-              a day of training and canvassing, followed by two days of talks and workshops, a special guest panel and a
+              PauseCon UK 2027 will consist of <strong>five events over four days</strong> in London. It opens with a
+              day of training and canvassing, followed by two days of talks and workshops, a special guest panel and a
               poster competition. It ends on <strong>Tuesday 2 March</strong> with a mass lobby of Parliament, with a
               target of <strong>1,000 people</strong>.
             </p>
-            <p>London 2027 will be the fourth PauseCon.</p>
+            <p>UK 2027 will be the fourth PauseCon.</p>
           </div>
         </div>
       </section>

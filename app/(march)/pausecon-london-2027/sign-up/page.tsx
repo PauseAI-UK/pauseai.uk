@@ -14,7 +14,7 @@ export const metadata: Metadata = pageMetadata({
   path: PAUSECON_SIGN_UP_PATH,
 });
 
-/** PauseCon London 2027's sign-up form, which its page's buttons lead to. */
+/** PauseCon UK 2027's sign-up form, which its page's buttons lead to. */
 export default async function PauseConSignUpPage() {
   await connection();
   return (

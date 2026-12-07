@@ -1,4 +1,4 @@
-// Every word of PauseCon London 2027's sign-up form and of what follows it
+// Every word of PauseCon UK 2027's sign-up form and of what follows it
 // (app/(march)/pausecon-london-2027/sign-up), and how its pages are named
 // to a browser. The questions are the organisers', and each is kept with
 // its answer exactly as it's worded here
@@ -10,24 +10,24 @@ import { site } from "./site";
 export const pauseConSignupCopy = {
   // PauseCon's own page: its title in a browser's tab and a search result, and the line under it there.
   page: {
-    title: "PauseCon London 2027",
+    title: "PauseCon UK 2027",
     description:
       "Five events over four days of training, talks and a special guest panel in London, from 27 February to 2 March 2027, ending in a mass lobby of Parliament.",
   },
   // The form's page: the same.
   meta: {
-    title: "Sign up for PauseCon London 2027",
+    title: "Sign up for PauseCon UK 2027",
     description:
-      "Sign up for PauseCon London 2027, in London from 27 February to 2 March 2027. Sign-ups close on Friday 12 February 2027.",
+      "Sign up for PauseCon UK 2027, in London from 27 February to 2 March 2027. Sign-ups close on Friday 12 February 2027.",
   },
-  title: "Sign up for PauseCon London 2027",
+  title: "Sign up for PauseCon UK 2027",
   // Above the title: the way back to the conference's page, for someone who wants to know more before signing up.
-  back: "← More about PauseCon London 2027",
+  back: "← More about PauseCon UK 2027",
   // Under the title: where and when, and when sign-ups close.
   when: "London, 27 February to 2 March 2027.",
   closes: "Sign-ups close on Friday 12 February 2027.",
   // What the page says in the form's place before staff have set the conference up.
-  notOpen: "Sign-ups for PauseCon London 2027 aren't open yet. Please come back soon.",
+  notOpen: "Sign-ups for PauseCon UK 2027 aren't open yet. Please come back soon.",
 
   events: {
     title: "Events",
@@ -183,7 +183,7 @@ export const pauseConSignupCopy = {
 
   // After sending, in the form's place.
   done: {
-    title: "Thank you for signing up to PauseCon London 2027!",
+    title: "Thank you for signing up to PauseCon UK 2027!",
     // At the end of each event they chose: what became of it, in a tag.
     status: {
       registered: "Registered",
@@ -211,13 +211,13 @@ export const pauseConSignupCopy = {
     donation:
       "If we provide your accommodation, we suggest a donation of £100 per person. Any amount helps, and it won't affect your place.",
     donate: "Donate",
-    back: "Back to PauseCon London 2027",
+    back: "Back to PauseCon UK 2027",
   },
 
   // In the form's place, to someone who has signed up already with the email they gave.
   already: {
     title: "You've already signed up",
-    body: "Someone has already signed up for PauseCon London 2027 with this email address. To change anything about your sign-up, email",
+    body: "Someone has already signed up for PauseCon UK 2027 with this email address. To change anything about your sign-up, email",
     email: site.contactEmail,
   },
 };

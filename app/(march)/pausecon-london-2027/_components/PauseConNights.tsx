@@ -12,7 +12,7 @@ import { sendPauseConNights } from "./nights";
 import styles from "./pausecon.module.css";
 
 /**
- * PauseCon London 2027's nights page, for someone whose bed is approved,
+ * PauseCon UK 2027's nights page, for someone whose bed is approved,
  * by the link `token` from their email: a link back to the conference's
  * page and the title over the form (NightsForm). Once it's sent, the organisers' thanks takes its place.
  * A link used already says to email us about a change, and one that's no

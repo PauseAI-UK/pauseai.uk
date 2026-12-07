@@ -18,7 +18,7 @@ export type NightsAfter = "done" | "sent" | "broken";
 type Typed = { emergency: string; together: string; access: string };
 
 /**
- * PauseCon London 2027's nights form, in one card, for someone whose bed
+ * PauseCon UK 2027's nights form, in one card, for someone whose bed
  * is approved, by the link `token` from their email: their emergency
  * contact, the nights they need, from `offered`, who they'd like to stay
  * with and any access needs, and the box confirming they'll come; under

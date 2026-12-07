@@ -21,7 +21,7 @@ describe("PauseCon's page", () => {
         <PauseConHero />
       </MarchSignupFrame>,
     );
-    await expect.element(page.getByRole("heading", { level: 1, name: "PauseCon London 2027" })).toBeVisible();
+    await expect.element(page.getByRole("heading", { level: 1, name: "PauseCon UK 2027" })).toBeVisible();
     await expect.element(page.getByText("27 February to 2 March 2027")).toBeVisible();
     // Beside it, a quieter button to the programme, further down the page.
     await expect.element(page.getByRole("link", { name: /See the programme/ })).toHaveAttribute("href", "#programme");
@@ -179,7 +179,7 @@ describe("PauseCon's page", () => {
     tell([{ isIntersecting: false }]);
     await expect.poll(showing).toBe("true");
     expect(bar.inert).toBe(false);
-    expect(bar.textContent).toBe("PauseCon London 202727 February to 2 March 2027Sign up here");
+    expect(bar.textContent).toBe("PauseCon UK 202727 February to 2 March 2027Sign up here");
     // Back in the window, or below it: the opening's own button is there, or is yet to come.
     tell([{ isIntersecting: true }]);
     await expect.poll(showing).toBe("false");

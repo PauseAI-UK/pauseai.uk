@@ -38,7 +38,7 @@ export default function PauseConBar({ shown }: { shown?: boolean }) {
       <div className={styles.bar} data-showing={showing} inert={!showing}>
         <div className={`container ${styles.barInner}`}>
           <p className={styles.barWords}>
-            <strong>PauseCon London 2027</strong>
+            <strong>PauseCon UK 2027</strong>
             <span className={styles.barDates}>27 February to 2 March 2027</span>
           </p>
           <SignUpButton small />
