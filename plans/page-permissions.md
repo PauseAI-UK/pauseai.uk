@@ -5,7 +5,7 @@
 | | Today | New |
 |---|---|---|
 | Permissions | Two: `supporters` and `admin` | Seven, each opening a page or a few (below) |
-| A first login | Opens Politicians, Asks, Mailings, Emails, Addresses to fix, Events, Conferences, Press and Scheduled jobs | Opens nothing but Your account until an admin gives it pages |
+| A first login | Opens Politicians, Asks, Mailings, Emails, Addresses to fix, Events, Conferences, Press and Scheduled jobs | Opens Press, Asks and Your account, and nothing else until an admin gives it pages |
 | A page you haven't been given | Sends you to the staff home without saying why | Says you don't have that page and that an admin can give it to you |
 | Pages anyone can open | Hide supporters' names, words and sign-ups from staff without `supporters` | Show everything to whoever has the page |
 | Giving someone the waiting room | Means giving them every supporter page | Means ticking Waiting room |
@@ -20,13 +20,15 @@ The reason: staff who run the WhatsApp groups or Luma already see supporters' de
 | `broadcasts` | Broadcasts | broadcasts |
 | `supporters` | Supporters (a supporter's page, their letters, erasing them, downloading them), Blocked addresses, Sign-up upload | none |
 | `campaigns` | Campaigns (a campaign, its letter, editing it), each letter's page | campaigns, with `politicians` too |
-| `politicians` | Politicians, Asks, Mailings, Emails (and one-off threads), Addresses to fix | mailings |
-| `events` | Events, Conferences (with their review), Press | events, press |
+| `politicians` | Politicians, Mailings, Emails (and one-off threads), Addresses to fix | mailings |
+| `events` | Events, Conferences (with their review) | events |
 | `admin` | Scheduled jobs, Sent emails, Changes, Errors, Accounts, and every page above | technical |
 
 `admin` brings every other permission with it, as it does today (`held()`).
 
 A notification category is yours to take only if you can open the page of every kind in it, as today (`lib/accounts/deals-with.ts`). The campaigns category needs `politicians` as well, because "address blocked" is in it, and that waits on Addresses to fix.
+
+Press and Asks need no permission: they're open to everyone logged in, so the press category is open to everyone too. Press is our coverage and the press survey's finds; Asks is what politicians answered and who was asked, never which supporter wrote. Neither holds a supporter's details.
 
 Your account and the staff home stay open to everyone logged in. A dashboard tile links to its page only if you can open it, as today.
 
