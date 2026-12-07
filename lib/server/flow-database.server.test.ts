@@ -38,4 +38,15 @@ describe("flowDatabase", () => {
     cookiesNaming();
     expect(await inFlowDatabase(() => flowDatabase())).toBeUndefined();
   });
+
+  it("inside inFlowDatabase given a request's headers, is the one their cookie names, outside the request's scope", async () => {
+    cookiesNaming();
+    const naming = (cookie: string | string[] | undefined) =>
+      inFlowDatabase(() => flowDatabase(), { headers: { cookie } });
+    expect(await naming(`theme=dark; ${FLOW_DATABASE_COOKIE}=${FLOW}`)).toBe(FLOW);
+    expect(await naming(["theme=dark", `${FLOW_DATABASE_COOKIE}=${FLOW}`])).toBe(FLOW);
+    expect(await naming(`${FLOW_DATABASE_COOKIE}=postgres`)).toBeUndefined();
+    expect(await naming(`${FLOW_DATABASE_COOKIE}`)).toBeUndefined();
+    expect(await naming(undefined)).toBeUndefined();
+  });
 });

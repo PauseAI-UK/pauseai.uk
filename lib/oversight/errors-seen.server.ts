@@ -175,24 +175,26 @@ async function tell(id: number, happening: Happening): Promise<void> {
  * way is logged, and not kept in turn. Nothing is kept in development, where
  * the error is on the screen.
  */
-async function keep(happening: Happening): Promise<void> {
+async function keep(happening: Happening, request?: Parameters<typeof inFlowDatabase>[1]): Promise<void> {
   if (config.nodeEnv === "development") return;
   // Named once, as Next may end the request's scope while the error is kept.
-  await inFlowDatabase(() =>
-    keeping.run(true, async () => {
-      try {
-        const id = await count(happening);
-        if (id !== undefined) await tell(id, happening);
-      } catch (error) {
-        problem(serverProblems.errorNotKept(), error);
-      }
-    }),
+  await inFlowDatabase(
+    () =>
+      keeping.run(true, async () => {
+        try {
+          const id = await count(happening);
+          if (id !== undefined) await tell(id, happening);
+        } catch (error) {
+          problem(serverProblems.errorNotKept(), error);
+        }
+      }),
+    request,
   );
 }
 
 /** Keeps an error the server threw: Next's onRequestError (instrumentation.ts). */
-export const keepRequestError: Instrumentation.onRequestError = async (thrown, _request, context) => {
-  await keep({ kind: context.routeType, route: context.routePath, ...thrownParts(thrown), browser: null });
+export const keepRequestError: Instrumentation.onRequestError = async (thrown, request, context) => {
+  await keep({ kind: context.routeType, route: context.routePath, ...thrownParts(thrown), browser: null }, request);
 };
 
 /**

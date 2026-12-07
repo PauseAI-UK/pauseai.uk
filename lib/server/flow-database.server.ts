@@ -29,11 +29,26 @@ export async function flowDatabase(): Promise<string | undefined> {
   }
 }
 
+/** The database a Cookie header names, if it's one a flow may use. */
+function namedByCookie(cookie: string | string[] | undefined): string | undefined {
+  for (const pair of [cookie ?? []].flat().join(";").split(";")) {
+    const [name, ...value] = pair.trim().split("=");
+    if (name === FLOW_DATABASE_COOKIE && FLOW_DATABASE.test(value.join("="))) return value.join("=");
+  }
+  return undefined;
+}
+
 /**
  * Runs `work` with the flow's database named once, as it begins, so all of
  * it reaches the same one: work that goes on after its response, such as
- * keeping an error, can find the request's cookies gone partway.
+ * keeping an error, can find the request's cookies gone partway. Given the
+ * request's headers, it's the database their cookie names: Next calls
+ * onRequestError outside the request's scope, where cookies() fails.
  */
-export async function inFlowDatabase<T>(work: () => Promise<T>): Promise<T> {
-  return named.run((await flowDatabase()) ?? "", work);
+export async function inFlowDatabase<T>(
+  work: () => Promise<T>,
+  request?: { headers: NodeJS.Dict<string | string[]> },
+): Promise<T> {
+  const database = request ? namedByCookie(request.headers.cookie) : await flowDatabase();
+  return named.run(database ?? "", work);
 }
