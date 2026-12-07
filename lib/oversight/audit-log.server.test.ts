@@ -114,7 +114,12 @@ describeWithDatabase("the change log", () => {
   it("searches who, what, the details as logged and the name of whom it's about, ignoring case", async () => {
     const polly = await addTestPolitician();
     const { id: jane } = await addRow("supporters", {});
-    const entry = await addRow("form_entries", { form: "march-2026-11", contact_consent: true });
+    const entry = await addRow("form_entries", {
+      form: "march-2026-11",
+      name: "Jane Smith",
+      email: "jane.smith@example.com",
+      contact_consent: true,
+    });
     await addRow("supporter_links", { supporter_id: jane, form_entry_id: entry.id });
     await addAuditEntry("jo@pauseai.uk", "edit event", { owner: "morag@pauseai.uk" });
     await addAuditEntry("sam@pauseai.uk", "add note", { noteId: 1, politicianId: polly });

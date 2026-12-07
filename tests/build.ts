@@ -11,7 +11,7 @@
 import { JSON_COLUMNS, type Insert } from "./columns.generated";
 
 /** SQL to put in a row as it is, such as `now() - interval '1 day'` or a subquery, rather than as a value. */
-export class Sql {
+class Sql {
   constructor(readonly text: string) {}
 }
 
