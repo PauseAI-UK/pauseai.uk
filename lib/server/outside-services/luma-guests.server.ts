@@ -1,7 +1,8 @@
 import "server-only";
 import { config } from "@/lib/server/config.server";
 import { tallySources, type GuestEntry, type SourceCounts } from "@/lib/trackers";
-import { LUMA_PAGE_SIZE, lumaList, lumaPost, type LumaPage } from "./luma-api.server";
+import type { GuestStatus } from "@/lib/events/guests";
+import { LUMA_PAGE_SIZE, lumaGet, lumaList, lumaPost, type LumaPage } from "./luma-api.server";
 import { orFallback } from "./fallback.server";
 import { OutsideFailure, outsideJson, refusal, retryAfterOf } from "./outside-failure.server";
 import { lumaFake } from "@/lib/server/fixtures/fakes/luma";
@@ -35,34 +36,41 @@ type ApiGuest = {
 type ApiGuestEntry = (ApiGuest & { guest?: ApiGuest }) | null;
 
 /**
- * One page of an event's guests, as Luma lists them, latest registration
- * first, cached for `revalidate` seconds if given. Throws as lumaList does.
+ * One page of an event's guests with Luma's status `status`, as Luma lists
+ * them, cached for `revalidate` seconds if given. Throws as lumaList does.
  *
  * Luma lists everyone invited to the event too, with no registration time,
  * and there can be thousands: every contact on the calendar once an event is
- * announced to them. Nothing here wants them, so they're asked for last, and
- * a page that ends with one is the last page read.
+ * announced to them. Nothing here wants them, so the list is read a status at
+ * a time. Luma's order can't leave them out: sorted by registration, it puts
+ * invitees among those who registered.
  */
-async function guestsPage(eventId: string, cursor?: string, revalidate?: number): Promise<LumaPage<ApiGuest>> {
+async function guestsPage(
+  eventId: string,
+  status: GuestStatus,
+  cursor?: string,
+  revalidate?: number,
+): Promise<LumaPage<ApiGuest>> {
   const params = new URLSearchParams({
     event_id: eventId,
+    approval_status: status,
     pagination_limit: String(LUMA_PAGE_SIZE),
-    sort_column: "registered_at",
-    sort_direction: "desc nulls last",
   });
   if (cursor) params.set("pagination_cursor", cursor);
   const page = await lumaList<ApiGuestEntry>("/v1/events/guests/list", params, revalidate);
   // Entries come as { api_id, guest } or as bare guests, depending on version.
-  const entries = page.entries.flatMap((entry) => (entry ? [entry.guest ?? entry] : []));
-  const last = entries.at(-1);
-  return { ...page, entries, nextCursor: last && !last.registered_at ? undefined : page.nextCursor };
+  return { ...page, entries: page.entries.flatMap((entry) => (entry ? [entry.guest ?? entry] : [])) };
 }
+
+/** The statuses a tracker counts: every registration but a declined one. */
+const COUNTED_STATUSES: GuestStatus[] = ["approved", "pending_approval", "waitlist"];
 
 /** How long Next keeps a page of guests for the trackers before asking Luma again, in seconds. */
 const TRACKER_REVALIDATE = 60;
 
 /**
- * Pages through Luma's authenticated guest list for an event, each page
+ * Pages through Luma's authenticated guest list for an event, a counted
+ * status at a time (COUNTED_STATUSES), each page
  * cached for a minute, so however many open a tracker, Luma is asked about
  * once a minute. Returns null when LUMA_API_KEY is missing or Luma errors,
  * so the page can say so rather than show a misleading zero.
@@ -75,12 +83,14 @@ export async function getSourceCounts(
 ): Promise<SourceCounts | null> {
   return orFallback(lumaProblems.lumaGuestsDown(), null, async () => {
     const entries: GuestEntry[] = [];
-    let cursor: string | undefined;
-    do {
-      const page = await guestsPage(eventApiId, cursor, TRACKER_REVALIDATE);
-      for (const guest of page.entries) entries.push({ guest });
-      cursor = page.nextCursor;
-    } while (cursor);
+    for (const status of COUNTED_STATUSES) {
+      let cursor: string | undefined;
+      do {
+        const page = await guestsPage(eventApiId, status, cursor, TRACKER_REVALIDATE);
+        for (const guest of page.entries) entries.push({ guest });
+        cursor = page.nextCursor;
+      } while (cursor);
+    }
     return tallySources(entries, tags, since, until);
   });
 }
@@ -175,32 +185,56 @@ function answerKept(guest: ApiGuest, kept: AnswerKept): string | null {
   return null;
 }
 
-/** One page of an event's guests, for the import. Throws as lumaList does. */
-export async function listEventGuests(eventId: string, cursor?: string): Promise<LumaPage<EventGuest>> {
-  const page = await guestsPage(eventId, cursor);
-  return {
-    ...page,
-    entries: page.entries.flatMap((guest) => {
-      const id = guest.id ?? guest.api_id;
-      const userId = guest.user_id ?? guest.user_api_id;
-      const email = guest.user_email ?? guest.email;
-      if (!id || !userId || !email) return [];
-      return [
-        {
-          id,
-          userId,
-          email,
-          name: guest.user_name ?? guest.name ?? "",
-          approvalStatus: guest.approval_status ?? "",
-          registeredAt: guest.registered_at ?? null,
-          phone: guest.phone_number || null,
-          postcode: answerKept(guest, "postcode"),
-          addressFirstLine: answerKept(guest, "addressFirstLine"),
-          utmSource: guest.utm_source || null,
-        },
-      ];
-    }),
-  };
+/** A guest as the import keeps them, or none for one without an ID, user or email. */
+function eventGuest(guest: ApiGuest): EventGuest[] {
+  const id = guest.id ?? guest.api_id;
+  const userId = guest.user_id ?? guest.user_api_id;
+  const email = guest.user_email ?? guest.email;
+  if (!id || !userId || !email) return [];
+  return [
+    {
+      id,
+      userId,
+      email,
+      name: guest.user_name ?? guest.name ?? "",
+      approvalStatus: guest.approval_status ?? "",
+      registeredAt: guest.registered_at ?? null,
+      phone: guest.phone_number || null,
+      postcode: answerKept(guest, "postcode"),
+      addressFirstLine: answerKept(guest, "addressFirstLine"),
+      utmSource: guest.utm_source || null,
+    },
+  ];
+}
+
+/** One page of an event's guests with status `status`, for the import. Throws as lumaList does. */
+export async function listEventGuests(
+  eventId: string,
+  status: GuestStatus,
+  cursor?: string,
+): Promise<LumaPage<EventGuest>> {
+  const page = await guestsPage(eventId, status, cursor);
+  return { ...page, entries: page.entries.flatMap(eventGuest) };
+}
+
+/**
+ * One guest of an event, by their guest ID
+ * (https://docs.luma.com/reference/get_v1-events-guests-get.md), as a page
+ * of one, for the import; a page of none when Luma has no such guest.
+ * Throws as lumaGet does for any other failure.
+ */
+export async function getEventGuest(eventId: string, guestId: string): Promise<LumaPage<EventGuest>> {
+  const found = await lumaGet<ApiGuest>(
+    "/v1/events/guests/get",
+    new URLSearchParams({ event_id: eventId, id: guestId }),
+  ).catch(noneIfNotFound);
+  return found ? { entries: eventGuest(found.data), remaining: found.remaining } : { entries: [] };
+}
+
+/** Null for a guest Luma doesn't have; any other failure is thrown. */
+function noneIfNotFound(error: unknown): null {
+  if (error instanceof OutsideFailure && error.kind === "not-found") return null;
+  throw error;
 }
 
 /** How long adding a guest may take, Luma's answers and any waits included, before the sign-up gives up and says so. */

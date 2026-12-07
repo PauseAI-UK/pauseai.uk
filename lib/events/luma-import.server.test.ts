@@ -12,6 +12,7 @@ import { importLuma } from "./luma-import.server";
 import { eventProblems } from "./sent-copy";
 import { outsideId } from "@/lib/problems";
 import { supporterProblems } from "@/lib/supporters/copy";
+import { GUEST_STATUSES } from "./guests";
 
 const API = "https://public-api.luma.com/v1";
 
@@ -24,6 +25,10 @@ type Guest = Record<string, unknown>;
 type FakeLuma = {
   events: Record<string, unknown>[];
   guests: Record<string, Guest[]>;
+  /** Guests in no list, as when their status changes between two statuses' lists, found only when asked for alone. */
+  unlisted: Record<string, Guest[]>;
+  /** Whether asking for a guest alone answers 429. */
+  rateLimitLookups: boolean;
   /** Each event's hosts, as its details list them. */
   hosts: Record<string, unknown[]>;
   /** Each event's questions, as its details list them; none for one not named. */
@@ -43,7 +48,10 @@ type FakeLuma = {
   failEvents: boolean;
   /** A contacts cursor that answers 500. */
   failContactsCursor?: string;
-  /** "events", "guests:evt-1", "hosts:evt-1" or "contacts", with the cursor if any. */
+  /**
+   * "events", "guests:evt-1:approved" (one status's list), "guest:evt-1:gst-1" (one guest),
+   * "hosts:evt-1" or "contacts", with the cursor if any.
+   */
   requests: string[];
 };
 
@@ -59,6 +67,12 @@ function page(fake: FakeLuma, list: unknown[], cursor: string | null) {
   );
 }
 
+/** A guest's status, bare or wrapped as { guest }. */
+const statusOf = (g: Guest) => ((g.guest as Guest | undefined) ?? g).approval_status;
+
+/** The requests for each status's list of an event's guests, one page each. */
+const guestLists = (id: string) => GUEST_STATUSES.map((status) => `guests:${id}:${status}`);
+
 /** Luma's answer for an event it no longer has. */
 const notFound = () =>
   HttpResponse.json({ message: "Sorry, we could not find what you were looking for.", code: null }, { status: 404 });
@@ -67,6 +81,8 @@ function fakeLuma(fake: Partial<FakeLuma> = {}): FakeLuma {
   const luma: FakeLuma = {
     events: [],
     guests: {},
+    unlisted: {},
+    rateLimitLookups: false,
     hosts: {},
     questions: {},
     contacts: [],
@@ -91,12 +107,24 @@ function fakeLuma(fake: Partial<FakeLuma> = {}): FakeLuma {
     http.get(`${API}/events/guests/list`, ({ request }) => {
       const params = new URL(request.url).searchParams;
       const id = params.get("event_id")!;
+      const status = params.get("approval_status");
       const cursor = params.get("pagination_cursor");
-      note(`guests:${id}`, cursor);
+      note(status ? `guests:${id}:${status}` : `guests:${id}`, cursor);
       if (luma.deleted.includes(id)) return notFound();
       if (luma.failGuests.includes(id)) return new HttpResponse(null, { status: 500 });
       if (luma.rateLimitGuests.includes(id)) return new HttpResponse(null, { status: 429 });
-      return page(luma, luma.guests[id] ?? [], cursor);
+      const guests = (luma.guests[id] ?? []).filter((g) => !status || statusOf(g) === status);
+      return page(luma, guests, cursor);
+    }),
+    http.get(`${API}/events/guests/get`, ({ request }) => {
+      const params = new URL(request.url).searchParams;
+      const [id, guestId] = [params.get("event_id")!, params.get("id")!];
+      note(`guest:${id}:${guestId}`, null);
+      if (luma.rateLimitLookups) return new HttpResponse(null, { status: 429 });
+      const found = [...(luma.guests[id] ?? []), ...(luma.unlisted[id] ?? [])]
+        .map((g) => (g.guest as Guest | undefined) ?? g)
+        .find((g) => g.id === guestId);
+      return found ? HttpResponse.json(found) : notFound();
     }),
     http.get(`${API}/events/get`, ({ request }) => {
       const id = new URL(request.url).searchParams.get("event_id")!;
@@ -267,14 +295,14 @@ describeWithDatabase("importLuma", () => {
       supportersAdded: 4,
       linked: 4,
       places: { postcodes: 1, towns: 1, failed: false },
-      requests: 6,
+      requests: 12,
       refreshed: true,
     });
     expect(await query("SELECT count(*)::int AS n FROM supporter_links")).toEqual([{ n: 4 }]);
     expect(luma.requests).toEqual([
       "events",
-      "guests:evt-live",
-      "guests:evt-old",
+      ...guestLists("evt-live"),
+      ...guestLists("evt-old"),
       "hosts:evt-live",
       "hosts:evt-old",
       "contacts",
@@ -386,7 +414,7 @@ describeWithDatabase("importLuma", () => {
     await setSynced("evt-1", "100 days");
     luma.requests.length = 0;
     await importLuma("jo@pauseai.uk");
-    expect(luma.requests).not.toContain("guests:evt-1");
+    expect(luma.requests.filter((r) => r.startsWith("guests:evt-1"))).toEqual([]);
 
     // A second full pass leaves it as it was; listed again, it's back.
     await fullPassDue();
@@ -431,11 +459,11 @@ describeWithDatabase("importLuma", () => {
     const result = await importLuma("jo@pauseai.uk");
     expect(luma.requests).toEqual([
       "events",
-      "guests:evt-live",
-      "guests:evt-new",
-      "guests:evt-settled-early",
-      "guests:evt-settled-stale",
-      "guests:evt-failed",
+      ...guestLists("evt-live"),
+      ...guestLists("evt-new"),
+      ...guestLists("evt-settled-early"),
+      ...guestLists("evt-settled-stale"),
+      ...guestLists("evt-failed"),
       "contacts",
     ]);
     expect(result).toMatchObject({ eventsSynced: 5, eventsLeft: 0 });
@@ -456,6 +484,62 @@ describeWithDatabase("importLuma", () => {
     await setSynced("evt-1", "2 hours");
     expect(await importLuma("jo@pauseai.uk")).toMatchObject({ guestsChanged: 1, people: 0 });
     expect((await guestRows()).map((g) => g.removed_at)).toEqual([null, null]);
+  });
+
+  it("keeps every registration, though Luma lists invitees among them, and declined invites with them", async () => {
+    // Luma's whole list, by registration, puts invitees, who never registered, before older registrations.
+    const invited = (n: number) => guest(n, { approval_status: "invited", registered_at: null });
+    const luma = fakeLuma({
+      events: [event("evt-1", days(1))],
+      guests: {
+        "evt-1": [
+          guest(1),
+          invited(10),
+          invited(11),
+          guest(2, { registered_at: "2026-09-01T10:00:00.000Z" }),
+          guest(12, { approval_status: "declined", registered_at: null }),
+        ],
+      },
+      pageSize: 2,
+    });
+    await importLuma("jo@pauseai.uk");
+    expect((await guestRows()).map((g) => g.id)).toEqual(["gst-1", "gst-2"]);
+    expect(luma.requests.filter((r) => r.startsWith("guests:"))).toEqual([
+      ...guestLists("evt-1").slice(0, 3),
+      "guests:evt-1:declined",
+    ]);
+  });
+
+  it("asks about a guest no list had before marking them removed, keeping one whose status changed between lists", async () => {
+    const luma = fakeLuma({ events: [event("evt-1", days(1))], guests: { "evt-1": [guest(1), guest(2), guest(3)] } });
+    await importLuma("jo@pauseai.uk");
+    // gst-2 is declined between the declined list and the approved one, so in neither; gst-3 is gone from Luma.
+    luma.guests["evt-1"] = [guest(1)];
+    luma.unlisted["evt-1"] = [guest(2, { approval_status: "declined" })];
+    await setSynced("evt-1", "2 hours");
+    luma.requests.length = 0;
+    expect(await importLuma("jo@pauseai.uk")).toMatchObject({ guestsChanged: 2 });
+    expect(luma.requests.filter((r) => r.startsWith("guest:"))).toEqual(["guest:evt-1:gst-2", "guest:evt-1:gst-3"]);
+    expect(
+      await query("SELECT id, approval_status, removed_at IS NOT NULL AS removed FROM luma_guests ORDER BY id"),
+    ).toEqual([
+      { id: "gst-1", approval_status: "approved", removed: false },
+      { id: "gst-2", approval_status: "declined", removed: false },
+      { id: "gst-3", approval_status: "approved", removed: true },
+    ]);
+  });
+
+  it("leaves a guest no list had as they were when Luma's limit stops the run before asking about them", async () => {
+    const luma = fakeLuma({ events: [event("evt-1", days(1))], guests: { "evt-1": [guest(1), guest(2)] } });
+    await importLuma("jo@pauseai.uk");
+    luma.guests["evt-1"] = [guest(1)];
+    luma.rateLimitLookups = true;
+    await setSynced("evt-1", "2 hours");
+    expect(await importLuma("jo@pauseai.uk")).toMatchObject({ stoppedBy: "rate-limit" });
+    expect((await guestRows()).map((g) => [g.id, g.removed_at])).toEqual([
+      ["gst-1", null],
+      ["gst-2", null],
+    ]);
   });
 
   it("never brings back an erased user, as a guest or a contact", async () => {
@@ -532,7 +616,7 @@ describeWithDatabase("importLuma", () => {
     await query("UPDATE luma_events SET hosts_synced_at = NULL WHERE id = 'evt-hosts'");
     luma.requests.length = 0;
     expect(await importLuma("jo@pauseai.uk")).toMatchObject({ events: 2 });
-    expect(luma.requests.filter((r) => r.endsWith(":evt-guests"))).toEqual(["guests:evt-guests"]);
+    expect(luma.requests.filter((r) => r.includes(":evt-guests"))).toEqual(["guests:evt-guests:approved"]);
     expect(luma.requests.filter((r) => r.endsWith(":evt-hosts"))).toEqual(["hosts:evt-hosts"]);
     expect(
       await query(

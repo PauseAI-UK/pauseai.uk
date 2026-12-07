@@ -5,6 +5,7 @@ import {
   addLumaGuest,
   addLumaGuests,
   decideLumaGuest,
+  getEventGuest,
   getEventGuestCount,
   getRaceCounts,
   getSourceCounts,
@@ -48,57 +49,44 @@ describe("getSourceCounts", () => {
     expect(await getSourceCounts("evt-x", TAGS)).toBeNull();
   });
 
-  it("pages through the guest list with the key, latest registration first, each page kept a minute, accepting both entry shapes", async () => {
+  it("pages through the guest list with the key, a counted status at a time, each page kept a minute, accepting both entry shapes", async () => {
     vi.stubEnv("LUMA_API_KEY", "k");
     const fetchSpy = vi.spyOn(globalThis, "fetch");
-    const requests: Request[] = [];
+    const requests: URLSearchParams[] = [];
     server.use(
       http.get(GUESTS, ({ request }) => {
-        requests.push(request);
-        return requests.length === 1
+        const params = new URL(request.url).searchParams;
+        requests.push(params);
+        expect(request.headers.get("x-luma-api-key")).toBe("k");
+        if (params.get("approval_status") === "waitlist")
+          return HttpResponse.json({ entries: [{ utm_source: "brixton" }], has_more: false });
+        if (params.get("approval_status") !== "approved") return HttpResponse.json({});
+        // A page that ends with someone who never registered isn't the last.
+        return params.get("pagination_cursor") === null
           ? HttpResponse.json({
               entries: [
                 { api_id: "g1", guest: { utm_source: "brixton", registered_at: "2026-10-01T10:00:00.000Z" } },
                 null,
+                { registered_at: null },
               ],
               has_more: true,
               next_cursor: "c2",
             })
-          : requests.length === 2
-            ? HttpResponse.json({ entries: [{ utm_source: "stratford" }], has_more: false })
-            : HttpResponse.json({});
+          : HttpResponse.json({ entries: [{ utm_source: "stratford" }], has_more: false });
       }),
     );
 
-    expect(await getSourceCounts("evt-x", TAGS)).toEqual({ counts: { stratford: 1, brixton: 1 }, other: 0, total: 2 });
-    expect(requests).toHaveLength(2);
-    expect(requests[0].headers.get("x-luma-api-key")).toBe("k");
-    const first = new URL(requests[0].url).searchParams;
-    expect(first.get("event_id")).toBe("evt-x");
-    expect(first.get("pagination_limit")).toBe("50");
-    expect(first.get("pagination_cursor")).toBeNull();
-    expect(first.get("sort_column")).toBe("registered_at");
-    expect(first.get("sort_direction")).toBe("desc nulls last");
-    expect(new URL(requests[1].url).searchParams.get("pagination_cursor")).toBe("c2");
+    expect(await getSourceCounts("evt-x", TAGS)).toEqual({ counts: { stratford: 1, brixton: 2 }, other: 1, total: 4 });
+    expect(requests.map((p) => [p.get("approval_status"), p.get("pagination_cursor")])).toEqual([
+      ["approved", null],
+      ["approved", "c2"],
+      ["pending_approval", null],
+      ["waitlist", null],
+    ]);
+    expect(requests[0].get("event_id")).toBe("evt-x");
+    expect(requests[0].get("pagination_limit")).toBe("50");
     expect(fetchSpy.mock.calls[0][1]).toMatchObject({ next: { revalidate: 60 } });
     fetchSpy.mockRestore();
-  });
-
-  it("stops at a page that ends with an invitee, as only invitees follow", async () => {
-    vi.stubEnv("LUMA_API_KEY", "k");
-    const requests: Request[] = [];
-    server.use(
-      http.get(GUESTS, ({ request }) => {
-        requests.push(request);
-        return HttpResponse.json({
-          entries: [{ registered_at: "2026-10-01T10:00:00.000Z" }, { approval_status: "invited", registered_at: null }],
-          has_more: true,
-          next_cursor: "c2",
-        });
-      }),
-    );
-    expect(await getSourceCounts("evt-x", TAGS)).toEqual({ counts: { stratford: 0, brixton: 0 }, other: 2, total: 2 });
-    expect(requests).toHaveLength(1);
   });
 
   it("treats a response with no entries as nobody registered", async () => {
@@ -140,7 +128,7 @@ describe("listEventGuests", () => {
 
   it("reads each guest as the import keeps them, from the fixture, afresh each time", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
-    const page = await listEventGuests("evt-1");
+    const page = await listEventGuests("evt-1", "approved");
     expect(fetchSpy.mock.calls[0][1]).toMatchObject({ cache: "no-store" });
     fetchSpy.mockRestore();
     expect(page.nextCursor).toBe("page-2");
@@ -163,7 +151,9 @@ describe("listEventGuests", () => {
       addressFirstLine: null,
       utmSource: "brixton",
     });
-    expect((await listEventGuests("evt-1", "page-2")).entries.map((g) => g.id)).toEqual(["gst-4-evt-1", "gst-5-evt-1"]);
+    // The fixture's approved guests, the declined one left out.
+    expect((await listEventGuests("evt-1", "approved", "page-2")).entries.map((g) => g.id)).toEqual(["gst-5-evt-1"]);
+    expect((await listEventGuests("evt-1", "declined")).entries.map((g) => g.id)).toEqual(["gst-4-evt-1"]);
   });
 
   it("takes the older field names, a wrapped guest, an empty answer, and skips a guest with no ID, user or email", async () => {
@@ -204,7 +194,7 @@ describe("listEventGuests", () => {
         }),
       ),
     );
-    expect((await listEventGuests("evt-x")).entries).toEqual([
+    expect((await listEventGuests("evt-x", "approved")).entries).toEqual([
       {
         id: "gst-a",
         userId: "usr-a",
@@ -230,6 +220,37 @@ describe("listEventGuests", () => {
         utmSource: null,
       },
     ]);
+  });
+});
+
+describe("getEventGuest", () => {
+  const GUEST = "https://public-api.luma.com/v1/events/guests/get";
+  beforeEach(() => vi.stubEnv("LUMA_API_KEY", "k"));
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("reads one guest by their ID as a page of one, with Luma's requests left", async () => {
+    let asked: URLSearchParams | undefined;
+    server.use(
+      http.get(GUEST, ({ request }) => {
+        asked = new URL(request.url).searchParams;
+        return HttpResponse.json(
+          { id: "gst-1", user_id: "usr-1", user_email: "a@example.com", approval_status: "declined" },
+          { headers: { "x-ratelimit-remaining": "120" } },
+        );
+      }),
+    );
+    expect(await getEventGuest("evt-1", "gst-1")).toEqual({
+      entries: [expect.objectContaining({ id: "gst-1", approvalStatus: "declined", registeredAt: null })],
+      remaining: 120,
+    });
+    expect(asked && Object.fromEntries(asked)).toEqual({ event_id: "evt-1", id: "gst-1" });
+  });
+
+  it("gives a page of none for a guest Luma doesn't have, and throws on any other failure", async () => {
+    server.use(http.get(GUEST, () => HttpResponse.json({ message: "Not found", code: null }, { status: 404 })));
+    expect(await getEventGuest("evt-1", "gst-gone")).toEqual({ entries: [] });
+    server.use(http.get(GUEST, () => new HttpResponse(null, { status: 500 })));
+    await expect(getEventGuest("evt-1", "gst-1")).rejects.toMatchObject({ kind: "refused", status: 500 });
   });
 });
 

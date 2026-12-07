@@ -21,11 +21,11 @@ import {
   type CalendarContact,
 } from "@/lib/server/outside-services/luma-calendar.server";
 import { getEventHostsAndQuestions, type EventHost } from "@/lib/server/outside-services/luma-event.server";
-import { type EventGuest, listEventGuests } from "@/lib/server/outside-services/luma-guests.server";
+import { type EventGuest, getEventGuest, listEventGuests } from "@/lib/server/outside-services/luma-guests.server";
 import { keptError, problem } from "@/lib/server/problems.server";
 import { withNumbersRead, type NumbersRead } from "@/lib/phone";
 import { eventProblems } from "./sent-copy";
-import { isGuestStatus } from "./guests";
+import { GUEST_STATUSES, isGuestStatus } from "./guests";
 import { outsideId } from "@/lib/problems";
 
 // Copies our Luma calendar into luma_events, luma_people, luma_guests and
@@ -302,36 +302,59 @@ async function markGone(eventId: string): Promise<void> {
 
 type GuestCounts = { guests: number; people: number; removed?: true };
 
+/** The IDs of event `eventId`'s guests here, not removed, that aren't among `seen`. */
+async function guestsUnseen(eventId: string, seen: string[]): Promise<string[]> {
+  const rows = await query<{ id: string }>(
+    "SELECT id FROM luma_guests WHERE event_id = $1 AND removed_at IS NULL AND NOT (id = ANY($2::text[])) ORDER BY id",
+    [eventId, seen],
+  );
+  return rows.map((row) => row.id);
+}
+
 /**
- * Every page of one event's guests, in one go, skipping rows that aren't
- * registrations. After a complete pass, guests gone from the list are
- * marked removed and the event is marked read; a failure is kept on the
- * event instead, unless Luma no longer has it (markGone). Undefined
+ * Every page of one event's guests, in one go, a registration's status at a
+ * time, as the list's invitees can be thousands; skipping any row that isn't
+ * a registration, such as an invite declined. A guest whose status changed
+ * between two statuses' lists is in neither, so each guest here that no list
+ * had is then asked about alone. After a complete pass, the guests still
+ * unseen are marked removed and the event is marked read; a failure is kept
+ * on the event instead, unless Luma no longer has it (markGone). Undefined
  * when the budget ran out partway.
  */
 async function importGuests(eventId: string, budget: Budget): Promise<GuestCounts | undefined> {
   const counts: GuestCounts = { guests: 0, people: 0 };
   const seen: string[] = [];
-  let cursor: string | undefined;
+  /** Keeps a page's registrations, each noted as seen. */
+  const keep = async (entries: EventGuest[]) => {
+    const guests = entries.filter(
+      (guest): guest is EventGuest & { registeredAt: string } =>
+        isGuestStatus(guest.approvalStatus) && guest.registeredAt !== null,
+    );
+    const { rows: unique, unread } = withNumbersRead([...new Map(guests.map((guest) => [guest.id, guest])).values()]);
+    if (unread > 0) problem(eventProblems.numbersUnread({ unread, event: outsideId(eventId) }));
+    counts.people += await upsertPeople(unique);
+    counts.guests += await upsertGuests(eventId, unique);
+    seen.push(...unique.map((guest) => guest.id));
+  };
   try {
-    do {
-      const page = await budget.page(() => listEventGuests(eventId, cursor)).catch(goneIfNotFound);
-      if (!page) return undefined;
-      if (page === GONE) {
-        await markGone(eventId);
-        return { ...counts, removed: true };
-      }
-      const guests = page.entries.filter(
-        (guest): guest is EventGuest & { registeredAt: string } =>
-          isGuestStatus(guest.approvalStatus) && guest.registeredAt !== null,
-      );
-      const { rows: unique, unread } = withNumbersRead([...new Map(guests.map((guest) => [guest.id, guest])).values()]);
-      if (unread > 0) problem(eventProblems.numbersUnread({ unread, event: outsideId(eventId) }));
-      counts.people += await upsertPeople(unique);
-      counts.guests += await upsertGuests(eventId, unique);
-      seen.push(...unique.map((guest) => guest.id));
-      cursor = page.nextCursor;
-    } while (cursor);
+    for (const status of GUEST_STATUSES) {
+      let cursor: string | undefined;
+      do {
+        const page = await budget.page(() => listEventGuests(eventId, status, cursor)).catch(goneIfNotFound);
+        if (!page) return undefined;
+        if (page === GONE) {
+          await markGone(eventId);
+          return { ...counts, removed: true };
+        }
+        await keep(page.entries);
+        cursor = page.nextCursor;
+      } while (cursor);
+    }
+    for (const id of await guestsUnseen(eventId, seen)) {
+      const one = await budget.page(() => getEventGuest(eventId, id));
+      if (!one) return undefined;
+      await keep(one.entries);
+    }
   } catch (error) {
     problem(eventProblems.eventGuests({ event: outsideId(eventId) }), error);
     await query("UPDATE luma_events SET guests_failure = $2 WHERE id = $1", [
