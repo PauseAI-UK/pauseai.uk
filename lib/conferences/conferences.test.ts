@@ -6,7 +6,7 @@ import {
   isConferenceSlug,
   isNight,
   nightDate,
-  nightRanges,
+  nightList,
   nightsToOffer,
   nightWords,
 } from "./conferences";
@@ -43,16 +43,13 @@ describe("a night", () => {
   });
 });
 
-describe("nightRanges", () => {
-  it("says each run of nights in a row as its first and last, and a night alone as itself", () => {
-    expect(nightRanges(["2027-02-26", "2027-02-27", "2027-02-28", "2027-03-01", "2027-03-02"])).toBe(
-      "Fri 26 Feb – Tue 2 Mar",
+describe("nightList", () => {
+  it("says every night, even a run of them in a row", () => {
+    expect(nightList(["2027-02-26", "2027-02-27", "2027-02-28", "2027-03-01", "2027-03-02"])).toBe(
+      "Fri 26 Feb, Sat 27 Feb, Sun 28 Feb, Mon 1 Mar, Tue 2 Mar",
     );
-    expect(nightRanges(["2027-02-26", "2027-02-27", "2027-03-01", "2027-03-05", "2027-03-06"])).toBe(
-      "Fri 26 Feb – Sat 27 Feb, Mon 1 Mar, Fri 5 Mar – Sat 6 Mar",
-    );
-    expect(nightRanges(["2027-02-26"])).toBe("Fri 26 Feb");
-    expect(nightRanges([])).toBe("");
+    expect(nightList(["2027-02-26"])).toBe("Fri 26 Feb");
+    expect(nightList([])).toBe("");
   });
 });
 

@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { Tip } from "@/components/ui/Bubble";
 import Tag, { type TagTone } from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
-import { eventSlot, nightRanges, type BedState } from "@/lib/conferences/conferences";
+import { eventSlot, nightList, type BedState } from "@/lib/conferences/conferences";
 import type { SignupColumn, SignupDayStatus, SignupEventStatus, SupporterSignup } from "@/lib/conferences/signups";
 import { staffDate, staffTime } from "@/lib/staff-time";
 import { supportersCopy } from "@/lib/supporters/copy";
@@ -29,7 +29,7 @@ export function BedTag({ bed }: { bed: BedState | null }) {
 
 /** The nights someone chose, or, once their bed is approved, that they haven't sent them yet; nothing before. */
 export function SignupNights({ bed, nights }: { bed: BedState | null; nights: string[] | null }) {
-  if (nights) return nightRanges(nights);
+  if (nights) return nightList(nights);
   return bed === "approved" && <Muted>{copy.nightsNotSent}</Muted>;
 }
 
@@ -127,7 +127,7 @@ function facts({ at, bed, nights }: SupporterSignup): string {
   return [
     `${copy.at} ${staffDate(at)}`,
     bed && `${copy.bed}: ${copy.beds[bed]}`,
-    nights ? `${copy.nights}: ${nightRanges(nights)}` : bed === "approved" && `${copy.nights}: ${copy.nightsNotSent}`,
+    nights ? `${copy.nights}: ${nightList(nights)}` : bed === "approved" && `${copy.nights}: ${copy.nightsNotSent}`,
   ]
     .filter(Boolean)
     .join(" · ");

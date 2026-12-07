@@ -61,7 +61,7 @@ describe("ConferenceView", () => {
     await expect.element(page.getByRole("heading", { level: 1, name: "PauseCon 2027" })).toBeVisible();
     expect(fact(copy.when)).toBe("27 Feb – 28 Feb 2027");
     expect(fact(copy.events)).toBe("3");
-    expect(fact(copy.nights)).toBe("Fri 26 Feb – Sun 28 Feb");
+    expect(fact(copy.nights)).toBe("Fri 26 Feb, Sat 27 Feb, Sun 28 Feb");
     // Its public page, at the top of the site under its slug, in a new tab, as it may not be built yet.
     await expect
       .element(page.getByRole("link", { name: copy.seePublicPage }))
@@ -162,7 +162,7 @@ describe("ConferenceView", () => {
         "",
         status.pending_approval,
         words.beds.approved,
-        "Fri 26 Feb – Sat 27 Feb",
+        "Fri 26 Feb, Sat 27 Feb",
         "2 Jan 2027",
         words.review,
       ],

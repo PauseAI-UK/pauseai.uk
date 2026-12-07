@@ -21,7 +21,7 @@ describe("SupporterSignups", () => {
     // Each sign-up is a part of its own: the conference, leading to its page, with what else the sign-up says.
     expect([...container.querySelectorAll("section p")].map((p) => p.textContent)).toEqual([
       `PauseCon 2027 · ${copy.at} 5 Jan 2027 · ${copy.bed}: ${copy.beds.approved} · ${copy.nights}: ${copy.nightsNotSent}`,
-      `PauseCon 2027 · ${copy.at} 2 Jan 2027 · ${copy.bed}: ${copy.beds.approved} · ${copy.nights}: Fri 26 Feb – Sat 27 Feb`,
+      `PauseCon 2027 · ${copy.at} 2 Jan 2027 · ${copy.bed}: ${copy.beds.approved} · ${copy.nights}: Fri 26 Feb, Sat 27 Feb`,
       `PauseCon 2026 · ${copy.at} 3 Aug 2026`,
     ]);
     await expect
