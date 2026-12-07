@@ -13,6 +13,7 @@ import { sql } from "../build";
 import { importLuma } from "./supporter-steps";
 import type { Section } from "./report/frames";
 import { addRowTo } from "./rows";
+import { flowId } from "./flow-id";
 
 export const section: Section = { name: "Write to your MP", part: "Public site", order: 20 };
 
@@ -107,7 +108,7 @@ test("A broadcast's link to write to your MP", async ({ page, request, flowDatab
   );
   // Jane Fixture, as the Luma import makes her, with the postcode and address she registered with.
   await importLuma(request, BASE);
-  const token = `flow-write-${test.info().testId.replace(/\W/g, "").slice(-10)}`;
+  const token = `flow-write-${flowId(10)}`;
   const mailing = addRowTo(flowDatabase, "mailings", {
     title: "Write to your MP",
     subject: "Write to your MP",

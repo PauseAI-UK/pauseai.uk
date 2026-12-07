@@ -6,7 +6,7 @@ import { sql } from "../build";
 import { ROUTES } from "../routes";
 import { addPauseCon, addPauseConEvents, addPauseConGuests } from "./conference-steps";
 import { fillLetter, lookUpTestMp, sendLetter } from "./letter-steps";
-import { addStaffAccount, logInAsStaff } from "./login-steps";
+import { addStaffAccount, logInAsStaff, staffEmail } from "./login-steps";
 import { addPauseaiEmails, importPoliticians } from "./politician-steps";
 import { WEBHOOK_AUTH } from "./postmark-steps";
 import { importCivicrm, importLuma } from "./supporter-steps";
@@ -20,6 +20,7 @@ import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { politiciansCopy } from "@/app/(staff)/staff/_components/politicians/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
 import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
+import { flowId } from "./flow-id";
 
 export const section: Section = { name: "Permissions", part: "Staff pages", order: 140 };
 
@@ -27,7 +28,6 @@ export const section: Section = { name: "Permissions", part: "Staff pages", orde
 // show; and the sessions an account has, which an admin, or its owner, can
 // end. Each flow on its own database.
 
-const staffEmail = () => `staff-${test.info().testId.replace(/\W/g, "").slice(-8)}@pauseai.uk`;
 const testy = TEST_MPS[0];
 
 /** Gives this flow's staff member an account with `permissions`, then logs them in, landing on `to` if given. */
@@ -310,11 +310,11 @@ test("Sorting the accounts", async ({ page, flowDatabase }) => {
   await frame(page, "The accounts, last seen first");
 });
 
-test("Logging a colleague out", async ({ page, browser, flowDatabase }, testInfo) => {
+test("Logging a colleague out", async ({ page, browser, flowDatabase }) => {
   story(
     "An admin opens a colleague's page from Staff accounts. It says where they're logged in, how the account was added and when it last logged in.",
   );
-  const colleague = `colleague-${testInfo.testId.replace(/\W/g, "").slice(-8)}@pauseai.uk`;
+  const colleague = `colleague-${flowId()}@pauseai.uk`;
   const theirs = await otherBrowser(browser, flowDatabase, colleague);
   await logIn(page, flowDatabase, ["admin"]);
   await page.goto(`${BASE}/staff/accounts`);

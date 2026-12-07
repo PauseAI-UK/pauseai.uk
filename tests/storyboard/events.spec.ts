@@ -17,6 +17,7 @@ import { eventEmailsCopy } from "@/lib/events/sent-copy";
 import { supportersCopy } from "@/app/(staff)/staff/_components/supporters/copy";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import { everyStrip } from "./strip-steps";
+import { flowId } from "./flow-id";
 
 export const section: Section = { name: "Events and their owners", part: "Staff pages", order: 120 };
 
@@ -29,7 +30,7 @@ export const section: Section = { name: "Events and their owners", part: "Staff 
 const copy = eventsCopy.events;
 
 /** This flow's own staff address: flows run alongside each other, and share the outbox. */
-const staffEmail = () => `events-${test.info().testId.replace(/\W/g, "").slice(-8)}@pauseai.uk`;
+const staffEmail = () => `events-${flowId()}@pauseai.uk`;
 
 async function logIn(page: Page, database: string, permissions: string[] = []) {
   addStaffAccount(database, staffEmail(), permissions);

@@ -41,6 +41,7 @@ import { emailCopy as emailPages } from "@/app/(staff)/staff/_components/email/c
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { everyStrip } from "./strip-steps";
 import { ADMIN } from "./staff-inboxes";
+import { flowId } from "./flow-id";
 
 export const section: Section = { name: "Broadcasts to supporters", part: "Staff pages", order: 45 };
 
@@ -79,7 +80,7 @@ const hi = (words: string) =>
 const WORDS = hi("the march meets at 11:00 at Parliament Square.");
 
 /** This flow's own staff address: flows run alongside each other, and share the outbox. */
-const staffEmail = () => `msg-${test.info().testId.replace(/\W/g, "").slice(-8)}@pauseai.uk`;
+const staffEmail = () => `msg-${flowId()}@pauseai.uk`;
 
 async function logIn(page: Page, database: string) {
   addStaffAccount(database, staffEmail(), ["supporters"]);

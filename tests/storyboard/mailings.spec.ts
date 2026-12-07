@@ -22,6 +22,7 @@ import { mailingsCopy } from "@/app/(staff)/staff/_components/mailings/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { asksCopy } from "@/lib/asks/copy";
+import { flowId } from "./flow-id";
 
 export const section: Section = { name: "Mailings", part: "Staff pages", order: 40 };
 
@@ -46,7 +47,7 @@ const choosing = politiciansCopy.choosing;
 const stateWords = lettersCopy.copyStates;
 
 /** This flow's own staff address: flows run alongside each other, and share the outbox. */
-const staffEmail = () => `mail-${test.info().testId.replace(/\W/g, "").slice(-8)}@pauseai.uk`;
+const staffEmail = () => `mail-${flowId()}@pauseai.uk`;
 
 async function logIn(page: Page, database: string) {
   addStaffAccount(database, staffEmail());
