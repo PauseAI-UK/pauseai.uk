@@ -1,9 +1,9 @@
 import { globSync } from "node:fs";
-import { matchesGlob, relative, sep } from "node:path";
-import { defineConfig, globalIgnores } from "eslint/config";
-import ts from "typescript";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
+import { matchesGlob } from "node:path";
+import { defineConfig, type OxlintConfig } from "oxlint";
+
+type Override = NonNullable<OxlintConfig["overrides"]>[number];
+type Rules = NonNullable<Override["rules"]>;
 
 // The database's connection string: only lib/server/db.server.ts connects, and the
 // test helper points it at a fresh database.
@@ -224,7 +224,8 @@ const FETCH_RULE = {
 // Parliament's Members API and ControlAI's letter are linked from pages
 // too, so their hosts can appear anywhere; they're fetched only from their
 // bindings like every other service.
-const SERVICES = [
+type Service = { name: string; files: string[]; host: string; why?: string };
+const SERVICES: Service[] = [
   // Luma's API, not its event pages, which are ordinary links.
   {
     name: "Luma's API",
@@ -265,7 +266,7 @@ const SERVICES = [
   { name: "Turnstile", files: ["turnstile.server.ts"], host: "challenges\\.cloudflare\\.com.turnstile.v0.siteverify" },
 ].map((service) => ({ ...service, files: service.files.map((file) => `${OUTSIDE}/${file}`) }));
 
-const hostRule = ({ name, files, host, why }) => ({
+const hostRule = ({ name, files, host, why }: Service) => ({
   selector: `Literal[value=/${host}/], TemplateElement[value.raw=/${host}/]`,
   message: `${name} is called only from ${files.join(" and ")}${why ? `, ${why}` : ""}.`,
 });
@@ -340,9 +341,9 @@ function siteCodeRules({
   staff = false,
   binding = false,
   undici = false,
-}) {
+}: Allowances): Rules {
   return {
-    "no-restricted-syntax": [
+    "site/no-restricted-syntax": [
       "error",
       ...(database ? [] : [DATABASE_URL_RULE]),
       ...(env ? [] : [PROCESS_ENV_RULE]),
@@ -356,7 +357,7 @@ function siteCodeRules({
       ...EXTERNAL_LINK_RULES,
       ...(staff ? [...STAFF_BUTTON_LINK_RULES, ...STAFF_FORM_RULES] : []),
     ],
-    "no-restricted-imports": [
+    "site/no-restricted-imports": [
       "error",
       {
         paths: [
@@ -374,6 +375,25 @@ function siteCodeRules({
   };
 }
 
+/** What a set of the site's files is allowed (siteCodeRules()), and which files. */
+type Allowances = {
+  service?: Service;
+  fakes?: boolean;
+  env?: boolean;
+  siteUrl?: boolean;
+  database?: boolean;
+  fetch?: boolean;
+  outsideFetch?: boolean;
+  sendEmail?: boolean;
+  describeError?: boolean;
+  console?: boolean;
+  asyncHandlers?: boolean;
+  staff?: boolean;
+  binding?: boolean;
+  undici?: boolean;
+};
+export type SiteCodeBlock = Allowances & { files: string[] };
+
 /** The site's own tests, which siteCodeRules() leaves out. */
 const TESTS = "**/*.test.{ts,tsx}";
 
@@ -382,11 +402,10 @@ const TESTS = "**/*.test.{ts,tsx}";
  * `blocks` whose `files` cover it allows, together. A `service` is the last
  * one's that names one.
  *
- * @param {{ files: string[], [allowance: string]: unknown }[]} blocks
- * @param {string} file relative to the repo, with forward slashes
+ * @param file relative to the repo, with forward slashes
  */
-export function allowancesOf(blocks, file) {
-  const allowed = {};
+export function allowancesOf(blocks: SiteCodeBlock[], file: string): Allowances {
+  const allowed: Record<string, unknown> = {};
   for (const { files, ...allowances } of blocks) {
     if (!files.some((glob) => matchesGlob(file, glob))) continue;
     for (const [name, value] of Object.entries(allowances)) if (value) allowed[name] = value;
@@ -395,43 +414,42 @@ export function allowancesOf(blocks, file) {
 }
 
 /** A key that's the same for two files with the same allowances. */
-const allowanceKey = (allowed) =>
+const allowanceKey = (allowed: Allowances) =>
   JSON.stringify(
     Object.entries(allowed)
-      .map(([name, value]) => [name, name === "service" ? value.name : value])
+      .map(([name, value]): [string, unknown] => [name, name === "service" ? (value as Service).name : value])
       .sort(([a], [b]) => a.localeCompare(b)),
   );
 
+/** A path as a glob that matches only it. */
+const exactly = (path: string) => path.replace(/[[\]{}*?!]/g, (c) => `[${c}]`);
+
 /**
- * The configs that give the site's own code siteCodeRules(), each file with
- * what every block covering it allows (allowancesOf), so a block adds to a
- * file's allowances and never replaces another's: a list of files drawn from
- * several blocks can be one more block. The first of `blocks` covers every
- * file and allows nothing.
+ * The overrides that give the site's own code siteCodeRules(), each file
+ * with what every block covering it allows (allowancesOf), so a block adds
+ * to a file's allowances and never replaces another's: a list of files
+ * drawn from several blocks can be one more block. The first of `blocks`
+ * covers every file and allows nothing.
  *
- * ESLint gives a rule the options of the last config that sets it, so each
- * file has one config of its own allowances: one for each set of allowances
- * some file in `files` (the site's code as it is) has, matching every file
- * with that set, by a function of its path. A file new since, whose set no
- * other file has, gets the first block's until ESLint loads the config again.
+ * Oxlint gives a rule the options of the last override that sets it, so
+ * each file has one override of its own allowances: one for each set some
+ * file in `files` (the site's code as it is when Oxlint loads this) has,
+ * naming the files with that set.
  *
- * @param {{ files: string[], [allowance: string]: unknown }[]} blocks
- * @param {string[]} files relative to `root`, with forward slashes
+ * @param files relative to the repo, with forward slashes
  */
-export function siteCodeConfigs(blocks, files, root = import.meta.dirname) {
-  const sets = new Map();
+export function siteCodeOverrides(blocks: SiteCodeBlock[], files: string[]): Override[] {
+  const sets = new Map<string, { allowed: Allowances; files: string[] }>();
   for (const file of files) {
     const allowed = allowancesOf(blocks, file);
-    if (Object.keys(allowed).length) sets.set(allowanceKey(allowed), allowed);
+    if (!Object.keys(allowed).length) continue;
+    const key = allowanceKey(allowed);
+    if (!sets.has(key)) sets.set(key, { allowed, files: [] });
+    sets.get(key)!.files.push(exactly(file));
   }
-  const keyOf = (path) => allowanceKey(allowancesOf(blocks, relative(root, path).split(sep).join("/")));
   return [
-    { files: blocks[0].files, ignores: [TESTS], rules: siteCodeRules({}) },
-    ...[...sets].map(([key, allowed]) => ({
-      files: [(path) => keyOf(path) === key],
-      ignores: [TESTS],
-      rules: siteCodeRules(allowed),
-    })),
+    { files: blocks[0].files, excludeFiles: [TESTS], rules: siteCodeRules({}) },
+    ...[...sets.values()].map(({ allowed, files }) => ({ files, rules: siteCodeRules(allowed) })),
   ];
 }
 
@@ -441,7 +459,7 @@ export function siteCodeConfigs(blocks, files, root = import.meta.dirname) {
 // React and the DOM. Hold the state in React (useState, context) instead,
 // and use a ref for an element an effect has to measure or observe.
 const DOM_EDIT_MESSAGE =
-  "Render this from React state, not by editing the page directly. See DIRECT_DOM_EDITS in eslint.config.mjs.";
+  "Render this from React state, not by editing the page directly. See DIRECT_DOM_EDITS in oxlint.config.ts.";
 const DIRECT_DOM_EDITS = [
   // Looking elements up across the page. Inside a ref's element is fine.
   ...[
@@ -525,7 +543,7 @@ const ROUTE_IMPORTS = [
   {
     group: ["@/app", "@/app/**"],
     message:
-      "Share code between routes from components/ or lib/, or from a _components/ folder above both. See LAYERS in eslint.config.mjs.",
+      "Share code between routes from components/ or lib/, or from a _components/ folder above both. See LAYERS in oxlint.config.ts.",
   },
   {
     regex: "^(\\./|(\\.\\./)+)(?!_components/|\\.\\./)[^/]+/(.*/)?_components(/|$)",
@@ -549,7 +567,7 @@ const TESTS_IMPORTS = [
 ];
 const COMPONENT_IMPORTS = {
   group: ["@/components", "@/components/**"],
-  message: "lib/ is logic and data, without React components. See LAYERS in eslint.config.mjs.",
+  message: "lib/ is logic and data, without React components. See LAYERS in oxlint.config.ts.",
 };
 // A page that sends people elsewhere does it in next.config.ts's
 // redirects(), not with redirect() while rendering: on a click within the
@@ -571,7 +589,9 @@ const PAGE_REDIRECT = {
 // lib/email-parsing/, and components/. Of the folders beside theirs, they
 // may import only those. Their tests and gallery examples may reach across.
 const STAFF_COMPONENTS = "app/(staff)/staff/_components";
-export const FEATURES = {
+/** Each staff feature, with the features it may use. */
+export type Features = Record<string, string[]>;
+export const FEATURES: Features = {
   email: [],
   accounts: ["email"],
   notes: ["accounts"],
@@ -612,15 +632,15 @@ const SHARED_LIB = ["server", "content", "email-parsing"];
 const SHARED_COMPONENTS = ["ui", "shell"];
 
 /** A regular expression for any of `names` as a whole folder name. */
-const anyOf = (names) => names.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+const anyOf = (names: string[]) => names.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
 
 /**
  * The imports a feature's files may not make: a folder of lib/, or a folder
  * beside its own, that's neither shared nor one of the features it uses.
  * lib/'s top-level files, and the top of _components/, are open to all.
  */
-function featureImports(feature, uses) {
-  const why = `${feature} may use only ${uses.length ? uses.join(", ") : "no other feature"} (FEATURES in eslint.config.mjs). Move what it needs into a folder it may use, or list the feature it needs there.`;
+function featureImports(feature: string, uses: string[]) {
+  const why = `${feature} may use only ${uses.length ? uses.join(", ") : "no other feature"} (FEATURES in oxlint.config.ts). Move what it needs into a folder it may use, or list the feature it needs there.`;
   const libFolders = anyOf([...SHARED_LIB, feature, ...uses]);
   return [
     { regex: `^@/lib/(?!(${libFolders})/)[^/]+/`, message: `That's another feature's lib/ folder. ${why}` },
@@ -637,7 +657,7 @@ function featureImports(feature, uses) {
  * components and one for its logic. Each repeats the lists of the LAYERS
  * blocks above it, which it would otherwise replace.
  */
-export function featureLayers(features) {
+export function featureLayers(features: Features): Layer[] {
   return Object.entries(features).flatMap(([feature, uses]) => [
     {
       files: [`${STAFF_COMPONENTS}/${feature}/**/*.{ts,tsx}`],
@@ -657,7 +677,7 @@ export function featureLayers(features) {
  * only types, which cost nothing at run time. It repeats the lists of the
  * LAYERS blocks above it, which it would otherwise replace.
  */
-export function belowFeaturesLayer(features) {
+export function belowFeaturesLayer(features: Features): Layer {
   const folders = anyOf(Object.keys(features));
   const message =
     'What every feature stands on imports no feature\'s code, only its types (docs/code-structure.md, "What every feature stands on"). Move what it needs into the feature, or have the feature hand it in.';
@@ -676,26 +696,29 @@ export function belowFeaturesLayer(features) {
 // A component's gallery examples, beside it (docs/testing.md, "The component gallery"): part of the gallery.
 const GALLERY_BESIDE = "**/*.gallery{,.client}.tsx";
 
+/** A set of files, and the imports they may not make: typescript-eslint's no-restricted-imports' options. */
+export type Layer = { files: string[]; ignores?: string[]; patterns: object[]; paths?: object[] };
+
 /**
  * typescript-eslint's no-restricted-imports for each of `layers`, leaving
  * out tests and the gallery, which may reach across; and the gallery's own.
  */
-export function importRules(layers) {
+export function importRules(layers: Layer[]): Override[] {
   return layers
-    .map(({ files, ignores = [], patterns, paths = [] }) => ({
+    .map(({ files, ignores = [], patterns, paths = [] }): Override => ({
       files,
-      ignores: ["**/*.test.{ts,tsx}", "app/(tools)/gallery/**", GALLERY_BESIDE, ...ignores],
+      excludeFiles: ["**/*.test.{ts,tsx}", "app/(tools)/gallery/**", GALLERY_BESIDE, ...ignores],
       rules: {
-        "@typescript-eslint/no-restricted-imports": ["error", { patterns: [...patterns, ...TESTS_IMPORTS], paths }],
+        "site/ts-no-restricted-imports": ["error", { patterns: [...patterns, ...TESTS_IMPORTS], paths }],
       },
     }))
     .concat({
       files: ["app/(tools)/gallery/**/*.{ts,tsx}", GALLERY_BESIDE],
-      ignores: ["**/*.test.{ts,tsx}"],
-      rules: { "@typescript-eslint/no-restricted-imports": ["error", { patterns: TESTS_IMPORTS }] },
+      excludeFiles: ["**/*.test.{ts,tsx}"],
+      rules: { "site/ts-no-restricted-imports": ["error", { patterns: TESTS_IMPORTS }] },
     });
 }
-const LAYERS = [
+const LAYERS: Layer[] = [
   { files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}"], patterns: ROUTE_IMPORTS },
   { files: ["app/**/page.tsx"], patterns: ROUTE_IMPORTS, paths: [PAGE_REDIRECT] },
   { files: ["lib/**/*.{ts,tsx}"], ignores: ["lib/content/**"], patterns: [...ROUTE_IMPORTS, COMPONENT_IMPORTS] },
@@ -712,95 +735,139 @@ const LAYERS = [
   ...featureLayers(FEATURES),
 ];
 
-// The rules for what goes wrong that need the types, which typed linting
-// gives from tsconfig (docs/code-structure.md, "Errors").
-const TYPED_RULES = {
+// The rules for what goes wrong that need the types, which Oxlint's
+// type-aware mode gives from tsconfig (docs/code-structure.md, "Errors"). A
+// promise used where its value was meant, as in `Boolean(promise)`, needs
+// TypeScript's own checker, so the type check finds it
+// (scripts/typecheck.mjs).
+const TYPED_RULES: Rules = {
   // A promise nobody waits for fails silently: its rejection reaches only
   // the console, where nobody looks. One that's meant to run on its own says
   // so with `void`.
-  "@typescript-eslint/no-floating-promises": "error",
+  "typescript/no-floating-promises": "error",
 };
-
-/**
- * Whether `type` is a promise, or another thing with a `then`, whenever it's
- * there: every part of a union of it that isn't null or undefined is one. A
- * union that may be one, such as React's ReactNode, isn't.
- */
-function thenable(type) {
-  const parts = (type.isUnion() ? type.types : [type]).filter((part) => !(part.flags & NULLISH));
-  return parts.length > 0 && parts.every((part) => Boolean(part.getProperty("then")));
-}
-
-/** TypeScript's flags for null, undefined and void. */
-const NULLISH = ts.TypeFlags.Null | ts.TypeFlags.Undefined | ts.TypeFlags.Void;
-
-// A promise used where its value was meant: `Boolean(promise)` is always
-// true, and `promise ?? fallback` never falls back. Each passes the types, and
-// no-misused-promises, which looks at conditions, not at these. It comes of a
-// function that became async after its callers were written.
-/** @type {import("eslint").Rule.RuleModule} */
-const PROMISE_AS_VALUE = {
-  meta: {
-    type: "problem",
-    messages: {
-      boolean: "This is a promise, so Boolean() of it is always true. Await it first.",
-      nullish: "This is a promise, which is never null or undefined, so ?? never takes the right side. Await it first.",
-    },
-    schema: [],
-  },
-  create(context) {
-    const services = context.sourceCode.parserServices;
-    const checker = services.program.getTypeChecker();
-    const typeOf = (node) => checker.getTypeAtLocation(services.esTreeNodeToTSNodeMap.get(node));
-    return {
-      "CallExpression[callee.name='Boolean'][arguments.length=1]"(node) {
-        if (thenable(typeOf(node.arguments[0]))) context.report({ node, messageId: "boolean" });
-      },
-      "LogicalExpression[operator='??']"(node) {
-        if (thenable(typeOf(node.left))) context.report({ node, messageId: "nullish" });
-      },
-    };
-  },
-};
-
-/**
- * The site's own rules, under `site/`.
- *
- * @type {import("eslint").ESLint.Plugin}
- */
-export const SITE_PLUGIN = { rules: { "promise-as-value": PROMISE_AS_VALUE } };
 
 // The backup is a package of its own (backup/README.md), with its own way of
 // saying what went wrong, so these leave it out.
-const TYPED_SITE_RULES = {
+const TYPED_SITE_RULES: Rules = {
   // A promise handed to something that takes none, such as a timer or a
   // prop typed to return nothing, fails as silently as one nobody waits for.
   // An async handler that's meant to run on its own says so:
   // `onClick={() => void copy()}`.
-  "@typescript-eslint/no-misused-promises": "error",
+  "typescript/no-misused-promises": "error",
   // A switch over a set of codes handles every one, or says with a default
   // that the rest are alike, so a new code fails here at each place that
   // must decide what to do about it.
-  "@typescript-eslint/switch-exhaustiveness-check": ["error", { considerDefaultExhaustiveForUnions: true }],
+  "typescript/switch-exhaustiveness-check": ["error", { considerDefaultExhaustiveForUnions: true }],
   // What's thrown, or rejected with, is an Error, so whatever catches it has
   // a message, a stack and a cause; and what a .catch() is handed is unknown
   // until it's checked, as a catch block's is.
-  "@typescript-eslint/only-throw-error": "error",
-  "@typescript-eslint/prefer-promise-reject-errors": "error",
-  "@typescript-eslint/use-unknown-in-catch-callback-variable": "error",
+  "typescript/only-throw-error": "error",
+  "typescript/prefer-promise-reject-errors": "error",
+  "typescript/use-unknown-in-catch-callback-variable": "error",
   // An error put into a sentence as it is loses its cause, and an object
   // becomes "[object Object]": describeError() says an error in words.
-  "@typescript-eslint/restrict-template-expressions": "error",
+  "typescript/restrict-template-expressions": "error",
 };
 
-/** Every rule that needs the types, off: for linting made-up files, which have none. */
-export const TYPED_RULES_OFF = Object.fromEntries(
-  [...Object.keys({ ...TYPED_RULES, ...TYPED_SITE_RULES }), "site/promise-as-value"].map((rule) => [rule, "off"]),
-);
+// The rules of Next's lint presets (core web vitals, and TypeScript's), as
+// Oxlint names them: React's, the React Compiler's, Next's, accessibility's
+// and typescript-eslint's recommended. Next's no-html-link-for-pages is left
+// out, as it's for a pages/ folder, which the site hasn't got.
+const NEXT_RULES: Rules = {
+  "react/display-name": "error",
+  "react/jsx-key": "error",
+  "react/jsx-no-comment-textnodes": "error",
+  "react/jsx-no-duplicate-props": "error",
+  "react/jsx-no-undef": "error",
+  "react/no-children-prop": "error",
+  "react/no-danger-with-children": "error",
+  "react/no-direct-mutation-state": "error",
+  "react/no-find-dom-node": "error",
+  "react/no-is-mounted": "error",
+  "react/no-render-return-value": "error",
+  "react/no-string-refs": "error",
+  "react/no-unescaped-entities": "error",
+  "react/require-render-return": "error",
+  "react/rules-of-hooks": "error",
+  "react/exhaustive-deps": "error",
+  "react/static-components": "error",
+  "react/use-memo": "error",
+  "react/preserve-manual-memoization": "error",
+  "react/incompatible-library": "error",
+  "react/immutability": "error",
+  "react/globals": "error",
+  "react/refs": "error",
+  "react/set-state-in-effect": "error",
+  "react/error-boundaries": "error",
+  "react/purity": "error",
+  "react/set-state-in-render": "error",
+  "react/unsupported-syntax": "error",
+  "nextjs/google-font-display": "error",
+  "nextjs/google-font-preconnect": "error",
+  "nextjs/next-script-for-ga": "error",
+  "nextjs/no-async-client-component": "error",
+  "nextjs/no-before-interactive-script-outside-document": "error",
+  "nextjs/no-css-tags": "error",
+  "nextjs/no-head-element": "error",
+  "nextjs/no-img-element": "error",
+  "nextjs/no-page-custom-font": "error",
+  "nextjs/no-styled-jsx-in-document": "error",
+  "nextjs/no-sync-scripts": "error",
+  "nextjs/no-title-in-document-head": "error",
+  "nextjs/no-typos": "error",
+  "nextjs/no-unwanted-polyfillio": "error",
+  "nextjs/inline-script-id": "error",
+  "nextjs/no-assign-module-variable": "error",
+  "nextjs/no-document-import-in-page": "error",
+  "nextjs/no-duplicate-head": "error",
+  "nextjs/no-head-import-in-document": "error",
+  "nextjs/no-script-component-in-head": "error",
+  "import/no-anonymous-default-export": "error",
+  "jsx-a11y/alt-text": ["error", { elements: ["img"], img: ["Image"] }],
+  "jsx-a11y/aria-props": "error",
+  "jsx-a11y/aria-proptypes": "error",
+  "jsx-a11y/aria-unsupported-elements": "error",
+  "jsx-a11y/role-has-required-aria-props": "error",
+  "jsx-a11y/role-supports-aria-props": "error",
+  "typescript/ban-ts-comment": "error",
+  "eslint/no-array-constructor": "error",
+  "typescript/no-duplicate-enum-values": "error",
+  "typescript/no-empty-object-type": "error",
+  "typescript/no-explicit-any": "error",
+  "typescript/no-extra-non-null-assertion": "error",
+  "typescript/no-namespace": "error",
+  "typescript/no-non-null-asserted-optional-chain": "error",
+  "typescript/no-require-imports": "error",
+  "typescript/no-this-alias": "error",
+  "typescript/no-unnecessary-type-constraint": "error",
+  "typescript/no-unsafe-declaration-merging": "error",
+  "typescript/no-unsafe-function-type": "error",
+  "eslint/no-unused-expressions": [
+    "error",
+    { allowShortCircuit: false, allowTaggedTemplates: false, allowTernary: false },
+  ],
+  "eslint/no-unused-vars": "error",
+  "typescript/no-wrapper-object-types": "error",
+  "typescript/prefer-as-const": "error",
+  "typescript/prefer-namespace-keyword": "error",
+  "typescript/triple-slash-reference": "error",
+  // Two of those that Oxlint lacks, from ESLint's plugins (oxlint-plugin.mjs).
+  "site/no-deprecated": "error",
+  "site/no-location-assign-relative-destination": "error",
+};
+
+// What typescript-eslint's recommended turns on for TypeScript's files only.
+const TS_FILE_RULES: Rules = {
+  "eslint/no-var": "error",
+  "eslint/prefer-const": ["error", { destructuring: "any", ignoreReadBeforeAssign: false }],
+  "eslint/prefer-rest-params": "error",
+  "eslint/prefer-spread": "error",
+};
 
 // The site's own code, and what each set of its files is allowed
 // (siteCodeRules()'s options). A file gets what every block covering it
-// allows (siteCodeConfigs), so the order doesn't matter, and a list of files
+// allows (siteCodeOverrides), so the order doesn't matter, and a list of files
 // can be a block of its own whichever blocks they're in already. The first
 // covers every file and allows nothing.
 const SITE_CODE = [
@@ -832,124 +899,20 @@ const SITE_CODE = [
   { files: ["lib/server/problems.server.ts"], console: true },
 ];
 
-const eslintConfig = defineConfig([
-  ...nextVitals,
-  ...nextTs,
-  {
-    rules: {
-      "no-restricted-syntax": ["error", DATABASE_URL_RULE, ...EXTERNAL_LINK_RULES],
-      "no-restricted-imports": [
-        "error",
-        { paths: [PG_IMPORT], patterns: [POSTMARK_IMPORT, GMAIL_IMPORT, OUTSIDE_FETCH_IMPORT] },
-      ],
-    },
+export default defineConfig({
+  plugins: ["eslint", "typescript", "react", "nextjs", "jsx-a11y", "import"],
+  jsPlugins: ["./oxlint-plugin.mjs"],
+  // Only the rules named here, none of Oxlint's by category.
+  categories: {
+    correctness: "off",
+    suspicious: "off",
+    pedantic: "off",
+    perf: "off",
+    style: "off",
+    restriction: "off",
+    nursery: "off",
   },
-  // The tests' price on every query listens on their connections (tests/query-costs.ts), connecting nowhere itself.
-  {
-    files: ["tests/query-costs.ts"],
-    rules: {
-      "no-restricted-imports": ["error", { patterns: [POSTMARK_IMPORT, GMAIL_IMPORT, OUTSIDE_FETCH_IMPORT] }],
-    },
-  },
-  // Tests keep to the schema. Component tests link to example.org to exercise
-  // a component, not to send anyone there. Only .tsx has JSX, so .ts tests
-  // keep the link rules.
-  {
-    files: ["**/*.test.ts"],
-    rules: { "no-restricted-syntax": ["error", DATABASE_URL_RULE, ...EXTERNAL_LINK_RULES, ...SCHEMA_CHANGE_RULES] },
-  },
-  { files: ["**/*.test.tsx"], rules: { "no-restricted-syntax": ["error", DATABASE_URL_RULE, ...SCHEMA_CHANGE_RULES] } },
-  // The tests whose subject is a schema, not the site's: the backup's, which
-  // fill throwaway databases to back up; the migration runner's check, which
-  // makes the ledger it reads; and the checks on migration files and the
-  // schema's dump, whose SQL is only text. lib/server/db.server.test.ts, the
-  // runner's own, has every rule off, below.
-  {
-    files: [
-      "backup/container/*.test.ts",
-      "lib/server/migrations-check.server.test.ts",
-      "netlify/database/schema.test.ts",
-      "scripts/migrations-unchanged.test.ts",
-    ],
-    rules: { "no-restricted-syntax": ["error", DATABASE_URL_RULE, ...EXTERNAL_LINK_RULES] },
-  },
-  // The storyboard's flows and their steps, which open bubbles with openBubble.
-  {
-    files: ["tests/storyboard/**/*.ts"],
-    ignores: ["tests/storyboard/settle.ts", "tests/storyboard/frame.ts", "**/*.test.ts"],
-    rules: {
-      "no-restricted-syntax": [
-        "error",
-        DATABASE_URL_RULE,
-        ...EXTERNAL_LINK_RULES,
-        ...OPEN_BUBBLE_RULES,
-        CARET_KEYS_RULE,
-        RELOAD_RULE,
-        SCROLL_INTO_VIEW_RULE,
-        ...FIXED_WAIT_RULES,
-      ],
-    },
-  },
-  // The editor's steps, which press those keys and wait for the caret.
-  {
-    files: ["tests/storyboard/editor-steps.ts"],
-    rules: {
-      "no-restricted-syntax": [
-        "error",
-        DATABASE_URL_RULE,
-        ...EXTERNAL_LINK_RULES,
-        ...OPEN_BUBBLE_RULES,
-        RELOAD_RULE,
-        SCROLL_INTO_VIEW_RULE,
-        ...FIXED_WAIT_RULES,
-      ],
-    },
-  },
-  // The bindings' tests, which call outsideFetch and Postmark's binding directly.
-  { files: [`${OUTSIDE}/**/*.test.ts`], rules: { "no-restricted-imports": ["error", { paths: [PG_IMPORT] }] } },
-  // The database's one connection, the test helper that gives each test
-  // file its own database, and the scripts that make the local ones.
-  {
-    files: [
-      "lib/server/db.server.ts",
-      "lib/server/db.server.test.ts",
-      "tests/database.ts",
-      "scripts/db-migrate.mjs",
-      "scripts/db-reset.mjs",
-      "scripts/serve-fixture.mjs",
-      "scripts/serve-main.mjs",
-      "scripts/serve.mjs",
-    ],
-    rules: { "no-restricted-imports": "off", "no-restricted-syntax": "off" },
-  },
-  // The site's own code, not its tests, each file with what every block
-  // covering it allows (siteCodeConfigs).
-  ...siteCodeConfigs(SITE_CODE, globSync(SITE_CODE[0].files, { cwd: import.meta.dirname, exclude: [TESTS] })),
-  {
-    files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}"],
-    ignores: ["**/*.test.{ts,tsx}", ...UNCONVERTED_DOM_EDITS],
-    rules: { "no-restricted-properties": ["error", ...DIRECT_DOM_EDITS] },
-  },
-  ...importRules(LAYERS),
-  {
-    files: ["**/*.{ts,tsx}"],
-    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
-    rules: TYPED_RULES,
-  },
-  {
-    files: ["**/*.{ts,tsx}"],
-    ignores: ["backup/**"],
-    plugins: { site: SITE_PLUGIN },
-    rules: {
-      ...TYPED_SITE_RULES,
-      "site/promise-as-value": "error",
-      // An error thrown in place of one caught names it as its cause.
-      "preserve-caught-error": "error",
-    },
-  },
-  // Override default ignores of eslint-config-next.
-  globalIgnores([
-    // Default ignores of eslint-config-next:
+  ignorePatterns: [
     ".next/**",
     ".next-serve/**",
     "out/**",
@@ -967,7 +930,122 @@ const eslintConfig = defineConfig([
     // Netlify's build folder: its plugins, and the Deno and Node code they
     // bring with them.
     ".netlify/**",
-  ]),
-]);
-
-export default eslintConfig;
+  ],
+  rules: {
+    ...NEXT_RULES,
+    "site/no-restricted-syntax": ["error", DATABASE_URL_RULE, ...EXTERNAL_LINK_RULES],
+    "site/no-restricted-imports": [
+      "error",
+      { paths: [PG_IMPORT], patterns: [POSTMARK_IMPORT, GMAIL_IMPORT, OUTSIDE_FETCH_IMPORT] },
+    ],
+  },
+  // A file gets each rule's options from the last override that sets it.
+  overrides: [
+    { files: ["**/*.{ts,tsx,mts,cts}"], rules: TS_FILE_RULES },
+    // The tests' price on every query listens on their connections (tests/query-costs.ts), connecting nowhere itself.
+    {
+      files: ["tests/query-costs.ts"],
+      rules: {
+        "site/no-restricted-imports": ["error", { patterns: [POSTMARK_IMPORT, GMAIL_IMPORT, OUTSIDE_FETCH_IMPORT] }],
+      },
+    },
+    // Tests keep to the schema. Component tests link to example.org to exercise
+    // a component, not to send anyone there. Only .tsx has JSX, so .ts tests
+    // keep the link rules.
+    {
+      files: ["**/*.test.ts"],
+      rules: {
+        "site/no-restricted-syntax": ["error", DATABASE_URL_RULE, ...EXTERNAL_LINK_RULES, ...SCHEMA_CHANGE_RULES],
+      },
+    },
+    {
+      files: ["**/*.test.tsx"],
+      rules: { "site/no-restricted-syntax": ["error", DATABASE_URL_RULE, ...SCHEMA_CHANGE_RULES] },
+    },
+    // The tests whose subject is a schema, not the site's: the backup's, which
+    // fill throwaway databases to back up; the migration runner's check, which
+    // makes the ledger it reads; and the checks on migration files and the
+    // schema's dump, whose SQL is only text. lib/server/db.server.test.ts, the
+    // runner's own, has every rule off, below.
+    {
+      files: [
+        "backup/container/*.test.ts",
+        "lib/server/migrations-check.server.test.ts",
+        "netlify/database/schema.test.ts",
+        "scripts/migrations-unchanged.test.ts",
+      ],
+      rules: { "site/no-restricted-syntax": ["error", DATABASE_URL_RULE, ...EXTERNAL_LINK_RULES] },
+    },
+    // The storyboard's flows and their steps, which open bubbles with openBubble.
+    {
+      files: ["tests/storyboard/**/*.ts"],
+      excludeFiles: ["tests/storyboard/settle.ts", "tests/storyboard/frame.ts", "**/*.test.ts"],
+      rules: {
+        "site/no-restricted-syntax": [
+          "error",
+          DATABASE_URL_RULE,
+          ...EXTERNAL_LINK_RULES,
+          ...OPEN_BUBBLE_RULES,
+          CARET_KEYS_RULE,
+          RELOAD_RULE,
+          SCROLL_INTO_VIEW_RULE,
+          ...FIXED_WAIT_RULES,
+        ],
+      },
+    },
+    // The editor's steps, which press those keys and wait for the caret.
+    {
+      files: ["tests/storyboard/editor-steps.ts"],
+      rules: {
+        "site/no-restricted-syntax": [
+          "error",
+          DATABASE_URL_RULE,
+          ...EXTERNAL_LINK_RULES,
+          ...OPEN_BUBBLE_RULES,
+          RELOAD_RULE,
+          SCROLL_INTO_VIEW_RULE,
+          ...FIXED_WAIT_RULES,
+        ],
+      },
+    },
+    // The bindings' tests, which call outsideFetch and Postmark's binding directly.
+    {
+      files: [`${OUTSIDE}/**/*.test.ts`],
+      rules: { "site/no-restricted-imports": ["error", { paths: [PG_IMPORT] }] },
+    },
+    // The database's one connection, the test helper that gives each test
+    // file its own database, and the scripts that make the local ones.
+    {
+      files: [
+        "lib/server/db.server.ts",
+        "lib/server/db.server.test.ts",
+        "tests/database.ts",
+        "scripts/db-migrate.mjs",
+        "scripts/db-reset.mjs",
+        "scripts/serve-fixture.mjs",
+        "scripts/serve-main.mjs",
+        "scripts/serve.mjs",
+      ],
+      rules: { "site/no-restricted-imports": "off", "site/no-restricted-syntax": "off" },
+    },
+    // The site's own code, not its tests, each file with what every block
+    // covering it allows (siteCodeOverrides).
+    ...siteCodeOverrides(SITE_CODE, globSync(SITE_CODE[0].files, { cwd: import.meta.dirname, exclude: [TESTS] })),
+    {
+      files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}"],
+      excludeFiles: ["**/*.test.{ts,tsx}", ...UNCONVERTED_DOM_EDITS],
+      rules: { "eslint/no-restricted-properties": ["error", ...DIRECT_DOM_EDITS] },
+    },
+    ...importRules(LAYERS),
+    { files: ["**/*.{ts,tsx}"], rules: TYPED_RULES },
+    {
+      files: ["**/*.{ts,tsx}"],
+      excludeFiles: ["backup/**"],
+      rules: {
+        ...TYPED_SITE_RULES,
+        // An error thrown in place of one caught names it as its cause.
+        "eslint/preserve-caught-error": ["error", { requireCatchParameter: false }],
+      },
+    },
+  ],
+});

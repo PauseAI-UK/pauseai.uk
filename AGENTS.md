@@ -34,7 +34,7 @@ Link to a page that shows what the branch changes, such as the staff page of a f
 
 ```bash
 npm run gate                      # the fast checks on the files you changed, then everything CI runs
-npm run gate -- --fast            # the fast checks alone: Prettier, ESLint and Stylelint on the changed files, the types, the migrations' order, and whether the installed packages are the lockfile's
+npm run gate -- --fast            # the fast checks alone: Prettier, Oxlint and Stylelint on the changed files, the types, the migrations' order, and whether the installed packages are the lockfile's
 npm run gate -- --no-storyboard   # everything but the storyboard
 npm run gate -- --only test       # one group or more of checks, test and flows, nothing else
 ```
@@ -67,7 +67,7 @@ What can run at once in one checkout depends on where each builds the site:
 
 CI runs the storyboard without pictures: every flow on main, and on a pull request only the flows its change can reach and the spot checks (`docs/testing.md`, "Which flows CI runs"). `npm run test:storyboard` runs every flow.
 
-If the prek Git hook is installed (`npm run hooks:install`), commits run Prettier, ESLint and Stylelint on the staged files first. Prettier rewrites them, so `git add` and commit again. That's only part of the gate.
+If the prek Git hook is installed (`npm run hooks:install`), commits run Prettier, Oxlint and Stylelint on the staged files first. Prettier rewrites them, so `git add` and commit again. That's only part of the gate.
 
 Running one Vitest project (`npm run test:node`, `npm run test:browser`) or one file doesn't check coverage, so it isn't the gate. While writing tests, `npm run test:changed` runs just the tests for the files changed since origin/main and lists what in those files isn't covered (`docs/testing.md`, "Coverage"); it isn't the gate either. The tests that need a database make their own in Postgres (`docs/testing.md`).
 
@@ -101,7 +101,7 @@ A title, then what the change does and why, in plain words, as short paragraphs.
 - **A staff Server Action** never returns quietly on input it can't use. It throws on a field its own form fills in, such as an id (`ownId()` and the other readers in `lib/staff-forms.ts`). It answers a reason for what staff typed. It answers `"gone"` for a thing deleted since the page loaded.
 - **A staff form** that sends a Server Action is a `ResultForm` with a `<Refusal />` in it (`app/(staff)/staff/_components/ui/ResultForm.tsx`). Anything else in the browser that calls the server goes through `useSave` (`components/ui/useSave.ts`), or for a route, `lib/ask-server.ts`.
 
-The types, ESLint and `tests/checks/` hold most of this, and each failure says what to use instead. What they can't check is judgement: which `kind` a failure is, whether an error should be caught at all, and whether an action's bad input is the form's own doing (throw) or staff's (a reason).
+The types, Oxlint and `tests/checks/` hold most of this, and each failure says what to use instead. What they can't check is judgement: which `kind` a failure is, whether an error should be caught at all, and whether an action's bad input is the form's own doing (throw) or staff's (a reason).
 
 ## A new data structure gets a plan first
 

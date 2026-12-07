@@ -67,7 +67,7 @@ export function problem({ code, values, what }: Reported, error?: unknown, { tol
 /**
  * Writes to the log something that isn't a problem, for whoever reads
  * Netlify's logs: a webhook with nothing to record, a submission the spam
- * check turned away. The one way to (CONSOLE_RULE in eslint.config.mjs). A
+ * check turned away. The one way to (CONSOLE_RULE in oxlint.config.mts). A
  * failure is reported with problem(), which keeps it; the few that are only
  * noted say why (tests/checks/problem-reporting.test.ts), and are handed
  * the error, which is written in words (describeError).
@@ -113,8 +113,8 @@ export type KeptError = {
 
 /**
  * An error as a column keeps it. What writes an error to a column uses
- * this, not describeError(), which ESLint keeps to the few files named for
- * it (DESCRIBE_ERROR_IMPORT in eslint.config.mjs).
+ * this, not describeError(), which Oxlint keeps to the few files named for
+ * it (DESCRIBE_ERROR_IMPORT in oxlint.config.mts).
  */
 export function keptError(error: unknown): KeptError {
   const said = describeError(error);

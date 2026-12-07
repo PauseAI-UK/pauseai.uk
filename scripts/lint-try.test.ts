@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { isTest, parseTry, report, tally } from "./lint-try.mjs";
+import { isTest, oxlintName, parseTry, report, tally, tryConfig } from "./lint-try.mjs";
 
 describe("parseTry", () => {
-  it("takes each rule as an error, with its options as JSON, and the files after --", () => {
-    expect(parseTry(["no-console", 'eqeqeq=["always"]', 'no-plusplus={"allowForLoopAfterthoughts":true}'])).toEqual({
+  it("takes each rule as an error, by oxlint's name, with its options as JSON, and the files after --", () => {
+    expect(
+      parseTry(["no-console", 'eqeqeq=["always"]', '@typescript-eslint/no-unnecessary-condition={"x":true}']),
+    ).toEqual({
       rules: {
-        "no-console": "error",
-        eqeqeq: ["error", "always"],
-        "no-plusplus": ["error", { allowForLoopAfterthoughts: true }],
+        "eslint/no-console": "error",
+        "eslint/eqeqeq": ["error", "always"],
+        "typescript/no-unnecessary-condition": ["error", { x: true }],
       },
       files: ["."],
     });
@@ -20,34 +22,50 @@ describe("parseTry", () => {
   });
 });
 
+describe("oxlintName", () => {
+  it("names a rule by oxlint's plugin, whether ESLint's name or oxlint's is given", () => {
+    expect(
+      ["eqeqeq", "react-hooks/purity", "@next/next/no-img-element", "jsx-a11y/alt-text", "unicorn/no-null"].map(
+        oxlintName,
+      ),
+    ).toEqual(["eslint/eqeqeq", "react/purity", "nextjs/no-img-element", "jsx-a11y/alt-text", "unicorn/no-null"]);
+  });
+});
+
 describe("tally and report", () => {
   it("counts each rule's lines in site code and in tests, and lists them", () => {
-    const results = [
-      {
-        filePath: "/repo/lib/a.ts",
-        messages: [
-          { ruleId: "no-console", line: 3, message: "Unexpected console." },
-          { ruleId: "other", line: 4, message: "Not tried." },
-        ],
-      },
-      {
-        filePath: "/repo/lib/a.test.ts",
-        messages: [{ ruleId: "no-console", line: 9, message: "Unexpected console." }],
-      },
-    ] as Parameters<typeof tally>[0];
-    const tallies = tally(results, ["no-console", "eqeqeq"], "/repo");
+    const at = (line: number) => [{ span: { line } }];
+    const diagnostics = [
+      { filename: "lib/a.ts", code: "eslint(no-console)", message: "Unexpected console.", labels: at(3) },
+      { filename: "lib/a.ts", code: "eslint(other)", message: "Not tried.", labels: at(4) },
+      { filename: "lib/a.test.ts", code: "eslint(no-console)", message: "Unexpected console.", labels: at(9) },
+      { filename: "app/b.tsx", code: "next(no-img-element)", message: "Use Image.", labels: at(2) },
+    ];
+    const tallies = tally(diagnostics, ["eslint/no-console", "eslint/eqeqeq", "nextjs/no-img-element"]);
     expect(report(tallies)).toBe(
       [
-        "no-console: 1 in site code, 1 in tests",
+        "eslint/no-console: 1 in site code, 1 in tests",
         "  lib/a.ts:3 Unexpected console.",
         "  lib/a.test.ts:9 Unexpected console.",
         "",
-        "eqeqeq: 0 in site code, 0 in tests",
+        "eslint/eqeqeq: 0 in site code, 0 in tests",
+        "",
+        "nextjs/no-img-element: 1 in site code, 0 in tests",
+        "  app/b.tsx:2 Use Image.",
       ].join("\n"),
     );
   });
 
   it("counts the tests' own code as tests", () => {
     expect(["tests/storyboard/a.ts", "lib/b.test.tsx", "lib/c.ts"].map(isTest)).toEqual([true, true, false]);
+  });
+});
+
+describe("tryConfig", () => {
+  it("adds the rules, and their plugins, to the site's config", () => {
+    const config = tryConfig({ "unicorn/no-null": "error" });
+    expect(config).toContain('import config from "./oxlint.config.mts"');
+    expect(config).toContain('...["unicorn"]');
+    expect(config).toContain('rules: {"unicorn/no-null":"error"}');
   });
 });

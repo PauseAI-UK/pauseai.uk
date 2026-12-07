@@ -16,9 +16,9 @@ repos:
         entry: npx prettier --write --ignore-unknown
         language: system
         types: [text]
-      - id: eslint
-        name: ESLint
-        entry: npx eslint --max-warnings 0 --no-warn-ignored
+      - id: oxlint
+        name: oxlint
+        entry: npx oxlint --type-aware --max-warnings 0
         language: system
         files: \.[cm]?[jt]sx?$
       - id: stylelint

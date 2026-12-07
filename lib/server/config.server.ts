@@ -1,11 +1,11 @@
 import "server-only";
 
 // The site's settings, from its environment variables: each is read here and
-// nowhere else (an ESLint rule), and made the one shape every caller uses.
+// nowhere else (an Oxlint rule), and made the one shape every caller uses.
 // Each is read when it's asked for, not once at start, so a test can set one
 // with vi.stubEnv. Unset and empty are the same: undefined, or false.
 //
-// Not here: NETLIFY_DB_URL, which only lib/server/db.server.ts reads (its own ESLint
+// Not here: NETLIFY_DB_URL, which only lib/server/db.server.ts reads (its own Oxlint
 // rule); FIXTURE_NOW, which lib/now.ts reads, as it runs in the browser too;
 // and the fixture build's own folders, which the fakes in lib/server/fixtures/
 // read, as the storyboard loads them outside the site.

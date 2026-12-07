@@ -240,7 +240,7 @@ async function logPlainGroups(context: BrowserContext) {
           const row = event.target.closest("summary");
           const group = row?.parentElement;
           if (!(group instanceof HTMLDetailsElement) || group.open) return;
-          // eslint-disable-next-line no-restricted-syntax -- asks whether the group's bubble is open, as frame.ts does
+          // eslint-disable-next-line site/no-restricted-syntax -- asks whether the group's bubble is open, as frame.ts does
           if (!group.closest("[popover]")?.matches(":popover-open")) return;
           if ((window as unknown as Record<string, unknown>)[flag]) return;
           console.error(`${marker} "${row!.textContent?.trim()}"`);

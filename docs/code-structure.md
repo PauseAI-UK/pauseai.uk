@@ -97,7 +97,7 @@ connected Gmail's.
 
 ### Which feature uses which
 
-`FEATURES` in `eslint.config.mjs` lists each feature with the features it
+`FEATURES` in `oxlint.config.mts` lists each feature with the features it
 may use. Every feature but `email` uses `accounts` (for `requireStaff()`
 and `Permission`), and most use `email`. Leaving those two out, each row
 uses only rows below it:
@@ -225,7 +225,7 @@ new file goes in its feature's folder, or on the list with its reason.
 None of it uses a feature's code, so a change to a feature reaches only
 that feature and those above it. `lib/`'s top-level files and `lib/server/`
 may import a feature's types, which cost nothing at run time, and nothing
-else of it (`belowFeaturesLayer` in `eslint.config.mjs`). What needs to
+else of it (`belowFeaturesLayer` in `oxlint.config.mts`). What needs to
 know every feature sits above them all, in `app/`: the lists with saved
 filters are put together in `app/(staff)/staff/saved-lists.ts`, from each
 feature's own list. Where one of these files needs something of a
@@ -341,15 +341,15 @@ empty module, as they run server code directly.
 
 ## Rules
 
-A rule about which code may import or call what is an ESLint rule in
-`eslint.config.mjs`, or a check in `tests/checks/`, not left to review. A
+A rule about which code may import or call what is an Oxlint rule in
+`oxlint.config.mts`, or a check in `tests/checks/`, not left to review. A
 new rule of that kind gets its check in the same change, and the check's
 message says where the code should go instead. Each rule below names what
 holds it.
 
 ### Imports
 
-- **Which folders import which** (`LAYERS` in `eslint.config.mjs`):
+- **Which folders import which** (`LAYERS` in `oxlint.config.mts`):
   - a route imports `components/`, `lib/` and the `_components/` folders
     above it, never another route's;
   - `components/` doesn't import routes;
@@ -360,13 +360,13 @@ holds it.
   - tests, the gallery and the examples beside components may reach
     across.
 - **A staff feature imports only the features it's listed with**
-  (`FEATURES` in `eslint.config.mjs`, "Which feature uses which", above),
+  (`FEATURES` in `oxlint.config.mts`, "Which feature uses which", above),
   and what every feature stands on: `ui/`, `shell/`, `components/`, `lib/`'s
   top-level files, `lib/server/`, `lib/content/` and `lib/email-parsing/`.
   `tests/checks/feature-imports.test.ts` tests the rule itself.
 - **What every feature stands on imports no feature's code**: `lib/`'s
   top-level files and `lib/server/` import only types from a feature's
-  folder (`belowFeaturesLayer` in `eslint.config.mjs`, tested with the rule
+  folder (`belowFeaturesLayer` in `oxlint.config.mts`, tested with the rule
   above; "What every feature stands on", above).
 - **Only feature folders**: a file at the top of `_components/`, `lib/` or
   `lib/server/` is on `STAYS` (`tests/checks/staff-components.test.ts`;
@@ -388,7 +388,7 @@ holds it.
 - **Redirects are in `next.config.ts`**, in its `redirects()`, never a page
   that calls `redirect()`: on a click within the site, such a page shows
   the layout's header and footer with nothing between for a moment
-  (`PAGE_REDIRECT` in `eslint.config.mjs`). A redirect that depends on the
+  (`PAGE_REDIRECT` in `oxlint.config.mts`). A redirect that depends on the
   request (who's logged in, a merged supporter's old ID) is a `lib/` helper
   the page calls first: `requireStaff()` (`lib/accounts/auth.server.ts`),
   `canonicalSupporter()` (`lib/supporters/supporters.ts`). Links within the
@@ -436,9 +436,9 @@ holds it.
 - **Components render their state**, from React state or props, never by an
   effect that finds elements and edits them (`querySelector`, `classList`,
   `setAttribute`, `innerHTML`), which React can render over. Use a ref only
-  for an element an effect measures or observes. ESLint fails on the DOM
+  for an element an effect measures or observes. Oxlint fails on the DOM
   calls in `app/` and `components/`. The files written before the rule
-  are `UNCONVERTED_DOM_EDITS` in `eslint.config.mjs`, to be converted, not
+  are `UNCONVERTED_DOM_EDITS` in `oxlint.config.mts`, to be converted, not
   added to.
 - **No scripts in `public/`.** Browser behaviour is a typed `"use client"`
   component.
@@ -504,7 +504,7 @@ holds it.
     (`lib/oversight/errors-seen.server.ts`; `docs/domain-concepts.md`,
     "Errors"). So a thrown error needs no catch to be noticed.
   - Nothing in the site's code uses `console`, which reaches only
-    Netlify's logs (`CONSOLE_RULE` in `eslint.config.mjs`). What isn't a
+    Netlify's logs (`CONSOLE_RULE` in `oxlint.config.mts`). What isn't a
     failure is written there with `note()`, beside `problem()`. A failure
     that's only noted, because something else will report it, is listed
     with why in `tests/checks/problem-reporting.test.ts`.
@@ -519,9 +519,9 @@ holds it.
     `hosts_failure`, `mailings.wait_failure`. Each stands beside the text
     column that held the words alone (`error`, `guests_error`,
     `hosts_error`, `wait_said`), which nothing writes, and which is read
-    only for the rows from before. ESLint keeps `describeError()` to the
+    only for the rows from before. Oxlint keeps `describeError()` to the
     few files that put an error's words somewhere a person reads them
-    (`DESCRIBE_ERROR_IMPORT` in `eslint.config.mjs`); `note()` takes the
+    (`DESCRIBE_ERROR_IMPORT` in `oxlint.config.mts`); `note()` takes the
     error itself.
   - `tests/checks/caught-errors.test.ts` (which names its few catches that
     answer a question rather than carry on past a failure) and
@@ -546,9 +546,9 @@ holds it.
     up showing what's saved, and trying again is one click. It uses
     `useSavedChoice`, beside `useSave`, which does that.
   - **Something typed and then sent**, a note or a reply, keeps what was
-    typed and stays open, saying it wasn't sent. ESLint refuses an async function
+    typed and stays open, saying it wasn't sent. Oxlint refuses an async function
     written in place as an event's handler or handed to a transition
-    (`SAVE_RULES` in `eslint.config.mjs`).
+    (`SAVE_RULES` in `oxlint.config.mts`).
 - **A form's server code answers one shape** (`lib/form-result.ts`),
   whether it's a route or a Server Action: `{ ok: true, … }` with what the
   form needs next, or `{ ok: false, reason }`. The reason is a code, one
@@ -561,9 +561,9 @@ holds it.
     the server having gone wrong.
   - **The browser asks the site's own routes through `lib/ask-server.ts`**
     (`getJson()`, `postJson()`, `getBytes()`), which throws on an answer
-    that isn't ok, so no form takes a failure for an answer. ESLint
+    that isn't ok, so no form takes a failure for an answer. Oxlint
     refuses `fetch()` anywhere else in the browser's code (`FETCH_RULE` in
-    `eslint.config.mjs`).
+    `oxlint.config.mts`).
   - The spam check refuses with a reason of its own (`SpamReason`), said
     in the words of `lib/content/spam-check.ts`, whichever form it guards.
 - **A staff Server Action answers that shape or redirects**, and never
@@ -596,14 +596,14 @@ holds it.
 
   Every Server Action, a visitors' form's too, declares what it answers
   where it's written: `Promise<FormResult<…>>`, or `Promise<never>` for
-  one that always redirects. ESLint refuses any other (`ACTION_RULE` in
-  `eslint.config.mjs`), so the result isn't behind a type's name of its
+  one that always redirects. Oxlint refuses any other (`ACTION_RULE` in
+  `oxlint.config.mts`), so the result isn't behind a type's name of its
   own, though its reasons can be.
 
 - **A staff form that sends a Server Action is a `ResultForm`**
   (`app/(staff)/staff/_components/ui/ResultForm.tsx`), never a plain
-  `<form action>`, which ESLint refuses in the staff pages
-  (`STAFF_FORM_RULES` in `eslint.config.mjs`). It's built on
+  `<form action>`, which Oxlint refuses in the staff pages
+  (`STAFF_FORM_RULES` in `oxlint.config.mts`). It's built on
   `useFormResult` (`components/ui/useFormResult.ts`), which is
   `useActionState` with the failures caught.
   - It takes the feature's words for each reason (`says`), and says a
@@ -650,18 +650,21 @@ holds it.
     gives a fallback, an empty list or `null`. It catches only an
     `OutsideFailure`. Anything else thrown is a bug of ours, and is thrown
     on to the Errors page, never reported as the service being down.
-  - Three rules hold these. ESLint refuses `throw new Error(…)` in a
-    binding (`OUTSIDE_THROW_RULE` in `eslint.config.mjs`).
+  - Three rules hold these. Oxlint refuses `throw new Error(…)` in a
+    binding (`OUTSIDE_THROW_RULE` in `oxlint.config.mts`).
     `tests/checks/error-text.test.ts` fails on a caught error's `.message`
     or `.name` being read, and on `as Error`, outside the bindings. And
     `tests/checks/caught-errors.test.ts` lists the files with a `catch` of
     their own (`OWN_CATCHES`): a new one uses `orFallback()` or
     `sendWithCare()`, or lets the error be thrown, or its file joins the
     list with why.
-- **ESLint holds the rest**, with the types (`TYPED_RULES` and
-  `TYPED_SITE_RULES` in `eslint.config.mjs`):
+- **Oxlint holds the rest**, with the types (`TYPED_RULES` and
+  `TYPED_SITE_RULES` in `oxlint.config.mts`), and the type check one
+  (`scripts/typecheck.mjs`):
   - A promise nobody waits for says so with `void`, and one isn't handed
-    to something that takes none, such as a timer.
+    to something that takes none, such as a timer. Nor is one used where
+    its value was meant, as in `Boolean(promise)`, which the type check
+    refuses, as no lint rule can.
   - What's thrown is an `Error`, and one thrown in place of another names
     it as its `cause`.
   - What a `.catch()` is handed is `unknown` until it's checked.
@@ -676,7 +679,7 @@ holds it.
   (`outside-fetch.server.ts` there), so tests and fixture builds can answer
   instead (`docs/testing.md`, "Mocking"). The binding hands `outsideFetch`
   its service's fake (`lib/server/fixtures/fakes/`), so a change to one fake
-  reaches only the flows that call that service. ESLint fails on importing
+  reaches only the flows that call that service. Oxlint fails on importing
   `outsideFetch` elsewhere, `fetch()` in server code, a network module, HTTP
   client or SDK (`NETWORK_IMPORTS`), and a service's API host outside its
   binding (`SERVICES`, where a new binding's host goes).
@@ -684,7 +687,7 @@ holds it.
   which skips blocked addresses and records each send
   (`docs/domain-concepts.md`, "Email"). The site's code calls it as `send()`
   (`lib/email/sending.server.ts`), and staff notifications call it
-  directly (`lib/email/notifications.server.ts`). ESLint lets only
+  directly (`lib/email/notifications.server.ts`). Oxlint lets only
   `lib/email/email.server.ts` import Postmark's and Gmail's sending.
 - **Reading email** is all in `lib/email-parsing/`: addresses, MIME,
   subjects, bounces, quoted mail, a plain text's links. A message is read
@@ -701,11 +704,11 @@ holds it.
   `require()`s an ES module fails on Netlify, though it loads on any other
   Node. jsdom is one. To parse HTML into a document, as Readability needs,
   use linkedom, which is bundled (`lib/press/page.ts`); to read HTML as
-  text, `htmlparser2`. ESLint fails on importing jsdom, and
+  text, `htmlparser2`. Oxlint fails on importing jsdom, and
   `tests/checks/lambda-require.test.ts` loads each of our packages that
   Next leaves out of the bundle with Lambda's flag on.
 - **The database** is reached only through `lib/server/db.server.ts`, the
-  one file that imports `pg` or reads `NETLIFY_DB_URL` (ESLint). Queries
+  one file that imports `pg` or reads `NETLIFY_DB_URL` (Oxlint). Queries
   are plain SQL. One built from parts, such as a list's filters, uses the
   `sql` tagged template (`lib/server/sql.server.ts`): each `${value}` is a
   parameter, conditions compose with `sql.and`, `sql.or` and `sql.where`,
@@ -730,13 +733,13 @@ holds it.
 - **Settings** come from `config` (`lib/server/config.server.ts`), which
   gives each environment variable one shape: an address trimmed and
   lowercased, unset and empty both undefined. Nothing else reads
-  `process.env` (`PROCESS_ENV_RULE` in `eslint.config.mjs`), but
+  `process.env` (`PROCESS_ENV_RULE` in `oxlint.config.mts`), but
   `lib/server/db.server.ts`, `lib/now.ts` and the fakes in
   `lib/server/fixtures/`.
 - **Links to the site** in emails and redirects are built with
   `siteUrl(path, request)` (`lib/site-url.server.ts`) on the deploy's own
   address, never from a request's URL or Host, which on Netlify are
-  another host or anyone's to set (ESLint). Links in pages are relative.
+  another host or anyone's to set (Oxlint). Links in pages are relative.
 - **Scheduled jobs** all run in one Netlify background function,
   `netlify/functions/run-job-background/`, which POSTs to `/api/cron/<job>`
   with `CRON_SECRET`, saying who started the run, and again while the job

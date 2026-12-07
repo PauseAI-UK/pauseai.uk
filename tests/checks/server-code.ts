@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";
-import { featureLibFolders } from "../../eslint.config.mjs";
+import { featureLibFolders } from "../../oxlint.config.mts";
 
 // The code where jobs and requests run, for the checks of how it handles
 // what goes wrong (caught-errors.test.ts, problem-reporting.test.ts):

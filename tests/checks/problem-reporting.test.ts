@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { isAppServerFile, parse, serverSources } from "./server-code";
 
 // Something going wrong is reported with problem() (lib/server/problems.server.ts),
-// which keeps it, never only written to the log, where nobody looks. ESLint
+// which keeps it, never only written to the log, where nobody looks. Oxlint
 // keeps console itself out of the site's code (CONSOLE_RULE in
-// eslint.config.mjs), so what's left is note(), the log's one way in, and
+// oxlint.config.mts), so what's left is note(), the log's one way in, and
 // String(error), which drops the error's cause, so a network failure is kept
 // as "fetch failed" and nothing more; problem() and describeError() keep it.
 // This fails on a note() handed an error, and on String(error), in the code

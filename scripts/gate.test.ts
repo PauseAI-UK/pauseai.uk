@@ -71,7 +71,7 @@ describe("onlyGroups", () => {
     expect(ids(onlyGroups(plan, ["flows"]))).toEqual([[["storyboard"]]]);
     expect(ids(onlyGroups(plan, ["checks"]))).toEqual([
       [["prettier"]],
-      [["tsc"], ["eslint"], ["stylelint"], ["migration-order"], ["packages"]],
+      [["tsc"], ["oxlint"], ["stylelint"], ["migration-order"], ["packages"]],
       [
         ["typecheck"],
         ["lint", "lint-css", "lint-unused", "format-check", "placeholders"],
@@ -113,7 +113,7 @@ describe("changedFiles", () => {
 });
 
 describe("fastPlan", () => {
-  it("formats every changed file first, then checks the types, the scripts with ESLint and the CSS with Stylelint at once", () => {
+  it("formats every changed file first, then checks the types, the scripts with oxlint and the CSS with Stylelint at once", () => {
     const [[[prettier]], lanes] = fastPlan(["README.md", "lib/a.ts", "scripts/b.mjs", "styles/c.css"]);
     expect(prettier.args).toEqual([
       "prettier",
@@ -126,7 +126,7 @@ describe("fastPlan", () => {
     ]);
     expect(lanes.map(([step]) => [step.id, step.args, step.skip])).toEqual([
       ["tsc", ["run", "typecheck"], undefined],
-      ["eslint", ["eslint", "--max-warnings", "0", "--no-warn-ignored", "lib/a.ts", "scripts/b.mjs"], undefined],
+      ["oxlint", ["oxlint", "--type-aware", "--max-warnings", "0", "lib/a.ts", "scripts/b.mjs"], undefined],
       ["stylelint", ["stylelint", "--allow-empty-input", "styles/c.css"], undefined],
       ["migration-order", ["scripts/migration-order.mjs", "--open-prs"], undefined],
       ["packages", ["scripts/packages-installed.mjs"], undefined],

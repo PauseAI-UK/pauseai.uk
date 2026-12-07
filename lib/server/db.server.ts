@@ -8,7 +8,7 @@ import { timed } from "./request-timing.server";
 import { render, Sql } from "./sql.server";
 import { dbCopy } from "./db-copy";
 
-// The only file that connects to the database (an ESLint rule bans "pg"
+// The only file that connects to the database (an Oxlint rule bans "pg"
 // anywhere else). Netlify Database's Postgres, at NETLIFY_DB_URL. Queries are
 // plain SQL with $1-style parameters: no ORM.
 

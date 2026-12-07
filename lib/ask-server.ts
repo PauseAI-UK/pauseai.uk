@@ -1,5 +1,5 @@
 // How the browser asks the site's own routes and files: the one place its
-// code calls fetch() (ESLint), so every call checks the answer's status. A
+// code calls fetch() (Oxlint), so every call checks the answer's status. A
 // route answers a form it refuses with a FormResult, as 200
 // (lib/form-result.ts), so anything else is the server having gone wrong,
 // and is thrown, for the form to say it couldn't be reached.

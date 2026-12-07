@@ -8,7 +8,7 @@ A constant exported from a `"use client"` file is undefined when a server file r
 
 ## Fix
 
-An ESLint rule, or a check in `tests/checks/`, that a `"use client"` file exports only components, hooks and types. Its message says to put shared data in a file of its own, such as `Component.examples.ts`.
+An Oxlint rule, or a check in `tests/checks/`, that a `"use client"` file exports only components, hooks and types. Its message says to put shared data in a file of its own, such as `Component.examples.ts`.
 
 ## Hits
 
