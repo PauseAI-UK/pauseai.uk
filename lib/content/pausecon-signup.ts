@@ -68,7 +68,7 @@ export const pauseConSignupCopy = {
     },
     bed: "Will you need accommodation?",
     bedHint:
-      "PauseAI can book accommodation for a limited number of people travelling in from outside London. If you say yes, we'll ask a few more questions, and if we can offer you a place we'll email you a second form for the details.",
+      "PauseAI UK can provide free accommodation for a limited number of people travelling from outside London. If you say yes, we'll ask a few more questions, and if we can offer you a place we'll email you a second form for the details.",
     // In the hint's place once accommodation has closed (PAUSECON_BEDS_CLOSE), when No is chosen and Yes can't be.
     bedClosed: "It's too late to book accommodation now. You can still sign up for the events.",
     yes: "Yes",
