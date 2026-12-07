@@ -69,13 +69,13 @@ const NO_HISTORY: History = {
 export async function waitingFor(id: number): Promise<WaitingPerson[]> {
   const places = await query<PlaceRow>(
     `SELECT g.id AS guest, g.event_id AS event, e.name AS "eventName", e.start_at AS "startAt", g.registered_at AS at,
-       coalesce(nullif(p.name, ''), p.email) AS name, k.supporter_id::int AS supporter, g.user_id AS user
+       coalesce(nullif(p.name, ''), p.email) AS name, p.email, k.supporter_id::int AS supporter, g.user_id AS user
      FROM ${pendingAt("$1")}
      ORDER BY g.registered_at, g.id`,
     [id],
   );
   const signups = await query<SignupRow>(
-    `SELECT s.id::int AS id, k.supporter_id::int AS supporter, f.name, f.created_at AS at, s.bed = 'waiting' AS bed,
+    `SELECT s.id::int AS id, k.supporter_id::int AS supporter, f.name, f.created_at AS at, s.bed IS NOT DISTINCT FROM 'waiting' AS bed,
        coalesce((SELECT json_agg(json_build_object('question', a ->> 'question', 'answer', a ->> 'answer'))
          FROM jsonb_array_elements(s.answers) a WHERE a ->> 'form' = 'signup' AND a ->> 'fixed' IS NULL), '[]') AS answers
      FROM conference_signups s JOIN form_entries f ON f.id = s.entry_id
@@ -114,13 +114,17 @@ export async function waitingFor(id: number): Promise<WaitingPerson[]> {
     people.set(key, person);
     return person;
   };
+  // Someone can sign up more than once, under other addresses their
+  // supporter joins: the sign-up whose bed waits is theirs on the review, as
+  // deciding the bed decides it; otherwise their latest.
   for (const signup of signups) {
     const person = personOf(`s${signup.supporter}`, signup);
-    Object.assign(person, { bed: signup.bed, signedUp: true, signup: signup.id, answers: signup.answers });
+    if (!person.bed)
+      Object.assign(person, { bed: signup.bed, signedUp: true, signup: signup.id, answers: signup.answers });
   }
-  for (const { guest, event, eventName, startAt, ...place } of places) {
+  for (const { guest, event, eventName, startAt, email, ...place } of places) {
     const person = personOf(place.supporter === null ? `u${place.user}` : `s${place.supporter}`, place);
-    person.places.push({ guest, event, eventName, startAt });
+    person.places.push({ guest, event, eventName, startAt, email });
     if (place.at < person.since) person.since = place.at;
   }
   // Sorting keeps the order they were found in for two who asked at once.

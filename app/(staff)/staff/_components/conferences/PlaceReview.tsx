@@ -177,7 +177,7 @@ function Person({
             {person.places.map((place) => (
               <Row
                 key={place.guest}
-                second={copy.place(staffTime(place.startAt))}
+                second={copy.place(staffTime(place.startAt), place.email)}
                 wideEnd
                 end={
                   <Decide

@@ -3,8 +3,12 @@ import type { SignupAnswer } from "./signups";
 // The people waiting for staff to decide something at a conference, as its
 // page lists them (waiting.server.ts).
 
-/** A place someone waits for at one of a conference's events: their guest on Luma, and the event, with when it starts. */
-export type WaitingPlace = { guest: string; event: string; eventName: string; startAt: Date };
+/**
+ * A place someone waits for at one of a conference's events: their guest on
+ * Luma, and the event, with when it starts; and the address they registered
+ * on Luma with, which Luma emails when it's decided.
+ */
+export type WaitingPlace = { guest: string; event: string; eventName: string; startAt: Date; email: string };
 
 /**
  * Someone waiting for staff: who they are, their supporter if the site has

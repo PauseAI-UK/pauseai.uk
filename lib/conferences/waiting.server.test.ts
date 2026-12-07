@@ -5,6 +5,7 @@ import { stripsOf, sweepNotifications, waitingByPage } from "@/lib/email/notify.
 import { watchersOf } from "@/lib/email/watchers.server";
 import { query } from "@/lib/server/db.server";
 import { refreshSupportersList } from "@/lib/supporters/facts.server";
+import { phoneNumber } from "@/lib/phone";
 import { linkSupporters } from "@/lib/supporters/records.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
@@ -50,13 +51,24 @@ async function pausecon(): Promise<number> {
   return (await conferenceForSignup("pausecon"))!.id;
 }
 
-/** Someone signing up by the form, now, for `events`, asking for a bed or not; with no number, which would link everyone who signs to one supporter. */
-async function signs(name: string, email: string, events: string[], bed: boolean, answers: NewSignup["answers"] = []) {
+/**
+ * Someone signing up by the form, now, for `events`, asking for a bed or
+ * not; with no number unless `phone` gives one, which links each sign-up
+ * with it to one supporter.
+ */
+async function signs(
+  name: string,
+  email: string,
+  events: string[],
+  bed: boolean,
+  answers: NewSignup["answers"] = [],
+  phone: NewSignup["phone"] = null,
+) {
   const conference = (await conferenceForSignup("pausecon"))!;
   await signUp(conference, "pausecon-london-2027", {
     name,
     email,
-    phone: null,
+    phone,
     postcode: "SW1A 1AA",
     addressFirstLine: null,
     consent: false,
@@ -175,6 +187,7 @@ describeWithDatabase("people waiting at a conference", () => {
           event: "evt-panel",
           eventName: "The evt-panel",
           startAt: new Date("2027-02-28T18:30:00Z"),
+          email: "priya@example.com",
         },
       ],
       bed: false,
@@ -198,6 +211,7 @@ describeWithDatabase("people waiting at a conference", () => {
           event: "evt-panel",
           eventName: "The evt-panel",
           startAt: new Date("2027-02-28T18:30:00Z"),
+          email: "jane@example.com",
         },
       ],
       bed: true,
@@ -233,6 +247,55 @@ describeWithDatabase("people waiting at a conference", () => {
     // The notification counts the three, Jane once for her place and her bed.
     await countConferenceWaiting(undefined);
     expect(await open()).toEqual([{ conference: id, people: 3 }]);
+  });
+
+  it("keeps someone's bed waiting when they sign up again without one, and decides it by the sign-up that asked", async () => {
+    const id = await pausecon();
+    // Jane signs up for the panel asking for a bed, then again under another address with the same number,
+    // without one. Luma holds her place at the panel as pending under each address.
+    const phone = phoneNumber("+447700900123");
+    await signs("Jane Smith", "jane@example.com", ["evt-panel"], true, [{ question: "Why?", answer: "First" }], phone);
+    await signs(
+      "Jane Smith",
+      "jane.s@example.com",
+      ["evt-panel"],
+      false,
+      [{ question: "Why?", answer: "Second" }],
+      phone,
+    );
+    await guest(
+      "gst-jane-1",
+      "usr-jane-1",
+      "jane@example.com",
+      "evt-panel",
+      "pending_approval",
+      "2026-12-20T10:00:00Z",
+    );
+    await guest(
+      "gst-jane-2",
+      "usr-jane-2",
+      "jane.s@example.com",
+      "evt-panel",
+      "pending_approval",
+      "2026-12-21T10:00:00Z",
+    );
+    await linkSupporters();
+    const [asked] = await query<{ id: number }>(`SELECT id::int FROM conference_signups WHERE bed = 'waiting'`);
+    const waiting = await waitingFor(id);
+    expect(waiting).toHaveLength(1);
+    const [jane] = waiting;
+    // Her bed waits, decided by the sign-up that asked for it, whose answers are hers; each place says whose address it's under.
+    expect(jane).toMatchObject({
+      bed: true,
+      signedUp: true,
+      signup: asked.id,
+      answers: [{ answer: "First" }],
+      places: [
+        { guest: "gst-jane-1", email: "jane@example.com" },
+        { guest: "gst-jane-2", email: "jane.s@example.com" },
+      ],
+    });
+    expect(await reviewOf(id)).toMatchObject({ queue: [jane] });
   });
 
   it("notifies those watching a conference of how many wait for a place, and ends it when none do", async () => {

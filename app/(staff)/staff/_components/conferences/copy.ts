@@ -102,10 +102,11 @@ export const conferencesCopy = {
     member: "Member",
     yes: "Yes",
     notes: "Notes from staff",
-    // What they ask for, a row each: the event, with under it that it's a place there and when it starts; their bed,
-    // with under it that they choose its nights once it's approved. The card's title, and the list's name.
+    // What they ask for, a row each: the event, with under it that it's a place there, when it starts and the
+    // address they registered on Luma with; their bed, with under it that they choose its nights once it's approved.
+    // The card's title, and the list's name.
     requestsTitle: "What they ask for",
-    place: (when: string) => `A place at the event · ${when}`,
+    place: (when: string, email: string) => `A place at the event · ${when} · ${email}`,
     decide: { approved: "Approve", declined: "Decline" },
     bed: "Accommodation",
     bedLine: "They choose their nights once it's approved",
