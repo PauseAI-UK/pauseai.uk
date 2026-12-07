@@ -73,10 +73,11 @@ export const lumaUserOf = (email: string) => `usr-${email.split("@")[0].replaceA
 
 /**
  * Someone's place at PauseCon's `day` as Luma holds it, waiting for
- * approval or going, under their address `email`, since `at`: a Luma user of the
- * address, linked to the supporter the site made of their sign-up, if they
- * signed up by the form, as the import would link them; else to nobody yet,
- * as for someone who registered on Luma alone since the last import.
+ * approval or going, under their address `email`, since `at`: a Luma user of
+ * the address and their guest, as the import copies them, linked to no
+ * supporter yet. The import links them at the end of its run; in a flow,
+ * the site's own linking does it at the next sign-up by a form, which links
+ * every record not yet linked, so a flow adds its places before its first.
  */
 export function addPauseConPlace(
   database: string,
@@ -96,11 +97,7 @@ export function addPauseConPlace(
        INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at)
        VALUES ('gst-${day}-${user}', '${PAUSECON[day].id}', '${user}', '${pending ? "pending_approval" : "approved"}', '${at}')
      )
-     INSERT INTO supporter_links (supporter_id, luma_user_id, matched_by, matched_value)
-     SELECT DISTINCT k.supporter_id, '${user}', 'email', lower('${email}')
-     FROM form_entries f JOIN supporter_links k ON k.form_entry_id = f.id
-     WHERE lower(f.email) = lower('${email}')
-       AND NOT EXISTS (SELECT 1 FROM supporter_links u WHERE u.luma_user_id = '${user}')`,
+     SELECT 1`,
   );
 }
 
