@@ -62,6 +62,8 @@ Jane is an admin. Sam runs the waiting room and the events. Alex logged in for t
 4. A new account starts with Press and Asks ticked.
 5. The last person with Staff accounts ticked can't have it unticked.
 
+An admin sets the ticks on a person's page, on a Permissions card laid out like the sidebar: a tick on each section's heading, and a tick on each part under it. A part whose section is ticked shows ticked and greyed out.
+
 ### What a page shows
 
 1. A page shows the same thing to everyone who can open it.
@@ -71,7 +73,7 @@ Jane is an admin. Sam runs the waiting room and the events. Alex logged in for t
 
 ### Who gets a notification
 
-1. On Your account, the Notifications card has a row for each part that has notifications, under its section's heading, with a tick for "All" and a tick for "Email". A section the person has as a whole has a tick for "All" on its heading too. Ticking it covers every part in the section, including a part added later, and greys out their ticks, as a section's tick does on the Permissions card. Without a tick for "All", the person is notified only about what they watch. They are offered only the parts they can open.
+1. On Your account, and on a person's page for an admin, the Notifications card has a row for each part that has notifications, under its section's heading, with a tick for "All" and a tick for "Email". A section the person has as a whole has a tick for "All" on its heading too. Ticking it covers every part in the section, including a part added later, and greys out their ticks, as a section's tick does on the Permissions card. Without a tick for "All", the person is notified only about what they watch. They are offered only the parts they can open.
 2. A person gets a notification if they chose "All" for its part, or if they are watching the thing it's about, such as a mailing they sent.
 3. In both cases they get it only while they can open its part.
 4. Unticking a part for someone doesn't delete their choices or what they watch. Those stop having any effect, and work again if the part is ticked again.
@@ -114,10 +116,11 @@ A section is stored as its name, and a part as `section/part`. For the example a
 | `sam.jones@pauseai.uk` | `{outreach/events,outreach/press,politicians/asks,supporters/waiting-room}` |
 | `alex.lee@pauseai.uk` | `{outreach/press,politicians/asks}` |
 
-| `deals_with.email` | `part` |
-|---|---|
-| `jane.smith@pauseai.uk` | `admin` |
-| `sam.jones@pauseai.uk` | `supporters/waiting-room` |
+| `deals_with.email` | `part` | What it means |
+|---|---|---|
+| `jane.smith@pauseai.uk` | `admin` | Jane ticked "All" on the Admin heading |
+| `jane.smith@pauseai.uk` | `politicians/mailings` | Jane ticked "All" for Mailings |
+| `sam.jones@pauseai.uk` | `supporters/waiting-room` | Sam ticked "All" for Waiting room |
 
 Whether someone can open a part is the same test in every query. For the waiting room it is `permissions && ARRAY['supporters/waiting-room', 'supporters']`.
 
@@ -169,15 +172,71 @@ WHERE 'admin' = ANY(a.permissions) AND NOT EXISTS (
   SELECT 1 FROM deals_with d JOIN staff_accounts o ON o.email = d.email
   WHERE d.part = p.part AND o.permissions && ARRAY[p.part, split_part(p.part, '/', 1)])
 ON CONFLICT DO NOTHING;
+
+UPDATE staff_nav_seen SET page = n.part FROM (VALUES
+  ('supporters', 'supporters/people'), ('campaigns', 'supporters/campaigns'), ('broadcasts', 'supporters/broadcasts'),
+  ('supporterEmails', 'supporters/blocked-addresses'), ('signupUpload', 'supporters/import-sign-ups'),
+  ('waitingRoom', 'supporters/waiting-room'), ('politicians', 'politicians/people'), ('asks', 'politicians/asks'),
+  ('mailings', 'politicians/mailings'), ('emails', 'politicians/correspondence'),
+  ('mpEmails', 'politicians/addresses-to-fix'), ('events', 'outreach/events'),
+  ('conferences', 'outreach/conferences'), ('press', 'outreach/press'), ('import', 'admin/scheduled-jobs'),
+  ('sentEmails', 'admin/sent-emails'), ('changes', 'admin/audit-log'), ('errors', 'admin/errors'),
+  ('accounts', 'admin/accounts')) n (page, part)
+WHERE staff_nav_seen.page = n.page;
 ```
 
-It also renames each `staff_nav_seen.page` to its part, so nobody sees the "new" tag beside a page they've already seen. I ran all of it on a scratch database with one account of each kind, and it gave the results in the table above.
+The last statement renames each page a person has seen to its part, so nobody sees the "new" tag beside a page they've already seen. I ran all of it on a scratch database with one account of each kind, and it gave the results in the table above.
 
 ### In the code
 
 - Every page, download and button says which part it belongs to when it checks who is logged in. Today that check can be written without saying what's needed, which lets in anyone logged in. It won't be possible to write it that way, and a test fails if a page names a part other than its folder's.
 - A button used on pages in two parts checks the part of the thing it changes. A note on a supporter needs Supporters, and a note on a politician needs Politicians. Unblocking a politician's address needs Addresses to fix, and unblocking any other address needs Blocked addresses.
 - Searching Correspondence by name doesn't match the supporter who wrote a letter, because a match would show that they wrote it.
+- "Can this person open this part" is one function and one SQL test, used by the access check, the sidebar, who a notification is for (`WHO`, `WHOSE` and `EMAIL_TO` in `lib/email/notify.server.ts`), who is copied on an email about something watched (`watchersOfAny()`), and whether a part has someone on "All" (`leavesNobody()`). `held()`, `heldSql()` and `keepDealsWithin()` go.
+- New words, such as the page that says you can't open a page, are placeholders. "Constituent wrote" is Francis's wording.
+
+The part each kind of notification belongs to (`lib/email/notification-kinds.ts`):
+
+| Part | Kinds |
+|---|---|
+| `supporters/campaigns` | `campaign-replies` |
+| `supporters/broadcasts` | `broadcast-replies`, `broadcast-waiting`, `broadcast-gave-up`, `template-submitted`, `template-approved`, `template-rejected`, `template-stopped`, `template-quality`, `whatsapp-alert` |
+| `supporters/waiting-room` | `waiting-room` |
+| `politicians/mailings` | `mailing-replies` |
+| `politicians/correspondence` | `letters-not-understood`, `unmatched-mail` |
+| `politicians/addresses-to-fix` | `address-blocked` |
+| `outreach/events` | `event-untagged` |
+| `outreach/conferences` | `conference-waiting` |
+| `outreach/press` | `press-finds` |
+| `admin/scheduled-jobs` | `import-held`, `job-failed`, `job-problems`, `inbox-disconnected` |
+| `admin/errors` | `error-seen` |
+| None, its owner's alone | `gmail-disconnected` |
+
+What a watch belongs to: a mailing to politicians, `politicians/mailings`; a broadcast, `supporters/broadcasts`; a campaign, `supporters/campaigns`; a conference, `outreach/conferences`.
+
+Pages inside a part that move with it:
+
+| Today | New |
+|---|---|
+| `/staff/letters/123` | `/staff/supporters/campaigns/letters/123` |
+| `/staff/letters/supporter/123` | `/staff/supporters/people/123/letters` |
+| `/staff/one-off/123` | `/staff/politicians/correspondence/one-off/123` |
+| `/staff/map-tiles/…` | `/staff/supporters/broadcasts/map-tiles/…` |
+
+The login page and everything under `/staff/api/` stay where they are, as Google is told those addresses.
+
+The checks inside pages that go, each of which asks for `supporters` today:
+
+| Page | What it hides today | After |
+|---|---|---|
+| A politician's page | Who wrote each supporter's letter and the link to it, supporters' own emails in a letter's thread, one-off threads with someone else in them | "Constituent wrote" and the link, for everyone. The threads show |
+| Correspondence, and its download | Supporters' letters, one-off threads with someone else in them | Supporters' letters as "Constituent wrote", for everyone. The threads show |
+| A one-off thread | The thread, when someone else is in it | It shows |
+| Addresses to fix | The link to each letter held for an address | It always links |
+| Events | Each event's hosts | They show |
+| An event's page | Its guests, and the button to email those going | They show |
+| A conference's page, review and download | Its sign-ups, who's waiting, Approve and Decline, the download | They show |
+| The dashboard | A tile's link, for someone who can't open its list | It always links |
 
 ### Two pull requests
 
