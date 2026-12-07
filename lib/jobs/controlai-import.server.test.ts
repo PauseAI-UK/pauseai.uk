@@ -2,7 +2,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { addTestMp, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRows, addTestMp, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { CONTROLAI_LETTER_ASK } from "@/lib/asks/asks";
 import { CONTROLAI_LETTER_PAGE } from "@/lib/server/outside-services/controlai-letter";
 import { NIGHTLY } from "@/lib/import-runs";
@@ -100,11 +101,13 @@ describeWithDatabase("importControlAiLetter", () => {
     const polly = await addTestPolitician();
     const gone = await addTestPolitician({ airtableId: "rec5", name: "Gone Signer", constituency: "Elsewhere" });
     const byHand = await addTestPolitician({ airtableId: "rec6", name: "Hand Set", constituency: "Somewhere" });
-    await query(
-      `INSERT INTO ask_statuses (notable_person_id, ask, ask_kind, status, updated_by) VALUES
-       ($1, $4, 'letter', 'signed', 'controlai'), ($2, $4, 'letter', 'signed', 'controlai'), ($3, $4, 'letter', 'signed', 'sync'),
-       ($1, 'frontier-ai-letter', 'letter', 'signed', 'jo@pauseai.uk')`,
-      [polly, gone, byHand, CONTROLAI_LETTER_ASK],
+    const signed = { ask: CONTROLAI_LETTER_ASK, ask_kind: "letter", status: "signed" };
+    await addRows(
+      "ask_statuses",
+      { ...signed, notable_person_id: polly, updated_by: "controlai" },
+      { ...signed, notable_person_id: gone, updated_by: "controlai" },
+      { ...signed, notable_person_id: byHand, updated_by: "sync" },
+      { ...signed, notable_person_id: polly, ask: "frontier-ai-letter" },
     );
 
     const result = await importControlAiLetter(NIGHTLY);
@@ -149,9 +152,11 @@ describeWithDatabase("importControlAiLetter", () => {
   });
 
   it("lists the newest runs first", async () => {
-    await query(
-      `INSERT INTO import_runs (at, job, status, error) VALUES
-       (now() - interval '1 day', 'import-controlai', 'failed', 'old'), (now(), 'import-controlai', 'failed', 'new')`,
+    const failed = { job: "import-controlai", status: "failed" };
+    await addRows(
+      "import_runs",
+      { ...failed, at: sql("now() - interval '1 day'"), error: "old" },
+      { ...failed, at: sql("now()"), error: "new" },
     );
     expect((await recentControlAiImports()).map((run) => run.error)).toEqual(["new", "old"]);
   });

@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { runSql } from "@/scripts/fresh-database.mjs";
+import { sql } from "../build";
 import { runQueue } from "./letters-inbox-steps";
 import { stayOnPage } from "./loading-steps";
 import { addStaffAccount, logInAsStaff, watchedBy } from "./login-steps";
@@ -14,6 +15,7 @@ import { emailFrame } from "./email-frame";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import { inView, openBubble, openGroup, reload } from "./settle";
 import type { Section } from "./report/frames";
+import { addRowTo } from "./rows";
 import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
 import { politiciansCopy } from "@/app/(staff)/staff/_components/politicians/copy";
 import { mailingsCopy } from "@/app/(staff)/staff/_components/mailings/copy";
@@ -72,14 +74,33 @@ async function startFromList(page: Page, filters: string, n: number) {
  * says why. Returns its ID.
  */
 function addMailing(database: string, title: string, state: string, statuses: string[], everyone = false): string {
-  const letter =
-    '{"type": "doc", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Dear "}, {"type": "field", "attrs": {"field": "salutation"}}, {"type": "text", "text": ", will you come?"}]}]}';
-  const [id] = runSql(
-    database,
-    `INSERT INTO mailings (title, subject, audience, channel, filter, body, created_by, sent_from, from_name, due_at, state, ask)
-     VALUES ('${title}', '${title}', 'politicians', 'email', '{"list": "politicians", "params": {}}', '${letter}',
-       'jo@pauseai.uk', 'jo@pauseai.uk', 'Jo Example', '2026-10-20T08:00:00Z', '${state}', 'edinburgh-conference-2026')
-     RETURNING id`,
+  const letter = {
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: "Dear " },
+          { type: "field", attrs: { field: "salutation" } },
+          { type: "text", text: ", will you come?" },
+        ],
+      },
+    ],
+  };
+  const id = String(
+    addRowTo(database, "mailings", {
+      title,
+      subject: title,
+      audience: "politicians",
+      filter: { list: "politicians", params: {} },
+      body: letter,
+      created_by: "jo@pauseai.uk",
+      sent_from: "jo@pauseai.uk",
+      from_name: "Jo Example",
+      due_at: "2026-10-20T08:00:00Z",
+      state,
+      ask: "edinburgh-conference-2026",
+    }).id,
   );
   watchedBy(database, id, [["jo@pauseai.uk", "created"]]);
   runSql(
@@ -595,11 +616,11 @@ test("A mailing's letters bounce", async ({ page, request, flowDatabase }) => {
   ).map((row) => row.split("\t"));
   expect(letters).toHaveLength(2);
   for (const [letter, address] of letters) {
-    runSql(
-      flowDatabase,
-      `INSERT INTO email_sends (purpose, letter_id, address, outcome, message_id)
-       VALUES ('mailing', ${letter}, lower('${address}'), 'sent', 'mailing-bounce-${letter}')`,
-    );
+    addRowTo(flowDatabase, "email_sends", {
+      letter_id: Number(letter),
+      address: address.toLowerCase(),
+      message_id: `mailing-bounce-${letter}`,
+    });
     const bounce = await request.post(`${BASE}/api/postmark/bounce`, {
       headers: { Authorization: WEBHOOK_AUTH },
       data: {
@@ -803,13 +824,18 @@ test("Sending from your Gmail", async ({ page, request, flowDatabase }) => {
 
   // Morag answers, and the hourly read of your Gmail keeps her reply (lib/server/fixtures/letter-replies/).
   const letterId = page.url().split("/").at(-1);
-  runSql(
-    flowDatabase,
-    `INSERT INTO letter_replies (letter_id, account, gmail_message_id, gmail_thread_id, from_address, from_name, subject, at,
-       from_us, blob_key, size)
-     VALUES (${letterId}, '${staffEmail()}', 'reply-1', 'thread-1', 'morag.example.msp@parliament.example', 'Morag Example',
-       'Re: See you in Edinburgh', '2026-10-16T15:00:00Z', false, 'fixture/morag-edinburgh.eml.gz', 512)`,
-  );
+  addRowTo(flowDatabase, "letter_replies", {
+    letter_id: Number(letterId),
+    account: staffEmail(),
+    gmail_message_id: "reply-1",
+    gmail_thread_id: "thread-1",
+    from_address: "morag.example.msp@parliament.example",
+    from_name: "Morag Example",
+    subject: "Re: See you in Edinburgh",
+    at: "2026-10-16T15:00:00Z",
+    blob_key: "fixture/morag-edinburgh.eml.gz",
+    size: 512,
+  });
   await reload(page);
   await expect(page.getByText("I look", { exact: false })).toBeVisible();
   // Her signature, and the letter she quotes, which is above it already, are folded away.
@@ -870,34 +896,57 @@ test("Old mailings", async ({ page, request, flowDatabase }) => {
  * the mailing's and the letter's IDs.
  */
 function pollyReplied(database: string, mailbox: string): { mailing: string; letter: string } {
-  const [mailing] = runSql(
-    database,
-    `INSERT INTO mailings (title, subject, audience, channel, filter, body, created_by, sent_from, from_name, due_at, state, ask)
-     VALUES ('Edinburgh follow-up', 'Edinburgh follow-up', 'politicians', 'email', '{"list": "politicians", "params": {}}',
-       '{"type": "doc", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Will you come and meet us?"}]}]}',
-       'jo@pauseai.uk', '${mailbox}', 'PauseAI UK', '2026-10-14T08:00:00Z', 'sent', 'edinburgh-conference-2026')
-     RETURNING id`,
+  const polly = (column: string) => sql(`(SELECT ${column} FROM notable_people WHERE name = 'Polly Placeholder')`);
+  const mailing = String(
+    addRowTo(database, "mailings", {
+      title: "Edinburgh follow-up",
+      subject: "Edinburgh follow-up",
+      audience: "politicians",
+      filter: { list: "politicians", params: {} },
+      body: {
+        type: "doc",
+        content: [{ type: "paragraph", content: [{ type: "text", text: "Will you come and meet us?" }] }],
+      },
+      created_by: "jo@pauseai.uk",
+      sent_from: mailbox,
+      from_name: "PauseAI UK",
+      due_at: "2026-10-14T08:00:00Z",
+      state: "sent",
+      ask: "edinburgh-conference-2026",
+    }).id,
   );
   watchedBy(database, mailing, [["jo@pauseai.uk", "created"]]);
-  const [letter] = runSql(
-    database,
-    `INSERT INTO letters (kind, notable_person_id, status, sent_at, replied_at)
-     SELECT 'pauseai', id, 'sent', '2026-10-14T08:00:00Z', '2026-10-15T10:00:00Z' FROM notable_people
-     WHERE name = 'Polly Placeholder' RETURNING id`,
-  );
-  runSql(
-    database,
-    `INSERT INTO letters_from_pauseai (id, mailing_id, merge_values) VALUES (${letter}, ${mailing}, '{}');
-     INSERT INTO email_sends (at, purpose, letter_id, address, outcome, message_id, backend, sender, rfc_message_id, gmail_thread_id)
-     SELECT '2026-10-14T08:00:00Z', 'mailing', ${letter}, lower(email), 'sent', 'gmail-flow-${letter}', 'gmail', '${mailbox}',
-       'fixture-letter-3@pauseai.uk', 'thread-flow-${letter}' FROM notable_people WHERE name = 'Polly Placeholder';
-     INSERT INTO letter_replies (letter_id, account, gmail_message_id, gmail_thread_id, rfc_message_id, from_address, from_name,
-       subject, at, from_us, blob_key, size)
-     SELECT ${letter}, '${mailbox}', 'gmail-flow-reply-${letter}', 'thread-flow-${letter}', 'fixture-polly-thanks@example.org',
-       lower(email), name, 'Re: Edinburgh follow-up', '2026-10-15T10:00:00Z', false, 'fixture/polly-thanks.eml.gz', 512
-     FROM notable_people WHERE name = 'Polly Placeholder';`,
-  );
-  return { mailing, letter };
+  const { id } = addRowTo(database, "letters", {
+    kind: "pauseai",
+    notable_person_id: polly("id"),
+    sent_at: "2026-10-14T08:00:00Z",
+    replied_at: "2026-10-15T10:00:00Z",
+  });
+  addRowTo(database, "letters_from_pauseai", { id, mailing_id: Number(mailing), merge_values: {} });
+  addRowTo(database, "email_sends", {
+    at: "2026-10-14T08:00:00Z",
+    letter_id: id,
+    address: polly("lower(email)"),
+    message_id: `gmail-flow-${id}`,
+    backend: "gmail",
+    sender: mailbox,
+    rfc_message_id: "fixture-letter-3@pauseai.uk",
+    gmail_thread_id: `thread-flow-${id}`,
+  });
+  addRowTo(database, "letter_replies", {
+    letter_id: id,
+    account: mailbox,
+    gmail_message_id: `gmail-flow-reply-${id}`,
+    gmail_thread_id: `thread-flow-${id}`,
+    rfc_message_id: "fixture-polly-thanks@example.org",
+    from_address: polly("lower(email)"),
+    from_name: polly("name"),
+    subject: "Re: Edinburgh follow-up",
+    at: "2026-10-15T10:00:00Z",
+    blob_key: "fixture/polly-thanks.eml.gz",
+    size: 512,
+  });
+  return { mailing, letter: String(id) };
 }
 
 test("A politician's reply to check", async ({ page, request, flowDatabase }) => {

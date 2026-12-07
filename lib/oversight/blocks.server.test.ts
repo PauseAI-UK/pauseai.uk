@@ -4,7 +4,7 @@ import { recordProblem, type DeliveryProblem } from "@/lib/email/email.server";
 import { createBroadcastDraft } from "@/lib/broadcasts/new-draft.server";
 import { forgetUnreachable, markUnreachable } from "@/lib/broadcasts/unreachable.server";
 import { addFollower } from "@/tests/broadcast-fixtures";
-import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addRows, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { BLOCKS_PAGE_SIZE } from "@/lib/email/block-filters";
 import type { BlockSort } from "@/lib/email/list-search";
 import { listBlocks } from "./blocks.server";
@@ -14,12 +14,7 @@ const NUMBER = "+447700900001";
 /** A bounce of an email we sent for `purpose` to `address`, `at`, by the send log's ID `messageId`. */
 async function bounced(address: string, purpose: string, at: string, more: Partial<DeliveryProblem> = {}) {
   const messageId = `msg-${address}`;
-  await query("INSERT INTO email_sends (at, purpose, address, outcome, message_id) VALUES ($1, $2, $3, 'sent', $4)", [
-    at,
-    purpose,
-    address,
-    messageId,
-  ]);
+  await addRow("email_sends", { at, purpose, address, message_id: messageId });
   await recordProblem({ address, messageId, kind: "hard", reason: "Unknown user", canReset: true, ...more });
   await query("UPDATE email_problems SET at = $1 WHERE id = (SELECT max(id) FROM email_problems)", [at]);
 }
@@ -28,11 +23,13 @@ async function bounced(address: string, purpose: string, at: string, more: Parti
 async function refusedText(supporter: number, at: string) {
   const broadcast = (await createBroadcastDraft("jo@pauseai.uk", { contact: "text:events:yes" }))!;
   await query("UPDATE mailings SET title = 'Join us', due_at = $2 WHERE id = $1", [broadcast, at]);
-  const [{ id }] = await query<{ id: number }>(
-    `INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, skip_reason)
-     VALUES ($1, $2, $3, 'skipped', 'not-on-whatsapp') RETURNING id::int AS id`,
-    [broadcast, supporter, NUMBER],
-  );
+  const { id } = await addRow("broadcast_messages", {
+    mailing_id: broadcast,
+    supporter_id: supporter,
+    address: NUMBER,
+    status: "skipped",
+    skip_reason: "not-on-whatsapp",
+  });
   await markUnreachable(NUMBER, id);
   await query("UPDATE whatsapp_unreachable SET at = $1", [at]);
   return { id, broadcast };
@@ -139,9 +136,10 @@ describeWithDatabase("listBlocks", () => {
     await bounced("a@example.org", "mailing", "2026-10-02T10:00:00Z", { kind: "complaint" });
     await refusedText(jane, "2026-10-03T10:00:00Z");
     // Stopped twice since it was blocked, the most of any.
-    await query(
-      `INSERT INTO email_sends (at, purpose, address, outcome) VALUES
-       ('2026-10-05T10:00:00Z', 'letter', 'b@example.org', 'refused'), ('2026-10-06T10:00:00Z', 'letter', 'b@example.org', 'refused')`,
+    await addRows(
+      "email_sends",
+      { at: "2026-10-05T10:00:00Z", purpose: "letter", address: "b@example.org", outcome: "refused" },
+      { at: "2026-10-06T10:00:00Z", purpose: "letter", address: "b@example.org", outcome: "refused" },
     );
     const sorted = async (key: BlockSort, dir: "asc" | "desc") =>
       addresses(await listBlocks("others", { sort: { key, dir } }, 1));
@@ -184,10 +182,12 @@ describeWithDatabase("listBlocks", () => {
     await query("UPDATE email_problems SET at = '2026-10-01T10:00:00Z'");
     await bounced("jo@example.org", "broadcast", "2026-10-02T10:00:00Z");
     // Unblocked once before, and blocked again.
-    await query(
-      `INSERT INTO audit_log (at, actor, action, details) VALUES
-       ('2026-10-03T10:00:00Z', 'sam@pauseai.uk', 'unblock address', '{"address": "jo@example.org", "note": "Fixed"}')`,
-    );
+    await addRow("audit_log", {
+      at: "2026-10-03T10:00:00Z",
+      actor: "sam@pauseai.uk",
+      action: "unblock address",
+      details: { address: "jo@example.org", note: "Fixed" },
+    });
     await recordProblem({ address: "jo@example.org", messageId: null, kind: "hard", reason: "Gone", canReset: true });
     await query("UPDATE email_problems SET at = '2026-10-04T10:00:00Z' WHERE reason = 'Gone'");
     // A number unblocked, then refused again, then skipped by a later text, which its history leaves out.
@@ -196,11 +196,13 @@ describeWithDatabase("listBlocks", () => {
     await query("UPDATE audit_log SET at = '2026-10-06T10:00:00Z' WHERE details->>'address' = $1", [NUMBER]);
     const second = await refusedText(jane, "2026-10-07T10:00:00Z");
     const skipped = (await createBroadcastDraft("jo@pauseai.uk", { contact: "text:events:yes" }))!;
-    await query(
-      `INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, skip_reason)
-       VALUES ($1, $2, $3, 'skipped', 'not-on-whatsapp')`,
-      [skipped, jane, NUMBER],
-    );
+    await addRow("broadcast_messages", {
+      mailing_id: skipped,
+      supporter_id: jane,
+      address: NUMBER,
+      status: "skipped",
+      skip_reason: "not-on-whatsapp",
+    });
 
     const { blocks } = await listBlocks("others", {}, 1);
     const historyOf = (address: string) => blocks.find((block) => block.address === address)!.history;
@@ -224,11 +226,11 @@ describeWithDatabase("listBlocks", () => {
     const jane = await addFollower("usr-1", "jane@example.com", "Jane");
     const broadcast = (await createBroadcastDraft("jo@pauseai.uk", { contact: "email:events:yes" }))!;
     await query("UPDATE mailings SET title = 'News' WHERE id = $1", [broadcast]);
-    const [{ id }] = await query<{ id: number }>(
-      `INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status)
-       VALUES ($1, $2, 'jane@example.com', 'sent') RETURNING id::int AS id`,
-      [broadcast, jane],
-    );
+    const { id } = await addRow("broadcast_messages", {
+      mailing_id: broadcast,
+      supporter_id: jane,
+      address: "jane@example.com",
+    });
     await bounced("jane@example.com", "broadcast", "2026-10-01T10:00:00Z");
     await query("UPDATE email_sends SET broadcast_message_id = $1", [id]);
     const [block] = (await listBlocks("others", {}, 1)).blocks;

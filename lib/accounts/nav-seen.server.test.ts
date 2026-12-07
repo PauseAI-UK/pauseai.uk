@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { firstSeen, newPagesFor } from "./nav-seen.server";
 
@@ -10,7 +10,7 @@ it("dates a page an account first sees now, or on its first sight of the navigat
   expect(firstSeen(at, true, undefined)).toEqual(new Date("2000-01-01"));
 });
 
-const add = (email: string) => query("INSERT INTO staff_accounts (email, added_by) VALUES ($1, 'test')", [email]);
+const add = (email: string) => addRow("staff_accounts", { email });
 
 describeWithDatabase("the new tag on staff navigation", () => {
   useTestDatabase();
@@ -29,8 +29,10 @@ describeWithDatabase("the new tag on staff navigation", () => {
 
   it("shows a page they've no row for as new, for 3 days from when they first saw it", async () => {
     await add("jo@pauseai.uk");
-    await query(
-      "INSERT INTO staff_nav_seen (email, page, first_seen_at) SELECT 'jo@pauseai.uk', unnest(ARRAY['supporters', 'politicians']), '2000-01-01'",
+    await addRows(
+      "staff_nav_seen",
+      { email: "jo@pauseai.uk", page: "supporters", first_seen_at: "2000-01-01" },
+      { email: "jo@pauseai.uk", page: "politicians", first_seen_at: "2000-01-01" },
     );
     expect(await newPagesFor("jo@pauseai.uk", ["supporters"])).toContain("campaigns");
     expect(await newPagesFor("jo@pauseai.uk", ["supporters"])).toContain("campaigns");
@@ -52,7 +54,7 @@ describeWithDatabase("the new tag on staff navigation", () => {
 
   it("keeps a page's row after losing the permission, not showing it", async () => {
     await add("jo@pauseai.uk");
-    await query("INSERT INTO staff_nav_seen (email, page) VALUES ('jo@pauseai.uk', 'accounts')");
+    await addRow("staff_nav_seen", { email: "jo@pauseai.uk", page: "accounts" });
     expect(await newPagesFor("jo@pauseai.uk", [])).not.toContain("accounts");
   });
 });

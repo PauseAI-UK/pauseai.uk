@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { MailingDoc } from "@/lib/mailings/doc";
-import { addTestPolitician, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import {
+  addRow,
+  addRows,
+  addTestPolitician,
+  connectTestGmail,
+  describeWithDatabase,
+  useTestDatabase,
+} from "@/tests/database";
+import { sql } from "@/tests/build";
 import { allResults, atOnce } from "@/tests/at-once";
 import { recordGmail, stubLettersInboxEnv } from "@/tests/gmail-sends";
 import { query } from "@/lib/server/db.server";
@@ -116,9 +124,7 @@ describeWithDatabase("the sending and the tidying, as runs of the import log", (
   });
 
   it("keeps a night's tidying as a run: done when something went, unchanged when nothing did", async () => {
-    await query(
-      "INSERT INTO import_runs (job, at, status) VALUES ('import-luma', now() - interval '8 days', 'ok'), ('import-luma', now(), 'ok')",
-    );
+    await addRows("import_runs", { at: sql("now() - interval '8 days'") }, { at: sql("now()") });
     expect(await runTidying("nightly")).toEqual({ importRuns: 1, auditEntries: 0, drafts: 0, errors: 0 });
     expect(await runTidying(JO)).toEqual({ importRuns: 0, auditEntries: 0, drafts: 0, errors: 0 });
     expect(await listRuns("tidy-logs")).toMatchObject([
@@ -128,10 +134,14 @@ describeWithDatabase("the sending and the tidying, as runs of the import log", (
   });
 
   it("counts an old error alone as something tidied", async () => {
-    await query(
-      `INSERT INTO errors_seen (key, kind, route, name, words, latest_words, first_seen, last_seen)
-       VALUES ('k', 'route', '/api/thing', 'Error', 'Old', 'Old', now() - interval '3 months', now() - interval '2 months')`,
-    );
+    await addRow("errors_seen", {
+      key: "k",
+      route: "/api/thing",
+      words: "Old",
+      latest_words: "Old",
+      first_seen: sql("now() - interval '3 months'"),
+      last_seen: sql("now() - interval '2 months'"),
+    });
     expect(await runTidying("nightly")).toEqual({ importRuns: 0, auditEntries: 0, drafts: 0, errors: 1 });
     expect(await listRuns("tidy-logs")).toMatchObject([{ status: "ok", result: { errors: 1 } }]);
   });

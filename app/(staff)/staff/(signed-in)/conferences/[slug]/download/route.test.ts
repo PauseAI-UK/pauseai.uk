@@ -7,7 +7,7 @@ import { createConference } from "@/lib/conferences/records.server";
 import { conferenceForSignup, signUp } from "@/lib/conferences/signups.server";
 import { query } from "@/lib/server/db.server";
 import { linkSupporters } from "@/lib/supporters/records.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
 import { requestCookies } from "@/tests/next-headers";
 import { notifications } from "@/tests/notifications";
@@ -57,10 +57,10 @@ describeWithDatabase("GET /staff/conferences/<slug>/download", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it("gives every sign-up, by name: each event, the bed, a column for each night, and every answer but those everyone gives", async () => {
-    await query(
-      `INSERT INTO luma_events (id, name, url, start_at, access) VALUES
-         ('evt-sat', 'Training', 'sat', '2027-02-27T10:00:00Z', 'manage'),
-         ('evt-lobby', 'Lobby', 'lobby', '2027-03-02T11:00:00Z', 'manage')`,
+    await addRows(
+      "luma_events",
+      { id: "evt-sat", name: "Training", url: "sat", start_at: "2027-02-27T10:00:00Z" },
+      { id: "evt-lobby", name: "Lobby", url: "lobby", start_at: "2027-03-02T11:00:00Z" },
     );
     await createConference(
       PAUSECON_SLUG,
@@ -78,13 +78,13 @@ describeWithDatabase("GET /staff/conferences/<slug>/download", () => {
       ]),
     ]);
     // Priya registered on Luma alone.
-    await query(
-      `INSERT INTO luma_people (user_id, email, name) VALUES ('usr-priya', 'priya@example.com', 'Priya Patel')`,
-    );
-    await query(
-      `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at)
-       VALUES ('gst-priya', 'evt-sat', 'usr-priya', 'approved', '2027-01-04T10:00:00Z')`,
-    );
+    await addRow("luma_people", { user_id: "usr-priya", email: "priya@example.com", name: "Priya Patel" });
+    await addRow("luma_guests", {
+      id: "gst-priya",
+      event_id: "evt-sat",
+      user_id: "usr-priya",
+      registered_at: "2027-01-04T10:00:00Z",
+    });
     await linkSupporters();
     const res = await download(PAUSECON_SLUG);
     expect(res.status).toBe(200);

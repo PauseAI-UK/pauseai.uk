@@ -8,6 +8,8 @@ import { NIGHTLY } from "@/lib/import-runs";
 import { LETTERS_INBOX } from "@/lib/server/fixtures/fixture-env.mjs";
 import { footed, notifications } from "@/tests/notifications";
 import {
+  addRow,
+  addRows,
   addTestLetter,
   addTestPolitician,
   connectTestGmail,
@@ -15,6 +17,7 @@ import {
   useTestDatabase,
 } from "@/tests/database";
 import { allResults, heldAtOnce } from "@/tests/at-once";
+import { sql } from "@/tests/build";
 import { query } from "@/lib/server/db.server";
 import { readGmail } from "./gmail-reading.server";
 import { noteAutoReply } from "@/lib/letters/replies.server";
@@ -111,15 +114,16 @@ describeWithDatabase("reading Gmail", () => {
   /** A letter of a mailing sent from Jo's Gmail to Polly, with its Message-ID and thread. Returns its ID. */
   async function sentLetter(n = 1, email = "polly@example.org"): Promise<number> {
     const politician = await addTestPolitician({ airtableId: null, name: `Polly ${n}`, email });
-    const [{ id }] = await query<{ id: number }>(
-      "INSERT INTO letters (kind, notable_person_id, status, sent_at) VALUES ('pauseai', $1, 'sent', now()) RETURNING id::int AS id",
-      [politician],
-    );
-    await query(
-      `INSERT INTO email_sends (purpose, letter_id, address, outcome, message_id, backend, sender, rfc_message_id, gmail_thread_id)
-       VALUES ('mailing', $1, $2, 'sent', $3, 'gmail', $4, $5, $6)`,
-      [id, email, `g-letter-${n}`, JO, `letter-${n}@pauseai.uk`, `t${n}`],
-    );
+    const { id } = await addRow("letters", { kind: "pauseai", notable_person_id: politician, sent_at: sql("now()") });
+    await addRow("email_sends", {
+      letter_id: id,
+      address: email,
+      message_id: `g-letter-${n}`,
+      backend: "gmail",
+      sender: JO,
+      rfc_message_id: `letter-${n}@pauseai.uk`,
+      gmail_thread_id: `t${n}`,
+    });
     return id;
   }
 
@@ -132,14 +136,18 @@ describeWithDatabase("reading Gmail", () => {
 
   it("keeps a reply to a copy of a broadcast whole, before anything else sees it, and only notes an automatic one; an answer of ours from the mailbox as an answer", async () => {
     await connectTestGmail(JO, "1000");
-    const [{ id: mailing }] = await query<{ id: number }>(
-      `INSERT INTO mailings (title, audience, channel, topic, filter, body, created_by, state)
-       VALUES ('', 'supporters', 'email', 'newsletter', '{}', '{}', 'staff@pauseai.uk', 'draft') RETURNING id::int AS id`,
-    );
-    await query(
-      `INSERT INTO broadcast_messages (mailing_id, status, rfc_message_id, topics) VALUES ($1, 'sent', 'copy-1@pauseai.uk', '{newsletter}')`,
-      [mailing],
-    );
+    const { id: mailing } = await addRow("mailings", {
+      title: "",
+      topic: "newsletter",
+      filter: {},
+      body: {},
+      created_by: "staff@pauseai.uk",
+    });
+    await addRow("broadcast_messages", {
+      mailing_id: mailing,
+      rfc_message_id: "copy-1@pauseai.uk",
+      topics: ["newsletter"],
+    });
     const reply =
       "From: Jane <jane@example.com>\r\nSubject: Re: News\r\nIn-Reply-To: <copy-1@pauseai.uk>\r\n\r\nPlease stop.";
     mailbox({
@@ -183,14 +191,18 @@ describeWithDatabase("reading Gmail", () => {
 
   it("keeps an answer from the mailbox that names none of our emails by its Gmail thread, and leaves alone one in no thread of a broadcast", async () => {
     await connectTestGmail(JO, "1000");
-    const [{ id: mailing }] = await query<{ id: number }>(
-      `INSERT INTO mailings (title, audience, channel, topic, filter, body, created_by, state)
-       VALUES ('', 'supporters', 'email', 'newsletter', '{}', '{}', 'staff@pauseai.uk', 'draft') RETURNING id::int AS id`,
-    );
-    await query(
-      `INSERT INTO broadcast_messages (mailing_id, status, rfc_message_id, topics) VALUES ($1, 'sent', 'copy-1@pauseai.uk', '{newsletter}')`,
-      [mailing],
-    );
+    const { id: mailing } = await addRow("mailings", {
+      title: "",
+      topic: "newsletter",
+      filter: {},
+      body: {},
+      created_by: "staff@pauseai.uk",
+    });
+    await addRow("broadcast_messages", {
+      mailing_id: mailing,
+      rfc_message_id: "copy-1@pauseai.uk",
+      topics: ["newsletter"],
+    });
     mailbox({
       history: ["c1", "c2", "c3"],
       messages: {
@@ -221,30 +233,48 @@ describeWithDatabase("reading Gmail", () => {
 
   it("catches up, about weekly, on answers written in Gmail in the last two weeks' threads of replies, which reading only what's new passed over", async () => {
     await connectTestGmail(JO, "1000");
-    const [{ id: mailing }] = await query<{ id: number }>(
-      `INSERT INTO mailings (title, audience, channel, topic, filter, body, created_by, state)
-       VALUES ('', 'supporters', 'email', 'newsletter', '{}', '{}', 'staff@pauseai.uk', 'draft') RETURNING id::int AS id`,
-    );
-    const [{ id: copy }] = await query<{ id: number }>(
-      `INSERT INTO broadcast_messages (mailing_id, status, rfc_message_id, topics)
-       VALUES ($1, 'sent', 'copy-1@pauseai.uk', '{newsletter}') RETURNING id::int AS id`,
-      [mailing],
-    );
+    const { id: mailing } = await addRow("mailings", {
+      title: "",
+      topic: "newsletter",
+      filter: {},
+      body: {},
+      created_by: "staff@pauseai.uk",
+    });
+    const { id: copy } = await addRow("broadcast_messages", {
+      mailing_id: mailing,
+      rfc_message_id: "copy-1@pauseai.uk",
+      topics: ["newsletter"],
+    });
     const hoursAgo = (n: number) => new Date(Date.now() - n * 60 * 60 * 1000);
     // Jane's reply, kept by a read days ago; and one three weeks ago, too old to look at again.
-    await query(
-      `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, account, gmail_message_id,
-         gmail_thread_id, blob_key, automatic)
-       VALUES ($1, $2, 'jane@example.com', 'Re: News', $3, 'r1', 'thread-jane', 'k1', false),
-         ($1, $4, 'sam@example.com', 'Re: News', $3, 'r2', 'thread-sam', 'k2', false)`,
-      [copy, hoursAgo(72), JO, hoursAgo(21 * 24)],
+    const reply = { message_id: copy, subject: "Re: News", account: JO };
+    await addRows(
+      "broadcast_replies",
+      {
+        ...reply,
+        received_at: hoursAgo(72),
+        from_address: "jane@example.com",
+        gmail_message_id: "r1",
+        gmail_thread_id: "thread-jane",
+        blob_key: "k1",
+      },
+      {
+        ...reply,
+        received_at: hoursAgo(21 * 24),
+        from_address: "sam@example.com",
+        gmail_message_id: "r2",
+        gmail_thread_id: "thread-sam",
+        blob_key: "k2",
+      },
     );
     // An email the site sent from Jo's Gmail in Jane's thread, which is ours already.
-    await query(
-      `INSERT INTO email_sends (purpose, address, outcome, message_id, backend, sender)
-       VALUES ('broadcast-answer', 'jane@example.com', 'sent', 'site-sent', 'gmail', $1)`,
-      [JO],
-    );
+    await addRow("email_sends", {
+      purpose: "broadcast-answer",
+      address: "jane@example.com",
+      message_id: "site-sent",
+      backend: "gmail",
+      sender: JO,
+    });
     const at = (hours: number) => String(hoursAgo(hours).getTime());
     const fetched = mailbox({
       // New since the last read: an answer in Jane's thread, kept as reading keeps one.
@@ -278,20 +308,24 @@ describeWithDatabase("reading Gmail", () => {
 
   it("marks an account caught up once it looked at a thread, though it kept nothing, and skips a message gone since", async () => {
     await connectTestGmail(JO, "1000");
-    const [{ id: mailing }] = await query<{ id: number }>(
-      `INSERT INTO mailings (title, audience, channel, topic, filter, body, created_by, state)
-       VALUES ('', 'supporters', 'email', 'newsletter', '{}', '{}', 'staff@pauseai.uk', 'draft') RETURNING id::int AS id`,
-    );
-    const [{ id: copy }] = await query<{ id: number }>(
-      "INSERT INTO broadcast_messages (mailing_id, status, topics) VALUES ($1, 'sent', '{newsletter}') RETURNING id::int AS id",
-      [mailing],
-    );
-    await query(
-      `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, account, gmail_message_id,
-         gmail_thread_id, blob_key, automatic)
-       VALUES ($1, now() - interval '1 day', 'jane@example.com', 'Re: News', $2, 'r1', 'thread-jane', 'k1', false)`,
-      [copy, JO],
-    );
+    const { id: mailing } = await addRow("mailings", {
+      title: "",
+      topic: "newsletter",
+      filter: {},
+      body: {},
+      created_by: "staff@pauseai.uk",
+    });
+    const { id: copy } = await addRow("broadcast_messages", { mailing_id: mailing, topics: ["newsletter"] });
+    await addRow("broadcast_replies", {
+      message_id: copy,
+      received_at: sql("now() - interval '1 day'"),
+      from_address: "jane@example.com",
+      subject: "Re: News",
+      account: JO,
+      gmail_message_id: "r1",
+      gmail_thread_id: "thread-jane",
+      blob_key: "k1",
+    });
     mailbox({ messages: { r1: { headers: { From: "Jane <jane@example.com>" }, threadId: "thread-jane" } } });
     // The thread lists a message Gmail no longer has.
     server.use(http.get(`${API}/threads/:id`, () => HttpResponse.json({ messages: [{ id: "r1" }, { id: "gone" }] })));
@@ -372,11 +406,17 @@ describeWithDatabase("reading Gmail", () => {
     await connectTestGmail(JO);
     const polly = await addTestPolitician({ airtableId: null, email: "polly@example.org" });
     const letter = await addTestLetter({ politicianId: polly, senderEmail: "Wendy@example.com" });
-    await query(
-      `INSERT INTO email_sends (purpose, letter_id, address, outcome, message_id, backend, sender, rfc_message_id, gmail_thread_id, imported)
-       VALUES ('letter', $1, 'polly@example.org', 'sent', 'g-letter', 'gmail', $2, 'letter@pauseai.uk', 't1', true)`,
-      [letter, JO],
-    );
+    await addRow("email_sends", {
+      purpose: "letter",
+      letter_id: letter,
+      address: "polly@example.org",
+      message_id: "g-letter",
+      backend: "gmail",
+      sender: JO,
+      rfc_message_id: "letter@pauseai.uk",
+      gmail_thread_id: "t1",
+      imported: true,
+    });
     mailbox({
       history: ["s1"],
       messages: {
@@ -393,11 +433,16 @@ describeWithDatabase("reading Gmail", () => {
     await connectTestGmail(JO);
     const one = await sentLetter(1);
     const two = await sentLetter(2, "dora@example.org");
-    await query(
-      `INSERT INTO letter_replies (letter_id, account, gmail_message_id, gmail_thread_id, from_address, at, from_us, blob_key, size)
-       VALUES ($1, $2, 'old', 'kept-thread', 'dora@example.org', now(), false, 'k', 1)`,
-      [two, JO],
-    );
+    await addRow("letter_replies", {
+      letter_id: two,
+      account: JO,
+      gmail_message_id: "old",
+      gmail_thread_id: "kept-thread",
+      from_address: "dora@example.org",
+      at: sql("now()"),
+      blob_key: "k",
+      size: 1,
+    });
     mailbox({
       history: ["x1", "x2", "x3"],
       messages: {
@@ -461,11 +506,13 @@ describeWithDatabase("reading Gmail", () => {
   it("leaves alone our forward of a reply Postmark had, which is kept from Postmark's own copy", async () => {
     await connectTestGmail(JO);
     const letter = await sentLetter();
-    await query(
-      `INSERT INTO email_sends (purpose, letter_id, address, outcome, message_id, backend)
-       VALUES ('forwarded-reply', $1, $2, 'sent', 'pm-fwd', 'postmark')`,
-      [letter, JO],
-    );
+    await addRow("email_sends", {
+      purpose: "forwarded-reply",
+      letter_id: letter,
+      address: JO,
+      message_id: "pm-fwd",
+      backend: "postmark",
+    });
     const fetched = mailbox({
       history: ["fwd"],
       messages: {
@@ -660,9 +707,7 @@ describeWithDatabase("reading Gmail", () => {
     await read();
     expect(sent).toHaveLength(2);
     // After a run that failed outright, which read no account: told.
-    await query(
-      "INSERT INTO import_runs (job, started_by, status, error) VALUES ('read-gmail', 'nightly', 'failed', 'boom')",
-    );
+    await addRow("import_runs", { job: "read-gmail", started_by: "nightly", status: "failed", error: "boom" });
     await read();
     expect(sent).toHaveLength(3);
   });
@@ -708,9 +753,7 @@ describeWithDatabase("reading Gmail", () => {
     // With no staff account, neither is set up here, so there's nothing to say of it.
     await read();
     expect((await latestRun("read-gmail"))?.problems).toEqual([]);
-    await query("INSERT INTO staff_accounts (email, added_by) VALUES ($1, 'test'), ('policy@pauseai.uk', 'test')", [
-      LETTERS_INBOX,
-    ]);
+    await addRows("staff_accounts", { email: LETTERS_INBOX }, { email: "policy@pauseai.uk" });
     const missing = [LETTERS_INBOX, "policy@pauseai.uk"].map((inbox) => ({
       ...jobProblems.notConnected({ account: staffAccount(inbox) }),
       told: true,

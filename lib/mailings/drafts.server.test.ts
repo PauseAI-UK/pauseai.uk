@@ -1,6 +1,6 @@
 import { LETTERS_INBOX } from "@/tests/gmail-sends";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { addTestPolitician, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addTestPolitician, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
 import { http, HttpResponse } from "msw";
 import { standingConditions, type MailingDoc } from "./doc";
@@ -300,10 +300,13 @@ describeWithDatabase("mailing drafts", () => {
   it("schedules a draft, fixing its recipients with their values, and won't while anything stops it", async () => {
     const polly = await addTestPolitician({ name: "Polly Placeholder", airtableId: "rec1" });
     await addTestPolitician({ name: "Ned Noaddress", airtableId: "rec2", email: null });
-    await query(
-      `INSERT INTO ask_statuses (notable_person_id, ask, ask_kind, status, updated_by) VALUES ($1, 'frontier-ai-letter', 'letter', 'signed', 'staff')`,
-      [polly],
-    );
+    await addRow("ask_statuses", {
+      notable_person_id: polly,
+      ask: "frontier-ai-letter",
+      ask_kind: "letter",
+      status: "signed",
+      updated_by: "staff",
+    });
     const { id, version } = await readyDraft();
     // Nothing can be scheduled by a channel that doesn't send, nor from a Gmail not connected.
     expect(await scheduleMailing(id, version, STAFF, { ...SENDS, sendsMailings: false })).toEqual({

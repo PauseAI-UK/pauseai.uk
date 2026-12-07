@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { query } from "@/lib/server/db.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { addFollower } from "@/tests/broadcast-fixtures";
 import { hashOf } from "@/lib/supporters/email-settings.server";
 import { GET } from "@/app/write/[token]/[slug]/route";
@@ -12,29 +12,31 @@ beforeEach(() => vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk"));
 
 /** Where M1 1AE is, as postcodes.io placed it: a postcode places someone only once it's placed. */
 const placeM1 = () =>
-  query(
-    `INSERT INTO postcode_places (postcode, latitude, longitude, place, country)
-     VALUES ('M11AE', 53.4794, -2.2353, 'Manchester', 'england')`,
-  );
+  addRow("postcode_places", {
+    postcode: "M11AE",
+    latitude: 53.4794,
+    longitude: -2.2353,
+    place: "Manchester",
+    country: "england",
+  });
 
 /** A copy of a broadcast to `supporter`, named `name` as sending kept it, sent `daysAgo`: its link's token. */
 async function copyTo(supporter: number | null, name: string | null, daysAgo = 1): Promise<string> {
-  const [{ id }] = await query<{ id: number }>(
-    `INSERT INTO mailings (title, audience, channel, topic, filter, body, created_by, state)
-     VALUES ('', 'supporters', 'email', 'newsletter', '{}', '{}', 'staff@pauseai.uk', 'draft') RETURNING id::int AS id`,
-  );
-  await query(
-    `INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, merge_values, link_token_hash, sent_at)
-     VALUES ($1, $2, $3, 'sent', $4, $5, now() - make_interval(days => $6))`,
-    [
-      id,
-      supporter,
-      supporter && "jane@example.com",
-      supporter && { name, values: {}, meets: [] },
-      hashOf(`tok-${id}`),
-      daysAgo,
-    ],
-  );
+  const { id } = await addRow("mailings", {
+    title: "",
+    topic: "newsletter",
+    filter: {},
+    body: {},
+    created_by: "staff@pauseai.uk",
+  });
+  await addRow("broadcast_messages", {
+    mailing_id: id,
+    supporter_id: supporter,
+    address: supporter ? "jane@example.com" : null,
+    merge_values: supporter ? { name, values: {}, meets: [] } : null,
+    link_token_hash: hashOf(`tok-${id}`),
+    sent_at: sql(`now() - make_interval(days => ${daysAgo})`),
+  });
   return `tok-${id}`;
 }
 
@@ -78,14 +80,20 @@ describeWithDatabase("where a link to write to their MP goes", () => {
     );
     // A letter she wrote since, from the same postcode typed another way, gives the newer first line; and two
     // given at once, the first of them in order, so every read gives the same.
-    const letter = (address: string, postcode: string, at: string) =>
-      query(
-        `WITH f AS (INSERT INTO form_entries (form, created_at, name, email, address_first_line, postcode, contact_consent)
-                    VALUES ('email-your-mp', $3, 'Jane Smith', 'jane@example.com', $1, $2, true) RETURNING id)
-         INSERT INTO supporter_links (supporter_id, form_entry_id, matched_by, matched_value)
-         SELECT $4, id, 'email', 'jane@example.com' FROM f`,
-        [address, postcode, at, jane],
-      );
+    const letter = async (address: string, postcode: string, at: string) => {
+      const entry = await addRow("form_entries", {
+        created_at: at,
+        email: "jane@example.com",
+        address_first_line: address,
+        postcode,
+        contact_consent: true,
+      });
+      await addRow("supporter_links", {
+        supporter_id: jane,
+        form_entry_id: entry.id,
+        matched_value: "jane@example.com",
+      });
+    };
     await letter("2 New Road", "m11ae", "2026-09-25T10:00:00Z");
     await letter("2 Newer Road", "m1 1ae", "2026-09-25T10:00:00Z");
     expect(await writeLinkPath(token, "support-sobel-bill")).toBe(
@@ -95,19 +103,25 @@ describeWithDatabase("where a link to write to their MP goes", () => {
 
   it("leaves out a first line she gave with another postcode, as an address she's left", async () => {
     await placeM1();
-    await query(
-      `INSERT INTO postcode_places (postcode, latitude, longitude, place, country)
-       VALUES ('LS61AA', 53.82, -1.58, 'Leeds', 'england')`,
-    );
+    await addRow("postcode_places", {
+      postcode: "LS61AA",
+      latitude: 53.82,
+      longitude: -1.58,
+      place: "Leeds",
+      country: "england",
+    });
     const jane = await addFollower("usr-1", "jane@example.com", "Jane Smith", {
       postcode: "M1 1AE",
       addressFirstLine: "1 Example Street",
     });
     // Since, she gave Luma a new postcode, and no address with it.
-    await query(
-      `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at, postcode)
-       VALUES ('gst-later', 'evt-1', 'usr-1', 'approved', '2026-09-28T10:00:00Z', 'LS6 1AA')`,
-    );
+    await addRow("luma_guests", {
+      id: "gst-later",
+      event_id: "evt-1",
+      user_id: "usr-1",
+      registered_at: "2026-09-28T10:00:00Z",
+      postcode: "LS6 1AA",
+    });
     expect(await writeLinkPath(await copyTo(jane, "Jane Smith"), "support-sobel-bill")).toBe(
       "/campaigns/support-sobel-bill#name=Jane+Smith&postcode=LS6+1AA",
     );

@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { migrate } from "@/scripts/db-migrate.mjs";
 import {
+  addRows,
   addTestLetter,
   addTestMp,
   describeWithDatabase,
@@ -481,10 +482,10 @@ describeWithDatabase("addFormEntry", () => {
   });
 
   it("keeps what Luma said for each event an entry registered them on, as one line of their history", async () => {
-    await query(
-      `INSERT INTO luma_events (id, name, url, start_at, access) VALUES
-         ('evt-sunday', 'PauseCon Sunday', 'sun', '2027-02-28', 'manage'),
-         ('evt-saturday', 'PauseCon Saturday', 'sat', '2027-02-27', 'manage')`,
+    await addRows(
+      "luma_events",
+      { id: "evt-sunday", name: "PauseCon Sunday", url: "sun", start_at: "2027-02-28" },
+      { id: "evt-saturday", name: "PauseCon Saturday", url: "sat", start_at: "2027-02-27" },
     );
     const entry = {
       name: "Jane Smith",

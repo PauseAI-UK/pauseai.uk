@@ -1,6 +1,7 @@
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import type { Row } from "@/tests/build";
 import { server } from "@/tests/fixtures/msw";
 import { query } from "@/lib/server/db.server";
 import { tagUpcomingEvents } from "./tagging.server";
@@ -35,34 +36,20 @@ function fakeLuma(apply: (tag: string) => Response = () => HttpResponse.json({ a
   return applied;
 }
 
-async function addEvent(id: string, over: Record<string, unknown> = {}) {
-  const row = {
+async function addEvent(id: string, over: Partial<Row<"luma_events">> & { city?: string | null } = {}) {
+  const { city = "Oxford", ...row } = over;
+  await addRow("luma_events", {
+    id,
     name: `Event ${id}`,
+    url: id,
     start_at: "2030-01-01T18:00:00Z",
-    access: "manage",
-    city: "Oxford",
+    location: city && { city },
     location_type: "offline",
     tags: [],
     tags_checked_at: null,
     removed_at: null,
-    ...over,
-  };
-  await query(
-    `INSERT INTO luma_events (id, name, url, start_at, access, location, location_type, tags, tags_checked_at, removed_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-    [
-      id,
-      row.name,
-      id,
-      row.start_at,
-      row.access,
-      row.city && { city: row.city },
-      row.location_type,
-      row.tags,
-      row.tags_checked_at,
-      row.removed_at,
-    ],
-  );
+    ...row,
+  });
 }
 
 const kept = async (id: string) =>

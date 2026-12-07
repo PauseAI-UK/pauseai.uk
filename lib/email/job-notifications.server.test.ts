@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { notifications } from "@/tests/notifications";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { importRunsCopy } from "@/lib/import-runs-copy";
 import { query } from "@/lib/server/db.server";
@@ -49,9 +49,7 @@ describeWithDatabase("a job's notifications", () => {
     await notifications();
     await saveStaffAccount("jo@pauseai.uk", [], "test");
     // A failed run, with both open, as runs kept without telling them leave them for the sweep to catch up with.
-    await query(
-      `INSERT INTO import_runs (job, started_by, status, result, error) VALUES ('import-luma', 'nightly', 'failed', '{}', 'Down')`,
-    );
+    await addRow("import_runs", { started_by: "nightly", status: "failed", result: {}, error: "Down" });
     await notify(jobFailed, { job: "import-luma" }, {}, undefined);
     await notify(jobProblems, { job: "import-luma" }, {}, undefined);
     const title = importRunsCopy.jobTitles["import-luma"];
@@ -73,9 +71,7 @@ describeWithDatabase("a job's notifications", () => {
     // A to do isn't dismissed: it ends when it's done.
     const [{ id }] = await query<{ id: number }>("SELECT id::int AS id FROM notifications WHERE ended_at IS NULL");
     expect(await dismiss(id, "jo@pauseai.uk")).toBe(false);
-    await query(
-      `INSERT INTO import_runs (job, started_by, status, result) VALUES ('import-luma', 'nightly', 'ok', '{}')`,
-    );
+    await addRow("import_runs", { started_by: "nightly", result: {} });
     // A run went right since, so it has no strip, though it's open till the sweep.
     expect(await stripsOf({ kinds: [jobFailed, jobProblems] }, "jo@pauseai.uk")).toEqual([]);
     await sweepNotifications([jobFailed, jobProblems], undefined);

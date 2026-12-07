@@ -3,6 +3,7 @@ import { errorPageCopy } from "@/lib/content/error-page";
 import { spamCheckCopy } from "@/lib/content/spam-check";
 import { failService } from "@/lib/server/fixtures/failing-services";
 import { runSql } from "@/scripts/fresh-database.mjs";
+import { sql } from "../build";
 import { FAILING_DIR } from "../checkout.mjs";
 import { fillLetter, lookUpTestMp } from "./letter-steps";
 import { settled } from "./loading-steps";
@@ -13,6 +14,7 @@ import { fakeTurnstile } from "./turnstile-steps";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, expectConsole, frame, madeUpAddress, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
+import { addRowsTo } from "./rows";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { turnstileProblems } from "@/lib/server/outside-services/turnstile-copy";
 import { oversightCopy } from "@/lib/oversight/copy";
@@ -126,16 +128,34 @@ test("An error marked done", async ({ page, flowDatabase }) => {
   story(
     "Last week the spam check couldn't be reached, and a script in someone's browser threw, which an admin has since marked done.",
   );
-  runSql(
+  addRowsTo(
     flowDatabase,
-    `INSERT INTO errors_seen (key, kind, route, name, words, latest_words, first_seen, last_seen, count, done_at, done_by)
-     VALUES
-       ('flow-problem', 'problem', '', '', 'Turnstile couldn''t be reached',
-        'Turnstile couldn''t be reached: fetch failed (connect ETIMEDOUT 192.0.2.7:443)',
-        now() - interval '6 days', now() - interval '5 days', 7, NULL, NULL),
-       ('flow-browser', 'browser-other', '/', 'Error', 'ResizeObserver loop completed with undelivered notifications.',
-        'ResizeObserver loop completed with undelivered notifications.',
-        now() - interval '20 days', now() - interval '4 days', 31, now() - interval '3 days', 'jane.smith@pauseai.uk')`,
+    "errors_seen",
+    {
+      key: "flow-problem",
+      kind: "problem",
+      route: "",
+      name: "",
+      words: "Turnstile couldn't be reached",
+      latest_words: "Turnstile couldn't be reached: fetch failed (connect ETIMEDOUT 192.0.2.7:443)",
+      first_seen: sql("now() - interval '6 days'"),
+      last_seen: sql("now() - interval '5 days'"),
+      count: 7,
+      done_at: null,
+      done_by: null,
+    },
+    {
+      key: "flow-browser",
+      kind: "browser-other",
+      route: "/",
+      words: "ResizeObserver loop completed with undelivered notifications.",
+      latest_words: "ResizeObserver loop completed with undelivered notifications.",
+      first_seen: sql("now() - interval '20 days'"),
+      last_seen: sql("now() - interval '4 days'"),
+      count: 31,
+      done_at: sql("now() - interval '3 days'"),
+      done_by: "jane.smith@pauseai.uk",
+    },
   );
 
   story("An admin opens Errors. The spam check's is to do; the other is under Done.");

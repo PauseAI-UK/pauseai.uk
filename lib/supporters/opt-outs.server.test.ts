@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { query } from "@/lib/server/db.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { recordProblem, type DeliveryProblem } from "@/lib/email/email.server";
 import {
   lumaCalendarAnswers,
@@ -66,9 +66,7 @@ describeWithDatabase("opt-outs", () => {
         .send;
     // She unsubscribed from Updates, then followed our Luma calendar: the later yes puts her on Updates inc. Luma.
     expect(await recordOptOut(updates("first", AT))).toBe(true);
-    await query("INSERT INTO luma_people (user_id, email, contact_since) VALUES ('usr-jane', 'jane@example.com', $1)", [
-      LATER,
-    ]);
+    await addRow("luma_people", { user_id: "usr-jane", email: "jane@example.com", contact_since: LATER });
     expect(await events()).toBe("yes");
     // A no dated before her yes changes nothing, as it would lose to it too.
     expect(await recordOptOut(updates("early", new Date("2026-10-20T12:00:00Z")))).toBe(false);
@@ -103,11 +101,13 @@ describeWithDatabase("lumaCalendarAnswers", () => {
 
   it("says whether each address that joined our Luma calendar is on it, since when, or what took it off", async () => {
     const SINCE = new Date("2026-09-01T09:00:00Z");
-    await query(
-      `INSERT INTO luma_people (user_id, email, contact_since) VALUES
-         ('usr-on', 'on@example.com', $1), ('usr-off', 'off@example.com', $1), ('usr-bulk', 'bulk@example.com', $1),
-         ('usr-global', 'global@example.com', $1), ('usr-guest', 'guest@example.com', NULL)`,
-      [SINCE],
+    await addRows(
+      "luma_people",
+      { user_id: "usr-on", email: "on@example.com", contact_since: SINCE },
+      { user_id: "usr-off", email: "off@example.com", contact_since: SINCE },
+      { user_id: "usr-bulk", email: "bulk@example.com", contact_since: SINCE },
+      { user_id: "usr-global", email: "global@example.com", contact_since: SINCE },
+      { user_id: "usr-guest", email: "guest@example.com", contact_since: null },
     );
     // Unsubscribed in Luma, then told staff too: the latest is what's said. Every bulk email by our link takes an
     // address off; "No bulk emails" from CiviCRM doesn't, nor does an opt-out of the newsletter.
@@ -152,15 +152,14 @@ describeWithDatabase("optOutOnComplaint", () => {
   useTestDatabase();
 
   it("opts a complaint's address out of every bulk email, from the copy of a broadcast it names, for CiviCRM", async () => {
-    const [{ id: mailing }] = await query<{ id: number }>(
-      `INSERT INTO mailings (title, audience, channel, topic, filter, body, created_by, state)
-       VALUES ('', 'supporters', 'email', 'newsletter', '{}', '{}', 'staff@pauseai.uk', 'draft') RETURNING id::int AS id`,
-    );
-    const [{ id: copy }] = await query<{ id: number }>(
-      `INSERT INTO broadcast_messages (mailing_id, status, provider_message_id) VALUES ($1, 'sent', 'pm-1')
-       RETURNING id::int AS id`,
-      [mailing],
-    );
+    const { id: mailing } = await addRow("mailings", {
+      title: "",
+      topic: "newsletter",
+      filter: {},
+      body: {},
+      created_by: "staff@pauseai.uk",
+    });
+    const { id: copy } = await addRow("broadcast_messages", { mailing_id: mailing, provider_message_id: "pm-1" });
     await recordProblem({ ...COMPLAINT, messageId: "pm-1" }, optOutOnComplaint);
     await recordProblem({ ...COMPLAINT, address: "sam@example.org", messageId: null }, optOutOnComplaint);
     expect(await query("SELECT address, list, source, message_id::int AS copy FROM opt_outs ORDER BY id")).toEqual([

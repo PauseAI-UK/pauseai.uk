@@ -6,7 +6,7 @@ import { notifications } from "@/tests/notifications";
 import { runningNow } from "@/lib/server/import-run-lists.server";
 import { getPolitician } from "@/lib/politicians/records.server";
 import { createSession } from "@/lib/accounts/auth.server";
-import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
 import { decideImport, runJobNow } from "./actions";
 
@@ -33,6 +33,14 @@ function form(fields: Record<string, string>) {
 }
 
 const runs = () => query('SELECT job, status, started_by AS "startedBy" FROM import_runs ORDER BY id');
+
+/** A nightly Senedd import held for staff to decide on, with nothing in it. */
+const HELD = {
+  job: "import-senedd",
+  started_by: "nightly",
+  status: "held",
+  result: { changes: {}, members: [], endings: [] },
+};
 
 describeWithDatabase("the scheduled jobs' Server Actions", () => {
   useTestDatabase();
@@ -173,10 +181,7 @@ describeWithDatabase("the scheduled jobs' Server Actions", () => {
   });
 
   it("decideImport applies or discards a held import, and says one has gone that's held no longer, showing the page as it is", async () => {
-    await query(
-      `INSERT INTO import_runs (job, started_by, status, result) VALUES ('import-senedd', 'nightly', 'held', $1)`,
-      [JSON.stringify({ changes: {}, members: [], endings: [] })],
-    );
+    await addRow("import_runs", HELD);
     const [{ id }] = await query<{ id: number }>("SELECT id::int AS id FROM import_runs");
     const discard = form({ id: String(id), job: "import-senedd", decision: "discard" });
     expect(await decideImport(discard)).toEqual({ ok: true });
@@ -195,10 +200,7 @@ describeWithDatabase("the scheduled jobs' Server Actions", () => {
   });
 
   it("decideImport throws on a form without its import, its job or its decision, which the form fills in itself", async () => {
-    await query(
-      `INSERT INTO import_runs (job, started_by, status, result) VALUES ('import-senedd', 'nightly', 'held', $1)`,
-      [JSON.stringify({ changes: {}, members: [], endings: [] })],
-    );
+    await addRow("import_runs", HELD);
     const [{ id }] = await query<{ id: number }>("SELECT id::int AS id FROM import_runs");
     await expect(decideImport(form({ id: String(id), job: "import-senedd", decision: "maybe" }))).rejects.toThrow(
       "without its decision",
@@ -224,7 +226,7 @@ describeWithDatabase("the scheduled jobs' Server Actions", () => {
 
   it("starts nothing while a press of the job is running, and takes over one older than any can run", async () => {
     const runs = () => query("SELECT 1 FROM import_runs WHERE job = 'tidy-logs'");
-    await query("INSERT INTO job_presses (job, started_by) VALUES ('tidy-logs', 'sam@pauseai.uk')");
+    await addRow("job_presses", { job: "tidy-logs", started_by: "sam@pauseai.uk" });
     await runJobNow("tidy-logs");
     await afterwards();
     expect(await runs()).toHaveLength(0);

@@ -7,7 +7,7 @@ import { server } from "@/tests/fixtures/msw";
 import { forgetNumbers, NUMBER_KEPT_MS } from "./channels.server";
 import { query } from "@/lib/server/db.server";
 import { EMPTY_MAILING_DOC, letterFor } from "@/lib/mailings/doc";
-import { connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { recordGmail } from "@/tests/gmail-sends";
 import { TEMPLATE_FOOTER } from "./whatsapp-template";
 import {
@@ -247,11 +247,13 @@ describeWithDatabase("broadcasts to supporters", () => {
   it("isn't found as a mailing to politicians, nor a mailing to politicians as a broadcast", async () => {
     const id = await draftOf(EMAIL_FILTER);
     expect(await getWrittenMailing(id)).toBeUndefined();
-    const [{ id: other }] = await query<{ id: number }>(
-      `INSERT INTO mailings (title, audience, channel, filter, body, created_by, state)
-       VALUES ('', 'politicians', 'email', '{"list": "politicians", "params": {}}', '{"type": "doc", "content": []}', 'jo@pauseai.uk', 'draft')
-       RETURNING id::int AS id`,
-    );
+    const { id: other } = await addRow("mailings", {
+      title: "",
+      audience: "politicians",
+      filter: { list: "politicians", params: {} },
+      body: { type: "doc", content: [] },
+      created_by: "jo@pauseai.uk",
+    });
     expect(await getWrittenBroadcast(other)).toBeUndefined();
   });
 

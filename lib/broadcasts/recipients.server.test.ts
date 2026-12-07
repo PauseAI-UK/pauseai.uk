@@ -8,7 +8,7 @@ import { askChoices } from "@/lib/mailings/recipients.server";
 import { politiciansCopy } from "@/lib/politicians/copy";
 import { setStatus } from "@/lib/politicians/records.server";
 import { SUPPORTER_FILTERS } from "@/lib/supporters/list-filters";
-import { addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { addFollower } from "@/tests/broadcast-fixtures";
 import { audienceSizes, supporterAudience } from "./recipients.server";
 import { refreshSupportersList } from "@/lib/supporters/facts.server";
@@ -24,10 +24,15 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
   useTestDatabase();
 
   it("fills in their fields, with a fallback for those without, and says how many lack each", async () => {
-    await query(
-      `INSERT INTO postcode_places (postcode, latitude, longitude, place, country, constituency, constituency_checked)
-       VALUES ('M11AE', 53.4794, -2.2353, 'Manchester', 'england', 'Manchester Central', true)`,
-    );
+    await addRow("postcode_places", {
+      postcode: "M11AE",
+      latitude: 53.4794,
+      longitude: -2.2353,
+      place: "Manchester",
+      country: "england",
+      constituency: "Manchester Central",
+      constituency_checked: true,
+    });
     const jane = await addFollower("usr-1", "jane@example.com", "Jane Smith", { postcode: "M1 1AE" });
     const sam = await addFollower("usr-2", "sam@example.com", "");
     const { recipients, fields, conditions } = await supporterAudience(FILTER, EMAIL);
@@ -71,10 +76,15 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
   });
 
   it("fills in the MP of the postcode that places them, and puts them in the part for those with an MP", async () => {
-    await query(
-      `INSERT INTO postcode_places (postcode, latitude, longitude, place, country, constituency, constituency_checked)
-       VALUES ('M11AE', 53.4794, -2.2353, 'Manchester', 'england', 'Manchester Central', true)`,
-    );
+    await addRow("postcode_places", {
+      postcode: "M11AE",
+      latitude: 53.4794,
+      longitude: -2.2353,
+      place: "Manchester",
+      country: "england",
+      constituency: "Manchester Central",
+      constituency_checked: true,
+    });
     await addTestPolitician({ name: "Lucy Powell", constituency: "Manchester Central" });
     // A test MP is never anyone's.
     await addTestPolitician({
@@ -104,10 +114,15 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
   });
 
   it("puts those whose MP stands somewhere on an ask in its parts, of which those with no MP meet none", async () => {
-    await query(
-      `INSERT INTO postcode_places (postcode, latitude, longitude, place, country, constituency, constituency_checked)
-       VALUES ('M11AE', 53.4794, -2.2353, 'Manchester', 'england', 'Manchester Central', true)`,
-    );
+    await addRow("postcode_places", {
+      postcode: "M11AE",
+      latitude: 53.4794,
+      longitude: -2.2353,
+      place: "Manchester",
+      country: "england",
+      constituency: "Manchester Central",
+      constituency_checked: true,
+    });
     const lucy = await addTestPolitician({ name: "Lucy Powell", constituency: "Manchester Central" });
     await setStatus(lucy, FRONTIER_AI_LETTER_ASK, { status: "signed", date: null, note: "" }, "jo@pauseai.uk");
     const jane = await addFollower("usr-1", "jane@example.com", "Jane Smith", { postcode: "M1 1AE" });
@@ -208,15 +223,16 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
     await addFollower("usr-1", "pat@example.com", "Pat");
     await query("UPDATE luma_people SET contact_since = NULL WHERE user_id = 'usr-1'");
     await addFollower("usr-2", "sam@example.com", "Sam");
-    await query(
-      `INSERT INTO opt_outs (address, list, source, source_ref, unsubscribed_at)
-       VALUES ('sam@example.com', 'events', 'luma-webhook', 'msg-1', '2026-10-01T00:00:00Z')`,
-    );
+    await addRow("opt_outs", {
+      address: "sam@example.com",
+      list: "events",
+      source: "luma-webhook",
+      source_ref: "msg-1",
+      unsubscribed_at: "2026-10-01T00:00:00Z",
+    });
     await addFollower("usr-3", "bob@example.com", "Bob");
-    await query(
-      `WITH p AS (INSERT INTO email_problems (address, kind, at, can_reset) VALUES ('bob@example.com', 'hard', '2026-10-13T00:00:00Z', false) RETURNING id)
-       INSERT INTO email_blocks (address, problem_id) SELECT 'bob@example.com', id FROM p`,
-    );
+    const problem = await addRow("email_problems", { address: "bob@example.com", at: "2026-10-13T00:00:00Z" });
+    await addRow("email_blocks", { address: "bob@example.com", problem_id: problem.id });
     const nobody = await addFollower("usr-4", "nobody@example.com", "");
     const { recipients } = await supporterAudience(FILTER, { channel: "text", topics: ["newsletter"] });
     expect(recipients).toEqual([]);
@@ -229,12 +245,10 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
   const TO_EVENT = { list: "supporters" as const, params: { event: "evt-1" } };
 
   /** Blocks an address, as one that bounced is. */
-  const block = (address: string) =>
-    query(
-      `WITH p AS (INSERT INTO email_problems (address, kind, at, can_reset) VALUES ($1, 'hard', '2026-10-13T00:00:00Z', false) RETURNING id)
-       INSERT INTO email_blocks (address, problem_id) SELECT $1, id FROM p`,
-      [address],
-    );
+  const block = async (address: string) => {
+    const problem = await addRow("email_problems", { address, at: "2026-10-13T00:00:00Z" });
+    await addRow("email_blocks", { address, problem_id: problem.id });
+  };
 
   it("sends an event message to everyone going to its events, whatever they've said, but for a blocked address", async () => {
     const jane = await addFollower("usr-1", "jane@example.com", "Jane Smith");
@@ -243,10 +257,12 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
     await query("UPDATE luma_people SET contact_since = NULL WHERE user_id = 'usr-2'");
     // Opted out of everything.
     const sam = await addFollower("usr-3", "sam@example.com", "Sam Jones");
-    await query(
-      `INSERT INTO opt_outs (address, list, source, source_ref, unsubscribed_at)
-       VALUES ('sam@example.com', 'all', 'link', 'msg-1', '2026-10-01T00:00:00Z')`,
-    );
+    await addRow("opt_outs", {
+      address: "sam@example.com",
+      source: "link",
+      source_ref: "msg-1",
+      unsubscribed_at: "2026-10-01T00:00:00Z",
+    });
     await addFollower("usr-4", "bob@example.com", "Bob");
     await block("bob@example.com");
     await addFollower("usr-5", "ann@example.com", "Ann");
@@ -283,9 +299,9 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
   it("sends an event message once to someone going to two events, to their newest registration's address that isn't blocked", async () => {
     const jane = await addFollower("usr-1", "old@example.com", "Jane Smith");
     await addFollower("usr-2", "new@example.com", "Jane Smith");
+    await addRow("luma_events", { id: "evt-2", name: "evt-2", url: "evt-2", start_at: "2026-10-02T18:00:00Z" });
     await query(
-      `INSERT INTO luma_events (id, name, url, start_at, access) VALUES ('evt-2', 'evt-2', 'evt-2', '2026-10-02T18:00:00Z', 'manage');
-       UPDATE luma_guests SET event_id = 'evt-2', registered_at = '2026-09-25T10:00:00Z' WHERE user_id = 'usr-2';
+      `UPDATE luma_guests SET event_id = 'evt-2', registered_at = '2026-09-25T10:00:00Z' WHERE user_id = 'usr-2';
        UPDATE supporter_links SET supporter_id = ${jane} WHERE luma_user_id = 'usr-2'`,
     );
     await refreshSupportersList();

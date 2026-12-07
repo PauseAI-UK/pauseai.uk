@@ -5,12 +5,14 @@ import { query } from "@/lib/server/db.server";
 import { staffTime } from "@/lib/staff-time";
 import { addFollower, addTemplate, addVariant, EVENT_WORDS, variantsOf } from "@/tests/broadcast-fixtures";
 import {
+  addRow,
   addTestPolitician,
   connectTestGmail,
   describeWithDatabase,
   refuseWrites,
   useTestDatabase,
 } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { server } from "@/tests/fixtures/msw";
 import { forgetNumbers } from "./channels.server";
 import { recordGmail } from "@/tests/gmail-sends";
@@ -96,8 +98,7 @@ async function broadcast(contact: string | string[] = "email:events:yes", sendBy
 }
 
 /** A complete CiviCRM pull, just now. */
-const pulled = () =>
-  query("INSERT INTO import_runs (job, status, started_by) VALUES ('import-civicrm', 'ok', 'nightly')");
+const pulled = () => addRow("import_runs", { job: "import-civicrm", started_by: "nightly" });
 
 const copies = () =>
   query<{ address: string; status: string; skip: string | null; topics: string[]; sent: boolean }>(
@@ -149,10 +150,12 @@ describeWithDatabase("sending broadcasts", () => {
     await addFollower("usr-sam", "sam@example.com", "Sam Jones");
     await pulled();
     const id = await broadcast();
-    await query(
-      "INSERT INTO mailing_attachments (mailing_id, filename, content_type, content) VALUES ($1, 'map.txt', 'text/plain', 'Here')",
-      [id],
-    );
+    await addRow("mailing_attachments", {
+      mailing_id: id,
+      filename: "map.txt",
+      content_type: "text/plain",
+      content: Buffer.from("Here"),
+    });
     expect(await startDueBroadcasts()).toEqual([id]);
     // At a pace, one after another.
     expect(await sendDueBroadcasts(LATER, 1)).toEqual({ sent: 2, skipped: 0, failed: 0, waiting: 0, left: 0 });
@@ -227,12 +230,14 @@ describeWithDatabase("sending broadcasts", () => {
       unsubscribedAt: new Date(),
     });
     // Jane is going to a second event of the message's, Sam isn't.
-    await query(
-      `UPDATE luma_events SET name = 'Lobby & tea', url = 'lobby' WHERE id = 'evt-1';
-       INSERT INTO luma_events (id, name, url, start_at, access) VALUES ('evt-2', 'Sunday talks', 'talks', '2026-10-02T18:00:00Z', 'manage');
-       INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at)
-       VALUES ('gst-jane-2', 'evt-2', 'usr-jane', 'approved', '2026-09-21T10:00:00Z')`,
-    );
+    await query("UPDATE luma_events SET name = 'Lobby & tea', url = 'lobby' WHERE id = 'evt-1'");
+    await addRow("luma_events", { id: "evt-2", name: "Sunday talks", url: "talks", start_at: "2026-10-02T18:00:00Z" });
+    await addRow("luma_guests", {
+      id: "gst-jane-2",
+      event_id: "evt-2",
+      user_id: "usr-jane",
+      registered_at: "2026-09-21T10:00:00Z",
+    });
     const id = await eventMessage(["evt-1", "evt-2"]);
     // No CiviCRM pull has finished, which one under a list would wait for.
     expect(await startDueBroadcasts()).toEqual([id]);
@@ -287,10 +292,15 @@ describeWithDatabase("sending broadcasts", () => {
   });
 
   it("puts their MP's name and a link to write to them, by the copy's own token, in an email's part for those with an MP", async () => {
-    await query(
-      `INSERT INTO postcode_places (postcode, latitude, longitude, place, country, constituency, constituency_checked)
-       VALUES ('M11AE', 53.4794, -2.2353, 'Manchester', 'england', 'Manchester Central', true)`,
-    );
+    await addRow("postcode_places", {
+      postcode: "M11AE",
+      latitude: 53.4794,
+      longitude: -2.2353,
+      place: "Manchester",
+      country: "england",
+      constituency: "Manchester Central",
+      constituency_checked: true,
+    });
     await addTestPolitician({ name: "Lucy Powell", constituency: "Manchester Central" });
     const gmail = recordGmail();
     await addFollower("usr-jane", "jane@example.com", "Jane Smith", { postcode: "M1 1AE" });
@@ -326,10 +336,15 @@ describeWithDatabase("sending broadcasts", () => {
   });
 
   it("sends a part about where their MP stands only to those with an MP, keeping on each copy only what its words use", async () => {
-    await query(
-      `INSERT INTO postcode_places (postcode, latitude, longitude, place, country, constituency, constituency_checked)
-       VALUES ('M11AE', 53.4794, -2.2353, 'Manchester', 'england', 'Manchester Central', true)`,
-    );
+    await addRow("postcode_places", {
+      postcode: "M11AE",
+      latitude: 53.4794,
+      longitude: -2.2353,
+      place: "Manchester",
+      country: "england",
+      constituency: "Manchester Central",
+      constituency_checked: true,
+    });
     await addTestPolitician({ name: "Lucy Powell", constituency: "Manchester Central" });
     const gmail = recordGmail();
     await addFollower("usr-jane", "jane@example.com", "Jane Smith", { postcode: "M1 1AE" });
@@ -470,12 +485,19 @@ describeWithDatabase("sending broadcasts", () => {
       await addFollower(`usr-${n}`, `${email}@example.com`, email);
     }
     // bulklifted@ lifted "No bulk emails" on the settings page, and it hasn't reached CiviCRM yet.
-    await query(
-      `WITH c AS (INSERT INTO preference_choices (address, way, topic, wording)
-                  VALUES ('bulklifted@example.com', 'email', 'bulk', 'Yes') RETURNING id)
-       INSERT INTO civicrm_updates (choice_id, change, email, occurred_at, source, wording)
-       SELECT id, 'allow_bulk_email', 'bulklifted@example.com', now(), 'pauseai.uk', 'Yes' FROM c`,
-    );
+    const choice = await addRow("preference_choices", {
+      address: "bulklifted@example.com",
+      topic: "bulk",
+      wording: "Yes",
+    });
+    await addRow("civicrm_updates", {
+      choice_id: choice.id,
+      change: "allow_bulk_email",
+      email: "bulklifted@example.com",
+      occurred_at: sql("now()"),
+      source: "pauseai.uk",
+      wording: "Yes",
+    });
     server.use(
       http.post(CHECK, async ({ request }) => {
         const { email } = JSON.parse(new URLSearchParams(await request.text()).get("params")!) as { email: string[] };
@@ -1193,9 +1215,12 @@ describeWithDatabase("sending broadcasts", () => {
   it("sends one to the newsletter's and events' yeses both under whichever each said yes to", async () => {
     const gmail = recordGmail();
     await addFollower("usr-jane", "jane@example.com", "Jane Smith");
-    await query(
-      `INSERT INTO form_entries (form, name, email, contact_consent) VALUES ('march-2026-11', 'Sam', 'sam@example.com', true)`,
-    );
+    await addRow("form_entries", {
+      form: "march-2026-11",
+      name: "Sam",
+      email: "sam@example.com",
+      contact_consent: true,
+    });
     await pulled();
     await broadcast(["email:newsletter:yes", "email:events:yes"]);
     await startDueBroadcasts();
@@ -1301,7 +1326,7 @@ describeWithDatabase("sending texts", () => {
       [id],
     );
     expect(await startDueBroadcasts()).toEqual([id]);
-    await query("INSERT INTO whatsapp_unreachable (number) VALUES ('+447700900126')");
+    await addRow("whatsapp_unreachable", { number: "+447700900126" });
     expect(await sendDueBroadcasts(LATER)).toMatchObject({ sent: 1, skipped: 1 });
     expect(sent.map((one) => one.to)).toEqual(["447700900123"]);
     expect(await copies()).toMatchObject([
@@ -1342,7 +1367,7 @@ describeWithDatabase("sending texts", () => {
       recordedBy: "jo@pauseai.uk",
       how: "At the march",
     });
-    await query("INSERT INTO whatsapp_unreachable (number) VALUES ('+447700900126')");
+    await addRow("whatsapp_unreachable", { number: "+447700900126" });
     expect(await sendDueBroadcasts(LATER)).toMatchObject({ sent: 1, skipped: 3 });
     expect((asked as { phone: string[] }).phone.toSorted()).toEqual([
       "+447700900123",
@@ -1598,14 +1623,21 @@ describeWithDatabase("sending texts", () => {
     async function janeAndSam(): Promise<void> {
       await addFollower("usr-jane", "jane@example.com", "Jane Smith", { phone: "+447700900123" });
       await addFollower("usr-sam", "sam@example.com", "Sam Jones", { phone: "+447700900124" });
-      await query(
-        `INSERT INTO luma_events (id, name, url, start_at, access, location, latitude, longitude)
-         VALUES ('evt-2', 'evt-2', 'evt-2', '2026-10-08T18:00:00Z', 'manage', '{"city": "London"}', 51.5, -0.12)`,
-      );
-      await query(
-        `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at)
-         VALUES ('gst-sam-2', 'evt-2', 'usr-sam', 'approved', '2026-09-21T10:00:00Z')`,
-      );
+      await addRow("luma_events", {
+        id: "evt-2",
+        name: "evt-2",
+        url: "evt-2",
+        start_at: "2026-10-08T18:00:00Z",
+        location: { city: "London" },
+        latitude: 51.5,
+        longitude: -0.12,
+      });
+      await addRow("luma_guests", {
+        id: "gst-sam-2",
+        event_id: "evt-2",
+        user_id: "usr-sam",
+        registered_at: "2026-09-21T10:00:00Z",
+      });
     }
 
     /**
@@ -1623,10 +1655,12 @@ describeWithDatabase("sending texts", () => {
          WHERE id = (SELECT template_id FROM mailings WHERE id = $1)`,
         [id, registeredFor("evt-2"), variant],
       );
-      await query(
-        "INSERT INTO broadcast_headers (mailing_id, variant, place, picture_id) VALUES ($1, 'conditional', $2, $3)",
-        [id, picture ? null : JSON.stringify(PLACE), picture],
-      );
+      await addRow("broadcast_headers", {
+        mailing_id: id,
+        variant: "conditional",
+        place: picture ? null : PLACE,
+        picture_id: picture,
+      });
       return variant;
     }
 
@@ -1670,10 +1704,15 @@ describeWithDatabase("sending texts", () => {
     });
 
     it("sends the version for those whose MP stands somewhere on an ask, which their copy keeps", async () => {
-      await query(
-        `INSERT INTO postcode_places (postcode, latitude, longitude, place, country, constituency, constituency_checked)
-         VALUES ('M11AE', 53.4794, -2.2353, 'Manchester', 'england', 'Manchester Central', true)`,
-      );
+      await addRow("postcode_places", {
+        postcode: "M11AE",
+        latitude: 53.4794,
+        longitude: -2.2353,
+        place: "Manchester",
+        country: "england",
+        constituency: "Manchester Central",
+        constituency_checked: true,
+      });
       // Lucy was never asked to sign ControlAI's letter; Jane has no MP.
       await addTestPolitician({ name: "Lucy Powell", constituency: "Manchester Central" });
       await addFollower("usr-jane", "jane@example.com", "Jane Smith", { phone: "+447700900123" });
@@ -1702,10 +1741,15 @@ describeWithDatabase("sending texts", () => {
     });
 
     it("sends those with an MP the version for them, with their MP's name and a link by their copy's own token", async () => {
-      await query(
-        `INSERT INTO postcode_places (postcode, latitude, longitude, place, country, constituency, constituency_checked)
-         VALUES ('M11AE', 53.4794, -2.2353, 'Manchester', 'england', 'Manchester Central', true)`,
-      );
+      await addRow("postcode_places", {
+        postcode: "M11AE",
+        latitude: 53.4794,
+        longitude: -2.2353,
+        place: "Manchester",
+        country: "england",
+        constituency: "Manchester Central",
+        constituency_checked: true,
+      });
       await addTestPolitician({ name: "Lucy Powell", constituency: "Manchester Central" });
       await addFollower("usr-jane", "jane@example.com", "Jane Smith", { phone: "+447700900123" });
       await addFollower("usr-sam", "sam@example.com", "Sam Jones", { phone: "+447700900124", postcode: "M1 1AE" });
@@ -1769,10 +1813,7 @@ describeWithDatabase("sending texts", () => {
         [id],
       );
       // A place kept from before its header was a picture is no part of it.
-      await query(
-        "INSERT INTO broadcast_headers (mailing_id, variant, place, picture_id) VALUES ($1, 'default', $3, $2)",
-        [id, mine, JSON.stringify(PLACE)],
-      );
+      await addRow("broadcast_headers", { mailing_id: id, variant: "default", place: PLACE, picture_id: mine });
       await versionOf(id, "approved", theirs);
       expect(await startDueBroadcasts()).toEqual([id]);
       expect(await sendDueBroadcasts(LATER)).toMatchObject({ sent: 2, failed: 0, left: 0 });

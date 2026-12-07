@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { campaigns, copy } from "@/lib/content/email-your-mp";
 import { migrate } from "@/scripts/db-migrate.mjs";
 import {
+  addRow,
   addTestMp,
   addTestPolitician,
   describeWithDatabase,
@@ -37,11 +38,12 @@ describeWithDatabase("asks and campaigns", () => {
     const dora = await addTestPolitician({ name: "Dora", email: "dora@parliament.uk", airtableId: "dora" });
     await setStatus(polly, "deepmind-letter", { status: "signed", date: null, note: "" }, "test");
     await setStatus(dora, "deepmind-letter", { status: "declined", date: null, note: "" }, "test");
-    const [{ id }] = await query<{ id: number }>(
+    const { id } = await addRow("letters", {
+      kind: "pauseai",
+      notable_person_id: polly,
       // 00:30 on 1 July in London: the day its letters began.
-      `INSERT INTO letters (kind, notable_person_id, status, sent_at) VALUES ('pauseai', $1, 'sent', '2025-06-30 23:30+00') RETURNING id::int AS id`,
-      [polly],
-    );
+      sent_at: "2025-06-30 23:30+00",
+    });
     await query(
       `INSERT INTO letters_from_pauseai (id, mailing_id) SELECT $1, id FROM mailings WHERE ask = 'deepmind-letter' LIMIT 1`,
       [id],
@@ -69,10 +71,12 @@ describeWithDatabase("asks and campaigns", () => {
     ]);
     expect(ask!.groups[0].people[0].personStatus).toBe("in_office");
     const write = async (person: number, sentAt: string, status = "sent") => {
-      const [{ id: letter }] = await query<{ id: number }>(
-        `INSERT INTO letters (kind, notable_person_id, status, sent_at) VALUES ('pauseai', $1, $3, $2) RETURNING id::int AS id`,
-        [person, sentAt, status],
-      );
+      const { id: letter } = await addRow("letters", {
+        kind: "pauseai",
+        notable_person_id: person,
+        status,
+        sent_at: sentAt,
+      });
       await query(
         `INSERT INTO letters_from_pauseai (id, mailing_id) SELECT $1, id FROM mailings WHERE ask = 'deepmind-letter' LIMIT 1`,
         [letter],
@@ -282,10 +286,13 @@ describeWithDatabase("staff's asks", () => {
   it("deletes an ask nothing refers to, logging what it was; not one answered, in a mailing, or the code's", async () => {
     await addAsk(RECEPTION, JO);
     await addAsk({ ...RECEPTION, title: "Mailed" }, JO);
-    await query(
-      `INSERT INTO mailings (title, ask, audience, channel, state, airtable_sent_between)
-       VALUES ('M', 'mailed-dec-2026', 'politicians', 'email', 'sent', '[2026-01-01,2026-01-02)')`,
-    );
+    await addRow("mailings", {
+      title: "M",
+      ask: "mailed-dec-2026",
+      audience: "politicians",
+      state: "sent",
+      airtable_sent_between: "[2026-01-01,2026-01-02)",
+    });
     expect(await deleteAsk("mailed-dec-2026", JO)).toEqual({ saved: false, reason: "in-use" });
     expect(await deleteAsk("frontier-ai-letter", JO)).toEqual({ saved: false, reason: "named" });
     expect(await deleteAsk("nothing", JO)).toEqual({ saved: false, reason: "gone" });

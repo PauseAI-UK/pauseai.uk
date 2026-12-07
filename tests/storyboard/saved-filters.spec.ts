@@ -9,6 +9,7 @@ import { importLuma } from "./supporter-steps";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import { openBubble } from "./settle";
 import type { Section } from "./report/frames";
+import { addRowTo } from "./rows";
 import { politiciansCopy } from "@/app/(staff)/staff/_components/politicians/copy";
 import { mailingsCopy } from "@/app/(staff)/staff/_components/mailings/copy";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
@@ -23,12 +24,8 @@ const copy = staffVocabulary.filters.saved;
 const POLITICIANS = `${BASE}/staff/politicians`;
 
 /** Adds a saved filter, as a colleague made it, and returns its ID. */
-function addSaved(database: string, list: string, name: string, params: object, by = "sam.jones@pauseai.uk"): string {
-  const [id] = runSql(
-    database,
-    `INSERT INTO saved_filters (list, name, params, created_by) VALUES ('${list}', '${name}', '${JSON.stringify(params)}', '${by}') RETURNING id`,
-  );
-  return id;
+function addSaved(database: string, list: string, name: string, params: object, by = "sam.jones@pauseai.uk"): number {
+  return addRowTo(database, "saved_filters", { list, name, params, created_by: by }).id;
 }
 
 /** Opens the list of saved filters, a menu, as every flow opens one (openBubble). */

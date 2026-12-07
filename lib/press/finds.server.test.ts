@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { query } from "@/lib/server/db.server";
 import type { Medium } from "./coverage";
 import {
@@ -34,21 +35,18 @@ async function addTestPiece(outlet: string, piece: TestPiece): Promise<number> {
      ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name RETURNING id::int`,
     [outlet],
   );
-  const [{ id }] = await query<{ id: number }>(
-    `INSERT INTO press_coverage (outlet_id, title, medium, url, links, published, note, state, updated_at, created_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'test') RETURNING id::int`,
-    [
-      outletId,
-      piece.title,
-      piece.medium ?? "Article",
-      piece.url ?? null,
-      piece.links ? JSON.stringify(piece.links) : null,
-      piece.published ?? null,
-      piece.note ?? null,
-      piece.state ?? "shown",
-      piece.updatedAt ?? null,
-    ],
-  );
+  const { id } = await addRow("press_coverage", {
+    outlet_id: outletId,
+    title: piece.title,
+    medium: piece.medium ?? "Article",
+    url: piece.url ?? null,
+    links: piece.links ?? null,
+    published: piece.published ?? null,
+    note: piece.note ?? null,
+    state: piece.state ?? "shown",
+    updated_at: piece.updatedAt ?? null,
+    created_by: "test",
+  });
   return id;
 }
 
@@ -78,40 +76,36 @@ const googleLink = (title: string) => `https://news.google.com/rss/articles/${en
 
 /** A find of the survey's, waiting unless it says otherwise; its id. */
 async function addTestFind(find: TestFind): Promise<number> {
-  const [{ id }] = await query<{ id: number }>(
-    `INSERT INTO press_finds (google_link, title, outlet_name, url, published, state, medium, verdict, org, reason,
-       note, passage, read_failure, edited_at, found_at, decided_at, site)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17) RETURNING id::int`,
-    [
-      googleLink(find.title),
-      find.title,
-      find.outlet ?? null,
-      find.url ?? null,
-      find.published ?? null,
-      find.state ?? "waiting",
-      find.medium ?? null,
-      find.reason ? "ours" : null,
-      find.reason ? "uk" : null,
-      find.reason ?? null,
-      find.note ?? null,
-      find.passage ?? null,
-      find.failure ? JSON.stringify(find.failure) : null,
-      find.edited ? "2026-10-15T09:00:00Z" : null,
-      find.foundAt ?? "2026-10-15T06:00:00Z",
-      find.decidedAt ?? null,
-      find.site ?? null,
-    ],
-  );
+  const { id } = await addRow("press_finds", {
+    google_link: googleLink(find.title),
+    title: find.title,
+    outlet_name: find.outlet ?? null,
+    url: find.url ?? null,
+    published: find.published ?? null,
+    state: find.state ?? "waiting",
+    medium: find.medium ?? null,
+    verdict: find.reason ? "ours" : null,
+    org: find.reason ? "uk" : null,
+    reason: find.reason ?? null,
+    note: find.note ?? null,
+    passage: find.passage ?? null,
+    read_failure: find.failure ?? null,
+    edited_at: find.edited ? "2026-10-15T09:00:00Z" : null,
+    found_at: find.foundAt ?? "2026-10-15T06:00:00Z",
+    decided_at: find.decidedAt ?? null,
+    site: find.site ?? null,
+  });
   return id;
 }
 
 /** A news site the survey has met, with its tier and the outlet it is, by name, as Claude judged it. */
 async function addTestSource(site: string, tier: number | null, outlet?: string): Promise<void> {
-  await query(
-    `INSERT INTO press_sources (site, name, tier, outlet_id)
-     VALUES ($1, $1, $2, (SELECT id FROM press_outlets WHERE name = $3))`,
-    [site, tier, outlet ?? null],
-  );
+  await addRow("press_sources", {
+    site,
+    name: site,
+    tier,
+    outlet_id: outlet ? sql(`(SELECT id FROM press_outlets WHERE name = '${outlet.replaceAll("'", "''")}')`) : null,
+  });
 }
 
 const audit = () => query("SELECT actor, action, details FROM audit_log ORDER BY id");
@@ -355,7 +349,7 @@ describeWithDatabase("pressPage", () => {
   it("puts a find under the outlet Claude matched its site to, before one whose pieces are there, unless staff named one", async () => {
     // The Example Gazette Group's pieces are on its site, but Claude matched the site to The Example Gazette.
     await addTestPiece("The Example Gazette Group", { title: "Earlier", url: "https://www.examplegazette.co.uk/old" });
-    await query("INSERT INTO press_outlets (name) VALUES ('The Example Gazette')");
+    await addRow("press_outlets", { name: "The Example Gazette" });
     await addTestSource("examplegazette.co.uk", 3, "The Example Gazette");
     // A site Claude matched to no outlet is the outlet's whose pieces are there.
     await addTestPiece("Example Weekly", { title: "Earlier", url: "https://www.exampleweekly.com/old" });
@@ -448,7 +442,7 @@ describeWithDatabase("addFind", () => {
 
   it("puts a find on a shared site under the outlet Google names, whatever its case, not the site's", async () => {
     await addTestPiece("Example TV", { title: "Protest", medium: "Video", url: "https://www.youtube.com/watch?v=one" });
-    await query("INSERT INTO press_outlets (name) VALUES ('Some Channel')");
+    await addRow("press_outlets", { name: "Some Channel" });
     const id = await addTestFind({
       title: "On YouTube",
       outlet: "SOME CHANNEL",

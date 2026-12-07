@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { insertSql, literal, sql } from "./build";
-import { addRow, addRows, describeWithDatabase, useTestDatabase } from "./database";
-import { addRowsTo, addRowTo } from "./storyboard/rows";
+import { addNewRows, addRow, addRows, describeWithDatabase, useTestDatabase } from "./database";
+import { addNewRowsTo, addRowsTo, addRowTo } from "./storyboard/rows";
 
 it("writes each kind of value as an SQL literal", () => {
   expect(literal("letters", "status", "it's")).toBe("'it''s'");
@@ -22,13 +22,13 @@ it("writes each kind of value as an SQL literal", () => {
 });
 
 it("fills what a row leaves out with its table's defaults, and the database's for a column another row names", () => {
-  expect(insertSql("staff_accounts", { email: "a@pauseai.uk" }, { email: "b@pauseai.uk", added_by: "jo" })).toBe(
+  expect(insertSql("staff_accounts", [{ email: "a@pauseai.uk" }, { email: "b@pauseai.uk", added_by: "jo" }])).toBe(
     "INSERT INTO staff_accounts (added_by, email) VALUES ('test', 'a@pauseai.uk'), ('jo', 'b@pauseai.uk') RETURNING to_jsonb(staff_accounts.*) AS row",
   );
-  expect(insertSql("supporters", {})).toBe(
+  expect(insertSql("supporters", [{}])).toBe(
     "INSERT INTO supporters DEFAULT VALUES RETURNING to_jsonb(supporters.*) AS row",
   );
-  expect(() => insertSql("supporters", {}, {})).toThrow(/One row of supporters at a time/);
+  expect(() => insertSql("supporters", [{}, {}])).toThrow(/One row of supporters at a time/);
 });
 
 describeWithDatabase("adding rows", () => {
@@ -40,13 +40,17 @@ describeWithDatabase("adding rows", () => {
     const [jane, sam] = await addRows(
       "form_entries",
       { name: "Jane Smith", email: "jane@example.com" },
-      { name: "Sam Jones", postcode: "SW1A 1AA" },
+      { name: "Sam Jones", email: "sam@example.com", postcode: "SW1A 1AA" },
     );
     // A bigint comes back as a number; a column one row names and the other doesn't gets the database's default.
     expect(typeof jane.id).toBe("number");
     expect(jane).toMatchObject({ email: "jane@example.com", postcode: null });
-    expect(sam).toMatchObject({ name: "Sam Jones", email: "jane.smith@example.com", postcode: "SW1A 1AA" });
+    expect(sam).toMatchObject({ name: "Sam Jones", email: "sam@example.com", postcode: "SW1A 1AA" });
     expect(await query("SELECT count(*)::int AS n FROM form_entries")).toEqual([{ n: 2 }]);
+    expect(await addRows("form_entries")).toEqual([]);
+    // A row that clashes is left out, and the rest added.
+    expect(await addNewRows("luma_events", { id: "evt-1" }, { id: "evt-2" })).toMatchObject([{ id: "evt-2" }]);
+    expect(await addNewRows("luma_events")).toEqual([]);
   });
 
   it("adds rows through psql, for the storyboard", async () => {
@@ -55,5 +59,10 @@ describeWithDatabase("adding rows", () => {
     const [person] = addRowsTo(db, "luma_people", { user_id: "usr-1", name: "Jane" });
     expect(person).toMatchObject({ user_id: "usr-1", email: "jane.smith@example.com", name: "Jane" });
     expect(addRowTo(db, "supporters", {})).toMatchObject({ id: expect.any(Number) });
+    expect(addRowsTo(db, "luma_people")).toEqual([]);
+    expect(addNewRowsTo(db, "luma_people", { user_id: "usr-1" }, { user_id: "usr-2" })).toMatchObject([
+      { user_id: "usr-2" },
+    ]);
+    expect(addNewRowsTo(db, "luma_people")).toEqual([]);
   });
 });

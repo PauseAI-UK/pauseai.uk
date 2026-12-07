@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
+import { addRow, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { notifications } from "@/tests/notifications";
 import { query } from "@/lib/server/db.server";
 import { dismiss, stripsOf, sweepNotifications } from "@/lib/email/notify.server";
@@ -30,10 +31,11 @@ function gmail(messages: Record<string, { from?: string; subject?: string }>) {
 
 /** Mail that matched nothing, found `ago` minutes ago. */
 const add = (id: string, ago = 0) =>
-  query(
-    "INSERT INTO unmatched_mail (account, gmail_message_id, found_at) VALUES ($1, $2, now() - $3 * interval '1 minute')",
-    [POLICY, id, ago],
-  );
+  addRow("unmatched_mail", {
+    account: POLICY,
+    gmail_message_id: id,
+    found_at: sql(`now() - ${ago} * interval '1 minute'`),
+  });
 
 /** The open notifications of mail that matched nothing, by how many messages each counts. */
 const open = () =>

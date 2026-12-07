@@ -9,6 +9,7 @@ import type { Reason, Topic } from "@/lib/supporters/contact-permissions";
 import { staffDate } from "@/lib/staff-time";
 import { TEST_MPS } from "@/lib/politicians/test-mps";
 import { runSql } from "@/scripts/fresh-database.mjs";
+import { sql } from "../build";
 import { lumaPersonWebhook, lumaWebhookHeaders } from "../luma-webhooks";
 import { fillLetter, lookUpTestMp, sendLetter } from "./letter-steps";
 import { addFilter, changeFilter } from "./list-steps";
@@ -19,6 +20,7 @@ import { fakeTurnstile } from "./turnstile-steps";
 import { BASE, expect, madeUpAddress, frame, story, test } from "./fixtures";
 import { inView, openBubble, openGroup, reload } from "./settle";
 import type { Section } from "./report/frames";
+import { addRowTo } from "./rows";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { supportersCopy } from "@/app/(staff)/staff/_components/supporters/copy";
 import { erasureCopy } from "@/lib/erasure/copy";
@@ -325,11 +327,12 @@ test("Notes on a supporter", async ({ page, request, flowDatabase }) => {
     "SELECT supporter_id FROM supporter_links WHERE matched_value = 'jane.fixture@example.com' LIMIT 1",
   );
   // A colleague's note from last week, which only its writer could have changed, and only for a day.
-  runSql(
-    flowDatabase,
-    `INSERT INTO notes (supporter_id, body, written_by, created_at)
-     VALUES (${jane}, 'Asked about the Manchester group.', 'sam.example@pauseai.uk', '2026-10-09T10:00:00Z')`,
-  );
+  addRowTo(flowDatabase, "notes", {
+    supporter_id: Number(jane),
+    body: "Asked about the Manchester group.",
+    written_by: "sam.example@pauseai.uk",
+    created_at: "2026-10-09T10:00:00Z",
+  });
   await logInWithSupporters(page, flowDatabase);
   await page.goto(`${BASE}/staff/supporters/${jane}`);
   const card = page.getByRole("region", { name: notesCopy.notes.title });
@@ -369,11 +372,12 @@ test("Notes on a supporter", async ({ page, request, flowDatabase }) => {
 
   story("An admin can't delete the colleague's note from last week, as its day is up. They can delete one from today.");
   addStaffAccount(flowDatabase, staffEmail(), ["admin", "supporters"]);
-  runSql(
-    flowDatabase,
-    `INSERT INTO notes (supporter_id, body, written_by, created_at)
-     VALUES (${jane}, 'Wrong supporter, sorry.', 'sam.example@pauseai.uk', '${FIXTURE_NOW}'::timestamptz - interval '1 hour')`,
-  );
+  addRowTo(flowDatabase, "notes", {
+    supporter_id: Number(jane),
+    body: "Wrong supporter, sorry.",
+    written_by: "sam.example@pauseai.uk",
+    created_at: sql(`'${FIXTURE_NOW}'::timestamptz - interval '1 hour'`),
+  });
   await reload(page);
   const oldNote = notes.filter({ hasText: "Asked about the Manchester group." });
   const newNote = notes.filter({ hasText: "Wrong supporter, sorry." });

@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
-import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { recentChanges } from "@/lib/oversight/audit-log.server";
 import { query, transaction } from "./db.server";
 import { phoneNumber } from "@/lib/phone";
@@ -37,16 +37,16 @@ const stateOf = (list: SavedList, params: Partial<Record<string, ParamValue>>) =
 
 /** Adds a supporter with these details, from a form entry, its number kept as the form keeps it, and returns their ID. */
 async function addSupporter(name: string, email: string, phone: string, postcode: string): Promise<number> {
-  const [{ id }] = await query<{ id: number }>("INSERT INTO supporters DEFAULT VALUES RETURNING id::int AS id");
-  const [entry] = await query<{ id: number }>(
-    `INSERT INTO form_entries (form, name, email, phone, postcode, contact_consent)
-     VALUES ('march-2026-11', $1, $2, $3, $4, true) RETURNING id::int AS id`,
-    [name, email, phoneNumber(phone), postcode],
-  );
-  await query(
-    "INSERT INTO supporter_links (supporter_id, form_entry_id, matched_by, matched_value) VALUES ($1, $2, 'email', $3)",
-    [id, entry.id, email.toLowerCase()],
-  );
+  const { id } = await addRow("supporters", {});
+  const entry = await addRow("form_entries", {
+    form: "march-2026-11",
+    name,
+    email,
+    phone: phoneNumber(phone),
+    postcode,
+    contact_consent: true,
+  });
+  await addRow("supporter_links", { supporter_id: id, form_entry_id: entry.id, matched_value: email.toLowerCase() });
   return id;
 }
 
@@ -226,7 +226,7 @@ describeWithDatabase("saved filters", () => {
   });
 
   it("are left alone for a supporter with no details found", async () => {
-    const [{ id }] = await query<{ id: number }>("INSERT INTO supporters DEFAULT VALUES RETURNING id::int AS id");
+    const { id } = await addRow("supporters", {});
     const filter = await createSavedFilter(SAVED.supporters, "Anyone", { q: "Anyone" }, SAM);
     await erase(id);
     expect(await stored(filter)).toMatchObject({ name: "Anyone", updated_by: null });

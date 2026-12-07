@@ -1,6 +1,8 @@
 import { expect, it } from "vitest";
 import {
   addAuditEntry,
+  addRow,
+  addRows,
   addTestLetter,
   addTestPolitician,
   describeWithDatabase,
@@ -39,9 +41,11 @@ describeWithDatabase("the emails to and from a politician", () => {
     await addTestLetter({ politicianId: polly, status: "bounced" });
     await addTestLetter({ politicianId: polly, status: "not_sent" });
     // A mailing's letters that never went: one stopped, one skipped, one still to go.
-    await query(
-      "INSERT INTO letters (kind, notable_person_id, status) VALUES ('pauseai', $1, 'cancelled'), ('pauseai', $1, 'skipped'), ('pauseai', $1, 'scheduled')",
-      [polly],
+    await addRows(
+      "letters",
+      { kind: "pauseai", notable_person_id: polly, status: "cancelled" },
+      { kind: "pauseai", notable_person_id: polly, status: "skipped" },
+      { kind: "pauseai", notable_person_id: polly, status: "scheduled" },
     );
     expect(await counts(polly)).toEqual({ emailsToThem: 2, emailsFromThem: 0 });
   });
@@ -57,10 +61,7 @@ describeWithDatabase("the emails to and from a politician", () => {
     // A reply is theirs whoever's address it's from.
     await reply(letter, "elsewhere", { from: "aide@example.org" });
     await reply(letter, "machine", { from: POLLY });
-    await query(
-      `INSERT INTO letter_events (letter_id, status, details) VALUES ($1, 'auto_reply', '{"gmailMessageId": "machine"}')`,
-      [letter],
-    );
+    await addRow("letter_events", { letter_id: letter, status: "auto_reply", details: { gmailMessageId: "machine" } });
     expect(await counts(polly)).toEqual({ emailsToThem: 1, emailsFromThem: 2 });
   });
 
@@ -81,17 +82,16 @@ describeWithDatabase("the emails to and from a politician", () => {
       email: "lord.example@example.org",
     });
     const nora = await addTestPolitician({ name: "Nora Nothing", airtableId: "recNora", email: null });
-    await query(
-      `INSERT INTO politician_addresses (address, notable_person_id, source, added_by) VALUES
-         ('polly@home.example', $1, 'staff', 'jo@pauseai.uk'), ('aide@casework.example', $1, 'office', NULL),
-         ('wrong@elsewhere.example', $1, 'rejected', 'jo@pauseai.uk'),
-         ('shared@office.example', $1, 'office', NULL), ('shared@office.example', $2, 'office', NULL),
-         ('lord@pollyplaceholder.example', $2, 'staff', 'jo@pauseai.uk')`,
-      [polly, peer],
+    await addRows(
+      "politician_addresses",
+      { address: "polly@home.example", notable_person_id: polly, source: "staff", added_by: "jo@pauseai.uk" },
+      { address: "aide@casework.example", notable_person_id: polly, source: "office", added_by: null },
+      { address: "wrong@elsewhere.example", notable_person_id: polly, source: "rejected", added_by: "jo@pauseai.uk" },
+      { address: "shared@office.example", notable_person_id: polly, source: "office", added_by: null },
+      { address: "shared@office.example", notable_person_id: peer, source: "office", added_by: null },
+      { address: "lord@pollyplaceholder.example", notable_person_id: peer, source: "staff", added_by: "jo@pauseai.uk" },
     );
-    await query("INSERT INTO politician_domains (domain, notable_person_id) VALUES ('pollyplaceholder.example', $1)", [
-      polly,
-    ]);
+    await addRow("politician_domains", { domain: "pollyplaceholder.example", notable_person_id: polly });
     await addAuditEntry("sync", "edit politician", {
       id: polly,
       changed: { email: ["old.polly@past.example", POLLY] },
@@ -108,10 +108,7 @@ describeWithDatabase("the emails to and from a politician", () => {
     await reply(letter, "real", { from: POLLY });
     await reply(letter, "elsewhere", { from: "aide@example.org" });
     await reply(letter, "auto", { from: POLLY });
-    await query(
-      `INSERT INTO letter_events (letter_id, status, details) VALUES ($1, 'auto_reply', '{"gmailMessageId": "auto"}')`,
-      [letter],
-    );
+    await addRow("letter_events", { letter_id: letter, status: "auto_reply", details: { gmailMessageId: "auto" } });
 
     // One thread with both on it, and someone else, so each address is weighed for each of them. After each, whose
     // office it counts as from: both, one, or neither.

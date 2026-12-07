@@ -4,7 +4,8 @@ import { query } from "@/lib/server/db.server";
 import { SITE_ACTOR } from "./broadcasts";
 import { stopAnswer } from "./whatsapp-template";
 import { addFollower, addTemplate, variantsOf } from "@/tests/broadcast-fixtures";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { server } from "@/tests/fixtures/msw";
 import { notifications, type Notification } from "@/tests/notifications";
 import { createBroadcastDraft } from "./new-draft.server";
@@ -50,11 +51,13 @@ async function sentCopy(wamid = "wamid.out-1", state = "sending"): Promise<numbe
     await addTemplate("March day"),
     state,
   ]);
-  const [{ id }] = await query<{ id: number }>(
-    `INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, provider_message_id, sent_at)
-     VALUES ($1, $2, '+447700900123', 'sent', $3, now()) RETURNING id::int AS id`,
-    [text, jane, wamid],
-  );
+  const { id } = await addRow("broadcast_messages", {
+    mailing_id: text,
+    supporter_id: jane,
+    address: "+447700900123",
+    provider_message_id: wamid,
+    sent_at: sql("now()"),
+  });
   return id;
 }
 
@@ -245,16 +248,21 @@ describeWithDatabase("WhatsApp's webhook", () => {
 
   it("keeps a reaction to our answer under the text the answer's reply was to, and one to no message of ours under the newest", async () => {
     const copy = await sentCopy();
-    const [{ reply }] = await query<{ reply: number }>(
-      `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, provider_message_id, body, automatic)
-       VALUES ($1, now(), '+447700900123', '', 'wamid.in-0', 'When is it?', false) RETURNING id::int AS reply`,
-      [copy],
-    );
-    await query(
-      `INSERT INTO broadcast_answers (reply_id, draft_id, sent_by, body, status, sent_at, provider_message_id)
-       VALUES ($1, gen_random_uuid(), 'jo@pauseai.uk', '{}', 'sent', now(), 'wamid.answer')`,
-      [reply],
-    );
+    const { id: reply } = await addRow("broadcast_replies", {
+      message_id: copy,
+      received_at: sql("now()"),
+      from_address: "+447700900123",
+      subject: "",
+      provider_message_id: "wamid.in-0",
+      body: "When is it?",
+    });
+    await addRow("broadcast_answers", {
+      reply_id: reply,
+      draft_id: sql("gen_random_uuid()"),
+      body: {},
+      sent_at: sql("now()"),
+      provider_message_id: "wamid.answer",
+    });
     await query("UPDATE broadcast_messages SET sent_at = now() - interval '1 day' WHERE id = $1", [copy]);
     const newest = await sentCopy("wamid.out-2");
     await recordWhatsAppWebhook(reaction("wamid.in-1", "wamid.answer", "🙏"));
@@ -267,16 +275,21 @@ describeWithDatabase("WhatsApp's webhook", () => {
 
   it("keeps a reply to our answer under the text the answer's reply was to", async () => {
     const copy = await sentCopy();
-    const [{ reply }] = await query<{ reply: number }>(
-      `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, provider_message_id, body, automatic)
-       VALUES ($1, now(), '+447700900123', '', 'wamid.in-0', 'When is it?', false) RETURNING id::int AS reply`,
-      [copy],
-    );
-    await query(
-      `INSERT INTO broadcast_answers (reply_id, draft_id, sent_by, body, status, sent_at, provider_message_id)
-       VALUES ($1, gen_random_uuid(), 'jo@pauseai.uk', '{}', 'sent', now(), 'wamid.answer')`,
-      [reply],
-    );
+    const { id: reply } = await addRow("broadcast_replies", {
+      message_id: copy,
+      received_at: sql("now()"),
+      from_address: "+447700900123",
+      subject: "",
+      provider_message_id: "wamid.in-0",
+      body: "When is it?",
+    });
+    await addRow("broadcast_answers", {
+      reply_id: reply,
+      draft_id: sql("gen_random_uuid()"),
+      body: {},
+      sent_at: sql("now()"),
+      provider_message_id: "wamid.answer",
+    });
     // A newer text to them, which a reply quoting our answer isn't to.
     await sentCopy("wamid.out-2");
     expect(await recordWhatsAppWebhook(message({ text: { body: "Thanks!" }, context: { id: "wamid.answer" } }))).toBe(
@@ -289,16 +302,21 @@ describeWithDatabase("WhatsApp's webhook", () => {
 
   it("keeps our reply delivered, read and failed, each once, in its own history and not the copy's", async () => {
     const copy = await sentCopy();
-    const [{ reply }] = await query<{ reply: number }>(
-      `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, provider_message_id, body, automatic)
-       VALUES ($1, now(), '+447700900123', '', 'wamid.in-0', 'When is it?', false) RETURNING id::int AS reply`,
-      [copy],
-    );
-    const [{ answer }] = await query<{ answer: number }>(
-      `INSERT INTO broadcast_answers (reply_id, draft_id, sent_by, body, status, sent_at, provider_message_id)
-       VALUES ($1, gen_random_uuid(), 'jo@pauseai.uk', '{}', 'sent', now(), 'wamid.answer') RETURNING id::int AS answer`,
-      [reply],
-    );
+    const { id: reply } = await addRow("broadcast_replies", {
+      message_id: copy,
+      received_at: sql("now()"),
+      from_address: "+447700900123",
+      subject: "",
+      provider_message_id: "wamid.in-0",
+      body: "When is it?",
+    });
+    const { id: answer } = await addRow("broadcast_answers", {
+      reply_id: reply,
+      draft_id: sql("gen_random_uuid()"),
+      body: {},
+      sent_at: sql("now()"),
+      provider_message_id: "wamid.answer",
+    });
     const ours = () =>
       query("SELECT kind, details FROM broadcast_message_events WHERE answer_id = $1 ORDER BY id", [answer]);
     expect(await recordWhatsAppWebhook(status("wamid.answer", "sent"))).toBe(0);
@@ -322,19 +340,25 @@ describeWithDatabase("WhatsApp's webhook", () => {
     const copy = await sentCopy();
     /** Their reply, dealt with as `outcome`, and our replies to it, sent `ago` each; theirs, and ours' IDs. */
     const replied = async (wamid: string, outcome: string, ago: string[]) => {
-      const [{ reply }] = await query<{ reply: number }>(
-        `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, provider_message_id, body,
-           automatic, outcome, dealt_by, dealt_at)
-         VALUES ($1, now(), '+447700900123', '', $2, 'When is it?', false, $3, 'jo@pauseai.uk', now())
-         RETURNING id::int AS reply`,
-        [copy, wamid, outcome],
-      );
+      const { id: reply } = await addRow("broadcast_replies", {
+        message_id: copy,
+        received_at: sql("now()"),
+        from_address: "+447700900123",
+        subject: "",
+        provider_message_id: wamid,
+        body: "When is it?",
+        outcome,
+        dealt_by: "jo@pauseai.uk",
+        dealt_at: sql("now()"),
+      });
       for (const [i, interval] of ago.entries()) {
-        await query(
-          `INSERT INTO broadcast_answers (reply_id, draft_id, sent_by, body, status, sent_at, provider_message_id)
-           VALUES ($1, gen_random_uuid(), 'jo@pauseai.uk', '{}', 'sent', now() - $2::interval, $3)`,
-          [reply, interval, `${wamid}.ours-${i}`],
-        );
+        await addRow("broadcast_answers", {
+          reply_id: reply,
+          draft_id: sql("gen_random_uuid()"),
+          body: {},
+          sent_at: sql(`now() - interval '${interval}'`),
+          provider_message_id: `${wamid}.ours-${i}`,
+        });
       }
       return reply;
     };
@@ -353,16 +377,21 @@ describeWithDatabase("WhatsApp's webhook", () => {
 
   it("keeps a failure of our reply with no why given", async () => {
     const copy = await sentCopy();
-    const [{ reply }] = await query<{ reply: number }>(
-      `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, provider_message_id, body, automatic)
-       VALUES ($1, now(), '+447700900123', '', 'wamid.in-0', 'When is it?', false) RETURNING id::int AS reply`,
-      [copy],
-    );
-    await query(
-      `INSERT INTO broadcast_answers (reply_id, draft_id, sent_by, body, status, sent_at, provider_message_id)
-       VALUES ($1, gen_random_uuid(), 'jo@pauseai.uk', '{}', 'sent', now(), 'wamid.answer')`,
-      [reply],
-    );
+    const { id: reply } = await addRow("broadcast_replies", {
+      message_id: copy,
+      received_at: sql("now()"),
+      from_address: "+447700900123",
+      subject: "",
+      provider_message_id: "wamid.in-0",
+      body: "When is it?",
+    });
+    await addRow("broadcast_answers", {
+      reply_id: reply,
+      draft_id: sql("gen_random_uuid()"),
+      body: {},
+      sent_at: sql("now()"),
+      provider_message_id: "wamid.answer",
+    });
     expect(await recordWhatsAppWebhook(status("wamid.answer", "failed"))).toBe(1);
     expect(await query("SELECT kind, details FROM broadcast_message_events WHERE answer_id IS NOT NULL")).toEqual([
       { kind: "failed", details: { code: null, title: null } },

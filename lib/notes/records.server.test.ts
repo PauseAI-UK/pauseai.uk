@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
-import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { eraseSupporter } from "@/lib/erasure/erase.server";
 import { addNote, deleteNote, editNote, notesOn } from "./records.server";
 import { phoneNumber } from "@/lib/phone";
@@ -17,16 +17,17 @@ const at = (time: string) => vi.stubEnv("FIXTURE_NOW", time);
  * are merged.
  */
 async function supporter(phone: string): Promise<number> {
-  const [{ id }] = await query<{ id: number }>("INSERT INTO supporters DEFAULT VALUES RETURNING id::int AS id");
-  const [entry] = await query<{ id: number }>(
-    `INSERT INTO form_entries (form, name, email, phone, contact_consent)
-     VALUES ('march-2026-11', 'Jane Smith', $1, $2, false) RETURNING id::int AS id`,
-    [`jane${id}@example.com`, phoneNumber(phone)],
-  );
-  await query(
-    `INSERT INTO supporter_links (supporter_id, form_entry_id, matched_by, matched_value) VALUES ($1, $2, 'email', $3)`,
-    [id, entry.id, `jane${id}@example.com`],
-  );
+  const { id } = await addRow("supporters", {});
+  const entry = await addRow("form_entries", {
+    form: "march-2026-11",
+    email: `jane${id}@example.com`,
+    phone: phoneNumber(phone),
+  });
+  await addRow("supporter_links", {
+    supporter_id: id,
+    form_entry_id: entry.id,
+    matched_value: `jane${id}@example.com`,
+  });
   return id;
 }
 

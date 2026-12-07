@@ -1,7 +1,15 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { addTestPolitician, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
+import {
+  addRow,
+  addRows,
+  addTestPolitician,
+  connectTestGmail,
+  describeWithDatabase,
+  useTestDatabase,
+} from "@/tests/database";
 import { stubLettersInboxEnv } from "@/tests/gmail-sends";
 import { addressForms } from "@/lib/letters/one-off";
 import { query, transaction } from "@/lib/server/db.server";
@@ -62,33 +70,30 @@ describeWithDatabase("a politician's aliases", () => {
 
   it("lists each address and domain by where it came from, leaving out their email where it's repeated", async () => {
     const polly = await politician();
-    await query(
-      `INSERT INTO audit_log (actor, action, details)
-       VALUES ('sync', 'edit politician', $1), ('sync', 'edit politician', $2), ('sync', 'edit politician', $3),
-         ('sync', 'edit politician', $4)`,
-      [
-        // A past address their body still lists: listed as theirs, not as past.
-        JSON.stringify({
-          id: polly.id,
-          changed: { email: ["placeholderp@parliament.uk", "old.polly@example.com"] },
-        }),
-        JSON.stringify({
-          id: polly.id,
-          changed: { email: ["old.polly@example.com", "polly.placeholder.mp@parliament.uk"] },
-        }),
-        JSON.stringify({ id: polly.id, changed: { name: ["Polly", "Polly Placeholder"] } }),
-        // An address given where there was none: the none isn't a past address.
-        JSON.stringify({ id: polly.id, changed: { email: [null, "old.polly@example.com"] } }),
-      ],
+    const sync = (details: object) => ({ actor: "sync", action: "edit politician", details });
+    await addRows(
+      "audit_log",
+      // A past address their body still lists: listed as theirs, not as past.
+      sync({ id: polly.id, changed: { email: ["placeholderp@parliament.uk", "old.polly@example.com"] } }),
+      sync({ id: polly.id, changed: { email: ["old.polly@example.com", "polly.placeholder.mp@parliament.uk"] } }),
+      sync({ id: polly.id, changed: { name: ["Polly", "Polly Placeholder"] } }),
+      // An address given where there was none: the none isn't a past address.
+      sync({ id: polly.id, changed: { email: [null, "old.polly@example.com"] } }),
     );
-    await query(
-      `INSERT INTO politician_addresses (address, notable_person_id, source, added_by) VALUES
-       ('polly.placeholder.mp@parliament.uk', $1, 'parliament', NULL), ('placeholderp@parliament.uk', $1, 'parliament', NULL),
-       ('jane.smith@parliament.uk', $1, 'office', NULL), ('polly@example.com', $1, 'staff', 'jo@pauseai.uk'),
-       ('citiesoflondonandwestminster.mp@parliament.uk', $1, 'rejected', 'jo@pauseai.uk')`,
-      [polly.id],
+    await addRows(
+      "politician_addresses",
+      { address: "polly.placeholder.mp@parliament.uk", notable_person_id: polly.id, added_by: null },
+      { address: "placeholderp@parliament.uk", notable_person_id: polly.id, added_by: null },
+      { address: "jane.smith@parliament.uk", notable_person_id: polly.id, source: "office", added_by: null },
+      { address: "polly@example.com", notable_person_id: polly.id, source: "staff", added_by: "jo@pauseai.uk" },
+      {
+        address: "citiesoflondonandwestminster.mp@parliament.uk",
+        notable_person_id: polly.id,
+        source: "rejected",
+        added_by: "jo@pauseai.uk",
+      },
     );
-    await query("INSERT INTO politician_domains (domain, notable_person_id) VALUES ('polly.example', $1)", [polly.id]);
+    await addRow("politician_domains", { domain: "polly.example", notable_person_id: polly.id });
     expect(await politicianAliases({ ...polly, email: "Polly.Placeholder.MP@parliament.uk" })).toEqual({
       email: "Polly.Placeholder.MP@parliament.uk",
       // An import set it, and their body lists it.
@@ -109,10 +114,11 @@ describeWithDatabase("a politician's aliases", () => {
     const polly = await politician();
     const source = async (email: string | null) => (await politicianAliases({ ...polly, email })).emailSource;
     const edit = (actor: string, email: [string | null, string | null], note?: string) =>
-      query("INSERT INTO audit_log (actor, action, details) VALUES ($1, 'edit politician', $2)", [
+      addRow("audit_log", {
         actor,
-        JSON.stringify({ id: polly.id, name: "Polly", changed: { email }, ...(note && { note }) }),
-      ]);
+        action: "edit politician",
+        details: { id: polly.id, name: "Polly", changed: { email }, ...(note && { note }) },
+      });
     const fromAirtable = (on: boolean) =>
       query("UPDATE notable_people SET airtable_id = $2 WHERE id = $1", [polly.id, on ? "rec123" : null]);
     // Nothing logged and not from Airtable: nothing to say; nor with no email.
@@ -123,16 +129,15 @@ describeWithDatabase("a politician's aliases", () => {
     expect(await source("polly@example.org")).toEqual({ by: "airtable" });
     expect(await source(null)).toBeNull();
     // Added by Airtable's sync, with that email.
-    await query("INSERT INTO audit_log (actor, action, details) VALUES ('sync', 'add politician', $1)", [
-      JSON.stringify({ id: polly.id, airtableId: "rec123", name: "Polly", email: "Polly@example.org" }),
-    ]);
+    await addRow("audit_log", {
+      actor: "sync",
+      action: "add politician",
+      details: { id: polly.id, airtableId: "rec123", name: "Polly", email: "Polly@example.org" },
+    });
     await fromAirtable(false);
     expect(await source("polly@example.org")).toEqual({ by: "airtable" });
     // Their body's list says more than Airtable did.
-    await query(
-      "INSERT INTO politician_addresses (address, notable_person_id, source) VALUES ('polly@example.org', $1, 'parliament')",
-      [polly.id],
-    );
+    await addRow("politician_addresses", { address: "polly@example.org", notable_person_id: polly.id });
     expect(await source("polly@example.org")).toEqual({ by: "body" });
     await query("DELETE FROM politician_addresses");
     await edit("jo@pauseai.uk", [null, "polly@example.org"], "Her office asked");
@@ -144,9 +149,11 @@ describeWithDatabase("a politician's aliases", () => {
       note: "Her office asked",
     });
     // A staff member who added them by hand, with that email, says no why: who and when alone.
-    await query("INSERT INTO audit_log (actor, action, details) VALUES ('sam@pauseai.uk', 'add politician', $1)", [
-      JSON.stringify({ id: polly.id, name: "Polly", email: "polly@example.org" }),
-    ]);
+    await addRow("audit_log", {
+      actor: "sam@pauseai.uk",
+      action: "add politician",
+      details: { id: polly.id, name: "Polly", email: "polly@example.org" },
+    });
     expect(await source("polly@example.org")).toMatchObject({ by: "staff", staff: "sam@pauseai.uk", note: "" });
     // An import that set it since, of an address their body doesn't list, on a record that isn't Airtable's: nothing
     // to say.
@@ -197,16 +204,20 @@ describeWithDatabase("a politician's aliases", () => {
 
   it("adds an address by hand, logged, linking what's kept with it, and leaves the search for later", async () => {
     const polly = await politician();
-    const [{ id: thread }] = await query<{ id: number }>(
-      "INSERT INTO one_off_threads (latest_at) VALUES (now()) RETURNING id::int AS id",
-    );
-    await query(
-      `INSERT INTO one_off_messages (thread_id, account, gmail_message_id, gmail_thread_id, from_address, addresses, at,
-         from_us, blob_key, size, quoted_addresses, quoted_names)
-       VALUES ($1, 'policy@pauseai.uk', 'g', 't', 'polly.personal@example.com', '{polly.personal@example.com}', now(),
-         false, 'x', 1, '{}', '{}')`,
-      [thread],
-    );
+    const { id: thread } = await addRow("one_off_threads", { latest_at: sql("now()") });
+    await addRow("one_off_messages", {
+      thread_id: thread,
+      account: "policy@pauseai.uk",
+      gmail_message_id: "g",
+      gmail_thread_id: "t",
+      from_address: "polly.personal@example.com",
+      addresses: ["polly.personal@example.com"],
+      at: sql("now()"),
+      blob_key: "x",
+      size: 1,
+      quoted_addresses: [],
+      quoted_names: [],
+    });
     expect(
       await addPoliticianAddress(polly.id, " Polly.Personal@Example.com ", "jo@pauseai.uk", "Her own address"),
     ).toEqual({
@@ -275,15 +286,20 @@ describeWithDatabase("a politician's aliases", () => {
     await connectTestGmail("joseph@pauseai.uk");
     const searched: string[] = [];
     mailbox(searched);
-    const [{ id: thread }] = await query<{ id: number }>(
-      "INSERT INTO one_off_threads (latest_at) VALUES (now()) RETURNING id::int AS id",
-    );
-    await query(
-      `INSERT INTO one_off_messages (thread_id, account, gmail_message_id, gmail_thread_id, rfc_message_id, from_address,
-         addresses, at, from_us, blob_key, size, quoted_addresses, quoted_names)
-       VALUES ($1, 'policy@pauseai.uk', 'p1', 'pt', 'm1@example.org', 'polly.personal@example.com', '{}', now(), false, 'k', 1, '{}', '{}')`,
-      [thread],
-    );
+    const { id: thread } = await addRow("one_off_threads", { latest_at: sql("now()") });
+    await addRow("one_off_messages", {
+      thread_id: thread,
+      account: "policy@pauseai.uk",
+      gmail_message_id: "p1",
+      gmail_thread_id: "pt",
+      rfc_message_id: "m1@example.org",
+      from_address: "polly.personal@example.com",
+      at: sql("now()"),
+      blob_key: "k",
+      size: 1,
+      quoted_addresses: [],
+      quoted_names: [],
+    });
     // Fetching m1 whole, or its thread, would fail the search.
     server.use(
       http.get(`${GMAIL}/messages/m1`, ({ request }) =>
@@ -398,10 +414,10 @@ describeWithDatabase("a politician's aliases", () => {
 
   it("refuses an address that's already theirs: their email, one their body lists, their office's, or a form of their name", async () => {
     const polly = await politician();
-    await query(
-      `INSERT INTO politician_addresses (address, notable_person_id, source) VALUES
-       ('listed@parliament.uk', $1, 'parliament'), ('aaron.lukas@parliament.uk', $1, 'office')`,
-      [polly.id],
+    await addRows(
+      "politician_addresses",
+      { address: "listed@parliament.uk", notable_person_id: polly.id },
+      { address: "aaron.lukas@parliament.uk", notable_person_id: polly.id, source: "office" },
     );
     for (const address of [
       "Polly.Placeholder.MP@parliament.uk",
@@ -427,10 +443,10 @@ describeWithDatabase("a politician's aliases", () => {
 
   it("removes only an address staff added, logged", async () => {
     const polly = await politician();
-    await query(
-      `INSERT INTO politician_addresses (address, notable_person_id, source, added_by) VALUES
-       ('polly@example.com', $1, 'staff', 'jo@pauseai.uk'), ('listed@parliament.uk', $1, 'parliament', NULL)`,
-      [polly.id],
+    await addRows(
+      "politician_addresses",
+      { address: "polly@example.com", notable_person_id: polly.id, source: "staff", added_by: "jo@pauseai.uk" },
+      { address: "listed@parliament.uk", notable_person_id: polly.id, added_by: null },
     );
     expect(await removePoliticianAddress(polly.id, "listed@parliament.uk", "jo@pauseai.uk")).toBe(false);
     expect(await removePoliticianAddress(polly.id, " Polly@Example.com", "jo@pauseai.uk")).toBe(true);
@@ -440,21 +456,26 @@ describeWithDatabase("a politician's aliases", () => {
 
   it("removes a guessed office address for good, unlinking what it alone linked, until staff add it back", async () => {
     const polly = await politician();
-    const [{ id: thread }] = await query<{ id: number }>(
-      "INSERT INTO one_off_threads (latest_at) VALUES (now()) RETURNING id::int AS id",
-    );
-    await query(
-      `INSERT INTO one_off_messages (thread_id, account, gmail_message_id, gmail_thread_id, from_address, addresses, at,
-         from_us, blob_key, size, quoted_addresses, quoted_names)
-       VALUES ($1, 'policy@pauseai.uk', 'g', 't', 'aaron.lukas@parliament.uk', '{aaron.lukas@parliament.uk}', now(),
-         false, 'x', 1, '{}', '{}')`,
-      [thread],
-    );
-    await query(
-      `INSERT INTO politician_addresses (address, notable_person_id, source) VALUES ('aaron.lukas@parliament.uk', $1, 'office')`,
-      [polly.id],
-    );
-    await query("INSERT INTO one_off_thread_people (thread_id, notable_person_id) VALUES ($1, $2)", [thread, polly.id]);
+    const { id: thread } = await addRow("one_off_threads", { latest_at: sql("now()") });
+    await addRow("one_off_messages", {
+      thread_id: thread,
+      account: "policy@pauseai.uk",
+      gmail_message_id: "g",
+      gmail_thread_id: "t",
+      from_address: "aaron.lukas@parliament.uk",
+      addresses: ["aaron.lukas@parliament.uk"],
+      at: sql("now()"),
+      blob_key: "x",
+      size: 1,
+      quoted_addresses: [],
+      quoted_names: [],
+    });
+    await addRow("politician_addresses", {
+      address: "aaron.lukas@parliament.uk",
+      notable_person_id: polly.id,
+      source: "office",
+    });
+    await addRow("one_off_thread_people", { thread_id: thread, notable_person_id: polly.id });
     expect(await removePoliticianAddress(polly.id, "aaron.lukas@parliament.uk", "jo@pauseai.uk")).toBe(true);
     expect(await query("SELECT source, added_by AS by FROM politician_addresses")).toEqual([
       { source: "rejected", by: "jo@pauseai.uk" },

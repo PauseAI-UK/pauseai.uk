@@ -7,7 +7,14 @@ export function addRowTo<T extends Table>(database: string, table: T, row: Row<T
   return addRowsTo(database, table, row)[0];
 }
 
-/** Adds rows of `table` to flow database `database`, as addRowTo does, and returns them as added, in order. */
+/** Adds rows of `table` to flow database `database`, as addRowTo does, and returns them as added, in order: none for none. */
 export function addRowsTo<T extends Table>(database: string, table: T, ...rows: Row<T>[]): Added<T>[] {
-  return runSql(database, insertSql(table, ...rows)).map((line) => JSON.parse(line) as Added<T>);
+  if (rows.length === 0) return [];
+  return runSql(database, insertSql(table, rows)).map((line) => JSON.parse(line) as Added<T>);
+}
+
+/** Adds the rows of `table` to flow database `database` that don't clash with one already there, and returns those added. */
+export function addNewRowsTo<T extends Table>(database: string, table: T, ...rows: Row<T>[]): Added<T>[] {
+  if (rows.length === 0) return [];
+  return runSql(database, insertSql(table, rows, true)).map((line) => JSON.parse(line) as Added<T>);
 }

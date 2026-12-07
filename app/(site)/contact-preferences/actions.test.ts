@@ -2,7 +2,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { addFormEntry } from "@/lib/supporters/form-entries.server";
 import { hashOf, newSettingsLink } from "@/lib/supporters/email-settings.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { notifications } from "@/tests/notifications";
 import { POST } from "@/app/api/unsubscribe/[token]/route";
 import {
@@ -41,15 +42,21 @@ const linkToken = async () => (await newSettingsLink(JANE)).split("/").at(-1)!;
 
 /** A copy of a broadcast to Jane, under the newsletter: its link's token. */
 async function copyToken(): Promise<string> {
-  const [{ id }] = await query<{ id: number }>(
-    `INSERT INTO mailings (title, audience, channel, topic, filter, body, created_by, state)
-     VALUES ('', 'supporters', 'email', 'newsletter', '{}', '{}', 'staff@pauseai.uk', 'draft') RETURNING id::int AS id`,
-  );
-  await query(
-    `INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, link_token_hash, topics, sent_at)
-     VALUES ($1, (SELECT min(supporter_id) FROM supporter_links), $2, 'sent', $3, '{newsletter}', now())`,
-    [id, JANE, hashOf("copy-token")],
-  );
+  const { id } = await addRow("mailings", {
+    title: "",
+    topic: "newsletter",
+    filter: {},
+    body: {},
+    created_by: "staff@pauseai.uk",
+  });
+  await addRow("broadcast_messages", {
+    mailing_id: id,
+    supporter_id: sql("(SELECT min(supporter_id) FROM supporter_links)"),
+    address: JANE,
+    link_token_hash: hashOf("copy-token"),
+    topics: ["newsletter"],
+    sent_at: sql("now()"),
+  });
   return "copy-token";
 }
 

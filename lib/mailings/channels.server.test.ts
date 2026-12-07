@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { addTestPolitician, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addTestPolitician, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { GMAIL_DAILY_LIMIT } from "@/lib/email/gmail-accounts.server";
 import { gmailEmail, mailingChannel, postmarkBroadcast, postmarkEmail } from "./channels.server";
@@ -59,10 +59,11 @@ describeWithDatabase("gmailEmail", () => {
   it("sends a mailing's letter from the account, in the sender's name, logging it as the letter", async () => {
     await connectTestGmail();
     const politician = await addTestPolitician();
-    const [{ id: letterId }] = await query<{ id: number }>(
-      "INSERT INTO letters (kind, notable_person_id, status) VALUES ('pauseai', $1, 'sending') RETURNING id::int AS id",
-      [politician],
-    );
+    const { id: letterId } = await addRow("letters", {
+      kind: "pauseai",
+      notable_person_id: politician,
+      status: "sending",
+    });
     let raw = "";
     server.use(
       http.post("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", async ({ request }) => {

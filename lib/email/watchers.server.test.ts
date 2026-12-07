@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { migrate } from "@/scripts/db-migrate.mjs";
-import { describeWithDatabase, MAKES_DATABASES, useDatabaseUpTo, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, MAKES_DATABASES, useDatabaseUpTo, useTestDatabase } from "@/tests/database";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { query } from "@/lib/server/db.server";
 import { changeWatching, stopWatching, watch, watchersOf, watchersOfAny } from "./watchers.server";
@@ -82,10 +82,7 @@ describeWithDatabase("watchers", () => {
 
   it("starts a staff member watching a conference, by the button, till it's gone", async () => {
     await saveStaffAccount(JO, [], "test");
-    const [{ id }] = await query<{ id: number }>(
-      "INSERT INTO conferences (slug, name, created_by) VALUES ('pausecon-2027', 'PauseCon 2027', $1) RETURNING id::int AS id",
-      [JO],
-    );
+    const { id } = await addRow("conferences", { slug: "pausecon-2027", name: "PauseCon 2027", created_by: JO });
     expect(await changeWatching({ conference: id }, JO, true)).toBe(true);
     expect(await watchersOf({ conference: id })).toEqual([
       { email: JO, why: "pressed watch", since: expect.any(Date) },

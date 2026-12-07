@@ -5,6 +5,7 @@ import { expect, type Page } from "@playwright/test";
 import type { PauseConDay as FormDay } from "@/lib/conferences/pausecon-london-2027";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { BASE } from "./fixtures";
+import { addRowsTo, addRowTo } from "./rows";
 
 /** PauseCon's events on Luma: five over four days, all private for now, the panel's guests needing approval. */
 export const PAUSECON = {
@@ -19,15 +20,20 @@ export type PauseConDay = keyof typeof PAUSECON;
 
 /** Puts PauseCon's five events in a flow's database, as the Luma import would have. */
 export function addPauseConEvents(database: string) {
-  const rows = Object.entries(PAUSECON).map(
-    ([day, event]) =>
-      `('${event.id}', '${event.name}', '${event.id.slice(4)}', '${event.at}', 'manage', '{"address": "Friends House", "city": "London"}', 'offline',
-        ARRAY['London'], 'private', ${day === "panel"})`,
-  );
-  runSql(
+  addRowsTo(
     database,
-    `INSERT INTO luma_events (id, name, url, start_at, access, location, location_type, tags, visibility, require_approval)
-     VALUES ${rows.join(", ")}`,
+    "luma_events",
+    ...Object.entries(PAUSECON).map(([day, event]) => ({
+      id: event.id,
+      name: event.name,
+      url: event.id.slice(4),
+      start_at: event.at,
+      location: { address: "Friends House", city: "London" },
+      location_type: "offline",
+      tags: ["London"],
+      visibility: "private",
+      require_approval: day === "panel",
+    })),
   );
 }
 
@@ -54,17 +60,17 @@ export function addPauseConGuests(database: string, guests: [day: PauseConDay, u
 
 /** PauseCon London 2027 itself, made by `by`, who watches it, with all five events and the nights around them. */
 export function addPauseCon(database: string, by: string) {
+  const { id } = addRowTo(database, "conferences", {
+    slug: "pausecon-london-2027",
+    name: "PauseCon London 2027",
+    nights: ["2027-02-26", "2027-02-27", "2027-02-28", "2027-03-01", "2027-03-02"],
+    created_by: by,
+  });
+  addRowTo(database, "watchers", { conference_id: id, email: by, why: "created" });
   runSql(
     database,
-    `WITH made AS (
-       INSERT INTO conferences (slug, name, nights, created_by)
-       VALUES ('pausecon-london-2027', 'PauseCon London 2027','{2027-02-26,2027-02-27,2027-02-28,2027-03-01,2027-03-02}', '${by}')
-       RETURNING id
-     ), watching AS (
-       INSERT INTO watchers (conference_id, email, why) SELECT id, '${by}', 'created' FROM made
-     )
-     INSERT INTO conference_events (conference_id, luma_event_id)
-     SELECT made.id, e.id FROM made, luma_events e WHERE e.id LIKE 'evt-pausecon-%'`,
+    `INSERT INTO conference_events (conference_id, luma_event_id)
+     SELECT ${id}, e.id FROM luma_events e WHERE e.id LIKE 'evt-pausecon-%'`,
   );
 }
 
@@ -90,15 +96,16 @@ export function addPauseConPlace(
   const user = lumaUserOf(email);
   runSql(
     database,
-    `WITH person AS (
-       INSERT INTO luma_people (user_id, email, name) VALUES ('${user}', '${email}', '${name}')
-       ON CONFLICT (user_id) DO NOTHING
-     ), place AS (
-       INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at)
-       VALUES ('gst-${day}-${user}', '${PAUSECON[day].id}', '${user}', '${pending ? "pending_approval" : "approved"}', '${at}')
-     )
-     SELECT 1`,
+    `INSERT INTO luma_people (user_id, email, name) VALUES ('${user}', '${email}', '${name}')
+     ON CONFLICT (user_id) DO NOTHING`,
   );
+  addRowTo(database, "luma_guests", {
+    id: `gst-${day}-${user}`,
+    event_id: PAUSECON[day].id,
+    user_id: user,
+    approval_status: pending ? "pending_approval" : "approved",
+    registered_at: at,
+  });
 }
 
 /** Someone signing up for PauseCon by its form: the days they choose, whether they need a bed, and their number. */

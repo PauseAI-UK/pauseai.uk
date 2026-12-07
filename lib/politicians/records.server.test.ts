@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   addAuditEntry,
+  addRow,
+  addRows,
   addTestLetter,
   addTestMp,
   addTestPolitician,
@@ -39,6 +41,14 @@ import { STAND_IN_PHOTO } from "./photo-hosts";
 const PM = "frontier-ai-letter";
 const BILL = "controlai-letter";
 const EDINBURGH = "edinburgh-conference-2026";
+/** A mailing that put Edinburgh to politicians, copied from Airtable. */
+const EDINBURGH_MAILING = {
+  title: "Edinburgh",
+  ask: EDINBURGH,
+  audience: "politicians",
+  state: "sent",
+  airtable_sent_between: "[2026-01-01,2026-01-02)",
+};
 const PEER = {
   house: "lords" as const,
   name: "Lord Example",
@@ -197,15 +207,22 @@ describeWithDatabase("politicians", () => {
     const byAirtable = await addTestPolitician({ name: "Air Placeholder", airtableId: "recAir" });
     const going = await addTestPolitician({ name: "Going Placeholder", airtableId: "recGoing" });
     const other = await addTestPolitician({ name: "Maybe Placeholder", airtableId: "recMaybe" });
-    await query(
-      `INSERT INTO ask_statuses (notable_person_id, ask, ask_kind, status, updated_by, updated_at) VALUES
-         ($1, 'frontier-ai-letter', 'letter', 'signed', 'x', '2026-10-20T00:00:00Z'),
-         ($1, 'deepmind-letter', 'letter', 'signed', 'x', '2026-10-19T00:00:00Z'),
-         ($2, 'deepmind-letter', 'letter', 'signed', 'x', '2026-09-30T00:00:00Z'),
-         ($3, 'deepmind-letter', 'letter', 'signed', 'airtable', '2026-10-20T00:00:00Z'),
-         ($4, 'edinburgh-conference-2026', 'event', 'going', 'x', '2026-10-20T00:00:00Z'),
-         ($5, 'edinburgh-conference-2026', 'event', 'other', 'x', '2026-10-20T00:00:00Z')`,
-      [signer, before, byAirtable, going, other],
+    const answer = (person: number, ask: string, ask_kind: string, status: string, updated_at: string) => ({
+      notable_person_id: person,
+      ask,
+      ask_kind,
+      status,
+      updated_by: "x",
+      updated_at,
+    });
+    await addRows(
+      "ask_statuses",
+      answer(signer, "frontier-ai-letter", "letter", "signed", "2026-10-20T00:00:00Z"),
+      answer(signer, "deepmind-letter", "letter", "signed", "2026-10-19T00:00:00Z"),
+      answer(before, "deepmind-letter", "letter", "signed", "2026-09-30T00:00:00Z"),
+      { ...answer(byAirtable, "deepmind-letter", "letter", "signed", "2026-10-20T00:00:00Z"), updated_by: "airtable" },
+      answer(going, "edinburgh-conference-2026", "event", "going", "2026-10-20T00:00:00Z"),
+      answer(other, "edinburgh-conference-2026", "event", "other", "2026-10-20T00:00:00Z"),
     );
     expect((await listPoliticians({ agreedDays: 7 })).map((p) => p.id).sort()).toEqual([signer, going].sort());
     expect((await listPoliticians({ agreedDays: 30 })).map((p) => p.id).sort()).toEqual([signer, before, going].sort());
@@ -225,12 +242,12 @@ describeWithDatabase("politicians", () => {
     vi.stubEnv("LETTERS_INBOX", "letters@example.org");
     const mp = await addTestPolitician();
     await addTestPolitician({ name: "Other Placeholder", airtableId: "recOther" });
-    await query(
-      `INSERT INTO politician_addresses (address, notable_person_id, source, added_by) VALUES
-       ('caseworker@example.org', $1, 'office', NULL), ('wrong.person@example.org', $1, 'rejected', 'jo@pauseai.uk')`,
-      [mp],
+    await addRows(
+      "politician_addresses",
+      { address: "caseworker@example.org", notable_person_id: mp, source: "office", added_by: null },
+      { address: "wrong.person@example.org", notable_person_id: mp, source: "rejected", added_by: "jo@pauseai.uk" },
     );
-    await query("INSERT INTO proxies (tag, notable_person_id) VALUES ('polly.mp', $1)", [mp]);
+    await addRow("proxies", { tag: "polly.mp", notable_person_id: mp });
     const found = async (search: string) => (await listPoliticians({ search })).map((p) => p.id);
     expect(await found("caseworker@")).toEqual([mp]);
     expect(await found("wrong.person")).toEqual([]);
@@ -495,20 +512,13 @@ describeWithDatabase("politicians", () => {
     // One no ask allows finds no one.
     expect(await ids({ asks: [{ ask: EDINBURGH, answer: ["maybe"] }] })).toEqual([]);
     // Mailed about an ask: a mailing about it went or is going to them, not one stopped or skipped.
-    const [{ id: mailing }] = await query<{ id: number }>(
-      `INSERT INTO mailings (title, ask, audience, channel, state, airtable_sent_between)
-       VALUES ('Edinburgh', $1, 'politicians', 'email', 'sent', '[2026-01-01,2026-01-02)') RETURNING id::int AS id`,
-      [EDINBURGH],
-    );
+    const { id: mailing } = await addRow("mailings", EDINBURGH_MAILING);
     for (const [who, status] of [
       [mp, "sent"],
       [peer, "skipped"],
     ] as const) {
-      const [{ id }] = await query<{ id: number }>(
-        "INSERT INTO letters (kind, notable_person_id, status) VALUES ('pauseai', $1, $2) RETURNING id::int AS id",
-        [who, status],
-      );
-      await query("INSERT INTO letters_from_pauseai (id, mailing_id) VALUES ($1, $2)", [id, mailing]);
+      const { id } = await addRow("letters", { kind: "pauseai", notable_person_id: who, status });
+      await addRow("letters_from_pauseai", { id, mailing_id: mailing });
     }
     expect(await ids({ mailed: [EDINBURGH] })).toEqual([mp]);
     expect(await ids({ not: { mailed: [EDINBURGH] } })).toEqual([peer, retired].sort());
@@ -522,17 +532,10 @@ describeWithDatabase("politicians", () => {
     const answered = await addTestPolitician({ airtableId: "rec3", name: "Anna Answered" });
     const never = await addTestPolitician({ airtableId: "rec4", name: "Neil Never" });
     const bounced = await addTestPolitician({ airtableId: "rec5", name: "Bob Bounced" });
-    const [{ id: mailing }] = await query<{ id: number }>(
-      `INSERT INTO mailings (title, ask, audience, channel, state, airtable_sent_between)
-       VALUES ('Edinburgh', $1, 'politicians', 'email', 'sent', '[2026-01-01,2026-01-02)') RETURNING id::int AS id`,
-      [EDINBURGH],
-    );
+    const { id: mailing } = await addRow("mailings", EDINBURGH_MAILING);
     const mail = async (who: number, status: string, sentAt: string) => {
-      const [{ id }] = await query<{ id: number }>(
-        "INSERT INTO letters (kind, notable_person_id, status, sent_at) VALUES ('pauseai', $1, $2, $3) RETURNING id::int AS id",
-        [who, status, sentAt],
-      );
-      await query("INSERT INTO letters_from_pauseai (id, mailing_id) VALUES ($1, $2)", [id, mailing]);
+      const { id } = await addRow("letters", { kind: "pauseai", notable_person_id: who, status, sent_at: sentAt });
+      await addRow("letters_from_pauseai", { id, mailing_id: mailing });
     };
     // Our mailing put Edinburgh to three, one of whom answered, and its letter to a fourth bounced.
     await mail(written, "sent", "2026-01-01T09:00:00Z");

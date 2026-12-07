@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { ADMIN, footed, notifications, toStaff } from "@/tests/notifications";
-import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
+import { addRow, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { stripsOf, sweepNotifications, waitingByPage } from "@/lib/email/notify.server";
 import { watch } from "@/lib/email/watchers.server";
@@ -15,28 +16,32 @@ afterEach(() => vi.unstubAllEnvs());
 /** A mailing called `title`, sent, with a letter to a politician of its own, which Jo watches. */
 async function letterIn(title: string): Promise<{ mailing: number; letter: number }> {
   const politician = await addTestPolitician({ name: `${title} MP`, airtableId: `rec${title}`, email: null });
-  const [{ id }] = await query<{ id: number }>(
-    "INSERT INTO letters (kind, notable_person_id, status, sent_at) VALUES ('pauseai', $1, 'sent', now()) RETURNING id::int AS id",
-    [politician],
-  );
-  const [{ mailing }] = await query<{ mailing: number }>(
-    `INSERT INTO mailings (title, audience, channel, filter, created_by, state)
-     VALUES ($1, 'politicians', 'email', '{}', 'jo@pauseai.uk', 'sent') RETURNING id::int AS mailing`,
-    [title],
-  );
-  await query("INSERT INTO letters_from_pauseai (id, mailing_id) VALUES ($1, $2)", [id, mailing]);
+  const { id } = await addRow("letters", { kind: "pauseai", notable_person_id: politician, sent_at: sql("now()") });
+  const { id: mailing } = await addRow("mailings", {
+    title,
+    audience: "politicians",
+    filter: {},
+    created_by: "jo@pauseai.uk",
+    state: "sent",
+  });
+  await addRow("letters_from_pauseai", { id, mailing_id: mailing });
   await watch({ mailing }, JO, "created");
   return { mailing, letter: id };
 }
 
 /** A reply on `letter`, `ago`, from the politician's office or from us. */
 const reply = (letter: number, gmail: string, ago: string, fromUs = false) =>
-  query(
-    `INSERT INTO letter_replies (letter_id, account, gmail_message_id, gmail_thread_id, from_address, at, from_us,
-       blob_key, size)
-     VALUES ($1, 'policy@pauseai.uk', $2, 't', 'office@parliament.uk', now() - $3::interval, $4, $2, 1)`,
-    [letter, gmail, ago, fromUs],
-  );
+  addRow("letter_replies", {
+    letter_id: letter,
+    account: "policy@pauseai.uk",
+    gmail_message_id: gmail,
+    gmail_thread_id: "t",
+    from_address: "office@parliament.uk",
+    at: sql(`now() - interval '${ago}'`),
+    from_us: fromUs,
+    blob_key: gmail,
+    size: 1,
+  });
 
 /** Each open notification of replies: its mailing, and how many. */
 const open = () =>
@@ -85,11 +90,12 @@ describeWithDatabase("mailing replies", () => {
       { mailing: debate.mailing, replies: 1 },
     ]);
     const another = await addTestPolitician({ name: "Debate Two MP", airtableId: "recDebateTwo", email: null });
-    const [{ id: second }] = await query<{ id: number }>(
-      "INSERT INTO letters (kind, notable_person_id, status, sent_at) VALUES ('pauseai', $1, 'sent', now()) RETURNING id::int AS id",
-      [another],
-    );
-    await query("INSERT INTO letters_from_pauseai (id, mailing_id) VALUES ($1, $2)", [second, debate.mailing]);
+    const { id: second } = await addRow("letters", {
+      kind: "pauseai",
+      notable_person_id: another,
+      sent_at: sql("now()"),
+    });
+    await addRow("letters_from_pauseai", { id: second, mailing_id: debate.mailing });
     await reply(second, "g7", "1 hour");
     await countMailingReplies(undefined);
     expect(await open()).toEqual([

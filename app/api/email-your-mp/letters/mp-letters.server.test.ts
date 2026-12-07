@@ -12,7 +12,9 @@ import {
 import { createCampaign } from "@/lib/campaigns/made-campaigns.server";
 import { draftHash } from "@/lib/letters/changes";
 import { docFromMarkup, toText } from "@/lib/letters/format";
+import { sql } from "@/tests/build";
 import {
+  addRow,
   addTestMp,
   addTestPolitician,
   connectTestGmail,
@@ -229,11 +231,13 @@ describeWithDatabase("submitLetter", () => {
 
   it("rebuilds the draft from the version the form began with, though staff have published another since", async () => {
     const first = (await publishedLetter("regulate-letter-pm"))!;
-    await query(
-      `INSERT INTO campaign_letters (campaign, subject, body, published_at, published_by)
-       VALUES ('regulate-letter-pm', 'Newer', $1, now() + interval '1 minute', 'staff@pauseai.uk')`,
-      [JSON.stringify({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Newer." }] }] })],
-    );
+    await addRow("campaign_letters", {
+      campaign: "regulate-letter-pm",
+      subject: "Newer",
+      body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Newer." }] }] },
+      published_at: sql("now() + interval '1 minute'"),
+      published_by: "staff@pauseai.uk",
+    });
     await submitLetter({ ...FORM, campaignLetterId: first.id, draftHash: draftHash(await testDraft(first)) });
     expect(
       await query("SELECT draft, draft_approximate, campaign_letter_id::int AS id FROM letters_from_supporters"),
@@ -244,10 +248,11 @@ describeWithDatabase("submitLetter", () => {
     vi.stubEnv("DEPLOY_CONTEXT", "production");
     const latest = (await publishedLetter("regulate-letter-pm"))!;
     const bill = (await publishedLetter("support-sobel-bill"))!;
-    const [{ id: draft }] = await query<{ id: number }>(
-      `INSERT INTO campaign_letters (campaign, subject, body) VALUES ('regulate-letter-pm', 'Draft', $1) RETURNING id::int AS id`,
-      [JSON.stringify(latest.body)],
-    );
+    const { id: draft } = await addRow("campaign_letters", {
+      campaign: "regulate-letter-pm",
+      subject: "Draft",
+      body: latest.body,
+    });
     await submitLetter({ ...FORM, campaignLetterId: draft });
     await submitLetter({ ...FORM, campaignLetterId: bill.id, email: "other@example.com" });
     expect(await query("SELECT campaign_letter_id::int AS id FROM letters_from_supporters ORDER BY id")).toEqual([

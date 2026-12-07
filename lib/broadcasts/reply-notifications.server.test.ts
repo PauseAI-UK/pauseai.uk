@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { ADMIN, footed, notifications, toStaff } from "@/tests/notifications";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { sweepNotifications, waitingByPage } from "@/lib/email/notify.server";
 import { watch } from "@/lib/email/watchers.server";
@@ -14,28 +15,35 @@ afterEach(() => vi.unstubAllEnvs());
 
 /** A broadcast called `title`, by email or text, with one copy sent, which Jo watches: its ID and the copy's. */
 async function broadcast(title: string, channel = "email"): Promise<{ mailing: number; copy: number }> {
-  const [{ mailing }] = await query<{ mailing: number }>(
-    `INSERT INTO mailings (title, audience, channel, topic, filter, body, created_by, state)
-     VALUES ($1, 'supporters', $2, 'newsletter', '{}', '{}', 'jo@pauseai.uk', 'draft') RETURNING id::int AS mailing`,
-    [title, channel],
-  );
-  const [{ copy }] = await query<{ copy: number }>(
-    "INSERT INTO broadcast_messages (mailing_id, status) VALUES ($1, 'sent') RETURNING id::int AS copy",
-    [mailing],
-  );
+  const { id: mailing } = await addRow("mailings", {
+    title,
+    channel,
+    topic: "newsletter",
+    filter: {},
+    body: {},
+    created_by: "jo@pauseai.uk",
+  });
+  const { id: copy } = await addRow("broadcast_messages", { mailing_id: mailing });
   await watch({ mailing }, JO, "created");
   return { mailing, copy };
 }
 
 /** A reply to `copy`, automatic or not, dealt with as `outcome` or waiting. */
 const reply = (copy: number, gmail: string, automatic: boolean, outcome: string | null) =>
-  query(
-    `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, account, gmail_message_id,
-       gmail_thread_id, blob_key, automatic, outcome, dealt_by, dealt_at)
-     VALUES ($1, now(), 'jane@example.com', 'Re', 'hello@pauseai.uk', $2, $2, 'k', $3, $4,
-       CASE WHEN $4::text IS NULL THEN NULL ELSE 'jo@pauseai.uk' END, CASE WHEN $4::text IS NULL THEN NULL ELSE now() END)`,
-    [copy, gmail, automatic, outcome],
-  );
+  addRow("broadcast_replies", {
+    message_id: copy,
+    received_at: sql("now()"),
+    from_address: "jane@example.com",
+    subject: "Re",
+    account: "hello@pauseai.uk",
+    gmail_message_id: gmail,
+    gmail_thread_id: gmail,
+    blob_key: "k",
+    automatic,
+    outcome,
+    dealt_by: outcome === null ? null : "jo@pauseai.uk",
+    dealt_at: outcome === null ? null : sql("now()"),
+  });
 
 /** Each open notification of replies: its broadcast, and how many. */
 const open = () =>
@@ -60,10 +68,7 @@ describeWithDatabase("broadcast replies", () => {
     // Two replies from one person are one person to check, as the broadcast's tab counts them; someone else is another.
     await reply(march.copy, "g4", false, null);
     await reply(march.copy, "g5", false, null);
-    const [{ other }] = await query<{ other: number }>(
-      "INSERT INTO broadcast_messages (mailing_id, status) VALUES ($1, 'sent') RETURNING id::int AS other",
-      [march.mailing],
-    );
+    const { id: other } = await addRow("broadcast_messages", { mailing_id: march.mailing });
     await reply(other, "g6", false, null);
     await countBroadcastReplies(undefined);
     expect(await open()).toEqual([

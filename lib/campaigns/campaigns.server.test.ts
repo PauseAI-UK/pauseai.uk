@@ -1,6 +1,14 @@
 import { EMPTY_MAILING_DOC } from "@/lib/mailings/doc";
 import { expect, it } from "vitest";
-import { addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import {
+  addRow,
+  addRows,
+  addTestLetter,
+  addTestPolitician,
+  describeWithDatabase,
+  useTestDatabase,
+} from "@/tests/database";
+import { sql } from "@/tests/build";
 import { campaignVersions, getCampaignSummary, listCampaignSummaries } from "./campaigns.server";
 import { query } from "@/lib/server/db.server";
 import { createCampaign } from "./made-campaigns.server";
@@ -28,10 +36,10 @@ describeWithDatabase("campaigns", () => {
       repliedAt: "2026-08-01",
       createdAt: "2026-08-01",
     });
-    await query(
-      `INSERT INTO ask_statuses (notable_person_id, ask, ask_kind, status, updated_by)
-       VALUES ($1, 'frontier-ai-letter', 'letter', 'signed', 'test'), ($2, 'frontier-ai-letter', 'letter', 'invited', 'test')`,
-      [polly, dora],
+    await addRows(
+      "ask_statuses",
+      { notable_person_id: polly, ask: "frontier-ai-letter", ask_kind: "letter", status: "signed", updated_by: "test" },
+      { notable_person_id: dora, ask: "frontier-ai-letter", ask_kind: "letter", status: "invited", updated_by: "test" },
     );
     const campaign = await getCampaignSummary(slug);
     // Polly answered, and her letter that bounced is in its own state; Dora replied, and staff marking her as asked
@@ -58,15 +66,19 @@ describeWithDatabase("campaigns", () => {
     const [first] = await query<{ id: number }>(
       "SELECT id::int AS id FROM campaign_letters WHERE campaign = 'regulate-letter-pm'",
     );
-    const [{ id: newer }] = await query<{ id: number }>(
-      `INSERT INTO campaign_letters (campaign, subject, body, published_at, published_by)
-       VALUES ('regulate-letter-pm', 'Newer', '{"type":"doc","content":[]}', now() + interval '1 minute', 'jane@pauseai.uk')
-       RETURNING id::int AS id`,
-    );
+    const { id: newer } = await addRow("campaign_letters", {
+      campaign: "regulate-letter-pm",
+      subject: "Newer",
+      body: { type: "doc", content: [] },
+      published_at: sql("now() + interval '1 minute'"),
+      published_by: "jane@pauseai.uk",
+    });
     // A draft isn't a version.
-    await query(
-      `INSERT INTO campaign_letters (campaign, subject, body) VALUES ('regulate-letter-pm', 'Draft', '{"type":"doc","content":[]}')`,
-    );
+    await addRow("campaign_letters", {
+      campaign: "regulate-letter-pm",
+      subject: "Draft",
+      body: { type: "doc", content: [] },
+    });
     const letter = async (version: number | null) => {
       const id = await addTestLetter({ politicianId: polly, campaign: "regulate-letter-pm" });
       await query("UPDATE letters_from_supporters SET campaign_letter_id = $2 WHERE id = $1", [id, version]);

@@ -1,10 +1,11 @@
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { oversightCopy } from "@/lib/oversight/copy";
-import { runSql } from "@/scripts/fresh-database.mjs";
+import { sql } from "../build";
 import { logIn } from "./login-steps";
 import { BASE, EARLY_PRESS, expect, expectConsole, PLAIN_GROUP, story, test } from "./fixtures";
 import { hydrated, openBubble, openGroup, press } from "./settle";
 import type { Section } from "./report/frames";
+import { addRowTo } from "./rows";
 
 export const section: Section = { name: "The storyboard's own checks", part: "Tools and checks", order: 25 };
 
@@ -25,11 +26,12 @@ test(
   async ({ page, flowDatabase, consoleProblems }) => {
     story("A group opened with openGroup says nothing; one pressed open says it should have been.");
     // Someone who did something, so the list has groups for who and what as well as when.
-    runSql(
-      flowDatabase,
-      `INSERT INTO audit_log (actor, action, details, at)
-       VALUES ('jo.example@pauseai.uk', 'save filter', '{"id": 1, "list": "events"}', now() - interval '2 days')`,
-    );
+    addRowTo(flowDatabase, "audit_log", {
+      actor: "jo.example@pauseai.uk",
+      action: "save filter",
+      details: { id: 1, list: "events" },
+      at: sql("now() - interval '2 days'"),
+    });
     await logIn(page, flowDatabase, ["admin"]);
     await page.goto(`${BASE}/staff/audit-log`);
     const menu = await openBubble(page.getByRole("button", { name: staffVocabulary.filters.add }));

@@ -16,6 +16,7 @@ import { inView, openBubble, openGroup } from "./settle";
 import { addPauseaiEmails, importPoliticians, recordAnswers } from "./politician-steps";
 import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
+import { addRowTo } from "./rows";
 import { asksCopy } from "@/lib/asks/copy";
 import { mailingsCopy } from "@/app/(staff)/staff/_components/mailings/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
@@ -30,6 +31,9 @@ export const section: Section = { name: "Campaigns, asks and sent emails", part:
 // own database.
 
 const copy = campaignsCopy.campaigns;
+
+/** An ask staff made: a letter, with no way to answer it yet. */
+const OUR_LETTER = { slug: "our-letter", title: "Our letter", kind: "letter", date: "2026-10-01" };
 
 /**
  * Chooses `day` with the date picker the field `label` names: opens it,
@@ -120,9 +124,13 @@ test("MPs' replies to check", async ({ page, request, flowDatabase }) => {
   runSql(
     flowDatabase,
     `INSERT INTO staff_accounts (email, permissions, added_by) VALUES ('jo@pauseai.uk', '{supporters}', 'admin@pauseai.uk')
-       ON CONFLICT DO NOTHING;
-     INSERT INTO watchers (campaign_slug, email, why) VALUES ('regulate-letter-pm', 'jo@pauseai.uk', 'pressed watch')`,
+       ON CONFLICT DO NOTHING`,
   );
+  addRowTo(flowDatabase, "watchers", {
+    campaign_slug: "regulate-letter-pm",
+    email: "jo@pauseai.uk",
+    why: "pressed watch",
+  });
   await runQueue(request);
   const words = notificationWords.replyNotification;
   const alert = newestEmail((email) => email.Subject === `${words.title(title)} (2)`)!;
@@ -370,10 +378,7 @@ test("Asks", async ({ page, request, flowDatabase }) => {
   await frame(page, "Those going, on the politicians list");
 
   story("An ask staff made can be edited, on its own page.");
-  runSql(
-    flowDatabase,
-    "INSERT INTO asks (slug, title, kind, date) VALUES ('our-letter', 'Our letter', 'letter', '2026-10-01')",
-  );
+  addRowTo(flowDatabase, "asks", OUR_LETTER);
   await page.goto(`${BASE}/staff/asks/our-letter`);
   await expect(page.getByText(asksCopy.asks.page.noWay)).toBeVisible();
   await frame(page, "A letter's page, with nothing yet");
@@ -386,10 +391,10 @@ test("An ask's pages", async ({ page, flowDatabase }) => {
   story(
     "A hundred and fifty politicians have signed, and twelve declined. Each column shows the first few, and leads to them all as a list.",
   );
+  addRowTo(flowDatabase, "asks", OUR_LETTER);
   runSql(
     flowDatabase,
-    `INSERT INTO asks (slug, title, kind, date) VALUES ('our-letter', 'Our letter', 'letter', '2026-10-01');
-     WITH people AS (
+    `WITH people AS (
        INSERT INTO notable_people (kind, airtable_id, name)
        SELECT 'politician', 'recMany' || n, 'Signer ' || lpad(n::text, 3, '0') FROM generate_series(1, 162) n RETURNING id, name
      ), seats AS (

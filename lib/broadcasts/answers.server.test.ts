@@ -1,7 +1,15 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { broadcastProblems } from "./copy";
 import { http, HttpResponse } from "msw";
-import { connectTestGmail, describeWithDatabase, refuseWrites, useTestDatabase } from "@/tests/database";
+import {
+  addRow,
+  addRows,
+  connectTestGmail,
+  describeWithDatabase,
+  refuseWrites,
+  useTestDatabase,
+} from "@/tests/database";
+import { sql } from "@/tests/build";
 import { server } from "@/tests/fixtures/msw";
 import { query } from "@/lib/server/db.server";
 import { answerReply, answersTo, keepGmailAnswer, reactionsTo, reactToReply } from "./answers.server";
@@ -20,26 +28,38 @@ async function replied({
   replyMessageId = "reply-1@mail.example.com" as string | null,
   automatic = false,
 } = {}): Promise<{ copy: number; reply: number }> {
-  const [{ id: mailing }] = await query<{ id: number }>(
-    `INSERT INTO mailings (title, subject, audience, channel, topic, filter, body, created_by, sent_from, from_name, due_at,
-       state)
-     VALUES ('News', 'News', 'supporters', 'email', 'newsletter', '{"list": "supporters", "params": {}}',
-       '{"type": "doc", "content": []}', $1, $2, 'PauseAI UK', now(), 'sent')
-     RETURNING id::int AS id`,
-    [JO, HELLO],
-  );
-  const [{ id: copy }] = await query<{ id: number }>(
-    `WITH s AS (INSERT INTO supporters DEFAULT VALUES RETURNING id)
-     INSERT INTO broadcast_messages (mailing_id, supporter_id, status, rfc_message_id, topics, address)
-     SELECT $1, s.id, 'sent', $2, '{newsletter}', 'jane@example.com' FROM s RETURNING id::int AS id`,
-    [mailing, copyMessageId],
-  );
-  const [{ id: reply }] = await query<{ id: number }>(
-    `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, account, gmail_message_id,
-       gmail_thread_id, rfc_message_id, blob_key, automatic)
-     VALUES ($1, now(), 'jane@example.com', 'Re: News', $2, 'g-reply', 't-reply', $3, 'k', $4) RETURNING id::int AS id`,
-    [copy, HELLO, replyMessageId, automatic],
-  );
+  const { id: mailing } = await addRow("mailings", {
+    title: "News",
+    subject: "News",
+    topic: "newsletter",
+    filter: { list: "supporters", params: {} },
+    body: { type: "doc", content: [] },
+    created_by: JO,
+    sent_from: HELLO,
+    from_name: "PauseAI UK",
+    due_at: sql("now()"),
+    state: "sent",
+  });
+  const { id: supporter } = await addRow("supporters", {});
+  const { id: copy } = await addRow("broadcast_messages", {
+    mailing_id: mailing,
+    supporter_id: supporter,
+    rfc_message_id: copyMessageId,
+    topics: ["newsletter"],
+    address: "jane@example.com",
+  });
+  const { id: reply } = await addRow("broadcast_replies", {
+    message_id: copy,
+    received_at: sql("now()"),
+    from_address: "jane@example.com",
+    subject: "Re: News",
+    account: HELLO,
+    gmail_message_id: "g-reply",
+    gmail_thread_id: "t-reply",
+    rfc_message_id: replyMessageId,
+    blob_key: "k",
+    automatic,
+  });
   return { copy, reply };
 }
 
@@ -62,7 +82,7 @@ describeWithDatabase("answers to replies", () => {
 
   it("go by Gmail from the mailbox the reply came to, in its thread, naming our email and the reply", async () => {
     await connectTestGmail(HELLO);
-    await query("INSERT INTO staff_accounts (email, added_by) VALUES ($1, 'test')", [JO]);
+    await addRow("staff_accounts", { email: JO });
     const sends = gmailTakes();
     const { copy, reply } = await replied();
     await query(`UPDATE broadcast_messages SET merge_values = '{"name": "Smith, Jane"}'`);
@@ -148,12 +168,17 @@ describeWithDatabase("answers to replies", () => {
     await connectTestGmail(HELLO);
     gmailTakes();
     const { copy, reply } = await replied();
-    await query(
-      `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, account, gmail_message_id,
-         gmail_thread_id, rfc_message_id, blob_key, automatic)
-       VALUES ($1, now() - interval '1 hour', 'jane@example.com', 'Re: News', $2, 'g-before', 't-reply', 'b@x', 'k', false)`,
-      [copy, HELLO],
-    );
+    await addRow("broadcast_replies", {
+      message_id: copy,
+      received_at: sql("now() - interval '1 hour'"),
+      from_address: "jane@example.com",
+      subject: "Re: News",
+      account: HELLO,
+      gmail_message_id: "g-before",
+      gmail_thread_id: "t-reply",
+      rfc_message_id: "b@x",
+      blob_key: "k",
+    });
     await answerReply(reply, DRAFT, words("Thanks."), JO);
     expect(await query("SELECT outcome, dealt_by FROM broadcast_replies ORDER BY received_at")).toEqual([
       { outcome: "answered", dealt_by: JO },
@@ -223,14 +248,20 @@ describeWithDatabase("answers written in Gmail", () => {
 
   /** Jane's reply, received at `at`. */
   async function janeAt(copy: number, id: string, at: string, outcome: string | null = null) {
-    const [{ id: reply }] = await query<{ id: number }>(
-      `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, account, gmail_message_id,
-         gmail_thread_id, rfc_message_id, blob_key, automatic, outcome, dealt_by, dealt_at)
-       VALUES ($1, $2, 'jane@example.com', 'Re: News', $3, $4, 't-reply', null, 'k', false, $5::text,
-         CASE WHEN $5::text IS NOT NULL THEN 'jo@pauseai.uk' END, CASE WHEN $5::text IS NOT NULL THEN now() END)
-       RETURNING id::int AS id`,
-      [copy, at, HELLO, id, outcome],
-    );
+    const { id: reply } = await addRow("broadcast_replies", {
+      message_id: copy,
+      received_at: at,
+      from_address: "jane@example.com",
+      subject: "Re: News",
+      account: HELLO,
+      gmail_message_id: id,
+      gmail_thread_id: "t-reply",
+      rfc_message_id: null,
+      blob_key: "k",
+      outcome,
+      dealt_by: outcome === null ? null : "jo@pauseai.uk",
+      dealt_at: outcome === null ? null : sql("now()"),
+    });
     return reply;
   }
 
@@ -290,26 +321,35 @@ describeWithDatabase("answers to replies to texts", () => {
 
   /** A text to Jane's number, and her reply to it by WhatsApp `ago` ago; the reply's ID. */
   async function textReplied(ago = "1 hour"): Promise<number> {
-    const [{ id: mailing }] = await query<{ id: number }>(
-      `INSERT INTO mailings (title, subject, audience, channel, topic, filter, body, created_by, sent_from, from_name,
-         due_at, state)
-       VALUES ('News', '', 'supporters', 'text', 'events', '{"list": "supporters", "params": {}}',
-         '{"type": "doc", "content": []}', $1, '+447700900000', 'PauseAI UK', now(), 'sent')
-       RETURNING id::int AS id`,
-      [JO],
-    );
-    const [{ id: copy }] = await query<{ id: number }>(
-      `WITH s AS (INSERT INTO supporters DEFAULT VALUES RETURNING id)
-       INSERT INTO broadcast_messages (mailing_id, supporter_id, status, topics, address, provider_message_id)
-       SELECT $1, s.id, 'sent', '{events}', '+447700900123', $2 FROM s RETURNING id::int AS id`,
-      [mailing, `wamid.copy-${mailing}`],
-    );
-    const [{ id: reply }] = await query<{ id: number }>(
-      `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, provider_message_id, body, automatic)
-       VALUES ($1, now() - $2::interval, '+447700900123', '', $3, 'When is it?', false)
-       RETURNING id::int AS id`,
-      [copy, ago, `wamid.reply-${copy}`],
-    );
+    const { id: mailing } = await addRow("mailings", {
+      title: "News",
+      subject: "",
+      channel: "text",
+      topic: "events",
+      filter: { list: "supporters", params: {} },
+      body: { type: "doc", content: [] },
+      created_by: JO,
+      sent_from: "+447700900000",
+      from_name: "PauseAI UK",
+      due_at: sql("now()"),
+      state: "sent",
+    });
+    const { id: supporter } = await addRow("supporters", {});
+    const { id: copy } = await addRow("broadcast_messages", {
+      mailing_id: mailing,
+      supporter_id: supporter,
+      topics: ["events"],
+      address: "+447700900123",
+      provider_message_id: `wamid.copy-${mailing}`,
+    });
+    const { id: reply } = await addRow("broadcast_replies", {
+      message_id: copy,
+      received_at: sql(`now() - interval '${ago}'`),
+      from_address: "+447700900123",
+      subject: "",
+      provider_message_id: `wamid.reply-${copy}`,
+      body: "When is it?",
+    });
     return reply;
   }
 
@@ -358,11 +398,11 @@ describeWithDatabase("answers to replies to texts", () => {
     const [{ copy, answer }] = await query<{ copy: number; answer: number }>(
       "SELECT r.message_id::int AS copy, a.id::int AS answer FROM broadcast_answers a JOIN broadcast_replies r ON r.id = a.reply_id",
     );
-    await query(
-      `INSERT INTO broadcast_message_events (message_id, answer_id, kind, at) VALUES
-         (NULL, $2, 'delivered', '2026-11-02T10:00:00Z'), (NULL, $2, 'read', '2026-11-02T10:05:00Z'),
-         ($1, NULL, 'replied', '2026-11-02T09:00:00Z')`,
-      [copy, answer],
+    await addRows(
+      "broadcast_message_events",
+      { message_id: null, answer_id: answer, at: "2026-11-02T10:00:00Z" },
+      { message_id: null, answer_id: answer, kind: "read", at: "2026-11-02T10:05:00Z" },
+      { message_id: copy, answer_id: null, kind: "replied", at: "2026-11-02T09:00:00Z" },
     );
     expect((await answersTo(copy))[0].events).toEqual([
       { at: new Date("2026-11-02T10:05:00Z"), kind: "read", details: {} },
@@ -430,11 +470,14 @@ describeWithDatabase("answers to replies to texts", () => {
     whatsAppTakes();
     const reply = await textReplied();
     const [{ copy }] = await query<{ copy: number }>("SELECT message_id::int AS copy FROM broadcast_replies");
-    const [{ earlier }] = await query<{ earlier: number }>(
-      `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, provider_message_id, body, automatic)
-       VALUES ($1, now() - interval '2 hours', '+447700900123', '', 'wamid.earlier', 'Hi', false) RETURNING id::int AS earlier`,
-      [copy],
-    );
+    const { id: earlier } = await addRow("broadcast_replies", {
+      message_id: copy,
+      received_at: sql("now() - interval '2 hours'"),
+      from_address: "+447700900123",
+      subject: "",
+      provider_message_id: "wamid.earlier",
+      body: "Hi",
+    });
     await query("UPDATE broadcast_replies SET outcome = 'opted-out', dealt_by = $1, dealt_at = now() WHERE id = $2", [
       JO,
       reply,

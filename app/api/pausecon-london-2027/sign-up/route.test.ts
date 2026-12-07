@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createConference } from "@/lib/conferences/records.server";
 import { pauseConIsOpen } from "@/lib/conferences/pausecon-london-2027.server";
 import { query } from "@/lib/server/db.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { notifications } from "@/tests/notifications";
 import { POST } from "./route";
 
@@ -19,13 +19,16 @@ async function signUp(body: unknown) {
 /** The days' events, the panel's places needing approval; `days` of them are the conference's. */
 async function pausecon(days = 5) {
   const events = ["saturday", "sunday", "panel", "monday", "lobby"].slice(0, days);
-  for (const [i, day] of events.entries()) {
-    await query(
-      `INSERT INTO luma_events (id, name, url, start_at, access, require_approval)
-       VALUES ($1, $1, $1, $2, 'manage', $3)`,
-      [`evt-${day}`, `2027-02-2${i}T10:00:00Z`, day === "panel"],
-    );
-  }
+  await addRows(
+    "luma_events",
+    ...events.map((day, i) => ({
+      id: `evt-${day}`,
+      name: `evt-${day}`,
+      url: `evt-${day}`,
+      start_at: `2027-02-2${i}T10:00:00Z`,
+      require_approval: day === "panel",
+    })),
+  );
   await createConference(
     "pausecon-london-2027",
     { name: "PauseCon London 2027", nights: [], events: events.map((day) => `evt-${day}`) },

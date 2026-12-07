@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { createSession } from "@/lib/accounts/auth.server";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { requestCookies } from "@/tests/next-headers";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
@@ -25,10 +26,13 @@ const DRAFT = "00000000-0000-4000-8000-000000000000";
 
 /** Jane, held in the waiting room; her ID. */
 async function janeHeld(): Promise<number> {
-  const [{ id }] = await query<{ id: number }>(
-    `INSERT INTO waiting_room (number, profile_name, asked_at, state, held_why)
-     VALUES ('+447700900123', 'Jane', now(), 'held', 'It gives no reason for joining.') RETURNING id::int AS id`,
-  );
+  const { id } = await addRow("waiting_room", {
+    number: "+447700900123",
+    profile_name: "Jane",
+    asked_at: sql("now()"),
+    state: "held",
+    held_why: "It gives no reason for joining.",
+  });
   return id;
 }
 
@@ -90,9 +94,7 @@ describeWithDatabase("the waiting room's Server Actions", () => {
     server.use(
       http.post(/graph\.facebook\.com\/.*\/messages$/, () => HttpResponse.json({ messages: [{ id: "wamid.ours" }] })),
     );
-    await query("INSERT INTO waiting_room_messages (person_id, at, ours, body) VALUES ($1, now(), false, 'Hello?')", [
-      id,
-    ]);
+    await addRow("waiting_room_messages", { person_id: id, at: sql("now()"), ours: false, body: "Hello?" });
     revalidatePath.mockClear();
     expect(await answerWaitingNow(id, DRAFT, docFromText("Hi"))).toEqual({ ok: true });
     expect(revalidatePath).not.toHaveBeenCalled();

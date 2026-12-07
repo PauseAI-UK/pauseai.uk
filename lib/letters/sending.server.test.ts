@@ -3,7 +3,14 @@ import { addAdmin } from "@/tests/notifications";
 import { HttpResponse } from "msw";
 import { copy } from "@/lib/content/email-your-mp";
 import { docFromMarkup } from "./format";
-import { addTestMp, connectTestGmail, describeWithDatabase, refuseWrites, useTestDatabase } from "@/tests/database";
+import {
+  addRow,
+  addTestMp,
+  connectTestGmail,
+  describeWithDatabase,
+  refuseWrites,
+  useTestDatabase,
+} from "@/tests/database";
 import { deliverToLettersInbox, resetLettersInbox } from "@/lib/server/fixtures/letters-inbox";
 import { LETTERS_INBOX, recordGmail, stubLettersInboxEnv, testMail, testProxy } from "@/tests/gmail-sends";
 import { query } from "@/lib/server/db.server";
@@ -259,10 +266,7 @@ describeWithDatabase("the letters inbox's queue", () => {
   it("tells the supporter nothing has gone again while it can't go", async () => {
     const id = await replied();
     await query("UPDATE letters SET status = 'bounced'");
-    await query("INSERT INTO letter_events (letter_id, status, details) VALUES ($1, 'notice', $2)", [
-      id,
-      JSON.stringify({ to: JANE, notice: "bounced" }),
-    ]);
+    await addRow("letter_events", { letter_id: id, status: "notice", details: { to: JANE, notice: "bounced" } });
     await disconnect();
     await resendAfterFix({
       politicianId: (await query<{ id: number }>("SELECT id::int AS id FROM notable_people"))[0].id,
@@ -395,10 +399,7 @@ describeWithDatabase("the letters inbox's queue", () => {
     // One just begun is left: a run may be sending it now.
     const [{ replyId }] = await query<{ replyId: number }>('SELECT reply_id::int AS "replyId" FROM letter_relays');
     await query("DELETE FROM letter_relays");
-    await query(
-      "INSERT INTO letter_relays (letter_id, reply_id, to_supporter, status) VALUES ($1, $2, true, 'sending')",
-      [letterId, replyId],
-    );
+    await addRow("letter_relays", { letter_id: letterId, reply_id: replyId, to_supporter: true, status: "sending" });
     expect(await uncertainRelays()).toBe(0);
   });
 
@@ -434,10 +435,7 @@ describeWithDatabase("the letters inbox's queue", () => {
     await readGmail("test");
     await query("UPDATE letters SET status = 'bounced'");
     await query("UPDATE letter_relays SET status = 'bounced' WHERE NOT to_supporter");
-    await query("INSERT INTO letter_events (letter_id, status, details) VALUES ($1, 'notice', $2)", [
-      id,
-      JSON.stringify({ to: JANE, notice: "bounced" }),
-    ]);
+    await addRow("letter_events", { letter_id: id, status: "notice", details: { to: JANE, notice: "bounced" } });
     await block(MP);
     const sent = recordGmail();
     // Still at the blocked address: nothing goes.

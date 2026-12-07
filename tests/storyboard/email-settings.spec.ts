@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { emailSettingsCopy as copy } from "@/lib/content/email-settings";
 import { marchSignupCopy } from "@/lib/content/march-signup";
 import { runSql } from "@/scripts/fresh-database.mjs";
+import { sql } from "../build";
 import { newestEmail } from "./outbox-steps";
 import { importCivicrm, importLuma } from "./supporter-steps";
 import { fakeTurnstile } from "./turnstile-steps";
@@ -9,6 +10,7 @@ import { emailFrame } from "./email-frame";
 import { BASE, expect, expectConsole, frame, story, test } from "./fixtures";
 import { hydrated, inView, openBubble, reload } from "./settle";
 import type { Section } from "./report/frames";
+import { addRowTo } from "./rows";
 
 export const section: Section = { name: "Contact preferences", part: "Public site", order: 55 };
 
@@ -33,29 +35,40 @@ const ALEX = "alex.fixture@example.com";
 /** A link to `address`'s settings, made `daysAgo`, with this flow's own token; its path. */
 function link(database: string, address: string, daysAgo = 0): string {
   const token = `flow-${test.info().testId.replace(/\W/g, "").slice(-10)}-${address.split("@")[0].replace(/\W/g, "")}`;
-  runSql(
-    database,
-    `INSERT INTO preference_links (token_hash, address, created_at, expires_at)
-     VALUES (encode(sha256('${token}'::bytea), 'hex'), '${address}', now() - interval '${daysAgo} days',
-       now() - interval '${daysAgo} days' + interval '7 days')`,
-  );
+  addRowTo(database, "preference_links", {
+    token_hash: sql(`encode(sha256('${token}'::bytea), 'hex')`),
+    address,
+    created_at: sql(`now() - interval '${daysAgo} days'`),
+    expires_at: sql(`now() - interval '${daysAgo} days' + interval '7 days'`),
+  });
   return `/contact-preferences/${token}`;
 }
 
 /** A copy of an events broadcast to `address`, sent `daysAgo`, under `topics`; its unsubscribe link's path. */
 function copyLink(database: string, address: string, topics: string, daysAgo: number): string {
   const token = `flow-copy-${test.info().testId.replace(/\W/g, "").slice(-10)}`;
-  runSql(
-    database,
-    `WITH m AS (
-       INSERT INTO mailings (title, subject, audience, channel, topic, filter, body, created_by, sent_from, from_name, due_at, state)
-       VALUES ('Events this month', 'Events this month', 'supporters', 'email', 'newsletter', '{"list": "supporters", "params": {}}',
-         '{"type": "doc", "content": []}', 'jo@pauseai.uk', 'hello@pauseai.uk', 'PauseAI UK', now() - interval '${daysAgo} days', 'sent')
-       RETURNING id)
-     INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, link_token_hash, topics, sent_at)
-     SELECT m.id, (SELECT supporter_id FROM supporter_links WHERE matched_value = '${address}' LIMIT 1), '${address}',
-       'delivered', encode(sha256(convert_to('${token}', 'UTF8')), 'hex'), '{${topics}}', now() - interval '${daysAgo} days' FROM m`,
-  );
+  const sentAt = sql(`now() - interval '${daysAgo} days'`);
+  const mailing = addRowTo(database, "mailings", {
+    title: "Events this month",
+    subject: "Events this month",
+    topic: "newsletter",
+    filter: { list: "supporters", params: {} },
+    body: { type: "doc", content: [] },
+    created_by: "jo@pauseai.uk",
+    sent_from: "hello@pauseai.uk",
+    from_name: "PauseAI UK",
+    due_at: sentAt,
+    state: "sent",
+  });
+  addRowTo(database, "broadcast_messages", {
+    mailing_id: mailing.id,
+    supporter_id: sql(`(SELECT supporter_id FROM supporter_links WHERE matched_value = '${address}' LIMIT 1)`),
+    address,
+    status: "delivered",
+    link_token_hash: sql(`encode(sha256(convert_to('${token}', 'UTF8')), 'hex')`),
+    topics: topics.split(","),
+    sent_at: sentAt,
+  });
   return `/contact-preferences/m/${token}`;
 }
 

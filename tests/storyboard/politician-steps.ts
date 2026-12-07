@@ -3,6 +3,8 @@
 // asks, and PauseAI's emails to them.
 import type { APIRequestContext } from "@playwright/test";
 import { runSql } from "@/scripts/fresh-database.mjs";
+import { sql } from "../build";
+import { addRowTo } from "./rows";
 
 /** The letter to the PM's ask, by its title in the asks table. */
 export const PM_LETTER = "Frontier AI letter to the Prime Minister";
@@ -92,12 +94,14 @@ export function recordAnswers(database: string) {
  * ask, as staff would on their page for someone asked in person.
  */
 export function markInvited(database: string, record: string, ask: string) {
-  runSql(
-    database,
-    `INSERT INTO ask_statuses (notable_person_id, ask, ask_kind, status, note, updated_by)
-     SELECT n.id, a.slug, a.kind, 'invited', 'Invited in person', 'staff@pauseai.uk'
-     FROM notable_people n, asks a WHERE n.airtable_id = '${record}' AND a.slug = '${ask}'`,
-  );
+  addRowTo(database, "ask_statuses", {
+    notable_person_id: sql(`(SELECT id FROM notable_people WHERE airtable_id = '${record}')`),
+    ask,
+    ask_kind: sql(`(SELECT kind FROM asks WHERE slug = '${ask}')`),
+    status: "invited",
+    note: "Invited in person",
+    updated_by: "staff@pauseai.uk",
+  });
 }
 
 /**
@@ -132,16 +136,18 @@ const PAUSEAI_EMAILS = [
 /** Adds PauseAI's emails to politicians (PAUSEAI_EMAILS) to the flow's database. */
 export function addPauseaiEmails(database: string) {
   for (const { airtableId, politician, at, field, personalised = false } of PAUSEAI_EMAILS) {
-    const [id] = runSql(
-      database,
-      `INSERT INTO letters (kind, notable_person_id, status, created_at, sent_at)
-       SELECT 'pauseai', id, 'sent', '${at}', '${at}' FROM notable_people WHERE airtable_id = '${politician}' RETURNING id`,
-    );
+    const { id } = addRowTo(database, "letters", {
+      kind: "pauseai",
+      notable_person_id: sql(`(SELECT id FROM notable_people WHERE airtable_id = '${politician}')`),
+      created_at: at,
+      sent_at: at,
+    });
     const mailing = field ? `airtable_field = '${field}'` : `airtable_sent_between @> '${at}'::timestamptz`;
-    runSql(
-      database,
-      `INSERT INTO letters_from_pauseai (id, mailing_id, airtable_id, personalised)
-       SELECT ${id}, id, '${airtableId}', ${personalised} FROM mailings WHERE ${mailing}`,
-    );
+    addRowTo(database, "letters_from_pauseai", {
+      id,
+      mailing_id: sql(`(SELECT id FROM mailings WHERE ${mailing})`),
+      airtable_id: airtableId,
+      personalised,
+    });
   }
 }

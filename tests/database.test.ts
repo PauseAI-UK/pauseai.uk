@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { query } from "@/lib/server/db.server";
-import { describeWithDatabase, useTestDatabase } from "./database";
+import { addRow, describeWithDatabase, useTestDatabase } from "./database";
 
 // The tests run in order: the first writes, the second sees what was emptied.
 describeWithDatabase("each test's database", () => {
@@ -18,11 +18,12 @@ describeWithDatabase("each test's database", () => {
     expect(seeded.campaigns).toBeGreaterThan(0);
     expect(seeded.mailings).toBeGreaterThan(0);
     expect(seeded.presses).toBe(0);
-    await query("INSERT INTO job_presses (job, started_by) VALUES ('tidy-logs', 'sam@pauseai.uk')");
-    await query(
-      `INSERT INTO mailings (title, audience, channel, body, state)
-       VALUES ('A test mailing', 'politicians', 'email', '{"type": "doc", "content": []}', 'draft')`,
-    );
+    await addRow("job_presses", { job: "tidy-logs", started_by: "sam@pauseai.uk" });
+    await addRow("mailings", {
+      title: "A test mailing",
+      audience: "politicians",
+      body: { type: "doc", content: [] },
+    });
   });
 
   it("empties every other table before the next test, and the mailings a test wrote", async () => {

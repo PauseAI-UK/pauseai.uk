@@ -130,9 +130,16 @@ export async function addRow<T extends Table>(table: T, row: Row<T>): Promise<Ad
   return added;
 }
 
-/** Adds rows of `table` (tests/build.ts), as addRow does, and returns them as added, in order. */
+/** Adds rows of `table` (tests/build.ts), as addRow does, and returns them as added, in order: none for none. */
 export async function addRows<T extends Table>(table: T, ...rows: Row<T>[]): Promise<Added<T>[]> {
-  return (await query<{ row: Added<T> }>(insertSql(table, ...rows))).map(({ row }) => row);
+  if (rows.length === 0) return [];
+  return (await query<{ row: Added<T> }>(insertSql(table, rows))).map(({ row }) => row);
+}
+
+/** Adds the rows of `table` that don't clash with one already there (insertSql's `ifNew`), and returns those added. */
+export async function addNewRows<T extends Table>(table: T, ...rows: Row<T>[]): Promise<Added<T>[]> {
+  if (rows.length === 0) return [];
+  return (await query<{ row: Added<T> }>(insertSql(table, rows, true))).map(({ row }) => row);
 }
 
 type MpRow = {

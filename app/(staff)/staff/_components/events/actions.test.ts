@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { createSession } from "@/lib/accounts/auth.server";
 import { query } from "@/lib/server/db.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { server } from "@/tests/fixtures/msw";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
 import { saveEventNow } from "./actions";
@@ -41,9 +42,12 @@ describeWithDatabase("the events page's Server Actions", () => {
     server.use(
       http.post("https://api.postmarkapp.com/email", () => HttpResponse.json({ ErrorCode: 0, MessageID: "m-1" })),
     );
-    await query(
-      "INSERT INTO luma_events (id, name, url, start_at, access) VALUES ('evt-1', 'Event', 'evt-1', now() + interval '1 day', 'manage')",
-    );
+    await addRow("luma_events", {
+      id: "evt-1",
+      name: "Event",
+      url: "evt-1",
+      start_at: sql("now() + interval '1 day'"),
+    });
     const doc = "https://docs.google.com/document/d/abc/edit";
     const saved = () => query("SELECT o.owner, d.url FROM event_owners o FULL JOIN event_docs d USING (event_id)");
     // Jo chose themselves, and is emailed too.
@@ -75,9 +79,12 @@ describeWithDatabase("the events page's Server Actions", () => {
   });
 
   it("saveEventNow throws on a form without its event, or with a link its doc box's pattern never sends", async () => {
-    await query(
-      "INSERT INTO luma_events (id, name, url, start_at, access) VALUES ('evt-1', 'Event', 'evt-1', now() + interval '1 day', 'manage')",
-    );
+    await addRow("luma_events", {
+      id: "evt-1",
+      name: "Event",
+      url: "evt-1",
+      start_at: sql("now() + interval '1 day'"),
+    });
     await expect(saveEventNow(form({ owner: "jo@pauseai.uk", doc: "" }))).rejects.toThrow(`without its "eventId"`);
     await expect(
       saveEventNow(form({ eventId: "evt-1", owner: "jo@pauseai.uk", doc: "https://example.com/" })),

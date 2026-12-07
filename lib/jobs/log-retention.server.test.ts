@@ -1,23 +1,18 @@
 import { expect, it } from "vitest";
-import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { query } from "@/lib/server/db.server";
 import { tidyLogs } from "./log-retention.server";
 
 /** Adds a run of `job`, `age` ago, ok unless `status` says. Returns its ID. */
 async function run(job: string, age: string, status = "ok"): Promise<number> {
-  const [row] = await query<{ id: number }>(
-    `INSERT INTO import_runs (job, at, status) VALUES ($1, now() - $2::interval, $3) RETURNING id::int AS id`,
-    [job, age, status],
-  );
+  const row = await addRow("import_runs", { job, at: sql(`now() - interval '${age}'`), status });
   return row.id;
 }
 
 /** Adds an audit log entry, `age` ago. Returns its ID. */
 async function entry(action: string, details: object, age: string): Promise<number> {
-  const [row] = await query<{ id: number }>(
-    `INSERT INTO audit_log (actor, action, details, at) VALUES ('jo@pauseai.uk', $1, $2, now() - $3::interval) RETURNING id::int AS id`,
-    [action, details, age],
-  );
+  const row = await addRow("audit_log", { action, details, at: sql(`now() - interval '${age}'`) });
   return row.id;
 }
 

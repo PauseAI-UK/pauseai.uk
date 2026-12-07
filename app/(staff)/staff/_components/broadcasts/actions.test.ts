@@ -8,7 +8,8 @@ import { createBroadcastDraft } from "@/lib/broadcasts/new-draft.server";
 import { getWrittenBroadcast } from "@/lib/broadcasts/written.server";
 import { createSession } from "@/lib/accounts/auth.server";
 import { watchersOf } from "@/lib/email/watchers.server";
-import { connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { addFollower, addTemplate, EVENT_WORDS } from "@/tests/broadcast-fixtures";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
 import {
@@ -73,22 +74,29 @@ const draft = async (params: Record<string, string> = EMAIL) => (await createBro
 
 /** A reply to a copy of a broadcast, an email's or, with WhatsApp's ID for it, a text's; its ID. */
 async function replyTo(broadcast: number, text = false): Promise<number> {
-  const [{ copy }] = await query<{ copy: number }>(
-    "INSERT INTO broadcast_messages (mailing_id, status) VALUES ($1, 'sent') RETURNING id::int AS copy",
-    [broadcast],
+  const { id: copy } = await addRow("broadcast_messages", { mailing_id: broadcast });
+  const { id: reply } = await addRow(
+    "broadcast_replies",
+    text
+      ? {
+          message_id: copy,
+          received_at: sql("now()"),
+          from_address: "+447700900123",
+          subject: "",
+          provider_message_id: "wamid.reply",
+          body: "Thanks!",
+        }
+      : {
+          message_id: copy,
+          received_at: sql("now()"),
+          from_address: "jane@example.com",
+          subject: "Re",
+          account: "hello@pauseai.uk",
+          gmail_message_id: "g1",
+          gmail_thread_id: "t1",
+          blob_key: "k",
+        },
   );
-  const [{ reply }] = text
-    ? await query<{ reply: number }>(
-        `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, provider_message_id, body, automatic)
-         VALUES ($1, now(), '+447700900123', '', 'wamid.reply', 'Thanks!', false) RETURNING id::int AS reply`,
-        [copy],
-      )
-    : await query<{ reply: number }>(
-        `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, account, gmail_message_id,
-           gmail_thread_id, blob_key, automatic)
-         VALUES ($1, now(), 'jane@example.com', 'Re', 'hello@pauseai.uk', 'g1', 't1', 'k', false) RETURNING id::int AS reply`,
-        [copy],
-      );
   return reply;
 }
 

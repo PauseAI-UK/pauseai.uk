@@ -3,7 +3,7 @@ import type { SortDirection } from "@/lib/staff-sort";
 import { expect, it } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { createSession, sessionEmail } from "./auth.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import {
   accountOf,
   admins,
@@ -33,11 +33,23 @@ describeWithDatabase("staff accounts", () => {
   });
 
   it("sorts by a column, those with nothing in it last either way, then by address", async () => {
-    await query(
-      `INSERT INTO staff_accounts (email, permissions, added_by, added_at, last_seen_at) VALUES
-         ('a@pauseai.uk', '{}', 'x', '2026-01-02T00:00:00Z', NULL),
-         ('b@pauseai.uk', '{}', 'x', '2026-01-03T00:00:00Z', '2026-02-01T00:00:00Z'),
-         ('c@pauseai.uk', '{}', 'x', '2026-01-01T00:00:00Z', '2026-03-01T00:00:00Z')`,
+    await addRows(
+      "staff_accounts",
+      { email: "a@pauseai.uk", permissions: [], added_by: "x", added_at: "2026-01-02T00:00:00Z", last_seen_at: null },
+      {
+        email: "b@pauseai.uk",
+        permissions: [],
+        added_by: "x",
+        added_at: "2026-01-03T00:00:00Z",
+        last_seen_at: "2026-02-01T00:00:00Z",
+      },
+      {
+        email: "c@pauseai.uk",
+        permissions: [],
+        added_by: "x",
+        added_at: "2026-01-01T00:00:00Z",
+        last_seen_at: "2026-03-01T00:00:00Z",
+      },
     );
     const emails = async (key: AccountSort, dir: SortDirection) =>
       (await listStaffAccounts({ key, dir })).map((account) => account.email[0]);

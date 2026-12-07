@@ -5,6 +5,7 @@ import { emailSettingsCopy as settingsCopy } from "@/lib/content/email-settings"
 import { SENDING_DAYS } from "@/lib/broadcasts/days";
 import { GMAIL_DAILY_LIMIT } from "@/lib/email/gmail-connect";
 import { runSql } from "@/scripts/fresh-database.mjs";
+import { sql } from "../build";
 import { connectGmail } from "./gmail-steps";
 import { addStaffAccount, logInAsStaff, openWatching, watchedBy } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
@@ -17,6 +18,7 @@ import { BASE, expect, expectConsole, frame, story, test } from "./fixtures";
 import { newestText, OUR_CHAT, shownText, templateSent, textFrame } from "./whatsapp-steps";
 import { TEMPLATE_FOOTER } from "@/lib/broadcasts/whatsapp-template";
 import type { Section } from "./report/frames";
+import { addRowsTo, addRowTo } from "./rows";
 import {
   messageFrom,
   numberDowngraded,
@@ -65,8 +67,16 @@ const HELLO = "hello@pauseai.uk";
 const TEXTABLE = 1;
 /** And how many it finds once CiviCRM's members are imported too. */
 const TEXTABLE_MEMBERS = 4;
-const WORDS =
-  '{"type": "doc", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Hi "}, {"type": "field", "attrs": {"field": "firstName"}}, {"type": "text", "text": ", the march meets at 11:00 at Parliament Square."}]}]}';
+/** A message's words, of one paragraph of `content`. */
+const paragraph = (...content: object[]) => ({ type: "doc", content: [{ type: "paragraph", content }] });
+/** "Hi {firstName}, " and `words`. */
+const hi = (words: string) =>
+  paragraph(
+    { type: "text", text: "Hi " },
+    { type: "field", attrs: { field: "firstName" } },
+    { type: "text", text: `, ${words}` },
+  );
+const WORDS = hi("the march meets at 11:00 at Parliament Square.");
 
 /** This flow's own staff address: flows run alongside each other, and share the outbox. */
 const staffEmail = () => `msg-${test.info().testId.replace(/\W/g, "").slice(-8)}@pauseai.uk`;
@@ -125,28 +135,28 @@ async function startFromList(page: Page, filters: string, n: number) {
  * named as Meta names them.
  */
 function addTemplates(database: string) {
-  runSql(
-    database,
-    `WITH variants AS (
-     INSERT INTO whatsapp_template_variants (name, body, status, created_by, approved_at, footer)
-     SELECT name, jsonb_build_object('type', 'doc', 'content', jsonb_build_array(jsonb_build_object('type', 'paragraph',
-         'content', jsonb_build_array(jsonb_build_object('type', 'text', 'text', 'Hi '),
-           jsonb_build_object('type', 'field', 'attrs', jsonb_build_object('field', 'firstName')),
-           jsonb_build_object('type', 'text', 'text', ', ' || words))))),
-       'approved', by, '2026-10-01T10:00:00Z'::timestamptz - n * interval '1 day', '${TEMPLATE_FOOTER}'
-     FROM (VALUES
-       ('The march meets at 11:00 at Parliament Square.', 'the march meets at 11:00 at Parliament Square. Look for the orange flags.', 'jo@pauseai.uk', 1),
-       ('PauseCon room change', 'PauseCon has moved to the Main Hall. Doors still open at 09:30.', 'sam@pauseai.uk', 2),
-       ('Our next event is on Saturday.', 'our next event is on Saturday. Hope to see you there.', 'jo@pauseai.uk', 3),
-       ('Local group meetup', 'your local group meets on Thursday. Everyone is welcome.', 'jo@pauseai.uk', 4),
-       ('write_to_your_mp', 'the AI bill has its second reading next week. Could you write to your MP?', NULL, 5),
-       ('Thank you for coming.', 'thank you for coming. Here is what happens next.', 'sam@pauseai.uk', 6)
-     ) t (name, words, by, n)
-     RETURNING id, name, created_by
-     )
-     INSERT INTO whatsapp_templates (name, default_variant_id, created_by)
-     SELECT name, id, created_by FROM variants ORDER BY id`,
-  );
+  const templates: [name: string, words: string, by: string | null][] = [
+    [
+      "The march meets at 11:00 at Parliament Square.",
+      "the march meets at 11:00 at Parliament Square. Look for the orange flags.",
+      "jo@pauseai.uk",
+    ],
+    ["PauseCon room change", "PauseCon has moved to the Main Hall. Doors still open at 09:30.", "sam@pauseai.uk"],
+    ["Our next event is on Saturday.", "our next event is on Saturday. Hope to see you there.", "jo@pauseai.uk"],
+    ["Local group meetup", "your local group meets on Thursday. Everyone is welcome.", "jo@pauseai.uk"],
+    ["write_to_your_mp", "the AI bill has its second reading next week. Could you write to your MP?", null],
+    ["Thank you for coming.", "thank you for coming. Here is what happens next.", "sam@pauseai.uk"],
+  ];
+  templates.forEach(([name, words, by], n) => {
+    const variant = addRowTo(database, "whatsapp_template_variants", {
+      name,
+      body: hi(words),
+      created_by: by,
+      approved_at: sql(`'2026-10-01T10:00:00Z'::timestamptz - ${n + 1} * interval '1 day'`),
+      footer: TEMPLATE_FOOTER,
+    });
+    addRowTo(database, "whatsapp_templates", { name, default_variant_id: variant.id, created_by: by });
+  });
 }
 
 /**
@@ -156,13 +166,20 @@ function addTemplates(database: string) {
  */
 function addSent(database: string, channel: "email" | "text", title: string): { id: string; copy: string } {
   const contact = channel === "email" ? "email:events:yes" : "text:events:yes";
-  const [id] = runSql(
-    database,
-    `INSERT INTO mailings (title, subject, audience, channel, topic, filter, body, created_by, sent_from, from_name, due_at, state)
-     VALUES ('${title}', '${channel === "email" ? title : ""}', 'supporters', '${channel}', 'events',
-       '{"list": "supporters", "params": {"contact": "${contact}"}}', '${WORDS}', 'jo@pauseai.uk',
-       '${channel === "email" ? "hello@pauseai.uk" : "+447700900000"}', 'PauseAI UK', '2026-10-15T08:18:00Z', 'sent')
-     RETURNING id`,
+  const id = String(
+    addRowTo(database, "mailings", {
+      title,
+      subject: channel === "email" ? title : "",
+      channel,
+      topic: "events",
+      filter: { list: "supporters", params: { contact } },
+      body: WORDS,
+      created_by: "jo@pauseai.uk",
+      sent_from: channel === "email" ? "hello@pauseai.uk" : "+447700900000",
+      from_name: "PauseAI UK",
+      due_at: "2026-10-15T08:18:00Z",
+      state: "sent",
+    }).id,
   );
   watchedBy(database, id, [["jo@pauseai.uk", "created"]]);
   const [first] = runSql(
@@ -179,10 +196,11 @@ function addSent(database: string, channel: "email" | "text", title: string): { 
        FROM people p WHERE p.n <= 4 RETURNING id, status)
      SELECT min(id) FROM c`,
   );
-  runSql(
+  addRowsTo(
     database,
-    `INSERT INTO broadcast_message_events (message_id, kind, at) VALUES
-       (${first}, 'delivered', '2026-10-15T08:19:00Z'), (${first}, 'read', '2026-10-15T09:00:00Z')`,
+    "broadcast_message_events",
+    { message_id: Number(first), at: "2026-10-15T08:19:00Z" },
+    { message_id: Number(first), kind: "read", at: "2026-10-15T09:00:00Z" },
   );
   return { id, copy: first };
 }
@@ -864,30 +882,41 @@ test("WhatsApp approves new words", async ({ page, request, flowDatabase }) => {
  */
 function addDueText(database: string, title: string, scheduledBy: string, status = "approved"): string {
   const approved = status === "approved";
-  const [template] = runSql(
-    database,
-    `WITH variant AS (
-       INSERT INTO whatsapp_template_variants (name, body, status, created_by, approved_at, meta_name, category, footer)
-       VALUES ('${title}', '${WORDS}', '${status}', 'jo@pauseai.uk', ${approved ? "now() - interval '1 day'" : "NULL"},
-         'flow_text_1', ${approved ? "'MARKETING'" : "NULL"}, '${TEMPLATE_FOOTER}')
-       RETURNING id
-     )
-     INSERT INTO whatsapp_templates (name, default_variant_id, created_by)
-     SELECT '${title}', id, 'jo@pauseai.uk' FROM variant
-     RETURNING id`,
-  );
-  const [id] = runSql(
-    database,
-    `INSERT INTO mailings (title, subject, audience, channel, topic, filter, body, created_by, sent_from, from_name, due_at,
-       state, template_id)
-     VALUES ('${title}', '', 'supporters', 'text', 'events', '{"list": "supporters", "params": {"contact": "text:events:yes"}}',
-       '{"type": "doc", "content": []}', 'jo@pauseai.uk', '+447700900000', 'PauseAI UK', now() - interval '1 hour', 'scheduled', ${template})
-     RETURNING id`,
-  );
-  runSql(
-    database,
-    `INSERT INTO audit_log (actor, action, details) VALUES ('${scheduledBy}', 'schedule broadcast', '{"id": ${id}, "recipients": ${TEXTABLE}}')`,
-  );
+  const variant = addRowTo(database, "whatsapp_template_variants", {
+    name: title,
+    body: WORDS,
+    status,
+    created_by: "jo@pauseai.uk",
+    approved_at: approved ? sql("now() - interval '1 day'") : null,
+    meta_name: "flow_text_1",
+    category: approved ? "MARKETING" : null,
+    footer: TEMPLATE_FOOTER,
+  });
+  const template = addRowTo(database, "whatsapp_templates", {
+    name: title,
+    default_variant_id: variant.id,
+    created_by: "jo@pauseai.uk",
+  });
+  const mailing = addRowTo(database, "mailings", {
+    title,
+    subject: "",
+    channel: "text",
+    topic: "events",
+    filter: { list: "supporters", params: { contact: "text:events:yes" } },
+    body: { type: "doc", content: [] },
+    created_by: "jo@pauseai.uk",
+    sent_from: "+447700900000",
+    from_name: "PauseAI UK",
+    due_at: sql("now() - interval '1 hour'"),
+    state: "scheduled",
+    template_id: template.id,
+  });
+  const id = String(mailing.id);
+  addRowTo(database, "audit_log", {
+    actor: scheduledBy,
+    action: "schedule broadcast",
+    details: { id: mailing.id, recipients: TEXTABLE },
+  });
   watchedBy(database, id, [
     ["jo@pauseai.uk", "created"],
     [scheduledBy, "scheduled"],
@@ -1012,23 +1041,29 @@ test("A text with a picture at its top", async ({ page, request, flowDatabase })
  * for everyone else.
  */
 function addTwoVariants(database: string) {
-  const words = (text: string) =>
-    `jsonb_build_object('type', 'doc', 'content', jsonb_build_array(jsonb_build_object('type', 'paragraph', 'content', jsonb_build_array(jsonb_build_object('type', 'text', 'text', '${text}')))))`;
-  runSql(
-    database,
-    `WITH first AS (
-       INSERT INTO whatsapp_template_variants (name, body, status, created_by, approved_at, footer)
-       VALUES ('We are flyering on Saturday, for all but those who registered', ${words("We are flyering on Saturday. Could you spare an hour?")},
-         'approved', 'jo@pauseai.uk', '2026-10-01T10:00:00Z', '${TEMPLATE_FOOTER}') RETURNING id
-     ), second AS (
-       INSERT INTO whatsapp_template_variants (name, body, status, created_by, approved_at, footer)
-       VALUES ('We are flyering on Saturday, for those who registered', ${words("Thank you for marching. We are flyering on Saturday.")},
-         'approved', 'jo@pauseai.uk', '2026-10-01T10:00:00Z', '${TEMPLATE_FOOTER}') RETURNING id
-     )
-     INSERT INTO whatsapp_templates (name, condition, default_variant_id, conditional_variant_id, created_by)
-     SELECT 'We are flyering on Saturday.', '${registeredFor("evt-fixture-past-london-march")}', first.id, second.id, 'jo@pauseai.uk'
-     FROM first, second`,
+  const variant = (name: string, text: string) =>
+    addRowTo(database, "whatsapp_template_variants", {
+      name,
+      body: paragraph({ type: "text", text }),
+      created_by: "jo@pauseai.uk",
+      approved_at: "2026-10-01T10:00:00Z",
+      footer: TEMPLATE_FOOTER,
+    });
+  const first = variant(
+    "We are flyering on Saturday, for all but those who registered",
+    "We are flyering on Saturday. Could you spare an hour?",
   );
+  const second = variant(
+    "We are flyering on Saturday, for those who registered",
+    "Thank you for marching. We are flyering on Saturday.",
+  );
+  addRowTo(database, "whatsapp_templates", {
+    name: "We are flyering on Saturday.",
+    condition: registeredFor("evt-fixture-past-london-march"),
+    default_variant_id: first.id,
+    conditional_variant_id: second.id,
+    created_by: "jo@pauseai.uk",
+  });
 }
 
 test("A template with two variants chosen", async ({ page, request, flowDatabase }) => {
@@ -1598,10 +1633,11 @@ test("A number WhatsApp can't reach", async ({ page, request, flowDatabase }) =>
        now() - interval '1 hour', 'scheduled', template_id FROM mailings WHERE id = ${sent.id}
      RETURNING id`,
   );
-  runSql(
-    flowDatabase,
-    `INSERT INTO audit_log (actor, action, details) VALUES ('${staffEmail()}', 'schedule broadcast', '{"id": ${next}, "recipients": ${TEXTABLE}}')`,
-  );
+  addRowTo(flowDatabase, "audit_log", {
+    actor: staffEmail(),
+    action: "schedule broadcast",
+    details: { id: Number(next), recipients: TEXTABLE },
+  });
   watchedBy(flowDatabase, next, [
     ["jo@pauseai.uk", "created"],
     [staffEmail(), "scheduled"],
@@ -1916,12 +1952,19 @@ test("An event message goes", async ({ page, request, flowDatabase }) => {
   );
   await importLuma(request, BASE);
   connectGmail(flowDatabase, HELLO);
-  const [id] = runSql(
-    flowDatabase,
-    `INSERT INTO mailings (title, subject, audience, channel, to_going, filter, body, created_by, sent_from, from_name, due_at, state)
-     VALUES ('Where to meet', 'Where to meet', 'supporters', 'email', true, '{"list": "supporters", "params": {"event": "${PROTEST}"}}',
-       '${WORDS}', 'jo@pauseai.uk', 'hello@pauseai.uk', 'PauseAI UK', now() - interval '1 hour', 'scheduled')
-     RETURNING id`,
+  const id = String(
+    addRowTo(flowDatabase, "mailings", {
+      title: "Where to meet",
+      subject: "Where to meet",
+      to_going: true,
+      filter: { list: "supporters", params: { event: PROTEST } },
+      body: WORDS,
+      created_by: "jo@pauseai.uk",
+      sent_from: "hello@pauseai.uk",
+      from_name: "PauseAI UK",
+      due_at: sql("now() - interval '1 hour'"),
+      state: "scheduled",
+    }).id,
   );
   watchedBy(flowDatabase, id, [["jo@pauseai.uk", "created"]]);
   await runSending(request);
@@ -1941,17 +1984,24 @@ test("An event message goes", async ({ page, request, flowDatabase }) => {
 
 /** An email to those who follow the calendar, scheduled for an hour ago, as scheduling leaves one; its ID. */
 function addDue(database: string, title: string, scheduledBy: string): string {
-  const [id] = runSql(
-    database,
-    `INSERT INTO mailings (title, subject, audience, channel, topic, filter, body, created_by, sent_from, from_name, due_at, state)
-     VALUES ('${title}', '${title}', 'supporters', 'email', 'events', '{"list": "supporters", "params": {"contact": "email:events:yes"}}',
-       '${WORDS}', 'jo@pauseai.uk', 'hello@pauseai.uk', 'PauseAI UK', now() - interval '1 hour', 'scheduled')
-     RETURNING id`,
-  );
-  runSql(
-    database,
-    `INSERT INTO audit_log (actor, action, details) VALUES ('${scheduledBy}', 'schedule broadcast', '{"id": ${id}, "recipients": ${EMAILABLE}}')`,
-  );
+  const mailing = addRowTo(database, "mailings", {
+    title,
+    subject: title,
+    topic: "events",
+    filter: { list: "supporters", params: { contact: "email:events:yes" } },
+    body: WORDS,
+    created_by: "jo@pauseai.uk",
+    sent_from: "hello@pauseai.uk",
+    from_name: "PauseAI UK",
+    due_at: sql("now() - interval '1 hour'"),
+    state: "scheduled",
+  });
+  const id = String(mailing.id);
+  addRowTo(database, "audit_log", {
+    actor: scheduledBy,
+    action: "schedule broadcast",
+    details: { id: mailing.id, recipients: EMAILABLE },
+  });
   watchedBy(database, id, [
     ["jo@pauseai.uk", "created"],
     [scheduledBy, "scheduled"],
@@ -2146,13 +2196,16 @@ test("A reply that asks us to stop", async ({ page, request, flowDatabase }) => 
   );
   await importLuma(request, BASE);
   const sent = addSent(flowDatabase, "email", "Thank you for marching");
-  runSql(
-    flowDatabase,
-    `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, account, gmail_message_id,
-       gmail_thread_id, blob_key, automatic)
-     VALUES (${sent.copy}, '2026-10-15T10:00:00Z', 'person1@example.com', 'Re: Thank you for marching', 'hello@pauseai.uk',
-       'flow-reply', 'flow-reply', 'fixture/broadcast-reply-stop.eml.gz', false)`,
-  );
+  addRowTo(flowDatabase, "broadcast_replies", {
+    message_id: Number(sent.copy),
+    received_at: "2026-10-15T10:00:00Z",
+    from_address: "person1@example.com",
+    subject: "Re: Thank you for marching",
+    account: "hello@pauseai.uk",
+    gmail_message_id: "flow-reply",
+    gmail_thread_id: "flow-reply",
+    blob_key: "fixture/broadcast-reply-stop.eml.gz",
+  });
   runSql(flowDatabase, `UPDATE broadcast_messages SET topics = '{events}' WHERE mailing_id = ${sent.id}`);
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/broadcasts/${sent.id}`);
@@ -2183,14 +2236,17 @@ test("Answering a reply", async ({ page, request, flowDatabase }) => {
   await importLuma(request, BASE);
   const sent = addSent(flowDatabase, "email", "Thank you for marching");
   connectGmail(flowDatabase, "hello@pauseai.uk");
-  runSql(
-    flowDatabase,
-    `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, account, gmail_message_id,
-       gmail_thread_id, rfc_message_id, blob_key, automatic)
-     VALUES (${sent.copy}, '2026-10-15T10:00:00Z', 'person1@example.com', 'Re: Thank you for marching', 'hello@pauseai.uk',
-       'flow-thanks', 'flow-thanks', 'fixture-broadcast-reply-thanks@example.com',
-       'fixture/broadcast-reply-thanks.eml.gz', false)`,
-  );
+  addRowTo(flowDatabase, "broadcast_replies", {
+    message_id: Number(sent.copy),
+    received_at: "2026-10-15T10:00:00Z",
+    from_address: "person1@example.com",
+    subject: "Re: Thank you for marching",
+    account: "hello@pauseai.uk",
+    gmail_message_id: "flow-thanks",
+    gmail_thread_id: "flow-thanks",
+    rfc_message_id: "fixture-broadcast-reply-thanks@example.com",
+    blob_key: "fixture/broadcast-reply-thanks.eml.gz",
+  });
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/broadcasts/${sent.id}/${sent.copy}`);
   await expect(page.getByText(/See you at the next one/)).toBeVisible();
@@ -2222,23 +2278,30 @@ test("An answer written in Gmail", async ({ page, request, flowDatabase }) => {
   );
   await importLuma(request, BASE);
   const sent = addSent(flowDatabase, "email", "Thank you for marching");
-  const [reply] = runSql(
-    flowDatabase,
-    `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, account, gmail_message_id,
-       gmail_thread_id, rfc_message_id, blob_key, automatic, outcome, dealt_by, dealt_at)
-     VALUES (${sent.copy}, '2026-10-15T10:00:00Z', 'person1@example.com', 'Re: Thank you for marching', '${HELLO}',
-       'flow-thanks', 'flow-thanks', 'fixture-broadcast-reply-thanks@example.com',
-       'fixture/broadcast-reply-thanks.eml.gz', false, 'answered', '${HELLO}', '2026-10-15T11:00:00Z')
-     RETURNING id`,
-  );
-  runSql(
-    flowDatabase,
-    `INSERT INTO broadcast_answers (reply_id, draft_id, sent_by, body, status, created_at, sent_at, gmail_message_id,
-       from_gmail)
-     VALUES (${reply}, gen_random_uuid(), '${HELLO}',
-       '{"type": "doc", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Thank you! The next march is on 6 December."}]}]}',
-       'sent', '2026-10-15T11:00:00Z', '2026-10-15T11:00:00Z', 'flow-gmail-answer', true)`,
-  );
+  const reply = addRowTo(flowDatabase, "broadcast_replies", {
+    message_id: Number(sent.copy),
+    received_at: "2026-10-15T10:00:00Z",
+    from_address: "person1@example.com",
+    subject: "Re: Thank you for marching",
+    account: HELLO,
+    gmail_message_id: "flow-thanks",
+    gmail_thread_id: "flow-thanks",
+    rfc_message_id: "fixture-broadcast-reply-thanks@example.com",
+    blob_key: "fixture/broadcast-reply-thanks.eml.gz",
+    outcome: "answered",
+    dealt_by: HELLO,
+    dealt_at: "2026-10-15T11:00:00Z",
+  });
+  addRowTo(flowDatabase, "broadcast_answers", {
+    reply_id: reply.id,
+    draft_id: sql("gen_random_uuid()"),
+    sent_by: HELLO,
+    body: paragraph({ type: "text", text: "Thank you! The next march is on 6 December." }),
+    created_at: "2026-10-15T11:00:00Z",
+    sent_at: "2026-10-15T11:00:00Z",
+    gmail_message_id: "flow-gmail-answer",
+    from_gmail: true,
+  });
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/broadcasts/${sent.id}/${sent.copy}`);
   await expect(page.getByText(copy.replies.sentInGmail(HELLO))).toBeVisible();
@@ -2252,20 +2315,37 @@ test("Replies waiting on two broadcasts", async ({ page, request, flowDatabase }
   await importLuma(request, BASE);
   const email = addSent(flowDatabase, "email", "Thank you for marching");
   const text = addSent(flowDatabase, "text", "March day: where to meet");
-  runSql(
+  const toEmail = {
+    message_id: Number(email.copy),
+    from_address: "person1@example.com",
+    subject: "Re: Thank you for marching",
+    account: HELLO,
+    gmail_thread_id: "flow-wait-1",
+  };
+  addRowsTo(
     flowDatabase,
-    `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, account, gmail_message_id,
-       gmail_thread_id, blob_key, automatic)
-     VALUES (${email.copy}, '2026-10-15T10:00:00Z', 'person1@example.com', 'Re: Thank you for marching', '${HELLO}',
-       'flow-wait-1', 'flow-wait-1', 'fixture/broadcast-reply-thanks.eml.gz', false),
-       (${email.copy}, '2026-10-15T10:30:00Z', 'person1@example.com', 'Re: Thank you for marching', '${HELLO}',
-       'flow-wait-2', 'flow-wait-1', 'fixture/broadcast-reply-stop.eml.gz', false)`,
+    "broadcast_replies",
+    {
+      ...toEmail,
+      received_at: "2026-10-15T10:00:00Z",
+      gmail_message_id: "flow-wait-1",
+      blob_key: "fixture/broadcast-reply-thanks.eml.gz",
+    },
+    {
+      ...toEmail,
+      received_at: "2026-10-15T10:30:00Z",
+      gmail_message_id: "flow-wait-2",
+      blob_key: "fixture/broadcast-reply-stop.eml.gz",
+    },
   );
-  runSql(
-    flowDatabase,
-    `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, provider_message_id, body, automatic)
-     VALUES (${text.copy}, '2026-10-15T11:00:00Z', '+447700900123', '', 'wamid.flow-wait', 'Where do we meet?', false)`,
-  );
+  addRowTo(flowDatabase, "broadcast_replies", {
+    message_id: Number(text.copy),
+    received_at: "2026-10-15T11:00:00Z",
+    from_address: "+447700900123",
+    subject: "",
+    provider_message_id: "wamid.flow-wait",
+    body: "Where do we meet?",
+  });
   await runSending(request);
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/broadcasts`);
@@ -2511,14 +2591,17 @@ test("A reply a colleague deals with first", async ({ page, request, flowDatabas
   );
   await importLuma(request, BASE);
   const sent = addSent(flowDatabase, "email", "Thank you for marching");
-  runSql(
-    flowDatabase,
-    `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, account, gmail_message_id,
-       gmail_thread_id, rfc_message_id, blob_key, automatic)
-     VALUES (${sent.copy}, '2026-10-15T10:00:00Z', 'person1@example.com', 'Re: Thank you for marching', 'hello@pauseai.uk',
-       'flow-thanks', 'flow-thanks', 'fixture-broadcast-reply-thanks@example.com',
-       'fixture/broadcast-reply-thanks.eml.gz', false)`,
-  );
+  addRowTo(flowDatabase, "broadcast_replies", {
+    message_id: Number(sent.copy),
+    received_at: "2026-10-15T10:00:00Z",
+    from_address: "person1@example.com",
+    subject: "Re: Thank you for marching",
+    account: "hello@pauseai.uk",
+    gmail_message_id: "flow-thanks",
+    gmail_thread_id: "flow-thanks",
+    rfc_message_id: "fixture-broadcast-reply-thanks@example.com",
+    blob_key: "fixture/broadcast-reply-thanks.eml.gz",
+  });
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/broadcasts/${sent.id}/${sent.copy}`);
   await expect(page.getByText(/See you at the next one/)).toBeVisible();

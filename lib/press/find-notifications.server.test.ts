@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { notifications } from "@/tests/notifications";
 import { sweepNotifications, waitingByPage } from "@/lib/email/notify.server";
 import { query } from "@/lib/server/db.server";
@@ -10,11 +10,13 @@ afterEach(() => vi.unstubAllEnvs());
 
 /** A find waiting, from `outlet` or, with none, its address's site. */
 const addFind = (title: string, outlet: string | null) =>
-  query(`INSERT INTO press_finds (google_link, title, outlet_name, url, state) VALUES ($1, $1, $2, $3, 'waiting')`, [
+  addRow("press_finds", {
+    google_link: title,
     title,
-    outlet,
-    `https://www.example-${title.length}.co.uk/news`,
-  ]);
+    outlet_name: outlet,
+    url: `https://www.example-${title.length}.co.uk/news`,
+    state: "waiting",
+  });
 
 describeWithDatabase("press finds waiting", () => {
   useTestDatabase();

@@ -1,26 +1,29 @@
 import { expect, it } from "vitest";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { linkSupporters } from "@/lib/supporters/records.server";
 import { eventAudience } from "./event-audience.server";
 
 /** A Luma user registered for `event` with `status`, following our calendar unless `follows` is false. */
 async function guest(id: string, event: string, status: string, follows = true) {
-  await query("INSERT INTO luma_people (user_id, email, name, contact_since) VALUES ($1, $2, $1, $3)", [
-    id,
-    `${id}@example.com`,
-    follows ? "2026-09-01T10:00:00Z" : null,
-  ]);
+  await addRow("luma_people", {
+    user_id: id,
+    email: `${id}@example.com`,
+    name: id,
+    contact_since: follows ? "2026-09-01T10:00:00Z" : null,
+  });
   await query(
     `INSERT INTO luma_events (id, name, url, start_at, access) VALUES ($1, $1, $1, '2026-12-01T18:00:00Z', 'manage')
      ON CONFLICT DO NOTHING`,
     [event],
   );
-  await query(
-    `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at)
-     VALUES ($1, $2, $3, $4, '2026-11-01T10:00:00Z')`,
-    [`gst-${id}`, event, id, status],
-  );
+  await addRow("luma_guests", {
+    id: `gst-${id}`,
+    event_id: event,
+    user_id: id,
+    approval_status: status,
+    registered_at: "2026-11-01T10:00:00Z",
+  });
 }
 
 describeWithDatabase("eventAudience", () => {
@@ -45,10 +48,12 @@ describeWithDatabase("eventAudience", () => {
   it("finds everyone going to any of several events, once each, and no one for none", async () => {
     await guest("usr-one", "evt-1", "approved");
     await guest("usr-two", "evt-2", "approved");
-    await query(
-      `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at)
-       VALUES ('gst-both', 'evt-2', 'usr-one', 'approved', '2026-11-01T10:00:00Z')`,
-    );
+    await addRow("luma_guests", {
+      id: "gst-both",
+      event_id: "evt-2",
+      user_id: "usr-one",
+      registered_at: "2026-11-01T10:00:00Z",
+    });
     await guest("usr-elsewhere", "evt-3", "approved");
     await linkSupporters();
 

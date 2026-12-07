@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
-import { query } from "@/lib/server/db.server";
 import type { MailingDoc } from "@/lib/mailings/doc";
 import { addFollower, EVENT_WORDS } from "@/tests/broadcast-fixtures";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { createBroadcastDraft } from "./new-draft.server";
 import { filledTemplate, paramName, templateText } from "./whatsapp-template";
 import { metaName, templateParams, textResult, textsLeftToday } from "./whatsapp-texts.server";
@@ -76,11 +76,12 @@ describeWithDatabase("the daily limit", () => {
     expect(await textsLeftToday(null)).toBeNull();
     const supporter = await addFollower("usr-1", "jane@example.com", "Jane", { phone: "+447700900001" });
     const text = (await createBroadcastDraft("jo@pauseai.uk", { contact: "text:events:yes" }))!;
-    await query(
-      `INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, sent_at)
-       VALUES ($1, $2, '+447700900001', 'sent', now() - interval '1 hour')`,
-      [text, supporter],
-    );
+    await addRow("broadcast_messages", {
+      mailing_id: text,
+      supporter_id: supporter,
+      address: "+447700900001",
+      sent_at: sql("now() - interval '1 hour'"),
+    });
     expect(await textsLeftToday(250)).toBe(249);
     expect(await textsLeftToday(1)).toBe(0);
     expect(await textsLeftToday(0)).toBe(0);

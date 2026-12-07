@@ -11,6 +11,7 @@ import { emailFrame } from "./email-frame";
 import { handled, inView, openBubble, openGroup } from "./settle";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
+import { addRowsTo, addRowTo } from "./rows";
 import { eventsCopy } from "@/app/(staff)/staff/_components/events/copy";
 import { eventEmailsCopy } from "@/lib/events/sent-copy";
 import { supportersCopy } from "@/app/(staff)/staff/_components/supporters/copy";
@@ -91,13 +92,25 @@ test("Tagging new events on Luma", async ({ page, request, flowDatabase }) => {
   );
   await importLuma(request, BASE);
   const unclear = "Kent flyering";
-  runSql(
+  addRowsTo(
     flowDatabase,
-    `INSERT INTO luma_events (id, name, url, start_at, access, location, location_type) VALUES
-       ('evt-new-oxford', 'Pub social in the city', 'new-oxford', '2026-11-20T18:00:00Z', 'manage',
-        '{"address": "The Oxford Blue", "city": "Oxford", "region": "England"}', 'offline'),
-       ('evt-new-kent', '${unclear}', 'new-kent', '2026-11-21T10:00:00Z', 'manage',
-        '{"address": "Calverley Grounds", "city": "Tunbridge Wells", "region": "England"}', 'offline')`,
+    "luma_events",
+    {
+      id: "evt-new-oxford",
+      name: "Pub social in the city",
+      url: "new-oxford",
+      start_at: "2026-11-20T18:00:00Z",
+      location: { address: "The Oxford Blue", city: "Oxford", region: "England" },
+      location_type: "offline",
+    },
+    {
+      id: "evt-new-kent",
+      name: unclear,
+      url: "new-kent",
+      start_at: "2026-11-21T10:00:00Z",
+      location: { address: "Calverley Grounds", city: "Tunbridge Wells", region: "England" },
+      location_type: "offline",
+    },
   );
 
   story(
@@ -296,30 +309,43 @@ function busyCalendar(database: string) {
     ["2026-12-02T18:00:00Z", "London panel with speakers", "London", "joseph", ["Big events", "London"]],
     ["2026-12-09T18:00:00Z", "London winter social", "London", "joseph", ["London"]],
   ];
-  const text = (value: string | null) => (value === null ? "NULL" : `'${value.replace(/'/g, "''")}'`);
-  const location = (name: string, city: string | null) =>
-    city ? `${text(JSON.stringify({ city, ...(venues[name] && { address: venues[name] }) }))}::jsonb` : "NULL";
-  const values = (rows: string[]) => rows.join(", ");
+  addRowsTo(
+    database,
+    "luma_events",
+    ...events.map(([at, name, city, , tags], i) => ({
+      id: `evt-busy-${i}`,
+      name,
+      url: `busy-${i}`,
+      start_at: at,
+      location: city ? { city, ...(venues[name] && { address: venues[name] }) } : null,
+      location_type: city ? "offline" : "online",
+      tags,
+    })),
+  );
   runSql(
     database,
-    `INSERT INTO luma_events (id, name, url, start_at, access, location, location_type, tags) VALUES ${values(
-      events.map(
-        ([at, name, city, , tags], i) =>
-          `('evt-busy-${i}', ${text(name)}, 'busy-${i}', '${at}', 'manage', ${location(name, city)}, '${city ? "offline" : "online"}', ARRAY[${tags.map(text).join(", ")}]::text[])`,
-      ),
-    )};
-     UPDATE luma_events SET location_visibility = 'guests-only' WHERE name = 'Breakfast with organisers';
-     INSERT INTO event_owners (event_id, owner, assigned_by) VALUES ${values(
-       events.flatMap(([, , , owner], i) => (owner ? [`('evt-busy-${i}', '${owner}@pauseai.uk', 'rules')`] : [])),
-     )};
-     INSERT INTO luma_people (user_id, email, name)
+    "UPDATE luma_events SET location_visibility = 'guests-only' WHERE name = 'Breakfast with organisers'",
+  );
+  addRowsTo(
+    database,
+    "event_owners",
+    ...events.flatMap(([, , , owner], i) =>
+      owner ? [{ event_id: `evt-busy-${i}`, owner: `${owner}@pauseai.uk`, assigned_by: "rules" }] : [],
+    ),
+  );
+  runSql(
+    database,
+    `INSERT INTO luma_people (user_id, email, name)
        SELECT 'usr-busy-' || n, 'guest' || n || '@example.com', 'Guest ' || n FROM generate_series(1, 30) n;
      INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at)
        SELECT 'gst-busy-' || i || '-' || n, 'evt-busy-' || i, 'usr-busy-' || n, 'approved', '2026-10-01T00:00:00Z'
-       FROM generate_series(0, ${events.length - 1}) i, generate_series(1, 30) n WHERE n <= 2 + (i * 7) % 29;
-     INSERT INTO event_docs (event_id, url, set_by)
-       VALUES ('evt-busy-3', 'https://docs.google.com/document/d/made-up-social-plan/edit', 'joseph@pauseai.uk');`,
+       FROM generate_series(0, ${events.length - 1}) i, generate_series(1, 30) n WHERE n <= 2 + (i * 7) % 29`,
   );
+  addRowTo(database, "event_docs", {
+    event_id: "evt-busy-3",
+    url: "https://docs.google.com/document/d/made-up-social-plan/edit",
+    set_by: "joseph@pauseai.uk",
+  });
 }
 
 /** The titles of the lists by owner or by tag, each a card's, not the menu's headings. */

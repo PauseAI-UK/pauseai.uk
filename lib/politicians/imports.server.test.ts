@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { stripsOf, sweepNotifications } from "@/lib/email/notify.server";
 import { importHeld } from "./import-notifications.server";
 import { notifications } from "@/tests/notifications";
@@ -390,9 +390,11 @@ describeWithDatabase("importPoliticians", () => {
     );
     // Dora's salutation is wrong, and the import's own change of it isn't staff's; Mo's, staff set.
     await query("UPDATE notable_people SET salutation = 'Mrs Dummy' WHERE id = $1", [dora.id]);
-    await query(`INSERT INTO audit_log (actor, action, details) VALUES ('import-parliament', 'edit politician', $1)`, [
-      { id: dora.id, name: "Ms Dora Dummy", changed: { salutation: ["Ms Dummy", "Mrs Dummy"] } },
-    ]);
+    await addRow("audit_log", {
+      actor: "import-parliament",
+      action: "edit politician",
+      details: { id: dora.id, name: "Ms Dora Dummy", changed: { salutation: ["Ms Dummy", "Mrs Dummy"] } },
+    });
     await editPoliticianDetails(mo.id, { salutation: "Mo", note: "How he signs" }, JO);
     const sent = await notifications();
     const { result } = await importPoliticians("parliament", NIGHTLY);

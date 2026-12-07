@@ -1,7 +1,6 @@
 import { expect, it } from "vitest";
-import { addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { addTestMessage as message, addTestReply as reply, addTestThread as thread } from "@/tests/correspondence";
-import { query } from "@/lib/server/db.server";
 import { politicianMessages } from "./correspondence.server";
 
 const POLLY = "polly.placeholder.mp@parliament.uk";
@@ -16,10 +15,7 @@ describeWithDatabase("politicianMessages", () => {
     await reply(letter, "own", { from: "jane@example.com", name: "Jane Smith", supporter: true });
     await reply(letter, "real", { from: POLLY, name: "Polly" });
     await reply(letter, "machine", { from: POLLY });
-    await query(
-      `INSERT INTO letter_events (letter_id, status, details) VALUES ($1, 'auto_reply', '{"gmailMessageId": "machine"}')`,
-      [letter],
-    );
+    await addRow("letter_events", { letter_id: letter, status: "auto_reply", details: { gmailMessageId: "machine" } });
     const held = await politicianMessages(polly, ["supporters"]);
     expect(held.letters[letter].map(({ who, name, auto }) => [who, name, auto])).toEqual([
       ["us", null, false],
@@ -68,14 +64,14 @@ describeWithDatabase("politicianMessages", () => {
   it("gives a letter's subject to those who may see it, and a mailing's to anyone", async () => {
     const polly = await addTestPolitician();
     const letter = await addTestLetter({ politicianId: polly, subject: "Please support this" });
-    const [{ mailing }] = await query<{ mailing: number }>(
-      "INSERT INTO mailings (title, subject, airtable_field, audience, channel, state) VALUES ('A mailing', 'Our invitation', 'March', 'politicians', 'email', 'sent') RETURNING id::int AS mailing",
-    );
-    const [{ sent }] = await query<{ sent: number }>(
-      "INSERT INTO letters (notable_person_id, status, kind) VALUES ($1, 'sent', 'pauseai') RETURNING id::int AS sent",
-      [polly],
-    );
-    await query("INSERT INTO letters_from_pauseai (id, kind, mailing_id) VALUES ($1, 'pauseai', $2)", [sent, mailing]);
+    const { id: mailing } = await addRow("mailings", {
+      subject: "Our invitation",
+      airtable_field: "March",
+      audience: "politicians",
+      state: "sent",
+    });
+    const { id: sent } = await addRow("letters", { notable_person_id: polly, kind: "pauseai" });
+    await addRow("letters_from_pauseai", { id: sent, kind: "pauseai", mailing_id: mailing });
     expect((await politicianMessages(polly, ["supporters"])).subjects).toEqual({
       [letter]: "Please support this",
       [sent]: "Our invitation",

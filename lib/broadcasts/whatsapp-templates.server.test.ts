@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { query } from "@/lib/server/db.server";
 import { addFollower, addTemplate, startSending } from "@/tests/broadcast-fixtures";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
 import { ADMIN, notifications, toStaff } from "@/tests/notifications";
 import { createBroadcastDraft } from "./new-draft.server";
@@ -132,10 +132,8 @@ describeWithDatabase("what WhatsApp decides of our templates", () => {
     const sent = await notifications();
     const id = await template("march", "approved");
     const text = await draftOn(id);
-    await query(
-      "INSERT INTO staff_accounts (email, permissions, added_by) VALUES ('sam@pauseai.uk', '{supporters}', 'test')",
-    );
-    await query("INSERT INTO watchers (mailing_id, email, why) VALUES ($1, 'sam@pauseai.uk', 'scheduled')", [text]);
+    await addRow("staff_accounts", { email: "sam@pauseai.uk", permissions: ["supporters"] });
+    await addRow("watchers", { mailing_id: text, email: "sam@pauseai.uk", why: "scheduled" });
     const open = () =>
       query<{ quality: string }>(
         "SELECT facts->>'quality' AS quality FROM notifications WHERE kind = 'template-quality' AND ended_at IS NULL",

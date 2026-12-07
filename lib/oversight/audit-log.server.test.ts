@@ -1,5 +1,13 @@
 import { expect, it } from "vitest";
-import { addAuditEntry, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
+import {
+  addAuditEntry,
+  addRow,
+  addRows,
+  addTestPolitician,
+  describeWithDatabase,
+  useTestDatabase,
+} from "@/tests/database";
 import { AUDIT_PAGE_SIZE, changeChoices, recentChanges, type ChangesFilter } from "./audit-log.server";
 import { logChange } from "@/lib/server/audit.server";
 import { query } from "@/lib/server/db.server";
@@ -28,7 +36,7 @@ describeWithDatabase("the change log", () => {
 
   it("names the politician or supporter an entry is about, while they're here", async () => {
     const polly = await addTestPolitician();
-    await query("INSERT INTO supporters DEFAULT VALUES");
+    await addRow("supporters", {});
     await addAuditEntry("jo@pauseai.uk", "set status", { politicianId: polly });
     await addAuditEntry("sync", "edit politician", { id: polly, name: "Polly Placeholder" });
     await addAuditEntry("sync", "remove politician", { id: 999 });
@@ -62,12 +70,12 @@ describeWithDatabase("the change log", () => {
   });
 
   it("finds by who, what and how recent, any of those chosen and none of those left out", async () => {
-    await query(
-      `INSERT INTO audit_log (actor, action, details, at) VALUES
-         ('jo@pauseai.uk', 'add note', '{"noteId": 1}', now() - interval '2 days'),
-         ('jo@pauseai.uk', 'edit event', '{"owner": "sam@pauseai.uk"}', now() - interval '3 days'),
-         ('sam@pauseai.uk', 'add note', '{"noteId": 2}', now() - interval '4 days'),
-         ('sync', 'sync run', '{}', now() - interval '40 days')`,
+    await addRows(
+      "audit_log",
+      { action: "add note", details: { noteId: 1 }, at: sql("now() - interval '2 days'") },
+      { action: "edit event", details: { owner: "sam@pauseai.uk" }, at: sql("now() - interval '3 days'") },
+      { actor: "sam@pauseai.uk", action: "add note", details: { noteId: 2 }, at: sql("now() - interval '4 days'") },
+      { actor: "sync", action: "sync run", at: sql("now() - interval '40 days'") },
     );
     const found = async (filter: ChangesFilter) =>
       (await recentChanges(filter)).changes.map((c) => `${c.actor.split("@")[0]} ${c.action}`);
@@ -105,15 +113,9 @@ describeWithDatabase("the change log", () => {
 
   it("searches who, what, the details as logged and the name of whom it's about, ignoring case", async () => {
     const polly = await addTestPolitician();
-    const [{ id: jane }] = await query<{ id: number }>("INSERT INTO supporters DEFAULT VALUES RETURNING id::int AS id");
-    const [entry] = await query<{ id: number }>(
-      `INSERT INTO form_entries (form, name, email, contact_consent)
-       VALUES ('march-2026-11', 'Jane Smith', 'jane.smith@example.com', true) RETURNING id::int AS id`,
-    );
-    await query(
-      "INSERT INTO supporter_links (supporter_id, form_entry_id, matched_by, matched_value) VALUES ($1, $2, 'email', 'jane.smith@example.com')",
-      [jane, entry.id],
-    );
+    const { id: jane } = await addRow("supporters", {});
+    const entry = await addRow("form_entries", { form: "march-2026-11", contact_consent: true });
+    await addRow("supporter_links", { supporter_id: jane, form_entry_id: entry.id });
     await addAuditEntry("jo@pauseai.uk", "edit event", { owner: "morag@pauseai.uk" });
     await addAuditEntry("sam@pauseai.uk", "add note", { noteId: 1, politicianId: polly });
     await addAuditEntry("sam@pauseai.uk", "view supporter", { id: jane });

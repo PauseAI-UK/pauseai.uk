@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { query } from "@/lib/server/db.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { refreshSupporterFacts } from "./facts.server";
 
 describeWithDatabase("refreshSupporterFacts", () => {
@@ -14,18 +14,30 @@ describeWithDatabase("refreshSupporterFacts", () => {
     );
 
   it("sets each supporter's first seen to their earliest record, null with none that gives a time, for those asked for or everyone, writing only what changed", async () => {
-    await query(
-      `INSERT INTO luma_events (id, name, url, start_at, access) VALUES ('evt-1', 'E', 'e', '2026-06-01T00:00:00Z', 'manage');
-       INSERT INTO luma_people (user_id, email, name, contact_since) VALUES
-         ('usr-1', 'a@example.com', 'A', '2026-03-01T00:00:00Z'), ('usr-2', 'b@example.com', 'B', NULL), ('usr-3', 'c@example.com', 'C', NULL);
-       INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at) VALUES
-         ('g-1', 'evt-1', 'usr-1', 'approved', '2026-05-01T00:00:00Z'), ('g-2', 'evt-1', 'usr-2', 'approved', '2026-05-02T00:00:00Z');
-       INSERT INTO supporters (id) OVERRIDING SYSTEM VALUE VALUES (1), (2), (3);
-       INSERT INTO supporter_links (supporter_id, luma_user_id, matched_by, matched_value) VALUES
-         (1, 'usr-1', 'email', 'a@example.com'), (2, 'usr-2', 'email', 'b@example.com'), (3, 'usr-3', 'email', 'c@example.com')`,
+    await addRow("luma_events", { id: "evt-1", name: "E", url: "e", start_at: "2026-06-01T00:00:00Z" });
+    await addRows(
+      "luma_people",
+      { user_id: "usr-1", email: "a@example.com", name: "A", contact_since: "2026-03-01T00:00:00Z" },
+      { user_id: "usr-2", email: "b@example.com", name: "B", contact_since: null },
+      { user_id: "usr-3", email: "c@example.com", name: "C", contact_since: null },
     );
+    await addRows(
+      "luma_guests",
+      { id: "g-1", event_id: "evt-1", user_id: "usr-1", registered_at: "2026-05-01T00:00:00Z" },
+      { id: "g-2", event_id: "evt-1", user_id: "usr-2", registered_at: "2026-05-02T00:00:00Z" },
+    );
+    const ids: number[] = [];
+    for (const [user, email] of [
+      ["usr-1", "a@example.com"],
+      ["usr-2", "b@example.com"],
+      ["usr-3", "c@example.com"],
+    ]) {
+      const { id } = await addRow("supporters", {});
+      await addRow("supporter_links", { supporter_id: id, luma_user_id: user, matched_value: email });
+      ids.push(id);
+    }
     // Only those asked for, when given some.
-    expect(await refreshSupporterFacts(undefined, [2, 3])).toBe(1);
+    expect(await refreshSupporterFacts(undefined, ids.slice(1))).toBe(1);
     expect(await firstSeen()).toEqual([
       { user: "usr-1", at: null },
       { user: "usr-2", at: new Date("2026-05-02T00:00:00Z") },

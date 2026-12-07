@@ -2,7 +2,8 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { SignupPlan, SignupUploadInput } from "./signup-csv";
 import { server } from "@/tests/fixtures/msw";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
+import { addRow, addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { notifications } from "@/tests/notifications";
 import { emailSettingsCopy } from "@/lib/content/email-settings";
 import { query } from "@/lib/server/db.server";
@@ -34,19 +35,20 @@ const input = (csv: string, more: Partial<SignupUploadInput> = {}): SignupUpload
 });
 
 async function event(id: string, startAt = "2099-11-21T12:00:00Z", access = "manage", removed: string | null = null) {
-  await query(
-    `INSERT INTO luma_events (id, name, url, start_at, access, removed_at) VALUES ($1, 'The ' || $1, $1, $2, $3, $4)`,
-    [id, startAt, access, removed],
-  );
+  await addRow("luma_events", { id, name: `The ${id}`, url: id, start_at: startAt, access, removed_at: removed });
 }
 
 async function guest(email: string, status = "approved", removed: string | null = null, phone: string | null = null) {
-  await query("INSERT INTO luma_people (user_id, email, name) VALUES ($1, $1, $1)", [email]);
-  await query(
-    `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at, removed_at, phone)
-     VALUES ($1, $2, $1, $3, now(), $4, $5)`,
-    [email, EVENT, status, removed, phone],
-  );
+  await addRow("luma_people", { user_id: email, email, name: email });
+  await addRow("luma_guests", {
+    id: email,
+    event_id: EVENT,
+    user_id: email,
+    approval_status: status,
+    registered_at: sql("now()"),
+    removed_at: removed,
+    phone,
+  });
 }
 
 async function planOf(upload: SignupUploadInput): Promise<SignupPlan> {
@@ -105,10 +107,8 @@ describeWithDatabase("uploading sign-ups", () => {
     await guest("waiting@example.com", "waitlist");
     await guest("declined@example.com", "declined");
     await guest("left@example.com", "approved", "2026-01-01T00:00:00Z");
-    await query(
-      `WITH p AS (INSERT INTO email_problems (kind, address, can_reset) VALUES ('hard', 'blocked@example.com', true) RETURNING id)
-       INSERT INTO email_blocks (address, problem_id) SELECT 'blocked@example.com', id FROM p`,
-    );
+    const problem = await addRow("email_problems", { address: "blocked@example.com", can_reset: true });
+    await addRow("email_blocks", { address: "blocked@example.com", problem_id: problem.id });
     await linkSupporters();
     const plan = await planOf(
       input(
@@ -150,7 +150,7 @@ E,e@example.com,020 7946 0000`),
     await event(EVENT);
     await query("UPDATE luma_events SET guests_synced_at = now()");
     await guest("going@example.com");
-    await query("INSERT INTO luma_people (user_id, email, name) VALUES ('other', 'other@example.com', 'Other')");
+    await addRow("luma_people", { user_id: "other", email: "other@example.com", name: "Other" });
     let sent: unknown;
     server.use(
       // The event asks nothing of those who register.
@@ -314,14 +314,24 @@ Bad,bad,,,,,Y`,
       [1, "nb@example.com", true, false],
       [2, "dne@example.com", false, true],
     ] as const) {
-      await query(
-        `INSERT INTO civicrm_contacts (contact_id, email, on_hold, no_bulk_email, do_not_email, do_not_phone, do_not_sms,
-           newsletter, volunteer_updates, on_hold_since, no_bulk_email_since, do_not_email_since, do_not_phone_since,
-           do_not_sms_since, newsletter_since, volunteer_updates_since)
-         VALUES ($1, $2, false, $3, $4, false, false, 'subscribed', 'not_on_list',
-           now(), now(), now(), now(), now(), now(), now())`,
-        [id, email, noBulk, doNotEmail],
-      );
+      await addRow("civicrm_contacts", {
+        contact_id: id,
+        email,
+        on_hold: false,
+        on_hold_since: sql("now()"),
+        no_bulk_email: noBulk,
+        no_bulk_email_since: sql("now()"),
+        do_not_email: doNotEmail,
+        do_not_email_since: sql("now()"),
+        do_not_phone: false,
+        do_not_phone_since: sql("now()"),
+        do_not_sms: false,
+        do_not_sms_since: sql("now()"),
+        newsletter: "subscribed",
+        newsletter_since: sql("now()"),
+        volunteer_updates: "not_on_list",
+        volunteer_updates_since: sql("now()"),
+      });
     }
     const upload = input("Name,Email\nNi,nb@example.com\nDee,dne@example.com\nJo,jo@example.com");
     expect((await planOf(upload)).rows.map((row) => row.notice)).toEqual(["bulk", "no-email", null]);
@@ -399,10 +409,13 @@ const group = (csv: string, more: Partial<SignupUploadInput> = {}): SignupUpload
 
 /** Where a town is, as postcodes.io would have said, so nothing's looked up. */
 async function place(name: string) {
-  await query(
-    `INSERT INTO named_places (name, latitude, longitude, place, country) VALUES ($1, 51.75, -1.25, initcap($1), 'England')`,
-    [name],
-  );
+  await addRow("named_places", {
+    name,
+    latitude: 51.75,
+    longitude: -1.25,
+    place: sql(`initcap('${name}')`),
+    country: "England",
+  });
 }
 
 describeWithDatabase("uploading a WhatsApp group", () => {
@@ -421,7 +434,7 @@ describeWithDatabase("uploading a WhatsApp group", () => {
     await event(EVENT);
     await guest("luma@example.com", "approved", null, "+33612345678");
     await linkSupporters();
-    await query("INSERT INTO whatsapp_erased (number_hash) VALUES (whatsapp_number_hash('+447700900999'))");
+    await addRow("whatsapp_erased", { number_hash: sql("whatsapp_number_hash('+447700900999')") });
     const plan = await planOf(
       group(`Name,Phone,Email
 Jane 🌻,‪+44 7700 900123‬,ignored@example.com
@@ -511,10 +524,14 @@ ${"x".repeat(101)},07700900444,`),
   });
 
   it("lets any opt-out of newsletter texts win, whenever it was", async () => {
-    await query(
-      `INSERT INTO opt_outs (address, way, list, source, source_ref, unsubscribed_at)
-       VALUES ('+447700900123', 'text', 'newsletter', 'whatsapp', 'stop-1', '2026-01-01T00:00:00Z')`,
-    );
+    await addRow("opt_outs", {
+      address: "+447700900123",
+      way: "text",
+      list: "newsletter",
+      source: "whatsapp",
+      source_ref: "stop-1",
+      unsubscribed_at: "2026-01-01T00:00:00Z",
+    });
     await imported(group("Phone\n07700900123"));
     const [permission] = await query<{ send: string; reason: string }>(
       "SELECT send, reason FROM contact_permission('newsletter', 'text', '+447700900123')",
@@ -548,10 +565,10 @@ ${"x".repeat(101)},07700900444,`),
     await imported(group("Phone\n+33612345678"));
     await event(EVENT);
     await guest("later@example.com", "approved", null, "+33612345678");
-    await query(
-      `INSERT INTO form_entries (form, name, email, phone, contact_consent) VALUES
-         ('email-your-mp', 'A', 'a@example.com', '+12025550100', false),
-         ('email-your-mp', 'B', 'b@example.com', '+12025550100', false)`,
+    await addRows(
+      "form_entries",
+      { name: "A", email: "a@example.com", phone: "+12025550100" },
+      { name: "B", email: "b@example.com", phone: "+12025550100" },
     );
     await linkSupporters();
     const [{ supporters }] = await query<{ supporters: number }>("SELECT count(*)::int AS supporters FROM supporters");

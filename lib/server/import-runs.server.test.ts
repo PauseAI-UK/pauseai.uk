@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { footed, notifications } from "@/tests/notifications";
 import { query } from "./db.server";
 import { defineProblems } from "@/lib/problems";
@@ -35,6 +36,14 @@ const problemsBody = (lines: string[], link: string) =>
 
 /** A run's work that ends as it says, with nothing to say of what it found. */
 const ended = (status: "ok" | "unchanged" = "ok") => ({ status, result: {} });
+
+/** A nightly Parliament run as one was kept before problems had codes. */
+const OLD_RUN = {
+  job: "import-parliament",
+  started_by: "nightly",
+  result: {},
+  problems: [{ what: "Parliament was slow", error: "503" }],
+};
 
 describeWithDatabase("the import log", () => {
   useTestDatabase();
@@ -144,10 +153,7 @@ describeWithDatabase("the import log", () => {
     const sent = await notifications();
     vi.spyOn(console, "error").mockImplementation(() => {});
     // A run as one was kept then: its problem a sentence, with the error's words as `error`.
-    await query(
-      `INSERT INTO import_runs (job, started_by, status, result, problems)
-       VALUES ('import-parliament', 'nightly', 'ok', '{}', '[{ "what": "Parliament was slow", "error": "503" }]')`,
-    );
+    await addRow("import_runs", OLD_RUN);
     await asRun("import-parliament", "nightly", alertStaffOfRun, async () => {
       problem(said.slow());
       return ended();
@@ -162,10 +168,7 @@ describeWithDatabase("the import log", () => {
     // The email says an old run's problem with its error's words, as a new one's.
     await query("DELETE FROM import_runs WHERE problems->0->>'code' IS NOT NULL");
     await asRun("import-parliament", "nightly", alertStaffOfRun, async () => ended());
-    await query(
-      `INSERT INTO import_runs (job, started_by, status, result, problems)
-       VALUES ('import-parliament', 'nightly', 'ok', '{}', '[{ "what": "Parliament was slow", "error": "503" }]')`,
-    );
+    await addRow("import_runs", OLD_RUN);
     expect((await latestRun("import-parliament"))?.problems).toEqual([{ what: "Parliament was slow", error: "503" }]);
   });
 
@@ -244,10 +247,13 @@ describeWithDatabase("the import log", () => {
     await recordFailure("import-senedd", "nightly", new Error("The Senedd answered 422"));
     await recordFailure("import-senedd", "nightly", "not an Error");
     // A failed run kept before how it failed was: why, in words alone.
-    await query(
-      `INSERT INTO import_runs (job, started_by, status, error, at)
-       VALUES ('import-senedd', 'nightly', 'failed', 'Down', now() - interval '1 day')`,
-    );
+    await addRow("import_runs", {
+      job: "import-senedd",
+      started_by: "nightly",
+      status: "failed",
+      error: "Down",
+      at: sql("now() - interval '1 day'"),
+    });
     await recordFailure(
       "import-ni-assembly",
       "nightly",

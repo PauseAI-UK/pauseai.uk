@@ -1,9 +1,9 @@
 import { gzipSync } from "node:zlib";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { query } from "@/lib/server/db.server";
 import { saveLetterReply } from "@/lib/server/outside-services/blobs.server";
-import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { GET } from "./route";
 
 beforeEach(() => {
@@ -18,16 +18,18 @@ const ask = (query = "", authorization = "Bearer b4ckup") =>
 /** Replies to a letter, each kept under its key, by its Gmail ID. */
 async function replies(keys: Record<string, string>): Promise<void> {
   const politician = await addTestPolitician();
-  const [{ id: letter }] = await query<{ id: number }>(
-    "INSERT INTO letters (kind, notable_person_id, status) VALUES ('pauseai', $1, 'sent') RETURNING id::int AS id",
-    [politician],
-  );
+  const { id: letter } = await addRow("letters", { kind: "pauseai", notable_person_id: politician });
   for (const [id, key] of Object.entries(keys)) {
-    await query(
-      `INSERT INTO letter_replies (letter_id, account, gmail_message_id, gmail_thread_id, from_address, at, from_us, blob_key, size)
-       VALUES ($1, 'jo@pauseai.uk', $2, 't1', 'p@example.org', now(), false, $3, 5)`,
-      [letter, id, key],
-    );
+    await addRow("letter_replies", {
+      letter_id: letter,
+      account: "jo@pauseai.uk",
+      gmail_message_id: id,
+      gmail_thread_id: "t1",
+      from_address: "p@example.org",
+      at: sql("now()"),
+      blob_key: key,
+      size: 5,
+    });
   }
 }
 

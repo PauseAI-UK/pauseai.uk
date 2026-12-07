@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { EMPTY_MAILING_DOC, standingConditions, type MailingDoc } from "@/lib/mailings/doc";
@@ -145,7 +145,7 @@ describeWithDatabase("campaign letters", () => {
   });
 
   it("publishes a draft with a subject and a letter, by whom, its publisher watching the campaign, and then never changes it", async () => {
-    await query("INSERT INTO staff_accounts (email, added_by) VALUES ('sam@pauseai.uk', 'test')");
+    await addRow("staff_accounts", { email: "sam@pauseai.uk" });
     const draft = await openDraft(BILL, "jane@pauseai.uk", "Dear");
     await saveCampaignDraft(draft.id, 1, { subject: " " }, "jane@pauseai.uk");
     expect(await publishCampaignDraft(draft.id, 2, "jane@pauseai.uk")).toEqual({ saved: false, reason: "no-subject" });
@@ -216,11 +216,13 @@ describeWithDatabase("campaign letters", () => {
     });
     await addTestPolitician({ name: "Gone MP", status: "retired", airtableId: "c" });
     await addTestPolitician({ name: "A Lord", house: "lords", airtableId: "d" });
-    await query(
-      `INSERT INTO ask_statuses (notable_person_id, ask, ask_kind, status, updated_by)
-       VALUES ($1, 'controlai-letter', 'letter', 'signed', 'test')`,
-      [polly],
-    );
+    await addRow("ask_statuses", {
+      notable_person_id: polly,
+      ask: "controlai-letter",
+      ask_kind: "letter",
+      status: "signed",
+      updated_by: "test",
+    });
     const { mps, asks, conditions } = await campaignWriterData();
     const slugs = asks.map((ask) => ask.slug);
     expect(mps).toEqual([
@@ -241,11 +243,13 @@ describeWithDatabase("campaign letters", () => {
 
   it("tells the form only the conditions an MP meets that a published letter has a part for", async () => {
     const polly = await addTestPolitician();
-    await query(
-      `INSERT INTO ask_statuses (notable_person_id, ask, ask_kind, status, updated_by)
-       VALUES ($1, 'controlai-letter', 'letter', 'signed', 'test')`,
-      [polly],
-    );
+    await addRow("ask_statuses", {
+      notable_person_id: polly,
+      ask: "controlai-letter",
+      ask_kind: "letter",
+      status: "signed",
+      updated_by: "test",
+    });
     // The bill's letter thanks those who signed ControlAI's letter.
     expect(await formConditions(polly)).toEqual(["controlai-letter:signed"]);
     // A draft's parts aren't a letter's yet; a version's, for Except too, once it's published.
@@ -267,11 +271,13 @@ describeWithDatabase("campaign letters", () => {
     expect(await formConditions(polly)).toEqual(["controlai-letter:signed"]);
     await publishCampaignDraft(draft.id, draft.version + 1, "jane@pauseai.uk");
     expect(await formConditions(polly)).toEqual(["controlai-letter:signed"]);
-    await query(
-      `INSERT INTO ask_statuses (notable_person_id, ask, ask_kind, status, updated_by)
-       VALUES ($1, 'frontier-ai-letter', 'letter', 'declined', 'test')`,
-      [polly],
-    );
+    await addRow("ask_statuses", {
+      notable_person_id: polly,
+      ask: "frontier-ai-letter",
+      ask_kind: "letter",
+      status: "declined",
+      updated_by: "test",
+    });
     expect((await formConditions(polly)).sort()).toEqual(["controlai-letter:signed", "frontier-ai-letter:asked"]);
   });
 });

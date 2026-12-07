@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
+import { sql } from "@/tests/build";
 import {
+  addRow,
   addTestLetter,
   addTestPolitician,
   connectTestGmail,
@@ -135,15 +137,24 @@ describeWithDatabase("one-off emails", () => {
   it("doesn't keep a message that's a letter's own, its reply or its send, as a one-off too", async () => {
     const polly = await addTestPolitician();
     const letter = await addTestLetter({ politicianId: polly, senderEmail: "wendy@example.com" });
-    await query(
-      `INSERT INTO letter_replies (letter_id, account, gmail_message_id, gmail_thread_id, from_address, at, from_us, blob_key, size)
-       VALUES ($1, 'policy@pauseai.uk', 'on-a-letter', 't', 'joseph@pauseai.info', now(), true, 'x', 1)`,
-      [letter],
-    );
-    await query(
-      `INSERT INTO email_sends (purpose, letter_id, address, outcome, message_id, sender) VALUES ('letter', $1, 'x@parliament.uk', 'sent', 'sent-one', 'policy@pauseai.uk')`,
-      [letter],
-    );
+    await addRow("letter_replies", {
+      letter_id: letter,
+      account: "policy@pauseai.uk",
+      gmail_message_id: "on-a-letter",
+      gmail_thread_id: "t",
+      from_address: "joseph@pauseai.info",
+      at: sql("now()"),
+      from_us: true,
+      blob_key: "x",
+      size: 1,
+    });
+    await addRow("email_sends", {
+      purpose: "letter",
+      letter_id: letter,
+      address: "x@parliament.uk",
+      message_id: "sent-one",
+      sender: "policy@pauseai.uk",
+    });
     expect(await keep({ id: "on-a-letter", from: `Polly <${POLLY}>` })).toBeUndefined();
     expect(await keep({ id: "sent-one", from: `Polly <${POLLY}>` })).toBeUndefined();
     expect(await query("SELECT 1 FROM one_off_messages")).toEqual([]);
@@ -152,12 +163,17 @@ describeWithDatabase("one-off emails", () => {
   it("keeps a message in a letter's thread on the letter, and notes an automatic one there, not as one-offs", async () => {
     const polly = await addTestPolitician();
     const letter = await addTestLetter({ politicianId: polly, senderEmail: "wendy@example.com" });
-    await query(
-      `INSERT INTO letter_replies (letter_id, account, gmail_message_id, gmail_thread_id, rfc_message_id, from_address, at,
-         from_us, blob_key, size)
-       VALUES ($1, 'policy@pauseai.uk', 'r1', 'gt', 'r1@example.org', $2, now(), false, 'x', 1)`,
-      [letter, POLLY],
-    );
+    await addRow("letter_replies", {
+      letter_id: letter,
+      account: "policy@pauseai.uk",
+      gmail_message_id: "r1",
+      gmail_thread_id: "gt",
+      rfc_message_id: "r1@example.org",
+      from_address: POLLY,
+      at: sql("now()"),
+      blob_key: "x",
+      size: 1,
+    });
     expect(
       await keep({ id: "ours", from: "Joseph <joseph@pauseai.info>", inReplyTo: "r1@example.org" }),
     ).toBeUndefined();
@@ -179,9 +195,12 @@ describeWithDatabase("one-off emails", () => {
 
   it("doesn't keep an email Postmark sent for us, such as our forward of a reply", async () => {
     await addTestPolitician();
-    await query(
-      `INSERT INTO email_sends (purpose, address, outcome, message_id, backend) VALUES ('forwarded-reply', 'x', 'sent', 'pm-fwd', 'postmark')`,
-    );
+    await addRow("email_sends", {
+      purpose: "forwarded-reply",
+      address: "x",
+      message_id: "pm-fwd",
+      backend: "postmark",
+    });
     expect(await keep({ id: "fwd", from: POLLY, rfc: undefined })).toBeGreaterThan(0);
     const forward = headers({ id: "fwd2", from: POLLY });
     forward.headers.set("message-id", "<pm-fwd@mtasv.net>");
@@ -398,15 +417,20 @@ describeWithDatabase("one-off emails", () => {
         await addTestPolitician();
         mailbox({ id: "m1", from: "friend@example.com", thread: "t" }, { id: "m2", from: POLLY, thread: "t" });
         inThread("m1", "m2");
-        const [{ id: thread }] = await query<{ id: number }>(
-          "INSERT INTO one_off_threads (latest_at) VALUES (now()) RETURNING id::int AS id",
-        );
-        await query(
-          `INSERT INTO one_off_messages (thread_id, account, gmail_message_id, gmail_thread_id, rfc_message_id, from_address,
-             addresses, at, from_us, blob_key, size, quoted_addresses, quoted_names)
-           VALUES ($1, 'policy@pauseai.uk', 'p1', 'pt', 'm1@example.org', 'friend@example.com', '{}', now(), false, 'k', 1, '{}', '{}')`,
-          [thread],
-        );
+        const { id: thread } = await addRow("one_off_threads", { latest_at: sql("now()") });
+        await addRow("one_off_messages", {
+          thread_id: thread,
+          account: "policy@pauseai.uk",
+          gmail_message_id: "p1",
+          gmail_thread_id: "pt",
+          rfc_message_id: "m1@example.org",
+          from_address: "friend@example.com",
+          at: sql("now()"),
+          blob_key: "k",
+          size: 1,
+          quoted_addresses: [],
+          quoted_names: [],
+        });
         // Fetching it whole would fail the read.
         server.use(
           http.get(`${GMAIL}/messages/m1`, ({ request }) =>
@@ -571,10 +595,12 @@ describeWithDatabase("one-off emails", () => {
         ),
       );
       expect((await readGmail("nightly")).searched).toBeUndefined();
-      await query(
-        "INSERT INTO politician_addresses (address, notable_person_id, source, added_by) VALUES ('polly.home@example.com', $1, 'staff', 'jo@pauseai.uk')",
-        [polly],
-      );
+      await addRow("politician_addresses", {
+        address: "polly.home@example.com",
+        notable_person_id: polly,
+        source: "staff",
+        added_by: "jo@pauseai.uk",
+      });
       expect((await readGmail("nightly")).searched).toEqual({ searched: 1, kept: 1, waiting: 0 });
       expect(await query("SELECT notable_person_id::int AS id FROM one_off_thread_people")).toEqual([{ id: polly }]);
       vi.restoreAllMocks();
@@ -583,10 +609,12 @@ describeWithDatabase("one-off emails", () => {
 
   it("knows a politician by a past address, from the audit log, and their own domain", async () => {
     const polly = await addTestPolitician();
-    await query(`INSERT INTO audit_log (actor, action, details) VALUES ('sync', 'edit politician', $1)`, [
-      JSON.stringify({ id: polly, changed: { email: ["old.polly@example.com", null] } }),
-    ]);
-    await query("INSERT INTO politician_domains (domain, notable_person_id) VALUES ('polly.example', $1)", [polly]);
+    await addRow("audit_log", {
+      actor: "sync",
+      action: "edit politician",
+      details: { id: polly, changed: { email: ["old.polly@example.com", null] } },
+    });
+    await addRow("politician_domains", { domain: "polly.example", notable_person_id: polly });
     const book = await politicianBook();
     expect(book.addresses.get("old.polly@example.com")).toEqual([polly]);
     expect(book.domains.get("polly.example")).toBe(polly);

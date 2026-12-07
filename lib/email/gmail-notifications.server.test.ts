@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { ADMIN, notifications } from "@/tests/notifications";
 import { query } from "@/lib/server/db.server";
 import { gmailDisconnected, inboxDisconnected, notifyDisconnected } from "./gmail-notifications.server";
@@ -20,7 +20,7 @@ describeWithDatabase("a Gmail disconnected", () => {
     vi.stubEnv("POLICY_INBOX", "policy@pauseai.uk");
     for (const account of ["al@pauseai.uk", "letters@pauseai.uk", "policy@pauseai.uk"]) {
       // An account Google has disconnected, as forgetting its Gmail leaves it.
-      await query("INSERT INTO staff_accounts (email, added_by) VALUES ($1, 'test')", [account]);
+      await addRow("staff_accounts", { email: account });
       await notifyDisconnected(account);
     }
     expect(await open()).toEqual([

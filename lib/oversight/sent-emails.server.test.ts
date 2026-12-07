@@ -1,5 +1,6 @@
 import { expect, it, vi } from "vitest";
-import { addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql, type Row } from "@/tests/build";
+import { addRow, addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import type { SentEmailSort } from "./list-search";
 import { query } from "@/lib/server/db.server";
 import { send } from "@/lib/email/sending.server";
@@ -7,13 +8,7 @@ import { recordProblem } from "@/lib/email/email.server";
 import { listSentEmails } from "./sent-emails.server";
 import { linkSupporters } from "@/lib/supporters/records.server";
 
-const log = (row: Record<string, unknown>) => {
-  const keys = Object.keys(row);
-  return query<{ id: number }>(
-    `INSERT INTO email_sends (${keys.join(", ")}) VALUES (${keys.map((_, i) => `$${i + 1}`).join(", ")}) RETURNING id::int AS id`,
-    Object.values(row),
-  );
-};
+const log = (row: Row<"email_sends">) => addRow("email_sends", row);
 
 describeWithDatabase("the sent emails", () => {
   useTestDatabase();
@@ -94,12 +89,9 @@ describeWithDatabase("the sent emails", () => {
 
   it("links a mailing's letter through its mailing, tags an imported one, and a test has no link", async () => {
     const polly = await addTestPolitician();
-    const [{ id }] = await query<{ id: number }>(
-      `INSERT INTO letters (kind, notable_person_id, status, sent_at) VALUES ('pauseai', $1, 'sent', now()) RETURNING id::int AS id`,
-      [polly],
-    );
+    const { id } = await addRow("letters", { kind: "pauseai", notable_person_id: polly, sent_at: sql("now()") });
     const [{ mailing }] = await query<{ mailing: number }>("SELECT id::int AS mailing FROM mailings LIMIT 1");
-    await query("INSERT INTO letters_from_pauseai (id, mailing_id) VALUES ($1, $2)", [id, mailing]);
+    await addRow("letters_from_pauseai", { id, mailing_id: mailing });
     await log({
       purpose: "mailing",
       letter_id: id,
@@ -133,11 +125,9 @@ describeWithDatabase("the sent emails", () => {
   it("finds those with a letter, a campaign or a mailing to lead to, or leaves them out", async () => {
     const polly = await addTestPolitician();
     const campaign = await addTestLetter({ politicianId: polly });
-    const [{ id: mailing }] = await query<{ id: number }>(
-      `INSERT INTO letters (kind, notable_person_id, status) VALUES ('pauseai', $1, 'sent') RETURNING id::int AS id`,
-      [polly],
-    );
-    await query("INSERT INTO letters_from_pauseai (id, mailing_id) SELECT $1, id FROM mailings LIMIT 1", [mailing]);
+    const { id: mailing } = await addRow("letters", { kind: "pauseai", notable_person_id: polly });
+    const [{ id: mailingId }] = await query<{ id: number }>("SELECT id::int AS id FROM mailings LIMIT 1");
+    await addRow("letters_from_pauseai", { id: mailing, mailing_id: mailingId });
     await log({
       purpose: "letter",
       letter_id: campaign,

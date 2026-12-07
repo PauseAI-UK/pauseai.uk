@@ -7,7 +7,8 @@ import { query } from "@/lib/server/db.server";
 import { refreshSupportersList } from "@/lib/supporters/facts.server";
 import { phoneNumber } from "@/lib/phone";
 import { linkSupporters } from "@/lib/supporters/records.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { server } from "@/tests/fixtures/msw";
 import { ADMIN, footed, notifications, toStaff } from "@/tests/notifications";
 import { conferenceCopy } from "./copy";
@@ -31,11 +32,13 @@ const words = conferenceCopy.waitingNotification;
 
 /** One of our events on Luma, the panel's places needing approval. */
 async function event(id: string, startAt: string, approval = false) {
-  await query(
-    `INSERT INTO luma_events (id, name, url, start_at, access, require_approval)
-     VALUES ($1, 'The ' || $1, 'page-' || $1, $2, 'manage', $3)`,
-    [id, startAt, approval],
-  );
+  await addRow("luma_events", {
+    id,
+    name: `The ${id}`,
+    url: `page-${id}`,
+    start_at: startAt,
+    require_approval: approval,
+  });
 }
 
 /** PauseCon, of a Saturday, the panel and the lobby, made by Jo, who so watches it: its ID. */
@@ -94,11 +97,14 @@ async function guest(
      ON CONFLICT (user_id) DO NOTHING`,
     [user, email],
   );
-  await query(
-    `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at, removed_at)
-     VALUES ($1, $2, $3, $4, $5, CASE WHEN $6 THEN now() END)`,
-    [id, event, user, status, at, removed],
-  );
+  await addRow("luma_guests", {
+    id,
+    event_id: event,
+    user_id: user,
+    approval_status: status,
+    registered_at: at,
+    removed_at: removed ? sql("now()") : null,
+  });
 }
 
 /** The notifications open of people waiting: each conference's ID and how many. */
@@ -348,7 +354,7 @@ describeWithDatabase("people waiting at a conference", () => {
     await saveStaffAccount(JO, ["supporters"], "test");
     await saveStaffAccount(SAM, ["supporters"], "test");
     const id = await pausecon();
-    await query("INSERT INTO watchers (conference_id, email, why) VALUES ($1, $2, 'pressed watch')", [id, SAM]);
+    await addRow("watchers", { conference_id: id, email: SAM, why: "pressed watch" });
     // A conference with nobody waiting has none.
     await countConferenceWaiting(undefined);
     expect(await open()).toEqual([]);

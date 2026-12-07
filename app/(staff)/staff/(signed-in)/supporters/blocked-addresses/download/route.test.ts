@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { requestCookies } from "@/tests/next-headers";
 import { downloadAs } from "@/tests/staff-download";
 import { recordProblem } from "@/lib/email/email.server";
-import { query } from "@/lib/server/db.server";
 import { GET } from "./route";
 
 vi.mock("next/headers", () => import("@/tests/next-headers"));
@@ -24,7 +23,7 @@ describeWithDatabase("GET /staff/supporters/blocked-addresses/download", () => {
       reason: "No such mailbox",
       canReset: true,
     });
-    await query("INSERT INTO whatsapp_unreachable (number) VALUES ('+447700900001')");
+    await addRow("whatsapp_unreachable", { number: "+447700900001" });
     const download = async (filters: string) => {
       const res = await downloadAs(
         GET,

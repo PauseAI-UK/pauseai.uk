@@ -1,5 +1,13 @@
 import { expect, it } from "vitest";
-import { addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
+import {
+  addRow,
+  addRows,
+  addTestLetter,
+  addTestPolitician,
+  describeWithDatabase,
+  useTestDatabase,
+} from "@/tests/database";
 import { IMPORT_JOBS, type ImportJob } from "@/lib/import-runs";
 import { query } from "@/lib/server/db.server";
 import { HEALTH_GROUP_NAMES, type HealthCheck, type HealthGroup } from "./health";
@@ -16,16 +24,14 @@ async function found(group: HealthGroup, check: HealthCheck) {
 
 /** A run of `job` at `at`: one that went right, failed, or recorded a problem. */
 async function ran(job: ImportJob, at: string, how: "ok" | "failed" | "problem" = "ok") {
-  await query(
-    `INSERT INTO import_runs (job, at, started_by, status, failure, problems) VALUES ($1, $2, 'nightly', $3, $4, $5)`,
-    [
-      job,
-      at,
-      how === "failed" ? "failed" : "ok",
-      how === "failed" ? JSON.stringify({ said: "It broke" }) : null,
-      JSON.stringify(how === "problem" ? [{ code: "jobs.couldntRead", values: {}, what: "Couldn't read" }] : []),
-    ],
-  );
+  await addRow("import_runs", {
+    job,
+    at,
+    started_by: "nightly",
+    status: how === "failed" ? "failed" : "ok",
+    failure: how === "failed" ? { said: "It broke" } : null,
+    problems: how === "problem" ? [{ code: "jobs.couldntRead", values: {}, what: "Couldn't read" }] : [],
+  });
 }
 
 /** Every job run at its last time before NOW, so none is late. */
@@ -41,20 +47,26 @@ async function allRanOnTime() {
 
 /** An email the site tried to send, `minutes` before NOW. */
 async function tried(outcome: "sent" | "failed" | "refused", minutes: number, imported = false) {
-  await query(
-    `INSERT INTO email_sends (at, purpose, address, outcome, message_id, imported)
-     VALUES ($1, 'staff-alert', 'jo@pauseai.uk', $2, $3, $4)`,
-    [ago(minutes / 60), outcome, outcome === "sent" ? `m-${minutes}` : null, imported],
-  );
+  await addRow("email_sends", {
+    at: ago(minutes / 60),
+    purpose: "staff-alert",
+    address: "jo@pauseai.uk",
+    outcome,
+    message_id: outcome === "sent" ? `m-${minutes}` : null,
+    imported,
+  });
 }
 
 /** A broadcast to supporters on `channel`, with `copies` sent `hours` before NOW, `delivered` of them marked so: its ID. */
 async function broadcast(channel: "text" | "email", copies: number, hours: number, delivered = 0): Promise<number> {
-  const [{ id }] = await query<{ id: number }>(
-    `INSERT INTO mailings (title, audience, channel, topic, filter, body, created_by, state)
-     VALUES ('', 'supporters', $1, 'newsletter', '{}', '{}', 'staff@pauseai.uk', 'draft') RETURNING id::int AS id`,
-    [channel],
-  );
+  const { id } = await addRow("mailings", {
+    title: "",
+    channel,
+    topic: "newsletter",
+    filter: {},
+    body: {},
+    created_by: "staff@pauseai.uk",
+  });
   await query(
     `INSERT INTO broadcast_messages (mailing_id, status, sent_at)
      SELECT $1, CASE WHEN n <= $4 THEN 'delivered' ELSE 'sent' END, $3 FROM generate_series(1, $2::int) n`,
@@ -66,10 +78,13 @@ async function broadcast(channel: "text" | "email", copies: number, hours: numbe
 /** A mailing to politicians, with `letters` sent `hours` before NOW: its ID and its first letter's. */
 async function mailing(letters: number, hours: number): Promise<{ id: number; letter: number }> {
   const polly = await addTestPolitician({ airtableId: null, name: `Polly ${hours}` });
-  const [{ id }] = await query<{ id: number }>(
-    `INSERT INTO mailings (title, audience, channel, filter, body, created_by, state)
-     VALUES ('', 'politicians', 'email', '{}', '{}', 'staff@pauseai.uk', 'draft') RETURNING id::int AS id`,
-  );
+  const { id } = await addRow("mailings", {
+    title: "",
+    audience: "politicians",
+    filter: {},
+    body: {},
+    created_by: "staff@pauseai.uk",
+  });
   const sent = await query<{ id: number }>(
     `INSERT INTO letters (kind, notable_person_id, status, sent_at)
      SELECT 'pauseai', $1, 'sent', $3 FROM generate_series(1, $2::int) RETURNING id::int AS id`,
@@ -84,12 +99,18 @@ async function mailing(letters: number, hours: number): Promise<{ id: number; le
 
 /** A reply to `letter`, `hours` before NOW, from the politician's side unless said. */
 async function reply(letter: number, hours: number, from: "politician" | "us" | "supporter" = "politician") {
-  await query(
-    `INSERT INTO letter_replies (letter_id, account, gmail_message_id, gmail_thread_id, from_address, at, from_us,
-       from_supporter, blob_key, size)
-     VALUES ($1, 'policy@pauseai.uk', $2, 't', 'polly.placeholder.mp@parliament.uk', $3, $4, $5, $2, 1)`,
-    [letter, `g-${letter}-${hours}`, ago(hours), from === "us", from === "supporter"],
-  );
+  await addRow("letter_replies", {
+    letter_id: letter,
+    account: "policy@pauseai.uk",
+    gmail_message_id: `g-${letter}-${hours}`,
+    gmail_thread_id: "t",
+    from_address: "polly.placeholder.mp@parliament.uk",
+    at: ago(hours),
+    from_us: from === "us",
+    from_supporter: from === "supporter",
+    blob_key: `g-${letter}-${hours}`,
+    size: 1,
+  });
   return `g-${letter}-${hours}`;
 }
 
@@ -208,10 +229,12 @@ describeWithDatabase("the health checks", () => {
     // One to a blocked address waits for staff, and one sent has gone: neither counts.
     const blocked = await addTestPolitician({ airtableId: "recBlocked", email: "Blocked@parliament.uk" });
     await addTestLetter({ politicianId: blocked, status: "queued", createdAt: ago(10).toISOString() });
-    await query(
-      `INSERT INTO email_problems (address, kind, reason, can_reset) VALUES ('blocked@parliament.uk', 'hard', 'No such user', true)`,
-    );
-    await query("INSERT INTO email_blocks (address, problem_id) SELECT address, id FROM email_problems");
+    const problem = await addRow("email_problems", {
+      address: "blocked@parliament.uk",
+      reason: "No such user",
+      can_reset: true,
+    });
+    await addRow("email_blocks", { address: problem.address, problem_id: problem.id });
     await addTestLetter({ politicianId: polly, createdAt: ago(20).toISOString(), senderEmail: "sam@example.com" });
     expect(await found("technical/sending", "letters-queue")).toMatchObject({ status: "ok", hoursWaited: 2 });
     await addTestLetter({
@@ -235,22 +258,30 @@ describeWithDatabase("the health checks", () => {
         "new-luma-sign-ups": { status: "bad", hoursSinceLast: null, limitHours: 24 },
       },
     });
-    await query(
-      `INSERT INTO civicrm_contacts (contact_id, email, on_hold, no_bulk_email, do_not_email, do_not_phone, do_not_sms,
-         newsletter, volunteer_updates, on_hold_since, no_bulk_email_since, do_not_email_since, do_not_phone_since,
-         do_not_sms_since, newsletter_since, volunteer_updates_since, first_seen_at)
-       SELECT n, 'jane' || n || '@example.com', false, false, false, false, false, 'subscribed', 'not_on_list',
-         now(), now(), now(), now(), now(), now(), now(), t FROM unnest($1::timestamptz[]) WITH ORDINALITY AS x(t, n)`,
-      [[ago(30), ago(2)]],
-    );
-    await query(
-      "INSERT INTO luma_events (id, name, url, start_at, access) VALUES ('evt', 'A march', 'evt', now(), 'manage')",
-    );
-    await query("INSERT INTO luma_people (user_id, email, name) VALUES ('usr', 'jane@example.com', 'Jane')");
-    await query(
-      `INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at) VALUES ('gst', 'evt', 'usr', 'approved', $1)`,
-      [ago(25)],
-    );
+    const now = sql("now()");
+    const contact = (n: number, firstSeen: Date) => ({
+      contact_id: n,
+      email: `jane${n}@example.com`,
+      on_hold: false,
+      no_bulk_email: false,
+      do_not_email: false,
+      do_not_phone: false,
+      do_not_sms: false,
+      newsletter: "subscribed",
+      volunteer_updates: "not_on_list",
+      on_hold_since: now,
+      no_bulk_email_since: now,
+      do_not_email_since: now,
+      do_not_phone_since: now,
+      do_not_sms_since: now,
+      newsletter_since: now,
+      volunteer_updates_since: now,
+      first_seen_at: firstSeen,
+    });
+    await addRows("civicrm_contacts", contact(1, ago(30)), contact(2, ago(2)));
+    await addRow("luma_events", { id: "evt", name: "A march", url: "evt", start_at: now });
+    await addRow("luma_people", { user_id: "usr", email: "jane@example.com", name: "Jane" });
+    await addRow("luma_guests", { id: "gst", event_id: "evt", user_id: "usr", registered_at: ago(25) });
     expect(await checkHealth("product/sign-ups", NOW)).toMatchObject({
       status: "bad",
       checks: {
@@ -304,10 +335,7 @@ describeWithDatabase("the health checks", () => {
     // Our own message in the thread, and an automatic reply, aren't an answer.
     await reply(sent.letter, 100, "us");
     const auto = await reply(sent.letter, 99);
-    await query(
-      "INSERT INTO letter_events (letter_id, status, details) VALUES ($1, 'auto_reply', jsonb_build_object('gmailMessageId', $2::text))",
-      [sent.letter, auto],
-    );
+    await addRow("letter_events", { letter_id: sent.letter, status: "auto_reply", details: { gmailMessageId: auto } });
     expect(await found("product/replies", "mailing-replies")).toMatchObject({ status: "bad" });
     await reply(sent.letter, 50);
     expect(await found("product/replies", "mailing-replies")).toEqual({ status: "ok", unanswered: [] });

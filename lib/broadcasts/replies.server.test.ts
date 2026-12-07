@@ -2,7 +2,8 @@ import { gzipSync } from "node:zlib";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { query } from "@/lib/server/db.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { server } from "@/tests/fixtures/msw";
 import { copyAnswered, dealWithReply, keepBroadcastReply, repliesTo } from "./replies.server";
 import { saveLetterReply } from "@/lib/server/outside-services/blobs.server";
@@ -12,19 +13,20 @@ const JO = "jo@pauseai.uk";
 
 /** A copy of a newsletter to Jane, sent with Message-ID copy-1@pauseai.uk; its ID. */
 async function copy(topics = ["newsletter", "events"]): Promise<number> {
-  const [{ id: mailing }] = await query<{ id: number }>(
-    `INSERT INTO mailings (title, audience, channel, topic, filter, body, created_by, state)
-     VALUES ('', 'supporters', 'email', 'newsletter', '{}', '{}', 'staff@pauseai.uk', 'draft') RETURNING id::int AS id`,
-  );
-  const [{ id }] = await query<{ id: number }>(
-    `INSERT INTO broadcast_messages (mailing_id, status, rfc_message_id, topics) VALUES ($1, 'sent', 'copy-1@pauseai.uk', $2)
-     RETURNING id::int AS id`,
-    [mailing, topics],
-  );
+  const { id: mailing } = await addRow("mailings", {
+    title: "",
+    topic: "newsletter",
+    filter: {},
+    body: {},
+    created_by: "staff@pauseai.uk",
+  });
+  const { id } = await addRow("broadcast_messages", {
+    mailing_id: mailing,
+    rfc_message_id: "copy-1@pauseai.uk",
+    topics,
+  });
   // Its address, which a copy has only with a supporter.
-  const [{ id: supporter }] = await query<{ id: number }>(
-    "INSERT INTO supporters DEFAULT VALUES RETURNING id::int AS id",
-  );
+  const { id: supporter } = await addRow("supporters", {});
   await query("UPDATE broadcast_messages SET supporter_id = $2, address = 'jane@example.com' WHERE id = $1", [
     id,
     supporter,
@@ -44,13 +46,18 @@ async function reply(
     key,
     gzipSync(Buffer.from(`Subject: Re: News\r\nContent-Type: text/plain\r\n\r\n${text}`, "latin1")),
   );
-  const [{ id }] = await query<{ id: number }>(
-    `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, account, gmail_message_id,
-       gmail_thread_id, rfc_message_id, blob_key, automatic)
-     VALUES ($1, '2026-11-02T10:00:00Z', 'jane@example.com', 'Re: News', $2, $3, 'thread-' || $3, $3 || '@mail.example.com',
-       $4, $5) RETURNING id::int AS id`,
-    [copyId, JO, gmailId, key, automatic],
-  );
+  const { id } = await addRow("broadcast_replies", {
+    message_id: copyId,
+    received_at: "2026-11-02T10:00:00Z",
+    from_address: "jane@example.com",
+    subject: "Re: News",
+    account: JO,
+    gmail_message_id: gmailId,
+    gmail_thread_id: `thread-${gmailId}`,
+    rfc_message_id: `${gmailId}@mail.example.com`,
+    blob_key: key,
+    automatic,
+  });
   return id;
 }
 
@@ -83,11 +90,14 @@ describeWithDatabase("replies to broadcasts", () => {
     expect(await copyAnswered(headers({}))).toBeUndefined();
     // A reply to our answer to a reply joins the same copy.
     const answered = await reply(id, "g1");
-    await query(
-      `INSERT INTO broadcast_answers (reply_id, draft_id, sent_by, body, status, sent_at, rfc_message_id)
-       VALUES ($1, gen_random_uuid(), $2, '{}', 'sent', now(), 'answer-1@pauseai.uk')`,
-      [answered, JO],
-    );
+    await addRow("broadcast_answers", {
+      reply_id: answered,
+      draft_id: sql("gen_random_uuid()"),
+      sent_by: JO,
+      body: {},
+      sent_at: sql("now()"),
+      rfc_message_id: "answer-1@pauseai.uk",
+    });
     expect(await copyAnswered(headers({ "In-Reply-To": "<answer-1@pauseai.uk>" }))).toBe(id);
   });
 
@@ -210,25 +220,34 @@ describeWithDatabase("replies to texts", () => {
 
   /** A text to Jane's number under events, and her reply to it by WhatsApp `ago` ago; the reply's ID. */
   async function textReply(ago: string): Promise<number> {
-    const [{ id: mailing }] = await query<{ id: number }>(
-      `INSERT INTO mailings (title, subject, audience, channel, topic, filter, body, created_by, sent_from, from_name,
-         due_at, state)
-       VALUES ('News', '', 'supporters', 'text', 'events', '{"list": "supporters", "params": {}}',
-         '{"type": "doc", "content": []}', $1, '+447700900000', 'PauseAI UK', now(), 'sent')
-       RETURNING id::int AS id`,
-      [JO],
-    );
-    const [{ id: copyId }] = await query<{ id: number }>(
-      `WITH s AS (INSERT INTO supporters DEFAULT VALUES RETURNING id)
-       INSERT INTO broadcast_messages (mailing_id, supporter_id, status, topics, address)
-       SELECT $1, s.id, 'sent', '{events}', '+447700900123' FROM s RETURNING id::int AS id`,
-      [mailing],
-    );
-    const [{ id }] = await query<{ id: number }>(
-      `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, provider_message_id, body, automatic)
-       VALUES ($1, now() - $2::interval, '+447700900123', '', $3, 'Please stop', false) RETURNING id::int AS id`,
-      [copyId, ago, `wamid.${copyId}`],
-    );
+    const { id: mailing } = await addRow("mailings", {
+      title: "News",
+      subject: "",
+      channel: "text",
+      topic: "events",
+      filter: { list: "supporters", params: {} },
+      body: { type: "doc", content: [] },
+      created_by: JO,
+      sent_from: "+447700900000",
+      from_name: "PauseAI UK",
+      due_at: sql("now()"),
+      state: "sent",
+    });
+    const { id: supporter } = await addRow("supporters", {});
+    const { id: copyId } = await addRow("broadcast_messages", {
+      mailing_id: mailing,
+      supporter_id: supporter,
+      topics: ["events"],
+      address: "+447700900123",
+    });
+    const { id } = await addRow("broadcast_replies", {
+      message_id: copyId,
+      received_at: sql(`now() - interval '${ago}'`),
+      from_address: "+447700900123",
+      subject: "",
+      provider_message_id: `wamid.${copyId}`,
+      body: "Please stop",
+    });
     return id;
   }
 
