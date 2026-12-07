@@ -29,6 +29,7 @@ type ApiGuest = {
   name?: string | null;
   approval_status?: string;
   registered_at?: string | null;
+  invited_at?: string | null;
   phone_number?: string | null;
   utm_source?: string | null;
   registration_answers?: { label?: string; answer?: unknown; value?: unknown }[] | null;
@@ -147,7 +148,10 @@ export type EventGuest = {
   name: string;
   /** approved, pending_approval, waitlist, declined, or invited (never registered). */
   approvalStatus: string;
+  /** When they registered, none for one a host added to the event or invited. */
   registeredAt: string | null;
+  /** When a host added them to the event, or invited them, if they did. */
+  invitedAt: string | null;
   phone: string | null;
   /** Their answer to the registration question kept as their postcode (questionKept), as typed. */
   postcode: string | null;
@@ -199,6 +203,7 @@ function eventGuest(guest: ApiGuest): EventGuest[] {
       name: guest.user_name ?? guest.name ?? "",
       approvalStatus: guest.approval_status ?? "",
       registeredAt: guest.registered_at ?? null,
+      invitedAt: guest.invited_at ?? null,
       phone: guest.phone_number || null,
       postcode: answerKept(guest, "postcode"),
       addressFirstLine: answerKept(guest, "addressFirstLine"),
