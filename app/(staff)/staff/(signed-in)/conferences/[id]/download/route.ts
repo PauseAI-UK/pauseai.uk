@@ -1,7 +1,6 @@
 import type { NextRequest } from "next/server";
 import { requireStaff } from "@/lib/accounts/auth.server";
-import { conferencePage } from "@/lib/conferences/records.server";
-import { rowId } from "@/lib/list-params";
+import { conferenceAt } from "@/lib/conferences/records.server";
 import { signupsToDownload } from "@/lib/conferences/signups.server";
 import { staffDownload } from "@/lib/server/staff-download.server";
 import { signupsDownload } from "../../../../_components/conferences/signup-download";
@@ -9,12 +8,11 @@ import { signupsDownload } from "../../../../_components/conferences/signup-down
 /**
  * Every sign-up to the conference, for staff who see supporters, as a
  * spreadsheet for booking its beds (signupsDownload); each download goes in
- * the audit log. A 404 for a conference that isn't there.
+ * the audit log. A 404 for an address that names no conference.
  */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { email } = await requireStaff("supporters");
-  const id = rowId((await params).id);
-  const conference = id === undefined ? undefined : await conferencePage(id);
+  const conference = await conferenceAt((await params).id);
   if (!conference) return new Response(null, { status: 404 });
   return staffDownload(
     request,

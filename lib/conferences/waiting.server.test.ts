@@ -362,7 +362,7 @@ describeWithDatabase("people waiting at a conference", () => {
       expect.objectContaining({
         To: toStaff(ADMIN, JO, SAM),
         Subject: `${words.title("PauseCon")} (2)`,
-        TextBody: footed(`${words.detail}\n\n${words.action}: https://pauseai.uk/staff/conferences/pausecon/review`),
+        TextBody: footed(`${words.detail}\n\n${words.action}: https://pauseai.uk/staff/conferences/${id}/review`),
       }),
     ]);
     // The conference's page shows its strip, in the notification's words, with Watch for whoever's looking; a page
@@ -370,7 +370,7 @@ describeWithDatabase("people waiting at a conference", () => {
     expect(await stripsOf({ kinds: [conferenceWaiting], about: { conference: id } }, JO)).toEqual([
       expect.objectContaining({
         title: words.title("PauseCon"),
-        href: "/staff/conferences/pausecon/review",
+        href: `/staff/conferences/${id}/review`,
         count: 2,
         watch: { about: { conference: id }, watching: true },
       }),

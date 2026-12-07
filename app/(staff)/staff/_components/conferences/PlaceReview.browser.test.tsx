@@ -20,7 +20,7 @@ const fact = (label: string) =>
 describe("PlaceReview", () => {
   it("shows the queue, the one on show marked, each leading to them on the review", async () => {
     await render(
-      <PlaceReview nightsForm conference={{ id: 3, slug: "pausecon-2027" }} review={exampleReview} decide={decide} />,
+      <PlaceReview nightsForm conference={{ id: 1, slug: "pausecon-2027" }} review={exampleReview} decide={decide} />,
     );
     await expect.element(page.getByRole("navigation", { name: copy.queue })).toBeInTheDocument();
     // The list is there twice, beside them on a wide page and folded on a narrow one; each the same.
@@ -41,7 +41,7 @@ describe("PlaceReview", () => {
 
   it("heads the page with their name, leading to their supporter page, the arrows through the queue beside it, their address, and what they've done with us", async () => {
     await render(
-      <PlaceReview nightsForm conference={{ id: 3, slug: "pausecon-2027" }} review={exampleReview} decide={decide} />,
+      <PlaceReview nightsForm conference={{ id: 1, slug: "pausecon-2027" }} review={exampleReview} decide={decide} />,
     );
     await expect
       .element(page.getByRole("heading", { level: 1, name: "Jane Smith" }).getByRole("link"))
@@ -62,7 +62,7 @@ describe("PlaceReview", () => {
 
   it("lists what they ask for, a row each with its buttons, and their answers", async () => {
     await render(
-      <PlaceReview nightsForm conference={{ id: 3, slug: "pausecon-2027" }} review={exampleReview} decide={decide} />,
+      <PlaceReview nightsForm conference={{ id: 1, slug: "pausecon-2027" }} review={exampleReview} decide={decide} />,
     );
     await expect.element(page.getByText("PauseCon: special guest panel")).toBeVisible();
     await expect.element(page.getByText(copy.place("28 Feb 2027, 18:30"))).toBeVisible();
@@ -73,7 +73,7 @@ describe("PlaceReview", () => {
 
   it("lists the big events to come, each leading to its page, with where they stand for it", async () => {
     await render(
-      <PlaceReview nightsForm conference={{ id: 3, slug: "pausecon-2027" }} review={exampleReview} decide={decide} />,
+      <PlaceReview nightsForm conference={{ id: 1, slug: "pausecon-2027" }} review={exampleReview} decide={decide} />,
     );
     const big = page.getByRole("list", { name: copy.bigEventsTitle });
     await expect
@@ -87,7 +87,7 @@ describe("PlaceReview", () => {
     await render(
       <PlaceReview
         nightsForm
-        conference={{ id: 3, slug: "pausecon-2027" }}
+        conference={{ id: 1, slug: "pausecon-2027" }}
         review={{ ...exampleReview, person: tom, position: 3 }}
         decide={decide}
       />,
@@ -103,7 +103,7 @@ describe("PlaceReview", () => {
     await render(
       <PlaceReview
         nightsForm
-        conference={{ id: 3, slug: "pausecon-2027" }}
+        conference={{ id: 1, slug: "pausecon-2027" }}
         review={{ queue: [priya], person: priya, position: 1, previous: null, next: null }}
         decide={decide}
       />,
@@ -126,7 +126,7 @@ describe("PlaceReview", () => {
     await render(
       <PlaceReview
         nightsForm
-        conference={{ id: 3, slug: "pausecon-2027" }}
+        conference={{ id: 1, slug: "pausecon-2027" }}
         review={{ ...exampleReview, person: { ...jane, answers: [], firstSource: null } }}
         decide={decide}
       />,
@@ -140,7 +140,7 @@ describe("PlaceReview", () => {
     await render(
       <PlaceReview
         nightsForm
-        conference={{ id: 3, slug: "pausecon-2027" }}
+        conference={{ id: 1, slug: "pausecon-2027" }}
         review={exampleReview}
         decide={{ place: sent, bed: done }}
       />,
@@ -162,7 +162,7 @@ describe("PlaceReview", () => {
     await render(
       <PlaceReview
         nightsForm
-        conference={{ id: 3, slug: "pausecon-2027" }}
+        conference={{ id: 1, slug: "pausecon-2027" }}
         review={exampleReview}
         decide={{ place: done, bed: sent }}
       />,
@@ -182,7 +182,7 @@ describe("PlaceReview", () => {
       <RefusalPlace>
         <PlaceReview
           nightsForm
-          conference={{ id: 3, slug: "pausecon-2027" }}
+          conference={{ id: 1, slug: "pausecon-2027" }}
           review={exampleReview}
           decide={{ place: done, bed: async () => refused("gone") }}
         />
@@ -195,7 +195,7 @@ describe("PlaceReview", () => {
 
   it("says it's kept from staff who don't see supporters", async () => {
     await render(
-      <PlaceReview nightsForm conference={{ id: 3, slug: "pausecon-2027" }} review={null} decide={decide} />,
+      <PlaceReview nightsForm conference={{ id: 1, slug: "pausecon-2027" }} review={null} decide={decide} />,
     );
     await expect.element(page.getByText(copy.withheld)).toBeVisible();
     expect(page.getByRole("navigation", { name: copy.queue }).query()).toBeNull();
@@ -205,7 +205,7 @@ describe("PlaceReview", () => {
     await render(
       <PlaceReview
         nightsForm
-        conference={{ id: 3, slug: "pausecon-2027" }}
+        conference={{ id: 1, slug: "pausecon-2027" }}
         review={{ queue: [], person: null, position: 1, previous: null, next: null }}
         decide={decide}
       />,
@@ -218,7 +218,7 @@ describe("PlaceReview", () => {
     await render(
       <PlaceReview
         nightsForm={false}
-        conference={{ id: 3, slug: "pausecon-2027" }}
+        conference={{ id: 1, slug: "pausecon-2027" }}
         review={{ ...exampleReview, person: tom }}
         decide={decide}
       />,
@@ -233,7 +233,7 @@ describe("PlaceReview", () => {
     await render(
       <PlaceReview
         nightsForm
-        conference={{ id: 3, slug: "pausecon-2027" }}
+        conference={{ id: 1, slug: "pausecon-2027" }}
         review={{ ...exampleReview, person: tom }}
         decide={{ place: done, bed: async () => refused("no-form") }}
       />,

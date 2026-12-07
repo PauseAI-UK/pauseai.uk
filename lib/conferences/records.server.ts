@@ -3,6 +3,7 @@ import { cache } from "react";
 import { watch } from "@/lib/email/watchers.server";
 import { listEvents, withoutEmails, type StaffEvent } from "@/lib/events/staff-events-list.server";
 import { now } from "@/lib/now";
+import { rowId } from "@/lib/list-params";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import type { ConferenceFields } from "./conferences";
@@ -107,6 +108,12 @@ export const conferencePage = cache(async function conferencePage(id: number): P
     events: events.map((event) => ({ ...withoutEmails(event), pending: pending.get(event.id) ?? 0 })),
   };
 });
+
+/** The conference a staff address names by its ID (`param`, as the URL has it), as conferencePage; undefined for one that names none. */
+export async function conferenceAt(param: string): Promise<ConferencePage | undefined> {
+  const id = rowId(param);
+  return id === undefined ? undefined : conferencePage(id);
+}
 
 /** A conference as its form edits it: what staff gave it, its ID, and its slug, which stays. */
 export type EditableConference = ConferenceFields & { id: number; slug: string };

@@ -74,7 +74,7 @@ describe("ConferenceForm", () => {
     });
   });
 
-  it("edits one with its events and nights ticked, its slug shown and sent as it is; a night unticked isn't sent", async () => {
+  it("edits one with its events and nights ticked, its slug shown and its ID sent; a night unticked isn't sent", async () => {
     const save = await renderForm(exampleEditableConference);
     await expect.element(page.getByLabelText(copy.name)).toHaveValue("PauseCon 2027");
     await expect.element(page.getByRole("code")).toHaveTextContent("pausecon-2027");
@@ -87,7 +87,7 @@ describe("ConferenceForm", () => {
     await press();
     await vi.waitFor(() => expect(save).toHaveBeenCalled());
     expect(sent(save)).toEqual({
-      slug: ["pausecon-2027"],
+      id: ["1"],
       name: ["PauseCon 2027"],
       events: ["evt-saturday", "evt-sunday", "evt-panel"],
       nights: ["2027-02-26"],

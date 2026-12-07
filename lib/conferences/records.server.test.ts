@@ -4,6 +4,7 @@ import { sql } from "@/tests/build";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { query } from "@/lib/server/db.server";
 import {
+  conferenceAt,
   conferencePage,
   conferenceToEdit,
   createConference,
@@ -126,6 +127,9 @@ describeWithDatabase("conferences", () => {
     // An event's hosts' emails are the events list's search's alone.
     expect(page.events[0]).not.toHaveProperty("hostEmails");
     expect(await conferencePage(id + 1)).toBeUndefined();
+    // An address names it by its ID, and one that isn't an ID names none.
+    expect((await conferenceAt(String(id)))!.name).toBe("PauseCon 2027");
+    expect(await conferenceAt("pausecon-2027")).toBeUndefined();
   });
 
   it("lists every conference: first one with no events yet, then the one whose events start latest", async () => {
@@ -144,6 +148,7 @@ describeWithDatabase("conferences", () => {
     await guest("usr-no", "evt-saturday", "declined");
     expect(await listConferences()).toEqual([
       {
+        id: expect.any(Number),
         slug: "pausecon-2028",
         name: "PauseCon 2028",
         nights: 0,
@@ -153,6 +158,7 @@ describeWithDatabase("conferences", () => {
         bedsWaiting: 0,
       },
       {
+        id: expect.any(Number),
         slug: "pausecon-2027",
         name: "PauseCon 2027",
         nights: 2,
@@ -167,6 +173,7 @@ describeWithDatabase("conferences", () => {
         bedsWaiting: 0,
       },
       {
+        id: expect.any(Number),
         slug: "pausecon-2026",
         name: "PauseCon 2026",
         nights: 0,
