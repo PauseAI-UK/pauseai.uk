@@ -5,6 +5,7 @@ import { query } from "@/lib/server/db.server";
 import { staffTime } from "@/lib/staff-time";
 import {
   addFollower,
+  addFollowers,
   addTemplate,
   addVariant,
   EVENT_WORDS,
@@ -783,9 +784,13 @@ describeWithDatabase("sending broadcasts", () => {
   it("never stops one by Postmark for copies it says nothing of, sending the rest and telling nobody", async () => {
     // Every email Postmark takes: the broadcast's copies, and staff's.
     const all = (await notifications()) as (Notification & { MessageStream: string })[];
-    for (const name of ["ann", "bo", "cy", "di", "ed", "fi", "gus"]) {
-      await addFollower(`usr-${name}`, `${name}@example.com`, name);
-    }
+    await addFollowers(
+      ["ann", "bo", "cy", "di", "ed", "fi", "gus"].map((name) => ({
+        id: `usr-${name}`,
+        email: `${name}@example.com`,
+        name,
+      })),
+    );
     await pulled();
     const id = await broadcast("email:events:yes", "postmark");
     await startDueBroadcasts();
@@ -806,9 +811,9 @@ describeWithDatabase("sending broadcasts", () => {
 
   it("marks one by Gmail sent once every copy has gone, as Gmail says nothing of what arrives", async () => {
     recordGmail();
-    for (const name of ["ann", "bo", "cy", "di", "ed"]) {
-      await addFollower(`usr-${name}`, `${name}@example.com`, name);
-    }
+    await addFollowers(
+      ["ann", "bo", "cy", "di", "ed"].map((name) => ({ id: `usr-${name}`, email: `${name}@example.com`, name })),
+    );
     await pulled();
     const id = await broadcast();
     await startDueBroadcasts();
@@ -822,9 +827,13 @@ describeWithDatabase("sending broadcasts", () => {
   it("sends, on Resume after it kept failing, to those never tried before those refused, so they can't stop it first", async () => {
     await notifications();
     const refused = recordGmail(() => new HttpResponse("Bad", { status: 400 }));
-    for (const name of ["ann", "bo", "cy", "di", "ed", "fi", "gus"]) {
-      await addFollower(`usr-${name}`, `${name}@example.com`, name);
-    }
+    await addFollowers(
+      ["ann", "bo", "cy", "di", "ed", "fi", "gus"].map((name) => ({
+        id: `usr-${name}`,
+        email: `${name}@example.com`,
+        name,
+      })),
+    );
     await pulled();
     const id = await broadcast();
     await startDueBroadcasts();

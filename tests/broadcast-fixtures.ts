@@ -41,37 +41,58 @@ export function followersEvent(): FlowLumaEvent {
   );
 }
 
+/** Someone for addFollowers: their Luma ID, address and name, and what more they gave. */
+type Follower = {
+  id: string;
+  email: string;
+  name: string;
+  phone?: string;
+  postcode?: string;
+  addressFirstLine?: string;
+  follows?: boolean;
+};
+
 /**
- * A supporter who follows the calendar, by their Luma ID, from the Luma
- * import: a guest of evt-1, with a number as they typed it, and a postcode and
- * first line of an address as they answered evt-1's questions; a guest who
- * never followed it if `follows` is false. Returns their supporter's ID.
+ * Supporters who follow the calendar, by their Luma IDs, from one run of
+ * the Luma import: each a guest of evt-1, with a number as they typed it,
+ * and a postcode and first line of an address as they answered evt-1's
+ * questions; a guest who never followed it where `follows` is false.
+ * Returns their supporters' IDs, in order.
  */
+export async function addFollowers(people: Follower[]): Promise<number[]> {
+  const event = followersEvent();
+  const guests = people.map((one): FlowLumaGuest => {
+    const answers = [
+      ...(one.postcode ? [{ label: "What's your postcode?", answer: one.postcode }] : []),
+      ...(one.addressFirstLine ? [{ label: "First line of your address", answer: one.addressFirstLine }] : []),
+    ];
+    return {
+      ...lumaGuest("evt-1", { name: one.name, email: one.email, user: one.id }, "2026-09-20T10:00:00Z"),
+      ...(one.phone ? { phone_number: one.phone } : {}),
+      registration_answers: answers,
+    };
+  });
+  await importFromLuma({
+    events: [{ ...event, guests: [...event.guests, ...guests] }],
+    contacts: people
+      .filter((one) => one.follows !== false)
+      .map((one) => lumaContact({ name: one.name, email: one.email, user: one.id }, "2026-09-01T00:00:00Z")),
+  });
+  const links = await query<{ user: string; supporter: number }>(
+    "SELECT luma_user_id AS user, supporter_id::int AS supporter FROM supporter_links WHERE luma_user_id = ANY($1::text[])",
+    [people.map((one) => one.id)],
+  );
+  return people.map((one) => links.find((link) => link.user === one.id)!.supporter);
+}
+
+/** One supporter who follows the calendar, as addFollowers makes them; their supporter's ID. */
 export async function addFollower(
   id: string,
   email: string,
   name: string,
-  more: { phone?: string; postcode?: string; addressFirstLine?: string; follows?: boolean } = {},
+  more: Omit<Follower, "id" | "email" | "name"> = {},
 ): Promise<number> {
-  const person = { name, email, user: id };
-  const answers = [
-    ...(more.postcode ? [{ label: "What's your postcode?", answer: more.postcode }] : []),
-    ...(more.addressFirstLine ? [{ label: "First line of your address", answer: more.addressFirstLine }] : []),
-  ];
-  const guest: FlowLumaGuest = {
-    ...lumaGuest("evt-1", person, "2026-09-20T10:00:00Z"),
-    ...(more.phone ? { phone_number: more.phone } : {}),
-    registration_answers: answers,
-  };
-  const event = followersEvent();
-  await importFromLuma({
-    events: [{ ...event, guests: [...event.guests, guest] }],
-    contacts: more.follows === false ? [] : [lumaContact(person, "2026-09-01T00:00:00Z")],
-  });
-  const [{ supporter }] = await query<{ supporter: number }>(
-    "SELECT supporter_id::int AS supporter FROM supporter_links WHERE luma_user_id = $1",
-    [id],
-  );
+  const [supporter] = await addFollowers([{ id, email, name, ...more }]);
   return supporter;
 }
 
