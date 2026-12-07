@@ -61,16 +61,19 @@ const MAILINGS_REFER_TO = ["text_pictures"];
 /**
  * Gives this test file its own database, empty before each test: a copy of
  * the migrated template made once for the run (tests/vitest.global-setup.node.ts).
- * Call at the top of a describeWithDatabase block.
+ * Call at the top of a describeWithDatabase block. Returns the database's
+ * URL, once it's made, for a test that fills it with psql, as the seed data
+ * is loaded.
  */
-export function useTestDatabase() {
+export function useTestDatabase(): { url: string } {
   const name = `test_${process.pid}_${Math.random().toString(36).slice(2, 8)}`;
   const original = process.env.NETLIFY_DB_URL;
+  const db = { url: "" };
   let tables = "";
 
   beforeAll(async () => {
     copyDatabase(name, inject("templateDatabase"));
-    process.env.NETLIFY_DB_URL = databaseUrl(name);
+    db.url = process.env.NETLIFY_DB_URL = databaseUrl(name);
     const rows = await query<{ name: string }>(
       "SELECT quote_ident(tablename) AS name FROM pg_tables WHERE schemaname = 'public' AND NOT tablename = ANY($1) ORDER BY 1",
       [[...SEEDED, ...MAILINGS_REFER_TO]],
@@ -101,6 +104,7 @@ export function useTestDatabase() {
     dropDatabase(name);
     process.env.NETLIFY_DB_URL = original;
   }, DATABASE_HOOK);
+  return db;
 }
 
 /**
