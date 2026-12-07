@@ -89,7 +89,7 @@ const NOTHING = [
   /\.d\.m?ts$/,
   /^tests\/checks\//,
   /^tests\/storyboard\/report\//,
-  /^(oxlint|stylelint|knip)\.config\.[cm]?[jt]s$/,
+  /^(oxlint|eslint|stylelint|knip)\.config\.[cm]?[jt]s$/,
   /^oxlint-plugin\.mjs$/,
   /^vitest\.config\.mts$/,
   /^\.(gitignore|prettierignore|prettierrc\.json|stylelintignore|git-blame-ignore-revs|pre-commit-config\.yaml|env\.example)$/,

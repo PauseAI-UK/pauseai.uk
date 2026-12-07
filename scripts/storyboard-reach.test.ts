@@ -517,6 +517,9 @@ describe("reachedFlows", () => {
         "tests/storyboard/report/page.ts",
         "next-env.d.ts",
         "netlify.toml",
+        "oxlint.config.mts",
+        "oxlint-plugin.mjs",
+        "eslint.config.mjs",
       ]),
     ).toEqual(nothingReached);
   });
