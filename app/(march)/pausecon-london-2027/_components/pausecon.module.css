@@ -662,3 +662,19 @@
     align-items: flex-start;
   }
 }
+
+/* The nights form's nights: a box each (Checkbox boxed), one under another, the night's date in bold over the
+   organisers' note on it, if any. */
+.nights {
+  display: grid;
+  gap: 10px;
+}
+.night {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.nightNote {
+  color: var(--text-secondary);
+  font-size: 14px;
+}

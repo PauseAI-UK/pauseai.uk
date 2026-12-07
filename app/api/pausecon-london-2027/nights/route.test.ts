@@ -75,8 +75,8 @@ describeWithDatabase("POST /api/pausecon-london-2027/nights", () => {
     });
     expect(await pauseConNightsOpened(token)).toEqual({
       offered: [
-        { night: "2027-02-26", label: `Friday 26 February ${copy.nights.first}` },
-        { night: "2027-02-27", label: `Saturday 27 February ${copy.nights.last}` },
+        { night: "2027-02-26", day: "Friday 26 February", note: copy.nights.first },
+        { night: "2027-02-27", day: "Saturday 27 February", note: copy.nights.last },
       ],
     });
     expect(await send({ token, ...answers, together: "Ali Khan" })).toEqual({ ok: true });

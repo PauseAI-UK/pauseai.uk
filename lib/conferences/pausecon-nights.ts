@@ -9,12 +9,13 @@ import { nightDate } from "./conferences";
 import type { SignupAnswer } from "./signups";
 
 /** A night the form offers, as yyyy-mm-dd, with its words: its day and date, and the organisers' note on it, if any. */
-export type OfferedNight = { night: string; label: string };
+export type OfferedNight = { night: string; day: string; note: string | null };
 
 /**
  * The nights the conference offers, as the form words them: "Friday 26
  * February", the first with the note for those arriving the night before
- * its first day, the last with the note on how few places it has.
+ * its first day, the last with the note on how few places it has; a night
+ * alone has neither.
  */
 export function offeredNights(nights: string[]): OfferedNight[] {
   return nights.map((night, i) => {
@@ -25,8 +26,8 @@ export function offeredNights(nights: string[]): OfferedNight[] {
       timeZone: "UTC",
     });
     const note =
-      nights.length > 1 && i === 0 ? copy.nights.first : i === nights.length - 1 && i > 0 ? copy.nights.last : "";
-    return { night, label: note ? `${day} ${note}` : day };
+      nights.length > 1 && i === 0 ? copy.nights.first : i === nights.length - 1 && i > 0 ? copy.nights.last : null;
+    return { night, day, note };
   });
 }
 

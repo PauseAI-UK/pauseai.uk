@@ -8,14 +8,14 @@ const jane = { emergency: "Sam Smith, 07700 900456", nights: ["2027-02-27"], con
 describe("offeredNights", () => {
   it("words each night by its day and date, the first and last with the organisers' notes", () => {
     expect(offeredNights(OFFERED)).toEqual([
-      { night: "2027-02-26", label: `Friday 26 February ${copy.nights.first}` },
-      { night: "2027-02-27", label: "Saturday 27 February" },
-      { night: "2027-02-28", label: `Sunday 28 February ${copy.nights.last}` },
+      { night: "2027-02-26", day: "Friday 26 February", note: copy.nights.first },
+      { night: "2027-02-27", day: "Saturday 27 February", note: null },
+      { night: "2027-02-28", day: "Sunday 28 February", note: copy.nights.last },
     ]);
   });
 
   it("gives a night alone no note, and none at all nothing", () => {
-    expect(offeredNights(["2027-02-27"])).toEqual([{ night: "2027-02-27", label: "Saturday 27 February" }]);
+    expect(offeredNights(["2027-02-27"])).toEqual([{ night: "2027-02-27", day: "Saturday 27 February", note: null }]);
     expect(offeredNights([])).toEqual([]);
   });
 });

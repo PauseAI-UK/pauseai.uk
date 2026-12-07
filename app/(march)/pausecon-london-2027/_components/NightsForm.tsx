@@ -83,19 +83,25 @@ export default function NightsForm({
 
         <FieldGroup>
           <FieldSet label={copy.nights.label}>
-            {offered.map(({ night, label }) => (
-              <Checkbox
-                key={night}
-                name="nights"
-                value={night}
-                checked={nights.includes(night)}
-                onChange={(on) =>
-                  setNights(offered.map((one) => one.night).filter((n) => (n === night ? on : nights.includes(n))))
-                }
-              >
-                {label}
-              </Checkbox>
-            ))}
+            <div className={styles.nights}>
+              {offered.map(({ night, day, note }) => (
+                <Checkbox
+                  key={night}
+                  name="nights"
+                  value={night}
+                  checked={nights.includes(night)}
+                  boxed
+                  onChange={(on) =>
+                    setNights(offered.map((one) => one.night).filter((n) => (n === night ? on : nights.includes(n))))
+                  }
+                >
+                  <span className={styles.night}>
+                    <strong>{day}</strong>
+                    {note && <span className={styles.nightNote}>{note}</span>}
+                  </span>
+                </Checkbox>
+              ))}
+            </div>
           </FieldSet>
           {fields.nights && <FieldError>{copy.errors.nights}</FieldError>}
         </FieldGroup>

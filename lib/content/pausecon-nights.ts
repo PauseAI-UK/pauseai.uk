@@ -16,9 +16,9 @@ export const pauseConNightsCopy = {
   },
   nights: {
     label: "Which nights do you need accommodation?",
-    // After a night's date, for the first night the conference offers, and for its last.
-    first: "(if you're arriving the night before Saturday's training)",
-    last: "(limited places: only if you can't get home after the lobby finishes at 5pm)",
+    // Under a night's date, for the first night the conference offers, and for its last.
+    first: "If you're arriving the night before Saturday's training",
+    last: "Limited places: only if you can't get home after the lobby finishes at 5pm",
   },
   together: {
     label: "Is there anyone you'd like to stay with?",
