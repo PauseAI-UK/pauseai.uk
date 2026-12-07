@@ -4,26 +4,8 @@
 import type { Block } from "@/lib/oversight/blocks.server";
 import BlocksTable from "./BlocksTable";
 import { BLOCKED_ADDRESSES_LIST } from "@/lib/email/list-search";
-import {
-  exampleBlock,
-  exampleBroadcastBlock,
-  exampleComplaint,
-  exampleGmailBlock,
-  exampleHold,
-  exampleMailboxBlock,
-  exampleNumber,
-  listed,
-} from "./BlocksTable.examples";
+import { exampleBlock, exampleGmailBlock, listed } from "./BlocksTable.examples";
 import { Logged } from "@/app/(tools)/gallery/_components/wiring";
-
-/** Every kind of block a supporters' list holds. */
-export const supportersBlocks: Block[] = [
-  exampleBroadcastBlock,
-  exampleNumber,
-  listed(exampleComplaint),
-  exampleHold,
-  exampleMailboxBlock,
-];
 
 /** Blocked addresses, politicians' unless told otherwise, their unblocking logged; `total` of them, over pages. */
 export function BlocksTableExample({
