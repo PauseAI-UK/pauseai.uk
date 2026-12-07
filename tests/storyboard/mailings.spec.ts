@@ -275,10 +275,12 @@ test("A link, and a part made for everyone", async ({ page, request, flowDatabas
   await page.keyboard.press("Enter");
   story("With the cursor in the link, where it goes shows under it.");
 
+  // Saved before the cursor goes in, as the save draws the editor again, which can take the cursor out of the
+  // link and the button with it between the frame and the press.
+  await saved();
   await caretInLink(letter, letter.getByRole("link", { name: "pauseai.uk/march" }));
   const peek = page.getByRole("button", { name: "https://pauseai.uk/march" });
   await expect(peek).toBeVisible();
-  await saved();
   await frame(page, "Where a link goes, under it", { window: true });
   story("Pressing it opens the link bar, to change where it goes.");
 
