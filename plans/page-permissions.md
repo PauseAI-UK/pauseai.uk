@@ -139,6 +139,7 @@ No new data and no new use, so the privacy policy and erasure don't change. More
 
 - The permissions (`PERMISSIONS`), which brings which (`held()`, `heldSql()`), and the accounts form's name for each and what it opens, as placeholders.
 - `lib/staff-sections.ts` says which permission opens each page. Each page and action says which page it belongs to, not which permission it needs, so regrouping the permissions later is that one table and a migration. There are about 230 such checks.
+- `requireStaff()` always takes the page. Today it can be called with nothing, which lets in anyone logged in, so a check someone forgot to fill in would open a whole page to a first login. The four open pages (the staff home, Your account, Press, Asks) name themselves like any other, and `lib/staff-sections.ts` says they need no permission. The types refuse a call without a page, and `tests/checks/staff-auth.test.ts` fails on one.
 - The page that says you don't have a page, in place of the redirect (`lib/accounts/auth.server.ts`).
 - The checks inside pages go, with what they hid and the queries that left supporters out.
 - A change of permissions stops the watches it no longer allows, where it calls `keepDealsWithin()`.
