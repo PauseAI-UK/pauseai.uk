@@ -38,7 +38,7 @@ const eventRow = (page: Page, event: { name: string }) => page.getByRole("row").
 
 test("Staff set up a conference", async ({ page, flowDatabase }) => {
   story(
-    "PauseCon London 2027 is five events on Luma, over four days. Luma has nothing that joins them. Staff open Conferences, in the sidebar under Events, which has none yet.",
+    "PauseCon UK 2027 is five events on Luma, over four days. Luma has nothing that joins them. Staff open Conferences, in the sidebar under Events, which has none yet.",
   );
   addPauseConEvents(flowDatabase);
   addPauseConGuests(flowDatabase, [
@@ -65,8 +65,8 @@ test("Staff set up a conference", async ({ page, flowDatabase }) => {
   );
   await page.getByRole("link", { name: form.newTitle }).click();
   await expect(page).toHaveURL(`${BASE}/staff/conferences/new`);
-  await page.getByLabel(form.name).fill("PauseCon London 2027");
-  await expect(page.getByRole("textbox", { name: staffVocabulary.publicUrl })).toHaveValue("pausecon-london-2027");
+  await page.getByLabel(form.name).fill("PauseCon UK 2027");
+  await expect(page.getByRole("textbox", { name: staffVocabulary.publicUrl })).toHaveValue("pausecon-uk-2027");
   await expect(page.getByText(form.nightsNeedEvents)).toBeVisible();
   await frame(page, "The new conference, named");
 
@@ -81,8 +81,9 @@ test("Staff set up a conference", async ({ page, flowDatabase }) => {
     "Saved, the conference has a page of its own. It lists the five events, each leading to its own page, with how many people are going and how many are waiting for approval. The panel is the only one that requires approval.",
   );
   await press(page.getByRole("button", { name: form.save }));
-  await expect(page).toHaveURL(`${BASE}/staff/conferences/pausecon-london-2027`);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("PauseCon London 2027");
+  await expect(page).toHaveURL(new RegExp(`^${BASE}/staff/conferences/\\d+$`));
+  const staffPage = new URL(page.url()).pathname;
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("PauseCon UK 2027");
   await expect(eventRow(page, PAUSECON.saturday).getByRole("cell").nth(4)).toHaveText("3");
   await expect(eventRow(page, PAUSECON.panel).getByRole("cell").nth(4)).toHaveText("1");
   await expect(eventRow(page, PAUSECON.panel).getByRole("cell").nth(5)).toHaveText("2");
@@ -93,13 +94,13 @@ test("Staff set up a conference", async ({ page, flowDatabase }) => {
   );
   // This staff member doesn't see supporters, so has no button to email those going.
   await expect(page.getByRole("button", { name: /going/ })).toHaveCount(0);
-  await frame(page, "PauseCon London 2027's page");
+  await frame(page, "PauseCon UK 2027's page");
 
   story("Whoever makes a conference starts watching it. Anyone else can press Watch, here at its top right.");
   const watching = await openBubble(page.getByRole("button", { name: emailCopy.watching.name(true, 1) }));
   await expect(watching).toContainText(staffEmail());
   await expect(watching).toContainText(emailCopy.watching.why.created);
-  await frame(page, "Who's watching PauseCon London 2027", { window: true });
+  await frame(page, "Who's watching PauseCon UK 2027", { window: true });
   await page.keyboard.press("Escape");
 
   story(
@@ -107,33 +108,30 @@ test("Staff set up a conference", async ({ page, flowDatabase }) => {
   );
   await page.goto(`${BASE}/staff/conferences`);
   const month = page.getByRole("region", { name: "February 2027" });
-  const row = month.getByRole("listitem").filter({ hasText: "PauseCon London 2027" });
+  const row = month.getByRole("listitem").filter({ hasText: "PauseCon UK 2027" });
   await expect(row).toContainText("27 Feb – 2 Mar 2027");
   await expect(row).toContainText(conferencesCopy.conferences.signedUp(5));
   await expect(row.getByRole("link", { name: `2 ${conferencesCopy.conferences.placesToDecide(2)}` })).toHaveAttribute(
     "href",
-    "/staff/conferences/pausecon-london-2027/review",
+    `${staffPage}/review`,
   );
-  await expect(row.getByRole("link", { name: "PauseCon London 2027" })).toHaveAttribute(
-    "href",
-    "/staff/conferences/pausecon-london-2027",
-  );
-  await frame(page, "Conferences, with PauseCon London 2027");
+  await expect(row.getByRole("link", { name: "PauseCon UK 2027" })).toHaveAttribute("href", staffPage);
+  await frame(page, "Conferences, with PauseCon UK 2027");
 });
 
 test("Staff change a conference", async ({ page, flowDatabase }) => {
   story(
-    "PauseCon London 2027 is set up, with its five events and five nights. The organisers decide not to offer a bed on the Tuesday night, after the lobby. Staff press Edit on the conference's page.",
+    "PauseCon UK 2027 is set up, with its five events and five nights. The organisers decide not to offer a bed on the Tuesday night, after the lobby. Staff press Edit on the conference's page.",
   );
   addPauseConEvents(flowDatabase);
   await logIn(page, flowDatabase);
-  addPauseCon(flowDatabase, staffEmail());
-  await page.goto(`${BASE}/staff/conferences/pausecon-london-2027`);
+  const staffPage = addPauseCon(flowDatabase, staffEmail());
+  await page.goto(`${BASE}${staffPage}`);
   await page.getByRole("link", { name: view.edit }).click();
-  await expect(page).toHaveURL(`${BASE}/staff/conferences/pausecon-london-2027/edit`);
-  await expect(page.getByText("pausecon-london-2027", { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(`${BASE}${staffPage}/edit`);
+  await expect(page.getByText("pausecon-uk-2027", { exact: true })).toBeVisible();
   await expect(eventBox(page, PAUSECON.lobby)).toBeChecked();
-  await frame(page, "PauseCon London 2027, being edited");
+  await frame(page, "PauseCon UK 2027, being edited");
 
   story(
     "The form has the name, events and nights to change. The identifier is shown under the name and can't be changed. They untick Tuesday's night.",
@@ -143,20 +141,20 @@ test("Staff change a conference", async ({ page, flowDatabase }) => {
 
   story("Saved, the conference's page shows the four nights left.");
   await press(page.getByRole("button", { name: form.save }));
-  await expect(page).toHaveURL(`${BASE}/staff/conferences/pausecon-london-2027`);
+  await expect(page).toHaveURL(`${BASE}${staffPage}`);
   await expect(page.getByRole("region", { name: view.eventsTitle }).locator("tbody tr")).toHaveCount(5);
   await expect(page.getByText("Fri 26 Feb – Mon 1 Mar", { exact: true })).toBeVisible();
-  await frame(page, "PauseCon London 2027, changed");
+  await frame(page, "PauseCon UK 2027, changed");
 
   story(
-    "Someone then starts a second conference, and types the identifier PauseCon London 2027 already has. The form refuses it, and keeps what they typed.",
+    "Someone then starts a second conference, and types the identifier PauseCon UK 2027 already has. The form refuses it, and keeps what they typed.",
   );
   await page.goto(`${BASE}/staff/conferences/new`);
-  await page.getByLabel(form.name).fill("PauseCon London 2027 lobby day");
-  await page.getByRole("textbox", { name: staffVocabulary.publicUrl }).fill("pausecon-london-2027");
+  await page.getByLabel(form.name).fill("PauseCon UK 2027 lobby day");
+  await page.getByRole("textbox", { name: staffVocabulary.publicUrl }).fill("pausecon-uk-2027");
   await press(page.getByRole("button", { name: form.save }));
   await expect(page.getByText(form.refusals["slug-taken"])).toBeVisible();
-  await expect(page.getByLabel(form.name)).toHaveValue("PauseCon London 2027 lobby day");
+  await expect(page.getByLabel(form.name)).toHaveValue("PauseCon UK 2027 lobby day");
   await frame(page, "Refused, as the identifier is taken");
 });
 
@@ -180,12 +178,11 @@ test("Writing to everyone going", async ({ page, request, flowDatabase }) => {
     ["lobby", "usr-fixture-5"],
   ]);
   await logIn(page, flowDatabase, ["supporters"]);
-  addPauseCon(flowDatabase, staffEmail());
-  await page.goto(`${BASE}/staff/conferences/pausecon-london-2027`);
+  await page.goto(`${BASE}${addPauseCon(flowDatabase, staffEmail())}`);
   const signups = page.getByRole("region", { name: view.signups.title });
   const button = signups.getByRole("button", { name: broadcastsCopy.broadcastPages.emailGoing(4) });
   await expect(button).toBeVisible();
-  await frame(page, "PauseCon London 2027's page, with the button to email those going");
+  await frame(page, "PauseCon UK 2027's page, with the button to email those going");
 
   story(
     "The button starts an event message to them: an email about the conference, which goes to them whatever lists they're on. It opens to be written.",

@@ -146,9 +146,9 @@ export default function SupporterSignups({ signups }: { signups: SupporterSignup
   return (
     <Card title={conferencesCopy.supporter.title} id="conference-signups">
       {signups.map((signup) => (
-        <Fragment key={`${signup.conference.slug} ${signup.at.toISOString()}`}>
+        <Fragment key={`${signup.conference.id} ${signup.at.toISOString()}`}>
           <p>
-            <StaffLink href={conferenceHref(signup.conference.slug)}>{signup.conference.name}</StaffLink>{" "}
+            <StaffLink href={conferenceHref(signup.conference.id)}>{signup.conference.name}</StaffLink>{" "}
             <Muted>· {facts(signup)}</Muted>
           </p>
           <ListTable

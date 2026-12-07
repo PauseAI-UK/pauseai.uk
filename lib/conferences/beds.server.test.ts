@@ -8,7 +8,7 @@ import { hashOf } from "@/lib/supporters/email-settings.server";
 import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
 import { notifications } from "@/tests/notifications";
-import { PAUSECON_SLUG } from "./pausecon-london-2027";
+import { PAUSECON_SLUG } from "./pausecon-uk-2027";
 import { decideBed, keepNights, nightsLinkOf, nightsPath } from "./beds.server";
 import { createConference } from "./records.server";
 import { conferenceEmailsCopy } from "./sent-copy";
@@ -103,7 +103,7 @@ describeWithDatabase("deciding a bed", () => {
       Subject: emails.bedApproved.subject("PauseCon"),
     });
     // The link in the email carries the token whose hash is kept, and nothing else of hers.
-    const link = /https:\/\/pauseai\.uk\/pausecon-london-2027\/nights\/([\w-]+)/.exec(sent[0].TextBody)!;
+    const link = /https:\/\/pauseai\.uk\/pausecon-uk-2027\/nights\/([\w-]+)/.exec(sent[0].TextBody)!;
     expect(sent[0].TextBody).toBe(
       emails.bedApproved.body({ name: "Jane Smith", conference: "PauseCon", link: link[0] }),
     );

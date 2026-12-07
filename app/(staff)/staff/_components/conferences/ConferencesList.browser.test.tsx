@@ -31,7 +31,7 @@ describe("ConferencesList", () => {
     expect(words).toContain(copy.made(3, 3));
     await expect
       .element(page.getByRole("link", { name: "PauseCon 2027" }))
-      .toHaveAttribute("href", "/staff/conferences/pausecon-2027");
+      .toHaveAttribute("href", "/staff/conferences/1");
   });
 
   it("says at the right how many signed up, those waiting for staff, and those going to each event folded away", async () => {
@@ -40,10 +40,10 @@ describe("ConferencesList", () => {
     await expect.element(pausecon.getByText(copy.signedUp(268))).toBeVisible();
     await expect
       .element(pausecon.getByRole("link", { name: `2 ${copy.placesToDecide(2)}` }))
-      .toHaveAttribute("href", "/staff/conferences/pausecon-2027/review");
+      .toHaveAttribute("href", "/staff/conferences/1/review");
     await expect
       .element(pausecon.getByRole("link", { name: `12 ${copy.bedsToDecide(12)}` }))
-      .toHaveAttribute("href", "/staff/conferences/pausecon-2027/review");
+      .toHaveAttribute("href", "/staff/conferences/1/review");
     // Those going to each event unfold, each leading to its event.
     await pausecon.getByRole("button", { expanded: false }).click();
     await expect
@@ -71,7 +71,7 @@ describe("ConferencesList", () => {
     await expect.element(page.getByText(copy.none)).toBeVisible();
   });
 
-  it("names a conference's page by its slug", () => {
-    expect(conferenceHref("pausecon-2027")).toBe("/staff/conferences/pausecon-2027");
+  it("names a conference's page by its ID", () => {
+    expect(conferenceHref(1)).toBe("/staff/conferences/1");
   });
 });

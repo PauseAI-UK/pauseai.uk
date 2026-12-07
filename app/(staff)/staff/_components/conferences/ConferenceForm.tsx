@@ -58,7 +58,7 @@ export default function ConferenceForm({
     <Grid>
       <Card span={3}>
         <ResultForm stack action={save} says={copy.refusals} atTop={["gone"]}>
-          {conference && <input type="hidden" name="slug" value={conference.slug} />}
+          {conference && <input type="hidden" name="id" value={conference.id} />}
           <Identified slug={conference?.slug}>
             <Field label={copy.name} className={forms.narrow}>
               <RefusedTextInput

@@ -405,6 +405,7 @@ describeWithDatabase("signing up for a conference", () => {
     expect(await signupsOf(janes.supporter!)).toEqual([
       {
         conference: {
+          id: expect.any(Number),
           slug: "pausecon",
           name: "PauseCon",
           events: [

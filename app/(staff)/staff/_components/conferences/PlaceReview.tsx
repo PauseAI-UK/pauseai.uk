@@ -32,14 +32,14 @@ function asksFor(person: WaitingPerson): string {
  * marked: a list beside them where the page is wide; on a phone, a line of
  * where they are in it, which opens the list.
  */
-function Queue({ slug, review }: { slug: string; review: Review }) {
+function Queue({ id, review }: { id: number; review: Review }) {
   const list = (
     <ul className={styles.queue}>
       {review.queue.map((one) => (
         <li key={one.key}>
           <StaffLink
             className={styles.queued}
-            href={reviewHref(slug, one.key)}
+            href={reviewHref(id, one.key)}
             aria-current={one.key === review.person!.key ? "page" : undefined}
           >
             <strong>{one.name}</strong>
@@ -65,18 +65,18 @@ function Queue({ slug, review }: { slug: string; review: Review }) {
 }
 
 /** The arrows to whoever's before and after them in the queue, each named for a screen reader; none for one alone. */
-function Steps({ slug, review }: { slug: string; review: Review }) {
+function Steps({ id, review }: { id: number; review: Review }) {
   if (!review.previous || !review.next) return null;
   return (
     <span className={styles.steps}>
       <StaffLink
         className={STEP}
-        href={reviewHref(slug, review.previous.key)}
+        href={reviewHref(id, review.previous.key)}
         aria-label={copy.previous(review.previous.name)}
       >
         ‹
       </StaffLink>
-      <StaffLink className={STEP} href={reviewHref(slug, review.next.key)} aria-label={copy.next(review.next.name)}>
+      <StaffLink className={STEP} href={reviewHref(id, review.next.key)} aria-label={copy.next(review.next.name)}>
         ›
       </StaffLink>
     </span>
@@ -100,12 +100,13 @@ const STEP = buttonClass({ variant: "ghost", size: "small", fit: true });
  * (`nightsForm`), a bed's row says so, and its Approve can't be pressed.
  */
 export default function PlaceReview({
-  slug,
+  conference,
   review,
   decide,
   nightsForm,
 }: {
-  slug: string;
+  /** The conference: its ID, for the review's links, and its slug, which Approve and Decline send. */
+  conference: { id: number; slug: string };
   /** The review, or null for staff who don't see supporters, who are told it's kept from them. */
   review: Review | null;
   /** What Approve and Decline send, for a place and for a bed. */
@@ -122,7 +123,11 @@ export default function PlaceReview({
     );
   return (
     <Decisions>
-      {review.person ? <Person slug={slug} review={review} decide={decide} nightsForm={nightsForm} /> : <Nobody />}
+      {review.person ? (
+        <Person conference={conference} review={review} decide={decide} nightsForm={nightsForm} />
+      ) : (
+        <Nobody />
+      )}
     </Decisions>
   );
 }
@@ -139,12 +144,12 @@ function Nobody() {
 
 /** The review at its person on show (PlaceReview). */
 function Person({
-  slug,
+  conference,
   review,
   decide,
   nightsForm,
 }: {
-  slug: string;
+  conference: { id: number; slug: string };
   review: Review;
   decide: { place: DecideAction; bed: DecideAction };
   nightsForm: boolean;
@@ -154,7 +159,7 @@ function Person({
   return (
     <Grid>
       <Column span={2}>
-        <Queue slug={slug} review={review} />
+        <Queue id={conference.id} review={review} />
       </Column>
       <Column span={4}>
         <Band
@@ -165,7 +170,7 @@ function Person({
               <StaffLink href={`/staff/supporters/${person.supporter}`}>{person.name}</StaffLink>
             )
           }
-          corner={<Steps slug={slug} review={review} />}
+          corner={<Steps id={conference.id} review={review} />}
         >
           <BandFact label={conferencesCopy.conference.signups.email}>{person.email}</BandFact>
           <BandFact label={copy.applied}>{staffDate(person.since)}</BandFact>
@@ -188,7 +193,7 @@ function Person({
                   <Decide
                     name={person.name}
                     what="place"
-                    fields={{ slug, guest: place.guest, event: place.event }}
+                    fields={{ slug: conference.slug, guest: place.guest, event: place.event }}
                     decide={decide.place}
                   />
                 }
@@ -204,7 +209,7 @@ function Person({
                   <Decide
                     name={person.name}
                     what="bed"
-                    fields={{ slug, signup: person.signup! }}
+                    fields={{ slug: conference.slug, signup: person.signup! }}
                     decide={decide.bed}
                     approvable={nightsForm}
                   />

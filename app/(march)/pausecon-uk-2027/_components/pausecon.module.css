@@ -1,0 +1,680 @@
+/* PauseCon UK 2027's own pieces, on its page and its sign-up form's.
+   The frame, type, bands, buttons and the form's card are the march's
+   (../../_components/march.module.css), and the form's fields the site's
+   kit. What's here is only what neither has. */
+
+/* ── The page ────────────────────────────────────────────────────────── */
+
+/* The opening paragraph, held to a measure that reads over the photo. */
+.lede {
+  max-width: 620px;
+}
+
+/* Under the opening's button: what it starts, a step back from the words above. */
+.heroNote {
+  margin-top: -8px;
+  color: var(--border);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+/* The bar that follows the page down, under the site's header: out of
+   sight above it until the opening has gone, then slid down into place. */
+.bar {
+  position: fixed;
+  inset: var(--site-header-h, 77px) 0 auto;
+  z-index: 5;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 6px 16px var(--shadow);
+  transform: translateY(-110%);
+  visibility: hidden;
+  transition:
+    transform 0.2s ease,
+    visibility 0.2s;
+}
+.bar[data-showing="true"] {
+  transform: none;
+  visibility: visible;
+}
+.barInner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 8px;
+}
+.barWords {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.3;
+}
+.barDates {
+  color: var(--text-secondary);
+  font-size: 15px;
+}
+
+/* The four days as a strip: a white card that overlaps the foot of the
+   hero's photo, a column a date, its date as the form has it beside its
+   events, Sunday's column twice as wide for its two side by side, and at
+   its end the button to the form. */
+.strip {
+  position: relative;
+  z-index: 1;
+  margin-top: -56px;
+}
+.stripCard {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: 0 12px 32px var(--shadow-strong);
+}
+.stripDays {
+  display: flex;
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Each date takes room by its words, so a long name wraps no more than a short one. */
+.stripDay {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 22px 18px;
+}
+.stripEvent .what {
+  font-size: 17px;
+}
+.stripEvent .when {
+  white-space: nowrap;
+}
+.stripDay + .stripDay {
+  border-left: 1px solid var(--border);
+}
+.stripDay > .dateBlock {
+  width: 40px;
+}
+.stripDay .dateNumber {
+  font-size: 30px;
+}
+.stripEvents {
+  display: grid;
+  flex: 1 1 auto;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 18px;
+  margin: 0;
+  padding: 4px 0 0;
+  list-style: none;
+}
+.stripEvent {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.stripAction {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 20px 22px;
+  border-left: 1px solid var(--border);
+}
+
+/* When an event is, small, and its name in the headings' face: the strip's and the programme's. */
+.when {
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.what {
+  color: var(--text);
+  font-family: var(--font-display), "Lato", system-ui, sans-serif;
+  font-size: 19px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+/* Small pieces side by side, three across, with no boxes: each a photo
+   over a heading and a paragraph. */
+.items {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px 48px;
+}
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+/* A piece's photo, every one the same shape whatever the photo's own. */
+.itemPhoto {
+  width: 100%;
+  height: auto;
+  margin-bottom: 10px;
+  border-radius: var(--radius-lg);
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+/* A strip of photos across the page, edge to edge, each the same shape. */
+.photoStrip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.photoStrip img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+/* A section's introduction, under its heading, held to a measure that reads. */
+.intro {
+  max-width: 720px;
+}
+
+/* The wide photo of everyone at the last PauseCon. */
+.photo {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-lg);
+}
+
+/* Rows down the page, a rule over each: what it's about at the left, its
+   words at the right. The programme's days, and the logistics. */
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 40px;
+  padding-block: 28px;
+  border-top: 1px solid var(--border);
+}
+.row dd {
+  margin: 0;
+}
+
+/* The past speakers, three across: a round picture beside each name. */
+.people {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px 40px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.person {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+/* A speaker's photo, round. */
+.portrait {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.personName {
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.personRole {
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.personWhere {
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Questions?: a shorter band, the address level with the heading. */
+.questions {
+  padding-block: 56px;
+}
+.level {
+  align-items: center;
+}
+
+@media (max-width: 899px) {
+  .barDates {
+    display: none;
+  }
+  .strip {
+    margin-top: 24px;
+  }
+  .stripCard {
+    flex-direction: column;
+  }
+  .stripDays {
+    flex-direction: column;
+  }
+  .stripDay {
+    padding: 16px 18px;
+  }
+  .stripDay + .stripDay {
+    border-top: 1px solid var(--border);
+    border-left: 0;
+  }
+  .stripEvents {
+    grid-auto-flow: row;
+    gap: 12px;
+  }
+  .stripAction {
+    flex-direction: column;
+    align-items: stretch;
+    border-top: 1px solid var(--border);
+    border-left: 0;
+  }
+  .items,
+  .people {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding-block: 20px;
+  }
+}
+
+/* ── The sign-up form's page ─────────────────────────────────────────── */
+
+/* The page is the one band, as tall as the window leaves it. */
+.signUp {
+  min-height: 60svh;
+}
+/* A narrow column: the form reads as one list of questions. */
+.narrow {
+  max-width: 780px;
+}
+/* What's scrolled to once the form is sent, and focused, without a ring of its own. */
+.card {
+  outline: 0;
+}
+
+/* The events to choose, as a timetable: each date at the left, as a
+   calendar's page has it, and its events beside it, with a line between
+   the dates. A date with one event is one row to press, date and all. A
+   date with two has its date beside them both, and a row for each, a line
+   between them. The rows reach a little past the words each side, so the
+   tint under the pointer has room. */
+.dates {
+  display: flex;
+  flex-direction: column;
+  margin: 4px -12px 0;
+}
+.date {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+.date + .date {
+  border-top: 1px solid var(--border);
+}
+.dateBlock {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  width: 64px;
+  text-align: center;
+}
+.dateWeekday {
+  color: var(--accent-strong);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.dateNumber {
+  color: var(--text);
+  font-family: var(--font-display), "Lato", system-ui, sans-serif;
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 1;
+}
+.dateMonth {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.dateEvents {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* An event, a row to press anywhere: its date if it's the day's one event,
+   its words, then its switch at the row's end, level with their middle. */
+.day {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  padding: 16px 12px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.day + .day {
+  border-top: 1px solid var(--border);
+}
+/* A date beside its two events: it starts where a row's own date does, and
+   the rows' tint starts in the gap after it, their words where every row's
+   are. Room above and below it, for a date whose rows are shorter than it. */
+.date > .dateBlock {
+  margin-left: 12px;
+  padding: 12px 0;
+}
+.date > .dateBlock + .dateEvents > .day {
+  margin-left: -12px;
+}
+.day:hover {
+  background: var(--surface-2);
+}
+.day:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+.dayWords {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.dayName,
+.dayWhat {
+  display: block;
+}
+.dayName {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.dayWhat {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+/* The switch: a track with a knob at its left, which slides to the right
+   as the track turns the march's orange. */
+.switch {
+  display: flex;
+  flex: none;
+  width: 56px;
+  height: 32px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  transition: background-color 0.15s;
+}
+.switch::after {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 2px var(--shadow-strong);
+  content: "";
+  transition: transform 0.15s;
+}
+.day[aria-checked="true"] .switch {
+  background: var(--march-orange);
+}
+.day[aria-checked="true"] .switch::after {
+  transform: translateX(24px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch,
+  .switch::after {
+    transition: none;
+  }
+}
+
+/* On a phone the date is narrower, so the words keep their room. */
+@media (max-width: 767px) {
+  .date,
+  .day {
+    gap: 12px;
+  }
+  .dateBlock {
+    width: 44px;
+  }
+  .dateNumber {
+    font-size: 26px;
+  }
+}
+
+/* A yes or no as two large buttons side by side, each half the width: a
+   round mark, then the word. The one chosen is the march's orange, as an
+   event's switch is, its mark filled. */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.choice {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 20px;
+  border: 2px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.choice:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+/* An answer that can't be changed: the one chosen stays as it is, the other fades. */
+.choice:disabled {
+  cursor: default;
+}
+.choice:disabled:not([aria-checked="true"]) {
+  opacity: 0.5;
+}
+.choice:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+.choiceMark {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--surface);
+}
+.choice[aria-checked="true"] {
+  border-color: var(--text);
+  background: var(--march-orange);
+}
+.choice[aria-checked="true"] .choiceMark {
+  border-color: var(--text);
+  background: var(--text);
+  box-shadow: inset 0 0 0 4px var(--surface);
+}
+
+/* A question's note, between its words and its buttons. */
+.under {
+  margin-bottom: 12px;
+}
+/* The form: its parts, each a card of its own, one under another, then the button. */
+.form,
+.send {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+/* What to know before agreeing to the code of conduct: a paragraph each, its first words in bold, so they
+   read as their own and not as more of the hint above them. */
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--text-secondary);
+  font-size: 15px;
+}
+.notes strong {
+  color: var(--text);
+  font-weight: 600;
+}
+/* After sending: the thanks' card, and under it one for a bed asked for. */
+.doneCards {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+/* The bed's card's mark, where the thanks has its tick: a ring, as nothing is decided yet. */
+.doneRing {
+  flex: none;
+  box-sizing: border-box;
+  width: 56px;
+  height: 56px;
+  border: 7px solid var(--march-orange);
+  border-radius: 50%;
+}
+/* The donation we suggest, and its button at its end; under it on a phone. */
+.doneDonation {
+  display: flex;
+  gap: 12px 24px;
+  align-items: center;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+.doneDonation > a {
+  flex: none;
+}
+@media (max-width: 767px) {
+  .doneDonation {
+    flex-wrap: wrap;
+  }
+}
+.consent {
+  color: var(--text-secondary);
+}
+
+/* After sending: a tick in the march's orange, then the thanks beside it in
+   the headings' face, so the eye lands there first; the tick's middle is
+   level with the middle of the words, however many lines they run to. The
+   tick is drawn: two sides of a box, turned. */
+.doneHead {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.doneTick {
+  position: relative;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--march-orange);
+}
+.doneTick::after {
+  position: absolute;
+  top: 12px;
+  left: 20px;
+  width: 14px;
+  height: 26px;
+  border: solid var(--text);
+  border-width: 0 5px 5px 0;
+  content: "";
+  transform: rotate(45deg);
+}
+.doneTitle {
+  color: var(--text);
+  font-family: var(--font-display), "Lato", system-ui, sans-serif;
+  font-size: 32px;
+  font-weight: 900;
+  line-height: 1.15;
+}
+@media (max-width: 767px) {
+  .doneTitle {
+    font-size: 26px;
+  }
+}
+
+/* After sending: the events they chose, set out as the form's timetable
+   is, each a row with what became of it at its end. */
+.doneEvents {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.doneDay {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  padding: 16px 12px 16px 0;
+}
+.doneDay + .doneDay {
+  border-top: 1px solid var(--border);
+}
+/* A row's tag, and under it the link for an event Luma didn't take. */
+.doneStatus {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-end;
+  font-size: 15px;
+}
+/* Under the rows: what each tag means for them, quieter. */
+.doneNotes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.5;
+}
+/* On a phone a row's tag goes under its words, and starts where they do. */
+@media (max-width: 767px) {
+  .doneStatus {
+    align-items: flex-start;
+  }
+}
+
+/* The nights form's nights: a box each (Checkbox boxed), one under another, the night's date in bold over the
+   organisers' note on it, if any. */
+.nights {
+  display: grid;
+  gap: 10px;
+}
+.night {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.nightNote {
+  color: var(--text-secondary);
+  font-size: 14px;
+}

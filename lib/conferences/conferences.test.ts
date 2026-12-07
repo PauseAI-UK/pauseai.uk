@@ -26,7 +26,7 @@ describe("isConferenceSlug", () => {
 
 describe("conferencePath", () => {
   it("is the slug at the top of the site", () => {
-    expect(conferencePath({ slug: "pausecon-london-2027" })).toBe("/pausecon-london-2027");
+    expect(conferencePath({ slug: "pausecon-uk-2027" })).toBe("/pausecon-uk-2027");
   });
 });
 

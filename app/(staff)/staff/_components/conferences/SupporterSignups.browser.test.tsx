@@ -26,7 +26,7 @@ describe("SupporterSignups", () => {
     ]);
     await expect
       .element(page.getByRole("link", { name: "PauseCon 2026" }).first())
-      .toHaveAttribute("href", "/staff/conferences/pausecon-2026");
+      .toHaveAttribute("href", "/staff/conferences/3");
     // Under each, the events of it they chose, as their events' card lists events: Luma's status for it, or
     // what the form asked until the import has it. One they didn't choose isn't listed.
     const status = eventsCopy.event.statuses;

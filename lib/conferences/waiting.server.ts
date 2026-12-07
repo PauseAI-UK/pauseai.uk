@@ -195,7 +195,7 @@ export const conferenceWaiting = defineKind({
     title: conferenceCopy.waitingNotification.title(conference.name),
     detail: conferenceCopy.waitingNotification.detail,
     action: conferenceCopy.waitingNotification.action,
-    href: reviewHref(conference.slug),
+    href: reviewHref(conference.id),
   }),
   sweep: (_open, request) => countConferenceWaiting(request),
 });

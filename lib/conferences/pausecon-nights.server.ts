@@ -1,9 +1,9 @@
 import "server-only";
 import { keepNights, nightsLinkOf, type NightsLink } from "./beds.server";
-import { PAUSECON_SLUG } from "./pausecon-london-2027";
+import { PAUSECON_SLUG } from "./pausecon-uk-2027";
 import { checkPauseConNights, offeredNights, type NightsOpened, type NightsResult } from "./pausecon-nights";
 
-// PauseCon London 2027's nights form on the server: what a link opens, and
+// PauseCon UK 2027's nights form on the server: what a link opens, and
 // keeping what the form sent.
 
 /** What PauseCon's nights form that `token` opens shows (NightsLink); undefined for a link that's no one's. */

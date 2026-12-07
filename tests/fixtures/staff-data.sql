@@ -518,13 +518,13 @@ INSERT INTO campaign_letters (campaign, subject, body, updated_by, updated_at, p
 
 -- --------------------------------------------------------- conferences
 
--- PauseCon London 2027, which Jo set up from its five events on Luma, with
+-- PauseCon UK 2027, which Jo set up from its five events on Luma, with
 -- beds from the night before the first to the night of the last.
 INSERT INTO conferences (slug, name, nights, created_by, created_at)
-SELECT 'pausecon-london-2027', 'PauseCon London 2027', array_agg(night::date ORDER BY night), 'jo@pauseai.uk', now() - interval '28 days'
+SELECT 'pausecon-uk-2027', 'PauseCon UK 2027', array_agg(night::date ORDER BY night), 'jo@pauseai.uk', now() - interval '28 days'
 FROM generate_series(date_trunc('day', now()) + interval '86 days', date_trunc('day', now()) + interval '90 days', interval '1 day') night;
 INSERT INTO conference_events (conference_id, luma_event_id)
-SELECT c.id, e.id FROM conferences c, luma_events e WHERE c.slug = 'pausecon-london-2027' AND e.id LIKE 'evt-seed-pausecon-%';
+SELECT c.id, e.id FROM conferences c, luma_events e WHERE c.slug = 'pausecon-uk-2027' AND e.id LIKE 'evt-seed-pausecon-%';
 
 -- -------------------------------------------------------------- letters
 
@@ -825,7 +825,7 @@ JOIN (VALUES
   ('pat.fixture@example.com', NULL, NULL, NULL, NULL)
 ) s (email, bed, decided_by, decided, note) ON s.email = e.email
 CROSS JOIN conferences c
-WHERE c.slug = 'pausecon-london-2027';
+WHERE c.slug = 'pausecon-uk-2027';
 
 -- Jane's answers to the accommodation form, ten days ago, as its questions
 -- word them.
@@ -875,7 +875,7 @@ JOIN (VALUES
   ('max.fixture@example.com', 'waiting', NULL)
 ) s (email, bed, decided_by) ON s.email = e.email
 CROSS JOIN conferences c
-WHERE c.slug = 'pausecon-london-2027';
+WHERE c.slug = 'pausecon-uk-2027';
 
 -- PauseAI's emails, as they were copied from Airtable's Emails table:
 -- one of each mailing, personalised or not, the DeepMind letter's by its title, as it has no box.

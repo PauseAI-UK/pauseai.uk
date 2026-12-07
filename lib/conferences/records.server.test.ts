@@ -4,6 +4,7 @@ import { sql } from "@/tests/build";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { query } from "@/lib/server/db.server";
 import {
+  conferenceAt,
   conferencePage,
   conferenceToEdit,
   createConference,
@@ -51,14 +52,16 @@ describeWithDatabase("conferences", () => {
     await addRow("staff_accounts", { email: JO });
     await event("evt-saturday", "2027-02-27T10:00:00Z");
     await event("evt-panel", "2027-02-28T18:30:00Z");
-    expect(await createConference("pausecon-2027", PAUSECON, "Jo@PauseAI.uk")).toEqual({ saved: true });
-    expect(await conferenceToEdit("pausecon-2027")).toEqual({
+    const made = await createConference("pausecon-2027", PAUSECON, "Jo@PauseAI.uk");
+    expect(made).toEqual({ saved: true, id: expect.any(Number) });
+    const { id } = made as { id: number };
+    expect(await conferenceToEdit(id)).toEqual({
+      id,
       slug: "pausecon-2027",
       name: "PauseCon 2027",
       nights: ["2027-02-26", "2027-02-27"],
       events: ["evt-panel", "evt-saturday"],
     });
-    const { id } = (await conferencePage("pausecon-2027"))!;
     expect((await watchersOf({ conference: id })).map((watcher) => [watcher.email, watcher.why])).toEqual([
       [JO, "created"],
     ]);
@@ -71,6 +74,7 @@ describeWithDatabase("conferences", () => {
   it("refuses a slug another conference has, and throws on an event the import doesn't have", async () => {
     expect(await createConference("pausecon", { name: "PauseCon", nights: [], events: [] }, JO)).toEqual({
       saved: true,
+      id: expect.any(Number),
     });
     expect(await createConference("pausecon", { name: "Another", nights: [], events: [] }, JO)).toEqual({
       saved: false,
@@ -81,22 +85,23 @@ describeWithDatabase("conferences", () => {
     ).rejects.toThrow();
     // Neither left anything behind.
     expect((await listConferences()).map((conference) => conference.name)).toEqual(["PauseCon"]);
-    expect(await conferenceToEdit("other")).toBeUndefined();
+    expect(await query("SELECT slug FROM conferences")).toEqual([{ slug: "pausecon" }]);
   });
 
   it("changes one's name, nights and events, keeping its slug, and logs it; refuses one that's gone", async () => {
     for (const id of ["evt-saturday", "evt-panel", "evt-lobby"]) await event(id, "2027-02-27T10:00:00Z");
-    await createConference("pausecon-2027", PAUSECON, JO);
+    const { id } = (await createConference("pausecon-2027", PAUSECON, JO)) as { id: number };
     const changed = { name: "PauseCon", nights: ["2027-03-01"], events: ["evt-panel", "evt-lobby"] };
-    expect(await editConference("pausecon-2027", changed, JO)).toEqual({ saved: true });
-    expect(await conferenceToEdit("pausecon-2027")).toEqual({
+    expect(await editConference(id, changed, JO)).toEqual({ saved: true });
+    expect(await conferenceToEdit(id)).toEqual({
+      id,
       slug: "pausecon-2027",
       name: "PauseCon",
       nights: ["2027-03-01"],
       events: ["evt-lobby", "evt-panel"],
     });
     expect(await logged("edit conference")).toEqual([{ actor: JO, details: { slug: "pausecon-2027", ...changed } }]);
-    expect(await editConference("gone", changed, JO)).toEqual({ saved: false, reason: "gone" });
+    expect(await editConference(id + 1, changed, JO)).toEqual({ saved: false, reason: "gone" });
   });
 
   it("shows a conference's events soonest first, each with how many are going and how many wait for approval", async () => {
@@ -112,8 +117,8 @@ describeWithDatabase("conferences", () => {
     await guest("usr-tom", "evt-saturday", "approved");
     await guest("usr-jane", "evt-saturday", "approved");
     await guest("usr-other", "evt-elsewhere", "pending_approval");
-    await createConference("pausecon-2027", PAUSECON, JO);
-    const page = (await conferencePage("pausecon-2027"))!;
+    const { id } = (await createConference("pausecon-2027", PAUSECON, JO)) as { id: number };
+    const page = (await conferencePage(id))!;
     expect(page).toMatchObject({ slug: "pausecon-2027", name: "PauseCon 2027", nights: PAUSECON.nights });
     expect(page.events.map((one) => [one.id, one.going, one.pending])).toEqual([
       ["evt-saturday", 3, 0],
@@ -121,7 +126,10 @@ describeWithDatabase("conferences", () => {
     ]);
     // An event's hosts' emails are the events list's search's alone.
     expect(page.events[0]).not.toHaveProperty("hostEmails");
-    expect(await conferencePage("unknown")).toBeUndefined();
+    expect(await conferencePage(id + 1)).toBeUndefined();
+    // An address names it by its ID, and one that isn't an ID names none.
+    expect((await conferenceAt(String(id)))!.name).toBe("PauseCon 2027");
+    expect(await conferenceAt("pausecon-2027")).toBeUndefined();
   });
 
   it("lists every conference: first one with no events yet, then the one whose events start latest", async () => {
@@ -140,6 +148,7 @@ describeWithDatabase("conferences", () => {
     await guest("usr-no", "evt-saturday", "declined");
     expect(await listConferences()).toEqual([
       {
+        id: expect.any(Number),
         slug: "pausecon-2028",
         name: "PauseCon 2028",
         nights: 0,
@@ -149,6 +158,7 @@ describeWithDatabase("conferences", () => {
         bedsWaiting: 0,
       },
       {
+        id: expect.any(Number),
         slug: "pausecon-2027",
         name: "PauseCon 2027",
         nights: 2,
@@ -163,6 +173,7 @@ describeWithDatabase("conferences", () => {
         bedsWaiting: 0,
       },
       {
+        id: expect.any(Number),
         slug: "pausecon-2026",
         name: "PauseCon 2026",
         nights: 0,

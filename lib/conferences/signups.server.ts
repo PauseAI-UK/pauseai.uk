@@ -313,7 +313,7 @@ type SupporterSignupRow = Omit<SupporterSignup, "events" | "conference"> &
  */
 export async function signupsOf(id: number): Promise<SupporterSignup[]> {
   const rows = await query<SupporterSignupRow>(
-    `SELECT json_build_object('slug', c.slug, 'name', c.name, 'events',
+    `SELECT json_build_object('id', c.id, 'slug', c.slug, 'name', c.name, 'events',
          (SELECT coalesce(json_agg(json_build_object('id', e.id, 'name', e.name, 'url', 'https://luma.com/' || e.url,
              'startAt', e.start_at) ORDER BY e.start_at, e.id), '[]')
             FROM conference_events ce JOIN luma_events e ON e.id = ce.luma_event_id

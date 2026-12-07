@@ -188,3 +188,4 @@
 0189_conference_notifications.sql
 0190_conference_nights_link.sql
 0191_supporter_links_luma_user.sql
+0192_pausecon_uk_2027.sql

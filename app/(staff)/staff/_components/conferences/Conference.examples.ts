@@ -149,6 +149,7 @@ const exampleSignups: ConferenceSignup[] = [
 export const exampleSupporterSignups: SupporterSignup[] = [
   {
     conference: {
+      id: 1,
       slug: "pausecon-2027",
       name: "PauseCon 2027",
       events: exampleConferenceEvents.map(({ id, name, startAt }) => ({
@@ -168,6 +169,7 @@ export const exampleSupporterSignups: SupporterSignup[] = [
   },
   {
     conference: {
+      id: 3,
       slug: "pausecon-2026",
       name: "PauseCon 2026",
       events: [
@@ -208,6 +210,7 @@ export const exampleSignupsPage: SignupsPage = {
 /** The conferences as their list has them: one just made, and one with its events and how many are going to each. */
 export const exampleConferences: ConferenceSummary[] = [
   {
+    id: 2,
     slug: "pausecon-2028",
     name: "PauseCon 2028",
     nights: 0,
@@ -217,6 +220,7 @@ export const exampleConferences: ConferenceSummary[] = [
     bedsWaiting: 0,
   },
   {
+    id: 1,
     slug: "pausecon-2027",
     name: "PauseCon 2027",
     nights: 3,
@@ -226,6 +230,7 @@ export const exampleConferences: ConferenceSummary[] = [
     bedsWaiting: 12,
   },
   {
+    id: 3,
     slug: "pausecon-2026",
     name: "PauseCon 2026",
     nights: 1,
@@ -244,6 +249,7 @@ export const exampleEventChoices: EventChoice[] = [
 
 /** The conference as its form edits it: two of its nights ticked. */
 export const exampleEditableConference: EditableConference = {
+  id: exampleConference.id,
   slug: exampleConference.slug,
   name: exampleConference.name,
   nights: ["2027-02-26", "2027-02-27"],
@@ -363,7 +369,7 @@ export const exampleWaitingStrip: NotificationStrip = {
   title: conferenceCopy.waitingNotification.title("PauseCon 2027"),
   detail: conferenceCopy.waitingNotification.detail,
   action: conferenceCopy.waitingNotification.action,
-  href: reviewHref("pausecon-2027"),
+  href: reviewHref(1),
   tone: "blue",
   yours: true,
   count: 2,

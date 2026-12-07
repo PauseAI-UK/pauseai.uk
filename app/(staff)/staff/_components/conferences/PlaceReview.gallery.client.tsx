@@ -11,7 +11,7 @@ export function PlaceReviewExample({ review, nightsForm = true }: { review: Revi
     <Logged>
       {(log) => (
         <PlaceReview
-          slug="pausecon-2027"
+          conference={{ id: 1, slug: "pausecon-2027" }}
           review={review}
           nightsForm={nightsForm}
           decide={{
