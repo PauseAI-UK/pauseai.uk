@@ -5,7 +5,7 @@ import { expect, type Page } from "@playwright/test";
 import type { PauseConDay as FormDay } from "@/lib/conferences/pausecon-london-2027";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { BASE } from "./fixtures";
-import { addRowsTo, addRowTo } from "./rows";
+import { addNewRowsTo, addRowsTo, addRowTo } from "./rows";
 
 /** PauseCon's events on Luma: five over four days, all private for now, the panel's guests needing approval. */
 export const PAUSECON = {
@@ -94,11 +94,7 @@ export function addPauseConPlace(
 ) {
   const { name, email } = person;
   const user = lumaUserOf(email);
-  runSql(
-    database,
-    `INSERT INTO luma_people (user_id, email, name) VALUES ('${user}', '${email}', '${name}')
-     ON CONFLICT (user_id) DO NOTHING`,
-  );
+  addNewRowsTo(database, "luma_people", { user_id: user, email, name });
   addRowTo(database, "luma_guests", {
     id: `gst-${day}-${user}`,
     event_id: PAUSECON[day].id,

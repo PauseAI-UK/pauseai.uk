@@ -5,6 +5,7 @@ import { query } from "@/lib/server/db.server";
 import { staffTime } from "@/lib/staff-time";
 import { addFollower, addTemplate, addVariant, EVENT_WORDS, variantsOf } from "@/tests/broadcast-fixtures";
 import {
+  addNewRows,
   addRow,
   addTestPolitician,
   connectTestGmail,
@@ -79,9 +80,7 @@ function postmark(refuse: (email: Sent) => boolean = () => false) {
 
 /** Sam watching broadcast `id`, as scheduling it starts them doing. */
 async function scheduledBySam(id: number): Promise<void> {
-  await query(
-    "INSERT INTO staff_accounts (email, permissions, added_by) VALUES ('sam@pauseai.uk', '{supporters}', 'test') ON CONFLICT DO NOTHING",
-  );
+  await addNewRows("staff_accounts", { email: "sam@pauseai.uk", permissions: ["supporters"] });
   await watch({ mailing: id }, "sam@pauseai.uk", "scheduled");
 }
 

@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addNewRows, addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { sql } from "@/tests/build";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { query } from "@/lib/server/db.server";
@@ -30,10 +30,7 @@ async function event(id: string, startAt: string, more: { access?: string; remov
 
 /** Luma user `id` a guest of `eventId` with `status`, still listed unless `removed`. */
 async function guest(id: string, eventId: string, status: string, removed = false) {
-  await query("INSERT INTO luma_people (user_id, email) VALUES ($1, $2) ON CONFLICT DO NOTHING", [
-    id,
-    `${id}@example.com`,
-  ]);
+  await addNewRows("luma_people", { user_id: id, email: `${id}@example.com` });
   await addRow("luma_guests", {
     id: `gst-${id}-${eventId}`,
     event_id: eventId,

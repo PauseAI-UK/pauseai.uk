@@ -16,7 +16,7 @@ import { inView, openBubble, openGroup } from "./settle";
 import { addPauseaiEmails, importPoliticians, recordAnswers } from "./politician-steps";
 import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
-import { addRowTo } from "./rows";
+import { addNewRowsTo, addRowTo } from "./rows";
 import { asksCopy } from "@/lib/asks/copy";
 import { mailingsCopy } from "@/app/(staff)/staff/_components/mailings/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
@@ -121,11 +121,11 @@ test("MPs' replies to check", async ({ page, request, flowDatabase }) => {
   story(
     "The site counts the replies waiting each time it reads Gmail or sends, and the first time, the admin, on All for campaigns, and Jo, who watches the campaign, get an email.",
   );
-  runSql(
-    flowDatabase,
-    `INSERT INTO staff_accounts (email, permissions, added_by) VALUES ('jo@pauseai.uk', '{supporters}', 'admin@pauseai.uk')
-       ON CONFLICT DO NOTHING`,
-  );
+  addNewRowsTo(flowDatabase, "staff_accounts", {
+    email: "jo@pauseai.uk",
+    permissions: ["supporters"],
+    added_by: "admin@pauseai.uk",
+  });
   addRowTo(flowDatabase, "watchers", {
     campaign_slug: "regulate-letter-pm",
     email: "jo@pauseai.uk",

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { Topic, Way } from "./contact-permissions";
-import { addRow, addTestLetter, addTestMp, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addNewRows, addRow, addTestLetter, addTestMp, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { permissionsFor } from "./permissions-for.server";
 import { isInternational } from "@/lib/phone";
@@ -55,10 +55,7 @@ async function civicrm(email: string, since: string, contact: Civicrm = {}) {
 
 /** A registration for an event by `email`'s Luma account, giving `phone`. */
 async function lumaGuest(email: string, phone: string) {
-  await query(
-    `INSERT INTO luma_events (id, name, url, start_at, access) VALUES ('evt-1', 'E', 'e', '2026-10-01T18:00:00Z', 'manage')
-     ON CONFLICT DO NOTHING`,
-  );
+  await addNewRows("luma_events", { id: "evt-1", name: "E", url: "e", start_at: "2026-10-01T18:00:00Z" });
   await addRow("luma_guests", {
     id: `gst-${email}-${phone}`,
     event_id: "evt-1",

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { addRow, addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addNewRows, addRow, addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { sql } from "@/tests/build";
 import { query, transaction } from "@/lib/server/db.server";
 import { recordProblem } from "@/lib/email/email.server";
@@ -63,10 +63,7 @@ async function addStaff(...emails: string[]) {
 
 /** A guest of `eventId`, approved unless said otherwise, and on its list unless `removed`. */
 async function addGuest(id: string, eventId: string, status = "approved", removed = false) {
-  await query("INSERT INTO luma_people (user_id, email) VALUES ($1, $2) ON CONFLICT DO NOTHING", [
-    `usr-${id}`,
-    `${id}@example.com`,
-  ]);
+  await addNewRows("luma_people", { user_id: `usr-${id}`, email: `${id}@example.com` });
   await addRow("luma_guests", {
     id,
     event_id: eventId,

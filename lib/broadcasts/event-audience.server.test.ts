@@ -1,6 +1,5 @@
 import { expect, it } from "vitest";
-import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { query } from "@/lib/server/db.server";
+import { addNewRows, addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { linkSupporters } from "@/lib/supporters/records.server";
 import { eventAudience } from "./event-audience.server";
 
@@ -12,11 +11,7 @@ async function guest(id: string, event: string, status: string, follows = true) 
     name: id,
     contact_since: follows ? "2026-09-01T10:00:00Z" : null,
   });
-  await query(
-    `INSERT INTO luma_events (id, name, url, start_at, access) VALUES ($1, $1, $1, '2026-12-01T18:00:00Z', 'manage')
-     ON CONFLICT DO NOTHING`,
-    [event],
-  );
+  await addNewRows("luma_events", { id: event, name: event, url: event, start_at: "2026-12-01T18:00:00Z" });
   await addRow("luma_guests", {
     id: `gst-${id}`,
     event_id: event,

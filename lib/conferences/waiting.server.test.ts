@@ -7,7 +7,7 @@ import { query } from "@/lib/server/db.server";
 import { refreshSupportersList } from "@/lib/supporters/facts.server";
 import { phoneNumber } from "@/lib/phone";
 import { linkSupporters } from "@/lib/supporters/records.server";
-import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addNewRows, addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { sql } from "@/tests/build";
 import { server } from "@/tests/fixtures/msw";
 import { ADMIN, footed, notifications, toStaff } from "@/tests/notifications";
@@ -92,11 +92,9 @@ async function guest(
   at: string,
   removed = false,
 ) {
-  await query(
-    `INSERT INTO luma_people (user_id, email, name) VALUES ($1, $2, initcap(split_part($2, '@', 1)))
-     ON CONFLICT (user_id) DO NOTHING`,
-    [user, email],
-  );
+  // Their name on Luma is their address's first part, capitalised: Jane for jane@example.com.
+  const local = email.split("@")[0];
+  await addNewRows("luma_people", { user_id: user, email, name: local[0].toUpperCase() + local.slice(1) });
   await addRow("luma_guests", {
     id,
     event_id: event,
@@ -162,9 +160,7 @@ describeWithDatabase("people waiting at a conference", () => {
     await guest("gst-lee", "usr-lee", "lee@example.com", "evt-panel", "pending_approval", "2025-12-31T10:00:00Z", true);
     await linkSupporters();
     await guest("gst-kim-2", "usr-kim-2", "kim@example.com", "evt-panel", "approved", "2026-01-02T10:00:00Z");
-    await query(
-      `INSERT INTO luma_people (user_id, email) VALUES ('usr-kim-2', 'kim@example.com') ON CONFLICT DO NOTHING`,
-    );
+    await addNewRows("luma_people", { user_id: "usr-kim-2", email: "kim@example.com" });
     await linkSupporters();
     // Priya registers for the panel on Luma alone, and the site hasn't linked her to a supporter yet.
     await guest("gst-priya", "usr-priya", "priya@example.com", "evt-panel", "pending_approval", "2025-12-30T09:00:00Z");

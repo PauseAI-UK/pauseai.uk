@@ -1,6 +1,6 @@
 import { query } from "@/lib/server/db.server";
 import { sql } from "@/tests/build";
-import { addRow } from "@/tests/database";
+import { addNewRows, addRow } from "@/tests/database";
 import { getWrittenBroadcast } from "@/lib/broadcasts/written.server";
 import { supporterAudience } from "@/lib/broadcasts/recipients.server";
 import { refreshSupportersList } from "@/lib/supporters/facts.server";
@@ -37,10 +37,15 @@ export async function addFollower(
   more: { phone?: string; postcode?: string; addressFirstLine?: string } = {},
 ): Promise<number> {
   await addRow("luma_people", { user_id: id, email, name, contact_since: "2026-09-01T00:00:00Z" });
-  await query(
-    `INSERT INTO luma_events (id, name, url, start_at, access, location, latitude, longitude)
-     VALUES ('evt-1', 'evt-1', 'evt-1', '2026-10-01T18:00:00Z', 'manage', '{"city": "Manchester"}', 53.48, -2.24) ON CONFLICT DO NOTHING`,
-  );
+  await addNewRows("luma_events", {
+    id: "evt-1",
+    name: "evt-1",
+    url: "evt-1",
+    start_at: "2026-10-01T18:00:00Z",
+    location: { city: "Manchester" },
+    latitude: 53.48,
+    longitude: -2.24,
+  });
   await addRow("luma_guests", {
     id: `gst-${id}`,
     event_id: "evt-1",
