@@ -245,7 +245,14 @@ test("A letter bounces", async ({ page, request, flowDatabase }) => {
   await openWatching(page);
   await page.getByRole("button", { name: watching.start, exact: true }).click();
   await expect(page.getByRole("button", { name: watching.name(true, 1) })).toBeVisible();
-  await frame(page, "Watching the campaign");
+  // The list stays open after Watch, or closes as the page refreshes, by how busy the machine is: it's closed and
+  // opened afresh, and the pointer stays on its button, as moving away closes it.
+  const button = page.getByRole("button", { name: watching.name(true, 1) });
+  await page.keyboard.press("Escape");
+  await expect(page.getByText(watching.why["pressed watch"])).toBeHidden();
+  const list = await openBubble(button);
+  await expect(list.getByText(watching.why["pressed watch"])).toBeVisible();
+  await frame(page, "Watching the campaign", { hover: button });
   story(
     "The MP's address bounces Jane's letter. The address is blocked, and the admin, on All for campaigns, gets an email with a link to the MP's page, where the address is changed, as does the campaign's watcher, as the campaign has a letter held for it.",
   );
