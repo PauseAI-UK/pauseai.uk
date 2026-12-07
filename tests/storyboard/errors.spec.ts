@@ -1,4 +1,5 @@
 import { copy } from "@/lib/content/email-your-mp";
+import { press } from "./settle";
 import { errorPageCopy } from "@/lib/content/error-page";
 import { spamCheckCopy } from "@/lib/content/spam-check";
 import { failService } from "@/lib/server/fixtures/failing-services";
@@ -201,7 +202,7 @@ test("An error done happens again", async ({ page, flowDatabase }) => {
   await page.goto(`${BASE}/staff/errors`);
   const words = "Asked to break, from a click, on try <n>";
   await page.getByRole("link", { name: words }).click();
-  await page.getByRole("button", { name: errors.one.markDone }).click();
+  await press(page.getByRole("button", { name: errors.one.markDone }));
   // Marking it done saves it, then goes back to the errors to do, so the error that follows comes after.
   await expect(page).toHaveURL(`${BASE}/staff/errors`);
   await expect(page.getByRole("link", { name: words })).toHaveCount(0);

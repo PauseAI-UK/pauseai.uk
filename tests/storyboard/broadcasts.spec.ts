@@ -13,7 +13,7 @@ import { importCivicrm, importLuma } from "./supporter-steps";
 import { caretAtEnd, caretAtStart, caretInEmpty } from "./editor-steps";
 import { emailFrame } from "./email-frame";
 import { holdActions } from "./loading-steps";
-import { hydrated, inView, openBubble, openGroup, reload, showTip } from "./settle";
+import { hydrated, inView, openBubble, openGroup, reload, showTip, press } from "./settle";
 import { BASE, expect, expectConsole, frame, story, test } from "./fixtures";
 import { newestText, OUR_CHAT, shownText, templateSent, textFrame } from "./whatsapp-steps";
 import { TEMPLATE_FOOTER } from "@/lib/broadcasts/whatsapp-template";
@@ -323,7 +323,7 @@ test("A broadcast by email", async ({ page, request, flowDatabase }) => {
   await frame(page, "The list of broadcasts");
   story("Unschedule makes it a draft again.");
   await page.getByRole("link", { name: "Events near you this month" }).click();
-  await page.getByRole("button", { name: mailingCopy.unschedule }).click();
+  await press(page.getByRole("button", { name: mailingCopy.unschedule }));
   await expect(page.getByLabel(copy.subject)).toHaveValue("Events near you this month");
   await frame(page, "A draft again");
 });
@@ -1738,7 +1738,7 @@ test("Changing who a broadcast goes to", async ({ page, request, flowDatabase })
   await frame(page, "A long pill's tip", { window: true, hover: long });
   story("Narrowed, the button is Change who. Cancel at the top goes back and changes nothing.");
   await page.getByRole("link", { name: mailingCopy.changeWho }).click();
-  await page.getByRole("link", { name: copy.choosingCancel }).click();
+  await press(page.getByRole("link", { name: copy.choosingCancel }));
   await expect(page).toHaveURL(draft);
 });
 

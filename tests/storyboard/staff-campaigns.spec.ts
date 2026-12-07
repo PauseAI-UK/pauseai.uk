@@ -12,7 +12,7 @@ import { logIn, staffEmail } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { ADMIN, sentTo } from "./staff-inboxes";
 import { emailFrame } from "./email-frame";
-import { inView, openBubble, openGroup } from "./settle";
+import { inView, openBubble, openGroup, press } from "./settle";
 import { addPauseaiEmails, importPoliticians, recordAnswers } from "./politician-steps";
 import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
@@ -344,7 +344,7 @@ test("Staff edit and delete a campaign", async ({ page, flowDatabase }) => {
 
   story("Delete asks to be pressed a second time, then the campaign is gone from the list.");
   await page.getByRole("link", { name: asksCopy.asks.edit, exact: true }).click();
-  await page.getByRole("button", { name: form.delete }).click();
+  await press(page.getByRole("button", { name: form.delete }));
   await expect(page.getByRole("button", { name: staffVocabulary.deleteIt })).toBeFocused();
   await frame(page, "Delete, pressed once", { window: true });
   await page.getByRole("button", { name: staffVocabulary.deleteIt }).click();
@@ -451,7 +451,7 @@ test("A new ask", async ({ page, flowDatabase }) => {
   await page.goto(`${BASE}/staff/asks`);
   await frame(page, "The asks");
   await page.getByRole("link", { name: asks.newTitle }).click();
-  await page.getByRole("radio", { name: asks.kinds.event }).click();
+  await press(page.getByRole("radio", { name: asks.kinds.event }));
   await page.getByLabel(asks.byKind.event.title).fill("Winter reception");
   await chooseDay(page, asks.byKind.event.date, "2026-12-09");
   await frame(page, "The new ask, filled in");
@@ -462,7 +462,7 @@ test("A new ask", async ({ page, flowDatabase }) => {
 
   story("They edit it to add the event's web address. Its title links there.");
   await page.getByRole("link", { name: "Winter reception" }).click();
-  await page.getByRole("link", { name: asks.edit }).click();
+  await press(page.getByRole("link", { name: asks.edit }));
   await expect(page.getByText("winter-reception-dec-2026", { exact: true })).toBeVisible();
   await page.getByLabel(asks.byKind.event.url).fill("https://luma.com/winter");
   await page.getByRole("button", { name: asks.save }).click();
@@ -476,8 +476,8 @@ test("A new ask", async ({ page, flowDatabase }) => {
   await frame(page, "The ask, changed");
   story("Then they delete it. Delete asks to be pressed a second time.");
   await page.getByRole("link", { name: "Winter reception" }).click();
-  await page.getByRole("link", { name: asks.edit }).click();
-  await page.getByRole("button", { name: asks.delete }).click();
+  await press(page.getByRole("link", { name: asks.edit }));
+  await press(page.getByRole("button", { name: asks.delete }));
   await expect(page.getByRole("button", { name: staffVocabulary.deleteIt })).toBeFocused();
   await frame(page, "Delete, pressed once", { window: true });
   await page.getByRole("button", { name: staffVocabulary.deleteIt }).click();

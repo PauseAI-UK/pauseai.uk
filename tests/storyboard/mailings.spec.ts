@@ -13,7 +13,7 @@ import { ADMIN, sentTo } from "./staff-inboxes";
 import { caretAtEnd, caretInLink } from "./editor-steps";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, frame, story, test } from "./fixtures";
-import { inView, openBubble, openGroup, reload } from "./settle";
+import { inView, openBubble, openGroup, reload, press } from "./settle";
 import type { Section } from "./report/frames";
 import { addRowTo } from "./rows";
 import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
@@ -685,7 +685,7 @@ test("A stopped mailing", async ({ page, request, flowDatabase }) => {
   );
 
   await row.getByRole("link", { name: "Briefing on the bill", exact: true }).click();
-  await page.getByRole("link", { name: `4 ${stateWords.counts["not-sent"]}` }).click();
+  await press(page.getByRole("link", { name: `4 ${stateWords.counts["not-sent"]}` }));
   await expect(page.getByRole("row")).toHaveCount(5);
   await frame(page, "The four not sent");
   story("The error count shows the one Gmail refused.");
@@ -748,7 +748,7 @@ test("Sending from your Gmail", async ({ page, request, flowDatabase }) => {
 
   // Connected on your account page, it's the one a new mailing is sent from.
   await from.getByRole("link", { name: copy.connectOne }).click();
-  await page.getByRole("link", { name: emailCopy.gmail.connect }).click();
+  await press(page.getByRole("link", { name: emailCopy.gmail.connect }));
   await expect(page.getByText(emailCopy.gmail.outcomes.connected)).toBeVisible();
   await startFromList(page, "nation=scotland", 1);
   await page.getByLabel(copy.subject).fill("See you in Edinburgh");
@@ -881,7 +881,7 @@ test("Old mailings", async ({ page, request, flowDatabase }) => {
   await frame(page, "The invitation's page");
 
   await page.getByRole("link", { name: "Polly Placeholder" }).click();
-  await page.locator("summary", { hasText: politiciansCopy.politician.historyTitle }).click();
+  await press(page.locator("summary", { hasText: politiciansCopy.politician.historyTitle }));
   await page
     .getByRole("list", { name: politiciansCopy.politician.historyTitle })
     .getByRole("link", { name: invitation })
