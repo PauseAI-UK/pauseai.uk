@@ -36,7 +36,7 @@ export type OutboxEmail = {
 };
 
 /** The header an email in the outbox names its flow's database by. Only the outbox has it, never a real send. */
-export const FLOW_DATABASE_HEADER = "X-Storyboard-Flow-Database";
+const FLOW_DATABASE_HEADER = "X-Storyboard-Flow-Database";
 
 type PostmarkEmail = Partial<Omit<OutboxEmail, "Attachments" | "Date" | "MessageId">> & {
   /** As a Gmail send has it, without its angle brackets. */
