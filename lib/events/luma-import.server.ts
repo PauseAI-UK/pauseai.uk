@@ -25,7 +25,7 @@ import { type EventGuest, getEventGuest, listEventGuests } from "@/lib/server/ou
 import { keptError, problem } from "@/lib/server/problems.server";
 import { withNumbersRead, type NumbersRead } from "@/lib/phone";
 import { eventProblems } from "./sent-copy";
-import { GUEST_STATUSES, isGuestStatus } from "./guests";
+import { GUEST_STATUSES, type GuestStatus, isGuestStatus } from "./guests";
 import { outsideId } from "@/lib/problems";
 
 // Copies our Luma calendar into luma_events, luma_people, luma_guests and
@@ -312,14 +312,15 @@ async function guestsUnseen(eventId: string, seen: string[]): Promise<string[]> 
 }
 
 /**
- * Every page of one event's guests, in one go, a registration's status at a
- * time, as the list's invitees can be thousands; skipping any row that isn't
- * a registration, such as an invite declined. A guest whose status changed
- * between two statuses' lists is in neither, so each guest here that no list
- * had is then asked about alone. After a complete pass, the guests still
- * unseen are marked removed and the event is marked read; a failure is kept
- * on the event instead, unless Luma no longer has it (markGone). Undefined
- * when the budget ran out partway.
+ * Every page of one event's guests, in one go, a list for each registration
+ * status, as the whole list's invitees can be thousands; the statuses' lists
+ * read side by side, so an event takes about as long as one list; skipping
+ * any row that isn't a registration, such as an invite declined. A guest
+ * whose status changed between two statuses' lists is in neither, so each
+ * guest here that no list had is then asked about alone. After a complete
+ * pass, the guests still unseen are marked removed and the event is marked
+ * read; a failure is kept on the event instead, unless Luma no longer has it
+ * (markGone). Undefined when the budget ran out partway.
  */
 async function importGuests(eventId: string, budget: Budget): Promise<GuestCounts | undefined> {
   const counts: GuestCounts = { guests: 0, people: 0 };
@@ -332,24 +333,35 @@ async function importGuests(eventId: string, budget: Budget): Promise<GuestCount
     );
     const { rows: unique, unread } = withNumbersRead([...new Map(guests.map((guest) => [guest.id, guest])).values()]);
     if (unread > 0) problem(eventProblems.numbersUnread({ unread, event: outsideId(eventId) }));
-    counts.people += await upsertPeople(unique);
-    counts.guests += await upsertGuests(eventId, unique);
+    // Each added once it's known, as other lists add theirs in the meantime.
+    const people = await upsertPeople(unique);
+    const changed = await upsertGuests(eventId, unique);
+    counts.people += people;
+    counts.guests += changed;
     seen.push(...unique.map((guest) => guest.id));
   };
+  /** Every page of one status's list, each kept: whether it was read to the end, or GONE. */
+  const readList = async (status: GuestStatus): Promise<boolean | typeof GONE> => {
+    let cursor: string | undefined;
+    do {
+      const page = await budget.page(() => listEventGuests(eventId, status, cursor)).catch(goneIfNotFound);
+      if (!page || page === GONE) return page ?? false;
+      await keep(page.entries);
+      cursor = page.nextCursor;
+    } while (cursor);
+    return true;
+  };
   try {
-    for (const status of GUEST_STATUSES) {
-      let cursor: string | undefined;
-      do {
-        const page = await budget.page(() => listEventGuests(eventId, status, cursor)).catch(goneIfNotFound);
-        if (!page) return undefined;
-        if (page === GONE) {
-          await markGone(eventId);
-          return { ...counts, removed: true };
-        }
-        await keep(page.entries);
-        cursor = page.nextCursor;
-      } while (cursor);
+    // Every list ends before a failure in one is handled, so none writes after it.
+    const lists = await Promise.allSettled(GUEST_STATUSES.map(readList));
+    const failed = lists.find((list) => list.status === "rejected");
+    if (failed) throw failed.reason;
+    const read = lists.map((list) => (list as PromiseFulfilledResult<boolean | typeof GONE>).value);
+    if (read.includes(GONE)) {
+      await markGone(eventId);
+      return { ...counts, removed: true };
     }
+    if (read.includes(false)) return undefined;
     for (const id of await guestsUnseen(eventId, seen)) {
       const one = await budget.page(() => getEventGuest(eventId, id));
       if (!one) return undefined;

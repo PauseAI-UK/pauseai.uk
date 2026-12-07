@@ -49,10 +49,13 @@ type FakeLuma = {
   /** A contacts cursor that answers 500. */
   failContactsCursor?: string;
   /**
-   * "events", "guests:evt-1:approved" (one status's list), "guest:evt-1:gst-1" (one guest),
+   * "events", "guests:evt-1" (one status's list), "guest:evt-1:gst-1" (one guest),
    * "hosts:evt-1" or "contacts", with the cursor if any.
    */
   requests: string[];
+  /** Guest lists being answered now, each held a moment, and the most at one time. */
+  listsOpen: number;
+  listsAtOnce: number;
 };
 
 function page(fake: FakeLuma, list: unknown[], cursor: string | null) {
@@ -71,7 +74,7 @@ function page(fake: FakeLuma, list: unknown[], cursor: string | null) {
 const statusOf = (g: Guest) => ((g.guest as Guest | undefined) ?? g).approval_status;
 
 /** The requests for each status's list of an event's guests, one page each. */
-const guestLists = (id: string) => GUEST_STATUSES.map((status) => `guests:${id}:${status}`);
+const guestLists = (id: string) => GUEST_STATUSES.map(() => `guests:${id}`);
 
 /** Luma's answer for an event it no longer has. */
 const notFound = () =>
@@ -94,6 +97,8 @@ function fakeLuma(fake: Partial<FakeLuma> = {}): FakeLuma {
     rateLimitHosts: [],
     failEvents: false,
     requests: [],
+    listsOpen: 0,
+    listsAtOnce: 0,
     ...fake,
   };
   const note = (what: string, cursor: string | null) => luma.requests.push(cursor ? `${what}@${cursor}` : what);
@@ -104,12 +109,16 @@ function fakeLuma(fake: Partial<FakeLuma> = {}): FakeLuma {
       if (luma.failEvents) return new HttpResponse(null, { status: 500 });
       return page(luma, luma.events, cursor);
     }),
-    http.get(`${API}/events/guests/list`, ({ request }) => {
+    http.get(`${API}/events/guests/list`, async ({ request }) => {
       const params = new URL(request.url).searchParams;
       const id = params.get("event_id")!;
       const status = params.get("approval_status");
       const cursor = params.get("pagination_cursor");
-      note(status ? `guests:${id}:${status}` : `guests:${id}`, cursor);
+      // By its event alone, as an event's lists are asked for at once, in no set order.
+      note(`guests:${id}`, cursor);
+      luma.listsAtOnce = Math.max(luma.listsAtOnce, ++luma.listsOpen);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      luma.listsOpen--;
       if (luma.deleted.includes(id)) return notFound();
       if (luma.failGuests.includes(id)) return new HttpResponse(null, { status: 500 });
       if (luma.rateLimitGuests.includes(id)) return new HttpResponse(null, { status: 429 });
@@ -504,10 +513,9 @@ describeWithDatabase("importLuma", () => {
     });
     await importLuma("jo@pauseai.uk");
     expect((await guestRows()).map((g) => g.id)).toEqual(["gst-1", "gst-2"]);
-    expect(luma.requests.filter((r) => r.startsWith("guests:"))).toEqual([
-      ...guestLists("evt-1").slice(0, 3),
-      "guests:evt-1:declined",
-    ]);
+    expect(luma.requests.filter((r) => r.startsWith("guests:"))).toEqual(guestLists("evt-1"));
+    // The four lists asked for side by side, not one after another.
+    expect(luma.listsAtOnce).toBe(4);
   });
 
   it("asks about a guest no list had before marking them removed, keeping one whose status changed between lists", async () => {
@@ -616,7 +624,7 @@ describeWithDatabase("importLuma", () => {
     await query("UPDATE luma_events SET hosts_synced_at = NULL WHERE id = 'evt-hosts'");
     luma.requests.length = 0;
     expect(await importLuma("jo@pauseai.uk")).toMatchObject({ events: 2 });
-    expect(luma.requests.filter((r) => r.includes(":evt-guests"))).toEqual(["guests:evt-guests:approved"]);
+    expect(luma.requests.filter((r) => r.includes(":evt-guests"))).toEqual(guestLists("evt-guests"));
     expect(luma.requests.filter((r) => r.endsWith(":evt-hosts"))).toEqual(["hosts:evt-hosts"]);
     expect(
       await query(
@@ -766,10 +774,11 @@ describeWithDatabase("importLuma", () => {
 
     luma.remaining = undefined;
     luma.rateLimitGuests = ["evt-2"];
+    // The events, then the event's four guest lists, asked for at once, each answering 429.
     expect(await importLuma("jo@pauseai.uk")).toMatchObject({
       eventsSynced: 0,
       eventsLeft: 2,
-      requests: 2,
+      requests: 5,
       stoppedBy: "rate-limit",
     });
 
