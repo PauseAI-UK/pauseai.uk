@@ -77,7 +77,7 @@ export async function decidePlaceNow(form: FormData): Promise<FormResult<"gone" 
  * which the form fills in itself; refused for a bed decided since the page
  * loaded.
  */
-export async function decideBedNow(form: FormData): Promise<FormResult<"gone">> {
+export async function decideBedNow(form: FormData): Promise<FormResult<"gone" | "no-form">> {
   const { email } = await requireStaff("supporters");
   const decision = ownText(form, "decision");
   if (decision !== "approved" && decision !== "declined") throw new Error(`Not a decision: ${decision}`);

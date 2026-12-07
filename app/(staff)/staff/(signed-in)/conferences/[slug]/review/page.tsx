@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { canSeeSupporters, requireStaff } from "@/lib/accounts/auth.server";
+import { hasNightsForm } from "@/lib/conferences/nights-forms";
 import { conferencePage } from "@/lib/conferences/records.server";
 import { reviewToShow } from "@/lib/conferences/waiting.server";
 import { found } from "@/lib/found";
@@ -35,7 +36,12 @@ export default async function ReviewPage({ params, searchParams }: Params) {
       via={[{ href: `/staff/conferences/${conference.slug}`, label: conference.name }]}
       here={copy.title}
     >
-      <PlaceReview slug={conference.slug} review={review} decide={{ place: decidePlaceNow, bed: decideBedNow }} />
+      <PlaceReview
+        slug={conference.slug}
+        review={review}
+        decide={{ place: decidePlaceNow, bed: decideBedNow }}
+        nightsForm={hasNightsForm(conference.slug)}
+      />
     </Page>
   );
 }

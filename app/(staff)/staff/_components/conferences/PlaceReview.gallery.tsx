@@ -44,6 +44,17 @@ export const placeReviewGallery: Example[] = [
         ),
       },
       {
+        label: "Someone waiting for a bed at a conference with no nights form, whose Approve can't be pressed",
+        render: () => (
+          <StaffPage as="div">
+            <PlaceReviewExample
+              nightsForm={false}
+              review={{ ...exampleReview, person: exampleWaiting[2], position: 3 }}
+            />
+          </StaffPage>
+        ),
+      },
+      {
         label: "Nobody waiting",
         render: () => (
           <StaffPage as="div">

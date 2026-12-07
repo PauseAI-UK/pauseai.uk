@@ -10,6 +10,7 @@ import { randomId } from "@/lib/server/random-id.server";
 import { siteUrl } from "@/lib/site-url.server";
 import { hashOf } from "@/lib/supporters/email-settings.server";
 import { now } from "@/lib/now";
+import { hasNightsForm } from "./nights-forms";
 import { conferenceEmailsCopy } from "./sent-copy";
 import type { KeptAnswer, SignupAnswer } from "./signups";
 import { countConferenceWaiting } from "./waiting.server";
@@ -57,14 +58,16 @@ export async function newNightsLink(signup: number): Promise<string | undefined>
  * decided, with that link; logs it, starts `by` watching the conference,
  * and counts its people waiting again. An email that doesn't go is
  * reported where it's sent, and the decision stands. Refused for a bed
- * that isn't waiting any more.
+ * that isn't waiting any more, and an approval at a conference with no
+ * nights form (hasNightsForm), as its email's link would lead nowhere.
  */
 export async function decideBed(
   slug: string,
   signup: number,
   decision: PlaceDecision,
   by: string,
-): Promise<FormResult<"gone">> {
+): Promise<FormResult<"gone" | "no-form">> {
+  if (decision === "approved" && !hasNightsForm(slug)) return refused("no-form");
   const token = await nightsToken(signup);
   const [decided] = await query<{ conference: number; name: string; email: string; title: string }>(
     `UPDATE conference_signups s

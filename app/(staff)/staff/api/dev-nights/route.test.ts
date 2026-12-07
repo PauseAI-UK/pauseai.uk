@@ -8,6 +8,7 @@ import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
 import { requestCookies } from "@/tests/next-headers";
 import { downloadAs } from "@/tests/staff-download";
+import { PAUSECON_SLUG } from "@/lib/conferences/pausecon-london-2027";
 import { GET } from "./route";
 
 vi.mock("next/headers", () => import("@/tests/next-headers"));
@@ -20,11 +21,11 @@ async function jane(approved: boolean): Promise<number> {
     `INSERT INTO luma_events (id, name, url, start_at, access) VALUES ('evt-sat', 'Saturday', 'sat', '2027-02-27T10:00:00Z', 'manage')`,
   );
   await createConference(
-    "pausecon",
+    PAUSECON_SLUG,
     { name: "PauseCon", nights: ["2027-02-26"], events: ["evt-sat"] },
     "jo@pauseai.uk",
   );
-  await signUp((await conferenceForSignup("pausecon"))!, "pausecon-london-2027", {
+  await signUp((await conferenceForSignup(PAUSECON_SLUG))!, "pausecon-london-2027", {
     name: "Jane Smith",
     email: "jane@example.com",
     phone: null,
@@ -37,7 +38,7 @@ async function jane(approved: boolean): Promise<number> {
     answers: [],
   });
   const [{ id }] = await query<{ id: number }>("SELECT id::int FROM conference_signups");
-  if (approved) await decideBed("pausecon", id, "approved", "jo@pauseai.uk");
+  if (approved) await decideBed(PAUSECON_SLUG, id, "approved", "jo@pauseai.uk");
   return id;
 }
 
@@ -61,8 +62,8 @@ describeWithDatabase("GET /staff/api/dev-nights", () => {
     const res = await downloadAs(GET, `${URL}?signup=${signup}`, ["supporters"]);
     expect(res.status).toBe(303);
     const location = res.headers.get("location")!;
-    expect(location).toMatch(/^https:\/\/pauseai\.uk\/pausecon\/nights\/[\w-]+$/);
-    expect(await nightsLinkOf("pausecon", location.split("/").at(-1)!)).toMatchObject({ signup, sent: false });
+    expect(location).toMatch(/^https:\/\/pauseai\.uk\/pausecon-london-2027\/nights\/[\w-]+$/);
+    expect(await nightsLinkOf(PAUSECON_SLUG, location.split("/").at(-1)!)).toMatchObject({ signup, sent: false });
   });
 
   it("is a 404 for a bed that isn't approved, a sign-up that isn't one, and outside a fixture build", async () => {
@@ -71,7 +72,7 @@ describeWithDatabase("GET /staff/api/dev-nights", () => {
     expect((await downloadAs(GET, `${URL}?signup=${signup}`, ["supporters"])).status).toBe(404);
     expect((await downloadAs(GET, `${URL}?signup=x`, ["supporters"])).status).toBe(404);
     expect((await downloadAs(GET, URL, ["supporters"])).status).toBe(404);
-    await decideBed("pausecon", signup, "approved", "jo@pauseai.uk");
+    await decideBed(PAUSECON_SLUG, signup, "approved", "jo@pauseai.uk");
     vi.stubEnv("DATA_FIXTURES", "");
     expect((await downloadAs(GET, `${URL}?signup=${signup}`, ["supporters"])).status).toBe(404);
   });

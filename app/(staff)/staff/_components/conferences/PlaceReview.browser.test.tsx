@@ -18,7 +18,7 @@ const fact = (label: string) =>
 
 describe("PlaceReview", () => {
   it("shows the queue, the one on show marked, each leading to them on the review", async () => {
-    await render(<PlaceReview slug="pausecon-2027" review={exampleReview} decide={decide} />);
+    await render(<PlaceReview nightsForm slug="pausecon-2027" review={exampleReview} decide={decide} />);
     await expect.element(page.getByRole("navigation", { name: copy.queue })).toBeInTheDocument();
     // The list is there twice, beside them on a wide page and folded on a narrow one; each the same.
     const nav = document.querySelector("nav")!;
@@ -41,7 +41,7 @@ describe("PlaceReview", () => {
   });
 
   it("heads the page with their name, leading to their supporter page, the arrows through the queue beside it, and what they've done with us", async () => {
-    await render(<PlaceReview slug="pausecon-2027" review={exampleReview} decide={decide} />);
+    await render(<PlaceReview nightsForm slug="pausecon-2027" review={exampleReview} decide={decide} />);
     await expect
       .element(page.getByRole("heading", { level: 1, name: "Jane Smith" }).getByRole("link"))
       .toHaveAttribute("href", "/staff/supporters/1");
@@ -59,7 +59,7 @@ describe("PlaceReview", () => {
   });
 
   it("lists what they ask for, a row each with its buttons, and their answers", async () => {
-    await render(<PlaceReview slug="pausecon-2027" review={exampleReview} decide={decide} />);
+    await render(<PlaceReview nightsForm slug="pausecon-2027" review={exampleReview} decide={decide} />);
     await expect.element(page.getByText("PauseCon: special guest panel")).toBeVisible();
     await expect.element(page.getByText(copy.place("28 Feb 2027, 18:30"))).toBeVisible();
     await expect.element(page.getByText(copy.bedLine)).toBeVisible();
@@ -69,7 +69,12 @@ describe("PlaceReview", () => {
 
   it("shows someone waiting for a bed alone, with its buttons and no place", async () => {
     await render(
-      <PlaceReview slug="pausecon-2027" review={{ ...exampleReview, person: tom, position: 3 }} decide={decide} />,
+      <PlaceReview
+        nightsForm
+        slug="pausecon-2027"
+        review={{ ...exampleReview, person: tom, position: 3 }}
+        decide={decide}
+      />,
     );
     await expect.element(page.getByText(copy.bedLine)).toBeVisible();
     expect(page.getByText(copy.place("28 Feb 2027, 18:30")).query()).toBeNull();
@@ -79,6 +84,7 @@ describe("PlaceReview", () => {
   it("shows someone who registered on Luma alone, new to us and no supporter yet, alone in the queue with no arrows", async () => {
     await render(
       <PlaceReview
+        nightsForm
         slug="pausecon-2027"
         review={{ queue: [priya], person: priya, position: 1, previous: null, next: null }}
         decide={decide}
@@ -97,6 +103,7 @@ describe("PlaceReview", () => {
   it("says the form asked nothing more of someone whose answers are all ones everyone gives", async () => {
     await render(
       <PlaceReview
+        nightsForm
         slug="pausecon-2027"
         review={{ ...exampleReview, person: { ...jane, answers: [], firstSource: null } }}
         decide={decide}
@@ -108,7 +115,9 @@ describe("PlaceReview", () => {
 
   it("sends Approve and Decline for a place, each its own form, with the place's guest and event, then says what was decided", async () => {
     const sent = vi.fn<(form: FormData) => Promise<{ ok: true }>>(async () => ({ ok: true }));
-    await render(<PlaceReview slug="pausecon-2027" review={exampleReview} decide={{ place: sent, bed: done }} />);
+    await render(
+      <PlaceReview nightsForm slug="pausecon-2027" review={exampleReview} decide={{ place: sent, bed: done }} />,
+    );
     expect(page.getByRole("status").query()).toBeNull();
     await page.getByRole("button", { name: copy.decide.declined }).first().click();
     await expect.poll(() => sent.mock.calls.length).toBe(1);
@@ -123,7 +132,9 @@ describe("PlaceReview", () => {
 
   it("sends Approve for a bed with its sign-up, then says we've emailed them", async () => {
     const sent = vi.fn<(form: FormData) => Promise<{ ok: true }>>(async () => ({ ok: true }));
-    await render(<PlaceReview slug="pausecon-2027" review={exampleReview} decide={{ place: done, bed: sent }} />);
+    await render(
+      <PlaceReview nightsForm slug="pausecon-2027" review={exampleReview} decide={{ place: done, bed: sent }} />,
+    );
     await page.getByRole("button", { name: copy.decide.approved }).nth(1).click();
     await expect.poll(() => sent.mock.calls.length).toBe(1);
     expect(Object.fromEntries(sent.mock.calls[0][0])).toEqual({
@@ -138,6 +149,7 @@ describe("PlaceReview", () => {
     await render(
       <RefusalPlace>
         <PlaceReview
+          nightsForm
           slug="pausecon-2027"
           review={exampleReview}
           decide={{ place: done, bed: async () => refused("gone") }}
@@ -150,7 +162,7 @@ describe("PlaceReview", () => {
   });
 
   it("says it's kept from staff who don't see supporters", async () => {
-    await render(<PlaceReview slug="pausecon-2027" review={null} decide={decide} />);
+    await render(<PlaceReview nightsForm slug="pausecon-2027" review={null} decide={decide} />);
     await expect.element(page.getByText(copy.withheld)).toBeVisible();
     expect(page.getByRole("navigation", { name: copy.queue }).query()).toBeNull();
   });
@@ -158,6 +170,7 @@ describe("PlaceReview", () => {
   it("says when nobody is waiting", async () => {
     await render(
       <PlaceReview
+        nightsForm
         slug="pausecon-2027"
         review={{ queue: [], person: null, position: 1, previous: null, next: null }}
         decide={decide}
@@ -165,5 +178,33 @@ describe("PlaceReview", () => {
     );
     await expect.element(page.getByText(copy.none)).toBeVisible();
     expect(page.getByRole("navigation", { name: copy.queue }).query()).toBeNull();
+  });
+
+  it("says a conference with no nights form can't approve accommodation, its Approve unpressable and Decline as ever", async () => {
+    await render(
+      <PlaceReview
+        nightsForm={false}
+        slug="pausecon-2027"
+        review={{ ...exampleReview, person: tom }}
+        decide={decide}
+      />,
+    );
+    await expect.element(page.getByText(copy.noForm)).toBeVisible();
+    expect(page.getByText(copy.bedLine).query()).toBeNull();
+    await expect.element(page.getByRole("button", { name: copy.decide.approved })).toBeDisabled();
+    await expect.element(page.getByRole("button", { name: copy.decide.declined })).toBeEnabled();
+  });
+
+  it("says why Approve was refused for a conference with no nights form, where it's pressed", async () => {
+    await render(
+      <PlaceReview
+        nightsForm
+        slug="pausecon-2027"
+        review={{ ...exampleReview, person: tom }}
+        decide={{ place: done, bed: async () => refused("no-form") }}
+      />,
+    );
+    await page.getByRole("button", { name: copy.decide.approved }).click();
+    await expect.element(page.getByRole("alert")).toHaveTextContent(copy.noForm);
   });
 });

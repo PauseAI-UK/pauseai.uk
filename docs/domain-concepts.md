@@ -1867,7 +1867,10 @@ which emails the guest. A bed is the site's own
 person, from hello@pauseai.uk. An approval's email has their own link to
 the conference's nights form, `/<slug>/nights/<token>`, which the
 conference's own code serves (PauseCon's is
-`app/(march)/pausecon-london-2027/nights/`). The sign-up keeps only the
+`app/(march)/pausecon-london-2027/nights/`), as listed in
+`lib/conferences/nights-forms.ts`. A conference with none can't approve
+accommodation, as the email's link would lead nowhere: Approvals says so
+on the accommodation row, and the server refuses it. The sign-up keeps only the
 token's hash, so the database alone can't open anyone's form, and the link
 works while the bed stays approved, until they've sent the form once. The
 form's answers join the sign-up's, marked `"form": "accommodation"`, and
