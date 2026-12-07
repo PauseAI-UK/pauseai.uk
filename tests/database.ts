@@ -2,6 +2,7 @@
 // migrated template (tests/vitest.global-setup.node.ts). See docs/testing.md.
 import { afterAll, beforeAll, beforeEach, describe, inject, onTestFinished, vi } from "vitest";
 import { closeDb, query } from "@/lib/server/db.server";
+import { insertSql, type Added, type Row, type Table } from "./build";
 import { encryptToken } from "@/lib/email/gmail-tokens.server";
 import { copyDatabase, databaseUrl, dropDatabase, freshDatabase } from "@/scripts/fresh-database.mjs";
 
@@ -121,6 +122,17 @@ export function useDatabaseUpTo(upTo: string): { url: string } {
     process.env.NETLIFY_DB_URL = original;
   }, DATABASE_HOOK);
   return db;
+}
+
+/** Adds a row of `table` (tests/build.ts), its defaults filling what `row` leaves out, and returns it as added. */
+export async function addRow<T extends Table>(table: T, row: Row<T>): Promise<Added<T>> {
+  const [added] = await addRows(table, row);
+  return added;
+}
+
+/** Adds rows of `table` (tests/build.ts), as addRow does, and returns them as added, in order. */
+export async function addRows<T extends Table>(table: T, ...rows: Row<T>[]): Promise<Added<T>[]> {
+  return (await query<{ row: Added<T> }>(insertSql(table, ...rows))).map(({ row }) => row);
 }
 
 type MpRow = {
