@@ -187,6 +187,18 @@ describe("ConferenceView", () => {
       .toHaveAttribute("href", "/staff/supporters/14");
   });
 
+  it("in a fixture build, links each approved bed to its nights form, and only then", async () => {
+    await render(view({ fixtures: true }));
+    const links = page.getByRole("link", { name: copy.signups.devNights }).all();
+    // Jane's and Sam's beds are approved; Tom's waits and Priya's was declined.
+    expect(links.map((link) => link.element().getAttribute("href"))).toEqual([
+      "/staff/api/dev-nights?signup=4",
+      "/staff/api/dev-nights?signup=1",
+    ]);
+    await render(view());
+    expect(page.getByRole("columnheader", { name: copy.signups.dev }).query()).toBeNull();
+  });
+
   it("gives Decide to someone waiting for a bed alone", async () => {
     const [tom] = exampleSignupsPage.signups;
     const bedAlone = { ...tom, events: {} };

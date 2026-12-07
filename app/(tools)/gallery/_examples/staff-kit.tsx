@@ -39,6 +39,7 @@ import { datedRowsGallery } from "@/app/(staff)/staff/_components/ui/DatedRows.g
 import { progressGallery } from "@/app/(staff)/staff/_components/ui/Progress.gallery";
 import { stripGallery } from "@/app/(staff)/staff/_components/ui/Strip.gallery";
 import { alertGallery } from "@/app/(staff)/staff/_components/ui/Alert.gallery";
+import { devGallery } from "@/app/(staff)/staff/_components/ui/Dev.gallery";
 import { breadcrumbGallery } from "@/app/(staff)/staff/_components/ui/Breadcrumb.gallery";
 import { emptyGallery } from "@/app/(staff)/staff/_components/ui/Empty.gallery";
 import { rowsGallery } from "@/app/(staff)/staff/_components/ui/Rows.gallery";
@@ -111,6 +112,7 @@ export const staffKit: Group = {
     ...stripGallery,
     ...staffNavGallery,
     ...alertGallery,
+    ...devGallery,
     ...breadcrumbGallery,
     listFrame,
     ...emptyGallery,

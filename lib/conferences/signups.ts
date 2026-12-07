@@ -77,6 +77,8 @@ export type SignupEventStatus = { from: "luma"; status: GuestStatus } | { from: 
 export type ConferenceSignup = {
   key: string;
   supporter: number | null;
+  /** Their sign-up by the form, by its ID; null for someone who registered on Luma without it. */
+  signup: number | null;
   name: string;
   at: Date;
   /** Where they stand for each of the conference's events they ticked or are registered for, by the event's ID. */

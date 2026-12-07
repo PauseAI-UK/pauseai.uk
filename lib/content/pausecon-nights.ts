@@ -10,7 +10,7 @@ export const pauseConNightsCopy = {
   meta: { title: "⁂ Your accommodation at PauseCon London 2027" },
   title: "⁂ Your accommodation at PauseCon London 2027",
   // Under the title, by their name, from their sign-up.
-  hello: (name: string) => `⁂ Hello ${name}. We have a bed for you. Please tell us which nights you need it.`,
+  hello: (name: string) => `⁂ Hello ${name}. We have accommodation for you. Please tell us which nights you need it.`,
 
   emergency: {
     label: "Emergency contact name and phone number",

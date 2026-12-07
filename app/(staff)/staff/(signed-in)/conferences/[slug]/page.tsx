@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { config } from "@/lib/server/config.server";
 import { canSeeSupporters, requireStaff } from "@/lib/accounts/auth.server";
 import { eventAudience } from "@/lib/broadcasts/event-audience.server";
 import { conferencePage } from "@/lib/conferences/records.server";
@@ -64,6 +65,7 @@ export default async function ConferencePage({ params, searchParams }: Params) {
         conference={conference}
         now={now()}
         signups={signups}
+        fixtures={config.fixtures}
         broadcast={
           <BroadcastSupporters search={audience.search} total={audience.total} action={newBroadcast} going="email" />
         }

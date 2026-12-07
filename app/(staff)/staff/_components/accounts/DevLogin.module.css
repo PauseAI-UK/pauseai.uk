@@ -1,19 +1,8 @@
-/* The dev login: a box nobody could take for part of the real login, in the
-   development colour, hatched, under the login card at the same width. */
+/* The dev login: a box in the development colour (ui/Dev), under the login card at the same width. */
 .dev {
   max-width: 24rem;
   margin: 1.5rem auto 0;
   padding: 1rem 1.5rem 1.25rem;
-  border: 2px dashed var(--dev);
-  border-radius: var(--radius-md);
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--dev-bg),
-    var(--dev-bg) 10px,
-    var(--surface) 10px,
-    var(--surface) 20px
-  );
-  color: var(--dev);
 }
 
 .title {

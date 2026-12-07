@@ -1,4 +1,5 @@
 import { listFor, TOPICS, type ContactPermission } from "@/lib/supporters/contact-permissions";
+import { devClass } from "../ui/Dev";
 import styles from "./DevPreferences.module.css";
 import { supportersCopy } from "./copy";
 
@@ -33,7 +34,7 @@ export default function DevPreferences({
     return yes ? [{ topic, address: yes.address }] : [];
   });
   return (
-    <section className={styles.dev} aria-label={copy.title}>
+    <section className={`${devClass} ${styles.dev}`} aria-label={copy.title}>
       <h2 className={styles.title}>{copy.title}</h2>
       <ul className={styles.choices}>
         {emails.map((email) => (

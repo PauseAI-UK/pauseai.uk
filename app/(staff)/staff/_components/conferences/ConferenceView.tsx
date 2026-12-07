@@ -20,6 +20,7 @@ import { EventName, Tags, Venue } from "../events/EventsTable";
 import { Muted } from "@/components/ui/Text";
 import Band, { BandFact } from "../ui/Band";
 import Counts from "../ui/Counts";
+import { DevLink } from "../ui/Dev";
 import details from "../ui/Details.module.css";
 import Empty from "../ui/Empty";
 import Grid, { Card } from "../ui/Grid";
@@ -71,14 +72,17 @@ function eventColumns(now: Date): ListColumn<ConferenceEvent>[] {
  * bed, and where that stands; the nights they chose, or that they haven't
  * yet, once the bed is approved; and when they signed up. Who and when are
  * headings that sort the list by them (SIGNUP_SORTS), from its `path`,
- * each with an arrow while it's `current`; and for one waiting for a place
- * or a bed, Decide, to them on conference `slug`'s review.
+ * each with an arrow while it's `current`; for one waiting for a place
+ * or a bed, Decide, to them on conference `slug`'s review; and in a
+ * fixture build (`fixtures`), for an approved bed, a link to its nights
+ * form, as the email approving it carries (DevLink).
  */
 function signupColumns(
   events: ConferenceEvent[],
   path: string,
   slug: string,
   current: SortSpec<SignupSort>,
+  fixtures: boolean,
 ): ListColumn<ConferenceSignup>[] {
   const sorts = (key: SignupSort, label: string) => (
     <SortHeading key={key} sortKey={key} current={current} href={sortHref(path, {}, SIGNUP_SORTS, current, key)}>
@@ -129,8 +133,24 @@ function signupColumns(
           </StaffLink>
         ),
     },
+    ...(fixtures
+      ? [
+          {
+            key: "dev",
+            label: copy.signups.dev,
+            short: true,
+            cell: (signup: ConferenceSignup) =>
+              signup.bed === "approved" && (
+                <DevLink href={`${DEV_NIGHTS}?signup=${signup.signup}`}>{copy.signups.devNights}</DevLink>
+              ),
+          },
+        ]
+      : []),
   ];
 }
+
+/** Where a dev link to a sign-up's nights form goes, for a fresh link (app/(staff)/staff/api/dev-nights). */
+const DEV_NIGHTS = "/staff/api/dev-nights";
 
 /** The look of a sign-up's Review: a small button. */
 const REVIEW_BUTTON = buttonClass({ variant: "ghost", size: "small", fit: true });
@@ -230,12 +250,15 @@ export default function ConferenceView({
   now,
   signups,
   broadcast,
+  fixtures = false,
 }: {
   conference: ConferencePage;
   now: Date;
   /** A page of its sign-ups, for staff who see supporters; null for those who don't. */
   signups: SignupsPage | null;
   broadcast: ReactNode;
+  /** Whether this is a fixture build, whose sign-ups link to each approved bed's nights form. */
+  fixtures?: boolean;
 }) {
   const { events } = conference;
   const path = conferenceHref(conference.slug);
@@ -267,7 +290,7 @@ export default function ConferenceView({
             pages={signups.pages}
             pageSize={signups.pageSize}
             href={(n) => filtersPath(path, { ...sorted, ...pageParam(n) })}
-            columns={signupColumns(events, path, conference.slug, signups.sort)}
+            columns={signupColumns(events, path, conference.slug, signups.sort, fixtures)}
             rows={signups.signups}
             rowKey={(signup) => signup.key}
             empty={copy.signups.none}

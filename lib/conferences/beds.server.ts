@@ -27,6 +27,30 @@ export function nightsPath(slug: string, token: string): string {
 }
 
 /**
+ * A new token for sign-up `signup`'s link to the nights form: random, but
+ * the same each time in a fixture build, so the storyboard's links are the
+ * same each run.
+ */
+async function nightsToken(signup: number): Promise<string> {
+  return (await randomId(18, () => `nights ${signup}`)).toString("base64url");
+}
+
+/**
+ * Development only: a link to the nights form for sign-up `signup`, its
+ * path, as the email approving its bed carries, made afresh, as only the
+ * token's hash is kept; undefined for a sign-up whose bed isn't approved.
+ */
+export async function newNightsLink(signup: number): Promise<string | undefined> {
+  const token = await nightsToken(signup);
+  const [made] = await query<{ slug: string }>(
+    `UPDATE conference_signups s SET nights_link_hash = $2 FROM conferences c
+     WHERE s.id = $1 AND c.id = s.conference_id AND s.bed = 'approved' RETURNING c.slug`,
+    [signup, hashOf(token)],
+  );
+  return made && nightsPath(made.slug, token);
+}
+
+/**
  * Approves or declines the bed sign-up `signup` waits for, one of
  * conference `slug`'s, for staff member `by`: keeps the decision, and for
  * an approval a new link to the nights form; emails the person what was
@@ -41,8 +65,7 @@ export async function decideBed(
   decision: PlaceDecision,
   by: string,
 ): Promise<FormResult<"gone">> {
-  // The same token each time in a fixture build, so the storyboard's links are the same each run.
-  const token = (await randomId(18, () => `nights ${signup}`)).toString("base64url");
+  const token = await nightsToken(signup);
   const [decided] = await query<{ conference: number; name: string; email: string; title: string }>(
     `UPDATE conference_signups s
      SET bed = $3, bed_decided_by = $4, bed_decided_at = now(),

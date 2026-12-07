@@ -1,0 +1,24 @@
+/* What only a fixture build shows: nobody could take it for part of the page, in the development colour, hatched,
+   with a dashed edge. */
+.dev {
+  border: 2px dashed var(--dev);
+  border-radius: var(--radius-md);
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--dev-bg),
+    var(--dev-bg) 10px,
+    var(--surface) 10px,
+    var(--surface) 20px
+  );
+  color: var(--dev);
+}
+
+/* A link of its own, as small as a row's button, on one line. */
+.link {
+  display: inline-block;
+  padding: 2px var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}

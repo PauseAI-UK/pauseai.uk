@@ -1,17 +1,7 @@
-/* A box nobody could take for part of the page, in the development colour, hatched, as the dev login is. */
+/* A box in the development colour (ui/Dev), under the consents. */
 .dev {
   margin: var(--space-4) 0 0;
   padding: var(--space-3) var(--space-4);
-  border: 2px dashed var(--dev);
-  border-radius: var(--radius-md);
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--dev-bg),
-    var(--dev-bg) 10px,
-    var(--surface) 10px,
-    var(--surface) 20px
-  );
-  color: var(--dev);
 }
 
 .title {

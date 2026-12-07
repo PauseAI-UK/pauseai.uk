@@ -310,6 +310,7 @@ describeWithDatabase("signing up for a conference", () => {
     expect(lee).toEqual({
       key: "uusr-lee",
       supporter: null,
+      signup: null,
       name: "Lee Chen",
       at: new Date("2026-01-01T10:00:00Z"),
       events: { "evt-saturday": { from: "luma", status: "approved" } },
@@ -319,6 +320,7 @@ describeWithDatabase("signing up for a conference", () => {
     expect(ali).toEqual({
       key: expect.stringMatching(/^s\d+$/),
       supporter: expect.any(Number),
+      signup: expect.any(Number),
       name: "Ali Khan",
       at: expect.any(Date),
       events: { "evt-lobby": { from: "form", status: "not-registered" } },
