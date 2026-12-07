@@ -364,7 +364,7 @@ test("The new tag", { tag: "@desktop-only" }, async ({ page, flowDatabase }) => 
   const email = runSql(flowDatabase, "SELECT email FROM staff_sessions ORDER BY created_at DESC LIMIT 1")[0];
   runSql(
     flowDatabase,
-    `UPDATE staff_nav_seen SET first_seen_at = now() WHERE email = '${email}' AND page IN ('campaigns', 'sentEmails')`,
+    `UPDATE staff_nav_seen SET first_seen_at = now() WHERE email = '${email}' AND page IN ('supporters/campaigns', 'admin/sent-emails')`,
   );
   await page.goto(`${BASE}/staff`);
   const nav = page.getByRole("navigation", { name: shellCopy.nav.title }).first();
@@ -394,7 +394,7 @@ test("The new tag on a phone", { tag: "@phone-only" }, async ({ page, flowDataba
   const email = runSql(flowDatabase, "SELECT email FROM staff_sessions ORDER BY created_at DESC LIMIT 1")[0];
   runSql(
     flowDatabase,
-    `UPDATE staff_nav_seen SET first_seen_at = now() WHERE email = '${email}' AND page = 'campaigns'`,
+    `UPDATE staff_nav_seen SET first_seen_at = now() WHERE email = '${email}' AND page = 'supporters/campaigns'`,
   );
   await page.goto(`${BASE}/staff`);
   await page.getByRole("group").locator("summary").click();

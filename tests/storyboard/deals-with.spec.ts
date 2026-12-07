@@ -65,10 +65,10 @@ test("Choosing what you're notified about", async ({ page, flowDatabase }) => {
 
   story("The \"i\" beside a part's name lists the notifications in it, such as Broadcasts' templates and replies.");
   await openBubble(page.getByRole("button", { name: copy.kindsName(parts["supporters/broadcasts"]) }));
-  await expect(page.getByText(copy.kindsHeading(parts["supporters/broadcasts"]))).toBeVisible();
+  await expect(page.getByText(copy.kindsHeading(parts["supporters/broadcasts"]), { exact: true })).toBeVisible();
   await frame(page, "What's in Broadcasts");
   await page.keyboard.press("Escape");
-  await expect(page.getByText(copy.kindsHeading(parts["supporters/broadcasts"]))).toBeHidden();
+  await expect(page.getByText(copy.kindsHeading(parts["supporters/broadcasts"]), { exact: true })).toBeHidden();
 
   story(
     "They choose All for Events, and untick Email for Broadcasts, so those count in their sidebar without an email. They save, and reload.",

@@ -846,7 +846,7 @@ test("A supporter a colleague erases meanwhile", async ({ page, request, flowDat
   await openEverything(page);
   await page.getByRole("link", { name: erasureCopy.erase.title }).click();
   await expect(page).toHaveURL(/\/staff\/supporters\/people\/\d+\/erase$/);
-  const sam = Number(/supporters\/(\d+)\/erase$/.exec(page.url())![1]);
+  const sam = Number(/people\/(\d+)\/erase$/.exec(page.url())![1]);
   await page.getByRole("textbox", { name: erasureCopy.erase.referenceLabel }).fill("Request of 16 Oct 2026");
   await page.getByRole("checkbox", { name: erasureCopy.erase.confirm }).check();
   // The colleague's erasure, on a page of their own.

@@ -266,7 +266,7 @@ test("Staff make a campaign", async ({ page, flowDatabase }) => {
 
   story("Saved, it's made, and its page opens, with Edit in its corner and its letter yet to write.");
   await page.getByRole("button", { name: form.save }).click();
-  await expect(page).toHaveURL(`${BASE}/staff${path}`);
+  await expect(page).toHaveURL(`${BASE}/staff/supporters${path}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
   await frame(page, "The campaign, made");
 
@@ -279,9 +279,9 @@ test("Staff make a campaign", async ({ page, flowDatabase }) => {
   await frame(page, "Not open yet");
 
   story("Edit the letter opens its draft, as any campaign's does. She writes a subject and a line.");
-  await page.goto(`${BASE}/staff${path}`);
+  await page.goto(`${BASE}/staff/supporters${path}`);
   await page.getByRole("link", { name: copy.editLetter }).click();
-  await expect(page).toHaveURL(`${BASE}/staff${path}/letter`);
+  await expect(page).toHaveURL(`${BASE}/staff/supporters${path}/letter`);
   await page.getByLabel(mailingsCopy.mailingPages.subject).fill(subject);
   await caretInEmpty(page.getByRole("textbox", { name: mailingsCopy.mailingPages.letter }), 1);
   await page.keyboard.type("Please speak up for a ban on superintelligence.");
@@ -290,7 +290,7 @@ test("Staff make a campaign", async ({ page, flowDatabase }) => {
 
   story("Publish makes it the letter supporters start from.");
   await page.getByRole("button", { name: writer.publish }).click();
-  await expect(page).toHaveURL(`${BASE}/staff${path}`);
+  await expect(page).toHaveURL(`${BASE}/staff/supporters${path}`);
   await expect(page.getByRole("region", { name: copy.theLetter })).toContainText(subject);
   await frame(page, "Its letter, published");
 
