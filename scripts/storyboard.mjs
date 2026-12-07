@@ -286,7 +286,8 @@ const changedBetween = once((from, to) => {
     files.push(lines[at + 1]);
     if (lines[at] === "A" || lines[at] === "D") addedOrDeleted.push(lines[at + 1]);
   }
-  return { files, addedOrDeleted };
+  // A changed file's text in `from`, so a spec file can reach only the flows it changed (reachedFlows).
+  return { files, addedOrDeleted, before: (path) => git("show", `${from}:${path}`) };
 });
 
 /**

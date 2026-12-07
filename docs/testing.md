@@ -586,7 +586,11 @@ on both sides.
 
 What a flow can reach:
 
-- its spec file and what that imports;
+- its spec file and what that imports. A spec file changed only in some of
+  its tests reaches only those flows; any other change to it (an import, a
+  helper, `section`, a hook, or a test whose title isn't fixed text, as in
+  a loop) reaches every flow in it (`changedFlows` in
+  `scripts/storyboard-reach.mjs`);
 - for each page it opened, the files Next renders it with (its `page.tsx`
   or `route.ts`, and each `layout.tsx`, `error.tsx` and the like from its
   folder up) and what they import. Where two routes could serve an

@@ -8,7 +8,8 @@ export type Context = {
   texts?: Map<string, string>;
   roots?: Map<string, Set<string>>;
 };
-export type Changed = { files: string[]; addedOrDeleted: string[] };
+/** The files changed, those of them added or deleted, and, if known, a file's text before (reachedFlows). */
+export type Changed = { files: string[]; addedOrDeleted: string[]; before?: (path: string) => string | undefined };
 /** A frame as a run records it: in the gallery, with the file of the component it pictures. */
 type Frame = { caption: string; file?: string };
 type Run = { key: string; section: string; flow: string; opened?: string[]; frames?: Frame[] };
@@ -34,9 +35,11 @@ export function flowDoors(
   context: Pick<Context, "graph" | "routes" | "root">,
 ): { door: string; entries: string[]; public?: boolean }[];
 export function reachContext(root: string): Context;
+export function changedFlows(before: string, after: string): Set<string> | undefined;
 export function reachedFlows<R extends Run>(args: {
   files: string[];
   addedOrDeleted?: string[];
+  before?: (path: string) => string | undefined;
   runs: R[];
   context: Context;
 }): {
