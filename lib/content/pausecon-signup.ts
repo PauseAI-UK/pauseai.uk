@@ -200,7 +200,7 @@ export const pauseConSignupCopy = {
       pending:
         "Where places are limited, we look at every request ourselves. We'll email you as soon as we've decided.",
       retrying:
-        "⁂ Luma was too busy to register you for every event just now. We'll try again in a few minutes, and Luma will email you a confirmation for each one.",
+        "Luma was too busy to register you for every event just now. We'll try again in a few minutes, and Luma will email you a confirmation for each one.",
       "not-registered":
         "We couldn't register you for every event. Use the link beside any we missed to register on Luma yourself.",
     },
