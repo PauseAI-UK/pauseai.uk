@@ -89,7 +89,18 @@ const serving = {
   STORYBOARD_REQUESTS_DIR: REQUESTS_DIR,
   NODE_OPTIONS: `${env.NODE_OPTIONS ?? ""} --import=${pathToFileURL("scripts/record-requests.mjs").href}`.trim(),
 };
+// Playwright's request client keeps an idle connection open as long as its
+// flow lasts, and reuses it. Node's server closes one idle for 5 seconds, and
+// a request sent on it as it closes is reset (ECONNRESET), which on a busy
+// machine, slow to see the close, happens now and then. So the server keeps
+// an idle connection longer than any flow lasts, and the client always closes
+// first, as Next's docs advise for a proxy in front of it
+// (node_modules/next/dist/docs/app/api-reference/cli/next.md).
+const KEEP_ALIVE_MS = 10 * 60 * 1000;
 // In this script's process group, which Playwright kills whole when the run
 // ends, as Ctrl-C in a terminal does.
-child = spawn("node_modules/.bin/next", ["start", "--port", port], { env: serving, stdio: "inherit" });
+child = spawn("node_modules/.bin/next", ["start", "--port", port, "--keepAliveTimeout", String(KEEP_ALIVE_MS)], {
+  env: serving,
+  stdio: "inherit",
+});
 child.on("exit", (code) => process.exit(code ?? 0));
