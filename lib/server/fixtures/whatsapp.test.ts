@@ -229,3 +229,12 @@ it("refuses a template whose words are too long, as Meta does", async () => {
 it("knows nothing else", () => {
   expect(whatsAppResponse(at("fixture-account/subscribed_apps"))).toBeUndefined();
 });
+
+it("names the storyboard flow's database a send came from, as its fake is given it", () => {
+  whatsAppResponse(
+    at(`${FIXTURE_PHONE_ID}/messages`),
+    { method: "POST", body: templateSend("447700900001") },
+    "pauseai_sb_abc_123",
+  );
+  expect(written()[0]).toMatch(/^Storyboard flow: pauseai_sb_abc_123\nWhatsApp text from /);
+});

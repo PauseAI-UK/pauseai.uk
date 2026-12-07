@@ -3,5 +3,5 @@ import { whatsAppResponse } from "../whatsapp";
 
 // Meta's Graph API for WhatsApp (../whatsapp.ts).
 
-export const whatsAppFake: Fake = ({ hostname, pathname }, init) =>
-  hostname === "graph.facebook.com" ? whatsAppResponse(pathname, init) : undefined;
+export const whatsAppFake: Fake = ({ hostname, pathname }, init, scope) =>
+  hostname === "graph.facebook.com" ? whatsAppResponse(pathname, init, scope) : undefined;

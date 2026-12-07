@@ -10,8 +10,12 @@ import { join } from "node:path";
 /** The place a text's map shows. */
 export type OutboxPlace = { name: string; address: string; latitude: number; longitude: number };
 
-/** A text in the outbox: to whom (+447…), and its template, its place or picture if it has one, and fields; or its own words. */
-export type OutboxText = { to: string } & (
+/**
+ * A text in the outbox: to whom (+447…), and its template, its place or
+ * picture if it has one, and fields; or its own words. `flow` is the
+ * storyboard flow's database that sent it, if any (withFlow).
+ */
+export type OutboxText = { to: string; flow?: string } & (
   | { template: { name: string; params: Record<string, string>; place?: OutboxPlace; picture?: string } }
   | { words: string }
 );
@@ -21,6 +25,16 @@ const PLACE = /^Place: (.*) \((-?[\d.]+), (-?[\d.]+)\)$/;
 const ADDRESS = "Address: ";
 
 const HEAD = /^WhatsApp text from .+ to (\+\d+)$/;
+const FLOW = "Storyboard flow: ";
+
+/**
+ * A file's words with the storyboard flow's database that sent it (`flow`)
+ * as a first line, if any, so a flow reads only its own texts from the
+ * outbox every flow shares (tests/storyboard/whatsapp-steps.ts).
+ */
+export function withFlow(words: string, flow: string | undefined): string {
+  return flow ? `${FLOW}${flow}\n${words}` : words;
+}
 
 /** A text as its file says it, from our number `from`. */
 export function textNote(from: string, text: OutboxText): string {
@@ -36,11 +50,14 @@ export function textNote(from: string, text: OutboxText): string {
 }
 
 /** A text's file read back; undefined for another kind of file, such as a template sent for approval. */
-export function readTextNote(note: string): OutboxText | undefined {
+export function readTextNote(file: string): OutboxText | undefined {
+  const flow = file.startsWith(FLOW) ? file.slice(FLOW.length, file.indexOf("\n")) : undefined;
+  const note = flow === undefined ? file : file.slice(file.indexOf("\n") + 1);
   const [head, second, ...rest] = note.split("\n");
   const to = HEAD.exec(head!)?.[1];
   if (!to) return undefined;
-  if (second === "") return { to, words: rest.join("\n").trimEnd() };
+  const ofFlow = flow === undefined ? {} : { flow };
+  if (second === "") return { to, ...ofFlow, words: rest.join("\n").trimEnd() };
   const fields = rest.filter((line) => line.startsWith("  ")).map((line) => /^ {2}(\w+): (.*)$/.exec(line)!);
   const where = rest.map((line) => PLACE.exec(line)).find(Boolean);
   const address = rest.find((line) => line.startsWith(ADDRESS))?.slice(ADDRESS.length);
@@ -50,6 +67,7 @@ export function readTextNote(note: string): OutboxText | undefined {
   const shown = picture ? { picture } : {};
   return {
     to,
+    ...ofFlow,
     template: where
       ? {
           name,
