@@ -1384,7 +1384,14 @@ test("A reply to a text left waiting", async ({ page, request, flowDatabase }) =
   await openWatching(page);
   await page.getByRole("button", { name: watching.start, exact: true }).click();
   await expect(page.getByRole("button", { name: watching.name(true, 3) })).toBeVisible();
-  await frame(page, "Sam watching too");
+  // The list stays open after Watch, or closes as the page refreshes, by how busy the machine is: it's closed and
+  // opened afresh, and the pointer stays on its button, as moving away closes it.
+  const button = page.getByRole("button", { name: watching.name(true, 3) });
+  await page.keyboard.press("Escape");
+  await expect(page.getByText(watching.why.created)).toBeHidden();
+  const list = await openBubble(button);
+  await expect(list.getByText(watching.why["pressed watch"])).toBeVisible();
+  await frame(page, "Sam watching too", { hover: button });
   story(
     "A supporter answers it. WhatsApp lets us answer only within a day, so everyone watching gets an email at once.",
   );
