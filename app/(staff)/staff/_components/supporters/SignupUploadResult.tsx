@@ -8,7 +8,7 @@ import { monthsAndYears } from "@/lib/dated-groups";
 import Counts from "../ui/Counts";
 import Empty from "../ui/Empty";
 import Grid, { Card, spanClass } from "../ui/Grid";
-import ExternalLink from "../ui/ExternalLink";
+import { eventHref } from "@/lib/staff-sections";
 import PageHead from "../ui/PageHead";
 import SignupKindIcon from "./SignupKindIcon";
 import { LumaReading } from "./SignupUploadPreview";
@@ -63,7 +63,7 @@ export function SignupUploadHead({ upload }: { upload: SignupUploadSummary }) {
         !whatsapp && words.signedOn(staffDate(new Date(upload.signedOn))),
         upload.eventName && (
           <>
-            {words.event} <ExternalLink href={upload.eventUrl!}>{upload.eventName}</ExternalLink>
+            {words.event} <StaffLink href={eventHref(upload.eventId!)}>{upload.eventName}</StaffLink>
           </>
         ),
         upload.note && (whatsapp ? words.group(upload.note) : words.note(upload.note)),
@@ -171,7 +171,7 @@ export function SignupUploadsList({ uploads, now }: { uploads: SignupUploadSumma
                         {upload.eventName && (
                           <>
                             {" · "}
-                            <ExternalLink href={upload.eventUrl!}>{upload.eventName}</ExternalLink>
+                            <StaffLink href={eventHref(upload.eventId!)}>{upload.eventName}</StaffLink>
                           </>
                         )}
                         {" · "}

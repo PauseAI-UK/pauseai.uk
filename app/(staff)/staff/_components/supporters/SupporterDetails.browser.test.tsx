@@ -38,10 +38,11 @@ describe("SupporterDetails", () => {
     const [registered] = exampleSupporterDetails.activity.filter((a) => a.kind === "luma-registered");
     const at = new Date("2027-02-27T10:00:00Z");
     const activity: typeof exampleSupporterDetails.activity = [
-      { ...registered, title: "The march", href: "https://luma.com/march", eventAt: new Date("2027-04-10T12:00:00Z") },
+      // An event the Luma import no longer copies: no page of ours, so its page on Luma.
+      { ...registered, title: "The march", href: "https://luma.com/march", eventAt: null, eventId: null },
       { ...registered, title: "PauseCon: Saturday", href: "https://luma.com/saturday", eventAt: at },
       { ...registered, kind: "luma-hosted", title: "PauseCon: panel", href: "https://luma.com/panel", eventAt: at },
-      { ...registered, title: "No link", href: null, eventAt: new Date("2026-01-01T12:00:00Z") },
+      { ...registered, title: "No link", href: null, eventAt: new Date("2026-01-01T12:00:00Z"), eventId: null },
     ];
     await render(
       <SupporterDetails
@@ -52,7 +53,14 @@ describe("SupporterDetails", () => {
     const events = page.getByRole("region", { name: supportersCopy.supporters.detail.eventsTitle, exact: false });
     expect(
       [...events.element().querySelectorAll("tbody tr")].map((tr) => (tr as HTMLTableRowElement).cells[2].textContent),
-    ).toEqual(["The march", "PauseCon: panel", "No link"]);
+    ).toEqual(["PauseCon: panel", "No link", "The march"]);
+    await expect
+      .element(events.getByRole("link", { name: "The march" }))
+      .toHaveAttribute("href", "https://luma.com/march");
+    await expect
+      .element(events.getByRole("link", { name: "PauseCon: panel" }))
+      .toHaveAttribute("href", "/staff/outreach/events/evt-fixture-manchester-social");
+    await expect.element(events.getByRole("link", { name: "No link" })).not.toBeInTheDocument();
   });
 
   it("shows the band, whether we can contact them, their events and letters, then the history and all we hold", async () => {
@@ -108,7 +116,7 @@ describe("SupporterDetails", () => {
     const events = page.getByRole("region", { name: copy.detail.eventsTitle, exact: false });
     await expect
       .element(events.getByRole("link", { name: "PauseAI Manchester Social" }).first())
-      .toHaveAttribute("href", "https://luma.com/fixture-manchester-social");
+      .toHaveAttribute("href", "/staff/outreach/events/evt-fixture-manchester-social");
     // When she registered or became host, her part in it, which event, and when it is.
     const eventRows = () =>
       [...events.element().querySelectorAll("tbody tr")].map((tr) =>
@@ -146,7 +154,7 @@ describe("SupporterDetails", () => {
     const history = page.getByRole("list", { name: copy.detail.activityTitle });
     await expect
       .element(history.getByRole("link", { name: "PauseAI Manchester Social" }).first())
-      .toHaveAttribute("href", "https://luma.com/fixture-manchester-social");
+      .toHaveAttribute("href", "/staff/outreach/events/evt-fixture-manchester-social");
     expect(history.element().textContent).toContain(`${copy.detail.kinds["luma-hosted"]} PauseAI Manchester Social`);
     expect(history.element().textContent).not.toContain("approved");
     // A letter: the MP links to their page, the campaign to its public page, and the letter's status follows.

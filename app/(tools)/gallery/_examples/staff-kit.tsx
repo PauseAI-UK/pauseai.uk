@@ -68,7 +68,7 @@ import { resultFormGallery } from "@/app/(staff)/staff/_components/ui/ResultForm
 import { bubbleGallery } from "@/components/ui/Bubble.gallery";
 
 const [grid, card, column] = gridGallery;
-const [listTable, listFrame] = listFrameGallery;
+const [listTable, listTitle, listFrame] = listFrameGallery;
 const [savedFilters, savedFilterGone] = savedFiltersGallery;
 
 export const staffKit: Group = {
@@ -115,6 +115,7 @@ export const staffKit: Group = {
     ...devGallery,
     ...breadcrumbGallery,
     listFrame,
+    listTitle,
     ...emptyGallery,
     ...rowsGallery,
     ...iconTextGallery,

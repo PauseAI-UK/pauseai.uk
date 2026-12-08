@@ -14,7 +14,7 @@ import StaffLink from "../ui/StaffLink";
 import Withheld from "../ui/Withheld";
 import { eventsCopy } from "../events/copy";
 import { GUEST_TONES } from "../events/EventRecord";
-import { eventHref } from "../events/EventsTable";
+import { eventHref } from "@/lib/staff-sections";
 import { conferencesCopy } from "./copy";
 import { Decide, Decisions, type DecideAction } from "./Decide";
 import styles from "./PlaceReview.module.css";

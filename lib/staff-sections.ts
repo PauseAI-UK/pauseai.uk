@@ -73,6 +73,11 @@ const PARTS: readonly StaffPart[] = SECTIONS.flatMap((section) => section.parts)
 /** Every part, in the sidebar's order. */
 export const STAFF_PARTS: readonly StaffPartId[] = PARTS.map((part) => part.id);
 
+/** Event `id`'s staff page, which its name leads to wherever staff see it. */
+export function eventHref(id: string): string {
+  return `${partOf("outreach/events").href}/${encodeURIComponent(id)}`;
+}
+
 /** Whether someone with `permissions` can open `part`: it needs nothing, or a permission they hold. */
 export function canOpen(permissions: readonly Permission[], part: StaffPartId): boolean {
   const { needs } = partOf(part);

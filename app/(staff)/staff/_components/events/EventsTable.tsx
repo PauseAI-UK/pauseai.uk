@@ -1,5 +1,6 @@
 import { clearedPath } from "@/lib/staff-lists";
 import { EVENTS_LIST } from "@/lib/events/list-search";
+import { eventHref } from "@/lib/staff-sections";
 import { Fragment } from "react";
 import Tag from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
@@ -29,11 +30,6 @@ import { supportersCopy } from "@/lib/supporters/copy";
 
 const PATH = EVENTS_LIST.path;
 const copy = eventsCopy.events;
-
-/** Event `id`'s staff page, which its name in the table and the lists leads to. */
-export function eventHref(id: string): string {
-  return `/staff/outreach/events/${encodeURIComponent(id)}`;
-}
 
 /** Under the page's title: what it lists, and where the events come from, our calendar on Luma, which it links to. */
 export function EventsIntro() {

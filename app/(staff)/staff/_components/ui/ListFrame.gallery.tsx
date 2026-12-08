@@ -2,7 +2,8 @@
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import type { ListColumn } from "./ListFrame";
 import When from "./When";
-import ListFrame, { ListTable } from "./ListFrame";
+import ListFrame, { ListTable, ListTitle } from "./ListFrame";
+import { Card } from "./Grid";
 import StaffPage from "./StaffPage";
 
 // A list for the kit's examples, here and in Page.gallery.tsx: its rows and columns.
@@ -55,6 +56,36 @@ export const listFrameGallery: Example[] = [
             <div style={{ width: "24rem" }}>
               <ListTable columns={narrowColumns} rows={exampleRows} rowKey={nameOf} />
             </div>
+          </StaffPage>
+        ),
+      },
+    ],
+  },
+  {
+    name: "ListTitle",
+    file: "app/(staff)/staff/_components/ui/ListFrame.tsx",
+    variants: [
+      {
+        label:
+          "A card whose title says how many: which rows this page shows follows it, lighter, and the list has no bar",
+        render: () => (
+          <StaffPage as="div">
+            <Card
+              title={<ListTitle title="Rows (5,000)" page={6} pages={50} pageSize={100} shown={exampleRows.length} />}
+              id="list-title-example"
+            >
+              <ListFrame
+                total={5000}
+                page={6}
+                pages={50}
+                pageSize={100}
+                href={pageHref}
+                columns={exampleColumns}
+                rows={exampleRows}
+                rowKey={nameOf}
+                empty="Nothing found."
+              />
+            </Card>
           </StaffPage>
         ),
       },

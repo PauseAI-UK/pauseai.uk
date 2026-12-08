@@ -26,7 +26,7 @@ import { DevLink } from "../ui/Dev";
 import details from "../ui/Details.module.css";
 import Empty from "../ui/Empty";
 import Grid, { Card } from "../ui/Grid";
-import ListFrame, { ListTable, type ListColumn } from "../ui/ListFrame";
+import ListFrame, { ListTable, ListTitle, type ListColumn } from "../ui/ListFrame";
 import SortHeading from "../ui/SortHeading";
 import ExternalLink from "../ui/ExternalLink";
 import StaffLink from "../ui/StaffLink";
@@ -309,7 +309,15 @@ export default function ConferenceView({
       {signups && events.length > 0 && (
         <Card
           span={6}
-          title={copy.signups.titled(signups.total)}
+          title={
+            <ListTitle
+              title={copy.signups.titled(signups.total)}
+              page={signups.page}
+              pages={signups.pages}
+              pageSize={signups.pageSize}
+              shown={signups.signups.length}
+            />
+          }
           id="conference-signups"
           action={
             <Actions>

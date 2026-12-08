@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   canOpen,
   canOpenSql,
+  eventHref,
   partOf,
   partsFor,
   sectionOf,
@@ -90,5 +91,12 @@ describe("partOf and sectionOf", () => {
       added: "2026-11-27",
     });
     expect(sectionOf("outreach/press")).toBe("outreach");
+  });
+});
+
+describe("eventHref", () => {
+  it("is the event's page in Events, its ID made safe for a path", () => {
+    expect(eventHref("evt-abc")).toBe("/staff/outreach/events/evt-abc");
+    expect(eventHref("a/b")).toBe("/staff/outreach/events/a%2Fb");
   });
 });

@@ -125,6 +125,8 @@ export type SupporterActivity = {
   letterId?: number | null;
   /** When the event starts, for a registration or hosting, where the supporter's page reads it; null for an event no longer copied. */
   eventAt?: Date | null;
+  /** The event's ID, for a registration or hosting, for its staff page; null for an event no longer copied, which links to Luma. */
+  eventId?: string | null;
   /** For an opt-out staff recorded, how the person told them; null for one from a reply, or not staff's. */
   how?: string | null;
   /** For an opt-out staff recorded, who; null for any other. */

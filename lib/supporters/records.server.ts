@@ -597,7 +597,7 @@ export const getSupporter = cache(async function getSupporter(given: number): Pr
     ),
     query<SupporterActivity>(
       `SELECT a.source, a.at, a.kind, a.title, c.title AS "campaignTitle", a.detail, a.href, a.status, a.luma,
-         e.start_at AS "eventAt", o.how, o.recorded_by AS "recordedBy", o.thread,
+         e.start_at AS "eventAt", e.id AS "eventId", o.how, o.recorded_by AS "recordedBy", o.thread,
          -- The letter it's about: this campaign's to this MP, nearest in time, as a person may write twice.
          CASE WHEN a.kind IN ('letter', 'letter-replied') THEN (
            SELECT l.id::int FROM letters_from_supporters s JOIN letters l USING (id)
