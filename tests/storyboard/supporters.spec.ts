@@ -94,7 +94,8 @@ test("Without Supporters", async ({ page, flowDatabase }) => {
   );
   addStaffAccount(flowDatabase, staffEmail());
   await logInAsStaff(page, BASE, staffEmail(), "/staff");
-  await expect(page.getByRole("link", { name: shellCopy.nav.parts["supporters/people"] })).toHaveCount(0);
+  // The sidebar (behind the bar's menu on a phone, so read from the DOM) has no link to it.
+  await expect(page.locator('nav a[href="/staff/supporters/people"]')).toHaveCount(0);
   const closed = shellCopy.forbidden.title(shellCopy.nav.parts["supporters/people"]);
   await page.goto(`${BASE}/staff/supporters/people`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(closed);

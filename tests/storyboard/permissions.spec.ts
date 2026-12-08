@@ -99,9 +99,9 @@ test("A new account", async ({ page, request, flowDatabase }) => {
   addPauseaiEmails(flowDatabase);
   addPauseCon(flowDatabase, staffEmail());
   await page.goto(`${BASE}/staff`);
-  const sidebar = page.getByRole("navigation", { name: shellCopy.nav.title });
-  await expect(sidebar.getByRole("link", { name: shellCopy.nav.parts["outreach/press"] })).toBeVisible();
-  await expect(sidebar.getByRole("link", { name: shellCopy.nav.parts["supporters/people"] })).toHaveCount(0);
+  // The sidebar (behind the bar's menu on a phone, so read from the DOM) has Press, and nothing of Supporters.
+  await expect(page.locator('nav a[href="/staff/outreach/press"]').first()).toBeAttached();
+  await expect(page.locator('nav a[href^="/staff/supporters/"]')).toHaveCount(0);
   await frame(page, "The dashboard, with Press and Asks");
   story(
     "They can open the dashboard, Your account, Press and Asks, and none of those shows any supporter's name or email address. Every other page says they can't open it.",
