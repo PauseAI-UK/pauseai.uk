@@ -6,7 +6,7 @@ import { pauseConNightsCopy as copy } from "@/lib/content/pausecon-nights";
 import { takeReported } from "@/tests/browser/reported";
 import MarchSignupFrame from "../../_components/MarchSignupFrame";
 import PauseConNights from "./PauseConNights";
-import { ONE_OFF_URL } from "@/lib/content/donate";
+import { PAUSECON_URL } from "@/lib/content/donate";
 
 const { openInNewWindow } = vi.hoisted(() => ({ openInNewWindow: vi.fn() }));
 vi.mock("@/lib/navigate.client", () => ({ openInNewWindow }));
@@ -37,7 +37,7 @@ describe("PauseConNights", () => {
       .toHaveAttribute("href", `mailto:${copy.confirm.email}`);
     // The note's button opens Stripe's page in a new window, without sending the form.
     await page.getByRole("button", { name: copy.donate.button }).click();
-    expect(openInNewWindow).toHaveBeenCalledWith(ONE_OFF_URL);
+    expect(openInNewWindow).toHaveBeenCalledWith(PAUSECON_URL);
   });
 
   it("sends the answers with the link's token, the nights in order, then thanks them in the form's place", async () => {

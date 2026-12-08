@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import type { PauseConSignupResult } from "@/lib/conferences/pausecon-uk-2027";
-import { ONE_OFF_URL } from "@/lib/content/donate";
+import { PAUSECON_URL } from "@/lib/content/donate";
 import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
 import MarchSignupFrame from "../../_components/MarchSignupFrame";
 import PauseConSignUp from "./PauseConSignUp";
@@ -81,7 +81,7 @@ describe("PauseConSignUp", () => {
     await expect.poll(() => document.activeElement?.textContent).toContain(copy.done.title);
     // The bed's card ends with a suggested donation, whose button opens Stripe's page in a new window.
     await page.getByRole("button", { name: copy.done.donate }).click();
-    expect(openInNewWindow).toHaveBeenCalledWith(ONE_OFF_URL);
+    expect(openInNewWindow).toHaveBeenCalledWith(PAUSECON_URL);
   });
 
   it("has no card for a bed for someone who asked for none", async () => {
