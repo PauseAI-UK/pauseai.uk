@@ -16,11 +16,9 @@ import { conferencesCopy } from "./copy";
 
 const copy = conferencesCopy.conference;
 const SIGNUPS = "#conference-signups";
-/** A card's table's headings and rows. */
+/** A card's table, and its headings. */
 const table = (card: string) => document.querySelector(card)!.closest("section")!;
 const headings = (card: string) => [...table(card).querySelectorAll("thead th")].map((th) => th.textContent);
-const rows = (card: string) =>
-  [...table(card).querySelectorAll("tbody tr")].map((tr) => [...tr.querySelectorAll("td")].map((td) => td.textContent));
 /** The rows' cells, each a mark's name where it has one (StatusMark), else its words. */
 const marked = (card: string) =>
   [...table(card).querySelectorAll("tbody tr")].map((tr) =>
