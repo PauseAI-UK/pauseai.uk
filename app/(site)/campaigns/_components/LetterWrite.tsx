@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ButtonLink } from "@/components/ui/Button";
+import BackLink from "@/components/ui/BackLink";
 import { copy, signedControlAiLetter, SOBEL_BILL_CAMPAIGN, type Campaign } from "@/lib/content/email-your-mp";
 import type { CampaignLetter } from "@/lib/campaigns/email-your-mp";
 import { campaignPath } from "@/lib/content/campaigns";
@@ -15,11 +15,16 @@ import { Column, Notice } from "./FormParts";
 type Writing = { lookup: Lookup | Draft; draft?: Draft };
 
 /**
- * The page for writing the letter, after "Find my MP": a way back to that
- * form to change the details, the MP, then the letter's form, starting from `letter`, the version staff last published. Carries
+ * The page for writing the letter, after "Find my MP": the MP, then the
+ * form, starting from `letter`, the version staff last published. Carries
  * on with the draft when coming back from the preview. With no version
  * published yet, it says the campaign isn't open.
  */
+/** Above the page's heading: back to the campaign's form, to change the name, address or postcode. */
+export function ChangeDetails({ campaign }: { campaign: Campaign }) {
+  return <BackLink href={`${campaignPath(campaign)}#email-your-mp`}>{copy.write.changeDetails}</BackLink>;
+}
+
 export default function LetterWrite({ campaign, letter }: { campaign: Campaign; letter: CampaignLetter | null }) {
   const campaignSlug = campaign.slug;
   // undefined until it's been read from sessionStorage, null if there's no lookup.
@@ -53,11 +58,6 @@ export default function LetterWrite({ campaign, letter }: { campaign: Campaign; 
   const { lookup, draft } = writing;
   return (
     <Column>
-      <div>
-        <ButtonLink variant="ghost" href={`${campaignPath(campaign)}#email-your-mp`}>
-          {copy.write.changeDetails}
-        </ButtonLink>
-      </div>
       <MpCard mp={lookup.mp} />
       {campaign.slug === SOBEL_BILL_CAMPAIGN && signedControlAiLetter(lookup.statuses) && (
         <Notice>

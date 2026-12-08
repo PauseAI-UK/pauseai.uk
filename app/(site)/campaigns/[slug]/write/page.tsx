@@ -6,7 +6,7 @@ import { publishedLetter } from "@/lib/campaigns/campaign-letters.server";
 import { madeCampaign } from "@/lib/campaigns/made-campaigns.server";
 import { pageMetadata } from "@/lib/metadata";
 import LetterStep from "../../_components/LetterStep";
-import LetterWrite from "../../_components/LetterWrite";
+import LetterWrite, { ChangeDetails } from "../../_components/LetterWrite";
 
 // Writing a campaign staff made's letter, after finding the MP, from the
 // version they last published. Unlisted, and kept out of search.
@@ -29,7 +29,7 @@ export default async function Page({ params }: Params) {
   const campaign = found(await madeCampaign((await params).slug));
   const letter = await publishedLetter(campaign.slug);
   return (
-    <LetterStep title={copy.write.title}>
+    <LetterStep title={copy.write.title} before={<ChangeDetails campaign={campaign} />}>
       <LetterWrite campaign={campaign} letter={letter} />
     </LetterStep>
   );

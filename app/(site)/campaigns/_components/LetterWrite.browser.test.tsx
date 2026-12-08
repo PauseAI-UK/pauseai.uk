@@ -5,7 +5,7 @@ import { page } from "vitest/browser";
 import { campaigns, copy } from "@/lib/content/email-your-mp";
 import { saveDraft, saveLookup } from "./draft.client";
 import { exampleLetters, exampleLookup, exampleMp } from "./draft.examples";
-import LetterWrite from "./LetterWrite";
+import LetterWrite, { ChangeDetails } from "./LetterWrite";
 
 const [letterToPm, bill] = campaigns;
 const toPm = exampleLetters[letterToPm.slug];
@@ -26,9 +26,13 @@ describe("LetterWrite", () => {
     await expect.element(page.getByLabelText(copy.form.subjectLabel)).toHaveValue(toPm.subject);
     await expect.element(editor().getByText("Dear Ms Placeholder,")).toBeVisible();
     await expect.element(page.getByText("1 High St", { exact: false })).toHaveTextContent("1 High StSW1A 1AA");
+  });
+
+  it("links back above the heading to the campaign's form, to change the details", async () => {
+    await render(<ChangeDetails campaign={bill} />);
     await expect
       .element(page.getByRole("link", { name: copy.write.changeDetails }))
-      .toHaveAttribute("href", `/campaigns/${letterToPm.slug}#email-your-mp`);
+      .toHaveAttribute("href", `/campaigns/${bill.slug}#email-your-mp`);
   });
 
   it("says so above the bill's letter when the MP signed ControlAI's letter, with the letter's part for them, and nowhere else", async () => {
