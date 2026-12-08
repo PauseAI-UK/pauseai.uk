@@ -131,7 +131,11 @@ export default defineConfig({
           testTimeout: 60_000,
           browser: {
             enabled: true,
-            provider: playwright(),
+            // No address but this machine's resolves, so a test that loads a real page from the internet, as an
+            // iframe given a real src does, fails at once on every run, rather than now and then as the network allows.
+            provider: playwright({
+              launchOptions: { args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1"] },
+            }),
             headless: true,
             instances: [{ browser: "chromium" }],
           },

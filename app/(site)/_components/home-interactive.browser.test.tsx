@@ -153,7 +153,11 @@ describe("OnboardingFormEmbed", () => {
   const ORIGIN = "https://pauseai.info";
   const post = (data: unknown, origin = ORIGIN) => window.dispatchEvent(new MessageEvent("message", { data, origin }));
 
-  /** Renders the embed without letting the iframe load the real form. */
+  /**
+   * Renders the embed without letting the iframe load the real form: the
+   * address it's given is kept in `data-src`, which the iframe's `src` and
+   * `getAttribute("src")` read, as the component checks it before fetching.
+   */
   async function renderEmbed() {
     const srcs: string[] = [];
     vi.spyOn(HTMLIFrameElement.prototype, "src", "set").mockImplementation(function (
@@ -161,10 +165,17 @@ describe("OnboardingFormEmbed", () => {
       v: string,
     ) {
       srcs.push(v);
-      this.setAttribute("src", v);
+      this.dataset.src = v;
     });
     vi.spyOn(HTMLIFrameElement.prototype, "src", "get").mockImplementation(function (this: HTMLIFrameElement) {
-      return this.getAttribute("src") ?? "";
+      return this.dataset.src ?? "";
+    });
+    const getAttribute = Element.prototype.getAttribute;
+    vi.spyOn(HTMLIFrameElement.prototype, "getAttribute").mockImplementation(function (
+      this: HTMLIFrameElement,
+      name: string,
+    ) {
+      return name === "src" ? (this.dataset.src ?? null) : getAttribute.call(this, name);
     });
     const screen = await render(<OnboardingFormEmbed />);
     const iframe = screen.container.querySelector("iframe")!;
@@ -199,8 +210,11 @@ describe("OnboardingFormEmbed", () => {
 
   it("points the iframe at the form only once listening, and shows a skeleton until it reports in", async () => {
     // The iframe is attached with no src, so src is only set by the effect.
-    const { container, srcs } = await renderEmbed();
+    const { container, iframe, srcs } = await renderEmbed();
     expect(srcs).toEqual(["https://pauseai.info/embed/onboarding-form/?country=United+Kingdom&bg=FDF8F3"]);
+    // Never the real attribute, which would load the real form: its load, whenever the network allows, would
+    // change what the tests below see.
+    expect(iframe.hasAttribute("src")).toBe(false);
     expect(container.querySelector('[data-testid="onboarding-skeleton"]')).not.toBeNull();
     post({ height: 900 });
     await expect.poll(() => container.querySelector('[data-testid="onboarding-skeleton"]')).toBeNull();
