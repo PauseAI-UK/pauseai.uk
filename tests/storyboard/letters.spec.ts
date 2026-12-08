@@ -78,7 +78,9 @@ test("Correspondence", async ({ page, flowDatabase }) => {
   await expect(page.getByRole("row")).toHaveCount(2);
   await frame(page, "A test MP's emails");
 
-  story("Her MP made a real one, who replied, and a mailing gone to them too: both show, hers saying it has a reply.");
+  story(
+    "Her MP made a real one, who replied, and a mailing gone to them too: both show, hers as a constituent's, saying it has a reply.",
+  );
   runSql(
     flowDatabase,
     `UPDATE politicians SET is_test = false, test_postcode = NULL;
@@ -101,7 +103,7 @@ test("Correspondence", async ({ page, flowDatabase }) => {
   await expect(
     page
       .getByRole("row")
-      .filter({ hasText: "Jane Smith" })
+      .filter({ hasText: lettersCopy.letters.constituent })
       .getByRole("link", { name: staffVocabulary.letterAndReplies(1) }),
   ).toBeVisible();
   await frame(page, "Both emails");
@@ -115,14 +117,15 @@ test("Correspondence", async ({ page, flowDatabase }) => {
   story("Filtered to those replied to in the last 30 days, the mailing's letter goes, leaving Jane's.");
   await page.goto(`${BASE}/staff/politicians/correspondence?replied=30`);
   await expect(page.getByRole("row")).toHaveCount(2);
-  await expect(page.getByRole("row").nth(1)).toContainText("Jane Smith");
+  await expect(page.getByRole("row").nth(1)).toContainText(lettersCopy.letters.constituent);
   await frame(page, "Those replied to");
 
   story("Its Download menu downloads just those, each row with a link to its page.");
   const menu = await openBubble(page.getByRole("button", { name: staffVocabulary.lists.download }));
   const csv = menu.getByRole("link", { name: staffVocabulary.lists.formats.csv });
   const download = await (await page.request.get(`${BASE}${await csv.getAttribute("href")}`)).text();
-  expect(download).toContain("Jane Smith");
+  // Her letter, as a constituent's: Correspondence is a Politicians page.
+  expect(download).not.toContain("Jane Smith");
   expect(download).not.toContain("A letter about the march");
   expect(download).toMatch(/\/staff\/supporters\/campaigns\/letters\/\d+/);
   await frame(page, "The downloads of those replied to", { window: true });

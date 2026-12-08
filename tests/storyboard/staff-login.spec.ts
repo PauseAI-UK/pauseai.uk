@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { ROUTES } from "../routes";
 import { stayOnPage } from "./loading-steps";
-import { addStaffAccount, logIn, staffEmail, WITH_SUPPORTERS } from "./login-steps";
+import { addStaffAccount, logIn, opensClosedPages, staffEmail, WITH_SUPPORTERS } from "./login-steps";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import { FIXTURE_GOOGLE_ACCOUNT_COOKIE } from "@/lib/accounts/session";
 import { openBubble, reload, saved } from "./settle";
@@ -118,6 +118,7 @@ test("Logging in with Google", async ({ page, flowDatabase }) => {
 });
 
 test("Staff accounts", async ({ page, flowDatabase }) => {
+  opensClosedPages();
   story(
     "Someone logs in for the first time. An account is made for them, opening Press and Asks, so they see the dashboard and those two, but not the rest.",
   );

@@ -72,6 +72,10 @@ export const shellCopy = {
     words: (part: string, section: string) =>
       `⁂ This page is in ${part}, in ${section}, which isn't ticked for you. Any of these admins can tick it.`,
     subject: (part: string) => `⁂ Could you let me open ${part} on the staff site?`,
+    // The same, for a page whose part can't be told from its address.
+    anyTitle: "⁂ You can't open this page",
+    anyWords: "⁂ This page isn't ticked for you. Any of these admins can tick it.",
+    anySubject: "⁂ Could you let me open a page on the staff site?",
   },
   // In place of a page whose record isn't there, beside the navigation (StaffNotFound): its title, and under it why.
   notFound: {

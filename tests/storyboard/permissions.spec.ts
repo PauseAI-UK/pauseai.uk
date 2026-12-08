@@ -5,7 +5,15 @@ import { runSql } from "@/scripts/fresh-database.mjs";
 import { ROUTES } from "../routes";
 import { addPauseCon, pauseConOnLuma } from "./conference-steps";
 import { fillLetter, lookUpTestMp, sendLetter } from "./letter-steps";
-import { addStaffAccount, logInAsStaff, staffEmail, STAFF, WITH_SUPPORTERS } from "./login-steps";
+import {
+  addStaffAccount,
+  EVERYTHING,
+  logInAsStaff,
+  opensClosedPages,
+  STAFF,
+  staffEmail,
+  WITH_SUPPORTERS,
+} from "./login-steps";
 import { addPauseaiEmails, importPoliticians } from "./politician-steps";
 import { WEBHOOK_AUTH } from "./postmark-steps";
 import { importCivicrm, importFromLuma, importLuma } from "./supporter-steps";
@@ -66,6 +74,7 @@ const politicianId = (database: string, name: string) =>
   runSql(database, `SELECT id FROM notable_people WHERE name = '${name}'`)[0];
 
 test("A new account", async ({ page, request, flowDatabase }) => {
+  opensClosedPages();
   story(
     "Supporters have registered for events, joined as members and written to their MP, and one supporter's address has bounced. Someone logs in to the staff site for the first time.",
   );
@@ -126,8 +135,11 @@ test("A new account", async ({ page, request, flowDatabase }) => {
     // The page as HTML, and as the RSC payload a client-side navigation fetches.
     for (const headers of [{}, { RSC: "1" }] as Record<string, string>[]) {
       const res = await page.request.get(`${BASE}${route}`, { headers });
-      expect(res.status(), route).toBe(opens(route) ? 200 : 403);
       const body = await res.text();
+      // A page that has begun streaming before it found it can't be opened answers 200, with Next's marker of it.
+      const closed = res.status() === 403 || body.includes("NEXT_HTTP_ERROR_FALLBACK;403");
+      expect(closed, route).toBe(!opens(route));
+      if (opens(route)) expect(res.status(), route).toBe(200);
       for (const secret of secrets) expect(body, `${route} ${JSON.stringify(headers)}`).not.toContain(secret);
     }
   }
@@ -169,6 +181,7 @@ test("A supporter's letter on their MP's page", async ({ page, request, flowData
 });
 
 test("Addresses to fix without Supporters", async ({ page, request, flowDatabase }) => {
+  opensClosedPages();
   story(
     "Jane writes to an MP whose address bounces her letter. A staff member who can open Politicians but not Supporters looks at Addresses to fix.",
   );
@@ -298,7 +311,7 @@ test("Sorting the accounts", async ({ page, flowDatabase }) => {
   story(
     "An admin sorts the accounts page by when each was last seen, the latest first, with those never seen at the end.",
   );
-  await logIn(page, flowDatabase, ["admin"]);
+  await logIn(page, flowDatabase, EVERYTHING);
   await page.goto(`${BASE}/staff/admin/accounts`);
   await page.getByRole("link", { name: accountsCopy.accounts.columns.lastSeen }).click();
   await expect(page.locator('th[aria-sort="descending"]')).toContainText(accountsCopy.accounts.columns.lastSeen);
@@ -312,7 +325,7 @@ test("Logging a colleague out", async ({ page, browser, flowDatabase }) => {
   );
   const colleague = `colleague-${flowId()}@pauseai.uk`;
   const theirs = await otherBrowser(browser, flowDatabase, colleague);
-  await logIn(page, flowDatabase, ["admin"]);
+  await logIn(page, flowDatabase, EVERYTHING);
   await page.goto(`${BASE}/staff/admin/accounts`);
   // The seeded admin has never been seen.
   await expect(page.getByRole("row").filter({ hasText: "admin@pauseai.uk" }).first()).toContainText(

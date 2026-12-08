@@ -6,7 +6,7 @@ import { DEV_LOGIN_PATH, NEXT_PARAM } from "@/lib/accounts/session";
 import type { NotificationPartId } from "@/lib/email/notification-kinds";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { addNewRowsTo } from "./rows";
-import { BASE } from "./fixtures";
+import { BASE, expectConsole } from "./fixtures";
 import { openBubble } from "./settle";
 import { flowId } from "./flow-id";
 
@@ -17,15 +17,11 @@ export const staffEmail = () => `staff-${flowId()}@pauseai.uk`;
  * Each of `people`, a staff address and why they started, watching
  * mailing `mailing` (a broadcast is one), as acting on it on the site leaves
  * them: for a broadcast or mailing a flow makes in the database. Each gets a
- * staff account if they've none, as only staff watch, opening Supporters,
- * which making or scheduling a broadcast takes.
+ * staff account opening Supporters, Politicians and Outreach, as only
+ * staff watch, and making or scheduling a broadcast takes Supporters.
  */
 export function watchedBy(database: string, mailing: string, people: [email: string, why: string][]) {
-  addNewRowsTo(
-    database,
-    "staff_accounts",
-    ...people.map(([email]) => ({ email, permissions: WITH_SUPPORTERS, added_by: "admin@pauseai.uk" })),
-  );
+  for (const [email] of people) addStaffAccount(database, email, WITH_SUPPORTERS);
   addNewRowsTo(database, "watchers", ...people.map(([email, why]) => ({ mailing_id: Number(mailing), email, why })));
 }
 
@@ -89,3 +85,9 @@ export async function logIn(page: Page, database: string, permissions: string[] 
 export async function openWatching(page: Page) {
   await openBubble(page.getByRole("button", { name: /watching this/ }));
 }
+
+/**
+ * For a flow that opens a page its staff member can't: the browser logs
+ * the page's 403, which the console check would otherwise fail on.
+ */
+export const opensClosedPages = () => expectConsole(/status of 403 \(Forbidden\)/);

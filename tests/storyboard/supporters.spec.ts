@@ -13,7 +13,14 @@ import { sql } from "../build";
 import { lumaPersonWebhook, lumaWebhookHeaders } from "../luma-webhooks";
 import { fillLetter, lookUpTestMp, sendLetter } from "./letter-steps";
 import { addFilter, changeFilter } from "./list-steps";
-import { addStaffAccount, EVERYTHING, logInAsStaff, staffEmail, WITH_SUPPORTERS } from "./login-steps";
+import {
+  addStaffAccount,
+  EVERYTHING,
+  logInAsStaff,
+  opensClosedPages,
+  staffEmail,
+  WITH_SUPPORTERS,
+} from "./login-steps";
 import { importPoliticians } from "./politician-steps";
 import { importCivicrm, importLuma } from "./supporter-steps";
 import { fakeTurnstile } from "./turnstile-steps";
@@ -80,17 +87,19 @@ async function openHistory(page: Page) {
   await page.locator("summary", { has: page.getByRole("heading", { name: copy.detail.activityTitle }) }).click();
 }
 
-test("Without the Supporters permission", async ({ page, flowDatabase }) => {
+test("Without Supporters", async ({ page, flowDatabase }) => {
+  opensClosedPages();
   story(
-    "Staff without the Supporters permission have no Supporters link. Going to the supporters list, or to a supporter's page, takes them to the dashboard.",
+    "Staff who can't open Supporters have no Supporters link. The supporters list, and a supporter's page, each say they can't open it.",
   );
   addStaffAccount(flowDatabase, staffEmail());
   await logInAsStaff(page, BASE, staffEmail(), "/staff");
   await expect(page.getByRole("link", { name: shellCopy.nav.parts["supporters/people"] })).toHaveCount(0);
+  const closed = shellCopy.forbidden.title(shellCopy.nav.parts["supporters/people"]);
   await page.goto(`${BASE}/staff/supporters/people`);
-  await expect(page).toHaveURL(`${BASE}/staff`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(closed);
   await page.goto(`${BASE}/staff/supporters/people/1`);
-  await expect(page).toHaveURL(`${BASE}/staff`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(closed);
 });
 
 test("Filtering supporters", async ({ page, request, flowDatabase }) => {

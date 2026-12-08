@@ -10,7 +10,7 @@ import { caretInEmpty } from "./editor-steps";
 import { addFilter } from "./list-steps";
 import { deliver, readInbox, runQueue, testProxy } from "./letters-inbox-steps";
 import { fixtureReply } from "./gmail-steps";
-import { EVERYTHING, logIn, staffEmail, WITH_SUPPORTERS } from "./login-steps";
+import { addStaffAccount, EVERYTHING, logIn, opensClosedPages, staffEmail, WITH_SUPPORTERS } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { ADMIN, sentTo } from "./staff-inboxes";
 import { emailFrame } from "./email-frame";
@@ -18,7 +18,8 @@ import { inView, openBubble, openGroup, press } from "./settle";
 import { addPauseaiEmails, importPoliticians, recordAnswers } from "./politician-steps";
 import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
-import { addNewRowsTo, addRowTo } from "./rows";
+import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
+import { addRowTo } from "./rows";
 import { asksCopy } from "@/lib/asks/copy";
 import { mailingsCopy } from "@/app/(staff)/staff/_components/mailings/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
@@ -100,11 +101,7 @@ test("MPs' replies to check", async ({ page, request, flowDatabase }) => {
   const jane = await sentLetterId(page, flowDatabase, madeUpAddress("Jane Smith", 41));
   const kim = await sentLetterId(page, flowDatabase, madeUpAddress("Kim Seed", 41), BACKY, "Kim Seed");
   // Jo watches the campaign.
-  addNewRowsTo(flowDatabase, "staff_accounts", {
-    email: "jo@pauseai.uk",
-    permissions: WITH_SUPPORTERS,
-    added_by: "admin@pauseai.uk",
-  });
+  addStaffAccount(flowDatabase, "jo@pauseai.uk", WITH_SUPPORTERS);
   addRowTo(flowDatabase, "watchers", {
     campaign_slug: "regulate-letter-pm",
     email: "jo@pauseai.uk",
@@ -412,6 +409,7 @@ test("An ask's pages", async ({ page, flowDatabase }) => {
 });
 
 test("Sent emails", async ({ page, flowDatabase }) => {
+  opensClosedPages();
   story("Sent emails lists every email the site has sent: what it was, who it was to and from, and how it went.");
   await sentLetterId(page, flowDatabase, madeUpAddress("Jane Smith", 42));
   await logIn(page, flowDatabase, EVERYTHING);
@@ -424,10 +422,12 @@ test("Sent emails", async ({ page, flowDatabase }) => {
   await expect(page).toHaveURL(/purpose=letter/);
   await frame(page, "Only letters");
 
-  story("Only admins can open it.");
+  story("Only those with Sent emails ticked can open it.");
   await logIn(page, flowDatabase, WITH_SUPPORTERS);
   await page.goto(`${BASE}/staff/admin/sent-emails`);
-  await expect(page).toHaveURL(`${BASE}/staff`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    shellCopy.forbidden.title(shellCopy.nav.parts["admin/sent-emails"]),
+  );
 });
 
 test("A new ask", async ({ page, flowDatabase }) => {

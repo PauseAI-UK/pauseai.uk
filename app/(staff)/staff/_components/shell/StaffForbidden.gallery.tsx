@@ -9,10 +9,10 @@ export const staffForbiddenGallery: Example[] = [
     file: "app/(staff)/staff/_components/shell/StaffForbidden.tsx",
     variants: [
       {
-        label: "In place of a staff page in a part someone can't open",
+        label: "In place of a staff page someone can't open: here, an address in no part",
         render: () => (
           <StaffPage as="div">
-            <StaffForbidden part="supporters/people" admins={["jane.smith@pauseai.uk", "admin@pauseai.uk"]} />
+            <StaffForbidden admins={["jane.smith@pauseai.uk", "admin@pauseai.uk"]} />
           </StaffPage>
         ),
       },

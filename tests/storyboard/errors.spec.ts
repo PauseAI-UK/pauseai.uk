@@ -8,7 +8,7 @@ import { sql } from "../build";
 import { FAILING_DIR } from "../checkout.mjs";
 import { fillLetter, lookUpTestMp } from "./letter-steps";
 import { settled } from "./loading-steps";
-import { logIn } from "./login-steps";
+import { EVERYTHING, logIn } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { ADMIN, sentTo } from "./staff-inboxes";
 import { fakeTurnstile } from "./turnstile-steps";
@@ -52,7 +52,7 @@ test("A staff page breaks", async ({ page, flowDatabase }) => {
   story(
     "A bug stops a politician's page from loading: here, a table it reads has gone. Staff see a page saying so in its place, beside the menu, which still works.",
   );
-  await logIn(page, flowDatabase, ["admin"]);
+  await logIn(page, flowDatabase, EVERYTHING);
   runSql(flowDatabase, "ALTER TABLE notes RENAME TO notes_gone");
   // The page's 500, and React saying a Server Component threw (#441).
   expectConsole(/500 \(Internal Server Error\)|Minified React error #441/);
@@ -117,7 +117,7 @@ test("A page breaks in someone's browser", async ({ page, flowDatabase }) => {
   await expect.poll(() => kept(flowDatabase, "browser-other")).toEqual({ count: 1, alerted: false });
 
   story("An admin sees both on Errors, each with the page it was on.");
-  await logIn(page, flowDatabase, ["admin"]);
+  await logIn(page, flowDatabase, EVERYTHING);
   await page.goto(`${BASE}/staff/admin/errors`);
   const lost = page.getByRole("row").filter({ hasText: "Asked to break, while rendering, on try <n>" });
   await expect(lost).toContainText(errors.kinds["browser-page"]);
@@ -160,7 +160,7 @@ test("An error marked done", async ({ page, flowDatabase }) => {
   );
 
   story("An admin opens Errors. The spam check's is to do; the other is under Done.");
-  await logIn(page, flowDatabase, ["admin"]);
+  await logIn(page, flowDatabase, EVERYTHING);
   await page.goto(`${BASE}/staff/admin/errors`);
   await settled(page);
   const words = "Turnstile couldn't be reached";
@@ -198,7 +198,7 @@ test("An error done happens again", async ({ page, flowDatabase }) => {
   await expect.poll(() => kept(flowDatabase, "browser-other")).toEqual({ count: 1, alerted: false });
 
   story("An admin marks it done, thinking it fixed.");
-  await logIn(page, flowDatabase, ["admin"]);
+  await logIn(page, flowDatabase, EVERYTHING);
   await page.goto(`${BASE}/staff/admin/errors`);
   const words = "Asked to break, from a click, on try <n>";
   await page.getByRole("link", { name: words }).click();
@@ -236,7 +236,7 @@ test("The spam check can't be reached", async ({ page, flowDatabase }) => {
   await emailFrame(page, email, "The email to the admins");
 
   story("An admin opens it from Errors: what went wrong in our words, then the error behind it.");
-  await logIn(page, flowDatabase, ["admin"]);
+  await logIn(page, flowDatabase, EVERYTHING);
   await page.goto(`${BASE}/staff/admin/errors`);
   await page.getByRole("link", { name: words }).click();
   await expect(page.getByRole("heading", { level: 1, name: words })).toBeVisible();

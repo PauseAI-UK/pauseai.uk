@@ -6,7 +6,7 @@ import { readInbox } from "./letters-inbox-steps";
 import { deliverToGmail } from "@/lib/server/fixtures/letters-inbox";
 import { LETTERS_INBOX_DIR } from "../checkout.mjs";
 import { addFilter, changeFilter } from "./list-steps";
-import { addStaffAccount, logInAsStaff, STAFF, WITH_SUPPORTERS } from "./login-steps";
+import { addStaffAccount, EVERYTHING, logInAsStaff, STAFF, WITH_SUPPORTERS } from "./login-steps";
 import { addPauseaiEmails, importPoliticians, markInvited, PM_LETTER, recordAnswers } from "./politician-steps";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import { inView, openBubble, openGroup, press, reload, wholePage } from "./settle";
@@ -738,7 +738,7 @@ test("A politician's own address", async ({ page, request, flowDatabase }) => {
   );
   await importPoliticians(request, BASE, flowDatabase);
   connectPolicyMailboxes(flowDatabase);
-  await logIn(page, flowDatabase, ["supporters", "admin"]);
+  await logIn(page, flowDatabase, EVERYTHING);
   const [polly] = runSql(flowDatabase, "SELECT id FROM notable_people WHERE airtable_id = 'recPlaceholder'");
   await page.goto(`${BASE}/staff/politicians/people/${polly}`);
   const aliases = copy.aliases;

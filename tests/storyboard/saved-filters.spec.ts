@@ -3,12 +3,13 @@ import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { addFilter, changeFilter } from "./list-steps";
 import { lockTable } from "./loading-steps";
-import { logIn, staffEmail, WITH_SUPPORTERS } from "./login-steps";
+import { logIn, opensClosedPages, staffEmail, WITH_SUPPORTERS } from "./login-steps";
 import { importPoliticians } from "./politician-steps";
 import { importLuma } from "./supporter-steps";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import { openBubble } from "./settle";
 import type { Section } from "./report/frames";
+import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { addRowTo } from "./rows";
 import { politiciansCopy } from "@/app/(staff)/staff/_components/politicians/copy";
 import { mailingsCopy } from "@/app/(staff)/staff/_components/mailings/copy";
@@ -287,15 +288,16 @@ test("A saved filter naming something that has gone", async ({ page, request, fl
 });
 
 test("Who can see saved filters", async ({ page, request, flowDatabase }) => {
+  opensClosedPages();
   story(
-    "Saved filters on Supporters are for those who can open it. Someone with the permission sees one, with the search and Near filter it saved.",
+    "Saved filters on Supporters are for those who can open it. Someone who can sees one, with the search and Near filter it saved.",
   );
   await importPoliticians(request, BASE, flowDatabase);
   await logIn(page, flowDatabase, WITH_SUPPORTERS);
   const id = addSaved(flowDatabase, "supporters", "Near Manchester", { near: "Manchester", within: "25", q: "jane" });
   await page.goto(`${BASE}/staff/supporters/people?near=Manchester&within=25&q=jane&saved=${id}`);
   await expect(page.getByRole("button", { name: "Near Manchester" })).toBeVisible();
-  await frame(page, "With the permission, on Supporters");
+  await frame(page, "On Supporters");
 
   story("The same link on Politicians loads nothing: a saved filter belongs to its own list.");
   await page.goto(`${POLITICIANS}?saved=${id}`);
@@ -304,11 +306,16 @@ test("Who can see saved filters", async ({ page, request, flowDatabase }) => {
   await expect(page.getByText(copy.none)).toBeVisible();
   await frame(page, "Not on another list");
 
-  story("Staff without the permission are turned away from Supporters, as ever, link or no link.");
-  runSql(flowDatabase, `UPDATE staff_accounts SET permissions = '{}' WHERE email = '${staffEmail()}'`);
+  story("Staff who can't open Supporters get the page that says so, link or no link.");
+  runSql(
+    flowDatabase,
+    `UPDATE staff_accounts SET permissions = '{politicians,outreach}' WHERE email = '${staffEmail()}'`,
+  );
   await page.goto(`${BASE}/staff/supporters/people?saved=${id}`);
-  await expect(page).toHaveURL(`${BASE}/staff`);
-  await frame(page, "Without the permission");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    shellCopy.forbidden.title(shellCopy.nav.parts["supporters/people"]),
+  );
+  await frame(page, "Without Supporters");
 });
 
 test("A saved filter on Events", async ({ page, flowDatabase }) => {
