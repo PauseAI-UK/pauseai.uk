@@ -208,9 +208,9 @@ export const pauseConSignupCopy = {
     // own under the thanks: its heading, what to do and why now, and the button to the campaign's letter, filled in
     // with their name, postcode and address.
     write: {
-      title: "⁂ Ask your MP to meet you",
-      body: "⁂ Write to your MP now to say you're coming to Parliament on 2 March and ask them to meet you there. It takes a couple of minutes, and an MP who knows you're coming is far more likely to come out to see you.",
-      button: "⁂ Write to your MP",
+      title: "Ask your MP to meet you",
+      body: "Write to your MP now to say you're coming to Parliament on 2 March and ask them to meet you there. It takes a couple of minutes.",
+      button: "Write to your MP",
     },
     // To someone who asked for accommodation, a card of its own under the thanks: its heading, then the sentence.
     bedTitle: "Accommodation requested",
