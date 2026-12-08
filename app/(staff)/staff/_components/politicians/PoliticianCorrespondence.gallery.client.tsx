@@ -5,18 +5,10 @@ import { exampleLetter } from "../letters/LettersTable.examples";
 import { correspondenceThreads } from "@/lib/politicians/threads";
 import PoliticianCorrespondence from "./PoliticianCorrespondence";
 
-/** Threads of each kind: answered, unanswered, an automatic reply, own words, and past the fold. */
+/** Threads of each kind: answered, unanswered, an automatic reply, and past the fold. */
 const exampleThreads = (count = 3) =>
   correspondenceThreads({
-    letters: {
-      senders: true,
-      letters: Array.from({ length: count }, (_, i) => ({
-        ...exampleLetter,
-        id: 100 + i,
-        ownWords: i === 0 ? 0.14 : 0,
-        repliedAt: null,
-      })),
-    },
+    letters: Array.from({ length: count }, (_, i) => ({ ...exampleLetter, id: 100 + i, repliedAt: null })),
     pauseaiLetters: [
       {
         id: 200,

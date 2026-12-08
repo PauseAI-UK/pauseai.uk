@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { query, transaction } from "@/lib/server/db.server";
 import { migrate } from "@/scripts/db-migrate.mjs";
 import { describeWithDatabase, MAKES_DATABASES, useDatabaseUpTo, useTestDatabase } from "@/tests/database";
-import { listStaffAccounts, saveStaffAccount } from "./staff-accounts.server";
+import { listStaffAccounts } from "./staff-accounts.server";
 import {
   leavesNobody,
   notEmailedOf,
@@ -21,12 +21,20 @@ const logged = () =>
     "SELECT actor, details FROM audit_log WHERE action = 'set deals with' ORDER BY id",
   );
 
+/** Gives `email` an account that opens `permissions`, or sets an existing one's. */
+const account = (email: string, permissions: string[]) =>
+  query(
+    `INSERT INTO staff_accounts (email, permissions, added_by) VALUES ($1, $2, 'x')
+     ON CONFLICT (email) DO UPDATE SET permissions = $2`,
+    [email, permissions],
+  );
+
 describeWithDatabase("who deals with what", () => {
   useTestDatabase();
 
   it("sets what someone deals with, in order, logging each change, and nothing when it's the same", async () => {
-    await saveStaffAccount(JO, ["supporters"], ADMIN);
-    await saveStaffAccount(SAM, ["supporters"], ADMIN);
+    await account(JO, ["supporters", "outreach"]);
+    await account(SAM, ["supporters", "outreach"]);
     expect(await setDealsWith(" Jo@PauseAI.uk ", ["outreach/press", "supporters/broadcasts"], JO)).toBe("changed");
     expect(await setDealsWith(JO, ["supporters/broadcasts", "outreach/press"], JO)).toBe("unchanged");
     await setDealsWith(SAM, ["supporters/broadcasts", "outreach/press"], SAM);
@@ -57,84 +65,90 @@ describeWithDatabase("who deals with what", () => {
     });
   });
 
+  it("puts someone on All for every part of a section they open whole, while it's ticked, keeping their parts' own", async () => {
+    await account(JO, ["outreach", "politicians/mailings"]);
+    expect(await setDealsWith(JO, ["outreach", "outreach/press", "politicians/mailings"], JO)).toBe("changed");
+    expect(await whoDealsWith()).toMatchObject({
+      "outreach/events": [JO],
+      "outreach/conferences": [JO],
+      "outreach/press": [JO],
+      "politicians/mailings": [JO],
+      "politicians/correspondence": [],
+    });
+    // With Outreach no longer whole, the section's All counts for nothing, the part's still does, and both are kept.
+    await account(JO, ["outreach/press", "outreach/events", "politicians/mailings"]);
+    expect(await whoDealsWith()).toMatchObject({
+      "outreach/events": [],
+      "outreach/conferences": [],
+      "outreach/press": [JO],
+    });
+    expect((await listStaffAccounts()).find(({ email }) => email === JO)?.dealsWith).toEqual([
+      "politicians/mailings",
+      "outreach/press",
+    ]);
+    // Saving the card leaves what it doesn't offer, the section, as it was.
+    expect(await setDealsWith(JO, ["outreach/press", "outreach/events", "politicians/mailings"], JO)).toBe("changed");
+    await account(JO, ["outreach"]);
+    expect(await whoDealsWith()).toMatchObject({
+      "outreach/events": [JO],
+      "outreach/conferences": [JO],
+      "politicians/mailings": [],
+    });
+    expect(await query("SELECT part FROM deals_with WHERE email = $1 ORDER BY part", [JO])).toEqual([
+      { part: "outreach" },
+      { part: "outreach/events" },
+      { part: "outreach/press" },
+      { part: "politicians/mailings" },
+    ]);
+  });
+
   it("refuses to leave a part with nobody dealing with it, changing nothing, till someone else does", async () => {
-    await saveStaffAccount(JO, ["supporters"], ADMIN);
-    await saveStaffAccount(SAM, ["supporters"], ADMIN);
+    await account(JO, ["supporters", "outreach"]);
+    await account(SAM, ["supporters", "outreach"]);
     await setDealsWith(JO, ["supporters/campaigns", "outreach/press"], JO);
     // Dropping press alone leaves it with nobody, so campaigns stays as it was too.
     expect(await setDealsWith(JO, ["supporters/campaigns", "outreach/events"], JO)).toBe("last");
     expect((await whoDealsWith())["outreach/events"]).toEqual([]);
     expect(await logged()).toHaveLength(1);
-    await setDealsWith(SAM, ["outreach/press"], SAM);
+    // Someone on All for the whole section counts as on All for press.
+    await setDealsWith(SAM, ["outreach"], SAM);
     expect(await setDealsWith(JO, ["supporters/campaigns", "outreach/events"], JO)).toBe("changed");
     expect(await whoDealsWith()).toMatchObject({
       "supporters/campaigns": [JO],
-      "outreach/events": [JO],
+      "outreach/events": [JO, SAM],
       "outreach/press": [SAM],
     });
   });
 
-  it("says whether someone keeping only some of theirs would leave a part with nobody", async () => {
-    await saveStaffAccount(JO, ["supporters"], ADMIN);
-    await saveStaffAccount(SAM, [], ADMIN);
+  it("says whether a change to someone's account, or its removal, would leave a part with nobody", async () => {
+    await account(JO, ["supporters", "outreach/press"]);
+    await account(SAM, ["outreach/press"]);
     await setDealsWith(JO, ["supporters/campaigns", "outreach/press"], JO);
     await setDealsWith(SAM, ["outreach/press"], SAM);
-    const leaves = (email: string, keeps: string[]) =>
-      transaction((db) => leavesNobody(email, (part) => keeps.includes(part), db));
-    expect(await leaves(JO, ["supporters/campaigns"])).toBe(false);
-    expect(await leaves(JO, ["outreach/press"])).toBe(true);
-    expect(await leaves(SAM, [])).toBe(false);
-    // Someone who deals with nothing leaves nothing.
-    expect(await leaves("lee@pauseai.uk", [])).toBe(false);
+    const leaves = (email: string, change: Parameters<typeof leavesNobody>[1]) =>
+      transaction((db) => leavesNobody(email, change, db));
+    expect(await leaves(JO, { dealsWith: ["supporters/campaigns"] })).toBe(false);
+    expect(await leaves(JO, { dealsWith: ["outreach/press"] })).toBe(true);
+    // Losing Campaigns, by its tick, leaves it with nobody too; and so does the account's removal.
+    expect(await leaves(JO, { permissions: ["outreach/press", "supporters/people"] })).toBe(true);
+    expect(await leaves(JO, { permissions: ["supporters/campaigns"] })).toBe(false);
+    expect(await leaves(JO, null)).toBe(true);
+    expect(await leaves(SAM, null)).toBe(false);
+    // Someone without an account leaves nothing.
+    expect(await leaves("lee@pauseai.uk", null)).toBe(false);
   });
 
-  it("says an account removed since is gone, and throws on a part its permissions don't allow", async () => {
+  it("says an account removed since is gone, and throws on what it isn't offered", async () => {
     expect(await setDealsWith(SAM, ["outreach/press"], ADMIN)).toBe("gone");
-    await saveStaffAccount(SAM, [], ADMIN);
+    await account(SAM, ["outreach/press", "admin/accounts"]);
     await expect(setDealsWith(SAM, ["admin/errors"], ADMIN)).rejects.toThrow("can't deal with admin/errors");
-    expect(await whoDealsWith()).toMatchObject({ "admin/errors": [] });
-  });
-
-  it("takes away the parts a permission gave when it's lost, logging it, and nothing else", async () => {
-    await saveStaffAccount(JO, ["supporters", "admin"], ADMIN);
-    await saveStaffAccount(SAM, ["admin"], ADMIN);
-    await setDealsWith(
-      JO,
-      ["supporters/waiting-room", "supporters/campaigns", "politicians/mailings", "admin/errors"],
-      JO,
-    );
-    await setDealsWith(SAM, ["supporters/waiting-room", "supporters/campaigns", "admin/errors"], SAM);
-    // The waiting room and campaigns both need the supporters permission, errors admin; mailings needs none.
-    await saveStaffAccount(JO, [], ADMIN);
-    expect(await whoDealsWith()).toMatchObject({
-      "supporters/waiting-room": [SAM],
-      "supporters/campaigns": [SAM],
-      "politicians/mailings": [JO],
-      "admin/errors": [SAM],
-    });
-    // Gaining what they don't deal with takes nothing, and logs nothing more.
-    await saveStaffAccount(JO, ["supporters"], ADMIN);
-    expect((await logged()).filter(({ details }) => (details as { email: string }).email === JO)).toEqual([
-      expect.objectContaining({
-        details: {
-          email: JO,
-          from: [],
-          to: ["supporters/campaigns", "supporters/waiting-room", "politicians/mailings", "admin/errors"],
-        },
-      }),
-      {
-        actor: ADMIN,
-        details: {
-          email: JO,
-          from: ["supporters/campaigns", "supporters/waiting-room", "politicians/mailings", "admin/errors"],
-          to: ["politicians/mailings"],
-        },
-      },
-    ]);
+    // A section's All is offered only to someone who opens the whole section.
+    await expect(setDealsWith(SAM, ["outreach"], ADMIN)).rejects.toThrow("can't deal with outreach");
+    expect(await query("SELECT part FROM deals_with WHERE email = $1", [SAM])).toEqual([]);
   });
 
   it("emails every part by default, keeping a row for each asked not to be, in their order", async () => {
-    await saveStaffAccount(JO, [], ADMIN);
+    await account(JO, []);
     expect(await notEmailedOf(JO)).toEqual([]);
     await setNotEmailed("Jo@PauseAI.uk", ["outreach/press", "politicians/mailings"]);
     expect(await notEmailedOf("JO@pauseai.uk")).toEqual(["politicians/mailings", "outreach/press"]);
@@ -147,33 +161,32 @@ describeWithDatabase("who deals with what", () => {
     expect(await notEmailedOf(JO)).toEqual([]);
   });
 
+  it("sets what's emailed of the parts someone can open, keeping what they asked of the rest", async () => {
+    await account(JO, ["outreach/press", "outreach/events"]);
+    await setNotEmailed(JO, ["outreach/press", "admin/errors"]);
+    expect(await setDealsWith(JO, [], JO, ["outreach/press"])).toBe("unchanged");
+    expect(await notEmailedOf(JO)).toEqual(["outreach/events", "admin/errors"]);
+  });
+
   it("gives someone's card what they can deal with, what they do, who else does, and what isn't emailed to them", async () => {
-    await saveStaffAccount(JO, ["supporters"], ADMIN);
-    await saveStaffAccount(SAM, ["supporters"], ADMIN);
-    await setDealsWith(JO, ["politicians/mailings"], JO);
-    await setDealsWith(SAM, ["politicians/mailings", "outreach/press"], SAM);
+    await account(JO, ["outreach", "politicians/mailings", "admin/errors"]);
+    await account(SAM, ["politicians", "outreach/press"]);
+    await setDealsWith(JO, ["politicians/mailings", "outreach"], JO);
+    await setDealsWith(SAM, ["politicians", "outreach/press"], SAM);
     await setNotEmailed(JO, ["outreach/press"]);
-    expect(await notificationChoices("Jo@pauseai.uk", ["supporters"])).toEqual({
-      allowed: [
-        "supporters/campaigns",
-        "supporters/broadcasts",
-        "supporters/waiting-room",
-        "politicians/mailings",
-        "politicians/correspondence",
-        "politicians/addresses-to-fix",
-        "outreach/events",
-        "outreach/conferences",
-        "outreach/press",
-        "admin/scheduled-jobs",
-      ],
-      dealsWith: ["politicians/mailings"],
+    // A choice whose tick has gone is kept, but isn't on the card.
+    await query("INSERT INTO deals_with (email, part) VALUES ($1, 'supporters/campaigns')", [JO]);
+    expect(await notificationChoices("Jo@pauseai.uk", ["outreach", "politicians/mailings", "admin/errors"])).toEqual({
+      allowed: ["politicians/mailings", "outreach/events", "outreach/conferences", "outreach/press", "admin/errors"],
+      sections: ["outreach"],
+      dealsWith: ["politicians/mailings", "outreach"],
       others: {
         "supporters/campaigns": [],
         "supporters/broadcasts": [],
         "supporters/waiting-room": [],
         "politicians/mailings": [SAM],
-        "politicians/correspondence": [],
-        "politicians/addresses-to-fix": [],
+        "politicians/correspondence": [SAM],
+        "politicians/addresses-to-fix": [SAM],
         "outreach/events": [],
         "outreach/conferences": [],
         "outreach/press": [SAM],
@@ -231,6 +244,43 @@ describeWithDatabase("migration 0193_staff_tree", MAKES_DATABASES, () => {
     expect(await query("SELECT page FROM staff_nav_seen WHERE email = $1 ORDER BY page", [JO])).toEqual([
       { page: "supporters/people" },
       { page: "supporters/waiting-room" },
+    ]);
+  });
+});
+
+describeWithDatabase("migration 0194_staff_permissions", MAKES_DATABASES, () => {
+  const db = useDatabaseUpTo("0193");
+
+  it("gives each account the sections it could open, a new account's ticks to one with neither, and a part left with nobody to the admins", async () => {
+    // Jo, with the supporters permission, is on All for campaigns; Sam, with neither, for events and press, which
+    // only Sam is on All for. The migrations' admin is on All for every other part (0193).
+    await query(
+      `INSERT INTO staff_accounts (email, permissions, added_by) VALUES ($1, '{supporters}', 'x'), ($2, '{}', 'x')`,
+      [JO, SAM],
+    );
+    await query("DELETE FROM deals_with WHERE part IN ('outreach/events', 'outreach/press')");
+    await query(
+      `INSERT INTO deals_with (email, part) VALUES ($1, 'supporters/campaigns'), ($2, 'outreach/events'), ($2, 'outreach/press')`,
+      [JO, SAM],
+    );
+    expect(migrate(db.url, { appliedUpTo: "0193" })).toContain("0194_staff_permissions");
+    expect(await query("SELECT email, permissions FROM staff_accounts ORDER BY email")).toEqual([
+      { email: ADMIN, permissions: ["admin", "outreach", "politicians", "supporters"] },
+      { email: JO, permissions: ["outreach", "politicians", "supporters"] },
+      { email: SAM, permissions: ["outreach/press", "politicians/asks"] },
+    ]);
+    // Sam can still open Press, so stays the one on All for it; Events goes to the admin.
+    expect(await query("SELECT email, part FROM deals_with WHERE part LIKE 'outreach/%' ORDER BY part, email")).toEqual(
+      [
+        { email: ADMIN, part: "outreach/conferences" },
+        { email: ADMIN, part: "outreach/events" },
+        { email: SAM, part: "outreach/events" },
+        { email: SAM, part: "outreach/press" },
+      ],
+    );
+    await query("INSERT INTO staff_accounts (email, added_by) VALUES ('lee@pauseai.uk', 'x')");
+    expect(await query("SELECT permissions FROM staff_accounts WHERE email = 'lee@pauseai.uk'")).toEqual([
+      { permissions: ["outreach/press", "politicians/asks"] },
     ]);
   });
 });

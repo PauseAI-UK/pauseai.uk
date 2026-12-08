@@ -12,7 +12,7 @@
 // fake data is loaded in, so it's the same in a development database made
 // from the same fake data; what's added there since gets ids after them.
 import { fileURLToPath } from "node:url";
-import { addFixtureData, addTestMps, freshDatabase, giveAdminSupporters, runSql } from "./fresh-database.mjs";
+import { addFixtureData, addTestMps, freshDatabase, adminAsNew, runSql } from "./fresh-database.mjs";
 
 const DATABASE = "fixture_urls";
 
@@ -69,7 +69,7 @@ export function listing(rows, match = "") {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const url = freshDatabase(DATABASE);
-  giveAdminSupporters(url);
+  adminAsNew(url);
   addTestMps(url, "test-mp@parliament.example");
   addFixtureData(url);
   const rows = Object.fromEntries(PAGES.map(({ kind, sql }) => [kind, runSql(DATABASE, sql)]));

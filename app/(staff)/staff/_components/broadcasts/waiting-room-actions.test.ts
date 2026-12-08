@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { createSession } from "@/lib/accounts/auth.server";
-import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
-import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addStaff, ALL_BUT_ADMIN, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { sql } from "@/tests/build";
 import { requestCookies } from "@/tests/next-headers";
 import { http, HttpResponse } from "msw";
@@ -56,7 +55,7 @@ describeWithDatabase("the waiting room's Server Actions", () => {
   });
 
   it("set the link, let someone in and dismiss someone, as the staff member, and refresh the pages", async () => {
-    await saveStaffAccount("jo@pauseai.uk", ["supporters"], "test");
+    await addStaff("jo@pauseai.uk", ALL_BUT_ADMIN);
     const id = await janeHeld();
     expect(await letInNow(form({ id: String(id) }))).toEqual({ ok: false, reason: "no-link" });
     expect(await setLinkNow(form({ link: "not a link" }))).toEqual({ ok: false, reason: "not-a-link" });
@@ -71,7 +70,7 @@ describeWithDatabase("the waiting room's Server Actions", () => {
   });
 
   it("throw on a form without its own id", async () => {
-    await saveStaffAccount("jo@pauseai.uk", ["supporters"], "test");
+    await addStaff("jo@pauseai.uk", ALL_BUT_ADMIN);
     await expect(dismissNow(form({}))).rejects.toThrow();
     await expect(answerWaitingNow(0, DRAFT, docFromText("Hi"))).rejects.toThrow();
   });
@@ -80,7 +79,7 @@ describeWithDatabase("the waiting room's Server Actions", () => {
     const id = await janeHeld();
     await expect(answerWaitingNow(id, DRAFT, docFromText("Hi"))).rejects.toThrow();
     await expect(nothingToDoNow(form({ id: String(id) }))).rejects.toThrow();
-    await saveStaffAccount("jo@pauseai.uk", ["supporters"], "test");
+    await addStaff("jo@pauseai.uk", ALL_BUT_ADMIN);
     // Jane has written nothing, so WhatsApp won't take ours; and isn't let in, so there's nothing to say nothing to.
     expect(await answerWaitingNow(id, DRAFT, docFromText("Hi"))).toEqual({ ok: false, reason: "window" });
     expect(await nothingToDoNow(form({ id: String(id) }))).toEqual({ ok: false, reason: "gone" });

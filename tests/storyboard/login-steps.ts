@@ -17,24 +17,33 @@ export const staffEmail = () => `staff-${flowId()}@pauseai.uk`;
  * Each of `people`, a staff address and why they started, watching
  * mailing `mailing` (a broadcast is one), as acting on it on the site leaves
  * them: for a broadcast or mailing a flow makes in the database. Each gets a
- * staff account if they've none, as only staff watch, with the supporters
- * permission, which making or scheduling a broadcast takes.
+ * staff account if they've none, as only staff watch, opening Supporters,
+ * which making or scheduling a broadcast takes.
  */
 export function watchedBy(database: string, mailing: string, people: [email: string, why: string][]) {
   addNewRowsTo(
     database,
     "staff_accounts",
-    ...people.map(([email]) => ({ email, permissions: ["supporters"], added_by: "admin@pauseai.uk" })),
+    ...people.map(([email]) => ({ email, permissions: WITH_SUPPORTERS, added_by: "admin@pauseai.uk" })),
   );
   addNewRowsTo(database, "watchers", ...people.map(([email, why]) => ({ mailing_id: Number(mailing), email, why })));
 }
 
+/** What a flow's staff member opens unless it says: every part but Supporters' and Admin's, which keeps Scheduled jobs. */
+export const STAFF = ["politicians", "outreach", "admin/scheduled-jobs"];
+
+/** Every part but Admin's, which keeps Scheduled jobs. */
+export const WITH_SUPPORTERS = ["supporters", ...STAFF];
+
+/** Every section, so every part. */
+export const EVERYTHING = ["admin", "outreach", "politicians", "supporters"];
+
 /**
- * Gives `email` a staff account in a flow's database, with `permissions`,
+ * Gives `email` a staff account in a flow's database, opening `permissions`,
  * as an admin would on /staff/admin/accounts. Logging in without one makes one
- * with no permissions.
+ * that opens what a new account does.
  */
-export function addStaffAccount(database: string, email: string, permissions: string[] = []) {
+export function addStaffAccount(database: string, email: string, permissions: string[] = STAFF) {
   const list = `{${permissions.join(",")}}`;
   runSql(
     database,
@@ -71,7 +80,7 @@ export function putOnAll(database: string, parts: NotificationPartId[], email = 
 }
 
 /** Gives this flow's staff member an account, then logs them in, landing on `to` if given (logInAsStaff). */
-export async function logIn(page: Page, database: string, permissions: string[] = [], to?: string) {
+export async function logIn(page: Page, database: string, permissions: string[] = STAFF, to?: string) {
   addStaffAccount(database, staffEmail(), permissions);
   return logInAsStaff(page, BASE, staffEmail(), to);
 }

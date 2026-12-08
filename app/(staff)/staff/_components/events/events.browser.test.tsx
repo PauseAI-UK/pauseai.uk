@@ -22,12 +22,10 @@ import { supportersCopy } from "@/lib/supporters/copy";
 const copy = eventsCopy.events;
 const noAction: SaveEvent = async () => ({ ok: true, emailed: [], owner: null });
 
-/** The events table on a tab, with filters as typed (`params`), saving with `save`, its hosts shown only with `hosts`. */
-function renderTable(params: Parameters<typeof exampleEventsTab>[0] = {}, save: SaveEvent = noAction, hosts = false) {
+/** The events table on a tab, with filters as typed (`params`), saving with `save`. */
+function renderTable(params: Parameters<typeof exampleEventsTab>[0] = {}, save: SaveEvent = noAction) {
   const { search, found } = exampleEventsTab(params);
-  return render(
-    <EventsTable found={found} search={search} staff={exampleStaff} now={exampleEventsNow} save={save} hosts={hosts} />,
-  );
+  return render(<EventsTable found={found} search={search} staff={exampleStaff} now={exampleEventsNow} save={save} />);
 }
 
 const row = (name: string) => page.getByRole("row").filter({ hasText: name });
@@ -57,7 +55,7 @@ const cells = (name: string) =>
   [...row(name).element().querySelectorAll("td")].slice(0, -1).map((td) => td.textContent);
 
 describe("EventsTable", () => {
-  it("lists those to come, soonest first, each with its day, name and marks, venue, tags, who's going, owner and doc", async () => {
+  it("lists those to come, soonest first, each with its day, name and marks, venue, tags, who's going, hosts, owner and doc", async () => {
     await renderTable();
     await expect.element(page.getByText(copy.total(2))).toBeVisible();
     expect(names()).toEqual(["PauseAI London: Protest at Parliament", "AI risk talk"]);
@@ -68,6 +66,7 @@ describe("EventsTable", () => {
       copy.columns.venue,
       copy.columns.tags,
       copy.columns.going,
+      copy.columns.hosts,
       copy.owner,
       copy.doc,
       "",
@@ -78,6 +77,7 @@ describe("EventsTable", () => {
       "Parliament Square, London",
       "Big events, London",
       "42",
+      `Jane Smith, John Smith, ${supportersCopy.supporters.noName}`,
       "joseph@pauseai.uk",
       copy.doc,
     ]);
@@ -89,13 +89,13 @@ describe("EventsTable", () => {
       .element(protest.getByRole("link", { name: copy.doc }))
       .toHaveAttribute("href", "https://docs.google.com/document/d/example-protest-plan/edit");
     // The owner's address, not in bold, may break before its @, so the column takes little room.
-    const cell = protest.getByRole("cell").nth(5).element();
+    const cell = protest.getByRole("cell").nth(6).element();
     expect(cell.querySelector("strong")).toBeNull();
     expect(cell.querySelector("span span")!.innerHTML).toBe("joseph<wbr>@pauseai.uk");
     // To come with no owner: an error. With no doc: only a dash.
-    await expect.element(row("AI risk talk").getByRole("cell").nth(5).getByText(copy.noOwner)).toHaveClass(/missing/);
+    await expect.element(row("AI risk talk").getByRole("cell").nth(6).getByText(copy.noOwner)).toHaveClass(/missing/);
     expect(cells("AI risk talk")[2]).toBe("The Oxford Blue, Oxford");
-    expect(cells("AI risk talk")[6]).toBe("–");
+    expect(cells("AI risk talk")[7]).toBe("–");
     // The venue sorts; the tags don't.
     expect(th(copy.columns.venue).querySelector("a")!.getAttribute("href")).toBe(
       "/staff/outreach/events?sort=venue&dir=asc",
@@ -118,7 +118,7 @@ describe("EventsTable", () => {
     await renderTable({ when: "past" });
     expect(names()).toEqual(["Lobbying your MP (online training)", "PauseAI London March"]);
     expect(cells("online training")[2]).toBe(copy.online);
-    expect(cells("London March")[6]).toBe("–");
+    expect(cells("London March")[7]).toBe("–");
     const when = th(copy.columns.when);
     expect(when.getAttribute("aria-sort")).toBe("descending");
     // Its links keep the tab.
@@ -143,7 +143,7 @@ describe("EventsTable", () => {
     expect(names()).toEqual(["PauseAI Manchester Social"]);
     await expect.element(row("Manchester Social").getByText(copy.removed)).toBeVisible();
     await expect
-      .element(row("Manchester Social").getByRole("cell").nth(5).getByText(copy.noOwner))
+      .element(row("Manchester Social").getByRole("cell").nth(6).getByText(copy.noOwner))
       .not.toHaveClass(/missing/);
     // No tag, said only, as it's past.
     expect(cells("Manchester Social").slice(2, 4)).toEqual(["Manchester", copy.noTag]);
@@ -157,16 +157,9 @@ describe("EventsTable", () => {
     const found = { events: [{ ...soon, owner: null, removed: true }], total: 1, pages: 1, removed: 0 };
     const { search } = exampleEventsTab({ mark: "removed" });
     await render(
-      <EventsTable
-        found={found}
-        search={search}
-        staff={exampleStaff}
-        now={exampleEventsNow}
-        save={noAction}
-        hosts={false}
-      />,
+      <EventsTable found={found} search={search} staff={exampleStaff} now={exampleEventsNow} save={noAction} />,
     );
-    await expect.element(row("Protest").getByRole("cell").nth(5).getByText(copy.noOwner)).not.toHaveClass(/missing/);
+    await expect.element(row("Protest").getByRole("cell").nth(6).getByText(copy.noOwner)).not.toHaveClass(/missing/);
     await expect.element(row("Protest").getByText(copy.removed)).toBeVisible();
   });
 
@@ -180,14 +173,13 @@ describe("EventsTable", () => {
         staff={exampleStaff}
         now={exampleEventsNow}
         save={noAction}
-        hosts={false}
       />,
     );
-    await expect.element(row("Protest").getByRole("cell").nth(5).getByText(copy.noOwner)).toHaveClass(/missing/);
+    await expect.element(row("Protest").getByRole("cell").nth(6).getByText(copy.noOwner)).toHaveClass(/missing/);
   });
 
-  it("shows each event's hosts before its owner, for staff who see supporters, each linked to their supporter once linked, never by email", async () => {
-    await renderTable({}, noAction, true);
+  it("shows each event's hosts before its owner, each linked to their supporter once linked, never by email", async () => {
+    await renderTable();
     const headings = [...document.querySelectorAll("thead th")].map((th) => th.textContent!.replace(/[▲▼ ]+$/, ""));
     expect(headings.slice(5, 7)).toEqual([copy.columns.hosts, copy.owner]);
     const hosts = row("Protest at Parliament").getByRole("cell").nth(5);
@@ -204,24 +196,11 @@ describe("EventsTable", () => {
     expect(th(copy.columns.hosts).querySelector("a")).toBeNull();
   });
 
-  it("has no hosts column for staff who don't see supporters", async () => {
-    await renderTable();
-    expect(th(copy.columns.hosts)).toBeUndefined();
-    expect(document.body.textContent).not.toContain("Jane Smith");
-  });
-
   it("leads to its other pages, keeping the tab and filters", async () => {
     const { search } = exampleEventsTab({ when: "past", tag: "London" });
     const found = { events: exampleEvents, total: 150, pages: 2, removed: 0 };
     await render(
-      <EventsTable
-        found={found}
-        search={search}
-        staff={exampleStaff}
-        now={exampleEventsNow}
-        save={noAction}
-        hosts={false}
-      />,
+      <EventsTable found={found} search={search} staff={exampleStaff} now={exampleEventsNow} save={noAction} />,
     );
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.paging.next }))
@@ -266,7 +245,7 @@ describe("EventsTable", () => {
     await expect.element(owner).toHaveValue("");
     await expect.element(save).toBeDisabled();
     // The table didn't change.
-    expect(cells("AI risk talk")[5]).toBe(copy.noOwner);
+    expect(cells("AI risk talk")[6]).toBe(copy.noOwner);
   });
 
   it("begins with the owner and doc it has", async () => {
@@ -470,14 +449,7 @@ describe("EventsList", () => {
   const renderList = (params: Parameters<typeof exampleEventsTab>[0]) => {
     const { search, found } = exampleEventsTab(params);
     return render(
-      <EventsList
-        found={found}
-        search={search}
-        staff={exampleStaff}
-        now={exampleEventsNow}
-        save={noAction}
-        hosts={false}
-      />,
+      <EventsList found={found} search={search} staff={exampleStaff} now={exampleEventsNow} save={noAction} />,
     );
   };
 

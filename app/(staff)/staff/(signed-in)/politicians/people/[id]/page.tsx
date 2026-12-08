@@ -36,18 +36,17 @@ export default async function PoliticianPage({
   searchParams,
 }: Params & { searchParams: Promise<{ correspondence?: string | string[]; aliases?: string | string[] }> }) {
   const staff = await requireStaff("politicians/people");
-  const { permissions } = staff;
   const politician = found(await getPolitician(found(rowId((await params).id))));
   const query = await searchParams;
   const [asks, block, letters, fromPauseai, history, notes, oneOffs, messages, aliases] = await Promise.all([
     listAsks(),
     blockOn(politician.email),
-    politicianLetters(politician.id, permissions),
+    politicianLetters(politician.id),
     pauseaiLetters(politician.id),
     politicianHistory(politician.id, politician.email),
     notesOn({ politicianId: politician.id }),
-    politicianOneOffs(politician.id, permissions),
-    politicianMessages(politician.id, permissions),
+    politicianOneOffs(politician.id),
+    politicianMessages(politician.id),
     politicianAliases(politician),
   ]);
   return (

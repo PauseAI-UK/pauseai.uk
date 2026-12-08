@@ -27,7 +27,6 @@ import {
   LETTERS_INBOX,
   TEST_MP_EMAIL,
 } from "@/lib/server/fixtures/fixture-env.mjs";
-import { addNewRowsTo } from "./rows";
 
 // Before the flows, the server on this checkout's own port, which Playwright
 // reuses whatever it is, must be this checkout's build: another checkout's,
@@ -76,20 +75,8 @@ export default async function globalSetup(): Promise<void> {
   // Each flow's queries planned the same however slow the run, as the node tests' are.
   withoutAutovacuum(TEMPLATE_DATABASE);
   addTestMps(url, TEST_MP_EMAIL);
-  // The admin can see supporters too, and is on All for every part of the site, as on a local database
-  // (giveAdminSupporters), so everything has someone on All. The pages it's seen stay as the migrations marked them.
-  runSql(
-    TEMPLATE_DATABASE,
-    "UPDATE staff_accounts SET permissions = '{admin,supporters}' WHERE email = 'admin@pauseai.uk'",
-  );
-  addNewRowsTo(
-    TEMPLATE_DATABASE,
-    "deals_with",
-    ...(["supporters/broadcasts", "supporters/waiting-room", "supporters/campaigns"] as const).map((part) => ({
-      email: "admin@pauseai.uk",
-      part,
-    })),
-  );
+  // The migrations give the admin every section, and put it on All for every part nobody else is, so everything has
+  // someone on All. The pages it's seen stay as the migrations marked them.
   // Letters go from the letters inbox, so every flow has it connected.
   connectLettersInbox(url, LETTERS_INBOX, fixtureEnv({ outboxDir: OUTBOX_DIR }).GMAIL_TOKEN_KEY);
   runSql(

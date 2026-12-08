@@ -53,11 +53,10 @@ export async function saveConference(form: FormData): Promise<FormResult<"no-nam
  * page: decides the form's guest's place at its event, one of the form's
  * conference's, by its slug. Thrown on a decision that's neither, which the
  * form fills in itself; refused for a place decided since the page loaded,
- * and when Luma won't take it. A guest is a supporter, so it needs
- * Supporters' people.
+ * and when Luma won't take it.
  */
 export async function decidePlaceNow(form: FormData): Promise<FormResult<"gone" | "luma">> {
-  const { email } = await requireStaff("supporters/people");
+  const { email } = await requireStaff("outreach/conferences");
   const decision = ownText(form, "decision");
   if (decision !== "approved" && decision !== "declined") throw new Error(`Not a decision: ${decision}`);
   const result = await decidePlace(
@@ -76,10 +75,10 @@ export async function decidePlaceNow(form: FormData): Promise<FormResult<"gone" 
  * decides the bed the form's sign-up waits for, by its ID, one of the
  * form's conference's, by its slug. Thrown on a decision that's neither,
  * which the form fills in itself; refused for a bed decided since the page
- * loaded. A sign-up is a supporter's, so it needs Supporters' people.
+ * loaded.
  */
 export async function decideBedNow(form: FormData): Promise<FormResult<"gone" | "no-form">> {
-  const { email } = await requireStaff("supporters/people");
+  const { email } = await requireStaff("outreach/conferences");
   const decision = ownText(form, "decision");
   if (decision !== "approved" && decision !== "declined") throw new Error(`Not a decision: ${decision}`);
   const result = await decideBed(ownText(form, "slug"), ownId(form, "signup"), decision, email);

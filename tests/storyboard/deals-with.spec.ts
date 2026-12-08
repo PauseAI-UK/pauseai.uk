@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { addStaffAccount, logInAsStaff, staffEmail } from "./login-steps";
+import { addStaffAccount, logInAsStaff, STAFF, staffEmail, WITH_SUPPORTERS } from "./login-steps";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import { openBubble, reload, saved } from "./settle";
 import type { Section } from "./report/frames";
@@ -20,10 +20,10 @@ export const section: Section = { name: "What you're notified about", part: "Sta
 const parts = shellCopy.nav.parts;
 const copy = accountsCopy.notifications;
 
-/** Jo, who can see supporters, on All for broadcasts and the waiting room, and Samuel, on All for mailings and press. */
+/** Jo, who can open Supporters, on All for broadcasts and the waiting room, and Samuel, on All for mailings and press. */
 function colleagues(database: string) {
-  addStaffAccount(database, "jo@pauseai.uk", ["supporters"]);
-  addStaffAccount(database, "samuel.whitlock@pauseai.uk", []);
+  addStaffAccount(database, "jo@pauseai.uk", WITH_SUPPORTERS);
+  addStaffAccount(database, "samuel.whitlock@pauseai.uk", STAFF);
   addRowsTo(
     database,
     "deals_with",
@@ -46,6 +46,7 @@ function card(page: Page) {
   return {
     row: (part: string) => notifications.getByRole("row").filter({ hasText: part }),
     all: (part: string) => notifications.getByRole("checkbox", { name: copy.label(part) }),
+    section: (name: string) => notifications.getByRole("checkbox", { name: copy.sectionLabel(name) }),
     email: (part: string) => notifications.getByRole("checkbox", { name: copy.emailLabel(part) }),
     emailFor: (part: string) => notifications.getByRole("checkbox", { name: copy.emailLabelFor(part) }),
     save: notifications.getByRole("button", { name: accountsCopy.accounts.save }),
@@ -54,10 +55,10 @@ function card(page: Page) {
 
 test("Choosing what you're notified about", async ({ page, flowDatabase }) => {
   story(
-    "A staff member who can see supporters opens their own page. Under each section's heading, each part of the site they can open with notifications has a tick for All, a tick for Email, and who else gets all of it. Admin's parts need the admin permission, so they're not there.",
+    "A staff member who can open Supporters, Politicians and Outreach, and Scheduled jobs, opens their own page. Under each section's heading, each part of the site they can open with notifications has a tick for All, a tick for Email, and who else gets all of it. They can't open Errors, so it's not there.",
   );
   colleagues(flowDatabase);
-  await logIn(page, flowDatabase, ["supporters"], "/staff/me");
+  await logIn(page, flowDatabase, WITH_SUPPORTERS, "/staff/me");
   const notifications = card(page);
   await expect(notifications.all(parts["outreach/events"])).not.toBeChecked();
   await expect(notifications.row(parts["admin/errors"])).toHaveCount(0);
@@ -82,6 +83,14 @@ test("Choosing what you're notified about", async ({ page, flowDatabase }) => {
   await expect(card(page).all(parts["outreach/events"])).toBeChecked();
   await expect(card(page).email(parts["supporters/broadcasts"])).not.toBeChecked();
   await frame(page, "Saved, after a reload");
+
+  story(
+    "Outreach is theirs as a whole, so its heading has a tick for All too. Ticked, it covers every part of Outreach, a part added later too, and greys out its parts' ticks.",
+  );
+  await card(page).section(shellCopy.nav.sections.outreach).check();
+  await expect(card(page).all(parts["outreach/press"])).toBeChecked();
+  await expect(card(page).all(parts["outreach/press"])).toBeDisabled();
+  await frame(page, "All of Outreach");
 });
 
 test("The last one on All can't leave it", async ({ page, flowDatabase }) => {
@@ -98,7 +107,7 @@ test("The last one on All can't leave it", async ({ page, flowDatabase }) => {
 });
 
 test("An admin sets who's notified about what", async ({ page, flowDatabase }) => {
-  story("An admin opens Staff accounts. Beside each person's permissions, it says what they're notified about all of.");
+  story("An admin opens Staff accounts. Beside what each person can open, it says what they're notified about all of.");
   colleagues(flowDatabase);
   await logIn(page, flowDatabase, ["admin"], "/staff/admin/accounts");
   const samuel = page.getByRole("row").filter({ hasText: "samuel.whitlock@pauseai.uk" });
@@ -119,7 +128,7 @@ test("An admin sets who's notified about what", async ({ page, flowDatabase }) =
   await frame(page, "Samuel on All for Events, Press not emailed");
 
   story(
-    "Back on the list, they open Jo's page and untick her supporters permission. She couldn't open the pages of broadcasts or the waiting room any more, so she's taken off All for them; the admin is still on All for both.",
+    "Back on the list, they open Jo's page and untick Supporters for her. She can't open Broadcasts or the waiting room any more, so their rows are greyed and she isn't notified about them; the admin is still on All for both.",
   );
   await page
     .getByRole("navigation", { name: staffVocabulary.breadcrumb })
@@ -127,9 +136,20 @@ test("An admin sets who's notified about what", async ({ page, flowDatabase }) =
     .click();
   await page.getByRole("link", { name: "jo@pauseai.uk" }).click();
   const permissions = page.getByRole("region", { name: accountsCopy.account.permissionsTitle });
-  await permissions.getByRole("checkbox", { name: accountsCopy.accounts.names.supporters, exact: true }).uncheck();
+  // The section's tick, the first of its name, as its first part shares it.
+  const supporters = permissions
+    .getByRole("checkbox", { name: shellCopy.nav.sections.supporters, exact: true })
+    .first();
+  await supporters.uncheck();
   await permissions.getByRole("button", { name: accountsCopy.accounts.save }).click();
   await expect(card(page).all(parts["supporters/broadcasts"])).not.toBeChecked();
   await expect(card(page).all(parts["supporters/broadcasts"])).toBeDisabled();
-  await frame(page, "Jo without supporters, on All for nothing");
+  await frame(page, "Jo without Supporters");
+
+  story("Her choices are kept. Ticked again, she's on All for Broadcasts and the waiting room as before.");
+  await supporters.check();
+  await permissions.getByRole("button", { name: accountsCopy.accounts.save }).click();
+  await expect(card(page).all(parts["supporters/broadcasts"])).toBeChecked();
+  await expect(card(page).all(parts["supporters/waiting-room"])).toBeChecked();
+  await frame(page, "Jo with Supporters again");
 });

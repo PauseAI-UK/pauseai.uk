@@ -43,16 +43,16 @@ describeWithDatabase("the new tag on staff navigation", () => {
     expect(await newPartsFor("jo@pauseai.uk", ["supporters"])).not.toContain("supporters/campaigns");
   });
 
-  it("shows the pages a new permission opens as new", async () => {
+  it("shows the pages a new tick opens as new", async () => {
     longAfter();
     await add("jo@pauseai.uk");
-    expect(await newPartsFor("jo@pauseai.uk", [])).toEqual([]);
+    expect(await newPartsFor("jo@pauseai.uk", ["outreach/press"])).toEqual([]);
     expect(await newPartsFor("jo@pauseai.uk", ["admin"])).toEqual(
       expect.arrayContaining(["admin/accounts", "admin/audit-log", "admin/sent-emails"]),
     );
   });
 
-  it("keeps a page's row after losing the permission, not showing it", async () => {
+  it("keeps a page's row after losing its tick, not showing it", async () => {
     await add("jo@pauseai.uk");
     await addRow("staff_nav_seen", { email: "jo@pauseai.uk", page: "admin/accounts" });
     expect(await newPartsFor("jo@pauseai.uk", [])).not.toContain("admin/accounts");

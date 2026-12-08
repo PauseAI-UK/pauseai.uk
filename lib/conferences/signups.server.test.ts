@@ -12,7 +12,7 @@ import { server } from "@/tests/fixtures/msw";
 import { notifications } from "@/tests/notifications";
 import { createConference } from "./records.server";
 import { conferenceEmailsCopy, conferenceProblems } from "./sent-copy";
-import { conferenceForSignup, listSignups, signUp, signupCounts, signupsOf, signupsToShow } from "./signups.server";
+import { conferenceForSignup, listSignups, signUp, signupCounts, signupsOf } from "./signups.server";
 import { placesWaiting } from "./waiting.server";
 import { signupEventLinks, type NewSignup, type SignupConference } from "./signups";
 
@@ -415,9 +415,7 @@ describeWithDatabase("signing up for a conference", () => {
     lumaAdds();
     const conference = await pausecon();
     await signUp(conference, FORM, jane());
-    // Only staff who see supporters are shown them.
-    expect(await signupsToShow(conference.id, false)).toBeNull();
-    const [signup] = (await signupsToShow(conference.id, true))!.signups;
+    const [signup] = (await listSignups(conference.id)).signups;
     expect(signup.events).toEqual({
       "evt-saturday": { from: "form", status: "registered" },
       "evt-panel": { from: "form", status: "pending" },

@@ -6,29 +6,31 @@ import { refreshStaff } from "../ui/refresh-staff";
 import { redirect } from "next/navigation";
 import { refused, type FormResult } from "@/lib/form-result";
 import { dismiss } from "@/lib/email/notify.server";
-import { ownId, unblockFrom } from "@/lib/staff-forms";
+import { ownId, typedText, unblockFrom } from "@/lib/staff-forms";
 import { unblock } from "@/lib/oversight/delivery-problems.server";
 import { isPoliticianAddress } from "@/lib/email/email.server";
 import { setErrorDone } from "@/lib/oversight/errors-list.server";
 import { ERRORS_LIST } from "@/lib/oversight/list-search";
 import { requireStaff } from "@/lib/accounts/auth.server";
-import { canOpen } from "@/lib/staff-sections";
+import { canOpen, type StaffPartId } from "@/lib/staff-sections";
+
+/** The part whose people may unblock `address`: Addresses to fix for a politician's, Blocked addresses for any other. */
+async function unblockingPart(address: string): Promise<StaffPartId> {
+  return (await isPoliticianAddress(address)) ? "politicians/addresses-to-fix" : "supporters/blocked-addresses";
+}
 
 /**
- * Unblocks an address, on either page of blocked addresses or a politician's.
- * Refused without the note of why. Any address but a politician's needs
- * `supporters`, as its page does, so one sent without it is thrown, as a
- * request made up. An address someone else unblocked meanwhile is as
- * unblocked as was asked, and the pages are shown as they are. If the
- * provider can't be reached, the address stays blocked and the error is
- * thrown on, for the staff member to see and the errors page to keep.
+ * Unblocks an address, on either page of blocked addresses or a politician's,
+ * for those who can open its part (unblockingPart). Refused without the note
+ * of why. An address someone else unblocked meanwhile is as unblocked as
+ * was asked, and the pages are shown as they are. If the provider can't be
+ * reached, the address stays blocked and the error is thrown on, for the
+ * staff member to see and the errors page to keep.
  */
 export async function unblockAddress(form: FormData): Promise<FormResult<"blank">> {
-  const staff = await requireStaff("politicians/addresses-to-fix");
+  const staff = await requireStaff(await unblockingPart(typedText(form, "address").toLowerCase()));
   const parsed = unblockFrom(form);
   if (!parsed.ok) return parsed;
-  if (!canOpen(staff.permissions, "supporters/blocked-addresses") && !(await isPoliticianAddress(parsed.address)))
-    throw new Error("An address that isn't a politician's came to be unblocked by someone who can't see supporters");
   await unblock(parsed.address, staff.email, parsed.note);
   // The addresses page, the politicians list and their pages all show it.
   refreshStaff();

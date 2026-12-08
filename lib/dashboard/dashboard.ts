@@ -1,5 +1,4 @@
 import type { DashboardWindow } from "@/lib/time-windows";
-import type { Permission } from "@/lib/accounts/permissions";
 import type { SupporterSource } from "@/lib/supporters/supporters";
 import { CONFERENCE_FORMS, MARCH_FORMS, WHATSAPP_FORMS } from "@/lib/supporters/forms";
 
@@ -69,36 +68,27 @@ export function countsByGroup(sources: SourcePoint["sources"]): Partial<Record<S
 
 /**
  * Where each tile leads: the page that lists exactly what it counts in the
- * window (`days`), and the permissions it takes to see it there; without them
- * the tile is no link. The politicians agreed tile's page depends on who agreed
+ * window (`days`). The politicians agreed tile's page depends on who agreed
  * (agreedHref). `worse` marks a number that's bad when it rises, so its change
  * is coloured the other way round.
  */
-export const METRIC_LINKS: Record<
-  DashboardMetric,
-  { href: (days: DashboardWindow) => string; permissions: readonly Permission[]; worse?: true }
-> = {
+export const METRIC_LINKS: Record<DashboardMetric, { href: (days: DashboardWindow) => string; worse?: true }> = {
   lettersSent: {
     href: (days) => `/staff/politicians/correspondence?type=campaign&sent=${days}`,
-    permissions: ["supporters"],
   },
   lettersReplied: {
     href: (days) => `/staff/politicians/correspondence?type=campaign&type=mailing&replied=${days}`,
-    permissions: ["supporters"],
   },
   politiciansAgreed: {
     href: (days) => `/staff/politicians/people?agreed=${days}&status=any&sort=asks`,
-    permissions: [],
   },
-  eventRegistrations: { href: (days) => `/staff/supporters/people?registered=${days}`, permissions: ["supporters"] },
-  eventsHeld: { href: (days) => `/staff/outreach/events?when=past&held=${days}`, permissions: [] },
+  eventRegistrations: { href: (days) => `/staff/supporters/people?registered=${days}` },
+  eventsHeld: { href: (days) => `/staff/outreach/events?when=past&held=${days}` },
   supportersAdded: {
     href: (days) => `/staff/supporters/people?first=${days}&sort=first&dir=desc`,
-    permissions: ["supporters"],
   },
   unsubscribes: {
     href: (days) => `/staff/supporters/people?unsubscribed=${days}`,
-    permissions: ["supporters"],
     worse: true,
   },
 };

@@ -61,21 +61,6 @@ export const eventRecordGallery: Example[] = [
           </StaffPage>
         ),
       },
-      {
-        label: "For staff who don't see supporters: its questions, and no hosts or guests",
-        render: () => (
-          <StaffPage as="div">
-            <EventRecordExample
-              event={{ ...protest, hosts: [], customQuestions: true }}
-              questions={exampleQuestions}
-              guests={null}
-              counts={null}
-              now={exampleEventsNow}
-              broadcast={null}
-            />
-          </StaffPage>
-        ),
-      },
     ],
   },
 ];

@@ -64,6 +64,15 @@ export const shellCopy = {
     // The button that loads the page again.
     retry: "Try again",
   },
+  // In place of a page in a part of the site someone can't open, beside the navigation (StaffForbidden): its title,
+  // under it why, naming the part and its section, then the admins who can tick it for them, each a link to email
+  // them with the subject below.
+  forbidden: {
+    title: (part: string) => `⁂ You can't open ${part}`,
+    words: (part: string, section: string) =>
+      `⁂ This page is in ${part}, in ${section}, which isn't ticked for you. Any of these admins can tick it.`,
+    subject: (part: string) => `⁂ Could you let me open ${part} on the staff site?`,
+  },
   // In place of a page whose record isn't there, beside the navigation (StaffNotFound): its title, and under it why.
   notFound: {
     title: "Not found",

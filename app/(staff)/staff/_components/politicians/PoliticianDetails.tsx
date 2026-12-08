@@ -12,7 +12,7 @@ import { FieldChanges } from "./FieldChanges";
 import type { FieldChange } from "@/lib/field-changes";
 import type { EmailBlock } from "@/lib/email/email.server";
 import type { OneOffThreadRow } from "@/lib/letters/one-off-emails.server";
-import type { LetterSummary, PauseaiLetter, PoliticianLetters, UnsignedLetter } from "@/lib/letters/records.server";
+import type { PauseaiLetter, UnsignedLetter } from "@/lib/letters/records.server";
 import type { Politician, PoliticianChange } from "@/lib/politicians/records.server";
 import { correspondenceThreads, hasReply, type ThreadMessages } from "@/lib/politicians/threads";
 import { londonDayTime, staffDate, staffTime } from "@/lib/staff-time";
@@ -23,7 +23,6 @@ import Empty from "../ui/Empty";
 import Grid, { Card, Column } from "../ui/Grid";
 import Strip from "../ui/Strip";
 import Tabs from "../ui/Tabs";
-import Withheld from "../ui/Withheld";
 import { NationShape, Rosette, StatusDot } from "./PoliticianIcons";
 import UnblockForm, { type Unblock } from "../email/UnblockForm";
 import NotesCard from "../notes/NotesCard";
@@ -65,80 +64,51 @@ function whenOf(change: PoliticianChange): { at: Date; day: boolean } {
     : { at: change.at, day: false };
 }
 
-/** A letter: who wrote it, linked to their supporter once they're one, the campaign, and how it ended. */
-function Sender({ letter }: { letter: LetterSummary }) {
-  return (
-    <>
-      {letter.supporterId === null ? (
-        letter.senderName
-      ) : (
-        <StaffLink href={`/staff/supporters/people/${letter.supporterId}`}>{letter.senderName}</StaffLink>
-      )}
-      <Muted>
-        {" · "}
-        <CampaignName slug={letter.campaign} title={letter.campaignTitle} />
-      </Muted>
-    </>
-  );
-}
-
-/** A letter without its sender: its campaign, and how it ended, as words, not a link to the letter. */
-function Unsigned({ letter, status }: { letter: UnsignedLetter; status: boolean }) {
+/** A supporter's letter's campaign, after the line's words, and with `status`, how it stands; then the way to the letter. */
+function LetterFacts({ letter, status }: { letter: UnsignedLetter; status: boolean }) {
   return (
     <Muted>
       {" · "}
-      <CampaignName slug={letter.campaign} title={letter.campaignTitle} linked={false} />
+      <CampaignName slug={letter.campaign} title={letter.campaignTitle} />
       {status && <> · {statusOf(letter.status)}</>}
+      {" · "}
+      <StaffLink href={`/staff/supporters/campaigns/letters/${letter.id}`}>{staffVocabulary.theLetter}</StaffLink>
     </Muted>
   );
 }
 
 /**
- * The letters as history: each written, and each answered, as its own
- * line. With their senders, each names who wrote it, its status, and a link to
- * the letter's page; without, only the campaign and the status.
+ * Supporters' letters as history: each written, and each answered, as its
+ * own line, with its campaign, its status and a link to the letter's page,
+ * and nothing of who wrote it.
  */
-function letterEntries({ senders, letters }: PoliticianLetters): Entry[] {
-  const lines = (letter: LetterSummary | UnsignedLetter, written: ReactNode, replied: ReactNode): Entry[] => [
-    { key: `letter-${letter.id}`, at: letter.createdAt, what: written },
-    ...(letter.repliedAt ? [{ key: `replied-${letter.id}`, at: letter.repliedAt, what: replied }] : []),
-  ];
-  if (!senders) {
-    return letters.flatMap((letter) =>
-      lines(
-        letter,
+function letterEntries(letters: UnsignedLetter[]): Entry[] {
+  return letters.flatMap((letter) => [
+    {
+      key: `letter-${letter.id}`,
+      at: letter.createdAt,
+      what: (
         <>
-          <Withheld>{copy.history.unsignedLetter}</Withheld>
-          <Unsigned letter={letter} status />
-        </>,
-        <>
-          <Withheld>{copy.history["unsigned-letter-replied"]}</Withheld>
-          <Unsigned letter={letter} status={false} />
-        </>,
+          {copy.history.letter}
+          <LetterFacts letter={letter} status />
+        </>
       ),
-    );
-  }
-  return letters.flatMap((letter) =>
-    lines(
-      letter,
-      <>
-        {copy.history.letter} <Sender letter={letter} />
-        <Muted>
-          {" · "}
-          {statusOf(letter.status)}
-          {" · "}
-          <StaffLink href={`/staff/supporters/campaigns/letters/${letter.id}`}>{staffVocabulary.theLetter}</StaffLink>
-        </Muted>
-      </>,
-      <>
-        {copy.history["letter-replied"]} <Sender letter={letter} />
-        <Muted>
-          {" · "}
-          <StaffLink href={`/staff/supporters/campaigns/letters/${letter.id}`}>{staffVocabulary.theLetter}</StaffLink>
-        </Muted>
-      </>,
-    ),
-  );
+    },
+    ...(letter.repliedAt
+      ? [
+          {
+            key: `replied-${letter.id}`,
+            at: letter.repliedAt,
+            what: (
+              <>
+                {copy.history["letter-replied"]}
+                <LetterFacts letter={letter} status={false} />
+              </>
+            ),
+          },
+        ]
+      : []),
+  ]);
 }
 
 /**
@@ -381,8 +351,8 @@ export default function PoliticianDetails({
   setStatus: SetStatus;
   block?: EmailBlock;
   unblock: Unblock;
-  /** Their letters, with who sent each only for staff with `supporters`. */
-  letters: PoliticianLetters;
+  /** Supporters' letters to them, without who sent each. */
+  letters: UnsignedLetter[];
   /** PauseAI's letters to them. */
   pauseaiLetters?: PauseaiLetter[];
   /** Their one-off emails. */
@@ -414,20 +384,13 @@ export default function PoliticianDetails({
         at: thread.latestAt,
         what: (
           <>
-            {from ? copy.emailFrom(from) : lettersCopy.oneOff.title}:{" "}
-            {thread.subject === null ? (
-              <Withheld>{lettersCopy.oneOff.hidden}</Withheld>
-            ) : (
-              <>
-                {thread.subject || lettersCopy.oneOff.noSubject}
-                <Muted>
-                  {" · "}
-                  <StaffLink href={`/staff/politicians/correspondence/one-off/${thread.id}`}>
-                    {lettersCopy.allLetters.theThread}
-                  </StaffLink>
-                </Muted>
-              </>
-            )}
+            {from ? copy.emailFrom(from) : lettersCopy.oneOff.title}: {thread.subject || lettersCopy.oneOff.noSubject}
+            <Muted>
+              {" · "}
+              <StaffLink href={`/staff/politicians/correspondence/one-off/${thread.id}`}>
+                {lettersCopy.allLetters.theThread}
+              </StaffLink>
+            </Muted>
           </>
         ),
       };

@@ -18,7 +18,6 @@ import {
   quotedNames,
   type PoliticianBook,
 } from "./one-off";
-import type { Permission } from "@/lib/accounts/permissions";
 import { query, type Queryable } from "@/lib/server/db.server";
 import { messageContent } from "./threads.server";
 import { wholeTextOf } from "@/lib/email-parsing/mime.server";
@@ -317,10 +316,11 @@ export async function keepIfPoliticianThread(
   return "unmatched";
 }
 
-/** A row of the one-off emails' list. `hidden` for staff who can't see a thread with someone else in it: no name or subject reaches them. */
+/** A row of the one-off emails' list. */
 export type OneOffThreadRow = {
   id: number;
-  subject: string | null;
+  subject: string;
+  /** Someone on it who's neither PauseAI nor a politician (threadsWithSomeoneElse). */
   someoneElse: boolean;
   latestAt: Date;
   messages: number;
@@ -329,13 +329,13 @@ export type OneOffThreadRow = {
   /**
    * Who wrote in it, each once, in the order they first wrote, by the name
    * on their email, or else a politician's name for their address, or else
-   * the address; null when hidden.
+   * the address.
    */
-  participants: string[] | null;
-  /** The mailboxes it was read from; null when hidden. */
-  mailboxes: string[] | null;
-  /** Whether a politician wrote after its first message; null when hidden. */
-  answered: boolean | null;
+  participants: string[];
+  /** The mailboxes it was read from. */
+  mailboxes: string[];
+  /** Whether a politician wrote after its first message. */
+  answered: boolean;
 };
 
 const PEOPLE = `coalesce((SELECT json_agg(json_build_object('id', n.id, 'name', n.name, 'isTest', coalesce(p.is_test, false),
@@ -346,8 +346,8 @@ const PEOPLE = `coalesce((SELECT json_agg(json_build_object('id', n.id, 'name', 
 type Sender = { name: string; address: string };
 
 /**
- * The threads staff without `supporters` don't see: any with someone on one of
- * its messages, its sender or on its To or Cc, who's neither PauseAI nor a
+ * The threads with someone else in them: any with someone on one of its
+ * messages, its sender or on its To or Cc, who's neither PauseAI nor a
  * politician, or that reading it marked so. Worked out as it's asked for, so it
  * follows who the politicians and our accounts are, once a page however many
  * of its loaders ask (React's cache()).
@@ -371,7 +371,6 @@ export const threadsWithSomeoneElse = cache(async function threadsWithSomeoneEls
     .map(({ id }) => id);
 });
 
-/** One-off threads, newest first, matching `where`: with permission, everything; otherwise, a thread with someone else in it shows only that it's there. */
 /** Each sender with no name on their email named for the politician whose address it is, of those the thread's linked to. */
 function namedSenders(book: PoliticianBook, senders: Sender[], people: OneOffThreadRow["people"]): Sender[] {
   const politicians = politicianAddresses(
@@ -384,17 +383,15 @@ function namedSenders(book: PoliticianBook, senders: Sender[], people: OneOffThr
   }));
 }
 
-async function threadRows(where: string, params: unknown[], supporters: boolean, limit: number, offset: number) {
-  const hidden = `$${params.length + 1}::bigint[]`;
-  const visible = (column: string) =>
-    supporters ? column : `CASE WHEN t.id = ANY(${hidden}) THEN NULL ELSE ${column} END`;
+/** One-off threads, newest first, matching `where`. */
+async function threadRows(where: string, params: unknown[], limit: number, offset: number) {
   const someoneElse = await threadsWithSomeoneElse();
   const [rows, book] = await Promise.all([
-    query<Omit<OneOffThreadRow, "answered" | "participants"> & { senders: Sender[] | null }>(
-      `SELECT t.id::int AS id, ${visible("t.subject")} AS subject, t.id = ANY(${hidden}) AS "someoneElse", t.latest_at AS "latestAt",
+    query<Omit<OneOffThreadRow, "answered" | "participants"> & { senders: Sender[] }>(
+      `SELECT t.id::int AS id, t.subject, t.id = ANY($${params.length + 1}::bigint[]) AS "someoneElse", t.latest_at AS "latestAt",
        (SELECT count(*)::int FROM one_off_messages m WHERE m.thread_id = t.id) AS messages, ${PEOPLE} AS people,
-       ${visible("(SELECT array_agg(DISTINCT m.account ORDER BY m.account) FROM one_off_messages m WHERE m.thread_id = t.id)")} AS mailboxes,
-       ${visible("(SELECT json_agg(json_build_object('name', m.from_name, 'address', m.from_address) ORDER BY m.at, m.id) FROM one_off_messages m WHERE m.thread_id = t.id)")} AS senders
+       coalesce((SELECT array_agg(DISTINCT m.account ORDER BY m.account) FROM one_off_messages m WHERE m.thread_id = t.id), '{}') AS mailboxes,
+       coalesce((SELECT json_agg(json_build_object('name', m.from_name, 'address', m.from_address) ORDER BY m.at, m.id) FROM one_off_messages m WHERE m.thread_id = t.id), '[]') AS senders
      FROM one_off_threads t WHERE ${where} ORDER BY t.latest_at DESC, t.id DESC LIMIT ${limit} OFFSET ${offset}`,
       [...params, someoneElse],
     ),
@@ -402,25 +399,19 @@ async function threadRows(where: string, params: unknown[], supporters: boolean,
   ]);
   return rows.map(({ senders, ...row }) => ({
     ...row,
-    participants: senders && participants(namedSenders(book, senders, row.people)),
-    answered:
-      senders &&
-      politicianAnswered(
-        book,
-        senders.map((sender) => sender.address),
-      ),
+    participants: participants(namedSenders(book, senders, row.people)),
+    answered: politicianAnswered(
+      book,
+      senders.map((sender) => sender.address),
+    ),
   }));
 }
 
 /** A politician's one-off emails, newest first. */
-export function politicianOneOffs(
-  politicianId: number,
-  permissions: readonly Permission[],
-): Promise<OneOffThreadRow[]> {
+export function politicianOneOffs(politicianId: number): Promise<OneOffThreadRow[]> {
   return threadRows(
     "EXISTS (SELECT 1 FROM one_off_thread_people p WHERE p.thread_id = t.id AND p.notable_person_id = $1)",
     [politicianId],
-    permissions.includes("supporters"),
     200,
     0,
   );
@@ -432,7 +423,6 @@ export function supporterOneOffs(supporterId: number): Promise<OneOffThreadRow[]
     `EXISTS (SELECT 1 FROM one_off_messages m JOIN supporter_links k ON k.matched_value = ANY(m.addresses)
       WHERE m.thread_id = t.id AND k.supporter_id = $1)`,
     [supporterId],
-    true,
     200,
     0,
   );
@@ -522,21 +512,13 @@ function withForwards(
   return { ...own, forwarded: forwarded.filter((message) => !kept(message)).reverse() };
 }
 
-/** A one-off thread, for its page: `messages` null for staff who can't see it. */
-export type OneOffThread = OneOffThreadRow & { messages_: OneOffMessage[] | null };
+/** A one-off thread, for its page, with its messages. */
+export type OneOffThread = OneOffThreadRow & { messages_: OneOffMessage[] };
 
-/**
- * One thread for its page, or undefined: staff without `supporters` see none
- * of a thread with someone else in it but that it's there. Its messages' rows
- * are read beside the thread's, and left unread in the blob store if hidden.
- */
-export async function getOneOffThread(
-  id: number,
-  permissions: readonly Permission[],
-): Promise<OneOffThread | undefined> {
-  const supporters = permissions.includes("supporters");
+/** One thread for its page, or undefined. Its messages' rows are read beside the thread's. */
+export async function getOneOffThread(id: number): Promise<OneOffThread | undefined> {
   const [[row], rows, book] = await Promise.all([
-    threadRows("t.id = $1", [id], supporters, 1, 0),
+    threadRows("t.id = $1", [id], 1, 0),
     query<Omit<OneOffMessage, "text" | "quoted" | "auto" | "politicians" | "forwarded"> & { blobKey: string }>(
       `SELECT id::int AS id, at, from_name AS "fromName", from_address AS "fromAddress", to_line AS "to", cc_line AS cc,
          subject, account, gmail_message_id AS "gmailMessageId", blob_key AS "blobKey"
@@ -546,7 +528,6 @@ export async function getOneOffThread(
     politicianBook(),
   ]);
   if (!row) return undefined;
-  if (row.someoneElse && !supporters) return { ...row, messages_: null };
   const kept = await Promise.all(
     rows.map(async ({ blobKey, ...message }) => ({ message, content: await messageContent(blobKey) })),
   );

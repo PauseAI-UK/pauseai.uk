@@ -3,7 +3,7 @@ import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { addFilter, changeFilter } from "./list-steps";
 import { lockTable } from "./loading-steps";
-import { logIn, staffEmail } from "./login-steps";
+import { logIn, staffEmail, WITH_SUPPORTERS } from "./login-steps";
 import { importPoliticians } from "./politician-steps";
 import { importLuma } from "./supporter-steps";
 import { BASE, expect, frame, story, test } from "./fixtures";
@@ -291,7 +291,7 @@ test("Who can see saved filters", async ({ page, request, flowDatabase }) => {
     "Saved filters on Supporters are for those who can open it. Someone with the permission sees one, with the search and Near filter it saved.",
   );
   await importPoliticians(request, BASE, flowDatabase);
-  await logIn(page, flowDatabase, ["supporters"]);
+  await logIn(page, flowDatabase, WITH_SUPPORTERS);
   const id = addSaved(flowDatabase, "supporters", "Near Manchester", { near: "Manchester", within: "25", q: "jane" });
   await page.goto(`${BASE}/staff/supporters/people?near=Manchester&within=25&q=jane&saved=${id}`);
   await expect(page.getByRole("button", { name: "Near Manchester" })).toBeVisible();
@@ -355,7 +355,7 @@ test("Loading a saved filter while choosing who a broadcast goes to", async ({ p
   story("Staff write an email to supporters, then Narrow down: the supporters list is choosing who it's for.");
   const broadcasts = broadcastsCopy.broadcastPages;
   await importLuma(request, BASE);
-  await logIn(page, flowDatabase, ["supporters"]);
+  await logIn(page, flowDatabase, WITH_SUPPORTERS);
   addSaved(flowDatabase, "supporters", "Fixture emails", { contact: "email:events:yes", q: "fixture" });
   await page.goto(`${BASE}/staff/supporters/people?contact=email%3Aevents%3Ayes`);
   await page.getByRole("button", { name: broadcasts.broadcastButton(3) }).click();

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { canSeeSupporters, requireStaff } from "@/lib/accounts/auth.server";
+import { requireStaff } from "@/lib/accounts/auth.server";
 import { hasNightsForm } from "@/lib/conferences/nights-forms";
 import { conferencePage } from "@/lib/conferences/records.server";
-import { reviewToShow } from "@/lib/conferences/waiting.server";
+import { reviewOf } from "@/lib/conferences/waiting.server";
 import { found } from "@/lib/found";
 import { staffConferenceId } from "@/lib/conferences/staff-address.server";
 import { reviewHref } from "@/lib/conferences/waiting";
@@ -25,15 +25,14 @@ export async function generateMetadata({ params }: Pick<Params, "params">): Prom
 }
 
 /**
- * A conference's review of places and beds, for staff who see supporters,
- * or for others, that it's kept from them: one person at a time, the one
+ * A conference's review of places and beds: one person at a time, the one
  * the URL's `who` names or whoever asked first, to approve or decline each
  * place and bed they wait for.
  */
 export default async function ReviewPage({ params, searchParams }: Params) {
-  const staff = await requireStaff("outreach/conferences");
+  await requireStaff("outreach/conferences");
   const conference = found(await conferencePage(await staffConferenceId((await params).id, reviewHref)));
-  const review = await reviewToShow(conference.id, canSeeSupporters(staff), firstOf((await searchParams).who));
+  const review = await reviewOf(conference.id, firstOf((await searchParams).who));
   return (
     <Page
       kind="record"

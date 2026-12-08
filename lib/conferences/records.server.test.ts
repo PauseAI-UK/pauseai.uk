@@ -104,7 +104,7 @@ describeWithDatabase("conferences", () => {
     expect(await editConference(id + 1, changed, JO)).toEqual({ saved: false, reason: "gone" });
   });
 
-  it("shows a conference's events soonest first, each with how many are going and how many wait for approval", async () => {
+  it("shows a conference's events soonest first, each with how many are going", async () => {
     const panel = ["usr-jane", "usr-priya"].map((user) => guest(user, "evt-panel", "pending_approval"));
     panel.push(guest("usr-tom", "evt-panel", "approved"));
     // Tom is going to both, and Jane to one while she waits for the other: each is one person.
@@ -120,9 +120,9 @@ describeWithDatabase("conferences", () => {
     const { id } = (await createConference("pausecon-2027", PAUSECON, JO)) as { id: number };
     const page = (await conferencePage(id))!;
     expect(page).toMatchObject({ slug: "pausecon-2027", name: "PauseCon 2027", nights: PAUSECON.nights });
-    expect(page.events.map((one) => [one.id, one.going, one.pending])).toEqual([
-      ["evt-saturday", 3, 0],
-      ["evt-panel", 1, 2],
+    expect(page.events.map((one) => [one.id, one.going])).toEqual([
+      ["evt-saturday", 3],
+      ["evt-panel", 1],
     ]);
     // An event's hosts' emails are the events list's search's alone.
     expect(page.events[0]).not.toHaveProperty("hostEmails");

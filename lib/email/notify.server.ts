@@ -236,8 +236,9 @@ const KINDS = `(VALUES ${(Object.keys(NOTIFICATION_KINDS) as NotificationKindNam
  * campaign or conference, of the broadcasts on its template, of each mailing
  * or campaign with letters held for its address, each by why they started
  * watching and when; a person's own Gmail's account, with neither; and
- * those who chose All for its part. Only those who can open its part, or
- * for one only ever its owner's, the owner.
+ * those who chose All for its part, or for its section while the whole
+ * section is ticked for them (lib/accounts/deals-with.ts). Only those who
+ * can open its part, or for one only ever its owner's, the owner.
  */
 const EACH = `SELECT each.*, k.part FROM ${KINDS} CROSS JOIN LATERAL (
     SELECT w.email, w.why, w.since
@@ -249,7 +250,8 @@ const EACH = `SELECT each.*, k.part FROM ${KINDS} CROSS JOIN LATERAL (
        OR w.mailing_id IN (SELECT p.mailing_id FROM ${held("letters_from_pauseai p")})
        OR w.campaign_slug IN (SELECT s.campaign FROM ${held("letters_from_supporters s")})
     UNION ALL SELECT n.gmail_account, NULL, NULL WHERE n.kind = 'gmail-disconnected'
-    UNION ALL SELECT d.email, 'deals with', NULL FROM deals_with d WHERE d.part = k.part
+    UNION ALL SELECT d.email, 'deals with', NULL FROM deals_with d JOIN staff_accounts a ON a.email = d.email
+      WHERE d.part = k.part OR (d.part = split_part(k.part, '/', 1) AND d.part = ANY(a.permissions))
   ) each WHERE k.kind = n.kind
     AND CASE WHEN k.part = 'me' THEN each.email = n.gmail_account
       ELSE EXISTS (SELECT 1 FROM staff_accounts a WHERE a.email = each.email AND ${canOpenSql("a.permissions", "k.part")}) END`;

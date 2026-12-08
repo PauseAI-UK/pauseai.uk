@@ -1,8 +1,15 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { ADMIN, footed, notifications, toStaff } from "@/tests/notifications";
-import { addRow, addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import {
+  addRow,
+  addStaff,
+  addTestLetter,
+  addTestPolitician,
+  ALL_BUT_ADMIN,
+  describeWithDatabase,
+  useTestDatabase,
+} from "@/tests/database";
 import { sql } from "@/tests/build";
-import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { stripsOf, sweepNotifications, waitingByPart } from "@/lib/email/notify.server";
 import { watch } from "@/lib/email/watchers.server";
 import { countMailingReplies } from "@/lib/mailings/reply-notifications.server";
@@ -45,7 +52,7 @@ describeWithDatabase("campaign replies", () => {
   it("opens one for each campaign with replies waiting, emailed once to its watchers and those on All for campaigns, counting them, and ends it when none wait", async () => {
     const sent = await notifications();
     // Campaigns needs the supporters permission, so Jo has it.
-    await saveStaffAccount(JO, ["supporters"], "test");
+    await addStaff(JO, ALL_BUT_ADMIN);
     await watch({ campaign: "regulate-letter-pm" }, JO, "pressed watch");
     const regulate = await letterIn("regulate-letter-pm", "Amy Able MP");
     const sobel = await letterIn("support-sobel-bill", "Bob Bell MP");

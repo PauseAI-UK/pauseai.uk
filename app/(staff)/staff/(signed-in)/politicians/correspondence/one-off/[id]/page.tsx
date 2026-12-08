@@ -13,8 +13,8 @@ export const metadata: Metadata = { title: lettersCopy.oneOff.title };
 
 /** One thread with a politician: every message, oldest first. */
 export default async function OneOffThreadPage({ params }: Params) {
-  const { permissions } = await requireStaff("politicians/correspondence");
-  const thread = found(await getOneOffThread(found(rowId((await params).id)), permissions));
+  await requireStaff("politicians/correspondence");
+  const thread = found(await getOneOffThread(found(rowId((await params).id))));
   return (
     <Page kind="item" under="politicians/correspondence" here={lettersCopy.oneOff.crumb}>
       <OneOffThreadView thread={thread} />

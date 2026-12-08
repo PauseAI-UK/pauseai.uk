@@ -10,7 +10,7 @@ export function AddStaffExample() {
   return (
     <Logged>
       {(log) => (
-        <AddStaff accounts={[{ email: "jo@pauseai.uk" } as StaffAccount]} add={loggedDone(log, "saveStaffAccount")} />
+        <AddStaff accounts={[{ email: "jo@pauseai.uk" } as StaffAccount]} add={loggedDone(log, "addStaffAccount")} />
       )}
     </Logged>
   );

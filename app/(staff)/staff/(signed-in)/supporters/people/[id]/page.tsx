@@ -11,7 +11,11 @@ import { rowId } from "@/lib/list-params";
 import { canonicalSupporter, supporterTitle } from "@/lib/supporters/supporters";
 import { optOutChoices } from "@/lib/supporters/opt-out-choices";
 import { config } from "@/lib/server/config.server";
-import { addNoteNow, deleteNoteNow, editNoteNow } from "../../../../_components/notes/actions";
+import {
+  addSupporterNoteNow,
+  deleteSupporterNoteNow,
+  editSupporterNoteNow,
+} from "../../../../_components/notes/actions";
 import { recordOptOutNow } from "../../../../_components/supporters/actions";
 import DevPreferences from "../../../../_components/supporters/DevPreferences";
 import OptOutForm from "../../../../_components/supporters/OptOutForm";
@@ -81,9 +85,9 @@ export default async function SupporterPage({ params }: Params) {
             reason={reason}
             reader={staff}
             at={now().toISOString()}
-            add={addNoteNow}
-            edit={editNoteNow}
-            remove={deleteNoteNow}
+            add={addSupporterNoteNow}
+            edit={editSupporterNoteNow}
+            remove={deleteSupporterNoteNow}
           />
         }
       />

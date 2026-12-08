@@ -190,3 +190,4 @@
 0191_supporter_links_luma_user.sql
 0192_pausecon_uk_2027.sql
 0193_staff_tree.sql
+0194_staff_permissions.sql

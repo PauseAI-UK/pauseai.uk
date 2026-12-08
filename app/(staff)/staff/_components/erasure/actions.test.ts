@@ -1,10 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createSession } from "@/lib/accounts/auth.server";
-import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { query } from "@/lib/server/db.server";
 import { runJob } from "@/lib/jobs/jobs.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { expectRedirect, requestCookies } from "@/tests/next-headers";
+import { addStaff, ALL_BUT_ADMIN, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { expectForbidden, expectRedirect, requestCookies } from "@/tests/next-headers";
 import { eraseSupporterNow } from "./actions";
 
 vi.mock("next/headers", () => import("@/tests/next-headers"));
@@ -36,11 +35,11 @@ describeWithDatabase("erasing's Server Action", () => {
     );
   });
 
-  it("eraseSupporterNow needs the supporters permission, erases, and goes to the list", async () => {
+  it("eraseSupporterNow needs Supporters, erases, and goes to the list", async () => {
     vi.stubEnv("LUMA_API_KEY", "k");
     const erase = () => eraseSupporterNow(form({ id: "1", reference: "ICO-1", confirm: "on" }));
-    expect(await expectRedirect(erase)).toBe("/staff");
-    await saveStaffAccount("jo@pauseai.uk", ["supporters"], "a");
+    await expectForbidden(erase);
+    await addStaff("jo@pauseai.uk", ALL_BUT_ADMIN);
     await runJob("import-luma", "jo@pauseai.uk", undefined);
     expect(await expectRedirect(erase)).toBe("/staff/supporters/people?erased=1");
     expect(await query("SELECT 1 FROM supporters WHERE id = 1")).toEqual([]);
@@ -49,7 +48,7 @@ describeWithDatabase("erasing's Server Action", () => {
 
   it("eraseSupporterNow refuses a reference that's blank, and says a supporter has gone, showing the pages without them", async () => {
     vi.stubEnv("LUMA_API_KEY", "k");
-    await saveStaffAccount("jo@pauseai.uk", ["supporters"], "a");
+    await addStaff("jo@pauseai.uk", ALL_BUT_ADMIN);
     await runJob("import-luma", "jo@pauseai.uk", undefined);
     const supporters = async () => (await query<{ n: number }>("SELECT count(*)::int AS n FROM supporters"))[0].n;
     const before = await supporters();
@@ -68,7 +67,7 @@ describeWithDatabase("erasing's Server Action", () => {
   });
 
   it("eraseSupporterNow throws on a form without its supporter or its box ticked, which the form fills in itself", async () => {
-    await saveStaffAccount("jo@pauseai.uk", ["supporters"], "a");
+    await addStaff("jo@pauseai.uk", ALL_BUT_ADMIN);
     await expect(eraseSupporterNow(form({ id: "x", reference: "ICO-1", confirm: "on" }))).rejects.toThrow(
       `"id" isn't a row's ID`,
     );

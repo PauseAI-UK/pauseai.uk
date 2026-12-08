@@ -4,9 +4,8 @@ import { server } from "@/tests/fixtures/msw";
 import { query } from "@/lib/server/db.server";
 import { isBlocked, recordProblem } from "@/lib/email/email.server";
 import { createSession } from "@/lib/accounts/auth.server";
-import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { addRow, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { expectRedirect, requestCookies } from "@/tests/next-headers";
+import { expectForbidden, expectRedirect, requestCookies } from "@/tests/next-headers";
 import { dismissNotificationNow, setErrorDoneNow, unblockAddress } from "./actions";
 
 vi.mock("next/headers", () => import("@/tests/next-headers"));
@@ -22,6 +21,10 @@ function form(fields: Record<string, string>) {
 
 const statusCount = async () => (await query<{ n: number }>("SELECT count(*)::int AS n FROM ask_statuses"))[0].n;
 
+/** Sets what jo's account opens. */
+const ticks = (permissions: string[]) =>
+  query("UPDATE staff_accounts SET permissions = $1 WHERE email = 'jo@pauseai.uk'", [permissions]);
+
 describeWithDatabase("oversight's Server Actions", () => {
   useTestDatabase();
 
@@ -29,7 +32,7 @@ describeWithDatabase("oversight's Server Actions", () => {
     requestCookies.clear();
     revalidatePath.mockClear();
     requestCookies.set("staff_session", await createSession("jo@pauseai.uk"));
-    // The session made jo an account, with no permissions; they come per test.
+    // The session made jo an account, with a new account's ticks; more come per test.
   });
   afterEach(() => vi.unstubAllEnvs());
 
@@ -50,9 +53,9 @@ describeWithDatabase("oversight's Server Actions", () => {
     await addRow("errors_seen", { key: "k", route: "/api", words: "W", latest_words: "W" });
     const done = () => query('SELECT done_by AS "doneBy", done_at IS NOT NULL AS "done" FROM errors_seen');
     const open = () => query("SELECT 1 FROM notifications WHERE kind = 'error-seen' AND ended_at IS NULL");
-    // Without admin, nothing changes.
-    expect(await expectRedirect(() => setErrorDoneNow(form({ id: "1", done: "yes" })))).toBe("/staff");
-    await saveStaffAccount("jo@pauseai.uk", ["admin"], "test");
+    // Without Errors, nothing changes.
+    await expectForbidden(() => setErrorDoneNow(form({ id: "1", done: "yes" })));
+    await ticks(["admin/errors"]);
     // Which error is the form's own, so one that isn't an error's is thrown.
     await expect(setErrorDoneNow(form({ id: "x", done: "yes" }))).rejects.toThrow(`"id" isn't a row's ID`);
     expect(revalidatePath).not.toHaveBeenCalled();
@@ -69,7 +72,7 @@ describeWithDatabase("oversight's Server Actions", () => {
 
   it("unblockAddress unblocks an address, with the note, and refreshes every staff page", async () => {
     vi.stubEnv("POSTMARK_SERVER_TOKEN", "server-token");
-    await saveStaffAccount("jo@pauseai.uk", ["supporters"], "test");
+    await ticks(["supporters/blocked-addresses"]);
     const bounce = { address: "a@example.org", messageId: null, kind: "hard" as const, reason: "", canReset: true };
     await recordProblem(bounce);
     // The address is the form's own, so one that isn't an address is thrown; the note is typed, so a blank one is refused.
@@ -94,23 +97,24 @@ describeWithDatabase("oversight's Server Actions", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
-  it("unblockAddress unblocks only a politician's address without supporters, and throws on any other", async () => {
+  it("unblockAddress needs Addresses to fix for a politician's address, and Blocked addresses for any other", async () => {
     vi.stubEnv("POSTMARK_SERVER_TOKEN", "server-token");
     await addTestPolitician({ email: "Polly@example.org" });
     for (const address of ["polly@example.org", "jane@example.com"]) {
       await recordProblem({ address, messageId: null, kind: "hard", reason: "", canReset: true });
     }
+    await ticks(["supporters/blocked-addresses"]);
+    await expectForbidden(() => unblockAddress(form({ address: "Polly@example.org", note: "Fixed" })));
+    await ticks(["politicians/addresses-to-fix"]);
     expect(await unblockAddress(form({ address: "polly@example.org", note: "Fixed" }))).toEqual({ ok: true });
-    await expect(unblockAddress(form({ address: "jane@example.com", note: "Fixed" }))).rejects.toThrow(
-      "by someone who can't see supporters",
-    );
+    await expectForbidden(() => unblockAddress(form({ address: "jane@example.com", note: "Fixed" })));
     expect(await isBlocked("polly@example.org")).toBe(false);
     expect(await isBlocked("jane@example.com")).toBe(true);
   });
 
   it("unblockAddress fails, leaving the address blocked, if Postmark can't be reached", async () => {
     vi.stubEnv("POSTMARK_SERVER_TOKEN", "server-token");
-    await saveStaffAccount("jo@pauseai.uk", ["supporters"], "test");
+    await ticks(["supporters"]);
     server.use(
       http.post("https://api.postmarkapp.com/message-streams/*", () => new HttpResponse(null, { status: 500 })),
     );
@@ -123,6 +127,7 @@ describeWithDatabase("oversight's Server Actions", () => {
   });
 
   it("dismisses news for everyone, showing the pages afresh; refuses it dismissed already; throws on a form without its ID", async () => {
+    await ticks(["politicians/correspondence"]);
     const { id } = await addRow("notifications", { kind: "letters-not-understood", facts: { job: "read-gmail" } });
     await expect(dismissNotificationNow(form({}))).rejects.toThrow(/"id" isn't a row's ID/);
     expect(await dismissNotificationNow(form({ id: String(id) }))).toEqual({ ok: true });

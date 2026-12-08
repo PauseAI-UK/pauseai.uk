@@ -61,8 +61,8 @@ export async function listConferences(): Promise<ConferenceSummary[]> {
   );
 }
 
-/** One of a conference's events, as the events list has it, with how many guests wait for a host's approval. */
-export type ConferenceEvent = StaffEvent & { pending: number };
+/** One of a conference's events, as the events list has it. */
+export type ConferenceEvent = StaffEvent;
 
 /** A conference, for its page: its nights, as yyyy-mm-dd in order, and its events, soonest first. */
 export type ConferencePage = {
@@ -91,21 +91,13 @@ async function conferenceRow(id: number): Promise<ConferenceRow | undefined> {
 export const conferencePage = cache(async function conferencePage(id: number): Promise<ConferencePage | undefined> {
   const row = await conferenceRow(id);
   if (!row) return undefined;
-  const [events, waiting] = await Promise.all([
-    listEvents(row.events),
-    query<{ id: string; pending: number }>(
-      `SELECT event_id AS id, count(*)::int AS pending FROM luma_guests
-       WHERE event_id = ANY($1) AND approval_status = 'pending_approval' AND removed_at IS NULL GROUP BY event_id`,
-      [row.events],
-    ),
-  ]);
-  const pending = new Map(waiting.map((event) => [event.id, event.pending]));
+  const events = await listEvents(row.events);
   return {
     id: row.id,
     slug: row.slug,
     name: row.name,
     nights: row.nights,
-    events: events.map((event) => ({ ...withoutEmails(event), pending: pending.get(event.id) ?? 0 })),
+    events: events.map(withoutEmails),
   };
 });
 

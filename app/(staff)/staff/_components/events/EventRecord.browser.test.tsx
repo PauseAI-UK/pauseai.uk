@@ -57,8 +57,8 @@ describe("EventRecord", () => {
       <EventRecord
         event={protest}
         questions={[]}
-        guests={null}
-        counts={null}
+        guests={[]}
+        counts={exampleCounts([])}
         now={exampleEventsNow}
         edit={<button>Edit it</button>}
         broadcast={null}
@@ -171,22 +171,6 @@ describe("EventRecord", () => {
     expect(titles).toEqual(["event-guests", "event-questions"]);
   });
 
-  it("shows the questions to staff who don't see supporters too", async () => {
-    await render(
-      <EventRecord
-        event={protest}
-        questions={exampleQuestions}
-        guests={null}
-        counts={null}
-        now={exampleEventsNow}
-        edit={null}
-        broadcast={null}
-      />,
-    );
-    await expect.element(page.getByRole("heading", { name: words.questions.title })).toBeVisible();
-    await expect.element(page.getByRole("heading", { name: words.guests })).not.toBeInTheDocument();
-  });
-
   it("says when no one has registered, and tags an event taken off Luma", async () => {
     await render(
       <EventRecord
@@ -205,13 +189,13 @@ describe("EventRecord", () => {
     expect(document.querySelector("table")).toBeNull();
   });
 
-  it("shows staff who don't see supporters no guests, counts or hosts", async () => {
+  it("says nothing of hosts for an event with none", async () => {
     await render(
       <EventRecord
         event={{ ...protest, venue: null, city: null, locationType: "meet", tags: ["Online"], hosts: [] }}
         questions={[]}
-        guests={null}
-        counts={null}
+        guests={[]}
+        counts={exampleCounts([])}
         now={exampleEventsNow}
         edit={null}
         broadcast={<button>Email</button>}
@@ -219,9 +203,6 @@ describe("EventRecord", () => {
     );
     // Online, its venue and its tag.
     expect(page.getByText(copy.online, { exact: true }).all()).toHaveLength(2);
-    await expect.element(page.getByRole("heading", { name: words.guests })).not.toBeInTheDocument();
-    await expect.element(page.getByRole("button", { name: "Email" })).not.toBeInTheDocument();
-    expect(document.querySelector("[class*=counts]")).toBeNull();
     expect(document.body.textContent).not.toContain(copy.columns.hosts);
   });
 });

@@ -17,6 +17,9 @@ delete process.env.LETTERS_INBOX_DIR;
 process.env.LETTERS_INBOX = LETTERS_INBOX;
 // A test's part of the fake Luma calendar is in this process's memory (lib/server/fixtures/flow-luma.ts).
 delete process.env.LUMA_DIR;
+// Next sets this from next.config.ts's experimental.authInterrupts, which
+// forbidden() needs, as requireStaff() calls it for a part someone can't open.
+process.env.__NEXT_EXPERIMENTAL_AUTH_INTERRUPTS = "true";
 
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => {

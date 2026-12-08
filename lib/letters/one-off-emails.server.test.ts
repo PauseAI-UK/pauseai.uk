@@ -245,11 +245,11 @@ describeWithDatabase("one-off emails", () => {
     expect(await someone()).toBe(true);
   });
 
-  it("lists threads newest first, filtered, and hides a thread with someone else from staff without supporters", async () => {
+  it("lists threads newest first, one with someone else in it too", async () => {
     const polly = await addTestPolitician();
     await keep({ id: "a", from: `Polly <${POLLY}>`, subject: "Ours", at: 1790000000000 });
     await keep({ id: "b", from: "Vera <vera@example.com>", to: POLLY, subject: "Theirs", at: 1790000009000 });
-    const all = await politicianOneOffs(polly, ["supporters"]);
+    const all = await politicianOneOffs(polly);
     expect(all.map((t) => t.subject)).toEqual(["Theirs", "Ours"]);
     expect(all[0]).toMatchObject({
       participants: ["Vera"],
@@ -257,33 +257,24 @@ describeWithDatabase("one-off emails", () => {
       messages: 1,
       people: [{ id: polly, name: "Polly Placeholder" }],
     });
-    const limited = await politicianOneOffs(polly, []);
-    expect(limited[0]).toMatchObject({
-      subject: null,
-      participants: null,
-      mailboxes: null,
-      answered: null,
-      someoneElse: true,
-    });
-    expect(limited[1]).toMatchObject({ subject: "Ours", participants: ["Polly"], answered: false });
-    expect(limited[1].mailboxes).toHaveLength(1);
+    expect(all[1]).toMatchObject({ subject: "Ours", participants: ["Polly"], answered: false, someoneElse: false });
+    expect(all[1].mailboxes).toHaveLength(1);
   });
 
-  it("opens a thread's messages, its text from its blob; for staff without supporters, not one with someone else", async () => {
+  it("opens a thread's messages, its text from its blob, one with someone else in it too", async () => {
     await addTestPolitician();
     const ours = (await keep({ id: "a", from: POLLY, text: "Thanks." }))!;
     const theirs = (await keep({ id: "b", from: "vera@example.com", text: "Private." }))!;
-    const thread = await getOneOffThread(ours, []);
-    expect(thread?.messages_?.[0]).toMatchObject({ fromAddress: POLLY, text: "Thanks.", gmailMessageId: "a" });
-    expect(thread?.messages_?.[0].politicians[POLLY]).toBeTypeOf("number");
+    const thread = await getOneOffThread(ours);
+    expect(thread?.messages_[0]).toMatchObject({ fromAddress: POLLY, text: "Thanks.", gmailMessageId: "a" });
+    expect(thread?.messages_[0].politicians[POLLY]).toBeTypeOf("number");
     // A politician's address with no name on the email is named for them; anyone else's is their address.
     expect(thread?.participants).toEqual(["Polly Placeholder"]);
     expect(thread?.people).toMatchObject([{ name: "Polly Placeholder", party: expect.any(String) }]);
-    const hers = await getOneOffThread(theirs, ["supporters"]);
-    expect(hers?.messages_?.[0].text).toBe("Private.");
+    const hers = await getOneOffThread(theirs);
+    expect(hers?.messages_[0].text).toBe("Private.");
     expect(hers?.participants).toEqual(["vera@example.com"]);
-    expect(await getOneOffThread(theirs, [])).toMatchObject({ subject: null, messages_: null });
-    expect(await getOneOffThread(99, ["supporters"])).toBeUndefined();
+    expect(await getOneOffThread(99)).toBeUndefined();
   });
 
   it("lists a politician's and a supporter's, and erases a supporter's with their blobs", async () => {
@@ -303,8 +294,7 @@ describeWithDatabase("one-off emails", () => {
     await keep({ id: "a", from: email, to: POLLY, subject: "Theirs", text: "Mine." });
     await keep({ id: "b", from: POLLY, thread: "t-a", to: email });
     await keep({ id: "c", from: POLLY, subject: "Ours" });
-    expect((await politicianOneOffs(polly, ["supporters"])).map((t) => t.subject)).toEqual(["Ours", "Theirs"]);
-    expect((await politicianOneOffs(polly, [])).map((t) => t.subject)).toEqual(["Ours", null]);
+    expect((await politicianOneOffs(polly)).map((t) => t.subject)).toEqual(["Ours", "Theirs"]);
     expect((await supporterOneOffs(supporter)).map((t) => t.subject)).toEqual(["Theirs"]);
     const kept = (
       await query<{ key: string }>("SELECT blob_key AS key FROM one_off_messages WHERE gmail_message_id = 'a'")
@@ -710,7 +700,7 @@ describeWithDatabase("what one-off emails quote and forward", () => {
       subject: "Fwd: Re: Can we meet?",
       text: forward,
     }))!;
-    const [message] = (await getOneOffThread(thread, ["supporters"]))!.messages_!;
+    const [message] = (await getOneOffThread(thread))!.messages_;
     expect(message.text).toBe("Sent from my phone");
     expect(
       message.forwarded.map(({ fromAddress, sent, text, politicians }) => ({ fromAddress, sent, text, politicians })),
@@ -729,7 +719,7 @@ describeWithDatabase("what one-off emails quote and forward", () => {
       },
     ]);
     await keep({ id: "held", from: POLLY, thread: "t-f", text: "Dear Jane, thank you." });
-    const again = (await getOneOffThread(thread, ["supporters"]))!.messages_!;
+    const again = (await getOneOffThread(thread))!.messages_;
     expect(again[0].forwarded.map((m) => m.fromAddress)).toEqual(["jane.smith@example.com"]);
     expect(again[1].forwarded).toEqual([]);
   });
@@ -738,7 +728,7 @@ describeWithDatabase("what one-off emails quote and forward", () => {
     await addTestPolitician();
     const thread = (await keep({ id: "f", from: POLLY, subject: "Fwd: x" }))!;
     await query("UPDATE one_off_messages SET blob_key = 'gone'");
-    const [message] = (await getOneOffThread(thread, ["supporters"]))!.messages_!;
+    const [message] = (await getOneOffThread(thread))!.messages_;
     expect(message).toMatchObject({ text: null, forwarded: [] });
   });
 
@@ -750,7 +740,7 @@ describeWithDatabase("what one-off emails quote and forward", () => {
       subject: "Fwd: x",
       text: `---------- Forwarded message ---------\nFrom: ${POLLY}\nDate: today\n\nHi`,
     }))!;
-    const [message] = (await getOneOffThread(thread, ["supporters"]))!.messages_!;
+    const [message] = (await getOneOffThread(thread))!.messages_;
     expect(message).toMatchObject({ text: "", quoted: "" });
     expect(message.forwarded).toHaveLength(1);
   });

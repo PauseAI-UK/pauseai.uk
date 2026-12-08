@@ -35,14 +35,6 @@ export const blocksTableGallery: Example[] = [
         ),
       },
       {
-        label: "Without the supporters permission: the letter named, not linked",
-        render: () => (
-          <StaffPage as="div">
-            <BlocksTableExample letterLinks={false} />
-          </StaffPage>
-        ),
-      },
-      {
         label: "None",
         render: () => (
           <StaffPage as="div">

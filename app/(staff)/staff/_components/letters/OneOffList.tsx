@@ -4,19 +4,11 @@ import { staffTime } from "@/lib/staff-time";
 import { Card } from "../ui/Grid";
 import { ListTable, type ListColumn } from "../ui/ListFrame";
 import StaffLink from "../ui/StaffLink";
-import Withheld from "../ui/Withheld";
 import TestTag from "../ui/TestTag";
 import { lettersCopy } from "./copy";
 
 const PATH = "/staff/politicians/correspondence/one-off";
 const copy = lettersCopy.oneOff;
-
-const hidden = <Muted>–</Muted>;
-
-function answered(value: boolean | null) {
-  if (value === null) return hidden;
-  return value ? copy.answers.yes : copy.answers.no;
-}
 
 /** The list's columns, as the style guide orders them: the thread, who's in it, whether a politician answered, its length and when, then where it was read. */
 const oneOffColumns: ListColumn<OneOffThreadRow>[] = [
@@ -24,12 +16,7 @@ const oneOffColumns: ListColumn<OneOffThreadRow>[] = [
     key: "subject",
     label: copy.columns.subject,
     words: "line",
-    cell: (t) =>
-      t.subject === null ? (
-        <Withheld>{copy.hidden}</Withheld>
-      ) : (
-        <StaffLink href={`${PATH}/${t.id}`}>{t.subject || copy.noSubject}</StaffLink>
-      ),
+    cell: (t) => <StaffLink href={`${PATH}/${t.id}`}>{t.subject || copy.noSubject}</StaffLink>,
   },
   {
     key: "politician",
@@ -47,11 +34,16 @@ const oneOffColumns: ListColumn<OneOffThreadRow>[] = [
         ))
       ),
   },
-  { key: "participants", label: copy.columns.participants, cell: (t) => t.participants?.join(", ") ?? hidden },
-  { key: "answered", label: copy.columns.answered, short: true, cell: (t) => answered(t.answered) },
+  { key: "participants", label: copy.columns.participants, cell: (t) => t.participants.join(", ") },
+  {
+    key: "answered",
+    label: copy.columns.answered,
+    short: true,
+    cell: (t) => (t.answered ? copy.answers.yes : copy.answers.no),
+  },
   { key: "messages", label: copy.columns.messages, short: true, cell: (t) => t.messages },
   { key: "when", label: copy.columns.when, short: true, cell: (t) => staffTime(t.latestAt) },
-  { key: "mailbox", label: copy.columns.mailbox, cell: (t) => t.mailboxes?.join(", ") ?? hidden },
+  { key: "mailbox", label: copy.columns.mailbox, cell: (t) => t.mailboxes.join(", ") },
 ];
 
 /** A supporter's one-off emails, a card of their page; nothing with none. */

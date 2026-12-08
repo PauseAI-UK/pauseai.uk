@@ -8,7 +8,7 @@ import { emailCopy } from "@/lib/email/copy";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { postWhatsAppWebhook } from "../whatsapp-webhooks";
 import { emailFrame } from "./email-frame";
-import { logIn } from "./login-steps";
+import { logIn, WITH_SUPPORTERS } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { ADMIN, sentTo } from "./staff-inboxes";
 import { fakeTurnstile } from "./turnstile-steps";
@@ -116,7 +116,7 @@ test("Let in by the check", async ({ page: browser, request, flowDatabase }) => 
   story(
     "Staff see her among those let in, her reply on her row, and she's a supporter, why she joined the first note on her page.",
   );
-  await logIn(browser, flowDatabase, ["supporters"]);
+  await logIn(browser, flowDatabase, WITH_SUPPORTERS);
   await openWaitingRoom(browser, "let-in");
   const jane = browser.getByRole("listitem", { name: "Jane" });
   // Her reply is her row's second line, and in her chat, which comes after it.
@@ -156,7 +156,7 @@ test("Held, then let in by staff", async ({ page: browser, request, flowDatabase
   await expect.poll(() => ourNewest("+447700900322")).toBe(texts.checking);
   await textFrame(browser, OUR_CHAT, { words: ourNewest("+447700900322") }, "We'll check");
   story("Staff find Alex held, with why. They know Alex from a meeting, so they let Alex in.");
-  await logIn(browser, flowDatabase, ["supporters"]);
+  await logIn(browser, flowDatabase, WITH_SUPPORTERS);
   await openWaitingRoom(browser);
   const alex = browser.getByRole("listitem", { name: "Alex" });
   await expect(alex.getByText("It gives no reason for joining.")).toBeVisible();
@@ -188,7 +188,7 @@ test("Held, asked by staff, then let in by the check", async ({ page: browser, r
   story('Sam asks to join, then answers only "hi". The check holds it, and staff ask Sam why.');
   await messageUs(request, "447700900326", "Sam", "Hi PauseAI UK, I'd like to join (footer)", -15);
   await messageUs(request, "447700900326", "Sam", "hi", -12);
-  await logIn(browser, flowDatabase, ["supporters"]);
+  await logIn(browser, flowDatabase, WITH_SUPPORTERS);
   await openWaitingRoom(browser);
   const sam = browser.getByRole("listitem", { name: "Sam" });
   await sam.getByRole("button", { name: mailingsCopy.answers.reply }).click();
@@ -222,7 +222,7 @@ test("A question after joining", async ({ page: browser, request, flowDatabase }
   await expect.poll(() => ourNewest("+447700900324")).toContain(LINK);
   story("Later she writes again with a question. It's no postcode or email, so it waits for staff.");
   await messageUs(request, "447700900324", "Priya", "Thanks! Is there a group that meets in Leeds?", 1);
-  await logIn(browser, flowDatabase, ["supporters"]);
+  await logIn(browser, flowDatabase, WITH_SUPPORTERS);
   await openWaitingRoom(browser);
   const priya = browser.getByRole("listitem", { name: "Priya" });
   // Her row's second line, then the same words in her chat.
@@ -254,7 +254,7 @@ test("A message that answers nothing", async ({ page: browser, request, flowData
     "Kim messages our number. It answers no text of ours and doesn't ask to join, so it starts a chat in the waiting room, for staff to answer there.",
   );
   await messageUs(request, "447700900327", "Kim", "Is the march on Saturday still on if it rains?", -5);
-  await logIn(browser, flowDatabase, ["supporters"]);
+  await logIn(browser, flowDatabase, WITH_SUPPORTERS);
   await openWaitingRoom(browser);
   const kim = browser.getByRole("listitem", { name: "Kim" });
   // Kim's message is the row's second line, then the same words in the chat.
@@ -287,7 +287,7 @@ test("Staff told someone waits", { tag: "@desktop-only" }, async ({ page: browse
   const told = newestEmail((email) => sentTo(email, ADMIN) && email.Subject === subject)!;
   await emailFrame(browser, told, "The email to the admins");
   story("Staff see how many wait beside Waiting room in the menu, on every page, till they've dealt with them.");
-  await logIn(browser, flowDatabase, ["supporters"]);
+  await logIn(browser, flowDatabase, WITH_SUPPORTERS);
   await browser.goto(`${BASE}/staff/supporters/people`);
   await hydrated(browser);
   await expect(
@@ -302,7 +302,7 @@ test("Dismissing an advert", async ({ page: browser, request, flowDatabase }) =>
   story("An investment club asks to join, and answers with an advert. The check holds it.");
   await messageUs(request, "447700900323", "Gains Club", "join (site)", -10);
   await messageUs(request, "447700900323", "Gains Club", "Our club: https://chat.whatsapp.com/AbC123", -8);
-  await logIn(browser, flowDatabase, ["supporters"]);
+  await logIn(browser, flowDatabase, WITH_SUPPORTERS);
   await openWaitingRoom(browser);
   const club = browser.getByRole("listitem", { name: "Gains Club" });
   await expect(club.getByText("It's an advert with a link.")).toBeVisible();
@@ -319,7 +319,7 @@ test("Changing the community's link", async ({ page: browser, flowDatabase }) =>
   story(
     "The community's link has been seen in public, so a staff member resets it in WhatsApp and pastes the new one.",
   );
-  await logIn(browser, flowDatabase, ["supporters"]);
+  await logIn(browser, flowDatabase, WITH_SUPPORTERS);
   await openWaitingRoom(browser);
   const bubble = await openBubble(browser.getByRole("button", { name: page.link.title }));
   const field = bubble.getByRole("textbox", { name: page.link.label });

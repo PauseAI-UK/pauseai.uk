@@ -1,4 +1,4 @@
-// ConferenceView and its band in the component gallery (app/(tools)/gallery/), in the staff mailings
+// ConferenceView, under its band, in the component gallery (app/(tools)/gallery/), in the staff mailings
 // and events group (app/(tools)/gallery/_examples/staff-mailings-events.tsx).
 import type { ReactNode } from "react";
 import type { Example } from "@/app/(tools)/gallery/_components/types";
@@ -9,7 +9,6 @@ import ConferenceView, { ConferenceBand } from "./ConferenceView";
 import {
   exampleConference,
   exampleConferenceEmpty,
-  exampleConferenceNow,
   exampleSignupCounts,
   exampleSignupsPage,
   exampleWaitingStrip,
@@ -40,26 +39,10 @@ export const conferenceViewGallery: Example[] = [
         render: () => (
           <Example
             conference={exampleConference}
-            now={exampleConferenceNow}
             counts={exampleSignupCounts}
-            people
             signups={exampleSignupsPage}
             placesWaiting={2}
             strips={<NotificationStripsExample strips={[exampleWaitingStrip]} />}
-            broadcast={<EmailGoingExample />}
-          />
-        ),
-      },
-      {
-        label: "For staff who don't see supporters: no button to email them, and no sign-ups",
-        render: () => (
-          <Example
-            conference={exampleConference}
-            now={exampleConferenceNow}
-            counts={exampleSignupCounts}
-            people={false}
-            signups={null}
-            placesWaiting={0}
             broadcast={<EmailGoingExample />}
           />
         ),
@@ -69,9 +52,7 @@ export const conferenceViewGallery: Example[] = [
         render: () => (
           <Example
             conference={exampleConferenceEmpty}
-            now={exampleConferenceNow}
             counts={exampleSignupCounts}
-            people
             signups={{ ...exampleSignupsPage, signups: [], total: 0 }}
             placesWaiting={0}
             broadcast={<EmailGoingExample />}
@@ -85,15 +66,10 @@ export const conferenceViewGallery: Example[] = [
     file: "app/(staff)/staff/_components/conferences/ConferenceView.tsx",
     variants: [
       {
-        label: "For staff who don't see supporters: those waiting for a place counted, with no way to their review",
+        label: "Those waiting for a place and for a bed counted, each leading to the review",
         render: () => (
           <StaffPage as="div">
-            <ConferenceBand
-              conference={exampleConference}
-              counts={exampleSignupCounts}
-              people={false}
-              placesWaiting={2}
-            />
+            <ConferenceBand conference={exampleConference} counts={exampleSignupCounts} placesWaiting={2} />
           </StaffPage>
         ),
       },

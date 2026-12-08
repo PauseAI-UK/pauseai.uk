@@ -10,18 +10,10 @@ export const staffDashboardGallery: Example[] = [
     file: "app/(staff)/staff/_components/dashboard/StaffDashboard.tsx",
     variants: [
       {
-        label: "A busy week with something waiting of each kind, for someone who may see supporters",
+        label: "A busy week with something waiting of each kind",
         render: () => (
           <StaffPage as="div">
-            <StaffDashboard dashboard={exampleDashboard} permissions={["supporters"]} />
-          </StaffPage>
-        ),
-      },
-      {
-        label: "For someone who may not: the supporter tiles aren't links",
-        render: () => (
-          <StaffPage as="div">
-            <StaffDashboard dashboard={exampleDashboard} permissions={[]} />
+            <StaffDashboard dashboard={exampleDashboard} />
           </StaffPage>
         ),
       },
@@ -29,7 +21,7 @@ export const staffDashboardGallery: Example[] = [
         label: "A quiet month: nothing waiting, nothing counted",
         render: () => (
           <StaffPage as="div">
-            <StaffDashboard dashboard={exampleQuietDashboard} permissions={["supporters"]} />
+            <StaffDashboard dashboard={exampleQuietDashboard} />
           </StaffPage>
         ),
       },

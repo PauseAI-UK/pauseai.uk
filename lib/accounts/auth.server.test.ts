@@ -1,9 +1,8 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { expectRedirect, requestCookies, requestHeaders } from "@/tests/next-headers";
+import { expectForbidden, expectRedirect, requestCookies, requestHeaders } from "@/tests/next-headers";
 import { query } from "@/lib/server/db.server";
 import {
-  canSeeSupporters,
   createSession,
   deleteSession,
   endSession,
@@ -13,7 +12,7 @@ import {
   sessionId,
   staffViewing,
 } from "./auth.server";
-import { saveStaffAccount } from "./staff-accounts.server";
+import { addStaffAccount, setPermissions } from "./staff-accounts.server";
 import { logTiming } from "@/lib/server/request-timing.server";
 
 vi.mock("next/headers", () => import("@/tests/next-headers"));
@@ -21,13 +20,6 @@ vi.mock("@/lib/server/request-timing.server", async (original) => ({
   ...(await original<typeof import("@/lib/server/request-timing.server")>()),
   logTiming: vi.fn(),
 }));
-
-it("lets only staff with the supporters permission see supporters", () => {
-  expect(canSeeSupporters({ permissions: ["supporters"] })).toBe(true);
-  expect(canSeeSupporters({ permissions: [] })).toBe(false);
-  // An admin has every permission.
-  expect(canSeeSupporters({ permissions: ["admin"] })).toBe(true);
-});
 
 describeWithDatabase("staff sessions", () => {
   useTestDatabase();
@@ -81,33 +73,43 @@ describeWithDatabase("staff sessions", () => {
     expect(await query("SELECT email FROM staff_sessions")).toEqual([{ email: "new@pauseai.uk" }]);
   });
 
-  it("gives an address an account with no permissions on its first login, logged, and keeps an existing one", async () => {
+  it("gives an address a new account's ticks on its first login, logged, and keeps an existing one", async () => {
     await createSession("jo@pauseai.uk");
-    await saveStaffAccount("samuel.whitlock@pauseai.uk", ["admin"], "jo@pauseai.uk");
+    await addStaffAccount("samuel.whitlock@pauseai.uk", "jo@pauseai.uk");
+    await setPermissions("samuel.whitlock@pauseai.uk", ["admin"], "jo@pauseai.uk");
     await createSession("samuel.whitlock@pauseai.uk");
     await createSession("jo@pauseai.uk");
     expect(await query("SELECT email, permissions, added_by FROM staff_accounts ORDER BY email")).toEqual([
-      { email: "jo@pauseai.uk", permissions: [], added_by: "login" },
-      { email: "samuel.whitlock@pauseai.uk", permissions: ["admin", "supporters"], added_by: "jo@pauseai.uk" },
+      { email: "jo@pauseai.uk", permissions: ["outreach/press", "politicians/asks"], added_by: "login" },
+      { email: "samuel.whitlock@pauseai.uk", permissions: ["admin"], added_by: "jo@pauseai.uk" },
     ]);
     expect(
       await query("SELECT actor, action, details FROM audit_log WHERE details->>'email' = 'jo@pauseai.uk'"),
-    ).toEqual([{ actor: "jo@pauseai.uk", action: "add staff account", details: { email: "jo@pauseai.uk", to: [] } }]);
+    ).toEqual([
+      {
+        actor: "jo@pauseai.uk",
+        action: "add staff account",
+        details: { email: "jo@pauseai.uk", to: ["outreach/press", "politicians/asks"] },
+      },
+    ]);
   });
 
   it("requireStaff returns the staff member for a current session, in a place they can open", async () => {
     const token = await createSession("jo@pauseai.uk");
     requestCookies.set("staff_session", token);
-    expect(await requireStaff("dashboard")).toEqual({ email: "jo@pauseai.uk", token, permissions: [], sessions: 1 });
+    expect(await requireStaff("dashboard")).toEqual({
+      email: "jo@pauseai.uk",
+      token,
+      permissions: ["outreach/press", "politicians/asks"],
+      sessions: 1,
+    });
     expect(await requireStaff("me")).toMatchObject({ email: "jo@pauseai.uk" });
     expect(await requireStaff("outreach/press")).toMatchObject({ email: "jo@pauseai.uk" });
-    expect(await expectRedirect(() => requireStaff("supporters/people"))).toBe("/staff");
-    // An admin kept with admin alone has every permission.
-    await query("UPDATE staff_accounts SET permissions = '{admin}' WHERE email = 'jo@pauseai.uk'");
-    expect((await requireStaff("supporters/people")).permissions).toEqual(["admin", "supporters"]);
+    await expectForbidden(() => requireStaff("outreach/events"));
+    // A section's tick opens every part of it.
     await query("UPDATE staff_accounts SET permissions = '{supporters}' WHERE email = 'jo@pauseai.uk'");
     expect(await requireStaff("supporters/waiting-room")).toMatchObject({ permissions: ["supporters"] });
-    expect(await expectRedirect(() => requireStaff("admin/errors"))).toBe("/staff");
+    await expectForbidden(() => requireStaff("admin/errors"));
     expect(await staffViewing()).toMatchObject({ email: "jo@pauseai.uk" });
     // A session whose account has gone goes to the login page.
     await query("DELETE FROM staff_accounts WHERE email = 'jo@pauseai.uk'");

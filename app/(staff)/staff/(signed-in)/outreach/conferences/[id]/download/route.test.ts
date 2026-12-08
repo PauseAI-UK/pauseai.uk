@@ -18,12 +18,11 @@ import { GET } from "./route";
 
 vi.mock("next/headers", () => import("@/tests/next-headers"));
 
-/** The download of the sign-ups of the conference the address names (`id`), as Jo, who sees supporters. */
+/** The download of the sign-ups of the conference the address names (`id`), as Jo, who opens Conferences. */
 const download = (id: string, format = "csv") =>
   downloadAs(
     (request: NextRequest) => GET(request, { params: Promise.resolve({ id }) }),
     `https://pauseai.uk/staff/outreach/conferences/${id}/download?format=${format}`,
-    ["supporters"],
   );
 
 /** Someone signing up by the form for Saturday, asking for a bed or not, answering one question: their sign-up's ID. */

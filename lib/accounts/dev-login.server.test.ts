@@ -1,7 +1,8 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { query } from "@/lib/server/db.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { devLoginAccounts, NOBODY } from "./dev-login.server";
-import { saveStaffAccount } from "./staff-accounts.server";
+import { accountOnLogin, addStaffAccount, setPermissions } from "./staff-accounts.server";
 import { accountsCopy } from "./copy";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -9,26 +10,22 @@ afterEach(() => vi.unstubAllEnvs());
 describeWithDatabase("devLoginAccounts", () => {
   useTestDatabase();
 
-  it("lists each account with what it may do, then an address with none yet, in a fixture build; nothing anywhere else", async () => {
-    await saveStaffAccount("jo@pauseai.uk", ["admin", "supporters"], "admin@pauseai.uk");
-    await saveStaffAccount("samuel.whitlock@pauseai.uk", [], "admin@pauseai.uk");
+  it("lists each account with what it can open, then an address with none yet, in a fixture build; nothing anywhere else", async () => {
+    await addStaffAccount("jo@pauseai.uk", "admin@pauseai.uk");
+    await setPermissions("jo@pauseai.uk", ["admin", "supporters"], "admin@pauseai.uk");
+    await addStaffAccount("samuel.whitlock@pauseai.uk", "admin@pauseai.uk");
+    await query("UPDATE staff_accounts SET permissions = '{}' WHERE email = 'samuel.whitlock@pauseai.uk'");
     vi.stubEnv("DATA_FIXTURES", "1");
     vi.stubEnv("LETTERS_INBOX", "");
-    const copy = accountsCopy.devLogin;
     expect(await devLoginAccounts()).toEqual([
-      {
-        email: "jo@pauseai.uk",
-        description: copy.permissions(
-          `${accountsCopy.accounts.names.admin}, ${accountsCopy.accounts.names.supporters}`,
-        ),
-      },
-      { email: "samuel.whitlock@pauseai.uk", description: copy.noPermissions },
-      { email: NOBODY, description: copy.noAccount },
+      { email: "jo@pauseai.uk", role: undefined, permissions: ["admin", "supporters"] },
+      { email: "samuel.whitlock@pauseai.uk", role: undefined, permissions: [] },
+      { email: NOBODY, role: undefined },
     ]);
     // Once logged in, it's an account like the others.
-    await saveStaffAccount(NOBODY, [], "login");
+    await accountOnLogin(NOBODY);
     expect((await devLoginAccounts())!.filter((choice) => choice.email === NOBODY)).toEqual([
-      { email: NOBODY, description: copy.noPermissions },
+      { email: NOBODY, role: undefined, permissions: ["outreach/press", "politicians/asks"] },
     ]);
     vi.stubEnv("DATA_FIXTURES", "");
     expect(await devLoginAccounts()).toBeUndefined();
@@ -38,15 +35,13 @@ describeWithDatabase("devLoginAccounts", () => {
     vi.stubEnv("DATA_FIXTURES", "1");
     vi.stubEnv("LETTERS_INBOX", " Letters@pauseai.uk ");
     vi.stubEnv("POLICY_INBOX", "policy@pauseai.uk");
-    await saveStaffAccount("letters@pauseai.uk", ["supporters"], "admin@pauseai.uk");
+    await addStaffAccount("letters@pauseai.uk", "admin@pauseai.uk");
+    await setPermissions("letters@pauseai.uk", ["supporters"], "admin@pauseai.uk");
     const copy = accountsCopy.devLogin;
     expect(await devLoginAccounts()).toEqual([
-      {
-        email: "letters@pauseai.uk",
-        description: `${copy.lettersInbox} · ${copy.permissions(accountsCopy.accounts.names.supporters)}`,
-      },
-      { email: "policy@pauseai.uk", description: `${copy.policyInbox} · ${copy.noAccount}` },
-      { email: NOBODY, description: copy.noAccount },
+      { email: "letters@pauseai.uk", role: copy.lettersInbox, permissions: ["supporters"] },
+      { email: "policy@pauseai.uk", role: copy.policyInbox },
+      { email: NOBODY, role: undefined },
     ]);
     // One that isn't at pauseai.uk can't log in, so isn't offered.
     vi.stubEnv("POLICY_INBOX", "policy@example.org");

@@ -17,9 +17,6 @@ const SUPPORTER: AnyLetter = {
   repliedAt: new Date("2026-10-21T10:00:00Z"),
   replies: 2,
   people: [{ id: 4, name: "Polly Placeholder" }],
-  senderName: "Jane Smith",
-  senderEmail: "jane.smith@example.com",
-  supporterId: 9,
   campaign: "regulate-letter-pm",
   campaignTitle: "Regulate AI",
 };
@@ -60,7 +57,7 @@ const PEOPLE = [
   { id: 4, name: "Polly Placeholder", constituency: "Testford" },
   { id: 5, name: "Lord Example", constituency: null },
 ];
-const PROPS = { search: SEARCH, people: PEOPLE, supporters: true, inbox: "policy@example.org" };
+const PROPS = { search: SEARCH, people: PEOPLE, inbox: "policy@example.org" };
 const link = (name: string) => page.getByRole("link", { name });
 const found = (letters: AnyLetter[]) => ({ letters, total: letters.length, pages: 1 });
 
@@ -75,7 +72,8 @@ describe("AllLetters", () => {
     await expect
       .element(rows.nth(2).getByRole("link", { name: staffVocabulary.theLetter }))
       .toHaveAttribute("href", "/staff/politicians/mailings/3/letters/2");
-    await expect.element(link("Jane Smith")).toHaveAttribute("href", "/staff/supporters/people/9");
+    // A supporter's letter is a constituent's, never named.
+    expect(rows.nth(1).element().textContent).toContain(lettersCopy.letters.constituent);
     await expect.element(link("About the march")).toHaveAttribute("href", "/staff/politicians/mailings/3");
     await expect.element(link(copy.theThread)).toHaveAttribute("href", "/staff/politicians/correspondence/one-off/2");
     // Its subject is only words: the first column opens it.
@@ -98,7 +96,6 @@ describe("AllLetters", () => {
     expect(thread.textContent).toContain(lettersCopy.letters.fromPauseai);
     expect(thread.textContent).toContain("Vera Volunteer");
     expect(thread.querySelectorAll('a[href^="/staff/politicians/people/"]')).toHaveLength(1);
-    expect(page.getByText(copy.withheld).query()).toBeNull();
   });
 
   it("names a thread PauseAI started as PauseAI's, whoever at PauseAI sent it", async () => {
@@ -133,7 +130,7 @@ describe("AllLetters", () => {
     ]);
     expect(supporter).toMatchObject({
       status: lettersCopy.letters.status.sent,
-      from: "Jane Smith",
+      from: lettersCopy.letters.constituent,
       to: "Polly Placeholder",
       sent: "2026-10-20T10:00:00.000Z",
       replied: "2026-10-21T10:00:00.000Z",
@@ -156,20 +153,18 @@ describe("AllLetters", () => {
     expect(ours.from).toBe(lettersCopy.letters.fromPauseai);
     expect(unknown.topic).toBe("An old campaign");
     // Named for the filters that are on.
-    expect(allLetterWords({ ...SEARCH, sent: "30" }, true, PEOPLE)).toHaveLength(1);
-    expect(allLetterWords(SEARCH, true, PEOPLE)).toEqual([]);
+    expect(allLetterWords({ ...SEARCH, sent: "30" }, PEOPLE)).toHaveLength(1);
+    expect(allLetterWords(SEARCH, PEOPLE)).toEqual([]);
   });
 
-  it("names a sender with no supporter without a link, and keeps the filters across pages", async () => {
+  it("keeps the filters across pages", async () => {
     await render(
       <AllLetters
         {...PROPS}
-        found={{ letters: [{ ...SUPPORTER, supporterId: null }], total: 150, pages: 2 }}
+        found={{ letters: [SUPPORTER], total: 150, pages: 2 }}
         search={{ ...SEARCH, sent: "30", from: ["supporter", "pauseai"], page: "1" }}
       />,
     );
-    await expect.element(page.getByText("Jane Smith")).toBeVisible();
-    await expect.element(link("Jane Smith")).not.toBeInTheDocument();
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.paging.next }))
       .toHaveAttribute("href", "/staff/politicians/correspondence?from=supporter&from=pauseai&sent=30&page=2");
@@ -222,18 +217,13 @@ describe("AllLetters", () => {
     await expect.element(page.getByText(copy.noneFound)).toBeVisible();
   });
 
-  it("without supporters, says what's left out, and doesn't offer supporters as a choice", async () => {
-    await render(<AllLetters {...PROPS} supporters={false} found={found([PAUSEAI])} />);
-    await expect.element(page.getByText(copy.withheld)).toBeVisible();
+  it("offers every sender and every kind as a choice", async () => {
+    await render(<AllLetters {...PROPS} found={found([PAUSEAI])} />);
     await page.getByRole("button", { name: staffVocabulary.filters.add }).click();
     await page.getByText(copy.from, { exact: true }).first().click();
     const add = document.querySelector("#filter-add")!;
-    expect(add.textContent).toContain(copy.fromKinds.pauseai);
-    expect(add.textContent).toContain(copy.fromKinds.politician);
-    expect(add.textContent).toContain(copy.fromKinds.other);
-    expect(add.textContent).not.toContain(copy.fromKinds.supporter);
+    for (const kind of Object.values(copy.fromKinds)) expect(add.textContent).toContain(kind);
     await page.getByText(copy.topic, { exact: true }).first().click();
-    expect(add.textContent).toContain(copy.types.mailing);
-    expect(add.textContent).not.toContain(copy.types.campaign);
+    for (const type of Object.values(copy.types)) expect(add.textContent).toContain(type);
   });
 });

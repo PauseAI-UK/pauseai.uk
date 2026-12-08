@@ -1,7 +1,13 @@
 import { expect, it } from "vitest";
 import { migrate } from "@/scripts/db-migrate.mjs";
-import { addRow, describeWithDatabase, MAKES_DATABASES, useDatabaseUpTo, useTestDatabase } from "@/tests/database";
-import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
+import {
+  addRow,
+  addStaff,
+  describeWithDatabase,
+  MAKES_DATABASES,
+  useDatabaseUpTo,
+  useTestDatabase,
+} from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { changeWatching, stopWatching, watch, watchersOf, watchersOfAny } from "./watchers.server";
 
@@ -31,8 +37,8 @@ describeWithDatabase("watchers", () => {
   useTestDatabase();
 
   it("starts a staff member watching for their first reason, and stops them", async () => {
-    await saveStaffAccount(JO, [], "test");
-    await saveStaffAccount(SAM, [], "test");
+    await addStaff(JO);
+    await addStaff(SAM);
     const id = await mailing();
     expect(await watch({ mailing: id }, "Jo@PauseAI.uk", "created")).toBe(true);
     // Acting again keeps why they started.
@@ -55,7 +61,7 @@ describeWithDatabase("watchers", () => {
   });
 
   it("starts a staff member watching a campaign, apart from any mailing", async () => {
-    await saveStaffAccount(JO, [], "test");
+    await addStaff(JO);
     await campaign("back-the-bill");
     expect(await watch({ campaign: "back-the-bill" }, JO, "created")).toBe(true);
     expect(await watch({ campaign: "back-the-bill" }, JO, "published")).toBe(false);
@@ -68,7 +74,7 @@ describeWithDatabase("watchers", () => {
   });
 
   it("starts or stops someone watching as they press Watch, unless what they'd watch is gone", async () => {
-    await saveStaffAccount(JO, [], "test");
+    await addStaff(JO);
     const id = await mailing();
     await campaign("back-the-bill");
     expect(await changeWatching({ mailing: id }, JO, true)).toBe(true);
@@ -81,7 +87,7 @@ describeWithDatabase("watchers", () => {
   });
 
   it("starts a staff member watching a conference, by the button, till it's gone", async () => {
-    await saveStaffAccount(JO, [], "test");
+    await addStaff(JO);
     const { id } = await addRow("conferences", { slug: "pausecon-2027", name: "PauseCon 2027", created_by: JO });
     expect(await changeWatching({ conference: id }, JO, true)).toBe(true);
     expect(await watchersOf({ conference: id })).toEqual([
@@ -93,8 +99,8 @@ describeWithDatabase("watchers", () => {
   });
 
   it("names everyone watching any of several mailings once each, to copy an email to", async () => {
-    await saveStaffAccount(JO, [], "test");
-    await saveStaffAccount(SAM, [], "test");
+    await addStaff(JO);
+    await addStaff(SAM);
     const [one, two, other] = [await mailing(), await mailing(), await mailing()];
     await watch({ mailing: one }, SAM, "created");
     await watch({ mailing: one }, JO, "scheduled");
@@ -104,7 +110,7 @@ describeWithDatabase("watchers", () => {
     expect(await watchersOfAny({ mailings: [] })).toEqual([]);
     // And any of several campaigns, with the mailings or without.
     await campaign("back-the-bill");
-    await saveStaffAccount("lee@pauseai.uk", [], "test");
+    await addStaff("lee@pauseai.uk");
     await watch({ campaign: "back-the-bill" }, "lee@pauseai.uk", "created");
     expect(await watchersOfAny({ mailings: [two], campaigns: ["back-the-bill"] })).toEqual([JO, "lee@pauseai.uk"]);
     expect(await watchersOfAny({ campaigns: ["back-the-bill"] })).toEqual(["lee@pauseai.uk"]);

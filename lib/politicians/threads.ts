@@ -1,4 +1,4 @@
-import type { LetterSummary, PauseaiLetter, PoliticianLetters, UnsignedLetter } from "@/lib/letters/records.server";
+import type { PauseaiLetter, UnsignedLetter } from "@/lib/letters/records.server";
 import type { OneOffThreadRow } from "@/lib/letters/one-off-emails.server";
 import { isIn, NEVER_WENT } from "@/lib/letters/status";
 
@@ -10,32 +10,29 @@ export type ThreadStep = {
   at: Date;
   /** PauseAI; them or their office; the supporter who wrote the letter; or anyone else on a one-off thread. */
   who: "us" | "them" | "supporter" | "other";
-  /** Their name, when the message gave one that this reader may see. */
+  /** Their name, when the message gave one that the page may show. */
   name: string | null;
   auto: boolean;
 };
 
 /** Each letter's and one-off thread's messages, oldest first, by ID. */
 export type ThreadMessages = {
-  /** Each letter's subject as sent, by its ID; blank where this staff member can't see it. */
+  /** Each of PauseAI's letters' subject as sent, by its ID: a supporter's is theirs, so isn't here. */
   subjects: Record<number, string>;
   letters: Record<number, ThreadStep[]>;
   oneOffs: Record<number, ThreadStep[]>;
 };
 
-/** A letter or a one-off thread: a null `title` is a thread this reader can't see, and a null `href` one they can't open. */
+/** A letter or a one-off thread, with the way to its page. */
 export type CorrespondenceThread = {
   key: string;
   kind: "campaign" | "mailing" | "oneOff";
-  title: string | null;
-  href: string | null;
+  title: string;
+  href: string;
   /** When anything last happened on it. */
   at: Date;
-  /** Who wrote a supporter's letter, when this reader may see. */
-  sender: string | null;
-  /** How a letter without its sender stands, as that's all this reader has of it. */
+  /** How a supporter's letter stands; null for the rest. */
   status: string | null;
-  ownWords: number | null;
   someoneElse: boolean;
   steps: ThreadStep[];
   /** It went to them and nothing's come back from them but automatic replies. */
@@ -78,22 +75,15 @@ function letterSteps(
     : steps;
 }
 
-function supporterThread(
-  letter: LetterSummary | UnsignedLetter,
-  senders: boolean,
-  messages: ThreadStep[],
-  subject: string | undefined,
-) {
-  const signed = senders ? (letter as LetterSummary) : null;
+/** A supporter's letter: by its campaign and status, with nothing of who wrote it. */
+function supporterThread(letter: UnsignedLetter, messages: ThreadStep[]) {
   return thread(
     {
       key: `letter-${letter.id}`,
       kind: "campaign",
-      title: subject || letter.campaignTitle,
-      href: signed && `/staff/supporters/campaigns/letters/${letter.id}`,
-      sender: signed && signed.senderName,
-      status: signed ? null : letter.status,
-      ownWords: signed && signed.ownWords,
+      title: letter.campaignTitle,
+      href: `/staff/supporters/campaigns/letters/${letter.id}`,
+      status: letter.status,
     },
     letter.createdAt,
     letterSteps("supporter", letter.createdAt, letter.repliedAt, messages),
@@ -107,9 +97,7 @@ function pauseaiThread(letter: PauseaiLetter, messages: ThreadStep[], subject: s
       kind: "mailing",
       title: subject || letter.mailing,
       href: `/staff/politicians/mailings/${letter.mailingId}/letters/${letter.id}`,
-      sender: null,
       status: null,
-      ownWords: null,
     },
     letter.at,
     letterSteps("us", letter.at, null, messages),
@@ -122,10 +110,8 @@ function oneOffThread(row: OneOffThreadRow, messages: ThreadStep[]) {
       key: `one-off-${row.id}`,
       kind: "oneOff",
       title: row.subject,
-      href: row.subject === null ? null : `/staff/politicians/correspondence/one-off/${row.id}`,
-      sender: null,
+      href: `/staff/politicians/correspondence/one-off/${row.id}`,
       status: null,
-      ownWords: null,
       someoneElse: row.someoneElse,
     },
     row.latestAt,
@@ -145,16 +131,14 @@ export function correspondenceThreads({
   oneOffs,
   messages,
 }: {
-  letters: PoliticianLetters;
+  letters: UnsignedLetter[];
   pauseaiLetters: PauseaiLetter[];
   oneOffs: OneOffThreadRow[];
   messages: ThreadMessages;
 }): CorrespondenceThread[] {
   const went = <T extends { status: string }>(list: readonly T[]) => list.filter((l) => !isIn(l.status, NEVER_WENT));
   return [
-    ...went<LetterSummary | UnsignedLetter>(letters.letters).map((letter) =>
-      supporterThread(letter, letters.senders, messages.letters[letter.id] ?? [], messages.subjects[letter.id]),
-    ),
+    ...went(letters).map((letter) => supporterThread(letter, messages.letters[letter.id] ?? [])),
     ...went(pauseaiLetters).map((letter) =>
       pauseaiThread(letter, messages.letters[letter.id] ?? [], messages.subjects[letter.id]),
     ),

@@ -17,7 +17,7 @@ import {
   sentIds,
   testProxy,
 } from "./letters-inbox-steps";
-import { logIn } from "./login-steps";
+import { logIn, WITH_SUPPORTERS } from "./login-steps";
 import { newestEmail, newestEmailTo } from "./outbox-steps";
 import { bouncy, BOUNCY_ADDRESS, inbound } from "./postmark-steps";
 import { ADMIN, POLICY_INBOX, sentTo } from "./staff-inboxes";
@@ -518,7 +518,7 @@ test("Jane changes the letter", async ({ page, flowDatabase }) => {
   await fillLetter(page, sender);
   await page.getByRole("button", { name: copy.preview.send }).click();
   await expect(page.getByRole("status")).toHaveText(copy.sent.body(TEST_MPS[0].name));
-  await logIn(page, flowDatabase, ["supporters"]);
+  await logIn(page, flowDatabase, WITH_SUPPORTERS);
   await openLetter(page, letterIdOf(flowDatabase, sender));
 
   const words = lettersCopy.letterChanges;
@@ -600,7 +600,7 @@ test("A reply to an older letter", async ({ page, request, flowDatabase }) => {
   story(
     "The letter's history says where the reply went, and why, and that Postmark sent the letter and brought the reply.",
   );
-  await logIn(page, flowDatabase, ["supporters"]);
+  await logIn(page, flowDatabase, WITH_SUPPORTERS);
   const entries = await openLetter(page, id);
   await expect(entries.first()).toContainText(history.handlingReasons.sender);
   await expect(entries.first()).toContainText(`${POLICY_INBOX} · `);
@@ -626,7 +626,7 @@ test("Erasing Jane when her mail can't be cleared", async ({ page, request, flow
   deliver(flowDatabase, { from: OFFICE, to: JANES_PROXY, text: MP_REPLY });
   expect(await readInbox(request)).toMatchObject({ replies: 1 });
   failService(flowDatabase, "blobs.fixture.invalid", FAILING_DIR);
-  await logIn(page, flowDatabase, ["supporters"]);
+  await logIn(page, flowDatabase, WITH_SUPPORTERS);
   await page.goto(`${BASE}/staff/supporters/people`);
   await page.getByRole("link", { name: "Jane Smith" }).click();
   await page

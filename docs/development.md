@@ -192,9 +192,10 @@ This:
     IDs, so an import writes the same rows rather than doubling them;
   - made-up supporters, letters in every state with their replies and
     bounces, statuses, and every job's runs;
-  - staff accounts beside the migration's admin: jo@pauseai.uk (the
-    supporters permission, and a kept session), and
-    samuel.whitlock@pauseai.uk and policy@pauseai.uk (no permissions).
+  - staff accounts beside the migration's admin: jo@pauseai.uk (every
+    part but Admin's, with Scheduled jobs, and a kept session), and
+    samuel.whitlock@pauseai.uk and policy@pauseai.uk (every part but
+    Supporters' and Admin's, with Scheduled jobs).
 
   With `DATA_FIXTURES=1` and no `TEST_MP_EMAIL`, the test MPs still go in,
   with `test-mp@parliament.example`, since the letters go to the fixture
@@ -388,7 +389,7 @@ service is off, as on a deploy preview.
 4. The letter is sent. It's the newest `.eml` file in `tmp/outbox/`, with
    its PDFs attached. Open it in a mail app or a text editor.
 
-Once you've logged in with the `supporters` permission, `/staff/supporters/campaigns`
+Once you've logged in with an account that opens Supporters, `/staff/supporters/campaigns`
 shows the letter, on its campaign's page.
 
 The other test postcodes show other cases. Outside production, the form
@@ -416,9 +417,8 @@ has a hatched purple box under it, the dev login. Each of its buttons signs
 you in at once, with no email. There's a button for:
 
 - each account. admin@pauseai.uk is the one every database starts with,
-  and `db:reset` gives it the supporters permission as well as admin. The
-  fake data adds jo@pauseai.uk, samuel.whitlock@pauseai.uk and
-  policy@pauseai.uk.
+  opening every section. The fake data adds jo@pauseai.uk,
+  samuel.whitlock@pauseai.uk and policy@pauseai.uk.
 - the letters inbox (`LETTERS_INBOX`).
 - nobody@pauseai.uk, which has no account until you log in as it.
 
@@ -872,12 +872,9 @@ Set up outside the code:
   Until it's connected, letters are kept and wait in the queue. From when it has its staff account, each read of Gmail records that it isn't connected, as it does for `POLICY_INBOX`.
 
 - **Notifications:** what needs a person is emailed to the staff it's for, by who deals with what (`docs/domain-concepts.md`, "Notifications"), so there's nothing to set.
-- **Staff accounts:** every database starts with one account, `admin@pauseai.uk`, with the admin permission. Anyone else at pauseai.uk gets an account with no permissions on their first login, or an admin adds them on `/staff/admin/accounts`, where permissions are set. What an account opens depends on its permissions:
-  - with none, the ordinary pages;
-  - with supporters, the supporter pages too;
-  - with admin, the accounts page, the audit log and the sent emails too.
+- **Staff accounts:** every database starts with one account, `admin@pauseai.uk`, which opens every section. Anyone else at pauseai.uk gets an account that opens Press and Asks on their first login, or an admin adds them on `/staff/admin/accounts`. On each account's page an admin ticks the sections and parts it opens; an admin is whoever can open Staff accounts.
 
-  Give admin to at least one other person, as the last admin can't be removed. An erasure request is handled as `docs/data-protection.md` says.
+  Tick Staff accounts for at least one other person, as the last admin can't be removed. An erasure request is handled as `docs/data-protection.md` says.
 
 - **A new database:** from `/staff/admin/scheduled-jobs`, run each body's import. Until Parliament's has run, Email your MP finds no MPs.
 

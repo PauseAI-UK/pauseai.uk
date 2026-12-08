@@ -11,7 +11,7 @@ import { readInbox } from "./letters-inbox-steps";
 import { deliverToGmail } from "@/lib/server/fixtures/letters-inbox";
 import { FIXTURE_NOW } from "@/lib/server/fixtures/fixture-env.mjs";
 import { LETTERS_INBOX_DIR } from "../checkout.mjs";
-import { addStaffAccount, logInAsStaff, openWatching, watchedBy } from "./login-steps";
+import { addStaffAccount, logInAsStaff, openWatching, watchedBy, WITH_SUPPORTERS } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { importCivicrm, importFromLuma, importLuma, lumaEvent, lumaGuest } from "./supporter-steps";
 import { caretAtEnd, caretAtStart, caretInEmpty } from "./editor-steps";
@@ -87,7 +87,7 @@ const WORDS = hi("the march meets at 11:00 at Parliament Square.");
 const staffEmail = () => `msg-${flowId()}@pauseai.uk`;
 
 async function logIn(page: Page, database: string) {
-  addStaffAccount(database, staffEmail(), ["supporters"]);
+  addStaffAccount(database, staffEmail(), WITH_SUPPORTERS);
   return logInAsStaff(page, BASE, staffEmail());
 }
 
@@ -1442,7 +1442,7 @@ test("A reply to a text left waiting", async ({ page, request, flowDatabase }) =
     "A text has gone. Jo made it and someone else scheduled it, so both watch it. Sam answers texts, so opens it and presses Watch too, in the ⋯ menu at its top right.",
   );
   const sent = await textSent(request, flowDatabase);
-  addStaffAccount(flowDatabase, SAM, ["supporters"]);
+  addStaffAccount(flowDatabase, SAM, WITH_SUPPORTERS);
   await logInAsStaff(page, BASE, SAM, `/staff/supporters/broadcasts/${sent.id}`);
   await openWatching(page);
   await page.getByRole("button", { name: watching.start, exact: true }).click();

@@ -9,40 +9,52 @@ import { requireStaff } from "@/lib/accounts/auth.server";
 import { disconnectGmail } from "@/lib/email/gmail-access.server";
 import {
   type AccountChange,
+  addStaffAccount,
   endStaffSessions,
   removeStaffAccount,
-  saveStaffAccount,
+  setPermissions,
 } from "@/lib/accounts/staff-accounts.server";
 import { ownEmail } from "@/lib/staff-forms";
-import { partsFrom, emailedFrom, permissionsFrom } from "@/lib/accounts/forms";
+import { addedFrom, partsFrom, emailedFrom, permissionsFrom } from "@/lib/accounts/forms";
 import { setDealsWith } from "@/lib/accounts/deals-with.server";
 import { type FormResult, refused } from "@/lib/form-result";
 import { accountHref } from "@/lib/accounts/list-search";
 
 /**
  * Where an admin goes after changing an account: back to its page, saying
- * why if the change was refused (the last admin, or the last to deal with
- * a category); or, for an address not at pauseai.uk,
- * which has none, or one just removed, to the accounts page, saying so.
+ * why if the change was refused (the last admin, or the last on All for a
+ * part); or, for an address not at pauseai.uk, which has none, or one
+ * removed, to the accounts page, saying so.
  */
-function afterChange(email: string, change: AccountChange | "removed"): never {
+function afterChange(email: string, change: AccountChange | "removed" | "gone"): never {
   refreshStaff();
-  if (change === "not-pauseai" || change === "removed") redirect(`/staff/admin/accounts?notice=${change}`);
+  if (change === "not-pauseai" || change === "removed" || change === "gone")
+    redirect(`/staff/admin/accounts?notice=${change === "gone" ? "removed" : change}`);
   const page = accountHref(email);
   redirect(change === "last-admin" || change === "last" ? `${page}?notice=${change}` : page);
 }
 
 /**
- * Add staff, and a staff member's Permissions: gives an address an account
- * with exactly the permissions in the form, adding it if it has none, as
- * the admin, then goes to its page. A change refused (the last admin, an
- * address not at pauseai.uk, which what's typed for someone new may not
- * be) is said on the page, and changes nothing.
+ * Add staff: gives the address typed an account, as the admin, with what a
+ * new account can open, then goes to its page to tick more. An address not
+ * at pauseai.uk is refused, and said on the accounts page.
  */
-export async function saveStaffAccountNow(form: FormData): Promise<never> {
+export async function addStaffAccountNow(form: FormData): Promise<never> {
   const { email } = await requireStaff("admin/accounts");
-  const account = permissionsFrom(form);
-  afterChange(account.email, await saveStaffAccount(account.email, account.permissions, email));
+  const address = addedFrom(form);
+  afterChange(address, await addStaffAccount(address, email));
+}
+
+/**
+ * A staff member's Permissions card: sets what they can open to exactly
+ * the ticks in the form, as the admin, then goes back to their page. A
+ * change refused (the last admin, the last on All for a part) is said on
+ * the page, and changes nothing.
+ */
+export async function setPermissionsNow(form: FormData): Promise<never> {
+  const { email } = await requireStaff("admin/accounts");
+  const address = ownEmail(form);
+  afterChange(address, await setPermissions(address, permissionsFrom(form), email));
 }
 
 /** A staff member's page: removes their account, ending their sessions, and says on the accounts page what that leaves them. One gone already is as removed as was asked. */
@@ -62,11 +74,11 @@ export async function endStaffSessionsNow(form: FormData): Promise<never> {
 }
 
 /**
- * Saves the Notifications card of `address`, as `by`: which categories
- * they're notified about all of, and, of those their permissions allow,
- * which are emailed to them. Refused, changing neither, for an account
- * removed since the page loaded, and for a change that would leave a
- * category with nobody on All.
+ * Saves the Notifications card of `address`, as `by`: which sections and
+ * parts they're on All for, and, of the parts they can open, which are
+ * emailed to them. Refused, changing neither, for an account removed since
+ * the page loaded, and for a change that would leave a part with nobody on
+ * All.
  */
 async function saveNotifications(address: string, form: FormData, by: string): Promise<FormResult<"gone" | "last">> {
   const change = await setDealsWith(address, partsFrom(form), by, emailedFrom(form));

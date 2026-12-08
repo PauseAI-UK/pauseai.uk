@@ -6,8 +6,7 @@ import { staffDownload } from "@/lib/server/staff-download.server";
 import { signupsDownload } from "../../../../../_components/conferences/signup-download";
 
 /**
- * Every sign-up to the conference, for staff who see supporters, as a
- * spreadsheet for booking its beds (signupsDownload); each download goes in
+ * Every sign-up to the conference, as a spreadsheet for booking its beds (signupsDownload); each download goes in
  * the audit log. A 404 for an address that names no conference.
  */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {

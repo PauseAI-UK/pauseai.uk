@@ -1,7 +1,7 @@
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { holdNextPage, loadingLine, lockTable, settled } from "./loading-steps";
-import { logIn, staffEmail } from "./login-steps";
+import { EVERYTHING, logIn, staffEmail, WITH_SUPPORTERS } from "./login-steps";
 import { importPoliticians, PM_LETTER } from "./politician-steps";
 import { importLuma } from "./supporter-steps";
 import { BASE, expect, frame, story, test } from "./fixtures";
@@ -161,7 +161,7 @@ test("Pointing at a bar on the dashboard", { tag: "@desktop-only" }, async ({ pa
     "New supporters' bars split by where they came from. Pointing at the last one says what it holds, a line each, in a box as wide as it needs.",
   );
   await importLuma(request, BASE);
-  await logIn(page, flowDatabase, ["supporters"]);
+  await logIn(page, flowDatabase, WITH_SUPPORTERS);
   await page.goto(`${BASE}/staff?days=90`);
   const bars = page.getByRole("img", { name: /by source/ });
   const box = (await bars.boundingBox())!;
@@ -360,7 +360,7 @@ test("An MP signs", async ({ page, request, flowDatabase }) => {
 
 test("The new tag", { tag: "@desktop-only" }, async ({ page, flowDatabase }) => {
   story("A page someone first saw in the last 3 days is marked new.");
-  await logIn(page, flowDatabase, ["admin", "supporters"], "/staff");
+  await logIn(page, flowDatabase, EVERYTHING, "/staff");
   const email = runSql(flowDatabase, "SELECT email FROM staff_sessions ORDER BY created_at DESC LIMIT 1")[0];
   runSql(
     flowDatabase,
@@ -390,7 +390,7 @@ test("The new tag", { tag: "@desktop-only" }, async ({ page, flowDatabase }) => 
 
 test("The new tag on a phone", { tag: "@phone-only" }, async ({ page, flowDatabase }) => {
   story("On a phone, the menu that drops down marks the same pages.");
-  await logIn(page, flowDatabase, ["admin", "supporters"], "/staff");
+  await logIn(page, flowDatabase, EVERYTHING, "/staff");
   const email = runSql(flowDatabase, "SELECT email FROM staff_sessions ORDER BY created_at DESC LIMIT 1")[0];
   runSql(
     flowDatabase,

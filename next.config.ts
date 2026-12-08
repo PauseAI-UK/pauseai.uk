@@ -115,6 +115,9 @@ const nextConfig: NextConfig = {
       ((process.env.CONTEXT === "production" ? process.env.URL : process.env.DEPLOY_PRIME_URL) ?? ""),
   },
   experimental: {
+    // forbidden(), so a staff page someone can't open says so at its own
+    // address (requireStaff() in lib/accounts/auth.server.ts).
+    authInterrupts: true,
     // A file attached to a mailing comes in a Server Action's request, up to
     // MAX_ATTACHMENT_BYTES (lib/mailings/attachments.ts) and the form around it.
     serverActions: { bodySizeLimit: "5mb" },

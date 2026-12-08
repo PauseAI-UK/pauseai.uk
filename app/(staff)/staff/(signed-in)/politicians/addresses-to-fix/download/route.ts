@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
     return {
       what: politiciansCopy.addressesToFix.title,
       filters: filterWords(emailBlockFilters(false), search, "q"),
-      columns: blockColumns(false),
+      columns: blockColumns(),
       rows: (await listBlocks("politicians", filter, "all")).blocks,
     };
   });

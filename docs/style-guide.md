@@ -489,8 +489,8 @@ that count chosen.
 **The dashboard's numbers** (`METRIC_LINKS`). A tile leads to a page that
 shows the same number: a tile saying 12 opens a list of 12. So a tile
 counts what its list has a row for, with a person or a politician counted
-once, and its link carries the window chosen. For staff whose permissions
-don't open that page, the tile isn't a link. A filter added only for a
+once, and its link carries the window chosen. It's a link for everyone:
+someone who can't open its page gets the page that says so. A filter added only for a
 tile's link is hidden ("Filters", below).
 
 **Progress** (`ui/Progress`). How far something has got is a sentence
@@ -985,19 +985,9 @@ These go with that rule:
   opens it. The exception is Correspondence, where the thread is among letters
   and is opened as they are, by "Thread →".
 
-There are two exceptions to the rule. A name in a choice, such as a menu's
-option, picks the choice instead. And for staff who can't open the page,
-the name is plain.
-
-**What a permission hides** (`ui/Withheld`). Words standing in for
-something a staff member's permissions keep from them must go in
-`Withheld`, which shows a sealed envelope and muted italics, so it looks
-the same everywhere. Examples are a thread they can't read, and a line of
-a politician's history with no sender. `Withheld` is never a link, as
-there's nothing to open. Something simply left out, such as a missing
-column or a number that isn't linked, needs no words and no `Withheld`.
-When a list leaves rows out, one `Withheld` line over the list says what
-isn't shown and why.
+There's one exception to the rule. A name in a choice, such as a menu's
+option, picks the choice instead. A name is a link for everyone, as
+someone who can't open its page gets the page that says so.
 
 **Columns the filters fix** are left out, as in the politicians table: the
 house column under a house tab, the party column with one party found, the

@@ -231,7 +231,7 @@ describeWithDatabase("recentLetters", () => {
 describeWithDatabase("politicianLetters", () => {
   useTestDatabase();
 
-  it("gives an MP's letters with their senders only to staff with supporters, and selects nothing of them otherwise", async () => {
+  it("gives an MP's letters, selecting nothing of who wrote them", async () => {
     const mp = await addTestMp();
     await addTestLetter({
       politicianId: mp,
@@ -240,26 +240,19 @@ describeWithDatabase("politicianLetters", () => {
       senderPostcode: "ZZ9 9ZZ",
       repliedAt: new Date().toISOString(),
     });
-    const withSenders = await politicianLetters(mp, ["supporters"]);
-    expect(withSenders.senders).toBe(true);
-    expect(withSenders.letters).toMatchObject([{ id: 1, senderName: "Jane", senderEmail: "jane@example.com" }]);
-
-    const without = await politicianLetters(mp, ["admin"]);
-    expect(without).toEqual({
-      senders: false,
-      letters: [
-        {
-          id: 1,
-          campaign: "regulate-letter-pm",
-          campaignTitle: "Regulate AI developers now",
-          status: "sent",
-          createdAt: expect.any(Date),
-          repliedAt: expect.any(Date),
-        },
-      ],
-    });
-    expect(JSON.stringify(without)).not.toMatch(/Jane|jane@|ZZ9/);
-    expect(await politicianLetters(mp + 1, [])).toEqual({ senders: false, letters: [] });
+    const letters = await politicianLetters(mp);
+    expect(letters).toEqual([
+      {
+        id: 1,
+        campaign: "regulate-letter-pm",
+        campaignTitle: "Regulate AI developers now",
+        status: "sent",
+        createdAt: expect.any(Date),
+        repliedAt: expect.any(Date),
+      },
+    ]);
+    expect(JSON.stringify(letters)).not.toMatch(/Jane|jane@|ZZ9/);
+    expect(await politicianLetters(mp + 1)).toEqual([]);
   });
 });
 

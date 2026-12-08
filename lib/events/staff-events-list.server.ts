@@ -7,7 +7,7 @@ import type { EventVisibility, LocationVisibility } from "@/lib/server/outside-s
 // Our events on Luma, as the Luma import has them (luma-import.server.ts), for
 // the staff interface's events pages, with who on staff owns each
 // (event_owners), the link to its Google Doc (event_docs), and its hosts on
-// Luma (luma_event_hosts), whom only staff who see supporters see; and what
+// Luma (luma_event_hosts); and what
 // the events list's filters offer. The events page puts them together with
 // the list's filters (./list-page.server.ts). Only our
 // own: one another calendar runs and ours lists isn't ours to own. Setting
@@ -47,7 +47,7 @@ export type StaffEvent = {
   owner: string | null;
   /** The link to its Google Doc, if anyone has set one. */
   doc: string | null;
-  /** Its hosts on Luma, by name; none for staff who don't see supporters. */
+  /** Its hosts on Luma, by name. */
   hosts: EventHost[];
 };
 
@@ -78,22 +78,18 @@ const SELECT_EVENTS = `SELECT e.id, e.name, 'https://luma.com/' || e.url AS url,
 
 /**
  * Our events whose IDs are `ids`, or all of them, soonest first, each with
- * its hosts by name, those with none last,
- * and their emails; or, without `hosts`, none.
+ * its hosts by name, those with none last, and their emails.
  */
-export const listEvents = cache(async function listEvents(ids?: string[], hosts = false): Promise<SearchedEvent[]> {
+export const listEvents = cache(async function listEvents(ids?: string[]): Promise<SearchedEvent[]> {
   const rows = await query<Omit<StaffEvent, "hosts"> & { hosts: (EventHost & { email: string })[] }>(
     `${SELECT_EVENTS} AND ($1::text[] IS NULL OR e.id = ANY($1)) ORDER BY e.start_at, e.id`,
     [ids ?? null],
   );
-  return rows.map((event) => {
-    const shown = hosts ? event.hosts : [];
-    return {
-      ...event,
-      hosts: shown.map(({ name, supporterId }) => ({ name, supporterId })),
-      hostEmails: shown.map((host) => host.email),
-    };
-  });
+  return rows.map((event) => ({
+    ...event,
+    hosts: event.hosts.map(({ name, supporterId }) => ({ name, supporterId })),
+    hostEmails: event.hosts.map((host) => host.email),
+  }));
 });
 
 /** An event as a page has it: without its hosts' emails. */

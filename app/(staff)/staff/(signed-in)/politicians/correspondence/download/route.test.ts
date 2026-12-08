@@ -15,32 +15,30 @@ describeWithDatabase("GET /staff/politicians/correspondence/download", () => {
   });
   afterEach(() => vi.unstubAllEnvs());
 
-  /** The rows a download gives, as JSON, for staff with `permissions`. */
-  const download = async (search: string, permissions: string[]) =>
+  /** The rows a download gives, as JSON. */
+  const download = async (search: string) =>
     (await (
-      await downloadAs(
-        GET,
-        `https://pauseai.uk/staff/politicians/correspondence/download?format=json&${search}`,
-        permissions,
-      )
+      await downloadAs(GET, `https://pauseai.uk/staff/politicians/correspondence/download?format=json&${search}`)
     ).json()) as Record<string, unknown>[];
 
-  it("gives every email the filters find, past the first page, without supporters' to staff who can't see them, each download logged", async () => {
+  it("gives every email the filters find, past the first page, naming no supporter, each download logged", async () => {
     const mp = await addTestPolitician();
     for (let i = 0; i < 101; i++) {
       await addTestLetter({ politicianId: mp, senderEmail: `jane${i}@example.com`, sentAt: "2026-10-20T10:00:00Z" });
     }
-    const rows = await download("from=supporter", ["supporters"]);
+    const rows = await download("from=supporter");
     expect(rows).toHaveLength(101);
     expect(rows[0].page).toMatch(/^https:\/\/pauseai\.uk\/staff\/supporters\/campaigns\/letters\/\d+$/);
-    expect(await download("", [])).toEqual([]);
+    expect(JSON.stringify(rows)).not.toMatch(/jane|Sam Sender/);
+    // A search by a supporter's address finds none of their letters.
+    expect(await download("q=jane0%40example.com")).toEqual([]);
     expect(
       await query(
         "SELECT details->>'rows' AS rows, details->'filters' AS filters FROM audit_log WHERE action = 'download letters' ORDER BY id",
       ),
     ).toEqual([
       { rows: "101", filters: [expect.any(String)] },
-      { rows: "0", filters: [] },
+      { rows: "0", filters: [expect.any(String)] },
     ]);
   });
 

@@ -8,7 +8,7 @@ import type { ParamValue } from "@/lib/list-params";
 import {
   endStaffSessionsNow,
   removeStaffAccountNow,
-  saveStaffAccountNow,
+  setPermissionsNow,
   setNotificationsNow,
 } from "../../../../_components/accounts/actions";
 import AccountFacts from "../../../../_components/accounts/AccountFacts";
@@ -49,7 +49,7 @@ export default async function AccountPage({ params, searchParams }: Params) {
       <Grid>
         <NotificationsCard {...choices} of={account.email} save={setNotificationsNow} />
         <Column span={2}>
-          <AccountPermissions email={account.email} permissions={account.permissions} save={saveStaffAccountNow} />
+          <AccountPermissions email={account.email} permissions={account.permissions} save={setPermissionsNow} />
           <StaffSessions sessions={sessions} of={{ email: account.email, end: endStaffSessionsNow }} />
           <AccountFacts account={account} remove={removeStaffAccountNow} />
         </Column>

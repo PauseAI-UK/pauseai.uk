@@ -10,18 +10,10 @@ export const staffHomeGallery: Example[] = [
     file: "app/(staff)/staff/_components/dashboard/StaffHome.tsx",
     variants: [
       {
-        label: "For an admin: the dashboard",
+        label: "The dashboard",
         render: () => (
           <StaffPage as="div">
-            <StaffHome permissions={["admin", "supporters"]} dashboard={exampleDashboard} />
-          </StaffPage>
-        ),
-      },
-      {
-        label: "For someone with no permissions: the dashboard, its supporter tiles not links",
-        render: () => (
-          <StaffPage as="div">
-            <StaffHome permissions={[]} dashboard={exampleDashboard} />
+            <StaffHome dashboard={exampleDashboard} />
           </StaffPage>
         ),
       },

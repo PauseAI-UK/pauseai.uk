@@ -1,7 +1,7 @@
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import type { Page } from "@playwright/test";
 import { addPauseCon, PAUSECON, pauseConOnLuma, type LumaPlace, type PauseConDay } from "./conference-steps";
-import { logIn, staffEmail } from "./login-steps";
+import { logIn, staffEmail, WITH_SUPPORTERS } from "./login-steps";
 import { importFromLuma } from "./supporter-steps";
 import { openBubble, press } from "./settle";
 import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
@@ -157,7 +157,6 @@ test("Staff change a conference", async ({ page, request, flowDatabase }) => {
   story("Saved, the conference's page shows the four nights left.");
   await press(page.getByRole("button", { name: form.save }));
   await expect(page).toHaveURL(`${BASE}${staffPage}`);
-  await expect(page.getByRole("region", { name: view.eventsTitle }).locator("tbody tr")).toHaveCount(5);
   await expect(page.getByText("4 nights: 26, 27, 28 Feb, 1 Mar", { exact: true })).toBeVisible();
   await frame(page, "PauseCon UK 2027, changed");
 
@@ -196,7 +195,7 @@ test("Writing to everyone going", async ({ page, request, flowDatabase }) => {
     { day: "lobby", ...pat },
   ];
   await importFromLuma(request, flowDatabase, pauseConOnLuma(places));
-  await logIn(page, flowDatabase, ["supporters"]);
+  await logIn(page, flowDatabase, WITH_SUPPORTERS);
   await page.goto(`${BASE}${addPauseCon(flowDatabase, staffEmail())}`);
   const signups = page.getByRole("region", { name: view.signups.title });
   const button = signups.getByRole("button", { name: broadcastsCopy.broadcastPages.emailGoing(4) });

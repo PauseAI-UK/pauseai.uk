@@ -6,7 +6,7 @@ import { readInbox } from "./letters-inbox-steps";
 import { deliverToGmail } from "@/lib/server/fixtures/letters-inbox";
 import { LETTERS_INBOX_DIR } from "../checkout.mjs";
 import { addFilter, changeFilter } from "./list-steps";
-import { addStaffAccount, logInAsStaff } from "./login-steps";
+import { addStaffAccount, logInAsStaff, STAFF, WITH_SUPPORTERS } from "./login-steps";
 import { addPauseaiEmails, importPoliticians, markInvited, PM_LETTER, recordAnswers } from "./politician-steps";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import { inView, openBubble, openGroup, press, reload, wholePage } from "./settle";
@@ -36,7 +36,7 @@ const copy = politiciansCopy.politician;
 /** This flow's own staff address: flows run alongside each other, and share the outbox. */
 const staffEmail = () => `pol-${flowId()}@pauseai.uk`;
 
-async function logIn(page: Page, database: string, permissions: string[] = []) {
+async function logIn(page: Page, database: string, permissions: string[] = STAFF) {
   addStaffAccount(database, staffEmail(), permissions);
   return logInAsStaff(page, BASE, staffEmail());
 }
@@ -785,7 +785,7 @@ test("A one-off thread", async ({ page, request, flowDatabase }) => {
     "Polly answered Joseph's email, outside any mailing, and her answer was kept from his mailbox. Its page is titled with her name, though her email gave only her address, and says where she sits and her party under it, as a letter's does. Open in Gmail, at the right of the thread's heading, opens it in Joseph's mailbox.",
   );
   await importPoliticians(request, BASE, flowDatabase);
-  await logIn(page, flowDatabase, ["supporters"]);
+  await logIn(page, flowDatabase, WITH_SUPPORTERS);
   // Her answer arrives in Joseph's Gmail, which the hourly read keeps as a thread with her.
   connectGmail(flowDatabase, "joseph@pauseai.uk");
   deliverToGmail("joseph@pauseai.uk", fixtureReply("one-off-polly.eml", "Joseph Example <joseph@pauseai.uk>"), {

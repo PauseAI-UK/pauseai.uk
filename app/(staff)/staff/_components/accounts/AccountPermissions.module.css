@@ -1,16 +1,29 @@
-/* The ticks, each with what it opens under it, then Save. */
+/* What a tick on a section means, then the ticks, then Save under them, as wide as its words. */
 .form {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
   justify-items: start;
 }
 
-.permission {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.opens {
+.intro {
+  margin: 0;
   color: var(--text-secondary);
   font-size: var(--note-font-size);
+}
+
+/* The ticks: a section's, then its parts' under it, set in. */
+.tree {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.section {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.parts {
+  display: grid;
+  gap: var(--space-1);
+  padding-left: var(--space-6);
 }

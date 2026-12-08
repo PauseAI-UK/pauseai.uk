@@ -9,15 +9,12 @@ import {
   type SignupsPage,
 } from "@/lib/conferences/signups";
 import { reviewHref } from "@/lib/conferences/waiting";
-import { ownerNeeded } from "@/lib/events/list";
 import { buttonClass } from "@/components/ui/Button";
 import { filtersPath, pageParam, type Params } from "@/lib/list-params";
 import { sortHref, type SortSpec } from "@/lib/staff-sort";
-import { staffDate, staffTime } from "@/lib/staff-time";
+import { staffDate } from "@/lib/staff-time";
 import { cornerActionClass } from "../ui/CornerActions";
 import Watching, { type Watch } from "../email/Watching";
-import { EventName, Tags, Venue } from "../events/EventsTable";
-import { Muted } from "@/components/ui/Text";
 import Actions from "@/components/ui/Actions";
 import Band, { BandFact } from "../ui/Band";
 import DownloadMenu from "../ui/DownloadMenu";
@@ -26,7 +23,7 @@ import { DevLink } from "../ui/Dev";
 import details from "../ui/Details.module.css";
 import Empty from "../ui/Empty";
 import Grid, { Card } from "../ui/Grid";
-import ListFrame, { ListTable, ListTitle, type ListColumn } from "../ui/ListFrame";
+import ListFrame, { ListTitle, type ListColumn } from "../ui/ListFrame";
 import SortHeading from "../ui/SortHeading";
 import ExternalLink from "../ui/ExternalLink";
 import StaffLink from "../ui/StaffLink";
@@ -43,35 +40,6 @@ import {
 } from "./SupporterSignups";
 
 const copy = conferencesCopy.conference;
-const words = eventsCopy.events.columns;
-
-/**
- * A conference's events' columns, as the events list has them: when each
- * starts, its name, leading to its page, its venue and tags, how many are
- * going, and how many wait for a host's approval, a dash for an event that
- * needs none.
- */
-function eventColumns(now: Date): ListColumn<ConferenceEvent>[] {
-  return [
-    { key: "when", label: words.when, short: true, cell: (event) => staffTime(event.startAt) },
-    { key: "name", label: words.name, words: "name", cell: (event) => <EventName event={event} /> },
-    { key: "venue", label: words.venue, cell: (event) => <Venue event={event} /> },
-    {
-      key: "tags",
-      label: words.tags,
-      short: true,
-      cell: (event) => <Tags tags={event.tags} needed={ownerNeeded(event, now)} />,
-    },
-    { key: "going", label: words.going, short: true, cell: (event) => event.going },
-    {
-      key: "pending",
-      label: eventsCopy.event.statuses.pending_approval,
-      short: true,
-      // An event anyone may register for has nobody to wait: a dash, unless some wait from when it did need approval.
-      cell: (event) => (event.requireApproval || event.pending > 0 ? event.pending : <Muted>–</Muted>),
-    },
-  ];
-}
 
 /**
  * A conference's sign-ups' columns: who, leading to their supporter's
@@ -188,20 +156,17 @@ const waitsForPlace = (signup: ConferenceSignup) =>
  * (conferencePath), in a new tab, as one may not be built yet; at its right how its sign-ups
  * stand (`counts`): how many there are, how many people wait for staff to
  * decide a place (`placesWaiting`) and how many wait for a bed, each
- * leading staff who see supporters (`people`) to the review; and at
+ * leading to the review; and at
  * its top right who's watching it and the way to its form, as a campaign's
  * page has them.
  */
 export function ConferenceBand({
   conference,
-  people,
   placesWaiting,
   counts,
   watch,
 }: {
   conference: ConferencePage;
-  /** Whether the staff member sees supporters, and so the review of places. */
-  people: boolean;
   /** How many people wait for a place at one of its events. */
   placesWaiting: number;
   /** How its sign-ups stand. */
@@ -232,14 +197,14 @@ export function ConferenceBand({
                 n: placesWaiting,
                 label: copy.counts.places,
                 tone: "blue",
-                ...(people && { href: reviewHref(conference.id) }),
+                href: reviewHref(conference.id),
               },
               {
                 key: "beds",
                 n: counts.beds,
                 label: copy.counts.beds,
                 tone: "blue",
-                ...(people && { href: reviewHref(conference.id) }),
+                href: reviewHref(conference.id),
               },
             ]}
           />
@@ -261,26 +226,23 @@ export function ConferenceBand({
 }
 
 /**
- * A conference's page under its band (ConferenceBand): for staff who see
- * supporters (`people`), a card of its `signups`, everyone signed up by its
+ * A conference's page under its band (ConferenceBand): a card of its
+ * `signups`, everyone signed up by its
  * form or on Luma, a page of them at a time, newest first unless sorted, as
  * every staff list is framed, its events their columns; at the card's top
  * right, Download, every sign-up as a spreadsheet for booking beds, and
  * `broadcast`, the button to email everyone going to any of them; or
- * that it has no events yet. Staff who don't see supporters get a card of
- * its events, each as the events list has it at `now`.
+ * that it has no events yet.
  */
 export default function ConferenceView({
   conference,
-  now,
   signups,
   broadcast,
   fixtures = false,
 }: {
   conference: ConferencePage;
-  now: Date;
-  /** A page of its sign-ups, for staff who see supporters; null for those who don't. */
-  signups: SignupsPage | null;
+  /** A page of its sign-ups. */
+  signups: SignupsPage;
   broadcast: ReactNode;
   /** Whether this is a fixture build, whose sign-ups link to each approved bed's nights form. */
   fixtures?: boolean;
@@ -288,25 +250,16 @@ export default function ConferenceView({
   const { events } = conference;
   const path = conferenceHref(conference.id);
   // What the sign-ups' other pages keep of the URL: the sort, where it isn't the list's own.
-  const own = signups?.sort.key === "at" && signups.sort.dir === SIGNUP_SORTS.at;
-  const sorted: Params = signups && !own ? { sort: signups.sort.key, dir: signups.sort.dir } : {};
+  const own = signups.sort.key === "at" && signups.sort.dir === SIGNUP_SORTS.at;
+  const sorted: Params = own ? {} : { sort: signups.sort.key, dir: signups.sort.dir };
   return (
     <Grid>
-      {!signups && (
-        <Card span={6} title={copy.eventsTitle} id="conference-events">
-          {events.length > 0 ? (
-            <ListTable columns={eventColumns(now)} rows={events} rowKey={(event) => event.id} />
-          ) : (
-            <Empty>{copy.noEvents}</Empty>
-          )}
-        </Card>
-      )}
-      {signups && events.length === 0 && (
+      {events.length === 0 && (
         <Card span={6} title={copy.signups.title} id="conference-signups">
           <Empty>{copy.noEvents}</Empty>
         </Card>
       )}
-      {signups && events.length > 0 && (
+      {events.length > 0 && (
         <Card
           span={6}
           title={

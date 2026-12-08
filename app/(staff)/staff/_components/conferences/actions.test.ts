@@ -1,12 +1,11 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { createSession } from "@/lib/accounts/auth.server";
-import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { conferenceToEdit } from "@/lib/conferences/records.server";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { query } from "@/lib/server/db.server";
-import { describeWithDatabase, importFromLuma, useTestDatabase } from "@/tests/database";
+import { addStaff, describeWithDatabase, importFromLuma, useTestDatabase } from "@/tests/database";
 import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
 import { conferenceForSignup, signUp } from "@/lib/conferences/signups.server";
@@ -41,6 +40,7 @@ describeWithDatabase("the conference pages' Server Actions", () => {
   beforeEach(async () => {
     requestCookies.clear();
     revalidatePath.mockClear();
+    await addStaff(JO);
     requestCookies.set("staff_session", await createSession(JO));
     // Saturday's event, where Sam waits for a place.
     await importFromLuma({
@@ -120,10 +120,9 @@ describeWithDatabase("the conference pages' Server Actions", () => {
     await expect(watchConferenceNow(form({ id: "x", watch: "on" }))).rejects.toThrow();
   });
 
-  it("decides a place at a conference's event, for staff who see supporters; throws on a decision that's neither", async () => {
+  it("decides a place at a conference's event, for any staff member; throws on a decision that's neither", async () => {
     vi.stubEnv("LUMA_API_KEY", "key");
     server.use(http.post("https://public-api.luma.com/v1/events/guests/update-status", () => HttpResponse.json({})));
-    await saveStaffAccount(JO, ["supporters"], "test");
     await expectRedirect(() => newConference(form(PAUSECON)));
     const decide = (decision: string) =>
       decidePlaceNow(form({ slug: PAUSECON.slug, guest: SAMS_PLACE, event: "evt-saturday", decision }));
@@ -135,11 +134,10 @@ describeWithDatabase("the conference pages' Server Actions", () => {
     vi.unstubAllEnvs();
   });
 
-  it("decides a bed at a conference, for staff who see supporters; throws on a decision that's neither", async () => {
+  it("decides a bed at a conference, for any staff member; throws on a decision that's neither", async () => {
     vi.stubEnv("LUMA_API_KEY", "key");
     server.use(http.post("https://public-api.luma.com/v1/events/guests/add", () => HttpResponse.json({})));
     await notifications();
-    await saveStaffAccount(JO, ["supporters"], "test");
     await expectRedirect(() => newConference(form({ ...PAUSECON, slug: PAUSECON_SLUG })));
     await signUp((await conferenceForSignup(PAUSECON_SLUG))!, "pausecon-london-2027", {
       name: "Jane Smith",

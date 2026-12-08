@@ -2,7 +2,7 @@ import type { APIRequestContext, Page } from "@playwright/test";
 import { site } from "@/lib/content/site";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { runSql } from "@/scripts/fresh-database.mjs";
-import { addStaffAccount, logInAsStaff } from "./login-steps";
+import { addStaffAccount, logInAsStaff, STAFF, WITH_SUPPORTERS } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { ADMIN, sentTo } from "./staff-inboxes";
 import { importFromLuma, importLuma, lumaEvent, lumaGuest } from "./supporter-steps";
@@ -32,7 +32,7 @@ const copy = eventsCopy.events;
 /** This flow's own staff address: flows run alongside each other, and share the outbox. */
 const staffEmail = () => `events-${flowId()}@pauseai.uk`;
 
-async function logIn(page: Page, database: string, permissions: string[] = []) {
+async function logIn(page: Page, database: string, permissions: string[] = STAFF) {
   addStaffAccount(database, staffEmail(), permissions);
   return logInAsStaff(page, BASE, staffEmail());
 }
@@ -152,7 +152,7 @@ test("Event hosts", async ({ page, request, flowDatabase }) => {
     "Staff who see supporters see each event's hosts too, before its owner. The protest at Parliament has three, one with no name on Luma.",
   );
   await importLuma(request, BASE);
-  await logIn(page, flowDatabase, ["supporters"]);
+  await logIn(page, flowDatabase, WITH_SUPPORTERS);
   await page.goto(`${BASE}/staff/outreach/events`);
   const protest = page.getByRole("row").filter({ hasText: "Protest at Parliament" });
   const hosts = protest.getByRole("cell").nth(5);
@@ -196,7 +196,7 @@ test("An event's page", async ({ page, request, flowDatabase }) => {
     "The protest asks people who register on Luma three questions of its own. Most events ask none. On the events page, the protest has a Custom questions lozenge beside its name, and the On Luma filter finds the events that have one.",
   );
   await importLuma(request, BASE);
-  await logIn(page, flowDatabase, ["supporters"]);
+  await logIn(page, flowDatabase, WITH_SUPPORTERS);
   await page.goto(`${BASE}/staff/outreach/events`);
   await addFilter(page, copy.filters.mark, copy.customQuestions);
   await expect(page.getByRole("row").filter({ hasText: copy.customQuestions })).toHaveCount(1);

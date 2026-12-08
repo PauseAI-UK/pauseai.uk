@@ -1,13 +1,14 @@
 import "server-only";
 import { canDeleteNote, canEditNote, type Note, type NoteReader, type NoteUnchanged } from "./notes";
+import { canOpen, type StaffPartId } from "@/lib/staff-sections";
 import { now } from "@/lib/now";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 
-// Notes staff write about a supporter or a politician (lib/notes/notes.ts). A
-// supporter's are theirs to read only with the `supporters` permission, as
-// their page is. The audit log says who added, edited or deleted which
-// note, on whom, but not what it said.
+// Notes staff write about a supporter or a politician (lib/notes/notes.ts),
+// each theirs to read and change who can open its person's page (notePart).
+// The audit log says who added, edited or deleted which note, on whom, but
+// not what it said.
 
 /** Whom a note is about. */
 export type NoteTarget = { supporterId: number } | { politicianId: number };
@@ -19,9 +20,13 @@ function where(target: NoteTarget): [string, number] {
   return "supporterId" in target ? ["supporter_id", target.supporterId] : ["notable_person_id", target.politicianId];
 }
 
-/** Whether `reader` may see notes on `target`: anyone on a politician, only with `supporters` on a supporter. */
+/** The part whose pages show notes on `target`: a supporter's or a politician's. */
+export const notePart = (target: NoteTarget): StaffPartId =>
+  "supporterId" in target ? "supporters/people" : "politicians/people";
+
+/** Whether `reader` may see notes on `target`: they can open its page's part. */
 function mayRead(target: NoteTarget, reader: NoteReader): boolean {
-  return !("supporterId" in target) || reader.permissions.includes("supporters");
+  return canOpen(reader.permissions, notePart(target));
 }
 
 /** The notes on someone, newest first. */

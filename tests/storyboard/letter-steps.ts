@@ -7,7 +7,7 @@ import { campaigns, copy } from "@/lib/content/email-your-mp";
 import { TEST_MPS, type TestMp } from "@/lib/politicians/test-mps";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { BASE } from "./fixtures";
-import { logIn } from "./login-steps";
+import { logIn, WITH_SUPPORTERS } from "./login-steps";
 import { hydrated } from "./settle";
 import { fakeTurnstile } from "./turnstile-steps";
 
@@ -101,7 +101,7 @@ export async function sentLetterId(
   await fillLetter(page, sender);
   await sendLetter(page, mp);
   await page.goto(`${BASE}/staff/supporters/campaigns/${campaigns[0].slug}`);
-  if (new URL(page.url()).pathname === "/staff/login") await logIn(page, database, ["supporters"]);
+  if (new URL(page.url()).pathname === "/staff/login") await logIn(page, database, WITH_SUPPORTERS);
   await page.goto(`${BASE}/staff/supporters/campaigns/${campaigns[0].slug}`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   return letterIdOf(database, sender);

@@ -1,7 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addStaff, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { notifications } from "@/tests/notifications";
-import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { query } from "@/lib/server/db.server";
 import { emailNotification, staffLink } from "./notifications.server";
 
@@ -22,8 +21,8 @@ describeWithDatabase("emailNotification", () => {
 
   it("emails the staff it goes to, each by the name their Gmail sends as, if any, logged as a staff alert", async () => {
     const sent = await notifications();
-    await saveStaffAccount("jo@pauseai.uk", [], "test");
-    await saveStaffAccount("sam@pauseai.uk", [], "test");
+    await addStaff("jo@pauseai.uk");
+    await addStaff("sam@pauseai.uk");
     await query("UPDATE staff_accounts SET gmail_name = 'Jo Bloggs' WHERE email = 'jo@pauseai.uk'");
     const message = { subject: "Subject", text: "Body", html: "<p>Body</p>" };
     expect(await emailNotification(message, ["jo@pauseai.uk", "sam@pauseai.uk"])).toBe(true);

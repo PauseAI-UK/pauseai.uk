@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: dashboardCopy.home.title };
  * their sessions, are in the sidebar.
  */
 export default async function StaffHomePage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
-  const { permissions } = await requireStaff("dashboard");
+  await requireStaff("dashboard");
   const { days } = await searchParams;
   const span = spanOf(dashboardWindow(days), now());
   const [supporters, politicians, events] = await Promise.all([
@@ -28,7 +28,7 @@ export default async function StaffHomePage({ searchParams }: { searchParams: Pr
   ]);
   return (
     <Page kind="board">
-      <StaffHome permissions={permissions} dashboard={dashboardOf(span, { supporters, politicians, events })} />
+      <StaffHome dashboard={dashboardOf(span, { supporters, politicians, events })} />
     </Page>
   );
 }

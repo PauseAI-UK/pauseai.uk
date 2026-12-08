@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { addAdmin, footed } from "@/tests/notifications";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { http, HttpResponse } from "msw";
@@ -7,7 +6,14 @@ import { server } from "@/tests/fixtures/msw";
 import { forgetNumbers, NUMBER_KEPT_MS } from "./channels.server";
 import { query } from "@/lib/server/db.server";
 import { EMPTY_MAILING_DOC, letterFor } from "@/lib/mailings/doc";
-import { addRow, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import {
+  addRow,
+  addStaff,
+  ALL_BUT_ADMIN,
+  connectTestGmail,
+  describeWithDatabase,
+  useTestDatabase,
+} from "@/tests/database";
 import { recordGmail } from "@/tests/gmail-sends";
 import { TEMPLATE_FOOTER } from "./whatsapp-template";
 import {
@@ -340,8 +346,8 @@ describeWithDatabase("broadcasts to supporters", () => {
   });
 
   it("schedules an email, leaving who gets it for sending to find, and starts its scheduler watching", async () => {
-    await saveStaffAccount(JO, ["supporters"], "test");
-    await saveStaffAccount(SAM, ["supporters"], "test");
+    await addStaff(JO, ALL_BUT_ADMIN);
+    await addStaff(SAM, ALL_BUT_ADMIN);
     await addFollower("usr-1", "jane@example.com", "Jane Smith");
     const id = await draftOf(EMAIL_FILTER);
     const version = await readied(id, { subject: "Events", body: EVENT_WORDS, fromName: null });
@@ -454,8 +460,8 @@ describeWithDatabase("broadcasts to supporters", () => {
   it("sends new words for approval, emailing the broadcast's watchers, and locks them till WhatsApp decides", async () => {
     vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
     const sent = outbox();
-    await saveStaffAccount(JO, ["supporters"], "test");
-    await saveStaffAccount(SAM, ["supporters"], "test");
+    await addStaff(JO, ALL_BUT_ADMIN);
+    await addStaff(SAM, ALL_BUT_ADMIN);
     await addFollower("usr-1", "jane@example.com", "Jane", { phone: "07700 900001" });
     const id = await draftOf(TEXT_FILTER);
     const version = await readied(id, { body: EVENT_WORDS, title: "See you there." });
@@ -1591,7 +1597,7 @@ describeWithDatabase("broadcasts to supporters", () => {
 
   it("records WhatsApp's decision, emailing the watchers of the texts on them, and nobody of one no text uses", async () => {
     vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
-    await saveStaffAccount(JO, ["supporters"], "test");
+    await addStaff(JO, ALL_BUT_ADMIN);
     await addFollower("usr-1", "jane@example.com", "Jane", { phone: "07700 900001" });
     const id = await draftOf(TEXT_FILTER);
     const version = await readied(id, { body: EVENT_WORDS, title: "See you there." });
@@ -1788,7 +1794,7 @@ describeWithDatabase("broadcasts to supporters", () => {
       );
     await gaveUp();
     // Resuming it is scheduling it again, so Sam starts watching it.
-    await saveStaffAccount(SAM, ["supporters"], "test");
+    await addStaff(SAM, ALL_BUT_ADMIN);
     expect(await resumeBroadcast(id, SAM)).toBe(true);
     expect((await watchersOf({ mailing: id })).map((watcher) => [watcher.email, watcher.why])).toEqual([
       [SAM, "scheduled"],

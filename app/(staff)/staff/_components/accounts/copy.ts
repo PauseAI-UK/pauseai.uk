@@ -49,6 +49,9 @@ export const accountsCopy = {
     },
     // The All tick's name for a screen reader, which the column's heading says to the eye.
     label: (part: string) => `All notifications in ${part}`,
+    // The All tick on a section's heading, for someone who can open the whole section, for a screen reader: every
+    // part in it, a part added later too.
+    sectionLabel: (section: string) => `All notifications in every part of ${section}`,
     // The "i" beside a part's name: its name for a screen reader, and the heading of the list it opens, of the kinds
     // of notification in the part.
     kindsName: (part: string) => `What's in ${part}`,
@@ -63,8 +66,10 @@ export const accountsCopy = {
   account: {
     // Under their address: their name, if they've one, and when they were last seen.
     lastSeen: "Last seen",
-    // Their permissions, a tick each with what it opens under it, then Save.
+    // What they can open: a tick on each section's heading and on each part under it, like the sidebar, then Save.
+    // Over the ticks, what a section's tick does.
     permissionsTitle: "Permissions",
+    permissionsIntro: "⁂ A tick on a section opens every part in it, and any part added to it later.",
     // Their sessions.
     sessionsTitle: "Where they're logged in",
     noSessions: "Nowhere",

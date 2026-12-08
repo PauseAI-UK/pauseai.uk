@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emailedFrom, partsFrom, permissionsFrom } from "./forms";
+import { addedFrom, emailedFrom, partsFrom, permissionsFrom } from "./forms";
 
 function form(fields: Record<string, string | Blob>) {
   const data = new FormData();
@@ -8,31 +8,41 @@ function form(fields: Record<string, string | Blob>) {
 }
 
 describe("permissionsFrom", () => {
-  it("reads whose, lowercased, as typed, and which boxes are ticked", () => {
-    expect(permissionsFrom(form({ email: " Jo@PauseAI.uk ", "permission:supporters": "on" }))).toEqual({
-      email: "jo@pauseai.uk",
-      permissions: ["supporters"],
-    });
-    expect(permissionsFrom(form({ email: "jo@pauseai.uk" }))).toEqual({ email: "jo@pauseai.uk", permissions: [] });
+  it("reads which sections and parts are ticked, in the tree's order, and no others", () => {
     expect(
-      permissionsFrom(form({ email: "jo@pauseai.uk", "permission:admin": "on", "permission:root": "on" })),
-    ).toEqual({
-      email: "jo@pauseai.uk",
-      permissions: ["admin"],
-    });
-    // Not an address, which is for saving it to refuse.
-    expect(permissionsFrom(form({ email: " Nobody ", "permission:admin": "on" }))).toEqual({
-      email: "nobody",
-      permissions: ["admin"],
-    });
+      permissionsFrom(
+        form({
+          email: "jo@pauseai.uk",
+          "permission:outreach/press": "on",
+          "permission:supporters": "on",
+          "permission:root": "on",
+        }),
+      ),
+    ).toEqual(["supporters", "outreach/press"]);
+    expect(permissionsFrom(form({ email: "jo@pauseai.uk" }))).toEqual([]);
+  });
+});
+
+describe("addedFrom", () => {
+  it("reads the address typed, lowercased, which may be nothing, or not an address", () => {
+    expect(addedFrom(form({ email: " Jo@PauseAI.uk " }))).toBe("jo@pauseai.uk");
+    expect(addedFrom(form({ email: " Nobody " }))).toBe("nobody");
+    expect(addedFrom(form({}))).toBe("");
   });
 });
 
 describe("partsFrom", () => {
-  it("reads the parts ticked, in their order, and no others", () => {
+  it("reads the sections and parts ticked, in their order, and no others", () => {
     expect(
-      partsFrom(form({ "part:outreach/press": "on", "part:politicians/mailings": "on", "part:nonsense": "on" })),
-    ).toEqual(["politicians/mailings", "outreach/press"]);
+      partsFrom(
+        form({
+          "part:outreach/press": "on",
+          "part:outreach": "on",
+          "part:politicians/mailings": "on",
+          "part:nonsense": "on",
+        }),
+      ),
+    ).toEqual(["politicians/mailings", "outreach", "outreach/press"]);
     expect(partsFrom(form({}))).toEqual([]);
   });
 });

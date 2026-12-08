@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { createSession } from "@/lib/accounts/auth.server";
 import { query } from "@/lib/server/db.server";
-import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addStaff, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { sql } from "@/tests/build";
 import { server } from "@/tests/fixtures/msw";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
@@ -26,6 +26,7 @@ describeWithDatabase("the events page's Server Actions", () => {
     requestCookies.clear();
     revalidatePath.mockClear();
     requestCookies.set("staff_session", await createSession("jo@pauseai.uk"));
+    await addStaff("jo@pauseai.uk");
   });
   afterEach(() => vi.unstubAllEnvs());
 

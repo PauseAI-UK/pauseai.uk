@@ -20,6 +20,16 @@ export function redirectedTo(error: unknown): string | undefined {
   return digest?.startsWith("NEXT_REDIRECT") ? digest.split(";")[2] : undefined;
 }
 
+/** Runs `work` and passes if it called forbidden(), as requireStaff() does for a part someone can't open. */
+export async function expectForbidden(work: () => Promise<unknown>): Promise<void> {
+  const thrown = await work().then(
+    () => undefined,
+    (error: unknown) => error,
+  );
+  if ((thrown as { digest?: string } | undefined)?.digest !== "NEXT_HTTP_ERROR_FALLBACK;403")
+    throw thrown instanceof Error ? thrown : new Error("expected forbidden()");
+}
+
 /** Runs `work` and returns where it redirected to. Fails if it didn't. */
 export async function expectRedirect(work: () => Promise<unknown>): Promise<string> {
   try {

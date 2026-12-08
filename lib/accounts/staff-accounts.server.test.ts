@@ -6,14 +6,23 @@ import { createSession, sessionEmail } from "./auth.server";
 import { addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import {
   accountOf,
+  accountOnLogin,
+  addStaffAccount,
   admins,
   endStaffSessions,
   listStaffAccounts,
   removeStaffAccount,
-  saveStaffAccount,
+  setPermissions,
   staffAccount,
 } from "./staff-accounts.server";
+import type { Permission } from "./permissions";
 import { setDealsWith } from "./deals-with.server";
+
+/** Gives `email` an account that opens `permissions`, as `by`. */
+async function account(email: string, permissions: Permission[], by = "x") {
+  await addStaffAccount(email, by);
+  await setPermissions(email, permissions, by);
+}
 
 const log = () =>
   query<{ actor: string; action: string; details: unknown }>(
@@ -65,46 +74,62 @@ describeWithDatabase("staff accounts", () => {
     expect(await admins()).toEqual([]);
   });
 
-  it("adds an account, with or without permissions, changes them, lowercases the address, and logs each change once", async () => {
-    expect(await saveStaffAccount(" Jo@PauseAI.uk ", [], "admin@pauseai.uk")).toBe("changed");
-    expect(await accountOf("JO@pauseai.uk")).toEqual({ permissions: [] });
-    expect(await saveStaffAccount("jo@pauseai.uk", [], "admin@pauseai.uk")).toBe("unchanged");
-    expect(await saveStaffAccount("jo@pauseai.uk", ["supporters", "supporters", "admin"], "admin@pauseai.uk")).toBe(
-      "changed",
+  it("adds an account with a new account's ticks, sets them, lowercases the address, and logs each change once", async () => {
+    expect(await addStaffAccount(" Jo@PauseAI.uk ", "admin@pauseai.uk")).toBe("changed");
+    expect(await accountOf("JO@pauseai.uk")).toEqual({ permissions: ["outreach/press", "politicians/asks"] });
+    expect(await addStaffAccount("jo@pauseai.uk", "admin@pauseai.uk")).toBe("unchanged");
+    expect(await setPermissions("jo@pauseai.uk", ["politicians/asks", "outreach/press"], "admin@pauseai.uk")).toBe(
+      "unchanged",
     );
-    expect(await saveStaffAccount("samuel.whitlock@pauseai.uk", ["supporters"], "jo@pauseai.uk")).toBe("changed");
-    // Admin alone is saved with supporters, which it brings; and so is one kept with admin alone.
-    expect(await saveStaffAccount("kim@pauseai.uk", ["admin"], "jo@pauseai.uk")).toBe("changed");
-    expect(await accountOf("kim@pauseai.uk")).toEqual({ permissions: ["admin", "supporters"] });
-    await query("UPDATE staff_accounts SET permissions = '{admin}' WHERE email = 'kim@pauseai.uk'");
-    expect(await accountOf("kim@pauseai.uk")).toEqual({ permissions: ["admin", "supporters"] });
-    expect(await saveStaffAccount("kim@pauseai.uk", ["admin", "supporters"], "jo@pauseai.uk")).toBe("unchanged");
-    await query("DELETE FROM staff_accounts WHERE email = 'kim@pauseai.uk'");
-    await query("DELETE FROM audit_log WHERE details->>'email' = 'kim@pauseai.uk'");
+    // A part under a ticked section is kept as the section alone, each once, in order.
+    expect(
+      await setPermissions(
+        "jo@pauseai.uk",
+        ["supporters/people", "admin", "supporters", "admin", "outreach/press"],
+        "admin@pauseai.uk",
+      ),
+    ).toBe("changed");
+    expect(await setPermissions("sam@pauseai.uk", ["admin"], "admin@pauseai.uk")).toBe("gone");
+    await accountOnLogin("Samuel.Whitlock@pauseai.uk");
     const list = await listStaffAccounts();
     expect(list.map((a) => [a.email, a.permissions, a.addedBy])).toEqual([
-      ["jo@pauseai.uk", ["admin", "supporters"], "admin@pauseai.uk"],
-      ["samuel.whitlock@pauseai.uk", ["supporters"], "jo@pauseai.uk"],
+      ["jo@pauseai.uk", ["admin", "outreach/press", "supporters"], "admin@pauseai.uk"],
+      ["samuel.whitlock@pauseai.uk", ["outreach/press", "politicians/asks"], "login"],
     ]);
     expect(list[0].addedAt).toBeInstanceOf(Date);
     expect(await admins()).toEqual(["jo@pauseai.uk"]);
     expect(await log()).toEqual([
-      { actor: "admin@pauseai.uk", action: "add staff account", details: { email: "jo@pauseai.uk", to: [] } },
+      {
+        actor: "admin@pauseai.uk",
+        action: "add staff account",
+        details: { email: "jo@pauseai.uk", to: ["outreach/press", "politicians/asks"] },
+      },
       {
         actor: "admin@pauseai.uk",
         action: "set staff permissions",
-        details: { email: "jo@pauseai.uk", from: [], to: ["admin", "supporters"] },
+        details: {
+          email: "jo@pauseai.uk",
+          from: ["outreach/press", "politicians/asks"],
+          to: ["admin", "outreach/press", "supporters"],
+        },
       },
       {
-        actor: "jo@pauseai.uk",
+        actor: "samuel.whitlock@pauseai.uk",
         action: "add staff account",
-        details: { email: "samuel.whitlock@pauseai.uk", to: ["supporters"] },
+        details: { email: "samuel.whitlock@pauseai.uk", to: ["outreach/press", "politicians/asks"] },
       },
     ]);
   });
 
+  it("counts as an admin whoever can open Staff accounts, by its section or the part alone", async () => {
+    await account("jo@pauseai.uk", ["admin"]);
+    await account("kim@pauseai.uk", ["admin/accounts"]);
+    await account("sam@pauseai.uk", ["admin/errors", "supporters"]);
+    expect(await admins()).toEqual(["jo@pauseai.uk", "kim@pauseai.uk"]);
+  });
+
   it("lists when each last logged in and was seen, never until it has, and its sessions not yet expired", async () => {
-    await saveStaffAccount("samuel.whitlock@pauseai.uk", [], "admin@pauseai.uk");
+    await addStaffAccount("samuel.whitlock@pauseai.uk", "admin@pauseai.uk");
     const jo = await createSession("jo@pauseai.uk");
     await createSession("Jo@pauseai.uk", true);
     await createSession("jo@pauseai.uk");
@@ -143,8 +168,8 @@ describeWithDatabase("staff accounts", () => {
   });
 
   it("refuses an address not at pauseai.uk, and so does the table", async () => {
-    expect(await saveStaffAccount("jo@example.com", [], "admin@pauseai.uk")).toBe("not-pauseai");
-    expect(await saveStaffAccount("jo@sub.pauseai.uk", [], "admin@pauseai.uk")).toBe("not-pauseai");
+    expect(await addStaffAccount("jo@example.com", "admin@pauseai.uk")).toBe("not-pauseai");
+    expect(await addStaffAccount("jo@sub.pauseai.uk", "admin@pauseai.uk")).toBe("not-pauseai");
     await expect(query("INSERT INTO staff_accounts (email, added_by) VALUES ('jo@example.com', 'x')")).rejects.toThrow(
       /staff_accounts_email_pauseai/,
     );
@@ -152,8 +177,8 @@ describeWithDatabase("staff accounts", () => {
   });
 
   it("removes an account with its sessions, and does nothing for one that isn't there", async () => {
-    await saveStaffAccount("jo@pauseai.uk", ["admin"], "x");
-    await saveStaffAccount("samuel.whitlock@pauseai.uk", ["supporters"], "x");
+    await account("jo@pauseai.uk", ["admin"]);
+    await account("samuel.whitlock@pauseai.uk", ["supporters"]);
     const token = await createSession("Samuel.Whitlock@pauseai.uk");
     expect(await removeStaffAccount("Samuel.Whitlock@pauseai.uk", "jo@pauseai.uk")).toBe("changed");
     expect(await removeStaffAccount("samuel.whitlock@pauseai.uk", "jo@pauseai.uk")).toBe("unchanged");
@@ -167,32 +192,38 @@ describeWithDatabase("staff accounts", () => {
   });
 
   it("gives one account as the list has it, what it deals with too, by its address in any case", async () => {
-    await saveStaffAccount("jo@pauseai.uk", ["supporters"], "admin@pauseai.uk");
-    await setDealsWith("jo@pauseai.uk", ["outreach/press", "supporters/broadcasts"], "jo@pauseai.uk");
+    await account("jo@pauseai.uk", ["supporters", "outreach/press"]);
+    await setDealsWith("jo@pauseai.uk", ["outreach/press", "supporters", "supporters/broadcasts"], "jo@pauseai.uk");
     const jo = await staffAccount(" Jo@PauseAI.uk ");
     expect(jo).toMatchObject({
       email: "jo@pauseai.uk",
-      permissions: ["supporters"],
-      dealsWith: ["supporters/broadcasts", "outreach/press"],
+      permissions: ["outreach/press", "supporters"],
+      dealsWith: ["supporters", "supporters/broadcasts", "outreach/press"],
     });
     expect(jo).toEqual((await listStaffAccounts())[0]);
+    // Only the choices that count: not the section's All once the section's whole tick has gone.
+    await query("UPDATE staff_accounts SET permissions = '{supporters/broadcasts,outreach/press}'");
+    expect(await staffAccount("jo@pauseai.uk")).toMatchObject({
+      dealsWith: ["supporters/broadcasts", "outreach/press"],
+    });
     expect(await staffAccount("sam@pauseai.uk")).toBeUndefined();
-    await saveStaffAccount("sam@pauseai.uk", [], "admin@pauseai.uk");
+    await addStaffAccount("sam@pauseai.uk", "admin@pauseai.uk");
     expect(await staffAccount("sam@pauseai.uk")).toMatchObject({ dealsWith: [] });
   });
 
-  it("never lets the last on All for a part go, by removal or by losing what it needs, until there's another", async () => {
-    await saveStaffAccount("jo@pauseai.uk", ["supporters"], "x");
+  it("never lets the last on All for a part go, by removal or by losing its tick, until there's another, and keeps its choices", async () => {
+    await account("jo@pauseai.uk", ["supporters", "outreach/press"]);
     await setDealsWith("jo@pauseai.uk", ["supporters/waiting-room", "outreach/press"], "jo@pauseai.uk");
     expect(await removeStaffAccount("jo@pauseai.uk", "x")).toBe("last");
-    expect(await saveStaffAccount("jo@pauseai.uk", [], "x")).toBe("last");
-    expect(await accountOf("jo@pauseai.uk")).toEqual({ permissions: ["supporters"] });
-    await saveStaffAccount("samuel.whitlock@pauseai.uk", ["supporters"], "x");
+    expect(await setPermissions("jo@pauseai.uk", ["outreach/press"], "x")).toBe("last");
+    expect(await accountOf("jo@pauseai.uk")).toEqual({ permissions: ["outreach/press", "supporters"] });
+    await account("samuel.whitlock@pauseai.uk", ["supporters/waiting-room"]);
     await setDealsWith("samuel.whitlock@pauseai.uk", ["supporters/waiting-room"], "samuel.whitlock@pauseai.uk");
-    // Losing supporters takes the waiting room, which it allowed, and leaves press, which needs nothing.
-    expect(await saveStaffAccount("jo@pauseai.uk", [], "x")).toBe("changed");
+    // Losing Supporters stops the waiting room's choice counting, but keeps it, and leaves press.
+    expect(await setPermissions("jo@pauseai.uk", ["outreach/press"], "x")).toBe("changed");
     expect(await staffAccount("jo@pauseai.uk")).toMatchObject({ dealsWith: ["outreach/press"] });
     expect(await removeStaffAccount("jo@pauseai.uk", "x")).toBe("last");
+    await setPermissions("samuel.whitlock@pauseai.uk", ["supporters/waiting-room", "outreach/press"], "x");
     await setDealsWith("samuel.whitlock@pauseai.uk", ["supporters/waiting-room", "outreach/press"], "x");
     expect(await removeStaffAccount("jo@pauseai.uk", "x")).toBe("changed");
     expect(await query("SELECT email, part FROM deals_with ORDER BY part")).toEqual([
@@ -201,13 +232,15 @@ describeWithDatabase("staff accounts", () => {
     ]);
   });
 
-  it("never lets the last admin go, by removal or by losing admin, until there's another", async () => {
-    await saveStaffAccount("jo@pauseai.uk", ["admin"], "x");
+  it("never lets the last admin go, by removal or by losing Staff accounts, until there's another", async () => {
+    await account("jo@pauseai.uk", ["admin"]);
     expect(await removeStaffAccount("jo@pauseai.uk", "jo@pauseai.uk")).toBe("last-admin");
-    expect(await saveStaffAccount("jo@pauseai.uk", ["supporters"], "jo@pauseai.uk")).toBe("last-admin");
-    expect(await accountOf("jo@pauseai.uk")).toEqual({ permissions: ["admin", "supporters"] });
-    await saveStaffAccount("samuel.whitlock@pauseai.uk", ["admin"], "jo@pauseai.uk");
-    expect(await saveStaffAccount("jo@pauseai.uk", ["supporters"], "jo@pauseai.uk")).toBe("changed");
+    expect(await setPermissions("jo@pauseai.uk", ["admin/errors"], "jo@pauseai.uk")).toBe("last-admin");
+    expect(await accountOf("jo@pauseai.uk")).toEqual({ permissions: ["admin"] });
+    // Losing the section but keeping the part keeps them an admin.
+    expect(await setPermissions("jo@pauseai.uk", ["admin/accounts"], "jo@pauseai.uk")).toBe("changed");
+    await account("samuel.whitlock@pauseai.uk", ["admin/accounts"]);
+    expect(await setPermissions("jo@pauseai.uk", ["supporters"], "jo@pauseai.uk")).toBe("changed");
     expect(await removeStaffAccount("samuel.whitlock@pauseai.uk", "jo@pauseai.uk")).toBe("last-admin");
     expect(await admins()).toEqual(["samuel.whitlock@pauseai.uk"]);
   });

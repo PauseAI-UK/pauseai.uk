@@ -34,14 +34,6 @@ export const politicianDetailsGallery: Example[] = [
         ),
       },
       {
-        label: "Without the supporters permission: letters without who wrote them",
-        render: () => (
-          <StaffPage as="div">
-            <PoliticianDetailsExample fromAirtable senders={false} />
-          </StaffPage>
-        ),
-      },
-      {
         label: "Their aliases open at the foot, as their email's See aliases leads to",
         render: () => (
           <StaffPage as="div">

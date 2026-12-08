@@ -24,6 +24,8 @@ export const lettersCopy = {
     crumb: "Letter",
     // Who PauseAI's letters are from, in a letter's title.
     fromPauseai: "PauseAI UK",
+    // Who wrote a supporter's letter, on Politicians pages, where the supporter isn't named.
+    constituent: "Constituent",
     // A recipient's letter that was personalised, which Airtable kept.
     personalised: "personalised",
     // A letter's own page: its facts beside the list's, and the way to read it as it was sent.
@@ -178,8 +180,6 @@ export const lettersCopy = {
     types: { campaign: "Campaign", mailing: "Mailing", "one-off": "One-off" },
     // What opens a one-off thread, in its first column.
     theThread: "Thread →",
-    // Over the list, for staff without the supporters permission.
-    withheld: "Emails with supporters on them are not shown, as you don't have the supporters permission.",
     // Under the title: what the one-offs are.
     intro: (inbox: string) =>
       `One-off emails are threads copied to ${inbox} that aren't part of a mailing or a campaign.`,
@@ -250,7 +250,6 @@ export const lettersCopy = {
       mailbox: "Mailbox",
     },
     answers: { yes: "Yes", no: "No" },
-    hidden: "Only staff who see supporters can read this.",
     noPolitician: "Parliament address",
     noSubject: "(no subject)",
     thread: "The thread",

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { ROUTES } from "../routes";
 import { stayOnPage } from "./loading-steps";
-import { addStaffAccount, logIn, staffEmail } from "./login-steps";
+import { addStaffAccount, logIn, staffEmail, WITH_SUPPORTERS } from "./login-steps";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import { FIXTURE_GOOGLE_ACCOUNT_COOKIE } from "@/lib/accounts/session";
 import { openBubble, reload, saved } from "./settle";
@@ -41,7 +41,7 @@ test("The dev login", async ({ page, flowDatabase }) => {
   story(
     "On a development build, the login page has a box under the card for signing in at once as any staff account. It never appears on the real site.",
   );
-  addStaffAccount(flowDatabase, "jo@pauseai.uk", ["supporters"]);
+  addStaffAccount(flowDatabase, "jo@pauseai.uk", WITH_SUPPORTERS);
   await page.goto(`${BASE}/staff/login`);
   const dev = page.getByRole("region", { name: accountsCopy.devLogin.title });
   await expect(dev.getByRole("button", { name: "admin@pauseai.uk" })).toBeVisible();
@@ -119,15 +119,16 @@ test("Logging in with Google", async ({ page, flowDatabase }) => {
 
 test("Staff accounts", async ({ page, flowDatabase }) => {
   story(
-    "Someone logs in for the first time. An account is made for them, with no permissions, so they see the dashboard and the pages any account opens, but not the admin's.",
+    "Someone logs in for the first time. An account is made for them, opening Press and Asks, so they see the dashboard and those two, but not the rest.",
   );
   const colleague = `colleague-${flowId()}@pauseai.uk`;
-  // Logged in for the first time, with no account: one is made, with no permissions, so the dashboard and the pages any account opens.
+  // Logged in for the first time, with no account: one is made, opening what a new account does.
   await logInWithGoogle(page, BASE, staffEmail());
   // The sidebar has a heading of the same name, before the dashboard's.
   await expect(page.getByRole("heading", { level: 2, name: shellCopy.nav.sections.politicians }).last()).toBeVisible();
-  // The sidebar (hidden behind the bar's menu on a phone, so read from the DOM) offers the ordinary pages and not the admin's.
-  await expect(page.locator('nav a[href="/staff/politicians/people"]').first()).toBeAttached();
+  // The sidebar (hidden behind the bar's menu on a phone, so read from the DOM) offers Asks, and not the admin's.
+  await expect(page.locator('nav a[href="/staff/politicians/asks"]').first()).toBeAttached();
+  await expect(page.locator('nav a[href="/staff/politicians/people"]')).toHaveCount(0);
   await expect(page.locator('nav a[href="/staff/admin/accounts"]')).toHaveCount(0);
   await frame(page, "The dashboard, after a first login");
   story("The dashboard can show the last 30 days instead.");
@@ -136,12 +137,15 @@ test("Staff accounts", async ({ page, flowDatabase }) => {
   await expect(page).toHaveURL(`${BASE}/staff?days=30`);
   await expect(page.getByText(dashboardCopy.home.dashboard.change.same(30)).first()).toBeVisible();
   await frame(page, "The dashboard, over 30 days");
-  story("Without the Admin permission, the staff accounts page sends them back to the dashboard.");
+  story("Staff accounts isn't ticked for them, so its page says they can't open it, and who can tick it.");
   await page.goto(`${BASE}/staff/admin/accounts`);
-  await expect(page).toHaveURL(`${BASE}/staff`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    shellCopy.forbidden.title(shellCopy.nav.parts["admin/accounts"]),
+  );
+  await frame(page, "Staff accounts, which they can't open");
 
-  // As an admin: the accounts page, where a colleague is added, given a permission, and removed.
-  story("Given the Admin permission, they can open the staff accounts page.");
+  // As an admin: the accounts page, where a colleague is added, given a part, and removed.
+  story("With Admin ticked, they can open the staff accounts page.");
   addStaffAccount(flowDatabase, staffEmail(), ["admin"]);
   await page.goto(`${BASE}/staff/admin/accounts`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(accountsCopy.accounts.title);
@@ -151,26 +155,31 @@ test("Staff accounts", async ({ page, flowDatabase }) => {
     fixtureName(staffEmail()),
   );
   story("Add staff asks for a colleague's address.");
-  // Added from Add staff, at the top right, at once: an account with no permissions.
+  // Added from Add staff, at the top right, at once: an account opening what a new account does.
   await openBubble(page.getByRole("button", { name: accountsCopy.accounts.addStaff }));
   await page.getByRole("textbox", { name: accountsCopy.accounts.addLabel }).fill(colleague);
   await frame(page, "Add staff");
-  story("Added, the colleague has an account with no permissions, and its page opens.");
+  story("Added, the colleague has an account that opens Press and Asks, and its page opens.");
   await page.getByRole("button", { name: accountsCopy.accounts.add, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(colleague);
   await frame(page, "The colleague's page");
 
-  story("They tick Supporters, and save. After a reload, the colleague has the Supporters permission.");
+  story(
+    "Their Permissions card is laid out like the sidebar. They tick Supporters, which ticks and greys every part under it.",
+  );
   const permissions = page.getByRole("region", { name: accountsCopy.account.permissionsTitle });
-  await permissions.getByRole("checkbox", { name: accountsCopy.accounts.names.supporters, exact: true }).check();
+  // A section's tick is the first of its name, as its first part may share it.
+  const tick = (name: string) => permissions.getByRole("checkbox", { name, exact: true }).first();
+  await expect(tick(shellCopy.nav.parts["outreach/press"])).toBeChecked();
+  await tick(shellCopy.nav.sections.supporters).check();
+  await expect(tick(shellCopy.nav.parts["supporters/waiting-room"])).toBeDisabled();
+  await frame(page, "Supporters ticked");
+  story("They save. After a reload, the colleague can open every part of Supporters.");
   await permissions.getByRole("button", { name: accountsCopy.accounts.save }).click();
   await saved(permissions.getByRole("button", { name: accountsCopy.accounts.save }));
   await reload(page);
-  await expect(
-    page
-      .getByRole("region", { name: accountsCopy.account.permissionsTitle })
-      .getByRole("checkbox", { name: accountsCopy.accounts.names.supporters, exact: true }),
-  ).toBeChecked();
+  await expect(tick(shellCopy.nav.sections.supporters)).toBeChecked();
+  await expect(tick(shellCopy.nav.parts["supporters/waiting-room"])).toBeChecked();
   await frame(page, "The colleague, with Supporters");
 
   story("Remove the account, in its card, asks to be confirmed.");
@@ -178,7 +187,7 @@ test("Staff accounts", async ({ page, flowDatabase }) => {
   await account.getByRole("button", { name: accountsCopy.account.remove }).click();
   await frame(page, "Remove, pressed once");
   story(
-    "Confirmed, the colleague is gone from Staff accounts. A note says they can still log in with basic permissions, unless their Gmail is disabled too.",
+    "Confirmed, the colleague is gone from Staff accounts. A note says they can still log in, unless their Gmail is disabled too.",
   );
   await account.getByRole("button", { name: accountsCopy.account.removeAgain }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(accountsCopy.accounts.title);

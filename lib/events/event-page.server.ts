@@ -39,28 +39,25 @@ export type GuestCount = { status: GuestStatus; n: number };
 
 /**
  * An event's page: the event, the questions it asks, none if the import
- * hasn't read them, and for staff who see supporters its guests and how
- * many have each status, or null for those who don't.
+ * hasn't read them, its guests and how many have each status.
  */
 export type EventPage = {
   event: StaffEvent;
   questions: EventQuestion[];
-  guests: Guest[] | null;
-  counts: GuestCount[] | null;
+  guests: Guest[];
+  counts: GuestCount[];
 };
 
 /**
- * One of our events by its Luma ID, with its hosts and guests for staff who
- * see supporters (`people`); undefined for one not ours or not known. Its
- * guests are in GUEST_STATUSES' order, then by name, those with none last.
+ * One of our events by its Luma ID, with its hosts and guests; undefined
+ * for one not ours or not known. Its guests are in GUEST_STATUSES' order,
+ * then by name, those with none last.
  */
-export const eventPage = cache(async function eventPage(id: string, people: boolean): Promise<EventPage | undefined> {
-  const [found] = await listEvents([id], people);
+export const eventPage = cache(async function eventPage(id: string): Promise<EventPage | undefined> {
+  const [found] = await listEvents([id]);
   if (!found) return undefined;
   const event = withoutEmails(found);
-  const questions = await questionsOf(id);
-  if (!people) return { event, questions, guests: null, counts: null };
-  const guests = await guestsOf(id);
+  const [questions, guests] = await Promise.all([questionsOf(id), guestsOf(id)]);
   const counts = GUEST_STATUSES.map((status) => ({
     status,
     n: guests.filter((guest) => guest.status === status).length,

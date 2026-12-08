@@ -19,7 +19,7 @@ import { PoliticianDetailsExample } from "./PoliticianDetails.gallery.client";
 import { asksCopy } from "@/lib/asks/copy";
 import { STAND_IN_PHOTO } from "@/lib/politicians/photo-hosts";
 import { exampleAsks } from "../asks/AsksList.examples";
-import { exampleHiddenOneOff, exampleOneOffs } from "../letters/OneOffList.examples";
+import { exampleOneOffs } from "../letters/OneOffList.examples";
 import { lettersCopy } from "../letters/copy";
 import { notesCopy } from "../notes/copy";
 import { emailCopy } from "@/lib/email/copy";
@@ -35,7 +35,7 @@ describe("PoliticianDetails", () => {
   const none = {
     asks: exampleAsks,
     setStatus: vi.fn(),
-    letters: { senders: false as const, letters: [] },
+    letters: [],
     history: [],
   };
 
@@ -355,21 +355,21 @@ describe("PoliticianDetails", () => {
       ...fields,
     });
     const letter = {
-      ...exampleLetter,
       id: 21,
-      senderName: "Jane Smith",
-      ownWords: 0.14,
+      campaign: pm.slug,
+      campaignTitle: pm.title,
+      status: "sent",
       createdAt: new Date("2026-10-13T08:00:00Z"),
       repliedAt: null,
     };
 
-    it("says who wrote and when, a real reply marked, an automatic one not, and when nothing came back", async () => {
+    it("says who wrote and when, a supporter as a constituent, a real reply marked, an automatic one not, and when nothing came back", async () => {
       await render(
         <PoliticianDetails
           {...none}
           politician={MP}
           unblock={vi.fn()}
-          letters={{ senders: true, letters: [letter] }}
+          letters={[letter]}
           pauseaiLetters={[
             {
               id: 22,
@@ -409,13 +409,13 @@ describe("PoliticianDetails", () => {
       const items = region().getByRole("listitem");
       expect(items.nth(0).element().textContent).toBe(
         [
-          `${pm.title} ${kinds.campaign}${lettersCopy.letters.columns.ownWords} ${lettersCopy.letters.ownWords(0.14)}`,
-          words.wrote("Jane Smith", "13 Oct 2026"),
+          `${pm.title} ${kinds.campaign} · ${lettersCopy.letters.status.sent}`,
+          words.wrote(lettersCopy.letters.constituent, "13 Oct 2026"),
           words.auto("13 Oct 2026"),
           words.replied("Polly Placeholder", "14 Oct 2026"),
           words.usReplied("15 Oct 2026"),
           words.replied(words.office, "16 Oct 2026"),
-          words.replied("Jane Smith", "17 Oct 2026"),
+          words.replied(lettersCopy.letters.constituent, "17 Oct 2026"),
         ].join(""),
       );
       await expect
@@ -445,9 +445,7 @@ describe("PoliticianDetails", () => {
             title: `Thread ${i}`,
             href: `/staff/politicians/correspondence/one-off/${i}`,
             at: new Date("2020-10-13T08:00:00.000Z"),
-            sender: null,
             status: null,
-            ownWords: 0.01,
             someoneElse: false,
             steps: [],
             noReply: true,
@@ -461,7 +459,6 @@ describe("PoliticianDetails", () => {
           .map((h) => h.element().textContent),
       ).toEqual(["2020"]);
       expect(page.getByRole("link").all()).toHaveLength(8);
-      expect(page.getByText(lettersCopy.letters.columns.ownWords, { exact: false }).query()).toBeNull();
       await page.getByText(words.all(10)).click();
       expect(page.getByRole("link").all()).toHaveLength(10);
       expect(page.getByRole("heading").all()).toHaveLength(1);
@@ -492,9 +489,8 @@ describe("PoliticianDetails", () => {
         ...none,
         politician: { ...MP, emailsFromThem: 1 },
         unblock: vi.fn(),
-        letters: { senders: true as const, letters: [letter, { ...letter, id: 26 }] },
+        letters: [letter, { ...letter, id: 26, campaignTitle: "Unanswered one" }],
         messages: messages({
-          subjects: { 21: "Answered one", 26: "Unanswered one" },
           letters: { 21: [step("2026-10-13T08:00:00Z", "supporter"), step("2026-10-14T09:00:00Z", "them")] },
         }),
       };
@@ -503,7 +499,7 @@ describe("PoliticianDetails", () => {
       await expect.element(region().getByRole("link", { name: "Unanswered one" })).toBeVisible();
       expect(tile.element().getAttribute("aria-current")).toBeNull();
       await rerender(<PoliticianDetails {...props} onlyReplies />);
-      await expect.element(region().getByRole("link", { name: "Answered one" })).toBeVisible();
+      await expect.element(region().getByRole("link", { name: pm.title })).toBeVisible();
       expect(region().getByRole("link", { name: "Unanswered one" }).query()).toBeNull();
       await expect.element(tile).toHaveAttribute("aria-current", "true");
       await expect.element(tile).toHaveAttribute("href", `/staff/politicians/people/${MP.id}`);
@@ -514,7 +510,7 @@ describe("PoliticianDetails", () => {
         ...none,
         politician: MP,
         unblock: vi.fn(),
-        letters: { senders: true as const, letters: [letter] },
+        letters: [letter],
       };
       const replied = messages({
         letters: { 21: [step("2026-10-13T08:00:00Z", "supporter"), step("2026-10-14T09:00:00Z", "them")] },
@@ -536,14 +532,7 @@ describe("PoliticianDetails", () => {
       await expect.element(region().getByText(words.none)).toBeVisible();
     });
 
-    it("tags a thread that's hidden too, after its sealed words", async () => {
-      await render(<PoliticianDetails {...none} politician={MP} unblock={vi.fn()} oneOffs={[exampleHiddenOneOff]} />);
-      expect(region().getByRole("listitem").first().element().textContent).toContain(
-        `${lettersCopy.oneOff.hidden} ${kinds.oneOff}`,
-      );
-    });
-
-    it("names someone else's thread in the history for staff with the permission", async () => {
+    it("names someone else's thread in the history", async () => {
       await render(
         <PoliticianDetails
           {...none}
@@ -580,45 +569,30 @@ describe("PoliticianDetails", () => {
       await expect.element(region().getByText(words.wrote("Vera Volunteer", "5 Aug 2026"))).toBeVisible();
     });
 
-    it("seals who wrote a letter and any thread with someone else, for staff without the permission", async () => {
+    it("says a constituent wrote a supporter's letter, by its campaign and status, and shows a thread with someone else in it", async () => {
       await render(
         <PoliticianDetails
           {...none}
           politician={MP}
           unblock={vi.fn()}
-          letters={{
-            senders: false,
-            letters: [
-              {
-                id: 21,
-                campaign: pm.slug,
-                campaignTitle: pm.title,
-                status: "made-up",
-                createdAt: new Date("2026-10-13T08:00:00Z"),
-                repliedAt: null,
-              },
-              {
-                id: 25,
-                campaign: pm.slug,
-                campaignTitle: pm.title,
-                status: "sent",
-                createdAt: new Date("2026-09-13T08:00:00Z"),
-                repliedAt: null,
-              },
-            ],
-          }}
-          oneOffs={[{ ...exampleHiddenOneOff, latestAt: new Date("2026-01-01T08:00:00Z") }]}
+          letters={[
+            { ...letter, status: "made-up" },
+            { ...letter, id: 25, createdAt: new Date("2026-09-13T08:00:00Z") },
+          ]}
+          oneOffs={[{ ...exampleOneOffs[1], latestAt: new Date("2026-01-01T08:00:00Z") }]}
           messages={messages({ letters: { 21: [step("2026-10-14T09:00:00Z", "them", { name: "Polly" })] } })}
         />,
       );
       const items = region().getByRole("listitem");
-      const sealed = politiciansCopy.politician.history.unsignedLetter;
       expect(items.first().element().textContent).toContain(`${pm.title} ${kinds.campaign} · made-up`);
-      expect(items.first().element().textContent).toContain(`${sealed} 13 Oct 2026`);
+      expect(items.first().element().textContent).toContain(
+        words.wrote(lettersCopy.letters.constituent, "13 Oct 2026"),
+      );
       expect(items.first().element().textContent).toContain(words.replied("Polly", "14 Oct 2026"));
       expect(items.nth(1).element().textContent).toContain(lettersCopy.letters.status.sent);
-      await expect.element(region().getByText(lettersCopy.oneOff.hidden)).toBeVisible();
-      expect(region().element().querySelector("li a")).toBeNull();
+      await expect
+        .element(region().getByRole("link", { name: exampleOneOffs[1].subject }))
+        .toHaveAttribute("href", "/staff/politicians/correspondence/one-off/2");
     });
   });
 
@@ -680,37 +654,33 @@ describe("PoliticianDetails", () => {
         ]}
         politician={peer}
         unblock={vi.fn()}
-        letters={{
-          senders: true,
-          letters: [
-            { ...exampleLetter, mpName: MP.name, politicianId: MP.id },
-            {
-              ...exampleLetter,
-              id: 2,
-              mpName: MP.name,
-              politicianId: MP.id,
-              senderName: "Anon Writer",
-              supporterId: null,
-              status: "sent",
-              createdAt: new Date("2026-10-13T08:00:00Z"),
-              repliedAt: new Date("2026-10-15T09:00:00Z"),
-            },
-            // A campaign and a status nobody knows any more, shown as they're stored.
-            {
-              ...exampleLetter,
-              id: 3,
-              mpName: MP.name,
-              politicianId: MP.id,
-              senderName: "Old Writer",
-              supporterId: null,
-              campaign: "old-campaign",
-              campaignTitle: "Old campaign, from pauseai.info",
-              status: "mislaid",
-              createdAt: new Date("2026-07-01T08:00:00Z"),
-              repliedAt: null,
-            },
-          ],
-        }}
+        letters={[
+          {
+            id: exampleLetter.id,
+            campaign: exampleLetter.campaign,
+            campaignTitle: exampleLetter.campaignTitle,
+            status: exampleLetter.status,
+            createdAt: exampleLetter.createdAt,
+            repliedAt: exampleLetter.repliedAt,
+          },
+          {
+            id: 2,
+            campaign: pm.slug,
+            campaignTitle: pm.title,
+            status: "sent",
+            createdAt: new Date("2026-10-13T08:00:00Z"),
+            repliedAt: new Date("2026-10-15T09:00:00Z"),
+          },
+          // A campaign and a status nobody knows any more, shown as they're stored.
+          {
+            id: 3,
+            campaign: "old-campaign",
+            campaignTitle: "Old campaign, from pauseai.info",
+            status: "mislaid",
+            createdAt: new Date("2026-07-01T08:00:00Z"),
+            repliedAt: null,
+          },
+        ]}
         history={[
           ...examplePoliticianHistory,
           // Statuses logged by campaign, before asks, and by an ask no longer listed.
@@ -782,11 +752,8 @@ describe("PoliticianDetails", () => {
     // No constituency or nation, so no nation in the band.
     expect(terms()).not.toContain(politiciansCopy.politician.country);
     openFolds();
-    // The sender leads to their supporter once they're one; the letters and replies sit among the audit log's entries by time.
-    await expect
-      .element(page.getByRole("link", { name: exampleLetter.senderName }))
-      .toHaveAttribute("href", "/staff/supporters/people/7");
-    await expect.element(page.getByRole("link", { name: "Anon Writer" })).not.toBeInTheDocument();
+    // A supporter's letter never names who wrote it; the letters and replies sit among the audit log's entries by time.
+    await expect.element(page.getByText(exampleLetter.senderName, { exact: false })).not.toBeInTheDocument();
     const statusLine = (words: { before: string; after: string }, name: string) =>
       `${words.before}${name}${words.after}`;
     const history = page
@@ -795,9 +762,9 @@ describe("PoliticianDetails", () => {
       .all();
     const copy = politiciansCopy.politician.history;
     expect(history.map((item) => item.element().textContent)).toEqual([
-      `15 Oct 2026, 10:00${copy["letter-replied"]} Anon Writer · ${pm.title} · ${staffVocabulary.theLetter}`,
-      `13 Oct 2026, 09:00${copy.letter} Anon Writer · ${pm.title} · ${lettersCopy.letters.status.sent} · ${staffVocabulary.theLetter}`,
-      `12 Oct 2026, 10:00${copy.letter} ${exampleLetter.senderName} · ${pm.title} · ${lettersCopy.letters.status.bounced} · ${staffVocabulary.theLetter}`,
+      `15 Oct 2026, 10:00${copy["letter-replied"]} · ${pm.title} · ${staffVocabulary.theLetter}`,
+      `13 Oct 2026, 09:00${copy.letter} · ${pm.title} · ${lettersCopy.letters.status.sent} · ${staffVocabulary.theLetter}`,
+      `12 Oct 2026, 10:00${copy.letter} · ${pm.title} · ${lettersCopy.letters.status.bounced} · ${staffVocabulary.theLetter}`,
       `3 Oct 2026, 09:00${copy["pauseai-letter"]} Example Mailing · ${politiciansCopy.politician.personalised} · ${lettersCopy.letters.status.sent} · ${staffVocabulary.theLetter}`,
       // Dated the day before it was recorded, so on that day.
       `1 Oct 2026${statusLine(politiciansCopy.politician.statusSet(asksCopy.statuses.signed), ask("frontier-ai-letter").title)} · Told us at the march · jo@pauseai.uk`,
@@ -805,7 +772,7 @@ describe("PoliticianDetails", () => {
       `1 Sept 2026, 11:00${statusLine(politiciansCopy.politician.statusCleared, "gone")} · jo@pauseai.uk`,
       `15 Aug 2026, 11:00${statusLine(politiciansCopy.politician.statusSet("odd"), pm.title)} · jo@pauseai.uk`,
       `12 Aug 2026, 11:00${statusLine(politiciansCopy.politician.statusSet(asksCopy.statuses.signed), "an-old-ask")} · airtable`,
-      `1 Jul 2026, 09:00${copy.letter} Old Writer · Old campaign, from pauseai.info · mislaid · ${staffVocabulary.theLetter}`,
+      `1 Jul 2026, 09:00${copy.letter} · Old campaign, from pauseai.info · mislaid · ${staffVocabulary.theLetter}`,
       `1 Jun 2026, 09:00${copy["pauseai-letter"]} Example Mailing · made-up · ${staffVocabulary.theLetter}`,
     ]);
     // What changed their record, with who, apart from the answers.
@@ -857,77 +824,6 @@ describe("PoliticianDetails", () => {
     await expect
       .element(list.getByRole("link", { name: "gone" }))
       .toHaveAttribute("href", "/staff/supporters/campaigns/gone");
-  });
-
-  it("without senders, lists each letter and reply by campaign and status alone, linking to no letter", async () => {
-    await render(
-      <PoliticianDetails
-        {...none}
-        pauseaiLetters={[
-          {
-            id: 11,
-            mailingId: 3,
-            mailing: "Example Mailing",
-            status: "sent",
-            personalised: false,
-            at: new Date("2026-06-01T08:00:00Z"),
-          },
-          {
-            id: 12,
-            mailingId: 3,
-            mailing: "Example Mailing",
-            status: "made-up",
-            personalised: false,
-            at: new Date("2026-05-01T08:00:00Z"),
-          },
-        ]}
-        politician={MP}
-        unblock={vi.fn()}
-        letters={{
-          senders: false,
-          letters: [
-            {
-              id: 2,
-              campaign: pm.slug,
-              campaignTitle: pm.title,
-              status: "sent",
-              createdAt: new Date("2026-10-13T08:00:00Z"),
-              repliedAt: new Date("2026-10-15T09:00:00Z"),
-            },
-            {
-              id: 1,
-              campaign: "old-campaign",
-              campaignTitle: "Old campaign, from pauseai.info",
-              status: "mislaid",
-              createdAt: new Date("2026-07-01T08:00:00Z"),
-              repliedAt: null,
-            },
-          ],
-        }}
-      />,
-    );
-    openFolds();
-    const copy = politiciansCopy.politician.history;
-    const list = page.getByRole("list", { name: politiciansCopy.politician.historyTitle });
-    expect(
-      list
-        .getByRole("listitem")
-        .all()
-        .map((item) => item.element().textContent),
-    ).toEqual([
-      `15 Oct 2026, 10:00${copy["unsigned-letter-replied"]} · ${pm.title}`,
-      `13 Oct 2026, 09:00${copy.unsignedLetter} · ${pm.title} · ${lettersCopy.letters.status.sent}`,
-      `1 Jul 2026, 09:00${copy.unsignedLetter} · Old campaign, from pauseai.info · mislaid`,
-      `1 Jun 2026, 09:00${copy["pauseai-letter"]} Example Mailing · ${lettersCopy.letters.status.sent} · ${staffVocabulary.theLetter}`,
-      `1 May 2026, 09:00${copy["pauseai-letter"]} Example Mailing · made-up · ${staffVocabulary.theLetter}`,
-    ]);
-    expect(list.element().querySelector('a[href^="/staff/supporters/campaigns/letters"]')).toBeNull();
-    // Without `supporters`, whose campaign pages these are, a campaign's name is plain.
-    expect(list.getByRole("link", { name: "Old campaign, from pauseai.info" }).query()).toBeNull();
-    // PauseAI's letters lead to their pages under their mailing, for anyone.
-    await expect
-      .element(list.getByRole("link", { name: staffVocabulary.theLetter }).last())
-      .toHaveAttribute("href", "/staff/politicians/mailings/3/letters/12");
   });
 
   it("gives each ask they've answered a row: the answer first, the ask linked, what they were asked and when, who set the answer, and the form where staff record it", async () => {
@@ -1577,7 +1473,7 @@ describe("PoliticianDetails", () => {
     expect(page.getByRole("button", { name: words.more(7) }).query()).toBeNull();
   });
 
-  it("lists a politician's one-off emails in their correspondence, one they can't read said so", async () => {
+  it("lists a politician's one-off emails in their correspondence, one with someone else in it too", async () => {
     const link = (name: string) => page.getByRole("link", { name, exact: true });
     await render(
       <PoliticianDetails
@@ -1586,25 +1482,20 @@ describe("PoliticianDetails", () => {
         setStatus={vi.fn()}
         block={undefined}
         unblock={vi.fn()}
-        letters={{ senders: false, letters: [] }}
-        oneOffs={[exampleOneOffs[0], exampleHiddenOneOff, { ...exampleOneOffs[0], id: 3, subject: "" }]}
+        letters={[]}
+        oneOffs={[...exampleOneOffs, { ...exampleOneOffs[0], id: 3, subject: "" }]}
         history={[]}
       />,
     );
     await expect
-      .element(link(exampleOneOffs[0].subject!))
+      .element(link(exampleOneOffs[0].subject))
       .toHaveAttribute("href", "/staff/politicians/correspondence/one-off/1");
+    await expect
+      .element(link(exampleOneOffs[1].subject))
+      .toHaveAttribute("href", "/staff/politicians/correspondence/one-off/2");
     await expect
       .element(link(lettersCopy.oneOff.noSubject))
       .toHaveAttribute("href", "/staff/politicians/correspondence/one-off/3");
-    await expect
-      .element(
-        page
-          .getByRole("region", { name: politiciansCopy.politician.correspondence.title })
-          .getByText(lettersCopy.oneOff.hidden),
-      )
-      .toBeVisible();
-    expect(link(lettersCopy.oneOff.hidden).query()).toBeNull();
   });
 });
 
@@ -1629,12 +1520,12 @@ describe("PoliticianDetails's examples in the gallery", () => {
   });
 
   it("shows a politician's letters without who wrote them", async () => {
-    await render(<PoliticianDetailsExample fromAirtable senders={false} />);
+    await render(<PoliticianDetailsExample fromAirtable />);
     await expect
       .element(
         page
           .getByRole("region", { name: politiciansCopy.politician.correspondence.title })
-          .getByText(politiciansCopy.politician.history.unsignedLetter),
+          .getByText(lettersCopy.letters.constituent, { exact: false }),
       )
       .toBeVisible();
     await expect.element(page.getByText(exampleLetter.senderName)).not.toBeInTheDocument();

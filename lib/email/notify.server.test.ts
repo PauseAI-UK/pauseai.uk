@@ -5,13 +5,14 @@ import { ADMIN, footed, notifications, toStaff } from "@/tests/notifications";
 import {
   addRow,
   addRows,
+  addStaff,
   addTestLetter,
   addTestMp,
   addTestPolitician,
+  ALL_BUT_ADMIN,
   describeWithDatabase,
   useTestDatabase,
 } from "@/tests/database";
-import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { query } from "@/lib/server/db.server";
 import { watch } from "./watchers.server";
 import { addressBlocked, notifyIfPoliticianBlocked } from "./address-notifications.server";
@@ -97,7 +98,7 @@ describeWithDatabase("notifications", () => {
 
   it("opens one for a blocked politician's address, emailed once to whoever watches a mailing or campaign with a letter held for it, and to whoever's on All for either", async () => {
     const sent = await notifications();
-    for (const email of [JO, SAM, KIM]) await saveStaffAccount(email, [], "test");
+    for (const email of [JO, SAM, KIM]) await addStaff(email);
     const mp = await addTestMp();
     // A campaign letter waiting for the address, whose campaign Jo watches.
     const queued = await addTestLetter({ politicianId: mp, status: "queued", campaign: "regulate-letter-pm" });
@@ -217,7 +218,7 @@ describeWithDatabase("notifications", () => {
 
   it("emails whoever's on All for its part, but those who asked not to be emailed about it", async () => {
     const sent = await notifications();
-    for (const email of [JO, SAM, KIM]) await saveStaffAccount(email, [], "test");
+    for (const email of [JO, SAM, KIM]) await addStaff(email);
     const kind = defineKind({
       kind: "unmatched-mail",
       look: async () => "found",
@@ -257,7 +258,7 @@ describeWithDatabase("notifications", () => {
 
   it("is theirs only who can open its part, and a Gmail's only its owner's", async () => {
     const sent = await notifications();
-    for (const email of [SAM, KIM]) await saveStaffAccount(email, [], "test");
+    for (const email of [SAM, KIM]) await addStaff(email);
     // Kim is on All for Errors, as only a hand in the database could put them, but can't open it.
     await addRow("deals_with", { email: KIM, part: "admin/errors" });
     const errors = defineKind({
@@ -281,7 +282,7 @@ describeWithDatabase("notifications", () => {
 
   it("emails a watcher who asked not to be emailed about its part nothing, though it's theirs", async () => {
     const sent = await notifications();
-    await saveStaffAccount(SAM, [], "test");
+    await addStaff(SAM);
     const mp = await addTestMp();
     await watch({ mailing: await mailingTo(mp, "scheduled") }, SAM, "created");
     await addRow("not_emailed", { email: SAM, part: "politicians/addresses-to-fix" });
@@ -295,8 +296,8 @@ describeWithDatabase("notifications", () => {
     const sent = await notifications();
     // The admin isn't on All for it, Jo is on All for Campaigns, and Sam for Addresses to fix.
     await query("DELETE FROM deals_with WHERE email = $1 AND part = 'politicians/addresses-to-fix'", [ADMIN]);
-    await saveStaffAccount(JO, ["supporters"], "test");
-    await saveStaffAccount(SAM, [], "test");
+    await addStaff(JO, ALL_BUT_ADMIN);
+    await addStaff(SAM);
     await addRows(
       "deals_with",
       { email: JO, part: "supporters/campaigns" },
@@ -312,7 +313,7 @@ describeWithDatabase("notifications", () => {
 
   it("shows a strip as theirs who watch what it's about, before others'", async () => {
     await notifications();
-    await saveStaffAccount(SAM, [], "test");
+    await addStaff(SAM);
     const mp = await addTestMp();
     const watched = await mailingTo(mp, "scheduled");
     const other = await mailingTo(mp, "scheduled", KIM);
@@ -352,10 +353,12 @@ describeWithDatabase("notifications", () => {
     const sent = await notifications();
     // Broadcasts are for those with the supporters permission: Kim hasn't it, so it isn't theirs, though they watch.
     // Alex, kept as an admin alone, has it, as admin brings every permission.
-    for (const email of [JO, SAM]) await saveStaffAccount(email, ["supporters"], "test");
-    await saveStaffAccount(KIM, [], "test");
-    await saveStaffAccount(ALEX, [], "test");
-    await query("UPDATE staff_accounts SET permissions = '{admin}' WHERE email = $1", [ALEX]);
+    for (const email of [JO, SAM]) await addStaff(email, ALL_BUT_ADMIN);
+    await addStaff(KIM);
+    await addStaff(ALEX);
+    await query("UPDATE staff_accounts SET permissions = '{admin,outreach,politicians,supporters}' WHERE email = $1", [
+      ALEX,
+    ]);
     const template = await addTemplate("event_invite");
     const { id: text } = await addRow("mailings", {
       title: "Invite",

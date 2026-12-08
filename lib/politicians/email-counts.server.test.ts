@@ -136,17 +136,15 @@ describeWithDatabase("the emails to and from a politician", () => {
     expect(await counts(peer)).toEqual({ emailsToThem: 1 + 10, emailsFromThem: 7 });
     expect(await counts(nora)).toEqual({ emailsToThem: 0, emailsFromThem: 0 });
 
-    // The list has what each one's page has, and both what the page's threads show: the same for a reader the
-    // thread is hidden from, who's given the counts alone.
+    // The list has what each one's page has, and both what the page's threads show.
     const listed = await listPoliticians({});
     expect(listed.map((one) => one.id).sort()).toEqual([polly, peer, nora].sort());
     const letters: Record<number, number> = { [polly]: 2, [peer]: 1 };
     for (const one of listed) {
       expect(await getPolitician(one.id)).toEqual(one);
-      const { toThem, fromThem } = shown(await politicianMessages(one.id, ["supporters"]));
+      const { toThem, fromThem } = shown(await politicianMessages(one.id));
       expect([one.emailsToThem, one.emailsFromThem], one.name).toEqual([(letters[one.id] ?? 0) + toThem, fromThem]);
     }
-    expect((await politicianMessages(polly, [])).oneOffs).toEqual({});
 
     // Each heading's sort, by the name the list's URL has for it: the peer has had more, and Polly has sent more.
     const sorted = async (key: "emailsToThem" | "emailsFromThem", dir: "asc" | "desc") =>

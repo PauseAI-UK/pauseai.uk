@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { addAttachment, createDraft } from "@/lib/mailings/drafts.server";
 import { createSession } from "@/lib/accounts/auth.server";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addStaff, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
 import { GET } from "./route";
 
@@ -18,6 +18,7 @@ describeWithDatabase("GET /staff/politicians/mailings/[id]/files/[file]", () => 
 
   it("gives one of a mailing's files, to open in the browser, by its name", async () => {
     requestCookies.set("staff_session", await createSession("jo@pauseai.uk"));
+    await addStaff("jo@pauseai.uk");
     const { id } = await createDraft("jo@pauseai.uk", { list: "politicians", params: {} }, {});
     const content = Buffer.from("%PDF-1.4");
     await addAttachment(id, 1, { filename: "Brief: Ünïcode.pdf", contentType: "application/pdf", content });
@@ -35,6 +36,7 @@ describeWithDatabase("GET /staff/politicians/mailings/[id]/files/[file]", () => 
 
   it("gives a file that could carry script, such as a web page, only to save", async () => {
     requestCookies.set("staff_session", await createSession("jo@pauseai.uk"));
+    await addStaff("jo@pauseai.uk");
     const { id } = await createDraft("jo@pauseai.uk", { list: "politicians", params: {} }, {});
     const content = Buffer.from("<script>alert(1)</script>");
     await addAttachment(id, 1, { filename: "page.html", contentType: "text/html", content });

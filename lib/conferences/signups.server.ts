@@ -291,11 +291,6 @@ export async function signupsToDownload(id: number): Promise<SignupToDownload[]>
   return signups.map((signup) => ({ phone: null, answers: [], ...signup, ...byKey.get(signup.key) }));
 }
 
-/** A page of conference `id`'s sign-ups for its page, for staff who see supporters (`people`): null for those who don't. */
-export async function signupsToShow(id: number, people: boolean, search?: SignupsSearch): Promise<SignupsPage | null> {
-  return people ? listSignups(id, search) : null;
-}
-
 /**
  * How conference `id`'s sign-ups stand (SignupCounts): how many have signed
  * up, by its form or on Luma (signedUpAt), and how many sign-ups wait for a

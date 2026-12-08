@@ -59,14 +59,6 @@ export const eventsTableGallery: Example[] = [
         ),
       },
       {
-        label: "Without the supporters permission: no hosts",
-        render: () => (
-          <StaffPage as="div">
-            <EventsTableExample hosts={false} />
-          </StaffPage>
-        ),
-      },
-      {
         label: "Filters that find none",
         render: () => (
           <StaffPage as="div">

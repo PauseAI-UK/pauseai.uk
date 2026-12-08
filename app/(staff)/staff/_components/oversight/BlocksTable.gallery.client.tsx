@@ -10,12 +10,10 @@ import { Logged } from "@/app/(tools)/gallery/_components/wiring";
 /** Blocked addresses, politicians' unless told otherwise, their unblocking logged; `total` of them, over pages. */
 export function BlocksTableExample({
   blocks = [listed(exampleBlock), listed(exampleGmailBlock)],
-  letterLinks = true,
   total = blocks.length,
   page = 1,
 }: {
   blocks?: Block[];
-  letterLinks?: boolean;
   total?: number;
   page?: number;
 }) {
@@ -31,7 +29,6 @@ export function BlocksTableExample({
             log("unblock")(form);
             return Promise.resolve({ ok: true });
           }}
-          letterLinks={letterLinks}
         />
       )}
     </Logged>

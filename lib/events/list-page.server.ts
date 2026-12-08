@@ -13,17 +13,14 @@ import type { EventChoices } from "./list-filters";
 
 /**
  * The events page: the events `filter` finds, a page of them, or all of
- * them for lists by a grouping (findEvents), with their hosts for staff who see supporters (`hosts`),
- * who can search by them, but never their emails; every staff account,
+ * them for lists by a grouping (findEvents), with their hosts, whom the
+ * list can search by, but never their emails; every staff account,
  * whom an event can be given to and the Owner filter offers; every tag
  * our events have, for the Tag filter, in alphabetical order; and now.
  */
-export async function eventsPage(
-  filter: EventFilter,
-  hosts: boolean,
-): Promise<EventsFound & EventChoices & { now: Date }> {
+export async function eventsPage(filter: EventFilter): Promise<EventsFound & EventChoices & { now: Date }> {
   const at = now();
-  const events = await listEvents(undefined, hosts);
+  const events = await listEvents();
   const found = findEvents(events, filter, at);
   return {
     ...found,

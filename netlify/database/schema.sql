@@ -2984,7 +2984,7 @@ ALTER TABLE public.signup_uploads ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTI
 
 CREATE TABLE public.staff_accounts (
     email text NOT NULL,
-    permissions text[] DEFAULT '{}'::text[] NOT NULL,
+    permissions text[] DEFAULT '{outreach/press,politicians/asks}'::text[] NOT NULL,
     added_by text NOT NULL,
     added_at timestamp with time zone DEFAULT now() NOT NULL,
     last_login_at timestamp with time zone,
@@ -2996,8 +2996,7 @@ CREATE TABLE public.staff_accounts (
     name text,
     CONSTRAINT staff_accounts_email_check CHECK ((email = lower(email))),
     CONSTRAINT staff_accounts_email_pauseai CHECK ((email ~ '^[^@[:space:]]+@pauseai\.uk$'::text)),
-    CONSTRAINT staff_accounts_gmail_check CHECK ((((gmail_token IS NULL) = (gmail_connected_at IS NULL)) AND ((gmail_token IS NOT NULL) OR (gmail_history_id IS NULL)))),
-    CONSTRAINT staff_accounts_permissions_check CHECK ((permissions <@ ARRAY['admin'::text, 'supporters'::text]))
+    CONSTRAINT staff_accounts_gmail_check CHECK ((((gmail_token IS NULL) = (gmail_connected_at IS NULL)) AND ((gmail_token IS NOT NULL) OR (gmail_history_id IS NULL))))
 );
 
 --

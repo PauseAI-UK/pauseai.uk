@@ -10,27 +10,20 @@ import { importPath } from "@/lib/import-runs";
 import { signupUploadPath } from "@/lib/supporters/signup-csv";
 import type { LoggedChange, Named } from "@/lib/oversight/audit-log.server";
 import { DotParts } from "../ui/Logged";
-import { accountsCopy } from "../accounts/copy";
 import { supportersCopy } from "../supporters/copy";
 import { politiciansCopy } from "../politicians/copy";
 import { emailCopy } from "@/lib/email/copy";
-import { shellCopy } from "../shell/copy";
+import { permissionNames } from "../accounts/permission-names";
 import { oversightCopy } from "@/lib/oversight/copy";
 import { asksCopy } from "@/lib/asks/copy";
 
 const copy = oversightCopy.changes;
 
-/** Permissions as their names, or that there are none. */
-function permissionNames(value: unknown): string {
-  const list = value as string[];
-  return list.length ? list.map((p) => accountsCopy.accounts.names[p] ?? p).join(", ") : copy.noPermissions;
-}
+/** What someone could open, by name, or that there was nothing. */
+const ticksNamed = (value: unknown): string => permissionNames(value as string[], copy.noPermissions);
 
-/** Parts chosen All for, by their names in the sidebar, any it doesn't name as they were logged; or that there are none. */
-function partNames(list: string[]): string {
-  const names: Record<string, string> = shellCopy.nav.parts;
-  return list.length ? list.map((part) => names[part] ?? part).join(", ") : copy.noCategories;
-}
+/** What someone was on All for, by name, or that there was nothing. */
+const partNames = (list: string[]): string => permissionNames(list, copy.noCategories);
 
 /** Someone the entry is about: their name linked to their page while they're here; otherwise the name it gave, or their ID. */
 function Who({ named, href, name, id }: { named: Named | null; href: string; name: string; id: unknown }) {
@@ -54,7 +47,7 @@ function Field({ name, value, staff }: { name: string; value: unknown; staff: bo
   let shown: ReactNode;
   if (name === "kind") shown = emailCopy.emails.kinds[String(value)] ?? String(value);
   else if (name === "status") shown = asksCopy.statuses[String(value)] ?? String(value);
-  else if (name === "from" || name === "to" || name === "permissions") shown = permissionNames(value);
+  else if (name === "from" || name === "to" || name === "permissions") shown = ticksNamed(value);
   else if (name === "changed") return <FieldChanges changed={value as Record<string, FieldChange>} />;
   else if (staff) shown = <StaffMember email={String(value)} />;
   else shown = fieldValue(name, value);
@@ -228,7 +221,7 @@ const LEADS: { [A in AuditAction]: LeadOf<A> } = {
   "set staff permissions": (details) => ({
     parts: [
       <StaffMember key="email" email={details.email} />,
-      `${permissionNames(details.from)} → ${permissionNames(details.to)}`,
+      `${ticksNamed(details.from)} → ${ticksNamed(details.to)}`,
     ],
     fields: ["email", "from", "to"],
   }),

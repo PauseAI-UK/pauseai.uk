@@ -3,7 +3,7 @@ import { runSql } from "@/scripts/fresh-database.mjs";
 import { sql } from "../build";
 import { lookUpTestMp, openLookup, sentLetterId } from "./letter-steps";
 import { bounceLetter, OFFICE_ADDRESS, postReply, sentEmail } from "./letters-inbox-steps";
-import { addStaffAccount, logIn, openWatching, putOnAll, staffEmail } from "./login-steps";
+import { addStaffAccount, EVERYTHING, logIn, openWatching, putOnAll, staffEmail } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { bouncy, BOUNCY_ADDRESS, inbound, postBounce } from "./postmark-steps";
 import { ADMIN, sentTo } from "./staff-inboxes";
@@ -341,9 +341,9 @@ test("Unblocking an MP's address", async ({ page, request, flowDatabase }) => {
   story(
     "A staff member on All for Addresses to fix logs in. A campaign letter waits for the address, so it's theirs: beside Addresses to fix, the sidebar counts it in orange.",
   );
-  addStaffAccount(flowDatabase, staffEmail(), ["admin", "supporters"]);
+  addStaffAccount(flowDatabase, staffEmail(), EVERYTHING);
   putOnAll(flowDatabase, ["politicians/addresses-to-fix"]);
-  await logIn(page, flowDatabase, ["admin", "supporters"], "/staff");
+  await logIn(page, flowDatabase, EVERYTHING, "/staff");
   await expect(
     page.getByRole("img", { name: shellCopy.nav.waiting.yours(1), includeHidden: true }).first(),
   ).toBeAttached();

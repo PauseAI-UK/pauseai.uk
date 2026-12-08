@@ -1,11 +1,10 @@
 import { createHash } from "node:crypto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
-import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { query } from "@/lib/server/db.server";
 import { hashOf } from "@/lib/supporters/email-settings.server";
-import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addStaff, ALL_BUT_ADMIN, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
 import { notifications } from "@/tests/notifications";
 import { PAUSECON_SLUG } from "./pausecon-uk-2027";
@@ -88,8 +87,8 @@ describeWithDatabase("deciding a bed", () => {
 
   it("approves a bed: keeps it, emails them their link to the nights form, logs it, and starts whoever decided watching", async () => {
     const sent = await notifications();
-    await saveStaffAccount(JO, ["supporters"], "test");
-    await saveStaffAccount(SAM, ["supporters"], "test");
+    await addStaff(JO, ALL_BUT_ADMIN);
+    await addStaff(SAM, ALL_BUT_ADMIN);
     const id = await pausecon();
     const jane = await signs("Jane Smith", "jane@example.com", true);
     sent.length = 0;

@@ -98,7 +98,7 @@ describeWithDatabase("staff events", () => {
     await addEvent("evt-yesterday", new Date(Date.parse(NOW) - 86_400_000).toISOString());
     await addEvent("evt-removed", "2026-12-01T18:00:00Z", { removed: true });
     await addEvent("evt-theirs", "2026-12-01T18:00:00Z", { access: "view" });
-    const { events, total, pages, staff } = await eventsPage(eventsSearch({ group: "owner" }).filter, false);
+    const { events, total, pages, staff } = await eventsPage(eventsSearch({ group: "owner" }).filter);
     expect(events).toHaveLength(count + 1);
     expect([total, pages]).toEqual([count + 1, 1]);
     expect(events[0].id).toBe("evt-earlier-today");
@@ -138,7 +138,7 @@ describeWithDatabase("staff events", () => {
       set_by: "jo@pauseai.uk",
     });
 
-    const future = await eventsPage(eventsSearch({}).filter, false);
+    const future = await eventsPage(eventsSearch({}).filter);
     expect(future.now).toEqual(new Date(NOW));
     expect(future.staff).toEqual(["jo@pauseai.uk", "sean@pauseai.uk"]);
     // Every tag of our events, of either tab, for the filter.
@@ -166,10 +166,10 @@ describeWithDatabase("staff events", () => {
         hosts: [],
       },
     ]);
-    expect((await eventsPage(eventsSearch({ mark: "removed" }).filter, false)).events).toEqual([
+    expect((await eventsPage(eventsSearch({ mark: "removed" }).filter)).events).toEqual([
       expect.objectContaining({ id: "evt-later", city: null, removed: true, going: 0 }),
     ]);
-    const past = await eventsPage(eventsSearch({ when: "past" }).filter, false);
+    const past = await eventsPage(eventsSearch({ when: "past" }).filter);
     expect(past.events.map((event) => [event.id, event.owner])).toEqual([
       ["evt-october", "jo@pauseai.uk"],
       ["evt-old", null],
@@ -177,19 +177,19 @@ describeWithDatabase("staff events", () => {
     // One that asks questions of its own is marked, and found by the mark; one that asks none, read or not, isn't.
     await query("UPDATE luma_events SET questions = '{}' WHERE id = 'evt-old'");
     await query(`UPDATE luma_events SET questions = '{"What''s your postcode?"}' WHERE id = 'evt-october'`);
-    const asking = await eventsPage(eventsSearch({ when: "past", mark: "questions" }).filter, false);
+    const asking = await eventsPage(eventsSearch({ when: "past", mark: "questions" }).filter);
     expect(asking.events.map((event) => [event.id, event.customQuestions])).toEqual([["evt-october", true]]);
   });
 
   it("finds none with no events", async () => {
-    expect(await eventsPage(eventsSearch({}).filter, true)).toMatchObject({
+    expect(await eventsPage(eventsSearch({}).filter)).toMatchObject({
       events: [],
       total: 0,
       tags: [],
     });
   });
 
-  it("gives each event's hosts by name, those with none last, each with their supporter, and searches their emails, but only for staff who see supporters, and never gives the emails", async () => {
+  it("gives each event's hosts by name, those with none last, each with their supporter, and searches their names and emails, but never gives the emails", async () => {
     const hosts = [
       { id: "usr-n", email: "nameless@example.com", name: null },
       { id: "usr-b", email: "bea@example.com", name: "bea Brown" },
@@ -208,7 +208,7 @@ describeWithDatabase("staff events", () => {
           user,
         ])
       )[0].id;
-    const page = await eventsPage(eventsSearch({}).filter, true);
+    const page = await eventsPage(eventsSearch({}).filter);
     expect(page.events.map((event) => [event.id, event.hosts])).toEqual([
       [
         "evt-1",
@@ -221,13 +221,8 @@ describeWithDatabase("staff events", () => {
       ["evt-2", []],
     ]);
     expect(JSON.stringify(page)).not.toContain("@example.com");
-    expect((await eventsPage(eventsSearch({ q: "nameless@" }).filter, true)).events.map((e) => e.id)).toEqual([
-      "evt-1",
-    ]);
-    // Without the permission: no hosts, and no finding them.
-    const hidden = await eventsPage(eventsSearch({}).filter, false);
-    expect(hidden.events.map((event) => event.hosts)).toEqual([[], []]);
-    expect((await eventsPage(eventsSearch({ q: "Al Adams" }).filter, false)).total).toBe(0);
+    expect((await eventsPage(eventsSearch({ q: "nameless@" }).filter)).events.map((e) => e.id)).toEqual(["evt-1"]);
+    expect((await eventsPage(eventsSearch({ q: "Al Adams" }).filter)).events.map((e) => e.id)).toEqual(["evt-1"]);
   });
 
   it("changes an event's owner, logs it, and emails the new owner, whoever chose them, copied to the one before", async () => {

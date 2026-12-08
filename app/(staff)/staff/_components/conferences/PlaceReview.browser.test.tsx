@@ -197,14 +197,6 @@ describe("PlaceReview", () => {
     expect(page.getByText(copy.decided.bed.declined("Jane Smith")).query()).toBeNull();
   });
 
-  it("says it's kept from staff who don't see supporters", async () => {
-    await render(
-      <PlaceReview nightsForm conference={{ id: 1, slug: "pausecon-2027" }} review={null} decide={decide} />,
-    );
-    await expect.element(page.getByText(copy.withheld)).toBeVisible();
-    expect(page.getByRole("navigation", { name: copy.queue }).query()).toBeNull();
-  });
-
   it("says when nobody is waiting", async () => {
     await render(
       <PlaceReview

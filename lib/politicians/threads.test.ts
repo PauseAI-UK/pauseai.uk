@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { LetterSummary, PauseaiLetter, UnsignedLetter } from "@/lib/letters/records.server";
+import type { PauseaiLetter, UnsignedLetter } from "@/lib/letters/records.server";
 import type { OneOffThreadRow } from "@/lib/letters/one-off-emails.server";
 import { correspondenceThreads, hasReply, type ThreadMessages, type ThreadStep } from "./threads";
 
@@ -17,25 +17,15 @@ const messages = (fields: Partial<ThreadMessages> = {}): ThreadMessages => ({
   oneOffs: {},
   ...fields,
 });
-const signed = (fields: Partial<LetterSummary> = {}) =>
-  ({
-    id: 1,
-    campaignTitle: "Email your MP",
-    status: "sent",
-    senderName: "Jane Smith",
-    ownWords: 0.2,
-    createdAt: at(1),
-    repliedAt: null,
-    ...fields,
-  }) as LetterSummary;
-const unsigned: UnsignedLetter = {
-  id: 2,
+const letter = (fields: Partial<UnsignedLetter> = {}): UnsignedLetter => ({
+  id: 1,
   campaign: "email-your-mp",
   campaignTitle: "Email your MP",
-  status: "bounced",
-  createdAt: at(2),
+  status: "sent",
+  createdAt: at(1),
   repliedAt: null,
-};
+  ...fields,
+});
 const pauseai: PauseaiLetter = {
   id: 3,
   mailingId: 9,
@@ -49,19 +39,17 @@ const oneOff = (fields: Partial<OneOffThreadRow> = {}) =>
 
 const threads = ({
   letters = [],
-  senders = true,
   pauseaiLetters = [],
   oneOffs = [],
   kept = messages(),
 }: {
-  letters?: (LetterSummary | UnsignedLetter)[];
-  senders?: boolean;
+  letters?: UnsignedLetter[];
   pauseaiLetters?: PauseaiLetter[];
   oneOffs?: OneOffThreadRow[];
   kept?: ThreadMessages;
 }) =>
   correspondenceThreads({
-    letters: { senders, letters } as Parameters<typeof correspondenceThreads>[0]["letters"],
+    letters,
     pauseaiLetters,
     oneOffs,
     messages: kept,
@@ -70,7 +58,7 @@ const threads = ({
 describe("correspondenceThreads", () => {
   it("lists each kind by its latest activity, leading to its page", () => {
     const list = threads({
-      letters: [signed()],
+      letters: [letter()],
       pauseaiLetters: [pauseai],
       oneOffs: [oneOff()],
       kept: messages({ letters: { 1: [step(1, "supporter"), step(9, "them", { name: "Polly" })] } }),
@@ -80,18 +68,19 @@ describe("correspondenceThreads", () => {
       ["one-off-4", "/staff/politicians/correspondence/one-off/4", at(4)],
       ["letter-3", "/staff/politicians/mailings/9/letters/3", at(3)],
     ]);
-    expect(list[0]).toMatchObject({ sender: "Jane Smith", status: null, ownWords: 0.2, noReply: false });
+    expect(list[0]).toMatchObject({ status: "sent", noReply: false });
+    expect(list[2]).toMatchObject({ status: null });
   });
 
-  it("says what kind each is, titled by a letter's subject where it has one, else its campaign's or mailing's", () => {
+  it("says what kind each is, titled by a supporter's letter's campaign, and a mailing's letter's subject where it has one, else its mailing's", () => {
     const list = threads({
-      letters: [signed(), signed({ id: 5 })],
+      letters: [letter(), letter({ id: 5 })],
       pauseaiLetters: [pauseai, { ...pauseai, id: 6 }],
       oneOffs: [oneOff()],
-      kept: messages({ subjects: { 1: "Please support this", 3: "Our invitation", 5: "", 6: "" } }),
+      kept: messages({ subjects: { 3: "Our invitation", 6: "" } }),
     });
     expect(Object.fromEntries(list.map(({ key, kind, title }) => [key, [kind, title]]))).toEqual({
-      "letter-1": ["campaign", "Please support this"],
+      "letter-1": ["campaign", "Email your MP"],
       "letter-5": ["campaign", "Email your MP"],
       "letter-3": ["mailing", "Our invitation"],
       "letter-6": ["mailing", "Example Mailing"],
@@ -117,7 +106,7 @@ describe("correspondenceThreads", () => {
   it("makes a run of automatic replies one, and doesn't count them as a reply", () => {
     const auto = { auto: true };
     const [thread] = threads({
-      letters: [signed({ repliedAt: at(6) })],
+      letters: [letter({ repliedAt: at(6) })],
       kept: messages({ letters: { 1: [step(1, "supporter"), step(5, "them", auto), step(6, "them", auto)] } }),
     });
     expect(thread.steps.map((s) => s.auto)).toEqual([false, true]);
@@ -125,7 +114,7 @@ describe("correspondenceThreads", () => {
   });
 
   it("adds a reply a letter knows of when nothing from them was kept", () => {
-    const [thread] = threads({ letters: [signed({ repliedAt: at(6) })] });
+    const [thread] = threads({ letters: [letter({ repliedAt: at(6) })] });
     expect(thread.steps.map(({ who, at: when }) => [who, when])).toEqual([
       ["supporter", at(1)],
       ["them", at(6)],
@@ -139,21 +128,19 @@ describe("correspondenceThreads", () => {
     expect(list).toEqual([]);
   });
 
-  it("gives staff without the permission a letter's campaign and status, and nothing of who or a link", () => {
-    const [thread] = threads({ letters: [unsigned], senders: false });
-    expect(thread).toMatchObject({
+  it("gives a supporter's letter its campaign, status and link, and nothing of who wrote it", () => {
+    const [thread] = threads({ letters: [letter({ id: 2, status: "bounced", createdAt: at(2) })] });
+    expect(thread).toEqual({
+      key: "letter-2",
+      kind: "campaign",
       title: "Email your MP",
-      href: null,
-      sender: null,
+      href: "/staff/supporters/campaigns/letters/2",
       status: "bounced",
-      ownWords: null,
+      someoneElse: false,
+      at: at(2),
+      steps: [step(2, "supporter")],
       noReply: true,
     });
-  });
-
-  it("hides a thread they can't see, which isn't waiting on anyone", () => {
-    const [thread] = threads({ oneOffs: [oneOff({ subject: null, someoneElse: true })] });
-    expect(thread).toMatchObject({ title: null, href: null, steps: [], noReply: false });
   });
 
   it("says no reply on a thread with them alone, but not on someone else's", () => {

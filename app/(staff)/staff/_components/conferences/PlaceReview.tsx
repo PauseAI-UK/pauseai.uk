@@ -11,7 +11,6 @@ import Grid, { Card, Column } from "../ui/Grid";
 import Rows, { Row } from "../ui/Rows";
 import PageHead from "../ui/PageHead";
 import StaffLink from "../ui/StaffLink";
-import Withheld from "../ui/Withheld";
 import { eventsCopy } from "../events/copy";
 import { GUEST_TONES } from "../events/EventRecord";
 import { eventHref } from "@/lib/staff-sections";
@@ -107,20 +106,13 @@ export default function PlaceReview({
 }: {
   /** The conference: its ID, for the review's links, and its slug, which Approve and Decline send. */
   conference: { id: number; slug: string };
-  /** The review, or null for staff who don't see supporters, who are told it's kept from them. */
-  review: Review | null;
+  /** The review. */
+  review: Review;
   /** What Approve and Decline send, for a place and for a bed. */
   decide: { place: DecideAction; bed: DecideAction };
   /** Whether the conference has a nights form, for the email approving a bed to link to (hasNightsForm). */
   nightsForm: boolean;
 }) {
-  if (!review)
-    return (
-      <>
-        <PageHead>{copy.title}</PageHead>
-        <Withheld>{copy.withheld}</Withheld>
-      </>
-    );
   return (
     <Decisions>
       {review.person ? (

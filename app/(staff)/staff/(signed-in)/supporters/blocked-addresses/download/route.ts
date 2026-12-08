@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
       return {
         what: shellCopy.nav.parts["supporters/blocked-addresses"],
         filters: filterWords(emailBlockFilters(true), search, "q"),
-        columns: blockColumns(true),
+        columns: blockColumns(),
         rows: (await listBlocks("others", filter, "all")).blocks,
       };
     },

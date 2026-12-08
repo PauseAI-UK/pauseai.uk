@@ -23,7 +23,7 @@ export const eventsCopy = {
       waitlist: "waitlisted",
       declined: "declined",
     },
-    // The card of guests, for staff who see supporters: its title, and what it says when Luma lists no one.
+    // The card of guests: its title, and what it says when Luma lists no one.
     guests: "Guests",
     noGuests: "No one has registered on Luma yet.",
     // The table's headings. Postcode, first line of address and phone are the guest's answers to the event's questions

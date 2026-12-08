@@ -132,7 +132,10 @@ describeWithDatabase("what WhatsApp decides of our templates", () => {
     const sent = await notifications();
     const id = await template("march", "approved");
     const text = await draftOn(id);
-    await addRow("staff_accounts", { email: "sam@pauseai.uk", permissions: ["supporters"] });
+    await addRow("staff_accounts", {
+      email: "sam@pauseai.uk",
+      permissions: ["supporters", "politicians", "outreach", "admin/scheduled-jobs"],
+    });
     await addRow("watchers", { mailing_id: text, email: "sam@pauseai.uk", why: "scheduled" });
     const open = () =>
       query<{ quality: string }>(

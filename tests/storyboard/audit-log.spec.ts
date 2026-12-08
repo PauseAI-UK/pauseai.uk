@@ -3,7 +3,7 @@ import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { sql } from "../build";
 import { addFilter, changeFilter } from "./list-steps";
 import { holdNextPage, settled } from "./loading-steps";
-import { logIn } from "./login-steps";
+import { EVERYTHING, logIn } from "./login-steps";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import { hydrated, openBubble, openGroup } from "./settle";
 import type { Section } from "./report/frames";
@@ -46,7 +46,7 @@ const whoAndWhat = async (page: Page) => {
 test("Filtering the audit log", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story("An admin opens the audit log, to see what Jo has been doing. The newest is first.");
   addEntries(flowDatabase);
-  await logIn(page, flowDatabase, ["admin", "supporters"]);
+  await logIn(page, flowDatabase, EVERYTHING);
   await page.goto(`${BASE}/staff/admin/audit-log`);
   await expect(page.getByRole("table")).toContainText(JO);
   await frame(page, "The audit log");
@@ -119,7 +119,7 @@ test("Back to one on a chip, and none", async ({ page, flowDatabase }) => {
     "Two people are chosen, so the chip's menu opens with its boxes ticked, and no row can clear them by accident.",
   );
   addEntries(flowDatabase);
-  await logIn(page, flowDatabase, ["admin", "supporters"]);
+  await logIn(page, flowDatabase, EVERYTHING);
   await page.goto(`${BASE}/staff/admin/audit-log?actor=${JO}&actor=${SAM}`);
   const both = `${copy.actor}: ${filters.anyOf([JO, SAM])}`;
   const menu = await openBubble(page.getByRole("button", { name: both }));
@@ -160,7 +160,7 @@ test("Back to one on a chip, and none", async ({ page, flowDatabase }) => {
 test("Ticking quickly", async ({ page, flowDatabase }) => {
   story("Each tick asks for the list. A slow answer to an older tick must not replace a newer one.");
   addEntries(flowDatabase);
-  await logIn(page, flowDatabase, ["admin", "supporters"]);
+  await logIn(page, flowDatabase, EVERYTHING);
   await page.goto(`${BASE}/staff/admin/audit-log?actor=${JO}`);
   // The first tick's answer waits until the second tick's has arrived.
   const next = await holdNextPage(page, /actor=.*actor=sync$/);
@@ -179,7 +179,7 @@ test("Ticking quickly", async ({ page, flowDatabase }) => {
 test("One way or the other, where a record has one value", async ({ page, flowDatabase }) => {
   story("An entry has one person, so someone left out and someone found can't both be needed. Sam is left out.");
   addEntries(flowDatabase);
-  await logIn(page, flowDatabase, ["admin", "supporters"]);
+  await logIn(page, flowDatabase, EVERYTHING);
   await page.goto(`${BASE}/staff/admin/audit-log?actor=!${SAM}`);
   const out = filters.notChip(copy.actor, SAM);
   await expect(page.getByRole("button", { name: out })).toBeVisible();
@@ -195,7 +195,7 @@ test("One way or the other, where a record has one value", async ({ page, flowDa
 test("Leaving out every choice", async ({ page, flowDatabase }) => {
   story("All but one person is left out. Leaving that one out too would find nobody, so it takes the filter off.");
   addEntries(flowDatabase);
-  await logIn(page, flowDatabase, ["admin", "supporters"]);
+  await logIn(page, flowDatabase, EVERYTHING);
   await page.goto(`${BASE}/staff/admin/audit-log?actor=!${JO}&actor=!${SAM}`);
   const out = filters.notChip(copy.actor, filters.anyOf([JO, SAM]));
   const menu = await openBubble(page.getByRole("button", { name: out }));
@@ -210,7 +210,7 @@ test("Leaving out every choice", async ({ page, flowDatabase }) => {
 test("Searching the audit log, and saving it", async ({ page, flowDatabase }) => {
   story("The search box looks in who, what and the details. Here it's Jo, as the owner an edit gave an event.");
   addEntries(flowDatabase);
-  await logIn(page, flowDatabase, ["admin", "supporters"]);
+  await logIn(page, flowDatabase, EVERYTHING);
   await page.goto(`${BASE}/staff/admin/audit-log`);
   const box = page.getByRole("searchbox", { name: copy.search });
   await box.fill("edit event");
