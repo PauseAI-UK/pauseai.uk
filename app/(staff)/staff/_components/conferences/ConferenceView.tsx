@@ -31,7 +31,14 @@ import StaffLink from "../ui/StaffLink";
 import { eventsCopy } from "../events/copy";
 import { conferenceHref } from "./ConferencesList";
 import { conferencesCopy } from "./copy";
-import { BedMark, NightsHeading, NightsTotal, signupEventColumns, SignupNights } from "./SupporterSignups";
+import {
+  BedMark,
+  GroupHeading,
+  NightsHeading,
+  NightsTotal,
+  signupEventColumns,
+  SignupNights,
+} from "./SupporterSignups";
 
 const copy = conferencesCopy.conference;
 const words = eventsCopy.events.columns;
@@ -73,7 +80,7 @@ function eventColumns(now: Date): ListColumn<ConferenceEvent>[] {
  * nights they chose, as a strip of the nights the conference `offers`,
  * under a heading of those nights, or that they haven't yet, once the bed
  * is approved; and when they signed up. Under the headings, totals of
- * every sign-up, not just the page shown: how many there are (`total`),
+ * every sign-up, not just the page shown, as the count over the table is:
  * how many are going to each event, and how many `beds` each night needs.
  * Who and when are
  * headings that sort the list by them (SIGNUP_SORTS), from its `path`,
@@ -86,7 +93,6 @@ function signupColumns(
   events: ConferenceEvent[],
   offers: readonly string[],
   beds: Record<string, number>,
-  total: number,
   path: string,
   id: number,
   current: SortSpec<SignupSort>,
@@ -102,7 +108,6 @@ function signupColumns(
       key: "name",
       label: eventsCopy.event.columns.name,
       heading: sorts("name", eventsCopy.event.columns.name),
-      total: copy.signups.all(total),
       words: "name",
       cell: (signup) =>
         signup.supporter === null ? (
@@ -118,6 +123,7 @@ function signupColumns(
       short: true,
       heading: <th key="bed">{copy.signups.bedHeading}</th>,
       group: copy.signups.bed,
+      groupHeading: <GroupHeading of="accommodation" />,
       cell: (signup) => <BedMark bed={signup.bed} />,
     },
     {
@@ -255,9 +261,9 @@ export function ConferenceBand({
  * A conference's page under its band (ConferenceBand): for staff who see
  * supporters (`people`), a card of its `signups`, everyone signed up by its
  * form or on Luma, a page of them at a time, newest first unless sorted, as
- * every staff list is framed, its events their columns, with `broadcast` at
- * its title's right, the button to email everyone going to any of them,
- * and Download over it, every sign-up as a spreadsheet for booking beds; or
+ * every staff list is framed, its events their columns, with Download over
+ * it, every sign-up as a spreadsheet for booking beds, and after it
+ * `broadcast`, the button to email everyone going to any of them; or
  * that it has no events yet. Staff who don't see supporters get a card of
  * its events, each as the events list has it at `now`.
  */
@@ -298,7 +304,7 @@ export default function ConferenceView({
         </Card>
       )}
       {signups && events.length > 0 && (
-        <Card span={6} title={copy.signups.title} id="conference-signups" action={broadcast}>
+        <Card span={6} title={copy.signups.title} id="conference-signups">
           <ListFrame
             count={copy.signups.count(signups.total)}
             total={signups.total}
@@ -310,7 +316,6 @@ export default function ConferenceView({
               events,
               conference.nights,
               signups.beds,
-              signups.total,
               path,
               conference.id,
               signups.sort,
@@ -321,6 +326,7 @@ export default function ConferenceView({
             align="middle"
             empty={copy.signups.none}
             download={(format) => `${path}/download?format=${format}`}
+            actions={broadcast}
           />
         </Card>
       )}

@@ -23,7 +23,7 @@
   margin: 0;
 }
 
-/* Any actions and Download, together at the right, wrapping as one. */
+/* Download and any actions after it, together at the right, wrapping as one. */
 .actions {
   display: flex;
   flex-wrap: wrap;

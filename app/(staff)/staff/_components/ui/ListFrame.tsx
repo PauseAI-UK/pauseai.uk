@@ -20,7 +20,8 @@ import styles from "./ListFrame.module.css";
  * and stays at the window's while a table too wide for it scrolls. A
  * `breakOnce` column's heading breaks after its first word only
  * (brokenOnce). Columns side by side with the same `group` are headed
- * together by its name, over their own headings. A column's `total` is
+ * together by its name, or the first's `groupHeading` (its name with an
+ * icon, say), over their own headings. A column's `total` is
  * its cell in a row under the headings that sums up the whole list, not
  * just the page shown, such as how many are going to an event.
  */
@@ -28,6 +29,7 @@ export type ListColumn<Row> = DownloadColumn<Row> & {
   cell: (row: Row) => ReactNode;
   heading?: ReactNode;
   group?: string;
+  groupHeading?: ReactNode;
   total?: ReactNode;
   short?: boolean;
   words?: "name" | "line";
@@ -55,16 +57,16 @@ export function brokenOnce(label: string, after?: ReactNode) {
   );
 }
 
-/**
- * Runs of columns side by side with the same group, or none, each with
- * its group's name and how many columns it spans.
- */
-function runs<Row>(columns: ListColumn<Row>[]): { key: string; group?: string; span: number }[] {
-  const all: { key: string; group?: string; span: number }[] = [];
+/** A run of columns side by side with the same group, or none: what heads it, and how many columns it spans. */
+type Run = { key: string; group?: string; heading: ReactNode; span: number };
+
+/** The runs of columns side by side with the same group, or none, each headed by its first column's group. */
+function runs<Row>(columns: ListColumn<Row>[]): Run[] {
+  const all: Run[] = [];
   for (const column of columns) {
     const last = all[all.length - 1];
     if (last && last.group === column.group) last.span += 1;
-    else all.push({ key: column.key, group: column.group, span: 1 });
+    else all.push({ key: column.key, group: column.group, heading: column.groupHeading ?? column.group, span: 1 });
   }
   return all;
 }
@@ -103,10 +105,10 @@ export function ListTable<Row>({
       <thead>
         {grouped && (
           <tr>
-            {groups.map(({ key, group, span }) =>
+            {groups.map(({ key, group, heading, span }) =>
               group ? (
                 <th key={key} colSpan={span} scope="colgroup" className={styles.group}>
-                  {group}
+                  {heading}
                 </th>
               ) : (
                 <td key={key} colSpan={span} className={styles.ungrouped} />
@@ -232,8 +234,8 @@ type Props<Row> = {
 
 /**
  * Every staff list (docs/style-guide.md, "Lists"): over the table, how
- * many and which of them this page shows, any actions on them, and a
- * Download button whose menu has each format of every page; the striped table; and under it, which rows these are and the way
+ * many and which of them this page shows, a Download button whose menu
+ * has each format of every page, and any actions on them after it; the striped table; and under it, which rows these are and the way
  * to the other pages. It's as wide as the window, past the content's
  * width, so a wide table wraps less. A list with nothing in it keeps its
  * frame, so the page doesn't change shape: how many, the headings, and
@@ -289,8 +291,8 @@ export default function ListFrame<Row>({
           {pages > 1 && <Muted> · {copy.showing(from, to)}</Muted>}
         </p>
         <div className={styles.actions}>
-          {actions}
           {download && <DownloadMenu download={download} formats={formats} />}
+          {actions}
         </div>
       </div>
       <ListTable columns={columns} rows={rows} rowKey={rowKey} align={align} />

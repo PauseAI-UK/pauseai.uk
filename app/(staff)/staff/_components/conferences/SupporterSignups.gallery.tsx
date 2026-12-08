@@ -2,7 +2,14 @@
 // and events group (app/(tools)/gallery/_examples/staff-mailings-events.tsx).
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
-import SupporterSignups, { BedMark, NightsHeading, NightsTotal, SignupNights, StatusMark } from "./SupporterSignups";
+import SupporterSignups, {
+  BedMark,
+  GroupHeading,
+  NightsHeading,
+  NightsTotal,
+  SignupNights,
+  StatusMark,
+} from "./SupporterSignups";
 import { exampleSupporterSignups } from "./Conference.examples";
 
 /** The nights a conference offers beds for. */
@@ -35,6 +42,23 @@ export const supporterSignupsGallery: Example[] = [
               <BedMark bed="waiting" />
               <BedMark bed="approved" />
               <BedMark bed="declined" />
+            </div>
+          </StaffPage>
+        ),
+      },
+    ],
+  },
+  {
+    name: "GroupHeading",
+    file: "app/(staff)/staff/_components/conferences/SupporterSignups.tsx",
+    variants: [
+      {
+        label: "The events' and the accommodation's",
+        render: () => (
+          <StaffPage as="div">
+            <div style={{ display: "flex", gap: "var(--space-4)" }}>
+              <GroupHeading of="events" />
+              <GroupHeading of="accommodation" />
             </div>
           </StaffPage>
         ),

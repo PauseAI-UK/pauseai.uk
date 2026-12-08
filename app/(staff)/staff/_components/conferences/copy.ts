@@ -60,8 +60,6 @@ export const conferencesCopy = {
       bed: "Accommodation",
       // Over the column of where a request for a bed stands, under the group of columns headed Accommodation (bed).
       bedHeading: "⁂ Bed",
-      // In the row of totals under the headings, at the left: how many sign-ups the totals count, on every page.
-      all: (n: number) => `⁂ All ${count(n, "sign-up", "sign-ups")}`,
       nights: "Nights",
       // Under each night the conference offers, in the nights' heading, how many approved beds it needs, said in full
       // to a screen reader and on hover.

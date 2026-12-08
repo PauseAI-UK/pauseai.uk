@@ -9,7 +9,9 @@ import { supportersCopy } from "@/lib/supporters/copy";
 import { GUEST_TONES } from "../events/EventRecord";
 import { eventHref } from "../events/EventsTable";
 import { eventsCopy } from "../events/copy";
+import NavIcon from "../shell/NavIcon";
 import { Card } from "../ui/Grid";
+import IconText from "../ui/IconText";
 import { ListTable, type ListColumn } from "../ui/ListFrame";
 import StaffLink from "../ui/StaffLink";
 import { conferenceHref } from "./ConferencesList";
@@ -49,6 +51,36 @@ export function StatusMark({ tone, words }: { tone: TagTone | undefined; words: 
         <path d={MARKS[tone ?? "grey"]} />
       </svg>
     </Tip>
+  );
+}
+
+/** A bed, drawn in strokes as the sidebar's icons are, for the accommodation's group of columns. */
+const BED = (
+  <svg
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5" />
+    <circle cx="7" cy="11" r="2" />
+  </svg>
+);
+
+/**
+ * What heads a group of the sign-ups' columns: the events, with the
+ * sidebar's icon for events, or the accommodation, with a bed.
+ */
+export function GroupHeading({ of }: { of: "events" | "accommodation" }) {
+  return of === "events" ? (
+    <IconText icon={<NavIcon id="outreach/events" />}>{conferencesCopy.conference.events}</IconText>
+  ) : (
+    <IconText icon={BED}>{copy.bed}</IconText>
   );
 }
 
@@ -188,6 +220,7 @@ export function signupEventColumns<Row extends { events: Record<string, SignupEv
     label: eventSlot(event.startAt),
     heading: <EventHeading key={event.id} event={event} />,
     group: conferencesCopy.conference.events,
+    groupHeading: <GroupHeading of="events" />,
     total: eventsCopy.events.lists.going(event.going),
     short: true,
     cell: (signup) => <EventMark status={signup.events[event.id]} />,
