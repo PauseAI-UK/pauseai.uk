@@ -123,7 +123,8 @@ function signupColumns(
       key: "bed",
       label: copy.signups.bed,
       short: true,
-      heading: <th key="bed">{copy.signups.bedHeading}</th>,
+      // No words over the column of marks, as the group's heading over it says what they're of.
+      heading: <th key="bed" aria-label={copy.signups.bed} />,
       group: copy.signups.bed,
       groupHeading: <GroupHeading of="accommodation" />,
       cell: (signup) => <BedMark bed={signup.bed} />,
@@ -301,24 +302,14 @@ export default function ConferenceView({
         </Card>
       )}
       {signups && events.length === 0 && (
-        <Card
-          span={6}
-          title={copy.signups.title}
-          id="conference-signups"
-          action={
-            <Actions>
-              <DownloadMenu download={(format) => `${path}/download?format=${format}`} />
-              {broadcast}
-            </Actions>
-          }
-        >
+        <Card span={6} title={copy.signups.title} id="conference-signups">
           <Empty>{copy.noEvents}</Empty>
         </Card>
       )}
       {signups && events.length > 0 && (
         <Card
           span={6}
-          title={copy.signups.title}
+          title={copy.signups.titled(signups.total)}
           id="conference-signups"
           action={
             <Actions>
@@ -328,7 +319,6 @@ export default function ConferenceView({
           }
         >
           <ListFrame
-            count={copy.signups.count(signups.total)}
             total={signups.total}
             page={signups.page}
             pages={signups.pages}

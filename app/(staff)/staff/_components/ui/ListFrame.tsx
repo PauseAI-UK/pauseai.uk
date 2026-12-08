@@ -206,8 +206,8 @@ function Paging({ page, pages, href }: { page: number; pages: number; href: (pag
 }
 
 type Props<Row> = {
-  /** How many the list has, in words: "250 politicians". */
-  count: string;
+  /** How many the list has, in words: "250 politicians"; none for a list whose card's title says it. */
+  count?: string;
   total: number;
   /** This page, from 1, of `pages`, each `pageSize` rows. */
   page: number;
@@ -287,8 +287,13 @@ export default function ListFrame<Row>({
     <div className={styles.frame}>
       <div className={styles.bar}>
         <p className={styles.count}>
-          <strong>{count}</strong>
-          {pages > 1 && <Muted> · {copy.showing(from, to)}</Muted>}
+          {count && <strong>{count}</strong>}
+          {pages > 1 && (
+            <Muted>
+              {count && " · "}
+              {copy.showing(from, to)}
+            </Muted>
+          )}
         </p>
         <div className={styles.actions}>
           {actions}
