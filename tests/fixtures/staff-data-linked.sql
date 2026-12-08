@@ -684,7 +684,7 @@ VALUES (encode(sha256('seed-settings-jane'::bytea), 'hex'), 'jane.fixture@exampl
 -- over a day ago, so none counts towards this hour's emails.
 INSERT INTO errors_seen (id, key, kind, route, name, code, words, latest_words, latest_stack, latest_browser, first_seen, last_seen, count, alerted_at, alerted_count, done_at, done_by)
 OVERRIDING SYSTEM VALUE VALUES
-  (1, 'seed-render', 'render', '/staff/politicians/[id]', 'error', '23505 notes_pkey',
+  (1, 'seed-render', 'render', '/staff/politicians/people/[id]', 'error', '23505 notes_pkey',
    'duplicate key value violates unique constraint <text>', 'duplicate key value violates unique constraint "notes_pkey"',
    E'error: duplicate key value violates unique constraint "notes_pkey"\n    at async query (.next/server/chunks/ssr/lib_server_db_ts_4f2a._.js:1:2345)\n    at async addNote (.next/server/chunks/ssr/lib_server_notes_ts_9c1b._.js:1:678)',
    NULL, now() - interval '8 days', now() - interval '2 hours', 12, now() - interval '26 hours', 9, NULL, NULL),

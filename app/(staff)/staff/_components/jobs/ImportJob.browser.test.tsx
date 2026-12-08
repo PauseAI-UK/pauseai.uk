@@ -74,19 +74,19 @@ describe("ImportOverview", () => {
     expect(cards[1].textContent).toContain(words.runsAgain(staffVocabulary.dueIn.minutes(5), "12:55"));
     expect(document.body.textContent).not.toContain(politiciansCopy.politicianImports.intros["import-parliament"].link);
     expect(cards.map((card) => card.querySelector("h3 a")!.getAttribute("href"))).toEqual([
-      "/staff/scheduled-jobs/luma",
-      "/staff/scheduled-jobs/gmail",
-      "/staff/scheduled-jobs/sending",
-      "/staff/scheduled-jobs/civicrm",
-      "/staff/scheduled-jobs/parliament",
-      "/staff/scheduled-jobs/scottish-parliament",
-      "/staff/scheduled-jobs/senedd",
-      "/staff/scheduled-jobs/ni-assembly",
-      "/staff/scheduled-jobs/controlai",
-      "/staff/scheduled-jobs/controlai-statement",
-      "/staff/scheduled-jobs/edm",
-      "/staff/scheduled-jobs/press",
-      "/staff/scheduled-jobs/tidying",
+      "/staff/admin/scheduled-jobs/luma",
+      "/staff/admin/scheduled-jobs/gmail",
+      "/staff/admin/scheduled-jobs/sending",
+      "/staff/admin/scheduled-jobs/civicrm",
+      "/staff/admin/scheduled-jobs/parliament",
+      "/staff/admin/scheduled-jobs/scottish-parliament",
+      "/staff/admin/scheduled-jobs/senedd",
+      "/staff/admin/scheduled-jobs/ni-assembly",
+      "/staff/admin/scheduled-jobs/controlai",
+      "/staff/admin/scheduled-jobs/controlai-statement",
+      "/staff/admin/scheduled-jobs/edm",
+      "/staff/admin/scheduled-jobs/press",
+      "/staff/admin/scheduled-jobs/tidying",
     ]);
     expect(cards.map((card) => card.querySelector("h3 a")!.textContent)).toEqual([
       importRunsCopy.jobTitles["import-luma"],
@@ -197,22 +197,24 @@ describe("ImportJobPage", () => {
     const tabs = (i: number) => [...cards[i].querySelectorAll("a")].map((a) => [a.getAttribute("href"), a.target]);
     expect(tabs(8)).toEqual([
       ["https://controlai.org/uk-pm-letter", "_blank"],
-      ["/staff/asks/controlai-letter", ""],
+      ["/staff/politicians/asks/controlai-letter", ""],
     ]);
-    expect(askLinks(8)).toEqual([["/staff/asks/controlai-letter", "ControlAI's letter to the Prime Minister"]]);
-    expect(askLinks(9)).toEqual([["/staff/asks/controlai-statement", "ControlAI's campaign statement"]]);
+    expect(askLinks(8)).toEqual([
+      ["/staff/politicians/asks/controlai-letter", "ControlAI's letter to the Prime Minister"],
+    ]);
+    expect(askLinks(9)).toEqual([["/staff/politicians/asks/controlai-statement", "ControlAI's campaign statement"]]);
     expect(cards[9].textContent).toContain("“ControlAI's campaign statement”.");
     // The EDM's links the motion on Parliament's site, then its ask.
     expect(link(10)).toBe("https://edm.parliament.uk/early-day-motion/66900");
-    expect(askLinks(10)).toEqual([["/staff/asks/superintelligence-edm", jobsCopy.edm.introThen.link]]);
+    expect(askLinks(10)).toEqual([["/staff/politicians/asks/superintelligence-edm", jobsCopy.edm.introThen.link]]);
     // CiviCRM's card links CiviCRM; Gmail's leads to where it's connected; the sending's to the campaigns' letters
     // and the mailings, the tidying's to the audit log, the mailings and the errors.
     expect(link(3)).toBe("https://crm.pauseai.info/");
     expect(link(1)).toBe("/staff/me");
     expect([...cards[2].querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([
-      "/staff/campaigns",
-      "/staff/mailings",
-      "/staff/broadcasts",
+      "/staff/supporters/campaigns",
+      "/staff/politicians/mailings",
+      "/staff/supporters/broadcasts",
     ]);
     expect(cards[2].textContent).toBe(
       [
@@ -226,14 +228,14 @@ describe("ImportJobPage", () => {
       ].join(""),
     );
     // The press survey's links the Press page, where its finds wait.
-    expect([...cards[11].querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["/staff/press"]);
+    expect([...cards[11].querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["/staff/outreach/press"]);
     expect(cards[11].textContent).toBe(
       [pressCopy.job.intro.before, pressCopy.job.intro.link, pressCopy.job.intro.after].join(""),
     );
     expect([...cards[12].querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([
-      "/staff/audit-log",
-      "/staff/mailings",
-      "/staff/errors",
+      "/staff/admin/audit-log",
+      "/staff/politicians/mailings",
+      "/staff/admin/errors",
     ]);
     expect(cards[12].textContent).toBe(
       [

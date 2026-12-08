@@ -56,7 +56,7 @@ describeWithDatabase("mail in the letters inbox not understood", () => {
         title: words.alert.title(LETTERS),
         detail: words.alert.detail,
         action: words.alert.action,
-        href: "/staff/scheduled-jobs/gmail",
+        href: "/staff/admin/scheduled-jobs/gmail",
         tone: "red",
         count: 2,
         news: true,
@@ -64,8 +64,10 @@ describeWithDatabase("mail in the letters inbox not understood", () => {
     ]);
     // The sweep leaves news open: only Dismiss ends it, once, for everyone.
     await sweepNotifications([lettersNotUnderstood], undefined);
-    expect(await dismiss(strips[0].id, "Jo@PauseAI.uk")).toBe(true);
-    expect(await dismiss(strips[0].id, JO)).toBe(false);
+    // Only someone who can open its part dismisses it.
+    expect(await dismiss(strips[0].id, JO, () => false)).toBe(false);
+    expect(await dismiss(strips[0].id, "Jo@PauseAI.uk", () => true)).toBe(true);
+    expect(await dismiss(strips[0].id, JO, () => true)).toBe(false);
     expect(await query("SELECT ended_how, ended_by FROM notifications")).toEqual([
       { ended_how: "dismissed", ended_by: JO },
     ]);

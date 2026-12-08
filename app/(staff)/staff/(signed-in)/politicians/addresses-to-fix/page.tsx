@@ -26,7 +26,7 @@ export default async function MpEmailsPage({
 }: {
   searchParams: Promise<Partial<Record<string, ParamValue>>>;
 }) {
-  const staff = await requireStaff();
+  const staff = await requireStaff("politicians/addresses-to-fix");
   const letterLinks = canSeeSupporters(staff);
   const { search, page, filter } = emailsSearch(await searchParams);
   const list = await listBlocks("politicians", filter, page);
@@ -34,7 +34,7 @@ export default async function MpEmailsPage({
     <Page
       kind="list"
       head={<PageHead intro={politiciansCopy.addressesToFix.intro}>{politiciansCopy.addressesToFix.title}</PageHead>}
-      strips={<PageStrips shown={stripsOnPage("mpEmails", [addressBlocked])} />}
+      strips={<PageStrips shown={stripsOnPage("politicians/addresses-to-fix", [addressBlocked])} />}
     >
       <EmailBlockFilters search={search} numbers={false} action={ADDRESSES_TO_FIX_LIST.path} />
       <BlocksTable

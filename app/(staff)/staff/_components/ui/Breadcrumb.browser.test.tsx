@@ -9,8 +9,8 @@ describe("Breadcrumb", () => {
     await render(
       <Breadcrumb
         steps={[
-          { href: "/staff/campaigns", label: "Campaigns" },
-          { href: "/staff/campaigns/example", label: "An example campaign" },
+          { href: "/staff/supporters/campaigns", label: "Campaigns" },
+          { href: "/staff/supporters/campaigns/example", label: "An example campaign" },
         ]}
         here="Letter"
       />,
@@ -22,10 +22,12 @@ describe("Breadcrumb", () => {
         .elements()
         .map((step) => step.textContent),
     ).toEqual(["Campaigns", "An example campaign", "Letter"]);
-    await expect.element(trail.getByRole("link", { name: "Campaigns" })).toHaveAttribute("href", "/staff/campaigns");
+    await expect
+      .element(trail.getByRole("link", { name: "Campaigns" }))
+      .toHaveAttribute("href", "/staff/supporters/campaigns");
     await expect
       .element(trail.getByRole("link", { name: "An example campaign" }))
-      .toHaveAttribute("href", "/staff/campaigns/example");
+      .toHaveAttribute("href", "/staff/supporters/campaigns/example");
     // The page itself isn't a link, and is marked as where you are.
     expect(trail.getByRole("link", { name: "Letter" }).query()).toBeNull();
     await expect.element(trail.getByText("Letter")).toHaveAttribute("aria-current", "page");

@@ -241,7 +241,7 @@ describeWithDatabase("staff events", () => {
         previous,
         by,
         // The events page, searched for the event, for whoever gets it.
-        link: "https://pauseai.uk/staff/events?q=Event+evt-1",
+        link: "https://pauseai.uk/staff/outreach/events?q=Event+evt-1",
       });
 
     // A first owner: only them.
@@ -409,7 +409,7 @@ describeWithDatabase("staff events", () => {
     ]);
     expect(sent[0].TextBody).toContain("https://luma.com/evt-london-2");
     // For several, the events page filtered to the owner.
-    expect(sent[0].TextBody).toContain("https://pauseai.uk/staff/events?owner=joseph%40pauseai.uk");
+    expect(sent[0].TextBody).toContain("https://pauseai.uk/staff/outreach/events?owner=joseph%40pauseai.uk");
   });
 
   it("leaves an event with no owner when its owner by the rules has no account", async () => {

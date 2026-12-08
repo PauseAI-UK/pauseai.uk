@@ -13,4 +13,4 @@ export async function toPoliticians(id: number): Promise<void> {
 }
 
 /** A mailing's own page. */
-export const pageOf = (id: number) => `/staff/mailings/${id}`;
+export const pageOf = (id: number) => `/staff/politicians/mailings/${id}`;

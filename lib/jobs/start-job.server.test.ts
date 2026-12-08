@@ -93,7 +93,7 @@ describeWithDatabase("starting a staff member's run of a job", () => {
     await afterwards();
     expect(await runs()).toEqual([{ job: "import-senedd", status: "failed", startedBy: "jo@pauseai.uk" }]);
     expect(await query("SELECT kind, route FROM errors_seen")).toEqual([
-      { kind: "action", route: "/staff/scheduled-jobs/senedd" },
+      { kind: "action", route: "/staff/admin/scheduled-jobs/senedd" },
     ]);
   });
 });

@@ -47,7 +47,7 @@ test("Filtering the audit log", { tag: "@phone" }, async ({ page, flowDatabase }
   story("An admin opens the audit log, to see what Jo has been doing. The newest is first.");
   addEntries(flowDatabase);
   await logIn(page, flowDatabase, ["admin", "supporters"]);
-  await page.goto(`${BASE}/staff/audit-log`);
+  await page.goto(`${BASE}/staff/admin/audit-log`);
   await expect(page.getByRole("table")).toContainText(JO);
   await frame(page, "The audit log");
 
@@ -120,7 +120,7 @@ test("Back to one on a chip, and none", async ({ page, flowDatabase }) => {
   );
   addEntries(flowDatabase);
   await logIn(page, flowDatabase, ["admin", "supporters"]);
-  await page.goto(`${BASE}/staff/audit-log?actor=${JO}&actor=${SAM}`);
+  await page.goto(`${BASE}/staff/admin/audit-log?actor=${JO}&actor=${SAM}`);
   const both = `${copy.actor}: ${filters.anyOf([JO, SAM])}`;
   const menu = await openBubble(page.getByRole("button", { name: both }));
   await expect(menu.getByRole("checkbox", { name: SAM })).toBeChecked();
@@ -146,7 +146,7 @@ test("Back to one on a chip, and none", async ({ page, flowDatabase }) => {
   await openBubble(page.getByRole("button", { name: sam }));
   await menu.getByRole("button", { name: filters.addChoice }).click();
   await menu.getByRole("checkbox", { name: SAM }).uncheck();
-  await expect(page).toHaveURL(`${BASE}/staff/audit-log`);
+  await expect(page).toHaveURL(`${BASE}/staff/admin/audit-log`);
   await expect(page.locator("tbody tr")).toHaveCount(5);
   await expect(menu.getByRole("checkbox", { name: SAM })).not.toBeChecked();
   await frame(page, "Everyone's, the menu still open");
@@ -161,7 +161,7 @@ test("Ticking quickly", async ({ page, flowDatabase }) => {
   story("Each tick asks for the list. A slow answer to an older tick must not replace a newer one.");
   addEntries(flowDatabase);
   await logIn(page, flowDatabase, ["admin", "supporters"]);
-  await page.goto(`${BASE}/staff/audit-log?actor=${JO}`);
+  await page.goto(`${BASE}/staff/admin/audit-log?actor=${JO}`);
   // The first tick's answer waits until the second tick's has arrived.
   const next = await holdNextPage(page, /actor=.*actor=sync$/);
   const menu = await openBubble(page.getByRole("button", { name: `${copy.actor}: ${JO}` }));
@@ -180,7 +180,7 @@ test("One way or the other, where a record has one value", async ({ page, flowDa
   story("An entry has one person, so someone left out and someone found can't both be needed. Sam is left out.");
   addEntries(flowDatabase);
   await logIn(page, flowDatabase, ["admin", "supporters"]);
-  await page.goto(`${BASE}/staff/audit-log?actor=!${SAM}`);
+  await page.goto(`${BASE}/staff/admin/audit-log?actor=!${SAM}`);
   const out = filters.notChip(copy.actor, SAM);
   await expect(page.getByRole("button", { name: out })).toBeVisible();
   await frame(page, "All but Sam's");
@@ -196,11 +196,11 @@ test("Leaving out every choice", async ({ page, flowDatabase }) => {
   story("All but one person is left out. Leaving that one out too would find nobody, so it takes the filter off.");
   addEntries(flowDatabase);
   await logIn(page, flowDatabase, ["admin", "supporters"]);
-  await page.goto(`${BASE}/staff/audit-log?actor=!${JO}&actor=!${SAM}`);
+  await page.goto(`${BASE}/staff/admin/audit-log?actor=!${JO}&actor=!${SAM}`);
   const out = filters.notChip(copy.actor, filters.anyOf([JO, SAM]));
   const menu = await openBubble(page.getByRole("button", { name: out }));
   await menu.getByRole("checkbox", { name: "sync", exact: true }).check();
-  await expect(page).toHaveURL(new RegExp(`/staff/audit-log$`));
+  await expect(page).toHaveURL(new RegExp(`/staff/admin/audit-log$`));
   await frame(page, "Everyone ticked, and the list unfiltered");
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
@@ -211,7 +211,7 @@ test("Searching the audit log, and saving it", async ({ page, flowDatabase }) =>
   story("The search box looks in who, what and the details. Here it's Jo, as the owner an edit gave an event.");
   addEntries(flowDatabase);
   await logIn(page, flowDatabase, ["admin", "supporters"]);
-  await page.goto(`${BASE}/staff/audit-log`);
+  await page.goto(`${BASE}/staff/admin/audit-log`);
   const box = page.getByRole("searchbox", { name: copy.search });
   await box.fill("edit event");
   await box.press("Enter");
@@ -229,7 +229,7 @@ test("Searching the audit log, and saving it", async ({ page, flowDatabase }) =>
   await frame(page, "Saved, and loaded");
 
   story("The download is what the search found, and no more.");
-  const response = await page.request.get(`${BASE}/staff/audit-log/download?format=json&q=edit+event`);
+  const response = await page.request.get(`${BASE}/staff/admin/audit-log/download?format=json&q=edit+event`);
   const rows: { action: string }[] = await response.json();
   expect(rows.map((row) => row.action)).toEqual(["edit event"]);
 });

@@ -18,7 +18,7 @@ import { ownId, savedNameFrom } from "@/lib/staff-forms";
 import { refused, type FormResult } from "@/lib/form-result";
 import { staffBack } from "@/lib/staff-back";
 import { filtersPath } from "@/lib/list-params";
-import { savedFilterNeeds, savedListFrom } from "./saved-lists";
+import { savedFilterPlace, savedListFrom } from "./saved-lists";
 
 /** The list page the form came from, or the list's own page if it's another. */
 function backTo(form: FormData, list: SavedListOf): string {
@@ -35,7 +35,7 @@ function loaded(form: FormData, list: SavedListOf, id: number): string {
 
 /** Saves what the form's page has on as a new filter, with the name it gives, and loads it. */
 export async function saveFilter(form: FormData): Promise<FormResult<"blank">> {
-  const { email } = await requireStaff(savedFilterNeeds(form));
+  const { email } = await requireStaff(savedFilterPlace(form));
   const list = savedListFrom(form);
   const name = savedNameFrom(form);
   if (!name) return refused("blank");
@@ -46,7 +46,7 @@ export async function saveFilter(form: FormData): Promise<FormResult<"blank">> {
 
 /** Gives a saved filter, for everyone, what the form's page has on, and stays loaded on it. */
 export async function updateFilter(form: FormData): Promise<FormResult<"gone">> {
-  const { email } = await requireStaff(savedFilterNeeds(form));
+  const { email } = await requireStaff(savedFilterPlace(form));
   const list = savedListFrom(form);
   const id = ownId(form);
   const params = savedParams(list, urlParams(backTo(form, list)));
@@ -58,7 +58,7 @@ export async function updateFilter(form: FormData): Promise<FormResult<"gone">> 
 
 /** Gives a saved filter the name the form gives it, staying on the page. */
 export async function renameFilter(form: FormData): Promise<FormResult<SavedFilterRefusal>> {
-  const { email } = await requireStaff(savedFilterNeeds(form));
+  const { email } = await requireStaff(savedFilterPlace(form));
   const list = savedListFrom(form);
   const id = ownId(form);
   const name = savedNameFrom(form);
@@ -74,7 +74,7 @@ export async function renameFilter(form: FormData): Promise<FormResult<SavedFilt
  * as was asked.
  */
 export async function deleteFilter(form: FormData): Promise<never> {
-  const { email } = await requireStaff(savedFilterNeeds(form));
+  const { email } = await requireStaff(savedFilterPlace(form));
   const list = savedListFrom(form);
   await deleteSavedFilter(list, ownId(form), email);
   refreshStaff();

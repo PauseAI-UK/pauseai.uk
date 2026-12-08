@@ -1,4 +1,4 @@
-import { requireStaff } from "@/lib/accounts/auth.server";
+import { staffViewing } from "@/lib/accounts/auth.server";
 import { stripsOf, type StripsShown } from "@/lib/email/notify.server";
 import NotificationStrips, { type StripWatch } from "../email/NotificationStrips";
 import { dismissNotificationNow } from "./actions";
@@ -11,6 +11,6 @@ import { dismissNotificationNow } from "./actions";
  * only way a page shows a notification's strip.
  */
 export default async function PageStrips({ shown, watch }: { shown: StripsShown; watch?: StripWatch }) {
-  const { email } = await requireStaff();
+  const { email } = await staffViewing();
   return <NotificationStrips strips={await stripsOf(shown, email)} dismiss={dismissNotificationNow} watch={watch} />;
 }

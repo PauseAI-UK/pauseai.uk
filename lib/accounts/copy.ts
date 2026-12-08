@@ -18,7 +18,7 @@ export const accountsCopy = {
     noPermissions: "Account with no permissions",
     noAccount: "No account yet: logging in makes one",
   },
-  // The accounts page (/staff/accounts), for admins: who may use the staff
+  // The accounts page (/staff/admin/accounts), for admins: who may use the staff
   // pages, and what each may do.
   accounts: {
     title: "Staff accounts",

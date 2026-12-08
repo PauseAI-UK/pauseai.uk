@@ -22,7 +22,7 @@ import { serverProblems } from "@/lib/server/copy";
 // (/api/browser-error). Each is a row of errors_seen, counted each time it
 // happens, two happenings being one error when their key matches
 // (lib/oversight/error-key.ts). Staff are emailed about a new one, and at most once a
-// day while it goes on happening; admins see them all at /staff/errors, and
+// day while it goes on happening; admins see them all at /staff/admin/errors, and
 // can mark one done, which it is until it happens again; and the nightly
 // tidying deletes one not seen for a month. A job's failures are
 // its run's (lib/server/import-runs.server.ts), not these.

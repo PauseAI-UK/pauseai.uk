@@ -58,7 +58,7 @@ export default function ErrorsSeen({
   const tab = { done: done ? "yes" : "" };
   return (
     <>
-      <PageHead intro={copy.intro}>{shellCopy.nav.errors}</PageHead>
+      <PageHead intro={copy.intro}>{shellCopy.nav.parts["admin/errors"]}</PageHead>
       <Tabs
         label={copy.tabs.label}
         current={done ? "done" : "toDo"}

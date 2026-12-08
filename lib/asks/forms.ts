@@ -12,7 +12,7 @@ import { answeredByHand, ASK_STATUSES, INVITED, type AskKind, type RecordedStatu
  * asks page unless it's another staff page), and how the last save went.
  */
 export function askFormSearch(params: Record<string, ParamValue>): { back: string; notice: string } {
-  return { back: staffBack(firstOf(params.back), "/staff/asks"), notice: firstOf(params.notice) };
+  return { back: staffBack(firstOf(params.back), "/staff/politicians/asks"), notice: firstOf(params.notice) };
 }
 
 export type AskForm = {

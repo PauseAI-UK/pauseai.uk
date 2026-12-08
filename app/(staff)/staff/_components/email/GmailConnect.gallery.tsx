@@ -13,7 +13,7 @@ export const gmailConnectGallery: Example[] = [
         label: "What connecting means, said before going to Google",
         render: () => (
           <StaffPage as="div">
-            <GmailConnect back="/staff/mailings/12" />
+            <GmailConnect back="/staff/politicians/mailings/12" />
           </StaffPage>
         ),
       },

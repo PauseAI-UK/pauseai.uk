@@ -14,8 +14,7 @@ import { accountsCopy } from "../accounts/copy";
 import { supportersCopy } from "../supporters/copy";
 import { politiciansCopy } from "../politicians/copy";
 import { emailCopy } from "@/lib/email/copy";
-import type { NotificationCategory } from "@/lib/email/notification-kinds";
-import { emailCopy as staffEmailCopy } from "../email/copy";
+import { shellCopy } from "../shell/copy";
 import { oversightCopy } from "@/lib/oversight/copy";
 import { asksCopy } from "@/lib/asks/copy";
 
@@ -27,9 +26,10 @@ function permissionNames(value: unknown): string {
   return list.length ? list.map((p) => accountsCopy.accounts.names[p] ?? p).join(", ") : copy.noPermissions;
 }
 
-/** Categories of notification as their names, or that there are none. */
-function categoryNames(list: NotificationCategory[]): string {
-  return list.length ? list.map((category) => staffEmailCopy.categories[category]).join(", ") : copy.noCategories;
+/** Parts chosen All for, by their names in the sidebar, any it doesn't name as they were logged; or that there are none. */
+function partNames(list: string[]): string {
+  const names: Record<string, string> = shellCopy.nav.parts;
+  return list.length ? list.map((part) => names[part] ?? part).join(", ") : copy.noCategories;
 }
 
 /** Someone the entry is about: their name linked to their page while they're here; otherwise the name it gave, or their ID. */
@@ -116,7 +116,9 @@ const politician: LeadOf<"add politician" | "edit politician" | "remove politici
   details,
   change,
 ) => ({
-  parts: [<Who key="about" named={change.politician} href="/staff/politicians" name={details.name} id={details.id} />],
+  parts: [
+    <Who key="about" named={change.politician} href="/staff/politicians/people" name={details.name} id={details.id} />,
+  ],
   fields: ["id", "name"],
 });
 
@@ -128,7 +130,7 @@ const status: LeadOf<"set status"> = (details, change) => {
       : politiciansCopy.politician.statusSet(asksCopy.statuses[details.status] ?? details.status);
   return {
     parts: [
-      <Who key="about" named={change.politician} href="/staff/politicians" name="" id={details.politicianId} />,
+      <Who key="about" named={change.politician} href="/staff/politicians/people" name="" id={details.politicianId} />,
       <>
         {words.before}
         {/* By ask's slug, or, logged before asks, by campaign. */}
@@ -145,9 +147,9 @@ const status: LeadOf<"set status"> = (details, change) => {
 const note: LeadOf<"add note" | "edit note" | "delete note"> = (details, change) => ({
   parts: [
     "politicianId" in details ? (
-      <Who named={change.politician} href="/staff/politicians" name="" id={details.politicianId} />
+      <Who named={change.politician} href="/staff/politicians/people" name="" id={details.politicianId} />
     ) : (
-      <Who named={change.supporter} href="/staff/supporters" name="" id={details.supporterId} />
+      <Who named={change.supporter} href="/staff/supporters/people" name="" id={details.supporterId} />
     ),
   ],
   fields: ["noteId", "politicianId", "supporterId"],
@@ -189,7 +191,7 @@ const address: LeadOf<"block address" | "unblock address" | "record opt-out"> = 
 /** About a politician, and the address added to or removed from theirs. */
 const politicianAddress: LeadOf<"add politician address" | "remove politician address"> = (details, change) => ({
   parts: [
-    <Who key="about" named={change.politician} href="/staff/politicians" name="" id={details.politicianId} />,
+    <Who key="about" named={change.politician} href="/staff/politicians/people" name="" id={details.politicianId} />,
     details.address,
   ],
   fields: ["politicianId", "address"],
@@ -205,7 +207,7 @@ const LEADS: { [A in AuditAction]: LeadOf<A> } = {
   "add politician address": politicianAddress,
   "remove politician address": politicianAddress,
   "view supporter": (details, change) => ({
-    parts: [<Who key="about" named={change.supporter} href="/staff/supporters" name="" id={details.id} />],
+    parts: [<Who key="about" named={change.supporter} href="/staff/supporters/people" name="" id={details.id} />],
     fields: ["id"],
   }),
   "add note": note,
@@ -232,10 +234,7 @@ const LEADS: { [A in AuditAction]: LeadOf<A> } = {
   }),
   "remove staff account": account,
   "set deals with": (details) => ({
-    parts: [
-      <StaffMember key="email" email={details.email} />,
-      `${categoryNames(details.from)} → ${categoryNames(details.to)}`,
-    ],
+    parts: [<StaffMember key="email" email={details.email} />, `${partNames(details.from)} → ${partNames(details.to)}`],
     fields: ["email", "from", "to"],
   }),
   "block address": address,

@@ -110,7 +110,7 @@ describe("PoliticianDetails", () => {
     expect(document.querySelectorAll("dd svg[aria-hidden]")).toHaveLength(2);
     // No emails either way, so only the asks agreed: MP signed one.
     const counts = document.querySelector("[class*=counts]")!;
-    expect(counts.querySelector("a")?.getAttribute("href")).toBe(`/staff/politicians/${MP.id}#asks-title`);
+    expect(counts.querySelector("a")?.getAttribute("href")).toBe(`/staff/politicians/people/${MP.id}#asks-title`);
     expect([...counts.children].map((count) => count.textContent)).toEqual([
       `1 ${politiciansCopy.politician.band.asksAgreed(1)}`,
     ]);
@@ -418,7 +418,9 @@ describe("PoliticianDetails", () => {
           words.replied("Jane Smith", "17 Oct 2026"),
         ].join(""),
       );
-      await expect.element(items.nth(0).getByRole("link")).toHaveAttribute("href", "/staff/letters/21");
+      await expect
+        .element(items.nth(0).getByRole("link"))
+        .toHaveAttribute("href", "/staff/supporters/campaigns/letters/21");
       const reply = items.nth(0).getByText(words.replied("Polly Placeholder", "14 Oct 2026"));
       const auto = items.nth(0).getByText(words.auto("13 Oct 2026"));
       expect(getComputedStyle(reply.element()).fontWeight).toBe("600");
@@ -426,7 +428,9 @@ describe("PoliticianDetails", () => {
       expect(items.nth(1).element().textContent).toBe(
         `Example Mailing ${kinds.mailing}${words.sent("2 Sept 2026")}${words.noReply}`,
       );
-      await expect.element(items.nth(1).getByRole("link")).toHaveAttribute("href", "/staff/mailings/3/letters/22");
+      await expect
+        .element(items.nth(1).getByRole("link"))
+        .toHaveAttribute("href", "/staff/politicians/mailings/3/letters/22");
       expect(items.nth(2).element().textContent).toBe(
         `${lettersCopy.oneOff.noSubject} ${kinds.oneOff}${words.sent("4 Aug 2026")}${words.replied("Polly", "5 Aug 2026")}`,
       );
@@ -439,7 +443,7 @@ describe("PoliticianDetails", () => {
             key: `t${i}`,
             kind: "oneOff" as const,
             title: `Thread ${i}`,
-            href: `/staff/one-off/${i}`,
+            href: `/staff/politicians/correspondence/one-off/${i}`,
             at: new Date("2020-10-13T08:00:00.000Z"),
             sender: null,
             status: null,
@@ -474,13 +478,13 @@ describe("PoliticianDetails", () => {
       );
       await expect
         .element(page.getByRole("link", { name: `3 ${politiciansCopy.politician.band.emailsToThem}` }))
-        .toHaveAttribute("href", `/staff/politicians/${MP.id}#correspondence-title`);
+        .toHaveAttribute("href", `/staff/politicians/people/${MP.id}#correspondence-title`);
       await expect
         .element(page.getByRole("link", { name: `2 ${politiciansCopy.politician.band.emailsFromThem}` }))
-        .toHaveAttribute("href", `/staff/politicians/${MP.id}?correspondence=replies`);
+        .toHaveAttribute("href", `/staff/politicians/people/${MP.id}?correspondence=replies`);
       await expect
         .element(page.getByRole("link", { name: `1 ${politiciansCopy.politician.band.asksAgreed(1)}` }))
-        .toHaveAttribute("href", `/staff/politicians/${MP.id}#asks-title`);
+        .toHaveAttribute("href", `/staff/politicians/people/${MP.id}#asks-title`);
     });
 
     it("shows only the threads they've replied on, from Emails from them, which then leads back", async () => {
@@ -502,7 +506,7 @@ describe("PoliticianDetails", () => {
       await expect.element(region().getByRole("link", { name: "Answered one" })).toBeVisible();
       expect(region().getByRole("link", { name: "Unanswered one" }).query()).toBeNull();
       await expect.element(tile).toHaveAttribute("aria-current", "true");
-      await expect.element(tile).toHaveAttribute("href", `/staff/politicians/${MP.id}`);
+      await expect.element(tile).toHaveAttribute("href", `/staff/politicians/people/${MP.id}`);
     });
 
     it("has a switch for replies only once they've replied on something, or it's on", async () => {
@@ -522,10 +526,10 @@ describe("PoliticianDetails", () => {
       expect(replies.query()).toBeNull();
       await rerender(<PoliticianDetails {...props} messages={replied} />);
       await expect.element(all).toHaveAttribute("aria-current", "page");
-      await expect.element(all).toHaveAttribute("href", `/staff/politicians/${MP.id}#correspondence-title`);
+      await expect.element(all).toHaveAttribute("href", `/staff/politicians/people/${MP.id}#correspondence-title`);
       await expect
         .element(replies)
-        .toHaveAttribute("href", `/staff/politicians/${MP.id}?correspondence=replies#correspondence-title`);
+        .toHaveAttribute("href", `/staff/politicians/people/${MP.id}?correspondence=replies#correspondence-title`);
       await rerender(<PoliticianDetails {...props} onlyReplies />);
       await expect.element(replies).toHaveAttribute("aria-current", "page");
       expect(all.element().getAttribute("aria-current")).toBeNull();
@@ -566,7 +570,7 @@ describe("PoliticianDetails", () => {
         .toBeVisible();
       await expect
         .element(history.getByRole("link", { name: lettersCopy.allLetters.theThread }).first())
-        .toHaveAttribute("href", "/staff/one-off/23");
+        .toHaveAttribute("href", "/staff/politicians/correspondence/one-off/23");
       await expect
         .element(history.getByText(`${lettersCopy.oneOff.title}: ${lettersCopy.oneOff.noSubject}`, { exact: false }))
         .toBeVisible();
@@ -781,7 +785,7 @@ describe("PoliticianDetails", () => {
     // The sender leads to their supporter once they're one; the letters and replies sit among the audit log's entries by time.
     await expect
       .element(page.getByRole("link", { name: exampleLetter.senderName }))
-      .toHaveAttribute("href", "/staff/supporters/7");
+      .toHaveAttribute("href", "/staff/supporters/people/7");
     await expect.element(page.getByRole("link", { name: "Anon Writer" })).not.toBeInTheDocument();
     const statusLine = (words: { before: string; after: string }, name: string) =>
       `${words.before}${name}${words.after}`;
@@ -830,26 +834,29 @@ describe("PoliticianDetails", () => {
     expect(historyList.getByRole("link", { name: asksCopy.statuses.signed }).query()).toBeNull();
     await expect
       .element(historyList.getByRole("link", { name: ask("frontier-ai-letter").title }))
-      .toHaveAttribute("href", "/staff/asks/frontier-ai-letter");
+      .toHaveAttribute("href", "/staff/politicians/asks/frontier-ai-letter");
     await expect
       .element(historyList.getByRole("link", { name: "Example Mailing" }).first())
-      .toHaveAttribute("href", "/staff/mailings/3");
+      .toHaveAttribute("href", "/staff/politicians/mailings/3");
     await expect
       .element(page.getByRole("link", { name: "polly@example.org" }))
       .toHaveAttribute("href", "/staff/politicians/addresses-to-fix?q=polly%40example.org");
     // Each letter's status leads to it alone on the letters page.
     await expect
       .element(historyList.getByRole("link", { name: staffVocabulary.theLetter }).nth(2))
-      .toHaveAttribute("href", `/staff/letters/${exampleLetter.id}`);
+      .toHaveAttribute("href", `/staff/supporters/campaigns/letters/${exampleLetter.id}`);
     // Each campaign it names leads to its page here.
     const list = page.getByRole("list", { name: politiciansCopy.politician.historyTitle });
     const links = list.getByRole("link", { name: pm.title, exact: true }).all();
     expect(links.length).toBeGreaterThan(1);
-    for (const link of links) await expect.element(link).toHaveAttribute("href", `/staff/campaigns/${pm.slug}`);
+    for (const link of links)
+      await expect.element(link).toHaveAttribute("href", `/staff/supporters/campaigns/${pm.slug}`);
     await expect
       .element(list.getByRole("link", { name: "Old campaign, from pauseai.info" }))
-      .toHaveAttribute("href", "/staff/campaigns/old-campaign");
-    await expect.element(list.getByRole("link", { name: "gone" })).toHaveAttribute("href", "/staff/campaigns/gone");
+      .toHaveAttribute("href", "/staff/supporters/campaigns/old-campaign");
+    await expect
+      .element(list.getByRole("link", { name: "gone" }))
+      .toHaveAttribute("href", "/staff/supporters/campaigns/gone");
   });
 
   it("without senders, lists each letter and reply by campaign and status alone, linking to no letter", async () => {
@@ -914,13 +921,13 @@ describe("PoliticianDetails", () => {
       `1 Jun 2026, 09:00${copy["pauseai-letter"]} Example Mailing · ${lettersCopy.letters.status.sent} · ${staffVocabulary.theLetter}`,
       `1 May 2026, 09:00${copy["pauseai-letter"]} Example Mailing · made-up · ${staffVocabulary.theLetter}`,
     ]);
-    expect(list.element().querySelector('a[href^="/staff/letters"]')).toBeNull();
+    expect(list.element().querySelector('a[href^="/staff/supporters/campaigns/letters"]')).toBeNull();
     // Without `supporters`, whose campaign pages these are, a campaign's name is plain.
     expect(list.getByRole("link", { name: "Old campaign, from pauseai.info" }).query()).toBeNull();
     // PauseAI's letters lead to their pages under their mailing, for anyone.
     await expect
       .element(list.getByRole("link", { name: staffVocabulary.theLetter }).last())
-      .toHaveAttribute("href", "/staff/mailings/3/letters/12");
+      .toHaveAttribute("href", "/staff/politicians/mailings/3/letters/12");
   });
 
   it("gives each ask they've answered a row: the answer first, the ask linked, what they were asked and when, who set the answer, and the form where staff record it", async () => {
@@ -951,7 +958,7 @@ describe("PoliticianDetails", () => {
     // The ask's title leads to its page; what they were asked and when.
     await expect
       .element(letter.getByRole("link", { name: ask("frontier-ai-letter").title }))
-      .toHaveAttribute("href", "/staff/asks/frontier-ai-letter");
+      .toHaveAttribute("href", "/staff/politicians/asks/frontier-ai-letter");
     await expect.element(letter.getByText(asksCopy.asks.askedThem("letter"))).toBeVisible();
     await expect
       .element(letter.getByText(`By email · ${politiciansCopy.politician.answerSetBy("jo@pauseai.uk")}`))
@@ -1011,7 +1018,7 @@ describe("PoliticianDetails", () => {
     const answer = row.element().querySelector("[class*=answer]")!;
     expect(answer.firstElementChild!.textContent).toBe(asksCopy.statuses.other);
     expect(answer.firstElementChild!.className).not.toMatch(/yes/);
-    await expect.element(row.getByRole("link")).toHaveAttribute("href", `/staff/asks/${bare.slug}`);
+    await expect.element(row.getByRole("link")).toHaveAttribute("href", `/staff/politicians/asks/${bare.slug}`);
     await expect.element(row.getByText(asksCopy.asks.askedThem("event"), { exact: true })).toBeVisible();
   });
 
@@ -1468,7 +1475,7 @@ describe("PoliticianDetails", () => {
     ]);
     await expect
       .element(notice.getByRole("link", { name: copy.wrong.link }))
-      .toHaveAttribute("href", `/staff/politicians/${MP.id}?aliases=open`);
+      .toHaveAttribute("href", `/staff/politicians/people/${MP.id}?aliases=open`);
 
     // A complaint can't be unblocked here: no advice on fixing it, and no form.
     await rerender(
@@ -1584,8 +1591,12 @@ describe("PoliticianDetails", () => {
         history={[]}
       />,
     );
-    await expect.element(link(exampleOneOffs[0].subject!)).toHaveAttribute("href", "/staff/one-off/1");
-    await expect.element(link(lettersCopy.oneOff.noSubject)).toHaveAttribute("href", "/staff/one-off/3");
+    await expect
+      .element(link(exampleOneOffs[0].subject!))
+      .toHaveAttribute("href", "/staff/politicians/correspondence/one-off/1");
+    await expect
+      .element(link(lettersCopy.oneOff.noSubject))
+      .toHaveAttribute("href", "/staff/politicians/correspondence/one-off/3");
     await expect
       .element(
         page

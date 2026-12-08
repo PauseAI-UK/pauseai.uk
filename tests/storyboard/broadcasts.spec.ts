@@ -129,9 +129,9 @@ async function chooseTemplate(page: Page, name: string) {
 }
 
 async function startFromList(page: Page, filters: string, n: number) {
-  await page.goto(`${BASE}/staff/supporters?${filters}`);
+  await page.goto(`${BASE}/staff/supporters/people?${filters}`);
   await page.getByRole("button", { name: copy.broadcastButton(n) }).click();
-  await expect(page).toHaveURL(/\/staff\/broadcasts\/\d+$/);
+  await expect(page).toHaveURL(/\/staff\/supporters\/broadcasts\/\d+$/);
 }
 
 /**
@@ -237,14 +237,14 @@ test("New broadcast, from the Broadcasts page", async ({ page, request, flowData
   story("Staff open the Broadcasts page. New broadcast, at its top right, starts one.");
   await importLuma(request, BASE);
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(copy.title);
   await frame(page, "The Broadcasts page, with New broadcast");
   story(
     "It opens the writer, asking first which Consent it goes under: by email or by text, then which list. The rest is there, greyed, till one's chosen.",
   );
   await page.getByRole("link", { name: copy.newBroadcast }).click();
-  await expect(page).toHaveURL(`${BASE}/staff/broadcasts/new`);
+  await expect(page).toHaveURL(`${BASE}/staff/supporters/broadcasts/new`);
   const channel = page.getByRole("radiogroup", { name: copy.consentChannel });
   const lists = page.getByRole("group", { name: copy.facts.list });
   await expect(lists).toHaveCount(0);
@@ -261,7 +261,7 @@ test("New broadcast, from the Broadcasts page", async ({ page, request, flowData
   await lists
     .getByRole("radio", { name: supportersCopy.supporters.filters.lists["updates-luma"], exact: true })
     .click();
-  await expect(page).toHaveURL(/\/staff\/broadcasts\/\d+$/);
+  await expect(page).toHaveURL(/\/staff\/supporters\/broadcasts\/\d+$/);
   await expect(page.getByText(copy.everyoneOnList, { exact: true })).toBeVisible();
   await expect(page.getByText(copy.willGet(EMAILABLE, "email"))).toBeVisible();
   await frame(page, "The new email, to everyone on the list");
@@ -294,14 +294,14 @@ test("A broadcast by email", async ({ page, request, flowDatabase }) => {
   await importLuma(request, BASE);
   connectGmail(flowDatabase, HELLO);
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/supporters?${EMAIL}`);
+  await page.goto(`${BASE}/staff/supporters/people?${EMAIL}`);
   await expect(page.getByRole("button", { name: copy.broadcastButton(EMAILABLE) })).toBeVisible();
   await frame(page, "The list, ready to broadcast");
   story(
     "It makes a draft to them and opens the writer: by email, from hello@, sent by Postmark, which has no daily limit.",
   );
   await page.getByRole("button", { name: copy.broadcastButton(EMAILABLE) }).click();
-  await expect(page).toHaveURL(/\/staff\/broadcasts\/\d+$/);
+  await expect(page).toHaveURL(/\/staff\/supporters\/broadcasts\/\d+$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(copy.newTitle.email);
   await expect(page.getByText(copy.sendBy.postmark)).toBeVisible();
   await frame(page, "The new email");
@@ -345,7 +345,7 @@ test("A broadcast by email", async ({ page, request, flowDatabase }) => {
   await expect(page.getByRole("button", { name: mailingCopy.unschedule })).toBeVisible();
   await frame(page, "The email, scheduled");
   story("It's in the list of broadcasts, under Scheduled.");
-  await page.goto(`${BASE}/staff/broadcasts`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts`);
   await expect(page.getByRole("link", { name: "Events near you this month" })).toBeVisible();
   await frame(page, "The list of broadcasts");
   story("Unschedule makes it a draft again.");
@@ -606,7 +606,7 @@ test("A text on new words", async ({ page, request, flowDatabase }) => {
   await expect(page).toHaveURL(draftPage);
   await frame(page, "The draft, sent for approval");
   story("The list says the draft is waiting for WhatsApp.");
-  await page.goto(`${BASE}/staff/broadcasts`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts`);
   await expect(page.getByText(copy.standing.waiting)).toBeVisible();
   await frame(page, "The list, the draft waiting for WhatsApp");
   story("Whoever sent them, and the admin, on All for broadcasts, get the words by email.");
@@ -624,13 +624,13 @@ test("A text on new words", async ({ page, request, flowDatabase }) => {
   );
   const [name] = runSql(flowDatabase, "SELECT meta_name FROM whatsapp_template_variants WHERE status = 'pending'");
   await postWhatsAppWebhook(request, BASE, templateStatus(name, "REJECTED", "INVALID_FORMAT"));
-  await page.goto(`${BASE}/staff/broadcasts/${id}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
   await expect(
     page.getByText(broadcastsCopy.notifications.templateRejectedWhy.reasons.INVALID_FORMAT, { exact: false }),
   ).toBeVisible();
   await frame(page, "Rejected, and what to do");
   story("The list says so too, until the words go for approval again or a template is chosen.");
-  await page.goto(`${BASE}/staff/broadcasts`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts`);
   await expect(page.getByText(copy.standing.rejected, { exact: true })).toBeVisible();
   await frame(page, "The list, the draft WhatsApp rejected");
 });
@@ -674,7 +674,7 @@ test("A text scheduled before WhatsApp approves it", async ({ page, request, flo
   await openBubble(page.getByRole("button", { name: copy.changeTimes }));
   await frame(page, "Change the times", { window: true });
   story("The list says it's waiting for WhatsApp too.");
-  await page.goto(`${BASE}/staff/broadcasts`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts`);
   await expect(page.getByText(copy.standing.waiting)).toBeVisible();
   await frame(page, "The list, the text waiting for WhatsApp");
   story(
@@ -712,10 +712,10 @@ test("A text WhatsApp never approves", async ({ page, request, flowDatabase }) =
   )!;
   await emailFrame(page, told, "The email: never sent");
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts/${id}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
   await expect(page.getByText(copy.gaveUpApproval)).toBeVisible();
   await frame(page, "Never sent, as WhatsApp didn't approve the template");
-  await page.goto(`${BASE}/staff/broadcasts`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts`);
   await expect(page.getByText(copy.standing.gaveUp.approval!(0, TEXTABLE))).toBeVisible();
   await frame(page, "The list, the text never sent");
 });
@@ -738,7 +738,7 @@ test("WhatsApp pauses a template", async ({ page, request, flowDatabase }) => {
   await emailFrame(page, paused, "The email: the template paused");
   story("The list of broadcasts says so at its top, and that the text stopped, till someone dismisses each.");
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts`);
   const strips = await everyStrip(page);
   await expect(
     strips.filter({ hasText: broadcastsCopy.notifications.templatePaused.title("PauseCon doors") }),
@@ -762,7 +762,7 @@ test("A template's quality drops", async ({ page, request, flowDatabase }) => {
   await emailFrame(page, warned, "The email: the template's quality dropped");
   story("The list of broadcasts says so at its top, with a button to the text, to write it new words.");
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts`);
   const strips = await everyStrip(page);
   await expect(strips.filter({ hasText: title })).toBeVisible();
   await frame(page, "The list, with the template's quality dropped");
@@ -783,7 +783,7 @@ test("WhatsApp lowers our number's limit", async ({ page, request, flowDatabase 
   await emailFrame(page, alert, "The email, with what WhatsApp said");
   story("It's news at the top of the list of broadcasts, with a button to WhatsApp Manager.");
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts`);
   const strip = (await everyStrip(page)).filter({ hasText: title });
   await expect(strip).toBeVisible();
   await frame(page, "The news on the list");
@@ -892,11 +892,11 @@ test("WhatsApp approves new words", async ({ page, request, flowDatabase }) => {
   )!;
   await emailFrame(page, told, "The email saying WhatsApp approved them");
   story("The list says the draft is approved, with a green dot, so it's plain it's ready to schedule.");
-  await page.goto(`${BASE}/staff/broadcasts`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts`);
   await expect(page.getByText(copy.standing.approved(TEXTABLE))).toBeVisible();
   await frame(page, "The list, the draft WhatsApp approved");
   story("On the draft, the text can be scheduled now.");
-  await page.goto(`${BASE}/staff/broadcasts/${id}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
   const send = page.getByRole("region", { name: copy.sections.send });
   await expect(send.getByRole("button", { name: copy.schedule(TEXTABLE, "text") })).toBeEnabled();
   await inView(send);
@@ -1114,7 +1114,7 @@ test("A template with two variants chosen", async ({ page, request, flowDatabase
   await frame(page, "Chosen: a tab for each variant, the London marchers' open", { window: true });
   story("The list of broadcasts marks the draft the same way, beside its title.");
   const draft = page.url();
-  await page.goto(`${BASE}/staff/broadcasts`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts`);
   await expect(page.getByText(copy.twoVariants)).toBeVisible();
   await frame(page, "The draft in the list, marked as having two variants");
   await page.goto(draft);
@@ -1263,7 +1263,7 @@ test("A reply button tapped", async ({ page, request, flowDatabase }) => {
     messageFrom(sent.number, "wamid.flow-tap", sent.wamid, { button: "I'm coming" }),
   );
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts/${sent.id}/${sent.copy}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${sent.id}/${sent.copy}`);
   await expect(page.getByText("I'm coming")).toBeVisible();
   await frame(page, "Their tap, as a reply");
 });
@@ -1350,7 +1350,7 @@ test("A text with two variants, written, approved and sent", async ({ page, requ
   );
   expect(sent).toHaveLength(2);
   for (const name of sent) await postWhatsAppWebhook(request, BASE, templateStatus(name, "APPROVED"));
-  await page.goto(`${BASE}/staff/broadcasts/${id}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
   await expect(templateBox(page)).toBeVisible();
   await inView(tabs.first());
   await frame(page, "Both approved: the template chosen, its words fixed", { window: true });
@@ -1377,7 +1377,7 @@ test("A text with two variants, written, approved and sent", async ({ page, requ
     flowDatabase,
     `SELECT id FROM broadcast_messages WHERE mailing_id = ${id} AND address = '+447700900123'`,
   );
-  await page.goto(`${BASE}/staff/broadcasts/${id}/${copyId}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${id}/${copyId}`);
   await expect(page.getByText(/Will you join us/)).toBeVisible();
   await frame(page, "Mara's copy: everyone else's variant, its link under it");
 });
@@ -1394,10 +1394,10 @@ test("A text goes by WhatsApp", async ({ page, request, flowDatabase }) => {
   await postWhatsAppWebhook(request, BASE, statusOf(sent.wamid, sent.number, "delivered"));
   await postWhatsAppWebhook(request, BASE, statusOf(sent.wamid, sent.number, "read", 20));
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts/${sent.id}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${sent.id}`);
   await expect(page.getByRole("heading", { name: copy.recipientsTitle })).toBeVisible();
   await frame(page, "The text, sent and read");
-  await page.goto(`${BASE}/staff/broadcasts/${sent.id}/${sent.copy}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${sent.id}/${sent.copy}`);
   await expect(page.getByText(/the march meets at 11:00/)).toBeVisible();
   await frame(page, "Their copy, with what WhatsApp reported");
 });
@@ -1413,7 +1413,7 @@ test("A reply to a text", async ({ page, request, flowDatabase }) => {
     messageFrom(sent.number, "wamid.flow-reply", sent.wamid, { text: "Is there step-free access?" }),
   );
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts/${sent.id}/${sent.copy}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${sent.id}/${sent.copy}`);
   await expect(page.getByText("Is there step-free access?")).toBeVisible();
   await frame(page, "The reply, as a bubble");
   story(
@@ -1443,7 +1443,7 @@ test("A reply to a text left waiting", async ({ page, request, flowDatabase }) =
   );
   const sent = await textSent(request, flowDatabase);
   addStaffAccount(flowDatabase, SAM, ["supporters"]);
-  await logInAsStaff(page, BASE, SAM, `/staff/broadcasts/${sent.id}`);
+  await logInAsStaff(page, BASE, SAM, `/staff/supporters/broadcasts/${sent.id}`);
   await openWatching(page);
   await page.getByRole("button", { name: watching.start, exact: true }).click();
   await expect(page.getByRole("button", { name: watching.name(true, 3) })).toBeVisible();
@@ -1473,7 +1473,7 @@ test("A reply to a text left waiting", async ({ page, request, flowDatabase }) =
   story(
     "On Broadcasts, a strip at the top says a reply waits on the text, its pill saying it's Sam's, and the sidebar counts it beside Broadcasts, both orange, as Sam watches it.",
   );
-  await page.goto(`${BASE}/staff/broadcasts`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts`);
   const strip = page.getByRole("list", { name: emailPages.notificationStrips.label }).getByRole("listitem");
   await expect(strip).toContainText(words.title("PauseCon doors"));
   await expect(strip.getByText(emailPages.notificationStrips.whose.yours(1))).toBeVisible();
@@ -1490,7 +1490,7 @@ test("A reaction to a text, and a photo", async ({ page, request, flowDatabase }
   const sent = await textSent(request, flowDatabase);
   await postWhatsAppWebhook(request, BASE, reactionFrom(sent.number, "wamid.flow-reaction", sent.wamid, "👍"));
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts/${sent.id}/${sent.copy}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${sent.id}/${sent.copy}`);
   await expect(page.getByText(copy.replies.historyTheyReacted("👍"), { exact: true })).toBeVisible();
   await frame(page, "Their thumbs up, on our text");
   story("They take the reaction back, which WhatsApp tells us too. It leaves our text, and the thread says so.");
@@ -1522,7 +1522,7 @@ test("Reacting to a reply to a text", async ({ page, request, flowDatabase }) =>
     messageFrom(sent.number, "wamid.flow-thanks", sent.wamid, { text: "Thanks, see you there!" }),
   );
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts/${sent.id}/${sent.copy}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${sent.id}/${sent.copy}`);
   const smiley = page.getByRole("button", { name: copy.replies.react });
   const emoji = (name: string) => page.getByRole("group", { name: copy.replies.react }).getByRole("button", { name });
   await expect(smiley).toBeVisible();
@@ -1555,7 +1555,7 @@ async function textAnswered(page: Page, request: APIRequestContext, database: st
     messageFrom(sent.number, `wamid.flow-reply-${sent.copy}`, sent.wamid, { text: "Is there step-free access?" }),
   );
   await logIn(page, database);
-  await page.goto(`${BASE}/staff/broadcasts/${sent.id}/${sent.copy}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${sent.id}/${sent.copy}`);
   await page.getByRole("button", { name: copy.replies.reply }).click();
   await page.getByRole("textbox", { name: copy.replies.answerLabel }).fill("Yes, there's a lift by the main doors.");
   await page.getByRole("button", { name: copy.replies.send }).click();
@@ -1604,7 +1604,7 @@ test("Our answer to a text fails", async ({ page, request, flowDatabase }) => {
     window: true,
   });
   story("On the text's page, the copy is to check again, so staff can find it.");
-  await page.goto(`${BASE}/staff/broadcasts/${sent.id}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${sent.id}`);
   await expect(page.getByRole("link", { name: `1 ${lettersCopy.copyStates.counts.look}` })).toBeVisible();
   await frame(page, "The text, its copy to check again");
 });
@@ -1628,12 +1628,12 @@ test("Stop, replied in WhatsApp", async ({ page, request, flowDatabase }) => {
   await expect(page.getByRole("heading", { name: settingsCopy.settings.title })).toBeVisible();
   await frame(page, "Their contact preferences, from the link");
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts/${sent.id}/${sent.copy}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${sent.id}/${sent.copy}`);
   await expect(page.getByText(stateWords.tags["opted-out:whatsapp-reply"]!).first()).toBeVisible();
   await frame(page, "Their copy, stopped");
   story("Their page shows the stop of that topic's texts, and that it came from WhatsApp.");
   const [supporter] = runSql(flowDatabase, `SELECT supporter_id FROM broadcast_messages WHERE id = ${sent.copy}`);
-  await page.goto(`${BASE}/staff/supporters/${supporter}`);
+  await page.goto(`${BASE}/staff/supporters/people/${supporter}`);
   await expect(page.getByText(supportersCopy.supporters.detail.permissions.sources.whatsapp).first()).toBeVisible();
   await frame(page, "Their page, texts stopped");
 });
@@ -1649,7 +1649,7 @@ test("A number WhatsApp can't reach", async ({ page, request, flowDatabase }) =>
     statusOf(sent.wamid, sent.number, "failed", 30, { code: 131026, title: "Message undeliverable" }),
   );
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts/${sent.id}/${sent.copy}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${sent.id}/${sent.copy}`);
   await expect(page.getByText(stateWords.tags["unreached:not-on-whatsapp"]!).first()).toBeVisible();
   await frame(page, "Their copy, which didn't reach them");
   story("The next text, on the same template, skips the number.");
@@ -1776,7 +1776,7 @@ test("An email sent", async ({ page, request, flowDatabase }) => {
   await importLuma(request, BASE);
   const sent = await sentBroadcast(request, flowDatabase, "email", "Thank you for marching");
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts`);
   await frame(page, "The list, one sent");
   await page.getByRole("link", { name: "Thank you for marching" }).first().click();
   await expect(page.getByRole("heading", { name: copy.recipientsTitle })).toBeVisible();
@@ -1796,12 +1796,12 @@ test("An email sent", async ({ page, request, flowDatabase }) => {
   story(
     "Each recipient leads to their copy: the email as they got it, and when it was sent. Gmail says no more of an email once it's gone.",
   );
-  await page.goto(`${BASE}/staff/broadcasts/${sent.id}/${sent.copy}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${sent.id}/${sent.copy}`);
   await expect(page.getByRole("heading", { name: copy.threadTitle })).toBeVisible();
   await frame(page, "The thread");
   story("The supporter's page lists the broadcast.");
   const [supporter] = runSql(flowDatabase, `SELECT supporter_id FROM broadcast_messages WHERE id = ${sent.copy}`);
-  await page.goto(`${BASE}/staff/supporters/${supporter}`);
+  await page.goto(`${BASE}/staff/supporters/people/${supporter}`);
   // The heading near the window's top, so the list under it shows.
   await inView(page.getByRole("heading", { name: copy.supporterTitle }), { at: "start", below: 24 });
   await frame(page, "On the supporter's page", { window: true });
@@ -1812,13 +1812,13 @@ test("Copying a broadcast", async ({ page, request, flowDatabase }) => {
   await importLuma(request, BASE);
   const sent = await sentBroadcast(request, flowDatabase, "email", "Thank you for marching");
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts/${sent.id}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${sent.id}`);
   await expect(page.getByRole("button", { name: copy.copyBroadcast })).toBeVisible();
   await frame(page, "The email's page, Copy broadcast at its top right");
   story("Pressed, it opens a new draft to the same people, with the same words, to change and send.");
   await page.getByRole("button", { name: copy.copyBroadcast }).click();
-  await expect(page).not.toHaveURL(new RegExp(`/staff/broadcasts/${sent.id}$`));
-  await expect(page).toHaveURL(/\/staff\/broadcasts\/\d+$/);
+  await expect(page).not.toHaveURL(new RegExp(`/staff/supporters/broadcasts/${sent.id}$`));
+  await expect(page).toHaveURL(/\/staff\/supporters\/broadcasts\/\d+$/);
   await expect(page.getByLabel(mailingsCopy.mailingPages.subject)).toHaveValue("Thank you for marching");
   await frame(page, "The copy, a draft");
 });
@@ -1830,7 +1830,7 @@ test("Watching a broadcast", async ({ page, request, flowDatabase }) => {
   await importLuma(request, BASE);
   const sent = await sentBroadcast(request, flowDatabase, "email", "Thank you for marching");
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts/${sent.id}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${sent.id}`);
   const fact = page.getByRole("button", { name: watching.name(false, 1) });
   await expect(fact).toBeVisible();
   await frame(page, "How many watch, at the top right");
@@ -1851,11 +1851,11 @@ test("A text sent", async ({ page, request, flowDatabase }) => {
   await importLuma(request, BASE);
   const sent = await sentBroadcast(request, flowDatabase, "text", "March day: where to meet");
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts/${sent.id}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${sent.id}`);
   await expect(page.getByText(copy.textTitle)).toBeVisible();
   await frame(page, "The text's page");
   story("Each recipient's copy shows the text as it reached them on WhatsApp.");
-  await page.goto(`${BASE}/staff/broadcasts/${sent.id}/${sent.copy}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${sent.id}/${sent.copy}`);
   await expect(page.getByText(/the march meets at 11:00/)).toBeVisible();
   await frame(page, "The text as they got it");
 });
@@ -1887,7 +1887,7 @@ test("A text partly sent", async ({ page, request, flowDatabase }) => {
      SELECT id, 'delivered', now() - interval '49 minutes' FROM c WHERE status = 'delivered'`,
   );
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts/${sent.id}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${sent.id}`);
   await expect(page.getByText(copy.textTitle)).toBeVisible();
   await frame(page, "The text's page, two still to go");
   story("The held count lists who WhatsApp held, and when each is tried again.");
@@ -1902,11 +1902,11 @@ test("A text partly sent", async ({ page, request, flowDatabase }) => {
     `UPDATE broadcast_messages SET status = 'sent', sent_at = now()
      WHERE mailing_id = ${sent.id} AND status = 'scheduled' AND not_before IS NULL`,
   );
-  await page.goto(`${BASE}/staff/broadcasts/${sent.id}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${sent.id}`);
   await expect(page.getByText(/^WhatsApp has delayed the last text/)).toBeVisible();
   await frame(page, "The text's page, waiting for the delayed one");
   story("The list of broadcasts says the same of it, in place of Sending now.");
-  await page.goto(`${BASE}/staff/broadcasts`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts`);
   await expect(page.getByText(copy.paused.word, { exact: true })).toBeVisible();
   await frame(page, "The list, with the text waiting");
 });
@@ -1924,7 +1924,7 @@ test("An event message", async ({ page, request, flowDatabase }) => {
   await importLuma(request, BASE);
   connectGmail(flowDatabase, HELLO);
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts/new`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/new`);
   await page
     .getByRole("radiogroup", { name: copy.consentChannel })
     .getByRole("radio", { name: copy.channels.email })
@@ -1939,7 +1939,7 @@ test("An event message", async ({ page, request, flowDatabase }) => {
 
   story("Choosing it makes the draft. It has no event yet, so it's to no one, and says to choose one.");
   await lists.getByRole("radio", { name: going.name, exact: true }).click();
-  await expect(page).toHaveURL(/\/staff\/broadcasts\/\d+$/);
+  await expect(page).toHaveURL(/\/staff\/supporters\/broadcasts\/\d+$/);
   await expect(page.getByText(copy.willGetGoing(0, 0, "email", 0))).toBeVisible();
   await expect(page.getByText(copy.problems["no-events"])).toBeVisible();
   await frame(page, "The new event message, with no event yet");
@@ -2015,7 +2015,7 @@ test("An event message goes", async ({ page, request, flowDatabase }) => {
     "Its page says it went to those going to events, by email, and lists the four it went to. Dee, who declined, isn't one.",
   );
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts/${id}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
   await expect(page.getByRole("heading", { name: copy.recipientsTitle })).toBeVisible();
   await expect(page.getByText(copy.onList(going.name, "email"))).toBeVisible();
   await expect(page.getByText("Dee Clined")).toHaveCount(0);
@@ -2073,7 +2073,7 @@ test("An email broadcast goes", async ({ page, request, flowDatabase }) => {
   await emailFrame(page, email, "A supporter's copy");
   story("Its page counts what was delivered, failed and stopped, and the replies.");
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts/${id}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
   await expect(page.getByRole("heading", { name: copy.recipientsTitle })).toBeVisible();
   await frame(page, "The email, sent");
 });
@@ -2095,7 +2095,7 @@ test("An email that takes more than a day", async ({ page, request, flowDatabase
   const id = addDue(flowDatabase, "Leafleting on Sunday", staffEmail());
   await runSending(request);
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts/${id}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
   await expect(page.getByText(copy.moreTomorrow)).toBeVisible();
   await frame(page, "Two sent, the rest tomorrow");
   story(
@@ -2107,7 +2107,7 @@ test("An email that takes more than a day", async ({ page, request, flowDatabase
     (one) => one.Subject === broadcastsCopy.notifications.broadcastGaveUp.title("Leafleting on Sunday", "limit"),
   )!;
   await emailFrame(page, told, "The email saying it stopped");
-  await page.goto(`${BASE}/staff/broadcasts/${id}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
   await expect(page.getByText(copy.gaveUpLimit)).toBeVisible();
   await frame(page, "Stopped");
   story("Resume sending sets it going again, to the one it didn't reach, with its days again to go in.");
@@ -2130,7 +2130,7 @@ test("A broadcast waiting for CiviCRM", async ({ page, request, flowDatabase }) 
   await emailFrame(page, told, "The email saying it waits");
   story("Its page says why it waits, and the day it will give up if it still can't go.");
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts/${id}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
   await expect(page.getByText(/^Waiting for an import from CiviCRM/)).toBeVisible();
   await frame(page, "Waiting for CiviCRM");
 });
@@ -2164,7 +2164,7 @@ test("Postmark says nothing of an email's copies", async ({ page, request, flowD
      FROM c WHERE status = 'delivered' OR address = 'person2@example.com'`,
   );
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts/${id}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
   await expect(page.getByRole("heading", { name: copy.recipientsTitle })).toBeVisible();
   await frame(page, "The email's page, five delayed");
   story("The delayed count lists those Postmark is still trying, and those it has said nothing of, each saying which.");
@@ -2175,20 +2175,20 @@ test("Postmark says nothing of an email's copies", async ({ page, request, flowD
     "The hourly sending takes the last one, whose consent has ended, so it isn't sent. With nothing left to go, the email has all been sent, but it isn't done: it waits on the five delayed. Postmark's tries can't be stopped, so in place of Stop sending there's Give up.",
   );
   await runSending(request);
-  await page.goto(`${BASE}/staff/broadcasts/${id}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
   await expect(page.getByText(copy.paused.bar(2, 7))).toBeVisible();
   await expect(page.getByRole("button", { name: mailingCopy.stopSending })).toHaveCount(0);
   await expect(page.getByRole("button", { name: copy.giveUp })).toBeVisible();
   await frame(page, "Waiting on five delayed");
   story("In the list of broadcasts, it's under Sending, waiting.");
-  await page.goto(`${BASE}/staff/broadcasts`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts`);
   await expect(page.getByRole("listitem").filter({ hasText: title }).getByText(copy.paused.forDelayed)).toBeVisible();
   await frame(page, "Waiting, in the list");
   story(
     "Seven days after it was due, those still delayed never will arrive, so each is an error, saying what delayed it, and the email is sent.",
   );
   runSql(flowDatabase, `UPDATE mailings SET due_at = due_at - interval '7 days' WHERE id = ${id}`);
-  await page.goto(`${BASE}/staff/broadcasts/${id}?tab=error`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${id}?tab=error`);
   await expect(page.getByRole("heading", { name: stateWords.tabs.error })).toBeVisible();
   await frame(page, "Sent, errors once its days ran out");
 });
@@ -2218,7 +2218,7 @@ test("Giving up on delayed emails", async ({ page, request, flowDatabase }) => {
      FROM c`,
   );
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts/${id}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
   await expect(page.getByRole("button", { name: copy.giveUp })).toBeVisible();
   await frame(page, "Waiting on two delayed, with Give up");
   story(
@@ -2228,7 +2228,7 @@ test("Giving up on delayed emails", async ({ page, request, flowDatabase }) => {
   await expect(page.getByText(mailingCopy.states.cancelled, { exact: true })).toBeVisible();
   await frame(page, "Stopped, two errors");
   story("In the list of broadcasts, it stays under Just finished for a day after it went, stopped.");
-  await page.goto(`${BASE}/staff/broadcasts`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts`);
   await expect(page.getByRole("region", { name: mailingCopy.justFinished }).getByText(title)).toBeVisible();
   await frame(page, "Stopped, under Just finished");
 });
@@ -2242,13 +2242,13 @@ test("A reply that asks us to stop", async ({ page, request, flowDatabase }) => 
   runSql(flowDatabase, `UPDATE broadcast_messages SET topics = '{events}' WHERE mailing_id = ${sent.id}`);
   await replyToCopy(request, flowDatabase, sent.copy, "broadcast-reply-stop.eml");
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts/${sent.id}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${sent.id}`);
   await expect(page.getByText(stateWords.tags.look!)).toBeVisible();
   await frame(page, "A reply to look at");
   story(
     "The thread shows the reply under our email. It asks to stop, so they record it as an opt-out of all bulk email.",
   );
-  await page.goto(`${BASE}/staff/broadcasts/${sent.id}/${sent.copy}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${sent.id}/${sent.copy}`);
   await expect(page.getByText(/could you please stop sending me these/)).toBeVisible();
   await inView(page.getByRole("button", { name: copy.replies.reply }));
   await frame(page, "The reply, with its buttons", { window: true });
@@ -2271,7 +2271,7 @@ test("Answering a reply", async ({ page, request, flowDatabase }) => {
   const sent = await sentBroadcast(request, flowDatabase, "email", "Thank you for marching");
   await replyToCopy(request, flowDatabase, sent.copy, "broadcast-reply-thanks.eml");
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts/${sent.id}/${sent.copy}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${sent.id}/${sent.copy}`);
   await expect(page.getByText(/See you at the next one/)).toBeVisible();
   await page.getByRole("button", { name: copy.replies.reply }).click();
   const editor = page.getByRole("textbox", { name: copy.replies.answerLabel });
@@ -2323,7 +2323,7 @@ test("An answer written in Gmail", async ({ page, request, flowDatabase }) => {
   deliverToGmail(HELLO, answer, { scope: flowDatabase, dir: LETTERS_INBOX_DIR });
   await readInbox(request);
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts/${sent.id}/${sent.copy}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${sent.id}/${sent.copy}`);
   await expect(page.getByText(copy.replies.sentInGmail(HELLO))).toBeVisible();
   await frame(page, "The answer from Gmail, in the thread");
 });
@@ -2349,7 +2349,7 @@ test("Replies waiting on two broadcasts", async ({ page, request, flowDatabase }
   );
   await runSending(request);
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts`);
   const strips = emailPages.notificationStrips;
   await expect(page.getByText(strips.others.summary(false, ["jo@pauseai.uk"]))).toBeVisible();
   await expect(
@@ -2361,7 +2361,7 @@ test("Replies waiting on two broadcasts", async ({ page, request, flowDatabase }
   await expect(page.getByRole("list", { name: strips.others.label }).getByRole("listitem")).toHaveCount(2);
   await frame(page, "Broadcasts, Jo's replies shown");
   story("The text's page, at its copies to look at, has the one reply waiting.");
-  await page.goto(`${BASE}/staff/broadcasts/${text.id}?tab=look`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${text.id}?tab=look`);
   await frame(page, "The text's replies to look at");
 });
 
@@ -2534,7 +2534,7 @@ test("A broadcast's times, changed too late", async ({ page, request, flowDataba
   await runSending(request);
   runSql(flowDatabase, `UPDATE mailings SET due_at = now() - interval '13 hours' WHERE id = ${id}`);
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts/${id}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
   const times = await openBubble(page.getByRole("button", { name: copy.changeTimes }));
   const length = times.getByRole("combobox", { name: copy.keepsTryingFor });
   await length.selectOption({ label: copy.finishChoice(720) });
@@ -2567,7 +2567,7 @@ test("A stopped broadcast a colleague resumes, then deletes", async ({ page, req
      WHERE id = ${id}`,
   );
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts/${id}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
   await expect(page.getByText(copy.gaveUpLimit)).toBeVisible();
   await frame(page, "Stopped, with Resume sending");
   runSql(
@@ -2595,7 +2595,7 @@ test("A reply a colleague deals with first", async ({ page, request, flowDatabas
   const sent = await sentBroadcast(request, flowDatabase, "email", "Thank you for marching");
   await replyToCopy(request, flowDatabase, sent.copy, "broadcast-reply-thanks.eml");
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/broadcasts/${sent.id}/${sent.copy}`);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${sent.id}/${sent.copy}`);
   await expect(page.getByText(/See you at the next one/)).toBeVisible();
   await inView(page.getByRole("button", { name: copy.replies.nothing }));
   await frame(page, "The reply, waiting", { window: true });

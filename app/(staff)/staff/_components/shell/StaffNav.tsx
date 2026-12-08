@@ -5,8 +5,8 @@ import { usePathname } from "next/navigation";
 import { useRef, type ReactNode } from "react";
 import { useFormLeaving } from "@/components/ui/useLeaving";
 import type { Permission } from "@/lib/accounts/permissions";
-import type { NotificationPage, Waiting } from "@/lib/email/notification-kinds";
-import { sectionsFor, staffPageOf, type StaffPageId } from "@/lib/staff-sections";
+import type { NotificationPart, Waiting } from "@/lib/email/notification-kinds";
+import { sectionsFor, staffPartAt, type StaffPartId } from "@/lib/staff-sections";
 import NavIcon from "./NavIcon";
 import Badge from "../ui/Badge";
 import NavFold from "../ui/NavFold";
@@ -18,17 +18,17 @@ import { staffMemberText } from "@/lib/staff-member";
 import { accountsCopy } from "../accounts/copy";
 import { shellCopy } from "./copy";
 
-/** The pages the navigation can mark as current: the home page, your own page, or any page in a section. */
-export type StaffPage = "home" | "me" | StaffPageId;
+/** What the navigation can mark as current: the home page, your own page, or a part. */
+export type StaffPage = "home" | "me" | StaffPartId;
 
 /** Your own page: your Gmail and your sessions. */
 const ME_PATH = "/staff/me";
 
-/** The page the navigation marks at `path`: the home page, your own page, or the page in a section it's under. */
+/** What the navigation marks at `path`: the home page, your own page, or the part it's in. */
 export function staffPageAt(path: string): StaffPage | undefined {
   if (path === "/staff") return "home";
   if (path === ME_PATH) return "me";
-  return staffPageOf(path)?.id;
+  return staffPartAt(path)?.id;
 }
 
 type Props = {
@@ -38,10 +38,10 @@ type Props = {
   permissions?: Permission[];
   /** The page to mark, as the component gallery shows it; otherwise the one the URL is (staffPageAt). */
   current?: StaffPage;
-  /** The pages they first saw in the last few days, which show as new. */
-  fresh?: StaffPageId[];
-  /** How many notifications wait on each page with any: theirs, and others'. */
-  waiting?: Partial<Record<NotificationPage, Waiting>>;
+  /** The parts they first saw in the last few days, which show as new. */
+  fresh?: StaffPartId[];
+  /** How many notifications wait in each part with any, and on your own page: theirs, and others'. */
+  waiting?: Partial<Record<NotificationPart, Waiting>>;
 };
 
 /**
@@ -115,7 +115,7 @@ export default function StaffNav({ email, permissions = [], current: shown, fres
   );
   const sections = sectionsFor(permissions);
   // How many of those on the pages they see are theirs, for the phone's bar.
-  const yours = [...sections.flatMap((section) => section.pages.map((page) => page.id)), "me" as const].reduce(
+  const yours = [...sections.flatMap((section) => section.parts.map((part) => part.id)), "me" as const].reduce(
     (sum, page) => sum + (waiting[page]?.yours ?? 0),
     0,
   );
@@ -123,20 +123,20 @@ export default function StaffNav({ email, permissions = [], current: shown, fres
     <section key={section.id} className={styles.group}>
       <h2>{shellCopy.nav.sections[section.id]}</h2>
       <ul>
-        {section.pages.map((page) => (
-          <li key={page.id}>
-            <StaffLink href={page.href} className={styles.page} aria-current={page.id === current ? "page" : undefined}>
-              <NavIcon id={page.id} />
+        {section.parts.map((part) => (
+          <li key={part.id}>
+            <StaffLink href={part.href} className={styles.page} aria-current={part.id === current ? "page" : undefined}>
+              <NavIcon id={part.id} />
               <span className={styles.label}>
-                {shellCopy.nav[page.id]}
-                {fresh.includes(page.id) && (
+                {shellCopy.nav.parts[part.id]}
+                {fresh.includes(part.id) && (
                   <span className={styles.new} data-beside="lowercase">
                     {shellCopy.nav.newTag}
                   </span>
                 )}
-                {waiting[page.id] && <WaitingCounts waiting={waiting[page.id]!} />}
+                {waiting[part.id] && <WaitingCounts waiting={waiting[part.id]!} />}
               </span>
-              {fresh.includes(page.id) && <span className={styles.newDot} aria-hidden="true" />}
+              {fresh.includes(part.id) && <span className={styles.newDot} aria-hidden="true" />}
             </StaffLink>
           </li>
         ))}
@@ -188,7 +188,12 @@ export default function StaffNav({ email, permissions = [], current: shown, fres
       {/* A phone: a dropdown at the right of the bar, the current page with an arrow. */}
       <details key={path} className={styles.menu}>
         <summary>
-          {current && (current === "me" ? accountsCopy.me.title : shellCopy.nav[current])}
+          {current &&
+            (current === "me"
+              ? accountsCopy.me.title
+              : current === "home"
+                ? shellCopy.nav.home
+                : shellCopy.nav.parts[current])}
           {yours > 0 && <WaitingCounts waiting={{ yours, others: 0 }} />}
         </summary>
         <div>

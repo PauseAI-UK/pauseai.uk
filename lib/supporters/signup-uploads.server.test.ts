@@ -235,7 +235,7 @@ Bad,bad,,,,,Y`,
     );
     expect(line).toEqual({
       detail: "Camden",
-      href: `/staff/supporters/import/previous/${id}`,
+      href: `/staff/supporters/import-sign-ups/previous/${id}`,
       luma: [{ event: `The ${EVENT}`, status: "added" }],
       title: "paper-signup",
     });
@@ -527,7 +527,7 @@ ${"x".repeat(101)},07700900444,`),
     expect(line).toEqual({
       kind: "whatsapp-joined",
       detail: "Oxford",
-      href: `/staff/supporters/import/previous/${id}`,
+      href: `/staff/supporters/import-sign-ups/previous/${id}`,
     });
   });
 

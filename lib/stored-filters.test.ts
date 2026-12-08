@@ -5,15 +5,13 @@ import { storedFilter } from "./stored-filters";
 /** The two lists a filter can be kept of, as their features define them, in small. */
 const POLITICIANS = defineStaffList({
   name: "politicians",
-  path: "/staff/politicians",
-  needs: "account",
+  path: "/staff/politicians/people",
   params: { q: "one", house: "one", party: "many", flag: "many", sort: "one", dir: "one", page: "one" },
   choosing: ["q", "house", "party", "flag"],
 });
 const SUPPORTERS = defineStaffList({
   name: "supporters",
-  path: "/staff/supporters",
-  needs: "supporters",
+  path: "/staff/supporters/people",
   params: { q: "one", contact: "many", event: "many", sort: "one" },
   choosing: ["q", "contact", "event"],
 });

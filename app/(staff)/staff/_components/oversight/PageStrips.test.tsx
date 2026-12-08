@@ -3,18 +3,18 @@ import NotificationStrips from "../email/NotificationStrips";
 import { exampleStrips } from "../email/NotificationStrips.examples";
 import PageStrips from "./PageStrips";
 
-const { requireStaff, stripsOf, dismissNotificationNow } = vi.hoisted(() => ({
-  requireStaff: vi.fn(),
+const { staffViewing, stripsOf, dismissNotificationNow } = vi.hoisted(() => ({
+  staffViewing: vi.fn(),
   stripsOf: vi.fn(),
   dismissNotificationNow: vi.fn(),
 }));
-vi.mock("@/lib/accounts/auth.server", () => ({ requireStaff }));
+vi.mock("@/lib/accounts/auth.server", () => ({ staffViewing }));
 vi.mock("@/lib/email/notify.server", () => ({ stripsOf }));
 vi.mock("./actions", () => ({ dismissNotificationNow }));
 
 describe("PageStrips", () => {
   it("shows the viewer the strips of what the page shows, with Dismiss and the page's own Watch", async () => {
-    requireStaff.mockResolvedValue({ email: "jo@pauseai.uk" });
+    staffViewing.mockResolvedValue({ email: "jo@pauseai.uk" });
     stripsOf.mockResolvedValue(exampleStrips);
     const shown = { kinds: [], about: { conference: 1 } };
     const watch = { conference: vi.fn() };

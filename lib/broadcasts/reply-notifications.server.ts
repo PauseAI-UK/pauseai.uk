@@ -22,7 +22,7 @@ export const broadcastReplies = defineKind({
     title: words.title(mailing.title),
     detail: words.detail(mailing.channel),
     action: words.action,
-    href: `/staff/broadcasts/${mailing.id}?tab=look`,
+    href: `/staff/supporters/broadcasts/${mailing.id}?tab=look`,
   }),
   sweep: (_open, request) => countBroadcastReplies(request),
 });

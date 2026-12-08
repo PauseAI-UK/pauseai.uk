@@ -17,7 +17,7 @@ const SESSIONS_PATH = "/staff/me#sessions";
  * sessions".
  */
 export async function POST(request: Request) {
-  const { email, token } = await requireStaff();
+  const { email, token } = await requireStaff("me");
   const form = await readFormIfAny(request);
   const session = form?.get("session");
   const one = typeof session === "string" ? session : undefined;

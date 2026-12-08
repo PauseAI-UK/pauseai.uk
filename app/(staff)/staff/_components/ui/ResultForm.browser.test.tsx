@@ -11,14 +11,14 @@ import { Refusal, RefusalPlace, RefusedTextArea, RefusedTextInput, ResultForm, u
 import { FailedExample, GoneExample, TypedWrongExample } from "./ResultForm.gallery.client";
 import { takeReported } from "@/tests/browser/reported";
 
-const at = vi.hoisted(() => ({ path: "/staff/politicians", search: "party=Labour" }));
+const at = vi.hoisted(() => ({ path: "/staff/politicians/people", search: "party=Labour" }));
 vi.mock("next/navigation", () => ({
   usePathname: () => at.path,
   useSearchParams: () => new URLSearchParams(at.search),
 }));
 
 afterEach(() => {
-  at.path = "/staff/politicians";
+  at.path = "/staff/politicians/people";
   at.search = "party=Labour";
 });
 

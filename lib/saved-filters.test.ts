@@ -14,16 +14,14 @@ import { defineStaffList } from "./staff-lists";
 /** A list that keeps its tab in a saved filter, and one that keeps only what it shows. */
 const EVENTS = defineStaffList({
   name: "events",
-  path: "/staff/events",
-  needs: "account",
+  path: "/staff/outreach/events",
   params: { when: "one", q: "one", owner: "many", tag: "many", removed: "one", sort: "one", dir: "one", saved: "one" },
   choosing: ["q", "owner", "tag", "removed"],
   kept: ["when"],
 });
 const POLITICIANS = defineStaffList({
   name: "politicians",
-  path: "/staff/politicians",
-  needs: "account",
+  path: "/staff/politicians/people",
   params: {
     q: "one",
     house: "one",
@@ -109,12 +107,14 @@ describe("withoutValues", () => {
 
 describe("savedFilterHref", () => {
   it("is the list's page with the filter and its ID", () => {
-    expect(savedFilterHref("/staff/events", 7, { when: "past" }, {})).toBe("/staff/events?when=past&saved=7");
+    expect(savedFilterHref("/staff/outreach/events", 7, { when: "past" }, {})).toBe(
+      "/staff/outreach/events?when=past&saved=7",
+    );
   });
 
   it("keeps what's carried", () => {
-    expect(savedFilterHref("/staff/politicians", 7, { party: ["a", "b"] }, { mailing: "12" })).toBe(
-      "/staff/politicians?party=a&party=b&mailing=12&saved=7",
+    expect(savedFilterHref("/staff/politicians/people", 7, { party: ["a", "b"] }, { mailing: "12" })).toBe(
+      "/staff/politicians/people?party=a&party=b&mailing=12&saved=7",
     );
   });
 });
@@ -131,7 +131,7 @@ describe("savedFilterId", () => {
 
 describe("urlParams", () => {
   it("reads a URL's parameters, each as a list", () => {
-    expect(urlParams("/staff/politicians?party=a&party=b&q=x%20y")).toEqual({ party: ["a", "b"], q: ["x y"] });
-    expect(urlParams("/staff/politicians")).toEqual({});
+    expect(urlParams("/staff/politicians/people?party=a&party=b&q=x%20y")).toEqual({ party: ["a", "b"], q: ["x y"] });
+    expect(urlParams("/staff/politicians/people")).toEqual({});
   });
 });

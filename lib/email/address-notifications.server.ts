@@ -19,7 +19,7 @@ export const addressBlocked = defineKind({
     title: words.title(blocked.name),
     detail: words.detail,
     action: words.action,
-    href: `/staff/politicians/${blocked.id}`,
+    href: `/staff/politicians/people/${blocked.id}`,
     extra: [
       words.address(blocked.address),
       words.said(blocked.reason),

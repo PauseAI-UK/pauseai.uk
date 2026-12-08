@@ -29,12 +29,16 @@ describe("GET /staff/api/google/start on the live site", () => {
   });
 
   it("goes to Google, to come back to the live site, keeping the state, the box and the page to go to", async () => {
-    const res = await start("https://pauseai.uk", { remember: "on", next: "/staff/letters" });
+    const res = await start("https://pauseai.uk", { remember: "on", next: "/staff/supporters/campaigns/letters" });
     expect(res.status).toBe(303);
     const to = new URL(res.headers.get("location")!);
     expect(to.origin).toBe("https://accounts.google.com");
     expect(to.searchParams.get("redirect_uri")).toBe("https://pauseai.uk/staff/api/google/callback");
-    expect(kept(res)).toEqual({ state: to.searchParams.get("state"), remember: true, next: "/staff/letters" });
+    expect(kept(res)).toEqual({
+      state: to.searchParams.get("state"),
+      remember: true,
+      next: "/staff/supporters/campaigns/letters",
+    });
     expect(res.cookies.get("staff_google_login")?.path).toBe("/staff/api/google");
   });
 
@@ -61,11 +65,15 @@ describe("GET /staff/api/google/start on a preview", () => {
   it("goes to the live site's start, with its address and a nonce it keeps with the box and the page", async () => {
     vi.stubEnv("DEPLOY_CONTEXT", "deploy-preview");
     vi.stubEnv("SITE_ORIGIN", PREVIEW);
-    const res = await start(PREVIEW, { remember: "on", next: "/staff/letters" });
+    const res = await start(PREVIEW, { remember: "on", next: "/staff/supporters/campaigns/letters" });
     const to = new URL(res.headers.get("location")!);
     expect(to.origin + to.pathname).toBe("https://pauseai.uk/staff/api/google/start");
     expect(to.searchParams.get("preview")).toBe(PREVIEW);
-    expect(kept(res)).toEqual({ nonce: to.searchParams.get("nonce"), remember: true, next: "/staff/letters" });
+    expect(kept(res)).toEqual({
+      nonce: to.searchParams.get("nonce"),
+      remember: true,
+      next: "/staff/supporters/campaigns/letters",
+    });
   });
 });
 

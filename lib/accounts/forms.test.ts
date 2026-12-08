@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { categoriesFrom, emailedFrom, permissionsFrom } from "./forms";
+import { emailedFrom, partsFrom, permissionsFrom } from "./forms";
 
 function form(fields: Record<string, string | Blob>) {
   const data = new FormData();
@@ -28,21 +28,20 @@ describe("permissionsFrom", () => {
   });
 });
 
-describe("categoriesFrom", () => {
-  it("reads the categories ticked, in their order, and no others", () => {
+describe("partsFrom", () => {
+  it("reads the parts ticked, in their order, and no others", () => {
     expect(
-      categoriesFrom(form({ "category:press": "on", "category:mailings": "on", "category:nonsense": "on" })),
-    ).toEqual(["mailings", "press"]);
-    expect(categoriesFrom(form({}))).toEqual([]);
+      partsFrom(form({ "part:outreach/press": "on", "part:politicians/mailings": "on", "part:nonsense": "on" })),
+    ).toEqual(["politicians/mailings", "outreach/press"]);
+    expect(partsFrom(form({}))).toEqual([]);
   });
 });
 
 describe("emailedFrom", () => {
-  it("reads the categories ticked to be emailed, in their order, and no others", () => {
-    expect(emailedFrom(form({ "email:press": "on", "email:mailings": "on", "email:nonsense": "on" }))).toEqual([
-      "mailings",
-      "press",
-    ]);
-    expect(emailedFrom(form({ "category:press": "on" }))).toEqual([]);
+  it("reads the parts ticked to be emailed, in their order, and no others", () => {
+    expect(
+      emailedFrom(form({ "email:outreach/press": "on", "email:politicians/mailings": "on", "email:nonsense": "on" })),
+    ).toEqual(["politicians/mailings", "outreach/press"]);
+    expect(emailedFrom(form({ "part:outreach/press": "on" }))).toEqual([]);
   });
 });

@@ -10,7 +10,7 @@ export default function EraseLink({ supporterId }: { supporterId: number }) {
     <p className={styles.erase}>
       <StaffLink
         className={buttonClass({ variant: "danger", size: "small" })}
-        href={`/staff/supporters/${supporterId}/erase`}
+        href={`/staff/supporters/people/${supporterId}/erase`}
       >
         {erasureCopy.erase.title}
       </StaffLink>

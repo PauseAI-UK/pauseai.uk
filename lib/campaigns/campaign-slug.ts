@@ -7,10 +7,10 @@ import { isSlug } from "@/lib/slugs";
 
 /**
  * The other pages in the code beside a campaign's, on the site under
- * /campaigns/ and on the staff site under /staff/campaigns/
+ * /campaigns/ and on the staff site under /staff/supporters/campaigns/
  * (app/(site)/campaigns/pages.test.ts).
  */
-export const OTHER_CAMPAIGN_PAGES = ["briefings", "dear-sir-demis-2025", "new"];
+export const OTHER_CAMPAIGN_PAGES = ["briefings", "dear-sir-demis-2025", "letters", "new"];
 
 /** The names a page in the code has, which a campaign staff make never takes. */
 export const CODE_PAGES: readonly string[] = [

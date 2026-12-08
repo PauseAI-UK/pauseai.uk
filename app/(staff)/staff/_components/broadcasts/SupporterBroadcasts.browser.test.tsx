@@ -47,10 +47,12 @@ describe("SupporterBroadcasts", () => {
         ]}
       />,
     );
-    await expect.element(page.getByRole("link", { name: "March day" })).toHaveAttribute("href", "/staff/broadcasts/5");
+    await expect
+      .element(page.getByRole("link", { name: "March day" }))
+      .toHaveAttribute("href", "/staff/supporters/broadcasts/5");
     await expect
       .element(page.getByRole("link", { name: copy.threadLink }).first())
-      .toHaveAttribute("href", "/staff/broadcasts/5/21");
+      .toHaveAttribute("href", "/staff/supporters/broadcasts/5/21");
     // One went to each of the two that went; the one stopped has no page of its own.
     await expect.poll(() => page.getByRole("link", { name: copy.threadLink }).elements().length).toBe(2);
     await expect.element(page.getByRole("link", { name: copy.untitled })).toBeVisible();

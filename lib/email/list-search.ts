@@ -23,14 +23,12 @@ const BLOCKS = {
 /** Supporters' blocked addresses, and the numbers WhatsApp couldn't reach. */
 export const BLOCKED_ADDRESSES_LIST = defineStaffList({
   path: "/staff/supporters/blocked-addresses",
-  needs: "supporters",
   ...BLOCKS,
 });
 
 /** Politicians' blocked addresses. */
 export const ADDRESSES_TO_FIX_LIST = defineStaffList({
   path: "/staff/politicians/addresses-to-fix",
-  needs: "account",
   ...BLOCKS,
 });
 

@@ -9,7 +9,7 @@ import { politiciansCopy } from "./copy";
 
 // The page's address, which the place a page says things at its top reads.
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/staff/politicians/7",
+  usePathname: () => "/staff/politicians/people/7",
   useSearchParams: () => new URLSearchParams(),
 }));
 

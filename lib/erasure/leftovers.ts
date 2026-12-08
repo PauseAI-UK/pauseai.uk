@@ -7,8 +7,8 @@ export type EraseLeftover = (typeof ERASE_LEFTOVERS)[number];
 
 /** Where an erasure goes afterwards: the list, saying so, and what couldn't be cleared, if anything. */
 export function erasedPath(notCleared: EraseLeftover[]): string {
-  if (!notCleared.length) return "/staff/supporters?erased=1";
-  return `/staff/supporters?erased=partly&why=${notCleared.join(",")}`;
+  if (!notCleared.length) return "/staff/supporters/people?erased=1";
+  return `/staff/supporters/people?erased=partly&why=${notCleared.join(",")}`;
 }
 
 /** The codes in an erasure's `why`; anything else in the address is left out. */

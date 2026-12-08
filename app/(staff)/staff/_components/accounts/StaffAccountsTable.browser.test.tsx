@@ -7,7 +7,7 @@ import StaffAccountsTable, { AddStaff } from "./StaffAccountsTable";
 import { AddStaffExample } from "./StaffAccountsTable.gallery.client";
 import { action } from "@/tests/browser/staff";
 import { accountsCopy } from "./copy";
-import { emailCopy } from "../email/copy";
+import { shellCopy } from "../shell/copy";
 
 /** What an action that throws on the server rejects with: an error with a digest, which the server has kept. */
 const serverThrew = () => Object.assign(new Error("The server threw"), { digest: "1" });
@@ -24,7 +24,7 @@ describe("StaffAccountsTable", () => {
       lastSeenAt: new Date("2026-10-22T09:15:00Z"),
       sessions: 2,
       gmailConnectedAt: null,
-      dealsWith: ["technical"],
+      dealsWith: ["admin/errors"],
     },
     {
       email: "jo@pauseai.uk",
@@ -36,7 +36,7 @@ describe("StaffAccountsTable", () => {
       lastSeenAt: null,
       sessions: 0,
       gmailConnectedAt: new Date("2026-10-21T09:00:00Z"),
-      dealsWith: ["broadcasts", "waiting-room"],
+      dealsWith: ["supporters/broadcasts", "supporters/waiting-room"],
     },
     {
       email: "samuel.whitlock@pauseai.uk",
@@ -54,7 +54,7 @@ describe("StaffAccountsTable", () => {
 
   const renderTable = () => render(<StaffAccountsTable accounts={accounts} sort={{ key: "lastSeen", dir: "desc" }} />);
   const copy = accountsCopy.accounts;
-  const names = emailCopy.categories;
+  const names = shellCopy.nav.parts;
   const cells = (email: string) =>
     page
       .getByRole("row")
@@ -68,8 +68,10 @@ describe("StaffAccountsTable", () => {
     const columns = copy.columns;
     const heading = (name: string) => page.getByRole("link", { name, exact: true });
     expect(heading(columns.lastSeen).element().closest("th")!.getAttribute("aria-sort")).toBe("descending");
-    await expect.element(heading(columns.lastSeen)).toHaveAttribute("href", "/staff/accounts?sort=lastSeen&dir=asc");
-    await expect.element(heading(columns.who)).toHaveAttribute("href", "/staff/accounts?sort=email&dir=asc");
+    await expect
+      .element(heading(columns.lastSeen))
+      .toHaveAttribute("href", "/staff/admin/accounts?sort=lastSeen&dir=asc");
+    await expect.element(heading(columns.who)).toHaveAttribute("href", "/staff/admin/accounts?sort=email&dir=asc");
     const headings = [...document.querySelectorAll("thead th")];
     expect(headings.map((th) => th.querySelector("a") !== null)).toEqual([true, false, false, false, true]);
     expect(headings.slice(1, 4).map((th) => th.textContent)).toEqual([
@@ -85,20 +87,20 @@ describe("StaffAccountsTable", () => {
       "admin@pauseai.uk",
       "–",
       copy.names.admin,
-      names.technical,
+      names["admin/errors"],
       "22 Oct 2026, 10:15",
     ]);
     expect(cells("jo@pauseai.uk")).toEqual([
       "jo@pauseai.uk",
       "Jo Bloggs",
       copy.names.supporters,
-      `${names.broadcasts}${names["waiting-room"]}`,
+      `${names["supporters/broadcasts"]}${names["supporters/waiting-room"]}`,
       copy.never,
     ]);
     expect(cells("samuel.whitlock@pauseai.uk").slice(1, 4)).toEqual(["Samuel Whitlock", "–", "–"]);
     await expect
       .element(page.getByRole("link", { name: "jo@pauseai.uk" }))
-      .toHaveAttribute("href", "/staff/accounts/jo%40pauseai.uk");
+      .toHaveAttribute("href", "/staff/admin/accounts/jo%40pauseai.uk");
     const cell = page.getByRole("cell", { name: "22 Oct 2026, 10:15", exact: true });
     expect(getComputedStyle(cell.element()).verticalAlign).toBe("middle");
     // The last row: everyone else at pauseai.uk, who can log in with no permissions.

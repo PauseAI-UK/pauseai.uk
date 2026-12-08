@@ -6,7 +6,7 @@ import { mailingsCopy as wordsTheServerUses } from "@/lib/mailings/copy";
 
 export const mailingsCopy = {
   ...wordsTheServerUses,
-  // The mailings page (/staff/mailings): PauseAI's mails to many politicians, and each one's own page.
+  // The mailings page (/staff/politicians/mailings): PauseAI's mails to many politicians, and each one's own page.
   mailings: {
     title: "Mailings",
     intro: "Emails PauseAI sends to many notable people at once",

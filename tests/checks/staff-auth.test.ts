@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import ts from "typescript";
 import { afterEach, describe, expect, it } from "vitest";
-import { staffPageOf } from "@/lib/staff-sections";
+import { staffPartAt } from "@/lib/staff-sections";
 
 // Every staff page, route handler and Server Action under app/(staff)/ must
 // call requireStaff() first. proxy.ts only checks that a cookie exists; this
@@ -98,44 +98,46 @@ function problems(name: string, source: string): string[] {
   return found;
 }
 
-/** The staff pages under no section of the navigation: the home page, and your sessions, linked under Log out. */
-const OUTSIDE_NAVIGATION = new Set(["/staff", "/staff/me"]);
+/** The two staff pages outside the tree, which name themselves. */
+const OUTSIDE_THE_TREE: Record<string, string> = { "/staff": "dashboard", "/staff/me": "me" };
 
-/** The string a requireStaff() call in this code asks for: a permission, "account", or undefined for none given. */
+/** The string a requireStaff() call in this code names as its place, or the code it's given otherwise. */
 function requirement(node: ts.Node): string | undefined {
   if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "requireStaff") {
     const [arg] = node.arguments;
-    return arg && ts.isStringLiteral(arg) ? arg.text : arg ? arg.getText() : undefined;
+    return arg && ts.isStringLiteral(arg) ? arg.text : arg?.getText();
   }
   return ts.forEachChild(node, requirement);
 }
 
 /**
- * What's wrong with one page's permission: its default export, or its
- * generateMetadata, asking requireStaff() for something other than the
- * permission lib/staff-sections.ts gives the page it's under. The pages
- * outside the navigation's sections ask for an account.
+ * What's wrong with one page's or download's place: an exported function
+ * naming, as requireStaff()'s place, something other than the part of
+ * lib/staff-sections.ts its folder is in. The dashboard and Your account
+ * name themselves.
  */
-function permissionProblems(name: string, source: string): string[] {
+function placeProblems(name: string, source: string): string[] {
   // Its URL: the folders it's in, but route groups, such as (signed-in).
-  const path = `/${name.replace(/\([^/]+\)\//g, "").replace(/\/?page\.tsx$/, "")}`;
-  const page = staffPageOf(path);
-  if (!page && !OUTSIDE_NAVIGATION.has(path)) return [`${name}: ${path} isn't under any page in lib/staff-sections.ts`];
-  const wanted = page?.permission ?? "account";
-  const file = ts.createSourceFile(name, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const path = `/${name.replace(/\([^/]+\)\//g, "").replace(/\/?(page\.tsx|route\.ts)$/, "")}`;
+  const wanted = staffPartAt(path)?.id ?? OUTSIDE_THE_TREE[path];
+  if (!wanted) return [`${name}: ${path} isn't in any part of lib/staff-sections.ts`];
+  const kind = name.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const file = ts.createSourceFile(name, source, ts.ScriptTarget.Latest, true, kind);
   return file.statements.flatMap((statement) => {
     if (!ts.isFunctionDeclaration(statement) || !isExported(statement) || !statement.body) return [];
     const fn = statement.name?.text ?? "default export";
-    const asked = requirement(statement.body.statements[0]) ?? "account";
-    return asked === wanted ? [] : [`${name}: ${fn} asks for ${asked}, but its page needs ${wanted}`];
+    const asked = requirement(statement.body.statements[0]);
+    return asked === wanted ? [] : [`${name}: ${fn} names ${asked}, but it's in ${wanted}`];
   });
 }
 
-/** Every staff page's permission problems. */
+/** Every staff page's and download's place problems: the pages and route handlers, but the login's and the API's. */
 function misplaced(root: string): string[] {
   return entryPoints(root)
-    .filter(({ name }) => !OPEN.has(name) && /(^|\/)page\.tsx$/.test(name))
-    .flatMap(({ name, source }) => permissionProblems(name, source));
+    .filter(
+      ({ name }) => !OPEN.has(name) && !name.startsWith("staff/api/") && /(^|\/)(page\.tsx|route\.ts)$/.test(name),
+    )
+    .flatMap(({ name, source }) => placeProblems(name, source));
 }
 
 function unprotected(root: string): string[] {
@@ -150,7 +152,7 @@ describe("staff auth", () => {
     expect(entryPoints(ROOT).length).toBeGreaterThan(OPEN.size);
   });
 
-  it("every staff page asks for the permission its place in the navigation gives it", () => {
+  it("every staff page and download names the part its folder is in", () => {
     expect(misplaced(ROOT)).toEqual([]);
   });
 
@@ -238,27 +240,31 @@ describe("staff auth", () => {
         "staff/z/page.tsx: can't check `export default Page;`; export a function declared here",
       ]);
     });
-    it("finds each page asking for a permission other than its place gives it, or with no place", () => {
+    it("finds each page or download naming a place other than its folder's part, or in no part", () => {
       const root = tree({
-        "staff/page.tsx": "export default async function Home() { await requireStaff(); }",
-        "staff/politicians/[id]/page.tsx": [
-          "export async function generateMetadata() { await requireStaff(); }",
-          "export default async function Page() { await requireStaff(); }",
+        "staff/page.tsx": 'export default async function Home() { await requireStaff("dashboard"); }',
+        "staff/me/page.tsx": 'export default async function Me() { await requireStaff("dashboard"); }',
+        "staff/politicians/people/[id]/page.tsx": [
+          'export async function generateMetadata() { await requireStaff("politicians/people"); }',
+          'export default async function Page() { await requireStaff("politicians/people"); }',
         ].join("\n"),
-        "staff/supporters/[id]/page.tsx": [
-          "export async function generateMetadata() { await requireStaff(); }",
-          'export default async function Page() { await requireStaff("supporters"); }',
+        "staff/supporters/people/[id]/page.tsx": [
+          'export async function generateMetadata() { await requireStaff("dashboard"); }',
+          'export default async function Page() { await requireStaff("supporters/people"); }',
         ].join("\n"),
-        "staff/accounts/page.tsx": "export default async function Page() { await requireStaff(PERMISSION); }",
-        "staff/letters/page.tsx": 'export default async function Page() { await requireStaff("account"); }',
-        "staff/elsewhere/page.tsx": "export default async function Page() { await requireStaff(); }",
+        "staff/admin/accounts/page.tsx": "export default async function Page() { await requireStaff(PLACE); }",
+        "staff/supporters/campaigns/download/route.ts":
+          'export async function GET() { await requireStaff("supporters/people"); }',
+        "staff/elsewhere/page.tsx": 'export default async function Page() { await requireStaff("dashboard"); }',
+        "staff/api/thing/route.ts": 'export async function GET() { await requireStaff("me"); }',
         "staff/login/page.tsx": "export default function Login() {}",
       });
       expect(misplaced(root).sort()).toEqual([
-        "staff/accounts/page.tsx: Page asks for PERMISSION, but its page needs admin",
-        "staff/elsewhere/page.tsx: /staff/elsewhere isn't under any page in lib/staff-sections.ts",
-        "staff/letters/page.tsx: Page asks for account, but its page needs supporters",
-        "staff/supporters/[id]/page.tsx: generateMetadata asks for account, but its page needs supporters",
+        "staff/admin/accounts/page.tsx: Page names PLACE, but it's in admin/accounts",
+        "staff/elsewhere/page.tsx: /staff/elsewhere isn't in any part of lib/staff-sections.ts",
+        "staff/me/page.tsx: Me names dashboard, but it's in me",
+        "staff/supporters/campaigns/download/route.ts: GET names supporters/people, but it's in supporters/campaigns",
+        "staff/supporters/people/[id]/page.tsx: generateMetadata names dashboard, but it's in supporters/people",
       ]);
     });
   });

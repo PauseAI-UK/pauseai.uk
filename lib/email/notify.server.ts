@@ -1,13 +1,12 @@
 import "server-only";
 import { query } from "@/lib/server/db.server";
 import type { ImportJob } from "@/lib/import-runs";
+import { canOpenSql, type StaffPartId } from "@/lib/staff-sections";
 import {
-  kindPermission,
   NOTIFICATION_KINDS,
-  type NotificationCategory,
   type NotificationKind,
   type NotificationKindName,
-  type NotificationPage,
+  type NotificationPart,
   type RecordStripKind,
   type StripKindOn,
   type Waiting,
@@ -19,8 +18,8 @@ import type { WatchReason, Watched } from "./watchers";
 
 // Notifications: something that needs staff, kept as a row until it's no
 // longer true, shown on its page and counted in the sidebar, and emailed
-// once to the people it's for, by who deals with its categories and who
-// asked not to be emailed about them (lib/accounts/deals-with.server.ts). A
+// once to the people it's for, by who chose All for its part and who
+// asked not to be emailed about it (lib/accounts/deals-with.server.ts). A
 // feature opens one with notify() and ends
 // it with ended(); the scheduled sending lets each kind end those no longer
 // true, then sends what failed to go (sweepNotifications).
@@ -221,44 +220,27 @@ const held = (from: string) => `${from} JOIN letters l USING (id) JOIN notable_p
   WHERE lower(np.email) = n.blocked_address AND l.status IN ('queued', 'scheduled', 'not_sent', 'bounced')`;
 
 /**
- * Each kind, as a table `k`: the page it waits on; the fact that says how
- * many things it counts, if not one; its categories; and the permission its
- * page needs, "own" for your own account's page.
+ * Each kind, as a table `k`: the part it belongs to, "me" for one only ever
+ * its owner's; and the fact that says how many things it counts, if not one.
  */
 const KINDS = `(VALUES ${(Object.keys(NOTIFICATION_KINDS) as NotificationKindName[])
   .map((kind) => {
     const declared: NotificationKind = NOTIFICATION_KINDS[kind];
-    const permission = kindPermission(kind);
-    const categories = declared.categories.map((category) => `'${category}'`).join(", ");
-    return `('${kind}', '${declared.page}', ${declared.counts ? `'${declared.counts}'` : "NULL"}, ARRAY[${categories}]::text[], ${permission ? `'${permission}'` : "NULL"})`;
+    return `('${kind}', '${declared.part}', ${declared.counts ? `'${declared.counts}'` : "NULL"})`;
   })
-  .join(", ")}) k (kind, page, counts, categories, permission)`;
-
-/**
- * The categories the notification `n`, of the kind `k`, is in: its kind's,
- * but for one about a blocked address, which is in campaigns if campaign
- * letters are held for the address, mailings if mailing letters are, and
- * both if both are or neither is.
- */
-const PARTS = `CASE WHEN n.blocked_address IS NULL THEN k.categories ELSE array_remove(ARRAY[
-    CASE WHEN EXISTS (SELECT 1 FROM ${held("letters_from_supporters s")})
-      OR NOT EXISTS (SELECT 1 FROM ${held("letters_from_pauseai p")}) THEN 'campaigns' END,
-    CASE WHEN EXISTS (SELECT 1 FROM ${held("letters_from_pauseai p")})
-      OR NOT EXISTS (SELECT 1 FROM ${held("letters_from_supporters s")}) THEN 'mailings' END], NULL) END`;
+  .join(", ")}) k (kind, part, counts)`;
 
 /**
  * The staff whose the notification `n` is, each as many times as they have
- * reasons, with the reason and the category it's theirs through: the
- * watchers of its mailing, campaign or conference, of the broadcasts on its template, of
- * each mailing or campaign with letters held for its address, each by why
- * they started watching and when; a person's own Gmail's account, with
- * neither, through no category; and those who deal with any category it's
- * in (PARTS).
+ * reasons, with the reason and its part: the watchers of its mailing,
+ * campaign or conference, of the broadcasts on its template, of each mailing
+ * or campaign with letters held for its address, each by why they started
+ * watching and when; a person's own Gmail's account, with neither; and
+ * those who chose All for its part. Only those who can open its part, or
+ * for one only ever its owner's, the owner.
  */
-const EACH = `SELECT each.* FROM ${KINDS} CROSS JOIN LATERAL (
-    SELECT w.email, w.why, w.since,
-      CASE WHEN n.blocked_address IS NULL THEN k.categories[1]
-        WHEN w.campaign_slug IS NULL THEN 'mailings' ELSE 'campaigns' END AS part
+const EACH = `SELECT each.*, k.part FROM ${KINDS} CROSS JOIN LATERAL (
+    SELECT w.email, w.why, w.since
     FROM watchers w
     WHERE w.mailing_id = n.mailing_id
        OR w.campaign_slug = n.campaign_slug
@@ -266,30 +248,25 @@ const EACH = `SELECT each.* FROM ${KINDS} CROSS JOIN LATERAL (
        OR w.mailing_id IN (SELECT t.id FROM mailings t WHERE t.template_id = n.template_id)
        OR w.mailing_id IN (SELECT p.mailing_id FROM ${held("letters_from_pauseai p")})
        OR w.campaign_slug IN (SELECT s.campaign FROM ${held("letters_from_supporters s")})
-    UNION ALL SELECT n.gmail_account, NULL, NULL, NULL WHERE n.kind = 'gmail-disconnected'
-    UNION ALL SELECT d.email, 'deals with', NULL, d.category FROM deals_with d WHERE d.category = ANY(${PARTS})
-  ) each WHERE k.kind = n.kind`;
+    UNION ALL SELECT n.gmail_account, NULL, NULL WHERE n.kind = 'gmail-disconnected'
+    UNION ALL SELECT d.email, 'deals with', NULL FROM deals_with d WHERE d.part = k.part
+  ) each WHERE k.kind = n.kind
+    AND CASE WHEN k.part = 'me' THEN each.email = n.gmail_account
+      ELSE EXISTS (SELECT 1 FROM staff_accounts a WHERE a.email = each.email AND ${canOpenSql("a.permissions", "k.part")}) END`;
 
 /**
- * The staff whose the notification `n` is, once each, with why and the
- * category it's theirs through: the reason they've had longest, a watcher's
- * before dealing with it.
+ * The staff whose the notification `n` is, once each, with why: the reason
+ * they've had longest, a watcher's before dealing with it.
  */
-const WHO = `SELECT DISTINCT ON (email) email, why, since, part FROM (${EACH}) each ORDER BY email, since NULLS LAST, part`;
+const WHO = `SELECT DISTINCT ON (email) email, why, since, part FROM (${EACH}) each ORDER BY email, since NULLS LAST`;
 
 /**
- * Who the notification $1 is emailed to: of the staff who can open its
- * page, an admin able to open every one (held() in
- * lib/accounts/permissions.ts, which this folder can't import), those whose it is through a category they didn't ask not to be
- * emailed about, or through none, as their own Gmail is.
+ * Who the notification $1 is emailed to: those whose it is, but those who
+ * asked not to be emailed about its part.
  */
-const EMAIL_TO = `SELECT a.email FROM notifications n JOIN ${KINDS} ON k.kind = n.kind CROSS JOIN staff_accounts a
-  WHERE n.id = $1
-    AND CASE k.permission WHEN 'own' THEN a.email = n.gmail_account
-      ELSE k.permission IS NULL OR k.permission = ANY(a.permissions) OR 'admin' = ANY(a.permissions) END
-    AND EXISTS (SELECT 1 FROM (${EACH}) each WHERE each.email = a.email
-      AND NOT EXISTS (SELECT 1 FROM not_emailed x WHERE x.email = each.email AND x.category = each.part))
-  ORDER BY a.email`;
+const EMAIL_TO = `SELECT DISTINCT each.email FROM notifications n CROSS JOIN LATERAL (${EACH}) each
+  WHERE n.id = $1 AND NOT EXISTS (SELECT 1 FROM not_emailed x WHERE x.email = each.email AND x.part = each.part)
+  ORDER BY each.email`;
 
 /** The staff whose the notification `n` is. */
 const WHOSE = `SELECT each.email FROM (${EACH}) each`;
@@ -453,27 +430,27 @@ const OPEN_FOR = `SELECT n.kind, n.facts,
   FROM notifications n WHERE n.ended_at IS NULL AND n.kind = ANY($2::text[])`;
 
 /**
- * How many things wait on each page, for the sidebar: `email`'s, and
+ * How many things wait in each part, for the sidebar: `email`'s, and
  * everyone else's. A notification counts as many as its kind's count
  * says, 2 letters with replies to check as 2, or else one.
  */
-export async function waitingByPage(email: string): Promise<Partial<Record<NotificationPage, Waiting>>> {
-  const rows = await query<{ page: NotificationPage; yours: number; others: number }>(
-    `SELECT k.page,
+export async function waitingByPart(email: string): Promise<Partial<Record<NotificationPart, Waiting>>> {
+  const rows = await query<{ part: NotificationPart; yours: number; others: number }>(
+    `SELECT k.part,
        coalesce(sum(coalesce((n.facts ->> k.counts)::int, 1)) FILTER (WHERE n.yours), 0)::int AS yours,
        coalesce(sum(coalesce((n.facts ->> k.counts)::int, 1)) FILTER (WHERE NOT n.yours), 0)::int AS others
-     FROM (${OPEN_FOR}) n JOIN ${KINDS} USING (kind) GROUP BY k.page ORDER BY k.page`,
+     FROM (${OPEN_FOR}) n JOIN ${KINDS} USING (kind) GROUP BY k.part ORDER BY k.part`,
     [email, Object.keys(NOTIFICATION_KINDS)],
   );
-  return Object.fromEntries(rows.map(({ page, yours, others }) => [page, { yours, others }]));
+  return Object.fromEntries(rows.map(({ part, yours, others }) => [part, { yours, others }]));
 }
 
 /**
  * One of those a notification is for: their address, and why: they watch
- * it, they deal with a category it's in, which `part` names, or with
- * neither, it's their own Gmail.
+ * it, they chose All for its part, which `part` names, or with neither,
+ * it's their own Gmail.
  */
-export type ForWhom = { email: string; why: WatchReason | "deals with" | null; part?: NotificationCategory | null };
+export type ForWhom = { email: string; why: WatchReason | "deals with" | null; part?: NotificationPart | null };
 
 /** A notification's strip, as its page shows it. */
 export type NotificationStrip = Omit<NotificationWords, "extra"> & {
@@ -527,7 +504,7 @@ type EveryOne<Wanted, Named> = [Exclude<Wanted, Named>] extends [never] ? unknow
  * left out, or another page's, is a type error, so a page can't drop one.
  */
 export function stripsOnPage<
-  Page extends NotificationPage,
+  Page extends NotificationPart,
   const Kinds extends readonly OpenKind<unknown, StripKindOn<Page>>[],
 >(page: Page, kinds: Kinds & EveryOne<StripKindOn<Page>, Kinds[number]["kind"]>): StripsShown & { page: Page } {
   return { page, kinds };
@@ -584,10 +561,13 @@ export async function stripsOf({ kinds, about }: StripsShown, email: string): Pr
   return strips.flat();
 }
 
-/** Ends news `id` for everyone, as dismissed by `by`. Says whether it was open news to dismiss. */
-export async function dismiss(id: number, by: string): Promise<boolean> {
-  const news = Object.entries(NOTIFICATION_KINDS).flatMap(([kind, declared]) =>
-    (declared.sort as string) === "news" ? [kind] : [],
+/**
+ * Ends news `id` for everyone, as dismissed by `by`, who `opens` its part.
+ * Says whether it was open news they could dismiss.
+ */
+export async function dismiss(id: number, by: string, opens: (part: StaffPartId) => boolean): Promise<boolean> {
+  const news = Object.entries(NOTIFICATION_KINDS).flatMap(([kind, declared]: [string, NotificationKind]) =>
+    declared.sort === "news" && declared.part !== "me" && opens(declared.part) ? [kind] : [],
   );
   const dismissed = await query(
     `UPDATE notifications SET ended_at = now(), ended_how = 'dismissed', ended_by = $2

@@ -29,7 +29,7 @@ describe("SiteUpdated", () => {
     const view = await render(<SiteUpdated />);
     const dialog = page.getByRole("dialog", { name: copy.title });
     // What the site has answers as ever, and nothing shows.
-    expect(await (await fetch("/staff/broadcasts/4")).text()).toBe("ok");
+    expect(await (await fetch("/staff/supporters/broadcasts/4")).text()).toBe("ok");
     await expect.element(dialog).not.toBeInTheDocument();
     const answer = await fetch("/staff/gone");
     expect(answer.status).toBe(404);

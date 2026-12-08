@@ -99,7 +99,7 @@ export default function LetterView({
           </>
         }
         facts={[
-          <StaffLink key="politician" href={`/staff/politicians/${letter.politicianId}`}>
+          <StaffLink key="politician" href={`/staff/politicians/people/${letter.politicianId}`}>
             {letter.mpName}
           </StaffLink>,
           politician.constituency,

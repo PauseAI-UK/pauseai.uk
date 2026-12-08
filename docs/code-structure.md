@@ -407,8 +407,10 @@ comment that turns one off for a line
   (https://react.dev/reference/react/cache) so it queries once a request.
   So its arguments are an ID or a slug, never an object, which `cache()`
   compares by identity (`lib/server/page-loaders.test.ts`).
-- **Staff pages** each call `requireStaff()` first, as does every staff
-  route handler and Server Action (`tests/checks/staff-auth.test.ts`).
+- **Staff pages** each call `requireStaff(part)` first, naming the part of
+  the staff site's tree they're in (`lib/staff-sections.ts`), as does every
+  staff route handler and Server Action (`tests/checks/staff-auth.test.ts`).
+  A button used in two parts names the part of the thing it changes.
   `proxy.ts` only checks the cookie exists. A page that shows more to
   staff who may see supporters asks `canSeeSupporters(staff)`.
 - **A staff list is defined once**, in its feature's
@@ -761,7 +763,7 @@ comment that turns one off for a line
   button's job itself, after answering. The work stays in the app:
   `lib/jobs/jobs.server.ts` says what runs each job, and runs it as a run of
   the import log (`tests/checks/cron-runs.test.ts`). Each is a job on
-  `/staff/scheduled-jobs` (`docs/domain-concepts.md`, "Imports").
+  `/staff/admin/scheduled-jobs` (`docs/domain-concepts.md`, "Imports").
 
 ### Naming and data
 

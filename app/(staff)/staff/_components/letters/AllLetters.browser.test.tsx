@@ -71,13 +71,13 @@ describe("AllLetters", () => {
     const rows = page.getByRole("row");
     await expect
       .element(rows.nth(1).getByRole("link", { name: staffVocabulary.letterAndReplies(2) }))
-      .toHaveAttribute("href", "/staff/letters/1");
+      .toHaveAttribute("href", "/staff/supporters/campaigns/letters/1");
     await expect
       .element(rows.nth(2).getByRole("link", { name: staffVocabulary.theLetter }))
-      .toHaveAttribute("href", "/staff/mailings/3/letters/2");
-    await expect.element(link("Jane Smith")).toHaveAttribute("href", "/staff/supporters/9");
-    await expect.element(link("About the march")).toHaveAttribute("href", "/staff/mailings/3");
-    await expect.element(link(copy.theThread)).toHaveAttribute("href", "/staff/one-off/2");
+      .toHaveAttribute("href", "/staff/politicians/mailings/3/letters/2");
+    await expect.element(link("Jane Smith")).toHaveAttribute("href", "/staff/supporters/people/9");
+    await expect.element(link("About the march")).toHaveAttribute("href", "/staff/politicians/mailings/3");
+    await expect.element(link(copy.theThread)).toHaveAttribute("href", "/staff/politicians/correspondence/one-off/2");
     // Its subject is only words: the first column opens it.
     await expect.element(link("Coffee next week?")).not.toBeInTheDocument();
     expect(rows.nth(3).element().textContent).toContain("Coffee next week?");
@@ -97,7 +97,7 @@ describe("AllLetters", () => {
     expect(thread.textContent).toContain("Sam Jones");
     expect(thread.textContent).toContain(lettersCopy.letters.fromPauseai);
     expect(thread.textContent).toContain("Vera Volunteer");
-    expect(thread.querySelectorAll('a[href^="/staff/politicians/"]')).toHaveLength(1);
+    expect(thread.querySelectorAll('a[href^="/staff/politicians/people/"]')).toHaveLength(1);
     expect(page.getByText(copy.withheld).query()).toBeNull();
   });
 
@@ -120,7 +120,7 @@ describe("AllLetters", () => {
     await page.getByRole("button", { name: staffVocabulary.lists.download }).click();
     await expect
       .element(link(staffVocabulary.lists.formats.csv))
-      .toHaveAttribute("href", "/staff/emails/download?sent=30&sort=to&format=csv");
+      .toHaveAttribute("href", "/staff/politicians/correspondence/download?sent=30&sort=to&format=csv");
     const rows = (letters: AnyLetter[]) =>
       JSON.parse(toJson(allLetterColumns("https://pauseai.uk"), letters)) as Record<string, unknown>[];
     const [supporter, pauseai, thread, nameless, ours, unknown] = rows([
@@ -137,20 +137,20 @@ describe("AllLetters", () => {
       to: "Polly Placeholder",
       sent: "2026-10-20T10:00:00.000Z",
       replied: "2026-10-21T10:00:00.000Z",
-      page: "https://pauseai.uk/staff/letters/1",
+      page: "https://pauseai.uk/staff/supporters/campaigns/letters/1",
     });
     expect(pauseai).toMatchObject({
       from: lettersCopy.letters.fromPauseai,
       topic: "About the march",
       sent: null,
-      page: "https://pauseai.uk/staff/mailings/3/letters/2",
+      page: "https://pauseai.uk/staff/politicians/mailings/3/letters/2",
     });
     expect(thread).toMatchObject({
       status: copy.oneOff,
       from: "Sam Jones",
       to: `${lettersCopy.letters.fromPauseai}; Polly Placeholder; Vera Volunteer`,
       topic: "Coffee next week?",
-      page: "https://pauseai.uk/staff/one-off/2",
+      page: "https://pauseai.uk/staff/politicians/correspondence/one-off/2",
     });
     expect(nameless).toMatchObject({ from: "sam@example.com", topic: lettersCopy.oneOff.noSubject });
     expect(ours.from).toBe(lettersCopy.letters.fromPauseai);
@@ -172,7 +172,7 @@ describe("AllLetters", () => {
     await expect.element(link("Jane Smith")).not.toBeInTheDocument();
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.paging.next }))
-      .toHaveAttribute("href", "/staff/emails?from=supporter&from=pauseai&sent=30&page=2");
+      .toHaveAttribute("href", "/staff/politicians/correspondence?from=supporter&from=pauseai&sent=30&page=2");
   });
 
   it("sorts by each column's heading, keeping the filters, and keeps the sort across pages", async () => {
@@ -185,13 +185,13 @@ describe("AllLetters", () => {
     );
     await expect
       .element(page.getByRole("link", { name: lettersCopy.letters.columns.replied }))
-      .toHaveAttribute("href", "/staff/emails?replied=yes&sort=replied&dir=asc");
+      .toHaveAttribute("href", "/staff/politicians/correspondence?replied=yes&sort=replied&dir=asc");
     await expect
       .element(page.getByRole("link", { name: copy.from, exact: true }))
-      .toHaveAttribute("href", "/staff/emails?replied=yes&sort=from&dir=asc");
+      .toHaveAttribute("href", "/staff/politicians/correspondence?replied=yes&sort=from&dir=asc");
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.paging.next }))
-      .toHaveAttribute("href", "/staff/emails?replied=yes&sort=replied&dir=desc&page=2");
+      .toHaveAttribute("href", "/staff/politicians/correspondence?replied=yes&sort=replied&dir=desc&page=2");
   });
 
   it("finds who it's to by a box, an MP with their seat and a peer by name, a chip for one chosen", async () => {
@@ -205,7 +205,7 @@ describe("AllLetters", () => {
     await page.getByRole("searchbox").last().fill("poll");
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.mpChoice("Polly Placeholder", "Testford") }))
-      .toHaveAttribute("href", "/staff/emails?to=5&to=4");
+      .toHaveAttribute("href", "/staff/politicians/correspondence?to=5&to=4");
   });
 
   it("filters by what a row is, a chip for each chosen", async () => {

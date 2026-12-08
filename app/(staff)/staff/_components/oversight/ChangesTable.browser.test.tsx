@@ -11,7 +11,7 @@ import { accountsCopy } from "../accounts/copy";
 import { supportersCopy } from "../supporters/copy";
 import { politiciansCopy } from "../politicians/copy";
 import { emailCopy } from "@/lib/email/copy";
-import { emailCopy as staffEmailCopy } from "../email/copy";
+import { shellCopy } from "../shell/copy";
 import { oversightCopy } from "@/lib/oversight/copy";
 import { asksCopy } from "@/lib/asks/copy";
 
@@ -26,14 +26,14 @@ describe("ChangesTable", () => {
     const copy = oversightCopy.changes;
     const heading = (name: string) =>
       [...document.querySelectorAll("th a")].find((a) => a.textContent!.includes(name))!.getAttribute("href");
-    expect(heading(copy.day)).toBe("/staff/audit-log?actor=sync&sort=day&dir=desc&saved=4");
-    expect(heading(copy.actor)).toBe("/staff/audit-log?actor=sync&sort=actor&dir=desc&saved=4");
-    expect(heading(copy.action)).toBe("/staff/audit-log?actor=sync&sort=action&dir=asc&saved=4");
+    expect(heading(copy.day)).toBe("/staff/admin/audit-log?actor=sync&sort=day&dir=desc&saved=4");
+    expect(heading(copy.actor)).toBe("/staff/admin/audit-log?actor=sync&sort=actor&dir=desc&saved=4");
+    expect(heading(copy.action)).toBe("/staff/admin/audit-log?actor=sync&sort=action&dir=asc&saved=4");
     expect([...document.querySelectorAll("th a")]).toHaveLength(3);
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.paging.next }))
-      .toHaveAttribute("href", "/staff/audit-log?actor=sync&sort=actor&dir=asc&saved=4&page=3");
-    expect(await downloads()).toContain("/staff/audit-log/download?format=csv&actor=sync&sort=actor&dir=asc");
+      .toHaveAttribute("href", "/staff/admin/audit-log?actor=sync&sort=actor&dir=asc&saved=4&page=3");
+    expect(await downloads()).toContain("/staff/admin/audit-log/download?format=csv&actor=sync&sort=actor&dir=asc");
   });
 
   it("links an import of sign-ups to its page, with what it imported and held back", async () => {
@@ -55,7 +55,9 @@ describe("ChangesTable", () => {
     expect(cell.element().textContent).toBe(
       `${supportersCopy.signupUpload.uploads.title} · 5 ${copy.counts.imported(5)} · 2 ${copy.counts.heldBack(2)}`,
     );
-    await expect.element(cell.getByRole("link")).toHaveAttribute("href", "/staff/supporters/import/previous/3");
+    await expect
+      .element(cell.getByRole("link"))
+      .toHaveAttribute("href", "/staff/supporters/import-sign-ups/previous/3");
   });
 
   it("links a decision on a held import to its job's page", async () => {
@@ -73,7 +75,7 @@ describe("ChangesTable", () => {
       />,
     );
     const cell = page.getByRole("row").nth(1).getByRole("cell").nth(4);
-    await expect.element(cell.getByRole("link")).toHaveAttribute("href", "/staff/scheduled-jobs/senedd");
+    await expect.element(cell.getByRole("link")).toHaveAttribute("href", "/staff/admin/scheduled-jobs/senedd");
   });
 
   it("says whose address was added or removed", async () => {
@@ -121,15 +123,16 @@ describe("ChangesTable", () => {
     await render(
       <ChangesTable
         search={changesSearch({})}
-        log={log([entry([], ["mailings", "press"]), entry(["press"], [])])}
+        log={log([entry([], ["politicians/mailings", "outreach/press"]), entry(["press"], [])])}
         page={1}
       />,
     );
     const details = (n: number) => page.getByRole("row").nth(n).getByRole("cell").nth(4).element().textContent;
-    const names = staffEmailCopy.categories;
+    const names = shellCopy.nav.parts;
     const none = oversightCopy.changes.noCategories;
-    expect(details(1)).toBe(`sam@pauseai.uk · ${none} → ${names.mailings}, ${names.press}`);
-    expect(details(2)).toBe(`sam@pauseai.uk · ${names.press} → ${none}`);
+    expect(details(1)).toBe(`sam@pauseai.uk · ${none} → ${names["politicians/mailings"]}, ${names["outreach/press"]}`);
+    // An entry logged by category, before there were parts, as it was logged.
+    expect(details(2)).toBe(`sam@pauseai.uk · press → ${none}`);
   });
 
   it("leaves a change of nothing out of an entry's fields", async () => {
@@ -148,8 +151,8 @@ describe("ChangesTable", () => {
     const labels = staffVocabulary.logged.labels;
     await expect.element(page.getByText(copy.total(exampleChanges.length))).toBeVisible();
     expect(await downloads()).toEqual([
-      "/staff/audit-log/download?format=csv",
-      "/staff/audit-log/download?format=json",
+      "/staff/admin/audit-log/download?format=csv",
+      "/staff/admin/audit-log/download?format=json",
     ]);
     const rows = page
       .getByRole("row")
@@ -197,14 +200,14 @@ describe("ChangesTable", () => {
     ]);
     const href = (i: number) => rows[i].element().children[4].querySelector("a")?.getAttribute("href");
     expect([0, 1, 4, 7, 8, 14, 23, 24, 25].map(href)).toEqual([
-      "/staff/politicians/7",
+      "/staff/politicians/people/7",
       undefined,
       undefined,
-      "/staff/supporters/3",
-      "/staff/supporters/4",
+      "/staff/supporters/people/3",
+      "/staff/supporters/people/4",
       undefined,
-      "/staff/politicians/7",
-      "/staff/supporters/3",
+      "/staff/politicians/people/7",
+      "/staff/supporters/people/3",
       undefined,
     ]);
     // An Airtable ID is just text: Airtable is gone.
@@ -232,6 +235,6 @@ describe("the lists' paging", () => {
     );
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.paging.next }))
-      .toHaveAttribute("href", "/staff/audit-log?page=3");
+      .toHaveAttribute("href", "/staff/admin/audit-log?page=3");
   });
 });

@@ -11,7 +11,7 @@ vi.mock("@/lib/accounts/live-login-key", () => import("@/tests/login-keys"));
 
 const JO = { email: "jo@pauseai.uk", name: "Jo Bloggs" };
 const PREVIEW = "https://deploy-preview-12--pauseaiuk.netlify.app";
-const STARTED = JSON.stringify({ nonce: "n", remember: true, next: "/staff/letters" });
+const STARTED = JSON.stringify({ nonce: "n", remember: true, next: "/staff/supporters/campaigns/letters" });
 
 /** The handoff, on the preview, with `note`, and the cookie its start left (`cookie`). */
 function handoff(note: string | null, cookie: string | null = STARTED) {
@@ -32,7 +32,7 @@ describeWithDatabase("GET /staff/api/google/handoff", () => {
 
   it("logs in who the live site's note says, kept as they asked, and goes on to the page", async () => {
     const res = await handoff(signLogin(JO, PREVIEW, "n"));
-    expect(res.headers.get("location")).toBe(`${PREVIEW}/staff/letters`);
+    expect(res.headers.get("location")).toBe(`${PREVIEW}/staff/supporters/campaigns/letters`);
     expect(await sessionEmail(res.cookies.get("staff_session")!.value)).toBe("jo@pauseai.uk");
     expect(res.cookies.get("staff_keep")?.value).toBe("1");
     expect(res.cookies.get("staff_google_login")?.value).toBe("");

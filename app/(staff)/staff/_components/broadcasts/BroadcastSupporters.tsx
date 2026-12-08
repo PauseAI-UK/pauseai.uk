@@ -88,7 +88,7 @@ export function ChoosingBroadcastFrame({
   children: ReactNode;
 }) {
   if (!choosing) return children;
-  const draft = `/staff/broadcasts/${choosing.id}`;
+  const draft = `/staff/supporters/broadcasts/${choosing.id}`;
   return (
     <div>
       <div className={list.held}>

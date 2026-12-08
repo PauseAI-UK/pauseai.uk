@@ -57,8 +57,8 @@ const FILES: Record<string, string> = {
   "app/sitemap.ts": `export default function sitemap() {\n  return readdirSync(join(process.cwd(), "app"));\n}`,
   "app/(staff)/staff/layout.tsx": `import { Nav } from "../_nav";\nexport default Nav;`,
   "app/(staff)/_nav.tsx": `import { staffCopy } from "@/lib/content/staff-interface";\nexport const Nav = () => staffCopy.nav.title;`,
-  "app/(staff)/staff/letters/page.tsx": `import { Letters } from "@/components/Letters";\nimport "@/lib/attach";\nexport default Letters;`,
-  "app/(staff)/staff/events/page.tsx": `import { staffCopy } from "@/lib/content/staff-interface";\nconst { events, filters: f } = staffCopy;\nexport default () => events;`,
+  "app/(staff)/staff/supporters/campaigns/letters/page.tsx": `import { Letters } from "@/components/Letters";\nimport "@/lib/attach";\nexport default Letters;`,
+  "app/(staff)/staff/outreach/events/page.tsx": `import { staffCopy } from "@/lib/content/staff-interface";\nconst { events, filters: f } = staffCopy;\nexport default () => events;`,
   "app/(staff)/staff/jobs/page.tsx": `import { jobTitles } from "@/lib/content/staff-interface";\nexport default () => jobTitles;`,
   "app/(tools)/gallery/page.tsx": `import { GROUPS } from "./_examples";\nexport default GROUPS;`,
   "app/(tools)/gallery/[group]/page.tsx": `import { GROUPS } from "../_examples";\nexport default GROUPS;`,
@@ -133,14 +133,14 @@ const run = (key: string, opened: string[] = []) => {
 const home = run("desktop|home|The home page", ["/", "/images/logo.svg"]);
 const post = run("desktop|home|A post", ["/blog/a-post", "/images/gone.svg"]);
 const sitemap = run("desktop|home|The sitemap", ["/sitemap.xml"]);
-const letters = run("desktop|staff|The letters", ["/staff/letters"]);
-const events = run("desktop|staff|The events", ["/staff/events"]);
+const letters = run("desktop|staff|The letters", ["/staff/supporters/campaigns/letters"]);
+const events = run("desktop|staff|The events", ["/staff/outreach/events"]);
 const jobs = run("desktop|staff|The jobs", ["/staff/jobs"]);
-const broken = run("desktop|staff|A letter that fails", ["/staff/letters", "instrumentation.ts"]);
+const broken = run("desktop|staff|A letter that fails", ["/staff/supporters/campaigns/letters", "instrumentation.ts"]);
 const galleryUi = run("desktop|gallery|gallery: ui", ["/gallery/ui"]);
 const galleryStaff = run("desktop|gallery|gallery: staff", ["/gallery/staff"]);
 const galleryIndex = run("desktop|gallery|gallery: index", ["/gallery"]);
-const upload = run("desktop|uploads|Uploading a list", ["/staff/letters"]);
+const upload = run("desktop|uploads|Uploading a list", ["/staff/supporters/campaigns/letters"]);
 const phoneHome = { ...home, key: "phone|home|The home page" };
 const runs = [home, post, sitemap, letters, events, jobs, broken, galleryUi, galleryStaff, galleryIndex, upload];
 const keysOf = (...some: { key: string }[]) => new Set(some.map((r) => r.key));
@@ -303,7 +303,7 @@ describe("folderPattern", () => {
     expect(folderPattern("app/(site)/people/[[...name]]").test("/people/jane")).toBe(true);
     expect(folderPattern("app/@modal/(site)").test("/")).toBe(true);
     expect(folderPattern("app/(site)/blog/feed.xml").test("/blog/feedxxml")).toBe(false);
-    expect(folderPattern("app/(staff)/staff", true).test("/staff/letters")).toBe(true);
+    expect(folderPattern("app/(staff)/staff", true).test("/staff/supporters/campaigns/letters")).toBe(true);
     expect(folderPattern("app/(staff)/staff", true).test("/staffing")).toBe(false);
     expect(folderPattern("app", true).test("/anything/at/all")).toBe(true);
   });
@@ -321,11 +321,11 @@ describe("folderRank", () => {
 describe("appRoutes and routeFiles", () => {
   it("renders a URL with its page or route and every layout above it, and a metadata route from its file", () => {
     const routes = appRoutes(root);
-    expect(routeFiles(routes, "/staff/letters")).toEqual([
+    expect(routeFiles(routes, "/staff/supporters/campaigns/letters")).toEqual([
       "app/layout.tsx",
       "app/not-found.tsx",
       "app/(staff)/staff/layout.tsx",
-      "app/(staff)/staff/letters/page.tsx",
+      "app/(staff)/staff/supporters/campaigns/letters/page.tsx",
     ]);
     expect(routeFiles(routes, "/blog/a-post")).toContain("app/(site)/blog/[slug]/page.tsx");
     expect(routeFiles(routes, "/blog/a-post")).not.toContain("app/(site)/blog/feed.xml/route.ts");
@@ -606,16 +606,21 @@ describe("reachedFlows", () => {
 
   it("reruns the flows that opened a route whose page or layout was added or deleted", () => {
     expect(reached(["app/(staff)/staff/new/page.tsx"]).keys).toEqual(new Set());
-    expect(reached(["app/(staff)/staff/letters/page.tsx"]).keys).toEqual(keysOf(letters, broken, upload));
-    expect(reached(["app/(staff)/staff/events/layout.tsx"]).keys).toEqual(keysOf(events));
+    expect(reached(["app/(staff)/staff/supporters/campaigns/letters/page.tsx"]).keys).toEqual(
+      keysOf(letters, broken, upload),
+    );
+    expect(reached(["app/(staff)/staff/outreach/events/layout.tsx"]).keys).toEqual(keysOf(events));
     expect(reached(["app/(site)/blog/layout.tsx"]).keys).toEqual(keysOf(post));
     expect(reached(["app/error.tsx"]).keys).toEqual(everyRun);
     expect(reached(["app/global-error.tsx"]).keys).toEqual(everyRun);
     const { opened, ...without } = letters;
     void opened;
     expect(
-      reachedFlows({ files: ["app/(staff)/staff/letters/page.tsx"], runs: [without], context: reachContext(root) })
-        .keys,
+      reachedFlows({
+        files: ["app/(staff)/staff/supporters/campaigns/letters/page.tsx"],
+        runs: [without],
+        context: reachContext(root),
+      }).keys,
     ).toEqual(new Set());
   });
 
@@ -787,7 +792,7 @@ describe("flowsToRun", () => {
   });
 
   it("runs every desktop flow, and the phone's tagged ones, when a file that reaches everything changed", () => {
-    const untagged = run("phone|staff|Untagged", ["/staff/letters"]);
+    const untagged = run("phone|staff|Untagged", ["/staff/supporters/campaigns/letters"]);
     const chosen = flowsToRun({
       suite: new Set([...suite, untagged.key]),
       carried: [...carried, passed(untagged)],

@@ -9,10 +9,12 @@ afterEach(() => vi.unstubAllEnvs());
 
 it("links to the site where the build knows its address, and gives the path where it can't", () => {
   vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk");
-  expect(staffLink("/staff/letters", undefined)).toBe("https://pauseai.uk/staff/letters");
+  expect(staffLink("/staff/supporters/campaigns/letters", undefined)).toBe(
+    "https://pauseai.uk/staff/supporters/campaigns/letters",
+  );
   vi.stubEnv("SITE_ORIGIN", "");
   vi.stubEnv("DEPLOY_CONTEXT", "local");
-  expect(staffLink("/staff/letters", undefined)).toBe("/staff/letters");
+  expect(staffLink("/staff/supporters/campaigns/letters", undefined)).toBe("/staff/supporters/campaigns/letters");
 });
 
 describeWithDatabase("emailNotification", () => {

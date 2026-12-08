@@ -51,7 +51,7 @@ test("A night's search for coverage", async ({ page, flowDatabase }) => {
   await emailFrame(page, email, "The email to the admins");
 
   story("On the Press page they wait, each with the LLM's verdict, the passage that names us and why.");
-  await page.goto(`${BASE}/staff/press`);
+  await page.goto(`${BASE}/staff/outreach/press`);
   await expect(under(page, copy.waiting.title).getByRole("listitem")).toHaveCount(2);
   await expect(card(page, "Protesters march on Whitehall")).toContainText(
     "Campaigners from PauseAI UK outside Downing Street",
@@ -63,7 +63,7 @@ test("A find goes on /press", async ({ page, request, flowDatabase }) => {
   story("After a night's search, staff add the march on Whitehall to /press.");
   await surveyNight(request);
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/press`);
+  await page.goto(`${BASE}/staff/outreach/press`);
   await press(card(page, "Protesters march on Whitehall").getByRole("button", { name: copy.waiting.add }));
   await expect(card(page, "Protesters march on Whitehall")).toHaveCount(1);
   const shown = under(page, copy.shown.title);
@@ -82,7 +82,7 @@ test("Editing a find before adding it", async ({ page, request, flowDatabase }) 
   );
   await surveyNight(request);
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/press`);
+  await page.goto(`${BASE}/staff/outreach/press`);
   const founder = card(page, "Movement founder warns of AI risks");
   const bubble = await openBubble(founder.getByRole("button", { name: copy.shown.edit }));
   await bubble.getByLabel(copy.shown.fields.outlet).fill("Example Weekly Magazine");
@@ -109,7 +109,7 @@ test("Removing a find, and adding it back", async ({ page, request, flowDatabase
   story("After a night's search, staff remove the march on Whitehall, thinking it isn't ours.");
   await surveyNight(request);
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/press`);
+  await page.goto(`${BASE}/staff/outreach/press`);
   const march = "Protesters march on Whitehall";
   await press(card(page, march).getByRole("button", { name: copy.shown.remove }));
   await expect(under(page, copy.waiting.title).getByRole("listitem")).toHaveCount(1);
@@ -133,7 +133,7 @@ test("Removing a find, and adding it back", async ({ page, request, flowDatabase
 test("Editing and removing a piece on /press", async ({ page, flowDatabase }) => {
   story("Staff correct the Japan Times piece's headline, which the old list had shortened.");
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/press`);
+  await page.goto(`${BASE}/staff/outreach/press`);
   const shown = under(page, copy.shown.title);
   const japan = shown.getByRole("listitem").filter({ hasText: "Hedging the AI doomsday risk" });
   const bubble = await openBubble(japan.getByRole("button", { name: copy.shown.edit }));
@@ -157,7 +157,7 @@ test("Editing and removing a piece on /press", async ({ page, flowDatabase }) =>
 test("Adding a piece staff found themselves", async ({ page, flowDatabase }) => {
   story("Staff heard Joseph on the radio. Add a piece opens the same form as Edit, with the piece's link first.");
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/press`);
+  await page.goto(`${BASE}/staff/outreach/press`);
   const bubble = await openBubble(page.getByRole("button", { name: copy.shown.addPiece }));
   await bubble.getByLabel(copy.shown.fields.url).fill("https://www.exampleradio.co.uk/joseph-miller");
   await bubble.getByLabel(copy.shown.fields.title).fill("Should we pause AI? Joseph Miller on the morning show");
@@ -194,7 +194,7 @@ test("A night the LLM doesn't answer", async ({ page, request, flowDatabase }) =
   await frame(page, "The run, with its problem");
 
   story("On the Press page, the night's finds say they weren't judged.");
-  await page.goto(`${BASE}/staff/press`);
+  await page.goto(`${BASE}/staff/outreach/press`);
   await expect(card(page, "Protesters march on Whitehall").getByText(copy.waiting.noVerdict)).toBeVisible();
   await frame(page, "The finds waiting, not judged");
 });

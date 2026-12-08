@@ -7,8 +7,7 @@ import { defineStaffList } from "@/lib/staff-lists";
 
 export const SUPPORTERS_LIST = defineStaffList({
   name: "supporters",
-  path: "/staff/supporters",
-  needs: "supporters",
+  path: "/staff/supporters/people",
   params: {
     q: "one",
     activity: "many",

@@ -6,7 +6,6 @@
 // its filter bar's words and choices (lib/<feature>/list-filters.ts).
 import { filtersPath, firstOf, valuesOf, type ParamValue } from "./list-params";
 import { parseSort, type SortColumns, type SortSpec } from "./staff-sort";
-import type { Permission } from "@/lib/accounts/permissions";
 
 /** How a list's URL gives a parameter: one value, or several, for a filter chosen more than once, its name repeated. */
 type Kind = "one" | "many";
@@ -21,10 +20,8 @@ export type SearchOf<P extends ParamKinds> = { -readonly [K in keyof P]: P[K] ex
 type Sorts<Key extends string> = { columns: SortColumns<Key>; fallback: NoInfer<Key> };
 
 type Definition<P extends ParamKinds, Key extends string, Chosen extends keyof P & string> = {
-  /** Its page's route. */
+  /** Its page's route, which says the part of the staff site it's in (lib/staff-sections.ts). */
   path: string;
-  /** What a staff member needs to open it: a permission, or only an account. */
-  needs: Permission | "account";
   params: P;
   /** Those that choose what it shows, as against how: what a saved filter, or a mailing, keeps. */
   choosing?: readonly Chosen[];

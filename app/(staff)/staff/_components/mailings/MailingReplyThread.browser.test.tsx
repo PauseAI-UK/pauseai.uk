@@ -24,7 +24,7 @@ const copy = mailingsCopy.answers;
 
 // The page's address, which the place a page says things at its top reads; and a router, for the thread's links.
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/staff/mailings/1/letters/2",
+  usePathname: () => "/staff/politicians/mailings/1/letters/2",
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({}),
 }));

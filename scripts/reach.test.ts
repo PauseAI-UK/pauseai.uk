@@ -18,8 +18,8 @@ import { reachContext } from "./storyboard-reach.mjs";
 // A checkout of a few files: two pages that share a component and a loader, and the specs that open them.
 const FILES: Record<string, string> = {
   "app/layout.tsx": `export default function Root() {}`,
-  "app/(staff)/staff/letters/page.tsx": `import { Table } from "@/components/Table";\nimport "@/lib/letters";\nexport default Table;`,
-  "app/(staff)/staff/events/page.tsx": `import { Table } from "@/components/Table";\nexport default Table;`,
+  "app/(staff)/staff/supporters/campaigns/letters/page.tsx": `import { Table } from "@/components/Table";\nimport "@/lib/letters";\nexport default Table;`,
+  "app/(staff)/staff/outreach/events/page.tsx": `import { Table } from "@/components/Table";\nexport default Table;`,
   "components/Table.tsx": `import "@/lib/format";\nexport function Table() {}`,
   "lib/format.ts": `export const format = 1;`,
   "lib/letters.ts": `export const letters = 1;`,
@@ -46,8 +46,8 @@ const run = (section: string, flow: string, opened: string[]) => ({
   flow,
   opened,
 });
-const letters = run("letters", "A letter", ["/staff/letters"]);
-const events = run("events", "An event", ["/staff/events"]);
+const letters = run("letters", "A letter", ["/staff/supporters/campaigns/letters"]);
+const events = run("events", "An event", ["/staff/outreach/events"]);
 
 describe("isSiteCode", () => {
   it("is the site's files, not tests, specs or scripts", () => {
@@ -62,8 +62,8 @@ describe("mostReaching", () => {
       { path: "app/layout.tsx", flows: 2 },
       { path: "components/Table.tsx", flows: 2 },
       { path: "lib/format.ts", flows: 2 },
-      { path: "app/(staff)/staff/events/page.tsx", flows: 1 },
-      { path: "app/(staff)/staff/letters/page.tsx", flows: 1 },
+      { path: "app/(staff)/staff/outreach/events/page.tsx", flows: 1 },
+      { path: "app/(staff)/staff/supporters/campaigns/letters/page.tsx", flows: 1 },
       { path: "lib/letters.ts", flows: 1 },
     ]);
   });
@@ -104,12 +104,16 @@ describe("reachLines", () => {
 });
 
 describe("doorsTo and doorLines", () => {
-  const both = run("letters", "Letters and events", ["/staff/letters", "/staff/events", "/staff/nowhere"]);
-  const LETTERS = "app/(staff)/staff/letters/page.tsx";
-  const EVENTS = "app/(staff)/staff/events/page.tsx";
+  const both = run("letters", "Letters and events", [
+    "/staff/supporters/campaigns/letters",
+    "/staff/outreach/events",
+    "/staff/nowhere",
+  ]);
+  const LETTERS = "app/(staff)/staff/supporters/campaigns/letters/page.tsx";
+  const EVENTS = "app/(staff)/staff/outreach/events/page.tsx";
 
   it("counts the doors each flow reaching a file came in by, most first, and only those leading there", () => {
-    const another = run("letters", "Another letter", ["/staff/letters"]);
+    const another = run("letters", "Another letter", ["/staff/supporters/campaigns/letters"]);
     const answer = doorsTo([letters, events, both, another], reachContext(root), "lib/format.ts");
     expect(answer).toEqual({
       flows: 4,
@@ -154,10 +158,14 @@ describe("doorsTo and doorLines", () => {
 describe("importPath and pathLines", () => {
   it("finds the shortest chain of imports, and says when there's none", () => {
     const { graph } = reachContext(root);
-    const chain = importPath(graph, "app/(staff)/staff/letters/page.tsx", "lib/format.ts");
-    expect(chain).toEqual(["app/(staff)/staff/letters/page.tsx", "components/Table.tsx", "lib/format.ts"]);
+    const chain = importPath(graph, "app/(staff)/staff/supporters/campaigns/letters/page.tsx", "lib/format.ts");
+    expect(chain).toEqual([
+      "app/(staff)/staff/supporters/campaigns/letters/page.tsx",
+      "components/Table.tsx",
+      "lib/format.ts",
+    ]);
     expect(pathLines("a", "b", chain)).toEqual([
-      "app/(staff)/staff/letters/page.tsx",
+      "app/(staff)/staff/supporters/campaigns/letters/page.tsx",
       "  components/Table.tsx",
       "    lib/format.ts",
     ]);
@@ -177,9 +185,9 @@ describe("newestRuns", () => {
     };
     keep("t1", [{ section: "letters", flow: "A letter", viewport: "desktop", opened: [] }]);
     keep("t2", [
-      { section: "letters", flow: "A letter", viewport: "desktop", opened: ["/staff/letters"] },
-      { section: "events", flow: "An event", opened: ["/staff/events"] },
-      { section: "events", flow: "An event", viewport: "phone", opened: ["/staff/events"] },
+      { section: "letters", flow: "A letter", viewport: "desktop", opened: ["/staff/supporters/campaigns/letters"] },
+      { section: "events", flow: "An event", opened: ["/staff/outreach/events"] },
+      { section: "events", flow: "An event", viewport: "phone", opened: ["/staff/outreach/events"] },
       { section: "events", flow: "Not recorded", viewport: "desktop" },
     ]);
     expect(newestRuns(store).map((r) => r.key)).toEqual(["desktop|letters|A letter", "desktop|events|An event"]);

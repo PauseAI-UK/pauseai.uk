@@ -91,7 +91,7 @@ describeWithDatabase("mail that matched nothing, as a notification", () => {
     // News, which the sweep leaves open.
     await sweepNotifications([unmatchedMail], undefined);
     expect(await open()).toHaveLength(1);
-    expect(await dismiss(id, POLICY)).toBe(true);
+    expect(await dismiss(id, POLICY, () => true)).toBe(true);
     await add("r3");
     gmail({ r3: { from: "c@example.org", subject: "Three" } });
     await reportUnmatchedMail();
@@ -114,7 +114,7 @@ describeWithDatabase("mail that matched nothing, as a notification", () => {
     // The oldest first: m102 is the oldest.
     expect(sent[0].TextBody).toContain("p102@example.org");
     expect(sent[0].TextBody).not.toContain("p1@example.org:");
-    await dismiss((await open())[0].id, POLICY);
+    await dismiss((await open())[0].id, POLICY, () => true);
     await add("gone");
     await reportUnmatchedMail();
     expect(sent[1].TextBody).not.toContain("gone");

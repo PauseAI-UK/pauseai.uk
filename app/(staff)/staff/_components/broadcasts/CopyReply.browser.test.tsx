@@ -31,7 +31,7 @@ import { staffVocabulary } from "@/lib/staff-vocabulary";
 
 // The page's address, which the place a page says things at its top reads (RefusalPlace); and a router, for its links.
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/staff/broadcasts/3/7",
+  usePathname: () => "/staff/supporters/broadcasts/3/7",
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({}),
 }));

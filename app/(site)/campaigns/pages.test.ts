@@ -16,9 +16,9 @@ describe("campaign pages", () => {
   });
 
   // A campaign staff make takes its page from app/(site)/campaigns/[slug], and its staff pages from
-  // /staff/campaigns/[slug], so never a name a page in the code has beside them (lib/campaigns/campaign-slug.ts).
+  // /staff/supporters/campaigns/[slug], so never a name a page in the code has beside them (lib/campaigns/campaign-slug.ts).
   it("name every page beside a campaign's, so a campaign staff make doesn't take its name", () => {
-    const staff = join(import.meta.dirname, "..", "..", "(staff)", "staff", "(signed-in)", "campaigns");
+    const staff = join(import.meta.dirname, "..", "..", "(staff)", "staff", "(signed-in)", "supporters", "campaigns");
     const beside = [import.meta.dirname, staff].flatMap((dir) =>
       readdirSync(dir, { withFileTypes: true })
         .filter((entry) => entry.isDirectory() && !/^[_[(]/.test(entry.name))

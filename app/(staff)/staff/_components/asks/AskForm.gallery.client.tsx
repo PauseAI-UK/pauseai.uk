@@ -23,7 +23,12 @@ export function AskFormExample({ ask }: { ask: "new" | "added" | "answered" | "n
   return (
     <Logged>
       {(log) => (
-        <AskForm ask={asks[ask]} back="/staff/asks" save={loggedDone(log, "save")} remove={loggedDone(log, "delete")} />
+        <AskForm
+          ask={asks[ask]}
+          back="/staff/politicians/asks"
+          save={loggedDone(log, "save")}
+          remove={loggedDone(log, "delete")}
+        />
       )}
     </Logged>
   );

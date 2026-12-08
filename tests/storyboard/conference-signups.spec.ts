@@ -231,7 +231,7 @@ test("Asking for the panel and a bed", { tag: "@phone" }, async ({ page, flowDat
     "Her name leads to her supporter page, which has her sign-up too: the conference, that her accommodation is waiting, and the events of it she chose, with where she stands for each.",
   );
   await row.getByRole("link", { name: "Jane Smith" }).click();
-  await expect(page).toHaveURL(/\/staff\/supporters\/\d+$/);
+  await expect(page).toHaveURL(/\/staff\/supporters\/people\/\d+$/);
   const card = page.getByRole("region", { name: conferencesCopy.supporter.title });
   await expect(card.getByRole("link", { name: "PauseCon UK 2027" })).toHaveAttribute("href", staffPage);
   await expect(card).toContainText(conferencesCopy.conference.signups.beds.waiting);

@@ -46,13 +46,13 @@ export const exampleAsks: Ask[] = [
 
 const campaignWay: AskWay = {
   kind: "campaign",
-  href: "/staff/campaigns/open-letter",
+  href: "/staff/supporters/campaigns/open-letter",
   title: "Sign the open letter",
   letters: 12,
 };
 const mailingWay: AskWay = {
   kind: "mailing",
-  href: "/staff/mailings/3",
+  href: "/staff/politicians/mailings/3",
   title: "First mailing about the letter",
   letters: 40,
 };
@@ -108,7 +108,7 @@ export const exampleAsksWithCounts: AskWithCounts[] = [
     ways: [
       campaignWay,
       mailingWay,
-      { ...mailingWay, href: "/staff/mailings/4", title: "Second mailing about the letter" },
+      { ...mailingWay, href: "/staff/politicians/mailings/4", title: "Second mailing about the letter" },
     ],
   },
 ];
@@ -131,13 +131,13 @@ export const exampleAskPage: AskPageData = {
   ways: [
     {
       kind: "campaign",
-      href: "/staff/campaigns/pauseai-info-deepmind",
+      href: "/staff/supporters/campaigns/pauseai-info-deepmind",
       title: "Call DeepMind to honour AI Safety Summit pledges",
       letters: 19,
     },
     {
       kind: "mailing",
-      href: "/staff/mailings/3",
+      href: "/staff/politicians/mailings/3",
       title: "DeepMind: ten of your colleagues",
       letters: 21,
     },

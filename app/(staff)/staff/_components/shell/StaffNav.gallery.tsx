@@ -8,25 +8,25 @@ import StaffNav, { type StaffPage as StaffPageName } from "./StaffNav";
 const PAGES: Record<StaffPageName, true> = {
   home: true,
   me: true,
-  supporters: true,
-  signupUpload: true,
-  waitingRoom: true,
-  campaigns: true,
-  broadcasts: true,
-  sentEmails: true,
-  events: true,
-  conferences: true,
-  press: true,
-  supporterEmails: true,
-  politicians: true,
-  asks: true,
-  mailings: true,
-  emails: true,
-  mpEmails: true,
-  import: true,
-  changes: true,
-  errors: true,
-  accounts: true,
+  "supporters/people": true,
+  "supporters/import-sign-ups": true,
+  "supporters/waiting-room": true,
+  "supporters/campaigns": true,
+  "supporters/broadcasts": true,
+  "admin/sent-emails": true,
+  "outreach/events": true,
+  "outreach/conferences": true,
+  "outreach/press": true,
+  "supporters/blocked-addresses": true,
+  "politicians/people": true,
+  "politicians/asks": true,
+  "politicians/mailings": true,
+  "politicians/correspondence": true,
+  "politicians/addresses-to-fix": true,
+  "admin/scheduled-jobs": true,
+  "admin/audit-log": true,
+  "admin/errors": true,
+  "admin/accounts": true,
 };
 
 export const staffNavGallery: Example[] = [
@@ -46,7 +46,7 @@ export const staffNavGallery: Example[] = [
         label: "For someone without permissions: the pages any account opens",
         render: () => (
           <StaffPage as="div">
-            <StaffNav email="jo@pauseai.uk" permissions={[]} current="politicians" />
+            <StaffNav email="jo@pauseai.uk" permissions={[]} current="politicians/people" />
           </StaffPage>
         ),
       },
@@ -54,7 +54,7 @@ export const staffNavGallery: Example[] = [
         label: "With the supporters permission",
         render: () => (
           <StaffPage as="div">
-            <StaffNav email="jo@pauseai.uk" permissions={["supporters"]} current="campaigns" />
+            <StaffNav email="jo@pauseai.uk" permissions={["supporters"]} current="supporters/campaigns" />
           </StaffPage>
         ),
       },
@@ -62,7 +62,11 @@ export const staffNavGallery: Example[] = [
         label: "With pages they first saw in the last few days marked new",
         render: () => (
           <StaffPage as="div">
-            <StaffNav email="jo@pauseai.uk" permissions={["supporters", "admin"]} fresh={["campaigns", "sentEmails"]} />
+            <StaffNav
+              email="jo@pauseai.uk"
+              permissions={["supporters", "admin"]}
+              fresh={["supporters/campaigns", "admin/sent-emails"]}
+            />
           </StaffPage>
         ),
       },

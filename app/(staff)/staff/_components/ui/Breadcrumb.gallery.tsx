@@ -15,8 +15,8 @@ export const breadcrumbGallery: Example[] = [
           <StaffPage as="div">
             <Breadcrumb
               steps={[
-                { href: "/staff/campaigns", label: "Campaigns" },
-                { href: "/staff/campaigns/example", label: "An example campaign" },
+                { href: "/staff/supporters/campaigns", label: "Campaigns" },
+                { href: "/staff/supporters/campaigns/example", label: "An example campaign" },
               ]}
               here="Letter"
             />

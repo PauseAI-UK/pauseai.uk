@@ -14,11 +14,11 @@ const SENT_ROW: SentEmail = {
   fromAddress: "write.to+jane.smith@pauseai.uk",
   subject: "Request to support the bill",
   letterId: 7,
-  letterHref: "/staff/letters/7",
-  campaignHref: "/staff/campaigns/support-sobel-bill",
+  letterHref: "/staff/supporters/campaigns/letters/7",
+  campaignHref: "/staff/supporters/campaigns/support-sobel-bill",
   mailingHref: null,
-  to: { name: "Polly Placeholder", href: "/staff/politicians/1" },
-  from: { name: "Jane Smith", href: "/staff/supporters/5" },
+  to: { name: "Polly Placeholder", href: "/staff/politicians/people/1" },
+  from: { name: "Jane Smith", href: "/staff/supporters/people/5" },
 };
 
 /** Each kind of row: a letter; one bounced, with a supporter's name but no link; an imported mailing's; a sign-in. */
@@ -39,9 +39,9 @@ export const exampleSentEmails: SentEmail[] = [
     purpose: "mailing",
     imported: true,
     fromAddress: "joseph@pauseai.info",
-    letterHref: "/staff/mailings/3/letters/9",
+    letterHref: "/staff/politicians/mailings/3/letters/9",
     campaignHref: null,
-    mailingHref: "/staff/mailings/3",
+    mailingHref: "/staff/politicians/mailings/3",
     from: null,
   },
   {

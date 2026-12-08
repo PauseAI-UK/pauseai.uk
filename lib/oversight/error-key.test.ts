@@ -34,7 +34,7 @@ describe("an error's steady words", () => {
 
 describe("a page's steady path", () => {
   it("stands for a part that's a number or an ID, and drops the query", () => {
-    expect(steadyPath("/staff/politicians/4127?tab=letters#notes")).toBe("/staff/politicians/<n>");
+    expect(steadyPath("/staff/politicians/people/4127?tab=letters#notes")).toBe("/staff/politicians/people/<n>");
     expect(steadyPath("/staff/api/callback/9f8e7d6c")).toBe("/staff/api/callback/<id>");
     expect(steadyPath(`/blog/${"a".repeat(41)}`)).toBe("/blog/<id>");
     expect(steadyPath("/campaigns/J%C3%A1ne")).toBe("/campaigns/<id>");

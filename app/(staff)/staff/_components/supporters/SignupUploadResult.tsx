@@ -104,7 +104,7 @@ export default function SignupUploadResult({
                 <tr key={person.entryId}>
                   <td>
                     {person.supporterId ? (
-                      <StaffLink href={`/staff/supporters/${person.supporterId}`}>
+                      <StaffLink href={`/staff/supporters/people/${person.supporterId}`}>
                         {person.name || supportersCopy.supporters.noName}
                       </StaffLink>
                     ) : (

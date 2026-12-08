@@ -280,7 +280,7 @@ export async function liftStopAllNumbers(group: string, db?: Queryable): Promise
  * answers.
  */
 export const OPT_OUT_RECORDED = `
-  SELECT o.how, o.recorded_by, '/staff/broadcasts/' || c.mailing_id || '/' || c.id AS thread
+  SELECT o.how, o.recorded_by, '/staff/supporters/broadcasts/' || c.mailing_id || '/' || c.id AS thread
   FROM opt_outs o LEFT JOIN broadcast_messages c ON c.id = o.message_id
   WHERE a.kind = 'opted-out' AND o.address = a.detail AND o.list = a.title AND o.source = a.source
     AND o.unsubscribed_at = a.at

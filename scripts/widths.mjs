@@ -6,8 +6,8 @@
 // big monitor's, and writes the pictures and one page that sets them side by
 // side to tmp/widths/.
 //
-//   npm run widths -- /staff/politicians /staff/sent-emails
-//   npm run widths -- /staff/politicians --tables --widths 1024,1440,1680
+//   npm run widths -- /staff/politicians/people /staff/admin/sent-emails
+//   npm run widths -- /staff/politicians/people --tables --widths 1024,1440,1680
 //   npm run widths -- /donate --link http://192.168.1.5:7100/
 //
 // `--tables` also lists, at each width, each table that runs past its box,
@@ -45,7 +45,7 @@ export function parseWidths(args) {
     else if (arg.startsWith("/")) options.paths.push(arg);
     else throw new Error(`Unknown argument ${arg}: give pages as paths starting with /`);
   }
-  if (options.paths.length === 0) throw new Error("Name a page or more: npm run widths -- /staff/politicians");
+  if (options.paths.length === 0) throw new Error("Name a page or more: npm run widths -- /staff/politicians/people");
   return options;
 }
 

@@ -70,17 +70,23 @@ describe("MyGmail, on what's kept from your Gmail", () => {
     const props = { me: "jo@pauseai.uk", account, outcome: "", disconnect: vi.fn() };
     const { rerender } = await render(<MyGmail {...props} keepsThreads />);
     await says(emailCopy.gmail.kept.before);
-    await expect.element(link(emailCopy.gmail.oneOffEmails)).toHaveAttribute("href", "/staff/emails?type=one-off");
+    await expect
+      .element(link(emailCopy.gmail.oneOffEmails))
+      .toHaveAttribute("href", "/staff/politicians/correspondence?type=one-off");
     await rerender(<MyGmail {...props} />);
     expect(link(emailCopy.gmail.oneOffEmails).query()).toBeNull();
     await says(emailCopy.gmail.notKept.before);
-    await expect.element(link(shellCopy.nav.mailings)).toHaveAttribute("href", "/staff/mailings");
+    await expect
+      .element(link(shellCopy.nav.parts["politicians/mailings"]))
+      .toHaveAttribute("href", "/staff/politicians/mailings");
     // hello@'s sends the broadcasts too.
     await rerender(<MyGmail {...props} me="hello@pauseai.uk" sendsBroadcasts />);
     await says(emailCopy.gmail.notKeptBroadcasts.before);
-    await expect.element(link(shellCopy.nav.broadcasts)).toHaveAttribute("href", "/staff/broadcasts");
+    await expect
+      .element(link(shellCopy.nav.parts["supporters/broadcasts"]))
+      .toHaveAttribute("href", "/staff/supporters/broadcasts");
     await rerender(<MyGmail {...props} lettersInbox />);
-    expect(link(shellCopy.nav.mailings).query()).toBeNull();
+    expect(link(shellCopy.nav.parts["politicians/mailings"]).query()).toBeNull();
   });
 });
 

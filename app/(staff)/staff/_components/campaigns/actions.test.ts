@@ -103,7 +103,9 @@ describeWithDatabase("the campaign pages' Server Actions", () => {
       expect(await publishCampaignLetter(BILL, id, 2)).toEqual({ ok: false, reason: "no-subject" });
       await saveCampaignLetter(id, 2, { subject: "Come" });
       await expect(publishCampaignLetter("pauseai-info-liability", id, 3)).rejects.toThrow();
-      expect(await expectRedirect(() => publishCampaignLetter(BILL, id, 3))).toBe(`/staff/campaigns/${BILL}`);
+      expect(await expectRedirect(() => publishCampaignLetter(BILL, id, 3))).toBe(
+        `/staff/supporters/campaigns/${BILL}`,
+      );
       expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
       expect(await publishedLetter(BILL)).toMatchObject({ id, subject: "Come" });
     });
@@ -111,11 +113,11 @@ describeWithDatabase("the campaign pages' Server Actions", () => {
     it("discards the draft and goes to the campaign's page, as for one gone already; throws on a form without its ID", async () => {
       const { id } = await openDraft(BILL, JO, "Dear");
       expect(await expectRedirect(() => discardCampaignLetter(BILL, form({ id: String(id) })))).toBe(
-        `/staff/campaigns/${BILL}`,
+        `/staff/supporters/campaigns/${BILL}`,
       );
       expect(await campaignDraft(BILL)).toBeUndefined();
       expect(await expectRedirect(() => discardCampaignLetter(BILL, form({ id: String(id) })))).toBe(
-        `/staff/campaigns/${BILL}`,
+        `/staff/supporters/campaigns/${BILL}`,
       );
       await expect(discardCampaignLetter(BILL, form({}))).rejects.toThrow();
       await expect(discardCampaignLetter(madeUp(5), form({ id: String(id) }))).rejects.toThrow();
@@ -142,7 +144,7 @@ describeWithDatabase("the campaign pages' Server Actions", () => {
         await expectRedirect(() =>
           newCampaign(form({ title: " Stop the race ", slug: " Stop-Race ", ask: "frontier-ai-letter" })),
         ),
-      ).toBe("/staff/campaigns/stop-race");
+      ).toBe("/staff/supporters/campaigns/stop-race");
       expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
       expect(await query("SELECT title, ask, created_by FROM campaigns WHERE slug = 'stop-race'")).toEqual([
         { title: "Stop the race", ask: "frontier-ai-letter", created_by: JO },
@@ -163,7 +165,7 @@ describeWithDatabase("the campaign pages' Server Actions", () => {
     it("saves its title and ask and goes back to its page; refuses no title, or one gone; throws without its slug", async () => {
       await expectRedirect(() => newCampaign(form({ title: "Stop", slug: "stop" })));
       expect(await expectRedirect(() => saveCampaign(form({ slug: "stop", title: "Stop it", ask: "" })))).toBe(
-        "/staff/campaigns/stop",
+        "/staff/supporters/campaigns/stop",
       );
       expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
       expect(await query("SELECT title FROM campaigns WHERE slug = 'stop'")).toEqual([{ title: "Stop it" }]);
@@ -177,7 +179,7 @@ describeWithDatabase("the campaign pages' Server Actions", () => {
 
     it("deletes one and goes to the campaigns page; refuses one gone", async () => {
       await expectRedirect(() => newCampaign(form({ title: "Stop", slug: "stop" })));
-      expect(await expectRedirect(() => deleteCampaignNow(form({ slug: "stop" })))).toBe("/staff/campaigns");
+      expect(await expectRedirect(() => deleteCampaignNow(form({ slug: "stop" })))).toBe("/staff/supporters/campaigns");
       expect(await query("SELECT slug FROM campaigns WHERE slug = 'stop'")).toEqual([]);
       expect(await deleteCampaignNow(form({ slug: "stop" }))).toEqual({ ok: false, reason: "gone" });
     });

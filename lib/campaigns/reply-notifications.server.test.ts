@@ -3,7 +3,7 @@ import { ADMIN, footed, notifications, toStaff } from "@/tests/notifications";
 import { addRow, addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { sql } from "@/tests/build";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
-import { stripsOf, sweepNotifications, waitingByPage } from "@/lib/email/notify.server";
+import { stripsOf, sweepNotifications, waitingByPart } from "@/lib/email/notify.server";
 import { watch } from "@/lib/email/watchers.server";
 import { countMailingReplies } from "@/lib/mailings/reply-notifications.server";
 import { query } from "@/lib/server/db.server";
@@ -66,7 +66,7 @@ describeWithDatabase("campaign replies", () => {
         To: toStaff(ADMIN, JO),
         Subject: `${words.title("Regulate AI developers now")} (1)`,
         TextBody: footed(
-          `${words.detail}\n\n${words.action}: https://pauseai.uk/staff/campaigns/regulate-letter-pm?tab=look`,
+          `${words.detail}\n\n${words.action}: https://pauseai.uk/staff/supporters/campaigns/regulate-letter-pm?tab=look`,
         ),
       }),
       // Nobody watches the other, so it goes to the admin alone, on All for campaigns.
@@ -87,7 +87,7 @@ describeWithDatabase("campaign replies", () => {
       { campaign: "support-sobel-bill", replies: 2 },
     ]);
     expect(sent).toHaveLength(2);
-    expect(await waitingByPage(JO)).toEqual({ campaigns: { yours: 1, others: 2 } });
+    expect(await waitingByPart(JO)).toEqual({ "supporters/campaigns": { yours: 1, others: 2 } });
     // A strip each, Jo's first, leading to its replies to check.
     expect(
       (await stripsOf({ kinds: [campaignReplies] }, JO)).map((strip) => [
@@ -97,12 +97,12 @@ describeWithDatabase("campaign replies", () => {
         strip.href,
       ]),
     ).toEqual([
-      [words.title("Regulate AI developers now"), 1, true, "/staff/campaigns/regulate-letter-pm?tab=look"],
+      [words.title("Regulate AI developers now"), 1, true, "/staff/supporters/campaigns/regulate-letter-pm?tab=look"],
       [
         words.title("Support the Artificial Superintelligence Bill"),
         2,
         false,
-        "/staff/campaigns/support-sobel-bill?tab=look",
+        "/staff/supporters/campaigns/support-sobel-bill?tab=look",
       ],
     ]);
     // Counting a mailing's replies leaves a campaign's alone.

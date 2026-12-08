@@ -29,7 +29,7 @@ import {
  * longer, as much as one the record finds there.
  */
 export async function recordOptOutNow(form: FormData): Promise<FormResult<"blank" | "gone", { already: boolean }>> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/people");
   const id = ownId(form, "supporterId");
   const sent = ownText(form, "choice");
   const how = String(form.get("how") ?? "").trim();
@@ -57,7 +57,7 @@ function badChoice(refusal: SignupUploadRefused): Refused<"bad-choice"> {
 export async function previewSignupUpload(
   input: SignupUploadInput,
 ): Promise<FormResult<"bad-choice", { plan: SignupPlan }>> {
-  await requireStaff("supporters");
+  await requireStaff("supporters/import-sign-ups");
   const plan = await planSignupUpload(input);
   return "ok" in plan ? badChoice(plan) : { ok: true, plan };
 }
@@ -70,7 +70,7 @@ export async function importSignupUpload(
   input: SignupUploadInput,
   signature: string,
 ): Promise<FormResult<"bad-choice" | "changed", { uploadId: number }, SignupUploadChanged>> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/import-sign-ups");
   const finished = await finishSignupUpload(input, signature, email);
   refreshStaff();
   if ("ok" in finished) return badChoice(finished);

@@ -129,7 +129,7 @@ function Warning({
         <ul id={listId} className={styles.whoList} hidden={!open}>
           {who.map((one) => (
             <li key={one.id}>
-              <a href={`/staff/politicians/${one.id}`}>{one.name}</a>
+              <a href={`/staff/politicians/people/${one.id}`}>{one.name}</a>
               {one.detail && <Muted> {one.detail}</Muted>}
             </li>
           ))}
@@ -239,7 +239,7 @@ export default function MailingWriter({
     throw error;
   };
   // The draft's own page, which Connect Gmail and the Asks page come back to.
-  const writerPath = `/staff/mailings/${id}`;
+  const writerPath = `/staff/politicians/mailings/${id}`;
   const tell = useTellPage();
   // Leave them out, from when it's done until the draft comes again.
   const [leaving, leave] = useLeaving();
@@ -277,10 +277,10 @@ export default function MailingWriter({
     ? { ask: values.ask, answer: [INVITED, NEVER_ASKED].map((way) => pairedValue(values.ask!, way)) }
     : {};
   const whoPath = !data.filter.picked
-    ? filtersPath("/staff/politicians", { ...data.filter.params, mailing: String(id) })
+    ? filtersPath("/staff/politicians/people", { ...data.filter.params, mailing: String(id) })
     : data.filter.picked.ids.length === 0
-      ? filtersPath("/staff/politicians", { ...yetToAnswer, mailing: String(id) })
-      : filtersPath("/staff/politicians", { mailing: String(id), tab: "ticked" });
+      ? filtersPath("/staff/politicians/people", { ...yetToAnswer, mailing: String(id) })
+      : filtersPath("/staff/politicians/people", { mailing: String(id), tab: "ticked" });
 
   const body = useMemo(() => checkMailingDoc(values.body) ?? EMPTY_MAILING_DOC, [values.body]);
   // Before an hour's chosen, the day picked, or the first it can go, and no hour.
@@ -343,12 +343,12 @@ export default function MailingWriter({
             </div>
             <Hint>
               <a
-                href={`/staff/asks/new?${new URLSearchParams({ back: writerPath })}`}
+                href={`/staff/politicians/asks/new?${new URLSearchParams({ back: writerPath })}`}
                 data-pending={asking || undefined}
                 onClick={(event) => {
                   event.preventDefault();
                   goToAsk();
-                  leaveSaved(`/staff/asks/new?${new URLSearchParams({ back: writerPath })}`);
+                  leaveSaved(`/staff/politicians/asks/new?${new URLSearchParams({ back: writerPath })}`);
                 }}
               >
                 {copy.newAsk}
@@ -479,7 +479,7 @@ export default function MailingWriter({
             <p className={styles.label}>{copy.attachments}</p>
             <MailingFiles
               files={attachments}
-              base={`/staff/mailings/${id}/files`}
+              base={`/staff/politicians/mailings/${id}/files`}
               onAdd={attach}
               onRemove={detach}
               problem={fileProblem}

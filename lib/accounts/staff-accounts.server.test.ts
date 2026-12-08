@@ -168,12 +168,12 @@ describeWithDatabase("staff accounts", () => {
 
   it("gives one account as the list has it, what it deals with too, by its address in any case", async () => {
     await saveStaffAccount("jo@pauseai.uk", ["supporters"], "admin@pauseai.uk");
-    await setDealsWith("jo@pauseai.uk", ["press", "broadcasts"], "jo@pauseai.uk");
+    await setDealsWith("jo@pauseai.uk", ["outreach/press", "supporters/broadcasts"], "jo@pauseai.uk");
     const jo = await staffAccount(" Jo@PauseAI.uk ");
     expect(jo).toMatchObject({
       email: "jo@pauseai.uk",
       permissions: ["supporters"],
-      dealsWith: ["broadcasts", "press"],
+      dealsWith: ["supporters/broadcasts", "outreach/press"],
     });
     expect(jo).toEqual((await listStaffAccounts())[0]);
     expect(await staffAccount("sam@pauseai.uk")).toBeUndefined();
@@ -181,23 +181,23 @@ describeWithDatabase("staff accounts", () => {
     expect(await staffAccount("sam@pauseai.uk")).toMatchObject({ dealsWith: [] });
   });
 
-  it("never lets the last to deal with a category go, by removal or by losing what it needs, until there's another", async () => {
+  it("never lets the last on All for a part go, by removal or by losing what it needs, until there's another", async () => {
     await saveStaffAccount("jo@pauseai.uk", ["supporters"], "x");
-    await setDealsWith("jo@pauseai.uk", ["waiting-room", "press"], "jo@pauseai.uk");
+    await setDealsWith("jo@pauseai.uk", ["supporters/waiting-room", "outreach/press"], "jo@pauseai.uk");
     expect(await removeStaffAccount("jo@pauseai.uk", "x")).toBe("last");
     expect(await saveStaffAccount("jo@pauseai.uk", [], "x")).toBe("last");
     expect(await accountOf("jo@pauseai.uk")).toEqual({ permissions: ["supporters"] });
     await saveStaffAccount("samuel.whitlock@pauseai.uk", ["supporters"], "x");
-    await setDealsWith("samuel.whitlock@pauseai.uk", ["waiting-room"], "samuel.whitlock@pauseai.uk");
+    await setDealsWith("samuel.whitlock@pauseai.uk", ["supporters/waiting-room"], "samuel.whitlock@pauseai.uk");
     // Losing supporters takes the waiting room, which it allowed, and leaves press, which needs nothing.
     expect(await saveStaffAccount("jo@pauseai.uk", [], "x")).toBe("changed");
-    expect(await staffAccount("jo@pauseai.uk")).toMatchObject({ dealsWith: ["press"] });
+    expect(await staffAccount("jo@pauseai.uk")).toMatchObject({ dealsWith: ["outreach/press"] });
     expect(await removeStaffAccount("jo@pauseai.uk", "x")).toBe("last");
-    await setDealsWith("samuel.whitlock@pauseai.uk", ["waiting-room", "press"], "x");
+    await setDealsWith("samuel.whitlock@pauseai.uk", ["supporters/waiting-room", "outreach/press"], "x");
     expect(await removeStaffAccount("jo@pauseai.uk", "x")).toBe("changed");
-    expect(await query("SELECT email, category FROM deals_with ORDER BY category")).toEqual([
-      { email: "samuel.whitlock@pauseai.uk", category: "press" },
-      { email: "samuel.whitlock@pauseai.uk", category: "waiting-room" },
+    expect(await query("SELECT email, part FROM deals_with ORDER BY part")).toEqual([
+      { email: "samuel.whitlock@pauseai.uk", part: "outreach/press" },
+      { email: "samuel.whitlock@pauseai.uk", part: "supporters/waiting-room" },
     ]);
   });
 

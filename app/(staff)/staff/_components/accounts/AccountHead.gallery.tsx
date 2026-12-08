@@ -14,7 +14,7 @@ const ALEX: StaffAccount = {
   lastSeenAt: new Date("2026-10-22T09:15:00Z"),
   sessions: 2,
   gmailConnectedAt: new Date("2026-10-21T09:00:00Z"),
-  dealsWith: ["broadcasts"],
+  dealsWith: ["supporters/broadcasts"],
 };
 
 /** Someone whose first login added them, never seen since, with no Gmail. */

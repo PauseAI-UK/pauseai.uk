@@ -4,7 +4,7 @@ import { eventsCopy as wordsTheServerUses } from "@/lib/events/copy";
 
 export const eventsCopy = {
   ...wordsTheServerUses,
-  // An event's page (/staff/events/<id>): the event, its guests on Luma, and the button to email them. Its facts'
+  // An event's page (/staff/outreach/events/<id>): the event, its guests on Luma, and the button to email them. Its facts'
   // labels are the events list's columns.
   event: {
     // The fact that links to the event's page on luma.com, and the link's words.

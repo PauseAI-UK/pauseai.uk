@@ -10,7 +10,7 @@ export const metadata = pageMetadata({
   path: "/press",
 });
 
-// Made on each visit, as staff add and remove coverage (/staff/press), and
+// Made on each visit, as staff add and remove coverage (/staff/outreach/press), and
 // never at build time, which runs before a deploy's migrations.
 export default async function PressPage() {
   await connection();

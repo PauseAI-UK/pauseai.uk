@@ -3,12 +3,12 @@
 // its feature's, so this sits above them all; what stores the filters
 // (lib/server/saved-filters.server.ts) and the kit's chip
 // (_components/ui/SavedFilters.tsx) are handed the list.
-import type { Permission } from "@/lib/accounts/permissions";
 import { EVENTS_LIST } from "@/lib/events/list-search";
 import { AUDIT_LOG_LIST } from "@/lib/oversight/list-search";
 import { POLITICIANS_LIST } from "@/lib/politicians/list-search";
 import { SAVED_LISTS, type SavedList, type SavedListOf } from "@/lib/saved-filters";
 import { typedText } from "@/lib/staff-forms";
+import { staffPartAt, type StaffPlace } from "@/lib/staff-sections";
 import { SUPPORTERS_LIST } from "@/lib/supporters/supporters-list";
 
 export const SAVED = {
@@ -35,11 +35,13 @@ export function savedListFrom(form: FormData): SavedListOf {
 }
 
 /**
- * What a staff member needs to change the saved filters of the list a form
- * is for: what the list needs; an account, for none. Asked before anyone's
- * known to be staff, so it throws nothing.
+ * The part of the staff site whose list a saved filter's form is for, which
+ * a staff member must be able to open to change its saved filters; the
+ * dashboard, open to anyone logged in, for a form without a list, which
+ * savedListFrom() then throws on. Asked before anyone's known to be staff,
+ * so it throws nothing.
  */
-export function savedFilterNeeds(form: FormData): Permission | "account" {
+export function savedFilterPlace(form: FormData): StaffPlace {
   const list = savedListOf(form);
-  return list ? SAVED[list].needs : "account";
+  return list ? staffPartAt(SAVED[list].path)!.id : "dashboard";
 }

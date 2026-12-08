@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { StaffPageId } from "@/lib/staff-sections";
+import type { StaffPartId } from "@/lib/staff-sections";
 
 /** An envelope, crossed out. */
 const BLOCKED = (
@@ -15,38 +15,38 @@ const BLOCKED = (
  * isn't. The two blocked-email pages share one, as they're one thing for
  * two kinds of people.
  */
-const PATHS: Record<StaffPageId | "home" | "me" | "logout", ReactNode> = {
+const PATHS: Record<StaffPartId | "home" | "me" | "logout", ReactNode> = {
   // A house.
   home: <path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-5h-6v5H5a1 1 0 0 1-1-1z" />,
   // A speech bubble.
-  emails: <path d="M4 5h16v11H9l-5 4z" />,
+  "politicians/correspondence": <path d="M4 5h16v11H9l-5 4z" />,
   // A paper plane.
-  sentEmails: <path d="M21 3 3 10.5l7 2.5 2.5 7zM10 13l5-4" />,
+  "admin/sent-emails": <path d="M21 3 3 10.5l7 2.5 2.5 7zM10 13l5-4" />,
   // Two people.
-  supporters: (
+  "supporters/people": (
     <>
       <circle cx="9" cy="8" r="3.5" />
       <path d="M2.5 20c.7-3.6 3.3-5.5 6.5-5.5s5.8 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.9.7 3.1 2.4 3.5 5.2" />
     </>
   ),
   // A speech bubble.
-  broadcasts: <path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4v-4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />,
+  "supporters/broadcasts": <path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4v-4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />,
   // A pen writing on a page.
-  campaigns: (
+  "supporters/campaigns": (
     <>
       <path d="M13 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6" />
       <path d="M17.5 3.5l3 3L13 14l-3.5.5.5-3.5z" />
     </>
   ),
   // A calendar.
-  events: (
+  "outreach/events": (
     <>
       <rect x="4" y="5" width="16" height="15" rx="1" />
       <path d="M4 10h16M8 3v4M16 3v4" />
     </>
   ),
   // A name badge on its clip.
-  conferences: (
+  "outreach/conferences": (
     <>
       <rect x="5" y="7" width="14" height="13" rx="1" />
       <path d="M9 7V4h6v3M8.5 17c.6-1.6 1.9-2.4 3.5-2.4s2.9.8 3.5 2.4" />
@@ -54,21 +54,21 @@ const PATHS: Record<StaffPageId | "home" | "me" | "logout", ReactNode> = {
     </>
   ),
   // A folded newspaper, as the press survey's job has.
-  press: (
+  "outreach/press": (
     <>
       <path d="M5 4h13v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2V8h1" />
       <path d="M18 8h2v10a2 2 0 0 1-2 2M8 8h6M8 12h6M8 16h4" />
     </>
   ),
-  supporterEmails: BLOCKED,
+  "supporters/blocked-addresses": BLOCKED,
   // An arrow up, out of a tray.
-  signupUpload: <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5" />,
+  "supporters/import-sign-ups": <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5" />,
   // A door, ajar.
-  waitingRoom: <path d="M5 20h14M7 20V4h10v16M11 4l6 2v14M14.5 12v1" />,
+  "supporters/waiting-room": <path d="M5 20h14M7 20V4h10v16M11 4l6 2v14M14.5 12v1" />,
   // A building with columns.
-  politicians: <path d="M3 9.5L12 4l9 5.5M4 20h16M6 10v8M10 10v8M14 10v8M18 10v8" />,
+  "politicians/people": <path d="M3 9.5L12 4l9 5.5M4 20h16M6 10v8M10 10v8M14 10v8M18 10v8" />,
   // A clipboard with a tick.
-  asks: (
+  "politicians/asks": (
     <>
       <path d="M9 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3" />
       <rect x="9" y="3" width="6" height="3" rx="1" />
@@ -76,24 +76,24 @@ const PATHS: Record<StaffPageId | "home" | "me" | "logout", ReactNode> = {
     </>
   ),
   // A paper plane.
-  mailings: <path d="M21 3L3 10.5l7 2.5M21 3l-6.5 18-4.5-8M21 3L10 13" />,
-  mpEmails: BLOCKED,
+  "politicians/mailings": <path d="M21 3L3 10.5l7 2.5M21 3l-6.5 18-4.5-8M21 3L10 13" />,
+  "politicians/addresses-to-fix": BLOCKED,
   // Arrows going round.
-  import: (
+  "admin/scheduled-jobs": (
     <>
       <path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4" />
       <path d="M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4" />
     </>
   ),
   // A key.
-  accounts: (
+  "admin/accounts": (
     <>
       <circle cx="8" cy="15" r="4" />
       <path d="M10.8 12.2L20 3M16 7l3 3M18 5l2 2" />
     </>
   ),
   // A clock with an arrow round it.
-  changes: (
+  "admin/audit-log": (
     <>
       <path d="M3.5 12a8.5 8.5 0 1 0 2.5-6L3.5 8.5M3.5 4v4.5H8" />
       <path d="M12 8v4.5l3 2" />
@@ -107,7 +107,7 @@ const PATHS: Record<StaffPageId | "home" | "me" | "logout", ReactNode> = {
     </>
   ),
   // A warning triangle.
-  errors: <path d="M12 4 2.5 20h19zM12 10v5M12 17.5v.5" />,
+  "admin/errors": <path d="M12 4 2.5 20h19zM12 10v5M12 17.5v.5" />,
   // A door, and an arrow going out of it.
   logout: <path d="M14 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h8M10 12h11M17 8l4 4-4 4" />,
 };

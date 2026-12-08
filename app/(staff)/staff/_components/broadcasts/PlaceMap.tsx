@@ -24,7 +24,7 @@ function StreetMap({ place }: { place: TextPlace }) {
           <img
             key={`${tile.x}/${tile.y}`}
             className={styles.tile}
-            src={`/staff/map-tiles/${around.zoom}/${tile.x}/${tile.y}`}
+            src={`/staff/supporters/broadcasts/map-tiles/${around.zoom}/${tile.x}/${tile.y}`}
             alt=""
             style={{ left: tile.left, top: tile.top }}
           />

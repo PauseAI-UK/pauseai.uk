@@ -306,7 +306,7 @@ export default function MessageCopyView({
       <PageHead
         tags={<CopyStatus copyOf={one} />}
         facts={[
-          one.supporterId ? <StaffLink href={`/staff/supporters/${one.supporterId}`}>{name}</StaffLink> : name,
+          one.supporterId ? <StaffLink href={`/staff/supporters/people/${one.supporterId}`}>{name}</StaffLink> : name,
           one.place,
         ]}
       >

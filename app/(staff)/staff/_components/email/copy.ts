@@ -1,21 +1,10 @@
 // Every word of the sending layer that only the staff pages show, with those
 // the server uses too (lib/email/copy.ts).
 import { emailCopy as wordsTheServerUses } from "@/lib/email/copy";
-import type { NotificationCategory, NotificationKindName } from "@/lib/email/notification-kinds";
+import type { NotificationKindName } from "@/lib/email/notification-kinds";
 
 export const emailCopy = {
   ...wordsTheServerUses,
-  // The categories of notification staff deal with, the parts of the site, by name: on Your account, Accounts, and
-  // the audit log.
-  categories: {
-    broadcasts: "Broadcasts",
-    "waiting-room": "Waiting room",
-    campaigns: "Campaigns",
-    mailings: "Mailings",
-    events: "Events",
-    press: "Press",
-    technical: "Technical",
-  } satisfies Record<NotificationCategory, string>,
   // Each kind of notification in a few words, listed under its part of the site in the "i" beside the part's name
   // on Your account. A disconnected Gmail is always its owner's, in no part, so it isn't listed.
   kinds: {
@@ -92,8 +81,8 @@ export const emailCopy = {
       anyone: "Nobody watches this, so it's for anyone.",
       // Why it's someone's, for their own Gmail disconnected.
       ownGmail: "their Gmail",
-      // Why it's someone's, as they're notified about all of its category.
-      dealsWith: (category: string) => `notified about all ${category}`,
+      // Why it's someone's, as they're notified about all of its part.
+      dealsWith: (part: string) => `notified about all ${part}`,
     },
     refusals: { gone: "Someone has dealt with this since the page loaded." },
   },

@@ -395,7 +395,7 @@ export type SignupUploadInput = {
 };
 
 /** Where the uploads so far are listed, and each upload's own page, under that. */
-export const SIGNUP_UPLOADS_PATH = "/staff/supporters/import/previous";
+export const SIGNUP_UPLOADS_PATH = "/staff/supporters/import-sign-ups/previous";
 export const signupUploadPath = (id: number) => `${SIGNUP_UPLOADS_PATH}/${id}`;
 
 /** What will happen to a person: one pile each. */

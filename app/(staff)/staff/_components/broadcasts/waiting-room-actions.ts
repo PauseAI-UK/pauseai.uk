@@ -19,7 +19,7 @@ import type { AnswerRefusal } from "../mailings/AnswerableReply";
 
 /** Let in, send the link: someone the form's own `id` names. Refused if they've gone, or no link is set. */
 export async function letInNow(form: FormData): Promise<FormResult<DecisionRefusal>> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/waiting-room");
   const result = await letInByStaff(ownId(form), email);
   refreshStaff();
   return result;
@@ -27,7 +27,7 @@ export async function letInNow(form: FormData): Promise<FormResult<DecisionRefus
 
 /** Dismisses someone for good: the form's own `id`. Refused if they've gone. */
 export async function dismissNow(form: FormData): Promise<FormResult<"gone">> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/waiting-room");
   const result = await dismiss(ownId(form), email);
   refreshStaff();
   return result;
@@ -44,7 +44,7 @@ export async function answerWaitingNow(
   _draftId: string,
   body: unknown,
 ): Promise<FormResult<AnswerRefusal>> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/waiting-room");
   if (!Number.isSafeInteger(id) || id < 1)
     throw new Error("An answer in the waiting room came without its person's ID");
   const result = await answerWaiting(id, body, email);
@@ -53,7 +53,7 @@ export async function answerWaitingNow(
 
 /** Marks someone let in as needing nothing more: the form's own `id`. Refused if they've gone. */
 export async function nothingToDoNow(form: FormData): Promise<FormResult<"gone">> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/waiting-room");
   const result = await nothingToDo(ownId(form), email);
   refreshStaff();
   return result;
@@ -61,7 +61,7 @@ export async function nothingToDoNow(form: FormData): Promise<FormResult<"gone">
 
 /** Sets the community's link to what staff pasted in `link`. Refused if it isn't an invite link. */
 export async function setLinkNow(form: FormData): Promise<FormResult<"not-a-link">> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/waiting-room");
   const result = await setCommunityLink(String(form.get("link") ?? ""), email);
   refreshStaff();
   return result;

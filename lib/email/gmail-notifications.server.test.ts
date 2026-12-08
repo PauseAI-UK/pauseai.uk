@@ -3,7 +3,7 @@ import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database"
 import { ADMIN, notifications } from "@/tests/notifications";
 import { query } from "@/lib/server/db.server";
 import { gmailDisconnected, inboxDisconnected, notifyDisconnected } from "./gmail-notifications.server";
-import { stripsOf, sweepNotifications, waitingByPage } from "./notify.server";
+import { stripsOf, sweepNotifications, waitingByPart } from "./notify.server";
 import { emailCopy } from "./copy";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -29,9 +29,9 @@ describeWithDatabase("a Gmail disconnected", () => {
       { kind: "inbox-disconnected", gmail_account: "policy@pauseai.uk" },
     ]);
     // Al's is theirs, beside their own page; the inboxes' are technical's, the admin's here, as nobody deals with it.
-    expect(await waitingByPage("al@pauseai.uk")).toEqual({
+    expect(await waitingByPart("al@pauseai.uk")).toEqual({
       me: { yours: 1, others: 0 },
-      import: { yours: 0, others: 2 },
+      "admin/scheduled-jobs": { yours: 0, others: 2 },
     });
     expect(await stripsOf({ kinds: [inboxDisconnected] }, "jo@pauseai.uk")).toEqual([
       expect.objectContaining({
@@ -42,7 +42,7 @@ describeWithDatabase("a Gmail disconnected", () => {
         tone: "red",
         yours: false,
         // The admin's, not folded as the inbox account's.
-        people: [{ email: ADMIN, why: "deals with", part: "technical" }],
+        people: [{ email: ADMIN, why: "deals with", part: "admin/scheduled-jobs" }],
       }),
       expect.objectContaining({
         title: emailCopy.gmailDisconnected.title("policy@pauseai.uk"),

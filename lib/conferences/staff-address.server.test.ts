@@ -4,7 +4,7 @@ import { expectRedirect } from "@/tests/next-headers";
 import { createConference } from "./records.server";
 import { staffConferenceId } from "./staff-address.server";
 
-const review = (id: number) => `/staff/conferences/${id}/review`;
+const review = (id: number) => `/staff/outreach/conferences/${id}/review`;
 
 describeWithDatabase("staffConferenceId", () => {
   useTestDatabase();
@@ -16,7 +16,9 @@ describeWithDatabase("staffConferenceId", () => {
   it("redirects a slug to the page by the conference's ID", async () => {
     const made = await createConference("pausecon", { name: "PauseCon", nights: [], events: [] }, "jo@pauseai.uk");
     const id = made.saved ? made.id : 0;
-    expect(await expectRedirect(() => staffConferenceId("pausecon", review))).toBe(`/staff/conferences/${id}/review`);
+    expect(await expectRedirect(() => staffConferenceId("pausecon", review))).toBe(
+      `/staff/outreach/conferences/${id}/review`,
+    );
   });
 
   it("is a 404 for a slug no conference has", async () => {

@@ -22,12 +22,12 @@ describe("HouseTabs", () => {
     const tabs = page.getByRole("navigation", { name: politiciansCopy.fields.house });
     await expect
       .element(tabs.getByRole("link", { name: politiciansCopy.politicians.allHouses }))
-      .toHaveAttribute("href", "/staff/politicians?q=jo");
+      .toHaveAttribute("href", "/staff/politicians/people?q=jo");
     const lords = tabs.getByRole("link", { name: politiciansCopy.houses.lords });
     await expect.element(lords).toHaveAttribute("aria-current", "page");
     await expect
       .element(tabs.getByRole("link", { name: politiciansCopy.houses.senedd }))
-      .toHaveAttribute("href", "/staff/politicians?q=jo&house=senedd");
+      .toHaveAttribute("href", "/staff/politicians/people?q=jo&house=senedd");
   });
 
   it("marks All for no house, or one it doesn't know", async () => {
@@ -42,7 +42,7 @@ describe("HouseTabs", () => {
     const search = { ...emptyPoliticiansSearch, house: "lords", mailing: "12" };
     const { rerender } = await render(<HouseTabs search={search} choosing={choosing} />);
     const ticked = page.getByRole("link", { name: `${politiciansCopy.choosing.pickedTab} 2` });
-    await expect.element(ticked).toHaveAttribute("href", "/staff/politicians?house=lords&mailing=12&tab=ticked");
+    await expect.element(ticked).toHaveAttribute("href", "/staff/politicians/people?house=lords&mailing=12&tab=ticked");
     await expect.element(ticked).not.toHaveAttribute("aria-current");
     await expect
       .element(page.getByRole("link", { name: politiciansCopy.houses.lords }))
@@ -51,14 +51,14 @@ describe("HouseTabs", () => {
     await expect.element(ticked).toHaveAttribute("aria-current", "page");
     await expect
       .element(page.getByRole("link", { name: politiciansCopy.houses.senedd }))
-      .toHaveAttribute("href", "/staff/politicians?house=senedd&mailing=12");
+      .toHaveAttribute("href", "/staff/politicians/people?house=senedd&mailing=12");
     // Once names are pasted, the paste tab after it.
     expect(page.getByRole("link", { name: politiciansCopy.choosing.pastedTab }).all()).toHaveLength(0);
     await rerender(<HouseTabs search={{ ...search, tab: "pasted" }} choosing={{ ...choosing, pasted: true }} />);
     const pasted = page.getByRole("link", { name: politiciansCopy.choosing.pastedTab });
     await expect.element(pasted).toHaveAttribute("aria-current", "page");
-    await expect.element(pasted).toHaveAttribute("href", "/staff/politicians?house=lords&mailing=12&tab=pasted");
-    await expect.element(ticked).toHaveAttribute("href", "/staff/politicians?house=lords&mailing=12&tab=ticked");
+    await expect.element(pasted).toHaveAttribute("href", "/staff/politicians/people?house=lords&mailing=12&tab=pasted");
+    await expect.element(ticked).toHaveAttribute("href", "/staff/politicians/people?house=lords&mailing=12&tab=ticked");
   });
 });
 
@@ -253,13 +253,13 @@ describe("PoliticiansList", () => {
     const bar = page.getByRole("region", { name: mailingCopy.choosingCount(2) });
     await expect
       .element(bar.getByRole("link", { name: mailingCopy.seeTicked }))
-      .toHaveAttribute("href", "/staff/politicians?q=pol&mailing=12&tab=ticked");
+      .toHaveAttribute("href", "/staff/politicians/people?q=pol&mailing=12&tab=ticked");
     await bar.getByRole("button", { name: mailingCopy.untickAll }).click();
     await expect.poll(() => act.untickAll.mock.calls.length).toBe(1);
     expect(act.untickAll.mock.calls[0][0]).toBe(12);
     await expect
       .element(bar.getByRole("link", { name: mailingCopy.writeToThese(2) }))
-      .toHaveAttribute("href", "/staff/mailings/12");
+      .toHaveAttribute("href", "/staff/politicians/mailings/12");
     // On the ticked tab: no way to see them, and the box over them, ticked, unticks everyone.
     const onTicked = actions();
     await rerender(
@@ -294,7 +294,7 @@ describe("PoliticiansList", () => {
     await expect.element(page.getByText(mailingCopy.pickedNone)).toBeVisible();
     await expect
       .element(page.getByRole("region").getByRole("link", { name: mailingCopy.backToDraft }))
-      .toHaveAttribute("href", "/staff/mailings/12");
+      .toHaveAttribute("href", "/staff/politicians/mailings/12");
     expect(page.getByRole("region").getByRole("button", { name: mailingCopy.untickAll }).all()).toHaveLength(0);
     // On a new mailing, the way on greyed: its way out is Cancel, at the top.
     await rerender(
@@ -331,7 +331,7 @@ describe("PoliticiansList", () => {
     await page.getByRole("button", { name: mailingCopy.pasteTick }).click();
     await expect.poll(() => act.paste.mock.calls.length).toBe(1);
     expect([...act.paste.mock.calls[0][0].entries()]).toEqual([
-      ["back", "/staff/politicians?q=pol&page=2&mailing=12"],
+      ["back", "/staff/politicians/people?q=pol&page=2&mailing=12"],
       ["names", "Polly Placeholder"],
     ]);
     await rerender(
@@ -357,7 +357,7 @@ describe("PoliticiansList", () => {
     await pasted.getByRole("button", { name: staffVocabulary.lists.download }).click();
     await expect
       .element(pasted.getByRole("link", { name: staffVocabulary.lists.formats.csv }))
-      .toHaveAttribute("href", "/staff/politicians/download?q=pol&mailing=12&tab=pasted&format=csv");
+      .toHaveAttribute("href", "/staff/politicians/people/download?q=pol&mailing=12&tab=pasted&format=csv");
     await expect.element(pasted.getByText(mailingCopy.pastedSkipped(2))).toBeVisible();
     // Each reason, in its cell over the line it came from.
     await expect.element(pasted.getByText(mailingCopy.pastedBy.name, { exact: false })).toBeVisible();
@@ -418,19 +418,19 @@ describe("PoliticiansList", () => {
     );
     await expect.element(page.getByText(copy.total(150))).toBeVisible();
     await expect.element(page.getByRole("link", { name: "Polly Placeholder" })).toBeVisible();
-    expect(await downloads()).toContain("/staff/politicians/download?q=pol&format=vcf");
+    expect(await downloads()).toContain("/staff/politicians/people/download?q=pol&format=vcf");
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.paging.previous }))
-      .toHaveAttribute("href", "/staff/politicians?q=pol");
+      .toHaveAttribute("href", "/staff/politicians/people?q=pol");
     await expect
       .element(page.getByRole("link", { name: copy.otherHouses(2) }))
-      .toHaveAttribute("href", "/staff/politicians?q=pol");
+      .toHaveAttribute("href", "/staff/politicians/people?q=pol");
     await expect
       .element(page.getByRole("link", { name: copy.outOfOffice(3) }))
-      .toHaveAttribute("href", "/staff/politicians?q=pol&status=any");
+      .toHaveAttribute("href", "/staff/politicians/people?q=pol&status=any");
     await expect
       .element(page.getByRole("link", { name: copy.tests(1) }))
-      .toHaveAttribute("href", "/staff/politicians?q=pol&flag=test");
+      .toHaveAttribute("href", "/staff/politicians/people?q=pol&flag=test");
   });
 
   it("offers the nearest names when a search finds no one, and nothing more when there's nothing", async () => {
@@ -476,7 +476,7 @@ describe("PoliticiansList", () => {
     expect(page.getByRole("button").all()).toHaveLength(0);
     await expect
       .element(page.getByRole("table").getByRole("link", { name: staffVocabulary.resetFilters }))
-      .toHaveAttribute("href", "/staff/politicians");
+      .toHaveAttribute("href", "/staff/politicians/people");
     // With nothing on, there's nothing to clear.
     await rerender(
       <PoliticiansList
@@ -501,7 +501,7 @@ describe("PoliticiansList", () => {
     );
     await expect
       .element(page.getByRole("table").getByRole("link", { name: staffVocabulary.resetFilters }))
-      .toHaveAttribute("href", "/staff/politicians?house=lords");
+      .toHaveAttribute("href", "/staff/politicians/people?house=lords");
     await rerender(
       <PoliticiansList
         list={{ ...examplePoliticiansPage, politicians: [], total: 0 }}

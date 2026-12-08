@@ -43,7 +43,7 @@ import { staffAccount } from "@/lib/problems";
 
 // The page's address, which the place a page says things at its top reads; and the router its links use.
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/staff/scheduled-jobs/parliament",
+  usePathname: () => "/staff/admin/scheduled-jobs/parliament",
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
 }));

@@ -20,7 +20,7 @@ vi.mock("@/lib/server/outside-services/gmail.server", async (original) => {
 });
 
 const PREVIEW = "https://deploy-preview-12--pauseaiuk.netlify.app";
-const STARTED = JSON.stringify({ state: "st", remember: false, next: "/staff/letters" });
+const STARTED = JSON.stringify({ state: "st", remember: false, next: "/staff/supporters/campaigns/letters" });
 const FOR_PREVIEW = JSON.stringify({ state: "st", preview: PREVIEW, nonce: "n", remember: false, next: "/staff" });
 
 /** The callback, with `params` from Google, and the cookie the start left (`cookie`). */
@@ -58,7 +58,7 @@ describeWithDatabase("GET /staff/api/google/callback", () => {
     it("logs in the pauseai.uk account chosen, and goes on to the page, forgetting the login under way", async () => {
       googleSays("Jo@pauseai.uk");
       const res = await callback({ code: "c", state: "st" });
-      expect(res.headers.get("location")).toBe("https://pauseai.uk/staff/letters");
+      expect(res.headers.get("location")).toBe("https://pauseai.uk/staff/supporters/campaigns/letters");
       expect(await sessionEmail(res.cookies.get("staff_session")!.value)).toBe("jo@pauseai.uk");
       expect(res.cookies.get("staff_google_login")?.value).toBe("");
     });

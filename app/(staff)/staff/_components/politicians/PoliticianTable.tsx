@@ -144,7 +144,7 @@ export function politicianColumns(asks: Ask[], search: Params = {}): ListColumn<
       text: (p) => p.name,
       cell: (p) => (
         <>
-          <StaffLink href={`/staff/politicians/${p.id}`}>{p.name}</StaffLink>{" "}
+          <StaffLink href={`/staff/politicians/people/${p.id}`}>{p.name}</StaffLink>{" "}
           {p.emailBlocked && <Tag tone="amber">{politiciansCopy.politicians.emailBlocked}</Tag>}
         </>
       ),
@@ -268,7 +268,7 @@ export function politicianContact(asks: Ask[]): (p: Politician) => Contact {
         .filter((ask) => isAnswer(p.statuses[ask.slug]?.status))
         .map((ask) => `${asksCopy.statuses[p.statuses[ask.slug].status]}: ${ask.title}`),
     ].filter(Boolean),
-    url: `/staff/politicians/${p.id}`,
+    url: `/staff/politicians/people/${p.id}`,
   });
 }
 

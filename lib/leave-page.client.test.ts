@@ -7,8 +7,8 @@ describe("leavePage", () => {
   it("goes to the page in the browser", () => {
     const assign = vi.fn();
     vi.stubGlobal("window", { location: { assign } });
-    leavePage("/staff/asks/new");
-    expect(assign).toHaveBeenCalledWith("/staff/asks/new");
+    leavePage("/staff/politicians/asks/new");
+    expect(assign).toHaveBeenCalledWith("/staff/politicians/asks/new");
   });
 });
 

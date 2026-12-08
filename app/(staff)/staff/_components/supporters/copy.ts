@@ -17,7 +17,7 @@ export const supportersCopy = {
     // The same, for an email too old for the page to show more than its button.
     oldUnsubscribe: "Unsubscribe page: an email over 30 days old",
   },
-  // Uploading a CSV of paper sign-ups (/staff/supporters/import).
+  // Uploading a CSV of paper sign-ups (/staff/supporters/import-sign-ups).
   signupUpload: {
     title: "Import sign-ups",
     intro: "Import people from a spreadsheet",
@@ -214,7 +214,7 @@ export const supportersCopy = {
     },
   },
   // The page of supporters' blocked addresses and numbers (/staff/supporters/blocked-addresses), whose title is
-  // the sidebar's (shellCopy.nav.supporterEmails); the rest of its words are every blocked address's (emailCopy.emails).
+  // the sidebar's (shellCopy.nav.parts["supporters/blocked-addresses"]); the rest of its words are every blocked address's (emailCopy.emails).
   blockedAddresses: {
     // Under the title, what the page is.
     intro: "Supporters' emails and numbers we can't send to, unblock them here",

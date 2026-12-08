@@ -23,7 +23,7 @@ import { requireStaff } from "@/lib/accounts/auth.server";
  * name is the page's own, so thrown when it isn't a job's.
  */
 export async function runJobNow(job: string): Promise<FormResult<never>> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("admin/scheduled-jobs");
   if (!isImportJob(job)) throw new Error("A job's button came with a name that isn't a job's");
   try {
     await startJob(job, email, await actionRequest());
@@ -41,7 +41,7 @@ export async function runJobNow(job: string): Promise<FormResult<never>> {
  * someone else decided it or a newer run replaced it since the page loaded.
  */
 export async function decideImport(form: FormData): Promise<FormResult<"gone">> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("admin/scheduled-jobs");
   const id = ownId(form);
   const decision = form.get("decision");
   const job = String(form.get("job") ?? "");

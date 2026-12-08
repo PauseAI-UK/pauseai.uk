@@ -3,8 +3,8 @@ import { parseWidths, pictureName, WIDTHS, widthsPage } from "./widths.mjs";
 
 describe("parseWidths", () => {
   it("takes the pages, and the widths, tables and link when given", () => {
-    expect(parseWidths(["/staff/politicians", "/donate"])).toEqual({
-      paths: ["/staff/politicians", "/donate"],
+    expect(parseWidths(["/staff/politicians/people", "/donate"])).toEqual({
+      paths: ["/staff/politicians/people", "/donate"],
       widths: WIDTHS,
       tables: false,
       link: undefined,
@@ -27,7 +27,7 @@ describe("parseWidths", () => {
 
 describe("pictureName and widthsPage", () => {
   it("names a page's picture at a width, the home page as home", () => {
-    expect(pictureName("/staff/sent-emails", 1440)).toBe("staff-sent-emails-1440.png");
+    expect(pictureName("/staff/admin/sent-emails", 1440)).toBe("staff-admin-sent-emails-1440.png");
     expect(pictureName("/", 390)).toBe("home-390.png");
   });
 

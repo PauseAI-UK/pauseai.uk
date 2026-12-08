@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { NOTIFICATION_KINDS, type NotificationKind } from "@/lib/email/notification-kinds";
-import { staffPageHref, type StaffPageId } from "@/lib/staff-sections";
+import { partOf, type StaffPartId } from "@/lib/staff-sections";
 
 // A notification's strip shows only through the staff page's frame: the
 // page names its kinds (stripsOnPage, stripsOnRecord in
@@ -51,9 +51,8 @@ function stripTags(text: string): string[] {
 /** Whether a Strip's tag is a notification's look: blue, with a button or link at its right. */
 const notificationLook = (tag: string) => /\btone="blue"/.test(tag) && /\baction=/.test(tag);
 
-/** The page.tsx a staff page in the navigation is, by its path. */
-const pageFile = (id: StaffPageId) =>
-  `app/(staff)/staff/(signed-in)${staffPageHref(id).slice("/staff".length)}/page.tsx`;
+/** The page.tsx of a part's list, by its path. */
+const pageFile = (id: StaffPartId) => `app/(staff)/staff/(signed-in)${partOf(id).href.slice("/staff".length)}/page.tsx`;
 
 describe("notification strips", () => {
   it("are loaded and drawn by PageStrips alone", () => {
@@ -84,10 +83,10 @@ describe("notification strips", () => {
     expect(stripTags("<Strip tone={tone")).toEqual(["<Strip tone={tone"]);
   });
 
-  it("show on every page a kind's strips wait on, named by the page", () => {
+  it("show on the list of every part a kind's strips wait in, named by the part", () => {
     const pages = new Set(
       Object.values(NOTIFICATION_KINDS as Record<string, NotificationKind>).flatMap((kind) =>
-        kind.strip === "listed" || kind.page === "me" ? [] : [kind.page],
+        kind.strip === "listed" || kind.part === "me" ? [] : [kind.part],
       ),
     );
     const missing = [...pages].filter((id) => {
@@ -106,6 +105,8 @@ describe("notification strips", () => {
     ] as const;
     expect(importing(files, "stripsOf", "email/notify.server")).toEqual(["a.tsx"]);
     expect(importing(files, "NotificationStrips", "/NotificationStrips")).toEqual(["d.tsx"]);
-    expect(relative(ROOT, join(ROOT, pageFile("mailings")))).toBe("app/(staff)/staff/(signed-in)/mailings/page.tsx");
+    expect(relative(ROOT, join(ROOT, pageFile("politicians/mailings")))).toBe(
+      "app/(staff)/staff/(signed-in)/politicians/mailings/page.tsx",
+    );
   });
 });

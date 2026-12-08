@@ -15,8 +15,8 @@ describe("StaffNav", () => {
     await expect.element(page.getByRole("textbox")).not.toBeInTheDocument();
   });
 
-  it("groups the pages by permission, marks the current one but keeps it a link, says who's logged in, and logs out with a POST", async () => {
-    await render(<StaffNav email="jo@pauseai.uk" permissions={["admin"]} current="politicians" />);
+  it("groups the parts by section, marks the current one but keeps it a link, says who's logged in, and logs out with a POST", async () => {
+    await render(<StaffNav email="jo@pauseai.uk" permissions={["admin"]} current="politicians/people" />);
     // The title is the way home, except at home.
     await expect.element(page.getByRole("link", { name: shellCopy.nav.title })).toHaveAttribute("href", "/staff");
     // The sidebar is for wider screens than the test's, so it's read from the DOM.
@@ -25,27 +25,29 @@ describe("StaffNav", () => {
     // Home leads the list, a link like the rest.
     expect(nav.querySelector('a[href="/staff"][class*=page]')!.textContent).toBe(shellCopy.nav.home);
     const current = nav.querySelector('a[aria-current="page"]')!;
-    expect(current.textContent).toBe(shellCopy.nav.politicians);
-    expect(current.getAttribute("href")).toBe("/staff/politicians");
-    expect(nav.querySelector('a[href="/staff/scheduled-jobs"]')!.textContent).toBe(shellCopy.nav.import);
-    expect(nav.querySelector('a[href="/staff/accounts"]')!.textContent).toBe(shellCopy.nav.accounts);
+    expect(current.textContent).toBe(shellCopy.nav.parts["politicians/people"]);
+    expect(current.getAttribute("href")).toBe("/staff/politicians/people");
+    expect(nav.querySelector('a[href="/staff/admin/scheduled-jobs"]')!.textContent).toBe(
+      shellCopy.nav.parts["admin/scheduled-jobs"],
+    );
+    expect(nav.querySelector('a[href="/staff/admin/accounts"]')!.textContent).toBe(
+      shellCopy.nav.parts["admin/accounts"],
+    );
     expect(nav.querySelector('a[href="/staff/politicians/addresses-to-fix"]')!.textContent).toBe(
-      shellCopy.nav.mpEmails,
+      shellCopy.nav.parts["politicians/addresses-to-fix"],
     );
-    expect([...nav.querySelectorAll("h2")].map((h) => h.textContent).slice(0, 3)).toEqual(
-      ["politicians", "events", "admin"].map((id) => shellCopy.nav.sections[id]),
+    // An admin opens every part.
+    expect([...nav.querySelectorAll("h2")].map((h) => h.textContent).slice(0, 4)).toEqual(
+      (["supporters", "politicians", "outreach", "admin"] as const).map((id) => shellCopy.nav.sections[id]),
     );
-    // Without supporters, the Supporters section has no page to show, so it hides.
-    expect(nav.querySelector('a[href="/staff/supporters"]')).toBeNull();
-    expect(nav.querySelector('a[href="/staff/campaigns"]')).toBeNull();
     // On a phone, a dropdown instead: the current page, with the groups, the email and the way out under it once opened.
     const menu = page.getByRole("group");
     expect((menu.element() as HTMLDetailsElement).open).toBe(false);
-    await menu.getByText(shellCopy.nav.politicians, { exact: true }).first().click();
+    await menu.getByText(shellCopy.nav.parts["politicians/people"], { exact: true }).first().click();
     await expect
-      .element(menu.getByRole("link", { name: shellCopy.nav.import }))
-      .toHaveAttribute("href", "/staff/scheduled-jobs");
-    await expect.element(menu.getByRole("link", { name: shellCopy.nav.import })).toBeVisible();
+      .element(menu.getByRole("link", { name: shellCopy.nav.parts["admin/scheduled-jobs"] }))
+      .toHaveAttribute("href", "/staff/admin/scheduled-jobs");
+    await expect.element(menu.getByRole("link", { name: shellCopy.nav.parts["admin/scheduled-jobs"] })).toBeVisible();
     await expect.element(menu.getByText("jo@pauseai.uk", { exact: false })).toBeVisible();
     const form = menu.getByRole("button", { name: shellCopy.nav.logout }).element().closest("form")!;
     expect(form.getAttribute("method")).toBe("post");
@@ -67,9 +69,9 @@ describe("StaffNav", () => {
     await render(<StaffNav email="jo@pauseai.uk" permissions={[]} current="home" />);
     await expect.element(page.getByRole("link", { name: shellCopy.nav.title })).not.toBeInTheDocument();
     const nav = document.querySelector("nav")!;
-    expect(nav.querySelector('a[href="/staff/accounts"]')).toBeNull();
-    expect(nav.querySelector('a[href="/staff/audit-log"]')).toBeNull();
-    expect(nav.querySelector('a[href="/staff/scheduled-jobs"]')).not.toBeNull();
+    expect(nav.querySelector('a[href="/staff/admin/accounts"]')).toBeNull();
+    expect(nav.querySelector('a[href="/staff/admin/audit-log"]')).toBeNull();
+    expect(nav.querySelector('a[href="/staff/admin/scheduled-jobs"]')).not.toBeNull();
     expect(nav.querySelector("summary")!.textContent).toBe(shellCopy.nav.home);
   });
 
@@ -86,17 +88,17 @@ describe("StaffNav", () => {
   });
 
   it("shows the Supporters section, Campaigns in it, to someone with supporters", async () => {
-    await render(<StaffNav email="jo@pauseai.uk" permissions={["supporters"]} current="campaigns" />);
+    await render(<StaffNav email="jo@pauseai.uk" permissions={["supporters"]} current="supporters/campaigns" />);
     const nav = document.querySelector("nav")!;
     const supporters = [...nav.querySelectorAll("section")].find(
       (section) => section.querySelector("h2")?.textContent === shellCopy.nav.sections.supporters,
     )!;
     expect([...supporters.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([
-      "/staff/supporters",
-      "/staff/campaigns",
-      "/staff/broadcasts",
+      "/staff/supporters/people",
+      "/staff/supporters/campaigns",
+      "/staff/supporters/broadcasts",
       "/staff/supporters/blocked-addresses",
-      "/staff/supporters/import",
+      "/staff/supporters/import-sign-ups",
       "/staff/supporters/waiting-room",
     ]);
   });
@@ -107,14 +109,14 @@ describe("StaffNav on a phone", () => {
     // In a box of a width, as the bar is in the page's margins.
     const nav = (width: number) => (
       <div style={{ width }}>
-        <StaffNav email="jo@pauseai.uk" permissions={[]} current="mpEmails" />
+        <StaffNav email="jo@pauseai.uk" permissions={[]} current="politicians/addresses-to-fix" />
       </div>
     );
     const title = () => document.querySelector("nav a[href='/staff']")!.getBoundingClientRect();
     const name = () => document.querySelector("summary")!.getBoundingClientRect();
     await page.viewport(414, 896);
     const { rerender } = await render(nav(380));
-    expect(document.querySelector("summary")!.textContent).toBe(shellCopy.nav.mpEmails);
+    expect(document.querySelector("summary")!.textContent).toBe(shellCopy.nav.parts["politicians/addresses-to-fix"]);
     const oneLine = name().height;
     expect(name().left).toBeGreaterThan(title().right);
     // Too narrow for the name beside the title: it wraps where it is, not under the title.
@@ -128,24 +130,24 @@ describe("StaffNav on a phone", () => {
 
 describe("StaffNav in the signed-in pages' layout", () => {
   it("marks the page the URL is, or is under, and closes the phone's menu when the page changes", async () => {
-    navigation.pathname = "/staff/letters/supporter/3";
+    navigation.pathname = "/staff/supporters/people/3/letters";
     const nav = () => <StaffNav email="jo@pauseai.uk" permissions={["supporters"]} />;
     const { rerender } = await render(nav());
     const current = () => document.querySelector('nav a[aria-current="page"]')?.textContent;
-    expect(current()).toBe(shellCopy.nav.supporters);
+    expect(current()).toBe(shellCopy.nav.parts["supporters/people"]);
     const menu = () => page.getByRole("group").element() as HTMLDetailsElement;
-    await page.getByRole("group").getByText(shellCopy.nav.supporters, { exact: true }).first().click();
+    await page.getByRole("group").getByText(shellCopy.nav.parts["supporters/people"], { exact: true }).first().click();
     expect(menu().open).toBe(true);
-    navigation.pathname = "/staff/letters/7";
+    navigation.pathname = "/staff/supporters/campaigns/letters/7";
     await rerender(nav());
-    expect(current()).toBe(shellCopy.nav.campaigns);
+    expect(current()).toBe(shellCopy.nav.parts["supporters/campaigns"]);
     expect(menu().open).toBe(false);
   });
 
   it("marks home at /staff and your own page at yours", async () => {
     expect(staffPageAt("/staff")).toBe("home");
     expect(staffPageAt("/staff/me")).toBe("me");
-    expect(staffPageAt("/staff/politicians/addresses-to-fix")).toBe("mpEmails");
+    expect(staffPageAt("/staff/politicians/addresses-to-fix")).toBe("politicians/addresses-to-fix");
     expect(staffPageAt("/staff/login")).toBeUndefined();
   });
 });
@@ -153,14 +155,18 @@ describe("StaffNav in the signed-in pages' layout", () => {
 describe("StaffNav's marks", () => {
   it("has all emails in the menu, under Politicians", async () => {
     await render(<StaffNav email="jo@pauseai.uk" permissions={[]} />);
-    expect(document.querySelector('nav a[href="/staff/emails"]')?.textContent).toContain(shellCopy.nav.emails);
+    expect(document.querySelector('nav a[href="/staff/politicians/correspondence"]')?.textContent).toContain(
+      shellCopy.nav.parts["politicians/correspondence"],
+    );
+    // Without supporters, the Supporters section has no part to show, so it hides.
+    expect(document.querySelector('nav a[href="/staff/supporters/people"]')).toBeNull();
   });
 
   it("marks new pages in the navigation", async () => {
-    await render(<StaffNav email="jo@pauseai.uk" permissions={["supporters"]} fresh={["campaigns"]} />);
+    await render(<StaffNav email="jo@pauseai.uk" permissions={["supporters"]} fresh={["supporters/campaigns"]} />);
     const tagged = [...document.querySelectorAll("nav a")].filter((a) => a.textContent?.endsWith(shellCopy.nav.newTag));
-    expect(tagged.map((a) => a.getAttribute("href"))).toContain("/staff/campaigns");
-    expect(tagged.map((a) => a.getAttribute("href"))).not.toContain("/staff/supporters");
+    expect(tagged.map((a) => a.getAttribute("href"))).toContain("/staff/supporters/campaigns");
+    expect(tagged.map((a) => a.getAttribute("href"))).not.toContain("/staff/supporters/people");
   });
 
   it("counts what waits beside each page: theirs in orange, then others' after a plus in grey, or grey alone; theirs again in the phone's bar", async () => {
@@ -168,16 +174,16 @@ describe("StaffNav's marks", () => {
       <StaffNav
         email="jo@pauseai.uk"
         permissions={[]}
-        current="mailings"
+        current="politicians/mailings"
         waiting={{
-          mailings: { yours: 3, others: 2 },
-          mpEmails: { yours: 0, others: 1 },
-          broadcasts: { yours: 5, others: 0 },
+          "politicians/mailings": { yours: 3, others: 2 },
+          "politicians/addresses-to-fix": { yours: 0, others: 1 },
+          "supporters/broadcasts": { yours: 5, others: 0 },
         }}
       />,
     );
     const nav = document.querySelector("nav")!;
-    const mailings = nav.querySelector('a[href="/staff/mailings"]')!;
+    const mailings = nav.querySelector('a[href="/staff/politicians/mailings"]')!;
     expect(
       [...mailings.querySelectorAll("[role=img]")].map((pill) => [
         pill.textContent,
@@ -211,8 +217,8 @@ describe("StaffNav's marks", () => {
       <StaffNav
         email="jo@pauseai.uk"
         permissions={[]}
-        current="mailings"
-        waiting={{ mailings: { yours: 0, others: 2 } }}
+        current="politicians/mailings"
+        waiting={{ "politicians/mailings": { yours: 0, others: 2 } }}
       />,
     );
     expect(document.querySelector("nav summary [role=img]")).toBeNull();

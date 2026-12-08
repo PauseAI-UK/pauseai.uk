@@ -83,10 +83,10 @@ describe("BlocksTable", () => {
     // Whose it is, linked to their page; and the letter that found it out, by whom it was to, linked to it alone.
     await expect
       .element(bounced.getByRole("link", { name: "Bouncy McTestface MP", exact: true }))
-      .toHaveAttribute("href", "/staff/politicians/5");
+      .toHaveAttribute("href", "/staff/politicians/people/5");
     // Cut as a reason is, the whole in its tip.
     const letter = bounced.getByRole("link", { name: `${copy.letterTo} Bouncy…` });
-    await expect.element(letter).toHaveAttribute("href", "/staff/letters/17");
+    await expect.element(letter).toHaveAttribute("href", "/staff/supporters/campaigns/letters/17");
     await expect.element(letter).toHaveAccessibleDescription(`${copy.letterTo} Bouncy McTestface MP`);
     await expect.element(bounced.getByRole("cell", { name: "2", exact: true })).toBeVisible();
     // A complaint can't be unblocked; two politicians share its address, and a supporter, after them, linked too.
@@ -95,13 +95,13 @@ describe("BlocksTable", () => {
     await expect.element(complained.getByText("A, B, Jane Example")).toBeVisible();
     await expect
       .element(complained.getByRole("link", { name: "Jane Example" }))
-      .toHaveAttribute("href", "/staff/supporters/7");
+      .toHaveAttribute("href", "/staff/supporters/people/7");
     // Two supporters, one with no name.
     const two = rowOf("two@example.org");
     await expect.element(two.getByText(`${supportersCopy.supporters.noName}, Sam`)).toBeVisible();
     await expect
       .element(two.getByRole("link", { name: supportersCopy.supporters.noName }))
-      .toHaveAttribute("href", "/staff/supporters/8");
+      .toHaveAttribute("href", "/staff/supporters/people/8");
     // What was being sent, as the filter says it, and which: a letter's type of email, or nothing the site recorded.
     await expect.element(complained.getByText(copy.foundBy.letter)).toBeVisible();
     await expect.element(complained.getByText(copy.purposes["forwarded-reply"])).toBeVisible();
@@ -162,7 +162,7 @@ describe("BlocksTable", () => {
     await expect.element(row.getByText(copy.from.whatsapp)).toBeVisible();
     await expect
       .element(row.getByRole("link", { name: "Join us in Manchester" }))
-      .toHaveAttribute("href", "/staff/broadcasts/9/41");
+      .toHaveAttribute("href", "/staff/supporters/broadcasts/9/41");
     // A number is unblocked by its number as kept.
     await row.getByRole("button", { name: copy.unblockOpen }).click();
     await row.getByLabelText(copy.note).fill("On WhatsApp now");
@@ -203,7 +203,7 @@ describe("BlocksTable", () => {
     const texts = page.getByRole("list", { name: `${copy.history.open}: ${exampleNumber.address}` });
     await expect
       .element(texts.getByRole("link", { name: "Join us in Manchester" }))
-      .toHaveAttribute("href", "/staff/broadcasts/9/41");
+      .toHaveAttribute("href", "/staff/supporters/broadcasts/9/41");
     await expect.element(texts.getByText(`${copy.history.refused}: Join us in Manchester`)).toBeVisible();
     await expect
       .element(texts.getByText(`${copy.history.unblocked("jo@pauseai.uk")}: “She's on WhatsApp now”`))
@@ -222,7 +222,7 @@ describe("BlocksTable", () => {
     await expect.element(letter).toBeVisible();
     await letter.getByText("…", { exact: true }).click();
     await expect.element(page.getByText(`${copy.letterTo} Bouncy McTestface MP`, { exact: true })).toBeVisible();
-    expect(document.querySelector('a[href^="/staff/letters"]')).toBeNull();
+    expect(document.querySelector('a[href^="/staff/supporters/campaigns/letters"]')).toBeNull();
   });
 
   it("shows a page of them, and the way to the others", async () => {

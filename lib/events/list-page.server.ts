@@ -5,7 +5,7 @@ import type { EventFilter } from "./list-terms";
 import { choicesOf, listEvents, withoutEmails } from "./staff-events-list.server";
 import type { EventChoices } from "./list-filters";
 
-// The staff events page (/staff/events): our events, as
+// The staff events page (/staff/outreach/events): our events, as
 // ./staff-events-list.server.ts lists them, through the list's filters
 // (./list.ts). Apart from the events and the filters' choices, which the
 // saved filters read for every list, so changing how the list filters

@@ -27,7 +27,7 @@ it("chooses nothing, and keeps only its sort", () => {
 });
 
 it("links a staff member's page by their address, and reads the address back from it, lowercased", () => {
-  expect(accountHref("jo+staff@pauseai.uk")).toBe("/staff/accounts/jo%2Bstaff%40pauseai.uk");
+  expect(accountHref("jo+staff@pauseai.uk")).toBe("/staff/admin/accounts/jo%2Bstaff%40pauseai.uk");
   expect(accountFromPath("Jo%2BStaff%40PauseAI.uk")).toBe("jo+staff@pauseai.uk");
   expect(accountFromPath(accountHref("sam@pauseai.uk").split("/").at(-1)!)).toBe("sam@pauseai.uk");
 });

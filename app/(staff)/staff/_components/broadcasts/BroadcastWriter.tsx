@@ -980,7 +980,7 @@ export default function BroadcastWriter({
   // A WhatsApp broadcast is called what its template is.
   const name = template ? template.name : values.title;
   const title = email ? values.subject.trim() || copy.newTitle.email : name.trim() || copy.newTitle.text;
-  const whoPath = filtersPath("/staff/supporters", { ...data.filter.params, broadcast: String(id) });
+  const whoPath = filtersPath("/staff/supporters/people", { ...data.filter.params, broadcast: String(id) });
   // To the list, to change who: what's typed is saved first, so going there loses none of it; stays while it won't save.
   const [toList] = useSave(async () => {
     if (await saveNow()) leavePage(whoPath);
@@ -1465,7 +1465,7 @@ export default function BroadcastWriter({
                   <p className={styles.label}>{copy.files}</p>
                   <MailingFiles
                     files={attachments}
-                    base={`/staff/broadcasts/${id}/files`}
+                    base={`/staff/supporters/broadcasts/${id}/files`}
                     onAdd={attach}
                     onRemove={detach}
                     problem={fileProblem}

@@ -76,7 +76,7 @@ Testy McTestface MP\r
 
 /** The letter's page, with its history's entries, the newest first. */
 async function openLetter(page: Page, id: string | number) {
-  await page.goto(`${BASE}/staff/letters/${id}`);
+  await page.goto(`${BASE}/staff/supporters/campaigns/letters/${id}`);
   const list = page.getByRole("list", { name: history.historyTitle });
   await expect(list).toBeVisible();
   // Its entries, not a reply's relay, which is a list inside its reply's.
@@ -303,14 +303,14 @@ test("Emails that aren't relayed", async ({ page, request, flowDatabase }) => {
   )!;
   await emailFrame(page, alert, "The email staff get");
   story("On the Gmail import's page, that run had problems, and lists the two emails.");
-  await page.goto(`${BASE}/staff/scheduled-jobs/gmail`);
+  await page.goto(`${BASE}/staff/admin/scheduled-jobs/gmail`);
   await expect(page.getByText(jobsCopy.runs.status.problems, { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: lettersCopy.lettersInbox.openInGmail })).toHaveCount(2);
   await frame(page, "The Gmail import's runs");
   story(
     "Correspondence says so too, in a red strip, counted beside the page in the sidebar. It's news, so once someone has dealt with the two in Gmail, Dismiss ends it, for everyone.",
   );
-  await page.goto(`${BASE}/staff/emails`);
+  await page.goto(`${BASE}/staff/politicians/correspondence`);
   const strip = (await everyStrip(page)).filter({ hasText: lettersCopy.lettersInbox.alert.title(LETTERS_INBOX) });
   await expect(strip).toBeVisible();
   await frame(page, "Correspondence, with the news");
@@ -627,7 +627,7 @@ test("Erasing Jane when her mail can't be cleared", async ({ page, request, flow
   expect(await readInbox(request)).toMatchObject({ replies: 1 });
   failService(flowDatabase, "blobs.fixture.invalid", FAILING_DIR);
   await logIn(page, flowDatabase, ["supporters"]);
-  await page.goto(`${BASE}/staff/supporters`);
+  await page.goto(`${BASE}/staff/supporters/people`);
   await page.getByRole("link", { name: "Jane Smith" }).click();
   await page
     .locator("summary", { has: page.getByRole("heading", { name: supportersCopy.supporters.detail.everythingTitle }) })
@@ -637,7 +637,7 @@ test("Erasing Jane when her mail can't be cleared", async ({ page, request, flow
   await page.getByRole("checkbox", { name: erasureCopy.erase.confirm }).check();
   await page.getByRole("button", { name: erasureCopy.erase.button }).click();
   // The blobs client tries a failing request again, a second apart (failing-services.ts), before giving up.
-  await expect(page).toHaveURL(/\/staff\/supporters\?erased=partly&why=mail$/, { timeout: 60_000 });
+  await expect(page).toHaveURL(/\/staff\/supporters\/people\?erased=partly&why=mail$/, { timeout: 60_000 });
   await expect(page.getByRole("status")).toContainText(erasureCopy.erase.partly);
   await expect(page.getByRole("status")).toContainText(erasureCopy.erase.notCleared.mail);
   await expect(page.getByRole("link", { name: "Jane Smith" })).toHaveCount(0);

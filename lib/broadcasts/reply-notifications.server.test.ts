@@ -3,7 +3,7 @@ import { ADMIN, footed, notifications, toStaff } from "@/tests/notifications";
 import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { sql } from "@/tests/build";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
-import { sweepNotifications, waitingByPage } from "@/lib/email/notify.server";
+import { sweepNotifications, waitingByPart } from "@/lib/email/notify.server";
 import { watch } from "@/lib/email/watchers.server";
 import { query } from "@/lib/server/db.server";
 import { broadcastReplies, countBroadcastReplies } from "./reply-notifications.server";
@@ -81,7 +81,7 @@ describeWithDatabase("broadcast replies", () => {
         To: toStaff(ADMIN, JO),
         Subject: `${words.title("News")} (1)`,
         TextBody: footed(
-          `${words.detail("email")}\n\n${words.action}: https://pauseai.uk/staff/broadcasts/${news.mailing}?tab=look`,
+          `${words.detail("email")}\n\n${words.action}: https://pauseai.uk/staff/supporters/broadcasts/${news.mailing}?tab=look`,
         ),
       }),
       expect.objectContaining({ Subject: `${words.title("March")} (2)` }),
@@ -89,7 +89,7 @@ describeWithDatabase("broadcast replies", () => {
     // Only a text's replies have WhatsApp's day to answer in.
     expect(sent[0].TextBody).not.toContain("WhatsApp");
     expect(sent[1].TextBody).toContain("WhatsApp");
-    expect(await waitingByPage(JO)).toEqual({ broadcasts: { yours: 3, others: 0 } });
+    expect(await waitingByPart(JO)).toEqual({ "supporters/broadcasts": { yours: 3, others: 0 } });
     // Dealing with News's ends it, at the sweep.
     await query(
       "UPDATE broadcast_replies SET outcome = 'nothing', dealt_by = $1, dealt_at = now() WHERE gmail_message_id = 'g3'",

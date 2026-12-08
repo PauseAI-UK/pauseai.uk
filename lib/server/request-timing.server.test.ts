@@ -37,8 +37,8 @@ it("counts a request's queries, its time waiting once for those at the same time
   await vi.advanceTimersByTimeAsync(20);
   await second;
   expect(thisRequest()).toMatchObject({ queries: 4, waited: 120, going: 0, most: 3 });
-  expect(timingLine("/staff/supporters/1", thisRequest(), start + 150)).toBe(
-    "Staff request /staff/supporters/1: 150 ms, 4 queries, 120 ms waiting on the database, at most 3 at once",
+  expect(timingLine("/staff/supporters/people/1", thisRequest(), start + 150)).toBe(
+    "Staff request /staff/supporters/people/1: 150 ms, 4 queries, 120 ms waiting on the database, at most 3 at once",
   );
 });
 

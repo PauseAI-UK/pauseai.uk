@@ -5,7 +5,7 @@ import { openBubble, reload, saved } from "./settle";
 import type { Section } from "./report/frames";
 import { addRowsTo } from "./rows";
 import { accountsCopy } from "@/app/(staff)/staff/_components/accounts/copy";
-import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
+import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 
 export const section: Section = { name: "What you're notified about", part: "Staff pages", order: 141 };
@@ -13,11 +13,11 @@ export const section: Section = { name: "What you're notified about", part: "Sta
 // What each staff member is notified about, for each part of the site, and
 // whether it's emailed to them: their own choices on Your account, and an
 // admin's on a staff member's page. Each flow on its own database, where the
-// admin is on All for every part, as the migration puts them, Jo for
+// admin is on All for every part, as the migrations put them, Jo for
 // broadcasts and the waiting room, and Samuel for mailings and press
 // (colleagues()).
 
-const categories = emailCopy.categories;
+const parts = shellCopy.nav.parts;
 const copy = accountsCopy.notifications;
 
 /** Jo, who can see supporters, on All for broadcasts and the waiting room, and Samuel, on All for mailings and press. */
@@ -27,10 +27,10 @@ function colleagues(database: string) {
   addRowsTo(
     database,
     "deals_with",
-    { category: "broadcasts" },
-    { category: "waiting-room" },
-    { email: "samuel.whitlock@pauseai.uk", category: "mailings" },
-    { email: "samuel.whitlock@pauseai.uk", category: "press" },
+    { part: "supporters/broadcasts" },
+    { part: "supporters/waiting-room" },
+    { email: "samuel.whitlock@pauseai.uk", part: "politicians/mailings" },
+    { email: "samuel.whitlock@pauseai.uk", part: "outreach/press" },
   );
 }
 
@@ -40,72 +40,69 @@ async function logIn(page: Page, database: string, permissions: string[], to: st
   await logInAsStaff(page, BASE, staffEmail(), to);
 }
 
-/** The Notifications card, its row for `category`, and its Save. */
+/** The Notifications card, its row for a part, by name, its ticks, and its Save. */
 function card(page: Page) {
   const notifications = page.getByRole("region", { name: copy.title });
   return {
-    row: (category: string) => notifications.getByRole("row").filter({ hasText: category }),
-    choose: (category: string, choice: string) =>
-      notifications.getByRole("radiogroup", { name: copy.label(category) }).getByRole("radio", { name: choice }),
-    email: (category: string) => notifications.getByRole("checkbox", { name: copy.emailLabel(category) }),
-    emailFor: (category: string) => notifications.getByRole("checkbox", { name: copy.emailLabelFor(category) }),
+    row: (part: string) => notifications.getByRole("row").filter({ hasText: part }),
+    all: (part: string) => notifications.getByRole("checkbox", { name: copy.label(part) }),
+    email: (part: string) => notifications.getByRole("checkbox", { name: copy.emailLabel(part) }),
+    emailFor: (part: string) => notifications.getByRole("checkbox", { name: copy.emailLabelFor(part) }),
     save: notifications.getByRole("button", { name: accountsCopy.accounts.save }),
   };
 }
 
 test("Choosing what you're notified about", async ({ page, flowDatabase }) => {
   story(
-    "A staff member who can see supporters opens their own page. For each part of the site they can open, it says whether they're notified about only their own of it or all of it, who else gets all of it, and whether it's emailed. Technical things need the admin permission, so they're not there.",
+    "A staff member who can see supporters opens their own page. Under each section's heading, each part of the site they can open with notifications has a tick for All, a tick for Email, and who else gets all of it. Admin's parts need the admin permission, so they're not there.",
   );
   colleagues(flowDatabase);
   await logIn(page, flowDatabase, ["supporters"], "/staff/me");
   const notifications = card(page);
-  await expect(notifications.choose(categories.events, copy.choices.own)).toHaveAttribute("aria-checked", "true");
-  await expect(notifications.row(categories.technical)).toHaveCount(0);
+  await expect(notifications.all(parts["outreach/events"])).not.toBeChecked();
+  await expect(notifications.row(parts["admin/errors"])).toHaveCount(0);
   await frame(page, "Your account");
 
-  story(
-    'The "i" beside a part\'s name lists the notifications in it. A blocked address is in both Campaigns and Mailings.',
-  );
-  await openBubble(page.getByRole("button", { name: copy.kindsName(categories.campaigns) }));
-  await expect(page.getByText(copy.kindsHeading(categories.campaigns))).toBeVisible();
-  await frame(page, "What's in Campaigns");
+  story("The \"i\" beside a part's name lists the notifications in it, such as Broadcasts' templates and replies.");
+  await openBubble(page.getByRole("button", { name: copy.kindsName(parts["supporters/broadcasts"]) }));
+  await expect(page.getByText(copy.kindsHeading(parts["supporters/broadcasts"]), { exact: true })).toBeVisible();
+  await frame(page, "What's in Broadcasts");
   await page.keyboard.press("Escape");
-  await expect(page.getByText(copy.kindsHeading(categories.campaigns))).toBeHidden();
+  await expect(page.getByText(copy.kindsHeading(parts["supporters/broadcasts"]), { exact: true })).toBeHidden();
 
   story(
     "They choose All for Events, and untick Email for Broadcasts, so those count in their sidebar without an email. They save, and reload.",
   );
-  await notifications.choose(categories.events, copy.choices.all).click();
-  await notifications.email(categories.broadcasts).uncheck();
+  await notifications.all(parts["outreach/events"]).check();
+  await notifications.email(parts["supporters/broadcasts"]).uncheck();
   await frame(page, "All for Events, Broadcasts not emailed");
   await notifications.save.click();
   await saved(notifications.save);
   await reload(page);
-  await expect(card(page).choose(categories.events, copy.choices.all)).toHaveAttribute("aria-checked", "true");
-  await expect(card(page).email(categories.broadcasts)).not.toBeChecked();
+  await expect(card(page).all(parts["outreach/events"])).toBeChecked();
+  await expect(card(page).email(parts["supporters/broadcasts"])).not.toBeChecked();
   await frame(page, "Saved, after a reload");
 });
 
 test("The last one on All can't leave it", async ({ page, flowDatabase }) => {
   story(
-    "The admin is the only one on All for technical things. On their own page they choose None for them, and save. It's refused, as nobody would be notified about a failed job.",
+    "The admin is the only one on All for Scheduled jobs. On their own page they untick All for it, and save. It's refused, as nobody would be notified about a failed job.",
   );
   colleagues(flowDatabase);
   await logInAsStaff(page, BASE, "admin@pauseai.uk", "/staff/me");
   const notifications = card(page);
-  await notifications.choose(categories.technical, copy.choices.none).click();
+  await notifications.all(parts["admin/scheduled-jobs"]).uncheck();
   await notifications.save.click();
   await expect(page.getByText(accountsCopy.accounts.lastOnAll)).toBeVisible();
-  await frame(page, "Refused, as the last one on All for technical things");
+  await frame(page, "Refused, as the last one on All for Scheduled jobs");
 });
 
 test("An admin sets who's notified about what", async ({ page, flowDatabase }) => {
   story("An admin opens Staff accounts. Beside each person's permissions, it says what they're notified about all of.");
   colleagues(flowDatabase);
-  await logIn(page, flowDatabase, ["admin"], "/staff/accounts");
+  await logIn(page, flowDatabase, ["admin"], "/staff/admin/accounts");
   const samuel = page.getByRole("row").filter({ hasText: "samuel.whitlock@pauseai.uk" });
-  await expect(samuel).toContainText(categories.press);
+  await expect(samuel).toContainText(parts["outreach/press"]);
   await frame(page, "Staff accounts");
 
   story("They open Samuel's page, choose All for Events for him too, and untick Email for Press.");
@@ -113,12 +110,12 @@ test("An admin sets who's notified about what", async ({ page, flowDatabase }) =
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("samuel.whitlock@pauseai.uk");
   const notifications = card(page);
   await frame(page, "Samuel's page");
-  await notifications.choose(categories.events, copy.choices.all).click();
-  await notifications.emailFor(categories.press).uncheck();
+  await notifications.all(parts["outreach/events"]).check();
+  await notifications.emailFor(parts["outreach/press"]).uncheck();
   await notifications.save.click();
   await saved(notifications.save);
   await reload(page);
-  await expect(card(page).emailFor(categories.press)).not.toBeChecked();
+  await expect(card(page).emailFor(parts["outreach/press"])).not.toBeChecked();
   await frame(page, "Samuel on All for Events, Press not emailed");
 
   story(
@@ -132,7 +129,7 @@ test("An admin sets who's notified about what", async ({ page, flowDatabase }) =
   const permissions = page.getByRole("region", { name: accountsCopy.account.permissionsTitle });
   await permissions.getByRole("checkbox", { name: accountsCopy.accounts.names.supporters, exact: true }).uncheck();
   await permissions.getByRole("button", { name: accountsCopy.accounts.save }).click();
-  await expect(card(page).choose(categories.broadcasts, copy.choices.all)).toHaveAttribute("aria-checked", "false");
-  await expect(card(page).choose(categories.broadcasts, copy.choices.all)).toBeDisabled();
+  await expect(card(page).all(parts["supporters/broadcasts"])).not.toBeChecked();
+  await expect(card(page).all(parts["supporters/broadcasts"])).toBeDisabled();
   await frame(page, "Jo without supporters, on All for nothing");
 });

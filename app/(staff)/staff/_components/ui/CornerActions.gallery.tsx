@@ -18,7 +18,7 @@ export const cornerActionsGallery: Example[] = [
               <ExternalLink href="https://luma.com/event/manage/evt-example" className={cornerActionClass}>
                 Edit on Luma
               </ExternalLink>
-              <StaffLink href="/staff/asks/example/edit" className={cornerActionClass}>
+              <StaffLink href="/staff/politicians/asks/example/edit" className={cornerActionClass}>
                 Edit
               </StaffLink>
               <button type="button" className={cornerActionClass}>
@@ -33,7 +33,7 @@ export const cornerActionsGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <CornerActions>
-              <StaffLink href="/staff/asks/example/edit" className={cornerActionClass}>
+              <StaffLink href="/staff/politicians/asks/example/edit" className={cornerActionClass}>
                 Edit
               </StaffLink>
             </CornerActions>

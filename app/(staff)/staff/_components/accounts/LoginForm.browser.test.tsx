@@ -19,8 +19,10 @@ describe("LoginForm", () => {
   });
 
   it("passes on the page to go to once logged in", async () => {
-    await render(<LoginForm next="/staff/letters" />);
-    expect(document.querySelector<HTMLInputElement>('input[name="next"]')!.value).toBe("/staff/letters");
+    await render(<LoginForm next="/staff/supporters/campaigns/letters" />);
+    expect(document.querySelector<HTMLInputElement>('input[name="next"]')!.value).toBe(
+      "/staff/supporters/campaigns/letters",
+    );
   });
 
   it("on a local build, takes an address to print a link for, and says once it's printed", async () => {

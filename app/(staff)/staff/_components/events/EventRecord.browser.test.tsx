@@ -109,7 +109,7 @@ describe("EventRecord", () => {
       "20 Oct 2026",
     ]);
     // Linked to their supporter, or not yet.
-    expect(row("Jane Smith").querySelector("a")!.getAttribute("href")).toBe("/staff/supporters/12");
+    expect(row("Jane Smith").querySelector("a")!.getAttribute("href")).toBe("/staff/supporters/people/12");
     expect(row("John Smith").querySelector("a")).toBeNull();
     // No name on Luma: their email.
     expect(cells("no.name@example.com")[5]).toBe(words.statuses.pending_approval);

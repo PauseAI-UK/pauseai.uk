@@ -62,7 +62,7 @@ export function SavedFilterExample({ state }: { state: keyof typeof SAVED_STATES
                 loaded: loaded && { ...SAVED_ROWS[0], ...loaded },
               },
               values,
-              path: "/staff/politicians",
+              path: "/staff/politicians/people",
               name: "Party: Labour",
               summary: (params) => [`Party ${[params.party].flat().join(", ")}`],
               actions: loggedActions(log),

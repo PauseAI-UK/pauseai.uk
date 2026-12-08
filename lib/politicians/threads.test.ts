@@ -76,9 +76,9 @@ describe("correspondenceThreads", () => {
       kept: messages({ letters: { 1: [step(1, "supporter"), step(9, "them", { name: "Polly" })] } }),
     });
     expect(list.map(({ key, href, at: when }) => [key, href, when])).toEqual([
-      ["letter-1", "/staff/letters/1", at(9)],
-      ["one-off-4", "/staff/one-off/4", at(4)],
-      ["letter-3", "/staff/mailings/9/letters/3", at(3)],
+      ["letter-1", "/staff/supporters/campaigns/letters/1", at(9)],
+      ["one-off-4", "/staff/politicians/correspondence/one-off/4", at(4)],
+      ["letter-3", "/staff/politicians/mailings/9/letters/3", at(3)],
     ]);
     expect(list[0]).toMatchObject({ sender: "Jane Smith", status: null, ownWords: 0.2, noReply: false });
   });
@@ -160,7 +160,7 @@ describe("correspondenceThreads", () => {
     const steps = { 4: [step(4, "other", { name: "Vera" })] };
     const theirs = threads({ oneOffs: [oneOff({ someoneElse: true })], kept: messages({ oneOffs: steps }) });
     expect(theirs[0].noReply).toBe(false);
-    expect(theirs[0].href).toBe("/staff/one-off/4");
+    expect(theirs[0].href).toBe("/staff/politicians/correspondence/one-off/4");
     expect(threads({ oneOffs: [oneOff()] })[0].noReply).toBe(true);
   });
 });

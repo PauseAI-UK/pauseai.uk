@@ -56,7 +56,7 @@ describeWithDatabase("oversight's Server Actions", () => {
     // Which error is the form's own, so one that isn't an error's is thrown.
     await expect(setErrorDoneNow(form({ id: "x", done: "yes" }))).rejects.toThrow(`"id" isn't a row's ID`);
     expect(revalidatePath).not.toHaveBeenCalled();
-    expect(await expectRedirect(() => setErrorDoneNow(form({ id: "1", done: "yes" })))).toBe("/staff/errors");
+    expect(await expectRedirect(() => setErrorDoneNow(form({ id: "1", done: "yes" })))).toBe("/staff/admin/errors");
     expect(await done()).toEqual([{ doneBy: "jo@pauseai.uk", done: true }]);
     // Done ends its notification; to do again opens it, with no email.
     expect(await open()).toEqual([]);

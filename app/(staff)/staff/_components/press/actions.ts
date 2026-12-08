@@ -25,7 +25,7 @@ const refresh = () => refreshStaff("/press");
 
 /** Adds a find, waiting or removed, to /press. */
 export async function addFindNow(form: FormData): Promise<FormResult<"gone">> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("outreach/press");
   const done = await addFind(ownId(form), email);
   refresh();
   return done ? { ok: true } : refused("gone");
@@ -33,7 +33,7 @@ export async function addFindNow(form: FormData): Promise<FormResult<"gone">> {
 
 /** Removes a waiting find. */
 export async function turnDownFindNow(form: FormData): Promise<FormResult<"gone">> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("outreach/press");
   const done = await turnDownFind(ownId(form), email);
   refresh();
   return done ? { ok: true } : refused("gone");
@@ -58,7 +58,7 @@ function pieceFrom(form: FormData): FormResult<"blank" | "noOutlet", { piece: Pi
 
 /** Sets a piece's headline, date, note, kind and outlet. */
 export async function editPieceNow(form: FormData): Promise<FormResult<"gone" | "blank" | "noOutlet">> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("outreach/press");
   const id = ownId(form);
   const read = pieceFrom(form);
   if (!read.ok) return read;
@@ -69,7 +69,7 @@ export async function editPieceNow(form: FormData): Promise<FormResult<"gone" | 
 
 /** Sets what a find goes on /press with: its headline, outlet, kind, date and note. */
 export async function editFindNow(form: FormData): Promise<FormResult<"gone" | "blank" | "noOutlet">> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("outreach/press");
   const id = ownId(form);
   const read = pieceFrom(form);
   if (!read.ok) return read;
@@ -80,7 +80,7 @@ export async function editFindNow(form: FormData): Promise<FormResult<"gone" | "
 
 /** Puts a piece staff found themselves on /press. An address that isn't a web page's, or is on /press already, is refused. */
 export async function addPieceNow(form: FormData): Promise<FormResult<"blank" | "noOutlet" | "notUrl" | "known">> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("outreach/press");
   const read = pieceFrom(form);
   if (!read.ok) return read;
   const url = String(form.get("url") ?? "").trim();
@@ -93,7 +93,7 @@ export async function addPieceNow(form: FormData): Promise<FormResult<"blank" | 
 
 /** Takes a piece off /press. */
 export async function removePieceNow(form: FormData): Promise<FormResult<"gone">> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("outreach/press");
   const done = await removePiece(ownId(form), email);
   refresh();
   return done ? { ok: true } : refused("gone");
@@ -101,7 +101,7 @@ export async function removePieceNow(form: FormData): Promise<FormResult<"gone">
 
 /** Adds a removed piece to /press again. */
 export async function restorePieceNow(form: FormData): Promise<FormResult<"gone">> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("outreach/press");
   const done = await restorePiece(ownId(form), email);
   refresh();
   return done ? { ok: true } : refused("gone");

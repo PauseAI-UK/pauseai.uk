@@ -6,8 +6,7 @@ import type { SortSpec } from "@/lib/staff-sort";
 
 /** The staff accounts. It's by address unless another sort is chosen. */
 export const ACCOUNTS_LIST = defineStaffList({
-  path: "/staff/accounts",
-  needs: "admin",
+  path: "/staff/admin/accounts",
   params: { notice: "one", sort: "one", dir: "one" },
   sorts: {
     columns: { email: "asc", lastSeen: "desc" },
@@ -31,7 +30,7 @@ export function accountsSearch(params: Partial<Record<string, ParamValue>>): {
 
 /** A staff member's page, for admins: their address, which is what names their account. */
 export function accountHref(email: string): string {
-  return `/staff/accounts/${encodeURIComponent(email)}`;
+  return `/staff/admin/accounts/${encodeURIComponent(email)}`;
 }
 
 /** The address a staff member's page names, as its URL has it. */

@@ -37,7 +37,7 @@ import { jobsCopy } from "./copy";
 import { importRunsCopy } from "@/lib/import-runs-copy";
 import { StaffSentence } from "../ui/StaffMember";
 
-// Every import and check: the overview at /staff/scheduled-jobs, a card each,
+// Every import and check: the overview at /staff/admin/scheduled-jobs, a card each,
 // and each job's own page, with its button and every run it has made.
 
 const words = jobsCopy.import;
@@ -122,7 +122,7 @@ const ABOUT: Record<
   },
   "import-press": {
     intro: pressCopy.job.intro,
-    href: "/staff/press",
+    href: "/staff/outreach/press",
     button: pressCopy.job.importNow,
   },
   "import-civicrm": {
@@ -137,18 +137,18 @@ const ABOUT: Record<
   },
   "send-mailings": {
     intro: jobsCopy.sending.intro,
-    href: "/staff/campaigns",
+    href: "/staff/supporters/campaigns",
     then: [
-      { ...jobsCopy.sending.introThen, href: "/staff/mailings" },
-      { ...jobsCopy.sending.introLast, href: "/staff/broadcasts" },
+      { ...jobsCopy.sending.introThen, href: "/staff/politicians/mailings" },
+      { ...jobsCopy.sending.introLast, href: "/staff/supporters/broadcasts" },
     ],
     button: jobsCopy.sending.sendNow,
   },
   "tidy-logs": {
     intro: jobsCopy.tidying.intro,
-    href: "/staff/audit-log",
+    href: "/staff/admin/audit-log",
     then: [
-      { ...jobsCopy.tidying.introThen, href: "/staff/mailings" },
+      { ...jobsCopy.tidying.introThen, href: "/staff/politicians/mailings" },
       { ...jobsCopy.tidying.introLast, href: ERRORS_LIST.path },
     ],
     button: jobsCopy.tidying.tidyNow,
@@ -208,7 +208,7 @@ function untilNext(job: ImportJob, now: Date): string {
   return words.runsAgain(dueIn(next, now), staffClock(next));
 }
 
-/** /staff/scheduled-jobs: a card per job, each a link to its page, with how its newest run ended. */
+/** /staff/admin/scheduled-jobs: a card per job, each a link to its page, with how its newest run ended. */
 /** The overview's sections, each the jobs that run that often, in this order. */
 const SCHEDULES = ["frequent", "quarter-hour", "hourly", "nightly"] as const;
 

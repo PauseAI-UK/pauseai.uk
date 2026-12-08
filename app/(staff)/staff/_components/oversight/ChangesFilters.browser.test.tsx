@@ -57,7 +57,7 @@ describe("ChangesFilters", () => {
     await page.getByRole("button", { name: staffVocabulary.filters.saved.chip, exact: true }).click();
     await expect
       .element(page.getByRole("link", { name: /Sam's notes/ }))
-      .toHaveAttribute("href", expect.stringContaining("/staff/audit-log?"));
+      .toHaveAttribute("href", expect.stringContaining("/staff/admin/audit-log?"));
     await expect.element(page.getByText("Who: sam@pauseai.uk · What: add note or edit event")).toBeVisible();
   });
 });

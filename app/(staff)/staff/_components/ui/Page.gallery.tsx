@@ -68,7 +68,7 @@ export const pageGallery: Example[] = [
         label: "A record: the trail to it, its band, then its cards on the grid",
         render: () => (
           <StaffPage as="div">
-            <Page kind="record" under="supporters" here="Jane Example">
+            <Page kind="record" under="supporters/people" here="Jane Example">
               <Band title="Jane Example" tag={<Tag>Member</Tag>}>
                 <BandFact label="Place">Manchester, England</BandFact>
                 <BandFact label="Signed up">29 Oct 2026</BandFact>
@@ -91,7 +91,7 @@ export const pageGallery: Example[] = [
           <StaffPage as="div">
             <Page
               kind="item"
-              under="campaigns"
+              under="supporters/campaigns"
               via={[{ href: "#campaign", label: "An example campaign" }]}
               here="Letter"
             >
@@ -114,7 +114,7 @@ export const pageGallery: Example[] = [
         label: "A form: the trail, its title, then what to fill in, in a card, with help beside it",
         render: () => (
           <StaffPage as="div">
-            <Page kind="form" under="asks" here="New ask">
+            <Page kind="form" under="politicians/asks" here="New ask">
               <PageHead>New ask</PageHead>
               <Grid>
                 <Card span={4} title="What to fill in" id="kind-form-main">

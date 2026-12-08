@@ -26,8 +26,8 @@ it("knows which metrics have a bar by campaign, and which a sparkline", () => {
 
 describe("agreedHref", () => {
   it("leads to the one politician who agreed, or to the list of those who did in the window", () => {
-    expect(agreedHref({ agreedMp: 7, days: 7 })).toBe("/staff/politicians/7");
-    expect(agreedHref({ agreedMp: null, days: 30 })).toBe("/staff/politicians?agreed=30&status=any&sort=asks");
+    expect(agreedHref({ agreedMp: 7, days: 7 })).toBe("/staff/politicians/people/7");
+    expect(agreedHref({ agreedMp: null, days: 30 })).toBe("/staff/politicians/people?agreed=30&status=any&sort=asks");
   });
 });
 

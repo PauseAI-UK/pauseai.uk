@@ -4,22 +4,31 @@
 import { Logged, loggedDone } from "@/app/(tools)/gallery/_components/wiring";
 import Grid from "../ui/Grid";
 import NotificationsCard from "./NotificationsCard";
+import { NOTIFICATION_PARTS } from "@/lib/email/notification-kinds";
 
 const OTHERS = {
-  broadcasts: ["jo@pauseai.uk"],
-  "waiting-room": [],
-  campaigns: ["samuel.whitlock@pauseai.uk"],
-  mailings: ["samuel.whitlock@pauseai.uk"],
-  events: ["admin@pauseai.uk"],
-  press: ["admin@pauseai.uk"],
-  technical: ["admin@pauseai.uk"],
+  "supporters/campaigns": ["samuel.whitlock@pauseai.uk"],
+  "supporters/broadcasts": ["jo@pauseai.uk"],
+  "supporters/waiting-room": [],
+  "politicians/mailings": ["samuel.whitlock@pauseai.uk"],
+  "politicians/correspondence": ["admin@pauseai.uk"],
+  "politicians/addresses-to-fix": ["samuel.whitlock@pauseai.uk"],
+  "outreach/events": ["admin@pauseai.uk"],
+  "outreach/conferences": ["admin@pauseai.uk"],
+  "outreach/press": ["admin@pauseai.uk"],
+  "admin/scheduled-jobs": ["admin@pauseai.uk"],
+  "admin/errors": ["admin@pauseai.uk"],
 };
 
+/** The parts with notifications someone with the supporters permission can open: all but Errors. */
+const SUPPORTERS_PARTS = NOTIFICATION_PARTS.filter((part) => part !== "admin/errors");
+
 /**
- * Your own, with the supporters permission, so not technical things: you're
+ * Your own, with the supporters permission, so not Errors: you're
  * on All for broadcasts, which Jo is too, and the waiting room, which only
- * you are; Samuel is on All for campaigns and mailings, and the admin for
- * events and press. Neither broadcasts nor the waiting room is emailed. Save logged.
+ * you are; Samuel is on All for campaigns, mailings and addresses to fix,
+ * and the admin for the rest. Neither broadcasts nor the waiting room is
+ * emailed. Save logged.
  */
 export function YourNotificationsExample() {
   return (
@@ -27,10 +36,10 @@ export function YourNotificationsExample() {
       {(log) => (
         <Grid>
           <NotificationsCard
-            allowed={["campaigns", "broadcasts", "waiting-room", "mailings", "events", "press"]}
-            dealsWith={["broadcasts", "waiting-room"]}
+            allowed={SUPPORTERS_PARTS}
+            dealsWith={["supporters/broadcasts", "supporters/waiting-room"]}
             others={OTHERS}
-            notEmailed={["waiting-room", "broadcasts"]}
+            notEmailed={["supporters/waiting-room", "supporters/broadcasts"]}
             save={loggedDone(log, "setMyNotifications")}
           />
         </Grid>
@@ -39,17 +48,17 @@ export function YourNotificationsExample() {
   );
 }
 
-/** The same person's, as an admin sees it: every category, All and Email off for technical. Save logged. */
+/** The same person's, as an admin sees it: every part with notifications, All and Email off for Errors. Save logged. */
 export function TheirNotificationsExample() {
   return (
     <Logged>
       {(log) => (
         <Grid>
           <NotificationsCard
-            allowed={["campaigns", "broadcasts", "waiting-room", "mailings", "events", "press"]}
-            dealsWith={["broadcasts", "waiting-room"]}
+            allowed={SUPPORTERS_PARTS}
+            dealsWith={["supporters/broadcasts", "supporters/waiting-room"]}
             others={OTHERS}
-            notEmailed={["waiting-room", "broadcasts"]}
+            notEmailed={["supporters/waiting-room", "supporters/broadcasts"]}
             of="alex@pauseai.uk"
             save={loggedDone(log, "setNotificationsNow")}
           />

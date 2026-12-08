@@ -27,7 +27,7 @@ describe("vcardFile", () => {
           org: "House of Commons",
           title: "Labour; Co-op",
           note: ["Activities: Member, Luma events", "Letters to MP: 2"],
-          url: "/staff/supporters/7",
+          url: "/staff/supporters/people/7",
         },
         {
           name: null,
@@ -52,7 +52,7 @@ describe("vcardFile", () => {
       "ORG:House of Commons",
       "TITLE:Labour\\; Co-op",
       "NOTE:Activities: Member\\, Luma events\\nLetters to MP: 2",
-      "URL:https://pauseai.uk/staff/supporters/7",
+      "URL:https://pauseai.uk/staff/supporters/people/7",
       "CATEGORIES:PauseAI",
       "END:VCARD",
       "BEGIN:VCARD",

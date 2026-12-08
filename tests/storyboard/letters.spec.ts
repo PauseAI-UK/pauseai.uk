@@ -69,12 +69,12 @@ test("Correspondence", async ({ page, flowDatabase }) => {
   story("Jane has written to her MP.");
   await sentLetterId(page, flowDatabase, madeUpAddress("Jane Smith", 13));
   story("A flow's letters can only go to a test MP, and the page leaves those out.");
-  await page.goto(`${BASE}/staff/emails`);
+  await page.goto(`${BASE}/staff/politicians/correspondence`);
   await expect(page.getByText(lettersCopy.allLetters.noneFound)).toBeVisible();
   await frame(page, "No emails, as hers is to a test MP");
 
   story("With Test politician chosen in MP marked, her letter shows.");
-  await page.goto(`${BASE}/staff/emails?flag=test`);
+  await page.goto(`${BASE}/staff/politicians/correspondence?flag=test`);
   await expect(page.getByRole("row")).toHaveCount(2);
   await frame(page, "A test MP's emails");
 
@@ -96,7 +96,7 @@ test("Correspondence", async ({ page, flowDatabase }) => {
     kind: "pauseai",
   });
   addRowTo(flowDatabase, "letters_from_pauseai", { id: letter.id, mailing_id: mailing.id });
-  await page.goto(`${BASE}/staff/emails`);
+  await page.goto(`${BASE}/staff/politicians/correspondence`);
   await expect(page.getByRole("row")).toHaveCount(3);
   await expect(
     page
@@ -113,7 +113,7 @@ test("Correspondence", async ({ page, flowDatabase }) => {
   await frame(page, "Sorted by topic");
 
   story("Filtered to those replied to in the last 30 days, the mailing's letter goes, leaving Jane's.");
-  await page.goto(`${BASE}/staff/emails?replied=30`);
+  await page.goto(`${BASE}/staff/politicians/correspondence?replied=30`);
   await expect(page.getByRole("row")).toHaveCount(2);
   await expect(page.getByRole("row").nth(1)).toContainText("Jane Smith");
   await frame(page, "Those replied to");
@@ -124,13 +124,13 @@ test("Correspondence", async ({ page, flowDatabase }) => {
   const download = await (await page.request.get(`${BASE}${await csv.getAttribute("href")}`)).text();
   expect(download).toContain("Jane Smith");
   expect(download).not.toContain("A letter about the march");
-  expect(download).toMatch(/\/staff\/letters\/\d+/);
+  expect(download).toMatch(/\/staff\/supporters\/campaigns\/letters\/\d+/);
   await frame(page, "The downloads of those replied to", { window: true });
   await page.keyboard.press("Escape");
 
   story("The dashboard's supporter emails tile counts only Jane's, and opens only hers.");
   await page.goto(`${BASE}/staff`);
-  const tile = page.locator('a[href="/staff/emails?type=campaign&sent=7"]');
+  const tile = page.locator('a[href="/staff/politicians/correspondence?type=campaign&sent=7"]');
   await expect(tile).toContainText(dashboardCopy.home.dashboard.metrics.lettersSent(1));
   await frame(page, "The supporter emails tile");
 });
@@ -235,7 +235,7 @@ test("A reply to a letter whose text isn't kept", async ({ page, request, flowDa
       text,
     ].join("\r\n"),
   });
-  await page.goto(`${BASE}/staff/letters/${id}`);
+  await page.goto(`${BASE}/staff/supporters/campaigns/letters/${id}`);
   await expect(page.getByText(lettersCopy.letterThread.supporterNoText)).toBeVisible();
   await expect(page.getByText("I will raise this at the next opportunity.")).toBeVisible();
   await frame(page, "The letter's page, with the reply");
@@ -268,7 +268,7 @@ test("A letter bounces", async ({ page, request, flowDatabase }) => {
   const alert = newestEmail(
     (email) => sentTo(email, staffEmail()) && email.Subject === emailCopy.addressBlocked.title(bouncy.name),
   );
-  expect(alert?.TextBody).toContain(`${BASE}/staff/politicians/`);
+  expect(alert?.TextBody).toContain(`${BASE}/staff/politicians/people/`);
   expect(sentTo(alert!, ADMIN)).toBe(true);
   await emailFrame(page, alert!, "The email staff get, copied to the campaign's watcher");
   story(
@@ -317,7 +317,7 @@ test("A letter bounces", async ({ page, request, flowDatabase }) => {
   await page.keyboard.press("Escape");
   story("The way back leads to the letter's campaign.");
   await page.getByRole("link", { name: campaigns[0].title, exact: true }).first().click();
-  await expect(page).toHaveURL(`${BASE}/staff/campaigns/${campaigns[0].slug}`);
+  await expect(page).toHaveURL(`${BASE}/staff/supporters/campaigns/${campaigns[0].slug}`);
 });
 
 test("Unblocking an MP's address", async ({ page, request, flowDatabase }) => {
@@ -339,10 +339,10 @@ test("Unblocking an MP's address", async ({ page, request, flowDatabase }) => {
   await inView(page.getByRole("heading", { name: bouncy.name }));
   await frame(page, "The campaign page, for that MP");
   story(
-    "A staff member on All for campaigns logs in. A campaign letter waits for the address, so it's theirs: beside Addresses to fix, the sidebar counts it in orange.",
+    "A staff member on All for Addresses to fix logs in. A campaign letter waits for the address, so it's theirs: beside Addresses to fix, the sidebar counts it in orange.",
   );
   addStaffAccount(flowDatabase, staffEmail(), ["admin", "supporters"]);
-  putOnAll(flowDatabase, ["campaigns"]);
+  putOnAll(flowDatabase, ["politicians/addresses-to-fix"]);
   await logIn(page, flowDatabase, ["admin", "supporters"], "/staff");
   await expect(
     page.getByRole("img", { name: shellCopy.nav.waiting.yours(1), includeHidden: true }).first(),
@@ -350,7 +350,7 @@ test("Unblocking an MP's address", async ({ page, request, flowDatabase }) => {
   await frame(page, "The dashboard, the address counted in the sidebar");
   story("The politicians list marks the MP's email as blocked.");
 
-  await page.goto(`${BASE}/staff/politicians?flag=test`);
+  await page.goto(`${BASE}/staff/politicians/people?flag=test`);
   const bouncysRow = page.getByRole("row").filter({ hasText: bouncy.name });
   await expect(bouncysRow).toContainText(politiciansCopy.politicians.emailBlocked);
   await frame(page, "The politicians list");
@@ -388,7 +388,7 @@ test("Unblocking an MP's address", async ({ page, request, flowDatabase }) => {
   await frame(page, "The MP's page, unblocked");
 
   story("The audit log has the unblocking, with the note.");
-  await page.goto(`${BASE}/staff/audit-log`);
+  await page.goto(`${BASE}/staff/admin/audit-log`);
   // In the entry's details; its JSON, behind its button, has it too.
   await expect(page.getByText("Checked with their office").filter({ visible: true })).toBeVisible();
   await frame(page, "The audit log");

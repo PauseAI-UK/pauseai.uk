@@ -60,7 +60,7 @@ describeWithDatabase("a job's notifications", () => {
         title: words.importFailed.title(title),
         detail: words.importFailed.detail,
         action: words.see,
-        href: "/staff/scheduled-jobs/luma",
+        href: "/staff/admin/scheduled-jobs/luma",
         tone: "red",
         yours: false,
         news: false,
@@ -70,7 +70,7 @@ describeWithDatabase("a job's notifications", () => {
     expect(await open()).toEqual(["job-failed"]);
     // A to do isn't dismissed: it ends when it's done.
     const [{ id }] = await query<{ id: number }>("SELECT id::int AS id FROM notifications WHERE ended_at IS NULL");
-    expect(await dismiss(id, "jo@pauseai.uk")).toBe(false);
+    expect(await dismiss(id, "jo@pauseai.uk", () => true)).toBe(false);
     await addRow("import_runs", { started_by: "nightly", result: {} });
     // A run went right since, so it has no strip, though it's open till the sweep.
     expect(await stripsOf({ kinds: [jobFailed, jobProblems] }, "jo@pauseai.uk")).toEqual([]);

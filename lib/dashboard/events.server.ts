@@ -4,7 +4,7 @@ import { series, windowCounts, type MetricSource } from "./counts.server";
 
 // The events' tiles: the people registered for an event, with a sparkline, and the events held.
 
-const SOURCES: Record<SectionMetric<"events">, MetricSource> = {
+const SOURCES: Record<SectionMetric<"outreach">, MetricSource> = {
   eventRegistrations: {
     from: `luma_guests g JOIN supporter_links k ON k.luma_user_id = g.user_id
       WHERE g.approval_status = 'approved' AND g.removed_at IS NULL`,

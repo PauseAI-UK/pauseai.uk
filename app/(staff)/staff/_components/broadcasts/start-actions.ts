@@ -44,10 +44,10 @@ function goingFrom(form: FormData): BroadcastChannel | undefined {
  * to the filter's events.
  */
 export async function newBroadcast(form: FormData): Promise<never> {
-  const { email } = await requireStaff("supporters");
+  const { email } = await requireStaff("supporters/broadcasts");
   const params = whoFrom(form);
   const id = await createBroadcastDraft(email, params, goingFrom(form));
-  if (!id) redirect(filtersPath("/staff/supporters", params));
+  if (!id) redirect(filtersPath("/staff/supporters/people", params));
   refreshStaff();
   redirect(pageOf(id));
 }
@@ -57,7 +57,7 @@ export async function newBroadcast(form: FormData): Promise<never> {
  * how it stands if it's no longer a draft to keep one for.
  */
 export async function keepFilterForBroadcast(id: number, form: FormData): Promise<never> {
-  await requireStaff("supporters");
+  await requireStaff("supporters/broadcasts");
   await changeBroadcastFilter(ownNumber(id, "its ID"), whoFrom(form));
   refreshStaff();
   redirect(pageOf(id));

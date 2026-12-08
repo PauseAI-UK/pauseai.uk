@@ -25,9 +25,9 @@ export const section: Section = { name: "Dashboard and getting around", part: "S
 test("Folding the sidebar", { tag: "@desktop-only" }, async ({ page, flowDatabase }) => {
   story("The sidebar lists the staff pages, each with its icon. A round button on its edge folds it.");
   await logIn(page, flowDatabase, ["supporters", "admin"]);
-  await page.goto(`${BASE}/staff/politicians`);
+  await page.goto(`${BASE}/staff/politicians/people`);
   const nav = page.getByRole("navigation", { name: shellCopy.nav.title });
-  await expect(nav.getByRole("link", { name: shellCopy.nav.supporters })).toBeVisible();
+  await expect(nav.getByRole("link", { name: shellCopy.nav.parts["supporters/people"] })).toBeVisible();
   await frame(page, "The sidebar");
   story("Folded, it's a strip of icons, each at the height it was, and the page is wider.");
 
@@ -44,7 +44,7 @@ test("Folding the sidebar", { tag: "@desktop-only" }, async ({ page, flowDatabas
 
   // Hovered, not tabbed to: Chromium now and then took the focus from the link, natively, a second or so after
   // it was given, with nothing else focused, so a focused link's label was in some pictures and not others.
-  const supporters = nav.getByRole("link", { name: shellCopy.nav.supporters });
+  const supporters = nav.getByRole("link", { name: shellCopy.nav.parts["supporters/people"] });
   await supporters.hover();
   await expect
     .poll(() => supporters.locator("[class*=label]").evaluate((l) => l.getBoundingClientRect().width))
@@ -52,8 +52,8 @@ test("Folding the sidebar", { tag: "@desktop-only" }, async ({ page, flowDatabas
   await frame(page, "A page's name", { hover: supporters });
   story("The next page opens with the sidebar still folded.");
 
-  await nav.getByRole("link", { name: shellCopy.nav.supporters }).click();
-  await expect(page).toHaveURL(`${BASE}/staff/supporters`);
+  await nav.getByRole("link", { name: shellCopy.nav.parts["supporters/people"] }).click();
+  await expect(page).toHaveURL(`${BASE}/staff/supporters/people`);
   await expect(nav.getByRole("button", { name: shellCopy.nav.unfold })).toBeVisible();
   await frame(page, "The next page");
   story("The same button unfolds it.");
@@ -67,7 +67,7 @@ test("Sorting and searching", async ({ page, flowDatabase }) => {
   // The line along the top slides while it waits; held still, so each frame of it is the same.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await logIn(page, flowDatabase, ["supporters", "admin"]);
-  await page.goto(`${BASE}/staff/politicians?flag=test`);
+  await page.goto(`${BASE}/staff/politicians/people?flag=test`);
   await frame(page, "The test politicians");
   story(
     "Clicking Name again turns its arrow at once. The rows stay as they were, with a line along the top, until Z to A arrives.",
@@ -106,11 +106,11 @@ test("Following a sidebar link", async ({ page, flowDatabase }) => {
   );
   await page.emulateMedia({ reducedMotion: "reduce" });
   await logIn(page, flowDatabase, ["supporters", "admin"]);
-  await page.goto(`${BASE}/staff/politicians`);
+  await page.goto(`${BASE}/staff/politicians/people`);
   // In the sidebar; on a phone, behind the bar's menu.
   const asks = page
     .getByRole("navigation", { name: shellCopy.nav.title })
-    .getByRole("link", { name: shellCopy.nav.asks });
+    .getByRole("link", { name: shellCopy.nav.parts["politicians/asks"] });
   if (!(await asks.first().isVisible())) await page.locator("nav details > summary").click();
 
   // The Asks page waits on its table, as on a slow database.
@@ -139,8 +139,8 @@ test("The dashboard's tabs and numbers", async ({ page, flowDatabase }) => {
   );
   await frame(page, "The last 30 days");
   story("The events held tile leads to the events held in those 30 days, as many as it says.");
-  await page.locator('a[href="/staff/events?when=past&held=30"]').click();
-  await expect(page).toHaveURL(`${BASE}/staff/events?when=past&held=30`);
+  await page.locator('a[href="/staff/outreach/events?when=past&held=30"]').click();
+  await expect(page).toHaveURL(`${BASE}/staff/outreach/events?when=past&held=30`);
   await frame(page, "Past events, in those 30 days");
   story("Going back, the dashboard is still on its 30 days.");
   await page.goBack();
@@ -150,8 +150,8 @@ test("The dashboard's tabs and numbers", async ({ page, flowDatabase }) => {
   );
   await frame(page, "Back on the 30 days");
   story("The supporter emails tile leads to those supporters sent in those days.");
-  await page.locator('a[href="/staff/emails?type=campaign&sent=30"]').click();
-  await expect(page).toHaveURL(`${BASE}/staff/emails?type=campaign&sent=30`);
+  await page.locator('a[href="/staff/politicians/correspondence?type=campaign&sent=30"]').click();
+  await expect(page).toHaveURL(`${BASE}/staff/politicians/correspondence?type=campaign&sent=30`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(lettersCopy.allLetters.title);
   await frame(page, "Supporter emails, in those 30 days");
 });
@@ -178,7 +178,7 @@ test("The politicians agreed tile", async ({ page, request, flowDatabase }) => {
   );
   await importPoliticians(request, BASE, flowDatabase);
   await logIn(page, flowDatabase, ["admin"]);
-  await page.goto(`${BASE}/staff/politicians`);
+  await page.goto(`${BASE}/staff/politicians/people`);
   await page.getByRole("link", { name: "Polly Placeholder" }).click();
   await openBubble(page.getByRole("button", { name: politiciansCopy.politician.otherAsk }));
   await openBubble(
@@ -203,7 +203,7 @@ test("The politicians agreed tile", async ({ page, request, flowDatabase }) => {
   );
 
   // ControlAI's letter adds several: the tile is everyone who agreed anything, the latest recorded first.
-  await page.goto(`${BASE}/staff/scheduled-jobs/controlai`);
+  await page.goto(`${BASE}/staff/admin/scheduled-jobs/controlai`);
   await press(page.getByRole("button", { name: jobsCopy.controlAi.importNow }));
   await expect(page.getByText(/6 names/)).toBeVisible();
   await page.goto(`${BASE}/staff`);
@@ -211,7 +211,7 @@ test("The politicians agreed tile", async ({ page, request, flowDatabase }) => {
     .getByRole("link")
     .filter({ hasText: dashboardCopy.home.dashboard.metrics.politiciansAgreed(2) })
     .click();
-  await expect(page).toHaveURL(`${BASE}/staff/politicians?agreed=7&status=any&sort=asks`);
+  await expect(page).toHaveURL(`${BASE}/staff/politicians/people?agreed=7&status=any&sort=asks`);
   await expect(
     page.getByRole("button", { name: new RegExp(`^${politiciansCopy.politicians.agreedIn}`) }),
   ).toBeVisible();
@@ -224,7 +224,7 @@ test("A test MP's page", async ({ page, request, flowDatabase }) => {
   story("Staff open the test MP's page. It's marked as a test MP, says what they are, and has no history yet.");
   await importPoliticians(request, BASE, flowDatabase);
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/politicians?flag=test`);
+  await page.goto(`${BASE}/staff/politicians/people?flag=test`);
   await page.getByRole("link", { name: "Testy McTestface MP" }).click();
   // Their name, tagged as a test MP, and what they are; nothing in their history yet.
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Testy McTestface MP");
@@ -243,9 +243,9 @@ test("A test MP's page", async ({ page, request, flowDatabase }) => {
   // The trail above the name leads back; then the list sorted by a heading, and reversed.
   await page
     .getByRole("navigation", { name: staffVocabulary.breadcrumb })
-    .getByRole("link", { name: shellCopy.nav.politicians })
+    .getByRole("link", { name: shellCopy.nav.parts["politicians/people"] })
     .click();
-  await expect(page).toHaveURL(`${BASE}/staff/politicians`);
+  await expect(page).toHaveURL(`${BASE}/staff/politicians/people`);
   await page.getByRole("link", { name: politiciansCopy.fields.constituency }).click();
   await expect(page).toHaveURL(/sort=constituency&dir=asc/);
   await page.getByRole("link", { name: politiciansCopy.fields.constituency }).click();
@@ -267,7 +267,7 @@ test("An MP signs", async ({ page, request, flowDatabase }) => {
   story("They open Politicians from the sidebar (on a phone, from the menu). The test politicians are left out.");
 
   // The pages are in the sidebar; on a phone, behind the bar's menu.
-  const politicians = page.getByRole("link", { name: shellCopy.nav.politicians, exact: true });
+  const politicians = page.getByRole("link", { name: shellCopy.nav.parts["politicians/people"], exact: true });
   if (!(await politicians.first().isVisible())) await page.locator("nav details > summary").click();
   await politicians.filter({ visible: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(politiciansCopy.politicians.title);
@@ -298,7 +298,7 @@ test("An MP signs", async ({ page, request, flowDatabase }) => {
   await expect(card.getByText(/Told us at the march/)).toBeVisible();
   await frame(page, "Polly Placeholder, signed");
   story("The politicians list shows it too.");
-  await page.getByRole("link", { name: shellCopy.nav.politicians }).first().click();
+  await page.getByRole("link", { name: shellCopy.nav.parts["politicians/people"] }).first().click();
   const pollyRow = page.getByRole("row").filter({ hasText: "Polly Placeholder" });
   await expect(pollyRow).toContainText(PM_LETTER);
   await expect(pollyRow.getByRole("button")).toHaveCount(0);
@@ -312,7 +312,7 @@ test("An MP signs", async ({ page, request, flowDatabase }) => {
   await frame(page, "/campaigns");
   story("The audit log records the change. Its {} button shows what was logged.");
 
-  await page.goto(`${BASE}/staff/audit-log`);
+  await page.goto(`${BASE}/staff/admin/audit-log`);
   await expect(page.getByRole("cell", { name: "set status" }).first()).toBeVisible();
   await frame(page, "The audit log");
   await openBubble(page.getByRole("button", { name: staffVocabulary.logged.json }).first());
@@ -321,25 +321,25 @@ test("An MP signs", async ({ page, request, flowDatabase }) => {
 
   // The Scheduled jobs page: a card per job; each opens the job's own page.
   story("The Scheduled jobs page has a card for each job.");
-  await page.goto(`${BASE}/staff/scheduled-jobs`);
+  await page.goto(`${BASE}/staff/admin/scheduled-jobs`);
   await frame(page, "The Scheduled jobs page");
   story("ControlAI's import reads the signatures on their letter, which Polly Placeholder has signed.");
   await page.getByRole("link", { name: importRunsCopy.jobTitles["import-controlai"] }).click();
-  await expect(page).toHaveURL(`${BASE}/staff/scheduled-jobs/controlai`);
+  await expect(page).toHaveURL(`${BASE}/staff/admin/scheduled-jobs/controlai`);
 
   // The fixture ControlAI letter is signed by Polly Placeholder MP, so the bill's column says so.
   await press(page.getByRole("button", { name: jobsCopy.controlAi.importNow }));
   await expect(page.getByText(/6 names/)).toBeVisible();
   await frame(page, "ControlAI's letter, imported");
   story("The politicians list says she signed ControlAI's letter.");
-  await page.goto(`${BASE}/staff/politicians`);
+  await page.goto(`${BASE}/staff/politicians/people`);
   await expect(page.getByRole("row").filter({ hasText: "Polly Placeholder" })).toContainText(
     "ControlAI's letter to the Prime Minister",
   );
   await frame(page, "The politicians list, with ControlAI's letter");
   story("Parliament's import runs again, and finds nothing has changed since the politicians were imported.");
 
-  await page.goto(`${BASE}/staff/scheduled-jobs/parliament`);
+  await page.goto(`${BASE}/staff/admin/scheduled-jobs/parliament`);
   await press(page.getByRole("button", { name: politiciansCopy.politicianImports.importNow["import-parliament"] }));
   await expect(page.getByText(jobsCopy.runs.status.unchanged, { exact: true }).first()).toBeVisible();
   await frame(page, "Parliament's import");
@@ -364,12 +364,12 @@ test("The new tag", { tag: "@desktop-only" }, async ({ page, flowDatabase }) => 
   const email = runSql(flowDatabase, "SELECT email FROM staff_sessions ORDER BY created_at DESC LIMIT 1")[0];
   runSql(
     flowDatabase,
-    `UPDATE staff_nav_seen SET first_seen_at = now() WHERE email = '${email}' AND page IN ('campaigns', 'sentEmails')`,
+    `UPDATE staff_nav_seen SET first_seen_at = now() WHERE email = '${email}' AND page IN ('supporters/campaigns', 'admin/sent-emails')`,
   );
   await page.goto(`${BASE}/staff`);
   const nav = page.getByRole("navigation", { name: shellCopy.nav.title }).first();
   await expect(
-    nav.getByRole("link", { name: `${shellCopy.nav.campaigns} ${shellCopy.nav.newTag}` }).first(),
+    nav.getByRole("link", { name: `${shellCopy.nav.parts["supporters/campaigns"]} ${shellCopy.nav.newTag}` }).first(),
   ).toBeVisible();
   await frame(page, "New in the menu");
 
@@ -382,7 +382,7 @@ test("The new tag", { tag: "@desktop-only" }, async ({ page, flowDatabase }) => 
   story("Three days later, it's gone.");
   runSql(flowDatabase, `UPDATE staff_nav_seen SET first_seen_at = now() - interval '4 days' WHERE email = '${email}'`);
   await reload(page);
-  await expect(nav.getByRole("link", { name: shellCopy.nav.campaigns }).first()).not.toContainText(
+  await expect(nav.getByRole("link", { name: shellCopy.nav.parts["supporters/campaigns"] }).first()).not.toContainText(
     shellCopy.nav.newTag,
   );
   await frame(page, "No longer new");
@@ -394,12 +394,12 @@ test("The new tag on a phone", { tag: "@phone-only" }, async ({ page, flowDataba
   const email = runSql(flowDatabase, "SELECT email FROM staff_sessions ORDER BY created_at DESC LIMIT 1")[0];
   runSql(
     flowDatabase,
-    `UPDATE staff_nav_seen SET first_seen_at = now() WHERE email = '${email}' AND page = 'campaigns'`,
+    `UPDATE staff_nav_seen SET first_seen_at = now() WHERE email = '${email}' AND page = 'supporters/campaigns'`,
   );
   await page.goto(`${BASE}/staff`);
   await page.getByRole("group").locator("summary").click();
-  await expect(page.getByRole("group").getByRole("link", { name: shellCopy.nav.campaigns })).toContainText(
-    shellCopy.nav.newTag,
-  );
+  await expect(
+    page.getByRole("group").getByRole("link", { name: shellCopy.nav.parts["supporters/campaigns"] }),
+  ).toContainText(shellCopy.nav.newTag);
   await frame(page, "New in the phone's menu", { window: true });
 });

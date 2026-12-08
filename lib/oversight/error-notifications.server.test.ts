@@ -42,13 +42,13 @@ describeWithDatabase("an error seen, as a notification", () => {
         title: words.server.title("It broke"),
         detail: words.server.first,
         action: words.action,
-        href: `/staff/errors/${server}`,
+        href: `/staff/admin/errors/${server}`,
       },
       {
         title: words.browser.title("/staff/<n>"),
         detail: words.browser.again(2, 3),
         action: words.action,
-        href: `/staff/errors/${browser}`,
+        href: `/staff/admin/errors/${browser}`,
       },
     ]);
     expect(JSON.stringify(strips)).not.toContain("Secret words");

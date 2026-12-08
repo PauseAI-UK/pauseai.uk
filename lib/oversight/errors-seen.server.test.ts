@@ -41,10 +41,10 @@ const open = () =>
 const FIREFOX = "Mozilla/5.0 (X11; Linux x86_64; rv:131.0) Gecko/20100101 Firefox/131.0";
 
 /** What Next hands onRequestError besides the error. */
-const REQUEST = { path: "/staff/politicians/4127", method: "GET", headers: {} };
+const REQUEST = { path: "/staff/politicians/people/4127", method: "GET", headers: {} };
 const where = (routeType: "render" | "route" | "action" | "proxy", routePath: string) =>
   ({ routerKind: "App Router", routePath, routeType, revalidateReason: undefined }) as const;
-const PAGE = where("render", "/staff/politicians/[id]");
+const PAGE = where("render", "/staff/politicians/people/[id]");
 
 const thrown = (error: unknown, context = PAGE) => keepRequestError(error, REQUEST, context);
 
@@ -88,7 +88,7 @@ describeWithDatabase("errors the server throws", () => {
     expect(await rows()).toEqual([
       {
         kind: "render",
-        route: "/staff/politicians/[id]",
+        route: "/staff/politicians/people/[id]",
         name: "TypeError",
         code: null,
         words: "No politician <n>",
@@ -104,8 +104,8 @@ describeWithDatabase("errors the server throws", () => {
 
   it("keeps apart errors that differ by where they were, what ran, their class or their words", async () => {
     await thrown(new Error("It broke"));
-    await thrown(new Error("It broke"), where("render", "/staff/letters/[id]"));
-    await thrown(new Error("It broke"), where("action", "/staff/politicians/[id]"));
+    await thrown(new Error("It broke"), where("render", "/staff/supporters/campaigns/letters/[id]"));
+    await thrown(new Error("It broke"), where("action", "/staff/politicians/people/[id]"));
     await thrown(new RangeError("It broke"));
     await thrown(new Error("It broke another way"));
     expect((await rows()).map((row) => row.count)).toEqual([1, 1, 1, 1, 1]);
@@ -167,8 +167,8 @@ describeWithDatabase("errors the server throws", () => {
     await thrown(new Error("No politician 4127"));
     await thrown(new Error("No politician 4128"));
     const [{ id }] = await query<{ id: number }>("SELECT id::int AS id FROM errors_seen");
-    const link = `https://pauseai.uk/staff/errors/${id}`;
-    const place = `${copy.kinds.render} /staff/politicians/[id]`;
+    const link = `https://pauseai.uk/staff/admin/errors/${id}`;
+    const place = `${copy.kinds.render} /staff/politicians/people/[id]`;
     expect(sent).toEqual([
       expect.objectContaining({
         To: ADMIN,
@@ -193,8 +193,8 @@ describeWithDatabase("errors the server throws", () => {
       expect.any(String),
       body(
         notice.server.again(2, 3),
-        [`${copy.kinds.render} /staff/politicians/[id]`, "It broke"],
-        `https://pauseai.uk/staff/errors/${id}`,
+        [`${copy.kinds.render} /staff/politicians/people/[id]`, "It broke"],
+        `https://pauseai.uk/staff/admin/errors/${id}`,
       ),
     ]);
     // The one notification, emailed again.
@@ -298,7 +298,7 @@ describeWithDatabase("errors from browsers", () => {
     name: "TypeError",
     words,
     stack: "TypeError: x is undefined\n    at a (https://pauseai.uk/_next/static/chunks/4f2a.js:1:2345)",
-    path: "/staff/politicians/4127?tab=letters",
+    path: "/staff/politicians/people/4127?tab=letters",
   });
 
   it("keeps one by its page's steady path, with the browser's name and version", async () => {
@@ -307,7 +307,7 @@ describeWithDatabase("errors from browsers", () => {
     expect(await rows()).toEqual([
       {
         kind: "browser-page",
-        route: "/staff/politicians/<n>",
+        route: "/staff/politicians/people/<n>",
         name: "TypeError",
         code: null,
         words: "can't access property <n> of x",
@@ -328,11 +328,11 @@ describeWithDatabase("errors from browsers", () => {
     await keepBrowserError(report("Click here: evil"), FIREFOX);
     await keepBrowserError(report("ResizeObserver loop", "browser-other"), FIREFOX);
     const [{ id }] = await query<{ id: number }>("SELECT id::int AS id FROM errors_seen ORDER BY id");
-    const place = `${copy.kinds["browser-page"]} /staff/politicians/<n>`;
-    const link = `https://pauseai.uk/staff/errors/${id}`;
+    const place = `${copy.kinds["browser-page"]} /staff/politicians/people/<n>`;
+    const link = `https://pauseai.uk/staff/admin/errors/${id}`;
     expect(sent).toEqual([
       expect.objectContaining({
-        Subject: notice.browser.title("/staff/politicians/<n>"),
+        Subject: notice.browser.title("/staff/politicians/people/<n>"),
         TextBody: body(notice.browser.first, [place], link),
       }),
     ]);

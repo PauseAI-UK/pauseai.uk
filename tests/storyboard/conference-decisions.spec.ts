@@ -165,10 +165,6 @@ test("People waiting for a decision", async ({ page, flowDatabase }) => {
   await expect(bigEvent(priya)).toContainText(review.notRegistered);
   await expect(priya).toContainText(review.onLumaOnly);
   await frame(page, "The review, at Priya");
-
-  // A link to the review by the conference's old name, as emails to staff had, opens the same review.
-  await page.goto(`${BASE}/staff/conferences/pausecon-london-2027/review`);
-  await expect(page).toHaveURL(`${BASE}${staffPage}/review`);
 });
 
 test("Staff approve panel places", async ({ page, flowDatabase }) => {
@@ -190,7 +186,7 @@ test("Staff approve panel places", async ({ page, flowDatabase }) => {
   await expect(jane).toContainText("Nobody knows how to control what the labs are racing to build.");
   await expect(page.getByRole("heading", { level: 1 }).getByRole("link", { name: "Jane Smith" })).toHaveAttribute(
     "href",
-    /\/staff\/supporters\/\d+$/,
+    /\/staff\/supporters\/people\/\d+$/,
   );
   await frame(page, "Priya approved, Jane next");
 

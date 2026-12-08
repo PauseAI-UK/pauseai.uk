@@ -39,7 +39,7 @@ async function tellOwner(
   const events = await listEvents(ids);
   const copy = eventEmailsCopy.ownerEmail;
   const filter = events.length === 1 ? ["q", events[0].name] : ["owner", owner];
-  const link = staffLink(`/staff/events?${new URLSearchParams([filter])}`, undefined);
+  const link = staffLink(`/staff/outreach/events?${new URLSearchParams([filter])}`, undefined);
   const toLine = await staffAddressLine(to);
   const ccLine = cc && (await staffAddressLine(cc));
   const result = await send(

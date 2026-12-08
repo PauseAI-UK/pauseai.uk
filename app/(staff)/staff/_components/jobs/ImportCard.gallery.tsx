@@ -17,7 +17,7 @@ export const importCardGallery: Example[] = [
             <ImportCards>
               <ImportCard
                 title="An import"
-                href="/staff/scheduled-jobs/signatories"
+                href="/staff/admin/scheduled-jobs/signatories"
                 icon={<ImportIcon source="parliament" />}
                 tags={<Tag>Check only</Tag>}
                 intro="What it copies, and from where."
@@ -28,7 +28,7 @@ export const importCardGallery: Example[] = [
               </ImportCard>
               <ImportCard
                 title="Another"
-                href="/staff/scheduled-jobs/luma"
+                href="/staff/admin/scheduled-jobs/luma"
                 icon={<ImportIcon source="luma" />}
                 intro="Never run."
               >
@@ -50,7 +50,7 @@ export const importCardGallery: Example[] = [
           <StaffPage as="div">
             <ImportCard
               title="An import"
-              href="/staff/scheduled-jobs/luma"
+              href="/staff/admin/scheduled-jobs/luma"
               icon={<ImportIcon source="luma" />}
               intro="What it copies."
             >

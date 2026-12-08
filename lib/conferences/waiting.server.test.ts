@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
-import { stripsOf, sweepNotifications, waitingByPage } from "@/lib/email/notify.server";
+import { stripsOf, sweepNotifications, waitingByPart } from "@/lib/email/notify.server";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { query } from "@/lib/server/db.server";
 import { refreshSupportersList } from "@/lib/supporters/facts.server";
@@ -418,7 +418,9 @@ describeWithDatabase("people waiting at a conference", () => {
       expect.objectContaining({
         To: toStaff(ADMIN, JO, SAM),
         Subject: `${words.title("PauseCon")} (2)`,
-        TextBody: footed(`${words.detail}\n\n${words.action}: https://pauseai.uk/staff/conferences/${id}/review`),
+        TextBody: footed(
+          `${words.detail}\n\n${words.action}: https://pauseai.uk/staff/outreach/conferences/${id}/review`,
+        ),
       }),
     ]);
     // The conference's page shows its strip, in the notification's words, with Watch for whoever's looking; a page
@@ -426,14 +428,14 @@ describeWithDatabase("people waiting at a conference", () => {
     expect(await stripsOf({ kinds: [conferenceWaiting], about: { conference: id } }, JO)).toEqual([
       expect.objectContaining({
         title: words.title("PauseCon"),
-        href: `/staff/conferences/${id}/review`,
+        href: `/staff/outreach/conferences/${id}/review`,
         count: 2,
         watch: { about: { conference: id }, watching: true },
       }),
     ]);
     expect(await stripsOf({ kinds: [conferenceWaiting], about: { conference: id + 1 } }, JO)).toEqual([]);
     // The sidebar counts the people, Jo's as they're Jo's.
-    expect((await waitingByPage(JO)).conferences).toEqual({ yours: 2, others: 0 });
+    expect((await waitingByPart(JO))["outreach/conferences"]).toEqual({ yours: 2, others: 0 });
     // Jane's place is approved on Luma. The sweep counts them again; deciding the last place ends it.
     await importFromLumaLater({ events: calendar([jane("approved"), priya]) });
     await sweepNotifications([conferenceWaiting], undefined);

@@ -14,7 +14,7 @@ import {
   saveStaffAccount,
 } from "@/lib/accounts/staff-accounts.server";
 import { ownEmail } from "@/lib/staff-forms";
-import { categoriesFrom, emailedFrom, permissionsFrom } from "@/lib/accounts/forms";
+import { partsFrom, emailedFrom, permissionsFrom } from "@/lib/accounts/forms";
 import { setDealsWith } from "@/lib/accounts/deals-with.server";
 import { type FormResult, refused } from "@/lib/form-result";
 import { accountHref } from "@/lib/accounts/list-search";
@@ -27,7 +27,7 @@ import { accountHref } from "@/lib/accounts/list-search";
  */
 function afterChange(email: string, change: AccountChange | "removed"): never {
   refreshStaff();
-  if (change === "not-pauseai" || change === "removed") redirect(`/staff/accounts?notice=${change}`);
+  if (change === "not-pauseai" || change === "removed") redirect(`/staff/admin/accounts?notice=${change}`);
   const page = accountHref(email);
   redirect(change === "last-admin" || change === "last" ? `${page}?notice=${change}` : page);
 }
@@ -40,14 +40,14 @@ function afterChange(email: string, change: AccountChange | "removed"): never {
  * be) is said on the page, and changes nothing.
  */
 export async function saveStaffAccountNow(form: FormData): Promise<never> {
-  const { email } = await requireStaff("admin");
+  const { email } = await requireStaff("admin/accounts");
   const account = permissionsFrom(form);
   afterChange(account.email, await saveStaffAccount(account.email, account.permissions, email));
 }
 
 /** A staff member's page: removes their account, ending their sessions, and says on the accounts page what that leaves them. One gone already is as removed as was asked. */
 export async function removeStaffAccountNow(form: FormData): Promise<never> {
-  const { email } = await requireStaff("admin");
+  const { email } = await requireStaff("admin/accounts");
   const address = ownEmail(form);
   const change = await removeStaffAccount(address, email);
   afterChange(address, change === "changed" || change === "unchanged" ? "removed" : change);
@@ -55,7 +55,7 @@ export async function removeStaffAccountNow(form: FormData): Promise<never> {
 
 /** A staff member's page: ends every session they have, as the admin; the admin's own included, which logs them out. */
 export async function endStaffSessionsNow(form: FormData): Promise<never> {
-  const { email } = await requireStaff("admin");
+  const { email } = await requireStaff("admin/accounts");
   const address = ownEmail(form);
   await endStaffSessions(address, email);
   afterChange(address, "changed");
@@ -69,7 +69,7 @@ export async function endStaffSessionsNow(form: FormData): Promise<never> {
  * category with nobody on All.
  */
 async function saveNotifications(address: string, form: FormData, by: string): Promise<FormResult<"gone" | "last">> {
-  const change = await setDealsWith(address, categoriesFrom(form), by, emailedFrom(form));
+  const change = await setDealsWith(address, partsFrom(form), by, emailedFrom(form));
   if (change === "gone" || change === "last") return refused(change);
   refreshStaff();
   return { ok: true };
@@ -77,19 +77,19 @@ async function saveNotifications(address: string, form: FormData, by: string): P
 
 /** A staff member's page: saves their Notifications card, as the admin. */
 export async function setNotificationsNow(form: FormData): Promise<FormResult<"gone" | "last">> {
-  const { email } = await requireStaff("admin");
+  const { email } = await requireStaff("admin/accounts");
   return saveNotifications(ownEmail(form), form, email);
 }
 
 /** Your own page: saves your Notifications card. */
 export async function setMyNotifications(form: FormData): Promise<FormResult<"gone" | "last">> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("me");
   return saveNotifications(email, form, email);
 }
 
 /** Disconnects your own Gmail, from your page, going back to it saying so, in place of how connecting went. */
 export async function disconnectMyGmail(): Promise<never> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("me");
   await disconnectGmail(email, email);
   refreshStaff();
   redirect("/staff/me?gmail=disconnected");

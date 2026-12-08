@@ -31,9 +31,9 @@ function afterAsk(back: string, result: AskChange, saved: string): Refused<AskRe
  * for one deleted meanwhile.
  */
 export async function saveAskNow(form: FormData): Promise<FormResult<AskRefusal>> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("politicians/asks");
   const slug = String(form.get("slug") ?? "");
-  const back = staffBack(String(form.get("back") ?? ""), "/staff/asks");
+  const back = staffBack(String(form.get("back") ?? ""), "/staff/politicians/asks");
   const ask = askFrom(form);
   return afterAsk(back, slug ? await editAsk(slug, ask, email) : await addAsk(ask, email), slug ? "saved" : "added");
 }
@@ -43,7 +43,7 @@ export async function saveAskNow(form: FormData): Promise<FormResult<AskRefusal>
  * the code names or something refers to, or one deleted meanwhile.
  */
 export async function deleteAskNow(form: FormData): Promise<FormResult<AskRefusal>> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("politicians/asks");
   const slug = ownText(form, "slug");
-  return afterAsk("/staff/asks", await deleteAsk(slug, email), "deleted");
+  return afterAsk("/staff/politicians/asks", await deleteAsk(slug, email), "deleted");
 }

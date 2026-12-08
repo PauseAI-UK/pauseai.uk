@@ -16,7 +16,7 @@ import { eventFrom } from "@/lib/staff-forms";
  * can take (eventFrom), and saving what's already so is done.
  */
 export async function saveEventNow(form: FormData): Promise<FormResult<never, EventSaved>> {
-  const { email } = await requireStaff();
+  const { email } = await requireStaff("outreach/events");
   const parsed = eventFrom(form);
   const emailed = parsed.owner ? await setEventOwner(parsed.eventId, parsed.owner, email) : undefined;
   const doc = await setEventDoc(parsed.eventId, parsed.doc, email);

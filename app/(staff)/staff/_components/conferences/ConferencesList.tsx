@@ -12,7 +12,7 @@ const copy = conferencesCopy.conferences;
 
 /** A conference's page on the staff site. */
 export function conferenceHref(id: number): string {
-  return `/staff/conferences/${id}`;
+  return `/staff/outreach/conferences/${id}`;
 }
 
 /**
@@ -52,7 +52,7 @@ function Standing({ conference, now }: { conference: ConferenceSummary; now: Dat
             n: event.going,
             label: copy.goingTo(eventSlot(event.startAt)),
             tone: "grey" as const,
-            href: `/staff/events/${event.id}`,
+            href: `/staff/outreach/events/${event.id}`,
           })),
         ]}
       />

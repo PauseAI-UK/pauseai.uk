@@ -47,7 +47,7 @@ const differs = frame({
 const added = frame({
   index: 2,
   caption: "Her copy",
-  path: "/staff/letters/7",
+  path: "/staff/supporters/campaigns/letters/7",
   branch: "branch/frames/a/frame-2.png",
   changed: true,
 });
@@ -91,7 +91,7 @@ describe("describeChanged", () => {
       "  diff:   /runs/2026-11-09T10-00-00/diff/a-1.png",
       "",
       "new: desktop › letters › The letter bounces › 2. Her copy",
-      "  page:   /staff/letters/7",
+      "  page:   /staff/supporters/campaigns/letters/7",
       "  branch: /runs/2026-11-09T10-00-00/branch/frames/a/frame-2.png",
       "",
       "gone: desktop › letters › The letter bounces › 3. The old notice",
@@ -114,7 +114,7 @@ describe("describeChanged", () => {
       "Failed: desktop › letters › Automatic replies",
       "",
       "new: desktop › letters › The letter bounces › 2. Her copy",
-      "  page:   /staff/letters/7",
+      "  page:   /staff/supporters/campaigns/letters/7",
       "  branch: /runs/r/branch/frames/a/frame-2.png",
       "",
       "Main missing (main failed): desktop › letters › Her answer",

@@ -4,13 +4,13 @@ import { http, HttpResponse } from "msw";
 import { vi } from "vitest";
 import { server } from "./fixtures/msw";
 import { addNewRows } from "./database";
-import { NOTIFICATION_CATEGORIES } from "@/lib/email/notification-kinds";
+import { NOTIFICATION_PARTS } from "@/lib/email/notification-kinds";
 import { emailCopy } from "@/lib/email/copy";
 
 /**
  * The account every database starts with, an admin, which a test's database
  * loses with the rest of its rows: notifications() adds it back, on All for
- * every category, as the migration puts it, so every notification is its.
+ * every part, as the migrations put it, so every notification is its.
  */
 export const ADMIN = "admin@pauseai.uk";
 
@@ -23,11 +23,11 @@ export const toStaff = (...staff: string[]) => [...staff].sort().join(", ");
 
 /**
  * Gives the test's database its admin, with the supporters permission too,
- * so they can open every page, on All for every category.
+ * so they can open every page, on All for every part.
  */
 export async function addAdmin(): Promise<void> {
   await addNewRows("staff_accounts", { email: ADMIN, permissions: ["admin", "supporters"] });
-  await addNewRows("deals_with", ...NOTIFICATION_CATEGORIES.map((category) => ({ email: ADMIN, category })));
+  await addNewRows("deals_with", ...NOTIFICATION_PARTS.map((part) => ({ email: ADMIN, part })));
 }
 
 export type Notification = { To: string; Cc?: string; Subject: string; TextBody: string };

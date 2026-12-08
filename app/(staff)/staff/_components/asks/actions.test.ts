@@ -44,13 +44,13 @@ describeWithDatabase("the asks pages' Server Actions", () => {
   });
 
   it("adds an ask, going back to where it was opened from, or the asks page, saying it's added", async () => {
-    expect(await expectRedirect(() => saveAskNow(reception({ back: "/staff/mailings/4?x=1" })))).toBe(
-      "/staff/mailings/4?x=1&notice=added",
+    expect(await expectRedirect(() => saveAskNow(reception({ back: "/staff/politicians/mailings/4?x=1" })))).toBe(
+      "/staff/politicians/mailings/4?x=1&notice=added",
     );
     expect(await expectRedirect(() => saveAskNow(reception({ back: "https://evil.example" })))).toBe(
-      "/staff/asks?notice=added",
+      "/staff/politicians/asks?notice=added",
     );
-    expect(await expectRedirect(() => saveAskNow(reception()))).toBe("/staff/asks?notice=added");
+    expect(await expectRedirect(() => saveAskNow(reception()))).toBe("/staff/politicians/asks?notice=added");
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
@@ -58,7 +58,7 @@ describeWithDatabase("the asks pages' Server Actions", () => {
     await expectRedirect(() => saveAskNow(reception()));
     expect(
       await expectRedirect(() => saveAskNow(reception({ slug: "winter-reception-dec-2026", title: "Reception" }))),
-    ).toBe("/staff/asks?notice=saved");
+    ).toBe("/staff/politicians/asks?notice=saved");
     // Answered, so its kind can't change.
     const polly = await addTestPolitician();
     await addRow("ask_statuses", {
@@ -88,7 +88,7 @@ describeWithDatabase("the asks pages' Server Actions", () => {
     await expectRedirect(() => saveAskNow(reception()));
     expect(await deleteAskNow(form({ slug: "frontier-ai-letter" }))).toEqual({ ok: false, reason: "named" });
     expect(await expectRedirect(() => deleteAskNow(form({ slug: "winter-reception-dec-2026" })))).toBe(
-      "/staff/asks?notice=deleted",
+      "/staff/politicians/asks?notice=deleted",
     );
     // One already gone, by another tab: the form says so at the top of its page.
     expect(await deleteAskNow(form({ slug: "winter-reception-dec-2026" }))).toEqual({ ok: false, reason: "gone" });

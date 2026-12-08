@@ -13,7 +13,7 @@ import { siteUrl } from "@/lib/site-url.server";
 // old), as one of our emails would carry, and goes to it. A link, not a form, so it
 // can open in a new tab. Anywhere else it doesn't exist: a 404.
 export async function GET(request: NextRequest) {
-  await requireStaff("supporters");
+  await requireStaff("supporters/people");
   const params = request.nextUrl.searchParams;
   const address = params.get("address");
   const topic = params.get("topic");

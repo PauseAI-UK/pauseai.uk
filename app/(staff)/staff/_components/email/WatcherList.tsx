@@ -1,15 +1,17 @@
-import type { NotificationCategory } from "@/lib/email/notification-kinds";
+import type { NotificationPart } from "@/lib/email/notification-kinds";
 import type { WatchReason } from "@/lib/email/watchers";
 import { staffMemberText } from "@/lib/staff-member";
 import styles from "./Watching.module.css";
 import { emailCopy } from "./copy";
+import { shellCopy } from "../shell/copy";
+import type { StaffPartId } from "@/lib/staff-sections";
 
 /**
- * One staff member something goes to, and why: they watch it, they deal
- * with a category it's in, which `part` names, or with no why, it's about
- * their own Gmail.
+ * One staff member something goes to, and why: they watch it, they chose
+ * All for its part, which `part` names, or with no why, it's about their
+ * own Gmail.
  */
-export type WatcherRow = { email: string; why: WatchReason | "deals with" | null; part?: NotificationCategory | null };
+export type WatcherRow = { email: string; why: WatchReason | "deals with" | null; part?: NotificationPart | null };
 
 /**
  * Who something goes to, in a bubble: `heading`, then an address a line,
@@ -35,7 +37,7 @@ export default function WatcherList({
               <span>{staffMemberText(watcher.email)}</span>
               <span className={styles.why}>
                 {watcher.why === "deals with"
-                  ? emailCopy.notificationStrips.whose.dealsWith(emailCopy.categories[watcher.part!])
+                  ? emailCopy.notificationStrips.whose.dealsWith(shellCopy.nav.parts[watcher.part as StaffPartId])
                   : watcher.why
                     ? emailCopy.watching.why[watcher.why]
                     : emailCopy.notificationStrips.whose.ownGmail}

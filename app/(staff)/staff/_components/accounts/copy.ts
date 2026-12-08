@@ -29,36 +29,37 @@ export const accountsCopy = {
     title: "Your account",
     sessionsTitle: "Where you're logged in",
   },
-  // The Notifications card, on your own page and on a staff member's (/staff/accounts/<address>): a row for each
+  // The Notifications card, on your own page and on a staff member's (/staff/admin/accounts/<address>): a row for each
   // category of notification, saying whether they're notified about only their own or all of it, who else gets all
   // of it, and whether it's emailed to them, then Save.
   notifications: {
     title: "Notifications",
-    intro: "You're notified by the orange numbers in the sidebar, and by email if you choose.",
+    intro:
+      'Your notifications show as orange numbers in the sidebar, and are emailed to you if you choose "Email". You\'re always notified about things you made and watch, tick "All" to be notified about everything in that part of the site.',
     // On a staff member's page, for the admin looking, who chooses both for them.
-    introFor: "They're notified by the orange numbers in their sidebar, and by email if that's ticked.",
+    introFor:
+      'Their notifications show as orange numbers in their sidebar, and are emailed to them if you choose "Email". They\'re always notified about things they made and watch, tick "All" to notify them about everything in that part of the site.',
+    // Over the ticks: All, for every notification in a part, not only about what they watch; and whether it's emailed.
+    // The first, over the parts, is for a screen reader alone, as the parts' names say it to the eye.
     columns: {
-      category: "Part of the site",
-      notified: "Notified about",
-      whoElse: "Who else gets all notifications",
+      part: "Part of the site",
+      all: "All",
       email: "Email",
+      whoElse: "Who else gets all notifications",
     },
-    // The choices: only their own (about mailings, campaigns and broadcasts they watch, or their own Gmail), or all of it. Where
-    // nothing in a category can be someone's own, the first says none.
-    choices: { own: "Only mine", none: "None", all: "All" },
-    // Its name for a screen reader, which the choices alone wouldn't say.
-    label: (category: string) => `What you're notified about in ${category}`,
+    // The All tick's name for a screen reader, which the column's heading says to the eye.
+    label: (part: string) => `All notifications in ${part}`,
     // The "i" beside a part's name: its name for a screen reader, and the heading of the list it opens, of the kinds
     // of notification in the part.
-    kindsName: (category: string) => `What's in ${category}`,
-    kindsHeading: (category: string) => `Notifications in ${category}`,
-    // Who else gets all of a category, when nobody but them does.
+    kindsName: (part: string) => `What's in ${part}`,
+    kindsHeading: (part: string) => `Notifications in ${part}`,
+    // Who else gets all of a part, when nobody but them does.
     nobodyElse: "–",
     // The tick for whether it's emailed, for a screen reader: on your own page, and on a staff member's.
-    emailLabel: (category: string) => `Email me about ${category}`,
-    emailLabelFor: (category: string) => `Email them about ${category}`,
+    emailLabel: (part: string) => `Email me about ${part}`,
+    emailLabelFor: (part: string) => `Email them about ${part}`,
   },
-  // A staff member's page (/staff/accounts/<address>), for admins.
+  // A staff member's page (/staff/admin/accounts/<address>), for admins.
   account: {
     // Under their address: their name, if they've one, and when they were last seen.
     lastSeen: "Last seen",

@@ -71,5 +71,5 @@ export type PlaceReview = {
 
 /** The review of conference `id`'s places, at the person whose key is `who`, or at the first. */
 export function reviewHref(id: number, who?: string): string {
-  return `/staff/conferences/${id}/review${who ? `?who=${encodeURIComponent(who)}` : ""}`;
+  return `/staff/outreach/conferences/${id}/review${who ? `?who=${encodeURIComponent(who)}` : ""}`;
 }

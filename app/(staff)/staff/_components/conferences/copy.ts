@@ -4,7 +4,7 @@
 import { count, plural } from "@/lib/content/plural";
 
 export const conferencesCopy = {
-  // The conferences page (/staff/conferences): every conference, and the button to make one.
+  // The conferences page (/staff/outreach/conferences): every conference, and the button to make one.
   conferences: {
     title: "Conferences",
     intro: "Multiple events with accommodation",
@@ -25,7 +25,7 @@ export const conferencesCopy = {
     made: (events: number, nights: number) =>
       `${count(events, "event", "events")} · ${nights > 0 ? count(nights, "night of accommodation", "nights of accommodation") : "no accommodation"}`,
   },
-  // A conference's page (/staff/conferences/<id>): its nights, its events, and its sign-ups.
+  // A conference's page (/staff/outreach/conferences/<id>): its nights, its events, and its sign-ups.
   conference: {
     // The button at its top right, to its form.
     edit: "Edit",
@@ -78,7 +78,7 @@ export const conferencesCopy = {
       review: "Decide",
     },
   },
-  // A conference's approvals (/staff/conferences/<id>/review), its places and accommodation, one person at a time:
+  // A conference's approvals (/staff/outreach/conferences/<id>/review), its places and accommodation, one person at a time:
   // its title, where the person is in the queue, and when they asked; their card, each place they wait for with its
   // buttons, their bed, and their answers to the form, or that they registered on Luma without it; beside it what they've done
   // with us, as the supporters list counts it, or that they're new, and who's next. And what it says with nobody

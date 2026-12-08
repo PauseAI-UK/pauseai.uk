@@ -1,5 +1,6 @@
-// The words of the staff pages' frame: the sidebar, with each page's name.
+// The words of the staff pages' frame: the sidebar, with each section's and part's name.
 import { count } from "@/lib/content/plural";
+import type { StaffPartId, StaffSectionId } from "@/lib/staff-sections";
 
 export const shellCopy = {
   nav: {
@@ -9,36 +10,38 @@ export const shellCopy = {
     fold: "Fold the menu",
     unfold: "Unfold the menu",
     home: "Dashboard",
-    accounts: "Staff accounts",
-    // The sections the pages are in, in the sidebar.
+    // The sections and their parts, in the sidebar.
     sections: {
       supporters: "Supporters",
-      events: "Outreach",
       politicians: "Politicians",
+      outreach: "Outreach",
       admin: "Admin",
       // Over your address, which leads to your own page.
       profile: "Your account",
-    } as Record<string, string>,
-    supporters: "Supporters",
-    politicians: "Politicians",
-    asks: "Asks",
-    mailings: "Mailings",
-    broadcasts: "Broadcasts",
-    events: "Events",
-    conferences: "Conferences",
-    press: "Press",
-    import: "Scheduled jobs",
-    changes: "Audit log",
-    campaigns: "Campaigns",
-    emails: "Correspondence",
-    sentEmails: "Sent emails",
-    errors: "Errors",
+    } satisfies Record<StaffSectionId | "profile", string>,
+    parts: {
+      "supporters/people": "Supporters",
+      "supporters/campaigns": "Campaigns",
+      "supporters/broadcasts": "Broadcasts",
+      "supporters/blocked-addresses": "Blocked addresses",
+      "supporters/import-sign-ups": "Import sign-ups",
+      "supporters/waiting-room": "Waiting room",
+      "politicians/people": "Politicians",
+      "politicians/asks": "Asks",
+      "politicians/mailings": "Mailings",
+      "politicians/correspondence": "Correspondence",
+      "politicians/addresses-to-fix": "Addresses to fix",
+      "outreach/events": "Events",
+      "outreach/conferences": "Conferences",
+      "outreach/press": "Press",
+      "admin/scheduled-jobs": "Scheduled jobs",
+      "admin/sent-emails": "Sent emails",
+      "admin/audit-log": "Audit log",
+      "admin/errors": "Errors",
+      "admin/accounts": "Staff accounts",
+    } satisfies Record<StaffPartId, string>,
     // Beside a page the staff member first saw in the last 3 days.
     newTag: "new",
-    supporterEmails: "Blocked addresses",
-    signupUpload: "Import sign-ups",
-    waitingRoom: "Waiting room",
-    mpEmails: "Addresses to fix",
     logout: "Log out",
     // Beside a page, how many notifications wait on it, for a screen reader: theirs, and everyone else's.
     waiting: {
