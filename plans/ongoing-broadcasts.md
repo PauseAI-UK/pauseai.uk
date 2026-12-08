@@ -28,7 +28,7 @@ Two ongoing broadcasts, each an event message to those going to the
 Parliament Lobby. Both use the same filter, which exists today:
 
 - Event: Parliament Lobby
-- Campaign: Meet your constituents in Parliament on 2 March, Didn't write
+- Campaign: Meet me in Parliament on 2 Mar 2027, Didn't write
 - MP: Any MP
 
 | Broadcast             | Wait    | Keep adding until |

@@ -80,7 +80,7 @@ export function addPauseCon(database: string, by: string): string {
 export function addLobbyCampaign(database: string, by: string): void {
   addRowTo(database, "campaigns", {
     slug: PAUSECON_LOBBY_CAMPAIGN,
-    title: "Meet your constituents in Parliament on 2 March",
+    title: "Meet me in Parliament on 2 Mar 2027",
     created_by: by,
     created_at: new Date("2026-12-01T10:00:00Z"),
   });

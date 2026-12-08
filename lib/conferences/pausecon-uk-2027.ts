@@ -29,7 +29,7 @@ export type PauseConDay = (typeof PAUSECON_DAYS)[number];
  * lobby. Staff make it on the staff site; until they have, the page after
  * signing up has no button to it.
  */
-export const PAUSECON_LOBBY_CAMPAIGN = "meet-your-mp-2-march-2027";
+export const PAUSECON_LOBBY_CAMPAIGN = "parliament-lobby-mar-2027";
 
 /**
  * When the form stops offering accommodation: the end of Friday 12 February

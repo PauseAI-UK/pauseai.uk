@@ -524,9 +524,9 @@ INSERT INTO campaign_letters (campaign, subject, body, updated_by, updated_at, p
 -- The campaign for PauseCon's lobby, which the page after signing up for
 -- it leads each constituent to, its letter asking their MP to meet them.
 INSERT INTO campaigns (slug, title, ask, created_by, created_at) VALUES
-  ('meet-your-mp-2-march-2027', 'Meet your constituents in Parliament on 2 March', NULL, 'jo@pauseai.uk', now() - interval '3 days');
+  ('parliament-lobby-mar-2027', 'Meet me in Parliament on 2 Mar 2027', NULL, 'jo@pauseai.uk', now() - interval '3 days');
 INSERT INTO campaign_letters (campaign, subject, body, updated_by, updated_at, published_at, published_by) VALUES
-  ('meet-your-mp-2-march-2027', 'Will you meet me in Parliament on 2 March?',
+  ('parliament-lobby-mar-2027', 'Will you meet me in Parliament on 2 March?',
     '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Dear "},{"type":"field","attrs":{"field":"salutation"}},{"type":"text","text":","}]},{"type":"paragraph","content":[{"type":"text","text":"As your constituent in "},{"type":"field","attrs":{"field":"constituency"}},{"type":"text","text":", I will be in Parliament on 2 March with PauseAI UK, and I would like to meet you there to talk about the risks of advanced AI."}]},{"type":"paragraph","content":[{"type":"field","attrs":{"field":"sender"}}]}]}',
     'jo@pauseai.uk', now() - interval '3 days', now() - interval '3 days', 'jo@pauseai.uk');
 

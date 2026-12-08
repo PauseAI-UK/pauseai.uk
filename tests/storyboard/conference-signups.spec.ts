@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { conferencesCopy } from "@/app/(staff)/staff/_components/conferences/copy";
 import { eventsCopy } from "@/app/(staff)/staff/_components/events/copy";
-import type { PauseConDay } from "@/lib/conferences/pausecon-uk-2027";
+import { PAUSECON_LOBBY_CAMPAIGN, type PauseConDay } from "@/lib/conferences/pausecon-uk-2027";
 import { conferenceEmailsCopy } from "@/lib/conferences/sent-copy";
 import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
 import { addLobbyCampaign, addPauseCon, PAUSECON, signUpByForm, pauseConOnLuma } from "./conference-steps";
@@ -145,7 +145,7 @@ test("Signing up for one day", { tag: "@phone" }, async ({ page, flowDatabase })
   await inView(page.getByRole("heading", { name: copy.done.write.title }));
   await frame(page, "The card asking him to write to his MP");
   await page.getByRole("link", { name: copy.done.write.button }).click();
-  await expect(page).toHaveURL(`${BASE}/campaigns/meet-your-mp-2-march-2027`);
+  await expect(page).toHaveURL(`${BASE}/campaigns/${PAUSECON_LOBBY_CAMPAIGN}`);
   await hydrated(page);
   await expect(page.getByLabel(/postcode/i).first()).toHaveValue("SW1A 1AA");
   await frame(page, "The lobby's campaign, filled in");
