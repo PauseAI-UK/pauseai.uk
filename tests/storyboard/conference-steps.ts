@@ -2,7 +2,7 @@
 // of a PauseCon on the flow's Luma calendar, with their guests, which the
 // Luma import copies, and people signing up by its form.
 import { expect, type Page } from "@playwright/test";
-import type { PauseConDay as FormDay } from "@/lib/conferences/pausecon-uk-2027";
+import { PAUSECON_LOBBY_CAMPAIGN, type PauseConDay as FormDay } from "@/lib/conferences/pausecon-uk-2027";
 import type { FlowLumaEvent } from "@/lib/server/fixtures/flow-luma";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { BASE } from "./fixtures";
@@ -71,6 +71,41 @@ export function addPauseCon(database: string, by: string): string {
      SELECT ${id}, e.id FROM luma_events e WHERE e.id LIKE 'evt-pausecon-%'`,
   );
   return `/staff/outreach/conferences/${id}`;
+}
+
+/**
+ * The lobby's campaign, made on the staff site by `by`, its letter
+ * published: asking the reader's MP to meet them in Parliament.
+ */
+export function addLobbyCampaign(database: string, by: string): void {
+  addRowTo(database, "campaigns", {
+    slug: PAUSECON_LOBBY_CAMPAIGN,
+    title: "Meet your constituents in Parliament on 2 March",
+    created_by: by,
+    created_at: new Date("2026-12-01T10:00:00Z"),
+  });
+  const paragraph = (...content: object[]) => ({ type: "paragraph", content });
+  const text = (words: string) => ({ type: "text", text: words });
+  const field = (name: string) => ({ type: "field", attrs: { field: name } });
+  addRowTo(database, "campaign_letters", {
+    campaign: PAUSECON_LOBBY_CAMPAIGN,
+    subject: "Will you meet me in Parliament on 2 March?",
+    body: {
+      type: "doc",
+      content: [
+        paragraph(text("Dear "), field("salutation"), text(",")),
+        paragraph(
+          text("As your constituent in "),
+          field("constituency"),
+          text(", I will be in Parliament on 2 March with PauseAI UK, and I would like to meet you there."),
+        ),
+        paragraph(field("sender")),
+      ],
+    },
+    updated_by: by,
+    published_at: new Date("2026-12-01T10:00:00Z"),
+    published_by: by,
+  });
 }
 
 /** Someone signing up for PauseCon by its form: the days they choose, whether they need a bed, and their number. */

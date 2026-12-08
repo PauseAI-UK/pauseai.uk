@@ -4,7 +4,7 @@ import { eventsCopy } from "@/app/(staff)/staff/_components/events/copy";
 import type { PauseConDay } from "@/lib/conferences/pausecon-uk-2027";
 import { conferenceEmailsCopy } from "@/lib/conferences/sent-copy";
 import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
-import { addPauseCon, PAUSECON, signUpByForm, pauseConOnLuma } from "./conference-steps";
+import { addLobbyCampaign, addPauseCon, PAUSECON, signUpByForm, pauseConOnLuma } from "./conference-steps";
 import { importFromLuma } from "./supporter-steps";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
@@ -103,9 +103,10 @@ const dayLine = (page: Page, day: PauseConDay) =>
 
 test("Signing up for one day", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "PauseCon UK 2027 is five events over four days. Staff have set it up on the staff site, from its events on Luma. Ali opens its page by a link shared when it was PauseCon London 2027, which takes him to its address now. The page says what it is, what happens each day, and how to sign up.",
+    "PauseCon UK 2027 is five events over four days. Staff have set it up on the staff site, from its events on Luma, and made a campaign for its lobby, whose letter asks an MP to meet their constituents there. Ali opens its page by a link shared when it was PauseCon London 2027, which takes him to its address now. The page says what it is, what happens each day, and how to sign up.",
   );
   const staffPage = await setUp(page, flowDatabase);
+  addLobbyCampaign(flowDatabase, staffEmail());
   await page.goto(`${BASE}/pausecon-london-2027`);
   await expect(page).toHaveURL(`${BASE}${PAGE}`);
   await hydrated(page);
