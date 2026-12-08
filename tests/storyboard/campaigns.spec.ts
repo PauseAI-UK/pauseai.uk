@@ -102,7 +102,7 @@ test("Jane writes to her MP (ZZ99ZZ)", { tag: "@phone" }, async ({ page, flowDat
 
 test("A broadcast's link to write to your MP", async ({ page, request, flowDatabase }) => {
   story(
-    "Jane got an email from us with a link to write to her MP. It carries a code of her copy's, not her details, and opens the campaign's form with her name, her postcode and the first line of her address filled in, as she gave them when she registered for an event. She can change any of them before she finds her MP.",
+    "Jane got an email from us with a link to write to her MP. It carries a code of her copy's, not her details. We know her name, her postcode and the first line of her address, as she gave them when she registered for an event, so the link finds her MP with them and opens her letter.",
   );
   // Jane Fixture, as the Luma import makes her, with the postcode and address she registered with.
   await importLuma(request, BASE);
@@ -116,8 +116,13 @@ test("A broadcast's link to write to your MP", async ({ page, request, flowDatab
     "jane.fixture@example.com",
   );
   await page.goto(`${BASE}/write/${token}/${campaigns[1].slug}`);
-  // Her details are taken off the address once the form has them.
-  await expect(page).toHaveURL(`${BASE}/campaigns/${campaigns[1].slug}`);
+  await expect(page).toHaveURL(`${BASE}/campaigns/${campaigns[1].slug}/write`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(copy.write.title);
+  await expect(page.getByRole("heading", { name: "Mo Example" })).toBeVisible();
+  await frame(page, "Her letter to her MP");
+  story("She'd moved, so she goes back to change her address.");
+  await page.getByRole("link", { name: copy.write.changeDetails }).click();
+  await expect(page).toHaveURL(`${BASE}/campaigns/${campaigns[1].slug}#email-your-mp`);
   await expect(page.getByLabel(copy.lookup.nameLabel)).toHaveValue("Jane Fixture");
   await expect(page.getByLabel(copy.lookup.postcodeLabel)).toHaveValue("M1 1AE");
   await expect(page.getByLabel(copy.lookup.addressLabel)).toHaveValue("1 Example Street");

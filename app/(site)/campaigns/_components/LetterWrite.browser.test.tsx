@@ -26,6 +26,9 @@ describe("LetterWrite", () => {
     await expect.element(page.getByLabelText(copy.form.subjectLabel)).toHaveValue(toPm.subject);
     await expect.element(editor().getByText("Dear Ms Placeholder,")).toBeVisible();
     await expect.element(page.getByText("1 High St", { exact: false })).toHaveTextContent("1 High StSW1A 1AA");
+    await expect
+      .element(page.getByRole("link", { name: copy.write.changeDetails }))
+      .toHaveAttribute("href", `/campaigns/${letterToPm.slug}#email-your-mp`);
   });
 
   it("says so above the bill's letter when the MP signed ControlAI's letter, with the letter's part for them, and nowhere else", async () => {

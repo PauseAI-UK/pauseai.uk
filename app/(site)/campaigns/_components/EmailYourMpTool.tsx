@@ -87,6 +87,8 @@ export default function EmailYourMpTool({ campaign, showTestMps }: Props) {
   // Coming back from writing a letter: the form, as it was.
   // After the page loads, as the server can't see sessionStorage.
   // Or from a broadcast's link to write to their MP, what's after its # (linkFill), which is then cleared.
+  // A link that gives all three finds the MP at once, as there's nothing left to type;
+  // one that gives less waits for the rest.
   useEffect(() => {
     const given = linkFill();
     if (given) {
@@ -94,6 +96,7 @@ export default function EmailYourMpTool({ campaign, showTestMps }: Props) {
       setName(given.name);
       setAddress(given.address);
       setPostcode(given.postcode);
+      if (given.name && given.address && given.postcode) void find(given);
       return;
     }
     const last = readLookup();
@@ -101,10 +104,16 @@ export default function EmailYourMpTool({ campaign, showTestMps }: Props) {
     setName(last.name);
     setAddress(last.address);
     setPostcode(last.postcode);
+    // find is the same each render but for the state it reads, which it's given here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function lookUp(event: FormEvent) {
+  function lookUp(event: FormEvent) {
     event.preventDefault();
+    void find({ name, address, postcode });
+  }
+
+  async function find({ name, address, postcode }: { name: string; address: string; postcode: string }) {
     if (!name.trim()) return setError(copy.lookup.nameRequired);
     if (!address.trim()) return setError(copy.lookup.addressRequired);
     if (address.includes("@")) return setError(copy.lookup.addressIsEmail);
@@ -147,7 +156,7 @@ export default function EmailYourMpTool({ campaign, showTestMps }: Props) {
 
   return (
     <Column>
-      <form className={styles.lookup} onSubmit={(e) => void lookUp(e)} noValidate>
+      <form className={styles.lookup} onSubmit={lookUp} noValidate>
         <Field className={styles.lookupWide} label={<Required>{copy.lookup.nameLabel}</Required>}>
           <TextInput
             name="name"

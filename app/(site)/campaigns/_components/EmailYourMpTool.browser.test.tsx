@@ -102,7 +102,7 @@ describe("EmailYourMpTool", () => {
     expect(navigation.pushed).toEqual([]);
   });
 
-  it("opens with the name, postcode and first line of the address a broadcast's link gave after its #, over what it went with, and clears them", async () => {
+  it("finds the MP at once with the name, postcode and first line of the address a broadcast's link gave after its #, over what it went with, and clears them", async () => {
     saveLookup({
       campaign: bill.slug,
       name: "Old",
@@ -115,11 +115,30 @@ describe("EmailYourMpTool", () => {
     const before = window.location.href;
     window.history.replaceState(null, "", "?from=email#name=Jane+Smith&postcode=M1+1AE&address=1+Example+Street");
     await render(<EmailYourMpTool campaign={bill} />);
+    await vi.waitFor(() => expect(navigation.pushed).toEqual([`/campaigns/${bill.slug}/write`]));
+    expect(lookups).toEqual([{ postcode: "M1 1AE" }]);
+    expect(readLookup(bill.slug)).toMatchObject({
+      name: "Jane Smith",
+      address: "1 Example Street",
+      postcode: "M1 1AE",
+    });
+    // The form shows what it looked up with, while the next page loads.
     await expect.element(page.getByLabelText(copy.lookup.nameLabel)).toHaveValue("Jane Smith");
     await expect.element(page.getByLabelText(copy.lookup.postcodeLabel)).toHaveValue("M1 1AE");
     await expect.element(page.getByLabelText(copy.lookup.addressLabel)).toHaveValue("1 Example Street");
     expect(window.location.hash).toBe("");
     expect(window.location.search).toBe("?from=email");
+    window.history.replaceState(null, "", before);
+  });
+
+  it("stays on the form, saying why, when the link's details find no MP", async () => {
+    respond = async () => Response.json({ ok: false, reason: "not-found" });
+    const before = window.location.href;
+    window.history.replaceState(null, "", "#name=Jane+Smith&postcode=M1+1AE&address=1+Example+Street");
+    await render(<EmailYourMpTool campaign={bill} />);
+    await expect.element(page.getByRole("alert")).toHaveTextContent(copy.lookup.notFound);
+    await expect.element(page.getByLabelText(copy.lookup.postcodeLabel)).toHaveValue("M1 1AE");
+    expect(navigation.pushed).toEqual([]);
     window.history.replaceState(null, "", before);
   });
 
@@ -140,6 +159,9 @@ describe("EmailYourMpTool", () => {
     await render(<EmailYourMpTool campaign={bill} />);
     await expect.element(page.getByLabelText(copy.lookup.addressLabel)).toHaveValue("1 Example Street");
     expect(window.location.hash).toBe("");
+    // With a part missing, it waits for them to fill it in.
+    expect(lookups).toEqual([]);
+    expect(navigation.pushed).toEqual([]);
     window.history.replaceState(null, "", before);
   });
 
