@@ -14,7 +14,7 @@ export const accountsCopy = {
     title: "Development only: sign in now as",
     hint: "This appears when DATA_FIXTURES=1 and never in production.",
     // Beside each address: what it can open, as the sidebar names it, or that it opens nothing.
-    noPermissions: "⁂ Account that opens nothing",
+    noPermissions: "Account with no permissions",
     noAccount: "No account yet: logging in makes one",
   },
   // The accounts page (/staff/admin/accounts), for admins: who may use the staff
@@ -26,7 +26,7 @@ export const accountsCopy = {
     // The table's last row: everyone else at pauseai.uk, who can log in and gets what a new account can open; and
     // across the rest of the row, in grey, what that means.
     everyone: "*@pauseai.uk",
-    everyoneNote: "⁂ Anyone with a @pauseai.uk address can log in, and can then open Press and Asks.",
+    everyoneNote: "Anyone with a @pauseai.uk address can log in, and can then open Press and Asks.",
     columns: {
       who: "Account",
       name: "Name",

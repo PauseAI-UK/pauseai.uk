@@ -67,9 +67,7 @@ export const accountsCopy = {
     // Under their address: their name, if they've one, and when they were last seen.
     lastSeen: "Last seen",
     // What they can open: a tick on each section's heading and on each part under it, like the sidebar, then Save.
-    // Over the ticks, what a section's tick does.
     permissionsTitle: "Permissions",
-    permissionsIntro: "⁂ A tick on a section opens every part in it, and any part added to it later.",
     // Their sessions.
     sessionsTitle: "Where they're logged in",
     noSessions: "Nowhere",

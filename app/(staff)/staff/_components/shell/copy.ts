@@ -76,7 +76,7 @@ export const shellCopy = {
     anyWords: "Ask an admin to give you permission.",
     email: (admin: string) => `Email ${admin}`,
     subject: (part: string) => `Access to ${part} on the staff site`,
-    anySubject: "⁂ Access to a page on the staff site",
+    anySubject: "Access to a page on the staff site",
   },
   // In place of a page whose record isn't there, beside the navigation (StaffNotFound): its title, and under it why.
   notFound: {

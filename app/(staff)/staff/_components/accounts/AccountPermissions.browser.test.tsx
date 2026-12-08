@@ -17,8 +17,7 @@ describe("AccountPermissions", () => {
     await render(
       <AccountPermissions email="sam@pauseai.uk" permissions={["outreach", "politicians/asks"]} save={save.fn} />,
     );
-    const card = page.getByRole("region", { name: accountsCopy.account.permissionsTitle });
-    await expect.element(card.getByText(accountsCopy.account.permissionsIntro)).toBeVisible();
+    await expect.element(page.getByRole("region", { name: accountsCopy.account.permissionsTitle })).toBeVisible();
     await expect.element(tick(nav.sections.outreach)).toBeChecked();
     await expect.element(tick(nav.parts["politicians/asks"])).toBeChecked();
     await expect.element(tick(nav.sections.politicians)).not.toBeChecked();

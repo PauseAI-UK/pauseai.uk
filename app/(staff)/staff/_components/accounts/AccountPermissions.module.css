@@ -1,14 +1,8 @@
-/* What a tick on a section means, then the ticks, then Save under them, as wide as its words. */
+/* The ticks, then Save under them, as wide as its words. */
 .form {
   display: grid;
   gap: var(--space-4);
   justify-items: start;
-}
-
-.intro {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--note-font-size);
 }
 
 /* The ticks: a section's, then its parts' under it, set in. */

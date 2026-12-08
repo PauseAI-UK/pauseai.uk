@@ -41,7 +41,6 @@ export default function AccountPermissions({
     <Card title={copy.permissionsTitle} id="permissions">
       <ResultForm key={permissions.join()} action={save} says={{}} className={styles.form}>
         <input type="hidden" name="email" value={email} />
-        <p className={styles.intro}>{copy.permissionsIntro}</p>
         <div className={styles.tree}>
           {STAFF_TREE.map(({ id: section, parts }) => {
             const whole = ticked.includes(section);
