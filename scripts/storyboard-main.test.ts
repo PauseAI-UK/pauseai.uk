@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   carryable,
   carryFlows,
+  carriedMainFolders,
   flowKey,
   listedFlows,
   picturedFlows,
@@ -133,5 +134,23 @@ describe("sectionArgs", () => {
     expect(() => sectionArgs(["pres"], sections)).toThrow(
       "There's no section called pres. The sections are: letters, press, staff-login.",
     );
+  });
+});
+
+describe("carriedMainFolders", () => {
+  it("carries none with --no-main, as the run is the branch's frames alone", () => {
+    expect(carriedMainFolders({ main: false, fromStore: false, review: false })).toEqual([]);
+  });
+
+  it("carries none into a review that reads main's frames from the store, which makes its own", () => {
+    expect(carriedMainFolders({ main: true, fromStore: true, review: true })).toEqual([]);
+  });
+
+  it("carries main's frames into a run narrowed by hand that reads main's from the store", () => {
+    expect(carriedMainFolders({ main: true, fromStore: true, review: false })).toEqual(["main"]);
+  });
+
+  it("carries main's frames and the pictures of a run with this branch's suite on main", () => {
+    expect(carriedMainFolders({ main: true, fromStore: false, review: false })).toEqual(["main", "main-run"]);
   });
 });

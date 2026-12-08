@@ -69,6 +69,19 @@ export function carryable(manifest, suite, foreign) {
   };
 }
 
+/**
+ * Which of main's folders a run takes from the run it carries: `main`, its
+ * frames, and `main-run`, a run's own pictures of main with this branch's
+ * suite. None with `--no-main` (`main` false), which pictures the branch
+ * alone, nor into a review whose main side comes from the store (`review`
+ * and `fromStore`). `main-run` only into a run that doesn't read the store,
+ * as one that does drops those flows.
+ */
+export function carriedMainFolders({ main, fromStore, review }) {
+  if (!main || (review && fromStore)) return [];
+  return fromStore ? ["main"] : ["main", "main-run"];
+}
+
 /** Playwright's options that take the next argument as their value, unless given as `--option=value`. */
 const TAKES_VALUE = new Set([
   "-c",
