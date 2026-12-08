@@ -57,9 +57,23 @@ describe("addressIn", () => {
     expect(addressIn(answer)).toBe("https://example.org/a");
   });
 
+  it("is the address as Google writes it, after its guard line and with its = escaped", () => {
+    const answer = String.raw`)]}'
+
+[["wrb.fr","Fbv4je","[\"garturlres\",\"https://example.org/a?id\\u003d1\",1]",null,null,null,""],["di",19]]`;
+    expect(addressIn(answer)).toBe("https://example.org/a?id=1");
+  });
+
   it("is none for an answer without one, or with one that isn't an address", () => {
-    expect(addressIn("[]")).toBeUndefined();
-    expect(addressIn(JSON.stringify([JSON.stringify(["garturlres", "https://[", 1])]))).toBeUndefined();
+    const answer = (result: unknown[]) => JSON.stringify([["wrb.fr", "Fbv4je", JSON.stringify(result)]]);
+    expect(addressIn("not JSON")).toBeUndefined();
+    expect(addressIn("{}")).toBeUndefined();
+    expect(addressIn(JSON.stringify(["wrb.fr", [], ["di", 19], ["wrb.fr", "Fbv4je", null]]))).toBeUndefined();
+    expect(addressIn(JSON.stringify([["wrb.fr", "Fbv4je", "not JSON"]]))).toBeUndefined();
+    expect(addressIn(answer(["garturlerr", "https://example.org/a"]))).toBeUndefined();
+    expect(addressIn(answer(["garturlres", 1]))).toBeUndefined();
+    expect(addressIn(answer(["garturlres", "javascript:alert(1)"]))).toBeUndefined();
+    expect(addressIn(answer(["garturlres", "https://["]))).toBeUndefined();
   });
 });
 
