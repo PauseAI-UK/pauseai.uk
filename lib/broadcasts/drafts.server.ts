@@ -30,6 +30,7 @@ import {
   type BroadcastChannel,
   type BroadcastScheduleProblem,
   eventsOf,
+  onlyWithMp,
   toGoing,
 } from "./broadcasts";
 import { now } from "@/lib/now";
@@ -585,7 +586,7 @@ async function scheduleProblems(
     sameWords: sameWords(broadcast.body, approvedWords),
     recipients: audience.recipients.length,
     noEvents: toGoing(broadcast) && eventsOf(broadcast.filter.params).length === 0,
-    withoutMp: audience.recipients.filter((recipient) => !recipient.meets.includes(HAS_MP)).length,
+    onlyWithMp: onlyWithMp(broadcast.filter.params),
     writing: Boolean(broadcast.template),
     unknown,
     ...sender,

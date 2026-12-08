@@ -435,7 +435,10 @@ A part about a broadcast reader's MP never goes to a reader with no MP,
 with Only or with Except (`bodyFor()`). Except is everyone with an MP whom
 it doesn't find, and its box says so: "Only for those who have an MP, but
 not…". Readers with no MP are reached with "Except those who have an MP".
-A field about their MP can go in any part about their MP. A copy keeps
+A field about their MP can go in any part about their MP, or anywhere in a
+broadcast whose filter finds only those with an MP, by the supporters
+list's MP filter (`onlyWithMp()`). That a broadcast's audience all have one
+today isn't enough: who it goes to is found again when it sends. A copy keeps
 where its reader's MP stands only on the asks its words turn on.
 
 Email your MP's form is told only the conditions an MP meets that a

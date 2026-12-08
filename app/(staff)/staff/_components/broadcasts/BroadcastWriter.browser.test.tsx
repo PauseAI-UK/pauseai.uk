@@ -815,6 +815,19 @@ describe("BroadcastWriter, by email", () => {
     await expect.element(preview.getByText("Thank you.")).not.toBeInTheDocument();
   });
 
+  it("offers no reader without an MP where the filter finds only those with one", async () => {
+    const body = {
+      type: "doc" as const,
+      content: [{ type: "paragraph" as const, content: [{ type: "field" as const, attrs: { field: "mpName" } }] }],
+    };
+    const filter = { ...exampleBroadcastData.filter, params: { ...exampleBroadcastData.filter.params, mp: "any" } };
+    await renderWriter({ draft: { ...exampleBroadcastEmail, body }, data: { ...exampleBroadcastData, filter } });
+    const preview = page.getByRole("region", { name: copy.sections.preview });
+    await expect.element(preview.getByText("Sam Taylor")).toBeVisible();
+    await expect.element(button(copy.previewCases[HAS_MP])).not.toBeInTheDocument();
+    await expect.element(preview.getByText(copy.problems["mp-field-without-mp"])).not.toBeInTheDocument();
+  });
+
   it("copes with a condition it has no words for, and a part for all but those", async () => {
     const body = {
       type: "doc" as const,

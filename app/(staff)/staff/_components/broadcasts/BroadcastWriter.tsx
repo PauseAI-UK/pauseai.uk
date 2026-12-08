@@ -59,13 +59,13 @@ import {
   fakeRecipient,
   FIELD_WORDS,
   HAS_MP,
-  MP_NAME,
   hasField,
   isMpStanding,
   hasWords,
   BROADCAST_START,
   consentChoice,
   eventsOf,
+  onlyWithMp,
   textCost,
   sameTemplate,
   sameWords,
@@ -462,7 +462,8 @@ function BroadcastPreview({
   if (words === "none" && !textVersion) return <p className={styles.noEmail}>{copy.chooseTemplate}</p>;
   const conditions = [...conditionsIn(body).map(plainCondition), ...(textVersion ? [textVersion.condition] : [])];
   // Whether they have an MP is a button too where a part is about where their MP stands, which says nothing of one
-  // with no MP (bodyFor).
+  // with no MP (bodyFor). Where the filter finds only those with an MP, everyone has one, so it's no button.
+  const everyone = onlyWithMp(data.filter.params) ? [HAS_MP] : [];
   const used = [
     ...new Set([
       ...fieldsIn(body).map(hasField),
@@ -470,12 +471,12 @@ function BroadcastPreview({
       ...(conditions.some(isMpStanding) ? [HAS_MP] : []),
       ...conditions,
     ]),
-  ];
+  ].filter((c) => !everyone.includes(c) || c === textVersion?.condition);
   // The second version's condition is met as the writer's open tab says.
   const meets = Object.fromEntries(used.map((c) => [c, c === textVersion?.condition ? textVersion.met : !lacks[c]]));
   // The version the made-up recipient gets: the second one, if they meet its condition.
   const theirs = textVersion?.met ? textVersion : { body, words, footer, ...top };
-  const met = used.filter((c) => meets[c]);
+  const met = [...everyone, ...used.filter((c) => meets[c])];
   const recipient = fakeRecipient(met, draft.channel);
   // Of the one made-up recipient, so "have a first name"; a part's own words where a condition has none here.
   const labels: Record<string, string> = { ...conditionLabels(data.conditions), ...copy.previewCases };
@@ -937,7 +938,7 @@ export default function BroadcastWriter({
     finishMinutes: values.finishMinutes,
     recipients: data.count,
     noEvents,
-    withoutMp: data.fields.find((field) => field.id === MP_NAME)?.lacking ?? 0,
+    onlyWithMp: onlyWithMp(data.filter.params),
     writing: words !== "none",
     unknown: data.unknown,
     byGmail: gmailChecked,

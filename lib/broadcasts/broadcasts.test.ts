@@ -35,6 +35,7 @@ import {
   choiceTerms,
   consentChoice,
   eventsOf,
+  onlyWithMp,
   goingChoice,
   termsValues,
   toGoing,
@@ -293,6 +294,14 @@ describe("an event message's terms", () => {
     expect(eventsOf({ event: "evt-1" })).toEqual(["evt-1"]);
     expect(eventsOf({ event: "!evt-2" })).toEqual([]);
     expect(eventsOf({})).toEqual([]);
+  });
+
+  it("finds only those with an MP by the MP filter's Any MP or particular MPs, not by one leaving them out", () => {
+    expect(onlyWithMp({ mp: "any" })).toBe(true);
+    expect(onlyWithMp({ mp: ["12", "34"] })).toBe(true);
+    expect(onlyWithMp({ mp: "!any" })).toBe(false);
+    expect(onlyWithMp({ mp: "!12" })).toBe(false);
+    expect(onlyWithMp({ event: "evt-1" })).toBe(false);
   });
 });
 
@@ -639,7 +648,7 @@ describe("broadcastScheduleProblems", () => {
     finishMinutes: null,
     recipients: 3,
     noEvents: false,
-    withoutMp: 0,
+    onlyWithMp: false,
     writing: false,
     unknown: [],
     byGmail: false,
@@ -887,10 +896,10 @@ describe("broadcastScheduleProblems", () => {
         },
       ],
     };
-    expect(broadcastScheduleProblems({ ...good, body: mpName, withoutMp: 2 })).toEqual(["mp-field-without-mp"]);
-    // Everyone has an MP, as the MP filter's Has an MP finds.
-    expect(broadcastScheduleProblems({ ...good, body: mpName, withoutMp: 0 })).toEqual([]);
-    const text = { ...good, channel: "text" as const, withoutMp: 2 };
+    expect(broadcastScheduleProblems({ ...good, body: mpName })).toEqual(["mp-field-without-mp"]);
+    // Its filter finds only those with an MP, as the MP filter's Any MP does.
+    expect(broadcastScheduleProblems({ ...good, body: mpName, onlyWithMp: true })).toEqual([]);
+    const text = { ...good, channel: "text" as const };
     const version = {
       body: mpName,
       approved: true,
