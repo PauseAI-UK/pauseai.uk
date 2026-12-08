@@ -121,7 +121,9 @@ function Choices({ allowed, dealsWith, others, notEmailed, of, save }: Props) {
         <Table align="middle">
           <thead>
             <tr>
-              <th>{copy.columns.part}</th>
+              <th className={styles.tick}>
+                <span className={styles.hidden}>{copy.columns.part}</span>
+              </th>
               <th>{copy.columns.all}</th>
               <th>{copy.columns.email}</th>
               <th className={styles.wide}>{copy.columns.whoElse}</th>

@@ -40,6 +40,7 @@ export const accountsCopy = {
     introFor:
       'Their notifications show as orange numbers in their sidebar, and are emailed to them if you choose "Email". They\'re always notified about things they made and watch, tick "All" to notify them about everything in that part of the site.',
     // Over the ticks: All, for every notification in a part, not only about what they watch; and whether it's emailed.
+    // The first, over the parts, is for a screen reader alone, as the parts' names say it to the eye.
     columns: {
       part: "Part of the site",
       all: "All",
