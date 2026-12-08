@@ -200,7 +200,7 @@ describe("ConferenceView", () => {
       .element(page.getByRole("row", { name: /Tom Brown/ }).getByRole("link", { name: words.review }))
       .toHaveAttribute("href", "/staff/outreach/conferences/1/review?who=f5");
     await expect
-      .element(page.getByLabelText(copy.signups.title).getByRole("link", { name: "Jane Smith" }))
+      .element(page.getByLabelText(copy.signups.titled(6)).getByRole("link", { name: "Jane Smith" }))
       .toHaveAttribute("href", "/staff/supporters/people/14");
   });
 
