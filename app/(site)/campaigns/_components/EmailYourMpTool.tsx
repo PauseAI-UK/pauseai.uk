@@ -87,8 +87,11 @@ export default function EmailYourMpTool({ campaign, showTestMps }: Props) {
   // Coming back from writing a letter: the form, as it was.
   // After the page loads, as the server can't see sessionStorage.
   // Or from a broadcast's link to write to their MP, what's after its # (linkFill), which is then cleared.
-  // A link that gives all three finds the MP at once, as there's nothing left to type;
-  // one that gives less waits for the rest.
+  // A link that gives all three finds the MP at once, as there's nothing left to type,
+  // and the page it goes to takes this one's place in the history: browsers skip a page
+  // that moved on before anyone touched it when going back, Firefox entirely and
+  // Chromium not, so Back leaves for where they came from in each. One that gives
+  // less waits for the rest.
   useEffect(() => {
     const given = linkFill();
     if (given) {
@@ -96,7 +99,7 @@ export default function EmailYourMpTool({ campaign, showTestMps }: Props) {
       setName(given.name);
       setAddress(given.address);
       setPostcode(given.postcode);
-      if (given.name && given.address && given.postcode) void find(given);
+      if (given.name && given.address && given.postcode) void find(given, (href) => router.replace(href));
       return;
     }
     const last = readLookup();
@@ -110,10 +113,14 @@ export default function EmailYourMpTool({ campaign, showTestMps }: Props) {
 
   function lookUp(event: FormEvent) {
     event.preventDefault();
-    void find({ name, address, postcode });
+    void find({ name, address, postcode }, (href) => router.push(href));
   }
 
-  async function find({ name, address, postcode }: { name: string; address: string; postcode: string }) {
+  /** Finds the MP, then goes on with `go`: router.push, or router.replace to leave this page out of the history. */
+  async function find(
+    { name, address, postcode }: { name: string; address: string; postcode: string },
+    go: (href: string) => void,
+  ) {
     if (!name.trim()) return setError(copy.lookup.nameRequired);
     if (!address.trim()) return setError(copy.lookup.addressRequired);
     if (address.includes("@")) return setError(copy.lookup.addressIsEmail);
@@ -144,7 +151,7 @@ export default function EmailYourMpTool({ campaign, showTestMps }: Props) {
           place,
         });
       // Still "looking" while the next page loads.
-      if (moving) return router.push(movedFrom ? campaignPath(target) : `${campaignPath(target)}/write`);
+      if (moving) return go(movedFrom ? campaignPath(target) : `${campaignPath(target)}/write`);
       setFound({ mp, statuses });
       if (canWrite) setError(copy.form.storageFailed);
     } catch {

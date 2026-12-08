@@ -115,7 +115,9 @@ describe("EmailYourMpTool", () => {
     const before = window.location.href;
     window.history.replaceState(null, "", "?from=email#name=Jane+Smith&postcode=M1+1AE&address=1+Example+Street");
     await render(<EmailYourMpTool campaign={bill} />);
-    await vi.waitFor(() => expect(navigation.pushed).toEqual([`/campaigns/${bill.slug}/write`]));
+    // In this page's place, so Back leaves for where they came from.
+    await vi.waitFor(() => expect(navigation.replaced).toEqual([`/campaigns/${bill.slug}/write`]));
+    expect(navigation.pushed).toEqual([]);
     expect(lookups).toEqual([{ postcode: "M1 1AE" }]);
     expect(readLookup(bill.slug)).toMatchObject({
       name: "Jane Smith",
