@@ -17,6 +17,7 @@ import {
   exampleWhatsappPlan,
   exampleWhatsappUpload,
 } from "./SignupUpload.examples";
+import { eventHref } from "@/lib/staff-sections";
 import SignupUploadForm from "./SignupUploadForm";
 import SignupUploadPreview, { SignupPlanView, type SignupUploadActions } from "./SignupUploadPreview";
 import SignupUploadResult, { SignupUploadHead, SignupUploadsList } from "./SignupUploadResult";
@@ -444,7 +445,7 @@ describe("SignupUploadHead", () => {
     );
     await expect
       .element(page.getByRole("link", { name: new RegExp(exampleSignupUpload.eventName!) }))
-      .toHaveAttribute("href", exampleSignupUpload.eventUrl!);
+      .toHaveAttribute("href", eventHref(exampleSignupUpload.eventId!));
   });
 
   it("leaves out an event or a note it hasn't", async () => {
@@ -526,7 +527,7 @@ describe("SignupUploadsList", () => {
     await expect.element(page.getByText("14 Jun 2025")).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: /PauseAI London March/ }))
-      .toHaveAttribute("href", "https://luma.com/example");
+      .toHaveAttribute("href", eventHref("evt-example"));
     await expect
       .element(page.getByRole("link", { name: "flyering.csv" }))
       .toHaveAttribute("href", "/staff/supporters/import-sign-ups/previous/2");

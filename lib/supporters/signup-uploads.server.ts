@@ -375,8 +375,8 @@ export type SignupUploadSummary = {
   signedOn: string;
   note: string | null;
   eventName: string | null;
-  /** The event's page on Luma. */
-  eventUrl: string | null;
+  /** The event's ID, for its staff page. */
+  eventId: string | null;
   imported: number;
   heldBack: number;
   uploadedBy: string;
@@ -401,7 +401,7 @@ export type SignupUploadPerson = {
   supporterId: number | null;
 };
 
-const UPLOAD_COLUMNS = `u.id::int AS id, u.kind, u.town, u.filename, u.signed_on::text AS "signedOn", u.note, e.name AS "eventName", e.url AS "eventUrl",
+const UPLOAD_COLUMNS = `u.id::int AS id, u.kind, u.town, u.filename, u.signed_on::text AS "signedOn", u.note, e.name AS "eventName", u.event_id AS "eventId",
   u.imported, u.held_back AS "heldBack", u.uploaded_by AS "uploadedBy", u.uploaded_at AS "uploadedAt"`;
 
 /** How many uploads the page lists: there's little reason to look further back. */

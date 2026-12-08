@@ -205,8 +205,43 @@ function Paging({ page, pages, href }: { page: number; pages: number; href: (pag
   );
 }
 
+/** The rows a page of a list shows, from 1: its first and last. */
+function shownRange(page: number, pageSize: number, shown: number): { from: number; to: number } {
+  const from = (page - 1) * pageSize + 1;
+  return { from, to: from + shown - 1 };
+}
+
+/**
+ * The title of a card that holds a list and says how many it has, such as
+ * "Sign-ups (106)", which its ListFrame then leaves out: the `title`, and
+ * after it on the same line, lighter, which rows this page shows, when
+ * there's more than one page.
+ */
+export function ListTitle({
+  title,
+  page,
+  pages,
+  pageSize,
+  shown,
+}: {
+  title: ReactNode;
+  page: number;
+  pages: number;
+  pageSize: number;
+  /** How many rows this page has. */
+  shown: number;
+}) {
+  const { from, to } = shownRange(page, pageSize, shown);
+  return (
+    <>
+      {title}
+      {pages > 1 && <span className={styles.titleShowing}> {staffVocabulary.lists.showing(from, to)}</span>}
+    </>
+  );
+}
+
 type Props<Row> = {
-  /** How many the list has, in words: "250 politicians"; none for a list whose card's title says it. */
+  /** How many the list has, in words: "250 politicians"; none for a list whose card's title says it (ListTitle), which says which rows it shows too. */
   count?: string;
   total: number;
   /** This page, from 1, of `pages`, each `pageSize` rows. */
@@ -281,25 +316,21 @@ export default function ListFrame<Row>({
     );
   }
   const copy = staffVocabulary.lists;
-  const from = (page - 1) * pageSize + 1;
-  const to = from + rows.length - 1;
+  const { from, to } = shownRange(page, pageSize, rows.length);
   return (
     <div className={styles.frame}>
-      <div className={styles.bar}>
-        <p className={styles.count}>
-          {count && <strong>{count}</strong>}
-          {pages > 1 && (
-            <Muted>
-              {count && " · "}
-              {copy.showing(from, to)}
-            </Muted>
-          )}
-        </p>
-        <div className={styles.actions}>
-          {actions}
-          {download && <DownloadMenu download={download} formats={formats} />}
+      {(count || actions || download) && (
+        <div className={styles.bar}>
+          <p className={styles.count}>
+            {count && <strong>{count}</strong>}
+            {count && pages > 1 && <Muted> · {copy.showing(from, to)}</Muted>}
+          </p>
+          <div className={styles.actions}>
+            {actions}
+            {download && <DownloadMenu download={download} formats={formats} />}
+          </div>
         </div>
-      </div>
+      )}
       <ListTable columns={columns} rows={rows} rowKey={rowKey} align={align} />
       {pages > 1 && href && (
         <div className={styles.under}>

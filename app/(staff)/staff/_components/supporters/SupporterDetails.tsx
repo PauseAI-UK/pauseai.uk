@@ -15,6 +15,8 @@ import type {
   SupporterSource,
 } from "@/lib/supporters/supporters";
 import CampaignName from "../CampaignName";
+import { eventHref } from "@/lib/staff-sections";
+import ExternalLink from "../ui/ExternalLink";
 import PermissionTiles from "./PermissionTiles";
 import SupporterBadges, { supporterBadgeWords } from "./SupporterBadges";
 import Band, { BandFact } from "../ui/Band";
@@ -121,13 +123,22 @@ function optedOutOf(item: SupporterActivity): string | null {
   return copy.lists[item.title ?? ""] ?? item.title;
 }
 
+/**
+ * An event they registered for or hosted, by name: leading to its staff
+ * page, or for one the Luma import no longer copies, its page on Luma.
+ */
+function EventLink({ item }: { item: SupporterActivity }) {
+  if (item.eventId) return <StaffLink href={eventHref(item.eventId)}>{item.title}</StaffLink>;
+  return item.href ? <ExternalLink href={item.href}>{item.title}</ExternalLink> : item.title;
+}
+
 /** What an activity was about: the event, the MP and campaign, the form, or the list. */
 function Subject({ item }: { item: SupporterActivity }) {
   if (item.kind === "luma-registered" || item.kind === "luma-hosted") {
     const status = copy.detail.statuses[item.detail ?? ""];
     return (
       <>
-        {item.href ? <StaffLink href={item.href}>{item.title}</StaffLink> : item.title}
+        <EventLink item={item} />
         {status && <Muted> · {status}</Muted>}
       </>
     );
@@ -311,7 +322,7 @@ const eventColumns: ListColumn<SupporterActivity>[] = [
   {
     key: "event",
     label: copy.detail.columns.event,
-    cell: (a) => (a.href ? <StaffLink href={a.href}>{a.title}</StaffLink> : a.title),
+    cell: (a) => <EventLink item={a} />,
   },
   {
     key: "eventAt",

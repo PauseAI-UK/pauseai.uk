@@ -3,6 +3,7 @@ import { daysSpanned, eventSlot } from "@/lib/conferences/conferences";
 import type { ConferenceSummary } from "@/lib/conferences/records.server";
 import { monthsAndYears } from "@/lib/dated-groups";
 import { reviewHref } from "@/lib/conferences/waiting";
+import { eventHref } from "@/lib/staff-sections";
 import DatedRows, { DatedRow, RowGroup, RowTitle, StandingSentence } from "../ui/DatedRows";
 import { NeedsAndFine } from "../mailings/CopyCounts";
 import Empty from "../ui/Empty";
@@ -52,7 +53,7 @@ function Standing({ conference, now }: { conference: ConferenceSummary; now: Dat
             n: event.going,
             label: copy.goingTo(eventSlot(event.startAt)),
             tone: "grey" as const,
-            href: `/staff/outreach/events/${event.id}`,
+            href: eventHref(event.id),
           })),
         ]}
       />

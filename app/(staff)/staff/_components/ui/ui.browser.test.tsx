@@ -14,7 +14,7 @@ import Menu from "./Menu";
 import MenuSelect from "./MenuSelect";
 import Bubble, { BubbleBox } from "@/components/ui/Bubble";
 import { bubbleTrigger } from "@/components/ui/bubble-trigger";
-import ListFrame, { ListTable, type ListColumn } from "./ListFrame";
+import ListFrame, { ListTable, ListTitle, type ListColumn } from "./ListFrame";
 import NavFold from "./NavFold";
 import FormPending from "./FormPending";
 import PageHead from "./PageHead";
@@ -912,6 +912,32 @@ describe("ListFrame", () => {
     await expect.element(page.getByRole("navigation")).not.toBeInTheDocument();
     await expect.element(page.getByText(staffVocabulary.lists.showing(1, 2), { exact: false })).not.toBeInTheDocument();
     await expect.element(page.getByRole("button", { name: staffVocabulary.lists.download })).not.toBeInTheDocument();
+  });
+
+  it("in a card whose title says how many, says which these are after the title, and has no bar of its own", async () => {
+    const titled = (n: number, pages: number) => (
+      <Card title={<ListTitle title="Rows (250)" page={n} pages={pages} pageSize={2} shown={rows.length} />} id="rows">
+        <ListFrame
+          total={250}
+          page={n}
+          pages={pages}
+          pageSize={2}
+          href={(p) => `/list?page=${p}`}
+          columns={columns}
+          rows={rows}
+          rowKey={(r) => r.name}
+          empty="None."
+        />
+      </Card>
+    );
+    const { container, rerender } = await render(titled(6, 50));
+    await expect
+      .element(page.getByRole("heading", { name: `Rows (250) ${staffVocabulary.lists.showing(11, 12)}` }))
+      .toBeVisible();
+    expect(container.querySelector("[class*=_bar_]")).toBeNull();
+    // A list of one page says only the title.
+    await rerender(titled(1, 1));
+    await expect.element(page.getByRole("heading", { name: "Rows (250)", exact: true })).toBeVisible();
   });
 
   it("keeps its frame with nothing in it: how many, the headings, and one row saying so, with no downloads", async () => {

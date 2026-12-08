@@ -126,6 +126,7 @@ export const exampleSupporterDetails: SupporterDetails = {
       href: "https://luma.com/fixture-manchester-social",
       status: null,
       eventAt: new Date("2026-10-01T18:30:00Z"),
+      eventId: "evt-fixture-manchester-social",
     },
     // She hosts it too, made on Luma before she registered: a row of its own, one event in her count.
     {
@@ -138,6 +139,7 @@ export const exampleSupporterDetails: SupporterDetails = {
       href: "https://luma.com/fixture-manchester-social",
       status: null,
       eventAt: new Date("2026-10-01T18:30:00Z"),
+      eventId: "evt-fixture-manchester-social",
     },
     {
       source: "luma",
