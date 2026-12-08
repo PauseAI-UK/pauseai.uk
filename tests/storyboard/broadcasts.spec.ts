@@ -23,6 +23,7 @@ import { newestText, OUR_CHAT, shownText, templateSent, textFrame } from "./what
 import { TEMPLATE_FOOTER } from "@/lib/broadcasts/whatsapp-template";
 import type { Section } from "./report/frames";
 import { addRowTo } from "./rows";
+import { importPoliticians } from "./politician-steps";
 import {
   messageFrom,
   numberDowngraded,
@@ -413,10 +414,19 @@ test("An email to those with an MP", async ({ page, request, flowDatabase }) => 
   story(
     "An email goes only to those with an MP, by the list's MP filter. Everyone it can ever go to has one, so a field about their MP can go anywhere in it.",
   );
+  // Someone who signed up with a postcode in Manchester Central, whose MP the politicians sync brought, and said yes
+  // to updates by email.
+  addRowTo(flowDatabase, "form_entries", {
+    form: "web-form",
+    name: "Alex Example",
+    email: "alex.example@example.com",
+    postcode: "M1 1AE",
+    contact_consent: true,
+  });
   await importLuma(request, BASE);
+  await importPoliticians(request, BASE, flowDatabase);
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/supporters/people?${EMAIL}&mp=any`);
-  await page.getByRole("button", { name: /^Broadcast to / }).click();
+  await startFromList(page, `${EMAIL}&mp=any`, 2);
   await expect(page).toHaveURL(/\/staff\/supporters\/broadcasts\/\d+$/);
   await page.getByLabel(copy.subject).fill("Write to your MP");
   const words = page.getByRole("textbox", { name: copy.emailLabel });
