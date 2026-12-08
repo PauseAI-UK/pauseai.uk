@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { Tip } from "@/components/ui/Bubble";
 import Tag, { type TagTone } from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
-import { eventSlot, nightRanges, type BedState } from "@/lib/conferences/conferences";
+import { eventSlot, nightDays, nightList, nightWords, type BedState } from "@/lib/conferences/conferences";
 import type { SignupColumn, SignupDayStatus, SignupEventStatus, SupporterSignup } from "@/lib/conferences/signups";
 import { staffDate, staffTime } from "@/lib/staff-time";
 import { supportersCopy } from "@/lib/supporters/copy";
@@ -14,6 +14,7 @@ import { ListTable, type ListColumn } from "../ui/ListFrame";
 import StaffLink from "../ui/StaffLink";
 import { conferenceHref } from "./ConferencesList";
 import { conferencesCopy } from "./copy";
+import styles from "./SupporterSignups.module.css";
 
 const copy = conferencesCopy.conference.signups;
 /** The headings of a supporter's events, which a conference's they signed up for are listed under too. */
@@ -27,10 +28,57 @@ export function BedTag({ bed }: { bed: BedState | null }) {
   return bed && <Tag tone={BED_TONES[bed]}>{copy.beds[bed]}</Tag>;
 }
 
-/** The nights someone chose, or, once their bed is approved, that they haven't sent them yet; nothing before. */
-export function SignupNights({ bed, nights }: { bed: BedState | null; nights: string[] | null }) {
-  if (nights) return nightRanges(nights);
-  return bed === "approved" && <Muted>{copy.nightsNotSent}</Muted>;
+/**
+ * The nights someone chose, as a strip of a square for each night the
+ * conference `offers`, filled for a night they chose, so the rows line up
+ * under the nights' heading (NightsHeading) and a gap shows; or, once their
+ * bed is approved, that they haven't sent them yet; nothing before.
+ */
+export function SignupNights({
+  bed,
+  nights,
+  offers,
+}: {
+  bed: BedState | null;
+  nights: string[] | null;
+  offers: readonly string[];
+}) {
+  if (!nights) return bed === "approved" && <Muted>{copy.nightsNotSent}</Muted>;
+  return (
+    <span className={styles.strip} role="img" aria-label={nightList(nights)}>
+      {offers.map((night) => (
+        <span key={night} className={nights.includes(night) ? styles.chosen : styles.night} />
+      ))}
+    </span>
+  );
+}
+
+/**
+ * The heading over the sign-ups' nights (SignupNights): its name, then each
+ * night the conference `offers`, its weekday over its day of the month,
+ * and under it how many approved `beds` it needs, from every sign-up.
+ */
+export function NightsHeading({ offers, beds }: { offers: readonly string[]; beds: Record<string, number> }) {
+  return (
+    <th>
+      {copy.nights}
+      <span className={styles.strip}>
+        {offers.map((night) => {
+          const [weekday, day] = nightWords(night).split(" ");
+          const needed = beds[night] ?? 0;
+          return (
+            <span key={night} className={styles.day}>
+              <span>{weekday}</span>
+              <span>{day}</span>
+              <Tip words={copy.bedsOn(needed)} plain>
+                <span className={styles.beds}>{needed}</span>
+              </Tip>
+            </span>
+          );
+        })}
+      </span>
+    </th>
+  );
 }
 
 /** What the form's own answer for an event is called, and its colour: as Luma's status for it will be, once imported. */
@@ -120,14 +168,17 @@ function eventColumns({ events }: SupporterSignup): ListColumn<ConferenceEvent>[
 
 /**
  * What else a sign-up says, in a line: when they signed up, where their
- * bed stands if they asked for one, and their nights, or that they haven't
+ * bed stands if they asked for one, and their nights, as the conference's
+ * band says its own, "5 nights: 4, 5, 6, 7, 8 Mar", or that they haven't
  * sent them, once the bed is approved.
  */
 function facts({ at, bed, nights }: SupporterSignup): string {
   return [
     `${copy.at} ${staffDate(at)}`,
     bed && `${copy.bed}: ${copy.beds[bed]}`,
-    nights ? `${copy.nights}: ${nightRanges(nights)}` : bed === "approved" && `${copy.nights}: ${copy.nightsNotSent}`,
+    nights
+      ? conferencesCopy.conference.nightsOffered(nights.length, nightDays(nights))
+      : bed === "approved" && `${copy.nights}: ${copy.nightsNotSent}`,
   ]
     .filter(Boolean)
     .join(" · ");

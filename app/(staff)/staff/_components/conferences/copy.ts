@@ -43,6 +43,8 @@ export const conferencesCopy = {
     when: "When",
     events: "Events",
     nights: "Accommodation",
+    // Its nights: how many, then their dates, "5 nights: 4, 5, 6, 7, 8 Mar".
+    nightsOffered: (nights: number, dates: string) => `${count(nights, "night", "nights")}: ${dates}`,
     noNights: "None",
     // The card of its events, and what it says with none.
     eventsTitle: "Events",
@@ -57,6 +59,9 @@ export const conferencesCopy = {
       none: "Nobody has signed up yet.",
       bed: "Accommodation",
       nights: "Nights",
+      // Under each night the conference offers, in the nights' heading, how many approved beds it needs, said in full
+      // to a screen reader and on hover.
+      bedsOn: (beds: number) => count(beds, "bed", "beds"),
       at: "Signed up",
       // In the download alone: the email and number they gave, and in a night's column, for a night they chose.
       email: "Email",

@@ -304,7 +304,9 @@ test("Staff approve a bed, and the nights are chosen", async ({ page, flowDataba
   story("The conference's page shows his nights in his row of the sign-ups.");
   await openConference(page, staffPage);
   const signups = page.getByRole("region", { name: copy.signups.title });
-  await expect(signups.getByRole("row").filter({ hasText: "Tom Brown" })).toContainText("Sat 27 Feb – Sun 28 Feb");
+  await expect(
+    signups.getByRole("row").filter({ hasText: "Tom Brown" }).getByRole("img", { name: "Sat 27 Feb, Sun 28 Feb" }),
+  ).toBeVisible();
   await inView(signups);
   await frame(page, "Tom's nights on the conference's page");
 

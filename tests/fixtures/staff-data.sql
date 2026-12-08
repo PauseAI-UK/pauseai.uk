@@ -821,8 +821,9 @@ SELECT c.id, e.id,
        (7, NULL, 'Why do you want to come to PauseCon?', 'To meet the others, and to hear the panel.', false),
        (8, NULL, 'I''ve signed up for the PauseAI march on Saturday 10 April 2027, or I can''t be in London that day.', 'Yes', true)
      ) a (n, who, question, answer, fixed) WHERE a.who IS NULL OR e.email LIKE a.who || '.%'),
-  -- Jane's nights are the first two the conference offers.
-  s.bed, s.decided_by, now() - s.decided, CASE WHEN s.bed = 'approved' THEN c.nights[1:2] END, s.note
+  -- Jane's nights are four of the five the conference offers, missing the
+  -- third, so her list has a gap in it.
+  s.bed, s.decided_by, now() - s.decided, CASE WHEN s.bed = 'approved' THEN c.nights[1:2] || c.nights[4:5] END, s.note
 FROM entries e
 JOIN (VALUES
   ('jane.fixture@example.com', 'approved', 'jo@pauseai.uk', interval '14 days', 'Sharing with a friend who signs up later.'),
@@ -846,9 +847,10 @@ FROM form_entries f WHERE f.id = s.entry_id AND f.email = 'jane.fixture@example.
 
 -- More sign-ups by the form, just now, asking for accommodation and not the
 -- panel, each where Luma took them for Saturday, as the import hasn't run
--- since: Kim's and Robin's accommodation is approved, their nights not sent
--- yet, so each has a nights form to fill in; Chris's is declined; Max's
--- waits. Made last of all, so no other supporter's ID moves.
+-- since: Kim's and Robin's accommodation is approved, Kim's nights not sent
+-- yet, so Kim has a nights form to fill in, and Robin has sent every night
+-- the conference offers; Chris's is declined; Max's waits. Made last of all,
+-- so no other supporter's ID moves.
 WITH entries AS (
   INSERT INTO form_entries (form, created_at, name, email, phone, contact_consent) VALUES
     ('pausecon-london-2027', now(), 'Kim Fixture', 'kim.fixture@example.com', '+447700900304', true),
@@ -860,7 +862,7 @@ WITH entries AS (
   INSERT INTO form_entry_luma (entry_id, event_id, status)
   SELECT e.id, 'evt-seed-pausecon-saturday', 'added' FROM entries e
 )
-INSERT INTO conference_signups (conference_id, entry_id, answers, bed, bed_decided_by, bed_decided_at)
+INSERT INTO conference_signups (conference_id, entry_id, answers, bed, bed_decided_by, bed_decided_at, nights)
 SELECT c.id, e.id,
   (SELECT jsonb_agg(jsonb_build_object('form', 'signup', 'at', e.created_at, 'question', a.question, 'answer', a.answer)
        || CASE WHEN a.fixed THEN '{"fixed": true}'::jsonb ELSE '{}' END ORDER BY a.n)
@@ -871,7 +873,8 @@ SELECT c.id, e.id,
        (4, 'Why are you concerned about the development of AI?', 'Nobody knows how to control what the labs are racing to build.', false),
        (5, 'Why do you want to come to PauseCon?', 'To learn to lobby my MP.', false)
      ) a (n, question, answer, fixed)),
-  s.bed, s.decided_by, CASE WHEN s.decided_by IS NOT NULL THEN now() END
+  s.bed, s.decided_by, CASE WHEN s.decided_by IS NOT NULL THEN now() END,
+  CASE WHEN e.email = 'robin.fixture@example.com' THEN c.nights END
 FROM entries e
 JOIN (VALUES
   ('kim.fixture@example.com', 'approved', 'jo@pauseai.uk'),

@@ -233,7 +233,7 @@ export async function listSignups(
   const sort = parseSort<SignupSort>(SIGNUP_SORTS, "at", firstOf(search.sort), firstOf(search.dir));
   // Two of a name, or at a time, by which they are, so a page holds the same rows each time it's opened.
   const order = sort.key === "name" ? `name COLLATE english ${sort.dir}, key` : `at ${sort.dir}, key ${sort.dir}`;
-  const [rows, [{ total }]] = await Promise.all([
+  const [rows, [{ total }], beds] = await Promise.all([
     query<SignupRow>(
       `SELECT * FROM (
          SELECT r.key, r.supporter, r.signup, r.email, coalesce(f.name, nullif(p.name, ''), r.email) AS name,
@@ -252,9 +252,17 @@ export async function listSignups(
       [id, pageSize, (page - 1) * pageSize],
     ),
     query<{ total: number }>(`SELECT ${signedUpAt("$1")} AS total`, [id]),
+    query<{ night: string; beds: number }>(
+      `SELECT night::text, count(*)::int AS beds
+       FROM conference_signups s CROSS JOIN unnest(s.nights) AS night
+       WHERE s.conference_id = $1 AND s.bed = 'approved'
+       GROUP BY night`,
+      [id],
+    ),
   ]);
   return {
     signups: rows.map(({ luma, asked, ...row }) => ({ ...row, events: eventStatuses({ luma, asked }) })),
+    beds: Object.fromEntries(beds.map(({ night, beds }) => [night, beds])),
     total,
     sort,
     page,

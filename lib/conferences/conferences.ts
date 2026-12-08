@@ -41,21 +41,28 @@ export function nightWords(night: string): string {
 }
 
 /**
- * Some nights, in order, as the staff pages say them: each run of nights
- * one after another as its first and last, "Fri 26 Feb – Tue 2 Mar", a
- * night alone as itself, with commas between.
+ * Some nights, in order, as the staff pages say them: every one of them,
+ * "Fri 26 Feb, Sat 27 Feb, Sun 28 Feb", never a range, which reads as
+ * the days someone arrives and leaves.
  */
-export function nightRanges(nights: readonly string[]): string {
-  const runs: string[][] = [];
+export function nightList(nights: readonly string[]): string {
+  return nights.map(nightWords).join(", ");
+}
+
+/**
+ * Some nights, in order, as their days of the month, each month named
+ * once after its last: "4, 5, 6, 7, 8 Mar", "26, 27, 28 Feb, 1, 2 Mar".
+ */
+export function nightDays(nights: readonly string[]): string {
+  const months: { month: string; days: number[] }[] = [];
   for (const night of nights) {
-    const run = runs[runs.length - 1];
-    const follows = run && nightDate(night).getTime() - nightDate(run[run.length - 1]).getTime() === 86_400_000;
-    if (follows) run.push(night);
-    else runs.push([night]);
+    const date = nightDate(night);
+    const month = date.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
+    const last = months[months.length - 1];
+    if (last?.month === month) last.days.push(date.getUTCDate());
+    else months.push({ month, days: [date.getUTCDate()] });
   }
-  return runs
-    .map((run) => (run.length > 1 ? `${nightWords(run[0])} – ${nightWords(run[run.length - 1])}` : nightWords(run[0])))
-    .join(", ");
+  return months.map(({ month, days }) => `${days.join(", ")} ${month}`).join(", ");
 }
 
 /**
