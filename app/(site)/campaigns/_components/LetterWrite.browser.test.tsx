@@ -28,11 +28,36 @@ describe("LetterWrite", () => {
     await expect.element(page.getByText("1 High St", { exact: false })).toHaveTextContent("1 High StSW1A 1AA");
   });
 
-  it("links back above the heading to the campaign's form, to change the details", async () => {
-    await render(<ChangeDetails campaign={bill} />);
+  it("links back above the heading to the campaign's form, to change the details, once the MP's been found", async () => {
+    saveLookup({ ...LOOKUP, campaign: bill.slug });
+    const found = await render(<ChangeDetails campaign={bill} />);
     await expect
       .element(page.getByRole("link", { name: copy.write.changeDetails }))
       .toHaveAttribute("href", `/campaigns/${bill.slug}#email-your-mp`);
+    await found.unmount();
+    sessionStorage.clear();
+
+    // A draft is enough, as the letter page carries on with it.
+    saveDraft({
+      ...LOOKUP,
+      campaign: bill.slug,
+      email: "",
+      subject: "",
+      letter: { type: "doc", content: [] },
+      draftHash: "0badcafe",
+      nickname: "",
+    });
+    const drafted = await render(<ChangeDetails campaign={bill} />);
+    await expect.element(page.getByRole("link", { name: copy.write.changeDetails })).toBeVisible();
+    await drafted.unmount();
+    sessionStorage.clear();
+  });
+
+  it("leaves the link out before the MP's been found for this campaign", async () => {
+    saveLookup({ ...LOOKUP, campaign: letterToPm.slug });
+    const { container } = await render(<ChangeDetails campaign={bill} />);
+    await expect.element(page.getByRole("link", { name: copy.write.changeDetails })).not.toBeInTheDocument();
+    expect(container.textContent).toBe("");
   });
 
   it("says so above the bill's letter when the MP signed ControlAI's letter, with the letter's part for them, and nowhere else", async () => {
