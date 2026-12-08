@@ -5,9 +5,11 @@ import { exampleSupporterSignups } from "./Conference.examples";
 import { supportersCopy } from "@/lib/supporters/copy";
 import { eventsCopy } from "../events/copy";
 import { conferencesCopy } from "./copy";
-import SupporterSignups, { BedTag, SignupNights } from "./SupporterSignups";
+import SupporterSignups, { BedTag, NightsHeading, SignupNights } from "./SupporterSignups";
 
 const copy = conferencesCopy.conference.signups;
+/** The nights a conference offers beds for. */
+const OFFERS = ["2027-02-26", "2027-02-27", "2027-02-28"];
 const rows = () =>
   [...document.querySelectorAll("tbody tr")].map((tr) => [...tr.querySelectorAll("td")].map((td) => td.textContent));
 
@@ -18,11 +20,15 @@ describe("SupporterSignups", () => {
     const again = { ...first, at: new Date("2027-01-05T09:00:00.000Z"), nights: null };
     const { container } = await render(<SupporterSignups signups={[again, first, other]} />);
     await expect.element(page.getByRole("heading", { level: 2, name: conferencesCopy.supporter.title })).toBeVisible();
-    // Each sign-up is a part of its own: the conference, leading to its page, with what else the sign-up says.
+    // Each sign-up is a part of its own: the conference, leading to its page, with what else the sign-up says, and
+    // the nights they sent in bold on a line of their own.
     expect([...container.querySelectorAll("section p")].map((p) => p.textContent)).toEqual([
       `PauseCon 2027 · ${copy.at} 5 Jan 2027 · ${copy.bed}: ${copy.beds.approved} · ${copy.nights}: ${copy.nightsNotSent}`,
-      `PauseCon 2027 · ${copy.at} 2 Jan 2027 · ${copy.bed}: ${copy.beds.approved} · ${copy.nights}: Fri 26 Feb, Sat 27 Feb`,
+      `PauseCon 2027 · ${copy.at} 2 Jan 2027 · ${copy.bed}: ${copy.beds.approved}2 nights: 26, 27 Feb`,
       `PauseCon 2026 · ${copy.at} 3 Aug 2026`,
+    ]);
+    expect([...container.querySelectorAll("section p strong")].map((b) => b.textContent)).toEqual([
+      "2 nights: 26, 27 Feb",
     ]);
     await expect
       .element(page.getByRole("link", { name: "PauseCon 2026" }).first())
@@ -67,11 +73,45 @@ describe("SupporterSignups", () => {
   it("says nights aren't sent yet only once the bed is approved", async () => {
     const { container } = await render(
       <>
-        <SignupNights bed="approved" nights={null} />
-        <SignupNights bed="waiting" nights={null} />
-        <SignupNights bed={null} nights={null} />
+        <SignupNights bed="approved" nights={null} offers={OFFERS} />
+        <SignupNights bed="waiting" nights={null} offers={OFFERS} />
+        <SignupNights bed={null} nights={null} offers={OFFERS} />
       </>,
     );
     expect(container.textContent).toBe(copy.nightsNotSent);
+  });
+
+  it("shows the nights sent as a square for each night offered, filled for those chosen, named for a screen reader", async () => {
+    await render(<SignupNights bed="approved" nights={["2027-02-26", "2027-02-28"]} offers={OFFERS} />);
+    const strip = page.getByRole("img", { name: "Fri 26 Feb, Sun 28 Feb" });
+    await expect.element(strip).toBeVisible();
+    const squares = [...strip.element().children].map((square) => getComputedStyle(square).backgroundColor);
+    expect(squares).toHaveLength(3);
+    expect(squares[0]).toBe(squares[2]);
+    expect(squares[1]).not.toBe(squares[0]);
+  });
+});
+
+describe("NightsHeading", () => {
+  it("heads the nights with each night offered, its weekday over its day, and how many beds it needs", async () => {
+    await render(
+      <table>
+        <thead>
+          <tr>
+            <NightsHeading offers={OFFERS} beds={{ "2027-02-26": 2, "2027-02-28": 1 }} />
+          </tr>
+        </thead>
+      </table>,
+    );
+    const days = [...document.querySelectorAll("th > span > span")].map((day) =>
+      [...day.children].map((part) => part.textContent),
+    );
+    expect(days).toEqual([
+      ["Fri", "26", "2"],
+      ["Sat", "27", "0"],
+      ["Sun", "28", "1"],
+    ]);
+    await page.getByText("2", { exact: true }).hover();
+    await expect.element(page.getByText(copy.bedsOn(2))).toBeVisible();
   });
 });

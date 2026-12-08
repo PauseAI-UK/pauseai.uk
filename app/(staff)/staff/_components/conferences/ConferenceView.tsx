@@ -31,7 +31,7 @@ import StaffLink from "../ui/StaffLink";
 import { eventsCopy } from "../events/copy";
 import { conferenceHref } from "./ConferencesList";
 import { conferencesCopy } from "./copy";
-import { BedTag, signupEventColumns, SignupNights } from "./SupporterSignups";
+import { BedTag, NightsHeading, signupEventColumns, SignupNights } from "./SupporterSignups";
 
 const copy = conferencesCopy.conference;
 const words = eventsCopy.events.columns;
@@ -69,8 +69,10 @@ function eventColumns(now: Date): ListColumn<ConferenceEvent>[] {
  * page where the site has linked them to one; a column for each of its
  * events, headed by when it starts and how many are going, leading to it,
  * with where they stand for it (signupEventColumns); whether they asked for a
- * bed, and where that stands; the nights they chose, or that they haven't
- * yet, once the bed is approved; and when they signed up. Who and when are
+ * bed, and where that stands; the nights they chose, as a strip of the
+ * nights the conference `offers`, under a heading of those nights and how
+ * many `beds` each needs, or that they haven't yet, once the bed is
+ * approved; and when they signed up. Who and when are
  * headings that sort the list by them (SIGNUP_SORTS), from its `path`,
  * each with an arrow while it's `current`; for one waiting for a place
  * or a bed, Decide, to them on conference `id`'s review; and in a
@@ -79,6 +81,8 @@ function eventColumns(now: Date): ListColumn<ConferenceEvent>[] {
  */
 function signupColumns(
   events: ConferenceEvent[],
+  offers: readonly string[],
+  beds: Record<string, number>,
   path: string,
   id: number,
   current: SortSpec<SignupSort>,
@@ -112,8 +116,9 @@ function signupColumns(
     {
       key: "nights",
       label: copy.signups.nights,
+      heading: <NightsHeading key="nights" offers={offers} beds={beds} />,
       short: true,
-      cell: (signup) => <SignupNights bed={signup.bed} nights={signup.nights} />,
+      cell: (signup) => <SignupNights bed={signup.bed} nights={signup.nights} offers={offers} />,
     },
     {
       key: "at",
@@ -292,7 +297,15 @@ export default function ConferenceView({
             pages={signups.pages}
             pageSize={signups.pageSize}
             href={(n) => filtersPath(path, { ...sorted, ...pageParam(n) })}
-            columns={signupColumns(events, path, conference.id, signups.sort, fixtures)}
+            columns={signupColumns(
+              events,
+              conference.nights,
+              signups.beds,
+              path,
+              conference.id,
+              signups.sort,
+              fixtures,
+            )}
             rows={signups.signups}
             rowKey={(signup) => signup.key}
             empty={copy.signups.none}

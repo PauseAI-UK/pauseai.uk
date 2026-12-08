@@ -2,8 +2,11 @@
 // and events group (app/(tools)/gallery/_examples/staff-mailings-events.tsx).
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
-import SupporterSignups, { BedTag, SignupNights } from "./SupporterSignups";
+import SupporterSignups, { BedTag, NightsHeading, SignupNights } from "./SupporterSignups";
 import { exampleSupporterSignups } from "./Conference.examples";
+
+/** The nights a conference offers beds for. */
+const OFFERS = ["2027-02-26", "2027-02-27", "2027-02-28"];
 
 export const supporterSignupsGallery: Example[] = [
   {
@@ -43,17 +46,40 @@ export const supporterSignupsGallery: Example[] = [
     file: "app/(staff)/staff/_components/conferences/SupporterSignups.tsx",
     variants: [
       {
-        label: "Nights sent, and a bed approved with none sent yet",
+        label: "Every night sent, nights with a gap, and a bed approved with none sent yet",
         render: () => (
           <StaffPage as="div">
             <div style={{ display: "grid", gap: "var(--space-2)" }}>
               <span>
-                <SignupNights bed="approved" nights={["2027-02-26", "2027-02-27"]} />
+                <SignupNights bed="approved" nights={OFFERS} offers={OFFERS} />
               </span>
               <span>
-                <SignupNights bed="approved" nights={null} />
+                <SignupNights bed="approved" nights={[OFFERS[0], OFFERS[2]]} offers={OFFERS} />
+              </span>
+              <span>
+                <SignupNights bed="approved" nights={null} offers={OFFERS} />
               </span>
             </div>
+          </StaffPage>
+        ),
+      },
+    ],
+  },
+  {
+    name: "NightsHeading",
+    file: "app/(staff)/staff/_components/conferences/SupporterSignups.tsx",
+    variants: [
+      {
+        label: "Three nights, one needing no beds",
+        render: () => (
+          <StaffPage as="div">
+            <table>
+              <thead>
+                <tr>
+                  <NightsHeading offers={OFFERS} beds={{ [OFFERS[0]]: 2, [OFFERS[2]]: 1 }} />
+                </tr>
+              </thead>
+            </table>
           </StaffPage>
         ),
       },

@@ -127,7 +127,8 @@ describe("ConferenceView", () => {
       "Sun10:00240 going",
       "Sun18:3096 going",
       words.bed,
-      words.nights,
+      // The nights' heading: each night the conference offers, its weekday over its day, and how many beds it needs.
+      `${words.nights}Fri261Sat271Sun280`,
       `${words.at} ▼ ▲`,
       words.approval,
     ]);
@@ -156,16 +157,7 @@ describe("ConferenceView", () => {
         "4 Jan 2027",
         words.review,
       ],
-      [
-        "Jane Smith",
-        status.approved,
-        "",
-        status.pending_approval,
-        words.beds.approved,
-        "Fri 26 Feb, Sat 27 Feb",
-        "2 Jan 2027",
-        words.review,
-      ],
+      ["Jane Smith", status.approved, "", status.pending_approval, words.beds.approved, "", "2 Jan 2027", words.review],
       ["Ali Khan", "", status.approved, status.waitlist, "", "", "2 Jan 2027", ""],
       ["Priya Patel", "", "", status.declined, words.beds.declined, "", "1 Jan 2027", ""],
       // A bed approved, and no nights sent yet.
@@ -173,6 +165,8 @@ describe("ConferenceView", () => {
       // Registered on Luma alone, with no supporter yet: no link, no bed.
       ["Lee Chen", "", status.approved, "", "", "", "29 Dec 2026", ""],
     ]);
+    // Jane's nights are a strip of the conference's, named for a screen reader.
+    await expect.element(page.getByRole("img", { name: "Fri 26 Feb, Sat 27 Feb" })).toBeVisible();
     expect(page.getByRole("link", { name: "Lee Chen" }).query()).toBeNull();
     await expect
       .element(page.getByRole("link", { name: /^Sat/ }))

@@ -113,6 +113,8 @@ export type SignupSort = keyof typeof SIGNUP_SORTS;
 /** A page of a conference's sign-ups, on its staff page: the rows, how they're sorted, how many there are in all, and which page of them this is. */
 export type SignupsPage = {
   signups: ConferenceSignup[];
+  /** How many approved beds each night needs, from every sign-up, not just this page's, by night (yyyy-mm-dd); a night with none isn't there. */
+  beds: Record<string, number>;
   total: number;
   sort: SortSpec<SignupSort>;
   page: number;
