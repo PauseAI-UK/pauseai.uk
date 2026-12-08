@@ -234,8 +234,8 @@ type Props<Row> = {
 
 /**
  * Every staff list (docs/style-guide.md, "Lists"): over the table, how
- * many and which of them this page shows, a Download button whose menu
- * has each format of every page, and any actions on them after it; the striped table; and under it, which rows these are and the way
+ * many and which of them this page shows, any actions on them, and a
+ * Download button whose menu has each format of every page; the striped table; and under it, which rows these are and the way
  * to the other pages. It's as wide as the window, past the content's
  * width, so a wide table wraps less. A list with nothing in it keeps its
  * frame, so the page doesn't change shape: how many, the headings, and
@@ -291,8 +291,8 @@ export default function ListFrame<Row>({
           {pages > 1 && <Muted> · {copy.showing(from, to)}</Muted>}
         </p>
         <div className={styles.actions}>
-          {download && <DownloadMenu download={download} formats={formats} />}
           {actions}
+          {download && <DownloadMenu download={download} formats={formats} />}
         </div>
       </div>
       <ListTable columns={columns} rows={rows} rowKey={rowKey} align={align} />

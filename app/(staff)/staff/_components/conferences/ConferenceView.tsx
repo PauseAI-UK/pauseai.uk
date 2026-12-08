@@ -18,7 +18,9 @@ import { cornerActionClass } from "../ui/CornerActions";
 import Watching, { type Watch } from "../email/Watching";
 import { EventName, Tags, Venue } from "../events/EventsTable";
 import { Muted } from "@/components/ui/Text";
+import Actions from "@/components/ui/Actions";
 import Band, { BandFact } from "../ui/Band";
+import DownloadMenu from "../ui/DownloadMenu";
 import Counts from "../ui/Counts";
 import { DevLink } from "../ui/Dev";
 import details from "../ui/Details.module.css";
@@ -261,8 +263,8 @@ export function ConferenceBand({
  * A conference's page under its band (ConferenceBand): for staff who see
  * supporters (`people`), a card of its `signups`, everyone signed up by its
  * form or on Luma, a page of them at a time, newest first unless sorted, as
- * every staff list is framed, its events their columns, with Download over
- * it, every sign-up as a spreadsheet for booking beds, and after it
+ * every staff list is framed, its events their columns; at the card's top
+ * right, Download, every sign-up as a spreadsheet for booking beds, and
  * `broadcast`, the button to email everyone going to any of them; or
  * that it has no events yet. Staff who don't see supporters get a card of
  * its events, each as the events list has it at `now`.
@@ -299,12 +301,32 @@ export default function ConferenceView({
         </Card>
       )}
       {signups && events.length === 0 && (
-        <Card span={6} title={copy.signups.title} id="conference-signups">
+        <Card
+          span={6}
+          title={copy.signups.title}
+          id="conference-signups"
+          action={
+            <Actions>
+              <DownloadMenu download={(format) => `${path}/download?format=${format}`} />
+              {broadcast}
+            </Actions>
+          }
+        >
           <Empty>{copy.noEvents}</Empty>
         </Card>
       )}
       {signups && events.length > 0 && (
-        <Card span={6} title={copy.signups.title} id="conference-signups">
+        <Card
+          span={6}
+          title={copy.signups.title}
+          id="conference-signups"
+          action={
+            <Actions>
+              <DownloadMenu download={(format) => `${path}/download?format=${format}`} />
+              {broadcast}
+            </Actions>
+          }
+        >
           <ListFrame
             count={copy.signups.count(signups.total)}
             total={signups.total}
@@ -325,8 +347,6 @@ export default function ConferenceView({
             rowKey={(signup) => signup.key}
             align="middle"
             empty={copy.signups.none}
-            download={(format) => `${path}/download?format=${format}`}
-            actions={broadcast}
           />
         </Card>
       )}
