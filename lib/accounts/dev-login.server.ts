@@ -1,13 +1,17 @@
 import "server-only";
 import { config } from "@/lib/server/config.server";
 import { listStaffAccounts } from "./staff-accounts.server";
+import type { Permission } from "./permissions";
 import { accountsCopy } from "./copy";
 
 /** A pauseai.uk address with no account yet, to see someone's first login. */
 export const NOBODY = "nobody@pauseai.uk";
 
-/** One address the dev login offers, and what it is: its permissions, an account with none, or no account yet. */
-export type DevLoginChoice = { email: string; description: string };
+/**
+ * One address the dev login offers, and what it is: which shared inbox, if
+ * it's one; and what its account can open, or none for no account yet.
+ */
+export type DevLoginChoice = { email: string; role?: string; permissions?: Permission[] };
 
 /**
  * The shared inboxes a person may log in as, to see the site as they do:
@@ -30,20 +34,15 @@ function sharedInboxes(): { email: string; role: string }[] {
  */
 export async function devLoginAccounts(): Promise<DevLoginChoice[] | undefined> {
   if (!config.fixtures) return undefined;
-  const copy = accountsCopy.devLogin;
   const shared = sharedInboxes();
   const roleOf = (email: string) => shared.find((inbox) => inbox.email === email)?.role;
-  const accounts = (await listStaffAccounts()).map((account) => {
-    const description =
-      account.permissions.length > 0
-        ? copy.permissions(account.permissions.map((p) => accountsCopy.accounts.names[p]).join(", "))
-        : copy.noPermissions;
-    const role = roleOf(account.email);
-    return { email: account.email, description: role ? `${role} · ${description}` : description };
-  });
-  const missing = [
-    ...shared.map(({ email, role }) => ({ email, description: `${role} · ${copy.noAccount}` })),
-    { email: NOBODY, description: copy.noAccount },
-  ].filter((choice) => !accounts.some((account) => account.email === choice.email));
+  const accounts: DevLoginChoice[] = (await listStaffAccounts()).map(({ email, permissions }) => ({
+    email,
+    role: roleOf(email),
+    permissions,
+  }));
+  const missing: DevLoginChoice[] = [...shared, { email: NOBODY, role: undefined }].filter(
+    (choice) => !accounts.some((account) => account.email === choice.email),
+  );
   return [...accounts, ...missing];
 }

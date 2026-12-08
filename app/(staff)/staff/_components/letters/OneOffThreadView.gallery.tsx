@@ -2,7 +2,7 @@
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import OneOffThreadView from "./OneOffThreadView";
 import StaffPage from "../ui/StaffPage";
-import { exampleForwardThread, exampleHiddenOneOff, exampleOneOffThread } from "./OneOffList.examples";
+import { exampleForwardThread, exampleOneOffThread } from "./OneOffList.examples";
 
 export const oneOffThreadViewGallery: Example[] = [
   {
@@ -23,14 +23,6 @@ export const oneOffThreadViewGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <OneOffThreadView thread={exampleForwardThread} />
-          </StaffPage>
-        ),
-      },
-      {
-        label: "Hidden from staff without supporters",
-        render: () => (
-          <StaffPage as="div">
-            <OneOffThreadView thread={{ ...exampleHiddenOneOff, messages_: null }} />
           </StaffPage>
         ),
       },

@@ -17,7 +17,7 @@ import {
   addTestMps,
   connectBroadcastMailbox,
   connectLettersInbox,
-  giveAdminSupporters,
+  adminAsNew,
   isLocal,
   resetDatabase,
   migrationFiles,
@@ -41,7 +41,7 @@ if (!isLocal(url)) {
 resetDatabase(url);
 // Made with every migration, so db:migrate knows there's nothing to apply.
 recordApplied(url, migrationFiles());
-giveAdminSupporters(url);
+adminAsNew(url);
 const fixtures = process.env.DATA_FIXTURES === "1";
 const email = process.env.TEST_MP_EMAIL?.trim() || (fixtures ? "test-mp@parliament.example" : undefined);
 if (email) addTestMps(url, email);

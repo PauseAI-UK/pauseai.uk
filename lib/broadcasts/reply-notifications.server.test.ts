@@ -1,8 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { ADMIN, footed, notifications, toStaff } from "@/tests/notifications";
-import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addStaff, ALL_BUT_ADMIN, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { sql } from "@/tests/build";
-import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { sweepNotifications, waitingByPart } from "@/lib/email/notify.server";
 import { watch } from "@/lib/email/watchers.server";
 import { query } from "@/lib/server/db.server";
@@ -57,7 +56,7 @@ describeWithDatabase("broadcast replies", () => {
 
   it("opens one for each broadcast with replies waiting, but for automatic ones and those dealt with, emailed once to its watchers and the admins, and ends it when none wait", async () => {
     const sent = await notifications();
-    await saveStaffAccount(JO, ["supporters"], "test");
+    await addStaff(JO, ALL_BUT_ADMIN);
     const news = await broadcast("News");
     const march = await broadcast("March", "text");
     await reply(news.copy, "g1", true, null);

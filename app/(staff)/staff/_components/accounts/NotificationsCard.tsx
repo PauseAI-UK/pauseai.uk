@@ -6,11 +6,11 @@ import { Checkbox } from "@/components/ui/Controls";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import Table from "@/components/ui/Table";
 import { Muted } from "@/components/ui/Text";
-import { kindsIn } from "@/lib/accounts/deals-with";
+import { DEALS_WITH, type DealsWith, kindsIn } from "@/lib/accounts/deals-with";
 import { NOTIFICATION_PARTS, type NotificationPartId } from "@/lib/email/notification-kinds";
 import type { FormResult } from "@/lib/form-result";
 import { staffMemberText } from "@/lib/staff-member";
-import { sectionOf, STAFF_SECTIONS } from "@/lib/staff-sections";
+import { sectionOf, STAFF_SECTIONS, type StaffSectionId } from "@/lib/staff-sections";
 import { Card } from "../ui/Grid";
 import { helpButtonClass } from "../ui/HelpButton";
 import IconText from "../ui/IconText";
@@ -23,8 +23,10 @@ import { accountsCopy } from "./copy";
 type Props = {
   /** The parts with notifications their permissions let them open. */
   allowed: NotificationPartId[];
-  /** The parts they chose All for. */
-  dealsWith: NotificationPartId[];
+  /** The sections they can open as a whole, each with an All of its own on its heading. */
+  sections: StaffSectionId[];
+  /** The sections and parts they chose All for. */
+  dealsWith: DealsWith[];
   /** Everyone else on All for each part. */
   others: Record<NotificationPartId, string[]>;
   /** The parts they asked not to be emailed about. */
@@ -72,8 +74,12 @@ function PartName({ part }: { part: NotificationPartId }) {
  * has a tick for All, for every notification in the part, without which
  * they're notified only about what they watch; a tick for whether it's
  * emailed to them; and who else is on All for it, under the part's name
- * on a phone. Save, off till something differs from what's saved, sends
- * "part:<id>" for each part on All, and "email:<id>" for each emailed.
+ * on a phone. A section they can open as a whole has a tick for All on its
+ * heading too, for every part in it, a part added later too; while it's
+ * ticked, its parts' All show ticked and can't be changed, and each keeps
+ * its own choice for when it's unticked. Save, off till something differs
+ * from what's saved, sends "part:<id>" for each section and part on All,
+ * and "email:<id>" for each part emailed.
  *
  * On your own page (no `of`), its rows are the parts you can open. On a
  * staff member's page, for an admin, every part with notifications has a
@@ -86,19 +92,21 @@ export default function NotificationsCard(props: Props) {
 }
 
 /** The card itself, its choices starting from what's saved. */
-function Choices({ allowed, dealsWith, others, notEmailed, of, save }: Props) {
+function Choices({ allowed, sections: whole, dealsWith, others, notEmailed, of, save }: Props) {
   const copy = accountsCopy.notifications;
   const [all, setAll] = useState(dealsWith);
   const [quiet, setQuiet] = useState(notEmailed);
   const parts = of ? NOTIFICATION_PARTS : allowed;
-  const changed = parts.some(
-    (part) => all.includes(part) !== dealsWith.includes(part) || quiet.includes(part) !== notEmailed.includes(part),
-  );
-  /** `list` with `part` in it or out of it, in the parts' order. */
-  const toggled = (list: NotificationPartId[], part: NotificationPartId, on: boolean) =>
-    NOTIFICATION_PARTS.filter((one) => (one === part ? on : list.includes(one)));
+  const changed =
+    DEALS_WITH.some((choice) => all.includes(choice) !== dealsWith.includes(choice)) ||
+    parts.some((part) => quiet.includes(part) !== notEmailed.includes(part));
+  /** `list` with `one` in it or out of it, in `order`. */
+  const toggled = <Choice extends DealsWith>(list: Choice[], one: Choice, on: boolean, order: readonly Choice[]) =>
+    order.filter((each) => (each === one ? on : list.includes(each)));
+  /** Whether `section`'s own All is ticked, so its parts' are set by it. */
+  const allOf = (section: StaffSectionId) => whole.includes(section) && all.includes(section);
   const send = (form: FormData) => {
-    for (const part of all) form.set(`part:${part}`, "on");
+    for (const choice of all) form.set(`part:${choice}`, "on");
     if (of) form.set("email", of);
     for (const part of allowed.filter((one) => !quiet.includes(one))) form.set(`email:${part}`, "on");
     return save(form);
@@ -132,9 +140,21 @@ function Choices({ allowed, dealsWith, others, notEmailed, of, save }: Props) {
           {sections.map(({ section, rows }) => (
             <tbody key={section}>
               <tr className={styles.sectionRow}>
-                <th scope="rowgroup" colSpan={4} className={styles.sectionName}>
+                <th scope="rowgroup" className={styles.sectionName}>
                   {shellCopy.nav.sections[section]}
                 </th>
+                <td className={styles.tick}>
+                  {whole.includes(section) && (
+                    <Checkbox
+                      checked={all.includes(section)}
+                      onChange={(on) => setAll(toggled(all, section, on, DEALS_WITH))}
+                    >
+                      <span className={styles.hidden}>{copy.sectionLabel(shellCopy.nav.sections[section])}</span>
+                    </Checkbox>
+                  )}
+                </td>
+                <td />
+                <td className={styles.wide} />
               </tr>
               {rows.map((part) => {
                 const name = shellCopy.nav.parts[part];
@@ -148,9 +168,9 @@ function Choices({ allowed, dealsWith, others, notEmailed, of, save }: Props) {
                     </td>
                     <td className={styles.tick}>
                       <Checkbox
-                        checked={all.includes(part)}
-                        disabled={!allowed.includes(part)}
-                        onChange={(on) => setAll(toggled(all, part, on))}
+                        checked={allOf(section) || all.includes(part)}
+                        disabled={allOf(section) || !allowed.includes(part)}
+                        onChange={(on) => setAll(toggled(all, part, on, DEALS_WITH))}
                       >
                         <span className={styles.hidden}>{copy.label(name)}</span>
                       </Checkbox>
@@ -159,7 +179,7 @@ function Choices({ allowed, dealsWith, others, notEmailed, of, save }: Props) {
                       <Checkbox
                         checked={!quiet.includes(part)}
                         disabled={!allowed.includes(part)}
-                        onChange={(on) => setQuiet(toggled(quiet, part, !on))}
+                        onChange={(on) => setQuiet(toggled(quiet, part, !on, NOTIFICATION_PARTS))}
                       >
                         <span className={styles.hidden}>{of ? copy.emailLabelFor(name) : copy.emailLabel(name)}</span>
                       </Checkbox>

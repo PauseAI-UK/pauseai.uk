@@ -13,8 +13,7 @@ export const accountsCopy = {
     policyInbox: "Policy inbox",
     title: "Development only: sign in now as",
     hint: "This appears when DATA_FIXTURES=1 and never in production.",
-    // Beside each address: what it may do.
-    permissions: (names: string) => `${names} permissions`,
+    // Beside each address: what it can open, as the sidebar names it, or that it opens nothing.
     noPermissions: "Account with no permissions",
     noAccount: "No account yet: logging in makes one",
   },
@@ -24,19 +23,10 @@ export const accountsCopy = {
     title: "Staff accounts",
     // Under the title.
     intro: "Who can log in, their permissions, and what they're notified about",
-    // The table's last row: everyone else at pauseai.uk, who can log in with no permissions; and across the rest of
-    // the row, in grey, what that means.
+    // The table's last row: everyone else at pauseai.uk, who can log in and gets what a new account can open; and
+    // across the rest of the row, in grey, what that means.
     everyone: "*@pauseai.uk",
-    everyoneNote: "Anyone with a @pauseai.uk address can log in with no extra permissions.",
-    names: {
-      admin: "Admin",
-      supporters: "Supporters",
-    } as Record<string, string>,
-    // On a staff member's page, under each permission's name: what it opens.
-    opens: {
-      supporters: "View information about supporters, include personal details.",
-      admin: "Manage staff accounts and see everything on the site.",
-    } as Record<string, string>,
+    everyoneNote: "Anyone with a @pauseai.uk address can log in, and can then open Press and Asks.",
     columns: {
       who: "Account",
       name: "Name",
@@ -50,7 +40,7 @@ export const accountsCopy = {
     // For an account that has never logged in or been seen.
     never: "Never",
     // At the top right, the button that opens the field for the address of someone new (its label, read aloud) and its
-    // button, which adds them as a row, with no permissions.
+    // button, which adds them as a row, with what a new account can open.
     addStaff: "Add staff",
     // The field's label, then what's in it until something is typed.
     addLabel: "Email:",

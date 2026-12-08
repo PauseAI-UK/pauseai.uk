@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createSession } from "@/lib/accounts/auth.server";
 import { getPolitician } from "@/lib/politicians/records.server";
 import { query } from "@/lib/server/db.server";
-import { addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addStaff, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
 import { addAliasNow, editPoliticianNow, removeAliasNow, setAskStatus, setMarkNow } from "./actions";
 
@@ -29,6 +29,7 @@ describeWithDatabase("the politician pages' Server Actions", () => {
     revalidatePath.mockClear();
     // A session makes jo an account, with no permissions; they come per test.
     requestCookies.set("staff_session", await createSession("jo@pauseai.uk"));
+    await addStaff("jo@pauseai.uk");
   });
   afterEach(() => vi.unstubAllEnvs());
 

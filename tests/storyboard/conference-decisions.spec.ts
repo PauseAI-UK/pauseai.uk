@@ -9,7 +9,7 @@ import { addPauseCon, pauseConOnLuma, signUpByForm, type LumaPlace } from "./con
 import { importFromLuma, lumaEvent, lumaGuest } from "./supporter-steps";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
-import { addStaffAccount, logInAsStaff, staffEmail } from "./login-steps";
+import { addStaffAccount, logInAsStaff, staffEmail, WITH_SUPPORTERS } from "./login-steps";
 import { newestEmail, newestEmailTo } from "./outbox-steps";
 import type { Section } from "./report/frames";
 import { hydrated, inView, openBubble } from "./settle";
@@ -76,7 +76,7 @@ async function setUp(page: Page, database: string, tomAt = TOM): Promise<string>
     { day: "panel", ...priya(), pending: true, at: PRIYA_ON_LUMA },
   ];
   await importFromLuma(page.request, database, [...pauseConOnLuma(places), march()]);
-  addStaffAccount(database, staffEmail(), ["supporters"]);
+  addStaffAccount(database, staffEmail(), WITH_SUPPORTERS);
   const staffPage = addPauseCon(database, staffEmail());
   await signUpByForm(page, { ...jane(), days: ["saturday", "panel"], bed: true, phone: "07700 900201" });
   await signUpByForm(page, {

@@ -1,14 +1,13 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { createSession } from "@/lib/accounts/auth.server";
-import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { query } from "@/lib/server/db.server";
 import { addFormEntry } from "@/lib/supporters/form-entries.server";
 import { recordStaffOptOut } from "@/lib/supporters/opt-outs.server";
 import type { SignupPlan } from "@/lib/supporters/signup-csv";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addStaff, ALL_BUT_ADMIN, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
-import { expectRedirect, requestCookies } from "@/tests/next-headers";
+import { expectForbidden, expectRedirect, requestCookies } from "@/tests/next-headers";
 import { importSignupUpload, previewSignupUpload, recordOptOutNow } from "./actions";
 
 vi.mock("next/headers", () => import("@/tests/next-headers"));
@@ -76,8 +75,8 @@ describeWithDatabase("the supporter pages' Server Actions", () => {
     );
     const record = (fields: Record<string, string>) => recordOptOutNow(form({ supporterId: String(id), ...fields }));
     const choice = "email|newsletter|jane.smith@example.com";
-    expect(await expectRedirect(() => record({ choice, how: "At the stall" }))).toBe("/staff");
-    await saveStaffAccount("jo@pauseai.uk", ["supporters"], "a");
+    await expectForbidden(() => record({ choice, how: "At the stall" }));
+    await addStaff("jo@pauseai.uk", ALL_BUT_ADMIN);
     const done = { ok: true, already: false };
     const already = { ok: true, already: true };
     // Recorded since the page was opened: nothing to take off the calendar.
@@ -139,13 +138,13 @@ describeWithDatabase("the supporter pages' Server Actions", () => {
     ]);
   });
 
-  it("the upload's need the supporters permission", async () => {
-    expect(await expectRedirect(() => previewSignupUpload(input))).toBe("/staff");
-    expect(await expectRedirect(() => importSignupUpload(input, "x"))).toBe("/staff");
+  it("the upload's needs Supporters", async () => {
+    await expectForbidden(() => previewSignupUpload(input));
+    await expectForbidden(() => importSignupUpload(input, "x"));
   });
 
   it("the upload's preview a file, and import it as the staff member", async () => {
-    await saveStaffAccount("jo@pauseai.uk", ["supporters"], "a");
+    await addStaff("jo@pauseai.uk", ALL_BUT_ADMIN);
     const { plan } = (await previewSignupUpload(input)) as { plan: SignupPlan };
     expect(plan.rows.map((row) => row.pile)).toEqual(["none"]);
     // Not what the preview showed: what it would do now, and nothing imported.
@@ -156,7 +155,7 @@ describeWithDatabase("the supporter pages' Server Actions", () => {
   });
 
   it("the upload's refuse a choice that doesn't fit the file, and throw on a file the form can't read", async () => {
-    await saveStaffAccount("jo@pauseai.uk", ["supporters"], "a");
+    await addStaff("jo@pauseai.uk", ALL_BUT_ADMIN);
     const refusedChoice = { ok: false, reason: "bad-choice" };
     // An event that isn't one of those offered, as one gone since the page loaded.
     const gone = { ...input, eventId: "evt-gone", eventColumn: "Name" };

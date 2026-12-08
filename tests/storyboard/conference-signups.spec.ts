@@ -9,7 +9,7 @@ import { addLobbyCampaign, addPauseCon, PAUSECON, signUpByForm, pauseConOnLuma }
 import { importFromLuma } from "./supporter-steps";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
-import { addStaffAccount, logInAsStaff, staffEmail } from "./login-steps";
+import { addStaffAccount, logInAsStaff, staffEmail, WITH_SUPPORTERS } from "./login-steps";
 import { newestEmailTo } from "./outbox-steps";
 import type { Section } from "./report/frames";
 import { hydrated, inView, scrollSettled } from "./settle";
@@ -48,7 +48,7 @@ type Person = {
  */
 async function setUp(page: Page, database: string): Promise<string> {
   await importFromLuma(page.request, database, pauseConOnLuma());
-  addStaffAccount(database, staffEmail(), ["supporters"]);
+  addStaffAccount(database, staffEmail(), WITH_SUPPORTERS);
   return addPauseCon(database, staffEmail());
 }
 

@@ -13,7 +13,15 @@ import { sql } from "../build";
 import { lumaPersonWebhook, lumaWebhookHeaders } from "../luma-webhooks";
 import { fillLetter, lookUpTestMp, sendLetter } from "./letter-steps";
 import { addFilter, changeFilter } from "./list-steps";
-import { addStaffAccount, logInAsStaff, staffEmail } from "./login-steps";
+import {
+  addStaffAccount,
+  EVERYTHING,
+  expectClosed,
+  logInAsStaff,
+  opensClosedPages,
+  staffEmail,
+  WITH_SUPPORTERS,
+} from "./login-steps";
 import { importPoliticians } from "./politician-steps";
 import { importCivicrm, importLuma } from "./supporter-steps";
 import { fakeTurnstile } from "./turnstile-steps";
@@ -21,7 +29,6 @@ import { BASE, expect, madeUpAddress, frame, story, test } from "./fixtures";
 import { inView, openBubble, openGroup, reload } from "./settle";
 import type { Section } from "./report/frames";
 import { addRowTo } from "./rows";
-import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { supportersCopy } from "@/app/(staff)/staff/_components/supporters/copy";
 import { erasureCopy } from "@/lib/erasure/copy";
 import { politiciansCopy } from "@/app/(staff)/staff/_components/politicians/copy";
@@ -37,7 +44,7 @@ export const section: Section = { name: "Supporters", part: "Staff pages", order
 
 /** Gives this flow's staff member the supporters permission, then logs them in. */
 async function logInWithSupporters(page: Page, database: string) {
-  addStaffAccount(database, staffEmail(), ["supporters"]);
+  addStaffAccount(database, staffEmail(), WITH_SUPPORTERS);
   await logInAsStaff(page, BASE, staffEmail());
 }
 
@@ -80,17 +87,19 @@ async function openHistory(page: Page) {
   await page.locator("summary", { has: page.getByRole("heading", { name: copy.detail.activityTitle }) }).click();
 }
 
-test("Without the Supporters permission", async ({ page, flowDatabase }) => {
+test("Without Supporters", async ({ page, flowDatabase }) => {
+  opensClosedPages();
   story(
-    "Staff without the Supporters permission have no Supporters link. Going to the supporters list, or to a supporter's page, takes them to the dashboard.",
+    "Staff who can't open Supporters have no Supporters link. The supporters list, and a supporter's page, each say they can't open it.",
   );
   addStaffAccount(flowDatabase, staffEmail());
   await logInAsStaff(page, BASE, staffEmail(), "/staff");
-  await expect(page.getByRole("link", { name: shellCopy.nav.parts["supporters/people"] })).toHaveCount(0);
+  // The sidebar (behind the bar's menu on a phone, so read from the DOM) has no link to it.
+  await expect(page.locator('nav a[href="/staff/supporters/people"]')).toHaveCount(0);
   await page.goto(`${BASE}/staff/supporters/people`);
-  await expect(page).toHaveURL(`${BASE}/staff`);
+  await expectClosed(page, "supporters/people");
   await page.goto(`${BASE}/staff/supporters/people/1`);
-  await expect(page).toHaveURL(`${BASE}/staff`);
+  await expectClosed(page, "supporters/people");
 });
 
 test("Filtering supporters", async ({ page, request, flowDatabase }) => {
@@ -308,7 +317,7 @@ test("A supporter's page", async ({ page, request, flowDatabase }) => {
   // Downloading them, as cards for WhatsApp, is logged; looking isn't.
   const cards = await page.request.get(`${BASE}/staff/supporters/people/download?format=vcf`);
   expect(await cards.text()).toMatch(/^FN:PauseAI \w{4} - Jane Fixture$/m);
-  addStaffAccount(flowDatabase, staffEmail(), ["admin", "supporters"]);
+  addStaffAccount(flowDatabase, staffEmail(), EVERYTHING);
   await page.goto(`${BASE}/staff/admin/audit-log`);
   await expect(page.getByRole("cell", { name: "download supporters" }).first()).toBeVisible();
   await expect(page.getByRole("cell", { name: "view supporter" })).toHaveCount(0);
@@ -369,7 +378,7 @@ test("Notes on a supporter", async ({ page, request, flowDatabase }) => {
   await frame(page, "The note, edited");
 
   story("An admin can't delete the colleague's note from last week, as its day is up. They can delete one from today.");
-  addStaffAccount(flowDatabase, staffEmail(), ["admin", "supporters"]);
+  addStaffAccount(flowDatabase, staffEmail(), EVERYTHING);
   addRowTo(flowDatabase, "notes", {
     supporter_id: Number(jane),
     body: "Wrong supporter, sorry.",
@@ -808,7 +817,7 @@ test("Erasing a supporter", async ({ page, request, flowDatabase }) => {
   await reload(page);
   await expect(page.getByRole("link", { name: "Sam Fixture" })).toHaveCount(0);
 
-  addStaffAccount(flowDatabase, staffEmail(), ["admin", "supporters"]);
+  addStaffAccount(flowDatabase, staffEmail(), EVERYTHING);
   await page.goto(`${BASE}/staff/admin/audit-log`);
   await expect(page.getByRole("cell", { name: "erase supporter" })).toBeVisible();
   // In the entry's details; its JSON, behind its button, has it too.

@@ -212,7 +212,8 @@ function freshDatabase(dir, name, email, key) {
     const url = db.freshDatabase(${JSON.stringify(name)});
     db.addTestMps(url, ${JSON.stringify(email)});
     db.addFixtureData(url);
-    db.giveAdminSupporters(url);
+    // A branch from before adminAsNew names it giveAdminSupporters.
+    (db.adminAsNew ?? db.giveAdminSupporters)(url);
     // So answers to the fake replies to broadcasts go from hello@; a branch from before it has no such step.
     db.connectBroadcastMailbox?.(url, ${JSON.stringify(key)});
     console.log(url);`;
@@ -255,7 +256,7 @@ async function checkInFirefox(link) {
 /** Where its next dev builds, apart from the checkout's own next dev and builds (NEXT_DIST_DIR, next.config.ts). */
 export const SERVE_DIST_DIR = ".next-serve";
 
-/** The migrations' admin account, which the database gives every permission (giveAdminSupporters). */
+/** The migrations' admin account, which the migrations give every section. */
 const ADMIN = "admin@pauseai.uk";
 
 async function main(args) {

@@ -5,13 +5,14 @@ import { watchersOf } from "@/lib/email/watchers.server";
 import {
   addRow,
   addRows,
+  addStaff,
   addTestLetter,
   addTestPolitician,
   describeWithDatabase,
   useTestDatabase,
 } from "@/tests/database";
 import { sql } from "@/tests/build";
-import { expectRedirect, requestCookies } from "@/tests/next-headers";
+import { expectForbidden, expectRedirect, requestCookies } from "@/tests/next-headers";
 import { campaignDraft, openDraft, publishedLetter } from "@/lib/campaigns/campaign-letters.server";
 import {
   deleteCampaignNow,
@@ -51,6 +52,7 @@ describeWithDatabase("the campaign pages' Server Actions", () => {
     requestCookies.clear();
     revalidatePath.mockClear();
     requestCookies.set("staff_session", await createSession(JO));
+    await addStaff(JO);
   });
   afterEach(() => vi.unstubAllEnvs());
 
@@ -71,9 +73,14 @@ describeWithDatabase("the campaign pages' Server Actions", () => {
 
   describe("writing a campaign's letter", () => {
     const BILL = "support-sobel-bill";
-    beforeEach(() => query("UPDATE staff_accounts SET permissions = ARRAY['supporters'] WHERE email = $1", [JO]));
+    beforeEach(() =>
+      query(
+        "UPDATE staff_accounts SET permissions = ARRAY['supporters', 'politicians', 'outreach', 'admin/scheduled-jobs'] WHERE email = $1",
+        [JO],
+      ),
+    );
 
-    it("asks for the supporters permission", async () => {
+    it("asks for Supporters", async () => {
       const { id } = await openDraft(BILL, JO, "Dear");
       await query("UPDATE staff_accounts SET permissions = '{}' WHERE email = $1", [JO]);
       for (const attempt of [
@@ -81,7 +88,7 @@ describeWithDatabase("the campaign pages' Server Actions", () => {
         () => publishCampaignLetter(BILL, id, 1),
         () => discardCampaignLetter(BILL, form({ id: String(id) })),
       ]) {
-        expect(await expectRedirect(attempt)).toBe("/staff");
+        await expectForbidden(attempt);
       }
       expect((await campaignDraft(BILL))!.version).toBe(1);
     });
@@ -125,16 +132,21 @@ describeWithDatabase("the campaign pages' Server Actions", () => {
   });
 
   describe("a campaign staff make", () => {
-    beforeEach(() => query("UPDATE staff_accounts SET permissions = ARRAY['supporters'] WHERE email = $1", [JO]));
+    beforeEach(() =>
+      query(
+        "UPDATE staff_accounts SET permissions = ARRAY['supporters', 'politicians', 'outreach', 'admin/scheduled-jobs'] WHERE email = $1",
+        [JO],
+      ),
+    );
 
-    it("asks for the supporters permission", async () => {
+    it("asks for Supporters", async () => {
       await query("UPDATE staff_accounts SET permissions = '{}' WHERE email = $1", [JO]);
       for (const attempt of [
         () => newCampaign(form({ title: "Stop", slug: "stop" })),
         () => saveCampaign(form({ slug: "stop", title: "Stop" })),
         () => deleteCampaignNow(form({ slug: "stop" })),
       ]) {
-        expect(await expectRedirect(attempt)).toBe("/staff");
+        await expectForbidden(attempt);
       }
       expect(await query("SELECT slug FROM campaigns WHERE created_by IS NOT NULL")).toEqual([]);
     });
@@ -193,12 +205,16 @@ describeWithDatabase("Watch on a campaign's page", () => {
     requestCookies.clear();
     revalidatePath.mockClear();
     requestCookies.set("staff_session", await createSession(JO));
+    await addStaff(JO);
   });
 
   it("starts and stops the staff member watching a campaign, with the supporters permission, refusing one gone", async () => {
     const BILL = "support-sobel-bill";
     await expect(watchCampaignNow(form({ slug: BILL, watch: "on" }))).rejects.toThrow();
-    await query("UPDATE staff_accounts SET permissions = ARRAY['supporters'] WHERE email = $1", [JO]);
+    await query(
+      "UPDATE staff_accounts SET permissions = ARRAY['supporters', 'politicians', 'outreach', 'admin/scheduled-jobs'] WHERE email = $1",
+      [JO],
+    );
     expect(await watchCampaignNow(form({ slug: BILL, watch: "on" }))).toEqual({ ok: true });
     expect((await watchersOf({ campaign: BILL })).map((watcher) => watcher.email)).toEqual([JO]);
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
@@ -219,7 +235,11 @@ describeWithDatabase("a campaign's replies to check", () => {
     requestCookies.clear();
     revalidatePath.mockClear();
     requestCookies.set("staff_session", await createSession(JO));
-    await query("UPDATE staff_accounts SET permissions = ARRAY['supporters'] WHERE email = $1", [JO]);
+    await addStaff(JO);
+    await query(
+      "UPDATE staff_accounts SET permissions = ARRAY['supporters', 'politicians', 'outreach', 'admin/scheduled-jobs'] WHERE email = $1",
+      [JO],
+    );
   });
 
   /** An MP's reply to a letter in the regulation campaign, waiting, and the MP. */
@@ -237,7 +257,7 @@ describeWithDatabase("a campaign's replies to check", () => {
   }
   const open = () => query("SELECT kind FROM notifications WHERE ended_at IS NULL");
 
-  it("need the supporters permission", async () => {
+  it("needs Supporters", async () => {
     await query("UPDATE staff_accounts SET permissions = '{}' WHERE email = $1", [JO]);
     await expect(nothingToDoOnCampaign(form({ replyId: "1" }))).rejects.toThrow();
     await expect(setAskStatusOnCampaign(form({}))).rejects.toThrow();
@@ -269,8 +289,8 @@ describeWithDatabase("a campaign's replies to check", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
-  it("sets an answer from a politician's page or a mailing's letter, for any staff member, counting the replies waiting again at once: a campaign's and a mailing's it deals with end; refuses one without a note", async () => {
-    await query("UPDATE staff_accounts SET permissions = '{}' WHERE email = $1", [JO]);
+  it("sets an answer from a politician's page or a mailing's letter, for anyone who can open Politicians, counting the replies waiting again at once: a campaign's and a mailing's it deals with end; refuses one without a note", async () => {
+    await query("UPDATE staff_accounts SET permissions = '{politicians/people}' WHERE email = $1", [JO]);
     const { politician } = await replied();
     const { id: mailing } = await addRow("mailings", {
       title: "Frontier",

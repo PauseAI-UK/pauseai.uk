@@ -141,6 +141,24 @@ export async function addRows<T extends Table>(table: T, ...rows: Row<T>[]): Pro
   return (await query<{ row: Added<T> }>(insertSql(table, rows))).map(({ row }) => row);
 }
 
+/** What a test's staff member opens: every part but Supporters' and Admin's, which keeps Scheduled jobs. */
+export const POLITICIANS_AND_OUTREACH = ["politicians", "outreach", "admin/scheduled-jobs"];
+
+/** Every part but Admin's, which keeps Scheduled jobs. */
+export const ALL_BUT_ADMIN = ["supporters", ...POLITICIANS_AND_OUTREACH];
+
+/** Gives `email` a staff account that opens `permissions`, or sets those of the one it has. */
+export async function addStaff(
+  email: string,
+  permissions: readonly string[] = POLITICIANS_AND_OUTREACH,
+): Promise<void> {
+  await query(
+    `INSERT INTO staff_accounts (email, permissions, added_by) VALUES ($1, $2, 'test')
+     ON CONFLICT (email) DO UPDATE SET permissions = $2`,
+    [email, permissions],
+  );
+}
+
 /** Adds the rows of `table` that don't clash with one already there (insertSql's `ifNew`), and returns those added. */
 export async function addNewRows<T extends Table>(table: T, ...rows: Row<T>[]): Promise<Added<T>[]> {
   if (rows.length === 0) return [];

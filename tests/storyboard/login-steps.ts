@@ -6,7 +6,9 @@ import { DEV_LOGIN_PATH, NEXT_PARAM } from "@/lib/accounts/session";
 import type { NotificationPartId } from "@/lib/email/notification-kinds";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { addNewRowsTo } from "./rows";
-import { BASE } from "./fixtures";
+import { BASE, expect, expectConsole } from "./fixtures";
+import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
+import { sectionOf, type StaffPartId } from "@/lib/staff-sections";
 import { openBubble } from "./settle";
 import { flowId } from "./flow-id";
 
@@ -17,24 +19,29 @@ export const staffEmail = () => `staff-${flowId()}@pauseai.uk`;
  * Each of `people`, a staff address and why they started, watching
  * mailing `mailing` (a broadcast is one), as acting on it on the site leaves
  * them: for a broadcast or mailing a flow makes in the database. Each gets a
- * staff account if they've none, as only staff watch, with the supporters
- * permission, which making or scheduling a broadcast takes.
+ * staff account opening Supporters, Politicians and Outreach, as only
+ * staff watch, and making or scheduling a broadcast takes Supporters.
  */
 export function watchedBy(database: string, mailing: string, people: [email: string, why: string][]) {
-  addNewRowsTo(
-    database,
-    "staff_accounts",
-    ...people.map(([email]) => ({ email, permissions: ["supporters"], added_by: "admin@pauseai.uk" })),
-  );
+  for (const [email] of people) addStaffAccount(database, email, WITH_SUPPORTERS);
   addNewRowsTo(database, "watchers", ...people.map(([email, why]) => ({ mailing_id: Number(mailing), email, why })));
 }
 
+/** What a flow's staff member opens unless it says: every part but Supporters' and Admin's, which keeps Scheduled jobs. */
+export const STAFF = ["politicians", "outreach", "admin/scheduled-jobs"];
+
+/** Every part but Admin's, which keeps Scheduled jobs. */
+export const WITH_SUPPORTERS = ["supporters", ...STAFF];
+
+/** Every section, so every part. */
+export const EVERYTHING = ["admin", "outreach", "politicians", "supporters"];
+
 /**
- * Gives `email` a staff account in a flow's database, with `permissions`,
+ * Gives `email` a staff account in a flow's database, opening `permissions`,
  * as an admin would on /staff/admin/accounts. Logging in without one makes one
- * with no permissions.
+ * that opens what a new account does.
  */
-export function addStaffAccount(database: string, email: string, permissions: string[] = []) {
+export function addStaffAccount(database: string, email: string, permissions: string[] = STAFF) {
   const list = `{${permissions.join(",")}}`;
   runSql(
     database,
@@ -71,7 +78,7 @@ export function putOnAll(database: string, parts: NotificationPartId[], email = 
 }
 
 /** Gives this flow's staff member an account, then logs them in, landing on `to` if given (logInAsStaff). */
-export async function logIn(page: Page, database: string, permissions: string[] = [], to?: string) {
+export async function logIn(page: Page, database: string, permissions: string[] = STAFF, to?: string) {
   addStaffAccount(database, staffEmail(), permissions);
   return logInAsStaff(page, BASE, staffEmail(), to);
 }
@@ -79,4 +86,21 @@ export async function logIn(page: Page, database: string, permissions: string[] 
 /** Opens the bubble of who's watching at the top right of a broadcast's, mailing's or campaign's page, Watch or Stop watching at its foot (Watching). */
 export async function openWatching(page: Page) {
   await openBubble(page.getByRole("button", { name: /watching this/ }));
+}
+
+/**
+ * For a flow that opens a page its staff member can't: the browser logs
+ * the page's 403, which the console check would otherwise fail on.
+ */
+export const opensClosedPages = () => expectConsole(/status of 403 \(Forbidden\)/);
+
+/** Expects `page` to be the page saying its staff member hasn't the permission `part` needs, naming it as the strip does. */
+export async function expectClosed(page: Page, part: StaffPartId) {
+  const copy = shellCopy.forbidden;
+  const name = shellCopy.nav.parts[part];
+  const section = shellCopy.nav.sections[sectionOf(part)];
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(copy.title);
+  await expect(
+    page.getByText(copy.words(name === section ? copy.alone(name) : copy.within(name, section))),
+  ).toBeVisible();
 }

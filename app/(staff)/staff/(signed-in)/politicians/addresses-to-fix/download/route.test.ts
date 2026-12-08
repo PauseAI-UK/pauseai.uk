@@ -26,7 +26,6 @@ describeWithDatabase("GET /staff/politicians/addresses-to-fix/download", () => {
     const res = await downloadAs(
       GET,
       "https://pauseai.uk/staff/politicians/addresses-to-fix/download?format=json&kind=hard",
-      [],
     );
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Disposition")).toMatch(/_bounced_/);

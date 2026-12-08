@@ -205,15 +205,14 @@ export function Doc({ doc }: { doc: string | null }) {
  * The events list's columns, in the order of a list read by time
  * (docs/style-guide.md, "Lists"): the day it starts; its name, leading to
  * its page, with its marks (EventMarks); its venue and its tags, as Luma
- * says them; how many are going; its hosts on Luma, for staff who see
- * supporters (`hosts`); then what we add, which its Edit button changes,
+ * says them; how many are going; its hosts on Luma; then what we add, which its Edit button changes,
  * beside it: its owner and its Google Doc. On the Future tab, one on Luma
  * with no owner or no tag is an error. Every column but the tags, the
  * hosts and Edit sorts; by the doc, those with none come first.
  */
 function eventColumns(
   search: EventsSearch,
-  { staff, now, save, hosts }: { staff: readonly string[]; now: Date; save: SaveEvent; hosts: boolean },
+  { staff, now, save }: { staff: readonly string[]; now: Date; save: SaveEvent },
 ): ListColumn<StaffEvent>[] {
   const tab = eventTab(search);
   const sort = parseSort(EVENT_SORTS[tab], "start", search.sort, search.dir);
@@ -262,9 +261,7 @@ function eventColumns(
       short: true,
       cell: (event) => event.going,
     },
-    ...(hosts
-      ? [{ key: "hosts", label: copy.columns.hosts, cell: (event: StaffEvent) => <Hosts hosts={event.hosts} /> }]
-      : []),
+    { key: "hosts", label: copy.columns.hosts, cell: (event) => <Hosts hosts={event.hosts} /> },
     {
       key: "owner",
       label: copy.owner,
@@ -295,8 +292,7 @@ function eventColumns(
  * The events the tab and filters find, in the list frame: a row each, in
  * the order chosen, and the way through the pages; when a search finds
  * none, but would among those taken off Luma, a link to them. Any staff
- * member can change an event's owner and doc, from its Edit button. Its
- * hosts are a column only for staff who see supporters (`hosts`).
+ * member can change an event's owner and doc, from its Edit button.
  */
 export default function EventsTable({
   found,
@@ -304,14 +300,12 @@ export default function EventsTable({
   staff,
   now,
   save,
-  hosts,
 }: {
   found: EventsFound;
   search: EventsSearch;
   staff: readonly string[];
   now: Date;
   save: SaveEvent;
-  hosts: boolean;
 }) {
   const filters = eventFiltersOf(search);
   return (
@@ -324,7 +318,7 @@ export default function EventsTable({
         pageSize={EVENTS_PAGE_SIZE}
         href={(n) => filtersPath(PATH, filters, pageParam(n))}
         align="middle"
-        columns={eventColumns(search, { staff, now, save, hosts })}
+        columns={eventColumns(search, { staff, now, save })}
         rows={found.events}
         rowKey={(event) => event.id}
         empty={copy.noneFound}

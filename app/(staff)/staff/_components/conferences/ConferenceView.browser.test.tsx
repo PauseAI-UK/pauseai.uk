@@ -5,7 +5,6 @@ import ConferenceView, { ConferenceBand } from "./ConferenceView";
 import {
   exampleConference,
   exampleConferenceEmpty,
-  exampleConferenceNow,
   exampleSignupCounts,
   exampleSignupsPage,
 } from "./Conference.examples";
@@ -16,12 +15,10 @@ import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { conferencesCopy } from "./copy";
 
 const copy = conferencesCopy.conference;
-/** A card's table's headings and rows: the events' unless `card` says the sign-ups'. */
-const table = (card = "#conference-events") => document.querySelector(card)!.closest("section")!;
-const headings = (card?: string) => [...table(card).querySelectorAll("thead th")].map((th) => th.textContent);
-const rows = (card?: string) =>
-  [...table(card).querySelectorAll("tbody tr")].map((tr) => [...tr.querySelectorAll("td")].map((td) => td.textContent));
 const SIGNUPS = "#conference-signups";
+/** A card's table, and its headings. */
+const table = (card: string) => document.querySelector(card)!.closest("section")!;
+const headings = (card: string) => [...table(card).querySelectorAll("thead th")].map((th) => th.textContent);
 /** The rows' cells, each a mark's name where it has one (StatusMark), else its words. */
 const marked = (card: string) =>
   [...table(card).querySelectorAll("tbody tr")].map((tr) =>
@@ -39,8 +36,6 @@ type Props = Parameters<typeof ConferenceBand>[0] & Parameters<typeof Conference
 const view = (more: Partial<Props> = {}) => {
   const props: Props = {
     conference: exampleConference,
-    now: exampleConferenceNow,
-    people: true,
     signups: exampleSignupsPage,
     placesWaiting: 2,
     counts: exampleSignupCounts,
@@ -92,32 +87,6 @@ describe("ConferenceView", () => {
     await expect
       .element(page.getByRole("link", { name: copy.edit }))
       .toHaveAttribute("href", "/staff/outreach/conferences/1/edit");
-  });
-
-  it("lists its events as the events list does, for staff who don't see the people signed up", async () => {
-    await render(view({ people: false, signups: null }));
-    const words = eventsCopy.events.columns;
-    expect(headings()).toEqual([
-      words.when,
-      words.name,
-      words.venue,
-      words.tags,
-      words.going,
-      eventsCopy.event.statuses.pending_approval,
-    ]);
-    expect(rows()[2]).toEqual([
-      "28 Feb 2027, 18:30",
-      `PauseCon: special guest panel${eventsCopy.events.visibility.private}${eventsCopy.events.requireApproval}`,
-      "Friends House, London",
-      "London",
-      "96",
-      "31",
-    ]);
-    // An event that needs no approval has a dash where nobody can wait.
-    expect(rows()[0].at(-1)).toBe("–");
-    await expect
-      .element(page.getByRole("link", { name: "PauseCon: special guest panel" }))
-      .toHaveAttribute("href", "/staff/outreach/events/evt-panel");
   });
 
   it("lists its sign-ups, each with where they stand for every event, their bed and their nights", async () => {
@@ -256,14 +225,6 @@ describe("ConferenceView", () => {
     await expect.element(page.getByRole("heading", { name: copy.signups.titled(0) })).toBeVisible();
   });
 
-  it("has no button to email those going, no sign-ups and no way to the review, for staff who don't see supporters", async () => {
-    await render(view({ people: false, signups: null }));
-    await expect.element(page.getByRole("heading", { level: 2, name: copy.eventsTitle })).toBeVisible();
-    await expect.element(page.getByRole("button", { name: "Email them" })).not.toBeInTheDocument();
-    expect(document.querySelector(SIGNUPS)).toBeNull();
-    expect(document.querySelector('a[href$="/review"]')).toBeNull();
-  });
-
   it("says one just made has no events and offers no beds, with no one to email", async () => {
     await render(view({ conference: exampleConferenceEmpty }));
     await expect.element(page.getByText(copy.noEvents)).toBeVisible();
@@ -271,10 +232,5 @@ describe("ConferenceView", () => {
     expect(fact(copy.when)).toBeUndefined();
     expect(document.querySelector("[class*=counts]")).toBeNull();
     await expect.element(page.getByRole("button", { name: "Email them" })).not.toBeInTheDocument();
-  });
-
-  it("says one just made has no events to staff who don't see the people signed up, too", async () => {
-    await render(view({ conference: exampleConferenceEmpty, people: false, signups: null }));
-    await expect.element(page.getByText(copy.noEvents)).toBeVisible();
   });
 });

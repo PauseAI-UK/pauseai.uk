@@ -3,6 +3,7 @@ import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { refused } from "@/lib/form-result";
 import type { NotificationPartId } from "@/lib/email/notification-kinds";
+import type { DealsWith } from "@/lib/accounts/deals-with";
 import { action } from "@/tests/browser/staff";
 import NotificationsCard from "./NotificationsCard";
 import { RefusalPlace } from "../ui/ResultForm";
@@ -46,6 +47,7 @@ describe("NotificationsCard", () => {
     await render(
       <NotificationsCard
         allowed={["politicians/mailings", "outreach/events", "outreach/press"]}
+        sections={[]}
         dealsWith={["outreach/press"]}
         others={others}
         notEmailed={["outreach/events"]}
@@ -104,6 +106,7 @@ describe("NotificationsCard", () => {
     await render(
       <NotificationsCard
         allowed={["politicians/mailings", "outreach/events", "outreach/press"]}
+        sections={[]}
         dealsWith={["politicians/mailings"]}
         others={others}
         notEmailed={["politicians/mailings"]}
@@ -139,10 +142,52 @@ describe("NotificationsCard", () => {
     );
   });
 
+  it("has an All on the heading of each section they open whole, which covers and greys its parts, keeping their own", async () => {
+    await page.viewport(1280, 800);
+    const save = action();
+    await render(
+      <NotificationsCard
+        allowed={["politicians/mailings", "outreach/events", "outreach/conferences", "outreach/press"]}
+        sections={["outreach"]}
+        dealsWith={["outreach/press"]}
+        others={others}
+        notEmailed={[]}
+        save={save.fn}
+      />,
+    );
+    const section = (name: string) => page.getByRole("checkbox", { name: copy.sectionLabel(name), exact: true });
+    // Politicians isn't theirs whole, so its heading has no tick.
+    await expect.element(section(shellCopy.nav.sections.politicians)).not.toBeInTheDocument();
+    const outreach = section(shellCopy.nav.sections.outreach);
+    await expect.element(outreach).not.toBeChecked();
+    await outreach.click();
+    await expect.element(all("outreach/events")).toBeChecked();
+    await expect.element(all("outreach/events")).toBeDisabled();
+    await expect.element(all("politicians/mailings")).toBeEnabled();
+    await saveButton().click();
+    // The section, and the part's own choice, kept under it.
+    await vi.waitFor(() =>
+      expect(save.sent).toEqual([
+        {
+          "part:outreach": "on",
+          "part:outreach/press": "on",
+          "email:politicians/mailings": "on",
+          "email:outreach/events": "on",
+          "email:outreach/conferences": "on",
+          "email:outreach/press": "on",
+        },
+      ]),
+    );
+    await outreach.click();
+    await expect.element(all("outreach/events")).not.toBeChecked();
+    await expect.element(all("outreach/press")).toBeChecked();
+  });
+
   it('lists what\'s in a part in a bubble from the "i" after its name', async () => {
     await render(
       <NotificationsCard
         allowed={["admin/scheduled-jobs"]}
+        sections={[]}
         dealsWith={[]}
         others={others}
         notEmailed={[]}
@@ -159,10 +204,11 @@ describe("NotificationsCard", () => {
     ]);
   });
 
-  it("shows the choices the page sends it anew, as after a permission taken takes someone off All", async () => {
-    const card = (dealsWith: NotificationPartId[]) => (
+  it("shows the choices the page sends it anew, as after one saved", async () => {
+    const card = (dealsWith: DealsWith[]) => (
       <NotificationsCard
         allowed={["politicians/mailings", "outreach/events"]}
+        sections={[]}
         dealsWith={dealsWith}
         others={others}
         notEmailed={[]}
@@ -181,6 +227,7 @@ describe("NotificationsCard", () => {
     await render(
       <NotificationsCard
         allowed={["politicians/mailings", "outreach/events", "outreach/press"]}
+        sections={[]}
         dealsWith={["outreach/press"]}
         others={others}
         notEmailed={[]}
@@ -198,6 +245,7 @@ describe("NotificationsCard", () => {
     await render(
       <NotificationsCard
         allowed={["politicians/mailings", "outreach/events"]}
+        sections={[]}
         dealsWith={[]}
         others={others}
         notEmailed={[]}
@@ -218,6 +266,7 @@ describe("NotificationsCard", () => {
       <RefusalPlace>
         <NotificationsCard
           allowed={["politicians/mailings"]}
+          sections={[]}
           dealsWith={[]}
           others={others}
           notEmailed={[]}

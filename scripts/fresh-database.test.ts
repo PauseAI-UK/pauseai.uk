@@ -9,7 +9,7 @@ import {
   databaseNames,
   dropDatabase,
   freshDatabase,
-  giveAdminSupporters,
+  adminAsNew,
   isLocal,
   localServer,
   noServer,
@@ -511,10 +511,10 @@ describe.skipIf(process.env.NETLIFY === "true")("copying a database", () => {
         });
         expect(changes).toContain(1);
         expect(changes).toContain(-1);
-        // A local database's admin sees supporters too, and is on All for the parts that opens.
-        giveAdminSupporters(url);
+        // A local database's admin opens every section, is on All for every part, and has seen no page yet.
+        adminAsNew(url);
         expect(runSql(name, "SELECT permissions FROM staff_accounts WHERE email = 'admin@pauseai.uk'")).toEqual([
-          "{admin,supporters}",
+          "{admin,outreach,politicians,supporters}",
         ]);
         expect(
           runSql(
@@ -522,6 +522,7 @@ describe.skipIf(process.env.NETLIFY === "true")("copying a database", () => {
             "SELECT part FROM deals_with WHERE email = 'admin@pauseai.uk' AND part LIKE 'supporters/%' ORDER BY 1",
           ),
         ).toEqual(["supporters/broadcasts", "supporters/campaigns", "supporters/waiting-room"]);
+        expect(runSql(name, "SELECT count(*) FROM staff_nav_seen WHERE email = 'admin@pauseai.uk'")).toEqual(["0"]);
       } finally {
         dropDatabase(name);
       }

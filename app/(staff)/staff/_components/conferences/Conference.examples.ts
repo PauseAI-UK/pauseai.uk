@@ -36,7 +36,6 @@ const event = (id: string, name: string, startAt: string, more: Partial<Conferen
   owner: "jo@pauseai.uk",
   doc: null,
   hosts: [],
-  pending: 0,
   ...more,
 });
 
@@ -46,7 +45,6 @@ const exampleConferenceEvents: ConferenceEvent[] = [
   event("evt-panel", "PauseCon: special guest panel", "2027-02-28T18:30:00.000Z", {
     requireApproval: true,
     going: 96,
-    pending: 31,
   }),
 ];
 

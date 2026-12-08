@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { eventsPage } from "@/lib/events/list-page.server";
-import { canSeeSupporters, requireStaff } from "@/lib/accounts/auth.server";
+import { requireStaff } from "@/lib/accounts/auth.server";
 import { stripsOnPage } from "@/lib/email/notify.server";
 import { eventUntagged } from "@/lib/events/tag-notifications.server";
 import type { EventsSearch } from "@/lib/events/list-search";
@@ -21,23 +21,23 @@ type Params = Partial<EventsSearch> & { view?: ParamValue };
 type Props = { searchParams: Promise<Params> };
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  const hosts = canSeeSupporters(await requireStaff("outreach/events"));
+  await requireStaff("outreach/events");
   const list = await openSavedList(eventsSavedList, await searchParams);
-  return { title: await list.title(async (search) => eventWords(search, await eventsPage(search.filter, hosts))) };
+  return { title: await list.title(async (search) => eventWords(search, await eventsPage(search.filter))) };
 }
 
 /**
  * Under what waits on the events for someone, our events, to come or past,
  * filtered, in a table or in lists by owner or by tag, each with its owner
- * and Google Doc, and its hosts for those who see supporters.
+ * and Google Doc, and its hosts.
  */
 export default async function EventsPage({ searchParams }: Props) {
-  const hosts = canSeeSupporters(await requireStaff("outreach/events"));
+  await requireStaff("outreach/events");
   const {
     saved,
     search: { filter, ...search },
   } = await openSavedList(eventsSavedList, await searchParams);
-  const { events, total, pages, removed, staff, tags, now } = await eventsPage(filter, hosts);
+  const { events, total, pages, removed, staff, tags, now } = await eventsPage(filter);
   return (
     <Page
       kind="list"
@@ -59,7 +59,6 @@ export default async function EventsPage({ searchParams }: Props) {
         staff={staff}
         now={now}
         save={saveEventNow}
-        hosts={hosts}
       />
     </Page>
   );

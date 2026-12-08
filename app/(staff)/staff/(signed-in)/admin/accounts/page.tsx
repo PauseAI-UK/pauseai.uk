@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { listStaffAccounts } from "@/lib/accounts/staff-accounts.server";
 import { accountsSearch } from "@/lib/accounts/list-search";
-import { saveStaffAccountNow } from "../../../_components/accounts/actions";
+import { addStaffAccountNow } from "../../../_components/accounts/actions";
 import AccountsNotice from "../../../_components/accounts/AccountsNotice";
 import StaffAccountsTable, { AddStaff } from "../../../_components/accounts/StaffAccountsTable";
 import Page from "../../../_components/ui/Page";
@@ -22,7 +22,7 @@ export default async function AccountsPage({
   const accounts = await listStaffAccounts(sort);
   return (
     <Page kind="list">
-      <PageHead intro={accountsCopy.accounts.intro} action={<AddStaff accounts={accounts} add={saveStaffAccountNow} />}>
+      <PageHead intro={accountsCopy.accounts.intro} action={<AddStaff accounts={accounts} add={addStaffAccountNow} />}>
         {accountsCopy.accounts.title}
       </PageHead>
       <AccountsNotice notice={notice} />

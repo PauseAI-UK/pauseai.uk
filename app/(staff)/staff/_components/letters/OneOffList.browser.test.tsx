@@ -5,7 +5,7 @@ import { staffTime } from "@/lib/staff-time";
 import { gmailMessageLink } from "@/lib/email/gmail-links";
 import { OneOffTable } from "./OneOffList";
 import OneOffThreadView from "./OneOffThreadView";
-import { exampleForwardThread, exampleHiddenOneOff, exampleOneOffThread, exampleOneOffs } from "./OneOffList.examples";
+import { exampleForwardThread, exampleOneOffThread, exampleOneOffs } from "./OneOffList.examples";
 import { lettersCopy } from "./copy";
 
 const link = (name: string) => page.getByRole("link", { name, exact: true });
@@ -13,23 +13,23 @@ const link = (name: string) => page.getByRole("link", { name, exact: true });
 const says = (text: string) => expect.poll(() => document.body.textContent).toContain(text);
 
 describe("the one-off emails", () => {
-  it("on a person's page, lists each thread, whose it is and when, and hides what staff can't read", async () => {
+  it("on a person's page, lists each thread, whose it is and when, one with someone else in it too", async () => {
     await render(
-      <OneOffTable
-        threads={[...exampleOneOffs, exampleHiddenOneOff, { ...exampleOneOffs[0], id: 3, subject: "", people: [] }]}
-      />,
+      <OneOffTable threads={[...exampleOneOffs, { ...exampleOneOffs[0], id: 3, subject: "", people: [] }]} />,
     );
     await says(staffTime(exampleOneOffs[0].latestAt));
-    await says(exampleOneOffs[0].mailboxes!.join(", "));
-    await says(exampleOneOffs[0].participants!.join(", "));
+    await says(exampleOneOffs[0].mailboxes.join(", "));
+    await says(exampleOneOffs[0].participants.join(", "));
     const answers = [...document.querySelectorAll("tbody tr")].map((row) => row.querySelectorAll("td")[3].textContent);
-    expect(answers.slice(0, 3)).toEqual([lettersCopy.oneOff.answers.yes, lettersCopy.oneOff.answers.no, "–"]);
+    expect(answers.slice(0, 2)).toEqual([lettersCopy.oneOff.answers.yes, lettersCopy.oneOff.answers.no]);
     await expect
-      .element(link(exampleOneOffs[0].subject!))
+      .element(link(exampleOneOffs[0].subject))
       .toHaveAttribute("href", "/staff/politicians/correspondence/one-off/1");
+    await expect
+      .element(link(exampleOneOffs[1].subject))
+      .toHaveAttribute("href", "/staff/politicians/correspondence/one-off/2");
+    await says(exampleOneOffs[1].participants.join(", "));
     await says(lettersCopy.oneOff.noPolitician);
-    await says(lettersCopy.oneOff.hidden);
-    expect(link(lettersCopy.oneOff.hidden).query()).toBeNull();
     await expect.element(link(lettersCopy.oneOff.noSubject)).toBeVisible();
   });
 
@@ -40,7 +40,7 @@ describe("the one-off emails", () => {
     await expect.element(page.getByRole("heading", { name: lettersCopy.oneOff.onPageTitle })).toBeVisible();
   });
 
-  it("opens a thread's messages, and says when it can't", async () => {
+  it("opens a thread's messages", async () => {
     const { rerender } = await render(<OneOffThreadView thread={exampleOneOffThread} />);
     const title = page.getByRole("heading", { level: 1 });
     const facts = () => page.getByRole("banner").element().querySelector("p")?.textContent;
@@ -51,7 +51,7 @@ describe("the one-off emails", () => {
       .element(page.getByRole("banner").getByRole("link", { name: "Polly Placeholder" }))
       .toHaveAttribute("href", "/staff/politicians/people/1");
     // Open in Gmail opens the newest message in the mailbox it was read from.
-    const newest = exampleOneOffThread.messages_!.at(-1)!;
+    const newest = exampleOneOffThread.messages_.at(-1)!;
     await expect
       .element(page.getByRole("link", { name: lettersCopy.lettersInbox.openInGmail }))
       .toHaveAttribute("href", gmailMessageLink(newest.account, newest.gmailMessageId));
@@ -69,11 +69,6 @@ describe("the one-off emails", () => {
     await says("Jane Smith <jane.smith@example.com>");
     await says("someone@example.com");
     expect(link("Joseph Example").query()).toBeNull();
-    await rerender(<OneOffThreadView thread={{ ...exampleHiddenOneOff, messages_: null }} />);
-    await says(lettersCopy.oneOff.hidden);
-    // One that's hidden says neither who wrote in it nor where to open it.
-    await expect.element(title).toHaveTextContent(lettersCopy.oneOff.title);
-    expect(page.getByRole("link", { name: lettersCopy.lettersInbox.openInGmail }).query()).toBeNull();
     // Linked to several politicians, each by name; to none, nothing.
     const two = [...exampleOneOffThread.people, { ...exampleOneOffThread.people[0], id: 2, name: "Sam Sample" }];
     await rerender(<OneOffThreadView thread={{ ...exampleOneOffThread, people: two }} />);

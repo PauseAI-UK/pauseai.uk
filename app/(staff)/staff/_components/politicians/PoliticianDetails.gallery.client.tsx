@@ -16,17 +16,13 @@ import { exampleAsks } from "../asks/AsksList.examples";
 export function PoliticianDetailsExample({
   fromAirtable = false,
   blocked = false,
-  senders = true,
   aliases = false,
 }: {
   fromAirtable?: boolean;
   blocked?: boolean;
-  /** Whether the letters say who wrote them, as for staff with the supporters permission. */
-  senders?: boolean;
   /** Whether their aliases are at the foot of the page, open. */
   aliases?: boolean;
 }) {
-  const letter = { ...exampleLetter, mpName: examplePolitician.name, politicianId: examplePolitician.id };
   return (
     <Logged>
       {(log) => (
@@ -37,23 +33,16 @@ export function PoliticianDetailsExample({
           asks={exampleAsks}
           setStatus={loggedDone(log, "setStatus")}
           block={blocked ? { ...exampleBlock, address: examplePolitician.email! } : undefined}
-          letters={
-            senders
-              ? { senders, letters: [letter] }
-              : {
-                  senders,
-                  letters: [
-                    {
-                      id: letter.id,
-                      campaign: letter.campaign,
-                      campaignTitle: letter.campaignTitle,
-                      status: letter.status,
-                      createdAt: letter.createdAt,
-                      repliedAt: letter.repliedAt,
-                    },
-                  ],
-                }
-          }
+          letters={[
+            {
+              id: exampleLetter.id,
+              campaign: exampleLetter.campaign,
+              campaignTitle: exampleLetter.campaignTitle,
+              status: exampleLetter.status,
+              createdAt: exampleLetter.createdAt,
+              repliedAt: exampleLetter.repliedAt,
+            },
+          ]}
           history={examplePoliticianHistory}
           unblock={loggedDone(log, "unblock")}
           aliases={aliases ? exampleAliases : undefined}

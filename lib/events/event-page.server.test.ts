@@ -76,10 +76,10 @@ describeWithDatabase("eventPage", () => {
       "SELECT supporter_id::int AS supporter FROM supporter_links WHERE luma_user_id = 'usr-gst-ann'",
     );
 
-    const found = await eventPage("evt-1", true);
+    const found = await eventPage("evt-1");
     expect(found!.event).toMatchObject({ id: "evt-1", name: "Event evt-1", going: 3, url: "https://luma.com/evt-1" });
     expect(found!.event).not.toHaveProperty("hostEmails");
-    expect(found!.guests!.map((guest) => guest.id)).toEqual([
+    expect(found!.guests.map((guest) => guest.id)).toEqual([
       "gst-ann",
       "gst-zoe",
       "gst-none",
@@ -87,7 +87,7 @@ describeWithDatabase("eventPage", () => {
       "gst-wait",
       "gst-declined",
     ]);
-    expect(found!.guests![0]).toEqual({
+    expect(found!.guests[0]).toEqual({
       id: "gst-ann",
       name: "ann",
       email: "gst-ann@example.com",
@@ -101,7 +101,7 @@ describeWithDatabase("eventPage", () => {
       cameFrom: "brixton",
     });
     // Every guest is linked to a supporter.
-    expect(found!.guests![1]).toMatchObject({
+    expect(found!.guests[1]).toMatchObject({
       supporterId: expect.any(Number),
       postcode: null,
       addressFirstLine: null,
@@ -116,20 +116,10 @@ describeWithDatabase("eventPage", () => {
     ]);
   });
 
-  it("has no guests for staff who don't see supporters", async () => {
-    await importFromLuma({ events: [ours("evt-1", [guest("gst-ann", "evt-1", "Ann")])] });
-    expect(await eventPage("evt-1", false)).toMatchObject({
-      event: { id: "evt-1", hosts: [] },
-      questions: [],
-      guests: null,
-      counts: null,
-    });
-  });
-
-  it("has the questions the event asks, in Luma's order, each with what the site keeps of its answers, for all staff", async () => {
+  it("has the questions the event asks, in Luma's order, each with what the site keeps of its answers", async () => {
     await addEvent("evt-1");
     // Never read by the import: none, as for one that asks nothing.
-    expect((await eventPage("evt-1", true))!.questions).toEqual([]);
+    expect((await eventPage("evt-1"))!.questions).toEqual([]);
     await addEvent("evt-2");
     await query("UPDATE luma_events SET questions = $1 WHERE id = 'evt-2'", [
       ["Postcode (to find your MP)", "Address line 1", "First line of your address"],
@@ -140,13 +130,12 @@ describeWithDatabase("eventPage", () => {
       { label: "Address line 1", kept: null },
       { label: "First line of your address", kept: "addressFirstLine" },
     ];
-    expect((await eventPage("evt-2", true))!.questions).toEqual(questions);
-    expect((await eventPage("evt-2", false))!.questions).toEqual(questions);
+    expect((await eventPage("evt-2"))!.questions).toEqual(questions);
   });
 
   it("finds no event that isn't ours, or that we don't know", async () => {
     await addEvent("evt-theirs", "view");
-    expect(await eventPage("evt-theirs", true)).toBeUndefined();
-    expect(await eventPage("evt-unknown", true)).toBeUndefined();
+    expect(await eventPage("evt-theirs")).toBeUndefined();
+    expect(await eventPage("evt-unknown")).toBeUndefined();
   });
 });

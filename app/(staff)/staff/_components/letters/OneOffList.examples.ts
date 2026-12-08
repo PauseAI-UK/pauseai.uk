@@ -28,15 +28,6 @@ export const exampleOneOffs: OneOffThreadRow[] = [
   },
 ];
 
-/** A thread as staff without `supporters` see one with someone else in it. */
-export const exampleHiddenOneOff: OneOffThreadRow = {
-  ...exampleOneOffs[1],
-  subject: null,
-  participants: null,
-  mailboxes: null,
-  answered: null,
-};
-
 export const exampleOneOffThread: OneOffThread = {
   ...exampleOneOffs[0],
   messages_: [

@@ -93,7 +93,10 @@ function postmark(refuse: (email: Sent) => boolean = () => false) {
 
 /** Sam watching broadcast `id`, as scheduling it starts them doing. */
 async function scheduledBySam(id: number): Promise<void> {
-  await addNewRows("staff_accounts", { email: "sam@pauseai.uk", permissions: ["supporters"] });
+  await addNewRows("staff_accounts", {
+    email: "sam@pauseai.uk",
+    permissions: ["supporters", "politicians", "outreach", "admin/scheduled-jobs"],
+  });
   await watch({ mailing: id }, "sam@pauseai.uk", "scheduled");
 }
 

@@ -24,12 +24,12 @@ describe("StaffAccountsTable", () => {
       lastSeenAt: new Date("2026-10-22T09:15:00Z"),
       sessions: 2,
       gmailConnectedAt: null,
-      dealsWith: ["admin/errors"],
+      dealsWith: ["admin", "admin/errors"],
     },
     {
       email: "jo@pauseai.uk",
       name: "Jo Bloggs",
-      permissions: ["supporters"],
+      permissions: ["outreach/press", "supporters"],
       addedBy: "admin@pauseai.uk",
       addedAt: new Date("2026-10-20T09:00:00Z"),
       lastLoginAt: null,
@@ -81,19 +81,20 @@ describe("StaffAccountsTable", () => {
     ]);
   });
 
-  it("links each account to its page, with its name, permissions and what it's notified about all of by name, and when last seen", async () => {
+  it("links each account to its page, with its name, what it opens and is notified about all of by name, and when last seen", async () => {
     await renderTable();
+    const sections = shellCopy.nav.sections;
     expect(cells("admin@pauseai.uk")).toEqual([
       "admin@pauseai.uk",
       "–",
-      copy.names.admin,
-      names["admin/errors"],
+      sections.admin,
+      `${sections.admin}${names["admin/errors"]}`,
       "22 Oct 2026, 10:15",
     ]);
     expect(cells("jo@pauseai.uk")).toEqual([
       "jo@pauseai.uk",
       "Jo Bloggs",
-      copy.names.supporters,
+      `${sections.supporters}${names["outreach/press"]}`,
       `${names["supporters/broadcasts"]}${names["supporters/waiting-room"]}`,
       copy.never,
     ]);
@@ -103,7 +104,7 @@ describe("StaffAccountsTable", () => {
       .toHaveAttribute("href", "/staff/admin/accounts/jo%40pauseai.uk");
     const cell = page.getByRole("cell", { name: "22 Oct 2026, 10:15", exact: true });
     expect(getComputedStyle(cell.element()).verticalAlign).toBe("middle");
-    // The last row: everyone else at pauseai.uk, who can log in with no permissions.
+    // The last row: everyone else at pauseai.uk, who can log in and open what a new account does.
     const last = [...document.querySelectorAll("tfoot td")].map((td) => td.textContent);
     expect(last).toEqual([copy.everyone, copy.everyoneNote]);
   });
@@ -132,7 +133,7 @@ describe("AddStaff", () => {
     await expect.element(page.getByRole("alert")).toHaveTextContent(accountsCopy.accounts.alreadyThere);
     expect(save.sent).toHaveLength(0);
 
-    // Enter adds too: an account with no permissions, and the field empty again.
+    // Enter adds too: an account opening what a new account does, and the field empty again.
     await userEvent.fill(field, " Lee@PauseAI.uk ");
     await userEvent.keyboard("{Enter}");
     await vi.waitFor(() => expect(save.sent).toHaveLength(1));
@@ -158,6 +159,6 @@ describe("the accounts page's examples in the gallery", () => {
     await page.getByRole("button", { name: accountsCopy.accounts.addStaff }).click();
     await page.getByRole("textbox", { name: accountsCopy.accounts.addLabel }).fill("lee@pauseai.uk");
     await page.getByRole("button", { name: accountsCopy.accounts.add, exact: true }).click();
-    await expect.element(log().nth(0)).toHaveTextContent('saveStaffAccount({"email":"lee@pauseai.uk"})');
+    await expect.element(log().nth(0)).toHaveTextContent('addStaffAccount({"email":"lee@pauseai.uk"})');
   });
 });

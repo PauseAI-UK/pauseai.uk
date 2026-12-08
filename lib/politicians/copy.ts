@@ -196,11 +196,9 @@ export const politiciansCopy = {
     noHistory: "Nothing yet.",
     // What each line of the history was: a letter, a reply, or an entry of the audit log about them.
     history: {
-      letter: "Letter from",
-      "letter-replied": "Replied to the letter from",
-      // Without the supporters permission, a letter doesn't say who wrote it.
-      unsignedLetter: "Letter written to them",
-      "unsigned-letter-replied": "Replied to a letter",
+      // A supporter's letter, which doesn't say who wrote it, and the politician's reply to it.
+      letter: "Constituent wrote",
+      "letter-replied": "Replied to a letter",
       // A letter of one of PauseAI's mailings, by its mailing, and how it was written.
       "pauseai-letter": "Email from PauseAI:",
       "add politician": "Added",

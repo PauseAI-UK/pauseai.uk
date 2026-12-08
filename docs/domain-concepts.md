@@ -631,9 +631,9 @@ A broadcast is an email or a text to many supporters at once, and each
 supporter's copy of it is a message (`broadcast_messages`). A broadcast is a
 row of `mailings` with the audience `supporters`. To staff it's apart from a
 mailing, in its own place: Broadcasts, at `/staff/supporters/broadcasts`, under
-Supporters, behind the `supporters` permission. Mailings to politicians are
-open to every staff member, so their pages, actions and the `send-mailings`
-job all leave broadcasts out.
+Supporters. Mailings to politicians are in Politicians, a part of their
+own, so their pages, actions and the `send-mailings` job all leave
+broadcasts out.
 
 - **Channel and topic.** A broadcast has one channel and one topic, which
   together are its Consent: one topic, answered yes (`broadcastTerms` in
@@ -1540,7 +1540,7 @@ When a supporter was first seen is the earliest `seen_at` of their records
 on the supporter (`supporters.first_seen_at`). So the staff home counts new
 supporters by it without working it out each time.
 
-Only staff with the `supporters` permission see supporters
+Only staff who can open Supporters' parts see supporters
 (`/staff/supporters/people`), and each download of a list of them (supporters,
 their blocked addresses) is an audit log entry.
 
@@ -2648,17 +2648,18 @@ emails, events, imports). Permissions open more
 - `admin` opens the accounts page, the audit log and the sent emails. It
   doesn't include `supporters`.
 
-Some pages show less without `supporters`:
+A page shows the same to everyone who can open it, with one limit: a
+supporter's name and words on their letter to their MP show only on the
+Supporters pages. On a politician's page and in Correspondence, and its
+download, the letter says "Constituent wrote", with its campaign, date,
+status, the politician's replies and a link to the letter's page, and
+searching Correspondence by name doesn't find the supporter. A campaign's
+letter always goes to the writer's own MP, so "constituent" is always true.
 
-- the events page has no hosts, and an event's page no hosts or guests;
-- Correspondence hides a thread with someone else in it;
-- the sent emails and the audit log leave out what's about a supporter;
-- on an MP's page, the letters come from a query that doesn't select their
-  senders, so none reach the browser.
-
-`admin@pauseai.uk` starts with an account and the admin permission, as an
-ordinary row the migration adds. Removing an account ends its sessions. The
-last admin can't be removed or lose admin.
+`admin@pauseai.uk` starts with an account that opens every section, as an
+ordinary row the migrations add. An admin is whoever can open Staff
+accounts. Removing an account ends its sessions. The last admin can't be
+removed or lose Staff accounts.
 
 The accounts page shows, for each account:
 
@@ -2684,22 +2685,30 @@ campaign's page, and each of its letters at
 letters are in Supporters' people. The dashboard (`/staff`) and Your
 account (`/staff/me`) are outside the tree.
 
-Each part says what it needs (`needs`): the `supporters` permission, `admin`,
-or nothing. An admin opens every part. Every page, download and button
-names its part when it calls `requireStaff()`, which can't be called
-without one, and sends someone who can't open it to the dashboard; the
-dashboard and Your account name themselves. `canOpen()`, and `canOpenSql()`
-for a query, say whether someone can open a part, for the sidebar, the
-pages and who a notification is for. `tests/checks/staff-auth.test.ts`
-checks every page and download names its folder's part, and the
-`permissions` storyboard section checks that, with no permissions, no page
-holds a supporter's name or email. Every change to an account is an audit
-log entry.
+An admin ticks, for each account, the sections and parts it can open
+(`staff_accounts.permissions`), on its page's Permissions card, laid out
+like the sidebar. A section is kept by its name, and opens every part in
+it, a part added later too; a part is kept as `section/part`. A new account
+opens Press and Asks. Every page, download and button names its part when
+it calls `requireStaff()`, which can't be called without one; someone who
+can't open the part gets a page at the same address naming the part they'd
+need and the admins who can tick it, each a link to email them
+(`forbidden.tsx`, beside the signed-in pages' layout). A button used on
+pages in two parts names the part of what it changes: a note on a
+supporter needs Supporters' people, one on a politician Politicians'; a
+politician's address needs Addresses to fix to unblock, any other Blocked
+addresses. The dashboard and Your account name themselves. `canOpen()`,
+and `canOpenSql()` for a query, say whether someone can open a part, for
+the sidebar, the pages and who a notification is for.
+`tests/checks/staff-auth.test.ts` checks every page and download names
+its folder's part, and the `permissions` storyboard section checks that a
+new account opens only the dashboard, Your account, Press and Asks, and
+that none of those holds a supporter's name or email. Every change to an
+account is an audit log entry.
 
-A new permission is a name in `PERMISSIONS` and the table's `CHECK`, and the
-parts it opens given it as their `needs` in `lib/staff-sections.ts`. A new
-page in the sidebar is a part there, with its name in the shell's copy and
-its icon, and needs no migration.
+A new page in the sidebar is a part in `lib/staff-sections.ts`, with its
+name in the shell's copy and its icon, and needs no migration: whoever has
+its section ticked can open it at once.
 
 A link in the navigation shows a "new" tag for 3 days after that person
 first sees it (a dot on the folded rail). That goes for any part added to
@@ -2710,8 +2719,8 @@ adds a row for each part an account has none for
 are marked as long since seen, except a part whose entry gives the day it
 went live (`added`): that's marked as seen then, so for its first days it's
 new to a new account too, and to a fresh development database, whose
-accounts start with no rows. A permission gained opens parts that are new
-to that person. The layout is kept between pages, so the tag goes at the
+accounts start with no rows. A tick gained opens parts that are new to
+that person. The layout is kept between pages, so the tag goes at the
 next full page load.
 
 ### Watching

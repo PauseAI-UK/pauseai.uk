@@ -11,7 +11,7 @@ import { sql, type Sql } from "@/lib/server/sql.server";
 // politician or supporter. If several match, the address alone. Staff and
 // PauseAI's addresses stay plain, whoever else has them.
 
-/** Someone an email's address is: a politician's page, or a supporter's, which an admin without `supporters` sees no link to. */
+/** Someone an email's address is: their name, and their page, a politician's or a supporter's. */
 export type SentPerson = { name: string; href: string | null };
 
 export type SentEmail = {

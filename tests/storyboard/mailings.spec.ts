@@ -945,6 +945,7 @@ test("A politician's reply to check", async ({ page, request, flowDatabase }) =>
   story(
     "On Mailings, a grey strip at the top says there's one for Jo, folded, as it's hers, not theirs, and the sidebar counts it beside Mailings in grey.",
   );
+  addStaffAccount(flowDatabase, staffEmail());
   await logInAsStaff(page, BASE, staffEmail(), "/staff/politicians/mailings");
   const row = page.getByRole("listitem").filter({ hasText: "Edinburgh follow-up" });
   await expect(page.getByText(emailCopy.notificationStrips.others.summary(false, ["jo@pauseai.uk"]))).toBeVisible();

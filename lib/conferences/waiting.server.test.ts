@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
-import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { stripsOf, sweepNotifications, waitingByPart } from "@/lib/email/notify.server";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { query } from "@/lib/server/db.server";
@@ -9,6 +8,8 @@ import { phoneNumber } from "@/lib/phone";
 import type { FlowLumaGuest } from "@/lib/server/fixtures/flow-luma";
 import {
   addRow,
+  addStaff,
+  ALL_BUT_ADMIN,
   describeWithDatabase,
   importFromLuma,
   importFromLumaLater,
@@ -28,7 +29,6 @@ import {
   decidePlace,
   placesWaiting,
   reviewOf,
-  reviewToShow,
   waitingFor,
 } from "./waiting.server";
 
@@ -258,9 +258,6 @@ describeWithDatabase("people waiting at a conference", () => {
     });
     // Someone not waiting starts it at the first.
     expect(await reviewOf(id, "s999")).toMatchObject({ person: priya, position: 1 });
-    // Staff who don't see supporters have no review.
-    expect(await reviewToShow(id, true, jane.key)).toEqual(await reviewOf(id, jane.key));
-    expect(await reviewToShow(id, false, jane.key)).toBeNull();
     expect(await placesWaiting(id)).toBe(3);
     // The notification counts the four, Jane once for her place and her bed.
     await countConferenceWaiting(undefined);
@@ -394,8 +391,8 @@ describeWithDatabase("people waiting at a conference", () => {
     lumaDecides();
     const sent = await notifications();
     // Jo made it, so watches it; Sam pressed Watch. The admin is on All for events.
-    await saveStaffAccount(JO, ["supporters"], "test");
-    await saveStaffAccount(SAM, ["supporters"], "test");
+    await addStaff(JO, ALL_BUT_ADMIN);
+    await addStaff(SAM, ALL_BUT_ADMIN);
     const id = await pausecon();
     await addRow("watchers", { conference_id: id, email: SAM, why: "pressed watch" });
     // A conference with nobody waiting has none.
@@ -450,8 +447,8 @@ describeWithDatabase("people waiting at a conference", () => {
 
   it("decides a place: tells Luma, keeps its status, logs it, and starts whoever decided watching", async () => {
     const told = lumaDecides(["gst-luma-fails"]);
-    await saveStaffAccount(JO, ["supporters"], "test");
-    await saveStaffAccount(SAM, ["supporters"], "test");
+    await addStaff(JO, ALL_BUT_ADMIN);
+    await addStaff(SAM, ALL_BUT_ADMIN);
     const at = "2027-01-01T10:00:00Z";
     const id = await pausecon(
       calendar([

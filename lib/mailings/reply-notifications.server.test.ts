@@ -1,8 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { ADMIN, footed, notifications, toStaff } from "@/tests/notifications";
 import { sql } from "@/tests/build";
-import { addRow, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
+import { addRow, addStaff, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { stripsOf, sweepNotifications, waitingByPart } from "@/lib/email/notify.server";
 import { watch } from "@/lib/email/watchers.server";
 import { query } from "@/lib/server/db.server";
@@ -55,7 +54,7 @@ describeWithDatabase("mailing replies", () => {
 
   it("opens one for each mailing with replies waiting, emailed once to its watchers and the admins, counting them, and ends it when none wait", async () => {
     const sent = await notifications();
-    await saveStaffAccount(JO, [], "test");
+    await addStaff(JO);
     const edinburgh = await letterIn("Edinburgh");
     const debate = await letterIn("Debate");
     // One we answered waits no more.

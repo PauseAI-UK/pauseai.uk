@@ -37,7 +37,6 @@ export function EventsListExample({ params = {} }: { params?: Parameters<typeof 
           search={search}
           staff={exampleStaff}
           now={exampleEventsNow}
-          hosts
           save={async (form) => {
             log("save")(form);
             return { ok: true, emailed: [], owner: null };

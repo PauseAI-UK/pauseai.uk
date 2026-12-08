@@ -1,7 +1,7 @@
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { oversightCopy } from "@/lib/oversight/copy";
 import { sql } from "../build";
-import { logIn } from "./login-steps";
+import { EVERYTHING, logIn } from "./login-steps";
 import { BASE, EARLY_PRESS, expect, expectConsole, PLAIN_GROUP, story, test } from "./fixtures";
 import { hydrated, openBubble, openGroup, press } from "./settle";
 import type { Section } from "./report/frames";
@@ -32,7 +32,7 @@ test(
       details: { id: 1, list: "events" },
       at: sql("now() - interval '2 days'"),
     });
-    await logIn(page, flowDatabase, ["admin"]);
+    await logIn(page, flowDatabase, EVERYTHING);
     await page.goto(`${BASE}/staff/admin/audit-log`);
     const menu = await openBubble(page.getByRole("button", { name: staffVocabulary.filters.add }));
     await openGroup(menu.locator("summary", { hasText: new RegExp(`^${copy.actor}$`) }));

@@ -10,7 +10,6 @@ import OpenInGmail from "../ui/OpenInGmail";
 import Grid, { Card, spanClass } from "../ui/Grid";
 import PageHead from "../ui/PageHead";
 import StaffLink from "../ui/StaffLink";
-import Withheld from "../ui/Withheld";
 import styles from "./LetterThread.module.css";
 import { lettersCopy } from "./copy";
 
@@ -87,78 +86,65 @@ function politicianFacts(people: OneOffThread["people"]): ReactNode[] {
  * heading, opening the newest message in the mailbox it was read from, where
  * Gmail shows the conversation round it; each message as an email, a
  * forward's carried messages rebuilt before it, oldest first, each marked as
- * rebuilt; beside them, the politicians it's linked to. For staff who can't
- * read it, that they can't, under the one-offs' own name.
+ * rebuilt; beside them, the politicians it's linked to.
  */
 export default function OneOffThreadView({ thread }: { thread: OneOffThread }) {
   return (
     <>
-      <PageHead facts={politicianFacts(thread.people)}>
-        {thread.participants ? copy.between(thread.participants) : copy.title}
-      </PageHead>
-      {thread.messages_ === null ? (
-        <p>
-          <Withheld>{copy.hidden}</Withheld>
-        </p>
-      ) : (
-        <Grid>
-          <div className={spanClass(4)}>
-            <Thread
-              title={copy.thread}
-              link={
-                <OpenInGmail href={gmailLinkOf(thread.messages_.at(-1)!)} account={thread.messages_.at(-1)!.account} />
-              }
-            >
-              {thread.messages_.map((message) => (
-                <Fragment key={message.id}>
-                  {message.forwarded.map((rebuilt, i) => (
-                    <ThreadEmail
-                      key={i}
-                      from={
-                        <Mailbox
-                          name={rebuilt.fromName}
-                          address={rebuilt.fromAddress}
-                          politicians={rebuilt.politicians}
-                        />
-                      }
-                      to={rebuilt.to ? <Mailboxes line={rebuilt.to} politicians={rebuilt.politicians} /> : null}
-                      cc={rebuilt.cc ? <Mailboxes line={rebuilt.cc} politicians={rebuilt.politicians} /> : null}
-                      at={null}
-                      sent={rebuilt.sent}
-                      subject={rebuilt.subject}
-                      action={<Muted>{copy.rebuilt(message.fromName || message.fromAddress)}</Muted>}
-                    >
-                      <MessageText text={rebuilt.text} quoted={rebuilt.quoted} />
-                    </ThreadEmail>
-                  ))}
+      <PageHead facts={politicianFacts(thread.people)}>{copy.between(thread.participants)}</PageHead>
+      <Grid>
+        <div className={spanClass(4)}>
+          <Thread
+            title={copy.thread}
+            link={
+              <OpenInGmail href={gmailLinkOf(thread.messages_.at(-1)!)} account={thread.messages_.at(-1)!.account} />
+            }
+          >
+            {thread.messages_.map((message) => (
+              <Fragment key={message.id}>
+                {message.forwarded.map((rebuilt, i) => (
                   <ThreadEmail
+                    key={i}
                     from={
                       <Mailbox
-                        name={message.fromName}
-                        address={message.fromAddress}
-                        politicians={message.politicians}
+                        name={rebuilt.fromName}
+                        address={rebuilt.fromAddress}
+                        politicians={rebuilt.politicians}
                       />
                     }
-                    to={<Mailboxes line={message.to} politicians={message.politicians} />}
-                    cc={message.cc ? <Mailboxes line={message.cc} politicians={message.politicians} /> : null}
-                    at={message.at}
-                    subject={message.subject}
+                    to={rebuilt.to ? <Mailboxes line={rebuilt.to} politicians={rebuilt.politicians} /> : null}
+                    cc={rebuilt.cc ? <Mailboxes line={rebuilt.cc} politicians={rebuilt.politicians} /> : null}
+                    at={null}
+                    sent={rebuilt.sent}
+                    subject={rebuilt.subject}
+                    action={<Muted>{copy.rebuilt(message.fromName || message.fromAddress)}</Muted>}
                   >
-                    {message.text === null ? (
-                      <Muted>{copy.unreadable}</Muted>
-                    ) : message.forwarded.length && !message.text ? (
-                      <Muted>{copy.forwardedAlone}</Muted>
-                    ) : (
-                      <MessageText text={message.text} quoted={message.quoted} auto={message.auto} />
-                    )}
+                    <MessageText text={rebuilt.text} quoted={rebuilt.quoted} />
                   </ThreadEmail>
-                </Fragment>
-              ))}
-            </Thread>
-          </div>
-          <ThreadPeople people={thread.people} />
-        </Grid>
-      )}
+                ))}
+                <ThreadEmail
+                  from={
+                    <Mailbox name={message.fromName} address={message.fromAddress} politicians={message.politicians} />
+                  }
+                  to={<Mailboxes line={message.to} politicians={message.politicians} />}
+                  cc={message.cc ? <Mailboxes line={message.cc} politicians={message.politicians} /> : null}
+                  at={message.at}
+                  subject={message.subject}
+                >
+                  {message.text === null ? (
+                    <Muted>{copy.unreadable}</Muted>
+                  ) : message.forwarded.length && !message.text ? (
+                    <Muted>{copy.forwardedAlone}</Muted>
+                  ) : (
+                    <MessageText text={message.text} quoted={message.quoted} auto={message.auto} />
+                  )}
+                </ThreadEmail>
+              </Fragment>
+            ))}
+          </Thread>
+        </div>
+        <ThreadPeople people={thread.people} />
+      </Grid>
     </>
   );
 }

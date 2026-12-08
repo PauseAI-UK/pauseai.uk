@@ -116,7 +116,10 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
     requestCookies.clear();
     revalidatePath.mockClear();
     requestCookies.set("staff_session", await createSession(JO));
-    await query("UPDATE staff_accounts SET permissions = ARRAY['supporters'] WHERE email = $1", [JO]);
+    await query(
+      "UPDATE staff_accounts SET permissions = ARRAY['supporters', 'politicians', 'outreach', 'admin/scheduled-jobs'] WHERE email = $1",
+      [JO],
+    );
   });
 
   it("asks for the supporters permission", async () => {
@@ -588,7 +591,10 @@ describeWithDatabase("Watch on a broadcast's page", () => {
   it("starts and stops the staff member watching a broadcast, with the supporters permission, refusing one gone", async () => {
     const id = (await createBroadcastDraft("sam@pauseai.uk", { contact: "email:newsletter:yes" }))!;
     await expect(watchBroadcastNow(form({ id: String(id), watch: "on" }))).rejects.toThrow();
-    await query("UPDATE staff_accounts SET permissions = ARRAY['supporters'] WHERE email = $1", [JO]);
+    await query(
+      "UPDATE staff_accounts SET permissions = ARRAY['supporters', 'politicians', 'outreach', 'admin/scheduled-jobs'] WHERE email = $1",
+      [JO],
+    );
     expect(await watchBroadcastNow(form({ id: String(id), watch: "on" }))).toEqual({ ok: true });
     expect((await watchersOf({ mailing: id })).map((watcher) => watcher.email)).toEqual([JO]);
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");

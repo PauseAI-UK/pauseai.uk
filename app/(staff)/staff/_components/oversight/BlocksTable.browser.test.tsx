@@ -36,7 +36,7 @@ function action(answer: Awaited<ReturnType<Unblock>> = { ok: true }) {
 }
 
 /** The table of `blocks`, on its first page, unblocking by `unblock`. */
-function table(blocks: Block[], unblock: Unblock = action().fn, letterLinks = true) {
+function table(blocks: Block[], unblock: Unblock = action().fn) {
   return render(
     <BlocksTable
       list={{ total: blocks.length, blocks }}
@@ -44,7 +44,6 @@ function table(blocks: Block[], unblock: Unblock = action().fn, letterLinks = tr
       of={BLOCKED_ADDRESSES_LIST}
       search={BLOCKED_ADDRESSES_LIST.read({})}
       unblock={unblock}
-      letterLinks={letterLinks}
     />,
   );
 }
@@ -171,7 +170,7 @@ describe("BlocksTable", () => {
   });
 
   it("says texts try a number again from a day to come, or with the next text once that's past", () => {
-    const reason = (triesFrom: Date) => values(blockColumns(true), { ...exampleNumber, triesFrom }).reason;
+    const reason = (triesFrom: Date) => values(blockColumns(), { ...exampleNumber, triesFrom }).reason;
     expect(reason(new Date("2099-01-02T10:00:00Z"))).toBe(copy.triesFrom("2 Jan 2099"));
     expect(reason(new Date("2000-01-02T10:00:00Z"))).toBe(copy.triesNext);
   });
@@ -215,14 +214,13 @@ describe("BlocksTable", () => {
     }
   });
 
-  it("names the letter without linking to it, without letter links", async () => {
-    await table([listed(exampleBlock)], action().fn, false);
-    // Cut, with … to unfold it.
-    const letter = page.getByRole("group").filter({ hasText: `${copy.letterTo} Bouncy` });
-    await expect.element(letter).toBeVisible();
-    await letter.getByText("…", { exact: true }).click();
-    await expect.element(page.getByText(`${copy.letterTo} Bouncy McTestface MP`, { exact: true })).toBeVisible();
-    expect(document.querySelector('a[href^="/staff/supporters/campaigns/letters"]')).toBeNull();
+  it("cuts long words about what found it out, with … to unfold them", async () => {
+    const mailbox = "constituency.office.mailbox@pauseai.uk";
+    await table([{ ...exampleMailboxBlock, mailbox }]);
+    const fold = page.getByRole("group").filter({ hasText: mailbox.slice(0, 24) });
+    await expect.element(fold.getByText(mailbox, { exact: true })).not.toBeVisible();
+    await fold.getByText("…", { exact: true }).click();
+    await expect.element(fold.getByText(mailbox, { exact: true })).toBeVisible();
   });
 
   it("shows a page of them, and the way to the others", async () => {
@@ -233,7 +231,6 @@ describe("BlocksTable", () => {
         of={BLOCKED_ADDRESSES_LIST}
         search={BLOCKED_ADDRESSES_LIST.read({})}
         unblock={action().fn}
-        letterLinks
       />,
     );
     await expect.element(page.getByText(copy.count(BLOCKS_PAGE_SIZE + 1))).toBeVisible();
@@ -253,7 +250,7 @@ const values = <Row,>(columns: DownloadColumn<Row>[], row: Row) =>
 
 describe("each list's download values and contact cards", () => {
   it("blocked addresses: whose, and the email that found them out, or nothing", () => {
-    const columns = blockColumns(false);
+    const columns = blockColumns();
     expect(values(columns, listed(exampleBlock))).toMatchObject({
       whose: "Bouncy McTestface MP",
       sent: copy.foundBy.letter,

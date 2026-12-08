@@ -5,13 +5,17 @@ import { runSql } from "@/scripts/fresh-database.mjs";
 import { ROUTES } from "../routes";
 import { addPauseCon, pauseConOnLuma } from "./conference-steps";
 import { fillLetter, lookUpTestMp, sendLetter } from "./letter-steps";
-import { addStaffAccount, logInAsStaff, staffEmail } from "./login-steps";
+import {
+  addStaffAccount,
+  EVERYTHING,
+  expectClosed,
+  logInAsStaff,
+  opensClosedPages,
+  STAFF,
+  staffEmail,
+  WITH_SUPPORTERS,
+} from "./login-steps";
 import { addPauseaiEmails, importPoliticians } from "./politician-steps";
-import { connectGmail, fixtureReply } from "./gmail-steps";
-import { readInbox } from "./letters-inbox-steps";
-import { deliverToGmail } from "@/lib/server/fixtures/letters-inbox";
-import { TEST_MP_EMAIL } from "@/lib/server/fixtures/fixture-env.mjs";
-import { LETTERS_INBOX_DIR } from "../checkout.mjs";
 import { WEBHOOK_AUTH } from "./postmark-steps";
 import { importCivicrm, importFromLuma, importLuma } from "./supporter-steps";
 import { fakeTurnstile } from "./turnstile-steps";
@@ -23,18 +27,19 @@ import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { politiciansCopy } from "@/app/(staff)/staff/_components/politicians/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
 import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
+import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import { flowId } from "./flow-id";
 
 export const section: Section = { name: "Permissions", part: "Staff pages", order: 140 };
 
-// Who sees what: supporter data only with `supporters`, wherever it would
-// show; and the sessions an account has, which an admin, or its owner, can
-// end. Each flow on its own database.
+// Who can open what: a new account's parts, and the page that says a part
+// can't be opened; and the sessions an account has, which an admin, or its
+// owner, can end. Each flow on its own database.
 
 const testy = TEST_MPS[0];
 
 /** Gives this flow's staff member an account with `permissions`, then logs them in, landing on `to` if given. */
-async function logIn(page: Page, database: string, permissions: string[] = [], to?: string) {
+async function logIn(page: Page, database: string, permissions: string[] = STAFF, to?: string) {
   addStaffAccount(database, staffEmail(), permissions);
   await logInAsStaff(page, BASE, staffEmail(), to);
 }
@@ -70,9 +75,10 @@ async function postBounce(request: APIRequestContext, address: string) {
 const politicianId = (database: string, name: string) =>
   runSql(database, `SELECT id FROM notable_people WHERE name = '${name}'`)[0];
 
-test("No permissions", async ({ page, request, flowDatabase }) => {
+test("A new account", async ({ page, request, flowDatabase }) => {
+  opensClosedPages();
   story(
-    "Supporters have registered for events, joined as members and written to their MP, and one supporter's address has bounced. A staff member with no permissions logs in.",
+    "Supporters have registered for events, joined as members and written to their MP, and one supporter's address has bounced. Someone logs in to the staff site for the first time.",
   );
   await importPoliticians(request, BASE, flowDatabase);
   // The conference of the route list's example, with Jane Fixture, one of the Luma import's people, going to a day of it.
@@ -90,30 +96,21 @@ test("No permissions", async ({ page, request, flowDatabase }) => {
   expect(secrets).toContain(sender);
   expect(secrets).toContain("Jane Fixture");
 
-  await logIn(page, flowDatabase);
+  // No account yet: logging in makes one, which opens what a new account does.
+  await logInAsStaff(page, BASE, staffEmail(), "/staff");
   addPauseaiEmails(flowDatabase);
   addPauseCon(flowDatabase, staffEmail());
   await page.goto(`${BASE}/staff`);
-  await frame(page, "The dashboard");
-  story("No staff page they can open shows any supporter's name or email address.");
+  // The sidebar (behind the bar's menu on a phone, so read from the DOM) has Press, and nothing of Supporters.
+  await expect(page.locator('nav a[href="/staff/outreach/press"]').first()).toBeAttached();
+  await expect(page.locator('nav a[href^="/staff/supporters/"]')).toHaveCount(0);
+  await frame(page, "The dashboard, with Press and Asks");
+  story(
+    "They can open the dashboard, Your account, Press and Asks, and none of those shows any supporter's name or email address. Every other page says they can't open it.",
+  );
   const testyId = politicianId(flowDatabase, testy.name);
   const letterId = runSql(flowDatabase, "SELECT id FROM letters")[0];
   const supporterId = runSql(flowDatabase, "SELECT id FROM supporters ORDER BY id")[0];
-  // One of PauseAI's letters, at its page under its mailing.
-  const [pauseaiLetter] = runSql(
-    flowDatabase,
-    "SELECT '/staff/politicians/mailings/' || mailing_id || '/letters/' || id FROM letters_from_pauseai ORDER BY id LIMIT 1",
-  );
-  // A one-off email Jane sent her MP, copied to policy@, which the hourly read keeps: her name and address stay
-  // hidden too.
-  connectGmail(flowDatabase, "policy@pauseai.uk");
-  const oneOff = fixtureReply("one-off-volunteer.eml", `Testy McTestface MP <${TEST_MP_EMAIL}>`)
-    .replace(/^From: .*$/m, `From: Jane Smith <${sender}>\nCc: policy@pauseai.uk`)
-    .replace(/^Subject: .*$/m, `Subject: ${sender}`);
-  deliverToGmail("policy@pauseai.uk", oneOff, { scope: flowDatabase, dir: LETTERS_INBOX_DIR });
-  await readInbox(request);
-  const [thread] = runSql(flowDatabase, `SELECT thread_id FROM one_off_messages WHERE from_address = '${sender}'`);
-  expect(thread, "Jane's one-off email, kept").toBeTruthy();
   // The route list's examples of letters and asks are the fixture database's.
   const routes = [
     ...ROUTES.filter(
@@ -125,8 +122,6 @@ test("No permissions", async ({ page, request, flowDatabase }) => {
     ),
     "/staff/politicians/asks/frontier-ai-letter",
     "/staff/politicians/asks/frontier-ai-letter/edit",
-    `/staff/politicians/correspondence/one-off/${thread}`,
-    pauseaiLetter,
     ...IMPORT_JOBS.map(importPath),
     `/staff/politicians/people/${testyId}`,
     `/staff/supporters/campaigns/letters/${letterId}`,
@@ -134,37 +129,96 @@ test("No permissions", async ({ page, request, flowDatabase }) => {
     `/staff/supporters/people/${supporterId}`,
     `/staff/supporters/people/${supporterId}/erase`,
   ];
+  const opens = (route: string) =>
+    ["/staff", "/staff/me"].includes(route) ||
+    /^\/staff\/(outreach\/press|politicians\/asks)(\/|$)/.test(route.split("?")[0]);
+  expect(routes.filter(opens).length).toBeGreaterThan(3);
   for (const route of routes) {
     // The page as HTML, and as the RSC payload a client-side navigation fetches.
     for (const headers of [{}, { RSC: "1" }] as Record<string, string>[]) {
       const res = await page.request.get(`${BASE}${route}`, { headers });
-      expect(res.status(), route).toBe(200);
       const body = await res.text();
+      // A page that has begun streaming before it found it can't be opened answers 200, with Next's marker of it.
+      const closed = res.status() === 403 || body.includes("NEXT_HTTP_ERROR_FALLBACK;403");
+      expect(closed, route).toBe(!opens(route));
+      if (opens(route)) expect(res.status(), route).toBe(200);
       for (const secret of secrets) expect(body, `${route} ${JSON.stringify(headers)}`).not.toContain(secret);
     }
   }
 
+  story("A supporter's page is in Supporters, so it names the part they'd need and who can tick it for them.");
+  await page.goto(`${BASE}/staff/supporters/people/${supporterId}`);
+  await expectClosed(page, "supporters/people");
+  await expect(page.getByRole("link", { name: "admin@pauseai.uk" })).toBeVisible();
+  await frame(page, "A page they can't open");
+});
+
+test("A supporter's letter on their MP's page", async ({ page, request, flowDatabase }) => {
+  story("Jane Smith writes to her MP. A staff member opens the MP's page.");
+  await importPoliticians(request, BASE, flowDatabase);
+  const sender = madeUpAddress("Jane Smith", 33);
+  await writeLetter(page, sender);
+  await logIn(page, flowDatabase, WITH_SUPPORTERS);
+  const letterId = runSql(flowDatabase, "SELECT id FROM letters")[0];
+  await page.goto(`${BASE}/staff/politicians/people/${politicianId(flowDatabase, testy.name)}`);
   story(
-    "The MP's page lists the letter written to them in their correspondence, sealed where it would say who wrote it.",
+    "Her letter is in the MP's correspondence and history as a constituent's, with its campaign and status, and a link to it. Her name and words are only on the Supporters pages, so not here, for anyone.",
   );
-  await page.goto(`${BASE}/staff/politicians/people/${testyId}`);
-  const correspondence = page.getByRole("region", { name: politiciansCopy.politician.correspondence.title });
-  await expect(correspondence.getByText(politiciansCopy.politician.history.unsignedLetter)).toBeVisible();
-  await frame(page, "The MP's page");
-  story("Its history says the same, and neither has a link to the letter.");
   await page.locator("summary", { hasText: politiciansCopy.politician.historyTitle }).click();
   await expect(
     page
       .getByRole("list", { name: politiciansCopy.politician.historyTitle })
-      .getByText(politiciansCopy.politician.history.unsignedLetter),
+      .getByText(politiciansCopy.politician.history.letter),
   ).toBeVisible();
-  await expect(page.locator(`a[href="/staff/supporters/campaigns/letters/${letterId}"]`)).toHaveCount(0);
-  await frame(page, "The MP's history");
+  await expect(page.getByText("Jane Smith")).toHaveCount(0);
+  await expect(page.locator(`a[href="/staff/supporters/campaigns/letters/${letterId}"]`).first()).toBeVisible();
+  await frame(page, "The MP's page");
+  // Nothing of her reaches the browser from the Politicians pages her letter is on: each as HTML, as the RSC payload
+  // a client-side navigation fetches, and Correspondence's download.
+  const mpPage = `/staff/politicians/people/${politicianId(flowDatabase, testy.name)}`;
+  const correspondence = "/staff/politicians/correspondence";
+  for (const route of [mpPage, `${correspondence}?flag=test`, `${correspondence}?flag=test&q=Jane`]) {
+    for (const headers of [{}, { RSC: "1" }] as Record<string, string>[]) {
+      const body = await (await page.request.get(`${BASE}${route}`, { headers })).text();
+      for (const hers of ["Jane Smith", sender])
+        expect(body, `${route} ${JSON.stringify(headers)}`).not.toContain(hers);
+    }
+  }
+  const csv = await (await page.request.get(`${BASE}${correspondence}/download?format=csv&flag=test`)).text();
+  expect(csv).toContain(lettersCopy.letters.constituent);
+  for (const hers of ["Jane Smith", sender]) expect(csv).not.toContain(hers);
+  story("The link leads to the letter, in Campaigns, with her name.");
+  await page.locator(`a[href="/staff/supporters/campaigns/letters/${letterId}"]`).first().click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    lettersCopy.letters.oneTitle("Jane Smith", testy.name),
+  );
+  await frame(page, "Jane's letter");
 });
 
-test("Blocked addresses without Supporters", async ({ page, request, flowDatabase }) => {
+test("A button that needs another part", async ({ page, request, flowDatabase }) => {
+  opensClosedPages();
   story(
-    "Jane writes to an MP whose address bounces her letter. Staff without the Supporters permission can't open her letter, or Blocked addresses, the supporters' page.",
+    "A staff member can open Events, but not Broadcasts. An event's page lists its guests, with a button to email those going, as it does for everyone.",
+  );
+  await importLuma(request, BASE);
+  await logIn(page, flowDatabase);
+  await page.goto(`${BASE}/staff/outreach/events`);
+  await page.getByRole("link", { name: "PauseAI London: Protest at Parliament" }).click();
+  const going = page.getByRole("button", { name: broadcastsCopy.broadcastPages.emailGoing(4) });
+  await expect(going).toBeVisible();
+  await frame(page, "The event's page");
+
+  story("The button starts a broadcast, so pressing it says they need Broadcasts, and who can give it.");
+  await going.click();
+  await expectClosed(page, "supporters/broadcasts");
+  await expect(page).toHaveURL(`${BASE}/staff/supporters/broadcasts`);
+  await frame(page, "Broadcasts, which they can't open");
+});
+
+test("Addresses to fix without Supporters", async ({ page, request, flowDatabase }) => {
+  opensClosedPages();
+  story(
+    "Jane writes to an MP whose address bounces her letter. A staff member who can open Politicians but not Supporters looks at Addresses to fix.",
   );
   await importPoliticians(request, BASE, flowDatabase);
   const bouncy = TEST_MPS.find((mp) => mp.postcode === "ZZ99ZH")!;
@@ -191,27 +245,23 @@ test("Blocked addresses without Supporters", async ({ page, request, flowDatabas
   expect(await bounce.json()).toEqual({ recorded: true });
 
   await logIn(page, flowDatabase);
-  for (const closed of ["/staff/supporters/campaigns", "/staff/supporters/blocked-addresses"]) {
-    await page.goto(`${BASE}${closed}`);
-    await expect(page).toHaveURL(`${BASE}/staff`);
-  }
-  story("Addresses to fix, the politicians' page, names the letter that bounced, but doesn't link to it.");
+  story("Addresses to fix names the letter that bounced, and links to it, as it does for everyone.");
   await page.goto(`${BASE}/staff/politicians/addresses-to-fix`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(politiciansCopy.addressesToFix.title);
   const blocked = page.getByRole("table").first().getByRole("row").filter({ hasText: "no-such-mailbox@pauseai.uk" });
-  // Named, cut to its first words, with … to unfold it.
-  await expect(blocked.getByRole("group").filter({ hasText: emailCopy.emails.letterTo })).toBeVisible();
-  await expect(page.locator('a[href^="/staff/supporters/campaigns/letters"]')).toHaveCount(0);
-  await frame(page, "Addresses to fix");
-
-  story("Given the Supporters permission, they can follow it to the letter.");
-  // With supporters, the same page links to the letter.
-  addStaffAccount(flowDatabase, staffEmail(), ["supporters"]);
-  await reload(page);
-  // The link is cut too, its whole name in its tip.
+  // The link is cut to its first words, its whole name in its tip.
   const letter = blocked.getByRole("link", { name: new RegExp(`^${emailCopy.emails.letterTo}`) });
   await expect(letter).toHaveAccessibleDescription(`${emailCopy.emails.letterTo} ${bouncy.name}`);
+  await frame(page, "Addresses to fix");
+
+  story("The letter is in Campaigns, which they can't open, so its page says so.");
   await letter.click();
+  await expectClosed(page, "supporters/campaigns");
+  await frame(page, "The letter, in a part they can't open");
+
+  story("An admin ticks Supporters for them, and the same address shows the letter.");
+  addStaffAccount(flowDatabase, staffEmail(), WITH_SUPPORTERS);
+  await reload(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     lettersCopy.letters.oneTitle("Jane Smith", bouncy.name),
   );
@@ -225,7 +275,7 @@ test("Unblocking a supporter's address", async ({ page, request, flowDatabase })
   await importPoliticians(request, BASE, flowDatabase);
   await importLuma(request, BASE);
   await postBounce(request, "jane.fixture@example.com");
-  await logIn(page, flowDatabase, ["supporters"]);
+  await logIn(page, flowDatabase, WITH_SUPPORTERS);
 
   await page.goto(`${BASE}/staff/politicians/addresses-to-fix`);
   await expect(page.getByText(emailCopy.emails.noBlocks)).toBeVisible();
@@ -294,7 +344,7 @@ test("Sorting the accounts", async ({ page, flowDatabase }) => {
   story(
     "An admin sorts the accounts page by when each was last seen, the latest first, with those never seen at the end.",
   );
-  await logIn(page, flowDatabase, ["admin"]);
+  await logIn(page, flowDatabase, EVERYTHING);
   await page.goto(`${BASE}/staff/admin/accounts`);
   await page.getByRole("link", { name: accountsCopy.accounts.columns.lastSeen }).click();
   await expect(page.locator('th[aria-sort="descending"]')).toContainText(accountsCopy.accounts.columns.lastSeen);
@@ -308,7 +358,7 @@ test("Logging a colleague out", async ({ page, browser, flowDatabase }) => {
   );
   const colleague = `colleague-${flowId()}@pauseai.uk`;
   const theirs = await otherBrowser(browser, flowDatabase, colleague);
-  await logIn(page, flowDatabase, ["admin"]);
+  await logIn(page, flowDatabase, EVERYTHING);
   await page.goto(`${BASE}/staff/admin/accounts`);
   // The seeded admin has never been seen.
   await expect(page.getByRole("row").filter({ hasText: "admin@pauseai.uk" }).first()).toContainText(

@@ -1,10 +1,8 @@
 import "server-only";
-import type { Permission } from "@/lib/accounts/permissions";
 import { onParliamentDomain, politiciansOf } from "@/lib/letters/one-off";
 import type { ThreadMessages, ThreadStep } from "./threads";
 import { isMachineReply } from "@/lib/email-parsing/subjects";
 import { query } from "@/lib/server/db.server";
-import { threadsWithSomeoneElse } from "@/lib/letters/one-off-emails.server";
 import { AUTO_REPLY } from "./email-counts.server";
 import { politicianBook } from "@/lib/letters/book.server";
 
@@ -13,23 +11,22 @@ type Message = { id: number; at: Date; name: string; address: string; fromUs: bo
 /**
  * What the database knows of a politician's messages, for their page: a
  * letter's replies are theirs unless ours or the supporter's, and a one-off
- * message theirs only from their own address or a parliament's. Staff
- * without `supporters` get no supporter's or someone else's words or name:
- * a letter's messages from us and them, the name only off their office's
- * address, and nothing of a thread with someone else in it. How many emails
- * went each way is on the politician's own row, counted in SQL from the same
- * messages (politician-email-counts.ts).
+ * message theirs only from their own address or a parliament's. A
+ * supporter's name and words show only in the Supporters section, so on a
+ * supporter's letter the supporter's messages are steps with no name, a
+ * reply is named only off their office's address, and the letter's subject
+ * is left out: only PauseAI's letters have theirs. How many emails went each way is on the politician's own
+ * row, counted in SQL from the same messages (politician-email-counts.ts).
  */
-export async function politicianMessages(id: number, permissions: readonly Permission[]): Promise<ThreadMessages> {
-  const supporters = permissions.includes("supporters");
-  const [replies, oneOffs, book, hidden, subjects] = await Promise.all([
-    query<Message & { fromSupporter: boolean; auto: boolean }>(
+export async function politicianMessages(id: number): Promise<ThreadMessages> {
+  const [replies, oneOffs, book, subjects] = await Promise.all([
+    query<Message & { fromSupporter: boolean; supporterLetter: boolean; auto: boolean }>(
       `SELECT r.letter_id::int AS id, r.at, r.from_name AS name, r.from_address AS address, r.from_us AS "fromUs",
-         r.from_supporter AS "fromSupporter",
+         r.from_supporter AS "fromSupporter", l.kind = 'supporter' AS "supporterLetter",
          ${AUTO_REPLY} AS auto
        FROM letter_replies r JOIN letters l ON l.id = r.letter_id
-       WHERE l.notable_person_id = $1 AND ($2 OR NOT r.from_supporter) ORDER BY r.at, r.id`,
-      [id, supporters],
+       WHERE l.notable_person_id = $1 ORDER BY r.at, r.id`,
+      [id],
     ),
     query<Message & { subject: string }>(
       `SELECT m.thread_id::int AS id, m.at, m.from_name AS name, m.from_address AS address, m.from_us AS "fromUs", m.subject
@@ -38,13 +35,11 @@ export async function politicianMessages(id: number, permissions: readonly Permi
       [id],
     ),
     politicianBook(),
-    supporters ? ([] as number[]) : threadsWithSomeoneElse(),
     query<{ id: number; subject: string }>(
-      `SELECT l.id::int AS id, coalesce(CASE WHEN $2 THEN s.subject END, m.subject, '') AS subject
-       FROM letters l LEFT JOIN letters_from_supporters s ON s.id = l.id
-         LEFT JOIN letters_from_pauseai p ON p.id = l.id LEFT JOIN mailings m ON m.id = p.mailing_id
+      `SELECT l.id::int AS id, coalesce(m.subject, '') AS subject
+       FROM letters l JOIN letters_from_pauseai p ON p.id = l.id JOIN mailings m ON m.id = p.mailing_id
        WHERE l.notable_person_id = $1`,
-      [id, supporters],
+      [id],
     ),
   ]);
   const office = (address: string) => politiciansOf(book, address).includes(id) || onParliamentDomain(address);
@@ -58,17 +53,16 @@ export async function politicianMessages(id: number, permissions: readonly Permi
     (to[at] ??= []).push(step);
   };
   for (const reply of replies) {
-    const { fromUs, fromSupporter, auto } = reply;
+    const { fromUs, fromSupporter, supporterLetter, auto } = reply;
     const { at } = reply;
     if (fromUs) add(messages.letters, reply.id, { at, who: "us", name: null, auto: false });
     else if (fromSupporter) add(messages.letters, reply.id, { at, who: "supporter", name: null, auto: false });
     else {
-      const name = supporters || office(reply.address) ? reply.name || null : null;
+      const name = !supporterLetter || office(reply.address) ? reply.name || null : null;
       add(messages.letters, reply.id, { at, who: "them", name, auto });
     }
   }
   for (const message of oneOffs) {
-    if (hidden.includes(message.id)) continue;
     const { at } = message;
     if (message.fromUs) add(messages.oneOffs, message.id, { at, who: "us", name: null, auto: false });
     else {

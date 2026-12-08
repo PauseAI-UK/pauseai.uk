@@ -1,16 +1,23 @@
-/* The ticks, each with what it opens under it, then Save. */
+/* The ticks, then Save under them, as wide as its words. */
 .form {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
   justify-items: start;
 }
 
-.permission {
+/* The ticks: a section's, then its parts' under it, set in. */
+.tree {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-4);
 }
 
-.opens {
-  color: var(--text-secondary);
-  font-size: var(--note-font-size);
+.section {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.parts {
+  display: grid;
+  gap: var(--space-1);
+  padding-left: var(--space-6);
 }

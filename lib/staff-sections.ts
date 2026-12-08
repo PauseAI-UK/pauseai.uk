@@ -1,29 +1,27 @@
-import type { Permission } from "@/lib/accounts/permissions";
-
 // The staff site's one tree: four sections, each with a few parts. Sections
 // are the sidebar's headings and parts its links; every page's address
 // starts /staff/<section>/<part>/, the part's ID, so a part holds its list
 // and every page reached from it, such as a campaign's page and its letters;
 // every page, download and button names its part when it checks who is
-// logged in (requireStaff()); and each kind of notification belongs to a
-// part (lib/email/notification-kinds.ts). The dashboard and Your account
-// are outside the tree.
+// logged in (requireStaff()); an admin ticks sections and parts for each
+// person, and a tick opens what it names (canOpen()); and each kind of
+// notification belongs to a part (lib/email/notification-kinds.ts). The
+// dashboard and Your account are outside the tree.
 // tests/checks/staff-auth.test.ts checks every page names its folder's part.
 
 /**
- * Each section's parts, in the sidebar's order. A part's `needs`, the
- * permission that opens it, if any. `added`, the day a part went live (as
+ * Each section's parts, in the sidebar's order. A part's `added`, the day it went live (as
  * 2026-11-13), so for its first days it's new even to an account seeing the
  * sidebar for the first time (lib/accounts/nav-seen.server.ts).
  */
 const TREE = {
   supporters: [
-    { part: "people", needs: "supporters" },
-    { part: "campaigns", needs: "supporters" },
-    { part: "broadcasts", needs: "supporters" },
-    { part: "blocked-addresses", needs: "supporters" },
-    { part: "import-sign-ups", needs: "supporters" },
-    { part: "waiting-room", needs: "supporters", added: "2026-11-27" },
+    { part: "people" },
+    { part: "campaigns" },
+    { part: "broadcasts" },
+    { part: "blocked-addresses" },
+    { part: "import-sign-ups" },
+    { part: "waiting-room", added: "2026-11-27" },
   ],
   politicians: [
     { part: "people" },
@@ -35,12 +33,12 @@ const TREE = {
   outreach: [{ part: "events" }, { part: "conferences", added: "2026-12-03" }, { part: "press", added: "2026-11-25" }],
   admin: [
     { part: "scheduled-jobs" },
-    { part: "sent-emails", needs: "admin" },
-    { part: "audit-log", needs: "admin" },
-    { part: "errors", needs: "admin" },
-    { part: "accounts", needs: "admin" },
+    { part: "sent-emails" },
+    { part: "audit-log" },
+    { part: "errors" },
+    { part: "accounts" },
   ],
-} as const satisfies Record<string, readonly { part: string; needs?: Permission; added?: string }[]>;
+} as const satisfies Record<string, readonly { part: string; added?: string }[]>;
 
 export type StaffSectionId = keyof typeof TREE;
 
@@ -55,7 +53,16 @@ export type StaffPartId = {
 /** What a page names as its place when it checks who is logged in: a part, or one of the two pages outside the tree. */
 export type StaffPlace = StaffPartId | "dashboard" | "me";
 
-export type StaffPart = { id: StaffPartId; href: string; needs?: Permission; added?: string };
+/**
+ * What an admin ticks for someone (staff_accounts.permissions): a section,
+ * which opens every part in it, a part added later too; or a part.
+ */
+export type Permission = StaffSectionId | StaffPartId;
+
+/** The part whose people are the admins: whoever can open it adds accounts and sets what each can open. */
+export const ADMIN_PART: StaffPartId = "admin/accounts";
+
+export type StaffPart = { id: StaffPartId; href: string; added?: string };
 
 export type StaffSection = { id: StaffSectionId; parts: StaffPart[] };
 
@@ -68,6 +75,9 @@ const SECTIONS: readonly StaffSection[] = STAFF_SECTIONS.map((id) => ({
   })),
 }));
 
+/** The tree: each section with its parts, in the sidebar's order. */
+export const STAFF_TREE = SECTIONS;
+
 const PARTS: readonly StaffPart[] = SECTIONS.flatMap((section) => section.parts);
 
 /** Every part, in the sidebar's order. */
@@ -78,25 +88,28 @@ export function eventHref(id: string): string {
   return `${partOf("outreach/events").href}/${encodeURIComponent(id)}`;
 }
 
-/** Whether someone with `permissions` can open `part`: it needs nothing, or a permission they hold. */
+/** Whether someone with `permissions` can open `part`: its section is ticked for them, or it is. */
 export function canOpen(permissions: readonly Permission[], part: StaffPartId): boolean {
-  const { needs } = partOf(part);
-  return !needs || permissions.includes(needs) || permissions.includes("admin");
+  return permissions.includes(part) || permissions.includes(sectionOf(part));
 }
 
 /**
- * canOpen() in SQL: whether the permissions in the column `permissions` open
- * the part the text expression `part` names. Every query that asks who can
- * open a part asks this.
+ * canOpen() in SQL: whether the ticks in the text[] column `permissions`
+ * open the part the text expression `part` names. Every query that asks who
+ * can open a part asks this.
  */
 export function canOpenSql(permissions: string, part: string): string {
-  const needing = (needs: Permission | undefined) =>
-    `ARRAY[${PARTS.filter((one) => one.needs === needs)
-      .map((one) => `'${one.id}'`)
-      .join(", ")}]::text[]`;
-  return `(${part} = ANY(${needing(undefined)}) OR 'admin' = ANY(${permissions})
-    OR (${part} = ANY(${needing("supporters")}) AND 'supporters' = ANY(${permissions})))`;
+  return `(${permissions} && ARRAY[${part}, split_part(${part}, '/', 1)]::text[])`;
 }
+
+/** Whether someone with `permissions` is an admin: they can open ADMIN_PART. */
+export const isAdmin = (permissions: readonly Permission[]) => canOpen(permissions, ADMIN_PART);
+
+/** Every section and part, as Permissions, in the sidebar's order: each section, then its parts. */
+export const EVERY_PERMISSION: readonly Permission[] = STAFF_SECTIONS.flatMap((section) => [
+  section,
+  ...TREE[section].map(({ part }) => `${section}/${part}` as StaffPartId),
+]);
 
 /** The sections a staff member with `permissions` sees, each with only the parts they can open. */
 export function sectionsFor(permissions: readonly Permission[]): StaffSection[] {

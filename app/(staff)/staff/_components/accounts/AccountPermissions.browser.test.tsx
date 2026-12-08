@@ -3,53 +3,79 @@ import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { action } from "@/tests/browser/staff";
+import { shellCopy } from "../shell/copy";
 import AccountPermissions from "./AccountPermissions";
 import { accountsCopy } from "./copy";
 
-const copy = accountsCopy.accounts;
+const nav = shellCopy.nav;
+/** A section's tick: the first of its name, as its first part may share it. */
+const tick = (name: string) => page.getByRole("checkbox", { name, exact: true }).first();
 
 describe("AccountPermissions", () => {
-  it("ticks each permission they have, says what each opens, and saves their address and what's ticked once it differs", async () => {
+  it("ticks each section and part they have, and saves their address and what's ticked once it differs", async () => {
     const save = action();
-    await render(<AccountPermissions email="alex@pauseai.uk" permissions={["supporters"]} save={save.fn} />);
-    const card = page.getByRole("region", { name: accountsCopy.account.permissionsTitle });
-    expect(card.element().textContent).toContain(`${copy.names.supporters}${copy.opens.supporters}`);
-    expect(card.element().textContent).toContain(`${copy.names.admin}${copy.opens.admin}`);
-    const supporters = page.getByRole("checkbox", { name: copy.names.supporters });
-    const admin = page.getByRole("checkbox", { name: copy.names.admin });
-    await expect.element(supporters).toBeChecked();
-    await expect.element(admin).not.toBeChecked();
-    const saveButton = page.getByRole("button", { name: copy.save });
+    await render(
+      <AccountPermissions email="sam@pauseai.uk" permissions={["outreach", "politicians/asks"]} save={save.fn} />,
+    );
+    await expect.element(page.getByRole("region", { name: accountsCopy.account.permissionsTitle })).toBeVisible();
+    await expect.element(tick(nav.sections.outreach)).toBeChecked();
+    await expect.element(tick(nav.parts["politicians/asks"])).toBeChecked();
+    await expect.element(tick(nav.sections.politicians)).not.toBeChecked();
+    // Each part is in its section's group, so a part named as its section is told apart.
+    await expect
+      .element(
+        page
+          .getByRole("group", { name: nav.sections.politicians })
+          .getByRole("checkbox", { name: nav.parts["politicians/people"] }),
+      )
+      .not.toBeChecked();
+    await expect.element(tick(nav.parts["politicians/mailings"])).not.toBeChecked();
+    const saveButton = page.getByRole("button", { name: accountsCopy.accounts.save });
     await expect.element(saveButton).toBeDisabled();
-    await admin.click();
+    await tick(nav.parts["supporters/waiting-room"]).click();
     await expect.element(saveButton).toBeEnabled();
-    await admin.click();
+    await tick(nav.parts["supporters/waiting-room"]).click();
     await expect.element(saveButton).toBeDisabled();
-    await supporters.click();
-    await admin.click();
+    await tick(nav.parts["supporters/waiting-room"]).click();
+    await tick(nav.sections.outreach).click();
+    await tick(nav.parts["outreach/press"]).click();
     await saveButton.click();
-    await vi.waitFor(() => expect(save.sent).toEqual([{ email: "alex@pauseai.uk", "permission:admin": "on" }]));
+    await vi.waitFor(() =>
+      expect(save.sent).toEqual([
+        {
+          email: "sam@pauseai.uk",
+          "permission:supporters/waiting-room": "on",
+          "permission:politicians/asks": "on",
+          "permission:outreach/press": "on",
+        },
+      ]),
+    );
   });
 
-  it("shows Supporters ticked and greyed while Admin is, as admin brings it", async () => {
-    await render(<AccountPermissions email="alex@pauseai.uk" permissions={[]} save={action().fn} />);
-    const supporters = page.getByRole("checkbox", { name: copy.names.supporters });
-    await expect.element(supporters).not.toBeChecked();
-    await page.getByRole("checkbox", { name: copy.names.admin }).click();
-    await expect.element(supporters).toBeChecked();
-    await expect.element(supporters).toBeDisabled();
-    await page.getByRole("checkbox", { name: copy.names.admin }).click();
-    await expect.element(supporters).not.toBeChecked();
-    await expect.element(supporters).toBeEnabled();
+  it("shows a section's parts ticked and greyed while the section is, sending the section alone, and their own ticks after", async () => {
+    const save = action();
+    await render(<AccountPermissions email="sam@pauseai.uk" permissions={["outreach/press"]} save={save.fn} />);
+    const press = tick(nav.parts["outreach/press"]);
+    const events = tick(nav.parts["outreach/events"]);
+    await tick(nav.sections.outreach).click();
+    await expect.element(events).toBeChecked();
+    await expect.element(events).toBeDisabled();
+    await tick(nav.sections.outreach).click();
+    await expect.element(events).not.toBeChecked();
+    await expect.element(events).toBeEnabled();
+    await expect.element(press).toBeChecked();
+    await tick(nav.sections.outreach).click();
+    await page.getByRole("button", { name: accountsCopy.accounts.save }).click();
+    await vi.waitFor(() => expect(save.sent).toEqual([{ email: "sam@pauseai.uk", "permission:outreach": "on" }]));
   });
 
   it("says under Save when saving fails, keeping the ticks", async () => {
     const save = action();
     save.fn.mockRejectedValueOnce(Object.assign(new Error("The server threw"), { digest: "1" }));
-    await render(<AccountPermissions email="alex@pauseai.uk" permissions={[]} save={save.fn} />);
-    await page.getByRole("checkbox", { name: copy.names.admin }).click();
-    await page.getByRole("button", { name: copy.save }).click();
+    await render(<AccountPermissions email="sam@pauseai.uk" permissions={[]} save={save.fn} />);
+    await tick(nav.sections.admin).click();
+    await page.getByRole("button", { name: accountsCopy.accounts.save }).click();
     await expect.element(page.getByRole("alert")).toHaveTextContent(staffVocabulary.notDone);
-    await expect.element(page.getByRole("checkbox", { name: copy.names.admin })).toBeChecked();
+    await expect.element(tick(nav.sections.admin)).toBeChecked();
   });
 });

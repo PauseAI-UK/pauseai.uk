@@ -6,8 +6,15 @@ import { devClass } from "../ui/Dev";
 import StaffMember from "../ui/StaffMember";
 import styles from "./DevLogin.module.css";
 import { accountsCopy } from "./copy";
+import { permissionNames } from "./permission-names";
 
 const copy = accountsCopy.devLogin;
+
+/** What one address is: which shared inbox, then what its account can open, or that it has none yet. */
+const described = ({ role, permissions }: DevLoginChoice) =>
+  [role, permissions ? (permissions.length ? permissionNames(permissions, "") : copy.noPermissions) : copy.noAccount]
+    .filter(Boolean)
+    .join(" · ");
 
 /**
  * The dev login, only in a fixture build (DATA_FIXTURES=1): under the
@@ -25,16 +32,16 @@ export default function DevLogin({ accounts, next }: { accounts: DevLoginChoice[
       <h2 className={styles.title}>{copy.title}</h2>
       <p className={styles.hint}>{copy.hint}</p>
       <ul className={styles.choices}>
-        {accounts.map(({ email, description }) => (
-          <li key={email}>
+        {accounts.map((choice) => (
+          <li key={choice.email}>
             <form method="post" action={DEV_LOGIN_PATH}>
-              <input type="hidden" name="email" value={email} />
+              <input type="hidden" name="email" value={choice.email} />
               {next && <input type="hidden" name={NEXT_PARAM} value={next} />}
               <SubmitButton variant="ghost" size="small">
-                <StaffMember email={email} />
+                <StaffMember email={choice.email} />
               </SubmitButton>
             </form>
-            <Muted>{description}</Muted>
+            <Muted>{described(choice)}</Muted>
           </li>
         ))}
       </ul>

@@ -37,9 +37,8 @@ const OPTIONAL = ["postcode", "addressFirstLine", "phone", "cameFrom"] as const;
 /**
  * The band at the top of an event's page: its name, tagged when it's been
  * taken off Luma; when it is, its venue and tags, its owner and Google Doc,
- * its hosts for staff who see supporters, and its page on Luma; at the
- * right, how many guests have each status (`counts`), for those who see
- * them. An event still to come with no owner or no tag, at `now`, says so
+ * its hosts, and its page on Luma; at the right, how many guests have
+ * each status (`counts`). An event still to come with no owner or no tag, at `now`, says so
  * in red, as the list does. At its top right, the button to change it on
  * Luma, its tags and venue among the rest, and `edit`, the button to change its owner
  * and doc.
@@ -51,11 +50,11 @@ function EventBand({
   edit,
 }: {
   event: StaffEvent;
-  counts: GuestCount[] | null;
+  counts: GuestCount[];
   now: Date;
   edit: ReactNode;
 }) {
-  const aside = counts && (
+  const aside = (
     <Counts
       counts={counts.map(({ status, n }) => ({
         key: status,
@@ -178,8 +177,8 @@ const questionColumns: ListColumn<EventQuestion>[] = [
 
 /**
  * One of our events (eventPage): the band, with `edit` at its top right,
- * the button to change its owner and doc; then for staff who see
- * supporters (`guests`), a card of the guests Luma lists, with `broadcast`
+ * the button to change its owner and doc; then a card of the guests Luma
+ * lists (`guests`), with `broadcast`
  * at its title's right, the button to email them; then, for an event that
  * asks any, a quiet foot, folded as a supporter's page's is: the
  * `questions` it asks those who register on Luma, a row each in Luma's
@@ -201,13 +200,11 @@ export default function EventRecord({
   return (
     <>
       <EventBand event={event} counts={counts} now={now} edit={edit} />
-      {guests && (
-        <Grid>
-          <Card span={6} title={words.guests} id="event-guests" action={broadcast}>
-            {guests.length > 0 ? <GuestsTable guests={guests} /> : <Empty>{words.noGuests}</Empty>}
-          </Card>
-        </Grid>
-      )}
+      <Grid>
+        <Card span={6} title={words.guests} id="event-guests" action={broadcast}>
+          {guests.length > 0 ? <GuestsTable guests={guests} /> : <Empty>{words.noGuests}</Empty>}
+        </Card>
+      </Grid>
       {questions.length > 0 && (
         <div className={details.foot}>
           <details className={details.footRow}>

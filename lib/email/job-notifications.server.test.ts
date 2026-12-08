@@ -1,7 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { notifications } from "@/tests/notifications";
-import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
+import { addRow, addStaff, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { importRunsCopy } from "@/lib/import-runs-copy";
 import { query } from "@/lib/server/db.server";
 import { asRun } from "@/lib/server/import-runs.server";
@@ -47,7 +46,7 @@ describeWithDatabase("a job's notifications", () => {
 
   it("ends at the sweep one whose job's newest run no longer bears it out, and shows each open as a strip", async () => {
     await notifications();
-    await saveStaffAccount("jo@pauseai.uk", [], "test");
+    await addStaff("jo@pauseai.uk");
     // A failed run, with both open, as runs kept without telling them leave them for the sweep to catch up with.
     await addRow("import_runs", { started_by: "nightly", status: "failed", result: {}, error: "Down" });
     await notify(jobFailed, { job: "import-luma" }, {}, undefined);

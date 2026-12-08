@@ -75,7 +75,7 @@ export const exampleChanges: LoggedChange[] = [
   change(12, "admin@pauseai.uk", "set staff permissions", {
     email: "samuel.whitlock@pauseai.uk",
     from: [],
-    to: ["supporters", "admin"],
+    to: ["supporters", "outreach/press"],
   }),
   change(13, "admin@pauseai.uk", "remove staff account", {
     email: "samuel.whitlock@pauseai.uk",

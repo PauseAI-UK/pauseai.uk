@@ -5,10 +5,10 @@ import { eraseSupporter } from "@/lib/erasure/erase.server";
 import { addNote, deleteNote, editNote, notesOn } from "./records.server";
 import { phoneNumber } from "@/lib/phone";
 
-const jo = { email: "jo@pauseai.uk", permissions: ["supporters" as const] };
+const jo = { email: "jo@pauseai.uk", permissions: ["supporters" as const, "politicians" as const] };
 const sam = { email: "sam@pauseai.uk", permissions: ["supporters" as const] };
 const admin = { email: "ada@pauseai.uk", permissions: ["supporters" as const, "admin" as const] };
-const noSupporters = { email: "kim@pauseai.uk", permissions: [] };
+const noSupporters = { email: "kim@pauseai.uk", permissions: ["politicians/people" as const] };
 
 const at = (time: string) => vi.stubEnv("FIXTURE_NOW", time);
 
@@ -66,7 +66,7 @@ describeWithDatabase("notes", () => {
     expect(await addNote({ politicianId: politicianId + 1 }, "No one", jo)).toBe(false);
   });
 
-  it("needs the supporters permission for a supporter's notes", async () => {
+  it("needs Supporters' people for a supporter's notes, and Politicians' for a politician's", async () => {
     const supporterId = await supporter("07700 900001");
     expect(await addNote({ supporterId }, "Keen to flyer", noSupporters)).toBe(false);
     expect(await addNote({ supporterId }, "Keen to flyer", jo)).toBe(true);
@@ -74,6 +74,9 @@ describeWithDatabase("notes", () => {
     expect(await editNote(1, "Changed", { ...jo, permissions: [] })).toBe("gone");
     expect(await deleteNote(1, { ...admin, permissions: ["admin"] })).toBe("gone");
     expect((await notesOn({ supporterId })).map((n) => n.body)).toEqual(["Keen to flyer"]);
+    const politicianId = await addTestPolitician();
+    expect(await addNote({ politicianId }, "Met at the fair", sam)).toBe(false);
+    expect(await notesOn({ politicianId })).toEqual([]);
   });
 
   it("lets the writer edit or delete a note for a day, and an admin delete one for a day too", async () => {

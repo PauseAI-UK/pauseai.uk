@@ -1042,8 +1042,8 @@ Every page is loaded:
   component gallery's pages, which `gallery.spec.ts` pictures.
 - `staff-login.spec.ts` checks every staff page turns a visitor without a
   session away.
-- `permissions.spec.ts` loads each staff page logged in, with no
-  permissions.
+- `permissions.spec.ts` loads each staff page logged in as a new account,
+  which opens Press and Asks.
 
 The flows below drive the rest. `tests/storyboard/coverage.test.ts` fails
 if a spec file or a route handler (`route.ts`) is missing from this list.
@@ -1110,9 +1110,9 @@ that drives it or why nothing does.
   - logging in with Google, with Keep me signed in, and coming back from Google to a browser that didn't start the login;
   - a Google account outside pauseai.uk, not let in;
   - the dev login;
-  - the staff home after a first login, which makes an account with no permissions, and its dashboard over 30 days;
+  - the staff home after a first login, which makes an account that opens Press and Asks, its dashboard over 30 days, and Staff accounts saying they can't open it;
   - a staff member's name, from Google, in a bubble from their address;
-  - as an admin, adding an account from Add staff, which opens its page, giving it a permission there, and removing it with a second press, with the note of what that leaves them;
+  - as an admin, adding an account from Add staff, which opens its page, ticking Supporters there, which ticks and greys its parts, and removing it with a second press, with the note of what that leaves them;
   - every staff page turning a visitor without a session away, and the API changing nothing for them;
   - your own page with your Gmail connected and disconnected, and a wrong Google account;
   - logging out, and noindex.
@@ -1318,7 +1318,7 @@ that drives it or why nothing does.
   - loading one while choosing for a mailing or a broadcast;
   - a name that's only spaces, refused under its field, and a filter a colleague deletes meanwhile, said at the top of the page.
 - `supporters.spec.ts`: The supporter pages:
-  - closed without the permission;
+  - closed to staff who can't open Supporters;
   - notes on a supporter: one added with a link, then edited, an admin with no Delete on a colleague's old note, and one from today deleted, in the audit log;
   - the list after the Luma import, searched, filtered, filtered to nobody with its frame kept, cleared from the row that says so, and sorted;
   - those not at an event, chosen by Except, who declined it or never registered, then by its chip only those at it;
@@ -1354,19 +1354,19 @@ that drives it or why nothing does.
   - the spam check down for someone sending a letter, with Cloudflare down for the flow: what they're told, the email and the error's page;
   - an error marked done: its page's button, then the list's To do and Done tabs;
   - an error done happening again: back with those to do;
-- `permissions.spec.ts`: What staff see by permission:
+- `permissions.spec.ts`: What staff can open:
   - the accounts sorted by when last seen;
-  - logged in with none: every staff page, as HTML and as its RSC payload, holding no supporter's name or email (the leak check);
-  - an admin without `supporters`: sent emails, the audit log and its download holding none either, each saying so;
-  - an MP's letters without who wrote them;
-  - Letters and Blocked addresses closed without `supporters`, and Addresses to fix naming a letter without linking it;
+  - a new account: the dashboard, Your account, Press and Asks open, as HTML and as their RSC payload, holding no supporter's name or email, and every other staff page saying they can't open it (the leak check);
+  - a supporter's letter on their MP's page as a constituent's, linking to the letter, which names them, with nothing of them in the MP's page, Correspondence, a search of it for their name or its download;
+  - a button that needs another part, Email those going on an event's page, leading to the page that says they need Broadcasts;
+  - Addresses to fix linking to a letter, which, in Campaigns, says it can't be opened until Supporters is ticked;
   - a supporter's bounced address in Blocked addresses, unblocked, and Addresses to fix with nothing in it;
   - logged in on two browsers, your address in the sidebar leading to your account page, and logging out of both from there;
   - an admin opening a colleague's page from Staff accounts, with where they're logged in and how the account was added, and logging them out everywhere.
 - `deals-with.spec.ts`: What you're notified about:
-  - on your own page, the notifications in a part listed from the "i" beside its name, choosing All for a part of the site, and not to be emailed about another;
+  - on your own page, the notifications in a part listed from the "i" beside its name, choosing All for a part of the site, and not to be emailed about another, and All on a section's heading, which ticks and greys its parts;
   - the last one on All for a part refused when they leave it;
-  - an admin choosing All for a part on a colleague's page, and not to email them about another, and taking a permission from someone, which takes them off All for the parts it opened.
+  - an admin choosing All for a part on a colleague's page, and not to email them about another, and unticking Supporters for someone, which greys out its parts' rows, then ticking it again, which brings their choices back.
 - `collateral.spec.ts`: The collateral maker, one flow per studio: a single image from a calendar event, a campaign pack, a gallery; each to its downloads.
 - `consent.spec.ts`: Cookie consent remembered across pages, analytics switched off and on, never on the tools.
 - `mobile-nav.spec.ts`: The burger menu on a phone: open, close, dropdowns, navigating, scroll lock released.
@@ -1429,7 +1429,7 @@ that drives it or why nothing does.
 - `/staff/politicians/people/download`, `/staff/supporters/people/download`, `/staff/politicians/addresses-to-fix/download`, `/staff/supporters/blocked-addresses/download`, `/staff/admin/audit-log/download`, `/staff/politicians/correspondence/download`, `/staff/outreach/conferences/[id]/download`, the lists' downloads. Each route is Vitest-tested beside it.
   - `politicians`: the list of 250 opens its Download menu and downloads the CSV, every page of it.
   - `supporters`: the supporters as vCards, which the audit log records.
-  - `audit-log` and `permissions`: the audit log's download. It holds what the search found, and without `supporters` nothing about supporters.
+  - `audit-log` and `permissions`: the audit log's download. It holds what the search found.
   - The two downloads of blocked addresses aren't driven.
 
 **Not compared:** the live site. A diff of the public pages against

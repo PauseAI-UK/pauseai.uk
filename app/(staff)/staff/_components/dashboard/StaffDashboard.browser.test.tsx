@@ -16,22 +16,20 @@ describe("StaffDashboard", () => {
   const copy = dashboardCopy.home.dashboard;
 
   it("heads the numbers with the windows as tabs", async () => {
-    const { rerender } = await render(<StaffDashboard dashboard={exampleDashboard} permissions={[]} />);
+    const { rerender } = await render(<StaffDashboard dashboard={exampleDashboard} />);
     const tabs = page.getByRole("navigation", { name: copy.windows });
     await expect.element(tabs.getByRole("link", { name: copy.window(7) })).toHaveAttribute("aria-current", "page");
     await expect.element(tabs.getByRole("link", { name: copy.window(7) })).toHaveAttribute("href", "/staff");
     await expect.element(tabs.getByRole("link", { name: copy.window(30) })).toHaveAttribute("href", "/staff?days=30");
     await expect.element(tabs.getByRole("link", { name: copy.window(90) })).toHaveAttribute("href", "/staff?days=90");
 
-    await rerender(<StaffDashboard dashboard={exampleQuietDashboard} permissions={[]} />);
+    await rerender(<StaffDashboard dashboard={exampleQuietDashboard} />);
     await expect.element(tabs.getByRole("link", { name: copy.window(30) })).toHaveAttribute("aria-current", "page");
     await expect.element(tabs.getByRole("link", { name: copy.window(7) })).not.toHaveAttribute("aria-current");
   });
 
-  it("shows each number in its group with its change on the window before, linked where the person may see it", async () => {
-    const { rerender } = await render(
-      <StaffDashboard dashboard={exampleDashboard} permissions={["admin", "supporters"]} />,
-    );
+  it("shows each number in its group with its change on the window before, each a link to the list it counts", async () => {
+    const { rerender } = await render(<StaffDashboard dashboard={exampleDashboard} />);
     const group = (section: "supporters" | "politicians" | "outreach") =>
       page.getByRole("list", { name: shellCopy.nav.sections[section] }).getByRole("listitem").all();
     const mps = group("politicians");
@@ -107,21 +105,6 @@ describe("StaffDashboard", () => {
     expect(lands(copy.metrics.unsubscribes(1))).toBe("/staff/supporters/people?unsubscribed=7");
     expect(lands(copy.metrics.eventsHeld(9))).toBe("/staff/outreach/events?when=past&held=7");
 
-    // Letters are for staff who see supporters.
-    await rerender(<StaffDashboard dashboard={exampleDashboard} permissions={["admin"]} />);
-    expect(tileLink(copy.metrics.lettersSent(12))).toBeNull();
-    await rerender(<StaffDashboard dashboard={exampleDashboard} permissions={["supporters"]} />);
-    expect(lands(copy.metrics.lettersReplied(3))).toBe(
-      "/staff/politicians/correspondence?type=campaign&type=mailing&replied=7",
-    );
-    expect(lands(copy.metrics.supportersAdded(176))).toBe("/staff/supporters/people?first=7&sort=first&dir=desc");
-
-    await rerender(<StaffDashboard dashboard={exampleDashboard} permissions={[]} />);
-    expect(tileLink(copy.metrics.supportersAdded(176))).toBeNull();
-    await expect.element(page.getByText(copy.metrics.supportersAdded(176))).toBeVisible();
-    expect(tileLink(copy.metrics.lettersSent(12))).toBeNull();
-    // Our events are open to all staff.
-    expect(lands(copy.metrics.eventsHeld(9))).toBe("/staff/outreach/events?when=past&held=7");
     // Several signed: those who signed in the window, newest first.
     expect(tileLink(copy.metrics.politiciansAgreed(5))?.getAttribute("href")).toBe(
       "/staff/politicians/people?agreed=7&status=any&sort=asks",
@@ -135,13 +118,12 @@ describe("StaffDashboard", () => {
           byCampaign: { ...exampleDashboard.byCampaign, politiciansAgreed: { [bill.slug]: 1 } },
           agreedMp: 7,
         }}
-        permissions={[]}
       />,
     );
     expect(tileLink(copy.metrics.politiciansAgreed(1))?.getAttribute("href")).toBe("/staff/politicians/people/7");
 
     // A quiet month: nothing reads "No", with no test letters and no bar; the change is over 30 days.
-    await rerender(<StaffDashboard dashboard={exampleQuietDashboard} permissions={[]} />);
+    await rerender(<StaffDashboard dashboard={exampleQuietDashboard} />);
     const month = page.getByRole("img", { name: copy.series(copy.metrics.eventRegistrations(4), 30, 8) }).element();
     const monthBox = month.getBoundingClientRect();
     month.dispatchEvent(
@@ -172,7 +154,7 @@ describe("StaffDashboard", () => {
         sources: {},
       })),
     };
-    await rerender(<StaffDashboard dashboard={flat} permissions={[]} />);
+    await rerender(<StaffDashboard dashboard={flat} />);
     await expect
       .element(page.getByRole("img", { name: copy.bySourceName(copy.metrics.supportersAdded(0), 30, 8) }))
       .not.toBeInTheDocument();

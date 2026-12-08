@@ -3,6 +3,8 @@ import {
   canOpen,
   canOpenSql,
   eventHref,
+  EVERY_PERMISSION,
+  isAdmin,
   partOf,
   partsFor,
   sectionOf,
@@ -15,55 +17,45 @@ const parts = (permissions: Parameters<typeof sectionsFor>[0]) =>
   sectionsFor(permissions).map((s) => [s.id, s.parts.map((p) => p.id)]);
 
 describe("sectionsFor", () => {
-  it("shows each section with only the parts the permissions open, and hides an empty one", () => {
-    const open = [
-      [
-        "politicians",
-        [
-          "politicians/people",
-          "politicians/asks",
-          "politicians/mailings",
-          "politicians/correspondence",
-          "politicians/addresses-to-fix",
-        ],
-      ],
-      ["outreach", ["outreach/events", "outreach/conferences", "outreach/press"]],
-    ];
-    expect(parts([])).toEqual([...open, ["admin", ["admin/scheduled-jobs"]]]);
-    expect(parts(["supporters"])).toEqual([
-      [
-        "supporters",
-        [
-          "supporters/people",
-          "supporters/campaigns",
-          "supporters/broadcasts",
-          "supporters/blocked-addresses",
-          "supporters/import-sign-ups",
-          "supporters/waiting-room",
-        ],
-      ],
-      ...open,
-      ["admin", ["admin/scheduled-jobs"]],
+  it("shows each section with only the parts the ticks open, and hides an empty one", () => {
+    expect(parts(["outreach/press", "politicians/asks"])).toEqual([
+      ["politicians", ["politicians/asks"]],
+      ["outreach", ["outreach/press"]],
     ]);
-    // An admin opens every part.
-    expect(partsFor(["admin"])).toEqual(STAFF_PARTS);
+    expect(parts(["outreach", "supporters/waiting-room"])).toEqual([
+      ["supporters", ["supporters/waiting-room"]],
+      ["outreach", ["outreach/events", "outreach/conferences", "outreach/press"]],
+    ]);
+    // Every section ticked opens every part.
+    expect(partsFor(["admin", "outreach", "politicians", "supporters"])).toEqual(STAFF_PARTS);
+    expect(parts([])).toEqual([]);
   });
 });
 
 describe("canOpen", () => {
-  it("opens a part that needs nothing to anyone, and one that needs a permission to those with it or admin", () => {
-    expect(canOpen([], "outreach/press")).toBe(true);
-    expect(canOpen([], "supporters/people")).toBe(false);
-    expect(canOpen(["supporters"], "supporters/people")).toBe(true);
-    expect(canOpen(["admin"], "supporters/people")).toBe(true);
+  it("opens a part to those with it ticked, or its section", () => {
+    expect(canOpen([], "outreach/press")).toBe(false);
+    expect(canOpen(["outreach/press"], "outreach/press")).toBe(true);
+    expect(canOpen(["outreach"], "outreach/press")).toBe(true);
+    expect(canOpen(["outreach/events"], "outreach/press")).toBe(false);
     expect(canOpen(["supporters"], "admin/errors")).toBe(false);
   });
 
   it("asks the same in SQL, of a column and a part's expression", () => {
-    const sql = canOpenSql("a.permissions", "k.part");
-    expect(sql).toContain("k.part = ANY(ARRAY['politicians/people'");
-    expect(sql).toContain("'admin' = ANY(a.permissions)");
-    expect(sql).toContain("k.part = ANY(ARRAY['supporters/people'");
+    expect(canOpenSql("a.permissions", "k.part")).toBe(
+      "(a.permissions && ARRAY[k.part, split_part(k.part, '/', 1)]::text[])",
+    );
+  });
+
+  it("counts as an admin whoever can open Staff accounts", () => {
+    expect(isAdmin(["admin"])).toBe(true);
+    expect(isAdmin(["admin/accounts"])).toBe(true);
+    expect(isAdmin(["admin/errors", "supporters"])).toBe(false);
+  });
+
+  it("lists every section and part, each section before its parts", () => {
+    expect(EVERY_PERMISSION.slice(0, 3)).toEqual(["supporters", "supporters/people", "supporters/campaigns"]);
+    expect(EVERY_PERMISSION).toHaveLength(STAFF_PARTS.length + 4);
   });
 });
 
@@ -87,7 +79,6 @@ describe("partOf and sectionOf", () => {
     expect(partOf("supporters/waiting-room")).toEqual({
       id: "supporters/waiting-room",
       href: "/staff/supporters/waiting-room",
-      needs: "supporters",
       added: "2026-11-27",
     });
     expect(sectionOf("outreach/press")).toBe("outreach");

@@ -7,7 +7,6 @@ import { changesSearch } from "@/lib/oversight/list-search";
 import ChangesTable from "./ChangesTable";
 import { exampleChanges } from "./ChangesTable.examples";
 import { downloads } from "@/tests/browser/staff";
-import { accountsCopy } from "../accounts/copy";
 import { supportersCopy } from "../supporters/copy";
 import { politiciansCopy } from "../politicians/copy";
 import { emailCopy } from "@/lib/email/copy";
@@ -179,8 +178,8 @@ describe("ChangesTable", () => {
       copy.gone("4"),
       `${copy.gone("5")} · ${labels.reference} ICO-12 · ${count(1, "lumaUsers")} · ${count(2, "formEntries")} · ${count(2, "letters")} · ${count(0, "members")}`,
       `samuel.whitlock@pauseai.uk · ${labels.to} ${copy.noPermissions}`,
-      `samuel.whitlock@pauseai.uk · ${copy.noPermissions} → ${accountsCopy.accounts.names.supporters}, ${accountsCopy.accounts.names.admin}`,
-      `samuel.whitlock@pauseai.uk · ${labels.permissions} ${accountsCopy.accounts.names.supporters}, retired`,
+      `samuel.whitlock@pauseai.uk · ${copy.noPermissions} → ${shellCopy.nav.sections.supporters}, ${shellCopy.nav.parts["outreach/press"]}`,
+      `samuel.whitlock@pauseai.uk · ${labels.permissions} ${shellCopy.nav.sections.supporters}, retired`,
       `${count(3, "added")} · ${count(40, "removed")} · ${count(2, "changed")}`,
       copy.run("12"),
       `${labels.reason} a test · Ids [1,2] · ${fields.house} atlantis · ${labels.status} ${asksCopy.statuses.signed}`,

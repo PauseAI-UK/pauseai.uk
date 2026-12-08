@@ -181,7 +181,6 @@ export function EventsList(props: {
   staff: readonly string[];
   now: Date;
   save: SaveEvent;
-  hosts: boolean;
 }) {
   const { found, search, staff, now, save } = props;
   const grouping = among([search.group], EVENT_GROUPINGS)[0];

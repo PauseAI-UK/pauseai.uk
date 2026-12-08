@@ -15,7 +15,6 @@ import SortHeading from "../ui/SortHeading";
 import FilterBar from "../ui/FilterBar";
 import ListFrame, { type ListColumn } from "../ui/ListFrame";
 import StaffLink from "../ui/StaffLink";
-import Withheld from "../ui/Withheld";
 import { statusOf } from "./LetterStatus";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { lettersCopy } from "./copy";
@@ -56,20 +55,11 @@ function Status({ letter }: { letter: AnyLetter }) {
   );
 }
 
-/** Who a row is from, in words: PauseAI, the supporter, or who started a thread, PauseAI if it was. */
+/** Who a row is from, in words: PauseAI, a constituent, never by name, or who started a thread, PauseAI if it was. */
 function fromText(letter: AnyLetter): string {
   if (letter.kind === "pauseai") return words.fromPauseai;
   if (letter.kind === "one-off") return letter.fromUs ? words.fromPauseai : letter.senderName || letter.senderEmail;
-  return letter.senderName;
-}
-
-/** Who a row is from, the supporter leading to their page once linked. */
-function From({ letter }: { letter: AnyLetter }) {
-  return letter.kind !== "supporter" || letter.supporterId === null ? (
-    fromText(letter)
-  ) : (
-    <StaffLink href={`/staff/supporters/people/${letter.supporterId}`}>{letter.senderName}</StaffLink>
-  );
+  return words.constituent;
 }
 
 /** Who a row is to: a letter's politician, or those on a thread's first message, PauseAI by its name; a dash with none. */
@@ -147,7 +137,7 @@ const COLUMNS: ListColumn<AnyLetter>[] = [
     text: statusText,
     cell: (letter) => <Status letter={letter} />,
   },
-  { key: "from", label: copy.from, text: fromText, cell: (letter) => <From letter={letter} /> },
+  { key: "from", label: copy.from, text: fromText, cell: fromText },
   { key: "to", label: words.columns.to, text: toText, cell: (letter) => <To letter={letter} /> },
   { key: "topic", label: copy.topic, text: topicText, cell: (letter) => <Topic letter={letter} /> },
   {
@@ -172,27 +162,24 @@ export function allLetterColumns(origin: string): DownloadColumn<AnyLetter>[] {
 }
 
 /** The search and filters that are on, in words, as the chips say them: for a download's name. */
-export function allLetterWords(values: Params, supporters: boolean, people: EmailChoice[]): string[] {
-  return filterWords(ALL_EMAIL_FILTERS({ supporters, people }), values, "q");
+export function allLetterWords(values: Params, people: EmailChoice[]): string[] {
+  return filterWords(ALL_EMAIL_FILTERS({ people }), values, "q");
 }
 
 /**
  * Every email with a politician, filtered, under the page's head: what
- * the dashboard's emails tiles open. Without `supporters`, says at the top
- * that those with supporters on them aren't shown. With the one-offs chosen, says under the filters what they are.
+ * the dashboard's emails tiles open. With the one-offs chosen, says under the filters what they are.
  */
 export default function AllLetters({
   found,
   people,
   search,
-  supporters,
   inbox,
 }: {
   found: AllLettersFound;
   /** Those the To filter offers. */
   people: EmailChoice[];
   search: AllLettersSearch;
-  supporters: boolean;
   /** Where one-offs are copied to, which the introduction names. */
   inbox: string;
 }) {
@@ -215,16 +202,11 @@ export default function AllLetters({
   }));
   return (
     <>
-      {!supporters && (
-        <p>
-          <Withheld>{copy.withheld}</Withheld>
-        </p>
-      )}
       <FilterBar
         path={PATH}
         values={values}
         search={{ name: "q", label: copy.search }}
-        filters={ALL_EMAIL_FILTERS({ supporters, people })}
+        filters={ALL_EMAIL_FILTERS({ people })}
       />
       {search.type.includes("one-off") && (
         <p>

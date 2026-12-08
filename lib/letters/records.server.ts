@@ -4,7 +4,6 @@ import { CAMPAIGN_LETTER_STATE, CAMPAIGN_TO_CHECK, MAILING_TO_CHECK, type SkipRe
 import { config } from "@/lib/server/config.server";
 import type { AskStatus } from "@/lib/asks/asks";
 import { answerSql } from "@/lib/asks/invited";
-import type { Permission } from "@/lib/accounts/permissions";
 import type { LetterBackend, LetterFilter, LetterTab } from "./list-search";
 import { messageIdSearch, POLICY_GMAIL_SINCE, postmarkSearch, sentNearSearch, type GmailFind } from "./links";
 import type { LetterSort } from "./list-search";
@@ -429,32 +428,22 @@ export const getSupporterLetter = cache(async function getSupporterLetter(
   };
 });
 
-/** A letter on an MP's page for staff without `supporters`: what happened to it, and nothing of who wrote it. */
+/**
+ * A supporter's letter as a Politicians page shows it: what happened to it,
+ * and nothing of who wrote it or their words, which only the Supporters
+ * section shows.
+ */
 export type UnsignedLetter = Pick<
   LetterSummary,
   "id" | "campaign" | "campaignTitle" | "status" | "createdAt" | "repliedAt"
 >;
 
-/** An MP's letters: with their senders, or without. */
-export type PoliticianLetters =
-  { senders: true; letters: LetterSummary[] } | { senders: false; letters: UnsignedLetter[] };
-
-/** The letters to a politician, newest first, selecting nothing of their senders, so none reach the page. */
-async function unsignedLetters(politicianId: number, limit = 200): Promise<UnsignedLetter[]> {
+/** Supporters' letters to a politician, newest first, selecting nothing of their senders, so none reach the page. */
+export async function politicianLetters(politicianId: number, limit = 200): Promise<UnsignedLetter[]> {
   return query<UnsignedLetter>(
     `SELECT l.id::int AS id, s.campaign, c.title AS "campaignTitle", l.status, l.created_at AS "createdAt", l.replied_at AS "repliedAt"
      FROM letters_from_supporters s JOIN letters l ON l.id = s.id JOIN campaigns c ON c.slug = s.campaign
      WHERE l.notable_person_id = $1 ORDER BY l.created_at DESC, l.id DESC LIMIT $2`,
     [politicianId, limit],
   );
-}
-
-/** The letters to a politician, for a staff member: who sent them only with `supporters`. */
-export async function politicianLetters(
-  politicianId: number,
-  permissions: readonly Permission[],
-): Promise<PoliticianLetters> {
-  return permissions.includes("supporters")
-    ? { senders: true, letters: await recentLetters({ politicianId }) }
-    : { senders: false, letters: await unsignedLetters(politicianId) };
 }

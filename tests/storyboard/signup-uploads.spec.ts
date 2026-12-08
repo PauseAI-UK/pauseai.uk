@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { sql } from "../build";
-import { logIn } from "./login-steps";
+import { logIn, WITH_SUPPORTERS } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { importCivicrm, importFromLuma, importLuma, lumaGuest } from "./supporter-steps";
 import { emailFrame } from "./email-frame";
@@ -37,7 +37,7 @@ async function openImport(page: Page, kind: Kind = "paper") {
 
 /** Opens the page, as a staff member with the supporters permission, and picks what's being imported. */
 async function openUpload(page: Page, database: string, kind: Kind = "paper") {
-  await logIn(page, database, ["supporters"]);
+  await logIn(page, database, WITH_SUPPORTERS);
   await openImport(page, kind);
 }
 
@@ -74,7 +74,7 @@ async function atFoot(page: Page) {
 test("A flyering file, linked to an event", async ({ page, flowDatabase, request }) => {
   await importLuma(request, BASE);
   story("Staff open Import sign-ups, under Supporters in the navigation. First it asks where the people signed up.");
-  await logIn(page, flowDatabase, ["supporters"]);
+  await logIn(page, flowDatabase, WITH_SUPPORTERS);
   await page.goto(`${BASE}/staff/supporters/people`);
   // On a phone the navigation is behind the bar's menu.
   const navLink = page.getByRole("link", { name: new RegExp(`^${shellCopy.nav.parts["supporters/import-sign-ups"]}`) });

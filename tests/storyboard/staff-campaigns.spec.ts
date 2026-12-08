@@ -10,7 +10,15 @@ import { caretInEmpty } from "./editor-steps";
 import { addFilter } from "./list-steps";
 import { deliver, readInbox, runQueue, testProxy } from "./letters-inbox-steps";
 import { fixtureReply } from "./gmail-steps";
-import { logIn, staffEmail } from "./login-steps";
+import {
+  addStaffAccount,
+  EVERYTHING,
+  expectClosed,
+  logIn,
+  opensClosedPages,
+  staffEmail,
+  WITH_SUPPORTERS,
+} from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { ADMIN, sentTo } from "./staff-inboxes";
 import { emailFrame } from "./email-frame";
@@ -18,7 +26,7 @@ import { inView, openBubble, openGroup, press } from "./settle";
 import { addPauseaiEmails, importPoliticians, recordAnswers } from "./politician-steps";
 import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
-import { addNewRowsTo, addRowTo } from "./rows";
+import { addRowTo } from "./rows";
 import { asksCopy } from "@/lib/asks/copy";
 import { mailingsCopy } from "@/app/(staff)/staff/_components/mailings/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
@@ -100,11 +108,7 @@ test("MPs' replies to check", async ({ page, request, flowDatabase }) => {
   const jane = await sentLetterId(page, flowDatabase, madeUpAddress("Jane Smith", 41));
   const kim = await sentLetterId(page, flowDatabase, madeUpAddress("Kim Seed", 41), BACKY, "Kim Seed");
   // Jo watches the campaign.
-  addNewRowsTo(flowDatabase, "staff_accounts", {
-    email: "jo@pauseai.uk",
-    permissions: ["supporters"],
-    added_by: "admin@pauseai.uk",
-  });
+  addStaffAccount(flowDatabase, "jo@pauseai.uk", WITH_SUPPORTERS);
   addRowTo(flowDatabase, "watchers", {
     campaign_slug: "regulate-letter-pm",
     email: "jo@pauseai.uk",
@@ -178,7 +182,7 @@ test("Staff edit a campaign's letter", async ({ page, flowDatabase }) => {
   const bill = campaigns[1];
   const writer = campaignsCopy.campaignLetter;
   story("Staff open the bill's campaign. Its letter is the version the code had, published for them to edit.");
-  await logIn(page, flowDatabase, ["supporters"]);
+  await logIn(page, flowDatabase, WITH_SUPPORTERS);
   await page.goto(`${BASE}/staff/supporters/campaigns/${bill.slug}`);
   await expect(page.getByRole("region", { name: copy.theLetter })).toContainText(SUBJECTS[bill.slug]);
   await frame(page, "The bill's campaign and its letter");
@@ -244,7 +248,7 @@ test("Staff make a campaign", async ({ page, flowDatabase }) => {
   story(
     "New campaign, over the list of campaigns, asks for its title, its identifier and the ask it puts, as a new ask's form does.",
   );
-  await logIn(page, flowDatabase, ["supporters"]);
+  await logIn(page, flowDatabase, WITH_SUPPORTERS);
   await page.goto(`${BASE}/staff/supporters/campaigns`);
   await page.getByRole("link", { name: form.newTitle }).click();
   await expect(page).toHaveURL(`${BASE}/staff/supporters/campaigns/new`);
@@ -310,7 +314,7 @@ test("Staff edit and delete a campaign", async ({ page, flowDatabase }) => {
   story(
     "Staff make a campaign, then press Edit, in the ⋯ menu on its page: its title and ask, and Delete, as no letters are written for it yet.",
   );
-  await logIn(page, flowDatabase, ["supporters"]);
+  await logIn(page, flowDatabase, WITH_SUPPORTERS);
   await page.goto(`${BASE}/staff/supporters/campaigns/new`);
   await page.getByLabel(form.title).fill("Ban superintelligence");
   await page.getByRole("button", { name: form.save }).click();
@@ -343,7 +347,7 @@ test("Asks", async ({ page, request, flowDatabase }) => {
   story("The asks page lists each ask as the mailings page does: who asked, what they answered, and how it stands.");
   await importPoliticians(request, BASE, flowDatabase);
   recordAnswers(flowDatabase);
-  await logIn(page, flowDatabase, ["supporters"]);
+  await logIn(page, flowDatabase, WITH_SUPPORTERS);
   addPauseaiEmails(flowDatabase);
   await page.goto(`${BASE}/staff/politicians/asks`);
   await frame(page, "The asks");
@@ -390,7 +394,7 @@ test("An ask's pages", async ({ page, flowDatabase }) => {
      INSERT INTO ask_statuses (notable_person_id, ask, ask_kind, status, updated_by)
      SELECT id, 'our-letter', 'letter', CASE WHEN right(name, 3)::int <= 150 THEN 'signed' ELSE 'declined' END, 'jo@pauseai.uk' FROM people`,
   );
-  await logIn(page, flowDatabase, ["supporters"]);
+  await logIn(page, flowDatabase, WITH_SUPPORTERS);
   await page.goto(`${BASE}/staff/politicians/asks/our-letter`);
   await frame(page, "The columns of those who signed and declined");
 
@@ -412,9 +416,10 @@ test("An ask's pages", async ({ page, flowDatabase }) => {
 });
 
 test("Sent emails", async ({ page, flowDatabase }) => {
+  opensClosedPages();
   story("Sent emails lists every email the site has sent: what it was, who it was to and from, and how it went.");
   await sentLetterId(page, flowDatabase, madeUpAddress("Jane Smith", 42));
-  await logIn(page, flowDatabase, ["admin", "supporters"]);
+  await logIn(page, flowDatabase, EVERYTHING);
   await page.goto(`${BASE}/staff/admin/sent-emails`);
   await expect(page.getByRole("link", { name: "Jane Smith" }).first()).toBeVisible();
   await frame(page, "The sent emails");
@@ -424,10 +429,10 @@ test("Sent emails", async ({ page, flowDatabase }) => {
   await expect(page).toHaveURL(/purpose=letter/);
   await frame(page, "Only letters");
 
-  story("Only admins can open it.");
-  await logIn(page, flowDatabase, ["supporters"]);
+  story("Only those with Sent emails ticked can open it.");
+  await logIn(page, flowDatabase, WITH_SUPPORTERS);
   await page.goto(`${BASE}/staff/admin/sent-emails`);
-  await expect(page).toHaveURL(`${BASE}/staff`);
+  await expectClosed(page, "admin/sent-emails");
 });
 
 test("A new ask", async ({ page, flowDatabase }) => {

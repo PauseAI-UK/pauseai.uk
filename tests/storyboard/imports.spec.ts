@@ -8,7 +8,7 @@ import { FAILING_DIR } from "../checkout.mjs";
 import { failService } from "@/lib/server/fixtures/failing-services";
 import { holdService, releaseService } from "@/lib/server/fixtures/held-services";
 import { connectPolicyMailboxes } from "./gmail-steps";
-import { addStaffAccount, logIn, logInAsStaff, putOnAll, staffEmail } from "./login-steps";
+import { addStaffAccount, EVERYTHING, logIn, logInAsStaff, putOnAll, staffEmail } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { importPoliticians } from "./politician-steps";
 import { emailFrame } from "./email-frame";
@@ -414,7 +414,7 @@ test("A held politician import", async ({ page, request, flowDatabase }) => {
   );
 
   story("The import's page shows the run held, with what it would change.");
-  await logIn(page, flowDatabase, ["admin"]);
+  await logIn(page, flowDatabase, EVERYTHING);
   putOnAll(flowDatabase, ["admin/scheduled-jobs"]);
   await page.goto(`${BASE}/staff/admin/scheduled-jobs/parliament`);
   const words = politiciansCopy.politicianImports;
@@ -470,7 +470,7 @@ test("A held rename", async ({ page, request, flowDatabase }) => {
   );
   await importPoliticians(request, BASE, flowDatabase);
   runSql(flowDatabase, "UPDATE notable_people SET name = 'Penny Previous' WHERE name = 'Polly Placeholder'");
-  await logIn(page, flowDatabase, ["admin"]);
+  await logIn(page, flowDatabase, EVERYTHING);
   await page.goto(`${BASE}/staff/admin/scheduled-jobs/parliament`);
   await press(page.getByRole("button", { name: politiciansCopy.politicianImports.importNow["import-parliament"] }));
   await expect(page.getByRole("button", { name: politiciansCopy.politicianImports.apply })).toBeVisible();
@@ -482,7 +482,7 @@ test("A held import a colleague decides meanwhile", async ({ page, request, flow
   story("An import is held for a rename. While an admin reads what it would change, a colleague discards it.");
   await importPoliticians(request, BASE, flowDatabase);
   runSql(flowDatabase, "UPDATE notable_people SET name = 'Penny Previous' WHERE name = 'Polly Placeholder'");
-  await logIn(page, flowDatabase, ["admin"]);
+  await logIn(page, flowDatabase, EVERYTHING);
   await page.goto(`${BASE}/staff/admin/scheduled-jobs/parliament`);
   const words = politiciansCopy.politicianImports;
   await page.getByRole("button", { name: words.importNow["import-parliament"] }).click();
@@ -524,7 +524,7 @@ test("Mail that matches nothing", async ({ page, request, flowDatabase }) => {
   );
   await importPoliticians(request, BASE, flowDatabase);
   connectPolicyMailboxes(flowDatabase);
-  await logIn(page, flowDatabase, ["supporters", "admin"]);
+  await logIn(page, flowDatabase, EVERYTHING);
   putOnAll(flowDatabase, ["politicians/correspondence"]);
   addRowTo(flowDatabase, "unmatched_mail", { account: "policy@pauseai.uk", gmail_message_id: "0b02" });
   await page.goto(`${BASE}${importPath("read-gmail")}`);

@@ -1,4 +1,5 @@
 import type { Permission } from "@/lib/accounts/permissions";
+import { isAdmin } from "@/lib/staff-sections";
 import type { FormResult } from "@/lib/form-result";
 
 // Notes staff write about a supporter or a politician: who may change one,
@@ -30,7 +31,7 @@ export function canEditNote(note: Pick<Note, "writtenBy" | "createdAt">, reader:
 
 /** Whether `reader` may delete the note: its writer or an admin, while it's young enough. */
 export function canDeleteNote(note: Pick<Note, "writtenBy" | "createdAt">, reader: NoteReader, at: Date): boolean {
-  return (note.writtenBy === reader.email || reader.permissions.includes("admin")) && stillYoung(note, at);
+  return (note.writtenBy === reader.email || isAdmin(reader.permissions)) && stillYoung(note, at);
 }
 
 /**

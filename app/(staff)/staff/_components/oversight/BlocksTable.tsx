@@ -74,12 +74,11 @@ function reasonWords(block: Block): string {
  * then supporters', each linked to their page; what blocked it, by email
  * or text, who told us, and in their words why; then what we add of our
  * own: what kind of thing was being sent when it was blocked, and
- * which one (a letter linked with `letterLinks`, a broadcast's copy
- * always); how many emails or texts haven't gone since;
+ * which one, a letter or a broadcast's copy linked to it; how many emails or texts haven't gone since;
  * since when; and with `unblock`, the row's buttons: its history and the
  * way to unblock it, which a download leaves out.
  */
-export function blockColumns(letterLinks: boolean, unblock?: Unblock): ListColumn<Block>[] {
+export function blockColumns(unblock?: Unblock): ListColumn<Block>[] {
   const columns: ListColumn<Block>[] = [
     {
       key: "address",
@@ -137,8 +136,7 @@ export function blockColumns(letterLinks: boolean, unblock?: Unblock): ListColum
       cell: (b) => {
         const words = detailWords(b);
         if (b.copy) return <CutLink href={copyPath(b.copy)} words={b.copy.title} />;
-        if (b.letter && letterLinks)
-          return <CutLink href={`/staff/supporters/campaigns/letters/${b.letter.id}`} words={words!} />;
+        if (b.letter) return <CutLink href={`/staff/supporters/campaigns/letters/${b.letter.id}`} words={words!} />;
         return words && <Cut words={words} />;
       },
     },
@@ -175,20 +173,18 @@ export default function BlocksTable({
   search,
   page,
   unblock,
-  letterLinks,
 }: {
   list: { total: number; blocks: Block[] };
   of: typeof BLOCKED_ADDRESSES_LIST;
   search: BlocksSearch;
   page: number;
   unblock: Unblock;
-  letterLinks: boolean;
 }) {
   // Its URL from the first page: a link to another page or a sort sets its own.
   const kept = { ...search, page: "" };
   const { sort, dir, ...filtering } = kept;
   const current = of.sort({ sort, dir });
-  const columns = blockColumns(letterLinks, unblock).map((column) =>
+  const columns = blockColumns(unblock).map((column) =>
     Object.hasOwn(of.columns, column.key)
       ? {
           ...column,

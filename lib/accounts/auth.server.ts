@@ -1,10 +1,10 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { forbidden, redirect } from "next/navigation";
 import { cache } from "react";
-import { held, heldSql, type Permission } from "./permissions";
-import { canOpen, type StaffPlace } from "@/lib/staff-sections";
+import type { Permission } from "./permissions";
+import { canOpen, partOf, type StaffPlace } from "@/lib/staff-sections";
 import { KEEP_DAYS, loginPath, SESSION_COOKIE, SESSION_HOURS, STAFF_PATH_HEADER } from "./session";
 import { logChange } from "@/lib/server/audit.server";
 import { query } from "@/lib/server/db.server";
@@ -12,9 +12,9 @@ import { logTiming } from "@/lib/server/request-timing.server";
 import { accountOnLogin } from "./staff-accounts.server";
 
 // Staff sessions, kept in the database. Every staff page, Server Action and
-// route handler calls requireStaff() first, saying what it needs: an
-// account (the default) or a permission; tests/checks/staff-auth.test.ts
-// fails if one doesn't. proxy.ts only turns away requests with no cookie.
+// route handler calls requireStaff() first, naming its part of the staff
+// site; tests/checks/staff-auth.test.ts fails if one doesn't. proxy.ts only
+// turns away requests with no cookie.
 
 function hash(token: string): string {
   return createHash("sha256").update(token).digest("hex");
@@ -71,7 +71,7 @@ const sessionOf = cache(async function sessionOf(
      )
      SELECT email, (SELECT count(*)::int FROM staff_sessions o
                     WHERE lower(o.email) = lower(session.email) AND o.expires_at > now()) AS sessions,
-       (SELECT ${heldSql("a.permissions")} FROM staff_accounts a WHERE a.email = lower(trim(session.email))) AS permissions
+       (SELECT a.permissions FROM staff_accounts a WHERE a.email = lower(trim(session.email))) AS permissions
      FROM session`,
     [hash(token)],
   );
@@ -135,9 +135,6 @@ export async function deleteSession(token: string): Promise<void> {
 /** The logged-in staff member: who, their session's token, their permissions, and how many sessions they have open. */
 export type Staff = { email: string; token: string; permissions: Permission[]; sessions: number };
 
-/** Where someone who can't open a page's part is sent: the staff home. */
-const STAFF_HOME = "/staff";
-
 /** The logged-in staff member, or, for anyone else or a session whose account has gone, the login page. */
 async function signedIn(): Promise<Staff> {
   const asked = await headers();
@@ -153,13 +150,18 @@ async function signedIn(): Promise<Staff> {
  * The logged-in staff member, with their permissions, on a page, download
  * or button in `place`: a part of the tree (lib/staff-sections.ts), or the
  * dashboard or Your account, which anyone logged in can open. Anyone else,
- * and a session whose account has gone, is sent to the login page; someone
- * who can't open the part, to the staff home.
+ * and a session whose account has gone, is sent to the login page. Someone
+ * who can't open the part gets the page that says so (forbidden.tsx beside
+ * the signed-in pages' layout), which names the part of its address: a
+ * page, at its own address; a button's press, at the part's, as the button
+ * may be on a page of another part, such as Email those going, Broadcasts'
+ * on an event's page. A download answers 403.
  */
 export async function requireStaff(place: StaffPlace): Promise<Staff> {
   const staff = await signedIn();
-  if (place !== "dashboard" && place !== "me" && !canOpen(staff.permissions, place)) redirect(STAFF_HOME);
-  return staff;
+  if (place === "dashboard" || place === "me" || canOpen(staff.permissions, place)) return staff;
+  if ((await headers()).has("next-action")) redirect(partOf(place).href);
+  forbidden();
 }
 
 /**
@@ -167,6 +169,3 @@ export async function requireStaff(place: StaffPlace): Promise<Staff> {
  * called requireStaff() already, such as the strips under its head.
  */
 export const staffViewing = cache(signedIn);
-
-/** Whether the staff member `requireStaff()` gave has the `supporters` permission, so may see supporters. */
-export const canSeeSupporters = (staff: Pick<Staff, "permissions">) => held(staff.permissions).includes("supporters");

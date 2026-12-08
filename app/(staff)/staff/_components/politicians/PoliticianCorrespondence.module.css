@@ -19,10 +19,6 @@
   list-style: none;
 }
 
-.ownWords {
-  margin-left: var(--space-2);
-}
-
 /* Who wrote and when, an arrow between each. */
 .trail {
   display: flex;

@@ -16,7 +16,6 @@ import {
   type SourceGroup,
 } from "@/lib/dashboard/dashboard";
 import { DASHBOARD_WINDOWS, type DashboardWindow } from "@/lib/time-windows";
-import type { Permission } from "@/lib/accounts/permissions";
 import { staffDate } from "@/lib/staff-time";
 import Grid, { spanClass } from "../ui/Grid";
 import Tabs from "../ui/Tabs";
@@ -94,17 +93,9 @@ function SourceBars({ dashboard, label }: { dashboard: Dashboard; label: string 
   );
 }
 
-/** A tile: the window's number, what it counts, a bar or a line where the metric has one, and how it moved. The whole tile is a link to its page, where the person may see it. */
-function Tile({
-  metric,
-  dashboard,
-  permissions,
-}: {
-  metric: DashboardMetric;
-  dashboard: Dashboard;
-  permissions: readonly Permission[];
-}) {
-  const { permissions: needed, worse } = METRIC_LINKS[metric];
+/** A tile: the window's number, what it counts, a bar or a line where the metric has one, and how it moved. The whole tile is a link to its page. */
+function Tile({ metric, dashboard }: { metric: DashboardMetric; dashboard: Dashboard }) {
+  const { worse } = METRIC_LINKS[metric];
   const href = metric === "politiciansAgreed" ? agreedHref(dashboard) : METRIC_LINKS[metric].href(dashboard.days);
   const count = dashboard.counts[metric];
   const label = copy.metrics[metric](count.current);
@@ -131,37 +122,24 @@ function Tile({
       <Change count={count} worse={worse === true} days={dashboard.days} />
     </>
   );
-  const linked = needed.every((permission) => permissions.includes(permission));
   return (
     <li className={spanClass(bySource ? 3 : bar || line ? 2 : 1)}>
-      {linked ? (
-        <StaffLink href={href} className={styles.tile}>
-          {inside}
-        </StaffLink>
-      ) : (
-        <div className={styles.tile}>{inside}</div>
-      )}
+      <StaffLink href={href} className={styles.tile}>
+        {inside}
+      </StaffLink>
     </li>
   );
 }
 
 /** One group of tiles under its heading. */
-function Tiles({
-  section,
-  dashboard,
-  permissions,
-}: {
-  section: DashboardSection;
-  dashboard: Dashboard;
-  permissions: readonly Permission[];
-}) {
+function Tiles({ section, dashboard }: { section: DashboardSection; dashboard: Dashboard }) {
   const metrics: readonly DashboardMetric[] = DASHBOARD_SECTIONS[section];
   return (
     <>
       <h2 className={styles.heading}>{shellCopy.nav.sections[section]}</h2>
       <Grid as="ul" label={shellCopy.nav.sections[section]} even>
         {metrics.map((metric) => (
-          <Tile key={metric} metric={metric} dashboard={dashboard} permissions={permissions} />
+          <Tile key={metric} metric={metric} dashboard={dashboard} />
         ))}
       </Grid>
     </>
@@ -172,13 +150,7 @@ function Tiles({
  * The home page's dashboard: the windows as tabs; the window's numbers in
  * three groups, each against the window before.
  */
-export default function StaffDashboard({
-  dashboard,
-  permissions,
-}: {
-  dashboard: Dashboard;
-  permissions: readonly Permission[];
-}) {
+export default function StaffDashboard({ dashboard }: { dashboard: Dashboard }) {
   return (
     <>
       <Tabs
@@ -191,7 +163,7 @@ export default function StaffDashboard({
         }))}
       />
       {(Object.keys(DASHBOARD_SECTIONS) as DashboardSection[]).map((section) => (
-        <Tiles key={section} section={section} dashboard={dashboard} permissions={permissions} />
+        <Tiles key={section} section={section} dashboard={dashboard} />
       ))}
     </>
   );

@@ -139,7 +139,7 @@ describeWithDatabase("handleDeliveryProblem", () => {
 
   it("marks a letter that hard-bounced, blocks the address, and emails staff and its campaign's watchers a link to the blocked addresses", async () => {
     const id = await sentEmail();
-    await addRow("staff_accounts", { email: "jo@pauseai.uk" });
+    await addRow("staff_accounts", { email: "jo@pauseai.uk", permissions: ["politicians"] });
     const [{ campaign }] = await query<{ campaign: string }>(
       "SELECT campaign FROM letters_from_supporters WHERE id = $1",
       [id],

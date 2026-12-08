@@ -29,14 +29,7 @@ export default async function SupporterEmailsPage({
         {shellCopy.nav.parts["supporters/blocked-addresses"]}
       </PageHead>
       <EmailBlockFilters search={search} numbers action={BLOCKED_ADDRESSES_LIST.path} />
-      <BlocksTable
-        list={list}
-        of={BLOCKED_ADDRESSES_LIST}
-        search={search}
-        page={page}
-        unblock={unblockAddress}
-        letterLinks
-      />
+      <BlocksTable list={list} of={BLOCKED_ADDRESSES_LIST} search={search} page={page} unblock={unblockAddress} />
     </Page>
   );
 }

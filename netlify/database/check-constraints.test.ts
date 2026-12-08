@@ -34,7 +34,6 @@ import type { CalendarEvent } from "@/lib/server/outside-services/luma-calendar.
 import { HOUSES, PERSON_STATUSES } from "@/lib/politicians/filters";
 import type { SignupUploadPerson } from "@/lib/supporters/signup-uploads.server";
 import { SIGNUP_KINDS } from "@/lib/supporters/signup-csv";
-import { PERMISSIONS } from "@/lib/accounts/permissions";
 import type { TextHeader } from "@/lib/broadcasts/text-parts";
 import { PICTURE_TYPES } from "@/lib/broadcasts/text-pictures.server";
 import { COVERAGE_STATES, LEANS, MEDIA } from "@/lib/press/coverage";
@@ -165,7 +164,6 @@ const LISTED: Record<string, readonly string[]> = {
     "not-configured",
   ]),
   "signup_uploads.kind": SIGNUP_KINDS,
-  "staff_accounts.permissions": PERMISSIONS,
   "whatsapp_template_variants.header": every<TextHeader>()(["location", "image"]),
   "broadcast_headers.variant": ["default", "conditional"],
   "text_pictures.content_type": PICTURE_TYPES,

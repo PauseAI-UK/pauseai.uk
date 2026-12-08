@@ -8,6 +8,7 @@ import { navIconGallery } from "@/app/(staff)/staff/_components/shell/NavIcon.ga
 import { siteUpdatedGallery } from "@/app/(staff)/staff/_components/shell/SiteUpdated.gallery";
 import { staffErrorGallery } from "@/app/(staff)/staff/_components/shell/StaffError.gallery";
 import { staffNotFoundGallery } from "@/app/(staff)/staff/_components/shell/StaffNotFound.gallery";
+import { staffForbiddenGallery } from "@/app/(staff)/staff/_components/shell/StaffForbidden.gallery";
 import type { Group } from "../_components/types";
 import { staffPageGallery } from "@/app/(staff)/staff/_components/ui/StaffPage.gallery";
 import { gridGallery } from "@/app/(staff)/staff/_components/ui/Grid.gallery";
@@ -21,7 +22,6 @@ import { badgeGallery } from "@/app/(staff)/staff/_components/ui/Badge.gallery";
 import { staffMemberGallery } from "@/app/(staff)/staff/_components/ui/StaffMember.gallery";
 import { formPendingGallery } from "@/app/(staff)/staff/_components/ui/FormPending.gallery";
 import { navFoldGallery } from "@/app/(staff)/staff/_components/ui/NavFold.gallery";
-import { withheldGallery } from "@/app/(staff)/staff/_components/ui/Withheld.gallery";
 import { choiceSearchGallery } from "@/app/(staff)/staff/_components/ui/ChoiceSearch.gallery";
 import { listFrameGallery } from "@/app/(staff)/staff/_components/ui/ListFrame.gallery";
 import { shortenedGallery } from "@/app/(staff)/staff/_components/ui/Shortened.gallery";
@@ -93,7 +93,7 @@ export const staffKit: Group = {
     ...siteUpdatedGallery,
     ...staffErrorGallery,
     ...staffNotFoundGallery,
-    ...withheldGallery,
+    ...staffForbiddenGallery,
     ...choiceSearchGallery,
     listTable,
     ...shortenedGallery,

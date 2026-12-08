@@ -3,7 +3,7 @@ import { query } from "@/lib/server/db.server";
 import { createSavedFilter } from "@/lib/server/saved-filters.server";
 import { createSession } from "@/lib/accounts/auth.server";
 import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { expectRedirect, requestCookies } from "@/tests/next-headers";
+import { expectForbidden, expectRedirect, requestCookies } from "@/tests/next-headers";
 import { deleteFilter, renameFilter, saveFilter, updateFilter } from "./saved-filter-actions";
 import { openSavedList } from "@/lib/server/saved-lists.server";
 import { eventsSavedList } from "./_components/events/saved-list.server";
@@ -35,7 +35,11 @@ describeWithDatabase("the saved filters' Server Actions", () => {
   beforeEach(async () => {
     requestCookies.clear();
     revalidatePath.mockClear();
-    await addRow("staff_accounts", { email: JO, permissions: ["supporters"], added_by: "admin@pauseai.uk" });
+    await addRow("staff_accounts", {
+      email: JO,
+      permissions: ["supporters", "politicians", "outreach", "admin/scheduled-jobs"],
+      added_by: "admin@pauseai.uk",
+    });
     requestCookies.set("staff_session", await createSession(JO));
   });
 
@@ -50,12 +54,12 @@ describeWithDatabase("the saved filters' Server Actions", () => {
     expect(await filters()).toMatchObject([{ id, name: "One" }]);
   });
 
-  it("need the supporters permission for that list, but not the others", async () => {
+  it("needs Supporters for that list, but not the others", async () => {
     const id = await createSavedFilter(SAVED.supporters, "Theirs", {}, JO);
-    await query("UPDATE staff_accounts SET permissions = '{}' WHERE email = $1", [JO]);
+    await query("UPDATE staff_accounts SET permissions = '{politicians,outreach}' WHERE email = $1", [JO]);
     const attempt = { list: "supporters", id: String(id), name: "New", back: "/staff/supporters/people?q=x" };
     for (const action of [saveFilter, updateFilter, renameFilter, deleteFilter]) {
-      expect(await expectRedirect(() => action(form(attempt)))).toBe("/staff");
+      await expectForbidden(() => action(form(attempt)));
     }
     expect(await filters()).toMatchObject([{ id, name: "Theirs" }]);
     await expectRedirect(() => saveFilter(form({ list: "events", name: "Mine", back: "/staff/outreach/events?q=x" })));

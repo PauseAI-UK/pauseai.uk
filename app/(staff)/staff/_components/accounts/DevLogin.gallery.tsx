@@ -21,10 +21,10 @@ export const devLoginGallery: Example[] = [
             </LoginCard>
             <DevLogin
               accounts={[
-                { email: "admin@pauseai.uk", description: accountsCopy.devLogin.permissions("Admin") },
-                { email: "jo@pauseai.uk", description: accountsCopy.devLogin.permissions("Supporters") },
-                { email: "samuel.whitlock@pauseai.uk", description: accountsCopy.devLogin.noPermissions },
-                { email: "nobody@pauseai.uk", description: accountsCopy.devLogin.noAccount },
+                { email: "admin@pauseai.uk", permissions: ["admin", "outreach", "politicians", "supporters"] },
+                { email: "jo@pauseai.uk", role: accountsCopy.devLogin.lettersInbox, permissions: ["supporters"] },
+                { email: "samuel.whitlock@pauseai.uk", permissions: [] },
+                { email: "nobody@pauseai.uk" },
               ]}
             />
           </StaffPage>

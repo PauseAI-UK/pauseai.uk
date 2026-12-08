@@ -46,10 +46,9 @@ export const conferencesCopy = {
     // Its nights: how many, then their dates, "5 nights: 4, 5, 6, 7, 8 Mar".
     nightsOffered: (nights: number, dates: string) => `${count(nights, "night", "nights")}: ${dates}`,
     noNights: "None",
-    // The card of its events, and what it says with none.
-    eventsTitle: "Events",
+    // What its sign-ups' card says while it has no events.
     noEvents: "This conference has no events yet. Edit it to add some.",
-    // The card of its sign-ups, for staff who see supporters: everyone who has sent its form, and what it says with
+    // The card of its sign-ups: everyone who has sent its form, and what it says with
     // none. Its columns, between the name and a column for each event: whether they asked for a bed and where that
     // stands, the nights they chose, and when they signed up.
     signups: {
@@ -92,8 +91,6 @@ export const conferencesCopy = {
     title: "Approvals",
     position: (at: number, of: number) => `${at} of ${of} waiting`,
     none: "Nobody is waiting for approval.",
-    // For staff who don't see supporters, in place of the people.
-    withheld: "Only staff who can see supporters can see who's waiting.",
     // The queue, at the left, or on a phone folded under where they are in it: its name, for a screen reader; and
     // under each name, what they ask for and when they applied.
     queue: "Everyone waiting",

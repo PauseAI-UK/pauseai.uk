@@ -1,10 +1,16 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { createSession } from "@/lib/accounts/auth.server";
-import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
 import { addRow, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { expectRedirect, requestCookies } from "@/tests/next-headers";
-import { addNoteNow, deleteNoteNow, editNoteNow } from "./actions";
+import { expectForbidden, expectRedirect, requestCookies } from "@/tests/next-headers";
+import {
+  addNoteNow,
+  addSupporterNoteNow,
+  deleteNoteNow,
+  deleteSupporterNoteNow,
+  editNoteNow,
+  editSupporterNoteNow,
+} from "./actions";
 
 vi.mock("next/headers", () => import("@/tests/next-headers"));
 // revalidatePath needs a Next request; here it only needs to have been asked.
@@ -17,6 +23,10 @@ function form(fields: Record<string, string>) {
   return data;
 }
 
+/** Sets what jo's account opens. */
+const ticks = (permissions: string[]) =>
+  query("UPDATE staff_accounts SET permissions = $1 WHERE email = 'jo@pauseai.uk'", [permissions]);
+
 const bodies = () => query("SELECT body, written_by FROM notes ORDER BY id");
 
 describeWithDatabase("notes' Server Actions", () => {
@@ -26,7 +36,8 @@ describeWithDatabase("notes' Server Actions", () => {
     requestCookies.clear();
     revalidatePath.mockClear();
     requestCookies.set("staff_session", await createSession("jo@pauseai.uk"));
-    // The session made jo an account, with no permissions; they come per test.
+    // The session made jo an account, opening Politicians here; Supporters comes per test.
+    await ticks(["politicians"]);
   });
   afterEach(() => vi.unstubAllEnvs());
 
@@ -37,28 +48,47 @@ describeWithDatabase("notes' Server Actions", () => {
       () => addNoteNow(form({ politicianId: String(id), body: "Hi" })),
       () => editNoteNow(form({ id: "1", body: "Hi" })),
       () => deleteNoteNow(form({ id: "1" })),
+      () => addSupporterNoteNow(form({ supporterId: "1", body: "Hi" })),
+      () => editSupporterNoteNow(form({ id: "1", body: "Hi" })),
+      () => deleteSupporterNoteNow(form({ id: "1" })),
     ];
     for (const attempt of attempts) expect(await expectRedirect(attempt)).toBe("/staff/login");
     expect(await query("SELECT count(*)::int AS n FROM notes")).toEqual([{ n: 0 }]);
   });
 
-  it("addNoteNow, editNoteNow and deleteNoteNow change notes as the staff member, refreshing the page they're on", async () => {
+  it("change notes as the staff member, a politician's on their page and a supporter's on theirs, refreshing the page", async () => {
     const id = await addTestPolitician();
     const { id: supporterId } = await addRow("supporters", {});
-    await saveStaffAccount("jo@pauseai.uk", ["supporters"], "a");
+    await ticks(["politicians", "supporters/people"]);
     expect(await addNoteNow(form({ politicianId: String(id), body: "Met them" }))).toEqual({ ok: true });
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
-    expect(await addNoteNow(form({ supporterId: String(supporterId), body: "Keen" }))).toEqual({ ok: true });
+    expect(await addSupporterNoteNow(form({ supporterId: String(supporterId), body: "Keen" }))).toEqual({ ok: true });
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await editNoteNow(form({ id: "1", body: "Met them twice" }))).toEqual({ ok: true });
+    expect(await editSupporterNoteNow(form({ id: "2", body: "Very keen" }))).toEqual({ ok: true });
     expect(await bodies()).toEqual([
       { body: "Met them twice", written_by: "jo@pauseai.uk" },
-      { body: "Keen", written_by: "jo@pauseai.uk" },
+      { body: "Very keen", written_by: "jo@pauseai.uk" },
     ]);
     revalidatePath.mockClear();
-    expect(await deleteNoteNow(form({ id: "2" }))).toEqual({ ok: true });
+    expect(await deleteSupporterNoteNow(form({ id: "2" }))).toEqual({ ok: true });
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await bodies()).toEqual([{ body: "Met them twice", written_by: "jo@pauseai.uk" }]);
+  });
+
+  it("need the part of the page they're on, and can't reach a note whose page they can't open", async () => {
+    const id = await addTestPolitician();
+    const { id: supporterId } = await addRow("supporters", {});
+    await expectForbidden(() => addSupporterNoteNow(form({ supporterId: String(supporterId), body: "Keen" })));
+    await expectForbidden(() => editSupporterNoteNow(form({ id: "1", body: "Keen" })));
+    await expectForbidden(() => deleteSupporterNoteNow(form({ id: "1" })));
+    await ticks(["supporters/people"]);
+    await expectForbidden(() => addNoteNow(form({ politicianId: String(id), body: "Met them" })));
+    await addSupporterNoteNow(form({ supporterId: String(supporterId), body: "Keen" }));
+    // On a politician's page, a supporter's note is as gone to someone who can't open Supporters.
+    await ticks(["politicians"]);
+    expect(await editNoteNow(form({ id: "1", body: "Changed" }))).toEqual({ ok: false, reason: "gone" });
+    expect(await bodies()).toEqual([{ body: "Keen", written_by: "jo@pauseai.uk" }]);
   });
 
   it("refuse a note that says nothing, which is typed", async () => {
@@ -71,11 +101,16 @@ describeWithDatabase("notes' Server Actions", () => {
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
-  it("throw on a form without the one it's about or its note, or a supporter's note from someone who can't see supporters", async () => {
+  it("throw on a form without the one it's about or its note, or about someone the page isn't of", async () => {
     const { id: supporterId } = await addRow("supporters", {});
+    const id = await addTestPolitician();
+    await ticks(["politicians", "supporters"]);
     await expect(addNoteNow(form({ body: "On no one" }))).rejects.toThrow("without the one it's about");
     await expect(addNoteNow(form({ supporterId: String(supporterId), body: "Keen" }))).rejects.toThrow(
-      "someone who can't see supporters",
+      "was about someone else",
+    );
+    await expect(addSupporterNoteNow(form({ politicianId: String(id), body: "Met" }))).rejects.toThrow(
+      "was about someone else",
     );
     await expect(editNoteNow(form({ id: "x", body: "Fixed" }))).rejects.toThrow(`"id" isn't a row's ID`);
     await expect(deleteNoteNow(form({ id: "x" }))).rejects.toThrow(`"id" isn't a row's ID`);

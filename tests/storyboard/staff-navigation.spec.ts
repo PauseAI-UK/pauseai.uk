@@ -1,7 +1,7 @@
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { holdNextPage, loadingLine, lockTable, settled } from "./loading-steps";
-import { logIn, staffEmail } from "./login-steps";
+import { EVERYTHING, logIn, staffEmail, WITH_SUPPORTERS } from "./login-steps";
 import { importPoliticians, PM_LETTER } from "./politician-steps";
 import { importLuma } from "./supporter-steps";
 import { BASE, expect, frame, story, test } from "./fixtures";
@@ -24,7 +24,7 @@ export const section: Section = { name: "Dashboard and getting around", part: "S
 
 test("Folding the sidebar", { tag: "@desktop-only" }, async ({ page, flowDatabase }) => {
   story("The sidebar lists the staff pages, each with its icon. A round button on its edge folds it.");
-  await logIn(page, flowDatabase, ["supporters", "admin"]);
+  await logIn(page, flowDatabase, EVERYTHING);
   await page.goto(`${BASE}/staff/politicians/people`);
   const nav = page.getByRole("navigation", { name: shellCopy.nav.title });
   await expect(nav.getByRole("link", { name: shellCopy.nav.parts["supporters/people"] })).toBeVisible();
@@ -66,7 +66,7 @@ test("Sorting and searching", async ({ page, flowDatabase }) => {
   story("Staff look at the test politicians, sorted by name, A to Z.");
   // The line along the top slides while it waits; held still, so each frame of it is the same.
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await logIn(page, flowDatabase, ["supporters", "admin"]);
+  await logIn(page, flowDatabase, EVERYTHING);
   await page.goto(`${BASE}/staff/politicians/people?flag=test`);
   await frame(page, "The test politicians");
   story(
@@ -105,7 +105,7 @@ test("Following a sidebar link", async ({ page, flowDatabase }) => {
     "Staff click Asks in the sidebar (on a phone, in the menu). The page is slow to come, so Asks is marked at once, and a line along the top shows it's on its way.",
   );
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await logIn(page, flowDatabase, ["supporters", "admin"]);
+  await logIn(page, flowDatabase, EVERYTHING);
   await page.goto(`${BASE}/staff/politicians/people`);
   // In the sidebar; on a phone, behind the bar's menu.
   const asks = page
@@ -128,7 +128,7 @@ test("Following a sidebar link", async ({ page, flowDatabase }) => {
 
 test("The dashboard's tabs and numbers", async ({ page, flowDatabase }) => {
   story("The dashboard shows the last week. A tab shows the last 30 days instead.");
-  await logIn(page, flowDatabase, ["supporters", "admin"]);
+  await logIn(page, flowDatabase, EVERYTHING);
   await page.goto(`${BASE}/staff`);
   await frame(page, "The dashboard");
   const tabs = page.getByRole("navigation", { name: dashboardCopy.home.dashboard.windows });
@@ -161,7 +161,7 @@ test("Pointing at a bar on the dashboard", { tag: "@desktop-only" }, async ({ pa
     "New supporters' bars split by where they came from. Pointing at the last one says what it holds, a line each, in a box as wide as it needs.",
   );
   await importLuma(request, BASE);
-  await logIn(page, flowDatabase, ["supporters"]);
+  await logIn(page, flowDatabase, WITH_SUPPORTERS);
   await page.goto(`${BASE}/staff?days=90`);
   const bars = page.getByRole("img", { name: /by source/ });
   const box = (await bars.boundingBox())!;
@@ -177,7 +177,7 @@ test("The politicians agreed tile", async ({ page, request, flowDatabase }) => {
     "An admin records that Polly Placeholder signed the Frontier AI letter to the Prime Minister. The dashboard's politicians agreed tile counts her.",
   );
   await importPoliticians(request, BASE, flowDatabase);
-  await logIn(page, flowDatabase, ["admin"]);
+  await logIn(page, flowDatabase, EVERYTHING);
   await page.goto(`${BASE}/staff/politicians/people`);
   await page.getByRole("link", { name: "Polly Placeholder" }).click();
   await openBubble(page.getByRole("button", { name: politiciansCopy.politician.otherAsk }));
@@ -256,7 +256,7 @@ test("A test MP's page", async ({ page, request, flowDatabase }) => {
 test("An MP signs", async ({ page, request, flowDatabase }) => {
   story("An admin logs in, and lands on the dashboard.");
   await importPoliticians(request, BASE, flowDatabase);
-  await logIn(page, flowDatabase, ["admin"], "/staff");
+  await logIn(page, flowDatabase, EVERYTHING, "/staff");
   // Logging in lands on the home page: the dashboard, with this admin's permission under their address in the sidebar.
   await expect(page).toHaveURL(`${BASE}/staff`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(dashboardCopy.home.title);
@@ -360,7 +360,7 @@ test("An MP signs", async ({ page, request, flowDatabase }) => {
 
 test("The new tag", { tag: "@desktop-only" }, async ({ page, flowDatabase }) => {
   story("A page someone first saw in the last 3 days is marked new.");
-  await logIn(page, flowDatabase, ["admin", "supporters"], "/staff");
+  await logIn(page, flowDatabase, EVERYTHING, "/staff");
   const email = runSql(flowDatabase, "SELECT email FROM staff_sessions ORDER BY created_at DESC LIMIT 1")[0];
   runSql(
     flowDatabase,
@@ -390,7 +390,7 @@ test("The new tag", { tag: "@desktop-only" }, async ({ page, flowDatabase }) => 
 
 test("The new tag on a phone", { tag: "@phone-only" }, async ({ page, flowDatabase }) => {
   story("On a phone, the menu that drops down marks the same pages.");
-  await logIn(page, flowDatabase, ["admin", "supporters"], "/staff");
+  await logIn(page, flowDatabase, EVERYTHING, "/staff");
   const email = runSql(flowDatabase, "SELECT email FROM staff_sessions ORDER BY created_at DESC LIMIT 1")[0];
   runSql(
     flowDatabase,

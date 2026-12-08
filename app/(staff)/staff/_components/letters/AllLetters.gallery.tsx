@@ -24,9 +24,6 @@ export const allLettersGallery: Example[] = [
                     repliedAt: new Date("2026-10-21T10:00:00Z"),
                     replies: 1,
                     people: [{ id: 1, name: "Polly Placeholder" }],
-                    senderName: "Jane Smith",
-                    senderEmail: "jane.smith@example.com",
-                    supporterId: 1,
                     campaign: "regulate-letter-pm",
                     campaignTitle: "Regulate AI",
                   },
@@ -72,7 +69,6 @@ export const allLettersGallery: Example[] = [
                 page: "",
               }}
               people={[{ id: 1, name: "Polly Placeholder", constituency: "Cities of London and Westminster" }]}
-              supporters
               inbox="policy@example.org"
             />
           </StaffPage>

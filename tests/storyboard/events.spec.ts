@@ -2,7 +2,7 @@ import type { APIRequestContext, Page } from "@playwright/test";
 import { site } from "@/lib/content/site";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { runSql } from "@/scripts/fresh-database.mjs";
-import { addStaffAccount, logInAsStaff } from "./login-steps";
+import { addStaffAccount, logInAsStaff, STAFF, WITH_SUPPORTERS } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { ADMIN, sentTo } from "./staff-inboxes";
 import { importFromLuma, importLuma, lumaEvent, lumaGuest } from "./supporter-steps";
@@ -32,7 +32,7 @@ const copy = eventsCopy.events;
 /** This flow's own staff address: flows run alongside each other, and share the outbox. */
 const staffEmail = () => `events-${flowId()}@pauseai.uk`;
 
-async function logIn(page: Page, database: string, permissions: string[] = []) {
+async function logIn(page: Page, database: string, permissions: string[] = STAFF) {
   addStaffAccount(database, staffEmail(), permissions);
   return logInAsStaff(page, BASE, staffEmail());
 }
@@ -58,7 +58,7 @@ test("Event owners", async ({ page, request, flowDatabase }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(copy.title);
   await expect(page.getByRole("link", { name: copy.intro.link })).toHaveAttribute("href", site.social.luma);
   const talk = page.getByRole("row").filter({ hasText: "AI risk talk" });
-  await expect(talk.getByRole("cell").nth(5).getByText(copy.noOwner)).toBeVisible();
+  await expect(talk.getByRole("cell").nth(6).getByText(copy.noOwner)).toBeVisible();
   await frame(page, "The events to come");
   story("Sean has an account now. Staff edit the talk, choose Sean as its owner and paste in its Google Doc.");
 
@@ -72,7 +72,7 @@ test("Event owners", async ({ page, request, flowDatabase }) => {
 
   await form.getByRole("button", { name: copy.save }).click();
   await expect(form).not.toBeVisible();
-  await expect(talk.getByRole("cell").nth(5).getByText("sean@pauseai.uk")).toBeVisible();
+  await expect(talk.getByRole("cell").nth(6).getByText("sean@pauseai.uk")).toBeVisible();
   await expect(talk.getByRole("link", { name: copy.doc })).toHaveAttribute(
     "href",
     "https://docs.google.com/document/d/oxford-talk-plan/edit",
@@ -152,7 +152,7 @@ test("Event hosts", async ({ page, request, flowDatabase }) => {
     "Staff who see supporters see each event's hosts too, before its owner. The protest at Parliament has three, one with no name on Luma.",
   );
   await importLuma(request, BASE);
-  await logIn(page, flowDatabase, ["supporters"]);
+  await logIn(page, flowDatabase, WITH_SUPPORTERS);
   await page.goto(`${BASE}/staff/outreach/events`);
   const protest = page.getByRole("row").filter({ hasText: "Protest at Parliament" });
   const hosts = protest.getByRole("cell").nth(5);
@@ -196,7 +196,7 @@ test("An event's page", async ({ page, request, flowDatabase }) => {
     "The protest asks people who register on Luma three questions of its own. Most events ask none. On the events page, the protest has a Custom questions lozenge beside its name, and the On Luma filter finds the events that have one.",
   );
   await importLuma(request, BASE);
-  await logIn(page, flowDatabase, ["supporters"]);
+  await logIn(page, flowDatabase, WITH_SUPPORTERS);
   await page.goto(`${BASE}/staff/outreach/events`);
   await addFilter(page, copy.filters.mark, copy.customQuestions);
   await expect(page.getByRole("row").filter({ hasText: copy.customQuestions })).toHaveCount(1);
@@ -204,7 +204,7 @@ test("An event's page", async ({ page, request, flowDatabase }) => {
   await frame(page, "The events with custom questions");
 
   story(
-    "Each event's name leads to a page of its own. For staff who see supporters, it lists everyone registered on Luma, with their status, and the postcode, first line of their address, phone and link they came by where any guest has one.",
+    "Each event's name leads to a page of its own. It lists everyone registered on Luma, with their status, and the postcode, first line of their address, phone and link they came by where any guest has one.",
   );
   await page
     .getByRole("row")
@@ -490,7 +490,7 @@ test("An event stays on Future until the end of its day", async ({ page, request
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/outreach/events`);
   const today = page.getByRole("row").filter({ hasText: "Breakfast with organisers" });
-  await expect(today.getByRole("cell").nth(5).getByText(copy.noOwner)).toBeVisible();
+  await expect(today.getByRole("cell").nth(6).getByText(copy.noOwner)).toBeVisible();
   await expect(page.getByRole("row").filter({ hasText: "Yesterday's pub social" })).toHaveCount(0);
   await frame(page, "This morning's event, still on Future");
 

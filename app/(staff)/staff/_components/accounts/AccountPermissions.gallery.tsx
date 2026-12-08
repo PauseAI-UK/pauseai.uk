@@ -10,7 +10,7 @@ export const accountPermissionsGallery: Example[] = [
     file: "app/(staff)/staff/_components/accounts/AccountPermissions.tsx",
     variants: [
       {
-        label: "A tick for each permission, with what it opens; Save logged",
+        label: "A tick for each section and part, like the sidebar; Save logged",
         render: () => (
           <StaffPage as="div">
             <AccountPermissionsExample />

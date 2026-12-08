@@ -19,13 +19,25 @@ describeWithDatabase("listAllLetters", () => {
   useTestDatabase();
   afterEach(() => vi.unstubAllEnvs());
 
+  /** Each supporter's letter's sender's email, by the letter's ID: the list names none, so the tests know them by it. */
+  const senders = new Map<number, string>();
+
   /** Two supporters' letters, one replied to lately; one of PauseAI's replied to lately; one to a test MP. */
   async function fill() {
     vi.stubEnv("FIXTURE_NOW", NOW);
     const mp = await addTestPolitician();
     const test = await addTestMp();
-    const letter = (politicianId: number, senderEmail: string, sentAt: string, repliedAt: string | null) =>
-      addTestLetter({ campaign: "regulate-letter-pm", politicianId, senderEmail, status: "sent", sentAt, repliedAt });
+    const letter = async (politicianId: number, senderEmail: string, sentAt: string, repliedAt: string | null) => {
+      const id = await addTestLetter({
+        campaign: "regulate-letter-pm",
+        politicianId,
+        senderEmail,
+        status: "sent",
+        sentAt,
+        repliedAt,
+      });
+      senders.set(id, senderEmail);
+    };
     await letter(mp, "new@example.com", "2026-10-20T10:00:00Z", "2026-10-20T15:00:00Z");
     await letter(mp, "old@example.com", "2026-08-01T10:00:00Z", null);
     await letter(test, "test@example.com", "2026-10-19T10:00:00Z", null);
@@ -42,9 +54,13 @@ describeWithDatabase("listAllLetters", () => {
     await addRow("letters_from_pauseai", { id, mailing_id: mailing });
   }
 
-  const found = async (params: Record<string, string | string[]>, supporters = true) =>
-    (await listAllLetters(allLettersSearch(params).filter, supporters)).letters.map((letter) =>
-      letter.kind === "pauseai" ? letter.mailingTitle : letter.kind === "one-off" ? letter.subject : letter.senderEmail,
+  const found = async (params: Record<string, string | string[]>) =>
+    (await listAllLetters(allLettersSearch(params).filter)).letters.map((letter) =>
+      letter.kind === "pauseai"
+        ? letter.mailingTitle
+        : letter.kind === "one-off"
+          ? letter.subject
+          : senders.get(letter.id),
     );
 
   /** A thread, its messages in order: who each is from and when. */
@@ -112,7 +128,7 @@ describeWithDatabase("listAllLetters", () => {
     expect(await found({ type: "one-off", replied: "7" })).toEqual(["Answered by address"]);
     expect(await found({ type: "one-off", sent: "7" })).toEqual(["Ours, no answer", "Answered by address"]);
     expect(await found({ q: "polly two" })).toEqual(["Ours, no answer"]);
-    const [row] = (await listAllLetters(allLettersSearch({ q: "ours" }).filter, true)).letters;
+    const [row] = (await listAllLetters(allLettersSearch({ q: "ours" }).filter)).letters;
     expect(row).toMatchObject({
       kind: "one-off",
       people: [{ id: polly, name: "Polly Two" }],
@@ -128,10 +144,10 @@ describeWithDatabase("listAllLetters", () => {
     await thread("With Polly Two", [["jo@pauseai.uk", "2026-10-17T10:00:00Z"]], false, [polly]);
     expect(await found({ to: String(polly) })).toEqual(["With Polly Two"]);
     expect(await found({ to: `!${polly}` })).not.toContain("With Polly Two");
-    expect((await emailPeople(true)).map((person) => person.name)).toEqual(["Polly Placeholder", "Polly Two"]);
+    expect((await emailPeople()).map((person) => person.name)).toEqual(["Polly Placeholder", "Polly Two"]);
   });
 
-  it("offers staff without supporters only those with an email they can see", async () => {
+  it("offers everyone with a letter or a thread, one with someone else in it too", async () => {
     vi.stubEnv("FIXTURE_NOW", NOW);
     const polly = await addTestPolitician();
     const two = await addTestPolitician({ airtableId: "recPolly2", name: "Polly Two", email: "polly2@example.org" });
@@ -148,10 +164,9 @@ describeWithDatabase("listAllLetters", () => {
       sentAt: NOW,
       repliedAt: null,
     });
-    await thread("Hidden", [["vera@example.com", "2026-10-16T10:00:00Z"]], true, [two]);
-    await thread("Seen", [["jo@pauseai.uk", "2026-10-16T10:00:00Z"]], false, [three]);
-    expect((await emailPeople(false)).map((person) => person.name)).toEqual(["Polly Three"]);
-    expect((await emailPeople(true)).map((person) => person.name).sort()).toEqual([
+    await thread("With someone else", [["vera@example.com", "2026-10-16T10:00:00Z"]], true, [two]);
+    await thread("Ours", [["jo@pauseai.uk", "2026-10-16T10:00:00Z"]], false, [three]);
+    expect((await emailPeople()).map((person) => person.name).sort()).toEqual([
       "Polly Placeholder",
       "Polly Three",
       "Polly Two",
@@ -191,7 +206,7 @@ describeWithDatabase("listAllLetters", () => {
       [],
       "Jo <jo@pauseai.uk>, sam@pauseai.uk, Polly <polly.placeholder.mp@parliament.uk>, Vera <vera@example.com>, kim@example.com",
     );
-    const [row] = (await listAllLetters(allLettersSearch({}).filter, true)).letters;
+    const [row] = (await listAllLetters(allLettersSearch({}).filter)).letters;
     expect(row).toMatchObject({
       recipients: [
         { name: "", politicianId: null, pauseai: true },
@@ -213,7 +228,7 @@ describeWithDatabase("listAllLetters", () => {
       [],
       "polly.placeholder.mp@parliament.uk",
     );
-    const [row] = (await listAllLetters(allLettersSearch({}).filter, true)).letters;
+    const [row] = (await listAllLetters(allLettersSearch({}).filter)).letters;
     expect(row).toMatchObject({ recipients: [{ name: "Polly Placeholder", politicianId: polly, pauseai: false }] });
   });
 
@@ -244,10 +259,11 @@ describeWithDatabase("listAllLetters", () => {
       "new@example.com",
       "old@example.com",
     ]);
+    // A letter has no sender to sort by, so letters come newest sent first.
     expect(await found({ sort: "from", dir: "asc" })).toEqual([
       "new@example.com",
-      "old@example.com",
       "The March mailing",
+      "old@example.com",
     ]);
     expect(await found({ sort: "topic", dir: "desc" })).toEqual([
       "The March mailing",
@@ -256,6 +272,14 @@ describeWithDatabase("listAllLetters", () => {
     ]);
     expect(await found({ sort: "to", dir: "asc" })).toHaveLength(3);
     expect(await found({ sort: "status", dir: "asc" })).toHaveLength(3);
+    // A thread by who started it, before the letters.
+    await thread("Started by Amy", [["amy@example.org", "2026-07-01T10:00:00Z"]]);
+    expect(await found({ sort: "from", dir: "asc" })).toEqual([
+      "Started by Amy",
+      "new@example.com",
+      "The March mailing",
+      "old@example.com",
+    ]);
   });
 
   it("counts a letter's replies from the office, at least one once it's marked replied", async () => {
@@ -272,25 +296,69 @@ describeWithDatabase("listAllLetters", () => {
         size: 1,
       });
     }
-    const { letters } = await listAllLetters(allLettersSearch({}).filter, true);
+    const { letters } = await listAllLetters(allLettersSearch({}).filter);
     expect(letters.map((letter) => letter.replies)).toEqual([1, 2, 0]);
   });
 
-  it("without supporters, leaves out their letters and threads with someone else, as if they weren't there", async () => {
+  it("lists supporters' letters and threads with someone else in them, naming no supporter", async () => {
     await fill();
     await thread("Just us", [["jo@pauseai.uk", "2026-10-17T10:00:00Z"]]);
     await thread("With a volunteer", [["vera@example.com", "2026-10-16T10:00:00Z"]], true);
     await thread("Copied to a supporter", [["jo@pauseai.uk", "2026-10-15T10:00:00Z"]], false, [], ["vera@example.com"]);
-    expect(await found({}, false)).toEqual(["The March mailing", "Just us"]);
-    expect(await found({ from: "supporter" }, false)).toEqual([]);
-    expect((await listAllLetters(allLettersSearch({}).filter, false)).total).toBe(2);
-    expect(await found({})).toContain("With a volunteer");
+    expect(await found({})).toEqual([
+      "new@example.com",
+      "The March mailing",
+      "Just us",
+      "With a volunteer",
+      "Copied to a supporter",
+      "old@example.com",
+    ]);
+    const { letters } = await listAllLetters(allLettersSearch({ type: "campaign" }).filter);
+    expect(letters[0]).toEqual({
+      id: expect.any(Number),
+      kind: "supporter",
+      status: "sent",
+      sentAt: new Date("2026-10-20T10:00:00Z"),
+      repliedAt: new Date("2026-10-20T15:00:00Z"),
+      replies: 1,
+      people: [{ id: expect.any(Number), name: "Polly Placeholder" }],
+      campaign: "regulate-letter-pm",
+      campaignTitle: expect.any(String),
+      mailingTitle: expect.any(String),
+      subject: expect.any(String),
+      senderName: null,
+      senderEmail: null,
+      mailingId: null,
+      fromUs: false,
+    });
+  });
+
+  it("doesn't find a supporter's letter by their name or email, as finding it would say they wrote it", async () => {
+    vi.stubEnv("FIXTURE_NOW", NOW);
+    const polly = await addTestPolitician();
+    await addTestLetter({
+      campaign: "regulate-letter-pm",
+      politicianId: polly,
+      senderName: "Phil Smith",
+      senderEmail: "phil.smith@example.com",
+      status: "sent",
+      sentAt: NOW,
+    });
+    await thread("From Phil", [["phil.smith@example.com", "2026-10-16T10:00:00Z"]], true);
+    expect((await listAllLetters(allLettersSearch({ q: "Phil Smith" }).filter)).total).toBe(0);
+    // By their address, only the thread they started, which says who it's from.
+    const { letters } = await listAllLetters(allLettersSearch({ q: "phil.smith@example" }).filter);
+    expect(letters.map((letter) => letter.kind)).toEqual(["one-off"]);
+    // By its politician, it's there, with nothing of who wrote it.
+    const letter = await listAllLetters(allLettersSearch({ q: "Polly", type: "campaign" }).filter);
+    expect(letter.letters).toHaveLength(1);
+    expect(JSON.stringify(letter.letters)).not.toMatch(/Phil|phil/);
   });
 
   it("lists both kinds, newest sent first, leaving out test MPs'", async () => {
     await fill();
     expect(await found({})).toEqual(["new@example.com", "The March mailing", "old@example.com"]);
-    const { total, pages } = await listAllLetters(allLettersSearch({}).filter, true);
+    const { total, pages } = await listAllLetters(allLettersSearch({}).filter);
     expect({ total, pages }).toEqual({ total: 3, pages: 1 });
   });
 
@@ -300,7 +368,7 @@ describeWithDatabase("listAllLetters", () => {
     expect(await found({ from: "supporter", sent: "7" })).toEqual(["new@example.com"]);
     expect(await found({ sent: "30" })).toEqual(["new@example.com", "The March mailing"]);
     expect(await found({ q: "march" })).toEqual(["The March mailing"]);
-    expect(await found({ q: "OLD@" })).toEqual(["old@example.com"]);
+    expect(await found({ q: "OLD@" })).toEqual([]);
   });
 
   it("filters by a reply: any, none, or one in the window", async () => {
@@ -314,6 +382,6 @@ describeWithDatabase("listAllLetters", () => {
   it("gives a page's letters", async () => {
     await fill();
     expect(await found({ page: "2" })).toEqual([]);
-    expect((await listAllLetters(allLettersSearch({ page: "2" }).filter, true)).total).toBe(3);
+    expect((await listAllLetters(allLettersSearch({ page: "2" }).filter)).total).toBe(3);
   });
 });

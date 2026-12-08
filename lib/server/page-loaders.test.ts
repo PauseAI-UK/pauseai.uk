@@ -50,7 +50,7 @@ const PAGES: [string, () => Promise<unknown>][] = [
     "the events page's",
     async () => {
       await savedFiltersState(EVENTS_LIST, eventsFilterProblems, {});
-      return eventsPage(eventsSearch({}).filter, true);
+      return eventsPage(eventsSearch({}).filter);
     },
   ],
 ];

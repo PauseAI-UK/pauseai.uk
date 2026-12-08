@@ -2,8 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { notifications } from "@/tests/notifications";
-import { describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { saveStaffAccount } from "@/lib/accounts/staff-accounts.server";
+import { addStaff, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { addressBlocked } from "@/lib/email/address-notifications.server";
 import { dismiss, stripsOf, sweepNotifications } from "@/lib/email/notify.server";
 import { recordRun } from "@/lib/server/import-runs.server";
@@ -43,7 +42,7 @@ describeWithDatabase("mail in the letters inbox not understood", () => {
   it("opens news, emailed once with each message, shown in red until someone dismisses it", async () => {
     vi.stubEnv("LETTERS_INBOX", LETTERS);
     const sent = await notifications();
-    await saveStaffAccount(JO, [], "test");
+    await addStaff(JO);
     await read(2);
     await notifyNotUnderstood(undefined);
     await notifyNotUnderstood(undefined);

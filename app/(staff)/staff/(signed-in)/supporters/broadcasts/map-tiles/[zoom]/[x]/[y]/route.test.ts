@@ -17,7 +17,10 @@ describeWithDatabase("GET /staff/supporters/broadcasts/map-tiles/[zoom]/[x]/[y]"
 
   /** Logs in Jo, who can see supporters, as a broadcast's map is on Broadcasts' pages. */
   const logIn = async () => {
-    await addRow("staff_accounts", { email: "jo@pauseai.uk", permissions: ["supporters"] });
+    await addRow("staff_accounts", {
+      email: "jo@pauseai.uk",
+      permissions: ["supporters", "politicians", "outreach", "admin/scheduled-jobs"],
+    });
     requestCookies.set("staff_session", await createSession("jo@pauseai.uk"));
   };
 
