@@ -147,9 +147,6 @@ export const POLITICIANS_AND_OUTREACH = ["politicians", "outreach", "admin/sched
 /** Every part but Admin's, which keeps Scheduled jobs. */
 export const ALL_BUT_ADMIN = ["supporters", ...POLITICIANS_AND_OUTREACH];
 
-/** Every section, so every part. */
-export const EVERY_SECTION = ["admin", "outreach", "politicians", "supporters"];
-
 /** Gives `email` a staff account that opens `permissions`, or sets those of the one it has. */
 export async function addStaff(
   email: string,

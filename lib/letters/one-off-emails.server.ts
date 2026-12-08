@@ -352,7 +352,7 @@ type Sender = { name: string; address: string };
  * follows who the politicians and our accounts are, once a page however many
  * of its loaders ask (React's cache()).
  */
-export const threadsWithSomeoneElse = cache(async function threadsWithSomeoneElse(): Promise<number[]> {
+const threadsWithSomeoneElse = cache(async function threadsWithSomeoneElse(): Promise<number[]> {
   const [rows, book, connected] = await Promise.all([
     query<{ id: number; marked: boolean; addresses: string[] }>(
       `SELECT t.id::int AS id, t.someone_else AS marked, coalesce(array_agg(address) FILTER (WHERE address IS NOT NULL), '{}') AS addresses
