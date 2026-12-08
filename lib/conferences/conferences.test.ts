@@ -6,6 +6,7 @@ import {
   isConferenceSlug,
   isNight,
   nightDate,
+  nightDays,
   nightList,
   nightsToOffer,
   nightWords,
@@ -50,6 +51,17 @@ describe("nightList", () => {
     );
     expect(nightList(["2027-02-26"])).toBe("Fri 26 Feb");
     expect(nightList([])).toBe("");
+  });
+});
+
+describe("nightDays", () => {
+  it("says each night's day of the month, naming each month once", () => {
+    expect(nightDays(["2027-03-04", "2027-03-05", "2027-03-06", "2027-03-07", "2027-03-08"])).toBe("4, 5, 6, 7, 8 Mar");
+    expect(nightDays(["2027-02-26", "2027-02-27", "2027-02-28", "2027-03-01", "2027-03-02"])).toBe(
+      "26, 27, 28 Feb, 1, 2 Mar",
+    );
+    expect(nightDays(["2027-03-04"])).toBe("4 Mar");
+    expect(nightDays([])).toBe("");
   });
 });
 

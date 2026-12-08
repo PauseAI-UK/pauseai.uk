@@ -158,7 +158,7 @@ test("Staff change a conference", async ({ page, request, flowDatabase }) => {
   await press(page.getByRole("button", { name: form.save }));
   await expect(page).toHaveURL(`${BASE}${staffPage}`);
   await expect(page.getByRole("region", { name: view.eventsTitle }).locator("tbody tr")).toHaveCount(5);
-  await expect(page.getByText("Fri 26 Feb, Sat 27 Feb, Sun 28 Feb, Mon 1 Mar", { exact: true })).toBeVisible();
+  await expect(page.getByText("4 nights: 26, 27, 28 Feb, 1 Mar", { exact: true })).toBeVisible();
   await frame(page, "PauseCon UK 2027, changed");
 
   story(

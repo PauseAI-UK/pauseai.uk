@@ -50,6 +50,22 @@ export function nightList(nights: readonly string[]): string {
 }
 
 /**
+ * Some nights, in order, as their days of the month, each month named
+ * once after its last: "4, 5, 6, 7, 8 Mar", "26, 27, 28 Feb, 1, 2 Mar".
+ */
+export function nightDays(nights: readonly string[]): string {
+  const months: { month: string; days: number[] }[] = [];
+  for (const night of nights) {
+    const date = nightDate(night);
+    const month = date.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
+    const last = months[months.length - 1];
+    if (last?.month === month) last.days.push(date.getUTCDate());
+    else months.push({ month, days: [date.getUTCDate()] });
+  }
+  return months.map(({ month, days }) => `${days.join(", ")} ${month}`).join(", ");
+}
+
+/**
  * The days a conference's events span, from the day its `first` starts to
  * the day its `last` does, or one day if they're the same, a year they
  * share said once: "27 Feb – 2 Mar 2027".

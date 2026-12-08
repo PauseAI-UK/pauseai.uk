@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { conferencePath, daysSpanned, nightList } from "@/lib/conferences/conferences";
+import { conferencePath, daysSpanned, nightDays } from "@/lib/conferences/conferences";
 import type { ConferenceEvent, ConferencePage } from "@/lib/conferences/records.server";
 import {
   SIGNUP_SORTS,
@@ -227,7 +227,9 @@ export function ConferenceBand({
         {events.length > 0 && daysSpanned(events[0].startAt, events[events.length - 1].startAt)}
       </BandFact>
       <BandFact label={copy.events}>{events.length}</BandFact>
-      <BandFact label={copy.nights}>{nights.length > 0 ? nightList(nights) : copy.noNights}</BandFact>
+      <BandFact label={copy.nights}>
+        {nights.length > 0 ? copy.nightsOffered(nights.length, nightDays(nights)) : copy.noNights}
+      </BandFact>
       <BandFact label={copy.publicPage}>
         <ExternalLink href={conferencePath(conference)}>{copy.seePublicPage}</ExternalLink>
       </BandFact>

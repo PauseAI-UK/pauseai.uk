@@ -43,6 +43,8 @@ export const conferencesCopy = {
     when: "When",
     events: "Events",
     nights: "Accommodation",
+    // Its nights: how many, then their dates, "5 nights: 4, 5, 6, 7, 8 Mar".
+    nightsOffered: (nights: number, dates: string) => `${count(nights, "night", "nights")}: ${dates}`,
     noNights: "None",
     // The card of its events, and what it says with none.
     eventsTitle: "Events",
