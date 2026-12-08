@@ -2,6 +2,7 @@ import "server-only";
 import { watch } from "@/lib/email/watchers.server";
 import { cache } from "react";
 import type { Campaign } from "@/lib/content/email-your-mp";
+import { campaignPath } from "@/lib/content/campaigns";
 import { campaignBySlug } from "@/lib/content/email-your-mp";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
@@ -28,6 +29,12 @@ export const madeCampaign = cache(async function madeCampaign(slug: string): Pro
  */
 export async function siteCampaign(slug: string): Promise<Campaign | undefined> {
   return campaignBySlug(slug) ?? (await madeCampaign(slug));
+}
+
+/** The address of a campaign's page on the site (siteCampaign); undefined for a slug with none. */
+export async function siteCampaignPath(slug: string): Promise<string | undefined> {
+  const campaign = await siteCampaign(slug);
+  return campaign && campaignPath(campaign);
 }
 
 /** What staff give a campaign they make, and can change after: its title, and the ask it puts. */

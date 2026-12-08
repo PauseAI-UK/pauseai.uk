@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { siteCampaign } from "@/lib/campaigns/made-campaigns.server";
+import { siteCampaignPath } from "@/lib/campaigns/made-campaigns.server";
 import { PAUSECON_LOBBY_CAMPAIGN, PAUSECON_SIGN_UP_PATH, pauseConBedsOpen } from "@/lib/conferences/pausecon-uk-2027";
-import { campaignPath } from "@/lib/content/campaigns";
 import { pauseConIsOpen } from "@/lib/conferences/pausecon-uk-2027.server";
 import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
 import { pageMetadata } from "@/lib/metadata";
@@ -22,13 +21,12 @@ export const metadata: Metadata = pageMetadata({
  */
 export default async function PauseConSignUpPage() {
   await connection();
-  const campaign = await siteCampaign(PAUSECON_LOBBY_CAMPAIGN);
   return (
     <main id="main">
       <PauseConSignUp
         open={await pauseConIsOpen()}
         bedsOpen={pauseConBedsOpen(now())}
-        lobbyCampaign={campaign && campaignPath(campaign)}
+        lobbyCampaign={await siteCampaignPath(PAUSECON_LOBBY_CAMPAIGN)}
         turnstileSiteKey={config.turnstileSiteKey}
       />
     </main>
