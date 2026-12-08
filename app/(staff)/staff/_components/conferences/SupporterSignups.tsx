@@ -168,15 +168,17 @@ function eventColumns({ events }: SupporterSignup): ListColumn<ConferenceEvent>[
 
 /**
  * What else a sign-up says, in a line: when they signed up, where their
- * bed stands if they asked for one, and that they haven't sent their
- * nights, once the bed is approved. The nights they sent have a line of
- * their own (SupporterSignups).
+ * bed stands if they asked for one, and their nights, as the conference's
+ * band says its own, "5 nights: 4, 5, 6, 7, 8 Mar", or that they haven't
+ * sent them, once the bed is approved.
  */
 function facts({ at, bed, nights }: SupporterSignup): string {
   return [
     `${copy.at} ${staffDate(at)}`,
     bed && `${copy.bed}: ${copy.beds[bed]}`,
-    !nights && bed === "approved" && `${copy.nights}: ${copy.nightsNotSent}`,
+    nights
+      ? conferencesCopy.conference.nightsOffered(nights.length, nightDays(nights))
+      : bed === "approved" && `${copy.nights}: ${copy.nightsNotSent}`,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -185,11 +187,10 @@ function facts({ at, bed, nights }: SupporterSignup): string {
 /**
  * A supporter's sign-ups to conferences, a card of their page, newest
  * first, each a part of its own: the conference, leading to its page, with
- * what else the sign-up says beside it (facts), and under that, in bold,
- * the nights they sent, as the conference's band says its own, "5 nights:
- * 4, 5, 6, 7, 8 Mar"; then the conference's events they chose or are
- * registered for, as their events' card lists events (eventColumns), which
- * leaves these to this card. Nothing for someone with none, as most have.
+ * what else the sign-up says beside it (facts); then the conference's
+ * events they chose or are registered for, as their events' card lists
+ * events (eventColumns), which leaves these to this card. Nothing for
+ * someone with none, as most have.
  */
 export default function SupporterSignups({ signups }: { signups: SupporterSignup[] }) {
   if (signups.length === 0) return null;
@@ -200,14 +201,6 @@ export default function SupporterSignups({ signups }: { signups: SupporterSignup
           <p>
             <StaffLink href={conferenceHref(signup.conference.id)}>{signup.conference.name}</StaffLink>{" "}
             <Muted>· {facts(signup)}</Muted>
-            {signup.nights && (
-              <>
-                <br />
-                <strong>
-                  {conferencesCopy.conference.nightsOffered(signup.nights.length, nightDays(signup.nights))}
-                </strong>
-              </>
-            )}
           </p>
           <ListTable
             columns={eventColumns(signup)}

@@ -20,15 +20,11 @@ describe("SupporterSignups", () => {
     const again = { ...first, at: new Date("2027-01-05T09:00:00.000Z"), nights: null };
     const { container } = await render(<SupporterSignups signups={[again, first, other]} />);
     await expect.element(page.getByRole("heading", { level: 2, name: conferencesCopy.supporter.title })).toBeVisible();
-    // Each sign-up is a part of its own: the conference, leading to its page, with what else the sign-up says, and
-    // the nights they sent in bold on a line of their own.
+    // Each sign-up is a part of its own: the conference, leading to its page, with what else the sign-up says.
     expect([...container.querySelectorAll("section p")].map((p) => p.textContent)).toEqual([
       `PauseCon 2027 · ${copy.at} 5 Jan 2027 · ${copy.bed}: ${copy.beds.approved} · ${copy.nights}: ${copy.nightsNotSent}`,
-      `PauseCon 2027 · ${copy.at} 2 Jan 2027 · ${copy.bed}: ${copy.beds.approved}2 nights: 26, 27 Feb`,
+      `PauseCon 2027 · ${copy.at} 2 Jan 2027 · ${copy.bed}: ${copy.beds.approved} · 2 nights: 26, 27 Feb`,
       `PauseCon 2026 · ${copy.at} 3 Aug 2026`,
-    ]);
-    expect([...container.querySelectorAll("section p strong")].map((b) => b.textContent)).toEqual([
-      "2 nights: 26, 27 Feb",
     ]);
     await expect
       .element(page.getByRole("link", { name: "PauseCon 2026" }).first())
