@@ -64,18 +64,19 @@ export const shellCopy = {
     // The button that loads the page again.
     retry: "Try again",
   },
-  // In place of a page in a part of the site someone can't open, beside the navigation (StaffForbidden): its title,
-  // under it why, naming the part and its section, then the admins who can tick it for them, each a link to email
-  // them with the subject below.
+  // In place of a page in a part of the site someone can't open, beside the navigation (StaffForbidden): its title;
+  // an amber strip naming the permission it needs, the part's, with its section only where the two differ
+  // ("within"); then a button for each admin who can give it, to email them, with the email's subject. The "any"
+  // words are for a page whose part can't be told from its address.
   forbidden: {
-    title: (part: string) => `⁂ You can't open ${part}`,
-    words: (part: string, section: string) =>
-      `⁂ This page is in ${part}, in ${section}, which isn't ticked for you. Any of these admins can tick it.`,
-    subject: (part: string) => `⁂ Could you let me open ${part} on the staff site?`,
-    // The same, for a page whose part can't be told from its address.
-    anyTitle: "⁂ You can't open this page",
-    anyWords: "⁂ This page isn't ticked for you. Any of these admins can tick it.",
-    anySubject: "⁂ Could you let me open a page on the staff site?",
+    title: "You don't have permission to see this page",
+    alone: (part: string) => `${part} permission`,
+    within: (part: string, section: string) => `${part} permission, in ${section}`,
+    words: (permission: string) => `You need the ${permission}. Ask an admin to give it to you.`,
+    anyWords: "Ask an admin to give you permission.",
+    email: (admin: string) => `Email ${admin}`,
+    subject: (part: string) => `Access to ${part} on the staff site`,
+    anySubject: "⁂ Access to a page on the staff site",
   },
   // In place of a page whose record isn't there, beside the navigation (StaffNotFound): its title, and under it why.
   notFound: {

@@ -12,14 +12,7 @@ const copy = accountsCopy.devLogin;
 
 /** What one address is: which shared inbox, then what its account can open, or that it has none yet. */
 const described = ({ role, permissions }: DevLoginChoice) =>
-  [
-    role,
-    permissions
-      ? permissions.length
-        ? copy.permissions(permissionNames(permissions, ""))
-        : copy.noPermissions
-      : copy.noAccount,
-  ]
+  [role, permissions ? (permissions.length ? permissionNames(permissions, "") : copy.noPermissions) : copy.noAccount]
     .filter(Boolean)
     .join(" · ");
 

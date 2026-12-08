@@ -21,7 +21,7 @@ import Bubble from "@/components/ui/Bubble";
 import When from "../ui/When";
 import styles from "./StaffAccountsTable.module.css";
 import { accountsCopy } from "./copy";
-import { permissionName } from "./permission-names";
+import { inSidebarOrder, permissionName } from "./permission-names";
 
 /** Add staff's form: it goes on to the new account's page, or back to say why it was refused, so it answers no refusal. */
 type Action = (form: FormData) => Promise<FormResult<never>>;
@@ -112,7 +112,7 @@ export default function StaffAccountsTable({
   const tags = (list: readonly string[], tone?: "blue") =>
     list.length ? (
       <span className={styles.tags}>
-        {list.map((one) => (
+        {inSidebarOrder(list).map((one) => (
           <Tag key={one} tone={tone}>
             {permissionName(one)}
           </Tag>

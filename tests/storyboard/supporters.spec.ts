@@ -16,6 +16,7 @@ import { addFilter, changeFilter } from "./list-steps";
 import {
   addStaffAccount,
   EVERYTHING,
+  expectClosed,
   logInAsStaff,
   opensClosedPages,
   staffEmail,
@@ -28,7 +29,6 @@ import { BASE, expect, madeUpAddress, frame, story, test } from "./fixtures";
 import { inView, openBubble, openGroup, reload } from "./settle";
 import type { Section } from "./report/frames";
 import { addRowTo } from "./rows";
-import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { supportersCopy } from "@/app/(staff)/staff/_components/supporters/copy";
 import { erasureCopy } from "@/lib/erasure/copy";
 import { politiciansCopy } from "@/app/(staff)/staff/_components/politicians/copy";
@@ -96,11 +96,10 @@ test("Without Supporters", async ({ page, flowDatabase }) => {
   await logInAsStaff(page, BASE, staffEmail(), "/staff");
   // The sidebar (behind the bar's menu on a phone, so read from the DOM) has no link to it.
   await expect(page.locator('nav a[href="/staff/supporters/people"]')).toHaveCount(0);
-  const closed = shellCopy.forbidden.title(shellCopy.nav.parts["supporters/people"]);
   await page.goto(`${BASE}/staff/supporters/people`);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(closed);
+  await expectClosed(page, "supporters/people");
   await page.goto(`${BASE}/staff/supporters/people/1`);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(closed);
+  await expectClosed(page, "supporters/people");
 });
 
 test("Filtering supporters", async ({ page, request, flowDatabase }) => {

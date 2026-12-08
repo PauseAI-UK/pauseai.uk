@@ -10,7 +10,15 @@ import { caretInEmpty } from "./editor-steps";
 import { addFilter } from "./list-steps";
 import { deliver, readInbox, runQueue, testProxy } from "./letters-inbox-steps";
 import { fixtureReply } from "./gmail-steps";
-import { addStaffAccount, EVERYTHING, logIn, opensClosedPages, staffEmail, WITH_SUPPORTERS } from "./login-steps";
+import {
+  addStaffAccount,
+  EVERYTHING,
+  expectClosed,
+  logIn,
+  opensClosedPages,
+  staffEmail,
+  WITH_SUPPORTERS,
+} from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { ADMIN, sentTo } from "./staff-inboxes";
 import { emailFrame } from "./email-frame";
@@ -18,7 +26,6 @@ import { inView, openBubble, openGroup, press } from "./settle";
 import { addPauseaiEmails, importPoliticians, recordAnswers } from "./politician-steps";
 import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
-import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { addRowTo } from "./rows";
 import { asksCopy } from "@/lib/asks/copy";
 import { mailingsCopy } from "@/app/(staff)/staff/_components/mailings/copy";
@@ -425,9 +432,7 @@ test("Sent emails", async ({ page, flowDatabase }) => {
   story("Only those with Sent emails ticked can open it.");
   await logIn(page, flowDatabase, WITH_SUPPORTERS);
   await page.goto(`${BASE}/staff/admin/sent-emails`);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    shellCopy.forbidden.title(shellCopy.nav.parts["admin/sent-emails"]),
-  );
+  await expectClosed(page, "admin/sent-emails");
 });
 
 test("A new ask", async ({ page, flowDatabase }) => {

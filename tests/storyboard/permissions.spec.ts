@@ -8,6 +8,7 @@ import { fillLetter, lookUpTestMp, sendLetter } from "./letter-steps";
 import {
   addStaffAccount,
   EVERYTHING,
+  expectClosed,
   logInAsStaff,
   opensClosedPages,
   STAFF,
@@ -146,9 +147,7 @@ test("A new account", async ({ page, request, flowDatabase }) => {
 
   story("A supporter's page is in Supporters, so it names the part they'd need and who can tick it for them.");
   await page.goto(`${BASE}/staff/supporters/people/${supporterId}`);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    shellCopy.forbidden.title(shellCopy.nav.parts["supporters/people"]),
-  );
+  await expectClosed(page, "supporters/people");
   await expect(page.getByRole("link", { name: "admin@pauseai.uk" })).toBeVisible();
   await frame(page, "A page they can't open");
 });
@@ -221,9 +220,7 @@ test("Addresses to fix without Supporters", async ({ page, request, flowDatabase
 
   story("The letter is in Campaigns, which they can't open, so its page says so.");
   await letter.click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    shellCopy.forbidden.title(shellCopy.nav.parts["supporters/campaigns"]),
-  );
+  await expectClosed(page, "supporters/campaigns");
   await frame(page, "The letter, in a part they can't open");
 
   story("An admin ticks Supporters for them, and the same address shows the letter.");

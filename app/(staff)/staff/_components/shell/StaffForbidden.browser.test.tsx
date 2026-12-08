@@ -6,25 +6,36 @@ import StaffForbidden from "./StaffForbidden";
 import { shellCopy } from "./copy";
 
 const copy = shellCopy.forbidden;
+const nav = shellCopy.nav;
 
-it("names the part of the address someone can't open and its section, and links to email each admin about it", async () => {
+it("names the permission the address's part needs, once where it's named as its section, and has a button to email each admin", async () => {
   navigation.pathname = "/staff/supporters/people/7";
   await render(<StaffForbidden admins={["jane.smith@pauseai.uk", "admin@pauseai.uk"]} />);
-  await expect.element(page.getByRole("heading", { name: copy.title("Supporters") })).toBeVisible();
-  await expect.element(page.getByText(copy.words("Supporters", "Supporters"))).toBeVisible();
-  const links = page.getByRole("link").elements();
-  expect(links.map((link) => link.getAttribute("href"))).toEqual([
-    `mailto:jane.smith@pauseai.uk?subject=${encodeURIComponent(copy.subject("Supporters"))}`,
-    `mailto:admin@pauseai.uk?subject=${encodeURIComponent(copy.subject("Supporters"))}`,
-  ]);
+  await expect.element(page.getByRole("heading", { name: copy.title })).toBeVisible();
+  await expect
+    .element(page.getByRole("status"))
+    .toHaveTextContent(copy.words(copy.alone(nav.parts["supporters/people"])));
+  const subject = encodeURIComponent(copy.subject(nav.parts["supporters/people"]));
+  await expect
+    .element(page.getByRole("link", { name: copy.email("jane.smith@pauseai.uk") }))
+    .toHaveAttribute("href", `mailto:jane.smith@pauseai.uk?subject=${subject}`);
+  await expect
+    .element(page.getByRole("link", { name: copy.email("admin@pauseai.uk") }))
+    .toHaveAttribute("href", `mailto:admin@pauseai.uk?subject=${subject}`);
 });
 
-it("says only that they can't open the page when its address is in no part", async () => {
+it("names a part with its section where they differ", async () => {
+  navigation.pathname = "/staff/supporters/campaigns/letters/3";
+  await render(<StaffForbidden admins={["admin@pauseai.uk"]} />);
+  const where = copy.within(nav.parts["supporters/campaigns"], nav.sections.supporters);
+  await expect.element(page.getByRole("status")).toHaveTextContent(copy.words(where));
+});
+
+it("names no part when its address is in none", async () => {
   navigation.pathname = "/staff/api/dev-nights";
   await render(<StaffForbidden admins={["admin@pauseai.uk"]} />);
-  await expect.element(page.getByRole("heading", { name: copy.anyTitle })).toBeVisible();
-  await expect.element(page.getByText(copy.anyWords)).toBeVisible();
+  await expect.element(page.getByRole("status")).toHaveTextContent(copy.anyWords);
   await expect
-    .element(page.getByRole("link"))
+    .element(page.getByRole("link", { name: copy.email("admin@pauseai.uk") }))
     .toHaveAttribute("href", `mailto:admin@pauseai.uk?subject=${encodeURIComponent(copy.anySubject)}`);
 });

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { ROUTES } from "../routes";
 import { stayOnPage } from "./loading-steps";
-import { addStaffAccount, logIn, opensClosedPages, staffEmail, WITH_SUPPORTERS } from "./login-steps";
+import { addStaffAccount, expectClosed, logIn, opensClosedPages, staffEmail, WITH_SUPPORTERS } from "./login-steps";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import { FIXTURE_GOOGLE_ACCOUNT_COOKIE } from "@/lib/accounts/session";
 import { openBubble, reload, saved } from "./settle";
@@ -140,9 +140,7 @@ test("Staff accounts", async ({ page, flowDatabase }) => {
   await frame(page, "The dashboard, over 30 days");
   story("Staff accounts isn't ticked for them, so its page says they can't open it, and who can tick it.");
   await page.goto(`${BASE}/staff/admin/accounts`);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    shellCopy.forbidden.title(shellCopy.nav.parts["admin/accounts"]),
-  );
+  await expectClosed(page, "admin/accounts");
   await frame(page, "Staff accounts, which they can't open");
 
   // As an admin: the accounts page, where a colleague is added, given a part, and removed.

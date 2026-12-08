@@ -3,13 +3,12 @@ import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { addFilter, changeFilter } from "./list-steps";
 import { lockTable } from "./loading-steps";
-import { logIn, opensClosedPages, staffEmail, WITH_SUPPORTERS } from "./login-steps";
+import { expectClosed, logIn, opensClosedPages, staffEmail, WITH_SUPPORTERS } from "./login-steps";
 import { importPoliticians } from "./politician-steps";
 import { importLuma } from "./supporter-steps";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import { openBubble } from "./settle";
 import type { Section } from "./report/frames";
-import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { addRowTo } from "./rows";
 import { politiciansCopy } from "@/app/(staff)/staff/_components/politicians/copy";
 import { mailingsCopy } from "@/app/(staff)/staff/_components/mailings/copy";
@@ -312,9 +311,7 @@ test("Who can see saved filters", async ({ page, request, flowDatabase }) => {
     `UPDATE staff_accounts SET permissions = '{politicians,outreach}' WHERE email = '${staffEmail()}'`,
   );
   await page.goto(`${BASE}/staff/supporters/people?saved=${id}`);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    shellCopy.forbidden.title(shellCopy.nav.parts["supporters/people"]),
-  );
+  await expectClosed(page, "supporters/people");
   await frame(page, "Without Supporters");
 });
 

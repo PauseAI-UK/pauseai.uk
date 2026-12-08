@@ -87,14 +87,14 @@ describe("StaffAccountsTable", () => {
     expect(cells("admin@pauseai.uk")).toEqual([
       "admin@pauseai.uk",
       "–",
-      copy.wholeSection(sections.admin),
-      `${copy.wholeSection(sections.admin)}${names["admin/errors"]}`,
+      sections.admin,
+      `${sections.admin}${names["admin/errors"]}`,
       "22 Oct 2026, 10:15",
     ]);
     expect(cells("jo@pauseai.uk")).toEqual([
       "jo@pauseai.uk",
       "Jo Bloggs",
-      `${names["outreach/press"]}${copy.wholeSection(sections.supporters)}`,
+      `${sections.supporters}${names["outreach/press"]}`,
       `${names["supporters/broadcasts"]}${names["supporters/waiting-room"]}`,
       copy.never,
     ]);

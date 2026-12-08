@@ -1,7 +1,0 @@
-/* The admins who can tick the part, one to a line. */
-.admins {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-  padding-left: var(--space-5);
-}

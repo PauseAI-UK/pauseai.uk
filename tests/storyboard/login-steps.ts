@@ -6,7 +6,9 @@ import { DEV_LOGIN_PATH, NEXT_PARAM } from "@/lib/accounts/session";
 import type { NotificationPartId } from "@/lib/email/notification-kinds";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { addNewRowsTo } from "./rows";
-import { BASE, expectConsole } from "./fixtures";
+import { BASE, expect, expectConsole } from "./fixtures";
+import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
+import { sectionOf, type StaffPartId } from "@/lib/staff-sections";
 import { openBubble } from "./settle";
 import { flowId } from "./flow-id";
 
@@ -91,3 +93,14 @@ export async function openWatching(page: Page) {
  * the page's 403, which the console check would otherwise fail on.
  */
 export const opensClosedPages = () => expectConsole(/status of 403 \(Forbidden\)/);
+
+/** Expects `page` to be the page saying its staff member hasn't the permission `part` needs, naming it as the strip does. */
+export async function expectClosed(page: Page, part: StaffPartId) {
+  const copy = shellCopy.forbidden;
+  const name = shellCopy.nav.parts[part];
+  const section = shellCopy.nav.sections[sectionOf(part)];
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(copy.title);
+  await expect(
+    page.getByText(copy.words(name === section ? copy.alone(name) : copy.within(name, section))),
+  ).toBeVisible();
+}

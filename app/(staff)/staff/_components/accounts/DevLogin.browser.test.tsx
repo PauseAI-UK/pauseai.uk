@@ -28,9 +28,8 @@ describe("DevLogin", () => {
     ]);
     await expect.element(box.getByRole("button", { name: "jo@pauseai.uk" })).toBeVisible();
     // What each opens, by name: a section as all of it.
-    const opens = copy.permissions(
-      `${accountsCopy.accounts.wholeSection(shellCopy.nav.sections.admin)}, ${shellCopy.nav.parts["outreach/press"]}`,
-    );
+    // What each opens, by its names in the sidebar, in the sidebar's order.
+    const opens = `${shellCopy.nav.parts["outreach/press"]}, ${shellCopy.nav.sections.admin}`;
     await expect.element(box.getByText(opens)).toBeVisible();
     await expect.element(box.getByText(`${copy.lettersInbox} · ${copy.noPermissions}`)).toBeVisible();
     await expect.element(box.getByText(copy.noAccount)).toBeVisible();

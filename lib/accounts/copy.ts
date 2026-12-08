@@ -13,8 +13,7 @@ export const accountsCopy = {
     policyInbox: "Policy inbox",
     title: "Development only: sign in now as",
     hint: "This appears when DATA_FIXTURES=1 and never in production.",
-    // Beside each address: what it can open.
-    permissions: (names: string) => `⁂ Opens ${names}`,
+    // Beside each address: what it can open, as the sidebar names it, or that it opens nothing.
     noPermissions: "⁂ Account that opens nothing",
     noAccount: "No account yet: logging in makes one",
   },
@@ -28,8 +27,6 @@ export const accountsCopy = {
     // across the rest of the row, in grey, what that means.
     everyone: "*@pauseai.uk",
     everyoneNote: "⁂ Anyone with a @pauseai.uk address can log in, and can then open Press and Asks.",
-    // A section ticked as a whole, in the table's tags and in the audit log: every part of it.
-    wholeSection: (section: string) => `⁂ All of ${section}`,
     columns: {
       who: "Account",
       name: "Name",
