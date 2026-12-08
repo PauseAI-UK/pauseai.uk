@@ -30,11 +30,9 @@ export function notificationPartsFor(permissions: readonly Permission[]): Notifi
   return NOTIFICATION_PARTS.filter((part) => canOpen(permissions, part));
 }
 
-/** The sections with notifications ticked as a whole in `permissions`, so their heading has an All of its own. */
+/** The sections ticked as a whole in `permissions`, so their heading has an All of its own. */
 export function notificationSectionsFor(permissions: readonly Permission[]): StaffSectionId[] {
-  return STAFF_SECTIONS.filter(
-    (section) => permissions.includes(section) && NOTIFICATION_PARTS.some((part) => sectionOf(part) === section),
-  );
+  return STAFF_SECTIONS.filter((section) => permissions.includes(section));
 }
 
 /** What someone with `permissions` is offered All for: notificationSectionsFor() and notificationPartsFor(). */
@@ -56,8 +54,11 @@ export function onAllFor(
   return [part, sectionOf(part)].some((choice) => dealsWith.includes(choice) && counts(permissions, choice));
 }
 
-/** Everything one can choose All for, in the sidebar's order: each section with notifications, then its parts with them. */
-export const DEALS_WITH: readonly DealsWith[] = STAFF_SECTIONS.flatMap((section) => {
-  const parts = NOTIFICATION_PARTS.filter((part) => sectionOf(part) === section);
-  return parts.length ? [section, ...parts] : [];
-});
+/**
+ * Everything one can choose All for, in the sidebar's order: each section,
+ * as every one has a part with notifications, then its parts with them.
+ */
+export const DEALS_WITH: readonly DealsWith[] = STAFF_SECTIONS.flatMap((section) => [
+  section,
+  ...NOTIFICATION_PARTS.filter((part) => sectionOf(part) === section),
+]);

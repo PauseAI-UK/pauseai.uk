@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { NOTIFICATION_KINDS, NOTIFICATION_PARTS, type NotificationKind } from "@/lib/email/notification-kinds";
+import { STAFF_SECTIONS } from "@/lib/staff-sections";
 import {
   counts,
   DEALS_WITH,
@@ -23,6 +24,10 @@ it("offers someone All for the parts they can open, and for each section with no
   expect(notificationPartsFor(["outreach/press", "politicians/asks"])).toEqual(["outreach/press"]);
   expect(notificationPartsFor(["admin", "supporters", "politicians", "outreach"])).toEqual(NOTIFICATION_PARTS);
   expect(notificationSectionsFor(["outreach", "admin/errors", "politicians/mailings"])).toEqual(["outreach"]);
+  // Every section has a part with notifications, so a section's All always covers something.
+  expect(STAFF_SECTIONS.every((section) => NOTIFICATION_PARTS.some((part) => part.startsWith(`${section}/`)))).toBe(
+    true,
+  );
   expect(offeredFor(["outreach", "politicians/mailings", "politicians/asks"])).toEqual([
     "outreach",
     "politicians/mailings",
