@@ -8,6 +8,8 @@ import {
   freshDatabase,
   runSql,
   serverSource,
+  throwawayServer,
+  withoutAutovacuum,
 } from "@/scripts/fresh-database.mjs";
 import {
   FLOW_DATABASES,
@@ -68,7 +70,11 @@ export default async function globalSetup(): Promise<void> {
 
   // A minute before the migrations start, so that every row they write is after it, whatever the clocks.
   const migrating = new Date(Date.now() - 60_000).toISOString();
+  // Each flow copies and drops a database, which waits on no disk (throwawayServer).
+  throwawayServer();
   const url = freshDatabase(TEMPLATE_DATABASE);
+  // Each flow's queries planned the same however slow the run, as the node tests' are.
+  withoutAutovacuum(TEMPLATE_DATABASE);
   addTestMps(url, TEST_MP_EMAIL);
   // The admin can see supporters too, and is on All for every part of the site, as on a local database
   // (giveAdminSupporters), so everything has someone on All. The pages it's seen stay as the migrations marked them.

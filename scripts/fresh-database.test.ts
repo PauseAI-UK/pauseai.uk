@@ -18,6 +18,8 @@ import {
   serverEnv,
   serverSource,
   testServerUrl,
+  throwawayServer,
+  withoutAutovacuum,
 } from "./fresh-database.mjs";
 
 describe("isLocal", () => {
@@ -135,6 +137,32 @@ describe("serverSource and noServer", () => {
   });
 });
 
+describe("throwawayServer", () => {
+  const settings = (fsync: string) => `fsync\t${fsync}\nfull_page_writes\toff\nsynchronous_commit\toff\n`;
+
+  it("leaves a server alone outside CI", () => {
+    const run = vi.fn(() => settings("on"));
+    expect(throwawayServer({}, run)).toEqual([]);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("in CI, sets each setting the server lacks and reloads, and nothing when it has them all", () => {
+    const run = vi.fn((..._args: string[]) => settings("on"));
+    expect(throwawayServer({ CI: "true" }, run)).toEqual(["fsync"]);
+    expect(run).toHaveBeenLastCalledWith("-c", "ALTER SYSTEM SET fsync = off", "-c", "SELECT pg_reload_conf()");
+    const set = vi.fn(() => settings("off"));
+    expect(throwawayServer({ CI: "true" }, set)).toEqual([]);
+    expect(set).toHaveBeenCalledTimes(1);
+  });
+
+  it.skipIf(process.env.NETLIFY === "true")(
+    "reads the test server's settings, which this checkout's has already",
+    () => {
+      expect(throwawayServer({ CI: "true" })).toEqual([]);
+    },
+  );
+});
+
 describe.skipIf(process.env.NETLIFY === "true")("copying a database", () => {
   it("says what to do when no server answers", () => {
     expect(() => resetDatabase("postgresql://nobody@localhost:1/test_nowhere")).toThrow(/No Postgres answered at/);
@@ -164,6 +192,15 @@ describe.skipIf(process.env.NETLIFY === "true")("copying a database", () => {
         ).toEqual(["Zack apple Émile"]);
         expect(runSql(copy, "SELECT 1 WHERE false")).toEqual([]);
         expect(databaseNames(`test_${process.pid}_`)).toEqual([copy, template]);
+        // Autovacuum off for every table and materialized view, in the copies made after too.
+        withoutAutovacuum(template);
+        dropDatabase(copy);
+        copyDatabase(copy, template);
+        const left = `SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname = 'public' AND c.relkind IN ('r', 'm')
+            AND NOT coalesce('autovacuum_enabled=false' = ANY(c.reloptions), false)`;
+        expect(runSql(copy, left)).toEqual([]);
+        expect(runSql(copy, "SELECT count(*) > 0 FROM pg_matviews WHERE schemaname = 'public'")).toEqual(["t"]);
         expect(() => copyDatabase("bad name", template)).toThrow("Bad database name: bad name");
         expect(() => runSql("x;drop", "SELECT 1")).toThrow("Bad database name");
         expect(() => databaseNames("x'")).toThrow("Bad database name");

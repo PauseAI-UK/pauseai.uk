@@ -890,7 +890,11 @@ whole table, and take milliseconds. A new table that keeps growing, or a
 new kind of row a page looks up by its details, gets rows in the fill.
 
 Also look at the planner's cost on a fresh, never-analysed database, which
-is what the tests' databases are. Above a cost of 100,000
+is what the tests' databases are. Autovacuum is off for their tables
+(`withoutAutovacuum()` in `scripts/fresh-database.mjs`), so none is
+analysed part-way through a slow run: with some tables analysed and the
+rest not, Postgres can price a query a hundred times higher than with
+either. Above a cost of 100,000
 (`jit_above_cost`), Postgres compiles the query first where it has JIT, as
 CI's image does. Compiling can take seconds for a query that runs in
 milliseconds. The dev container's Postgres has no JIT

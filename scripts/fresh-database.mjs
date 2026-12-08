@@ -18,7 +18,7 @@ import { createCipheriv, randomBytes } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import { userInfo } from "node:os";
-import { checkoutPostgres, defaultHost } from "./own-postgres.mjs";
+import { checkoutPostgres, defaultHost, THROWAWAY_SETTINGS } from "./own-postgres.mjs";
 
 // From the repo root, where every script and test runs. (Not import.meta:
 // Playwright's loader, which the storyboard's fixtures import this through,
@@ -168,6 +168,62 @@ export function dropDatabase(name) {
  */
 export function copyDatabase(name, template) {
   psql(databaseUrl("postgres"), "-c", `CREATE DATABASE "${checkName(name)}" TEMPLATE "${checkName(template)}"`);
+}
+
+/**
+ * In CI, gives the Postgres service the jobs share THROWAWAY_SETTINGS, as
+ * this checkout's own server starts with, so a dropped database's checkpoint
+ * waits on no disk: on CI's, each took seconds, and a test file's database
+ * took longer than its hook may. CI's service can't be started with options,
+ * so the first run that finds it otherwise sets them, and they apply from
+ * the reload. Anywhere else, a server is left as it is. Returns the settings
+ * it changed.
+ *
+ * @param {(...args: string[]) => string} [run] psql on the server's postgres database
+ */
+export function throwawayServer(env = process.env, run = (...args) => psql(databaseUrl("postgres"), ...args)) {
+  if (env.CI !== "true") return [];
+  const names = Object.keys(THROWAWAY_SETTINGS);
+  const now = new Map(
+    run("-At", "-F", "\t", "-c", `SELECT name, setting FROM pg_settings WHERE name IN ('${names.join("', '")}')`)
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => line.split("\t")),
+  );
+  const changed = names.filter((name) => now.get(name) !== THROWAWAY_SETTINGS[name]);
+  if (changed.length)
+    run(
+      ...changed.flatMap((name) => ["-c", `ALTER SYSTEM SET ${name} = ${THROWAWAY_SETTINGS[name]}`]),
+      "-c",
+      "SELECT pg_reload_conf()",
+    );
+  return changed;
+}
+
+/**
+ * Stops Postgres analysing database `name`'s tables and materialized views
+ * in the background, in it and every copy made from it, so a test's queries
+ * are always priced as on a database never analysed, as the query-cost check
+ * means (tests/query-costs.ts). Autovacuum analyses a table once enough of
+ * its rows change, a minute or more after, so in a slow run it could catch
+ * a test part-way: some tables analysed and the rest not, which Postgres
+ * prices a hundred times higher than either, over the check's limit.
+ */
+export function withoutAutovacuum(name) {
+  runSql(
+    name,
+    `DO $$
+     DECLARE r record;
+     BEGIN
+       FOR r IN SELECT c.oid::regclass AS relation, c.relkind FROM pg_class c
+                  JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE c.relkind IN ('r', 'm') AND n.nspname = 'public'
+       LOOP
+         EXECUTE format('ALTER %s %s SET (autovacuum_enabled = false)',
+           CASE r.relkind WHEN 'm' THEN 'MATERIALIZED VIEW' ELSE 'TABLE' END, r.relation);
+       END LOOP;
+     END $$`,
+  );
 }
 
 /** Runs `sql` in database `name`, and returns the rows it printed, one per line, tab-separated. */
