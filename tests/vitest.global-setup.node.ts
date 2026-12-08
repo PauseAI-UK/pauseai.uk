@@ -2,7 +2,11 @@
 // file that needs one copies (useTestDatabase in tests/database.ts), as the
 // storyboard's flows copy theirs. Copying takes tens of milliseconds; running
 // every migration in each file at once, while the others do the same, took
-// over the 10s a hook gets on a loaded CI runner.
+// over the 10s a hook gets on a loaded CI runner. On a server that syncs
+// nothing to disk (throwawayServer), as copying and dropping one forces a
+// checkpoint. Never analysed in the
+// background, so each query is priced the same however slow the run
+// (withoutAutovacuum).
 //
 // And a folder for each test file's tally of the queries it priced
 // (tests/query-costs.ts), which the run ends by summing up.
@@ -11,7 +15,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { TestProject } from "vitest/node";
 import { summary, type Tally } from "./query-costs";
-import { dropDatabase, freshDatabase } from "@/scripts/fresh-database.mjs";
+import { dropDatabase, freshDatabase, throwawayServer, withoutAutovacuum } from "@/scripts/fresh-database.mjs";
 
 declare module "vitest" {
   export interface ProvidedContext {
@@ -41,8 +45,10 @@ export default function setup(project: TestProject) {
     project.provide("templateDatabase", full);
     return;
   }
+  throwawayServer();
   const name = `test_template_${process.pid}`;
   freshDatabase(name);
+  withoutAutovacuum(name);
   project.provide("templateDatabase", name);
   const tallies = mkdtempSync(join(tmpdir(), "query-costs-"));
   project.provide("queryCostsDir", tallies);

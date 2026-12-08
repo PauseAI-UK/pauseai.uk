@@ -31,16 +31,23 @@ export const INITDB_ARGS = [
 ];
 
 /**
+ * What a server whose data is thrown away sets, so nothing waits on the
+ * disk: a dropped database's checkpoint writes no page to it and syncs
+ * nothing. This checkout's own server starts with them, and CI's Postgres
+ * service is given them as its tests start (throwawayServer in
+ * scripts/fresh-database.mjs).
+ */
+export const THROWAWAY_SETTINGS = { fsync: "off", full_page_writes: "off", synchronous_commit: "off" };
+
+/**
  * How the server runs: on a socket in its own folder, no TCP, nothing waiting
- * on the disk (its data is thrown away), and the clock in UTC, as CI's.
+ * on the disk (THROWAWAY_SETTINGS), and the clock in UTC, as CI's.
  */
 export function serverOptions(dir) {
   return [
     `-k ${dir}`,
     "-c listen_addresses=''",
-    "-c fsync=off",
-    "-c full_page_writes=off",
-    "-c synchronous_commit=off",
+    ...Object.entries(THROWAWAY_SETTINGS).map(([name, value]) => `-c ${name}=${value}`),
     "-c max_connections=200",
     "-c timezone=Etc/UTC",
   ].join(" ");

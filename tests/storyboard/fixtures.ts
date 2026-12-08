@@ -393,14 +393,25 @@ export function expectConsole(pattern: RegExp) {
   expectedConsole.set(id, [...(expectedConsole.get(id) ?? []), pattern]);
 }
 
-/** Adds the path of each call `api` makes to `opened`. */
+/**
+ * Adds the path of each call `api` makes to `opened`. Each call closes its
+ * connection once answered: Playwright's client keeps idle ones open to
+ * reuse, and one reused just as the server closed it failed the flow with
+ * ECONNRESET.
+ */
 function recordCalls(api: APIRequestContext, opened: Set<string>) {
   for (const method of API_METHODS) {
-    const call = api[method].bind(api) as (url: string | Request, options?: object) => Promise<APIResponse>;
-    (api as unknown as Record<string, unknown>)[method] = (url: string | Request, options?: object) => {
+    const call = api[method].bind(api) as (
+      url: string | Request,
+      options?: { headers?: Record<string, string> },
+    ) => Promise<APIResponse>;
+    (api as unknown as Record<string, unknown>)[method] = (
+      url: string | Request,
+      options?: { headers?: Record<string, string> },
+    ) => {
       const path = openedPath(typeof url === "string" ? new URL(url, BASE).href : url.url(), BASE);
       if (path) opened.add(path);
-      return call(url, options);
+      return call(url, { ...options, headers: { ...options?.headers, connection: "close" } });
     };
   }
 }

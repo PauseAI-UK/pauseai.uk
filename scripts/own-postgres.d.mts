@@ -2,6 +2,7 @@ type Run = (command: string, args: string[], options: { stdio: "pipe" }) => unkn
 type Started = { env: Record<string, string> } | { problem: string };
 
 export const INITDB_ARGS: string[];
+export const THROWAWAY_SETTINGS: Record<string, string>;
 export function serverOptions(dir: string): string;
 export function postgresBase(shm?: string): string;
 export function defaultHost(port?: string, places?: string[]): string;

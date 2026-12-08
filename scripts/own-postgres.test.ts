@@ -87,6 +87,7 @@ describe("startPostgres", () => {
       ["pg_ctl", "--pgdata", join(dir, "data"), "--log", join(dir, "log"), "--wait", "-o", serverOptions(dir), "start"],
     ]);
     expect(serverOptions(dir)).toContain(`-k ${dir} `);
+    expect(serverOptions(dir)).toContain("-c fsync=off -c full_page_writes=off -c synchronous_commit=off ");
   });
 
   it("says why when the server won't start, from the last line of what the command said, and cleans up", () => {
