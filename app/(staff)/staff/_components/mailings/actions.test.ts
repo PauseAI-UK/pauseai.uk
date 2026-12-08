@@ -13,7 +13,14 @@ import { createBroadcastDraft } from "@/lib/broadcasts/new-draft.server";
 import { getWrittenBroadcast } from "@/lib/broadcasts/written.server";
 import { createSession } from "@/lib/accounts/auth.server";
 import { watchersOf } from "@/lib/email/watchers.server";
-import { addRow, addTestPolitician, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import {
+  addRow,
+  addStaff,
+  addTestPolitician,
+  connectTestGmail,
+  describeWithDatabase,
+  useTestDatabase,
+} from "@/tests/database";
 import { sql } from "@/tests/build";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
 import {
@@ -78,6 +85,7 @@ describeWithDatabase("the mailing pages' Server Actions", () => {
     requestCookies.clear();
     revalidatePath.mockClear();
     requestCookies.set("staff_session", await createSession(JO));
+    await addStaff(JO);
   });
   afterEach(() => vi.unstubAllEnvs());
 
@@ -400,6 +408,7 @@ describeWithDatabase("the mailing pages' Server Actions", () => {
 
   it("turns away a message to supporters, whose own actions ask for the permission", async () => {
     requestCookies.set("staff_session", await createSession(JO));
+    await addStaff(JO);
     const id = (await createBroadcastDraft(JO, { contact: "email:newsletter:yes" }))!;
     await expect(saveMailing(id, 1, { subject: "Mine" })).rejects.toThrow();
     expect((await getWrittenBroadcast(id))!.subject).toBe("");
@@ -490,6 +499,7 @@ describeWithDatabase("Watch on a mailing's page", () => {
     requestCookies.clear();
     revalidatePath.mockClear();
     requestCookies.set("staff_session", await createSession(JO));
+    await addStaff(JO);
   });
 
   it("starts and stops the staff member watching a mailing, refusing one gone, and never a broadcast", async () => {
@@ -497,6 +507,7 @@ describeWithDatabase("Watch on a mailing's page", () => {
       "/staff/login",
     );
     requestCookies.set("staff_session", await createSession(JO));
+    await addStaff(JO);
     const { id } = await createDraft("sam@pauseai.uk", { list: "politicians", params: {} }, {});
     expect(await watchMailingNow(form({ id: String(id), watch: "on" }))).toEqual({ ok: true });
     expect((await watchersOf({ mailing: id })).map((watcher) => [watcher.email, watcher.why])).toEqual([

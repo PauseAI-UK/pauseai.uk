@@ -6,7 +6,7 @@ import { notifications } from "@/tests/notifications";
 import { runningNow } from "@/lib/server/import-run-lists.server";
 import { getPolitician } from "@/lib/politicians/records.server";
 import { createSession } from "@/lib/accounts/auth.server";
-import { addRow, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addStaff, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
 import { decideImport, runJobNow } from "./actions";
 
@@ -49,6 +49,7 @@ describeWithDatabase("the scheduled jobs' Server Actions", () => {
     requestCookies.clear();
     revalidatePath.mockClear();
     requestCookies.set("staff_session", await createSession("jo@pauseai.uk"));
+    await addStaff("jo@pauseai.uk");
   });
   afterEach(() => vi.unstubAllEnvs());
 

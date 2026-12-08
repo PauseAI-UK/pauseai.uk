@@ -16,7 +16,13 @@ describe("StaffNav", () => {
   });
 
   it("groups the parts by section, marks the current one but keeps it a link, says who's logged in, and logs out with a POST", async () => {
-    await render(<StaffNav email="jo@pauseai.uk" permissions={["admin"]} current="politicians/people" />);
+    await render(
+      <StaffNav
+        email="jo@pauseai.uk"
+        permissions={["admin", "outreach", "politicians", "supporters"]}
+        current="politicians/people"
+      />,
+    );
     // The title is the way home, except at home.
     await expect.element(page.getByRole("link", { name: shellCopy.nav.title })).toHaveAttribute("href", "/staff");
     // The sidebar is for wider screens than the test's, so it's read from the DOM.
@@ -65,8 +71,14 @@ describe("StaffNav", () => {
     frame.remove();
   });
 
-  it("shows the admin section with only Import to someone without the permission, and at home the title isn't a link", async () => {
-    await render(<StaffNav email="jo@pauseai.uk" permissions={[]} current="home" />);
+  it("shows the admin section with only Scheduled jobs to someone with only it ticked there, and at home the title isn't a link", async () => {
+    await render(
+      <StaffNav
+        email="jo@pauseai.uk"
+        permissions={["politicians", "outreach", "admin/scheduled-jobs"]}
+        current="home"
+      />,
+    );
     await expect.element(page.getByRole("link", { name: shellCopy.nav.title })).not.toBeInTheDocument();
     const nav = document.querySelector("nav")!;
     expect(nav.querySelector('a[href="/staff/admin/accounts"]')).toBeNull();
@@ -76,19 +88,33 @@ describe("StaffNav", () => {
   });
 
   it("links your address to your own page, marked when you're on it, there and in the phone's menu", async () => {
-    const { rerender } = await render(<StaffNav email="jo@pauseai.uk" permissions={[]} current="home" />);
+    const { rerender } = await render(
+      <StaffNav
+        email="jo@pauseai.uk"
+        permissions={["politicians", "outreach", "admin/scheduled-jobs"]}
+        current="home"
+      />,
+    );
     const links = () => [...document.querySelectorAll('a[href="/staff/me"]')];
     expect(links().map((a) => [a.textContent, tipOf(a), a.getAttribute("aria-current")])).toEqual([
       ["jo@pauseai.uk", "jo@pauseai.uk", null],
       ["jo@pauseai.uk", "jo@pauseai.uk", null],
     ]);
-    await rerender(<StaffNav email="jo@pauseai.uk" permissions={[]} current="me" />);
+    await rerender(
+      <StaffNav email="jo@pauseai.uk" permissions={["politicians", "outreach", "admin/scheduled-jobs"]} current="me" />,
+    );
     expect(links()[0].getAttribute("aria-current")).toBe("page");
     expect(document.querySelector("summary")!.textContent).toBe(accountsCopy.me.title);
   });
 
-  it("shows the Supporters section, Campaigns in it, to someone with supporters", async () => {
-    await render(<StaffNav email="jo@pauseai.uk" permissions={["supporters"]} current="supporters/campaigns" />);
+  it("shows the Supporters section, Campaigns in it, to someone with Supporters ticked", async () => {
+    await render(
+      <StaffNav
+        email="jo@pauseai.uk"
+        permissions={["supporters", "politicians", "outreach", "admin/scheduled-jobs"]}
+        current="supporters/campaigns"
+      />,
+    );
     const nav = document.querySelector("nav")!;
     const supporters = [...nav.querySelectorAll("section")].find(
       (section) => section.querySelector("h2")?.textContent === shellCopy.nav.sections.supporters,
@@ -109,7 +135,11 @@ describe("StaffNav on a phone", () => {
     // In a box of a width, as the bar is in the page's margins.
     const nav = (width: number) => (
       <div style={{ width }}>
-        <StaffNav email="jo@pauseai.uk" permissions={[]} current="politicians/addresses-to-fix" />
+        <StaffNav
+          email="jo@pauseai.uk"
+          permissions={["politicians", "outreach", "admin/scheduled-jobs"]}
+          current="politicians/addresses-to-fix"
+        />
       </div>
     );
     const title = () => document.querySelector("nav a[href='/staff']")!.getBoundingClientRect();
@@ -131,7 +161,9 @@ describe("StaffNav on a phone", () => {
 describe("StaffNav in the signed-in pages' layout", () => {
   it("marks the page the URL is, or is under, and closes the phone's menu when the page changes", async () => {
     navigation.pathname = "/staff/supporters/people/3/letters";
-    const nav = () => <StaffNav email="jo@pauseai.uk" permissions={["supporters"]} />;
+    const nav = () => (
+      <StaffNav email="jo@pauseai.uk" permissions={["supporters", "politicians", "outreach", "admin/scheduled-jobs"]} />
+    );
     const { rerender } = await render(nav());
     const current = () => document.querySelector('nav a[aria-current="page"]')?.textContent;
     expect(current()).toBe(shellCopy.nav.parts["supporters/people"]);
@@ -154,7 +186,7 @@ describe("StaffNav in the signed-in pages' layout", () => {
 
 describe("StaffNav's marks", () => {
   it("has all emails in the menu, under Politicians", async () => {
-    await render(<StaffNav email="jo@pauseai.uk" permissions={[]} />);
+    await render(<StaffNav email="jo@pauseai.uk" permissions={["politicians", "outreach", "admin/scheduled-jobs"]} />);
     expect(document.querySelector('nav a[href="/staff/politicians/correspondence"]')?.textContent).toContain(
       shellCopy.nav.parts["politicians/correspondence"],
     );
@@ -163,7 +195,13 @@ describe("StaffNav's marks", () => {
   });
 
   it("marks new pages in the navigation", async () => {
-    await render(<StaffNav email="jo@pauseai.uk" permissions={["supporters"]} fresh={["supporters/campaigns"]} />);
+    await render(
+      <StaffNav
+        email="jo@pauseai.uk"
+        permissions={["supporters", "politicians", "outreach", "admin/scheduled-jobs"]}
+        fresh={["supporters/campaigns"]}
+      />,
+    );
     const tagged = [...document.querySelectorAll("nav a")].filter((a) => a.textContent?.endsWith(shellCopy.nav.newTag));
     expect(tagged.map((a) => a.getAttribute("href"))).toContain("/staff/supporters/campaigns");
     expect(tagged.map((a) => a.getAttribute("href"))).not.toContain("/staff/supporters/people");
@@ -173,7 +211,7 @@ describe("StaffNav's marks", () => {
     await render(
       <StaffNav
         email="jo@pauseai.uk"
-        permissions={[]}
+        permissions={["politicians", "outreach", "admin/scheduled-jobs"]}
         current="politicians/mailings"
         waiting={{
           "politicians/mailings": { yours: 3, others: 2 },
@@ -205,7 +243,12 @@ describe("StaffNav's marks", () => {
 
   it("counts what waits on their own page beside their address, and in the phone's bar", async () => {
     await render(
-      <StaffNav email="jo@pauseai.uk" permissions={[]} current="me" waiting={{ me: { yours: 1, others: 0 } }} />,
+      <StaffNav
+        email="jo@pauseai.uk"
+        permissions={["politicians", "outreach", "admin/scheduled-jobs"]}
+        current="me"
+        waiting={{ me: { yours: 1, others: 0 } }}
+      />,
     );
     const me = document.querySelector('nav a[href="/staff/me"]')!;
     expect([...me.querySelectorAll("[role=img]")].map((pill) => pill.textContent)).toEqual(["1"]);
@@ -216,7 +259,7 @@ describe("StaffNav's marks", () => {
     await render(
       <StaffNav
         email="jo@pauseai.uk"
-        permissions={[]}
+        permissions={["politicians", "outreach", "admin/scheduled-jobs"]}
         current="politicians/mailings"
         waiting={{ "politicians/mailings": { yours: 0, others: 2 } }}
       />,

@@ -43,10 +43,14 @@ export const staffNavGallery: Example[] = [
         ),
       },
       {
-        label: "For someone without permissions: the pages any account opens",
+        label: "For someone with Asks, Waiting room and all of Outreach ticked: those parts alone",
         render: () => (
           <StaffPage as="div">
-            <StaffNav email="jo@pauseai.uk" permissions={[]} current="politicians/people" />
+            <StaffNav
+              email="jo@pauseai.uk"
+              permissions={["outreach", "politicians/asks", "supporters/waiting-room"]}
+              current="politicians/asks"
+            />
           </StaffPage>
         ),
       },
