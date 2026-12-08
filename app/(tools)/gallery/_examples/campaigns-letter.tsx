@@ -6,11 +6,11 @@ import AttachmentChips from "@/app/(site)/campaigns/_components/AttachmentChips"
 import { exampleMp } from "@/app/(site)/campaigns/_components/draft.examples";
 import { Column, Notice } from "@/app/(site)/campaigns/_components/FormParts";
 import LetterStep from "@/app/(site)/campaigns/_components/LetterStep";
-import { ChangeDetails } from "@/app/(site)/campaigns/_components/LetterWrite";
 import MpCard from "@/app/(site)/campaigns/_components/MpCard";
 import Required from "@/components/ui/Required";
 import type { Group } from "../_components/types";
 import {
+  ChangeDetailsExample,
   EmailYourMpToolExample,
   EmailYourMpToolTestMpsExample,
   LetterEditorExample,
@@ -90,11 +90,7 @@ export const campaignsLetter: Group = {
       variants: [
         {
           label: "Above the letter's heading, back to the form",
-          render: () => (
-            <LetterStep title="Write your letter" before={<ChangeDetails campaign={letterToPm} />}>
-              <p>The MP and the letter.</p>
-            </LetterStep>
-          ),
+          render: () => <ChangeDetailsExample />,
         },
       ],
     },
