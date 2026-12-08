@@ -318,6 +318,7 @@ export default function ConferenceView({
             )}
             rows={signups.signups}
             rowKey={(signup) => signup.key}
+            align="middle"
             empty={copy.signups.none}
             download={(format) => `${path}/download?format=${format}`}
           />
