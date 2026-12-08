@@ -45,7 +45,7 @@ export const pauseConNightsCopy = {
   submit: "Send",
   submitting: "Sending…",
   // In the form's place once it's sent.
-  done: "Thanks! We'll email you your accommodation details soon. See you at PauseCon!",
+  done: "Thanks! We'll email you your accommodation details soon. Please book your travel now. See you at PauseCon!",
 
   // In the form's place for a link that's already been used, and one that doesn't work.
   sent: {
