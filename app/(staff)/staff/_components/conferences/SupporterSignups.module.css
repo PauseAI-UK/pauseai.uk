@@ -17,10 +17,42 @@
   color: var(--text-secondary);
 }
 
+/* A night's beds, in the totals: a number in line with its night's squares. */
 .beds {
-  margin-top: var(--space-1);
-  font-weight: 600;
-  color: var(--text);
+  width: 28px;
+  text-align: center;
+}
+
+/* A status's mark (StatusMark): a small icon in its tag's colour, drawn in strokes. */
+.mark {
+  display: block;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.green {
+  color: var(--status-green-mark);
+}
+
+.blue {
+  color: var(--status-blue-mark);
+}
+
+.amber {
+  color: var(--status-amber);
+}
+
+.red {
+  color: var(--status-red-mark);
+}
+
+.grey {
+  color: var(--muted);
 }
 
 /* A night in a sign-up's strip: filled where they chose it, an outline where they didn't. */

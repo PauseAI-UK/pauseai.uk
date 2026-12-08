@@ -18,7 +18,9 @@ import { cornerActionClass } from "../ui/CornerActions";
 import Watching, { type Watch } from "../email/Watching";
 import { EventName, Tags, Venue } from "../events/EventsTable";
 import { Muted } from "@/components/ui/Text";
+import Actions from "@/components/ui/Actions";
 import Band, { BandFact } from "../ui/Band";
+import DownloadMenu from "../ui/DownloadMenu";
 import Counts from "../ui/Counts";
 import { DevLink } from "../ui/Dev";
 import details from "../ui/Details.module.css";
@@ -31,7 +33,14 @@ import StaffLink from "../ui/StaffLink";
 import { eventsCopy } from "../events/copy";
 import { conferenceHref } from "./ConferencesList";
 import { conferencesCopy } from "./copy";
-import { BedTag, NightsHeading, signupEventColumns, SignupNights } from "./SupporterSignups";
+import {
+  BedMark,
+  GroupHeading,
+  NightsHeading,
+  NightsTotal,
+  signupEventColumns,
+  SignupNights,
+} from "./SupporterSignups";
 
 const copy = conferencesCopy.conference;
 const words = eventsCopy.events.columns;
@@ -67,12 +76,15 @@ function eventColumns(now: Date): ListColumn<ConferenceEvent>[] {
 /**
  * A conference's sign-ups' columns: who, leading to their supporter's
  * page where the site has linked them to one; a column for each of its
- * events, headed by when it starts and how many are going, leading to it,
- * with where they stand for it (signupEventColumns); whether they asked for a
- * bed, and where that stands; the nights they chose, as a strip of the
- * nights the conference `offers`, under a heading of those nights and how
- * many `beds` each needs, or that they haven't yet, once the bed is
- * approved; and when they signed up. Who and when are
+ * events, headed by when it starts, leading to it, with where they stand
+ * for it as a mark (signupEventColumns); then, grouped as accommodation,
+ * whether they asked for a bed, and where that stands, as a mark; and the
+ * nights they chose, as a strip of the nights the conference `offers`,
+ * under a heading of those nights, or that they haven't yet, once the bed
+ * is approved; and when they signed up. Under the headings, totals of
+ * every sign-up, not just the page shown, as the count over the table is:
+ * how many are going to each event, and how many `beds` each night needs.
+ * Who and when are
  * headings that sort the list by them (SIGNUP_SORTS), from its `path`,
  * each with an arrow while it's `current`; for one waiting for a place
  * or a bed, Decide, to them on conference `id`'s review; and in a
@@ -111,12 +123,18 @@ function signupColumns(
       key: "bed",
       label: copy.signups.bed,
       short: true,
-      cell: (signup) => <BedTag bed={signup.bed} />,
+      // No words over the column of marks, as the group's heading over it says what they're of.
+      heading: <th key="bed" aria-label={copy.signups.bed} />,
+      group: copy.signups.bed,
+      groupHeading: <GroupHeading of="accommodation" />,
+      cell: (signup) => <BedMark bed={signup.bed} />,
     },
     {
       key: "nights",
       label: copy.signups.nights,
-      heading: <NightsHeading key="nights" offers={offers} beds={beds} />,
+      heading: <NightsHeading key="nights" offers={offers} />,
+      group: copy.signups.bed,
+      total: <NightsTotal offers={offers} beds={beds} />,
       short: true,
       cell: (signup) => <SignupNights bed={signup.bed} nights={signup.nights} offers={offers} />,
     },
@@ -246,9 +264,9 @@ export function ConferenceBand({
  * A conference's page under its band (ConferenceBand): for staff who see
  * supporters (`people`), a card of its `signups`, everyone signed up by its
  * form or on Luma, a page of them at a time, newest first unless sorted, as
- * every staff list is framed, its events their columns, with `broadcast` at
- * its title's right, the button to email everyone going to any of them,
- * and Download over it, every sign-up as a spreadsheet for booking beds; or
+ * every staff list is framed, its events their columns; at the card's top
+ * right, Download, every sign-up as a spreadsheet for booking beds, and
+ * `broadcast`, the button to email everyone going to any of them; or
  * that it has no events yet. Staff who don't see supporters get a card of
  * its events, each as the events list has it at `now`.
  */
@@ -289,9 +307,18 @@ export default function ConferenceView({
         </Card>
       )}
       {signups && events.length > 0 && (
-        <Card span={6} title={copy.signups.title} id="conference-signups" action={broadcast}>
+        <Card
+          span={6}
+          title={copy.signups.titled(signups.total)}
+          id="conference-signups"
+          action={
+            <Actions>
+              <DownloadMenu download={(format) => `${path}/download?format=${format}`} />
+              {broadcast}
+            </Actions>
+          }
+        >
           <ListFrame
-            count={copy.signups.count(signups.total)}
             total={signups.total}
             page={signups.page}
             pages={signups.pages}
@@ -308,8 +335,8 @@ export default function ConferenceView({
             )}
             rows={signups.signups}
             rowKey={(signup) => signup.key}
+            align="middle"
             empty={copy.signups.none}
-            download={(format) => `${path}/download?format=${format}`}
           />
         </Card>
       )}

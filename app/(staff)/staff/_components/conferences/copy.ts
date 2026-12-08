@@ -54,8 +54,8 @@ export const conferencesCopy = {
     // stands, the nights they chose, and when they signed up.
     signups: {
       title: "Sign-ups",
-      // Over the table, how many there are.
-      count: (n: number) => count(n, "sign-up", "sign-ups"),
+      // The card's title once it has some, with how many there are, on every page of them.
+      titled: (n: number) => `Sign-ups (${n})`,
       none: "Nobody has signed up yet.",
       bed: "Accommodation",
       nights: "Nights",

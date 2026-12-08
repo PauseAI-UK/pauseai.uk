@@ -19,11 +19,18 @@ import styles from "./ListFrame.module.css";
  * sentence). An `end` column, a row's buttons, sits at the right edge,
  * and stays at the window's while a table too wide for it scrolls. A
  * `breakOnce` column's heading breaks after its first word only
- * (brokenOnce).
+ * (brokenOnce). Columns side by side with the same `group` are headed
+ * together by its name, or the first's `groupHeading` (its name with an
+ * icon, say), over their own headings. A column's `total` is
+ * its cell in a row under the headings that sums up the whole list, not
+ * just the page shown, such as how many are going to an event.
  */
 export type ListColumn<Row> = DownloadColumn<Row> & {
   cell: (row: Row) => ReactNode;
   heading?: ReactNode;
+  group?: string;
+  groupHeading?: ReactNode;
+  total?: ReactNode;
   short?: boolean;
   words?: "name" | "line";
   end?: boolean;
@@ -50,10 +57,27 @@ export function brokenOnce(label: string, after?: ReactNode) {
   );
 }
 
+/** A run of columns side by side with the same group, or none: what heads it, and how many columns it spans. */
+type Run = { key: string; group?: string; heading: ReactNode; span: number };
+
+/** The runs of columns side by side with the same group, or none, each headed by its first column's group. */
+function runs<Row>(columns: ListColumn<Row>[]): Run[] {
+  const all: Run[] = [];
+  for (const column of columns) {
+    const last = all[all.length - 1];
+    if (last && last.group === column.group) last.span += 1;
+    else all.push({ key: column.key, group: column.group, heading: column.groupHeading ?? column.group, span: 1 });
+  }
+  return all;
+}
+
 /**
  * Rows as a striped table, a column each; `align="middle"` when its rows
  * hold buttons (docs/style-guide.md, "Tables"). With no rows, `none` is
- * its one row, across every column, under the headings.
+ * its one row, across every column, under the headings. Columns with a
+ * `group` have its name over their headings, and a line down the table
+ * marks where each run of columns, grouped or not, starts. Columns with a
+ * `total` have a row of them under the headings.
  */
 export function ListTable<Row>({
   columns,
@@ -72,9 +96,26 @@ export function ListTable<Row>({
     [column.short && styles.short, column.words && styles[column.words], column.end && styles.end, column.className]
       .filter(Boolean)
       .join(" ") || undefined;
+  const grouped = columns.some((column) => column.group);
+  const totalled = columns.some((column) => column.total !== undefined);
+  const groups = runs(columns);
   return (
     <Table align={align}>
+      {grouped && groups.map(({ key, span }) => <colgroup key={key} span={span} className={styles.run} />)}
       <thead>
+        {grouped && (
+          <tr>
+            {groups.map(({ key, group, heading, span }) =>
+              group ? (
+                <th key={key} colSpan={span} scope="colgroup" className={styles.group}>
+                  {heading}
+                </th>
+              ) : (
+                <td key={key} colSpan={span} className={styles.ungrouped} />
+              ),
+            )}
+          </tr>
+        )}
         <tr>
           {columns.map(
             (column) =>
@@ -85,6 +126,15 @@ export function ListTable<Row>({
               ),
           )}
         </tr>
+        {totalled && (
+          <tr className={styles.totals}>
+            {columns.map((column) => (
+              <td key={column.key} className={cellClass(column)}>
+                {column.total}
+              </td>
+            ))}
+          </tr>
+        )}
       </thead>
       <tbody>
         {rows.length === 0 && none && (
@@ -156,8 +206,8 @@ function Paging({ page, pages, href }: { page: number; pages: number; href: (pag
 }
 
 type Props<Row> = {
-  /** How many the list has, in words: "250 politicians". */
-  count: string;
+  /** How many the list has, in words: "250 politicians"; none for a list whose card's title says it. */
+  count?: string;
   total: number;
   /** This page, from 1, of `pages`, each `pageSize` rows. */
   page: number;
@@ -237,8 +287,13 @@ export default function ListFrame<Row>({
     <div className={styles.frame}>
       <div className={styles.bar}>
         <p className={styles.count}>
-          <strong>{count}</strong>
-          {pages > 1 && <Muted> · {copy.showing(from, to)}</Muted>}
+          {count && <strong>{count}</strong>}
+          {pages > 1 && (
+            <Muted>
+              {count && " · "}
+              {copy.showing(from, to)}
+            </Muted>
+          )}
         </p>
         <div className={styles.actions}>
           {actions}

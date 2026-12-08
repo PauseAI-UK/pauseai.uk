@@ -22,6 +22,13 @@ const headings = (card?: string) => [...table(card).querySelectorAll("thead th")
 const rows = (card?: string) =>
   [...table(card).querySelectorAll("tbody tr")].map((tr) => [...tr.querySelectorAll("td")].map((td) => td.textContent));
 const SIGNUPS = "#conference-signups";
+/** The rows' cells, each a mark's name where it has one (StatusMark), else its words. */
+const marked = (card: string) =>
+  [...table(card).querySelectorAll("tbody tr")].map((tr) =>
+    [...tr.querySelectorAll("td")].map(
+      (td) => td.querySelector("svg[aria-label]")?.getAttribute("aria-label") ?? td.textContent,
+    ),
+  );
 /** The band's fact labelled `label`. */
 const fact = (label: string) =>
   [...document.querySelectorAll("dt")].find((dt) => dt.textContent === label)?.nextElementSibling?.textContent;
@@ -117,20 +124,33 @@ describe("ConferenceView", () => {
     await render(view());
     const words = copy.signups;
     const status = eventsCopy.event.statuses;
-    // Each event's column is headed by its day over its time, leading to it, with its name as a tip and how many
-    // are going under it.
-    // Who and when sort the list: when has the arrow of how it's sorted, newest first, then each the arrow a
-    // click on it gives.
+    // The events are grouped under one heading, the bed and its nights under another. Each event's column is
+    // headed by its day over its time, leading to it, with its name as a tip. Who and when sort the list: when has
+    // the arrow of how it's sorted, newest first, then each the arrow a click on it gives.
     expect(headings(SIGNUPS)).toEqual([
-      `${eventsCopy.event.columns.name} ▲`,
-      "Sat10:00212 going",
-      "Sun10:00240 going",
-      "Sun18:3096 going",
+      copy.events,
       words.bed,
-      // The nights' heading: each night the conference offers, its weekday over its day, and how many beds it needs.
-      `${words.nights}Fri261Sat271Sun280`,
+      `${eventsCopy.event.columns.name} ▲`,
+      "Sat10:00",
+      "Sun10:00",
+      "Sun18:30",
+      // No words over the bed's marks, which the group's heading says are of accommodation.
+      "",
+      // The nights' heading: each night the conference offers, its weekday over its day.
+      `${words.nights}Fri26Sat27Sun28`,
       `${words.at} ▼ ▲`,
       words.approval,
+    ]);
+    // Under the headings, totals of every sign-up: how many going to each event, and how many beds each night needs.
+    expect([...table(SIGNUPS).querySelectorAll("thead tr:last-child td")].map((td) => td.textContent)).toEqual([
+      "",
+      "212 going",
+      "240 going",
+      "96 going",
+      "",
+      "110",
+      "",
+      "",
     ]);
     await expect
       .element(page.getByRole("link", { name: eventsCopy.event.columns.name, exact: true }))
@@ -138,14 +158,17 @@ describe("ConferenceView", () => {
     await expect
       .element(page.getByRole("link", { name: words.at }))
       .toHaveAttribute("href", "/staff/outreach/conferences/1?sort=at&dir=asc");
-    // Over the table, how many there are; one page of them has no pages to go to.
-    await expect.element(page.getByText(words.count(6))).toBeVisible();
+    // The card's title says how many there are, and Download and Email sit at its right; one page of them has no
+    // pages to go to.
+    await expect.element(page.getByRole("heading", { name: words.titled(6) })).toBeVisible();
+    expect(table(SIGNUPS).querySelector("thead th[aria-label]")!.getAttribute("aria-label")).toBe(words.bed);
     expect(page.getByRole("navigation", { name: staffVocabulary.paging.label }).query()).toBeNull();
-    const panel = table(SIGNUPS).querySelectorAll("thead th")[3];
+    const panel = table(SIGNUPS).querySelectorAll("thead th")[5];
     expect(panel.querySelector("br")).not.toBeNull();
     const tip = panel.querySelector("[aria-describedby]")!.getAttribute("aria-describedby")!;
     await expect.poll(() => document.getElementById(tip)?.textContent).toBe("PauseCon: special guest panel");
-    expect(rows(SIGNUPS)).toEqual([
+    // Where each stands for an event, and for a bed, is a mark, named for a screen reader.
+    expect(marked(SIGNUPS)).toEqual([
       // Just signed up: what the form asked of Luma, and the day Luma failed, which the import tries again.
       [
         "Tom Brown",
@@ -177,7 +200,7 @@ describe("ConferenceView", () => {
       .element(page.getByRole("row", { name: /Tom Brown/ }).getByRole("link", { name: words.review }))
       .toHaveAttribute("href", "/staff/outreach/conferences/1/review?who=f5");
     await expect
-      .element(page.getByLabelText(copy.signups.title).getByRole("link", { name: "Jane Smith" }))
+      .element(page.getByLabelText(copy.signups.titled(6)).getByRole("link", { name: "Jane Smith" }))
       .toHaveAttribute("href", "/staff/supporters/people/14");
   });
 
@@ -230,7 +253,7 @@ describe("ConferenceView", () => {
   it("says so when nobody has signed up", async () => {
     await render(view({ signups: { ...exampleSignupsPage, signups: [], total: 0 } }));
     await expect.element(page.getByText(copy.signups.none)).toBeVisible();
-    await expect.element(page.getByText(copy.signups.count(0))).toBeVisible();
+    await expect.element(page.getByRole("heading", { name: copy.signups.titled(0) })).toBeVisible();
   });
 
   it("has no button to email those going, no sign-ups and no way to the review, for staff who don't see supporters", async () => {

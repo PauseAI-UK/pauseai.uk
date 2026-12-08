@@ -5,7 +5,7 @@ import { exampleSupporterSignups } from "./Conference.examples";
 import { supportersCopy } from "@/lib/supporters/copy";
 import { eventsCopy } from "../events/copy";
 import { conferencesCopy } from "./copy";
-import SupporterSignups, { BedTag, NightsHeading, SignupNights } from "./SupporterSignups";
+import SupporterSignups, { BedMark, NightsHeading, NightsTotal, SignupNights } from "./SupporterSignups";
 
 const copy = conferencesCopy.conference.signups;
 /** The nights a conference offers beds for. */
@@ -55,15 +55,26 @@ describe("SupporterSignups", () => {
     expect(container.textContent).toBe("");
   });
 
-  it("says where a bed stands, and nothing for none asked for", async () => {
+  it("marks where a bed stands, named for a screen reader and on hover, and nothing for none asked for", async () => {
     const { container } = await render(
       <>
-        <BedTag bed="waiting" />
-        <BedTag bed="declined" />
-        <BedTag bed={null} />
+        <BedMark bed="approved" />
+        <BedMark bed="waiting" />
+        <BedMark bed="declined" />
+        <BedMark bed={null} />
       </>,
     );
-    expect(container.textContent).toBe(`${copy.beds.waiting}${copy.beds.declined}`);
+    const marks = [...container.querySelectorAll("svg")];
+    expect(marks.map((mark) => mark.getAttribute("aria-label"))).toEqual([
+      copy.beds.approved,
+      copy.beds.waiting,
+      copy.beds.declined,
+    ]);
+    // Each its own shape and colour: a tick, a clock and a cross.
+    expect(new Set(marks.map((mark) => mark.querySelector("path")!.getAttribute("d"))).size).toBe(3);
+    expect(new Set(marks.map((mark) => getComputedStyle(mark).color)).size).toBe(3);
+    await page.getByRole("img", { name: copy.beds.waiting }).hover();
+    await expect.element(page.getByText(copy.beds.waiting)).toBeVisible();
   });
 
   it("says nights aren't sent yet only once the bed is approved", async () => {
@@ -89,12 +100,12 @@ describe("SupporterSignups", () => {
 });
 
 describe("NightsHeading", () => {
-  it("heads the nights with each night offered, its weekday over its day, and how many beds it needs", async () => {
+  it("heads the nights with each night offered, its weekday over its day", async () => {
     await render(
       <table>
         <thead>
           <tr>
-            <NightsHeading offers={OFFERS} beds={{ "2027-02-26": 2, "2027-02-28": 1 }} />
+            <NightsHeading offers={OFFERS} />
           </tr>
         </thead>
       </table>,
@@ -103,10 +114,17 @@ describe("NightsHeading", () => {
       [...day.children].map((part) => part.textContent),
     );
     expect(days).toEqual([
-      ["Fri", "26", "2"],
-      ["Sat", "27", "0"],
-      ["Sun", "28", "1"],
+      ["Fri", "26"],
+      ["Sat", "27"],
+      ["Sun", "28"],
     ]);
+  });
+});
+
+describe("NightsTotal", () => {
+  it("says how many beds each night offered needs, none as 0, in full on hover", async () => {
+    const { container } = await render(<NightsTotal offers={OFFERS} beds={{ "2027-02-26": 2, "2027-02-28": 1 }} />);
+    expect(container.textContent).toBe("201");
     await page.getByText("2", { exact: true }).hover();
     await expect.element(page.getByText(copy.bedsOn(2))).toBeVisible();
   });

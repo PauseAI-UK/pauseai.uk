@@ -145,7 +145,7 @@ test("Signing up for one day", { tag: "@phone" }, async ({ page, flowDatabase })
   await page.goto(`${BASE}${staffPage}`);
   const signups = page.getByRole("region", { name: conferencesCopy.conference.signups.title });
   const row = signups.getByRole("row").filter({ hasText: "Ali Khan" });
-  await expect(row).toContainText(eventsCopy.event.statuses.approved);
+  await expect(row.getByRole("img", { name: eventsCopy.event.statuses.approved })).toBeVisible();
   await inView(signups);
   await frame(page, "Ali on the conference's page");
 });
@@ -175,9 +175,12 @@ test("Luma doesn't take a day", { tag: "@phone" }, async ({ page, flowDatabase }
   await logInAsStaff(page, BASE, staffEmail());
   await page.goto(`${BASE}${staffPage}`);
   const signups = page.getByRole("region", { name: conferencesCopy.conference.signups.title });
-  await expect(signups.getByRole("row").filter({ hasText: "Sam Jones" })).toContainText(
-    conferencesCopy.conference.signups.notOnLumaYet,
-  );
+  await expect(
+    signups
+      .getByRole("row")
+      .filter({ hasText: "Sam Jones" })
+      .getByRole("img", { name: conferencesCopy.conference.signups.notOnLumaYet }),
+  ).toBeVisible();
   await inView(signups);
   await frame(page, "Sam on the conference's page");
 });
@@ -222,8 +225,10 @@ test("Asking for the panel and a bed", { tag: "@phone" }, async ({ page, flowDat
   await page.goto(`${BASE}${staffPage}`);
   const signups = page.getByRole("region", { name: conferencesCopy.conference.signups.title });
   const row = signups.getByRole("row").filter({ hasText: "Jane Smith" });
-  await expect(row).toContainText(eventsCopy.event.statuses.pending_approval);
-  await expect(row).toContainText(conferencesCopy.conference.signups.beds.waiting);
+  await expect(row.getByRole("img", { name: eventsCopy.event.statuses.pending_approval })).toBeVisible();
+  await expect(
+    row.getByRole("img", { name: conferencesCopy.conference.signups.beds.waiting, exact: true }),
+  ).toBeVisible();
   await inView(signups);
   await frame(page, "Jane on the conference's page");
 
@@ -383,7 +388,7 @@ test("Sorting the sign-ups", async ({ page, flowDatabase }) => {
   const signups = page.getByRole("region", { name: conferencesCopy.conference.signups.title });
   const names = () => signups.locator("tbody tr td:first-child");
   await expect(names()).toHaveText(["Bea Jones", "Ali Khan", "Cleo Adams"]);
-  await expect(signups.getByText(conferencesCopy.conference.signups.count(3))).toBeVisible();
+  await expect(signups.getByRole("heading", { name: conferencesCopy.conference.signups.titled(3) })).toBeVisible();
   await inView(signups);
   await frame(page, "The sign-ups, newest first");
 

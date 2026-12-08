@@ -201,9 +201,9 @@ test("Staff approve panel places", async ({ page, flowDatabase }) => {
   story("Back on the conference's page, Jane's row says she's going to the panel.");
   await page.goto(`${BASE}${staffPage}`);
   const signups = page.getByRole("region", { name: copy.signups.title });
-  await expect(signups.getByRole("row").filter({ hasText: "Jane Smith" })).not.toContainText(
-    eventsCopy.event.statuses.pending_approval,
-  );
+  const janeRow = signups.getByRole("row").filter({ hasText: "Jane Smith" });
+  await expect(janeRow.getByRole("img", { name: eventsCopy.event.statuses.approved }).first()).toBeVisible();
+  await expect(janeRow.getByRole("img", { name: eventsCopy.event.statuses.pending_approval })).toHaveCount(0);
   await inView(signups);
   await frame(page, "The conference's page, Jane going to the panel");
 });
