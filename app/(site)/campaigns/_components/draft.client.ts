@@ -23,6 +23,8 @@ export type Lookup = {
   /** The first line of their address; the postcode follows it in the letter. */
   address: string;
   postcode: string;
+  /** Their email, from a link that filled the form in, to start the letter with; none when no link gave one. */
+  email?: string;
   mp: Mp;
   statuses: MpStatuses;
   /** The conditions the MP meets that a campaign's letter has parts for (lib/mailings/doc.ts), to start the letter. */

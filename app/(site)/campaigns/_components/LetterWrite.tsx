@@ -87,6 +87,7 @@ export default function LetterWrite({ campaign, letter }: { campaign: Campaign; 
         senderName={lookup.name}
         address={lookup.address}
         postcode={lookup.postcode}
+        email={lookup.email}
         draft={draft}
       />
     </Column>

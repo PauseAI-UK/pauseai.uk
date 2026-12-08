@@ -76,6 +76,8 @@ export default function EmailYourMpTool({ campaign, showTestMps }: Props) {
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [postcode, setPostcode] = useState("");
+  // Asked on the letter's page, not here: kept from a link that gave it, to start the letter with.
+  const [email, setEmail] = useState("");
   const [looking, setLooking] = useState(false);
   const [error, setError] = useState("");
   const [found, setFound] = useState<Found | null>(null);
@@ -83,7 +85,7 @@ export default function EmailYourMpTool({ campaign, showTestMps }: Props) {
   // Coming back from writing a letter: the form, as it was.
   // After the page loads, as the server can't see sessionStorage.
   // Or from a link that fills the form in, what's after its # (linkFill), which is then cleared.
-  // A link that gives all three finds the MP at once, as there's nothing left to type,
+  // A link that gives a name, address and postcode finds the MP at once, as there's nothing left to type,
   // and the page it goes to takes this one's place in the history: browsers skip a page
   // that moved on before anyone touched it when going back, Firefox entirely and
   // Chromium not, so Back leaves for where they came from in each. One that gives
@@ -95,6 +97,7 @@ export default function EmailYourMpTool({ campaign, showTestMps }: Props) {
       setName(given.name);
       setAddress(given.address);
       setPostcode(given.postcode);
+      setEmail(given.email);
       if (given.name && given.address && given.postcode) void find(given, (href) => router.replace(href));
       return;
     }
@@ -103,20 +106,21 @@ export default function EmailYourMpTool({ campaign, showTestMps }: Props) {
     setName(last.name);
     setAddress(last.address);
     setPostcode(last.postcode);
+    setEmail(last.email ?? "");
     // find is the same each render but for the state it reads, which it's given here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function lookUp(event: FormEvent) {
     event.preventDefault();
-    void find({ name, address, postcode }, (href) => router.push(href));
+    void find({ name, address, postcode, email }, (href) => router.push(href));
   }
 
-  /** Finds the MP, then goes on with `go`: router.push, or router.replace to leave this page out of the history. */
-  async function find(
-    { name, address, postcode }: { name: string; address: string; postcode: string },
-    go: (href: string) => void,
-  ) {
+  /**
+   * Finds the MP, then goes on with `go`: router.push, or router.replace to leave this page out of the history.
+   * The email goes on with the rest, for the letter to start with.
+   */
+  async function find({ name, address, postcode, email }: FormFill, go: (href: string) => void) {
     if (!name.trim()) return setError(copy.lookup.nameRequired);
     if (!address.trim()) return setError(copy.lookup.addressRequired);
     if (address.includes("@")) return setError(copy.lookup.addressIsEmail);
@@ -140,6 +144,7 @@ export default function EmailYourMpTool({ campaign, showTestMps }: Props) {
           name: name.trim(),
           address: address.trim(),
           postcode: postcode.trim(),
+          email: email.trim(),
           mp,
           statuses,
           meets,

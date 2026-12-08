@@ -126,6 +126,7 @@ describe("SignUpForm", () => {
     await choose(copy.lobby.uk, copy.events.yes);
     expect(page.getByText(copy.errors.uk).query()).toBeNull();
     await page.getByLabelText(copy.about.name).fill(" Ali Khan ");
+    await page.getByLabelText(copy.about.email).fill("ali@example.com ");
     await page.getByLabelText(copy.lobby.postcode).fill("sw1a1aa ");
     await page.getByLabelText(copy.lobby.address).fill("1 High Street");
     await send();
@@ -135,7 +136,10 @@ describe("SignUpForm", () => {
     // Taken, it hands on their name, postcode and address as the lobby's campaign shows them.
     await expect
       .poll(() => onSignedUp.mock.calls[0])
-      .toEqual([SIGNED_UP, { name: "Ali Khan", postcode: "SW1A 1AA", address: "1 High Street" }]);
+      .toEqual([
+        SIGNED_UP,
+        { name: "Ali Khan", address: "1 High Street", postcode: "SW1A 1AA", email: "ali@example.com" },
+      ]);
 
     // Someone who doesn't is asked for neither, and what was typed isn't sent or handed on.
     await choose(copy.lobby.uk, copy.events.no);

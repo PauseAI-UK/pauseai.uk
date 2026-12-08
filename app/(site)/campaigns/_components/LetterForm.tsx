@@ -33,6 +33,8 @@ type Props = {
   /** From the lookup: the first line of their address, under their name. */
   address: string;
   postcode: string;
+  /** From the lookup: their email, if a link that filled the form in gave it, for the field to start with. */
+  email?: string;
   /** The draft to carry on with, when coming back from the preview. */
   draft?: Draft;
 };
@@ -47,12 +49,13 @@ export default function LetterForm({
   senderName,
   address,
   postcode,
+  email: given,
   draft,
 }: Props) {
   const router = useRouter();
   const letterId = useId();
   const letterTips = useId();
-  const [email, setEmail] = useState(draft?.email ?? "");
+  const [email, setEmail] = useState(draft?.email ?? given ?? "");
   const [subject, setSubject] = useState(draft?.subject ?? version.subject);
   // The draft the form begins with, and its hash, kept with the letter as it's edited.
   const [start] = useState(() => {

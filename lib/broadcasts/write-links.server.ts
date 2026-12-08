@@ -37,10 +37,17 @@ export function withWriteLinks<Merge extends MailingRecipientValues>(merge: Merg
 /**
  * What a campaign's form is opened with, from a link to write to their MP:
  * their name, the postcode that places them, and the first line of their
- * address, each if known. The first line is the latest they gave with that
- * postcode, as one given with another is an address they've left.
+ * address, and their email, each if known. The first line is the latest
+ * they gave with that postcode, as one given with another is an address
+ * they've left. The email is the one an email's copy went to, and for a
+ * text's, the one we saw from them most recently.
  */
-export type WriteLinkFill = { name: string | null; postcode: string | null; addressFirstLine: string | null };
+export type WriteLinkFill = {
+  name: string | null;
+  postcode: string | null;
+  addressFirstLine: string | null;
+  email: string | null;
+};
 
 /**
  * Where a link to write to their MP in campaign `slug` goes: the campaign's
@@ -60,8 +67,12 @@ export async function writeLinkPath(token: string, slug: string): Promise<string
        (SELECT a.address_first_line FROM supporter_contact a
         WHERE a.supporter_id = c.supporter_id AND a.address_first_line IS NOT NULL AND p.basis = 'postcode'
           AND upper(replace(a.postcode, ' ', '')) = upper(replace(p.given, ' ', ''))
-        ORDER BY a.at DESC, a.address_first_line LIMIT 1) AS "addressFirstLine"
-     FROM broadcast_messages c LEFT JOIN supporter_place p ON p.supporter_id = c.supporter_id
+        ORDER BY a.at DESC, a.address_first_line LIMIT 1) AS "addressFirstLine",
+       CASE WHEN m.channel = 'email' THEN c.address ELSE
+         (SELECT lower(trim(i.email)) FROM supporter_identity i WHERE i.supporter_id = c.supporter_id
+          ORDER BY i.seen_at DESC NULLS LAST, i.email LIMIT 1) END AS email
+     FROM broadcast_messages c JOIN mailings m ON m.id = c.mailing_id
+       LEFT JOIN supporter_place p ON p.supporter_id = c.supporter_id
      WHERE c.link_token_hash = $1 AND c.supporter_id IS NOT NULL
        AND coalesce(c.sent_at, now()) > now() - make_interval(days => $2)`,
     [hashOf(token), PAGE_DAYS],
@@ -70,5 +81,6 @@ export async function writeLinkPath(token: string, slug: string): Promise<string
     name: found?.name ?? "",
     postcode: found?.postcode ? displayPostcode(found.postcode) : "",
     address: found?.addressFirstLine ?? "",
+    email: found?.email ?? "",
   });
 }

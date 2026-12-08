@@ -206,7 +206,7 @@ export const pauseConSignupCopy = {
     },
     // To someone coming to the lobby who lives in the UK, once staff have made the lobby's campaign, a card of its
     // own under the thanks: its heading, what to do and why now, and the button to the campaign's letter, filled in
-    // with their name, postcode and address.
+    // with their name, address, postcode and email.
     write: {
       title: "Ask your MP to meet you",
       body: "Write to your MP now to say you're coming to Parliament on 2 March and ask them to meet you there. It takes a couple of minutes.",

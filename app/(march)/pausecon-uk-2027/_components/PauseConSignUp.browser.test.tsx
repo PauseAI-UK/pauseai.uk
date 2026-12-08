@@ -28,7 +28,10 @@ const LOBBY_TAKEN: PauseConSignupResult = {
   waiting: false,
 };
 
-/** Ticks the lobby, gives a name, and answers whether they live in the UK with `uk`, giving a postcode and address for Yes. */
+/**
+ * Ticks the lobby, gives a name and email, and answers whether they live in the UK with `uk`, giving a postcode and
+ * address for Yes.
+ */
 async function fillInLobby(uk: string) {
   const { name, when, times, what } = copy.events.day.lobby;
   await page
@@ -36,6 +39,7 @@ async function fillInLobby(uk: string) {
     .getByRole("switch", { name: `${name} ${times} · ${what}` })
     .click();
   await page.getByLabelText(copy.about.name).fill("Ali Khan");
+  await page.getByLabelText(copy.about.email).fill("ali@example.com");
   await page.getByRole("radiogroup", { name: copy.lobby.uk }).getByRole("radio", { name: uk }).click();
   if (uk !== copy.events.yes) return;
   await page.getByLabelText(copy.lobby.postcode).fill("SW1A 1AA");
@@ -142,7 +146,10 @@ describe("PauseConSignUp", () => {
     await expect.element(page.getByText(copy.done.write.body)).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: copy.done.write.button }))
-      .toHaveAttribute("href", "/campaigns/meet-your-mp#name=Ali+Khan&postcode=SW1A+1AA&address=1+High+Street");
+      .toHaveAttribute(
+        "href",
+        "/campaigns/meet-your-mp#name=Ali+Khan&address=1+High+Street&postcode=SW1A+1AA&email=ali%40example.com",
+      );
   });
 
   it("doesn't ask someone who lives outside the UK to write, having no MP to meet", async () => {

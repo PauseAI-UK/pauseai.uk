@@ -26,6 +26,14 @@ describe("LetterWrite", () => {
     await expect.element(page.getByLabelText(copy.form.subjectLabel)).toHaveValue(toPm.subject);
     await expect.element(editor().getByText("Dear Ms Placeholder,")).toBeVisible();
     await expect.element(page.getByText("1 High St", { exact: false })).toHaveTextContent("1 High StSW1A 1AA");
+    // No link gave an email, so it's theirs to type.
+    await expect.element(page.getByLabelText(copy.form.emailLabel)).toHaveValue("");
+  });
+
+  it("starts the email with the one a link gave, as the lookup kept it", async () => {
+    saveLookup({ ...LOOKUP, email: "jane@example.com" });
+    await render(<LetterWrite campaign={letterToPm} letter={toPm} />);
+    await expect.element(page.getByLabelText(copy.form.emailLabel)).toHaveValue("jane@example.com");
   });
 
   it("links back above the heading to the campaign's form, to change the details, once the MP's been found", async () => {

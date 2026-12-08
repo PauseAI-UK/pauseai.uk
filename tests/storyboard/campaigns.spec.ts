@@ -103,7 +103,7 @@ test("Jane writes to her MP (ZZ99ZZ)", { tag: "@phone" }, async ({ page, flowDat
 
 test("A broadcast's link to write to your MP", async ({ page, request, flowDatabase }) => {
   story(
-    "Jane got an email from us with a link to write to her MP. It carries a code of her copy's, not her details. We know her name, her postcode and the first line of her address, as she gave them when she registered for an event, so the link finds her MP with them and opens her letter.",
+    "Jane got an email from us with a link to write to her MP. It carries a code of her copy's, not her details. We know her name, her postcode and the first line of her address, as she gave them when she registered for an event, so the link finds her MP with them and opens her letter, from the email address the newsletter went to.",
   );
   // Her MP, Mo Example, as the nightly import brings them in.
   await importPoliticians(request, BASE, flowDatabase);
@@ -122,6 +122,7 @@ test("A broadcast's link to write to your MP", async ({ page, request, flowDatab
   await expect(page).toHaveURL(`${BASE}/campaigns/${campaigns[1].slug}/write`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(copy.write.title);
   await expect(page.getByRole("heading", { name: "Mo Example" })).toBeVisible();
+  await expect(page.getByLabel(copy.form.emailLabel)).toHaveValue("jane.fixture@example.com");
   await frame(page, "Her letter to her MP");
   story("She'd moved, so she goes back to change her address.");
   await page.getByRole("link", { name: copy.write.changeDetails }).click();

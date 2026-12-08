@@ -144,7 +144,7 @@ test("Signing up for one day", { tag: "@phone" }, async ({ page, flowDatabase })
   await frame(page, "The page after sending");
 
   story(
-    "As he lives in the UK, a card under the thanks asks him to write to his MP now, saying he's coming and asking to meet. Its button opens the lobby's campaign, which staff made on the staff site, with his name, postcode and address from the sign-up. With all three, it finds his MP at once and opens his letter.",
+    "As he lives in the UK, a card under the thanks asks him to write to his MP now, saying he's coming and asking to meet. Its button opens the lobby's campaign, which staff made on the staff site, with his name, address, postcode and email from the sign-up. It finds his MP at once and opens his letter, from that email.",
   );
   await inView(page.getByRole("heading", { name: copy.done.write.title }));
   await frame(page, "The card asking him to write to his MP");
@@ -152,6 +152,7 @@ test("Signing up for one day", { tag: "@phone" }, async ({ page, flowDatabase })
   await expect(page).toHaveURL(`${BASE}/campaigns/${PAUSECON_LOBBY_CAMPAIGN}/write`);
   await hydrated(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(campaignCopy.write.title);
+  await expect(page.getByLabel(campaignCopy.form.emailLabel)).toHaveValue(ali.email);
   await frame(page, "His letter to his MP");
 
   story(
