@@ -34,7 +34,8 @@ export const accountsCopy = {
   // of it, and whether it's emailed to them, then Save.
   notifications: {
     title: "Notifications",
-    intro: "You're notified by the orange numbers in the sidebar, and by email if you choose.",
+    intro:
+      'Your notifications count in orange in the sidebar, and are emailed to you if you tick "Email". You\'re always notified about what you watch, and ticking "All" adds everything else in a part.',
     // On a staff member's page, for the admin looking, who chooses both for them.
     introFor: "They're notified by the orange numbers in their sidebar, and by email if that's ticked.",
     // Over the ticks: All, for every notification in a part, not only about what they watch; and whether it's emailed.
