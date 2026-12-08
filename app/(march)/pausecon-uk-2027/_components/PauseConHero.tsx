@@ -31,7 +31,7 @@ export default function PauseConHero() {
         />
         <div className={`container ${m("hero-inner")}`}>
           <h1 className={m("hero-title")}>
-            <span>PauseCon</span> <span className={m("hero-title-hit")}>UK 2027</span>
+            <span>PauseCon UK</span> <span className={m("hero-title-hit")}>2027</span>
           </h1>
 
           <p className={`${m("hero-lede")} ${styles.lede}`}>
