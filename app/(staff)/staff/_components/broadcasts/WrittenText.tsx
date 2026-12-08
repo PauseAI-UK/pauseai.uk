@@ -17,12 +17,15 @@ import styles from "./Broadcasts.module.css";
  */
 export default function WrittenText({
   written,
+  fields,
   labels,
   time,
   realMaps,
   cards = {},
 }: {
   written: Written;
+  /** Each field's words (fieldWords). */
+  fields: Record<string, string>;
   labels: Record<string, string>;
   time: string;
   /** Whether a map is OpenStreetMap's, or a drawing. */
@@ -36,6 +39,7 @@ export default function WrittenText({
     return (
       <TextBubble
         words={{ content: shown.blocks }}
+        fields={fields}
         card={shown.link ? cards[shown.link] : null}
         footer={shown.footer}
         time={time}

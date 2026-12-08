@@ -57,7 +57,6 @@ import {
   rejectionWords,
   bodyFor,
   fakeRecipient,
-  FIELD_WORDS,
   HAS_MP,
   hasField,
   isMpStanding,
@@ -94,7 +93,7 @@ import { ARMED_FOR } from "../ui/DeleteTwice";
 import { DeleteDraft } from "../mailings/MailingButtons";
 import MailingEditor from "../mailings/MailingEditor";
 import ConditionMenu from "../mailings/ConditionMenu";
-import { conditionLabels } from "@/lib/mailings/fields";
+import { conditionLabels, type MailingChoice } from "@/lib/mailings/fields";
 import {
   inOrder,
   MOST_PICTURE_BYTES,
@@ -309,7 +308,16 @@ function TemplateWithdraw({ template, withdraw }: { template: WhatsAppVariant; w
  * as they were sent, which can't be changed while it does, then taking them
  * back (TemplateWithdraw).
  */
-function TemplatePending({ template, withdraw }: { template: WhatsAppVariant; withdraw: () => Promise<void> }) {
+function TemplatePending({
+  template,
+  fields,
+  withdraw,
+}: {
+  template: WhatsAppVariant;
+  /** Each field's words, by its ID (wordsOf). */
+  fields: Record<string, string>;
+  withdraw: () => Promise<void>;
+}) {
   return (
     <>
       {/* As sent: its name and its words, each under its label, as when they were written. */}
@@ -319,12 +327,16 @@ function TemplatePending({ template, withdraw }: { template: WhatsAppVariant; wi
       </div>
       <div className={styles.letter}>
         <p className={styles.label}>{copy.templateWords}</p>
-        <MailingLetter doc={template.body} fields={FIELD_WORDS} />
+        <MailingLetter doc={template.body} fields={fields} />
       </div>
       <TemplateWithdraw template={template} withdraw={withdraw} />
     </>
   );
 }
+
+/** Each field's words, by its ID, as the writer's choices name them. */
+const wordsOf = (fields: MailingChoice[]): Record<string, string> =>
+  Object.fromEntries(fields.map((field) => [field.id, field.label]));
 
 /** A version's footer in the preview: its template's, as it went to WhatsApp, or for new words, the one they'd go with. */
 const footerOf = (stand: VersionStanding<WhatsAppVariant>): string =>
@@ -477,7 +489,10 @@ function BroadcastPreview({
   // The version the made-up recipient gets: the second one, if they meet its condition.
   const theirs = textVersion?.met ? textVersion : { body, words, footer, ...top };
   const met = [...everyone, ...used.filter((c) => meets[c])];
-  const recipient = fakeRecipient(met, draft.channel);
+  const recipient = fakeRecipient(met, draft.channel, [
+    ...fieldsIn(body),
+    ...(textVersion ? fieldsIn(textVersion.body) : []),
+  ]);
   // Of the one made-up recipient, so "have a first name"; a part's own words where a condition has none here.
   const labels: Record<string, string> = { ...conditionLabels(data.conditions), ...copy.previewCases };
   const toggle = (condition: string) => {
@@ -1156,7 +1171,7 @@ export default function BroadcastWriter({
               {copy.templateWords}
             </p>
             {fixed ? (
-              <MailingLetter doc={version.body} fields={FIELD_WORDS} />
+              <MailingLetter doc={version.body} fields={wordsOf(data.fields)} />
             ) : (
               <MailingEditor
                 key={`${restored}-${version.condition}`}
@@ -1208,7 +1223,7 @@ export default function BroadcastWriter({
         {stands.except.chosen && textVersion && (
           <div className={styles.letter}>
             <p className={styles.label}>{copy.templateWords}</p>
-            <MailingLetter doc={body} fields={FIELD_WORDS} />
+            <MailingLetter doc={body} fields={wordsOf(data.fields)} />
           </div>
         )}
         <TextButtons buttons={values.buttons} onChange={(buttons) => changeOwn({ buttons })} fixed={fixed} />
@@ -1433,7 +1448,9 @@ export default function BroadcastWriter({
                     )}
                   </div>
                   {deleteError && <Alert>{deleteError}</Alert>}
-                  {writingNew && waiting && <TemplatePending template={waiting} withdraw={withdraw} />}
+                  {writingNew && waiting && (
+                    <TemplatePending template={waiting} fields={wordsOf(data.fields)} withdraw={withdraw} />
+                  )}
                   {/* What they're called in the list of templates, once approved, and what the broadcast is. */}
                   {writingNew && !waiting && (
                     <Field label={copy.templateName} className={styles.sender}>

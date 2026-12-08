@@ -9,6 +9,7 @@ import { politiciansCopy } from "@/lib/politicians/copy";
 import { setStatus } from "@/lib/politicians/records.server";
 import { SUPPORTER_FILTERS } from "@/lib/supporters/list-filters";
 import { addRow, addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql } from "@/tests/build";
 import { addFollower } from "@/tests/broadcast-fixtures";
 import { audienceSizes, supporterAudience } from "./recipients.server";
 import { refreshSupportersList } from "@/lib/supporters/facts.server";
@@ -35,6 +36,13 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
     });
     const jane = await addFollower("usr-1", "jane@example.com", "Jane Smith", { postcode: "M1 1AE" });
     const sam = await addFollower("usr-2", "sam@example.com", "");
+    // One staff made, which has a page, as a link to write to their MP needs.
+    await addRow("campaigns", {
+      slug: "back-the-pause",
+      title: "Back the pause",
+      created_by: "jo@pauseai.uk",
+      created_at: sql("now()"),
+    });
     const { recipients, fields, conditions } = await supporterAudience(FILTER, EMAIL);
     expect(recipients.find((one) => one.id === jane)).toMatchObject({
       name: "Jane Smith",
@@ -58,7 +66,14 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
       { id: "mpConstituency", lacking: 2, fallback: undefined },
       { id: "mpLink:regulate-letter-pm", lacking: 2, fallback: undefined },
       { id: "mpLink:support-sobel-bill", lacking: 2, fallback: undefined },
+      { id: "mpLink:back-the-pause", lacking: 2, fallback: undefined },
     ]);
+    // A link to write to their MP is one lozenge, a campaign each in its menu, one staff made among them.
+    expect(fields.find((one) => one.id === "mpLink:back-the-pause")).toMatchObject({
+      label: copy.mpFieldWords.link("Back the pause"),
+      group: copy.mpFieldWords.linkGroup,
+      option: "Back the pause",
+    });
     expect(conditions.find((one) => one.id === "event:evt-1")?.covers).toBe(2);
   });
 

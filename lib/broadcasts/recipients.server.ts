@@ -11,22 +11,23 @@ import type { StoredFilter } from "@/lib/stored-filters";
 import {
   BROADCAST_FIELDS,
   eventsOf,
-  FIELD_WORDS,
+  fieldWords,
   firstNameOf,
   HAS_MP,
   hasField,
   isMpStanding,
-  MP_FIELDS,
-  mpLinkCampaign,
+  MPS_OWN,
+  mpLink,
   READERS_MP,
   registeredFor,
   toGoing,
   wroteIn,
   type BroadcastTerms,
+  type LinkCampaign,
 } from "./broadcasts";
 import { MP_CHOICES } from "@/lib/supporters/mp-choices.server";
 import { normalisePostcode } from "@/lib/postcodes";
-import { campaignNamed } from "@/lib/content/campaigns";
+import { siteCampaigns } from "@/lib/campaigns/made-campaigns.server";
 import type { ContactPermission, Topic } from "@/lib/supporters/contact-permissions";
 import type { SupporterRow } from "@/lib/supporters/supporters";
 import { query } from "@/lib/server/db.server";
@@ -310,11 +311,12 @@ async function onList(filter: StoredFilter, terms: BroadcastTerms): Promise<Foun
  */
 export async function supporterAudience(filter: StoredFilter, terms: BroadcastTerms): Promise<SupporterAudience> {
   const found = await (toGoing(terms) ? goingTo : onList)(filter, terms);
-  const [parts, inParts, mps, asks] = await Promise.all([
+  const [parts, inParts, mps, asks, campaigns] = await Promise.all([
     broadcastParts(),
     partsOf(found.map(({ row }) => row.id)),
     mpsOf(found.flatMap(({ row }) => placingPostcode(row) ?? [])),
     listAsks(),
+    siteCampaigns(),
   ]);
   const standing = await conditionsOfMps(
     [...mps.values()],
@@ -327,40 +329,47 @@ export async function supporterAudience(filter: StoredFilter, terms: BroadcastTe
     return { id: row.id, name: row.name?.trim() || null, address, place: row.place?.name ?? null, topics, ...values };
   });
   const onAList = ({ row }: Found) => row.permissions.some((one) => one.way === terms.channel && one.send === "yes");
-  return { recipients, offLists: found.filter((one) => !onAList(one)).length, ...broadcastChoices(recipients, parts) };
+  return {
+    recipients,
+    offLists: found.filter((one) => !onAList(one)).length,
+    ...broadcastChoices(recipients, parts, campaigns),
+  };
 }
 
 /**
  * What a broadcast's words can use, for these `recipients`: each merge field,
- * with how many lack it and get its fallback, and each of `parts`, with how
- * many it covers, and for one about where their MP stands, how many have
- * an MP, as only they can meet it or not.
+ * with how many lack it and get its fallback, a link to write to their MP in
+ * each of `campaigns` among them, and each of `parts`, with how many it
+ * covers, and for one about where their MP stands, how many have an MP, as
+ * only they can meet it or not.
  */
 export function broadcastChoices(
   recipients: Pick<SupporterRecipient, "meets">[],
   parts: BroadcastPart[],
+  campaigns: readonly LinkCampaign[],
 ): Pick<SupporterAudience, "fields" | "conditions"> {
   const covering = (id: string) => recipients.filter((recipient) => recipient.meets.includes(id)).length;
+  const words = fieldWords(campaigns);
+  const withMp = covering(HAS_MP);
   return {
     fields: [
       ...BROADCAST_FIELDS.map((id) => ({
         id,
-        label: FIELD_WORDS[id],
+        label: words[id],
         lacking: recipients.length - covering(hasField(id)),
         fallback: true,
       })),
       // With no fallback, but usable all the same: scheduling stops while one is outside a part for those with an MP,
       // unless the filter finds only them (onlyWithMp).
-      ...MP_FIELDS.map((id) => ({
-        id,
-        label: FIELD_WORDS[id],
-        lacking: recipients.length - covering(HAS_MP),
+      ...MPS_OWN.map((id) => ({ id, label: words[id], lacking: recipients.length - withMp, onlyInPart: true })),
+      // A link for each campaign is one lozenge, whose menu picks the campaign.
+      ...campaigns.map((campaign) => ({
+        id: mpLink(campaign.slug),
+        label: words[mpLink(campaign.slug)],
+        lacking: recipients.length - withMp,
         onlyInPart: true,
-        // A link for each campaign is one lozenge, whose menu picks the campaign.
-        ...(mpLinkCampaign(id) && {
-          group: copy.mpFieldWords.linkGroup,
-          option: campaignNamed(mpLinkCampaign(id)!)!.title,
-        }),
+        group: copy.mpFieldWords.linkGroup,
+        option: campaign.title,
       })),
     ],
     conditions: parts.map((part) => ({

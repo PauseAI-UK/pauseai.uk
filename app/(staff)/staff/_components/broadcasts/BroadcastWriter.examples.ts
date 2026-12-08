@@ -15,6 +15,11 @@ import type {
 import type { BroadcastPart } from "@/lib/broadcasts/recipients.server";
 import type { SupporterChoices } from "@/lib/supporters/records.server";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
+import { fieldWords } from "@/lib/broadcasts/broadcasts";
+import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
+
+/** Each field's words, with a link to write to their MP in each of the code's campaigns. */
+export const exampleFieldWords = fieldWords(CAMPAIGN_NAMES);
 
 /** An email with a first name, a part only for those with a local group, and their MP. */
 const exampleBroadcastWords: MailingDoc = {
@@ -401,6 +406,7 @@ export const exampleBroadcastSummary = summary;
 export const exampleBroadcastSent: Extract<BroadcastPageData, { kind: "written" }> = {
   kind: "written",
   written: { ...exampleBroadcastEmail, id: 5, title: summary.title, subject: summary.title, state: "sent" },
+  fieldWords: exampleFieldWords,
   realMaps: false,
   cards: {},
   summary,
@@ -488,6 +494,7 @@ export const exampleMessageCopy: MessageCopy = {
   title: "March day: where to meet",
   channel: "text",
   sendBy: "gmail",
+  fieldWords: exampleFieldWords,
   subject: "",
   body: exampleTextWords,
   fromName: "PauseAI UK",

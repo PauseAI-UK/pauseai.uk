@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { addRow, addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { campaignBySlug } from "@/lib/content/email-your-mp";
+import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
 import { query } from "@/lib/server/db.server";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { campaignDraft, openDraft } from "./campaign-letters.server";
@@ -12,6 +13,7 @@ import {
   editCampaign,
   madeCampaign,
   siteCampaign,
+  siteCampaigns,
   siteCampaignPath,
 } from "./made-campaigns.server";
 
@@ -75,6 +77,16 @@ describeWithDatabase("campaigns staff make", () => {
     expect(await siteCampaign("pauseai-info-liability")).toBeUndefined();
     expect(await madeCampaign("regulate-letter-pm")).toBeUndefined();
     expect(await siteCampaign("nope")).toBeUndefined();
+  });
+
+  it("lists every campaign with a page on the site: the code's in order, then those staff made by title", async () => {
+    await made("Stop the race");
+    await made("Back the pause");
+    expect(await siteCampaigns()).toEqual([
+      ...CAMPAIGN_NAMES.map(({ slug, title }) => ({ slug, title })),
+      { slug: "back-the-pause", title: "Back the pause" },
+      { slug: "stop-the-race", title: "Stop the race" },
+    ]);
   });
 
   it("gives the address of a campaign's page, for one with a page on the site", async () => {

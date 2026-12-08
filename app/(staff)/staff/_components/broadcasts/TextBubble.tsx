@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import { FIELD_WORDS, TEXT_SENDER_NAME } from "@/lib/broadcasts/broadcasts";
+import { TEXT_SENDER_NAME } from "@/lib/broadcasts/broadcasts";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import type { LinkCard } from "@/lib/broadcasts/link-card";
 import type { TextButton, TextPlace } from "@/lib/broadcasts/text-parts";
@@ -178,12 +178,12 @@ export function ChatWall({ children }: { children: ReactNode }) {
 export type TextDoc = { content: MailingBlock[] };
 
 /** A line's words as WhatsApp shows them: bold and italic, web addresses links, and nothing for a link's mark, which a text hasn't. */
-function Inlines({ content = [] }: { content?: MailingInline[] }) {
+function Inlines({ content = [], fields }: { content?: MailingInline[]; fields: Record<string, string> }) {
   return content.map((node, i) => {
     if (node.type === "hardBreak") return <br key={i} />;
     let words: ReactNode =
       node.type === "field" ? (
-        <span className={letter.field}>{FIELD_WORDS[node.attrs.field]}</span>
+        <span className={letter.field}>{fields[node.attrs.field] ?? node.attrs.field}</span>
       ) : (
         <LinkedText text={node.text} />
       );
@@ -196,25 +196,26 @@ function Inlines({ content = [] }: { content?: MailingInline[] }) {
 }
 
 /** A text's lines, lists and quotes, as WhatsApp shows them: a bullet before each item, a bar beside a quote. */
-export function TextWords({ words }: { words: TextDoc }) {
-  return <div className={styles.words}>{<Blocks blocks={words.content} />}</div>;
+export function TextWords({ words, fields = {} }: { words: TextDoc; fields?: Record<string, string> }) {
+  return <div className={styles.words}>{<Blocks blocks={words.content} fields={fields} />}</div>;
 }
 
-function Blocks({ blocks }: { blocks: MailingBlock[] }) {
+/** A text's blocks, each field as its words in `fields` (fieldWords), or its name for one they don't have. */
+function Blocks({ blocks, fields }: { blocks: MailingBlock[]; fields: Record<string, string> }) {
   return blocks.map((block, i) =>
     block.type === "paragraph" ? (
       <p key={i}>
-        <Inlines content={block.content} />
+        <Inlines content={block.content} fields={fields} />
       </p>
     ) : block.type === "blockquote" ? (
       <blockquote key={i}>
-        <Blocks blocks={block.content} />
+        <Blocks blocks={block.content} fields={fields} />
       </blockquote>
     ) : (
       <ul key={i}>
         {block.content.map((item, j) => (
           <li key={j}>
-            <Blocks blocks={item.content} />
+            <Blocks blocks={item.content} fields={fields} />
           </li>
         ))}
       </ul>
@@ -351,8 +352,11 @@ export function TextMessage({
   picture,
   footer,
   realMap,
+  fields = {},
 }: {
   words: TextDoc;
+  /** The words of the fields it has still to fill in (fieldWords); none for words filled in. */
+  fields?: Record<string, string>;
   /** Its link's card (cardLink), shown as WhatsApp shows it under its top. */
   card?: LinkCard | null;
   /** The place its map shows. */
@@ -369,7 +373,7 @@ export function TextMessage({
       <BubbleTop place={place} picture={picture} card={card} realMap={realMap} />
       {/* Folded again once the words change, so the preview shows where the fold falls in what's just been written. */}
       <TextFold key={JSON.stringify(words.content)}>
-        <Blocks blocks={words.content} />
+        <Blocks blocks={words.content} fields={fields} />
       </TextFold>
       {footer && <span className={styles.footer}>{footer}</span>}
     </>

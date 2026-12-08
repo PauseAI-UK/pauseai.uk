@@ -42,7 +42,7 @@ const texts = (container: HTMLElement) =>
 describe("WrittenText", () => {
   it("shows both texts, the version for those who meet its condition first, then everyone else's, each headed by who it's for", async () => {
     const { container } = await render(
-      <WrittenText written={written} labels={{ "wrote:regulate-ai": "Wrote to their MP" }} time="07:18" />,
+      <WrittenText written={written} fields={{}} labels={{ "wrote:regulate-ai": "Wrote to their MP" }} time="07:18" />,
     );
     expect(texts(container)).toEqual([
       ["Wrote to their MP", false, "Thanks for writing"],
@@ -70,12 +70,12 @@ describe("WrittenText", () => {
   });
 
   it("heads them with the condition's ID where the labels lack it", async () => {
-    const { container } = await render(<WrittenText written={written} labels={{}} time="07:18" />);
+    const { container } = await render(<WrittenText written={written} fields={{}} labels={{}} time="07:18" />);
     expect(texts(container).map(([heading]) => heading)).toEqual(["wrote:regulate-ai", "wrote:regulate-ai"]);
   });
 
   it("shows just the one text, unheaded, without a second version", async () => {
-    await render(<WrittenText written={{ ...written, textVersion: null }} labels={{}} time="07:18" />);
+    await render(<WrittenText written={{ ...written, textVersion: null }} fields={{}} labels={{}} time="07:18" />);
     await expect.element(page.getByText("Meet at the square")).toBeVisible();
     await expect.element(page.getByText("Thanks for writing")).not.toBeInTheDocument();
     await expect.element(page.getByText("wrote:regulate-ai")).not.toBeInTheDocument();

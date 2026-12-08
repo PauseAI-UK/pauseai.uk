@@ -5,7 +5,8 @@ import { addTemplate, EVENT_WORDS, variantsOf } from "@/tests/broadcast-fixtures
 import { notify, sweepNotifications, type OpenNotification } from "@/lib/email/notify.server";
 import { query } from "@/lib/server/db.server";
 import { staffTime } from "@/lib/staff-time";
-import { registeredFor, rejectionWords, sendingStopsAt, templateWords, waitEndsAt } from "./broadcasts";
+import { fieldWords, registeredFor, rejectionWords, sendingStopsAt, templateWords, waitEndsAt } from "./broadcasts";
+import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
 import {
   broadcastGaveUp,
   broadcastWaiting,
@@ -23,7 +24,7 @@ afterEach(() => vi.unstubAllEnvs());
 const words = broadcastsCopy.notifications;
 const DUE = new Date("2026-11-02T09:00:00Z");
 const SINCE = new Date("2026-11-02T10:00:00Z");
-const SAID = templateWords(EVENT_WORDS);
+const SAID = templateWords(EVENT_WORDS, fieldWords(CAMPAIGN_NAMES));
 
 /** An open notification about mailing `mailingId` or template `templateId`, with `facts`, as a kind's code reads it. */
 const open = (about: { mailingId?: number; templateId?: number }, facts: OpenNotification["facts"] = {}) => ({

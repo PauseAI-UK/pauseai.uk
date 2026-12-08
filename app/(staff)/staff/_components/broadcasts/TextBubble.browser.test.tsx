@@ -49,6 +49,23 @@ describe("TextBubble", () => {
     expect([...bubble.querySelectorAll("a")].map((a) => a.textContent)).toEqual(["https://pauseai.uk/march"]);
     expect(bubble.textContent).not.toMatch(/[>*_]/);
   });
+
+  it("shows each field still to fill in as its words, or its name for one they don't have", async () => {
+    const field = (name: string) => ({ type: "field" as const, attrs: { field: name } });
+    const words: TextDoc = {
+      content: [{ type: "paragraph", content: [field("mpLink:back-the-pause"), field("gone")] }],
+    };
+    await render(
+      <TextBubble
+        words={words}
+        fields={{ "mpLink:back-the-pause": "Link to write to MP: Back the pause" }}
+        footer={null}
+        time="07:18"
+      />,
+    );
+    await expect.element(page.getByText("Link to write to MP: Back the pause")).toBeVisible();
+    await expect.element(page.getByText("gone")).toBeVisible();
+  });
 });
 
 describe("TextBubble's card and fold", () => {

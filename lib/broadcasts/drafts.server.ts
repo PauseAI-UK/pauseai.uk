@@ -6,7 +6,7 @@ import {
   templateRejected,
   templateSubmitted,
 } from "./broadcast-notifications.server";
-import { isBlankMailing } from "@/lib/mailings/doc";
+import { fieldsIn, isBlankMailing } from "@/lib/mailings/doc";
 import { watch } from "@/lib/email/watchers.server";
 import { storedFilter } from "@/lib/stored-filters";
 import {
@@ -32,6 +32,7 @@ import {
   eventsOf,
   onlyWithMp,
   toGoing,
+  writtenFields,
 } from "./broadcasts";
 import { now } from "@/lib/now";
 import { sendsAt } from "@/lib/staff-time";
@@ -822,7 +823,10 @@ async function sendForApproval(template: ForApproval): Promise<TemplateNotTaken 
     const made = await createTemplate(backend.keys, {
       name: template.metaName,
       body: templateText(template.body),
-      examples: templateParams(template.body, fakeRecipient([...BROADCAST_FIELDS.map(hasField), HAS_MP], "text")),
+      examples: templateParams(
+        template.body,
+        fakeRecipient([...BROADCAST_FIELDS.map(hasField), HAS_MP], "text", fieldsIn(template.body)),
+      ),
       footer,
       ...(header && { header }),
       buttons: inOrder(template.buttons).map((button) =>
@@ -1134,7 +1138,7 @@ export async function sendBroadcastTest(
   recipient: FakeRecipient,
   to: string,
 ): Promise<ChannelResult | undefined> {
-  const filled = withWriteLinks(recipient, EXAMPLE_LINK_CODE);
+  const filled = withWriteLinks(recipient, EXAMPLE_LINK_CODE, writtenFields(broadcast));
   // An event message's foot names its events: with none chosen yet, there's no copy to test.
   const events = toGoing(broadcast) ? await goingEvents(eventsOf(broadcast.filter.params)) : undefined;
   if (events?.length === 0) return undefined;

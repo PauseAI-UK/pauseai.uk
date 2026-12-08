@@ -15,7 +15,6 @@ import { SENDING_DAYS, WAIT_DAYS } from "./days";
 import { now } from "@/lib/now";
 import { phoneWords } from "@/lib/phone";
 import { staffDate } from "@/lib/staff-time";
-import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
 import {
   fieldName,
   politicianFields,
@@ -359,18 +358,26 @@ export function mpLinkCampaign(field: string): string | undefined {
   return field.startsWith(MP_LINK) ? field.slice(MP_LINK.length) : undefined;
 }
 
-/** The reader's MP's own fields (READERS_MP), by their names in a broadcast. */
-const MPS_OWN = politicianFields(READERS_MP).map((field) => field.id);
-
-/** The fields of a link to write to the reader's MP, one for each campaign. */
-const MP_LINKS = CAMPAIGN_NAMES.map((campaign) => mpLink(campaign.slug));
-
 /**
- * The fields about the reader's MP: their own, then a link to write to them
- * in each campaign. None has a fallback, as there's nothing to say in place
- * of an MP, so they go only to those with one (mpFieldSeenWithoutMp).
+ * The reader's MP's own fields (READERS_MP), by their names in a broadcast.
+ * None has a fallback, as there's nothing to say in place of an MP, so
+ * they go only to those with one (mpFieldSeenWithoutMp), as a link to
+ * write to them does.
  */
-export const MP_FIELDS = [...MPS_OWN, ...MP_LINKS];
+export const MPS_OWN = politicianFields(READERS_MP).map((field) => field.id);
+
+/** A campaign whose page a broadcast can link to, to write to the reader's MP: one with a page on the site (siteCampaigns). */
+export type LinkCampaign = { slug: string; title: string };
+
+/** The links to write to their MP among `fields`, as a broadcast's words use them (fieldsIn). */
+export function mpLinksAmong(fields: string[]): string[] {
+  return fields.filter((field) => mpLinkCampaign(field) !== undefined);
+}
+
+/** The fields a broadcast's words use: its own, and a text's second version's. */
+export function writtenFields(broadcast: { body: MailingDoc; textVersion?: { body: MailingDoc } | null }): string[] {
+  return [...fieldsIn(broadcast.body), ...(broadcast.textVersion ? fieldsIn(broadcast.textVersion.body) : [])];
+}
 
 /** Whether a field is about the reader's MP, so has no fallback. */
 export function isMpField(field: string): boolean {
@@ -408,33 +415,40 @@ export function bodyFor(body: MailingDoc, reader: MailingRecipientValues): Maili
   };
 }
 
-/** Each merge field's words, as a template's row and a title say it. */
-export const FIELD_WORDS: Record<string, string> = {
-  ...broadcastsCopy.broadcastPages.fieldWords,
-  ...politicianLabels(READERS_MP),
-  ...Object.fromEntries(
-    CAMPAIGN_NAMES.map((campaign) => [
-      mpLink(campaign.slug),
-      broadcastsCopy.broadcastPages.mpFieldWords.link(campaign.title),
-    ]),
-  ),
-};
+/**
+ * Each merge field's words, as a template's row and a title say it, with a
+ * link to write to their MP in each of `campaigns`.
+ */
+export function fieldWords(campaigns: readonly LinkCampaign[]): Record<string, string> {
+  return {
+    ...broadcastsCopy.broadcastPages.fieldWords,
+    ...politicianLabels(READERS_MP),
+    ...Object.fromEntries(
+      campaigns.map((campaign) => [
+        mpLink(campaign.slug),
+        broadcastsCopy.broadcastPages.mpFieldWords.link(campaign.title),
+      ]),
+    ),
+  };
+}
 
-/** A broadcast's merge fields filled in with their own words, `{first name}`, to show its words for everyone. */
-export const FIELDS_AS_WORDS: MailingRecipientValues = {
-  values: Object.fromEntries(Object.entries(FIELD_WORDS).map(([field, words]) => [field, `{${words}}`])),
-  meets: [],
-};
+/** A broadcast's merge fields filled in with their own `words` (fieldWords), `{first name}`, to show its words for everyone. */
+export function fieldsAsWords(words: Record<string, string>): MailingRecipientValues {
+  return {
+    values: Object.fromEntries(Object.entries(words).map(([field, word]) => [field, `{${word}}`])),
+    meets: [],
+  };
+}
 
 /**
  * A copy's merge values as its page shows them: for someone with an MP, each
- * link to write to them as its words, `{Link to write to MP: …}`, as
- * a link is made with the copy's token as it goes, and only the token's hash
- * is kept.
+ * link to write to them as its words, `{Link to write to MP: …}`, by
+ * `words` (fieldWords), as a link is made with the copy's token as it goes,
+ * and only the token's hash is kept.
  */
-export function withLinksAsWords(merge: MailingRecipientValues): MailingRecipientValues {
+export function withLinksAsWords(merge: MailingRecipientValues, words: Record<string, string>): MailingRecipientValues {
   if (!merge.meets.includes(HAS_MP)) return merge;
-  const links = MP_LINKS.map((field) => [field, FIELDS_AS_WORDS.values[field]]);
+  const links = mpLinksAmong(Object.keys(words)).map((field) => [field, `{${words[field]}}`]);
   return { ...merge, values: { ...merge.values, ...Object.fromEntries(links) } };
 }
 
@@ -558,9 +572,10 @@ export type FakeRecipient = MailingRecipientValues & { name: string; address: st
  * have it, its fallback where they don't, so any mix of fields and
  * conditions can be shown, and nobody's real details are. With an MP, a
  * made-up one, and links to write to them that fill nothing in, as a test
- * copy's links change nothing.
+ * copy's links change nothing: one for each of `fields`, the words' own
+ * (fieldsIn), that's such a link.
  */
-export function fakeRecipient(meets: string[], channel: BroadcastChannel): FakeRecipient {
+export function fakeRecipient(meets: string[], channel: BroadcastChannel, fields: string[]): FakeRecipient {
   return {
     name: FAKE.name,
     address: channel === "email" ? FAKE.email : FAKE.phone,
@@ -573,7 +588,7 @@ export function fakeRecipient(meets: string[], channel: BroadcastChannel): FakeR
       ),
       ...(meets.includes(HAS_MP) && {
         ...politicianValues(READERS_MP, FAKE.mp),
-        ...Object.fromEntries(CAMPAIGN_NAMES.map((campaign) => [mpLink(campaign.slug), exampleLink(campaign.slug)])),
+        ...Object.fromEntries(mpLinksAmong(fields).map((field) => [field, exampleLink(mpLinkCampaign(field)!)])),
       }),
     },
     meets,
@@ -743,11 +758,16 @@ export function rejectionWords(code: string | null): string {
   return code && Object.hasOwn(words.reasons, code) ? words.reasons[code]! : words.other(code ?? "NONE");
 }
 
-/** A text's words as WhatsApp would see them, its fields as words, to compare. */
-const wordsToCompare = (body: MailingDoc): string => templateWords(body).trim();
+/** A text's words as WhatsApp would see them, each field as its name, to compare. */
+function wordsToCompare(body: MailingDoc): string {
+  const values = Object.fromEntries(fieldsIn(body).map((field) => [field, `{${field}}`]));
+  return toText(letterFor(body, { values, meets: [] })).trim();
+}
 
-/** A text's words as a template's, its fields as words, for staff to read in an email. */
-export const templateWords = (body: MailingDoc): string => toText(letterFor(body, FIELDS_AS_WORDS));
+/** A text's words as a template's, its fields as their `words` (fieldWords), for staff to read in an email. */
+export function templateWords(body: MailingDoc, words: Record<string, string>): string {
+  return toText(letterFor(body, fieldsAsWords(words)));
+}
 
 /** Whether `body`, new words, says what one of `templates`' words does already: no new template, so nothing to approve. */
 export function sameWords(body: MailingDoc, templates: MailingDoc[]): boolean {
