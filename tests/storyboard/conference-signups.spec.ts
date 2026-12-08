@@ -3,6 +3,7 @@ import { conferencesCopy } from "@/app/(staff)/staff/_components/conferences/cop
 import { eventsCopy } from "@/app/(staff)/staff/_components/events/copy";
 import { PAUSECON_LOBBY_CAMPAIGN, type PauseConDay } from "@/lib/conferences/pausecon-uk-2027";
 import { conferenceEmailsCopy } from "@/lib/conferences/sent-copy";
+import { copy as campaignCopy } from "@/lib/content/email-your-mp";
 import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
 import { addLobbyCampaign, addPauseCon, PAUSECON, signUpByForm, pauseConOnLuma } from "./conference-steps";
 import { importFromLuma } from "./supporter-steps";
@@ -140,15 +141,15 @@ test("Signing up for one day", { tag: "@phone" }, async ({ page, flowDatabase })
   await frame(page, "The page after sending");
 
   story(
-    "As he lives in the UK, a card under the thanks asks him to write to his MP now, saying he's coming and asking to meet. Its button opens the lobby's campaign, which staff made on the staff site, its form filled in with his name, postcode and address from the sign-up.",
+    "As he lives in the UK, a card under the thanks asks him to write to his MP now, saying he's coming and asking to meet. Its button opens the lobby's campaign, which staff made on the staff site, with his name, postcode and address from the sign-up. With all three, it finds his MP at once and opens his letter.",
   );
   await inView(page.getByRole("heading", { name: copy.done.write.title }));
   await frame(page, "The card asking him to write to his MP");
   await page.getByRole("link", { name: copy.done.write.button }).click();
-  await expect(page).toHaveURL(`${BASE}/campaigns/${PAUSECON_LOBBY_CAMPAIGN}`);
+  await expect(page).toHaveURL(`${BASE}/campaigns/${PAUSECON_LOBBY_CAMPAIGN}/write`);
   await hydrated(page);
-  await expect(page.getByLabel(/postcode/i).first()).toHaveValue("SW1A 1AA");
-  await frame(page, "The lobby's campaign, filled in");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(campaignCopy.write.title);
+  await frame(page, "His letter to his MP");
 
   story(
     "Staff who see supporters open the conference's page. Ali is under its sign-ups, going on the Tuesday, with no bed asked for. The Luma import hasn't run since, so the page says what the form's registration came to.",
