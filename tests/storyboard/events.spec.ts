@@ -204,7 +204,7 @@ test("An event's page", async ({ page, request, flowDatabase }) => {
   await frame(page, "The events with custom questions");
 
   story(
-    "Each event's name leads to a page of its own. For staff who see supporters, it lists everyone registered on Luma, with their status, and the postcode, first line of their address, phone and link they came by where any guest has one.",
+    "Each event's name leads to a page of its own. It lists everyone registered on Luma, with their status, and the postcode, first line of their address, phone and link they came by where any guest has one.",
   );
   await page
     .getByRole("row")

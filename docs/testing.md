@@ -1357,7 +1357,8 @@ that drives it or why nothing does.
 - `permissions.spec.ts`: What staff can open:
   - the accounts sorted by when last seen;
   - a new account: the dashboard, Your account, Press and Asks open, as HTML and as their RSC payload, holding no supporter's name or email, and every other staff page saying they can't open it (the leak check);
-  - a supporter's letter on their MP's page as a constituent's, linking to the letter, which names them;
+  - a supporter's letter on their MP's page as a constituent's, linking to the letter, which names them, with nothing of them in the MP's page, Correspondence, a search of it for their name or its download;
+  - a button that needs another part, Email those going on an event's page, leading to the page that says they need Broadcasts;
   - Addresses to fix linking to a letter, which, in Campaigns, says it can't be opened until Supporters is ticked;
   - a supporter's bounced address in Blocked addresses, unblocked, and Addresses to fix with nothing in it;
   - logged in on two browsers, your address in the sidebar leading to your account page, and logging out of both from there;

@@ -4,7 +4,7 @@ import { cookies, headers } from "next/headers";
 import { forbidden, redirect } from "next/navigation";
 import { cache } from "react";
 import type { Permission } from "./permissions";
-import { canOpen, type StaffPlace } from "@/lib/staff-sections";
+import { canOpen, partOf, type StaffPlace } from "@/lib/staff-sections";
 import { KEEP_DAYS, loginPath, SESSION_COOKIE, SESSION_HOURS, STAFF_PATH_HEADER } from "./session";
 import { logChange } from "@/lib/server/audit.server";
 import { query } from "@/lib/server/db.server";
@@ -150,15 +150,18 @@ async function signedIn(): Promise<Staff> {
  * The logged-in staff member, with their permissions, on a page, download
  * or button in `place`: a part of the tree (lib/staff-sections.ts), or the
  * dashboard or Your account, which anyone logged in can open. Anyone else,
- * and a session whose account has gone, is sent to the login page; someone
- * who can't open the part gets the page that says so, at the same address
- * (forbidden.tsx beside the signed-in pages' layout), and a download or a
- * button, a 403.
+ * and a session whose account has gone, is sent to the login page. Someone
+ * who can't open the part gets the page that says so (forbidden.tsx beside
+ * the signed-in pages' layout), which names the part of its address: a
+ * page, at its own address; a button's press, at the part's, as the button
+ * may be on a page of another part, such as Email those going, Broadcasts'
+ * on an event's page. A download answers 403.
  */
 export async function requireStaff(place: StaffPlace): Promise<Staff> {
   const staff = await signedIn();
-  if (place !== "dashboard" && place !== "me" && !canOpen(staff.permissions, place)) forbidden();
-  return staff;
+  if (place === "dashboard" || place === "me" || canOpen(staff.permissions, place)) return staff;
+  if ((await headers()).has("next-action")) redirect(partOf(place).href);
+  forbidden();
 }
 
 /**

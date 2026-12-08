@@ -116,6 +116,21 @@ describeWithDatabase("staff sessions", () => {
     expect(await expectRedirect(() => requireStaff("dashboard"))).toBe("/staff/login");
   });
 
+  it("requireStaff sends a button's press in a part they can't open to that part's page, which says so", async () => {
+    requestCookies.set("staff_session", await createSession("jo@pauseai.uk"));
+    await query("UPDATE staff_accounts SET permissions = '{outreach}' WHERE email = 'jo@pauseai.uk'");
+    // Email those going, on an event's page, makes a broadcast: it's Broadcasts they need, not the page's Events.
+    requestHeaders.set("x-staff-path", "/staff/outreach/events/evt-1");
+    requestHeaders.set("next-action", "abc123");
+    try {
+      expect(await expectRedirect(() => requireStaff("supporters/broadcasts"))).toBe("/staff/supporters/broadcasts");
+      expect(await requireStaff("outreach/events")).toMatchObject({ email: "jo@pauseai.uk" });
+    } finally {
+      requestHeaders.delete("x-staff-path");
+      requestHeaders.delete("next-action");
+    }
+  });
+
   it("requireStaff counts the sessions open, and listSessions lists them, newest first, marking this one", async () => {
     const kept = await createSession("jo@pauseai.uk", true);
     await query("UPDATE staff_sessions SET created_at = now() - interval '1 day'");

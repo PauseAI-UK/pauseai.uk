@@ -27,6 +27,7 @@ import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { politiciansCopy } from "@/app/(staff)/staff/_components/politicians/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
 import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";
+import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import { flowId } from "./flow-id";
 
 export const section: Section = { name: "Permissions", part: "Staff pages", order: 140 };
@@ -155,7 +156,8 @@ test("A new account", async ({ page, request, flowDatabase }) => {
 test("A supporter's letter on their MP's page", async ({ page, request, flowDatabase }) => {
   story("Jane Smith writes to her MP. A staff member opens the MP's page.");
   await importPoliticians(request, BASE, flowDatabase);
-  await writeLetter(page, madeUpAddress("Jane Smith", 33));
+  const sender = madeUpAddress("Jane Smith", 33);
+  await writeLetter(page, sender);
   await logIn(page, flowDatabase, WITH_SUPPORTERS);
   const letterId = runSql(flowDatabase, "SELECT id FROM letters")[0];
   await page.goto(`${BASE}/staff/politicians/people/${politicianId(flowDatabase, testy.name)}`);
@@ -171,12 +173,46 @@ test("A supporter's letter on their MP's page", async ({ page, request, flowData
   await expect(page.getByText("Jane Smith")).toHaveCount(0);
   await expect(page.locator(`a[href="/staff/supporters/campaigns/letters/${letterId}"]`).first()).toBeVisible();
   await frame(page, "The MP's page");
+  // Nothing of her reaches the browser from the Politicians pages her letter is on: each as HTML, as the RSC payload
+  // a client-side navigation fetches, and Correspondence's download.
+  const mpPage = `/staff/politicians/people/${politicianId(flowDatabase, testy.name)}`;
+  const correspondence = "/staff/politicians/correspondence";
+  for (const route of [mpPage, `${correspondence}?flag=test`, `${correspondence}?flag=test&q=Jane`]) {
+    for (const headers of [{}, { RSC: "1" }] as Record<string, string>[]) {
+      const body = await (await page.request.get(`${BASE}${route}`, { headers })).text();
+      for (const hers of ["Jane Smith", sender])
+        expect(body, `${route} ${JSON.stringify(headers)}`).not.toContain(hers);
+    }
+  }
+  const csv = await (await page.request.get(`${BASE}${correspondence}/download?format=csv&flag=test`)).text();
+  expect(csv).toContain(lettersCopy.letters.constituent);
+  for (const hers of ["Jane Smith", sender]) expect(csv).not.toContain(hers);
   story("The link leads to the letter, in Campaigns, with her name.");
   await page.locator(`a[href="/staff/supporters/campaigns/letters/${letterId}"]`).first().click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     lettersCopy.letters.oneTitle("Jane Smith", testy.name),
   );
   await frame(page, "Jane's letter");
+});
+
+test("A button that needs another part", async ({ page, request, flowDatabase }) => {
+  opensClosedPages();
+  story(
+    "A staff member can open Events, but not Broadcasts. An event's page lists its guests, with a button to email those going, as it does for everyone.",
+  );
+  await importLuma(request, BASE);
+  await logIn(page, flowDatabase);
+  await page.goto(`${BASE}/staff/outreach/events`);
+  await page.getByRole("link", { name: "PauseAI London: Protest at Parliament" }).click();
+  const going = page.getByRole("button", { name: broadcastsCopy.broadcastPages.emailGoing(4) });
+  await expect(going).toBeVisible();
+  await frame(page, "The event's page");
+
+  story("The button starts a broadcast, so pressing it says they need Broadcasts, and who can give it.");
+  await going.click();
+  await expectClosed(page, "supporters/broadcasts");
+  await expect(page).toHaveURL(`${BASE}/staff/supporters/broadcasts`);
+  await frame(page, "Broadcasts, which they can't open");
 });
 
 test("Addresses to fix without Supporters", async ({ page, request, flowDatabase }) => {
