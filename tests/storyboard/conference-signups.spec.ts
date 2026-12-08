@@ -388,7 +388,7 @@ test("Sorting the sign-ups", async ({ page, flowDatabase }) => {
   const signups = page.getByRole("region", { name: conferencesCopy.conference.signups.title });
   const names = () => signups.locator("tbody tr td:first-child");
   await expect(names()).toHaveText(["Bea Jones", "Ali Khan", "Cleo Adams"]);
-  await expect(signups.getByText(conferencesCopy.conference.signups.count(3), { exact: true })).toBeVisible();
+  await expect(signups.getByRole("heading", { name: conferencesCopy.conference.signups.titled(3) })).toBeVisible();
   await inView(signups);
   await frame(page, "The sign-ups, newest first");
 

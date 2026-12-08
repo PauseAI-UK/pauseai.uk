@@ -134,7 +134,8 @@ describe("ConferenceView", () => {
       "Sat10:00",
       "Sun10:00",
       "Sun18:30",
-      words.bedHeading,
+      // No words over the bed's marks, which the group's heading says are of accommodation.
+      "",
       // The nights' heading: each night the conference offers, its weekday over its day.
       `${words.nights}Fri26Sat27Sun28`,
       `${words.at} ▼ ▲`,
@@ -157,8 +158,10 @@ describe("ConferenceView", () => {
     await expect
       .element(page.getByRole("link", { name: words.at }))
       .toHaveAttribute("href", "/staff/outreach/conferences/1?sort=at&dir=asc");
-    // Over the table, how many there are; one page of them has no pages to go to.
-    await expect.element(page.getByText(words.count(6))).toBeVisible();
+    // The card's title says how many there are, and Download and Email sit at its right; one page of them has no
+    // pages to go to.
+    await expect.element(page.getByRole("heading", { name: words.titled(6) })).toBeVisible();
+    expect(table(SIGNUPS).querySelector("thead th[aria-label]")!.getAttribute("aria-label")).toBe(words.bed);
     expect(page.getByRole("navigation", { name: staffVocabulary.paging.label }).query()).toBeNull();
     const panel = table(SIGNUPS).querySelectorAll("thead th")[5];
     expect(panel.querySelector("br")).not.toBeNull();
@@ -250,7 +253,7 @@ describe("ConferenceView", () => {
   it("says so when nobody has signed up", async () => {
     await render(view({ signups: { ...exampleSignupsPage, signups: [], total: 0 } }));
     await expect.element(page.getByText(copy.signups.none)).toBeVisible();
-    await expect.element(page.getByText(copy.signups.count(0))).toBeVisible();
+    await expect.element(page.getByRole("heading", { name: copy.signups.titled(0) })).toBeVisible();
   });
 
   it("has no button to email those going, no sign-ups and no way to the review, for staff who don't see supporters", async () => {
