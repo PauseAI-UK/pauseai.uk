@@ -31,8 +31,9 @@
   font-weight: 600;
 }
 
-/* A part's name, set in under its section's. */
-.name {
+/* A part's name, and who else gets all of it on a phone, set in under its section's heading: inside the cell,
+   whose own padding is the table's. */
+.name > * {
   padding-left: var(--space-5);
 }
 

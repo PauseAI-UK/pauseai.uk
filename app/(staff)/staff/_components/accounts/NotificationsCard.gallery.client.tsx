@@ -20,11 +20,11 @@ const OTHERS = {
   "admin/errors": ["admin@pauseai.uk"],
 };
 
-/** The parts with notifications someone with the supporters permission can open: all but Admin's. */
-const SUPPORTERS_PARTS = NOTIFICATION_PARTS.filter((part) => !part.startsWith("admin/"));
+/** The parts with notifications someone with the supporters permission can open: all but Errors. */
+const SUPPORTERS_PARTS = NOTIFICATION_PARTS.filter((part) => part !== "admin/errors");
 
 /**
- * Your own, with the supporters permission, so not Admin's parts: you're
+ * Your own, with the supporters permission, so not Errors: you're
  * on All for broadcasts, which Jo is too, and the waiting room, which only
  * you are; Samuel is on All for campaigns, mailings and addresses to fix,
  * and the admin for the rest. Neither broadcasts nor the waiting room is
@@ -48,7 +48,7 @@ export function YourNotificationsExample() {
   );
 }
 
-/** The same person's, as an admin sees it: every part with notifications, All and Email off for Admin's. Save logged. */
+/** The same person's, as an admin sees it: every part with notifications, All and Email off for Errors. Save logged. */
 export function TheirNotificationsExample() {
   return (
     <Logged>

@@ -10,7 +10,7 @@ export const notificationsCardGallery: Example[] = [
     file: "app/(staff)/staff/_components/accounts/NotificationsCard.tsx",
     variants: [
       {
-        label: "Yours: only your own or all of each part, who else gets all, and whether it's emailed",
+        label: "Yours: under each section, a tick for All and for Email on each part, and who else gets all of it",
         render: () => (
           <StaffPage as="div">
             <YourNotificationsExample />
@@ -18,7 +18,7 @@ export const notificationsCardGallery: Example[] = [
         ),
       },
       {
-        label: "A staff member's, for an admin: every category, and whether each is emailed",
+        label: "A staff member's, for an admin: every part with notifications, its ticks off where they can't open it",
         render: () => (
           <StaffPage as="div">
             <TheirNotificationsExample />
