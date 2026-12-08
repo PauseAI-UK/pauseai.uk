@@ -208,6 +208,16 @@ export const pausecon: Group = {
           render: () => card(<SignUpDone result={SIGNED_UP_EXAMPLE} />),
         },
         {
+          label: "The lobby, for someone who lives in the UK, asked to write to their MP",
+          render: () =>
+            card(
+              <SignUpDone
+                result={{ ok: true, days: SIGNED_UP_EXAMPLE.days.slice(3), bed: false, waiting: false }}
+                write="/campaigns/meet-your-mp#name=Jane+Smith&postcode=SW1A+1AA&address=1+Example+Street"
+              />,
+            ),
+        },
+        {
           label: "One day, and nothing for staff to decide",
           render: () =>
             card(

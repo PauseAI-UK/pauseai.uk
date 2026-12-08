@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Tag, { type TagTone } from "@/components/ui/Tag";
 import type { SignupDayStatus } from "@/lib/conferences/signups";
 import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
@@ -26,12 +27,15 @@ const TONES = Object.fromEntries(STATUSES.map(({ status, tone }) => [status, ton
  * the events they chose, set out as the form's timetable is, each with what
  * became of it in a tag at its end, and a link to Luma's page for one Luma
  * declined them for, rather than one the site will try again. Under them, a note for each thing that happened, said once
- * however many events it happened to. Someone who asked for a bed gets a
- * second card under it, headed as the first is but with a ring where its
- * tick is, as nothing is decided yet: that we have the request, and the
- * donation we suggest, with its button (DonateRow).
+ * however many events it happened to. With `write`, the lobby's campaign,
+ * its form filled in, for someone coming to the lobby who lives in the UK, a
+ * card under it asks them to write to their MP now, with a button there,
+ * headed as the first is but with a ring where its tick is, as it's still to
+ * do. Someone who asked for a bed gets a card under those, with a ring too,
+ * as nothing is decided yet: that we have the request, and the donation we
+ * suggest, with its button (DonateRow).
  */
-export default function SignUpDone({ result }: { result: PauseConSignedUp }) {
+export default function SignUpDone({ result, write }: { result: PauseConSignedUp; write?: string }) {
   return (
     <div className={styles.doneCards}>
       <div className={m("signup")}>
@@ -72,6 +76,21 @@ export default function SignUpDone({ result }: { result: PauseConSignedUp }) {
           ))}
         </div>
       </div>
+
+      {write && (
+        <div className={m("signup")}>
+          <div className={styles.doneHead}>
+            <span className={styles.doneRing} aria-hidden="true" />
+            <h2 className={styles.doneTitle}>{copy.done.write.title}</h2>
+          </div>
+          <p>{copy.done.write.body}</p>
+          <p>
+            <Link className={m("btn")} href={write}>
+              {copy.done.write.button}
+            </Link>
+          </p>
+        </div>
+      )}
 
       {result.bed && (
         <div className={m("signup")}>

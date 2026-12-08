@@ -139,6 +139,18 @@ test("Signing up for one day", { tag: "@phone" }, async ({ page, flowDatabase })
   await frame(page, "The page after sending");
 
   story(
+    "As he lives in the UK, a card under the thanks asks him to write to his MP now, saying he's coming and asking to meet. Its button opens the lobby's campaign, which staff made on the staff site, its form filled in with his name, postcode and address from the sign-up.",
+  );
+  const write = page.getByRole("link", { name: copy.done.write.button });
+  await inView(write);
+  await frame(page, "The card asking him to write to his MP");
+  await write.click();
+  await expect(page).toHaveURL(`${BASE}/campaigns/meet-your-mp-2-march-2027`);
+  await hydrated(page);
+  await expect(page.getByLabel(/postcode/i).first()).toHaveValue("SW1A 1AA");
+  await frame(page, "The lobby's campaign, filled in");
+
+  story(
     "Staff who see supporters open the conference's page. Ali is under its sign-ups, going on the Tuesday, with no bed asked for. The Luma import hasn't run since, so the page says what the form's registration came to.",
   );
   await logInAsStaff(page, BASE, staffEmail());

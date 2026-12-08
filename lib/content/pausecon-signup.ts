@@ -204,6 +204,14 @@ export const pauseConSignupCopy = {
       "not-registered":
         "We couldn't register you for every event. Use the link beside any we missed to register on Luma yourself.",
     },
+    // To someone coming to the lobby who lives in the UK, once staff have made the lobby's campaign, a card of its
+    // own under the thanks: its heading, what to do and why now, and the button to the campaign's letter, filled in
+    // with their name, postcode and address.
+    write: {
+      title: "⁂ Ask your MP to meet you",
+      body: "⁂ Write to your MP now to say you're coming to Parliament on 2 March and ask them to meet you there. It takes a couple of minutes, and an MP who knows you're coming is far more likely to come out to see you.",
+      button: "⁂ Write to your MP",
+    },
     // To someone who asked for accommodation, a card of its own under the thanks: its heading, then the sentence.
     bedTitle: "Accommodation requested",
     bed: "We have your request for accommodation. If we can offer you a place, in a week or so we'll email you a second form for the details.",

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { filledFormPath } from "@/lib/campaigns/form-fill";
 import { PAUSECON_PATH, type PauseConSignupResult } from "@/lib/conferences/pausecon-uk-2027";
 import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
 import { m } from "../../_components/classes";
@@ -16,21 +17,24 @@ import styles from "./pausecon.module.css";
  * page, for more about it, over the form, a card for each of its parts. Once the form is sent, what
  * became of each day takes its place, and the page's heading goes; or that the email has signed up
  * already, under the heading still. Not `open`, before staff have set the conference up, it says
- * only that. Not `bedsOpen`, the form offers no accommodation. `signUp` sends the form: the site's own route unless a test
- * or the gallery gives one.
+ * only that. Not `bedsOpen`, the form offers no accommodation. `lobbyCampaign` is the path of the lobby's
+ * campaign, once staff have made it, which the page after signing up links a constituent to, its form filled in
+ * with what they gave here. `signUp` sends the form: the site's own route unless a test or the gallery gives one.
  */
 export default function PauseConSignUp({
   open,
   bedsOpen,
+  lobbyCampaign,
   turnstileSiteKey,
   signUp = sendPauseConSignUp,
 }: {
   open: boolean;
   bedsOpen: boolean;
+  lobbyCampaign?: string;
   turnstileSiteKey?: string;
   signUp?: (input: unknown) => Promise<PauseConSignupResult>;
 }) {
-  const [after, setAfter] = useState<PauseConSignedUp | "already">();
+  const [after, setAfter] = useState<{ result: PauseConSignedUp; write?: string } | "already">();
   const card = useRef<HTMLDivElement>(null);
   // Once they've signed up, the page's heading, which asks them to, goes: the thanks is the heading then.
   const signedUp = typeof after === "object";
@@ -71,13 +75,15 @@ export default function PauseConSignUp({
           ) : after === "already" ? (
             <SignUpAlready />
           ) : after ? (
-            <SignUpDone result={after} />
+            <SignUpDone result={after.result} write={after.write} />
           ) : (
             <SignUpForm
               bedsOpen={bedsOpen}
               turnstileSiteKey={turnstileSiteKey}
               signUp={signUp}
-              onSignedUp={setAfter}
+              onSignedUp={(result, constituent) =>
+                setAfter({ result, write: lobbyCampaign && constituent && filledFormPath(lobbyCampaign, constituent) })
+              }
               onAlready={() => setAfter("already")}
             />
           )}

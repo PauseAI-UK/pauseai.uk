@@ -86,7 +86,7 @@ describe("SignUpForm", () => {
     await page.getByRole("checkbox", { name: /code of conduct/ }).click();
     await page.getByRole("checkbox", { name: copy.consent }).click();
     await send();
-    await expect.poll(() => onSignedUp.mock.calls).toEqual([[SIGNED_UP]]);
+    await expect.poll(() => onSignedUp.mock.calls).toEqual([[SIGNED_UP, undefined]]);
     expect(signUp).toHaveBeenCalledWith({
       days: ["saturday"],
       bed: "no",
@@ -110,7 +110,11 @@ describe("SignUpForm", () => {
   });
 
   it("asks someone who ticks the lobby whether they live in the UK, and one who does for their postcode and address", async () => {
-    const { signUp } = await form([{ ok: false, reason: "invalid", fields: { uk: "missing" } }, SIGNED_UP, SIGNED_UP]);
+    const { signUp, onSignedUp } = await form([
+      { ok: false, reason: "invalid", fields: { uk: "missing" } },
+      SIGNED_UP,
+      SIGNED_UP,
+    ]);
     expect(page.getByRole("heading", { name: copy.lobby.title }).query()).toBeNull();
     await day("lobby").click();
     await expect.element(page.getByRole("heading", { name: copy.lobby.title })).toBeVisible();
@@ -121,18 +125,24 @@ describe("SignUpForm", () => {
     await expect.element(page.getByText(copy.errors.uk)).toBeVisible();
     await choose(copy.lobby.uk, copy.events.yes);
     expect(page.getByText(copy.errors.uk).query()).toBeNull();
-    await page.getByLabelText(copy.lobby.postcode).fill("SW1A 1AA");
+    await page.getByLabelText(copy.about.name).fill(" Ali Khan ");
+    await page.getByLabelText(copy.lobby.postcode).fill("sw1a1aa ");
     await page.getByLabelText(copy.lobby.address).fill("1 High Street");
     await send();
     await expect
       .poll(() => signUp.mock.calls[1]?.[0])
-      .toMatchObject({ days: ["lobby"], uk: "yes", postcode: "SW1A 1AA", address: "1 High Street", utmSource: "" });
+      .toMatchObject({ days: ["lobby"], uk: "yes", postcode: "sw1a1aa ", address: "1 High Street", utmSource: "" });
+    // Taken, it hands on their name, postcode and address as the lobby's campaign shows them.
+    await expect
+      .poll(() => onSignedUp.mock.calls[0])
+      .toEqual([SIGNED_UP, { name: "Ali Khan", postcode: "SW1A 1AA", address: "1 High Street" }]);
 
-    // Someone who doesn't is asked for neither, and what was typed isn't sent.
+    // Someone who doesn't is asked for neither, and what was typed isn't sent or handed on.
     await choose(copy.lobby.uk, copy.events.no);
     expect(page.getByLabelText(copy.lobby.postcode).query()).toBeNull();
     await send();
     await expect.poll(() => signUp.mock.calls[2]?.[0]).toMatchObject({ uk: "no", postcode: "", address: "" });
+    await expect.poll(() => onSignedUp.mock.calls[1]).toEqual([SIGNED_UP, undefined]);
   });
 
   it("sets the events out by date, each with its name over its times and what happens, Sunday's two together", async () => {

@@ -25,6 +25,13 @@ export const PAUSECON_DAYS = ["saturday", "sunday", "panel", "monday", "lobby"] 
 export type PauseConDay = (typeof PAUSECON_DAYS)[number];
 
 /**
+ * The campaign whose letter asks an MP to meet their constituents at the
+ * lobby. Staff make it on the staff site; until they have, the page after
+ * signing up has no button to it.
+ */
+export const PAUSECON_LOBBY_CAMPAIGN = "meet-your-mp-2-march-2027";
+
+/**
  * When the form stops offering accommodation: the end of Friday 12 February
  * 2027 in London, which is on GMT then. From this moment the form says it's
  * too late to book, and every sign-up says No to a bed. The events stay open.

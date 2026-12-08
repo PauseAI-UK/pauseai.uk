@@ -1,4 +1,5 @@
 import "server-only";
+import { filledFormPath } from "@/lib/campaigns/form-fill";
 import { campaignPath } from "@/lib/content/campaigns";
 import { siteCampaign } from "@/lib/campaigns/made-campaigns.server";
 import type { MailingRecipientValues } from "@/lib/mailings/doc";
@@ -65,10 +66,9 @@ export async function writeLinkPath(token: string, slug: string): Promise<string
        AND coalesce(c.sent_at, now()) > now() - make_interval(days => $2)`,
     [hashOf(token), PAGE_DAYS],
   );
-  const fill = new URLSearchParams();
-  if (found?.name) fill.set("name", found.name);
-  if (found?.postcode) fill.set("postcode", displayPostcode(found.postcode));
-  if (found?.addressFirstLine) fill.set("address", found.addressFirstLine);
-  const after = fill.toString();
-  return after ? `${campaignPath(campaign)}#${after}` : campaignPath(campaign);
+  return filledFormPath(campaignPath(campaign), {
+    name: found?.name ?? "",
+    postcode: found?.postcode ? displayPostcode(found.postcode) : "",
+    address: found?.addressFirstLine ?? "",
+  });
 }
