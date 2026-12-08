@@ -2,11 +2,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import type { PauseConSignupResult } from "@/lib/conferences/pausecon-uk-2027";
-import { ONE_OFF_URL } from "@/lib/content/donate";
+import { PAUSECON_URL } from "@/lib/content/donate";
 import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
 import MarchSignupFrame from "../../_components/MarchSignupFrame";
 import PauseConSignUp from "./PauseConSignUp";
 import SignUpDone from "./SignUpDone";
+
+const { openInNewWindow } = vi.hoisted(() => ({ openInNewWindow: vi.fn() }));
+vi.mock("@/lib/navigate.client", () => ({ openInNewWindow }));
 
 const page_ = (answer: PauseConSignupResult) =>
   render(
@@ -72,11 +75,13 @@ describe("PauseConSignUp", () => {
     expect(onLuma).toHaveLength(1);
     await expect.element(onLuma[0]).toHaveAttribute("href", "https://luma.com/lobby");
     await expect.element(page.getByText(copy.done.bed)).toBeVisible();
-    await expect.element(page.getByRole("link", { name: copy.done.donate })).toHaveAttribute("href", ONE_OFF_URL);
     // The bed asked for has a card of its own, under its own heading.
     await expect.element(page.getByRole("heading", { name: copy.done.bedTitle })).toBeVisible();
     // Focus is on what took the form's place, for a screen reader to read from.
     await expect.poll(() => document.activeElement?.textContent).toContain(copy.done.title);
+    // The bed's card ends with a suggested donation, whose button opens Stripe's page in a new window.
+    await page.getByRole("button", { name: copy.done.donate }).click();
+    expect(openInNewWindow).toHaveBeenCalledWith(PAUSECON_URL);
   });
 
   it("has no card for a bed for someone who asked for none", async () => {

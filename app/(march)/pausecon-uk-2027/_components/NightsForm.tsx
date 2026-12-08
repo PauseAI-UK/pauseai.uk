@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Checkbox, TextArea, TextInput } from "@/components/ui/Controls";
 import { Field, FieldError, FieldGroup, FieldSet, Hint } from "@/components/ui/Field";
@@ -9,6 +8,7 @@ import type { NightsInvalid, NightsResult, OfferedNight } from "@/lib/conference
 import { pauseConNightsCopy as copy } from "@/lib/content/pausecon-nights";
 import { pauseConSignupCopy } from "@/lib/content/pausecon-signup";
 import { m } from "../../_components/classes";
+import DonateRow from "./DonateRow";
 import styles from "./pausecon.module.css";
 
 /** What the page shows in the form's place: the thanks once it's sent, or that the link was used or doesn't work. */
@@ -22,7 +22,7 @@ type Typed = { emergency: string; together: string; access: string };
  * is approved, by the link `token` from their email: their emergency
  * contact, the nights they need, from `offered`, who they'd like to stay
  * with and any access needs, and the box confirming they'll come; under
- * it, the note on donating, with its link. `send` sends it to the server,
+ * it, the note on donating, with its button (DonateRow). `send` sends it to the server,
  * which checks it and says what's wrong under each answer. Once it's taken,
  * or the server finds the link used or no one's, `onAfter` says which.
  */
@@ -139,13 +139,7 @@ export default function NightsForm({
 
       <section className={m("signup")} aria-label={copy.donate.title}>
         <h2 className={m("subheading")}>{copy.donate.title}</h2>
-        <p>
-          {copy.donate.body}{" "}
-          <Link className={m("text-link")} href="/donate">
-            {copy.donate.link}
-          </Link>
-          .
-        </p>
+        <DonateRow body={copy.donate.body} button={copy.donate.button} />
       </section>
 
       <div className={styles.send}>

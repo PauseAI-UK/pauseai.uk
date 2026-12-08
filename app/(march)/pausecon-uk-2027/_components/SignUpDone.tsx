@@ -1,9 +1,9 @@
 import Tag, { type TagTone } from "@/components/ui/Tag";
 import type { SignupDayStatus } from "@/lib/conferences/signups";
-import { ONE_OFF_URL } from "@/lib/content/donate";
 import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
 import { m } from "../../_components/classes";
 import DateBlock from "./DateBlock";
+import DonateRow from "./DonateRow";
 import { byDate } from "./days";
 import type { PauseConSignedUp } from "./SignUpForm";
 import styles from "./pausecon.module.css";
@@ -29,7 +29,7 @@ const TONES = Object.fromEntries(STATUSES.map(({ status, tone }) => [status, ton
  * however many events it happened to. Someone who asked for a bed gets a
  * second card under it, headed as the first is but with a ring where its
  * tick is, as nothing is decided yet: that we have the request, and the
- * donation we suggest, with its button.
+ * donation we suggest, with its button (DonateRow).
  */
 export default function SignUpDone({ result }: { result: PauseConSignedUp }) {
   return (
@@ -81,10 +81,7 @@ export default function SignUpDone({ result }: { result: PauseConSignedUp }) {
           </div>
           <p>{copy.done.bed}</p>
           <div className={styles.doneDonation}>
-            <p className={styles.dayWhat}>{copy.done.donation}</p>
-            <a className={m("btn btn-light")} href={ONE_OFF_URL} target="_blank" rel="noreferrer">
-              {copy.done.donate}
-            </a>
+            <DonateRow body={copy.done.donation} button={copy.done.donate} />
           </div>
         </div>
       )}

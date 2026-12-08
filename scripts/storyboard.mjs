@@ -91,6 +91,7 @@ import { describeChanged } from "./storyboard-changed.mjs";
 import {
   carryable,
   carryFlows,
+  carriedMainFolders,
   flowKey,
   listedFlows,
   picturedFlows,
@@ -979,14 +980,10 @@ const carried = (reached ? chosen.source?.latest : partial) && existsSync(join(L
 if (carried) {
   if (!reached) console.log(`\n▶ Storyboard: a partial run; the other flows are carried from the latest run.\n`);
   linkTree(join(carried, "branch"), join(runDir, "branch"));
-  // Main's side of the latest run too, but under a review's own, made from the store above.
-  if (!(reached && fromStore)) {
-    if (existsSync(join(carried, "main"))) linkTree(join(carried, "main"), join(runDir, "main"));
-    // Main's pictures from a run with --this-suite-on-main, which stay in the run. Not into a run that
-    // reads main's own from the store: its flows of those are dropped below.
-    if (!fromStore && existsSync(join(carried, "main-run")))
-      linkTree(join(carried, "main-run"), join(runDir, "main-run"));
-  }
+  // Main's side of the latest run too, as carriedMainFolders says.
+  const mainFolders = carriedMainFolders({ main: options.main !== undefined, fromStore, review: Boolean(reached) });
+  for (const folder of mainFolders)
+    if (existsSync(join(carried, folder))) linkTree(join(carried, folder), join(runDir, folder));
   // Flows gone from the suite go from the review, and those a review no longer pictures.
   writeJson(branchFrames, carryable(readJson(branchFrames), leftAlone || suite));
 } else if (reached) {

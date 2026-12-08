@@ -199,7 +199,7 @@ test("Asking for the panel and a bed", { tag: "@phone" }, async ({ page, flowDat
   await frame(page, "Jane's form, with the questions about her");
 
   story(
-    "She presses Sign up. Luma confirms the Saturday at once. The panel's guests need approval, so Luma holds her place there as waiting, and tells her so. The page says the same for each event. A second card under it says we have her request for accommodation, and suggests a donation, which changes nothing about her place.",
+    "She presses Sign up. Luma confirms the Saturday at once. The panel's guests need approval, so Luma holds her place there as waiting, and tells her so. The page says the same for each event. A second card under it says we have her request for accommodation.",
   );
   await send(page);
   await expect(dayLine(page, "saturday")).toContainText(copy.done.status.registered);
@@ -207,6 +207,13 @@ test("Asking for the panel and a bed", { tag: "@phone" }, async ({ page, flowDat
   await expect(page.getByRole("heading", { name: copy.done.bedTitle })).toBeVisible();
   await expect(page.getByText(copy.done.bed)).toBeVisible();
   await frame(page, "The page after sending");
+
+  story(
+    "At the foot of that card, a donation is suggested, which changes nothing about her place. Its button opens Stripe's page in a new window, so this page stays as it is.",
+  );
+  const donate = page.getByRole("button", { name: copy.done.donate });
+  await inView(donate);
+  await frame(page, "The suggested donation");
 
   story(
     "Staff see what she asked for: on the conference's page she waits for approval for the panel, and for a bed. Deciding them is in the flows of PauseCon decisions.",

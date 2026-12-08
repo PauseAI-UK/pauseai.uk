@@ -6,6 +6,10 @@ import { pauseConNightsCopy as copy } from "@/lib/content/pausecon-nights";
 import { takeReported } from "@/tests/browser/reported";
 import MarchSignupFrame from "../../_components/MarchSignupFrame";
 import PauseConNights from "./PauseConNights";
+import { PAUSECON_URL } from "@/lib/content/donate";
+
+const { openInNewWindow } = vi.hoisted(() => ({ openInNewWindow: vi.fn() }));
+vi.mock("@/lib/navigate.client", () => ({ openInNewWindow }));
 
 const OPENED: NightsOpened = { offered: offeredNights(["2027-02-26", "2027-02-27", "2027-03-02"]) };
 
@@ -31,7 +35,9 @@ describe("PauseConNights", () => {
     await expect
       .element(page.getByRole("link", { name: copy.confirm.email }))
       .toHaveAttribute("href", `mailto:${copy.confirm.email}`);
-    await expect.element(page.getByRole("link", { name: copy.donate.link })).toHaveAttribute("href", "/donate");
+    // The note's button opens Stripe's page in a new window, without sending the form.
+    await page.getByRole("button", { name: copy.donate.button }).click();
+    expect(openInNewWindow).toHaveBeenCalledWith(PAUSECON_URL);
   });
 
   it("sends the answers with the link's token, the nights in order, then thanks them in the form's place", async () => {
