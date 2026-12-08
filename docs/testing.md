@@ -12,7 +12,11 @@ How this site is tested, and the rules for new code.
 
 **Vitest Node** is for anything that doesn't need a DOM. **Vitest Browser
 Mode** renders a component on its own in real Chromium, so layout, canvas,
-`matchMedia` and the clipboard all behave as they do for users.
+`matchMedia` and the clipboard all behave as they do for users. Its
+Chromium resolves no address but this machine's (`vitest.config.mts`), so
+a test that would load a real page from the internet, such as an iframe
+given a real address, fails on every run rather than as the network
+allows. Stub what it would load instead.
 
 **Playwright** runs against a real production build (`next build && next
 start`), so it is slower. Use it only for what Vitest can't see:

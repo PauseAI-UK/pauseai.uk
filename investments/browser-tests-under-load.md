@@ -4,15 +4,15 @@ Size: M. Kind: small fix.
 
 ## Problem
 
-In `npm run gate`, `npm test` runs beside the storyboard. Now and then the browser project fails a file with `Failed to run the test …browser.test.tsx. Caused by: Error: Cannot connect to the server in 60 seconds`, though every test passes when the group is run again with `--only test`. The 60 seconds is fixed in Vitest's browser client (`connectTimeout` in `@vitest/browser/dist/client.js`), so it can't be given longer.
+In `npm run gate`, `npm test` runs beside the storyboard. Rarely, the browser project fails a file with `Failed to run the test …browser.test.tsx. Caused by: Error: Cannot connect to the server in 60 seconds`, though every test passes when the group is run again with `--only test`. The error comes from the file's frame: each opens a WebSocket to Vitest's server, and gives up if it hasn't opened in 60 seconds, fixed in Vitest's browser client (`connectTimeout` in `@vitest/browser/dist/client.js`).
 
-It reproduces with `tmp/`'s kind of script: start every desktop flow against a fixture server already built, wait 20 seconds, then run `npx vitest run --project browser` beside them. In six such runs on a 14-core machine, one file failed (`DraftWriter.browser.test.tsx`), in the slowest run (88s against 63 to 71s). That run had the storyboard at `nice 10`, so the browser tests having the CPU first doesn't prevent it. Vite re-optimising its dependencies, which reloads the page, didn't happen in that run.
+It's not that load slows the connection. In 34 runs of the browser project beside every desktop flow, on a 14-core machine with the load between 10 and 45, every frame's WebSocket opened within about half a second, and Vitest's server never stalled for more than half a second. Once, a frame's never opened at all. So when it happens it's all or nothing: the frame's connection never starts, or Chromium never completes it.
 
 ## Fix
 
-Find what the file's frame waits on for its first minute. Run the reproduction with Vitest's browser logs (`DEBUG=vitest:browser*`) and Chromium's console for the failing frame, and see whether the frame loaded at all, whether its WebSocket was refused, or whether Vite was still transforming its imports. Then fix that, and check with ten runs of the reproduction. If nothing in Vitest or Vite can be changed, the gate can run the storyboard's flows only after `npm test`, letting its build run alongside: measure what that adds to the gate first.
+Catch it with a frame reporting when its connection starts, closes or is still connecting after ten seconds (fetching a small local collector from a patched `client.js`), and Chromium's network log (`--log-net-log` in the browser project's launch options). At about one run in 34, that's an hour or more of runs for one catch, so wait until it costs time again.
 
 ## Hits
 
 - 2026-12-07: `Breadcrumb.browser.test.tsx` couldn't connect during a gate whose storyboard ran 754 flows, load about 20 on 14 cores; passed with `--only test`, ~5 min
-- 2026-12-08: reproduced once in six runs of the browser project beside every desktop flow, with the storyboard at `nice 10`; lowering its priority isn't the fix, ~1 hour
+- 2026-12-08: reproduced once in 34 runs of the browser project beside every desktop flow; no connection was slow in the others, ~2 hours
