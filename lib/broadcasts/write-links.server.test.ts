@@ -21,11 +21,19 @@ const placeM1 = () =>
     country: "england",
   });
 
-/** A copy of a broadcast to `supporter`, named `name` as sending kept it, sent `daysAgo`: its link's token. */
-async function copyTo(supporter: number | null, name: string | null, daysAgo = 1): Promise<string> {
+/**
+ * A copy of a broadcast to `supporter`, named `name` as sending kept it, sent
+ * `daysAgo` to `address` by `channel`: its link's token.
+ */
+async function copyTo(
+  supporter: number | null,
+  name: string | null,
+  { daysAgo = 1, address = "jane@example.com", channel = "email" } = {},
+): Promise<string> {
   const { id } = await addRow("mailings", {
     title: "",
     topic: "newsletter",
+    channel,
     filter: {},
     body: {},
     created_by: "staff@pauseai.uk",
@@ -33,7 +41,7 @@ async function copyTo(supporter: number | null, name: string | null, daysAgo = 1
   await addRow("broadcast_messages", {
     mailing_id: id,
     supporter_id: supporter,
-    address: supporter ? "jane@example.com" : null,
+    address: supporter ? address : null,
     merge_values: supporter ? { name, values: {}, meets: [] } : null,
     link_token_hash: hashOf(`tok-${id}`),
     sent_at: sql(`now() - make_interval(days => ${daysAgo})`),
@@ -65,7 +73,7 @@ describeWithDatabase("where a link to write to their MP goes", () => {
     const jane = await addFollower("usr-1", "jane@example.com", "Jane Smith", { postcode: "M1 1AE" });
     const token = await copyTo(jane, "Jane Smith");
     expect(await writeLinkPath(token, "support-sobel-bill")).toBe(
-      "/campaigns/support-sobel-bill#name=Jane+Smith&postcode=M1+1AE",
+      "/campaigns/support-sobel-bill#name=Jane+Smith&postcode=M1+1AE&email=jane%40example.com",
     );
   });
 
@@ -77,7 +85,7 @@ describeWithDatabase("where a link to write to their MP goes", () => {
     });
     const token = await copyTo(jane, "Jane Smith");
     expect(await writeLinkPath(token, "support-sobel-bill")).toBe(
-      "/campaigns/support-sobel-bill#name=Jane+Smith&postcode=M1+1AE&address=1+Example+Street",
+      "/campaigns/support-sobel-bill#name=Jane+Smith&address=1+Example+Street&postcode=M1+1AE&email=jane%40example.com",
     );
     // A letter she wrote since, from the same postcode typed another way, gives the newer first line; and two
     // given at once, the first of them in order, so every read gives the same.
@@ -98,7 +106,19 @@ describeWithDatabase("where a link to write to their MP goes", () => {
     await letter("2 New Road", "m11ae", "2026-09-25T10:00:00Z");
     await letter("2 Newer Road", "m1 1ae", "2026-09-25T10:00:00Z");
     expect(await writeLinkPath(token, "support-sobel-bill")).toBe(
-      "/campaigns/support-sobel-bill#name=Jane+Smith&postcode=M1+1AE&address=2+New+Road",
+      "/campaigns/support-sobel-bill#name=Jane+Smith&address=2+New+Road&postcode=M1+1AE&email=jane%40example.com",
+    );
+  });
+
+  it("fills in the email an email's copy went to, and for a text's, the newest we saw from them", async () => {
+    await placeM1();
+    const jane = await addFollower("usr-1", "jane@example.com", "Jane Smith", { postcode: "M1 1AE" });
+    expect(
+      await writeLinkPath(await copyTo(jane, "Jane Smith", { address: "jane.work@example.com" }), "support-sobel-bill"),
+    ).toBe("/campaigns/support-sobel-bill#name=Jane+Smith&postcode=M1+1AE&email=jane.work%40example.com");
+    const byText = { address: "+447700900123", channel: "text" };
+    expect(await writeLinkPath(await copyTo(jane, "Jane Smith", byText), "support-sobel-bill")).toBe(
+      "/campaigns/support-sobel-bill#name=Jane+Smith&postcode=M1+1AE&email=jane%40example.com",
     );
   });
 
@@ -122,23 +142,26 @@ describeWithDatabase("where a link to write to their MP goes", () => {
       ],
     });
     expect(await writeLinkPath(await copyTo(jane, "Jane Smith"), "support-sobel-bill")).toBe(
-      "/campaigns/support-sobel-bill#name=Jane+Smith&postcode=LS1+1AA",
+      "/campaigns/support-sobel-bill#name=Jane+Smith&postcode=LS1+1AA&email=jane%40example.com",
     );
   });
 
   it("fills in what it knows: no postcode or address for someone placed by an event, no name for someone with none", async () => {
     const sam = await addFollower("usr-2", "sam@example.com", "Sam", { addressFirstLine: "3 Other Road" });
-    expect(await writeLinkPath(await copyTo(sam, "Sam"), "support-sobel-bill")).toBe(
-      "/campaigns/support-sobel-bill#name=Sam",
+    const toSam = { address: "sam@example.com" };
+    expect(await writeLinkPath(await copyTo(sam, "Sam", toSam), "support-sobel-bill")).toBe(
+      "/campaigns/support-sobel-bill#name=Sam&email=sam%40example.com",
     );
-    expect(await writeLinkPath(await copyTo(sam, null), "support-sobel-bill")).toBe("/campaigns/support-sobel-bill");
+    expect(await writeLinkPath(await copyTo(sam, null, toSam), "support-sobel-bill")).toBe(
+      "/campaigns/support-sobel-bill#email=sam%40example.com",
+    );
   });
 
   it("opens the campaign with nothing filled in for an unknown token, an old copy or an erased supporter", async () => {
     await placeM1();
     const jane = await addFollower("usr-1", "jane@example.com", "Jane Smith", { postcode: "M1 1AE" });
     expect(await writeLinkPath("nobody's", "support-sobel-bill")).toBe("/campaigns/support-sobel-bill");
-    expect(await writeLinkPath(await copyTo(jane, "Jane Smith", 40), "support-sobel-bill")).toBe(
+    expect(await writeLinkPath(await copyTo(jane, "Jane Smith", { daysAgo: 40 }), "support-sobel-bill")).toBe(
       "/campaigns/support-sobel-bill",
     );
     expect(await writeLinkPath(await copyTo(null, null), "support-sobel-bill")).toBe("/campaigns/support-sobel-bill");
@@ -153,7 +176,9 @@ describeWithDatabase("where a link to write to their MP goes", () => {
     const sam = await addFollower("usr-2", "sam@example.com", "Sam");
     const slug = "stop-the-race";
     await createCampaign(slug, { title: "Stop the race", ask: null }, "jo@pauseai.uk");
-    expect(await writeLinkPath(await copyTo(sam, "Sam"), slug)).toBe("/campaigns/stop-the-race#name=Sam");
+    expect(await writeLinkPath(await copyTo(sam, "Sam", { address: "sam@example.com" }), slug)).toBe(
+      "/campaigns/stop-the-race#name=Sam&email=sam%40example.com",
+    );
   });
 
   it("is a redirect, by its route", async () => {
@@ -165,7 +190,7 @@ describeWithDatabase("where a link to write to their MP goes", () => {
     });
     expect(response.status).toBe(303);
     expect(response.headers.get("location")).toBe(
-      "https://pauseai.uk/campaigns/support-sobel-bill#name=Jane+Smith&postcode=M1+1AE",
+      "https://pauseai.uk/campaigns/support-sobel-bill#name=Jane+Smith&postcode=M1+1AE&email=jane%40example.com",
     );
   });
 });

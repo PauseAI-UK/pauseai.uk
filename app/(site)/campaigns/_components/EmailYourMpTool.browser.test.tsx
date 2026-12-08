@@ -64,6 +64,8 @@ describe("EmailYourMpTool", () => {
       name: "Jane Smith",
       address: "1 High St",
       postcode: "SW1A 1AA",
+      // None typed here, and no link gave one: the letter's page asks.
+      email: "",
       mp: MP,
       statuses: {},
       meets: [],
@@ -84,6 +86,24 @@ describe("EmailYourMpTool", () => {
     expect(readLookup(bill.slug)).toMatchObject({ campaign: bill.slug, movedFrom: letterToPm.slug });
   });
 
+  it("keeps the email a link gave when it comes back and looks up again, for the letter", async () => {
+    saveLookup({
+      campaign: bill.slug,
+      name: "Jane Smith",
+      address: "1 High St",
+      postcode: "SW1A 1AA",
+      email: "jane@example.com",
+      mp: MP,
+      statuses: {},
+      meets: [],
+    });
+    await render(<EmailYourMpTool campaign={letterToPm} />);
+    await expect.element(page.getByLabelText(copy.lookup.nameLabel)).toHaveValue("Jane Smith");
+    await lookUp();
+    await vi.waitFor(() => expect(navigation.pushed).toEqual([`/campaigns/${letterToPm.slug}/write`]));
+    expect(readLookup(letterToPm.slug)).toMatchObject({ email: "jane@example.com" });
+  });
+
   it("comes back with the name, address and postcode it went with", async () => {
     saveLookup({
       campaign: bill.slug,
@@ -102,7 +122,7 @@ describe("EmailYourMpTool", () => {
     expect(navigation.pushed).toEqual([]);
   });
 
-  it("finds the MP at once with the name, postcode and first line of the address a broadcast's link gave after its #, over what it went with, and clears them", async () => {
+  it("finds the MP at once with the name, postcode and first line of the address a link gave after its #, over what it went with, keeping its email for the letter, and clears them", async () => {
     saveLookup({
       campaign: bill.slug,
       name: "Old",
@@ -113,7 +133,11 @@ describe("EmailYourMpTool", () => {
       meets: [],
     });
     const before = window.location.href;
-    window.history.replaceState(null, "", "?from=email#name=Jane+Smith&postcode=M1+1AE&address=1+Example+Street");
+    window.history.replaceState(
+      null,
+      "",
+      "?from=email#name=Jane+Smith&postcode=M1+1AE&address=1+Example+Street&email=jane%40example.com",
+    );
     await render(<EmailYourMpTool campaign={bill} />);
     // In this page's place, so Back leaves for where they came from.
     await vi.waitFor(() => expect(navigation.replaced).toEqual([`/campaigns/${bill.slug}/write`]));
@@ -123,6 +147,7 @@ describe("EmailYourMpTool", () => {
       name: "Jane Smith",
       address: "1 Example Street",
       postcode: "M1 1AE",
+      email: "jane@example.com",
     });
     // The form shows what it looked up with, while the next page loads.
     await expect.element(page.getByLabelText(copy.lookup.nameLabel)).toHaveValue("Jane Smith");

@@ -67,7 +67,7 @@ function said(refusal: Refusal): string {
  * page, until the form is sent. `signUp` sends it to the server, which checks it and says what's
  * wrong under each answer. Once it's taken, `onSignedUp` gets each day and
  * what became of it, and for someone coming to the lobby who lives in the
- * UK, their name, postcode and address; `onAlready` is called for an email that has signed up
+ * UK, their name, address, postcode and email; `onAlready` is called for an email that has signed up
  * before. Past the spam check when `turnstileSiteKey` is set. Not
  * `bedsOpen`, once accommodation has closed, No is chosen for a bed and Yes
  * can't be, with a line saying it's too late to book.
@@ -99,7 +99,7 @@ export default function SignUpForm({
   // Bumped after a refusal to remount Turnstile: its tokens are single use.
   const [round, setRound] = useState(0);
   const [refusal, setRefusal] = useState<Refusal>();
-  // A constituent's name, postcode and address as they sent them, for the lobby's campaign to be opened with.
+  // A constituent's name, address, postcode and email as they sent them, for the lobby's campaign to be opened with.
   const sentConstituent = useRef<FormFill>(undefined);
   const [send, sending, failed] = useSave(signUp, {
     done: (result) => {
@@ -161,7 +161,12 @@ export default function SignUpForm({
     e.preventDefault();
     setRefusal(undefined);
     sentConstituent.current = constituent
-      ? { name: typed.name.trim(), postcode: displayPostcode(typed.postcode.trim()), address: typed.address.trim() }
+      ? {
+          name: typed.name.trim(),
+          address: typed.address.trim(),
+          postcode: displayPostcode(typed.postcode.trim()),
+          email: typed.email.trim(),
+        }
       : undefined;
     send({
       days,
