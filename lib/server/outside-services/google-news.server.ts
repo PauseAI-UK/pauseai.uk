@@ -1,5 +1,6 @@
 import "server-only";
 import { googleNewsFake } from "@/lib/server/fixtures/fakes/google-news";
+import { parseJsonIfAny } from "@/lib/server/json.server";
 import { OutsideFailure, refusal } from "./outside-failure.server";
 import { outsideFetch, type Outside } from "./outside-fetch.server";
 
@@ -40,10 +41,22 @@ export function articleId(link: string): string | undefined {
   return /^\/(?:rss\/)?articles\/([^/]+)$/.exec(url.pathname)?.[1];
 }
 
-/** The address in batchexecute's answer: ["garturlres","https://…",1], written as a string inside its JSON. */
+/**
+ * The address in batchexecute's answer: a guard line, )]}', then JSON whose
+ * row ["wrb.fr","Fbv4je","…"] holds ["garturlres","https://…",1] as a string
+ * of JSON, so it's parsed twice. Google escapes characters such as = there.
+ */
 export function addressIn(answer: string): string | undefined {
-  const found = /\\"garturlres\\",\\"(https?:[^"\\]+)\\"/.exec(answer)?.[1];
-  return found && URL.canParse(found) ? found : undefined;
+  const rows = parseJsonIfAny(answer.replace(/^\)\]\}'/, ""));
+  if (!Array.isArray(rows)) return undefined;
+  for (const row of rows) {
+    if (!Array.isArray(row) || row[0] !== "wrb.fr" || typeof row[2] !== "string") continue;
+    const result = parseJsonIfAny(row[2]);
+    if (!Array.isArray(result) || result[0] !== "garturlres") continue;
+    const found: unknown = result[1];
+    if (typeof found === "string" && /^https?:/.test(found) && URL.canParse(found)) return found;
+  }
+  return undefined;
 }
 
 /** The article's own address that a Google News `link` leads to. */
