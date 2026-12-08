@@ -207,7 +207,7 @@ export const pauseConSignupCopy = {
     // To someone who asked for accommodation, a card of its own under the thanks: its heading, then the sentence.
     bedTitle: "Accommodation requested",
     bed: "We have your request for accommodation. If we can offer you a place, in a week or so we'll email you a second form for the details.",
-    // Under it: a donation, which changes nothing about their place, and the link to give one.
+    // Under it: a donation, which changes nothing about their place, and the button that opens Stripe's page to give one.
     donation:
       "If we provide your accommodation, we suggest a donation of £100 per person. Any amount helps, and it won't affect your place.",
     donate: "Donate",

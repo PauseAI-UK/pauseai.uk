@@ -560,21 +560,24 @@
   border: 7px solid var(--march-orange);
   border-radius: 50%;
 }
-/* The donation we suggest, and its button at its end; under it on a phone. */
-.doneDonation {
+/* The donation we suggest, and its button at its end; under it on a phone (DonateRow). */
+.donateRow {
   display: flex;
   gap: 12px 24px;
   align-items: center;
-  padding-top: 20px;
-  border-top: 1px solid var(--border);
 }
-.doneDonation > a {
+.donateRow > button {
   flex: none;
 }
 @media (max-width: 767px) {
-  .doneDonation {
+  .donateRow {
     flex-wrap: wrap;
   }
+}
+/* Above the donation in the card for a bed, a line from what's said of the bed. */
+.doneDonation {
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
 }
 .consent {
   color: var(--text-secondary);

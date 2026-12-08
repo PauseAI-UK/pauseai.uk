@@ -4,6 +4,8 @@
 import type { ReactNode } from "react";
 import MarchSignupFrame from "@/app/(march)/_components/MarchSignupFrame";
 import DateBlock from "@/app/(march)/pausecon-uk-2027/_components/DateBlock";
+import DonateRow from "@/app/(march)/pausecon-uk-2027/_components/DonateRow";
+import { pauseConNightsCopy } from "@/lib/content/pausecon-nights";
 import PauseConAbout, { PauseConExpect } from "@/app/(march)/pausecon-uk-2027/_components/PauseConAbout";
 import PauseConBar from "@/app/(march)/pausecon-uk-2027/_components/PauseConBar";
 import PauseConHero from "@/app/(march)/pausecon-uk-2027/_components/PauseConHero";
@@ -182,6 +184,17 @@ export const pausecon: Group = {
         {
           label: "A date, as the form's timetable has it",
           render: () => card(<DateBlock when="Saturday 27 February" />),
+        },
+      ],
+    },
+    {
+      name: "DonateRow",
+      file: "app/(march)/pausecon-uk-2027/_components/DonateRow.tsx",
+      variants: [
+        {
+          label: "The nights page's, whose button opens Stripe's page in a new window",
+          render: () =>
+            card(<DonateRow body={pauseConNightsCopy.donate.body} button={pauseConNightsCopy.donate.button} />),
         },
       ],
     },

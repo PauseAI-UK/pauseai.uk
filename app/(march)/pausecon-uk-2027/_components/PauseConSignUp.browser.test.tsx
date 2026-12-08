@@ -8,6 +8,9 @@ import MarchSignupFrame from "../../_components/MarchSignupFrame";
 import PauseConSignUp from "./PauseConSignUp";
 import SignUpDone from "./SignUpDone";
 
+const { openInNewWindow } = vi.hoisted(() => ({ openInNewWindow: vi.fn() }));
+vi.mock("@/lib/navigate.client", () => ({ openInNewWindow }));
+
 const page_ = (answer: PauseConSignupResult) =>
   render(
     <MarchSignupFrame>
@@ -72,7 +75,9 @@ describe("PauseConSignUp", () => {
     expect(onLuma).toHaveLength(1);
     await expect.element(onLuma[0]).toHaveAttribute("href", "https://luma.com/lobby");
     await expect.element(page.getByText(copy.done.bed)).toBeVisible();
-    await expect.element(page.getByRole("link", { name: copy.done.donate })).toHaveAttribute("href", ONE_OFF_URL);
+    // Its button opens Stripe's page in a new window, the page staying as it is.
+    await page.getByRole("button", { name: copy.done.donate }).click();
+    expect(openInNewWindow).toHaveBeenCalledWith(ONE_OFF_URL);
     // The bed asked for has a card of its own, under its own heading.
     await expect.element(page.getByRole("heading", { name: copy.done.bedTitle })).toBeVisible();
     // Focus is on what took the form's place, for a screen reader to read from.

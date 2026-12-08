@@ -37,9 +37,9 @@ export const pauseConNightsCopy = {
   },
   donate: {
     title: "Optional donation",
-    // The note's words, with the link to the donate page at its end.
+    // The note's words, and the button at their end that opens Stripe's page.
     body: "PauseCon is one of PauseAI's biggest events, and accommodation is one of its largest costs. If you can, please consider a donation towards your stay. We suggest £100, but any amount helps, and it won't affect your place.",
-    link: "Donate here",
+    button: "Donate here",
   },
 
   submit: "Send",
