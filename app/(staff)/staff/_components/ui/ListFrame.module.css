@@ -86,6 +86,33 @@
   }
 }
 
+/* A run of columns, grouped or not: a line down the table where each but the first starts. */
+.run + .run {
+  border-left: 1px solid var(--border-strong);
+}
+
+/* A group's name over its columns' headings, on a tint; nothing over the columns of no group, and no rule under it
+   (the class twice, to win over Table's cells). */
+.group.group {
+  background: var(--surface-2);
+  font-size: var(--text-sm);
+}
+
+.ungrouped.ungrouped {
+  border-bottom-color: transparent;
+}
+
+/* The row of totals under the headings, on the groups' tint, ruled off from the rows under it. */
+.totals {
+  --row-bg: var(--surface-2);
+
+  font-weight: 600;
+}
+
+.totals.totals > td {
+  border-bottom: 2px solid var(--border-strong);
+}
+
 /* Previous, the page numbers and Next, in a row. */
 .pages {
   display: flex;

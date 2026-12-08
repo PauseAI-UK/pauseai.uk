@@ -23,9 +23,38 @@ const theirs = supportersCopy.supporters.detail.columns;
 /** Each state of a request for a bed, by its colour: waiting is for staff to decide. */
 const BED_TONES: Record<BedState, TagTone | undefined> = { waiting: "blue", approved: "green", declined: undefined };
 
-/** Where someone's request for a bed stands, as a tag; nothing for someone who asked for none. */
-export function BedTag({ bed }: { bed: BedState | null }) {
-  return bed && <Tag tone={BED_TONES[bed]}>{copy.beds[bed]}</Tag>;
+/**
+ * The shape of a status's mark, by its colour, as its tag would have it:
+ * a tick for green, done; a clock for blue or amber, waiting; an
+ * exclamation for red, gone wrong; and a cross for one with no colour,
+ * turned down.
+ */
+const MARKS: Record<TagTone | "grey", string> = {
+  green: "M20 6 9 17 4 12",
+  blue: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
+  amber: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
+  red: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v6M12 16.5v.5",
+  grey: "M6 6l12 12M18 6 6 18",
+};
+
+/**
+ * A status as a mark in place of its tag, for a table with a column of
+ * them, which a tag would make wide: its shape and colour by its `tone`
+ * (MARKS), and its `words` its name, and a tip on hover or focus.
+ */
+export function StatusMark({ tone, words }: { tone: TagTone | undefined; words: string }) {
+  return (
+    <Tip words={words} plain>
+      <svg className={`${styles.mark} ${styles[tone ?? "grey"]}`} viewBox="0 0 24 24" role="img" aria-label={words}>
+        <path d={MARKS[tone ?? "grey"]} />
+      </svg>
+    </Tip>
+  );
+}
+
+/** Where someone's request for a bed stands, as a mark (StatusMark); nothing for someone who asked for none. */
+export function BedMark({ bed }: { bed: BedState | null }) {
+  return bed && <StatusMark tone={BED_TONES[bed]} words={copy.beds[bed]} />;
 }
 
 /**
@@ -55,29 +84,44 @@ export function SignupNights({
 
 /**
  * The heading over the sign-ups' nights (SignupNights): its name, then each
- * night the conference `offers`, its weekday over its day of the month,
- * and under it how many approved `beds` it needs, from every sign-up.
+ * night the conference `offers`, its weekday over its day of the month.
  */
-export function NightsHeading({ offers, beds }: { offers: readonly string[]; beds: Record<string, number> }) {
+export function NightsHeading({ offers }: { offers: readonly string[] }) {
   return (
     <th>
       {copy.nights}
       <span className={styles.strip}>
         {offers.map((night) => {
           const [weekday, day] = nightWords(night).split(" ");
-          const needed = beds[night] ?? 0;
           return (
             <span key={night} className={styles.day}>
               <span>{weekday}</span>
               <span>{day}</span>
-              <Tip words={copy.bedsOn(needed)} plain>
-                <span className={styles.beds}>{needed}</span>
-              </Tip>
             </span>
           );
         })}
       </span>
     </th>
+  );
+}
+
+/**
+ * The nights' total, under their heading: how many approved `beds` each
+ * night the conference `offers` needs, from every sign-up, a number in line
+ * with its night's squares, said in full on hover.
+ */
+export function NightsTotal({ offers, beds }: { offers: readonly string[]; beds: Record<string, number> }) {
+  return (
+    <span className={styles.strip}>
+      {offers.map((night) => {
+        const needed = beds[night] ?? 0;
+        return (
+          <Tip key={night} words={copy.bedsOn(needed)} plain>
+            <span className={styles.beds}>{needed}</span>
+          </Tip>
+        );
+      })}
+    </span>
   );
 }
 
@@ -95,10 +139,16 @@ export function eventStatusWords(status: SignupEventStatus): string {
 }
 
 /** Where a sign-up stands for one event, as a tag (eventStatusWords). */
-function EventStatus({ status }: { status: SignupEventStatus | undefined }) {
-  if (!status) return null;
+function EventStatus({ status }: { status: SignupEventStatus }) {
   const tone = status.from === "form" ? FROM_FORM[status.status].tone : GUEST_TONES[status.status];
   return <Tag tone={tone}>{eventStatusWords(status)}</Tag>;
+}
+
+/** Where a sign-up stands for one event, as a mark (StatusMark, eventStatusWords). */
+function EventMark({ status }: { status: SignupEventStatus | undefined }) {
+  if (!status) return null;
+  const tone = status.from === "form" ? FROM_FORM[status.status].tone : GUEST_TONES[status.status];
+  return <StatusMark tone={tone} words={eventStatusWords(status)} />;
 }
 
 /** An event as a column of a conference's sign-ups: with how many are going to it. */
@@ -106,8 +156,7 @@ type EventColumn = SignupColumn & { going: number };
 
 /**
  * An event's heading over its column of sign-ups: the day it starts, over
- * the time, as short as the tags under it, leading to the event's page, its
- * name a tip on it; and under it how many are going.
+ * the time, leading to the event's page, its name a tip on it.
  */
 function EventHeading({ event }: { event: EventColumn }) {
   const [day, time] = eventSlot(event.startAt).split(" ");
@@ -122,16 +171,14 @@ function EventHeading({ event }: { event: EventColumn }) {
           </span>
         </StaffLink>
       </Tip>
-      <br />
-      <Muted>{eventsCopy.events.lists.going(event.going)}</Muted>
     </th>
   );
 }
 
 /**
- * A column for each of a conference's `events`, headed by when it starts,
- * with where a sign-up stands for it: on the conference's page a row is one
- * of its sign-ups, and on a supporter's page their sign-up to it.
+ * A column for each of a conference's `events`, grouped as its events,
+ * headed by when it starts, with where a sign-up stands for it as a mark
+ * (EventMark), and in the totals how many are going to it.
  */
 export function signupEventColumns<Row extends { events: Record<string, SignupEventStatus> }>(
   events: EventColumn[],
@@ -140,8 +187,10 @@ export function signupEventColumns<Row extends { events: Record<string, SignupEv
     key: event.id,
     label: eventSlot(event.startAt),
     heading: <EventHeading key={event.id} event={event} />,
+    group: conferencesCopy.conference.events,
+    total: eventsCopy.events.lists.going(event.going),
     short: true,
-    cell: (signup) => <EventStatus status={signup.events[event.id]} />,
+    cell: (signup) => <EventMark status={signup.events[event.id]} />,
   }));
 }
 

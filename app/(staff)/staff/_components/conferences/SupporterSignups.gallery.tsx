@@ -2,7 +2,7 @@
 // and events group (app/(tools)/gallery/_examples/staff-mailings-events.tsx).
 import type { Example } from "@/app/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
-import SupporterSignups, { BedTag, NightsHeading, SignupNights } from "./SupporterSignups";
+import SupporterSignups, { BedMark, NightsHeading, NightsTotal, SignupNights, StatusMark } from "./SupporterSignups";
 import { exampleSupporterSignups } from "./Conference.examples";
 
 /** The nights a conference offers beds for. */
@@ -24,7 +24,7 @@ export const supporterSignupsGallery: Example[] = [
     ],
   },
   {
-    name: "BedTag",
+    name: "BedMark",
     file: "app/(staff)/staff/_components/conferences/SupporterSignups.tsx",
     variants: [
       {
@@ -32,9 +32,29 @@ export const supporterSignupsGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <div style={{ display: "flex", gap: "var(--space-2)" }}>
-              <BedTag bed="waiting" />
-              <BedTag bed="approved" />
-              <BedTag bed="declined" />
+              <BedMark bed="waiting" />
+              <BedMark bed="approved" />
+              <BedMark bed="declined" />
+            </div>
+          </StaffPage>
+        ),
+      },
+    ],
+  },
+  {
+    name: "StatusMark",
+    file: "app/(staff)/staff/_components/conferences/SupporterSignups.tsx",
+    variants: [
+      {
+        label: "Each colour's mark: green, blue, amber, red, and none",
+        render: () => (
+          <StaffPage as="div">
+            <div style={{ display: "flex", gap: "var(--space-2)" }}>
+              <StatusMark tone="green" words="Going" />
+              <StatusMark tone="blue" words="Awaiting approval" />
+              <StatusMark tone="amber" words="Waitlisted" />
+              <StatusMark tone="red" words="Not on Luma" />
+              <StatusMark tone={undefined} words="Declined" />
             </div>
           </StaffPage>
         ),
@@ -70,16 +90,30 @@ export const supporterSignupsGallery: Example[] = [
     file: "app/(staff)/staff/_components/conferences/SupporterSignups.tsx",
     variants: [
       {
-        label: "Three nights, one needing no beds",
+        label: "Three nights",
         render: () => (
           <StaffPage as="div">
             <table>
               <thead>
                 <tr>
-                  <NightsHeading offers={OFFERS} beds={{ [OFFERS[0]]: 2, [OFFERS[2]]: 1 }} />
+                  <NightsHeading offers={OFFERS} />
                 </tr>
               </thead>
             </table>
+          </StaffPage>
+        ),
+      },
+    ],
+  },
+  {
+    name: "NightsTotal",
+    file: "app/(staff)/staff/_components/conferences/SupporterSignups.tsx",
+    variants: [
+      {
+        label: "Three nights, one needing no beds",
+        render: () => (
+          <StaffPage as="div">
+            <NightsTotal offers={OFFERS} beds={{ [OFFERS[0]]: 2, [OFFERS[2]]: 1 }} />
           </StaffPage>
         ),
       },

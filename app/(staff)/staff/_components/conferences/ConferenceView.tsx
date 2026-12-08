@@ -31,7 +31,7 @@ import StaffLink from "../ui/StaffLink";
 import { eventsCopy } from "../events/copy";
 import { conferenceHref } from "./ConferencesList";
 import { conferencesCopy } from "./copy";
-import { BedTag, NightsHeading, signupEventColumns, SignupNights } from "./SupporterSignups";
+import { BedMark, NightsHeading, NightsTotal, signupEventColumns, SignupNights } from "./SupporterSignups";
 
 const copy = conferencesCopy.conference;
 const words = eventsCopy.events.columns;
@@ -67,12 +67,15 @@ function eventColumns(now: Date): ListColumn<ConferenceEvent>[] {
 /**
  * A conference's sign-ups' columns: who, leading to their supporter's
  * page where the site has linked them to one; a column for each of its
- * events, headed by when it starts and how many are going, leading to it,
- * with where they stand for it (signupEventColumns); whether they asked for a
- * bed, and where that stands; the nights they chose, as a strip of the
- * nights the conference `offers`, under a heading of those nights and how
- * many `beds` each needs, or that they haven't yet, once the bed is
- * approved; and when they signed up. Who and when are
+ * events, headed by when it starts, leading to it, with where they stand
+ * for it as a mark (signupEventColumns); then, grouped as accommodation,
+ * whether they asked for a bed, and where that stands, as a mark; and the
+ * nights they chose, as a strip of the nights the conference `offers`,
+ * under a heading of those nights, or that they haven't yet, once the bed
+ * is approved; and when they signed up. Under the headings, totals of
+ * every sign-up, not just the page shown: how many there are (`total`),
+ * how many are going to each event, and how many `beds` each night needs.
+ * Who and when are
  * headings that sort the list by them (SIGNUP_SORTS), from its `path`,
  * each with an arrow while it's `current`; for one waiting for a place
  * or a bed, Decide, to them on conference `id`'s review; and in a
@@ -83,6 +86,7 @@ function signupColumns(
   events: ConferenceEvent[],
   offers: readonly string[],
   beds: Record<string, number>,
+  total: number,
   path: string,
   id: number,
   current: SortSpec<SignupSort>,
@@ -98,6 +102,7 @@ function signupColumns(
       key: "name",
       label: eventsCopy.event.columns.name,
       heading: sorts("name", eventsCopy.event.columns.name),
+      total: copy.signups.all(total),
       words: "name",
       cell: (signup) =>
         signup.supporter === null ? (
@@ -111,12 +116,16 @@ function signupColumns(
       key: "bed",
       label: copy.signups.bed,
       short: true,
-      cell: (signup) => <BedTag bed={signup.bed} />,
+      heading: <th key="bed">{copy.signups.bedHeading}</th>,
+      group: copy.signups.bed,
+      cell: (signup) => <BedMark bed={signup.bed} />,
     },
     {
       key: "nights",
       label: copy.signups.nights,
-      heading: <NightsHeading key="nights" offers={offers} beds={beds} />,
+      heading: <NightsHeading key="nights" offers={offers} />,
+      group: copy.signups.bed,
+      total: <NightsTotal offers={offers} beds={beds} />,
       short: true,
       cell: (signup) => <SignupNights bed={signup.bed} nights={signup.nights} offers={offers} />,
     },
@@ -301,6 +310,7 @@ export default function ConferenceView({
               events,
               conference.nights,
               signups.beds,
+              signups.total,
               path,
               conference.id,
               signups.sort,
