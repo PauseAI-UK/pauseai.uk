@@ -35,9 +35,10 @@ export const accountsCopy = {
   notifications: {
     title: "Notifications",
     intro:
-      'Your notifications count in orange in the sidebar, and are emailed to you if you tick "Email". You\'re always notified about what you watch, and ticking "All" adds everything else in a part.',
+      'Your notifications show as orange numbers in the sidebar, and are emailed to you if you choose "Email". You\'re always notified about things you made and watch, tick "All" to be notified about everything in part of the site.',
     // On a staff member's page, for the admin looking, who chooses both for them.
-    introFor: "They're notified by the orange numbers in their sidebar, and by email if that's ticked.",
+    introFor:
+      'Their notifications show as orange numbers in their sidebar, and are emailed to them if you choose "Email". They\'re always notified about things they made and watch, tick "All" to notify them about everything in part of the site.',
     // Over the ticks: All, for every notification in a part, not only about what they watch; and whether it's emailed.
     columns: {
       part: "Part of the site",
