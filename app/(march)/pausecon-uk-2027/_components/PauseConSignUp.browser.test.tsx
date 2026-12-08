@@ -75,13 +75,13 @@ describe("PauseConSignUp", () => {
     expect(onLuma).toHaveLength(1);
     await expect.element(onLuma[0]).toHaveAttribute("href", "https://luma.com/lobby");
     await expect.element(page.getByText(copy.done.bed)).toBeVisible();
-    // Its button opens Stripe's page in a new window, the page staying as it is.
-    await page.getByRole("button", { name: copy.done.donate }).click();
-    expect(openInNewWindow).toHaveBeenCalledWith(ONE_OFF_URL);
     // The bed asked for has a card of its own, under its own heading.
     await expect.element(page.getByRole("heading", { name: copy.done.bedTitle })).toBeVisible();
     // Focus is on what took the form's place, for a screen reader to read from.
     await expect.poll(() => document.activeElement?.textContent).toContain(copy.done.title);
+    // The bed's card ends with a suggested donation, whose button opens Stripe's page in a new window.
+    await page.getByRole("button", { name: copy.done.donate }).click();
+    expect(openInNewWindow).toHaveBeenCalledWith(ONE_OFF_URL);
   });
 
   it("has no card for a bed for someone who asked for none", async () => {
