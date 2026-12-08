@@ -8,6 +8,7 @@ import {
   type ButtonSize,
   type ButtonVariant,
 } from "@/components/ui/Button";
+import BackLink from "@/components/ui/BackLink";
 import ButtonRow from "@/components/ui/ButtonRow";
 import Callout from "@/components/ui/Callout";
 import Closing from "@/components/ui/Closing";
@@ -384,6 +385,21 @@ export const ui: Group = {
       variants: [
         { label: "Buttons alone", render: () => <Closing from="gallery" /> },
         { label: "With a line", render: () => <Closing from="gallery" line="An example line above the buttons." /> },
+      ],
+    },
+    {
+      name: "BackLink",
+      file: "components/ui/BackLink.tsx",
+      variants: [
+        {
+          label: "A link back, above a page's heading",
+          render: () => (
+            <div className="container">
+              <BackLink href="/campaigns">Back to the campaign</BackLink>
+              <h1>An example heading</h1>
+            </div>
+          ),
+        },
       ],
     },
     {

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import BackLink from "@/components/ui/BackLink";
 import { copy, signedControlAiLetter, SOBEL_BILL_CAMPAIGN, type Campaign } from "@/lib/content/email-your-mp";
 import type { CampaignLetter } from "@/lib/campaigns/email-your-mp";
 import { campaignPath } from "@/lib/content/campaigns";
@@ -12,6 +13,23 @@ import MpCard from "./MpCard";
 import { Column, Notice } from "./FormParts";
 
 type Writing = { lookup: Lookup | Draft; draft?: Draft };
+
+/**
+ * Above the page's heading: back to the campaign's form, to change the
+ * name, address or postcode. Only once this browser has found their MP for
+ * the campaign, as LetterWrite needs: without one there's nothing to change,
+ * and the page links back to the form itself. Read after the page loads, as
+ * the server can't see sessionStorage.
+ */
+export function ChangeDetails({ campaign }: { campaign: Campaign }) {
+  const [found, setFound] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- once, on load, from sessionStorage, which the server render couldn't read
+    setFound(!!(readDraft(campaign.slug) ?? readLookup(campaign.slug)));
+  }, [campaign.slug]);
+  if (!found) return null;
+  return <BackLink href={`${campaignPath(campaign)}#email-your-mp`}>{copy.write.changeDetails}</BackLink>;
+}
 
 /**
  * The page for writing the letter, after "Find my MP": the MP, then the

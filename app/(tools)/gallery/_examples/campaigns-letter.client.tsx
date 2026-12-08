@@ -27,7 +27,8 @@ import LetterEditor from "@/app/(site)/campaigns/_components/LetterEditor";
 import LetterForm from "@/app/(site)/campaigns/_components/LetterForm";
 import LetterPreview from "@/app/(site)/campaigns/_components/LetterPreview";
 import LetterSent from "@/app/(site)/campaigns/_components/LetterSent";
-import LetterWrite from "@/app/(site)/campaigns/_components/LetterWrite";
+import LetterWrite, { ChangeDetails } from "@/app/(site)/campaigns/_components/LetterWrite";
+import LetterStep from "@/app/(site)/campaigns/_components/LetterStep";
 import Turnstile, { type TurnstileApi } from "@/components/ui/Turnstile";
 import { Controlled, Logged } from "../_components/wiring";
 
@@ -203,6 +204,17 @@ export function LetterWriteExample() {
   return (
     <Seeded lookup={exampleLookup}>
       <LetterWrite campaign={letterToPm} letter={exampleLetters[letterToPm.slug]} />
+    </Seeded>
+  );
+}
+
+/** The link back above the letter's heading, with the MP found, as it needs to show. */
+export function ChangeDetailsExample() {
+  return (
+    <Seeded lookup={exampleLookup}>
+      <LetterStep title="Write your letter" before={<ChangeDetails campaign={letterToPm} />}>
+        <p>The MP and the letter.</p>
+      </LetterStep>
     </Seeded>
   );
 }

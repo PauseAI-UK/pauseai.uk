@@ -10,6 +10,7 @@ import MpCard from "@/app/(site)/campaigns/_components/MpCard";
 import Required from "@/components/ui/Required";
 import type { Group } from "../_components/types";
 import {
+  ChangeDetailsExample,
   EmailYourMpToolExample,
   EmailYourMpToolTestMpsExample,
   LetterEditorExample,
@@ -80,6 +81,16 @@ export const campaignsLetter: Group = {
               <p>What&rsquo;s on it.</p>
             </LetterStep>
           ),
+        },
+      ],
+    },
+    {
+      name: "ChangeDetails",
+      file: "app/(site)/campaigns/_components/LetterWrite.tsx",
+      variants: [
+        {
+          label: "Above the letter's heading, back to the form",
+          render: () => <ChangeDetailsExample />,
         },
       ],
     },

@@ -4,7 +4,7 @@ import { pageMetadata } from "@/lib/metadata";
 import { connection } from "next/server";
 import { publishedLetter } from "@/lib/campaigns/campaign-letters.server";
 import LetterStep from "../../_components/LetterStep";
-import LetterWrite from "../../_components/LetterWrite";
+import LetterWrite, { ChangeDetails } from "../../_components/LetterWrite";
 
 const campaign = codeCampaign("regulate-letter-pm");
 
@@ -25,7 +25,7 @@ export default async function Page() {
   await connection();
   const letter = await publishedLetter("regulate-letter-pm");
   return (
-    <LetterStep title={copy.write.title}>
+    <LetterStep title={copy.write.title} before={<ChangeDetails campaign={campaign} />}>
       <LetterWrite campaign={campaign} letter={letter} />
     </LetterStep>
   );

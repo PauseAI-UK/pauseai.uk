@@ -167,6 +167,8 @@ export const copy = {
   // The page for writing the letter, after finding the MP.
   write: {
     title: "Write your letter",
+    // A small link above the heading, back to the form for name, address and postcode, which a broadcast's link fills and skips.
+    changeDetails: "Change your name, address or postcode",
     // Opened with no MP looked up in this browser: straight from a link, say.
     none: "Find your MP first.",
     // For a campaign staff haven't published a letter for yet.
