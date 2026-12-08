@@ -11,6 +11,7 @@ import { caretAt, caretInLink, editor, newParagraphAboveSignOff, paste, toolbar 
 import { inView, reload, wholePage } from "./settle";
 import { importCivicrm, importLuma } from "./supporter-steps";
 import { sentCopyToken } from "./broadcast-steps";
+import { importPoliticians } from "./politician-steps";
 import type { Section } from "./report/frames";
 
 export const section: Section = { name: "Write to your MP", part: "Public site", order: 20 };
@@ -104,6 +105,8 @@ test("A broadcast's link to write to your MP", async ({ page, request, flowDatab
   story(
     "Jane got an email from us with a link to write to her MP. It carries a code of her copy's, not her details. We know her name, her postcode and the first line of her address, as she gave them when she registered for an event, so the link finds her MP with them and opens her letter.",
   );
+  // Her MP, Mo Example, as the nightly import brings them in.
+  await importPoliticians(request, BASE, flowDatabase);
   // Jane Fixture, as the Luma import makes her, with the postcode and address she registered with.
   await importLuma(request, BASE);
   await importCivicrm(request, BASE);
