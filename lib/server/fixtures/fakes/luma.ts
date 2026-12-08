@@ -3,7 +3,8 @@ import lumaFuture from "../luma-calendar-future.json";
 import lumaPast from "../luma-calendar-past.json";
 import lumaGuests from "../luma-guests.json";
 import lumaContacts from "../luma-contacts.json";
-import { flowLuma } from "../flow-luma";
+import { now } from "@/lib/now";
+import { addGuests, flowLuma } from "../flow-luma";
 
 // Luma's API and its event pages, as a fixture build's calendar, guests,
 // contacts and tags.
@@ -85,15 +86,13 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init, scope
     // lib/server/outside-services/luma-calendar.server.ts asks for past events with
     // "before", upcoming with "after", and keeps the public ones; the import
     // asks for every event, and gets both, and those that aren't public, and
-    // the flow's own (flow-luma.ts).
+    // the test's own (flow-luma.ts), or its own alone.
     if (searchParams.has("before")) return json(lumaPast);
     if (searchParams.has("after")) return json(lumaFuture);
     // With their guests, which the site doesn't read from a list of events.
     const own = flow.events.map((event) => ({ ...event, access: "manage", platform: "luma" }));
-    return json({
-      entries: [...lumaFuture.entries, ...lumaPast.entries, ...LUMA_HIDDEN_EVENTS, ...own],
-      has_more: false,
-    });
+    const fixture = flow.alone ? [] : [...lumaFuture.entries, ...lumaPast.entries, ...LUMA_HIDDEN_EVENTS];
+    return json({ entries: [...fixture, ...own], has_more: false });
   }
   if (hostname === "public-api.luma.com" && pathname === "/v1/events/guests/list") {
     // A flow's own event's guests; or else the same guests for every event,
@@ -110,13 +109,21 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init, scope
     ).filter((guest) => !status || guest.approval_status === status);
     return json(pageOf(guests, searchParams.get("pagination_cursor"), 3));
   }
+  if (hostname === "public-api.luma.com" && pathname === "/v1/events/guests/get") {
+    // One guest of a test's own event, or one it gave a fixture event, by ID; as Luma, not found once they're gone.
+    const id = searchParams.get("id");
+    const eventId = searchParams.get("event_id") ?? "";
+    const guest = (flowEvent?.guests ?? flow.guests[eventId] ?? []).find((one) => one.id === id);
+    return guest ? json(guest) : new Response('{"message":"Guest not found"}', { status: 404 });
+  }
   if (hostname === "public-api.luma.com" && pathname === "/v1/events/get") {
     // Any event's details, as far as the site reads them: its guest counts,
     // its hosts and its questions, which Luma gives for an event our
-    // calendar manages. A flow's own event has no hosts and asks nothing.
+    // calendar manages. A test's own event has the hosts it gives, and asks nothing.
     const status = (guests: number) => ({ guests, tickets: guests });
     const eventId = searchParams.get("event_id") ?? "";
-    if (flowEvent) return json({ id: eventId, access: "manage", hosts: [], registration_questions: [] });
+    if (flowEvent)
+      return json({ id: eventId, access: "manage", hosts: flowEvent.hosts ?? [], registration_questions: [] });
     return json({
       id: eventId,
       access: "manage",
@@ -150,7 +157,9 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init, scope
     });
   }
   if (hostname === "public-api.luma.com" && pathname === "/v1/calendars/contacts/list") {
-    return json(pageOf(lumaContacts.entries, searchParams.get("pagination_cursor"), 2));
+    // The fixture's contacts and the test's own (flow-luma.ts), or the test's own alone.
+    const contacts = [...(flow.alone ? [] : lumaContacts.entries), ...flow.contacts];
+    return json(pageOf(contacts, searchParams.get("pagination_cursor"), 2));
   }
   if (hostname === "public-api.luma.com" && pathname === "/v1/calendars/event-tags/list") {
     return json({
@@ -178,14 +187,23 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init, scope
     // Sign-ups. Luma takes every guest but three: one it skips, as if they'd
     // unsubscribed from the calendar, one that fails the whole call, and one
     // that fails it for the events whose ID has the word in their address,
-    // as luma-fails-on-monday@ does for a conference's Monday alone.
-    const { event_id, guests } = JSON.parse(String(init!.body)) as { event_id: string; guests: { email: string }[] };
+    // as luma-fails-on-monday@ does for a conference's Monday alone. Those it
+    // takes are the test's guests of the event from now on (flow-luma.ts),
+    // waiting for approval if the event needs it, so the next import finds them.
+    const { event_id, guests, approval_status } = JSON.parse(String(init!.body)) as {
+      event_id: string;
+      guests: { email: string; name?: string }[];
+      approval_status?: "pending_approval";
+    };
     const emails = guests.map((guest) => guest.email);
     const failsOn = emails.flatMap((email) => /^luma-fails-on-([a-z]+)/.exec(email)?.[1] ?? []);
     if (emails.some((email) => email.startsWith("luma-fails@")) || failsOn.some((word) => event_id.includes(word))) {
       return new Response('{"message":"Fixture failure"}', { status: 500 });
     }
-    return json({ skipped: emails.filter((email) => email.startsWith("luma-skips@")).map((email) => ({ email })) });
+    const skipped = (email: string) => email.startsWith("luma-skips@");
+    const taken = guests.filter((guest) => !skipped(guest.email));
+    addGuests(scope, event_id, taken, approval_status ?? "approved", now().toISOString());
+    return json({ skipped: emails.filter(skipped).map((email) => ({ email })) });
   }
   if (hostname === "public-api.luma.com" && pathname === "/v1/events/guests/update-status") {
     // A decision on a guest's place. Luma takes every one but a guest's whose ID has "luma-fails" in it.

@@ -1,15 +1,14 @@
 import { query } from "@/lib/server/db.server";
 import { sql } from "@/tests/build";
-import { addNewRows, addRow } from "@/tests/database";
+import { addRow, importFromLuma } from "@/tests/database";
+import { lumaContact, lumaEvent, lumaGuest } from "@/tests/luma-calendar";
+import { flowLuma, type FlowLumaEvent, type FlowLumaGuest } from "@/lib/server/fixtures/flow-luma";
 import { getWrittenBroadcast } from "@/lib/broadcasts/written.server";
 import { supporterAudience } from "@/lib/broadcasts/recipients.server";
-import { refreshSupportersList } from "@/lib/supporters/facts.server";
-import { linkSupporters } from "@/lib/supporters/records.server";
-import { phoneNumber } from "@/lib/phone";
 
-// Supporters for the tests of broadcasts: each a Luma guest of one event, so
-// following the calendar says yes to emails about it, and a number given says
-// yes to its texts.
+// Supporters for the tests of broadcasts: each a guest of one event on Luma,
+// evt-1 in Manchester, and a contact of the calendar, so following it says
+// yes to emails about it, and a number given says yes to its texts.
 
 export const EVENT_WORDS = {
   type: "doc" as const,
@@ -25,42 +24,75 @@ export const EVENT_WORDS = {
   ],
 };
 
+/** evt-1, the followers' event, as on the test's calendar so far: with no guests before the first follower. */
+export function followersEvent(): FlowLumaEvent {
+  return (
+    flowLuma().events.find((event) => event.id === "evt-1") ??
+    lumaEvent(
+      "evt-1",
+      "evt-1",
+      "2026-10-01T18:00:00Z",
+      { city: "Manchester" },
+      {
+        url: "https://luma.com/evt-1",
+        coordinate: { latitude: 53.48, longitude: -2.24 },
+      },
+    )
+  );
+}
+
+/** Someone for addFollowers: their Luma ID, address and name, and what more they gave. */
+type Follower = {
+  id: string;
+  email: string;
+  name: string;
+  phone?: string;
+  postcode?: string;
+  addressFirstLine?: string;
+  follows?: boolean;
+};
+
 /**
- * A supporter who follows the calendar, by their Luma ID, with a number as
- * they typed it, which is kept in international format as Luma's import
- * keeps it; returns their ID.
+ * Supporters who follow the calendar, by their Luma IDs, from one run of
+ * the Luma import: each a guest of evt-1, with a number as they typed it,
+ * and a postcode and first line of an address as they answered evt-1's
+ * questions; a guest who never followed it where `follows` is false.
+ * Returns their supporters' IDs, in order.
  */
+export async function addFollowers(people: Follower[]): Promise<number[]> {
+  const event = followersEvent();
+  const guests = people.map((one): FlowLumaGuest => {
+    const answers = [
+      ...(one.postcode ? [{ label: "What's your postcode?", answer: one.postcode }] : []),
+      ...(one.addressFirstLine ? [{ label: "First line of your address", answer: one.addressFirstLine }] : []),
+    ];
+    return {
+      ...lumaGuest("evt-1", { name: one.name, email: one.email, user: one.id }, "2026-09-20T10:00:00Z"),
+      ...(one.phone ? { phone_number: one.phone } : {}),
+      registration_answers: answers,
+    };
+  });
+  await importFromLuma({
+    events: [{ ...event, guests: [...event.guests, ...guests] }],
+    contacts: people
+      .filter((one) => one.follows !== false)
+      .map((one) => lumaContact({ name: one.name, email: one.email, user: one.id }, "2026-09-01T00:00:00Z")),
+  });
+  const links = await query<{ user: string; supporter: number }>(
+    "SELECT luma_user_id AS user, supporter_id::int AS supporter FROM supporter_links WHERE luma_user_id = ANY($1::text[])",
+    [people.map((one) => one.id)],
+  );
+  return people.map((one) => links.find((link) => link.user === one.id)!.supporter);
+}
+
+/** One supporter who follows the calendar, as addFollowers makes them; their supporter's ID. */
 export async function addFollower(
   id: string,
   email: string,
   name: string,
-  more: { phone?: string; postcode?: string; addressFirstLine?: string } = {},
+  more: Omit<Follower, "id" | "email" | "name"> = {},
 ): Promise<number> {
-  await addRow("luma_people", { user_id: id, email, name, contact_since: "2026-09-01T00:00:00Z" });
-  await addNewRows("luma_events", {
-    id: "evt-1",
-    name: "evt-1",
-    url: "evt-1",
-    start_at: "2026-10-01T18:00:00Z",
-    location: { city: "Manchester" },
-    latitude: 53.48,
-    longitude: -2.24,
-  });
-  await addRow("luma_guests", {
-    id: `gst-${id}`,
-    event_id: "evt-1",
-    user_id: id,
-    registered_at: "2026-09-20T10:00:00Z",
-    phone: more.phone ? phoneNumber(more.phone) : null,
-    postcode: more.postcode ?? null,
-    address_first_line: more.addressFirstLine ?? null,
-  });
-  await linkSupporters();
-  await refreshSupportersList();
-  const [{ supporter }] = await query<{ supporter: number }>(
-    "SELECT supporter_id::int AS supporter FROM supporter_links WHERE luma_user_id = $1",
-    [id],
-  );
+  const [supporter] = await addFollowers([{ id, email, name, ...more }]);
   return supporter;
 }
 

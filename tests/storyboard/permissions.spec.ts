@@ -2,19 +2,22 @@ import type { APIRequestContext, Browser, Page } from "@playwright/test";
 import { IMPORT_JOBS, importPath } from "@/lib/import-runs";
 import { TEST_MPS } from "@/lib/politicians/test-mps";
 import { runSql } from "@/scripts/fresh-database.mjs";
-import { sql } from "../build";
 import { ROUTES } from "../routes";
 import { addPauseCon, pauseConOnLuma } from "./conference-steps";
 import { fillLetter, lookUpTestMp, sendLetter } from "./letter-steps";
 import { addStaffAccount, logInAsStaff, staffEmail } from "./login-steps";
 import { addPauseaiEmails, importPoliticians } from "./politician-steps";
+import { connectGmail, fixtureReply } from "./gmail-steps";
+import { readInbox } from "./letters-inbox-steps";
+import { deliverToGmail } from "@/lib/server/fixtures/letters-inbox";
+import { TEST_MP_EMAIL } from "@/lib/server/fixtures/fixture-env.mjs";
+import { LETTERS_INBOX_DIR } from "../checkout.mjs";
 import { WEBHOOK_AUTH } from "./postmark-steps";
 import { importCivicrm, importFromLuma, importLuma } from "./supporter-steps";
 import { fakeTurnstile } from "./turnstile-steps";
 import { BASE, expect, flowStorageState, madeUpAddress, frame, story, test } from "./fixtures";
 import { openBubble, reload } from "./settle";
 import type { Section } from "./report/frames";
-import { addRowTo } from "./rows";
 import { accountsCopy } from "@/app/(staff)/staff/_components/accounts/copy";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { politiciansCopy } from "@/app/(staff)/staff/_components/politicians/copy";
@@ -101,26 +104,16 @@ test("No permissions", async ({ page, request, flowDatabase }) => {
     flowDatabase,
     "SELECT '/staff/mailings/' || mailing_id || '/letters/' || id FROM letters_from_pauseai ORDER BY id LIMIT 1",
   );
-  // A one-off email Jane sent her MP: her name and address stay hidden too.
-  const { id: thread } = addRowTo(flowDatabase, "one_off_threads", {
-    subject: sender,
-    someone_else: true,
-    latest_at: sql("now()"),
-  });
-  addRowTo(flowDatabase, "one_off_thread_people", { thread_id: thread, notable_person_id: Number(testyId) });
-  addRowTo(flowDatabase, "one_off_messages", {
-    thread_id: thread,
-    account: "policy@pauseai.uk",
-    gmail_message_id: "leak-1",
-    gmail_thread_id: "t",
-    from_address: sender,
-    from_name: "Jane Smith",
-    addresses: [sender],
-    subject: sender,
-    at: sql("now()"),
-    blob_key: "fixture/one-off-volunteer.eml.gz",
-    size: 1,
-  });
+  // A one-off email Jane sent her MP, copied to policy@, which the hourly read keeps: her name and address stay
+  // hidden too.
+  connectGmail(flowDatabase, "policy@pauseai.uk");
+  const oneOff = fixtureReply("one-off-volunteer.eml", `Testy McTestface MP <${TEST_MP_EMAIL}>`)
+    .replace(/^From: .*$/m, `From: Jane Smith <${sender}>\nCc: policy@pauseai.uk`)
+    .replace(/^Subject: .*$/m, `Subject: ${sender}`);
+  deliverToGmail("policy@pauseai.uk", oneOff, { scope: flowDatabase, dir: LETTERS_INBOX_DIR });
+  await readInbox(request);
+  const [thread] = runSql(flowDatabase, `SELECT thread_id FROM one_off_messages WHERE from_address = '${sender}'`);
+  expect(thread, "Jane's one-off email, kept").toBeTruthy();
   // The route list's examples of letters and asks are the fixture database's.
   const routes = [
     ...ROUTES.filter(

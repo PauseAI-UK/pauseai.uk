@@ -22,7 +22,7 @@ import { BASE, expect, expectConsole, frame, story, test } from "./fixtures";
 import { newestText, OUR_CHAT, shownText, templateSent, textFrame } from "./whatsapp-steps";
 import { TEMPLATE_FOOTER } from "@/lib/broadcasts/whatsapp-template";
 import type { Section } from "./report/frames";
-import { addRowsTo, addRowTo } from "./rows";
+import { addRowTo } from "./rows";
 import {
   messageFrom,
   numberDowngraded,
@@ -165,51 +165,38 @@ function addTemplates(database: string) {
 }
 
 /**
- * A broadcast that went, as sending leaves one: to everyone on the list, the
- * first delivered and read and answered, the next failed, the next skipped as
- * they'd stopped. Returns its ID and the first's copy.
+ * A broadcast Jo scheduled that the sending job sent, from hello@'s Gmail or
+ * by WhatsApp, to everyone on its list, as the Luma and CiviCRM imports
+ * found them; a text's first copy delivered and read, as WhatsApp's webhooks
+ * then say, and its second failed. Returns its ID and the first's copy.
  */
-function addSent(database: string, channel: "email" | "text", title: string): { id: string; copy: string } {
-  const contact = channel === "email" ? "email:events:yes" : "text:events:yes";
-  const id = String(
-    addRowTo(database, "mailings", {
-      title,
-      subject: channel === "email" ? title : "",
-      channel,
-      topic: "events",
-      filter: { list: "supporters", params: { contact } },
-      body: WORDS,
-      created_by: "jo@pauseai.uk",
-      sent_from: channel === "email" ? "hello@pauseai.uk" : "+447700900000",
-      from_name: "PauseAI UK",
-      due_at: "2026-10-15T08:18:00Z",
-      state: "sent",
-    }).id,
-  );
-  watchedBy(database, id, [["jo@pauseai.uk", "created"]]);
-  const [first] = runSql(
+async function sentBroadcast(
+  request: APIRequestContext,
+  database: string,
+  channel: "email" | "text",
+  title: string,
+): Promise<{ id: string; copy: string }> {
+  await importCivicrm(request, BASE);
+  if (channel === "email") connectGmail(database, HELLO);
+  const id =
+    channel === "email" ? addDue(database, title, "jo@pauseai.uk") : addDueText(database, title, "jo@pauseai.uk");
+  await runSending(request);
+  const copies = runSql(
     database,
-    `WITH people AS (
-       SELECT s.id, row_number() OVER (ORDER BY s.id) AS n FROM supporters s),
-     c AS (
-       INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, skip_reason, merge_values, sent_at,
-         rfc_message_id)
-       SELECT ${id}, p.id, 'person' || p.n || '${channel === "email" ? "@example.com" : ""}',
-         (ARRAY['delivered', 'failed', 'skipped'])[least(p.n, 3)],
-         CASE WHEN p.n >= 3 THEN 'unsubscribed' END,
-         json_build_object('name', 'Person ' || p.n, 'place', 'Leeds', 'values', json_build_object('firstName', 'Person'), 'meets', '[]'::json),
-         CASE WHEN p.n < 3 THEN '2026-10-15T08:18:00Z'::timestamptz END,
-         ${channel === "email" ? `'copy-${id}-' || p.n || '@pauseai.uk'` : "NULL"}
-       FROM people p WHERE p.n <= 4 RETURNING id, status)
-     SELECT min(id) FROM c`,
-  );
-  addRowsTo(
-    database,
-    "broadcast_message_events",
-    { message_id: Number(first), at: "2026-10-15T08:19:00Z" },
-    { message_id: Number(first), kind: "read", at: "2026-10-15T09:00:00Z" },
-  );
-  return { id, copy: first };
+    `SELECT id || '|' || address || '|' || coalesce(provider_message_id, '') FROM broadcast_messages
+     WHERE mailing_id = ${id} ORDER BY id`,
+  ).map((line) => line.split("|"));
+  if (channel === "text") {
+    const [first, second] = copies;
+    const number = (copy: string[]) => copy[1].replace(/^\+/, "");
+    await postWhatsAppWebhook(request, BASE, statusOf(first[2], number(first), "delivered"));
+    await postWhatsAppWebhook(request, BASE, statusOf(first[2], number(first), "read", 20));
+    if (second?.[2]) {
+      const error = { code: 131049, title: "This message was not delivered to maintain healthy ecosystem engagement." };
+      await postWhatsAppWebhook(request, BASE, statusOf(second[2], number(second), "failed", 2, error));
+    }
+  }
+  return { id, copy: copies[0][0] };
 }
 
 /**
@@ -233,16 +220,9 @@ async function peopleOnLuma(request: APIRequestContext, database: string, n: num
 /**
  * A reply to copy `copy` of an email broadcast, `file` of
  * lib/server/fixtures/letter-replies/, arriving in hello@'s Gmail, which the
- * hourly read then keeps. Connects hello@'s Gmail first, unless `connected`.
+ * hourly read then keeps; its Gmail was connected to send it.
  */
-async function replyToCopy(
-  request: APIRequestContext,
-  database: string,
-  copy: string,
-  file: string,
-  connected = false,
-) {
-  if (!connected) connectGmail(database, HELLO);
+async function replyToCopy(request: APIRequestContext, database: string, copy: string, file: string) {
   const [sent, address] = runSql(
     database,
     `SELECT rfc_message_id, address FROM broadcast_messages WHERE id = ${copy}`,
@@ -1794,7 +1774,7 @@ test("An email sent", async ({ page, request, flowDatabase }) => {
     "An email has gone. The list says how it went, and its page has the counts, the email and everyone it went to.",
   );
   await importLuma(request, BASE);
-  const sent = addSent(flowDatabase, "email", "Thank you for marching");
+  const sent = await sentBroadcast(request, flowDatabase, "email", "Thank you for marching");
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/broadcasts`);
   await frame(page, "The list, one sent");
@@ -1810,10 +1790,12 @@ test("An email sent", async ({ page, request, flowDatabase }) => {
     await frame(page, "Sorted by when each last changed");
   }
   story("A count shows those it counts.");
-  await page.getByRole("link", { name: new RegExp(stateWords.counts["not-sent"]!) }).click();
-  await expect(page.getByRole("heading", { name: stateWords.tabs["not-sent"] })).toBeVisible();
-  await frame(page, "Those not sent");
-  story("Each recipient leads to their copy: the email as they got it, when it was sent, delivered and read.");
+  await page.getByRole("link", { name: new RegExp(`\\d+ ${stateWords.counts.sent}`) }).click();
+  await expect(page.getByRole("heading", { name: stateWords.tabs.sent })).toBeVisible();
+  await frame(page, "Those sent");
+  story(
+    "Each recipient leads to their copy: the email as they got it, and when it was sent. Gmail says no more of an email once it's gone.",
+  );
   await page.goto(`${BASE}/staff/broadcasts/${sent.id}/${sent.copy}`);
   await expect(page.getByRole("heading", { name: copy.threadTitle })).toBeVisible();
   await frame(page, "The thread");
@@ -1828,7 +1810,7 @@ test("An email sent", async ({ page, request, flowDatabase }) => {
 test("Copying a broadcast", async ({ page, request, flowDatabase }) => {
   story("An email has gone. Copy broadcast, in the ⋯ menu at the top right of its page, starts the next one from it.");
   await importLuma(request, BASE);
-  const sent = addSent(flowDatabase, "email", "Thank you for marching");
+  const sent = await sentBroadcast(request, flowDatabase, "email", "Thank you for marching");
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/broadcasts/${sent.id}`);
   await expect(page.getByRole("button", { name: copy.copyBroadcast })).toBeVisible();
@@ -1846,7 +1828,7 @@ test("Watching a broadcast", async ({ page, request, flowDatabase }) => {
     "An email has gone. Jo made it, so Jo watches it: emails about it go to them. The top right of its page says quietly how many watch it.",
   );
   await importLuma(request, BASE);
-  const sent = addSent(flowDatabase, "email", "Thank you for marching");
+  const sent = await sentBroadcast(request, flowDatabase, "email", "Thank you for marching");
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/broadcasts/${sent.id}`);
   const fact = page.getByRole("button", { name: watching.name(false, 1) });
@@ -1867,7 +1849,7 @@ test("Watching a broadcast", async ({ page, request, flowDatabase }) => {
 test("A text sent", async ({ page, request, flowDatabase }) => {
   story("A text has gone. Its page shows the bubble where an email's shows the email, and how many read it.");
   await importLuma(request, BASE);
-  const sent = addSent(flowDatabase, "text", "March day: where to meet");
+  const sent = await sentBroadcast(request, flowDatabase, "text", "March day: where to meet");
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/broadcasts/${sent.id}`);
   await expect(page.getByText(copy.textTitle)).toBeVisible();
@@ -1882,16 +1864,27 @@ test("A text partly sent", async ({ page, request, flowDatabase }) => {
   story(
     "A text is going out. WhatsApp turned one copy away for now, as that person has had too many marketing messages lately, so it's tried again a day later. Another hasn't had its turn yet.",
   );
-  await importLuma(request, BASE);
-  const sent = addSent(flowDatabase, "text", "Lobby day: bring a friend");
-  // As sending leaves them: the failed copy held till tomorrow instead, and the last copy not yet taken.
+  await peopleOnLuma(request, flowDatabase, 3);
+  const sent = { id: addDueText(flowDatabase, "Lobby day: bring a friend", "jo@pauseai.uk") };
+  // As sending leaves it part-way, which no run does in a flow's time: Person 1's copy delivered, Person 2's held
+  // by WhatsApp till tomorrow, and Person 3's not yet taken.
   runSql(
     flowDatabase,
-    `UPDATE mailings SET state = 'sending', due_at = now() - interval '1 hour' WHERE id = ${sent.id};
-     UPDATE broadcast_messages SET status = 'scheduled', skip_reason = NULL, sent_at = NULL,
-       not_before = CASE WHEN status = 'failed' THEN now() + interval '1 day' END
-     WHERE mailing_id = ${sent.id} AND (status = 'failed'
-       OR id = (SELECT max(id) FROM broadcast_messages WHERE mailing_id = ${sent.id}))`,
+    `UPDATE mailings SET state = 'sending' WHERE id = ${sent.id};
+     WITH people AS (SELECT k.supporter_id AS id, split_part(split_part(p.email, '@', 1), 'person', 2)::int AS n
+       FROM luma_people p JOIN supporter_links k ON k.luma_user_id = p.user_id WHERE p.email LIKE 'person%@example.com'),
+     c AS (
+       INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, merge_values, sent_at, provider_message_id,
+         not_before)
+       SELECT ${sent.id}, p.id, '+4477009004' || lpad(p.n::text, 2, '0'),
+         CASE WHEN p.n = 1 THEN 'delivered' ELSE 'scheduled' END,
+         json_build_object('name', 'Person ' || p.n, 'place', 'Leeds', 'values', json_build_object('firstName', 'Person'), 'meets', '[]'::json),
+         CASE WHEN p.n = 1 THEN now() - interval '50 minutes' END,
+         CASE WHEN p.n = 1 THEN 'wamid.flow-partly-1' END,
+         CASE WHEN p.n = 2 THEN now() + interval '1 day' END
+       FROM people p RETURNING id, status)
+     INSERT INTO broadcast_message_events (message_id, kind, at)
+     SELECT id, 'delivered', now() - interval '49 minutes' FROM c WHERE status = 'delivered'`,
   );
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/broadcasts/${sent.id}`);
@@ -2245,7 +2238,7 @@ test("A reply that asks us to stop", async ({ page, request, flowDatabase }) => 
     "A supporter replied to an email. The reply came to hello@'s inbox, which the site reads, so it's on the email's page, counted in amber until someone looks at it.",
   );
   await importLuma(request, BASE);
-  const sent = addSent(flowDatabase, "email", "Thank you for marching");
+  const sent = await sentBroadcast(request, flowDatabase, "email", "Thank you for marching");
   runSql(flowDatabase, `UPDATE broadcast_messages SET topics = '{events}' WHERE mailing_id = ${sent.id}`);
   await replyToCopy(request, flowDatabase, sent.copy, "broadcast-reply-stop.eml");
   await logIn(page, flowDatabase);
@@ -2275,7 +2268,7 @@ test("Answering a reply", async ({ page, request, flowDatabase }) => {
     "A supporter replied to an email to say thanks. Staff answer it on the email's page, rather than in hello@'s Gmail, at the foot of the thread.",
   );
   await importLuma(request, BASE);
-  const sent = addSent(flowDatabase, "email", "Thank you for marching");
+  const sent = await sentBroadcast(request, flowDatabase, "email", "Thank you for marching");
   await replyToCopy(request, flowDatabase, sent.copy, "broadcast-reply-thanks.eml");
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/broadcasts/${sent.id}/${sent.copy}`);
@@ -2295,9 +2288,10 @@ test("Answering a reply", async ({ page, request, flowDatabase }) => {
   await expect(page.getByRole("button", { name: copy.replies.followUp })).toBeVisible();
   await frame(page, "The reply, answered");
   story("The email they get, from hello@, as an answer to theirs.");
-  // To them by name, as they're a supporter.
+  // To them by name, as they're a supporter, at the address their copy went to.
+  const [address] = runSql(flowDatabase, `SELECT address FROM broadcast_messages WHERE id = ${sent.copy}`);
   const answer = () =>
-    newestEmail((one) => one.To.endsWith("<person1@example.com>") && one.Subject === "Re: Thank you for marching");
+    newestEmail((one) => one.To.endsWith(`<${address}>`) && one.Subject === "Re: Thank you for marching");
   await expect.poll(answer).toBeTruthy();
   await emailFrame(page, answer()!, "The answer they get");
 });
@@ -2307,13 +2301,16 @@ test("An answer written in Gmail", async ({ page, request, flowDatabase }) => {
     "A supporter replied to an email, and a staff member answered it in hello@'s Gmail rather than here. Reading hello@'s mailbox finds the answer in the reply's conversation, keeps it in the thread, and settles the reply.",
   );
   await importLuma(request, BASE);
-  const sent = addSent(flowDatabase, "email", "Thank you for marching");
+  const sent = await sentBroadcast(request, flowDatabase, "email", "Thank you for marching");
   await replyToCopy(request, flowDatabase, sent.copy, "broadcast-reply-thanks.eml");
   // hello@'s answer, written in its Gmail, in the conversation: it names our copy and their reply.
-  const [copyId] = runSql(flowDatabase, `SELECT rfc_message_id FROM broadcast_messages WHERE id = ${sent.copy}`);
+  const [copyId, address] = runSql(
+    flowDatabase,
+    `SELECT rfc_message_id, address FROM broadcast_messages WHERE id = ${sent.copy}`,
+  )[0].split("\t");
   const answer = [
     `From: PauseAI UK <${HELLO}>`,
-    "To: person1@example.com",
+    `To: ${address}`,
     "Subject: Re: Thank you for marching",
     `Date: ${new Date(FIXTURE_NOW).toUTCString()}`,
     "Message-ID: <flow-gmail-answer@mail.gmail.com>",
@@ -2336,19 +2333,20 @@ test("Replies waiting on two broadcasts", async ({ page, request, flowDatabase }
     "Replies to two broadcasts wait for staff: two from one person to an email, one to a text. The next sending run counts the people, as each broadcast's Replies to check tab does. Jo made both and watches them, not this staff member, so on Broadcasts their strips fold into one grey strip saying they're Jo's, and the sidebar counts both people beside Broadcasts in grey.",
   );
   await importLuma(request, BASE);
-  const email = addSent(flowDatabase, "email", "Thank you for marching");
-  const text = addSent(flowDatabase, "text", "March day: where to meet");
+  const email = await sentBroadcast(request, flowDatabase, "email", "Thank you for marching");
+  const text = await sentBroadcast(request, flowDatabase, "text", "March day: where to meet");
   await replyToCopy(request, flowDatabase, email.copy, "broadcast-reply-thanks.eml");
-  await replyToCopy(request, flowDatabase, email.copy, "broadcast-reply-stop.eml", true);
-  // The text's reply as a row: addSent's copies of a text have no WhatsApp message for a reply to answer.
-  addRowTo(flowDatabase, "broadcast_replies", {
-    message_id: Number(text.copy),
-    received_at: "2026-10-15T11:00:00Z",
-    from_address: "+447700900123",
-    subject: "",
-    provider_message_id: "wamid.flow-wait",
-    body: "Where do we meet?",
-  });
+  await replyToCopy(request, flowDatabase, email.copy, "broadcast-reply-stop.eml");
+  // The text's reply, as WhatsApp's webhook brings it, answering the copy that reached them.
+  const [number, wamid] = runSql(
+    flowDatabase,
+    `SELECT substr(address, 2) || '|' || provider_message_id FROM broadcast_messages WHERE id = ${text.copy}`,
+  )[0].split("|");
+  await postWhatsAppWebhook(
+    request,
+    BASE,
+    messageFrom(number, "wamid.flow-wait", wamid, { text: "Where do we meet?" }),
+  );
   await runSending(request);
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/broadcasts`);
@@ -2594,7 +2592,7 @@ test("A reply a colleague deals with first", async ({ page, request, flowDatabas
     "A supporter replied to an email, and staff open its thread. Before they decide what to do with it, a colleague records that there's nothing to do.",
   );
   await importLuma(request, BASE);
-  const sent = addSent(flowDatabase, "email", "Thank you for marching");
+  const sent = await sentBroadcast(request, flowDatabase, "email", "Thank you for marching");
   await replyToCopy(request, flowDatabase, sent.copy, "broadcast-reply-thanks.eml");
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/broadcasts/${sent.id}/${sent.copy}`);

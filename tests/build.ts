@@ -1,5 +1,5 @@
-// Rows for tests, the storyboard and the seed, a table's at a time
-// (investments/fixture-data.md). Each fills the columns a test leaves out
+// Rows for tests, the storyboard and the seed, a table's at a time, for
+// what no job writes in a test (docs/testing.md, "Rows a job writes"). Each fills the columns a test leaves out
 // with valid defaults, so a test names only what it's about, and is typed
 // by the schema (columns.generated.ts), so a changed column is found by the
 // type check at every row that names it, and fixed here for the rest.

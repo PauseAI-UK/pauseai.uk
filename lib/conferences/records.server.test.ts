@@ -1,5 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { addNewRows, addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, importFromLuma, useTestDatabase } from "@/tests/database";
+import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
+import type { FlowLumaGuest } from "@/lib/server/fixtures/flow-luma";
 import { sql } from "@/tests/build";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { query } from "@/lib/server/db.server";
@@ -29,17 +31,15 @@ async function event(id: string, startAt: string, more: { access?: string; remov
   });
 }
 
-/** Luma user `id` a guest of `eventId` with `status`, still listed unless `removed`. */
-async function guest(id: string, eventId: string, status: string, removed = false) {
-  await addNewRows("luma_people", { user_id: id, email: `${id}@example.com` });
-  await addRow("luma_guests", {
-    id: `gst-${id}-${eventId}`,
-    event_id: eventId,
-    user_id: id,
-    approval_status: status,
-    registered_at: "2027-01-04T10:00:00Z",
-    removed_at: removed ? sql("now()") : null,
-  });
+/** Luma user `user` as a guest of `eventId`, with `status`. */
+const guest = (user: string, eventId: string, status: FlowLumaGuest["approval_status"]): FlowLumaGuest => ({
+  ...lumaGuest(eventId, { name: user, email: `${user}@example.com`, user }, "2027-01-04T10:00:00Z"),
+  approval_status: status,
+});
+
+/** Our events on Luma, each by its ID, when it starts and its guests, copied by the import. */
+async function calendar(events: [id: string, startAt: string, guests: FlowLumaGuest[]][]) {
+  await importFromLuma({ events: events.map(([id, at, guests]) => lumaEvent(id, id, at, null, { guests })) });
 }
 
 const PAUSECON = { name: "PauseCon 2027", nights: ["2027-02-26", "2027-02-27"], events: ["evt-saturday", "evt-panel"] };
@@ -105,18 +105,18 @@ describeWithDatabase("conferences", () => {
   });
 
   it("shows a conference's events soonest first, each with how many are going and how many wait for approval", async () => {
-    await event("evt-panel", "2027-02-28T18:30:00Z");
-    await event("evt-saturday", "2027-02-27T10:00:00Z");
-    await event("evt-elsewhere", "2027-02-27T10:00:00Z");
-    await guest("usr-jane", "evt-panel", "pending_approval");
-    await guest("usr-priya", "evt-panel", "pending_approval");
-    await guest("usr-gone", "evt-panel", "pending_approval", true);
-    await guest("usr-tom", "evt-panel", "approved");
-    await guest("usr-ali", "evt-saturday", "approved");
+    const panel = ["usr-jane", "usr-priya"].map((user) => guest(user, "evt-panel", "pending_approval"));
+    panel.push(guest("usr-tom", "evt-panel", "approved"));
     // Tom is going to both, and Jane to one while she waits for the other: each is one person.
-    await guest("usr-tom", "evt-saturday", "approved");
-    await guest("usr-jane", "evt-saturday", "approved");
-    await guest("usr-other", "evt-elsewhere", "pending_approval");
+    const saturday = ["usr-ali", "usr-tom", "usr-jane"].map((user) => guest(user, "evt-saturday", "approved"));
+    const elsewhere = [guest("usr-other", "evt-elsewhere", "pending_approval")];
+    await calendar([
+      ["evt-panel", "2027-02-28T18:30:00Z", [...panel, guest("usr-gone", "evt-panel", "pending_approval")]],
+      ["evt-saturday", "2027-02-27T10:00:00Z", saturday],
+      ["evt-elsewhere", "2027-02-27T10:00:00Z", elsewhere],
+    ]);
+    // Then one waiting for the panel left Luma's list.
+    await calendar([["evt-panel", "2027-02-28T18:30:00Z", panel]]);
     const { id } = (await createConference("pausecon-2027", PAUSECON, JO)) as { id: number };
     const page = (await conferencePage(id))!;
     expect(page).toMatchObject({ slug: "pausecon-2027", name: "PauseCon 2027", nights: PAUSECON.nights });
@@ -133,19 +133,22 @@ describeWithDatabase("conferences", () => {
   });
 
   it("lists every conference: first one with no events yet, then the one whose events start latest", async () => {
-    await event("evt-2026", "2026-02-27T10:00:00Z");
-    await event("evt-saturday", "2027-02-27T10:00:00Z");
-    await event("evt-panel", "2027-02-28T18:30:00Z");
+    // Ali is going to both of 2027's days; Tom to one; Jane waits for one; someone declined or removed isn't counted.
+    const saturday = [
+      guest("usr-ali", "evt-saturday", "approved"),
+      guest("usr-tom", "evt-saturday", "approved"),
+      guest("usr-no", "evt-saturday", "declined"),
+    ];
+    const panel = [guest("usr-ali", "evt-panel", "approved"), guest("usr-jane", "evt-panel", "pending_approval")];
+    await calendar([
+      ["evt-2026", "2026-02-27T10:00:00Z", []],
+      ["evt-saturday", "2027-02-27T10:00:00Z", saturday],
+      ["evt-panel", "2027-02-28T18:30:00Z", [...panel, guest("usr-gone", "evt-panel", "approved")]],
+    ]);
+    await calendar([["evt-panel", "2027-02-28T18:30:00Z", panel]]);
     await createConference("pausecon-2026", { name: "PauseCon 2026", nights: [], events: ["evt-2026"] }, JO);
     await createConference("pausecon-2027", PAUSECON, JO);
     await createConference("pausecon-2028", { name: "PauseCon 2028", nights: [], events: [] }, JO);
-    // Ali is going to both of 2027's days; Tom to one; Jane waits for one; someone declined or removed isn't counted.
-    await guest("usr-ali", "evt-saturday", "approved");
-    await guest("usr-ali", "evt-panel", "approved");
-    await guest("usr-tom", "evt-saturday", "approved");
-    await guest("usr-jane", "evt-panel", "pending_approval");
-    await guest("usr-gone", "evt-panel", "approved", true);
-    await guest("usr-no", "evt-saturday", "declined");
     expect(await listConferences()).toEqual([
       {
         id: expect.any(Number),

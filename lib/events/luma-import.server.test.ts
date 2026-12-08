@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { query } from "@/lib/server/db.server";
 import { allResults, heldAtOnce } from "@/tests/at-once";
-import { addRow, addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { sql } from "@/tests/build";
 import { server } from "@/tests/fixtures/msw";
 import { startRunning } from "@/lib/server/import-runs.server";
@@ -721,9 +721,7 @@ describeWithDatabase("importLuma", () => {
   });
 
   it("adds an event's hosts as people, dated from the second read on, takes off those no longer listed, and never brings back an erased one", async () => {
-    await addRows("luma_erased", { user_id: "usr-9" }, { user_id: "usr-8" });
-    // Erased, yet still a person here: never a host either.
-    await addRow("luma_people", { user_id: "usr-8", email: "person8@example.com" });
+    await addRow("luma_erased", { user_id: "usr-9" });
     const host = (n: number, name: string | null = `Person ${n}`) => ({
       id: `usr-${n}`,
       email: ` Person${n}@Example.com `,
@@ -732,7 +730,7 @@ describeWithDatabase("importLuma", () => {
     const luma = fakeLuma({
       events: [event("evt-1", days(1))],
       guests: { "evt-1": [guest(1)] },
-      hosts: { "evt-1": [host(1), host(2, null), host(9), host(8), host(2, null)] },
+      hosts: { "evt-1": [host(1), host(2, null), host(9), host(2, null)] },
     });
     expect(await importLuma("jo@pauseai.uk")).toMatchObject({ hostsChanged: 2, people: 2 });
     const hosts = () =>
@@ -745,7 +743,6 @@ describeWithDatabase("importLuma", () => {
     expect(await query("SELECT user_id, email, name FROM luma_people ORDER BY user_id")).toEqual([
       { user_id: "usr-1", email: "person1@example.com", name: "Person 1" },
       { user_id: "usr-2", email: "person2@example.com", name: "" },
-      { user_id: "usr-8", email: "person8@example.com", name: "" },
     ]);
     expect(await query("SELECT hosts_synced_at IS NOT NULL AS read FROM luma_events")).toEqual([{ read: true }]);
 
@@ -1154,9 +1151,10 @@ describeWithDatabase("importLuma", () => {
     expect(await query("SELECT cursor FROM luma_import_state WHERE list = 'contacts'")).toEqual([{ cursor: "2" }]);
   });
   it("opts out a contact a full pass doesn't list, once, and ends that when a later pass lists them again", async () => {
-    const luma = fakeLuma({ contacts: [contact(1), contact(2), contact(3)] });
     // Someone who only registered for an event was never a contact, so can't leave.
-    await addRow("luma_people", { user_id: "usr-9", email: "person9@example.com" });
+    const luma = fakeLuma({ events: [event("evt-1", days(1))], guests: { "evt-1": [guest(9)] } });
+    await importLuma("jo@pauseai.uk");
+    luma.contacts = [contact(1), contact(2), contact(3)];
     expect((await importLuma("jo@pauseai.uk")).contacts).toBe(3);
     expect(await optOuts()).toEqual([]);
 
@@ -1178,7 +1176,8 @@ describeWithDatabase("importLuma", () => {
   });
 
   it("keeps an opt-out begun after the pass listed the address, and one for an address another contact still has", async () => {
-    const luma = fakeLuma({ contacts: [contact(1), contact(2)] });
+    // A second Luma account with person 2's address, which Luma stops listing, while the first still is.
+    const luma = fakeLuma({ contacts: [contact(1), contact(2), { ...contact(20), email: "person2@example.com" }] });
     await importLuma("jo@pauseai.uk");
     // Person 1 unsubscribes after this pass reads their page; Luma's webhook says so.
     await addRow("opt_outs", {
@@ -1188,8 +1187,6 @@ describeWithDatabase("importLuma", () => {
       source_ref: "msg_1",
       unsubscribed_at: sql("now() + interval '1 minute'"),
     });
-    // A second Luma account with person 2's address, no longer listed, while the first still is.
-    await addRow("luma_people", { user_id: "usr-20", email: "person2@example.com", contact_since: sql("now()") });
     luma.contacts = [contact(1), contact(2)];
     expect((await importLuma("jo@pauseai.uk")).contacts).toBe(0);
     expect(await optOuts()).toEqual([

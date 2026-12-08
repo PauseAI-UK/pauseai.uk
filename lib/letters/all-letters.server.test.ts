@@ -5,11 +5,12 @@ import {
   addTestMp,
   addTestPolitician,
   describeWithDatabase,
+  importFromLuma,
   useTestDatabase,
 } from "@/tests/database";
+import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
 import { allLettersSearch } from "./list-search";
 import { emailPeople, listAllLetters } from "./all-letters.server";
-import { linkSupporters } from "@/lib/supporters/records.server";
 import { query } from "@/lib/server/db.server";
 
 const NOW = "2026-10-21T12:00:00.000Z";
@@ -163,8 +164,8 @@ describeWithDatabase("listAllLetters", () => {
     await thread("From us", [["jo@pauseai.uk", "2026-10-17T10:00:00Z"]]);
     await thread("From a politician", [["polly2@example.org", "2026-10-16T10:00:00Z"]]);
     await thread("From a stranger", [["stranger@example.org", "2026-10-13T10:00:00Z"]]);
-    await addRow("luma_people", { user_id: "usr-vera", email: "vera@example.com", name: "Vera" });
-    await linkSupporters();
+    const vera = lumaGuest("evt-1", { name: "Vera", email: "vera@example.com" }, "2026-10-01T10:00:00Z");
+    await importFromLuma({ events: [lumaEvent("evt-1", "A march", "2026-10-10T12:00:00Z", null, { guests: [vera] })] });
     await thread("From a supporter", [["vera@example.com", "2026-10-12T10:00:00Z"]]);
     expect(await found({ from: "pauseai" })).toEqual(["The March mailing", "From us"]);
     expect(await found({ from: "politician" })).toEqual(["From a politician"]);

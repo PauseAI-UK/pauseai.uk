@@ -3,7 +3,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { SignupPlan, SignupUploadInput } from "./signup-csv";
 import { server } from "@/tests/fixtures/msw";
 import { sql } from "@/tests/build";
-import { addRow, addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addRows, describeWithDatabase, importFromLuma, useTestDatabase } from "@/tests/database";
+import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
+import type { FlowLumaContact, FlowLumaGuest } from "@/lib/server/fixtures/flow-luma";
 import { notifications } from "@/tests/notifications";
 import { emailSettingsCopy } from "@/lib/content/email-settings";
 import { query } from "@/lib/server/db.server";
@@ -38,16 +40,24 @@ async function event(id: string, startAt = "2099-11-21T12:00:00Z", access = "man
   await addRow("luma_events", { id, name: `The ${id}`, url: id, start_at: startAt, access, removed_at: removed });
 }
 
-async function guest(email: string, status = "approved", removed: string | null = null, phone: string | null = null) {
-  await addRow("luma_people", { user_id: email, email, name: email });
-  await addRow("luma_guests", {
-    id: email,
-    event_id: EVENT,
-    user_id: email,
-    approval_status: status,
-    registered_at: sql("now()"),
-    removed_at: removed,
-    phone,
+/** A guest of the event on Luma, by their address, approved unless told otherwise. */
+type Guest = { email: string; name?: string; status?: FlowLumaGuest["approval_status"]; phone?: string };
+
+/** Imports the event from Luma, with `guests`, who registered now, and `contacts` following the calendar. */
+async function lumaImport(guests: Guest[], contacts: FlowLumaContact[] = []) {
+  const at = new Date().toISOString();
+  await importFromLuma({
+    events: [
+      lumaEvent(EVENT, `The ${EVENT}`, "2099-11-21T12:00:00Z", null, {
+        url: `https://luma.com/${EVENT}`,
+        guests: guests.map(({ email, name = email, status = "approved", phone }) => ({
+          ...lumaGuest(EVENT, { name, email }, at),
+          approval_status: status,
+          ...(phone && { phone_number: phone }),
+        })),
+      }),
+    ],
+    contacts,
   });
 }
 
@@ -102,14 +112,16 @@ describeWithDatabase("uploading sign-ups", () => {
   });
 
   it("sorts people by what will happen, and names the event", async () => {
-    await event(EVENT);
-    await guest("going@example.com");
-    await guest("waiting@example.com", "waitlist");
-    await guest("declined@example.com", "declined");
-    await guest("left@example.com", "approved", "2026-01-01T00:00:00Z");
+    await lumaImport([
+      { email: "going@example.com" },
+      { email: "waiting@example.com", status: "waitlist" },
+      { email: "declined@example.com", status: "declined" },
+      { email: "left@example.com" },
+    ]);
+    // Gone from the guest list, as the import marks one Luma no longer lists.
+    await query("UPDATE luma_guests SET removed_at = '2026-01-01T00:00:00Z' WHERE user_id = 'usr-left'");
     const problem = await addRow("email_problems", { address: "blocked@example.com", can_reset: true });
     await addRow("email_blocks", { address: "blocked@example.com", problem_id: problem.id });
-    await linkSupporters();
     const plan = await planOf(
       input(
         `Name,Email,March,Colour
@@ -132,9 +144,7 @@ Bad,bad,Y,`,
   });
 
   it("knows someone by a mobile we hold or an earlier row's, but not a landline's", async () => {
-    await event(EVENT);
-    await guest("held@example.com", "approved", null, "+447700900111");
-    await linkSupporters();
+    await lumaImport([{ email: "held@example.com", phone: "+447700900111" }]);
     const plan = await planOf(
       input(`Name,Email,Phone
 A,a@example.com,07700 900111
@@ -147,10 +157,12 @@ E,e@example.com,020 7946 0000`),
   });
 
   it("imports form entries, supporters and the note, with Luma's answers, and says so", async () => {
-    await event(EVENT);
-    await query("UPDATE luma_events SET guests_synced_at = now()");
-    await guest("going@example.com");
-    await addRow("luma_people", { user_id: "other", email: "other@example.com", name: "Other" });
+    // Someone going, and someone who follows the calendar.
+    const now = new Date().toISOString();
+    await lumaImport(
+      [{ email: "going@example.com" }],
+      [{ id: "other", user_id: "other", email: "other@example.com", name: "Other", created_at: now }],
+    );
     let sent: unknown;
     server.use(
       // The event asks nothing of those who register.
@@ -189,9 +201,9 @@ Bad,bad,,,,,Y`,
       heldBack: 1,
       uploadedBy: BY,
     });
-    // What it did for each, kept as it did it.
+    // What it did for each, kept as it did it: the guest known by their email, as the import linked them.
     expect(upload.people.map((p) => [p.email, p.newEntry, p.known, p.luma, p.supporterId !== null])).toEqual([
-      ["going@example.com", true, null, "going", true],
+      ["going@example.com", true, "email", "going", true],
       ["new@example.com", true, null, "added", true],
       ["skip@example.com", true, null, "skipped", true],
       ["not@example.com", true, null, null, true],
@@ -356,7 +368,8 @@ Bad,bad,,,,,Y`,
     await event(EVENT);
     const upload = input("Name,Email,March\nJo,jo@example.com,Y", { eventId: EVENT, eventColumn: "March" });
     const { signature } = await planOf(upload);
-    await guest("jo@example.com");
+    // Jo registers on Luma.
+    await lumaImport([{ email: "jo@example.com" }]);
     const finished = await finishSignupUpload(upload, signature, BY);
     expect(finished).toMatchObject({ changed: { rows: [{ pile: "going" }] } });
     expect(await query("SELECT id FROM form_entries")).toEqual([]);
@@ -431,9 +444,7 @@ describeWithDatabase("uploading a WhatsApp group", () => {
   });
 
   it("holds back a number that's missing, bad, repeated or forgotten, and knows one we hold", async () => {
-    await event(EVENT);
-    await guest("luma@example.com", "approved", null, "+33612345678");
-    await linkSupporters();
+    await lumaImport([{ email: "luma@example.com", phone: "+33612345678" }]);
     await addRow("whatsapp_erased", { number_hash: sql("whatsapp_number_hash('+447700900999')") });
     const plan = await planOf(
       group(`Name,Phone,Email
@@ -465,10 +476,7 @@ ${"x".repeat(101)},07700900444,`),
 
   it("imports each number as a supporter, linked to whoever gave it, with a yes to newsletter texts", async () => {
     await place("oxford");
-    await event(EVENT);
-    await guest("luma@example.com", "approved", null, "+33612345678");
-    await query("UPDATE luma_people SET name = 'Marie Dupont' WHERE user_id = 'luma@example.com'");
-    await linkSupporters();
+    await lumaImport([{ email: "luma@example.com", name: "Marie Dupont", phone: "+33612345678" }]);
     const [{ id: lumaSupporter }] = await query<{ id: number }>("SELECT id::int AS id FROM supporters");
     const id = await imported(
       group("Name,Phone\nJane 🌻,07700 900123\nMarie,+33 6 12 34 56 78\n,07700 900456\nBad,", {
@@ -563,8 +571,7 @@ ${"x".repeat(101)},07700900444,`),
 
   it("merges a WhatsApp number abroad with a later Luma guest's, but not two forms' numbers abroad", async () => {
     await imported(group("Phone\n+33612345678"));
-    await event(EVENT);
-    await guest("later@example.com", "approved", null, "+33612345678");
+    await lumaImport([{ email: "later@example.com", phone: "+33612345678" }]);
     await addRows(
       "form_entries",
       { name: "A", email: "a@example.com", phone: "+12025550100" },

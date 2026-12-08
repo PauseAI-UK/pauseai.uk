@@ -1,14 +1,43 @@
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import type { Topic, Way } from "./contact-permissions";
-import { addNewRows, addRow, addTestLetter, addTestMp, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import {
+  addRow,
+  addTestLetter,
+  addTestMp,
+  describeWithDatabase,
+  importFromLuma,
+  useTestDatabase,
+} from "@/tests/database";
+import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
 import { query } from "@/lib/server/db.server";
 import { permissionsFor } from "./permissions-for.server";
 import { isInternational } from "@/lib/phone";
 import { PHONE_NUMBERS } from "@/tests/phone-numbers";
 
-/** A Luma account, a contact of the calendar since `since` or not one. */
-async function luma(email: string, since: string | null) {
-  await addRow("luma_people", { user_id: `usr-${email}`, email, contact_since: since });
+/**
+ * Luma accounts, imported from the calendar: each by its email, a contact
+ * of the calendar since `since`, or with none, only a guest of an event; and
+ * with a `phone`, a guest of it giving that number.
+ */
+async function luma(people: { email: string; since: string | null; phone?: string }[]) {
+  const user = (email: string) => `usr-${email}`;
+  const guests = people.flatMap(({ email, since, phone }) =>
+    since && !phone
+      ? []
+      : [
+          {
+            ...lumaGuest("evt-1", { name: email, email, user: user(email) }, "2026-09-30T00:00:00Z"),
+            ...(phone && { phone_number: phone }),
+          },
+        ],
+  );
+  vi.stubEnv("LUMA_API_KEY", "key");
+  await importFromLuma({
+    events: [lumaEvent("evt-1", "E", "2026-10-01T18:00:00Z", null, { guests })],
+    contacts: people.flatMap(({ email, since }) =>
+      since ? [{ id: user(email), user_id: user(email), email, name: email, created_at: since }] : [],
+    ),
+  });
 }
 
 type Civicrm = {
@@ -50,18 +79,6 @@ async function civicrm(email: string, since: string, contact: Civicrm = {}) {
     phone: contact.phone ?? null,
     intent: contact.intent ?? null,
     joined_date: contact.joined ?? null,
-  });
-}
-
-/** A registration for an event by `email`'s Luma account, giving `phone`. */
-async function lumaGuest(email: string, phone: string) {
-  await addNewRows("luma_events", { id: "evt-1", name: "E", url: "e", start_at: "2026-10-01T18:00:00Z" });
-  await addRow("luma_guests", {
-    id: `gst-${email}-${phone}`,
-    event_id: "evt-1",
-    user_id: `usr-${email}`,
-    registered_at: "2026-09-30T00:00:00Z",
-    phone,
   });
 }
 
@@ -118,9 +135,10 @@ async function phoneAnswer(number: string, topic: Topic, way: Way = "text") {
 
 describeWithDatabase("permissionsFor", () => {
   useTestDatabase();
+  afterEach(() => vi.unstubAllEnvs());
 
   it("answers each address in the order asked, then each number, a topic at a time, text before call", async () => {
-    await luma("b@example.com", "2026-09-01T00:00:00Z");
+    await luma([{ email: "b@example.com", since: "2026-09-01T00:00:00Z" }]);
     await civicrm("a@example.com", "2026-11-01T00:00:00Z", { newsletter: "subscribed", volunteer: "subscribed" });
     await civicrm("v@example.com", "2026-09-12T00:00:00Z", {
       phone: "+447700900030",
@@ -267,10 +285,9 @@ describeWithDatabase("permissionsFor", () => {
 
   it("stops every topic by email for a block, then CiviCRM's Do not email, then No bulk emails, whatever was said", async () => {
     const mp = await addTestMp();
-    for (const address of ["blocked@example.com", "dne@example.com", "nbe@example.com"]) {
-      await letter(mp, address, true, "2026-10-01T00:00:00Z");
-      await luma(address, "2026-09-01T00:00:00Z");
-    }
+    const addresses = ["blocked@example.com", "dne@example.com", "nbe@example.com"];
+    for (const address of addresses) await letter(mp, address, true, "2026-10-01T00:00:00Z");
+    await luma(addresses.map((email) => ({ email, since: "2026-09-01T00:00:00Z" })));
     await block("blocked@example.com", "complaint", "2026-10-05T00:00:00Z");
     await civicrm("blocked@example.com", "2026-11-01T00:00:00Z", { flags: { do_not_email: true } });
     // A flag on a contact that's gone still stops.
@@ -318,12 +335,17 @@ describeWithDatabase("permissionsFor", () => {
   });
 
   it("emails about events the calendar's contacts, however long ago they joined, not those who unsubscribed or never were", async () => {
-    await luma("follower@example.com", "2026-09-01T00:00:00Z");
-    await luma("left@example.com", "2026-09-01T00:00:00Z");
+    // Everyone's on Luma before anyone opts out, as an import after would see who came back (recordContactsPass).
+    await luma([
+      { email: "follower@example.com", since: "2026-09-01T00:00:00Z" },
+      { email: "left@example.com", since: "2026-09-01T00:00:00Z" },
+      { email: "back@example.com", since: "2026-09-01T00:00:00Z" },
+      { email: "guest@example.com", since: null },
+      { email: "updates-off@example.com", since: "2026-09-01T00:00:00Z" },
+      { email: "rejoined@example.com", since: "2026-10-05T00:00:00Z" },
+    ]);
     await optOut("left@example.com", "2026-10-01T00:00:00Z");
-    await luma("back@example.com", "2026-09-01T00:00:00Z");
     await optOut("back@example.com", "2026-10-01T00:00:00Z", { resubscribedAt: "2026-10-05T00:00:00Z" });
-    await luma("guest@example.com", null);
     expect(await answer("follower@example.com", "events")).toEqual([
       "yes",
       "following",
@@ -340,7 +362,6 @@ describeWithDatabase("permissionsFor", () => {
     expect(await answer("guest@example.com", "events")).toEqual(["no", "not-following", null, "luma"]);
 
     // A no to the newsletter is a no to events, though they're on the calendar; a later yes to events wins.
-    await luma("updates-off@example.com", "2026-09-01T00:00:00Z");
     await optOut("updates-off@example.com", "2026-10-01T00:00:00Z", { list: "newsletter", source: "link" });
     expect(await answer("updates-off@example.com", "events")).toEqual([
       "no",
@@ -348,19 +369,17 @@ describeWithDatabase("permissionsFor", () => {
       "2026-10-01T00:00:00.000Z",
       "link",
     ]);
-    await luma("rejoined@example.com", "2026-10-05T00:00:00Z");
     await optOut("rejoined@example.com", "2026-10-01T00:00:00Z", { list: "newsletter", source: "link" });
     expect((await answer("rejoined@example.com", "events"))?.slice(0, 2)).toEqual(["yes", "following"]);
   });
 
   it("gives a Luma number its account's answer for events by text, and texts the march's numbers until its day ends", async () => {
-    await luma("pat@example.com", "2026-09-20T00:00:00Z");
-    await lumaGuest("pat@example.com", "+447700900020");
-    await luma("tom@example.com", "2026-09-20T00:00:00Z");
-    await lumaGuest("tom@example.com", "+447700900021");
+    await luma([
+      { email: "pat@example.com", since: "2026-09-20T00:00:00Z", phone: "+447700900020" },
+      { email: "tom@example.com", since: "2026-09-20T00:00:00Z", phone: "+447700900021" },
+      { email: "never@example.com", since: null, phone: "+447700900022" },
+    ]);
     await optOut("tom@example.com", "2026-10-23T00:00:00Z");
-    await luma("never@example.com", null);
-    await lumaGuest("never@example.com", "+447700900022");
     expect(await phoneAnswer("+447700900020", "events")).toEqual([
       "yes",
       "following",
@@ -530,8 +549,7 @@ describeWithDatabase("permissionsFor", () => {
   });
 
   it("lists each opt-out that's the answer now", async () => {
-    await luma("gone@example.com", "2026-09-20T00:00:00Z");
-    await lumaGuest("gone@example.com", "+447700900031");
+    await luma([{ email: "gone@example.com", since: "2026-09-20T00:00:00Z", phone: "+447700900031" }]);
     await optOut("gone@example.com", "2026-10-23T00:00:00Z");
     await optOut("blocked@example.com", "2026-10-23T00:00:00Z");
     await block("blocked@example.com", "hard", "2026-10-24T00:00:00Z");

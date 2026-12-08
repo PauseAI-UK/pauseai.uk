@@ -1,4 +1,4 @@
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { query, transaction } from "@/lib/server/db.server";
 import { migrate } from "@/scripts/db-migrate.mjs";
 import { sql } from "@/tests/build";
@@ -10,11 +10,14 @@ import {
   addTestMp,
   addTestPolitician,
   describeWithDatabase,
+  importFromLuma,
   MAKES_DATABASES,
   type TestContactDetails,
   useDatabaseUpTo,
   useTestDatabase,
 } from "@/tests/database";
+import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
+import { flowLuma, giveLuma, type FlowLumaEvent, type FlowLumaGuest } from "@/lib/server/fixtures/flow-luma";
 import type { SupporterFilter } from "./supporters";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
@@ -22,9 +25,10 @@ import { refreshSupportersList } from "./facts.server";
 import { getSupporter, linkSupporters, listSupporters, supporterChoices } from "./records.server";
 
 /**
- * A Luma user, with a registration for `event` if given, in London. With
- * `cityColumn`, the event's city is the column it was before migration 0186
- * made it Luma's location's.
+ * A Luma user, with a registration for `event` if given, in London, written
+ * as the import writes them, for a test of linking itself, which the import
+ * does in the same run. With `cityColumn`, the event's city is the column it
+ * was before migration 0186 made it Luma's location's.
  */
 async function lumaUser(id: string, email: string, name: string, event?: string, more: Record<string, unknown> = {}) {
   await query("INSERT INTO luma_people (user_id, email, name, contact_since) VALUES ($1, $2, $3, $4)", [
@@ -56,6 +60,54 @@ async function lumaUser(id: string, email: string, name: string, event?: string,
   }
 }
 
+/** Someone on Luma: a contact of the calendar since `contactSince`, if given, and a guest of `event`, if given. */
+type OnLuma = {
+  user: string;
+  email: string;
+  name: string;
+  event?: string;
+  contactSince?: string;
+  registeredAt?: string;
+  status?: FlowLumaGuest["approval_status"];
+  phone?: string;
+  postcode?: string;
+};
+
+/** An event in London, its link its ID, with `guests`. */
+const londonEvent = (id: string, guests: FlowLumaGuest[]) =>
+  lumaEvent(
+    id,
+    id,
+    "2026-10-01T18:00:00Z",
+    { city: "London" },
+    {
+      url: `https://luma.com/${id}`,
+      coordinate: { latitude: 51.5, longitude: -0.1 },
+      guests,
+    },
+  );
+
+/**
+ * Imports from Luma `people`, each event they're a guest of in London, and
+ * any more `events`, which links each to a supporter.
+ */
+async function importPeople(people: OnLuma[], events: FlowLumaEvent[] = []) {
+  vi.stubEnv("LUMA_API_KEY", "key");
+  const guest = ({ user, email, name, event, registeredAt, status, phone, postcode }: OnLuma): FlowLumaGuest => ({
+    ...lumaGuest(event!, { name, email, user }, registeredAt ?? "2026-09-20T10:00:00Z"),
+    approval_status: status ?? "approved",
+    ...(phone && { phone_number: phone }),
+    ...(postcode && { registration_answers: [{ label: "What's your postcode?", answer: postcode }] }),
+  });
+  const ids = [...new Set(people.flatMap(({ event }) => event ?? []))];
+  await importFromLuma({
+    events: [...ids.map((id) => londonEvent(id, people.filter(({ event }) => event === id).map(guest))), ...events],
+    contacts: people.flatMap(({ user, email, name, contactSince }) =>
+      contactSince ? [{ id: user, user_id: user, email, name, created_at: contactSince }] : [],
+    ),
+  });
+}
+
 async function letter(email: string, name: string, mp: number, more: Record<string, unknown> = {}): Promise<number> {
   return addTestLetter({
     politicianId: mp,
@@ -78,6 +130,7 @@ const links = () =>
 
 describeWithDatabase("linkSupporters", () => {
   useTestDatabase();
+  afterEach(() => vi.unstubAllEnvs());
 
   it("makes one supporter per email across the sources, links every record, and does nothing the second time", async () => {
     const mp = await addTestMp();
@@ -200,20 +253,31 @@ describeWithDatabase("linkSupporters", () => {
 
   it("gives the views each supporter's name, emails, contact details, activity and opt-outs in their history", async () => {
     const mp = await addTestMp();
-    await lumaUser("usr-1", "jane@example.com", "Jane L", "evt-1", {
-      contactSince: "2026-08-01T00:00:00Z",
-      phone: "+447700900001",
-      postcode: "M1 1AE",
-    });
-    await lumaUser("usr-1b", "jane@example.com", "Jane Declined", "evt-2", {
-      status: "declined",
-      registeredAt: "2026-09-25T10:00:00Z",
-    });
     await letter("jane@example.com", "Jane Smith", mp, {
       postcode: "SW1A 1AA",
       createdAt: "2026-10-05T09:00:00Z",
       repliedAt: "2026-10-06T09:00:00Z",
     });
+    await importPeople([
+      {
+        user: "usr-1",
+        email: "jane@example.com",
+        name: "Jane L",
+        event: "evt-1",
+        contactSince: "2026-08-01T00:00:00Z",
+        phone: "+447700900001",
+        postcode: "M1 1AE",
+      },
+      {
+        user: "usr-1b",
+        email: "jane@example.com",
+        name: "Jane Declined",
+        event: "evt-2",
+        status: "declined",
+        registeredAt: "2026-09-25T10:00:00Z",
+      },
+    ]);
+    // After the import, as one after would close an opt-out of the calendar she's listed on (recordContactsPass).
     await addRows(
       "opt_outs",
       {
@@ -233,7 +297,6 @@ describeWithDatabase("linkSupporters", () => {
         resubscribed_at: null,
       },
     );
-    await linkSupporters();
 
     const [summary] = await query("SELECT * FROM supporters_summary");
     expect(summary).toMatchObject({
@@ -326,9 +389,8 @@ describeWithDatabase("linkSupporters", () => {
   it("a supporter from a letter alone has no name until one is given, and a removed guest's event doesn't count", async () => {
     const mp = await addTestMp();
     await letter("sam@example.com", "", mp);
-    await lumaUser("usr-5", "pat@example.com", "Pat", "evt-9");
+    await importPeople([{ user: "usr-5", email: "pat@example.com", name: "Pat", event: "evt-9" }]);
     await query("UPDATE luma_guests SET removed_at = now()");
-    await linkSupporters();
     const rows = await query<{ name: string | null; events: number }>(
       "SELECT name, events FROM supporters_summary ORDER BY id",
     );
@@ -338,32 +400,20 @@ describeWithDatabase("linkSupporters", () => {
     ]);
   });
   it("counts the different events someone registered for, not declined, or hosted: one they did both for, once; and lists each hosted one, dated when they were added, else when it was made", async () => {
-    await lumaUser("usr-1", "jane@example.com", "Jane", "evt-1");
-    await addRows(
-      "luma_events",
-      {
-        id: "evt-2",
-        name: "Hosted only",
-        url: "evt-2",
-        start_at: "2026-11-01T18:00:00Z",
-        created_at: "2026-09-01T10:00:00Z",
-      },
-      { id: "evt-3", name: "Declined", url: "evt-3", start_at: "2026-11-02T18:00:00Z", created_at: null },
-      {
-        id: "evt-4",
-        name: "Host added later",
-        url: "evt-4",
-        start_at: "2026-11-03T18:00:00Z",
-        created_at: "2026-09-01T10:00:00Z",
-      },
+    const jane = { user: "usr-1", email: "jane@example.com", name: "Jane" };
+    await importPeople(
+      [{ ...jane, event: "evt-1" }],
+      [
+        lumaEvent("evt-2", "Hosted only", "2026-11-01T18:00:00Z", null),
+        lumaEvent("evt-3", "Declined", "2026-11-02T18:00:00Z", null, {
+          guests: [{ ...lumaGuest("evt-3", jane, new Date().toISOString()), approval_status: "declined" }],
+        }),
+        lumaEvent("evt-4", "Host added later", "2026-11-03T18:00:00Z", null),
+      ],
     );
-    await addRow("luma_guests", {
-      id: "gst-3",
-      event_id: "evt-3",
-      user_id: "usr-1",
-      approval_status: "declined",
-      registered_at: sql("now()"),
-    });
+    // One the calendar had before the import copied when each was made.
+    await query("UPDATE luma_events SET created_at = NULL WHERE id = 'evt-1'");
+    // Hosts as the import's read of them writes them, which the fake Luma gives a test's own events none of.
     await addRows(
       "luma_event_hosts",
       { event_id: "evt-1", user_id: "usr-1", added_at: null },
@@ -390,17 +440,14 @@ describeWithDatabase("linkSupporters", () => {
   });
 
   it("lists two registrations at the same time in the same order every time, by their events' links", async () => {
-    await lumaUser("usr-1", "jane@example.com", "Jane", "evt-m");
-    for (const event of ["evt-z", "evt-a", "evt-q"]) {
-      await addRow("luma_events", { id: event, name: event, url: event, start_at: "2026-10-01T18:00:00Z" });
-      await addRow("luma_guests", {
-        id: `gst-${event}`,
-        event_id: event,
-        user_id: "usr-1",
-        registered_at: "2026-09-20T10:00:00Z",
-      });
-    }
-    await linkSupporters();
+    await importPeople(
+      ["evt-m", "evt-z", "evt-a", "evt-q"].map((event) => ({
+        user: "usr-1",
+        email: "jane@example.com",
+        name: "Jane",
+        event,
+      })),
+    );
     const { activity } = (await getSupporter(await supporterWith("jane@example.com")))!;
     expect(activity.filter((a) => a.kind === "luma-registered").map((a) => a.title)).toEqual([
       "evt-a",
@@ -413,22 +460,33 @@ describeWithDatabase("linkSupporters", () => {
 
 describeWithDatabase("listSupporters and getSupporter", () => {
   useTestDatabase();
+  afterEach(() => vi.unstubAllEnvs());
 
   async function people() {
     const mp = await addTestMp();
-    await lumaUser("usr-1", "jane@example.com", "Jane", "evt-1", {
-      contactSince: "2026-01-01T00:00:00Z",
-      registeredAt: "2026-10-10T10:00:00Z",
-      phone: "+447700900001",
-      postcode: "M1 1AE",
-    });
-    // Sam was a contact, but unsubscribed, so isn't one now.
-    await lumaUser("usr-2", "sam@example.com", "Sam", "evt-1", {
-      registeredAt: "2025-01-10T10:00:00Z",
-      contactSince: "2025-01-10T10:00:00Z",
-    });
-    await lumaUser("usr-3", "old@example.com", "Old", "evt-1", { registeredAt: "2024-01-10T10:00:00Z" });
     await letter("pat@example.com", "Pat", mp, { createdAt: "2026-06-01T09:00:00Z" });
+    await importPeople([
+      {
+        user: "usr-1",
+        email: "jane@example.com",
+        name: "Jane",
+        event: "evt-1",
+        contactSince: "2026-01-01T00:00:00Z",
+        registeredAt: "2026-10-10T10:00:00Z",
+        phone: "+447700900001",
+        postcode: "M1 1AE",
+      },
+      {
+        user: "usr-2",
+        email: "sam@example.com",
+        name: "Sam",
+        event: "evt-1",
+        registeredAt: "2025-01-10T10:00:00Z",
+        contactSince: "2025-01-10T10:00:00Z",
+      },
+      { user: "usr-3", email: "old@example.com", name: "Old", event: "evt-1", registeredAt: "2024-01-10T10:00:00Z" },
+    ]);
+    // Sam was a contact, but unsubscribed, so isn't one now.
     await addRow("opt_outs", {
       address: "sam@example.com",
       list: "events",
@@ -436,8 +494,12 @@ describeWithDatabase("listSupporters and getSupporter", () => {
       source_ref: "w1",
       unsubscribed_at: "2026-10-12T00:00:00Z",
     });
-    await linkSupporters();
-    await query("UPDATE luma_guests SET registered_at = '2024-01-10T10:00:00Z' WHERE user_id = 'usr-3'");
+    // So Luma lists him as a contact no more.
+    const luma = flowLuma();
+    giveLuma({ ...luma, contacts: luma.contacts.filter((contact) => contact.user_id !== "usr-2") });
+    // The list as the next refresh leaves it.
+    await refreshSupportersList();
+    return mp;
   }
   const names = async (filter: Partial<SupporterFilter>) =>
     (await listSupporters({ sort: "active", dir: "desc", page: 1, ...filter })).supporters.map((s) => s.name);
@@ -487,7 +549,15 @@ describeWithDatabase("listSupporters and getSupporter", () => {
       broadcasts: 0,
       notes: 0,
       member: false,
-      place: { name: "London", basis: "event", given: "evt-1", country: null, latitude: 51.5, longitude: -0.1 },
+      // The import looked up her postcode.
+      place: {
+        name: "Manchester",
+        basis: "postcode",
+        given: "M1 1AE",
+        country: "england",
+        latitude: 53.4794,
+        longitude: -2.2353,
+      },
       permissions: [
         {
           topic: "events",
@@ -520,10 +590,11 @@ describeWithDatabase("listSupporters and getSupporter", () => {
   });
 
   it("lists everyone as of the last refresh, and anyone added since as they are now", async () => {
-    await people();
+    const mp = await people();
     await refreshSupportersList();
+    // Renamed on Luma, as the import writes it, and someone new who wrote to their MP.
     await query("UPDATE luma_people SET name = 'Janet' WHERE user_id = 'usr-1'");
-    await lumaUser("usr-4", "lee@example.com", "Lee", "evt-1", { registeredAt: "2026-10-15T10:00:00Z" });
+    await letter("lee@example.com", "Lee", mp, { createdAt: "2026-10-15T10:00:00Z" });
     await linkSupporters();
     const listed = await names({});
     expect(listed[0]).toBe("Lee");
@@ -745,14 +816,7 @@ describeWithDatabase("listSupporters and getSupporter", () => {
     const others = await listSupporters({ sort: "name", dir: "asc", page: 1, campaign, wrote: false });
     expect(others.supporters[0]).not.toHaveProperty("wroteAt");
     expect(others.supporters[0]).not.toHaveProperty("registrations");
-    // Jane's postcode places her in Manchester; the others' events are in London.
-    await addRow("postcode_places", {
-      postcode: "M11AE",
-      latitude: 53.4794,
-      longitude: -2.2353,
-      place: "Manchester",
-      country: "england",
-    });
+    // Jane's postcode, which the import looked up, places her in Manchester; the others' events are in London.
     const page = await listSupporters({ sort: "name", dir: "asc", page: 1 });
     expect(page.supporters.map((s) => [s.name, s.place?.name, s.place?.basis])).toEqual([
       ["Jane", "Manchester", "postcode"],
@@ -760,7 +824,8 @@ describeWithDatabase("listSupporters and getSupporter", () => {
       ["Pat", undefined, undefined],
       ["Sam", "London", "event"],
     ]);
-    expect(await names({ country: ["england"] })).toEqual(["Jane"]);
+    // London, which the import looked up as the events' town, is in England too.
+    expect(await names({ country: ["england"] })).toEqual(["Sam", "Jane", "Old"]);
     expect(await names({ country: ["wales"] })).toEqual([]);
     // Manchester is within 50 miles of Leeds, but not 25; London is neither. A place postcodes.io doesn't know finds no one.
     const near = await listSupporters({ sort: "name", dir: "asc", page: 1, near: { text: "Leeds", miles: 50 } });
@@ -781,18 +846,17 @@ describeWithDatabase("listSupporters and getSupporter", () => {
   it("leaves out those with any of a filter's values, alone and with those it finds", async () => {
     await people();
     // At evt-2, Jane is approved and Sam declined, which isn't being at it.
-    await addRow("luma_events", { id: "evt-2", name: "evt-2", url: "evt-2", start_at: "2026-11-01T18:00:00Z" });
-    await addRows(
-      "luma_guests",
-      { id: "gst-j2", event_id: "evt-2", user_id: "usr-1", registered_at: "2026-10-20T10:00:00Z" },
+    await importPeople([
+      { user: "usr-1", email: "jane@example.com", name: "Jane", event: "evt-2", registeredAt: "2026-10-20T10:00:00Z" },
       {
-        id: "gst-s2",
-        event_id: "evt-2",
-        user_id: "usr-2",
-        approval_status: "declined",
-        registered_at: "2026-10-20T10:00:00Z",
+        user: "usr-2",
+        email: "sam@example.com",
+        name: "Sam",
+        event: "evt-2",
+        status: "declined",
+        registeredAt: "2026-10-20T10:00:00Z",
       },
-    );
+    ]);
     expect(await names({ not: { event: ["evt-2"] } })).toEqual(["Sam", "Pat", "Old"]);
     expect(await names({ not: { event: ["evt-1", "evt-2"] } })).toEqual(["Pat"]);
     expect(await names({ not: { event: ["evt-none"] } })).toEqual(["Jane", "Sam", "Pat", "Old"]);
@@ -804,29 +868,14 @@ describeWithDatabase("listSupporters and getSupporter", () => {
       "Sam",
       "Old",
     ]);
-    // Jane's postcode places her in England; Pat has no place, so isn't in England either.
-    await addRow("postcode_places", {
-      postcode: "M11AE",
-      latitude: 53.4794,
-      longitude: -2.2353,
-      place: "Manchester",
-      country: "england",
-    });
-    expect(await names({ not: { country: ["england"] } })).toEqual(["Sam", "Pat", "Old"]);
+    // Jane's postcode and the others' event place them in England; Pat has no place, so isn't in England either.
+    expect(await names({ not: { country: ["england"] } })).toEqual(["Pat"]);
   });
 
   it("gives a supporter's MP, in office for the constituency of the postcode that places them, and none without one", async () => {
     await people();
+    // Her postcode, which the import looked up, is in Manchester Central.
     const id = await supporterWith("jane@example.com");
-    await addRow("postcode_places", {
-      postcode: "M11AE",
-      latitude: 53.4794,
-      longitude: -2.2353,
-      place: "Manchester",
-      country: "england",
-      constituency: "Manchester Central",
-      constituency_checked: true,
-    });
     expect((await getSupporter(id))!.mp).toBeNull();
     const mp = await addTestPolitician({
       name: "Mo Manchester",
@@ -911,8 +960,7 @@ describeWithDatabase("listSupporters and getSupporter", () => {
   });
 
   it("has, for an opt-out staff recorded, who recorded it and how the person told them, and nothing for another", async () => {
-    await lumaUser("usr-7", "kim@example.com", "Kim", "evt-7");
-    await linkSupporters();
+    await importPeople([{ user: "usr-7", email: "kim@example.com", name: "Kim", event: "evt-7" }]);
     await addRows(
       "opt_outs",
       {

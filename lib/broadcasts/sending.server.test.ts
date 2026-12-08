@@ -3,13 +3,23 @@ import { http, HttpResponse } from "msw";
 import { emailSettingsCopy } from "@/lib/content/email-settings";
 import { query } from "@/lib/server/db.server";
 import { staffTime } from "@/lib/staff-time";
-import { addFollower, addTemplate, addVariant, EVENT_WORDS, variantsOf } from "@/tests/broadcast-fixtures";
+import {
+  addFollower,
+  addFollowers,
+  addTemplate,
+  addVariant,
+  EVENT_WORDS,
+  followersEvent,
+  variantsOf,
+} from "@/tests/broadcast-fixtures";
+import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
 import {
   addNewRows,
   addRow,
   addTestPolitician,
   connectTestGmail,
   describeWithDatabase,
+  importFromLuma,
   refuseWrites,
   useTestDatabase,
 } from "@/tests/database";
@@ -36,6 +46,9 @@ const HELLO = "hello@pauseai.uk";
 const CHECK = "https://crm.pauseai.info/civicrm/ajax/api4/PauseaiChapterContact/checkSuppression";
 const DUE = "2026-11-02T09:00:00Z";
 const LATER = Date.parse("2099-01-01T00:00:00Z");
+/** Jane and Sam on Luma, as addFollower makes them followers. */
+const JANE = { name: "Jane Smith", email: "jane@example.com", user: "usr-jane" };
+const SAM = { name: "Sam Jones", email: "sam@example.com", user: "usr-sam" };
 
 /** What the email of a broadcast that gave up starts with: why it stopped, then how many it didn't reach. */
 const gaveUpText = (
@@ -229,13 +242,14 @@ describeWithDatabase("sending broadcasts", () => {
       unsubscribedAt: new Date(),
     });
     // Jane is going to a second event of the message's, Sam isn't.
-    await query("UPDATE luma_events SET name = 'Lobby & tea', url = 'lobby' WHERE id = 'evt-1'");
-    await addRow("luma_events", { id: "evt-2", name: "Sunday talks", url: "talks", start_at: "2026-10-02T18:00:00Z" });
-    await addRow("luma_guests", {
-      id: "gst-jane-2",
-      event_id: "evt-2",
-      user_id: "usr-jane",
-      registered_at: "2026-09-21T10:00:00Z",
+    await importFromLuma({
+      events: [
+        { ...followersEvent(), name: "Lobby & tea", url: "https://luma.com/lobby" },
+        lumaEvent("evt-2", "Sunday talks", "2026-10-02T18:00:00Z", null, {
+          url: "https://luma.com/talks",
+          guests: [lumaGuest("evt-2", JANE, "2026-09-21T10:00:00Z")],
+        }),
+      ],
     });
     const id = await eventMessage(["evt-1", "evt-2"]);
     // No CiviCRM pull has finished, which one under a list would wait for.
@@ -770,9 +784,13 @@ describeWithDatabase("sending broadcasts", () => {
   it("never stops one by Postmark for copies it says nothing of, sending the rest and telling nobody", async () => {
     // Every email Postmark takes: the broadcast's copies, and staff's.
     const all = (await notifications()) as (Notification & { MessageStream: string })[];
-    for (const name of ["ann", "bo", "cy", "di", "ed", "fi", "gus"]) {
-      await addFollower(`usr-${name}`, `${name}@example.com`, name);
-    }
+    await addFollowers(
+      ["ann", "bo", "cy", "di", "ed", "fi", "gus"].map((name) => ({
+        id: `usr-${name}`,
+        email: `${name}@example.com`,
+        name,
+      })),
+    );
     await pulled();
     const id = await broadcast("email:events:yes", "postmark");
     await startDueBroadcasts();
@@ -793,9 +811,9 @@ describeWithDatabase("sending broadcasts", () => {
 
   it("marks one by Gmail sent once every copy has gone, as Gmail says nothing of what arrives", async () => {
     recordGmail();
-    for (const name of ["ann", "bo", "cy", "di", "ed"]) {
-      await addFollower(`usr-${name}`, `${name}@example.com`, name);
-    }
+    await addFollowers(
+      ["ann", "bo", "cy", "di", "ed"].map((name) => ({ id: `usr-${name}`, email: `${name}@example.com`, name })),
+    );
     await pulled();
     const id = await broadcast();
     await startDueBroadcasts();
@@ -809,9 +827,13 @@ describeWithDatabase("sending broadcasts", () => {
   it("sends, on Resume after it kept failing, to those never tried before those refused, so they can't stop it first", async () => {
     await notifications();
     const refused = recordGmail(() => new HttpResponse("Bad", { status: 400 }));
-    for (const name of ["ann", "bo", "cy", "di", "ed", "fi", "gus"]) {
-      await addFollower(`usr-${name}`, `${name}@example.com`, name);
-    }
+    await addFollowers(
+      ["ann", "bo", "cy", "di", "ed", "fi", "gus"].map((name) => ({
+        id: `usr-${name}`,
+        email: `${name}@example.com`,
+        name,
+      })),
+    );
     await pulled();
     const id = await broadcast();
     await startDueBroadcasts();
@@ -1622,20 +1644,20 @@ describeWithDatabase("sending texts", () => {
     async function janeAndSam(): Promise<void> {
       await addFollower("usr-jane", "jane@example.com", "Jane Smith", { phone: "+447700900123" });
       await addFollower("usr-sam", "sam@example.com", "Sam Jones", { phone: "+447700900124" });
-      await addRow("luma_events", {
-        id: "evt-2",
-        name: "evt-2",
-        url: "evt-2",
-        start_at: "2026-10-08T18:00:00Z",
-        location: { city: "London" },
-        latitude: 51.5,
-        longitude: -0.12,
-      });
-      await addRow("luma_guests", {
-        id: "gst-sam-2",
-        event_id: "evt-2",
-        user_id: "usr-sam",
-        registered_at: "2026-09-21T10:00:00Z",
+      await importFromLuma({
+        events: [
+          lumaEvent(
+            "evt-2",
+            "evt-2",
+            "2026-10-08T18:00:00Z",
+            { city: "London" },
+            {
+              url: "https://luma.com/evt-2",
+              coordinate: { latitude: 51.5, longitude: -0.12 },
+              guests: [lumaGuest("evt-2", SAM, "2026-09-21T10:00:00Z")],
+            },
+          ),
+        ],
       });
     }
 

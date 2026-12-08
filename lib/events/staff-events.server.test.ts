@@ -2,7 +2,9 @@ import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { addNewRows, addRow, addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import type { FlowLumaGuest } from "@/lib/server/fixtures/flow-luma";
+import { addRow, describeWithDatabase, importFromLuma, useTestDatabase } from "@/tests/database";
+import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
 import { sql } from "@/tests/build";
 import { query, transaction } from "@/lib/server/db.server";
 import { recordProblem } from "@/lib/email/email.server";
@@ -61,18 +63,12 @@ async function addStaff(...emails: string[]) {
   }
 }
 
-/** A guest of `eventId`, approved unless said otherwise, and on its list unless `removed`. */
-async function addGuest(id: string, eventId: string, status = "approved", removed = false) {
-  await addNewRows("luma_people", { user_id: `usr-${id}`, email: `${id}@example.com` });
-  await addRow("luma_guests", {
-    id,
-    event_id: eventId,
-    user_id: `usr-${id}`,
-    approval_status: status,
-    registered_at: sql("now()"),
-    removed_at: removed ? sql("now()") : null,
-  });
-}
+/** A guest of `eventId` on Luma, approved unless said otherwise. */
+const guest = (id: string, eventId: string, status: FlowLumaGuest["approval_status"] = "approved"): FlowLumaGuest => ({
+  ...lumaGuest(eventId, { name: id, email: `${id}@example.com`, user: `usr-${id}` }, "2026-11-01T10:00:00Z"),
+  id,
+  approval_status: status,
+});
 
 const owners = () =>
   query<{ event_id: string; owner: string; assigned_by: string }>(
@@ -113,15 +109,28 @@ describeWithDatabase("staff events", () => {
 
   it("lists our events to come, soonest first, or those past, latest first, with who's going, their owners and docs", async () => {
     await addStaff("jo@pauseai.uk", "sean@pauseai.uk");
-    await addEvent("evt-soon", "2026-11-10T18:00:00Z", { venue: "Friends House", guestsOnly: true, tags: ["London"] });
+    // The one to come, with two going, one on the waitlist, and one who was going and is no longer on Luma's list.
+    const soon = (guests: FlowLumaGuest[]) =>
+      lumaEvent(
+        "evt-soon",
+        "Event evt-soon",
+        "2026-11-10T18:00:00Z",
+        { city: "London", address: "Friends House" },
+        {
+          url: "https://luma.com/evt-soon",
+          tags: [{ id: "tag-london", name: "London" }],
+          location_visibility: "guests-only",
+          guests,
+        },
+      );
+    const guests = [guest("gst-1", "evt-soon"), guest("gst-2", "evt-soon"), guest("gst-3", "evt-soon", "waitlist")];
+    await importFromLuma({ events: [soon([...guests, guest("gst-4", "evt-soon")])] });
+    // The next run finds one gone from Luma.
+    await importFromLuma({ events: [soon(guests)] });
     await addEvent("evt-later", "2026-12-01T18:00:00Z", { city: null, removed: true });
     await addEvent("evt-october", "2026-10-20T18:00:00Z", { city: "Oxford", tags: ["Oxford", "Big events"] });
     await addEvent("evt-old", "2025-03-01T18:00:00Z");
     await addEvent("evt-theirs", "2026-11-12T18:00:00Z", { access: "view" });
-    await addGuest("gst-1", "evt-soon");
-    await addGuest("gst-2", "evt-soon");
-    await addGuest("gst-3", "evt-soon", "waitlist");
-    await addGuest("gst-4", "evt-soon", "approved", true);
     await addRow("event_owners", { event_id: "evt-october", owner: "jo@pauseai.uk", assigned_by: "sync" });
     await addRow("event_docs", {
       event_id: "evt-soon",
@@ -144,7 +153,7 @@ describeWithDatabase("staff events", () => {
         startAt: new Date("2026-11-10T18:00:00.000Z"),
         venue: "Friends House",
         city: "London",
-        locationType: null,
+        locationType: "offline",
         tags: ["London"],
         removed: false,
         visibility: "public",
@@ -180,31 +189,33 @@ describeWithDatabase("staff events", () => {
     });
   });
 
-  it("gives each event's hosts by name, those with none last, each with their supporter once linked, and searches their emails, but only for staff who see supporters, and never gives the emails", async () => {
-    await addEvent("evt-1", "2026-11-10T18:00:00Z");
-    await addEvent("evt-2", "2026-11-11T18:00:00Z");
-    await addRows(
-      "luma_people",
-      { user_id: "usr-b", email: "bea@example.com", name: "bea Brown" },
-      { user_id: "usr-a", email: "al@example.com", name: "Al Adams" },
-      { user_id: "usr-n", email: "nameless@example.com", name: "" },
-    );
-    await addRows(
-      "luma_event_hosts",
-      { event_id: "evt-1", user_id: "usr-n" },
-      { event_id: "evt-1", user_id: "usr-b" },
-      { event_id: "evt-1", user_id: "usr-a" },
-    );
-    const { id } = await addRow("supporters", {});
-    await addRow("supporter_links", { supporter_id: id, luma_user_id: "usr-a", matched_value: "al@example.com" });
+  it("gives each event's hosts by name, those with none last, each with their supporter, and searches their emails, but only for staff who see supporters, and never gives the emails", async () => {
+    const hosts = [
+      { id: "usr-n", email: "nameless@example.com", name: null },
+      { id: "usr-b", email: "bea@example.com", name: "bea Brown" },
+      { id: "usr-a", email: "al@example.com", name: "Al Adams" },
+    ];
+    await importFromLuma({
+      events: [
+        lumaEvent("evt-1", "Event evt-1", "2026-11-10T18:00:00Z", { city: "London" }, { hosts }),
+        lumaEvent("evt-2", "Event evt-2", "2026-11-11T18:00:00Z", { city: "London" }),
+      ],
+    });
+    // The import links every host to a supporter.
+    const supporterOf = async (user: string) =>
+      (
+        await query<{ id: number }>("SELECT supporter_id::int AS id FROM supporter_links WHERE luma_user_id = $1", [
+          user,
+        ])
+      )[0].id;
     const page = await eventsPage(eventsSearch({}).filter, true);
     expect(page.events.map((event) => [event.id, event.hosts])).toEqual([
       [
         "evt-1",
         [
-          { name: "Al Adams", supporterId: id },
-          { name: "bea Brown", supporterId: null },
-          { name: "", supporterId: null },
+          { name: "Al Adams", supporterId: await supporterOf("usr-a") },
+          { name: "bea Brown", supporterId: await supporterOf("usr-b") },
+          { name: "", supporterId: await supporterOf("usr-n") },
         ],
       ],
       ["evt-2", []],

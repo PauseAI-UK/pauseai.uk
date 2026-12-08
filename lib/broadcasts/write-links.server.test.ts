@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, importFromLuma, useTestDatabase } from "@/tests/database";
+import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
 import { sql } from "@/tests/build";
 import { addFollower } from "@/tests/broadcast-fixtures";
 import { hashOf } from "@/lib/supporters/email-settings.server";
@@ -102,28 +103,26 @@ describeWithDatabase("where a link to write to their MP goes", () => {
   });
 
   it("leaves out a first line she gave with another postcode, as an address she's left", async () => {
-    await placeM1();
-    await addRow("postcode_places", {
-      postcode: "LS61AA",
-      latitude: 53.82,
-      longitude: -1.58,
-      place: "Leeds",
-      country: "england",
-    });
+    // The import places both postcodes, as postcodes.io does.
     const jane = await addFollower("usr-1", "jane@example.com", "Jane Smith", {
       postcode: "M1 1AE",
       addressFirstLine: "1 Example Street",
     });
-    // Since, she gave Luma a new postcode, and no address with it.
-    await addRow("luma_guests", {
-      id: "gst-later",
-      event_id: "evt-1",
-      user_id: "usr-1",
-      registered_at: "2026-09-28T10:00:00Z",
-      postcode: "LS6 1AA",
+    // Since, she registered for another event, giving a postcode in Leeds and no address with it.
+    const later = lumaGuest(
+      "evt-2",
+      { name: "Jane Smith", email: "jane@example.com", user: "usr-1" },
+      "2026-09-28T10:00:00Z",
+    );
+    await importFromLuma({
+      events: [
+        lumaEvent("evt-2", "evt-2", "2026-10-08T18:00:00Z", null, {
+          guests: [{ ...later, registration_answers: [{ label: "What's your postcode?", answer: "LS1 1AA" }] }],
+        }),
+      ],
     });
     expect(await writeLinkPath(await copyTo(jane, "Jane Smith"), "support-sobel-bill")).toBe(
-      "/campaigns/support-sobel-bill#name=Jane+Smith&postcode=LS6+1AA",
+      "/campaigns/support-sobel-bill#name=Jane+Smith&postcode=LS1+1AA",
     );
   });
 

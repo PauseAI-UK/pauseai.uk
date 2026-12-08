@@ -14,7 +14,8 @@ import {
   type Request,
 } from "@playwright/test";
 import { copyDatabase, dropDatabase, runSql } from "@/scripts/fresh-database.mjs";
-import { LETTERS_INBOX_DIR, LOCAL_URL, REQUESTS_DIR, TEMPLATE_DATABASE } from "../checkout.mjs";
+import { LETTERS_INBOX_DIR, LOCAL_URL, LUMA_DIR, REQUESTS_DIR, TEMPLATE_DATABASE } from "../checkout.mjs";
+import { giveLuma } from "@/lib/server/fixtures/flow-luma";
 import { FIXTURE_NOW, FLOW_DATABASE_COOKIE } from "@/lib/server/fixtures/fixture-env.mjs";
 import { historyIdNow } from "@/lib/server/fixtures/inbox-clock";
 import { emptyLettersInbox } from "@/lib/server/fixtures/letters-inbox";
@@ -501,6 +502,8 @@ export const test = base.extend<{
       // The letters inbox empty, and read from now: the build's fake keeps a database's mail by its name, and
       // this name's may have some from a run before (lib/server/fixtures/letters-inbox.ts).
       emptyLettersInbox(name, LETTERS_INBOX_DIR);
+      // Nor any part of the fake Luma calendar, nor guests it was asked to add, from a run before (flow-luma.ts).
+      giveLuma({}, { scope: name, dir: LUMA_DIR });
       runSql(name, `UPDATE staff_accounts SET gmail_history_id = '${historyIdNow()}' WHERE gmail_token IS NOT NULL`);
       await provide(name);
       dropDatabase(name);

@@ -1,8 +1,12 @@
 import { expect, it } from "vitest";
-import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { sql } from "@/tests/build";
+import type { FlowLumaGuest } from "@/lib/server/fixtures/flow-luma";
+import { addRow, describeWithDatabase, importFromLuma, useTestDatabase } from "@/tests/database";
+import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
 import { query } from "@/lib/server/db.server";
 import { eventPage } from "./event-page.server";
+
+/** When each guest registered. */
+const REGISTERED = "2026-11-01T10:00:00Z";
 
 /** One of our events, or with `view`, one another calendar runs. */
 async function addEvent(id: string, access = "manage") {
@@ -16,61 +20,61 @@ async function addEvent(id: string, access = "manage") {
   });
 }
 
-/** A guest of `eventId`, with their name on Luma, and what's on their registration. */
-async function addGuest(
+/** A guest of `eventId` on Luma, with their name there, and what's on their registration. */
+function guest(
   id: string,
   eventId: string,
   name: string,
   more: {
-    status?: string;
-    removed?: boolean;
+    status?: FlowLumaGuest["approval_status"];
     postcode?: string;
     addressFirstLine?: string;
     phone?: string;
     cameFrom?: string;
   } = {},
-) {
-  await addRow("luma_people", { user_id: `usr-${id}`, email: `${id}@example.com`, name });
-  await addRow("luma_guests", {
+): FlowLumaGuest {
+  const answers = [
+    ...(more.postcode ? [{ label: "What's your postcode?", answer: more.postcode }] : []),
+    ...(more.addressFirstLine ? [{ label: "First line of your address", answer: more.addressFirstLine }] : []),
+  ];
+  return {
+    ...lumaGuest(eventId, { name, email: `${id}@example.com`, user: `usr-${id}` }, REGISTERED),
     id,
-    event_id: eventId,
-    user_id: `usr-${id}`,
     approval_status: more.status ?? "approved",
-    registered_at: "2026-11-01T10:00:00Z",
-    changed_at: "2026-11-03T10:00:00Z",
-    postcode: more.postcode ?? null,
-    phone: more.phone ?? null,
-    utm_source: more.cameFrom ?? null,
-    removed_at: more.removed ? sql("now()") : null,
-    address_first_line: more.addressFirstLine ?? null,
-  });
+    phone_number: more.phone,
+    utm_source: more.cameFrom,
+    registration_answers: answers,
+  };
 }
+
+/** One of our events on Luma, in London, with `guests`. */
+const ours = (id: string, guests: FlowLumaGuest[] = []) =>
+  lumaEvent(id, `Event ${id}`, "2026-12-01T18:00:00Z", { city: "London" }, { url: `https://luma.com/${id}`, guests });
 
 describeWithDatabase("eventPage", () => {
   useTestDatabase();
 
   it("has the event and its guests Luma lists, by status then name, those with none last, each with their supporter", async () => {
-    await addEvent("evt-1");
-    await addGuest("gst-zoe", "evt-1", "Zoe");
-    await addGuest("gst-ann", "evt-1", "ann", {
-      postcode: "M1 1AE",
-      addressFirstLine: "1 Example Street",
-      phone: "+447700900001",
-      cameFrom: "brixton",
-    });
-    await addGuest("gst-none", "evt-1", "");
-    await addGuest("gst-wait", "evt-1", "Bea", { status: "waitlist" });
-    await addGuest("gst-declined", "evt-1", "Al", { status: "declined" });
-    await addGuest("gst-pending", "evt-1", "Cy", { status: "pending_approval" });
-    await addGuest("gst-removed", "evt-1", "Gone", { removed: true });
-    await addEvent("evt-other");
-    await addGuest("gst-other", "evt-other", "Other");
-    const supporter = await addRow("supporters", {});
-    await addRow("supporter_links", {
-      supporter_id: supporter.id,
-      luma_user_id: "usr-gst-ann",
-      matched_value: "gst-ann@example.com",
-    });
+    const guests = [
+      guest("gst-zoe", "evt-1", "Zoe"),
+      guest("gst-ann", "evt-1", "ann", {
+        postcode: "M1 1AE",
+        addressFirstLine: "1 Example Street",
+        phone: "+447700900001",
+        cameFrom: "brixton",
+      }),
+      guest("gst-none", "evt-1", ""),
+      guest("gst-wait", "evt-1", "Bea", { status: "waitlist" }),
+      guest("gst-declined", "evt-1", "Al", { status: "declined" }),
+      guest("gst-pending", "evt-1", "Cy", { status: "pending_approval" }),
+    ];
+    const other = ours("evt-other", [guest("gst-other", "evt-other", "Other")]);
+    await importFromLuma({ events: [ours("evt-1", [...guests, guest("gst-removed", "evt-1", "Gone")]), other] });
+    // The next run finds one gone from Luma.
+    await importFromLuma({ events: [ours("evt-1", guests)] });
+    const [{ supporter }] = await query<{ supporter: number }>(
+      "SELECT supporter_id::int AS supporter FROM supporter_links WHERE luma_user_id = 'usr-gst-ann'",
+    );
 
     const found = await eventPage("evt-1", true);
     expect(found!.event).toMatchObject({ id: "evt-1", name: "Event evt-1", going: 3, url: "https://luma.com/evt-1" });
@@ -87,17 +91,18 @@ describeWithDatabase("eventPage", () => {
       id: "gst-ann",
       name: "ann",
       email: "gst-ann@example.com",
-      supporterId: supporter.id,
+      supporterId: supporter,
       status: "approved",
-      registeredAt: new Date("2026-11-01T10:00:00Z"),
-      changedAt: new Date("2026-11-03T10:00:00Z"),
+      registeredAt: new Date(REGISTERED),
+      changedAt: expect.any(Date),
       postcode: "M1 1AE",
       addressFirstLine: "1 Example Street",
       phone: "+447700900001",
       cameFrom: "brixton",
     });
+    // Every guest is linked to a supporter.
     expect(found!.guests![1]).toMatchObject({
-      supporterId: null,
+      supporterId: expect.any(Number),
       postcode: null,
       addressFirstLine: null,
       phone: null,
@@ -112,8 +117,7 @@ describeWithDatabase("eventPage", () => {
   });
 
   it("has no guests for staff who don't see supporters", async () => {
-    await addEvent("evt-1");
-    await addGuest("gst-ann", "evt-1", "Ann");
+    await importFromLuma({ events: [ours("evt-1", [guest("gst-ann", "evt-1", "Ann")])] });
     expect(await eventPage("evt-1", false)).toMatchObject({
       event: { id: "evt-1", hosts: [] },
       questions: [],

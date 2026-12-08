@@ -1,7 +1,10 @@
 import type { Page } from "@playwright/test";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { runSql } from "@/scripts/fresh-database.mjs";
-import { connectPolicyMailboxes } from "./gmail-steps";
+import { connectGmail, connectPolicyMailboxes, fixtureReply } from "./gmail-steps";
+import { readInbox } from "./letters-inbox-steps";
+import { deliverToGmail } from "@/lib/server/fixtures/letters-inbox";
+import { LETTERS_INBOX_DIR } from "../checkout.mjs";
 import { addFilter, changeFilter } from "./list-steps";
 import { addStaffAccount, logInAsStaff } from "./login-steps";
 import { addPauseaiEmails, importPoliticians, markInvited, PM_LETTER, recordAnswers } from "./politician-steps";
@@ -783,33 +786,22 @@ test("A one-off thread", async ({ page, request, flowDatabase }) => {
   );
   await importPoliticians(request, BASE, flowDatabase);
   await logIn(page, flowDatabase, ["supporters"]);
-  const [polly] = runSql(flowDatabase, "SELECT id FROM notable_people WHERE airtable_id = 'recPlaceholder'");
-  const { id: thread } = addRowTo(flowDatabase, "one_off_threads", {
-    subject: "Re: Coffee next week?",
-    someone_else: false,
-    latest_at: "2026-08-02T09:00:00Z",
+  // Her answer arrives in Joseph's Gmail, which the hourly read keeps as a thread with her.
+  connectGmail(flowDatabase, "joseph@pauseai.uk");
+  deliverToGmail("joseph@pauseai.uk", fixtureReply("one-off-polly.eml", "Joseph Example <joseph@pauseai.uk>"), {
+    scope: flowDatabase,
+    dir: LETTERS_INBOX_DIR,
   });
-  const address = "polly.placeholder.mp@parliament.uk";
-  addRowTo(flowDatabase, "one_off_thread_people", { thread_id: thread, notable_person_id: Number(polly) });
-  addRowTo(flowDatabase, "one_off_messages", {
-    thread_id: thread,
-    account: "joseph@pauseai.uk",
-    gmail_message_id: "19a0f00d",
-    gmail_thread_id: "19a0f00d",
-    from_address: address,
-    from_name: "",
-    to_line: "Joseph Example <joseph@pauseai.uk>",
-    addresses: [address, "joseph@pauseai.uk"],
-    subject: "Re: Coffee next week?",
-    at: "2026-08-02T09:00:00Z",
-    blob_key: "fixture/one-off-polly.eml.gz",
-    size: 1,
-  });
+  await readInbox(request);
+  const [thread, message] = runSql(
+    flowDatabase,
+    "SELECT thread_id || '|' || gmail_message_id FROM one_off_messages WHERE account = 'joseph@pauseai.uk'",
+  )[0].split("|");
   await page.goto(`${BASE}/staff/one-off/${thread}`);
   await expect(page.getByRole("heading", { level: 1, name: "Thread with Polly Placeholder" })).toBeVisible();
   await expect(page.getByRole("link", { name: lettersCopy.lettersInbox.openInGmail })).toHaveAttribute(
     "href",
-    /authuser=joseph%40pauseai\.uk#all\/19a0f00d$/,
+    new RegExp(`authuser=joseph%40pauseai\\.uk#all/${message}$`),
   );
   await frame(page, "Her thread, with Open in Gmail");
 });

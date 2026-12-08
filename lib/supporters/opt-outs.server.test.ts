@@ -1,6 +1,7 @@
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
-import { addRow, addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, describeWithDatabase, importFromLuma, useTestDatabase } from "@/tests/database";
+import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
 import { recordProblem, type DeliveryProblem } from "@/lib/email/email.server";
 import {
   lumaCalendarAnswers,
@@ -22,6 +23,27 @@ const jane = (sourceRef = "msg_1", address = "Jane@Example.com ") => ({
   unsubscribedAt: AT,
 });
 
+/**
+ * Luma accounts, imported from the calendar: each by its address, a contact
+ * of the calendar since `since`, or with none, only a guest of an event.
+ */
+async function luma(people: [email: string, since: Date | null][]) {
+  const user = (email: string) => `usr-${email.split("@")[0]}`;
+  vi.stubEnv("LUMA_API_KEY", "key");
+  await importFromLuma({
+    events: [
+      lumaEvent("evt-1", "E", "2026-10-01T18:00:00Z", null, {
+        guests: people.flatMap(([email, since]) =>
+          since ? [] : [lumaGuest("evt-1", { name: email, email, user: user(email) }, "2026-09-30T00:00:00Z")],
+        ),
+      }),
+    ],
+    contacts: people.flatMap(([email, since]) =>
+      since ? [{ id: user(email), user_id: user(email), email, name: email, created_at: since.toISOString() }] : [],
+    ),
+  });
+}
+
 const rows = () =>
   query<{ address: string; source_ref: string; resubscribed_at: Date | null }>(
     "SELECT address, source_ref, resubscribed_at FROM opt_outs ORDER BY id",
@@ -33,6 +55,7 @@ it("trims and lowercases an address", () => {
 
 describeWithDatabase("opt-outs", () => {
   useTestDatabase();
+  afterEach(() => vi.unstubAllEnvs());
 
   it("records an opt-out once per source reference, with the address lowercased", async () => {
     expect(await recordOptOut(jane())).toBe(true);
@@ -66,7 +89,7 @@ describeWithDatabase("opt-outs", () => {
         .send;
     // She unsubscribed from Updates, then followed our Luma calendar: the later yes puts her on Updates inc. Luma.
     expect(await recordOptOut(updates("first", AT))).toBe(true);
-    await addRow("luma_people", { user_id: "usr-jane", email: "jane@example.com", contact_since: LATER });
+    await luma([["jane@example.com", LATER]]);
     expect(await events()).toBe("yes");
     // A no dated before her yes changes nothing, as it would lose to it too.
     expect(await recordOptOut(updates("early", new Date("2026-10-20T12:00:00Z")))).toBe(false);
@@ -98,17 +121,17 @@ describeWithDatabase("opt-outs", () => {
 
 describeWithDatabase("lumaCalendarAnswers", () => {
   useTestDatabase();
+  afterEach(() => vi.unstubAllEnvs());
 
   it("says whether each address that joined our Luma calendar is on it, since when, or what took it off", async () => {
     const SINCE = new Date("2026-09-01T09:00:00Z");
-    await addRows(
-      "luma_people",
-      { user_id: "usr-on", email: "on@example.com", contact_since: SINCE },
-      { user_id: "usr-off", email: "off@example.com", contact_since: SINCE },
-      { user_id: "usr-bulk", email: "bulk@example.com", contact_since: SINCE },
-      { user_id: "usr-global", email: "global@example.com", contact_since: SINCE },
-      { user_id: "usr-guest", email: "guest@example.com", contact_since: null },
-    );
+    await luma([
+      ["on@example.com", SINCE],
+      ["off@example.com", SINCE],
+      ["bulk@example.com", SINCE],
+      ["global@example.com", SINCE],
+      ["guest@example.com", null],
+    ]);
     // Unsubscribed in Luma, then told staff too: the latest is what's said. Every bulk email by our link takes an
     // address off; "No bulk emails" from CiviCRM doesn't, nor does an opt-out of the newsletter.
     await recordOptOut({ ...jane("w1", "off@example.com"), unsubscribedAt: AT });

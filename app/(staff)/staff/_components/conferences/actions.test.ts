@@ -6,8 +6,8 @@ import { server } from "@/tests/fixtures/msw";
 import { conferenceToEdit } from "@/lib/conferences/records.server";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { query } from "@/lib/server/db.server";
-import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { sql } from "@/tests/build";
+import { describeWithDatabase, importFromLuma, useTestDatabase } from "@/tests/database";
+import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
 import { expectRedirect, requestCookies } from "@/tests/next-headers";
 import { conferenceForSignup, signUp } from "@/lib/conferences/signups.server";
 import { notifications } from "@/tests/notifications";
@@ -29,6 +29,10 @@ function form(fields: Record<string, string | string[]>) {
   return data;
 }
 
+const SAM = { name: "Sam Jones", email: "sam@example.com" };
+/** Sam's registration for Saturday's event, waiting for approval. */
+const SAMS_PLACE = lumaGuest("evt-saturday", SAM, "2027-01-04T10:00:00Z", true).id;
+
 const PAUSECON = { name: "PauseCon 2027", slug: "pausecon-2027", nights: ["2027-02-26"], events: ["evt-saturday"] };
 
 describeWithDatabase("the conference pages' Server Actions", () => {
@@ -38,11 +42,13 @@ describeWithDatabase("the conference pages' Server Actions", () => {
     requestCookies.clear();
     revalidatePath.mockClear();
     requestCookies.set("staff_session", await createSession(JO));
-    await addRow("luma_events", {
-      id: "evt-saturday",
-      name: "Saturday",
-      url: "sat",
-      start_at: "2027-02-27T10:00:00Z",
+    // Saturday's event, where Sam waits for a place.
+    await importFromLuma({
+      events: [
+        lumaEvent("evt-saturday", "Saturday", "2027-02-27T10:00:00Z", null, {
+          guests: [lumaGuest("evt-saturday", SAM, "2027-01-04T10:00:00Z", true)],
+        }),
+      ],
     });
   });
 
@@ -53,7 +59,7 @@ describeWithDatabase("the conference pages' Server Actions", () => {
       () => saveConference(form(PAUSECON)),
       () => watchConferenceNow(form({ id: "1", watch: "on" })),
       () =>
-        decidePlaceNow(form({ slug: "pausecon-2027", guest: "gst-jane", event: "evt-saturday", decision: "approved" })),
+        decidePlaceNow(form({ slug: "pausecon-2027", guest: SAMS_PLACE, event: "evt-saturday", decision: "approved" })),
       () => decideBedNow(form({ slug: "pausecon-2027", signup: "1", decision: "approved" })),
     ]) {
       expect(await expectRedirect(attempt)).toBe("/staff/login");
@@ -119,16 +125,8 @@ describeWithDatabase("the conference pages' Server Actions", () => {
     server.use(http.post("https://public-api.luma.com/v1/events/guests/update-status", () => HttpResponse.json({})));
     await saveStaffAccount(JO, ["supporters"], "test");
     await expectRedirect(() => newConference(form(PAUSECON)));
-    await addRow("luma_people", { user_id: "usr-jane", email: "jane@example.com" });
-    await addRow("luma_guests", {
-      id: "gst-jane",
-      event_id: "evt-saturday",
-      user_id: "usr-jane",
-      approval_status: "pending_approval",
-      registered_at: sql("now()"),
-    });
     const decide = (decision: string) =>
-      decidePlaceNow(form({ slug: PAUSECON.slug, guest: "gst-jane", event: "evt-saturday", decision }));
+      decidePlaceNow(form({ slug: PAUSECON.slug, guest: SAMS_PLACE, event: "evt-saturday", decision }));
     await expect(decide("maybe")).rejects.toThrow();
     revalidatePath.mockClear();
     expect(await decide("approved")).toEqual({ ok: true });

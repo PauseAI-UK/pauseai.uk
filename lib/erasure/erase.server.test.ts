@@ -10,6 +10,7 @@ import {
   addTestMp,
   connectTestGmail,
   describeWithDatabase,
+  importFromLuma,
   useTestDatabase,
 } from "@/tests/database";
 import { sql } from "@/tests/build";
@@ -34,30 +35,13 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllEnvs());
 
-/** Jane as the Luma and CiviCRM imports would save her: a Luma user who registered for and hosts an event, and a member in CiviCRM. */
+/**
+ * Jane from the Luma import of the fixture's calendar, where she follows the
+ * calendar, registered for its events and hosts the London protest; and as
+ * the CiviCRM import would save her, a member.
+ */
 async function janeFromImports(): Promise<void> {
-  await addRow("luma_events", {
-    id: "evt-fixture-london-protest",
-    name: "London protest",
-    url: "london",
-    start_at: "2026-10-10T12:00:00Z",
-  });
-  await addRow("luma_people", {
-    user_id: "usr-fixture-1",
-    email: "jane.fixture@example.com",
-    name: "Jane Fixture",
-    contact_since: "2026-09-20T09:00:00Z",
-  });
-  await addRow("luma_guests", {
-    id: "gst-1",
-    event_id: "evt-fixture-london-protest",
-    user_id: "usr-fixture-1",
-    registered_at: "2026-09-26T12:00:00Z",
-    phone: "+447700900001",
-    postcode: "M1 1AE",
-    utm_source: "brixton",
-  });
-  await addRow("luma_event_hosts", { event_id: "evt-fixture-london-protest", user_id: "usr-fixture-1" });
+  await importFromLuma({ alone: false });
   const since = "2026-09-12";
   await addRow("civicrm_contacts", {
     contact_id: 101,

@@ -6,8 +6,12 @@ import {
   addTestMp,
   addTestPolitician,
   describeWithDatabase,
+  importFromLuma,
+  importFromLumaLater,
   useTestDatabase,
 } from "@/tests/database";
+import type { FlowLumaEvent, FlowLumaGuest } from "@/lib/server/fixtures/flow-luma";
+import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
 import { query } from "@/lib/server/db.server";
 import { recordFailure, recordRun } from "@/lib/server/import-runs.server";
 import { dashboardOf, spanOf } from "./dashboard";
@@ -28,6 +32,33 @@ async function dashboard(days: DashboardWindow) {
     eventsTiles(span),
   ]);
   return dashboardOf(span, { supporters, politicians, events });
+}
+
+/** u1's record as a member, who joined this week, and whose number is on it. */
+function civicrmContact() {
+  const since = "2026-10-21T00:00:00Z";
+  return {
+    contact_id: 1,
+    email: "u1@example.com",
+    first_name: "U1",
+    phone: "+447700900001",
+    joined_date: "2026-10-15",
+    on_hold: false,
+    on_hold_since: since,
+    no_bulk_email: false,
+    no_bulk_email_since: since,
+    do_not_email: false,
+    do_not_email_since: since,
+    do_not_phone: false,
+    do_not_phone_since: since,
+    do_not_sms: false,
+    do_not_sms_since: since,
+    newsletter: "not_on_list",
+    newsletter_since: since,
+    volunteer_updates: "not_on_list",
+    volunteer_updates_since: since,
+    first_seen_at: since,
+  };
 }
 
 describeWithDatabase("dashboard", () => {
@@ -90,45 +121,39 @@ describeWithDatabase("dashboard", () => {
         updated_at: "2026-10-18T00:00:00Z",
       },
     );
-    // Supporters first seen this week, the week before, and five weeks ago; and two linked this week, one first
-    // seen last year and one by no record with a time, which aren't new.
-    const created_at = "2026-10-20T00:00:00Z";
-    const [thisWeek, lastWeek, , , noTime] = await addRows(
-      "supporters",
-      { created_at, first_seen_at: "2026-10-20T00:00:00Z" },
-      { created_at, first_seen_at: "2026-10-10T00:00:00Z" },
-      { created_at, first_seen_at: "2026-09-15T00:00:00Z" },
-      { created_at, first_seen_at: "2025-10-20T00:00:00Z" },
-      { created_at, first_seen_at: null },
-    );
-    // Events: one held this week, one the week before, one to come, one this week gone from the calendar; registrations this week, three weeks ago, and ones that don't count.
-    await addRows(
-      "luma_events",
-      { id: "e1", name: "This week", url: "e1", start_at: "2026-10-18T18:00:00Z" },
-      { id: "e2", name: "Last week", url: "e2", start_at: "2026-10-08T18:00:00Z" },
-      { id: "e3", name: "To come", url: "e3", start_at: "2030-01-01T00:00:00Z" },
-      { id: "e4", name: "Removed", url: "e4", start_at: "2026-10-18T18:00:00Z", removed_at: "2026-10-19T00:00:00Z" },
-    );
-    await addRows(
-      "luma_people",
-      { user_id: "u1", email: "u1@example.com", name: "U1" },
-      { user_id: "u2", email: "u2@example.com", name: "U2" },
-      { user_id: "u3", email: "u3@example.com", name: "U3" },
-    );
-    await addRows(
-      "luma_guests",
-      { id: "g1", event_id: "e3", user_id: "u1", registered_at: "2026-10-19T00:00:00Z" },
-      { id: "g2", event_id: "e3", user_id: "u2", registered_at: "2026-10-20T00:00:00Z" },
-      { id: "g3", event_id: "e3", user_id: "u3", approval_status: "declined", registered_at: "2026-10-19T00:00:00Z" },
-      {
-        id: "g4",
-        event_id: "e3",
-        user_id: "u3",
-        registered_at: "2026-10-19T00:00:00Z",
-        removed_at: "2026-10-20T00:00:00Z",
-      },
-      { id: "g5", event_id: "e1", user_id: "u3", registered_at: "2026-10-01T00:00:00Z" },
-    );
+    // u1 is a member who joined this week, before registering on Luma.
+    await addRow("civicrm_contacts", civicrmContact());
+    // Events: one held this week, one the week before, one to come, one a year ago, and one this week since gone
+    // from the calendar. Registrations this week, three weeks ago, and ones that don't count: declined, or since
+    // gone from Luma's list. u2 first registered the week before, and declined; u3 a year ago.
+    const guest = (event: string, user: string, at: string, status: FlowLumaGuest["approval_status"] = "approved") => ({
+      ...lumaGuest(event, { name: user.toUpperCase(), email: `${user}@example.com`, user }, at),
+      approval_status: status,
+    });
+    const toCome = [
+      guest("e3", "u1", "2026-10-19T00:00:00Z"),
+      guest("e3", "u2", "2026-10-20T00:00:00Z"),
+      guest("e3", "u3", "2026-10-19T00:00:00Z", "declined"),
+    ];
+    const calendar = (removed: FlowLumaEvent[], gone: FlowLumaGuest[]) => [
+      lumaEvent("e0", "Last year", "2025-10-20T18:00:00Z", null, {
+        guests: [guest("e0", "u3", "2025-10-01T00:00:00Z")],
+      }),
+      lumaEvent("e1", "This week", "2026-10-18T18:00:00Z", null, {
+        guests: [guest("e1", "u3", "2026-10-01T00:00:00Z"), guest("e1", "u2", "2026-10-10T00:00:00Z", "declined")],
+      }),
+      lumaEvent("e2", "Last week", "2026-10-08T18:00:00Z", null),
+      lumaEvent("e3", "To come", "2030-01-01T00:00:00Z", null, { guests: [...toCome, ...gone] }),
+      ...removed,
+    ];
+    const goneGuest = { ...guest("e3", "u3", "2026-10-19T00:00:00Z"), id: "gst-e3-u3-again" };
+    await importFromLuma({ events: calendar([lumaEvent("e4", "Removed", "2026-10-18T18:00:00Z", null)], [goneGuest]) });
+    // The next run, a day on, finds the one removed and the guest gone.
+    await importFromLumaLater({ events: calendar([], []) });
+    // So the import has made u1 and the member one supporter, first seen this week; u2 one first seen the week
+    // before; and u3 one first seen last year, which isn't new. One more was first seen five weeks ago, by no
+    // record there's still to say.
+    await addRow("supporters", { created_at: "2026-10-20T00:00:00Z", first_seen_at: "2026-09-15T00:00:00Z" });
     // Unsubscribed: u1, whose block is its answer instead; u2, back again; u3, who counts.
     const fromLuma = { list: "events", source: "luma-webhook", unsubscribed_at: "2026-10-20T00:00:00Z" };
     await addRows(
@@ -147,37 +172,6 @@ describeWithDatabase("dashboard", () => {
       source_ref: "r5",
       unsubscribed_at: "2026-10-20T00:00:00Z",
     });
-    // Sources: this week's supporter was a member before they were a Luma contact; last week's is on Luma; five weeks ago's has no record to say; u3 has an opt-out that counts.
-    const since = "2026-10-21T00:00:00Z";
-    await addRow("civicrm_contacts", {
-      contact_id: 1,
-      email: "u1@example.com",
-      first_name: "U1",
-      phone: "+447700900001",
-      joined_date: "2026-10-01",
-      on_hold: false,
-      on_hold_since: since,
-      no_bulk_email: false,
-      no_bulk_email_since: since,
-      do_not_email: false,
-      do_not_email_since: since,
-      do_not_phone: false,
-      do_not_phone_since: since,
-      do_not_sms: false,
-      do_not_sms_since: since,
-      newsletter: "not_on_list",
-      newsletter_since: since,
-      volunteer_updates: "not_on_list",
-      volunteer_updates_since: since,
-      first_seen_at: since,
-    });
-    await addRows(
-      "supporter_links",
-      { supporter_id: thisWeek.id, luma_user_id: "u1", matched_value: "u1@example.com" },
-      { supporter_id: thisWeek.id, civicrm_contact_id: 1, matched_value: "u1@example.com" },
-      { supporter_id: lastWeek.id, luma_user_id: "u2", matched_value: "u2@example.com" },
-      { supporter_id: noTime.id, luma_user_id: "u3", matched_value: "u3@example.com" },
-    );
     // Blocked: the real MP's address, which needs a person; a politician who has left, and a supporter, which don't.
     const problems = await addRows(
       "email_problems",

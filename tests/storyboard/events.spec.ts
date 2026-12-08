@@ -1,11 +1,11 @@
-import type { Page } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 import { site } from "@/lib/content/site";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { addStaffAccount, logInAsStaff } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
 import { ADMIN, sentTo } from "./staff-inboxes";
-import { importFromLuma, importLuma, lumaEvent } from "./supporter-steps";
+import { importFromLuma, importLuma, lumaEvent, lumaGuest } from "./supporter-steps";
 import { addFilter } from "./list-steps";
 import { emailFrame } from "./email-frame";
 import { handled, inView, openBubble, openGroup } from "./settle";
@@ -265,19 +265,15 @@ test("An event's page", async ({ page, request, flowDatabase }) => {
 });
 
 /**
- * A busy calendar, all made up, on the fixed clock's 16 October 2026: every kind
- * of list by owner and by tag, one owner past the fold, events with no owner
- * and with no tag, a call in both Scotland and Online, one earlier today and
- * yesterday's.
- *
- * Written as rows rather than put through the Luma import: the import would
- * tag the events it can and give each event with no owner one by the rules,
- * and this is the calendar as staff have left it, with owners they chose and
- * events they've left untagged, which their choices reach and no run does.
+ * A busy calendar, all made up, on the fixed clock's 16 October 2026, alone
+ * on Luma, which the import copies: every kind of list by owner and by tag,
+ * one owner past the fold, events with no owner and with no tag, a call in
+ * both Scotland and Online, one earlier today and yesterday's. Staff have
+ * since given most an owner, as they chose, after the import, which gives an
+ * event with none an owner by the rules only if that staff member has an
+ * account.
  */
-function busyCalendar(database: string) {
-  const owners = ["joseph", "annabelle", "sean", "priya", "maya"];
-  for (const owner of owners) addStaffAccount(database, `${owner}@pauseai.uk`);
+async function busyCalendar(request: APIRequestContext, database: string) {
   // Where each is held, as Luma would give it: a venue for some, the city alone for the rest. The breakfast is
   // at an organiser's home, so Luma shows where only to those going.
   const venues: Record<string, string> = {
@@ -306,37 +302,36 @@ function busyCalendar(database: string) {
     ["2026-12-02T18:00:00Z", "London panel with speakers", "London", "joseph", ["Big events", "London"]],
     ["2026-12-09T18:00:00Z", "London winter social", "London", "joseph", ["London"]],
   ];
-  addRowsTo(
+  // Guests 1 to 30, each event's first few, a different number for each.
+  const guests = (i: number) =>
+    Array.from({ length: Math.min(30, 2 + ((i * 7) % 29)) }, (_, n) =>
+      lumaGuest(
+        `evt-busy-${i}`,
+        { name: `Guest ${n + 1}`, email: `guest${n + 1}@example.com` },
+        "2026-10-01T00:00:00Z",
+      ),
+    );
+  await importFromLuma(
+    request,
     database,
-    "luma_events",
-    ...events.map(([at, name, city, , tags], i) => ({
-      id: `evt-busy-${i}`,
-      name,
-      url: `busy-${i}`,
-      start_at: at,
-      location: city ? { city, ...(venues[name] && { address: venues[name] }) } : null,
-      location_type: city ? "offline" : "online",
-      tags,
-    })),
+    events.map(([at, name, city, , tags], i) =>
+      lumaEvent(`evt-busy-${i}`, name, at, city ? { city, ...(venues[name] && { address: venues[name] }) } : null, {
+        tags: tags.map((tag) => ({ id: `tag-${tag}`, name: tag })),
+        guests: guests(i),
+        ...(name === "Breakfast with organisers" && { location_visibility: "guests-only" }),
+      }),
+    ),
+    {},
+    { alone: true },
   );
-  runSql(
-    database,
-    "UPDATE luma_events SET location_visibility = 'guests-only' WHERE name = 'Breakfast with organisers'",
-  );
+  const owners = ["joseph", "annabelle", "sean", "priya", "maya"];
+  for (const owner of owners) addStaffAccount(database, `${owner}@pauseai.uk`);
   addRowsTo(
     database,
     "event_owners",
     ...events.flatMap(([, , , owner], i) =>
       owner ? [{ event_id: `evt-busy-${i}`, owner: `${owner}@pauseai.uk`, assigned_by: "rules" }] : [],
     ),
-  );
-  runSql(
-    database,
-    `INSERT INTO luma_people (user_id, email, name)
-       SELECT 'usr-busy-' || n, 'guest' || n || '@example.com', 'Guest ' || n FROM generate_series(1, 30) n;
-     INSERT INTO luma_guests (id, event_id, user_id, approval_status, registered_at)
-       SELECT 'gst-busy-' || i || '-' || n, 'evt-busy-' || i, 'usr-busy-' || n, 'approved', '2026-10-01T00:00:00Z'
-       FROM generate_series(0, ${events.length - 1}) i, generate_series(1, 30) n WHERE n <= 2 + (i * 7) % 29`,
   );
   addRowTo(database, "event_docs", {
     event_id: "evt-busy-3",
@@ -361,11 +356,11 @@ async function groupBy(page: Page, choice: keyof typeof copy.group.choices) {
 const eventList = (page: Page, title: string | RegExp) =>
   page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name: title }) });
 
-test("Events by owner", async ({ page, flowDatabase }) => {
+test("Events by owner", async ({ page, request, flowDatabase }) => {
   story(
     "The calendar is busy, and Future's table is long. Group by owner, a chip after + Filter, lists every event to come under who owns it, with the ones nobody owns first, in red. The breakfast is at an organiser's home, so it's marked as Luma showing where only to those going.",
   );
-  busyCalendar(flowDatabase);
+  await busyCalendar(request, flowDatabase);
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/events`);
   await groupBy(page, "owner");
@@ -412,11 +407,11 @@ test("Events by owner", async ({ page, flowDatabase }) => {
   await frame(page, "The Oxford talk, under Sean");
 });
 
-test("Events by tag", async ({ page, flowDatabase }) => {
+test("Events by tag", async ({ page, request, flowDatabase }) => {
   story(
     "By tag lists an event under each of its Luma tags: the places, then Big events, Online, and any with no tag. Those with no owner say so in red.",
   );
-  busyCalendar(flowDatabase);
+  await busyCalendar(request, flowDatabase);
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/events`);
   await groupBy(page, "tag");
@@ -454,11 +449,11 @@ test("Events by tag", async ({ page, flowDatabase }) => {
   await frame(page, "London's events, unfolded");
 });
 
-test("In-person events by owner", async ({ page, flowDatabase }) => {
+test("In-person events by owner", async ({ page, request, flowDatabase }) => {
   story(
     "Joseph wants to see who owns each event people travel to. He starts from the lists by owner, which have the same filters as the table.",
   );
-  busyCalendar(flowDatabase);
+  await busyCalendar(request, flowDatabase);
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/events?group=owner`);
   await expect(eventList(page, /^maya/).getByRole("link", { name: "Scotland organisers' call" })).toBeVisible();
@@ -487,11 +482,11 @@ test("In-person events by owner", async ({ page, flowDatabase }) => {
   await frame(page, "Past, by owner, without online events");
 });
 
-test("An event stays on Future until the end of its day", async ({ page, flowDatabase }) => {
+test("An event stays on Future until the end of its day", async ({ page, request, flowDatabase }) => {
   story(
     "It's 1pm in London. The breakfast this morning has begun, but it's still on Future until midnight, in red as nobody owns it.",
   );
-  busyCalendar(flowDatabase);
+  await busyCalendar(request, flowDatabase);
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/events`);
   const today = page.getByRole("row").filter({ hasText: "Breakfast with organisers" });
