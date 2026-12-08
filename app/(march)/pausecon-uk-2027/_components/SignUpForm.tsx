@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { Checkbox, Segmented, TextArea, TextInput } from "@/components/ui/Controls";
 import { Field, FieldError, FieldGroup, FieldSet, Hint, Label } from "@/components/ui/Field";
 import Numbered from "@/components/ui/Numbered";
 import Turnstile from "@/components/ui/Turnstile";
 import { useSave } from "@/components/ui/useSave";
+import type { FormFill } from "@/lib/campaigns/form-fill";
 import {
   PAUSECON_DAYS,
   type PauseConDay,
@@ -15,6 +16,7 @@ import {
 } from "@/lib/conferences/pausecon-uk-2027";
 import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
 import { MARCH_PATH } from "@/lib/content/redirect-addresses";
+import { displayPostcode } from "@/lib/postcodes";
 import { spamCheckCopy } from "@/lib/content/spam-check";
 import { m } from "../../_components/classes";
 import DateBlock from "./DateBlock";
@@ -64,7 +66,8 @@ function said(refusal: Refusal): string {
  * (./draft.client.ts), and found again after a reload or a look at another
  * page, until the form is sent. `signUp` sends it to the server, which checks it and says what's
  * wrong under each answer. Once it's taken, `onSignedUp` gets each day and
- * what became of it; `onAlready` is called for an email that has signed up
+ * what became of it, and for someone coming to the lobby who lives in the
+ * UK, their name, postcode and address; `onAlready` is called for an email that has signed up
  * before. Past the spam check when `turnstileSiteKey` is set. Not
  * `bedsOpen`, once accommodation has closed, No is chosen for a bed and Yes
  * can't be, with a line saying it's too late to book.
@@ -79,7 +82,7 @@ export default function SignUpForm({
   bedsOpen: boolean;
   turnstileSiteKey?: string;
   signUp: (input: unknown) => Promise<PauseConSignupResult>;
-  onSignedUp: (result: PauseConSignedUp) => void;
+  onSignedUp: (result: PauseConSignedUp, constituent?: FormFill) => void;
   onAlready: () => void;
 }) {
   const [days, setDays] = useState<PauseConDay[]>([]);
@@ -96,11 +99,13 @@ export default function SignUpForm({
   // Bumped after a refusal to remount Turnstile: its tokens are single use.
   const [round, setRound] = useState(0);
   const [refusal, setRefusal] = useState<Refusal>();
+  // A constituent's name, postcode and address as they sent them, for the lobby's campaign to be opened with.
+  const sentConstituent = useRef<FormFill>(undefined);
   const [send, sending, failed] = useSave(signUp, {
     done: (result) => {
       // Sent, or sent before: nothing more to keep of it.
       if (result.ok || result.reason === "already") clearSignUpDraft();
-      if (result.ok) return onSignedUp(result);
+      if (result.ok) return onSignedUp(result, sentConstituent.current);
       if (result.reason === "already") return onAlready();
       setRefusal(result);
       setToken("");
@@ -155,6 +160,9 @@ export default function SignUpForm({
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setRefusal(undefined);
+    sentConstituent.current = constituent
+      ? { name: typed.name.trim(), postcode: displayPostcode(typed.postcode.trim()), address: typed.address.trim() }
+      : undefined;
     send({
       days,
       bed,

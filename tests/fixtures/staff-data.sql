@@ -521,6 +521,15 @@ INSERT INTO campaign_letters (campaign, subject, body, updated_by, updated_at, p
     '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Dear "},{"type":"field","attrs":{"field":"salutation"}},{"type":"text","text":","}]},{"type":"paragraph","content":[{"type":"text","text":"As your constituent in "},{"type":"field","attrs":{"field":"constituency"}},{"type":"text","text":", I ask you to back a ban on building superintelligence."}]},{"type":"paragraph","content":[{"type":"field","attrs":{"field":"sender"}}]}]}',
     'jo@pauseai.uk', now() - interval '5 days', now() - interval '4 days', 'jo@pauseai.uk');
 
+-- The campaign for PauseCon's lobby, which the page after signing up for
+-- it leads each constituent to, its letter asking their MP to meet them.
+INSERT INTO campaigns (slug, title, ask, created_by, created_at) VALUES
+  ('parliament-lobby-mar-2027', 'Meet me in Parliament on 2 Mar 2027', NULL, 'jo@pauseai.uk', now() - interval '3 days');
+INSERT INTO campaign_letters (campaign, subject, body, updated_by, updated_at, published_at, published_by) VALUES
+  ('parliament-lobby-mar-2027', 'Will you meet me in Parliament on 2 March?',
+    '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Dear "},{"type":"field","attrs":{"field":"salutation"}},{"type":"text","text":","}]},{"type":"paragraph","content":[{"type":"text","text":"As your constituent in "},{"type":"field","attrs":{"field":"constituency"}},{"type":"text","text":", I will be in Parliament on 2 March with PauseAI UK, and I would like to meet you there to talk about the risks of advanced AI."}]},{"type":"paragraph","content":[{"type":"field","attrs":{"field":"sender"}}]}]}',
+    'jo@pauseai.uk', now() - interval '3 days', now() - interval '3 days', 'jo@pauseai.uk');
+
 -- --------------------------------------------------------- conferences
 
 -- PauseCon UK 2027, which Jo set up from its five events on Luma, with

@@ -12,6 +12,7 @@ import {
   editCampaign,
   madeCampaign,
   siteCampaign,
+  siteCampaignPath,
 } from "./made-campaigns.server";
 
 const JO = "jo@pauseai.uk";
@@ -74,6 +75,12 @@ describeWithDatabase("campaigns staff make", () => {
     expect(await siteCampaign("pauseai-info-liability")).toBeUndefined();
     expect(await madeCampaign("regulate-letter-pm")).toBeUndefined();
     expect(await siteCampaign("nope")).toBeUndefined();
+  });
+
+  it("gives the address of a campaign's page, for one with a page on the site", async () => {
+    await made("Stop");
+    expect(await siteCampaignPath("stop")).toBe("/campaigns/stop");
+    expect(await siteCampaignPath("nope")).toBeUndefined();
   });
 
   it("changes its title and ask, keeping its slug, and logs it; its ask is fixed once it has letters", async () => {

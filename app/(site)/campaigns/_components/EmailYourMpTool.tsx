@@ -8,6 +8,7 @@ import { postJson } from "@/lib/ask-server";
 import { type Mp, type MpLookup } from "@/lib/politicians/mp-lookup";
 import { type MpStatuses } from "@/lib/content/email-your-mp";
 import { campaignToMoveTo, isDone } from "@/lib/campaigns/email-your-mp";
+import { formFillIn, type FormFill } from "@/lib/campaigns/form-fill";
 import { campaignPath } from "@/lib/content/campaigns";
 import { TEST_MPS, type TestMp } from "@/lib/politicians/test-mps";
 import { readLookup, saveLookup } from "./draft.client";
@@ -57,20 +58,15 @@ function testMpLine(mp: TestMp): string {
 }
 
 /**
- * The name, postcode and first line of their address a broadcast's link to
- * write to their MP opens the page with, after its #
- * (lib/broadcasts/write-links.server.ts), taken off the page's address once
- * read, so a reload or a copied link doesn't carry them; undefined for one
- * with none of them.
+ * The name, postcode and first line of their address a link opens the page
+ * with, after its # (lib/campaigns/form-fill.ts), taken off the page's
+ * address once read, so a reload or a copied link doesn't carry them;
+ * undefined for one with none of them.
  */
-function linkFill(): { name: string; postcode: string; address: string } | undefined {
-  const given = new URLSearchParams(window.location.hash.slice(1));
-  const name = given.get("name") ?? "";
-  const postcode = given.get("postcode") ?? "";
-  const address = given.get("address") ?? "";
-  if (!name && !postcode && !address) return undefined;
-  window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
-  return { name, postcode, address };
+function linkFill(): FormFill | undefined {
+  const fill = formFillIn(window.location.hash);
+  if (fill) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+  return fill;
 }
 
 export default function EmailYourMpTool({ campaign, showTestMps }: Props) {
@@ -86,7 +82,7 @@ export default function EmailYourMpTool({ campaign, showTestMps }: Props) {
 
   // Coming back from writing a letter: the form, as it was.
   // After the page loads, as the server can't see sessionStorage.
-  // Or from a broadcast's link to write to their MP, what's after its # (linkFill), which is then cleared.
+  // Or from a link that fills the form in, what's after its # (linkFill), which is then cleared.
   // A link that gives all three finds the MP at once, as there's nothing left to type,
   // and the page it goes to takes this one's place in the history: browsers skip a page
   // that moved on before anyone touched it when going back, Firefox entirely and

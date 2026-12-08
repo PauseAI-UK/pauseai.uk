@@ -1,10 +1,11 @@
 import type { Page } from "@playwright/test";
 import { conferencesCopy } from "@/app/(staff)/staff/_components/conferences/copy";
 import { eventsCopy } from "@/app/(staff)/staff/_components/events/copy";
-import type { PauseConDay } from "@/lib/conferences/pausecon-uk-2027";
+import { PAUSECON_LOBBY_CAMPAIGN, type PauseConDay } from "@/lib/conferences/pausecon-uk-2027";
 import { conferenceEmailsCopy } from "@/lib/conferences/sent-copy";
+import { copy as campaignCopy } from "@/lib/content/email-your-mp";
 import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
-import { addPauseCon, PAUSECON, signUpByForm, pauseConOnLuma } from "./conference-steps";
+import { addLobbyCampaign, addPauseCon, PAUSECON, signUpByForm, pauseConOnLuma } from "./conference-steps";
 import { importFromLuma } from "./supporter-steps";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
@@ -32,6 +33,8 @@ type Person = {
   bed: boolean;
   /** For someone who chooses the lobby. */
   address?: string;
+  /** Theirs, with the address; SW1A 1AA, which no MP has in the fixtures, unless given. */
+  postcode?: string;
   /** The questions about them, for someone who asks for a bed. */
   more?: boolean;
   /** The march's box, ticked, for someone who chooses the panel or asks for a bed. */
@@ -75,7 +78,7 @@ async function fillIn(page: Page, person: Person) {
   await page.getByLabel(copy.about.phone).fill("07700 900123");
   if (person.address) {
     await yesNo(page, copy.lobby.uk, true);
-    await page.getByLabel(copy.lobby.postcode).fill("SW1A 1AA");
+    await page.getByLabel(copy.lobby.postcode).fill(person.postcode ?? "SW1A 1AA");
     await page.getByLabel(copy.lobby.address).fill(person.address);
   }
   await page.getByRole("checkbox", { name: /code of conduct/ }).check();
@@ -103,9 +106,10 @@ const dayLine = (page: Page, day: PauseConDay) =>
 
 test("Signing up for one day", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "PauseCon UK 2027 is five events over four days. Staff have set it up on the staff site, from its events on Luma. Ali opens its page by a link shared when it was PauseCon London 2027, which takes him to its address now. The page says what it is, what happens each day, and how to sign up.",
+    "PauseCon UK 2027 is five events over four days. Staff have set it up on the staff site, from its events on Luma, and made a campaign for its lobby, whose letter asks an MP to meet their constituents there. Ali opens its page by a link shared when it was PauseCon London 2027, which takes him to its address now. The page says what it is, what happens each day, and how to sign up.",
   );
   const staffPage = await setUp(page, flowDatabase);
+  addLobbyCampaign(flowDatabase, staffEmail());
   await page.goto(`${BASE}/pausecon-london-2027`);
   await expect(page).toHaveURL(`${BASE}${PAGE}`);
   await hydrated(page);
@@ -126,7 +130,8 @@ test("Signing up for one day", { tag: "@phone" }, async ({ page, flowDatabase })
     "Ali is coming to the lobby of Parliament on the Tuesday, and needs no bed. Choosing the lobby adds a part of its own, Meeting your MP, which asks whether he lives in the UK. He does, so it asks his postcode, for his MP, and the first line of his address, which his MP's office will want before it answers him. He fills in the rest and agrees to the code of conduct.",
   );
   const ali = { name: "Ali Khan", email: madeUpAddress("Ali Khan", 1), days: ["lobby" as const], bed: false };
-  await fillIn(page, { ...ali, address: "1 High Street" });
+  // A test postcode, whose MP the fixtures have, for his letter.
+  await fillIn(page, { ...ali, address: "1 High Street", postcode: "ZZ9 9ZZ" });
   await frame(page, "The form, filled in");
 
   story(
@@ -137,6 +142,17 @@ test("Signing up for one day", { tag: "@phone" }, async ({ page, flowDatabase })
   await expect(dayLine(page, "lobby")).toContainText(copy.done.status.registered);
   await expect(page.getByText(copy.done.bed)).toHaveCount(0);
   await frame(page, "The page after sending");
+
+  story(
+    "As he lives in the UK, a card under the thanks asks him to write to his MP now, saying he's coming and asking to meet. Its button opens the lobby's campaign, which staff made on the staff site, with his name, postcode and address from the sign-up. With all three, it finds his MP at once and opens his letter.",
+  );
+  await inView(page.getByRole("heading", { name: copy.done.write.title }));
+  await frame(page, "The card asking him to write to his MP");
+  await page.getByRole("link", { name: copy.done.write.button }).click();
+  await expect(page).toHaveURL(`${BASE}/campaigns/${PAUSECON_LOBBY_CAMPAIGN}/write`);
+  await hydrated(page);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(campaignCopy.write.title);
+  await frame(page, "His letter to his MP");
 
   story(
     "Staff who see supporters open the conference's page. Ali is under its sign-ups, going on the Tuesday, with no bed asked for. The Luma import hasn't run since, so the page says what the form's registration came to.",

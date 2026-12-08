@@ -20,6 +20,28 @@ const page_ = (answer: PauseConSignupResult) =>
 
 const send = () => page.getByRole("button", { name: copy.submit }).click();
 
+/** The lobby taken, as the route answers it. */
+const LOBBY_TAKEN: PauseConSignupResult = {
+  ok: true,
+  days: [{ day: "lobby", status: "registered", url: "https://luma.com/lobby" }],
+  bed: false,
+  waiting: false,
+};
+
+/** Ticks the lobby, gives a name, and answers whether they live in the UK with `uk`, giving a postcode and address for Yes. */
+async function fillInLobby(uk: string) {
+  const { name, when, times, what } = copy.events.day.lobby;
+  await page
+    .getByRole("group", { name: when })
+    .getByRole("switch", { name: `${name} ${times} · ${what}` })
+    .click();
+  await page.getByLabelText(copy.about.name).fill("Ali Khan");
+  await page.getByRole("radiogroup", { name: copy.lobby.uk }).getByRole("radio", { name: uk }).click();
+  if (uk !== copy.events.yes) return;
+  await page.getByLabelText(copy.lobby.postcode).fill("SW1A 1AA");
+  await page.getByLabelText(copy.lobby.address).fill("1 High Street");
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
   sessionStorage.clear();
@@ -106,6 +128,41 @@ describe("PauseConSignUp", () => {
     expect(page.getByText(copy.done.day["not-registered"]).query()).toBeNull();
     expect(page.getByText(copy.done.bed).query()).toBeNull();
     expect(page.getByRole("link", { name: copy.done.onLuma }).query()).toBeNull();
+  });
+
+  it("asks a constituent to write to their MP, the lobby's campaign filled in with what they gave", async () => {
+    await render(
+      <MarchSignupFrame>
+        <PauseConSignUp open bedsOpen lobbyCampaign="/campaigns/meet-your-mp" signUp={async () => LOBBY_TAKEN} />
+      </MarchSignupFrame>,
+    );
+    await fillInLobby(copy.events.yes);
+    await send();
+    await expect.element(page.getByRole("heading", { name: copy.done.write.title })).toBeVisible();
+    await expect.element(page.getByText(copy.done.write.body)).toBeVisible();
+    await expect
+      .element(page.getByRole("link", { name: copy.done.write.button }))
+      .toHaveAttribute("href", "/campaigns/meet-your-mp#name=Ali+Khan&postcode=SW1A+1AA&address=1+High+Street");
+  });
+
+  it("doesn't ask someone who lives outside the UK to write, having no MP to meet", async () => {
+    await render(
+      <MarchSignupFrame>
+        <PauseConSignUp open bedsOpen lobbyCampaign="/campaigns/meet-your-mp" signUp={async () => LOBBY_TAKEN} />
+      </MarchSignupFrame>,
+    );
+    await fillInLobby(copy.events.no);
+    await send();
+    await expect.element(page.getByRole("heading", { name: copy.done.title })).toBeVisible();
+    expect(page.getByRole("heading", { name: copy.done.write.title }).query()).toBeNull();
+  });
+
+  it("has no card to write for a constituent before the lobby's campaign is made", async () => {
+    await page_(LOBBY_TAKEN);
+    await fillInLobby(copy.events.yes);
+    await send();
+    await expect.element(page.getByRole("heading", { name: copy.done.title })).toBeVisible();
+    expect(page.getByRole("heading", { name: copy.done.write.title }).query()).toBeNull();
   });
 
   it("jumps to what took the form's place, as a new page would open, without a glide", async () => {
