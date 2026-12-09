@@ -11,11 +11,9 @@ import FooterYear from "./FooterYear";
 import JsonLd from "./JsonLd";
 import Nav from "./Nav";
 import NoAnalytics from "./NoAnalytics";
-import TagManagerNoscript from "./TagManagerNoscript";
 
 type GaWindow = typeof window & {
   __gaLoaded?: boolean;
-  __gtmLoaded?: boolean;
   dataLayer?: unknown[];
   gtag?: (...args: unknown[]) => void;
 };
@@ -56,15 +54,6 @@ describe("Footer, FooterYear, JsonLd and NoAnalytics", () => {
   it("marks the page as having no analytics", async () => {
     await render(<NoAnalytics />);
     expect(document.body.hasAttribute("data-no-analytics")).toBe(true);
-  });
-});
-
-describe("TagManagerNoscript", () => {
-  it("is Tag Manager's no-script frame on the live site, and nothing elsewhere", async () => {
-    const { container, rerender } = await render(<TagManagerNoscript analytics />);
-    expect(container.querySelector("noscript")).not.toBeNull();
-    await rerender(<TagManagerNoscript analytics={false} />);
-    expect(container.querySelector("noscript")).toBeNull();
   });
 });
 
@@ -352,14 +341,27 @@ describe("cookieDomains", () => {
 
 describe("CookieConsent", () => {
   const CONSENT = "pauseai-cookie-consent";
+  const GA_DISABLED = "ga-disable-G-DLLRWZCYD7";
+  const banner = () => document.querySelector('[role=dialog][aria-label="Cookie consent"]');
+  const gaDisabled = () => (window as unknown as Record<string, unknown>)[GA_DISABLED];
+  /** The gtag commands queued so far, as arrays, leaving out Tag Manager's start event. */
+  const commands = () =>
+    (w.dataLayer ?? []).filter((e) => !("event" in (e as object))).map((e) => Array.from(e as ArrayLike<unknown>));
+  const consent = (choice: string) => ({
+    ad_storage: choice,
+    analytics_storage: choice,
+    ad_user_data: choice,
+    ad_personalization: choice,
+  });
   let scripts: string[];
 
   beforeEach(() => {
     localStorage.clear();
     delete w.__gaLoaded;
-    delete w.__gtmLoaded;
     delete w.dataLayer;
     delete w.gtag;
+    delete (window as unknown as Record<string, unknown>)[GA_DISABLED];
+    document.body.removeAttribute("data-no-analytics");
     scripts = [];
     // Record the analytics scripts instead of loading them.
     vi.spyOn(HTMLScriptElement.prototype, "src", "set").mockImplementation((v) => scripts.push(v));
@@ -373,65 +375,131 @@ describe("CookieConsent", () => {
     );
   }
 
-  it("loads Tag Manager and analytics by default, once each, with no banner", async () => {
-    const { unmount } = await render(<Page />);
+  function googleCookies() {
+    return document.cookie
+      .split(";")
+      .map((c) => c.split("=")[0].trim())
+      .filter((n) => n.startsWith("_ga") || n === "_gid" || n.startsWith("_gcl_"));
+  }
+
+  function setGoogleCookies() {
+    for (const name of ["_ga", "_ga_DLLRWZCYD7", "_gid", "_gcl_au", "_gcl_aw"]) document.cookie = `${name}=1; path=/`;
+    document.cookie = "other=keep; path=/";
+    localStorage.setItem("_gcl_ls", "{}");
+  }
+
+  it("asks on a first visit and loads nothing of Google's until then", async () => {
+    await render(<Page />);
+    await expect.element(page.getByRole("dialog", { name: "Cookie consent" })).toBeVisible();
+    expect(scripts).toEqual([]);
+    expect(w.dataLayer).toBeUndefined();
+    expect(w.gtag).toBeUndefined();
+    expect(gaDisabled()).toBe(true);
+  });
+
+  it("offers Accept and Decline alike", async () => {
+    await render(<Page />);
+    const accept = page.getByRole("button", { name: "Accept" }).element();
+    const decline = page.getByRole("button", { name: "Decline" }).element();
+    expect(decline.className).toBe(accept.className);
+  });
+
+  it("clears Google's cookies left from before consent was asked for", async () => {
+    setGoogleCookies();
+    await render(<Page />);
+    expect(googleCookies()).toEqual([]);
+    expect(localStorage.getItem("_gcl_ls")).toBeNull();
+    expect(document.cookie).toContain("other=keep");
+  });
+
+  it("on Accept, sets Consent Mode's default before any script, grants it, then loads Tag Manager and Analytics once", async () => {
+    await render(<Page />);
+    await page.getByRole("button", { name: "Accept" }).click();
+    expect(localStorage.getItem(CONSENT)).toBe("accepted");
+    expect(banner()).toBeNull();
+    expect(gaDisabled()).toBe(false);
     expect(scripts).toEqual([expect.stringContaining("gtm.js?id=GTM-"), expect.stringContaining("gtag/js?id=G-")]);
-    expect(document.querySelector('[role=dialog][aria-label="Cookie consent"]')).toBeNull();
+    const queued = commands();
+    expect(queued.slice(0, 2)).toEqual([
+      ["consent", "default", consent("denied")],
+      ["consent", "update", consent("granted")],
+    ]);
+    expect(queued.slice(2).map(([c]) => c)).toEqual(["js", "config"]);
+    expect(w.dataLayer!.findIndex((e) => "event" in (e as object))).toBe(2);
     // gtag queues Arguments objects, which is what gtag.js reads.
-    expect(Object.prototype.toString.call(w.dataLayer![1])).toBe("[object Arguments]");
+    expect(Object.prototype.toString.call(w.dataLayer![0])).toBe("[object Arguments]");
+  });
+
+  it("loads straight away, and once, for someone who accepted before", async () => {
+    localStorage.setItem(CONSENT, "accepted");
+    const { unmount } = await render(<Page />);
+    expect(banner()).toBeNull();
+    expect(scripts).toHaveLength(2);
     await unmount();
     await render(<Page />);
     expect(scripts).toHaveLength(2);
+    expect(commands().at(-1)).toEqual(["consent", "update", consent("granted")]);
   });
 
-  it("opens the banner from the footer link, once, and accepting keeps analytics on", async () => {
+  it("declining loads nothing, clears Google's cookies and is remembered", async () => {
     await render(<Page />);
+    setGoogleCookies();
+    await page.getByRole("button", { name: "Decline" }).click();
+    expect(localStorage.getItem(CONSENT)).toBe("declined");
+    expect(banner()).toBeNull();
+    expect(scripts).toEqual([]);
+    expect(googleCookies()).toEqual([]);
+    expect(localStorage.getItem("_gcl_ls")).toBeNull();
+    expect(document.cookie).toContain("other=keep");
+  });
+
+  it("withdrawing consent denies it to the tags already running and clears their cookies", async () => {
+    localStorage.setItem(CONSENT, "accepted");
+    await render(<Page />);
+    setGoogleCookies();
+    await page.getByRole("link", { name: "Cookie settings" }).click();
+    await page.getByRole("button", { name: "Decline" }).click();
+    expect(commands().at(-1)).toEqual(["consent", "update", consent("denied")]);
+    expect(gaDisabled()).toBe(true);
+    expect(googleCookies()).toEqual([]);
+    expect(localStorage.getItem(CONSENT)).toBe("declined");
+    // Changing their mind again on the same page grants it again, without loading twice.
+    await page.getByRole("link", { name: "Cookie settings" }).click();
+    await page.getByRole("button", { name: "Accept" }).click();
+    expect(commands().at(-1)).toEqual(["consent", "update", consent("granted")]);
+    expect(gaDisabled()).toBe(false);
+    expect(scripts).toHaveLength(2);
+  });
+
+  it("doesn't ask again, or load anything, for someone who declined before", async () => {
+    localStorage.setItem(CONSENT, "declined");
+    await render(<Page />);
+    expect(banner()).toBeNull();
+    expect(scripts).toEqual([]);
     await page.getByRole("link", { name: "Cookie settings" }).click();
     await page.getByRole("link", { name: "Cookie settings" }).click();
     expect(document.querySelectorAll('[role=dialog][aria-label="Cookie consent"]')).toHaveLength(1);
-    await expect.element(page.getByRole("dialog", { name: "Cookie consent" })).toBeVisible();
-    await page.getByRole("button", { name: "Accept" }).click();
-    expect(localStorage.getItem(CONSENT)).toBe("accepted");
-    expect(document.querySelector('[role=dialog][aria-label="Cookie consent"]')).toBeNull();
-    expect((window as unknown as Record<string, unknown>)["ga-disable-G-DLLRWZCYD7"]).toBe(false);
-  });
-
-  it("declining turns analytics off, clears its cookies and is remembered", async () => {
-    document.cookie = "_ga=GA1.1.1; path=/";
-    document.cookie = "_gid=GA1.1.2; path=/";
-    document.cookie = "other=keep; path=/";
-    await render(<Page />);
-    await page.getByRole("link", { name: "Cookie settings" }).click();
-    await page.getByRole("button", { name: "Decline" }).click();
-    expect(localStorage.getItem(CONSENT)).toBe("declined");
-    expect(document.cookie).not.toMatch(/_ga=|_gid=/);
-    expect(document.cookie).toContain("other=keep");
-    expect((window as unknown as Record<string, unknown>)["ga-disable-G-DLLRWZCYD7"]).toBe(true);
-  });
-
-  it("keeps analytics off for someone who declined before", async () => {
-    localStorage.setItem(CONSENT, "declined");
-    await render(<Page />);
-    expect(scripts).toEqual([]);
   });
 
   it("does nothing in a build without analytics, whatever was chosen before", async () => {
     localStorage.setItem(CONSENT, "accepted");
     await render(<Page analytics={false} />);
     expect(scripts).toEqual([]);
+    expect(banner()).toBeNull();
     await page.getByRole("link", { name: "Cookie settings" }).click();
-    expect(document.querySelector('[role=dialog][aria-label="Cookie consent"]')).toBeNull();
+    expect(banner()).toBeNull();
   });
 
   it("does nothing on a page that opts out of analytics", async () => {
     document.body.setAttribute("data-no-analytics", "");
     await render(<Page />);
     expect(scripts).toEqual([]);
+    expect(banner()).toBeNull();
     await page.getByRole("link", { name: "Cookie settings" }).click();
-    expect(document.querySelector('[role=dialog][aria-label="Cookie consent"]')).toBeNull();
+    expect(banner()).toBeNull();
   });
 
-  it("still works when the browser blocks storage", async () => {
+  it("still asks, and works, when the browser blocks storage", async () => {
     vi.stubGlobal("localStorage", {
       getItem: () => {
         throw new DOMException("blocked");
@@ -439,21 +507,27 @@ describe("CookieConsent", () => {
       setItem: () => {
         throw new DOMException("blocked");
       },
+      removeItem: () => {
+        throw new DOMException("blocked");
+      },
     });
     await render(<Page />);
+    await expect.element(page.getByRole("dialog", { name: "Cookie consent" })).toBeVisible();
+    expect(scripts).toEqual([]);
+    await page.getByRole("button", { name: "Accept" }).click();
     expect(scripts).toHaveLength(2);
-    await page.getByRole("link", { name: "Cookie settings" }).click();
-    await page.getByRole("button", { name: "Decline" }).click();
-    expect(document.querySelector('[role=dialog][aria-label="Cookie consent"]')).toBeNull();
+    expect(banner()).toBeNull();
   });
 
   it("uses an existing dataLayer", async () => {
     w.dataLayer = ["existing"];
+    localStorage.setItem(CONSENT, "accepted");
     await render(<Page />);
     expect(w.dataLayer[0]).toBe("existing");
   });
 
   it("opens from the footer's link", async () => {
+    localStorage.setItem(CONSENT, "declined");
     await render(
       <CookieConsent analytics>
         <Footer />
