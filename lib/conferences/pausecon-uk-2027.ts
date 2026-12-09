@@ -217,7 +217,7 @@ export function checkPauseConSignup(
         ]
       : []),
     {
-      question: `${copy.taking.march.before}${copy.taking.march.link}${copy.taking.march.after}`,
+      question: `${copy.march.before}${copy.march.link}${copy.march.after}`,
       answer: march ? copy.events.yes : copy.events.no,
     },
   ];

@@ -25,7 +25,7 @@ const ali = {
 };
 
 /** The march's question, as the form words it. */
-const MARCH = `${copy.taking.march.before}${copy.taking.march.link}${copy.taking.march.after}`;
+const MARCH = `${copy.march.before}${copy.march.link}${copy.march.after}`;
 
 /** What someone coming to the lobby who lives in the UK adds: that they do, and where. */
 const lobby = { days: ["lobby"], uk: "yes", postcode: "sw1a1aa", address: " 1 High Street " };

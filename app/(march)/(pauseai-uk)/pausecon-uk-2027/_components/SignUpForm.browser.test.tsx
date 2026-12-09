@@ -71,7 +71,7 @@ const day = (which: keyof typeof copy.events.day) => {
 const choose = (question: string, answer: string) =>
   page.getByRole("radiogroup", { name: question }).getByRole("radio", { name: answer }).click();
 /** The march's question, as its buttons are named. */
-const MARCH = `${copy.taking.march.before}${copy.taking.march.link}${copy.taking.march.after}`;
+const MARCH = `${copy.march.before}${copy.march.link}${copy.march.after}`;
 
 describe("SignUpForm", () => {
   it("sends the days ticked and what was typed, with the link they came by, and moves on", async () => {
@@ -304,16 +304,16 @@ describe("SignUpForm", () => {
     expect(consent.compareDocumentPosition(access) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("asks everyone Yes or No to the march, neither chosen, above the code of conduct", async () => {
+  it("asks everyone Yes or No to the march, neither chosen, in a part of its own above Taking part", async () => {
     const { signUp } = await form([{ ok: false, reason: "invalid", fields: { march: "missing" } }, SIGNED_UP]);
     const march = page.getByRole("radiogroup", { name: MARCH });
     for (const answer of [copy.events.yes, copy.events.no])
       await expect.element(march.getByRole("radio", { name: answer })).toHaveAttribute("aria-checked", "false");
-    const conduct = page.getByRole("checkbox", { name: /code of conduct/ }).element();
-    expect(march.element().compareDocumentPosition(conduct) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(page.getByRole("region", { name: copy.taking.title }).element().contains(march.element())).toBe(true);
+    const taking = page.getByRole("region", { name: copy.taking.title }).element();
+    expect(march.element().compareDocumentPosition(taking) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(page.getByRole("region", { name: copy.march.title }).element().contains(march.element())).toBe(true);
     // The march's own page, in a new tab, so the form isn't lost.
-    const link = page.getByRole("link", { name: copy.taking.march.link });
+    const link = page.getByRole("link", { name: copy.march.link });
     await expect.element(link).toHaveAttribute("href", "/demonstrations/march-against-ai-extinction-apr-27");
     await expect.element(link).toHaveAttribute("target", "_blank");
     // Sent without an answer, the form says so, until they choose one.

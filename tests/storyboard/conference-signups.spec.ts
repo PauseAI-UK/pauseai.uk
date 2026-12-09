@@ -61,7 +61,7 @@ async function openForm(page: Page) {
 }
 
 /** The march's question, as its buttons are named. */
-const MARCH = `${copy.taking.march.before}${copy.taking.march.link}${copy.taking.march.after}`;
+const MARCH = `${copy.march.before}${copy.march.link}${copy.march.after}`;
 
 const yesNo = (page: Page, question: string, answer: boolean) =>
   page
@@ -207,7 +207,7 @@ test("Luma doesn't take a day", { tag: "@phone" }, async ({ page, flowDatabase }
 
 test("Asking for the panel and a bed", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "Jane wants to come on the Saturday and to the special guest panel on the Sunday evening, and needs a bed. The beds have limited places, so asking for one adds a part of questions about her: whether she's 18 or over, how she's been involved, why she's concerned, and why she wants to come. In Taking part, she answers Yes to coming to the march in April too, which links to its page.",
+    "Jane wants to come on the Saturday and to the special guest panel on the Sunday evening, and needs a bed. The beds have limited places, so asking for one adds a part of questions about her: whether she's 18 or over, how she's been involved, why she's concerned, and why she wants to come. In a part of its own, she answers Yes to signing up for the march in April too, which links to its page.",
   );
   const staffPage = await setUp(page, flowDatabase);
   await openForm(page);
@@ -217,7 +217,7 @@ test("Asking for the panel and a bed", { tag: "@phone" }, async ({ page, flowDat
     days: ["saturday" as const, "panel" as const],
   };
   await fillIn(page, { ...jane, bed: true, more: true, march: true });
-  await expect(page.getByRole("link", { name: copy.taking.march.link })).toHaveAttribute("href", /\/demonstrations\//);
+  await expect(page.getByRole("link", { name: copy.march.link })).toHaveAttribute("href", /\/demonstrations\//);
   await expect(page.getByRole("heading", { name: copy.more.title })).toBeVisible();
   await frame(page, "Jane's form, with the questions about her");
 
@@ -269,18 +269,19 @@ test("Asking for the panel and a bed", { tag: "@phone" }, async ({ page, flowDat
 
 test("Asking for the panel alone", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "Noor wants to come to the special guest panel, and needs no bed. The form asks her nothing more about herself. In Taking part, everyone is asked whether they want to come to the march in April, with neither Yes nor No chosen until they pick one. She picks Yes, which signs her up for the march too.",
+    "Noor wants to come to the special guest panel, and needs no bed. The form asks her nothing more about herself. In a part of its own, everyone is asked whether they'd like to sign up for the march in April, with neither Yes nor No chosen until they pick one. She picks Yes, which signs her up for the march too.",
   );
   await setUp(page, flowDatabase);
   await openForm(page);
   const noor = { name: "Noor Ali", email: madeUpAddress("Noor Ali", 30), days: ["panel" as const] };
   await fillIn(page, { ...noor, bed: false, march: true });
   await expect(page.getByRole("heading", { name: copy.more.title })).toHaveCount(0);
-  const taking = page.getByRole("region", { name: copy.taking.title });
-  const march = taking.getByRole("radiogroup", { name: MARCH });
-  await expect(march.getByRole("radio", { name: copy.events.yes })).toHaveAttribute("aria-checked", "true");
+  const march = page.getByRole("region", { name: copy.march.title });
+  await expect(
+    march.getByRole("radiogroup", { name: MARCH }).getByRole("radio", { name: copy.events.yes }),
+  ).toHaveAttribute("aria-checked", "true");
   await inView(march);
-  await frame(page, "Taking part, with Yes to the march");
+  await frame(page, "The march's part, with Yes");
 
   story(
     "She presses Sign up. Luma holds her place at the panel as waiting for approval, and registers her for the march.",
