@@ -89,7 +89,8 @@ test("A staff page breaks", async ({ page, flowDatabase }) => {
   await row.getByRole("link", { name: words }).click();
   await expect(page.getByRole("heading", { level: 1, name: words })).toBeVisible();
   await expect(page.getByText('relation "notes" does not exist', { exact: true })).toBeVisible();
-  await expect(page.getByText(/^error: relation "notes" does not exist\n\s+at /)).toBeVisible();
+  // The stack starts with the error's class, whose name the build minifies.
+  await expect(page.getByText(/^\w+: relation "notes" does not exist\n\s+at /)).toBeVisible();
 });
 
 test("A page breaks in someone's browser", async ({ page, flowDatabase }) => {
