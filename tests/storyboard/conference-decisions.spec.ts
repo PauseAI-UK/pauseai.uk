@@ -354,7 +354,7 @@ test("Staff decline a bed", async ({ page, flowDatabase }) => {
   await (await reviewTom(page, staffPage)).getByRole("button", { name: review.decide.declined }).click();
   await expect(page.getByText(review.decided.bed.declined("Tom Brown"))).toBeVisible();
   // The banner comes before the review moves on from Tom: it has once he's out of the queue.
-  await expect(page.getByText(review.position(1, 2))).toBeVisible();
+  await expect(page.getByText(review.position(1, 2)).filter({ visible: true })).toBeVisible();
   await frame(page, "Tom's bed declined");
 
   story("The site emails Tom to say so, with no link.");
