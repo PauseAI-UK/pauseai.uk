@@ -1,18 +1,10 @@
 # Organisations
 
-The site serves one organisation today, PauseAI UK. AI Treaty Now
-(aitreaty.now) is the second, and will soon be a separate legal
-organisation. Germany, Sweden and others may follow, up to about ten.
+The site serves one organisation today, PauseAI UK. AI Treaty Now (aitreaty.now) is the second, and will soon be a separate legal organisation. Germany, Sweden and others may follow, up to about ten.
 
-Each organisation gets its own public site, staff pages, supporters and
-broadcasts. They all run from this one app and one database, and no
-organisation can see another's data.
+Each organisation gets its own public site, staff pages, supporters and broadcasts. They all run from this one app and one database, and no organisation can see another's data.
 
-The first piece is needed this week. The March for an AI Treaty's form
-keeps nothing today. It has to keep each sign-up, and AI Treaty Now's
-staff have to be able to see them. After that come AI Treaty Now's
-supporters, an import from its CiviCRM, and email broadcasts. SMS comes
-last.
+The first piece is needed this week. The March for an AI Treaty's form keeps nothing today. It has to keep each sign-up, and AI Treaty Now's staff have to be able to see them. After that come AI Treaty Now's supporters, an import from its CiviCRM, and email broadcasts. SMS comes last.
 
 ## What people notice
 
@@ -31,43 +23,26 @@ PauseAI UK's staff see no change except in the last two rows.
 
 ## Organisations and countries
 
-An organisation owns its data, sends its messages and has its own staff.
-A country is a setting of an organisation. It decides which import of
-politicians it uses, how phone numbers are read, and which ways of
-texting it can use.
+An organisation owns its data, sends its messages and has its own staff. A country is a setting of an organisation. It decides which import of politicians it uses, how phone numbers are read, and which ways of texting it can use.
 
-The list of organisations is in code, in `lib/organisations.ts`. Adding
-an organisation needs a deploy anyway, for its addresses and its look.
-Each entry has an id that never changes, so an organisation can be
-renamed without touching the database.
+The list of organisations is in code, in `lib/organisations.ts`. Adding an organisation needs a deploy anyway, for its addresses and its look. Each entry has an id that never changes, so an organisation can be renamed without touching the database.
 
 ```ts
 { id: 1, name: "PauseAI UK", origin: "https://pauseai.uk", otherHosts: ["www.pauseai.uk"], country: "GB", staffDomain: "pauseai.uk", parts: "all" }
 { id: 2, name: "AI Treaty Now", origin: "https://aitreaty.now", otherHosts: ["www.aitreaty.now"], country: "US", staffDomain: "aitreaty.now", parts: ["supporters/people"] }
 ```
 
-`origin` is the organisation's primary address. The code redirects a
-request to any of its `otherHosts` to the same page at the primary
-address. Netlify only does this for the site's one primary domain,
-pauseai.uk. `www.aitreaty.now` doesn't work today, because its
-certificate doesn't cover it, so it also needs adding in Netlify.
+`origin` is the organisation's primary address. The code redirects a request to any of its `otherHosts` to the same page at the primary address. Netlify only does this for the site's one primary domain, pauseai.uk. `www.aitreaty.now` doesn't work today, because its certificate doesn't cover it, so it also needs adding in Netlify.
 
-`staffDomain` is the email domain an organisation's staff accounts must
-have. Only a Google account at that domain can log in to its staff
-pages, as only @pauseai.uk accounts can today.
+`staffDomain` is the email domain an organisation's staff accounts must have. Only a Google account at that domain can log in to its staff pages, as only @pauseai.uk accounts can today.
 
-A request's organisation comes from the address it was made to, which
-`lib/site-hosts.ts` already works out. A scheduled job's run and a
-webhook's call each carry their organisation's id.
+A request's organisation comes from the address it was made to, which `lib/site-hosts.ts` already works out. A scheduled job's run and a webhook's call each carry their organisation's id.
 
 ## Database
 
 ### The column and its policy
 
-Every table but `organisations` gains an `organisation_id` column, and
-Postgres's row-level security limits each query to one organisation's
-rows. Politicians, press coverage and the looked-up places
-(`postcode_places`, `named_places`) all belong to an organisation.
+Every table but `organisations` gains an `organisation_id` column, and Postgres's row-level security limits each query to one organisation's rows. Politicians, press coverage and the looked-up places (`postcode_places`, `named_places`) all belong to an organisation.
 
 ```sql
 CREATE TABLE organisations (id smallint PRIMARY KEY);  -- the ids in lib/organisations.ts
@@ -81,10 +56,7 @@ CREATE POLICY own_organisation ON supporters
   WITH CHECK (organisation_id = current_setting('app.organisation')::smallint);
 ```
 
-One loop in the migration runs these for each table. The first default
-gives every existing row to PauseAI UK. The second fills in the
-organisation of the transaction, so the site's `INSERT` statements don't
-name the column.
+One loop in the migration runs these for each table. The first default gives every existing row to PauseAI UK. The second fills in the organisation of the transaction, so the site's `INSERT` statements don't name the column.
 
 | `supporters`                | Today    | After                     |
 | --------------------------- | -------- | ------------------------- |
@@ -92,36 +64,19 @@ name the column.
 | Jane signs the march's form | none     | `id` 9001, organisation 2 |
 | Jane also joins PauseAI UK  | none     | `id` 9002, organisation 1 |
 
-Jane is two separate supporters. Records are joined into one supporter,
-by email or phone, only within one organisation, and a test checks that.
-If she unsubscribes from one organisation's emails, the other's still
-reach her.
+Jane is two separate supporters. Records are joined into one supporter, by email or phone, only within one organisation, and a test checks that. If she unsubscribes from one organisation's emails, the other's still reach her.
 
 ### What else changes
 
-- A table that belongs to another has the column too, and its foreign
-  key covers both columns (`organisation_id, mailing_id`), so a message
-  can't point at another organisation's broadcast.
-- A unique key on a typed value or an outside service's id becomes
-  unique within an organisation: a staff email, an opted-out address, a
-  campaign's slug, a Luma id. An upsert's `ON CONFLICT (email)` becomes
-  `ON CONFLICT (organisation_id, email)`.
-- A migration that inserts rows has no organisation set, so it names
-  one.
-- Each view is set to `security_invoker`, so the policies apply through
-  it. `supporters_list` is a materialised view, which can't have a
-  policy, so the site reads it through a view that filters by
-  organisation.
-- `errors_seen` is the only table whose `organisation_id` can be null,
-  for an error that belongs to no organisation. Every organisation sees
-  it.
+- A table that belongs to another has the column too, and its foreign key covers both columns (`organisation_id, mailing_id`), so a message can't point at another organisation's broadcast.
+- A unique key on a typed value or an outside service's id becomes unique within an organisation: a staff email, an opted-out address, a campaign's slug, a Luma id. An upsert's `ON CONFLICT (email)` becomes `ON CONFLICT (organisation_id, email)`.
+- A migration that inserts rows has no organisation set, so it names one.
+- Each view is set to `security_invoker`, so the policies apply through it. `supporters_list` is a materialised view, which can't have a policy, so the site reads it through a view that filters by organisation.
+- `errors_seen` is the only table whose `organisation_id` can be null, for an error that belongs to no organisation. Every organisation sees it.
 
 ### Each organisation's keys
 
-A new table holds them, encrypted with one key from the environment, as
-each staff member's Gmail token is today. Keys every organisation shares
-stay in the environment: the database's address, Google's login,
-Anthropic and the schedule's secret.
+A new table holds them, encrypted with one key from the environment, as each staff member's Gmail token is today. Keys every organisation shares stay in the environment: the database's address, Google's login, Anthropic and the schedule's secret.
 
 ```sql
 CREATE TABLE organisation_keys (
@@ -136,47 +91,33 @@ CREATE TABLE organisation_keys (
 
 ### How a query is limited
 
-`lib/server/db.server.ts` is the only file that connects to the database.
-It starts every transaction with:
+`lib/server/db.server.ts` is the only file that connects to the database. It starts every transaction with:
 
 ```sql
 BEGIN; SET LOCAL app.organisation = '2'; SET LOCAL ROLE site_queries;
 ```
 
-The setting tells the policies which organisation the query is for. The
-role is one the policies apply to, which the site's own role isn't. If
-the code doesn't know the organisation, `db.server.ts` throws before
-sending anything.
+The setting tells the policies which organisation the query is for. The role is one the policies apply to, which the site's own role isn't. If the code doesn't know the organisation, `db.server.ts` throws before sending anything.
 
 ### Checks in CI
 
-- Every table but `organisations` has the column, its default and a
-  policy. The check reads Postgres's own catalogue, so a new table fails
-  until it has all three.
+- Every table but `organisations` has the column, its default and a policy. The check reads Postgres's own catalogue, so a new table fails until it has all three.
 - The `organisations` table holds exactly the ids in the code.
-- Only `db.server.ts` imports the database driver, and none of its
-  exports can query without the opening statements.
+- Only `db.server.ts` imports the database driver, and none of its exports can query without the opening statements.
 
-Migrations run as the database's owner, which the policies don't apply
-to. A person reviews any migration that copies rows.
+Migrations run as the database's owner, which the policies don't apply to. A person reviews any migration that copies rows.
 
 ### What was tested on Netlify
 
-- The opening statements work through Netlify's pooler, inside a
-  transaction. The pooler refuses a setting given when connecting, so
-  `SET LOCAL` is the only way.
-- The site's own role (`netlifydb_owner`) skips policies, so without the
-  switch of role nothing is limited.
-- The opening statements, the query and the commit cost one trip only
-  when handed to Postgres.js together, not awaited one by one.
+- The opening statements work through Netlify's pooler, inside a transaction. The pooler refuses a setting given when connecting, so `SET LOCAL` is the only way.
+- The site's own role (`netlifydb_owner`) skips policies, so without the switch of role nothing is limited.
+- The opening statements, the query and the commit cost one trip only when handed to Postgres.js together, not awaited one by one.
 
 ## Code layout
 
 ### Public sites
 
-Each organisation's public pages move into a folder of their own, below
-the top level of `app/`. Its content and pictures are arranged the same
-way.
+Each organisation's public pages move into a folder of their own, below the top level of `app/`. Its content and pictures are arranged the same way.
 
 ```
 app/(sites)/(pauseai-uk)/     today's (site), (tools) and PauseAI UK's (march) pages
@@ -185,65 +126,43 @@ lib/content/<organisation>/
 public/images/<organisation>/
 ```
 
-Components that two sites use, such as the marches' sections, stay in
-shared folders.
+Components that two sites use, such as the marches' sections, stay in shared folders.
 
 ### Design
 
-`styles/tokens.css` keeps the sizes, spacing and type scale that every
-page uses. Each organisation has a theme, which is its colours, fonts
-and logo.
+`styles/tokens.css` keeps the sizes, spacing and type scale that every page uses. Each organisation has a theme, which is its colours, fonts and logo.
 
-- An organisation's public pages can look entirely different from
-  another's.
-- The staff pages have one design for every organisation. They take only
-  the accent colour and logo from the theme.
+- An organisation's public pages can look entirely different from another's.
+- The staff pages have one design for every organisation. They take only the accent colour and logo from the theme.
 
 ### Parts
 
-An organisation's parts are defined with the staff tree that permissions
-and notifications already use (`lib/staff-sections.ts`). The tree has
-four sections (Supporters, Politicians, Outreach, Admin), and each
-section has parts, such as Supporters' People, Campaigns and Broadcasts.
+An organisation's parts are defined with the staff tree that permissions and notifications already use (`lib/staff-sections.ts`). The tree has four sections (Supporters, Politicians, Outreach, Admin), and each section has parts, such as Supporters' People, Campaigns and Broadcasts.
 
-An organisation lists what it has in the same way an admin ticks what a
-person can open. An entry is a section, which means every part in it, or
-one part, such as `supporters/people`. PauseAI UK has every section. AI
-Treaty Now starts with `supporters/people`, and gains
-`supporters/broadcasts` in phase 4.
+An organisation lists what it has in the same way an admin ticks what a person can open. An entry is a section, which means every part in it, or one part, such as `supporters/people`. PauseAI UK has every section. AI Treaty Now starts with `supporters/people`, and gains `supporters/broadcasts` in phase 4.
 
 That one list decides:
 
 - what's in the organisation's sidebar;
 - which sections and parts an admin can tick for its staff;
-- which notifications its staff can get, as each kind of notification
-  belongs to a part;
+- which notifications its staff can get, as each kind of notification belongs to a part;
 - which scheduled jobs run for it;
 - which webhooks it accepts;
 - which keys its settings page asks for.
 
-`requireStaff()` refuses a page in a part the organisation doesn't have,
-so that page is a 404 at its address.
+`requireStaff()` refuses a page in a part the organisation doesn't have, so that page is a 404 at its address.
 
 ### Texts
 
-In `lib/broadcasts/` today, a text broadcast always means WhatsApp. The
-code changes so that a text is sent through one of several providers,
-and WhatsApp and SMS are each one provider.
+In `lib/broadcasts/` today, a text broadcast always means WhatsApp. The code changes so that a text is sent through one of several providers, and WhatsApp and SMS are each one provider.
 
-- A provider sends a message, reads a reply, records that someone has
-  stopped, and says what a phone number can receive.
-- Code that doesn't depend on the provider is written once: who a
-  broadcast is for, consent, scheduling, replies and staff's answers.
-- Code that only one provider needs stays with that provider. For
-  WhatsApp that's templates and their approval. For SMS it's message
-  length and STOP keywords.
+- A provider sends a message, reads a reply, records that someone has stopped, and says what a phone number can receive.
+- Code that doesn't depend on the provider is written once: who a broadcast is for, consent, scheduling, replies and staff's answers.
+- Code that only one provider needs stays with that provider. For WhatsApp that's templates and their approval. For SMS it's message length and STOP keywords.
 
 ## Phases
 
-Each phase is one or more pull requests. The database work comes before
-the form, so the form's sign-ups go straight into the real tables.
-Phases 1 to 3 are all needed for the form to open.
+Each phase is one or more pull requests. The database work comes before the form, so the form's sign-ups go straight into the real tables. Phases 1 to 3 are all needed for the form to open.
 
 ### Phase 1. Organisations in the database
 
@@ -254,13 +173,11 @@ Adds `lib/organisations.ts` and the `organisations` table. Every table gets the 
 It changes `staff_accounts` like this, besides adding the column:
 
 - Its primary key becomes `(organisation_id, email)`.
-- Its check that an email ends @pauseai.uk becomes a check against the
-  organisation's own domain.
+- Its check that an email ends @pauseai.uk becomes a check against the organisation's own domain.
 
 Before it starts:
 
-- The materialised view `supporters_list`, read through a view that
-  keeps to the organisation, is tried on a Netlify preview.
+- The materialised view `supporters_list`, read through a view that keeps to the organisation, is tried on a Netlify preview.
 
 ### Phase 2. Code layout, and organisations in the storyboard
 
@@ -290,8 +207,7 @@ The form links to no privacy policy, as today (Q11).
 
 Before it starts:
 
-- A Google account at aitreaty.now exists for its first admin (Q3),
-  and Google's login accepts aitreaty.now as an address to return to.
+- A Google account at aitreaty.now exists for its first admin (Q3), and Google's login accepts aitreaty.now as an address to return to.
 - `www.aitreaty.now` is added in Netlify.
 - Turnstile's key accepts aitreaty.now.
 - Decided: whether the site has a cookie banner or analytics (Q9).
@@ -333,34 +249,22 @@ Before it starts:
 
 - A service chosen to send SMS.
 - AI Treaty Now exists as a legal organisation, with a US tax number.
-- The sending number is registered with the US carriers. The SMS
-  service submits it, with what the texts are for, sample messages and
-  how people opt in. It can take from days to a few weeks, and has a
-  one-off fee and a monthly one.
+- The sending number is registered with the US carriers. The SMS service submits it, with what the texts are for, sample messages and how people opt in. It can take from days to a few weeks, and has a one-off fee and a monthly one.
 - A privacy policy, if the registration asks for one (Q11).
 - Decided: the consent texts need (Q10).
 
 ## Personal data
 
-From phase 3, AI Treaty Now is the controller of its own sign-ups, and
-this site stores them for it.
+From phase 3, AI Treaty Now is the controller of its own sign-ups, and this site stores them for it.
 
-- AI Treaty Now has no privacy policy, if the US doesn't need one
-  (Q11). PauseAI UK's stays as it is, and is the only one to maintain.
-- `docs/data-protection.md` gains a section for each organisation as a
-  controller, listing what it holds.
-- Erasing a supporter erases them from one organisation. If the same
-  person is a supporter of another organisation, they ask that
-  organisation separately.
-- The staff pages' words that mention GDPR change for an organisation
-  outside the UK: the erasure page's ("for example a GDPR erasure
-  request", `lib/erasure/copy.ts`) and the notes' ("as they can via
-  GDPR", the notes' `copy.ts`).
+- AI Treaty Now has no privacy policy, if the US doesn't need one (Q11). PauseAI UK's stays as it is, and is the only one to maintain.
+- `docs/data-protection.md` gains a section for each organisation as a controller, listing what it holds.
+- Erasing a supporter erases them from one organisation. If the same person is a supporter of another organisation, they ask that organisation separately.
+- The staff pages' words that mention GDPR change for an organisation outside the UK: the erasure page's ("for example a GDPR erasure request", `lib/erasure/copy.ts`) and the notes' ("as they can via GDPR", the notes' `copy.ts`).
 
 ### What differs by country
 
-What a site has to ask of a visitor or supporter becomes a setting of
-the organisation's country. Each of these needs deciding for the US:
+What a site has to ask of a visitor or supporter becomes a setting of the organisation's country. Each of these needs deciding for the US:
 
 | Setting | PauseAI UK | AI Treaty Now |
 | --- | --- | --- |
@@ -374,55 +278,26 @@ the organisation's country. Each of these needs deciding for the US:
 
 Each question gives what the plan assumes until it's answered.
 
-Q1. Will anything ever need to be shared between organisations? The plan
-assumes not.
+Q1. Will anything ever need to be shared between organisations? The plan assumes not.
 
-Q2. Does someone who works for two organisations have a separate staff
-account at each, to log in to each one's staff pages? The plan assumes
-yes, at each organisation's own domain.
+Q2. Does someone who works for two organisations have a separate staff account at each, to log in to each one's staff pages? The plan assumes yes, at each organisation's own domain.
 
-Q3. Which Google Workspace holds aitreaty.now's accounts? It could be
-added to PauseAI UK's as a second domain for now, or have its own from
-the start. The plan assumes PauseAI UK's first and its own later. The
-login accepts each organisation's domain either way. Phase 3's staff
-page can't be used until one aitreaty.now account exists.
+Q3. Which Google Workspace holds aitreaty.now's accounts? It could be added to PauseAI UK's as a second domain for now, or have its own from the start. The plan assumes PauseAI UK's first and its own later. The login accepts each organisation's domain either way. Phase 3's staff page can't be used until one aitreaty.now account exists.
 
-Q4. Does AI Treaty Now send email through Gmail only at first, with
-Postmark added later? The plan assumes yes.
+Q4. Does AI Treaty Now send email through Gmail only at first, with Postmark added later? The plan assumes yes.
 
-Q5. When someone signs up on the march's form, what checks the sign-up
-is real? Turnstile keeps out bots. A confirmation email, with a link the
-person clicks, proves the address is theirs. The form could use either
-or both. The plan assumes Turnstile alone, with no email.
+Q5. When someone signs up on the march's form, what checks the sign-up is real? Turnstile keeps out bots. A confirmation email, with a link the person clicks, proves the address is theirs. The form could use either or both. The plan assumes Turnstile alone, with no email.
 
-Q6. Does the march have a Luma event that the form should add people to?
-The plan assumes not, so the sign-up is only kept on this site.
+Q6. Does the march have a Luma event that the form should add people to? The plan assumes not, so the sign-up is only kept on this site.
 
-Q7. Netlify may limit a function's environment variables to 4 KB in
-total. This hasn't been checked. It doesn't matter if each organisation's
-keys are in the database.
+Q7. Netlify may limit a function's environment variables to 4 KB in total. This hasn't been checked. It doesn't matter if each organisation's keys are in the database.
 
-Q8. Should the march's form ask for state and ZIP code up front? Today
-it asks for a city and a ZIP code, both optional, and not a state. A
-state can be worked out from a ZIP code, but not from a city alone.
+Q8. Should the march's form ask for state and ZIP code up front? Today it asks for a city and a ZIP code, both optional, and not a state. A state can be worked out from a ZIP code, but not from a city alone.
 
-Q9 to Q11 are about US rules. What each says I believe is from
-my own knowledge and unverified, so each needs checking by someone
-qualified before it's decided.
+Q9 to Q11 are about US rules. What each says I believe is from my own knowledge and unverified, so each needs checking by someone qualified before it's decided.
 
-Q9. Does AI Treaty Now's site show a cookie banner, and does it load
-analytics? I believe the US needs no banner, so analytics could load
-without asking. Today the site has neither.
+Q9. Does AI Treaty Now's site show a cookie banner, and does it load analytics? I believe the US needs no banner, so analytics could load without asking. Today the site has neither.
 
-Q10. What consent do texts need? I believe there are three layers. The
-federal law (TCPA) requires consent before texting. Marketing texts need
-it in writing with set wording, and I'm not sure whether a non-profit's
-campaign texts count as marketing or fall under a lighter standard. The
-carriers' own rules require the sending number to be registered. Some
-states, such as Florida, Oklahoma and Washington, add stricter rules of
-their own, such as hours when texts can't be sent.
+Q10. What consent do texts need? I believe there are three layers. The federal law (TCPA) requires consent before texting. Marketing texts need it in writing with set wording, and I'm not sure whether a non-profit's campaign texts count as marketing or fall under a lighter standard. The carriers' own rules require the sending number to be registered. Some states, such as Florida, Oklahoma and Washington, add stricter rules of their own, such as hours when texts can't be sent.
 
-Q11. Can AI Treaty Now go without a privacy policy? I believe one isn't
-clearly required of a US non-profit, and the plan assumes it has none.
-SMS may change that: I believe the US carriers ask for a privacy
-policy's address when a sending number is registered.
+Q11. Can AI Treaty Now go without a privacy policy? I believe one isn't clearly required of a US non-profit, and the plan assumes it has none. SMS may change that: I believe the US carriers ask for a privacy policy's address when a sending number is registered.
