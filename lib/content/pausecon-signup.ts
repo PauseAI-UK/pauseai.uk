@@ -129,6 +129,8 @@ export const pauseConSignupCopy = {
     before: "Would you like to also sign up for the ",
     link: "March Against AI Extinction",
     after: " on Saturday 10 April 2027?",
+    // Under the question.
+    hint: "Your help will make it the biggest AI safety march ever.",
   },
 
   // Asked only of those who ask for accommodation.

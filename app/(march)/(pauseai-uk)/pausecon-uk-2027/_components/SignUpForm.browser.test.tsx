@@ -319,6 +319,7 @@ describe("SignUpForm", () => {
     const taking = page.getByRole("region", { name: copy.taking.title }).element();
     expect(taking.compareDocumentPosition(march.element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(page.getByRole("region", { name: copy.march.title }).element().contains(march.element())).toBe(true);
+    await expect.element(page.getByText(copy.march.hint)).toBeVisible();
     // The march's own page, in a new tab, so the form isn't lost.
     const link = page.getByRole("link", { name: copy.march.link });
     await expect.element(link).toHaveAttribute("href", "/demonstrations/march-against-ai-extinction-apr-27");

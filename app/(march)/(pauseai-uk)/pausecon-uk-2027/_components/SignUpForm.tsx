@@ -358,6 +358,7 @@ export default function SignUpForm({
       <Part n={number("march")} title={copy.march.title}>
         <YesNo
           big
+          hint={copy.march.hint}
           label={`${copy.march.before}${copy.march.link}${copy.march.after}`}
           words={
             <>
