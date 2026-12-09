@@ -162,16 +162,13 @@ to. A person reviews any migration that copies rows.
 
 ### What was tested on Netlify
 
-- The site's own role skips policies (`netlifydb_owner` has BYPASSRLS),
-  so the switch of role is needed.
-- A migration can create the role, and the site can switch to it inside
-  a transaction through Netlify's pooler. The policy worked, and nothing
-  stayed set afterwards.
-- Sent together, the opening statements cost almost nothing: one lookup
-  took 0.75ms, beside 0.65ms without them. A query's first use on a
-  connection takes one more trip.
-- A Postgres schema per organisation also works, but every migration
-  would run once per organisation. Not chosen.
+- The opening statements work through Netlify's pooler, inside a
+  transaction. The pooler refuses a setting given when connecting, so
+  `SET LOCAL` is the only way.
+- The site's own role (`netlifydb_owner`) skips policies, so without the
+  switch of role nothing is limited.
+- The opening statements, the query and the commit cost one trip only
+  when handed to Postgres.js together, not awaited one by one.
 
 ## Code layout
 
