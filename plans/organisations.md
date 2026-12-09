@@ -4,7 +4,7 @@ The site serves one organisation today, PauseAI UK. AI Treaty Now (aitreaty.now)
 
 Each organisation gets its own public site, staff pages, supporters and broadcasts. They all run from this one app and one database, and no organisation can see another's data.
 
-The first piece is needed this week. The March for an AI Treaty's form keeps nothing today. It has to keep each sign-up, and AI Treaty Now's staff have to be able to see them. After that come AI Treaty Now's supporters, an import from its CiviCRM, and email broadcasts. SMS comes last.
+The first thing AI Treaty Now needs is for the March for an AI Treaty's form, which keeps nothing today, to keep each sign-up where its staff can see them. Then an import from its CiviCRM and email broadcasts, and last SMS.
 
 ## What people notice
 
@@ -25,14 +25,14 @@ PauseAI UK's staff see no change except in the last two rows.
 
 An organisation owns its data, sends its messages and has its own staff. A country is a setting of an organisation. It decides which import of politicians it uses, how phone numbers are read, and which ways of texting it can use.
 
-The list of organisations is in code, in `lib/organisations.ts`. Adding an organisation needs a deploy anyway, for its addresses and its look. Each entry has an id that never changes, so an organisation can be renamed without touching the database.
+The list of organisations is in code, in `lib/organisations.ts`. Each entry has an id that never changes, so an organisation can be renamed without touching the database.
 
 ```ts
 { id: 1, name: "PauseAI UK", origin: "https://pauseai.uk", otherHosts: ["www.pauseai.uk"], country: "GB", staffDomain: "pauseai.uk", parts: "all" }
 { id: 2, name: "AI Treaty Now", origin: "https://aitreaty.now", otherHosts: ["www.aitreaty.now"], country: "US", staffDomain: "aitreaty.now", parts: ["supporters/people"] }
 ```
 
-`origin` is the organisation's primary address. The code redirects a request to any of its `otherHosts` to the same page at the primary address. Netlify only does this for the site's one primary domain, pauseai.uk. `www.aitreaty.now` doesn't work today, because its certificate doesn't cover it, so it also needs adding in Netlify.
+`origin` is the organisation's primary address. The code redirects a request to any of its `otherHosts` to the same page at the primary address, as Netlify only does that for pauseai.uk.
 
 `staffDomain` is the email domain an organisation's staff accounts must have. Only a Google account at that domain can log in to its staff pages, as only @pauseai.uk accounts can today.
 
@@ -162,7 +162,7 @@ In `lib/broadcasts/` today, a text broadcast always means WhatsApp. The code cha
 
 ## Phases
 
-Each phase is one or more pull requests. The database work comes before the form, so the form's sign-ups go straight into the real tables. Phases 1 to 3 are all needed for the form to open.
+Each phase is one or more pull requests. Phases 1 to 3 are all needed for the form to open.
 
 ### Phase 1. Organisations in the database
 
@@ -199,18 +199,18 @@ The form keeps sign-ups, behind Turnstile, as AI Treaty Now's form entries. The 
 
 The storyboard gets a flow of someone signing up on the march's page, and an AI Treaty Now staff member seeing them in Supporters.
 
-The form's tick box becomes one for texts alone, beside the phone field, unticked to start with, and the phone number stays optional. Email needs no tick: US law lets an organisation email someone until they unsubscribe. Texts do need consent, so the form asks for it from its first day, in the way SMS will need (Q10). The existing `forms` table already says what a form's tick means, so this form's row says texts and not email.
+The form's tick box becomes one for texts alone, beside the phone field, unticked to start with, and the phone number stays optional. Email needs no tick in the US. Texts do need consent, so the form asks for it from its first day, in the way SMS will need (Q9). The existing `forms` table already says what a form's tick means, so this form's row says texts and not email.
 
 The words by the box are what US carriers expect, written by a person: who the texts are from, that message and data rates may apply, how often they come, and that replying STOP ends them.
 
-The form links to no privacy policy, as today (Q11).
+The form links to no privacy policy, as today (Q10).
 
 Before it starts:
 
 - A Google account at aitreaty.now exists for its first admin (Q3), and Google's login accepts aitreaty.now as an address to return to.
-- `www.aitreaty.now` is added in Netlify.
+- `www.aitreaty.now` is added in Netlify. Its certificate doesn't cover it today.
 - Turnstile's key accepts aitreaty.now.
-- Decided: whether the site has a cookie banner or analytics (Q9).
+- Decided: whether the site has a cookie banner or analytics (Q8).
 
 ### Phase 4. AI Treaty Now's imports and emails
 
@@ -250,29 +250,29 @@ Before it starts:
 - A service chosen to send SMS.
 - AI Treaty Now exists as a legal organisation, with a US tax number.
 - The sending number is registered with the US carriers. The SMS service submits it, with what the texts are for, sample messages and how people opt in. It can take from days to a few weeks, and has a one-off fee and a monthly one.
-- A privacy policy, if the registration asks for one (Q11).
-- Decided: the consent texts need (Q10).
+- A privacy policy, if the registration asks for one (Q10).
+- Decided: the consent texts need (Q9).
 
 ## Personal data
 
 From phase 3, AI Treaty Now is the controller of its own sign-ups, and this site stores them for it.
 
-- AI Treaty Now has no privacy policy, if the US doesn't need one (Q11). PauseAI UK's stays as it is, and is the only one to maintain.
+- AI Treaty Now has no privacy policy, if the US doesn't need one (Q10). PauseAI UK's stays as it is.
 - `docs/data-protection.md` gains a section for each organisation as a controller, listing what it holds.
 - Erasing a supporter erases them from one organisation. If the same person is a supporter of another organisation, they ask that organisation separately.
 - The staff pages' words that mention GDPR change for an organisation outside the UK: the erasure page's ("for example a GDPR erasure request", `lib/erasure/copy.ts`) and the notes' ("as they can via GDPR", the notes' `copy.ts`).
 
 ### What differs by country
 
-What a site has to ask of a visitor or supporter becomes a setting of the organisation's country. Each of these needs deciding for the US:
+What a site has to ask of a visitor or supporter is a setting of the organisation's country.
 
 | Setting | PauseAI UK | AI Treaty Now |
 | --- | --- | --- |
-| Cookie banner and analytics | analytics waits for the banner's yes | to decide (Q9). Today it has neither |
+| Cookie banner and analytics | analytics waits for the banner's yes | to decide (Q8). Today it has neither |
 | Before emailing someone | a tick on the form | nothing: they can unsubscribe |
 | What every email carries | an unsubscribe link | an unsubscribe link and its postal address |
-| Before texting someone | a tick on the form | a tick for texts alone, with the carriers' wording (Q10) |
-| Privacy policy | has one | none, if the US doesn't need one (Q11) |
+| Before texting someone | a tick on the form | a tick for texts alone, with the carriers' wording (Q9) |
+| Privacy policy | has one | none, if the US doesn't need one (Q10) |
 
 ## Open questions
 
@@ -290,14 +290,12 @@ Q5. When someone signs up on the march's form, what checks the sign-up is real? 
 
 Q6. Does the march have a Luma event that the form should add people to? The plan assumes not, so the sign-up is only kept on this site.
 
-Q7. Netlify may limit a function's environment variables to 4 KB in total. This hasn't been checked. It doesn't matter if each organisation's keys are in the database.
+Q7. Should the march's form ask for state and ZIP code up front? Today it asks for a city and a ZIP code, both optional, and not a state. A state can be worked out from a ZIP code, but not from a city alone.
 
-Q8. Should the march's form ask for state and ZIP code up front? Today it asks for a city and a ZIP code, both optional, and not a state. A state can be worked out from a ZIP code, but not from a city alone.
+Q8 to Q10 are about US rules. What each says I believe is from my own knowledge and unverified, so each needs checking by someone qualified before it's decided.
 
-Q9 to Q11 are about US rules. What each says I believe is from my own knowledge and unverified, so each needs checking by someone qualified before it's decided.
+Q8. Does AI Treaty Now's site show a cookie banner, and does it load analytics? I believe the US needs no banner, so analytics could load without asking. Today the site has neither.
 
-Q9. Does AI Treaty Now's site show a cookie banner, and does it load analytics? I believe the US needs no banner, so analytics could load without asking. Today the site has neither.
+Q9. What consent do texts need? I believe the federal law (TCPA) requires consent before texting, in writing with set wording for marketing texts, and that a non-profit's texts may fall under a lighter standard. Some states, such as Florida, add stricter rules, such as hours when texts can't be sent.
 
-Q10. What consent do texts need? I believe there are three layers. The federal law (TCPA) requires consent before texting. Marketing texts need it in writing with set wording, and I'm not sure whether a non-profit's campaign texts count as marketing or fall under a lighter standard. The carriers' own rules require the sending number to be registered. Some states, such as Florida, Oklahoma and Washington, add stricter rules of their own, such as hours when texts can't be sent.
-
-Q11. Can AI Treaty Now go without a privacy policy? I believe one isn't clearly required of a US non-profit, and the plan assumes it has none. SMS may change that: I believe the US carriers ask for a privacy policy's address when a sending number is registered.
+Q10. Can AI Treaty Now go without a privacy policy? I believe one isn't clearly required of a US non-profit, and the plan assumes it has none. SMS may change that: I believe the US carriers ask for a privacy policy's address when a sending number is registered.
