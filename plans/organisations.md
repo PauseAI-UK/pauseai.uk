@@ -292,7 +292,7 @@ The sites' folders, the themes and the parts. Nobody sees a change except the co
 
 ### Phase 4. AI Treaty Now's imports and emails
 
-Its own Admin pages. Its keys and settings page. The import from its CiviCRM, and email broadcasts through Gmail. Its own unsubscribe and preferences pages, and its privacy policy. Postcodes and towns are looked up by a service chosen for the organisation's country, so US ZIP codes and cities get a place.
+Its own Admin pages. Its keys and settings page. The import from its CiviCRM, and email broadcasts through Gmail. Its own unsubscribe and preferences pages, and its privacy policy. Postcodes and towns are looked up by a service chosen for the organisation's country, so US ZIP codes and cities get a place. A US supporter's page shows their state and ZIP code, and staff can filter supporters by state.
 
 ### Phase 5. Text providers
 
