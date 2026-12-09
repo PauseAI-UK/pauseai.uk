@@ -6,7 +6,11 @@ import styles from "./CookieConsent.module.css";
 
 const GA_ID = "G-DLLRWZCYD7";
 const GTM_ID = "GTM-K7P36Q7F";
-const CONSENT_KEY = "pauseai-cookie-consent";
+// Where the choice is kept. The banner before this one asked about analytics
+// alone, so its key's "accepted" doesn't cover the Ads tags and isn't read;
+// its "declined" still stands.
+const CONSENT_KEY = "pauseai-cookie-consent-v2";
+const ANALYTICS_ONLY_CONSENT_KEY = "pauseai-cookie-consent";
 // GA reads this global before every hit; setting it true stops gtag.js
 // from sending any data, even after the script has loaded.
 const GA_DISABLE_KEY = `ga-disable-${GA_ID}`;
@@ -38,7 +42,7 @@ function setGADisabled(disabled: boolean) {
  * Analytics, once someone has accepted. Consent Mode's default, everything
  * denied, goes first in the dataLayer, before any Google script, and the
  * acceptance follows it, so every tag reads the choice before it runs. On a
- * page that loaded them before a refusal, it grants consent again.
+ * page that still has them after a refusal, it grants consent again.
  */
 function loadGoogle() {
   const w = window as GAWindow;
@@ -63,15 +67,17 @@ function loadGoogle() {
   w.gtag("js", new Date());
   w.gtag("config", GA_ID);
 
-  for (const src of [
-    `https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`,
-    `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`,
-  ]) {
-    const s = document.createElement("script");
-    s.async = true;
-    s.src = src;
-    document.head.appendChild(s);
-  }
+  // Each src is written out in full, so next.config.test.ts can check the
+  // Content Security Policy allows it.
+  const gtm = document.createElement("script");
+  gtm.async = true;
+  gtm.src = `https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`;
+  document.head.appendChild(gtm);
+
+  const ga = document.createElement("script");
+  ga.async = true;
+  ga.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
+  document.head.appendChild(ga);
 }
 
 /** The host itself, then every parent domain a cookie could be set on: "www.pauseai.uk" gives ".www.pauseai.uk" and ".pauseai.uk" too. */
@@ -115,7 +121,9 @@ function clearGoogleCookies() {
 // take down the whole consent effect.
 function readConsent(): string | null {
   try {
-    return localStorage.getItem(CONSENT_KEY);
+    const consent = localStorage.getItem(CONSENT_KEY);
+    if (consent) return consent;
+    return localStorage.getItem(ANALYTICS_ONLY_CONSENT_KEY) === "declined" ? "declined" : null;
   } catch {
     return null;
   }
@@ -171,11 +179,16 @@ export default function CookieConsent({ analytics, children }: { analytics: bool
   };
   const decline = () => {
     writeConsent("declined");
-    // Stop any tags already running on this page and drop their cookies.
+    // Deny consent to any tags already running on this page and drop their cookies.
     setGADisabled(true);
-    (window as GAWindow).gtag?.("consent", "update", consentSignals("denied"));
+    const w = window as GAWindow;
+    w.gtag?.("consent", "update", consentSignals("denied"));
     clearGoogleCookies();
     setBannerOpen(false);
+    // Moving within the site keeps the page, and any Google script on it,
+    // running, so a page that loaded them loads afresh, without them. A
+    // browser without the Navigation API keeps the page, with consent denied.
+    if (w.__gaLoaded) window.navigation?.reload();
   };
 
   return (

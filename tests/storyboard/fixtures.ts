@@ -29,7 +29,7 @@ export { frame, story } from "./frame";
 export const BASE = LOCAL_URL;
 
 /** Where the site keeps someone's cookie choice (components/layout/CookieConsent.tsx). */
-export const CONSENT_KEY = "pauseai-cookie-consent";
+export const CONSENT_KEY = "pauseai-cookie-consent-v2";
 
 /**
  * The storage state a context needs to be on `database`: the database cookie,

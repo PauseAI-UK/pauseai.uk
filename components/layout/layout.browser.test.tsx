@@ -51,9 +51,11 @@ describe("Footer, FooterYear, JsonLd and NoAnalytics", () => {
     expect(JSON.parse(script.innerHTML)).toEqual({ name: "</script><b>" });
   });
 
-  it("marks the page as having no analytics", async () => {
-    await render(<NoAnalytics />);
+  it("marks the page as having no analytics, until it goes", async () => {
+    const { unmount } = await render(<NoAnalytics />);
     expect(document.body.hasAttribute("data-no-analytics")).toBe(true);
+    await unmount();
+    expect(document.body.hasAttribute("data-no-analytics")).toBe(false);
   });
 });
 
@@ -340,7 +342,8 @@ describe("cookieDomains", () => {
 });
 
 describe("CookieConsent", () => {
-  const CONSENT = "pauseai-cookie-consent";
+  const CONSENT = "pauseai-cookie-consent-v2";
+  const ANALYTICS_ONLY_CONSENT = "pauseai-cookie-consent";
   const GA_DISABLED = "ga-disable-G-DLLRWZCYD7";
   const banner = () => document.querySelector('[role=dialog][aria-label="Cookie consent"]');
   const gaDisabled = () => (window as unknown as Record<string, unknown>)[GA_DISABLED];
@@ -442,6 +445,8 @@ describe("CookieConsent", () => {
   });
 
   it("declining loads nothing, clears Google's cookies and is remembered", async () => {
+    const reload = vi.fn();
+    vi.stubGlobal("navigation", { reload });
     await render(<Page />);
     setGoogleCookies();
     await page.getByRole("button", { name: "Decline" }).click();
@@ -451,9 +456,27 @@ describe("CookieConsent", () => {
     expect(googleCookies()).toEqual([]);
     expect(localStorage.getItem("_gcl_ls")).toBeNull();
     expect(document.cookie).toContain("other=keep");
+    // Nothing was loaded, so there is nothing to reload away.
+    expect(reload).not.toHaveBeenCalled();
   });
 
-  it("withdrawing consent denies it to the tags already running and clears their cookies", async () => {
+  it("asks again someone who accepted the banner that asked about analytics alone", async () => {
+    localStorage.setItem(ANALYTICS_ONLY_CONSENT, "accepted");
+    await render(<Page />);
+    await expect.element(page.getByRole("dialog", { name: "Cookie consent" })).toBeVisible();
+    expect(scripts).toEqual([]);
+  });
+
+  it("doesn't ask again someone who declined the banner that asked about analytics alone", async () => {
+    localStorage.setItem(ANALYTICS_ONLY_CONSENT, "declined");
+    await render(<Page />);
+    expect(banner()).toBeNull();
+    expect(scripts).toEqual([]);
+  });
+
+  it("withdrawing consent denies it to the tags already running, clears their cookies and reloads the page without them", async () => {
+    const reload = vi.fn();
+    vi.stubGlobal("navigation", { reload });
     localStorage.setItem(CONSENT, "accepted");
     await render(<Page />);
     setGoogleCookies();
@@ -463,7 +486,16 @@ describe("CookieConsent", () => {
     expect(gaDisabled()).toBe(true);
     expect(googleCookies()).toEqual([]);
     expect(localStorage.getItem(CONSENT)).toBe("declined");
-    // Changing their mind again on the same page grants it again, without loading twice.
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it("where the browser can't reload, keeps the page with consent denied, and an Accept grants it again", async () => {
+    vi.stubGlobal("navigation", undefined);
+    localStorage.setItem(CONSENT, "accepted");
+    await render(<Page />);
+    await page.getByRole("link", { name: "Cookie settings" }).click();
+    await page.getByRole("button", { name: "Decline" }).click();
+    expect(commands().at(-1)).toEqual(["consent", "update", consent("denied")]);
     await page.getByRole("link", { name: "Cookie settings" }).click();
     await page.getByRole("button", { name: "Accept" }).click();
     expect(commands().at(-1)).toEqual(["consent", "update", consent("granted")]);
