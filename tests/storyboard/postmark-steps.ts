@@ -32,6 +32,25 @@ export async function postBounce(request: APIRequestContext, messageId?: string)
   expect(await bounce.json()).toEqual({ recorded: true });
 }
 
+/** Postmark's spam complaint webhook, as it posts one when `email` marks an email of ours as spam. */
+export async function postComplaint(request: APIRequestContext, email: string) {
+  const complaint = await request.post(`${BASE}/api/postmark/bounce`, {
+    headers: { Authorization: WEBHOOK_AUTH },
+    data: {
+      RecordType: "SpamComplaint",
+      Type: "SpamComplaint",
+      TypeCode: 512,
+      Name: "Spam complaint",
+      Description: "The subscriber explicitly marked this message as spam.",
+      Email: email,
+      BouncedAt: "2026-10-16T12:00:00Z",
+      Inactive: true,
+      CanActivate: false,
+    },
+  });
+  expect(await complaint.json()).toEqual({ recorded: true });
+}
+
 /** Postmark's inbound webhook, as it posts an email to an old letter's own address; gives how many it was forwarded to. */
 export async function inbound(
   request: APIRequestContext,

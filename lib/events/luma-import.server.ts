@@ -601,7 +601,9 @@ async function startContactsPass(db?: Queryable): Promise<Date> {
  * cursor, so that within a few hours of anyone leaving or coming back,
  * a pass ends that saw it. When a pass ends, the contacts it didn't list
  * have left the calendar and those it did may have come back
- * (recordContactsPass). A pass whose start wasn't noted ends without that.
+ * (recordContactsPass), and it takes off the calendar those it listed whom
+ * something of ours or CiviCRM's stops (stillOnCalendar). A pass whose start
+ * wasn't noted ends without either.
  * Partway through a pass, a run first reads the newest, until a page holds
  * nothing new, so a new contact doesn't wait for the pass to come round. A
  * cursor Luma no longer honours is dropped, so the next run starts the pass
@@ -653,7 +655,11 @@ async function importContacts(budget: Budget): Promise<{ changed: number; pages:
     return finished && passStartedAt ? recordContactsPass(passStartedAt, db) : 0;
   });
   if (finished && passStartedAt) {
-    for (const address of await stillOnCalendar(passStartedAt)) await offCalendar(address);
+    // Each is a request to Luma, so only as many as the run has time for: the next pass still lists the rest.
+    for (const address of await stillOnCalendar(passStartedAt)) {
+      if (budget.exhausted()) break;
+      await offCalendar(address);
+    }
   }
   return { changed, pages };
 }

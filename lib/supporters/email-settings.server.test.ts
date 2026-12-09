@@ -441,15 +441,31 @@ describeWithDatabase("the contact preferences page", () => {
     expect(await query("SELECT topic FROM preference_choices")).toEqual([]);
   });
 
-  it("leaves someone on our Luma calendar while all their email is held", async () => {
+  it("leaves someone on our Luma calendar while a block holds all their email", async () => {
     const removed = lumaRemoves();
     vi.stubEnv("DEPLOY_CONTEXT", "production");
     vi.stubEnv("LUMA_API_KEY", "k");
-    await noBulkInCivicrm();
+    const problem = await addRow("email_problems", { address: JANE, can_reset: true });
+    await addRow("email_blocks", { address: JANE, problem_id: problem.id });
     await janeOnLuma();
     expect((await settingsFor(JANE)).onLuma).toBe(true);
     expect(await saveSettings(JANE, new Set([LUMA_OFFERED]))).toEqual([]);
     expect(removed).toEqual([]);
+    expect((await settingsFor(JANE)).onLuma).toBe(true);
+  });
+
+  it("has someone off our Luma calendar while CiviCRM's “No bulk emails” holds their email, till they lift it", async () => {
+    const removed = lumaRemoves();
+    vi.stubEnv("DEPLOY_CONTEXT", "production");
+    vi.stubEnv("LUMA_API_KEY", "k");
+    await janeOnLuma();
+    await noBulkInCivicrm();
+    expect((await settingsFor(JANE)).onLuma).toBe(false);
+    // The page takes no one off for it: the next pass over the calendar's contacts does.
+    expect(await saveSettings(JANE, new Set([LUMA_OFFERED]))).toEqual([]);
+    expect(removed).toEqual([]);
+    // Lifted before a pass took her off, she's on the calendar still.
+    expect(await liftNoBulk(JANE)).toBe(true);
     expect((await settingsFor(JANE)).onLuma).toBe(true);
   });
 

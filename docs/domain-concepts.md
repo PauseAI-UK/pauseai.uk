@@ -1554,8 +1554,8 @@ place, and anyone added since, worked out as the list is read.
 `refreshSupportersList()` refreshes the materialized view at the end of each
 import that links supporters, and after an erasure. So a supporter's counts,
 tags and place in the list are as of the last import, up to an hour old. The
-exception is whether they're a Luma contact: an opt-out from the calendar,
-or its end, is looked up as the list is read (`optedOutOfLuma()`). A
+exception is whether they're a Luma contact: what takes them off the
+calendar, or its end, is looked up as the list is read (`optedOutOfLuma()`). A
 supporter's own page is always as they are now.
 
 When a supporter was first seen is the earliest `seen_at` of their records
@@ -1958,11 +1958,13 @@ Three things tell us:
   contacts, one after another, ten pages a run (`recordContactsPass`). A
   contact it doesn't list is opted out, as `luma-contacts`, from when it
   noticed, unless they already are; an open opt-out of Luma's begun before
-  it listed them again is closed. One from our contact preferences page or an
-  email's unsubscribe link stays open, and the pass takes anyone it still
-  lists with one off the calendar again (`stillOnCalendar`), as taking them
-  off may have failed. Only the pass reports a failure, on its run, so a
-  short outage at Luma, which the next pass gets past, tells no one. That catches what the webhook doesn't: returns,
+  it listed them again is closed. A stop from anywhere else stays open, and
+  the pass takes off the calendar anyone it still lists whom something
+  other than Luma's own word takes off it (`stillOnCalendar`, and "What
+  takes someone off the Luma calendar", below): those CiviCRM stopped, whom
+  nothing else takes off, and those whose taking off failed. Only the pass
+  reports a failure, on its run, so a short outage at Luma, which the next
+  pass gets past, tells no one. That catches what the webhook doesn't: returns,
   removals, blocks, and anyone who left before the webhook was set up on
   22 Oct 2026. So someone who leaves, comes back and leaves again within a
   pass has one opt-out, not two: the second unsubscribe finds the first
@@ -1978,7 +1980,8 @@ Three things tell us:
   copy went under ("The contact preferences page", below).
 - A spam complaint (`postmark-complaint`), from anyone, about any email:
   an opt-out of every bulk email, beside the block it makes ("Email",
-  below).
+  below), which takes the address off our Luma calendar as it's recorded
+  (`handleDeliveryProblem` in `lib/oversight/delivery-problems.server.ts`).
 - A reply staff record as one (`reply`), of what its copy went under or of
   every bulk email ("Broadcasts to supporters", above), and anything else
   a person tells staff, recorded under their consents on their page with
@@ -2052,7 +2055,8 @@ an opt-out from the page. Texts and calls are for the numbers of whoever has
 the address: a box is ticked where any number says yes, ticking it is a yes
 for each number, unticking it an opt-out for each, and leaving it changes
 none. Turning off events by email, or every bulk email, takes the
-address off our Luma calendar too, on the live site. "No bulk emails" holds
+address off our Luma calendar too, on the live site ("What takes someone
+off the Luma calendar", below). "No bulk emails" holds
 all of its email, which the person can lift there, beside a plain sentence
 of what that does; "Do not email" only Global can lift. Stop everything is
 an opt-out of every bulk email, and of every text and every call to each of
@@ -2185,6 +2189,24 @@ on it. A supporter's page has it as a row like a list's: each address that
 has joined the calendar, whether it's on it now, and since when or what
 took it off (`lumaCalendarAnswers`). An email's unsubscribe link stops the list
 it went to: PauseAI UK Updates for either Updates list, never the calendar.
+
+**What takes someone off the Luma calendar.** An address is off the
+calendar while it has an open opt-out of events by email, or anything
+stops every bulk email to it: "No bulk emails" or "Do not email", whoever
+set it (`CALENDAR_STOPS` in `lib/supporters/opt-outs.server.ts`, from
+`consent_stops`). That's the person, on the contact preferences page or by
+marking an email of ours as spam; staff, from a reply or anything else
+they were told; and CiviCRM, by a contact's flags or its check before a
+broadcast. A block alone doesn't. The site takes the address off Luma's
+list of contacts as a person or staff records the stop
+(`offCalendarAfter`), and the Luma import's next full pass over the
+contacts takes off anyone it still lists, as many as its run has time
+for, so a flag ticked in CiviCRM reaches Luma within a few hours, after
+the hourly CiviCRM import has brought it. Once we've taken someone off, Luma stops listing them, which
+the pass after records as a stop of Luma's own (`luma-contacts`). A
+supporter's page says what stopped it, not that: the latest stop that
+isn't Luma's own word. Only following the calendar again puts someone
+back, so they stay off after the stop is lifted.
 
 Where a person's own lists are shown (a supporter's page, the supporters
 list's Consent column and its download), inc. Luma appears only where
