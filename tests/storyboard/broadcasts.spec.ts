@@ -2184,6 +2184,14 @@ test("A rolling event message", async ({ page, request, flowDatabase }) => {
   await inView(send);
   await frame(page, "When and Send, until early November", { window: true });
 
+  story(
+    "Above, To says the same: how many it emails as it starts, and that anyone else gets it a day after they sign up.",
+  );
+  const to = page.getByRole("region", { name: copy.sections.who });
+  await expect(to.getByText(copy.rolling.thenWho("event-signup", 1), { exact: false })).toBeVisible();
+  await inView(to);
+  await frame(page, "To, as it starts and after", { window: true });
+
   story("They schedule it. The next sending starts it, sending to those past their day.");
   await send.getByRole("button", { name: /^Schedule/ }).click();
   await expect(page.getByRole("button", { name: mailingCopy.unschedule })).toBeVisible();
