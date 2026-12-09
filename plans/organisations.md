@@ -294,7 +294,7 @@ The form keeps sign-ups, behind Turnstile, as AI Treaty Now's form entries. The 
 
 The storyboard gets a flow of someone signing up on the march's page, and an AI Treaty Now staff member seeing them in Supporters.
 
-To decide before this phase: whether the form needs a tick box for email (Q6), and whether the site shows a cookie banner or loads analytics (Q11). The form links to AI Treaty Now's privacy policy ("Personal data", below).
+To decide before this phase: whether the form needs a tick box for email (Q6), and whether the site shows a cookie banner or loads analytics (Q11). The form links to no privacy policy, as today (Q14).
 
 ### Phase 4. AI Treaty Now's imports and emails
 
@@ -329,13 +329,8 @@ To decide before this phase: which service sends SMS (Q8), and the consent texts
 From phase 3, AI Treaty Now is the controller of its own sign-ups, and
 this site stores them for it.
 
-- There is one privacy policy, kept in one place, so there's only one
-  to maintain. Each organisation's site shows it with that
-  organisation's name and contact details filled in. A section that
-  only one country's law needs, such as the UK GDPR's, is shown only to
-  organisations in that country. Today's policy is written for PauseAI
-  UK (`app/(site)/privacy/`), so someone has to rewrite it in that
-  shape before the form opens.
+- AI Treaty Now has no privacy policy, if the US doesn't need one
+  (Q14). PauseAI UK's stays as it is, and is the only one to maintain.
 - `docs/data-protection.md` gains a section for each organisation as a
   controller, listing what it holds.
 - Erasing a supporter erases them from one organisation. If the same
@@ -357,7 +352,7 @@ the organisation's country. Each of these needs deciding for the US:
 | Before emailing someone | a tick on the form | to decide (Q6) |
 | What every email carries | an unsubscribe link | to decide (Q12) |
 | Before texting someone | a tick on the form | to decide (Q13) |
-| Privacy policy | has one | the same one, with its own name and details |
+| Privacy policy | has one | none, if the US doesn't need one (Q14) |
 
 ## Open questions
 
@@ -400,7 +395,7 @@ Q10. Should the march's form ask for state and ZIP code up front? Today
 it asks for a city and a ZIP code, both optional, and not a state. A
 state can be worked out from a ZIP code, but not from a city alone.
 
-Q6 and Q11 to Q13 are about US rules. What each says I believe is from
+Q6 and Q11 to Q14 are about US rules. What each says I believe is from
 my own knowledge and unverified, so each needs checking by someone
 qualified before it's decided.
 
@@ -416,3 +411,8 @@ Q13. What consent do texts need? I believe US rules are stricter than
 the UK's: written consent with set wording (TCPA), so probably a tick
 box of their own, and the sending number registered with the US
 carriers.
+
+Q14. Can AI Treaty Now go without a privacy policy? I believe one isn't
+clearly required of a US non-profit, and the plan assumes it has none.
+SMS may change that: I believe the US carriers ask for a privacy
+policy's address when a sending number is registered.
