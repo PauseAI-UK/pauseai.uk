@@ -294,7 +294,7 @@ The form keeps sign-ups, behind Turnstile, as AI Treaty Now's form entries. The 
 
 The storyboard gets a flow of someone signing up on the march's page, and an AI Treaty Now staff member seeing them in Supporters.
 
-To decide before this phase: whether the form needs a tick box for email (Q6), and whether the site shows a cookie banner or loads analytics (Q11). The form links to AI Treaty Now's privacy policy, which someone has to write before it opens.
+To decide before this phase: whether the form needs a tick box for email (Q6), and whether the site shows a cookie banner or loads analytics (Q11). The form links to AI Treaty Now's privacy policy ("Personal data", below).
 
 ### Phase 4. AI Treaty Now's imports and emails
 
@@ -329,8 +329,13 @@ To decide before this phase: which service sends SMS (Q8), and the consent texts
 From phase 3, AI Treaty Now is the controller of its own sign-ups, and
 this site stores them for it.
 
-- AI Treaty Now has a privacy policy of its own, which the form links
-  to. Someone has to write it before the form opens.
+- There is one privacy policy, kept in one place, so there's only one
+  to maintain. Each organisation's site shows it with that
+  organisation's name and contact details filled in. A section that
+  only one country's law needs, such as the UK GDPR's, is shown only to
+  organisations in that country. Today's policy is written for PauseAI
+  UK (`app/(site)/privacy/`), so someone has to rewrite it in that
+  shape before the form opens.
 - `docs/data-protection.md` gains a section for each organisation as a
   controller, listing what it holds.
 - Erasing a supporter erases them from one organisation. If the same
@@ -352,7 +357,7 @@ the organisation's country. Each of these needs deciding for the US:
 | Before emailing someone | a tick on the form | to decide (Q6) |
 | What every email carries | an unsubscribe link | to decide (Q12) |
 | Before texting someone | a tick on the form | to decide (Q13) |
-| Privacy policy | has one | has one of its own |
+| Privacy policy | has one | the same one, with its own name and details |
 
 ## Open questions
 
