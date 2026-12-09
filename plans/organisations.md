@@ -303,11 +303,11 @@ The form keeps sign-ups, behind Turnstile, as AI Treaty Now's form entries. The 
 
 The storyboard gets a flow of someone signing up on the march's page, and an AI Treaty Now staff member seeing them in Supporters.
 
-The form's tick box becomes one for texts alone, beside the phone field, unticked to start with, and the phone number stays optional. Email needs no tick: US law lets an organisation email someone until they unsubscribe. Texts do need consent, so the form asks for it from its first day, in the way SMS will need (Q11). The existing `forms` table already says what a form's tick means, so this form's row says texts and not email.
+The form's tick box becomes one for texts alone, beside the phone field, unticked to start with, and the phone number stays optional. Email needs no tick: US law lets an organisation email someone until they unsubscribe. Texts do need consent, so the form asks for it from its first day, in the way SMS will need (Q10). The existing `forms` table already says what a form's tick means, so this form's row says texts and not email.
 
 The words by the box are what US carriers expect, written by a person: who the texts are from, that message and data rates may apply, how often they come, and that replying STOP ends them.
 
-The form links to no privacy policy, as today (Q12).
+The form links to no privacy policy, as today (Q11).
 
 Before it starts:
 
@@ -315,7 +315,7 @@ Before it starts:
   and Google's login accepts aitreaty.now as an address to return to.
 - `www.aitreaty.now` is added in Netlify.
 - Turnstile's key accepts aitreaty.now.
-- Decided: whether the site has a cookie banner or analytics (Q10).
+- Decided: whether the site has a cookie banner or analytics (Q9).
 
 ### Phase 4. AI Treaty Now's imports and emails
 
@@ -352,14 +352,14 @@ SMS is added as a second provider, for AI Treaty Now.
 
 Before it starts:
 
-- A service chosen to send SMS (Q7).
+- A service chosen to send SMS.
 - AI Treaty Now exists as a legal organisation, with a US tax number.
 - The sending number is registered with the US carriers. The SMS
   service submits it, with what the texts are for, sample messages and
   how people opt in. It can take from days to a few weeks, and has a
   one-off fee and a monthly one.
-- A privacy policy, if the registration asks for one (Q12).
-- Decided: the consent texts need (Q11).
+- A privacy policy, if the registration asks for one (Q11).
+- Decided: the consent texts need (Q10).
 
 ## Personal data
 
@@ -367,7 +367,7 @@ From phase 3, AI Treaty Now is the controller of its own sign-ups, and
 this site stores them for it.
 
 - AI Treaty Now has no privacy policy, if the US doesn't need one
-  (Q12). PauseAI UK's stays as it is, and is the only one to maintain.
+  (Q11). PauseAI UK's stays as it is, and is the only one to maintain.
 - `docs/data-protection.md` gains a section for each organisation as a
   controller, listing what it holds.
 - Erasing a supporter erases them from one organisation. If the same
@@ -385,11 +385,11 @@ the organisation's country. Each of these needs deciding for the US:
 
 | Setting | PauseAI UK | AI Treaty Now |
 | --- | --- | --- |
-| Cookie banner and analytics | analytics waits for the banner's yes | to decide (Q10). Today it has neither |
+| Cookie banner and analytics | analytics waits for the banner's yes | to decide (Q9). Today it has neither |
 | Before emailing someone | a tick on the form | nothing: they can unsubscribe |
 | What every email carries | an unsubscribe link | an unsubscribe link and its postal address |
-| Before texting someone | a tick on the form | a tick for texts alone, with the carriers' wording (Q11) |
-| Privacy policy | has one | none, if the US doesn't need one (Q12) |
+| Before texting someone | a tick on the form | a tick for texts alone, with the carriers' wording (Q10) |
+| Privacy policy | has one | none, if the US doesn't need one (Q11) |
 
 ## Open questions
 
@@ -419,25 +419,23 @@ or both. The plan assumes Turnstile alone, with no email.
 Q6. Does the march have a Luma event that the form should add people to?
 The plan assumes not, so the sign-up is only kept on this site.
 
-Q7. Which service sends SMS? Not looked into yet.
-
-Q8. Netlify may limit a function's environment variables to 4 KB in
+Q7. Netlify may limit a function's environment variables to 4 KB in
 total. This hasn't been checked. It doesn't matter if each organisation's
 keys are in the database.
 
-Q9. Should the march's form ask for state and ZIP code up front? Today
+Q8. Should the march's form ask for state and ZIP code up front? Today
 it asks for a city and a ZIP code, both optional, and not a state. A
 state can be worked out from a ZIP code, but not from a city alone.
 
-Q10 to Q12 are about US rules. What each says I believe is from
+Q9 to Q11 are about US rules. What each says I believe is from
 my own knowledge and unverified, so each needs checking by someone
 qualified before it's decided.
 
-Q10. Does AI Treaty Now's site show a cookie banner, and does it load
+Q9. Does AI Treaty Now's site show a cookie banner, and does it load
 analytics? I believe the US needs no banner, so analytics could load
 without asking. Today the site has neither.
 
-Q11. What consent do texts need? I believe there are three layers. The
+Q10. What consent do texts need? I believe there are three layers. The
 federal law (TCPA) requires consent before texting. Marketing texts need
 it in writing with set wording, and I'm not sure whether a non-profit's
 campaign texts count as marketing or fall under a lighter standard. The
@@ -445,7 +443,7 @@ carriers' own rules require the sending number to be registered. Some
 states, such as Florida, Oklahoma and Washington, add stricter rules of
 their own, such as hours when texts can't be sent.
 
-Q12. Can AI Treaty Now go without a privacy policy? I believe one isn't
+Q11. Can AI Treaty Now go without a privacy policy? I believe one isn't
 clearly required of a US non-profit, and the plan assumes it has none.
 SMS may change that: I believe the US carriers ask for a privacy
 policy's address when a sending number is registered.
