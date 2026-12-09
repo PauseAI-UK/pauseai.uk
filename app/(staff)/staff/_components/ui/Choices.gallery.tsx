@@ -1,6 +1,6 @@
 // Choices in the component gallery (app/(tools)/gallery/), in the staff interface: its kit (app/(tools)/gallery/_examples/staff-kit.tsx).
 import type { Example } from "@/app/(tools)/gallery/_components/types";
-import Choices from "./Choices";
+import Choices, { ChoiceDetail } from "./Choices";
 import StaffPage from "./StaffPage";
 
 const EXAMPLE_NATIONS = [
@@ -17,6 +17,12 @@ const EXAMPLE_NATIONS = [
   },
 ];
 
+/** Events to pick from, each with its day said quietly after its name. */
+const EXAMPLE_EVENTS = [
+  { value: "evt-1", label: "PauseAI London March", detail: "14 Feb 2026" },
+  { value: "evt-2", label: "Leeds social", detail: "20 Oct 2026" },
+];
+
 export const choicesGallery: Example[] = [
   {
     name: "Choices",
@@ -27,6 +33,31 @@ export const choicesGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <Choices options={EXAMPLE_NATIONS[0].options} current={["wales"]} href={() => "#"} />
+          </StaffPage>
+        ),
+      },
+      {
+        label: "Choices with a detail after each, one chosen",
+        render: () => (
+          <StaffPage as="div">
+            <Choices options={EXAMPLE_EVENTS} current={["evt-1"]} href={() => "#"} />
+          </StaffPage>
+        ),
+      },
+    ],
+  },
+  {
+    name: "ChoiceDetail",
+    file: "app/(staff)/staff/_components/ui/Choices.tsx",
+    variants: [
+      {
+        label: "A choice's words, its day said quietly after them",
+        render: () => (
+          <StaffPage as="div">
+            <p>
+              Back the pause
+              <ChoiceDetail detail="3 Nov 2026" />
+            </p>
           </StaffPage>
         ),
       },

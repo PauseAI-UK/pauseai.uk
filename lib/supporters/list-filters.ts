@@ -83,12 +83,17 @@ export const SUPPORTER_FILTERS = listFilters(
         searchable: true,
         options: events.map((event) => ({
           value: event.id,
-          label: copy.eventChoice(event.name, staffDate(event.startAt)),
+          label: event.name,
+          detail: staffDate(event.startAt),
         })),
       },
       campaign: {
         label: copy.campaign,
-        options: campaigns.map((campaign) => ({ value: campaign.slug, label: campaign.title })),
+        options: campaigns.map((campaign) => ({
+          value: campaign.slug,
+          label: campaign.title,
+          ...(campaign.lastLetterAt && { detail: staffDate(campaign.lastLetterAt) }),
+        })),
       },
       wrote: { label: copy.campaign, after: "campaign", options: choicesOf(copy.wrote) },
       first: { label: copy.first, options: WINDOW_OPTIONS },

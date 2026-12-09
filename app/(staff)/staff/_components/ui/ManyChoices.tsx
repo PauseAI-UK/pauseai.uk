@@ -6,7 +6,7 @@ import { Checkbox } from "@/components/ui/Controls";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { chosenValues } from "@/lib/filter-choices";
 import { filtersPath, NOT, type Params } from "@/lib/list-params";
-import Choices from "./Choices";
+import Choices, { ChoiceDetail } from "./Choices";
 import type { FilterOption } from "@/lib/staff-list-filters";
 import { useBarHold } from "./FilterBarLines";
 import IconText from "./IconText";
@@ -199,7 +199,7 @@ export default function ManyChoices({
               <span className={styles.tick}>
                 <Checkbox checked={shown(option.value)} onChange={() => tick(toggled(option.value))}>
                   {option.label}
-                  {option.detail && <span className={styles.detail}>{option.detail}</span>}
+                  <ChoiceDetail detail={option.detail} />
                 </Checkbox>
               </span>
             )}

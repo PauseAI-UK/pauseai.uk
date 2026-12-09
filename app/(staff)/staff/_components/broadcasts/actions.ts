@@ -16,7 +16,15 @@ import { countBroadcastReplies } from "@/lib/broadcasts/reply-notifications.serv
 import type { AnswerResult } from "@/lib/mailings/answers";
 import { redirect } from "next/navigation";
 import { looksLikeEmail } from "@/lib/email-address";
-import { choiceTerms, fakeRecipient, finishFits, finishKept, REACTIONS, toGoing } from "@/lib/broadcasts/broadcasts";
+import {
+  choiceTerms,
+  fakeRecipient,
+  finishFits,
+  finishKept,
+  REACTIONS,
+  toGoing,
+  writtenFields,
+} from "@/lib/broadcasts/broadcasts";
 import {
   addAttachment,
   deleteDraft,
@@ -256,7 +264,11 @@ export async function sendBroadcastTestNow(
     throw new Error("A test copy came without an address it can go to");
   }
   // Filled in for someone made up, as the preview shows, never a real supporter.
-  const result = await sendBroadcastTest(broadcast, fakeRecipient(meets, broadcast.channel), address);
+  const result = await sendBroadcastTest(
+    broadcast,
+    fakeRecipient(meets, broadcast.channel, writtenFields(broadcast)),
+    address,
+  );
   return result?.sent ? { ok: true, to: address } : refused("not-sent");
 }
 

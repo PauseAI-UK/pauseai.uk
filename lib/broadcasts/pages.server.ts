@@ -17,8 +17,10 @@ import {
   type BroadcastTerms,
   type RecipientSort,
   type SendingPause,
+  fieldWords,
   withLinksAsWords,
 } from "./broadcasts";
+import { siteCampaigns } from "./recipients.server";
 import { parseSort, type SortSpec } from "@/lib/staff-sort";
 import type { Topic } from "@/lib/supporters/contact-permissions";
 import { answersTo, reactionsTo, type BroadcastAnswer, type BroadcastReaction } from "./answers.server";
@@ -283,6 +285,8 @@ export type BroadcastPageData =
   | {
       kind: "written";
       written: WrittenBroadcast;
+      /** The words of each field its words can use (fieldWords). */
+      fieldWords: Record<string, string>;
       /** Whether a text's map is OpenStreetMap's, or a drawing (realMaps). */
       realMaps: boolean;
       /** A text's link cards, by the address each is for (cardsFor). */
@@ -338,12 +342,13 @@ export async function newBroadcastPageData(
   me: string,
 ): Promise<{ draft: WrittenBroadcast; data: BroadcastWriterData }> {
   const start = { channel: "email", sendBy: DEFAULT_SEND_BY, sentFrom: BROADCAST_SENDER.email } as const;
-  const [choices, sender, templates, parts, textNumber] = await Promise.all([
+  const [choices, sender, templates, parts, textNumber, campaigns] = await Promise.all([
     supporterChoices(),
     broadcastSender(start),
     approvedTemplates(),
     broadcastParts(),
     textSenderNumber(),
+    siteCampaigns(),
   ]);
   const filter = storedFilter(SUPPORTERS_LIST, {});
   return {
@@ -383,7 +388,7 @@ export async function newBroadcastPageData(
       unknown: [],
       count: 0,
       offLists: 0,
-      ...broadcastChoices([], parts),
+      ...broadcastChoices([], parts, campaigns),
       sender,
       me,
       sends: channelSends("email"),
@@ -418,7 +423,7 @@ export async function broadcastPageData(
     sort.key === "who"
       ? `${TO_LOOK_AT} DESC, (c.merge_values ->> 'name') COLLATE english ${sort.dir} NULLS LAST`
       : `${CHANGED_AT} ${sort.dir} NULLS LAST`;
-  const [summary, recipients, [{ total }], choices, parts] = await Promise.all([
+  const [summary, recipients, [{ total }], choices, parts, campaigns] = await Promise.all([
     query<SummaryRow>(`${SELECT_BROADCASTS} AND m.id = $1 GROUP BY m.id`, [id]).then(([row]) => withPause(row)),
     query<MessageRecipient>(
       `SELECT c.id::int AS "copyId", c.supporter_id::int AS "supporterId", c.merge_values ->> 'name' AS name,
@@ -432,6 +437,7 @@ export async function broadcastPageData(
     query<{ total: number }>(`SELECT count(*)::int AS total ${from}`, [id]),
     supporterChoices(),
     broadcastParts(),
+    siteCampaigns(),
   ]);
   // One scheduled has no messages yet: it goes to whoever its filters find when it's sent, so for now, who they
   // find, a page at a time, each yet to be sent.
@@ -443,6 +449,7 @@ export async function broadcastPageData(
   return {
     kind: "written",
     written,
+    fieldWords: fieldWords(campaigns),
     realMaps: realMaps(),
     cards,
     summary: { ...summary, to: found?.total ?? summary.to, variantFor: conditionWords(parts, summary.variantFor) },
@@ -543,6 +550,8 @@ export type MessageCopy = {
   written: WrittenText | null;
   /** Whether its map is OpenStreetMap's, or a drawing (realMaps). */
   realMaps: boolean;
+  /** The words of each field its broadcast's words can use (fieldWords). */
+  fieldWords: Record<string, string>;
   /** Its text's link cards, by the address each is for (cardsFor). */
   cards: Record<string, LinkCard | null>;
   /** The replies to it, oldest first. */
@@ -559,7 +568,7 @@ export type BroadcastEvent = { at: Date; kind: string; details: Record<string, u
 /** One copy of a broadcast, by its broadcast's ID and its own; or undefined. */
 export async function messageCopy(broadcastId: number, copyId: number): Promise<MessageCopy | undefined> {
   const [row] = await query<
-    Omit<MessageCopy, "events" | "replies" | "answers" | "reactions" | "written" | "realMaps" | "cards">
+    Omit<MessageCopy, "events" | "replies" | "answers" | "reactions" | "written" | "realMaps" | "cards" | "fieldWords">
   >(
     `SELECT c.id::int AS id, m.id::int AS "messageId", m.title, m.channel, m.subject, m.body,
        m.from_name AS "fromName", m.sent_from AS "sentFrom", m.send_by AS "sendBy", c.supporter_id::int AS "supporterId",
@@ -574,7 +583,7 @@ export async function messageCopy(broadcastId: number, copyId: number): Promise<
     [broadcastId, copyId],
   );
   if (!row) return undefined;
-  const [events, replies, answers, reactions, written] = await Promise.all([
+  const [events, replies, answers, reactions, written, campaigns] = await Promise.all([
     query<BroadcastEvent>(
       "SELECT at, kind, details FROM broadcast_message_events WHERE message_id = $1 ORDER BY at DESC, id DESC",
       [copyId],
@@ -583,11 +592,14 @@ export async function messageCopy(broadcastId: number, copyId: number): Promise<
     answersTo(copyId),
     reactionsTo(copyId),
     row.channel === "text" ? getWrittenBroadcast(broadcastId).then((one) => one ?? null) : null,
+    siteCampaigns(),
   ]);
+  const words = fieldWords(campaigns);
   return {
     ...row,
     body: checkMailingDoc(row.body)!,
-    merge: row.merge && withLinksAsWords(row.merge),
+    merge: row.merge && withLinksAsWords(row.merge, words),
+    fieldWords: words,
     events,
     replies,
     answers,

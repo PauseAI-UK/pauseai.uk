@@ -4,7 +4,7 @@ import { FAILURES_TO_STOP } from "./days";
 import {
   eventsOf,
   isMpStanding,
-  mpLinkCampaign,
+  mpLinksAmong,
   registeredFor,
   REST_MINUTES,
   sendingStopsAt,
@@ -410,10 +410,11 @@ function copyMessage(
   attachments: Attachment[],
   events: (GoingEvent & { id: string })[] | undefined,
 ): ChannelMessage {
+  const fields = fieldsIn(checkMailingDoc(broadcast.body)!);
   return {
     ...broadcastEmail(
       broadcast,
-      { address: copy.address, values: withWriteLinks(copy.mergeValues, linkToken) },
+      { address: copy.address, values: withWriteLinks(copy.mergeValues, linkToken, fields) },
       copyLinks(linkToken),
       attachments,
       // Those of an event message's events they were going to when it started, which its foot names.
@@ -905,10 +906,11 @@ async function textSender(broadcast: Sending): Promise<CopySender | "template" |
       // Its words can't be made: thrown, as nothing has gone, so it's put back.
       const version = versionFor(copy);
       const body = bodies.get(version)!;
-      const linked = fieldsIn(body).some((field) => mpLinkCampaign(field) !== undefined);
+      const fields = fieldsIn(body);
+      const linked = mpLinksAmong(fields).length > 0;
       const params = templateParams(
         body,
-        linked ? withWriteLinks(copy.mergeValues, await newToken(copy)) : copy.mergeValues,
+        linked ? withWriteLinks(copy.mergeValues, await newToken(copy), fields) : copy.mergeValues,
       );
       try {
         return textResult(

@@ -4,6 +4,7 @@ import {
   exampleBroadcastText,
   examplePictureId,
   examplePlace,
+  exampleFieldWords,
   exampleTextWords,
   exampleVariant,
 } from "./BroadcastWriter.examples";
@@ -35,12 +36,19 @@ export const writtenTextGallery: Example[] = [
       {
         label: "A text as written: everyone else's, with a toggle for its version for some",
         render: () => (
-          <WrittenText written={withVersion} labels={{ "wrote:regulate-ai": "wrote to their MP" }} time="07:18" />
+          <WrittenText
+            written={withVersion}
+            fields={exampleFieldWords}
+            labels={{ "wrote:regulate-ai": "wrote to their MP" }}
+            time="07:18"
+          />
         ),
       },
       {
         label: "One with no version",
-        render: () => <WrittenText written={exampleBroadcastText} labels={{}} time="07:18" />,
+        render: () => (
+          <WrittenText written={exampleBroadcastText} fields={exampleFieldWords} labels={{}} time="07:18" />
+        ),
       },
     ],
   },

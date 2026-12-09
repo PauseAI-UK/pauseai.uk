@@ -11,7 +11,6 @@ import { now } from "@/lib/now";
 import type { FormResult } from "@/lib/form-result";
 import { staffMemberText } from "@/lib/staff-member";
 import {
-  FIELD_WORDS,
   RECIPIENT_SORTS,
   type BroadcastChannel,
   type RecipientSort,
@@ -263,11 +262,14 @@ function recipientColumns(
 /** The email as a mail app shows it, or the text as a bubble, with its fields as chips. */
 function BroadcastWords({
   written,
+  fields,
   parts,
   realMaps,
   cards,
 }: {
   written: WrittenBroadcast;
+  /** Each field's words (fieldWords). */
+  fields: Record<string, string>;
   parts: Record<string, string>;
   realMaps: boolean;
   /** A text's link cards, by the address each is for. */
@@ -278,6 +280,7 @@ function BroadcastWords({
       <Card span={3} look="aside" title={copy.textTitle} id="words-title">
         <WrittenText
           written={written}
+          fields={fields}
           labels={parts}
           time={staffClock(sendsAt(written.dueAt!))}
           realMaps={realMaps}
@@ -293,7 +296,7 @@ function BroadcastWords({
         to={<Muted>{mailingsCopy.mailingPages.toEach}</Muted>}
         subject={written.subject}
       >
-        <MailingLetter doc={written.body} fields={FIELD_WORDS} conditions={parts} />
+        <MailingLetter doc={written.body} fields={fields} conditions={parts} />
         {written.attachments.length > 0 && (
           <MailingFiles files={written.attachments} base={`/staff/supporters/broadcasts/${written.id}/files`} />
         )}
@@ -437,7 +440,13 @@ export default function BroadcastView({
         resume={<ResumeBroadcast id={written.id} action={resume} says={copy.refusals.resume} atTop={["gone"]} />}
       />
       <Grid>
-        <BroadcastWords written={written} parts={data.parts} realMaps={data.realMaps} cards={data.cards} />
+        <BroadcastWords
+          written={written}
+          fields={data.fieldWords}
+          parts={data.parts}
+          realMaps={data.realMaps}
+          cards={data.cards}
+        />
         <Card span={3} as="div">
           <div className={view.recipientsHead}>
             <h2>{tab === "all" ? copy.recipientsTitle : lettersCopy.copyStates.tabs[tab]}</h2>

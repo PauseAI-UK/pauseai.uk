@@ -7,7 +7,7 @@ import { displayPostcode } from "@/lib/postcodes";
 import { query } from "@/lib/server/db.server";
 import { siteUrl } from "@/lib/site-url.server";
 import { hashOf, PAGE_DAYS } from "@/lib/supporters/email-settings.server";
-import { HAS_MP, MP_FIELDS, mpLinkCampaign } from "./broadcasts";
+import { HAS_MP, mpLinkCampaign, mpLinksAmong } from "./broadcasts";
 
 // A copy's links to write to the reader's MP in a campaign. Each carries the
 // copy's own link token, as its unsubscribe link does, never their name,
@@ -21,16 +21,18 @@ function writeLink(token: string, slug: string): string {
 }
 
 /**
- * A copy's merge values with its links to write to their MP in each
- * campaign, for someone with an MP; as they are for anyone else, who's
- * never sent a field about their MP (mpFieldSeenWithoutMp).
+ * A copy's merge values with its links to write to their MP, one for each
+ * of `fields`, its words' (fieldsIn), that's such a link, for someone with
+ * an MP; as they are for anyone else, who's never sent a field about their
+ * MP (mpFieldSeenWithoutMp).
  */
-export function withWriteLinks<Merge extends MailingRecipientValues>(merge: Merge, token: string): Merge {
+export function withWriteLinks<Merge extends MailingRecipientValues>(
+  merge: Merge,
+  token: string,
+  fields: string[],
+): Merge {
   if (!merge.meets.includes(HAS_MP)) return merge;
-  const links = MP_FIELDS.flatMap((field) => {
-    const slug = mpLinkCampaign(field);
-    return slug ? [[field, writeLink(token, slug)]] : [];
-  });
+  const links = mpLinksAmong(fields).map((field) => [field, writeLink(token, mpLinkCampaign(field)!)]);
   return { ...merge, values: { ...merge.values, ...Object.fromEntries(links) } };
 }
 

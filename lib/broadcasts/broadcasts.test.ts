@@ -9,11 +9,12 @@ import {
   registeredFor,
   wroteIn,
   fakeRecipient,
-  FIELD_WORDS,
-  FIELDS_AS_WORDS,
+  fieldWords,
+  fieldsAsWords,
   HAS_MP,
   isMpField,
-  MP_FIELDS,
+  MPS_OWN,
+  mpLinksAmong,
   mpFieldSeenWithoutMp,
   mpLink,
   mpLinkCampaign,
@@ -30,6 +31,8 @@ import {
   misplacedFields,
   sameTemplate,
   sameWords,
+  templateWords,
+  writtenFields,
   rejectionWords,
   broadcastTerms,
   choiceTerms,
@@ -373,7 +376,7 @@ describe("hasWords", () => {
 
 describe("fakeRecipient", () => {
   it("is someone made up, with each field met theirs and each other the fallback, an address for the channel", () => {
-    const one = fakeRecipient(["has:firstName", "wrote:regulate-letter-pm"], "email");
+    const one = fakeRecipient(["has:firstName", "wrote:regulate-letter-pm"], "email", ["firstName"]);
     expect(one).toMatchObject({
       name: "Jane Smith",
       address: "jane.smith@example.com",
@@ -383,24 +386,28 @@ describe("fakeRecipient", () => {
       firstName: "Jane",
       name: broadcastsCopy.broadcastPages.fallbacks.name,
     });
-    expect(fakeRecipient([], "text").address).toBe("+447700900123");
+    expect(fakeRecipient([], "text", []).address).toBe("+447700900123");
   });
 
-  it("has a made-up MP, and links to write to them that fill nothing in, only when they have an MP", () => {
-    expect(fakeRecipient([HAS_MP], "email").values).toMatchObject({
+  it("has a made-up MP, and links to write to them that fill nothing in for the words' links, only when they have an MP", () => {
+    const fields = ["mpName", "mpLink:support-sobel-bill", "mpLink:made-by-staff"];
+    const values = fakeRecipient([HAS_MP], "email", fields).values;
+    expect(values).toMatchObject({
       mpName: "Sam Taylor",
       mpConstituency: "Exampleton North",
       "mpLink:support-sobel-bill": "https://pauseai.uk/write/A9A9A9A9A9A9A9A9A9A9A9A9/support-sobel-bill",
-      "mpLink:regulate-letter-pm": "https://pauseai.uk/write/A9A9A9A9A9A9A9A9A9A9A9A9/regulate-letter-pm",
+      "mpLink:made-by-staff": "https://pauseai.uk/write/A9A9A9A9A9A9A9A9A9A9A9A9/made-by-staff",
     });
-    expect(fakeRecipient([], "email").values).not.toHaveProperty("mpName");
+    expect(values).not.toHaveProperty("mpLink:regulate-letter-pm");
+    expect(fakeRecipient([], "email", fields).values).not.toHaveProperty("mpName");
   });
 });
 
 describe("the fields about the reader's MP", () => {
   it("are the MP's name and a link for each campaign, all needing an MP", () => {
-    expect(MP_FIELDS).toEqual(["mpName", "mpConstituency", "mpLink:regulate-letter-pm", "mpLink:support-sobel-bill"]);
-    expect(MP_FIELDS.map(hasField)).toEqual([HAS_MP, HAS_MP, HAS_MP, HAS_MP]);
+    expect(MPS_OWN).toEqual(["mpName", "mpConstituency"]);
+    expect([...MPS_OWN, "mpLink:made-by-staff"].map(hasField)).toEqual([HAS_MP, HAS_MP, HAS_MP]);
+    expect(mpLinksAmong(["firstName", "mpName", "mpLink:made-by-staff"])).toEqual(["mpLink:made-by-staff"]);
     expect(hasField("firstName")).toBe("has:firstName");
     expect(isMpField("firstName")).toBe(false);
     expect(mpLink("support-sobel-bill")).toBe("mpLink:support-sobel-bill");
@@ -408,12 +415,14 @@ describe("the fields about the reader's MP", () => {
     expect(mpLinkCampaign("mpName")).toBeUndefined();
   });
 
-  it("each have words, as a template's row says them", () => {
-    expect(FIELD_WORDS.mpName).toBe(politiciansCopy.mpNameField);
-    expect(FIELD_WORDS.mpConstituency).toBe(politiciansCopy.fields.constituency);
-    expect(FIELDS_AS_WORDS.values["mpLink:support-sobel-bill"]).toBe(
-      `{${broadcastsCopy.broadcastPages.mpFieldWords.link("Support the Artificial Superintelligence Bill")}}`,
+  it("each have words, as a template's row says them, a link's by its campaign's title", () => {
+    const words = fieldWords([{ slug: "made-by-staff", title: "Back the pause" }]);
+    expect(words.mpName).toBe(politiciansCopy.mpNameField);
+    expect(words.mpConstituency).toBe(politiciansCopy.fields.constituency);
+    expect(fieldsAsWords(words).values["mpLink:made-by-staff"]).toBe(
+      `{${broadcastsCopy.broadcastPages.mpFieldWords.link("Back the pause")}}`,
     );
+    expect(words).not.toHaveProperty("mpLink:support-sobel-bill");
   });
 });
 
@@ -483,12 +492,14 @@ describe("a part about where the reader's MP stands on an ask", () => {
 describe("withLinksAsWords", () => {
   it("shows each link to write to their MP as its words, for someone with an MP", () => {
     const merge = { values: { firstName: "Jane", mpName: "Sam Taylor" }, meets: [HAS_MP] };
-    expect(withLinksAsWords(merge).values).toMatchObject({
+    const words = fieldWords([{ slug: "made-by-staff", title: "Back the pause" }]);
+    expect(withLinksAsWords(merge, words).values).toEqual({
+      firstName: "Jane",
       mpName: "Sam Taylor",
-      "mpLink:support-sobel-bill": FIELDS_AS_WORDS.values["mpLink:support-sobel-bill"],
+      "mpLink:made-by-staff": `{${words["mpLink:made-by-staff"]}}`,
     });
     const without = { values: { firstName: "Jane" }, meets: [] };
-    expect(withLinksAsWords(without)).toBe(without);
+    expect(withLinksAsWords(without, words)).toBe(without);
   });
 });
 
@@ -789,6 +800,32 @@ describe("broadcastScheduleProblems", () => {
     ).toBe(true);
     expect(sameWords(hi, [words(text("Hi "), field("name"), text(", see you there."))])).toBe(false);
     expect(sameWords(hi, [])).toBe(false);
+    // Links to write to their MP in two campaigns staff made are two fields, though no campaign in the code.
+    const write = (slug: string) => words(text("Write "), field(`mpLink:${slug}`), text(" today."));
+    expect(sameWords(write("made-by-staff"), [write("made-by-staff")])).toBe(true);
+    expect(sameWords(write("made-by-staff"), [write("another-made")])).toBe(false);
+  });
+
+  it("says a text's fields as their words for staff (templateWords), a link to write to their MP by its campaign's title", () => {
+    const body: MailingDoc = {
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "field", attrs: { field: "mpLink:made-by-staff" } }] }],
+    };
+    const words = fieldWords([{ slug: "made-by-staff", title: "Back the pause" }]);
+    expect(templateWords(body, words)).toBe(`{${words["mpLink:made-by-staff"]}}`);
+  });
+
+  it("finds the fields of a broadcast's words, its own and a text's second version's (writtenFields)", () => {
+    const body = (field: string): MailingDoc => ({
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "field", attrs: { field } }] }],
+    });
+    expect(writtenFields({ body: body("firstName") })).toEqual(["firstName"]);
+    expect(writtenFields({ body: body("firstName"), textVersion: null })).toEqual(["firstName"]);
+    expect(writtenFields({ body: body("firstName"), textVersion: { body: body("mpLink:made-by-staff") } })).toEqual([
+      "firstName",
+      "mpLink:made-by-staff",
+    ]);
   });
 
   it("finds two texts one template (sameTemplate) when their words, top, and buttons' words and addresses are the same", () => {

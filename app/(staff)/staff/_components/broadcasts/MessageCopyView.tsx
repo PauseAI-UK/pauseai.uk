@@ -8,7 +8,7 @@ import { phoneWords } from "@/lib/phone";
 import Reply, { type ReplyHandlers } from "./CopyReply";
 import { theirReaction } from "@/lib/broadcasts/reactions";
 import { staffTime } from "@/lib/staff-time";
-import { bodyFor, FIELDS_AS_WORDS, SITE_ACTOR, TEXT_SENDER_NAME } from "@/lib/broadcasts/broadcasts";
+import { bodyFor, fieldsAsWords, SITE_ACTOR, TEXT_SENDER_NAME } from "@/lib/broadcasts/broadcasts";
 import { MailingLetter } from "../mailings/MailingLetter";
 import { CopyStatus } from "../letters/CopyStatus";
 import { ChatBubble, ChatWall, TextMessage } from "./TextBubble";
@@ -64,7 +64,7 @@ function NotReached({ one }: { one: MessageCopy }) {
  */
 function Message({ one, name }: { one: MessageCopy; name: string }) {
   const written = one.written;
-  const merge = one.merge ?? FIELDS_AS_WORDS;
+  const merge = one.merge ?? fieldsAsWords(one.fieldWords);
   if (one.channel === "text") {
     const condition = written?.textVersion?.condition;
     const shown = written && textShown(written, Boolean(condition && merge.meets.includes(condition)));

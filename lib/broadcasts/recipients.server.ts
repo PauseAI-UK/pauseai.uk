@@ -11,22 +11,23 @@ import type { StoredFilter } from "@/lib/stored-filters";
 import {
   BROADCAST_FIELDS,
   eventsOf,
-  FIELD_WORDS,
+  fieldWords,
   firstNameOf,
   HAS_MP,
   hasField,
   isMpStanding,
-  MP_FIELDS,
-  mpLinkCampaign,
+  MPS_OWN,
+  mpLink,
   READERS_MP,
   registeredFor,
   toGoing,
   wroteIn,
   type BroadcastTerms,
+  type LinkCampaign,
 } from "./broadcasts";
 import { MP_CHOICES } from "@/lib/supporters/mp-choices.server";
 import { normalisePostcode } from "@/lib/postcodes";
-import { campaignNamed } from "@/lib/content/campaigns";
+import { staffDate } from "@/lib/staff-time";
 import type { ContactPermission, Topic } from "@/lib/supporters/contact-permissions";
 import type { SupporterRow } from "@/lib/supporters/supporters";
 import { query } from "@/lib/server/db.server";
@@ -77,6 +78,15 @@ export type BroadcastPart = Required<Pick<MailingChoice, "id" | "label" | "group
   Pick<MailingChoice, "searchable" | "under" | "notLabel" | "parent">;
 
 /**
+ * Every campaign a broadcast can link to, to write to their MP: those with
+ * a page on the site, in the order the Campaign filter offers them.
+ */
+export async function siteCampaigns(): Promise<LinkCampaign[]> {
+  const { campaigns } = await supporterChoices();
+  return campaigns.filter((campaign) => campaign.onSite);
+}
+
+/**
  * Every part a broadcast's words can be only for, each group's choices as
  * a list's filter offers them: those with an MP; those who wrote to their
  * MP in each campaign, as the supporters list's Campaign filter does; those
@@ -96,12 +106,14 @@ export async function broadcastParts(): Promise<BroadcastPart[]> {
       label: conditions.wrote(option.label),
       group: conditions.wroteGroup,
       option: option.label,
+      ...(option.detail && { optionDetail: option.detail }),
     })),
     ...options("event").map((option) => ({
       id: registeredFor(option.value),
-      label: conditions.registered(choices.events.find((event) => event.id === option.value)!.name),
+      label: conditions.registered(option.label),
       group: conditions.registeredGroup,
       option: option.label,
+      optionDetail: option.detail,
       searchable: true,
     })),
     ...askChoices(asks).map((choice) => ({
@@ -310,11 +322,12 @@ async function onList(filter: StoredFilter, terms: BroadcastTerms): Promise<Foun
  */
 export async function supporterAudience(filter: StoredFilter, terms: BroadcastTerms): Promise<SupporterAudience> {
   const found = await (toGoing(terms) ? goingTo : onList)(filter, terms);
-  const [parts, inParts, mps, asks] = await Promise.all([
+  const [parts, inParts, mps, asks, campaigns] = await Promise.all([
     broadcastParts(),
     partsOf(found.map(({ row }) => row.id)),
     mpsOf(found.flatMap(({ row }) => placingPostcode(row) ?? [])),
     listAsks(),
+    siteCampaigns(),
   ]);
   const standing = await conditionsOfMps(
     [...mps.values()],
@@ -327,40 +340,48 @@ export async function supporterAudience(filter: StoredFilter, terms: BroadcastTe
     return { id: row.id, name: row.name?.trim() || null, address, place: row.place?.name ?? null, topics, ...values };
   });
   const onAList = ({ row }: Found) => row.permissions.some((one) => one.way === terms.channel && one.send === "yes");
-  return { recipients, offLists: found.filter((one) => !onAList(one)).length, ...broadcastChoices(recipients, parts) };
+  return {
+    recipients,
+    offLists: found.filter((one) => !onAList(one)).length,
+    ...broadcastChoices(recipients, parts, campaigns),
+  };
 }
 
 /**
  * What a broadcast's words can use, for these `recipients`: each merge field,
- * with how many lack it and get its fallback, and each of `parts`, with how
- * many it covers, and for one about where their MP stands, how many have
- * an MP, as only they can meet it or not.
+ * with how many lack it and get its fallback, a link to write to their MP in
+ * each of `campaigns` among them, and each of `parts`, with how many it
+ * covers, and for one about where their MP stands, how many have an MP, as
+ * only they can meet it or not.
  */
 export function broadcastChoices(
   recipients: Pick<SupporterRecipient, "meets">[],
   parts: BroadcastPart[],
+  campaigns: readonly LinkCampaign[],
 ): Pick<SupporterAudience, "fields" | "conditions"> {
   const covering = (id: string) => recipients.filter((recipient) => recipient.meets.includes(id)).length;
+  const words = fieldWords(campaigns);
+  const withMp = covering(HAS_MP);
   return {
     fields: [
       ...BROADCAST_FIELDS.map((id) => ({
         id,
-        label: FIELD_WORDS[id],
+        label: words[id],
         lacking: recipients.length - covering(hasField(id)),
         fallback: true,
       })),
       // With no fallback, but usable all the same: scheduling stops while one is outside a part for those with an MP,
       // unless the filter finds only them (onlyWithMp).
-      ...MP_FIELDS.map((id) => ({
-        id,
-        label: FIELD_WORDS[id],
-        lacking: recipients.length - covering(HAS_MP),
+      ...MPS_OWN.map((id) => ({ id, label: words[id], lacking: recipients.length - withMp, onlyInPart: true })),
+      // A link for each campaign is one lozenge, whose menu picks the campaign.
+      ...campaigns.map((campaign) => ({
+        id: mpLink(campaign.slug),
+        label: words[mpLink(campaign.slug)],
+        lacking: recipients.length - withMp,
         onlyInPart: true,
-        // A link for each campaign is one lozenge, whose menu picks the campaign.
-        ...(mpLinkCampaign(id) && {
-          group: copy.mpFieldWords.linkGroup,
-          option: campaignNamed(mpLinkCampaign(id)!)!.title,
-        }),
+        group: copy.mpFieldWords.linkGroup,
+        option: campaign.title,
+        ...(campaign.lastLetterAt && { optionDetail: staffDate(campaign.lastLetterAt) }),
       })),
     ],
     conditions: parts.map((part) => ({

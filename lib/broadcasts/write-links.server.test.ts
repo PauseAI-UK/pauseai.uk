@@ -49,20 +49,21 @@ async function copyTo(
   return `tok-${id}`;
 }
 
-it("gives someone with an MP a link to write to them in each campaign, by their copy's token", () => {
+it("gives someone with an MP a link to write to them in each campaign the words link to, by their copy's token", () => {
   const merge = { name: "Jane Smith", values: { mpName: "Lucy Powell" }, meets: [HAS_MP] };
-  expect(withWriteLinks(merge, "tok-1")).toEqual({
+  const fields = ["firstName", "mpName", "mpLink:support-sobel-bill", "mpLink:made-by-staff"];
+  expect(withWriteLinks(merge, "tok-1", fields)).toEqual({
     name: "Jane Smith",
     values: {
       mpName: "Lucy Powell",
-      "mpLink:regulate-letter-pm": "https://pauseai.uk/write/tok-1/regulate-letter-pm",
       "mpLink:support-sobel-bill": "https://pauseai.uk/write/tok-1/support-sobel-bill",
+      "mpLink:made-by-staff": "https://pauseai.uk/write/tok-1/made-by-staff",
     },
     meets: [HAS_MP],
   });
   // Someone with no MP is never sent one.
   const without = { values: {}, meets: [] };
-  expect(withWriteLinks(without, "tok-1")).toBe(without);
+  expect(withWriteLinks(without, "tok-1", fields)).toBe(without);
 });
 
 describeWithDatabase("where a link to write to their MP goes", () => {

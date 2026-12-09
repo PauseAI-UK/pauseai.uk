@@ -43,7 +43,8 @@ import {
 } from "./drafts.server";
 import { changeBroadcastFilter, createBroadcastDraft, sameTerms } from "./new-draft.server";
 import { approvedTemplates, getTemplate, getWrittenBroadcast } from "./written.server";
-import { fakeRecipient, FIELDS_AS_WORDS, registeredFor, TEXT_SENDER_NAME } from "./broadcasts";
+import { fakeRecipient, fieldsAsWords, fieldWords, registeredFor, TEXT_SENDER_NAME } from "./broadcasts";
+import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
 import type { TextVersion } from "./text-parts";
 import { keepPicture } from "./text-pictures.server";
 import { toText } from "@/lib/letters/format";
@@ -73,7 +74,7 @@ const SAM = "sam@pauseai.uk";
 const HELLO = "hello@pauseai.uk";
 const FUTURE = new Date("2099-01-01T09:18:00.000Z");
 /** EVENT_WORDS as an email about a template says them, its fields as words. */
-const SAID = toText(letterFor(EVENT_WORDS, FIELDS_AS_WORDS));
+const SAID = toText(letterFor(EVENT_WORDS, fieldsAsWords(fieldWords(CAMPAIGN_NAMES))));
 /** A notification's email text, as emailOf makes it: its detail, its extra lines, then its button's words and link. */
 const emailText = (detail: string, extra: string[], action: string, path: string) =>
   footed([detail, "", ...extra, "", `${action}: https://pauseai.uk${path}`].join("\n"));
@@ -1103,7 +1104,7 @@ describeWithDatabase("broadcasts to supporters", () => {
           words.templateRejected.detail(words.templateRejectedWhy.reasons.SCAM!),
           [
             words.templateRejected.unscheduled(1),
-            toText(letterFor(SATURDAY, FIELDS_AS_WORDS)),
+            toText(letterFor(SATURDAY, fieldsAsWords(fieldWords(CAMPAIGN_NAMES)))),
             `https://pauseai.uk${link}`,
           ],
           words.updateTemplate,
@@ -1376,7 +1377,7 @@ describeWithDatabase("broadcasts to supporters", () => {
       ]);
       await readied(id, { templateId: template });
       const text = (await getWrittenBroadcast(id))!;
-      const to = fakeRecipient([], "text");
+      const to = fakeRecipient([], "text", []);
       expect(await sendBroadcastTest(text, to, "+447700900002")).toEqual({ sent: true, id: "wamid.test" });
       expect(names).toEqual(["march_day_9"]);
       server.use(http.get(/phone_numbers/, () => HttpResponse.json({}, { status: 500 })));
@@ -1401,8 +1402,8 @@ describeWithDatabase("broadcasts to supporters", () => {
       await readied(id, { templateId: template, textVersion: versionOf() });
       const text = (await getWrittenBroadcast(id))!;
       expect(text.template).toMatchObject({ id: template, listed: true });
-      await sendBroadcastTest(text, fakeRecipient([], "text"), "+447700900002");
-      await sendBroadcastTest(text, fakeRecipient([registeredFor("evt-1")], "text"), "+447700900002");
+      await sendBroadcastTest(text, fakeRecipient([], "text", []), "+447700900002");
+      await sendBroadcastTest(text, fakeRecipient([registeredFor("evt-1")], "text", []), "+447700900002");
       expect(sent.map((one) => one.template.name)).toEqual(["March day", "March day, for some"]);
       expect(sent.map((one) => one.template.components.map((part) => part.type))).toEqual([
         ["body"],
@@ -1548,7 +1549,7 @@ describeWithDatabase("broadcasts to supporters", () => {
       const picture = await aPicture();
       const id = await draftOf(TEXT_FILTER);
       await readied(id, { templateId: template, pictureId: picture, place: PLACE });
-      await sendBroadcastTest((await getWrittenBroadcast(id))!, fakeRecipient([], "text"), "+447700900002");
+      await sendBroadcastTest((await getWrittenBroadcast(id))!, fakeRecipient([], "text", []), "+447700900002");
       // A place it kept from before is no part of a picture's text.
       expect(sent[0].template.components.map((part) => part.type)).toEqual(["header", "body"]);
       expect(sent[0].template.components[0].parameters).toEqual([
@@ -1931,7 +1932,7 @@ describeWithDatabase("broadcasts to supporters", () => {
     await addFollower("usr-1", "jane@example.com", "Jane", { phone: "07700 900001" });
     const email = (await getWrittenBroadcast(await draftOf(EMAIL_FILTER)))!;
     // A test copy is for someone made up, as the writer's preview is.
-    const emailTo = fakeRecipient([], "email");
+    const emailTo = fakeRecipient([], "email", []);
     await expect(
       sendBroadcastTest({ ...email, subject: "Hi", body: EVENT_WORDS }, emailTo, "me@pauseai.uk"),
     ).resolves.toMatchObject({
@@ -1939,7 +1940,7 @@ describeWithDatabase("broadcasts to supporters", () => {
     });
     const id = await draftOf(TEXT_FILTER);
     const text = (await getWrittenBroadcast(id))!;
-    const textTo = fakeRecipient([], "text");
+    const textTo = fakeRecipient([], "text", []);
     expect(await sendBroadcastTest(text, textTo, "+447700900002")).toBeUndefined();
     await readied(id, { templateId: await addTemplate("March day") });
     const approved = (await getWrittenBroadcast(id))!;
@@ -1966,7 +1967,7 @@ describeWithDatabase("broadcasts to supporters", () => {
     const gmail = recordGmail();
     const draft = (await getWrittenBroadcast(await draftOf(EMAIL_FILTER)))!;
     const email = { ...draft, subject: "Hi", body: EVENT_WORDS };
-    const to = fakeRecipient([], "email");
+    const to = fakeRecipient([], "email", []);
     const oneClick = "<https://pauseai.uk/api/unsubscribe/test-copy>";
 
     // By Postmark's broadcast stream, from hello@, though hello@'s Gmail is connected.
@@ -2075,13 +2076,17 @@ describeWithDatabase("broadcasts to supporters", () => {
       await query("UPDATE luma_events SET name = 'Lobby & tea', url = 'lobby' WHERE id = 'evt-1'");
       const draft = (await getWrittenBroadcast((await createBroadcastDraft(JO, TO_EVENT, "email"))!))!;
       const email = { ...draft, subject: "Hi", body: EVENT_WORDS };
-      await expect(sendBroadcastTest(email, fakeRecipient([], "email"), "me@pauseai.uk")).resolves.toMatchObject({
+      await expect(sendBroadcastTest(email, fakeRecipient([], "email", []), "me@pauseai.uk")).resolves.toMatchObject({
         sent: true,
       });
       // With no event chosen, there's no foot to write, so no test goes.
       const none = (await getWrittenBroadcast((await createBroadcastDraft(JO, {}, "email"))!))!;
       await expect(
-        sendBroadcastTest({ ...none, subject: "Hi", body: EVENT_WORDS }, fakeRecipient([], "email"), "me@pauseai.uk"),
+        sendBroadcastTest(
+          { ...none, subject: "Hi", body: EVENT_WORDS },
+          fakeRecipient([], "email", []),
+          "me@pauseai.uk",
+        ),
       ).resolves.toBeUndefined();
       const [sent] = read();
       expect(sent.TextBody).toContain("Lobby & tea (https://luma.com/lobby)");

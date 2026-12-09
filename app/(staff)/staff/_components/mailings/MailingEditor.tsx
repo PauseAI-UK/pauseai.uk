@@ -16,6 +16,7 @@ import { NOT_CONDITION } from "@/lib/mailings/doc";
 import { conditionLabels, partFor, type MailingChoice } from "@/lib/mailings/fields";
 import ConditionMenu from "./ConditionMenu";
 import { menuClass, menuItemClass, menuItemsClass } from "../ui/Menu";
+import { ChoiceDetail } from "../ui/Choices";
 import styles from "./MailingEditor.module.css";
 import { Tip } from "@/components/ui/Bubble";
 import { partBox } from "./PartBox";
@@ -114,6 +115,7 @@ function FieldMenu({
                 }}
               >
                 {field.option}
+                <ChoiceDetail detail={field.optionDetail} />
               </button>
             </li>
           ))}

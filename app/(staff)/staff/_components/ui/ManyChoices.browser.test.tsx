@@ -383,7 +383,7 @@ describe("a repeating filter's lozenge's menu", () => {
       bar([{ ...tag, options: [{ value: "a", label: "A", detail: "quiet" }, tag.options[1]] }], { tag: ["a", "b"] }),
     );
     await page.getByRole("button", { name: "Tag: A or B" }).click();
-    expect(rows()[0][0]).toBe("Aquiet");
+    expect(rows()[0][0]).toBe("A quiet");
   });
 
   it("shows a choice's detail after its link, with one chosen", async () => {
@@ -391,7 +391,7 @@ describe("a repeating filter's lozenge's menu", () => {
       bar([{ ...tag, options: [{ value: "a", label: "A", detail: "quiet" }, tag.options[1]] }], { tag: "a" }),
     );
     await page.getByRole("button", { name: "Tag: A" }).click();
-    expect(open().querySelector("a[aria-current]")!.textContent).toBe("Aquiet");
+    expect(open().querySelector("a[aria-current]")!.textContent).toBe("A quiet");
   });
 });
 

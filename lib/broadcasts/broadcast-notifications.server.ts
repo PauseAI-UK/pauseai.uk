@@ -6,7 +6,8 @@ import { defineKind, endWhenGone, sweepNotifications, type OpenNotification } fr
 import type { MailingDoc } from "@/lib/mailings/doc";
 import { managerLink } from "@/lib/server/outside-services/whatsapp.server";
 import { staffTime } from "@/lib/staff-time";
-import { rejectionWords, sendingStopsAt, templateWords, waitEndsAt } from "./broadcasts";
+import { siteCampaigns } from "./recipients.server";
+import { fieldWords, rejectionWords, sendingStopsAt, templateWords, waitEndsAt } from "./broadcasts";
 import { broadcastsCopy } from "./copy";
 
 // A broadcast's and a WhatsApp template's notifications, each news: a
@@ -123,7 +124,8 @@ type Variant = {
 };
 
 /** A template: its variants now, and the variant `facts.variant` too, and the broadcasts on it, the drafts among them. */
-type Template = { id: number; variants: Variant[]; texts: number[]; drafts: number[] };
+/** A template, with the words of the fields its variants use (fieldWords). */
+type Template = { id: number; variants: Variant[]; texts: number[]; drafts: number[]; fields: Record<string, string> };
 
 /** A template, by the one a notification is about, or null once it's deleted or no broadcast is on it. */
 async function templateOf({ templateId, facts }: Pick<OpenNotification, "templateId" | "facts">) {
@@ -145,6 +147,7 @@ async function templateOf({ templateId, facts }: Pick<OpenNotification, "templat
     variants,
     texts: texts.map((text) => text.id),
     drafts: texts.filter((text) => text.draft).map((text) => text.id),
+    fields: fieldWords(await siteCampaigns()),
   } satisfies Template;
 }
 
@@ -167,7 +170,7 @@ export const templateSubmitted = defineKind({
     detail: words.templateSubmitted.detail(pending[0].createdBy ?? ""),
     action: words.templateSubmitted.action,
     href: broadcastPath(template.texts[0]),
-    extra: pending.map((variant) => templateWords(variant.body)),
+    extra: pending.map((variant) => templateWords(variant.body, template.fields)),
   }),
   sweep: endWhenGone("template-submitted", submitted, ({ templateId }) => ({ template: templateId! })),
 });
@@ -198,7 +201,7 @@ export const templateApproved = defineKind({
     detail: words.templateApproved.detail,
     action: words.templateApproved.action,
     href: broadcastPath(template.drafts[0]),
-    extra: [templateWords(variant.body), ...links(template.drafts)],
+    extra: [templateWords(variant.body, template.fields), ...links(template.drafts)],
   }),
   sweep: endWhenGone("template-approved", approved, ({ templateId }) => ({ template: templateId! })),
 });
@@ -217,7 +220,7 @@ export const templateRejected = defineKind({
     href: broadcastPath(template.texts[0]),
     extra: [
       ...(texts ? [words.templateRejected.unscheduled(texts)] : []),
-      templateWords(variant.body),
+      templateWords(variant.body, template.fields),
       ...links(template.texts),
     ],
   }),
