@@ -46,4 +46,4 @@
     Cache-Control = "public, max-age=604800, must-revalidate"
 
 [context.deploy-preview]
-  command = "npm run build"
+  command = "npx next build"
