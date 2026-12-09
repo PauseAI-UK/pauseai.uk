@@ -408,9 +408,10 @@ page can't be used until one aitreaty.now account exists.
 Q4. Does AI Treaty Now send email through Gmail only at first, with
 Postmark added later? The plan assumes yes.
 
-Q5. In phase 3, is it enough to keep the sign-up and show it to staff,
-or should the person get a confirmation email too? The plan assumes no
-email.
+Q5. When someone signs up on the march's form, what checks the sign-up
+is real? Turnstile keeps out bots. A confirmation email, with a link the
+person clicks, proves the address is theirs. The form could use either
+or both. The plan assumes Turnstile alone, with no email.
 
 Q6. Does a US form need a tick box before we email someone? I believe
 not: US law lets an organisation email someone until they unsubscribe.
