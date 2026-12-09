@@ -8,6 +8,7 @@ import { HAS_MP, textCost } from "@/lib/broadcasts/broadcasts";
 import { SENDING_DAYS } from "@/lib/broadcasts/days";
 import { GMAIL_DAILY_LIMIT } from "@/lib/email/gmail-connect";
 import { chooseDay } from "@/tests/browser/date-picker";
+import { addDays, shortDay, today } from "@/lib/calendar-days";
 import { navigation } from "@/tests/browser/navigation";
 import { EMPTY_MAILING_DOC, type MailingDoc } from "@/lib/mailings/doc";
 import { TEMPLATE_FOOTER } from "@/lib/broadcasts/whatsapp-template";
@@ -1191,6 +1192,134 @@ describe("BroadcastWriter, by text", () => {
     expect(page.getByRole("alert").query()).toBeNull();
   });
 
+  describe("a rolling one", () => {
+    const when = () => page.getByRole("region", { name: copy.sections.when });
+    const send = () => page.getByRole("region", { name: copy.sections.send });
+    const DAY = 24 * 60 * 60 * 1000;
+    // Two the filter finds: one first seen weeks ago, one an hour ago.
+    const data = {
+      ...exampleBroadcastData,
+      countedFrom: { "first-seen": [Date.now() - 30 * DAY, Date.now() - 60 * 60 * 1000] },
+    };
+
+    it("starts a day after we first see them, with no finish, says who gets it immediately and after, and goes once again", async () => {
+      const actions = await renderWriter({ data });
+      await when().getByRole("tab", { name: copy.rolling.name }).click();
+      await vi.waitFor(
+        () =>
+          expect(actions.save.mock.calls.at(-1)?.[2]).toEqual({
+            afterDays: 1,
+            afterWhat: "first-seen",
+            endsOn: null,
+            finishMinutes: null,
+          }),
+        WAIT,
+      );
+      // Its days, what they count from and its last day, in place of a time and how long it keeps trying.
+      expect(when().getByRole("combobox", { name: copy.keepsTryingFor }).query()).toBeNull();
+      await expect
+        .element(when().getByRole("button", { name: copy.rolling.lastDay }))
+        .toHaveTextContent(copy.rolling.noLastDay);
+      await expect.element(send().getByText(copy.rolling.thenWho("first-seen", 1))).toBeVisible();
+      await expect.element(send().getByText(copy.rolling.untilStopped)).toBeVisible();
+      await expect
+        .element(send().getByText(mailingsCopy.mailingPages.sendFacts.count(1, "email"), { exact: true }))
+        .toBeVisible();
+      // With no last day, it can go: it goes on till it's stopped.
+      await expect.element(button(copy.rolling.schedule(1, "email"))).toBeEnabled();
+      // With no days, everyone it finds now.
+      await when().getByRole("textbox", { name: copy.rolling.days }).fill("0");
+      await expect.element(button(copy.rolling.schedule(2, "email"))).toBeVisible();
+      await vi.waitFor(() => expect(actions.save.mock.calls.at(-1)?.[2]).toMatchObject({ afterDays: 0 }), WAIT);
+      // A day a few weeks off, near enough that the calendar reaches it in a few steps.
+      const lastDay = addDays(today(), 21);
+      await chooseDay(when().getByRole("button", { name: copy.rolling.lastDay }), lastDay);
+      await vi.waitFor(
+        () =>
+          expect(actions.save.mock.calls.at(-1)?.[2]).toEqual({
+            afterDays: 0,
+            afterWhat: "first-seen",
+            endsOn: lastDay,
+          }),
+        WAIT,
+      );
+      await expect.element(send().getByText(copy.rolling.untilDay(shortDay(lastDay)))).toBeVisible();
+      await when().getByRole("tab", { name: copy.rolling.once }).click();
+      await vi.waitFor(
+        () => expect(actions.save.mock.calls.at(-1)?.[2]).toEqual({ afterDays: null, afterWhat: null, endsOn: null }),
+        WAIT,
+      );
+      await expect.element(when().getByRole("combobox", { name: copy.keepsTryingFor })).toBeVisible();
+    });
+
+    it("opens on an event message's fields, its events by name, counting none immediately from a time it hasn't", async () => {
+      await renderWriter({
+        data: { ...data, filter: { list: "supporters", params: { event: ["evt-3", "evt-gone"] } } },
+        draft: {
+          ...exampleBroadcastEmail,
+          topics: [],
+          filter: { list: "supporters", params: { event: ["evt-3", "evt-gone"] } },
+          afterDays: 1,
+          afterWhat: "event-signup",
+          endsAt: new Date("2099-02-25T00:00:00Z"),
+          finishMinutes: null,
+        },
+      });
+      await expect
+        .element(when().getByRole("combobox", { name: copy.rolling.what }))
+        .toHaveDisplayValue(copy.rolling.after("event-signup", ["PauseAI London March"]));
+      await expect
+        .element(when().getByRole("button", { name: copy.rolling.lastDay }))
+        .toHaveTextContent("Tue 24 Feb 2099");
+      await expect.element(button(copy.rolling.schedule(0, "email"))).toBeVisible();
+      // With a last day, it isn't warned of going on after its event.
+      expect(page.getByText(copy.rolling.noEndForEvent).query()).toBeNull();
+    });
+
+    it("starts an event message's last day on its event's day, so it adds no one after", async () => {
+      const day = addDays(today(), 30);
+      const lobby = { id: "evt-lobby", name: "Parliament Lobby", startAt: new Date(`${day}T10:00:00Z`) };
+      const filter = { list: "supporters" as const, params: { event: lobby.id } };
+      const actions = await renderWriter({
+        data: { ...data, filter, choices: { ...data.choices, events: [...data.choices.events, lobby] } },
+        draft: { ...exampleBroadcastEmail, topics: [], filter },
+      });
+      await when().getByRole("tab", { name: copy.rolling.name }).click();
+      await vi.waitFor(
+        () =>
+          expect(actions.save.mock.calls.at(-1)?.[2]).toEqual({
+            afterDays: 1,
+            afterWhat: "event-signup",
+            endsOn: day,
+            finishMinutes: null,
+          }),
+        WAIT,
+      );
+      await expect.element(when().getByRole("button", { name: copy.rolling.lastDay })).toHaveTextContent(shortDay(day));
+      expect(page.getByText(copy.rolling.noEndForEvent).query()).toBeNull();
+    });
+
+    it("warns an event message with no last day that it would go on after its event", async () => {
+      await renderWriter({
+        draft: { ...exampleBroadcastEmail, topics: [], afterDays: 1, afterWhat: "event-signup", finishMinutes: null },
+      });
+      await expect.element(page.getByText(copy.rolling.noEndForEvent)).toBeVisible();
+    });
+
+    it("warns that WhatsApp may not approve new words before it starts, as it starts once scheduled", async () => {
+      await renderWriter({
+        draft: {
+          ...exampleBroadcastText,
+          title: "Hi there",
+          body: exampleTextWords,
+          afterDays: 1,
+          afterWhat: "first-seen",
+        },
+      });
+      await expect.element(page.getByText(copy.approvalSoon)).toBeVisible();
+    });
+  });
+
   it("warns that WhatsApp may not approve new words before a time less than a day off", async () => {
     const soon = new Date(Date.now() + 6 * 60 * 60 * 1000);
     await renderWriter({ draft: { ...exampleBroadcastText, title: "Hi there", body: exampleTextWords, dueAt: soon } });
@@ -1638,7 +1767,8 @@ describe("BroadcastWriter, a text's top, buttons and second version", () => {
     await expect.element(preview().getByText(/We are flyering/)).toBeVisible();
     await pick(exampleTemplates[2].name);
     await saved(actions, { templateId: exampleTemplates[2].id, textVersion: null });
-    expect(page.getByRole("tab").query()).toBeNull();
+    // No version's tab in Write, as When has tabs of its own.
+    expect(page.getByRole("region", { name: copy.sections.write }).getByRole("tab").query()).toBeNull();
   });
 
   it("keeps what a conditional variant's header shows when a template with two variants is chosen over it", async () => {
@@ -1804,7 +1934,9 @@ describe("BroadcastWriter, a text's top, buttons and second version", () => {
     await addVersion();
     // A new template now, whose variants are both the approved one: nothing to send for approval, and ready to
     // schedule, but each free to change.
-    await expect.element(page.getByRole("tab").first()).toBeVisible();
+    await expect
+      .element(page.getByRole("region", { name: copy.sections.write }).getByRole("tab").first())
+      .toBeVisible();
     await saved(actions, { title: marchTemplate.name, textVersion: expect.objectContaining({ condition: WROTE }) });
     await expect.element(words()).toHaveAccessibleName(`${copy.templateLabel}: ${copy.newTemplate}`);
     await expect.element(editor()).toBeVisible();

@@ -30,9 +30,11 @@ const one = (id: number, more: Partial<MailingSummary>): MailingSummary => ({ ..
 const ids = (mailings: MailingSummary[]) => mailings.map((m) => m.id);
 
 describe("mailingWhen", () => {
-  it("is when its first letter went, or else when it was due, or last changed", () => {
+  it("is the last day of one that went out over days, else when its first letter went, or when it was due, or last changed", () => {
     const sent = new Date("2026-10-01T09:00:00Z");
     const due = new Date("2026-09-01T09:00:00Z");
+    const ended = new Date("2026-12-06T23:59:59Z");
+    expect(mailingWhen(one(1, { sentAt: sent, dueAt: due, endedAt: ended }))).toBe(ended);
     expect(mailingWhen(one(1, { sentAt: sent, dueAt: due }))).toBe(sent);
     expect(mailingWhen(one(1, { dueAt: due }))).toBe(due);
     expect(mailingWhen(one(1, {}))).toBe(base.updatedAt);

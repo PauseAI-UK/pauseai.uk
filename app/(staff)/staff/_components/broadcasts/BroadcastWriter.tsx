@@ -120,6 +120,17 @@ import NotIcon from "../ui/NotIcon";
 import { partButton, partButtonWords } from "../mailings/PartBox";
 import Strip from "../ui/Strip";
 import { DraftFinish } from "./BroadcastTimes";
+import { HowItGoes, RollingRows } from "./RollingTimes";
+import {
+  afterChoices,
+  endOfDay,
+  eventsLastDay,
+  firstAfter,
+  lastDay,
+  pastTheirDays,
+  type AfterWhat,
+} from "@/lib/broadcasts/rolling";
+import { shortDay, today } from "@/lib/calendar-days";
 import Numbered from "@/components/ui/Numbered";
 import IconText from "../ui/IconText";
 import { phoneWords } from "@/lib/phone";
@@ -143,6 +154,13 @@ type Changes = {
   dueAt: Date | null;
   /** When it stops trying, in minutes after its time; null for the most (sendingStopsAt). */
   finishMinutes: number | null;
+  /**
+   * Whether it keeps adding people (lib/broadcasts/rolling.ts): its days after, what they count from, and its last
+   * day, yyyy-mm-dd, which the save keeps as that day's end; all null for one that goes once. Each change says all three.
+   */
+  afterDays: number | null;
+  afterWhat: AfterWhat | null;
+  endsOn: string | null;
   /**
    * An approved template chosen in the dropdown, said to the save once, as it's chosen. The page keeps what's
    * written, not which template it is, so this only tells two templates with the same words apart.
@@ -660,6 +678,9 @@ export default function BroadcastWriter({
       sendBy: draft.sendBy,
       dueAt: draft.dueAt,
       finishMinutes: draft.finishMinutes,
+      afterDays: draft.afterDays,
+      afterWhat: draft.afterWhat,
+      endsOn: draft.endsAt && lastDay(draft.endsAt),
       title: draft.title,
       header: draft.header,
       place: draft.place,
@@ -944,6 +965,22 @@ export default function BroadcastWriter({
   const eventMessage = toGoing(draft);
   const events = eventsOf(data.filter.params);
   const noEvents = eventMessage && events.length === 0;
+  // Keeping on adding people: what its days can count from, by its filters, and how many it goes to as it starts,
+  // those past their days by now (pastTheirDays), as the sending counts them.
+  const rolling = values.afterDays === null ? null : { afterDays: values.afterDays, afterWhat: values.afterWhat! };
+  const offered = afterChoices(draft, data.filter.params);
+  const atOnce = rolling
+    ? (data.countedFrom[rolling.afterWhat] ?? []).filter((at) => pastTheirDays(new Date(at), rolling.afterDays, now()))
+        .length
+    : data.count;
+  // Its Event filter's events, by name, as the sentence names them.
+  const eventChoices = events.flatMap((event) => data.choices.events.find((one) => one.id === event) ?? []);
+  const eventNames = eventChoices.map((event) => event.name);
+  // An event message, made rolling, adds no one after its events: its last day starts as their last day.
+  const eventsEnd = eventMessage ? eventsLastDay(eventChoices, today()) : null;
+  // A change to whether it keeps adding people says all three of its parts, as the save takes them together.
+  const changeRolling = (changes: Partial<Pick<Changes, "afterDays" | "afterWhat" | "endsOn">>) =>
+    change({ afterDays: values.afterDays, afterWhat: values.afterWhat, endsOn: values.endsOn, ...changes });
   const problems = broadcastScheduleProblems({
     channel: draft.channel,
     subject: values.subject,
@@ -951,7 +988,9 @@ export default function BroadcastWriter({
     body: written ? body : EMPTY_MAILING_DOC,
     dueAt: values.dueAt,
     finishMinutes: values.finishMinutes,
-    recipients: data.count,
+    rolling: rolling && { ...rolling, endsAt: values.endsOn ? endOfDay(values.endsOn) : null },
+    afterOffered: !rolling || offered.includes(rolling.afterWhat),
+    recipients: atOnce,
     noEvents,
     onlyWithMp: onlyWithMp(data.filter.params),
     writing: words !== "none",
@@ -1576,19 +1615,53 @@ export default function BroadcastWriter({
             </Card>
 
             <Card span={6} title={<Numbered n={5}>{copy.sections.when}</Numbered>} id="when-title">
-              <DueSection dueAt={values.dueAt} onChange={(dueAt) => change({ dueAt })} />
-              {/* Once it has a time: when it stops trying, which moves with it. */}
-              {values.dueAt && (
-                <DraftFinish
-                  dueAt={values.dueAt}
-                  finishMinutes={values.finishMinutes}
-                  onChange={(finishMinutes) => change({ finishMinutes })}
+              <HowItGoes
+                rolling={Boolean(rolling)}
+                onChange={(on) =>
+                  // Starting to keep adding people: a day after what its kind of broadcast counts from, which its
+                  // filters always offer, with no finish, as it ends on a day: an event message's events' last.
+                  on
+                    ? change({
+                        afterDays: 1,
+                        afterWhat: firstAfter(draft),
+                        endsOn: values.endsOn ?? eventsEnd,
+                        finishMinutes: null,
+                      })
+                    : changeRolling({ afterDays: null, afterWhat: null, endsOn: null })
+                }
+              />
+              {rolling ? (
+                <RollingRows
+                  afterDays={rolling.afterDays}
+                  afterWhat={rolling.afterWhat}
+                  lastDay={values.endsOn}
+                  offered={offered}
+                  events={eventNames}
+                  onChange={({ lastDay: endsOn, ...changes }) =>
+                    changeRolling({ ...changes, ...(endsOn !== undefined && { endsOn }) })
+                  }
                 />
+              ) : (
+                <>
+                  <DueSection dueAt={values.dueAt} onChange={(dueAt) => change({ dueAt })} />
+                  {/* Once it has a time: when it stops trying, which moves with it. */}
+                  {values.dueAt && (
+                    <DraftFinish
+                      dueAt={values.dueAt}
+                      finishMinutes={values.finishMinutes}
+                      onChange={(finishMinutes) => change({ finishMinutes })}
+                    />
+                  )}
+                </>
               )}
-              {/* A text WhatsApp hasn't approved, either version of it, due sooner than it may take to. */}
-              {unapproved && values.dueAt && new Date(values.dueAt).getTime() - now().getTime() < APPROVAL_MS && (
-                <Strip tone="amber">{copy.approvalSoon}</Strip>
-              )}
+              {/* An event message with no last day goes on after its events, to those who sign up too late. */}
+              {rolling && eventMessage && !values.endsOn && <Strip tone="amber">{copy.rolling.noEndForEvent}</Strip>}
+              {/* A text WhatsApp hasn't approved, either version of it, due sooner than it may take to: a rolling one
+                  starts as it's scheduled. */}
+              {unapproved &&
+                (rolling || (values.dueAt && new Date(values.dueAt).getTime() - now().getTime() < APPROVAL_MS)) && (
+                  <Strip tone="amber">{copy.approvalSoon}</Strip>
+                )}
             </Card>
 
             <Card span={6} title={<Numbered n={6}>{copy.sections.send}</Numbered>} id="send-title">
@@ -1604,18 +1677,34 @@ export default function BroadcastWriter({
                     ? mailingsCopy.mailingPages.sendBy.names[values.sendBy]
                     : mailingsCopy.mailingPages.sendFacts.whatsApp}
                 </BandFact>
-                <BandFact label={mailingsCopy.mailingPages.sendFacts.when}>
-                  {values.dueAt ? londonWhen(values.dueAt, "short") : mailingsCopy.mailingPages.sendFacts.noTime}
-                </BandFact>
+                {rolling ? (
+                  <>
+                    <BandFact
+                      label={copy.rolling.eachPerson}
+                      detail={
+                        values.endsOn ? copy.rolling.untilDay(shortDay(values.endsOn)) : copy.rolling.untilStopped
+                      }
+                    >
+                      {copy.rolling.thenWho(rolling.afterWhat, rolling.afterDays)}
+                    </BandFact>
+                    <BandFact label={copy.rolling.atOnce}>
+                      {mailingsCopy.mailingPages.sendFacts.count(atOnce, draft.channel)}
+                    </BandFact>
+                  </>
+                ) : (
+                  <BandFact label={mailingsCopy.mailingPages.sendFacts.when}>
+                    {values.dueAt ? londonWhen(values.dueAt, "short") : mailingsCopy.mailingPages.sendFacts.noTime}
+                  </BandFact>
+                )}
                 {!email && (
-                  <BandFact label={mailingsCopy.mailingPages.sendFacts.cost} detail={textCost(data.count).rate}>
-                    {textCost(data.count).about}
+                  <BandFact label={mailingsCopy.mailingPages.sendFacts.cost} detail={textCost(atOnce).rate}>
+                    {textCost(atOnce).about}
                   </BandFact>
                 )}
               </Facts>
               <div className={styles.send}>
                 <ScheduleButton
-                  label={copy.schedule(data.count, draft.channel)}
+                  label={(rolling ? copy.rolling.schedule : copy.schedule)(atOnce, draft.channel)}
                   disabled={problems.length > 0 || !data.sends || calculating}
                   saveNow={saveNow}
                   schedule={schedule}

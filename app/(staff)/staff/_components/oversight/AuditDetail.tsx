@@ -291,6 +291,7 @@ const LEADS: { [A in AuditAction]: LeadOf<A> } = {
   "stop broadcast": none,
   "resume broadcast": none,
   "change broadcast times": none,
+  "change rolling broadcast times": none,
   "unschedule broadcast": none,
   "deal with reply": none,
   "answer reply": none,

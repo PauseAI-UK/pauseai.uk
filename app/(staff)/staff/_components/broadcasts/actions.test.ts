@@ -451,6 +451,33 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
     expect(await rescheduleBroadcastNow(form({ ...times, ...finish, id: "999" }))).toEqual(GONE);
   });
 
+  it("changes the days and last day of one adding people, refusing days it can't have as times that have passed", async () => {
+    await addFollower("usr-1", "jane@example.com", "Jane");
+    const id = await draft();
+    const rolling = { afterDays: 1, afterWhat: "first-seen", endsOn: "2099-02-24" };
+    await saveBroadcast(id, 1, { subject: "Hi", body: EVENT_WORDS, ...rolling });
+    await scheduleBroadcastNow(id, 2);
+    const times = { id: String(id), "after-days": "3", "ends-on": "2099-03-01" };
+    expect(await rescheduleBroadcastNow(form(times))).toEqual({ ok: true });
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
+    expect(await getWrittenBroadcast(id)).toMatchObject({
+      afterDays: 3,
+      endsAt: new Date("2099-03-02T00:00:00.000Z"),
+    });
+    const tooSoon = { ok: false, reason: "too-soon" };
+    expect(await rescheduleBroadcastNow(form({ ...times, "after-days": "" }))).toEqual(tooSoon);
+    expect(await rescheduleBroadcastNow(form({ ...times, "after-days": "-2" }))).toEqual(tooSoon);
+    expect(await rescheduleBroadcastNow(form({ ...times, "ends-on": "2020-01-01" }))).toEqual(tooSoon);
+    // No day, cleared: it goes on till it's stopped.
+    expect(await rescheduleBroadcastNow(form({ ...times, "ends-on": "" }))).toEqual({ ok: true });
+    expect((await getWrittenBroadcast(id))!.endsAt).toBeNull();
+    // Its form always sends its day, or none.
+    await expect(rescheduleBroadcastNow(form({ id: String(id), "after-days": "3" }))).rejects.toThrow("without a day");
+    await expect(rescheduleBroadcastNow(form({ ...times, "ends-on": "soon" }))).rejects.toThrow("without a day");
+    await query("UPDATE mailings SET state = 'sent' WHERE id = $1", [id]);
+    expect(await rescheduleBroadcastNow(form(times))).toEqual(GONE);
+  });
+
   it("stops and resumes, and says when there's nothing to stop or to resume", async () => {
     await addFollower("usr-1", "jane@example.com", "Jane");
     const id = await draft();

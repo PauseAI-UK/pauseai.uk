@@ -191,3 +191,4 @@
 0192_pausecon_uk_2027.sql
 0193_staff_tree.sql
 0194_staff_permissions.sql
+0195_rolling_broadcasts.sql

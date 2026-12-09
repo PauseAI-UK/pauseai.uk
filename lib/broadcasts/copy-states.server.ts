@@ -56,11 +56,14 @@ export type CopyState = (typeof COPY_STATES)[number] | "scheduled";
 // Held by WhatsApp, as the person has had enough marketing messages lately (holdCopy, in sending.server.ts): put
 // back to go no sooner than a time still to come.
 export const HELD = "c.status = 'scheduled' AND c.not_before > now()";
-// Its broadcast has stopped trying (its finish, in minutes as sendingStopsAt counts), or it was stopped, as staff
-// gave up on those delayed (stopBroadcast): a copy still delayed counts as never arriving. If Postmark delivers it
-// after all, it's delivered.
+// Its broadcast has stopped trying (a rolling one's end, or its finish, in minutes, as sendingStopsAt counts; for a
+// rolling one with no end, SENDING_DAYS after the copy was sent), or it
+// was stopped, as staff gave up on those delayed (stopBroadcast): a copy still delayed counts as never arriving. If
+// Postmark delivers it after all, it's delivered.
 const DAYS_OUT = `(SELECT g.state = 'cancelled'
-    OR g.due_at + make_interval(mins => coalesce(g.finish_minutes, ${MOST_FINISH_MINUTES})) <= now()
+    OR CASE WHEN g.after_days IS NOT NULL AND g.ends_at IS NULL
+      THEN c.sent_at + make_interval(mins => ${MOST_FINISH_MINUTES})
+      ELSE coalesce(g.ends_at, g.due_at + make_interval(mins => coalesce(g.finish_minutes, ${MOST_FINISH_MINUTES}))) END <= now()
   FROM mailings g WHERE g.id = c.mailing_id)`;
 
 export const COPY_STATE = `CASE

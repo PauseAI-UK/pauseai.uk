@@ -11,6 +11,7 @@ import type { Topic } from "@/lib/supporters/contact-permissions";
 import { SUPPORTERS_LIST } from "@/lib/supporters/supporters-list";
 import type { BroadcastChannel, BroadcastSendBy } from "./broadcasts";
 import type { TextButton, TextHeader, TextPlace, TextVersion } from "./text-parts";
+import type { AfterWhat } from "./rolling";
 
 /**
  * A template variant: its words, the kind of header it has and its buttons,
@@ -99,6 +100,10 @@ export type WrittenBroadcast = WrittenMailing & {
   sendBy: BroadcastSendBy;
   /** When it stops if it hasn't all gone, in minutes after its time; none for the most (sendingStopsAt). */
   finishMinutes: number | null;
+  /** A rolling one's days after, what they count from, and its end (lib/broadcasts/rolling.ts); none for one that goes once. */
+  afterDays: number | null;
+  afterWhat: AfterWhat | null;
+  endsAt: Date | null;
   /**
    * Since when it's waited for CiviCRM, and why; or that it stopped by
    * itself, and why (StopReason in broadcast-sending.server.ts).
@@ -228,6 +233,9 @@ export async function getWrittenBroadcast(id: number, opening = false): Promise<
       | "topics"
       | "sendBy"
       | "finishMinutes"
+      | "afterDays"
+      | "afterWhat"
+      | "endsAt"
       | "waitingSince"
       | "waitReason"
       | "waitSaid"
@@ -237,7 +245,8 @@ export async function getWrittenBroadcast(id: number, opening = false): Promise<
     }
   >(
     `SELECT title, channel, ${TOPICS_OF} AS topics, template_id::int AS "templateId", send_by AS "sendBy",
-       finish_minutes AS "finishMinutes", waiting_since AS "waitingSince",
+       finish_minutes AS "finishMinutes", after_days AS "afterDays", after_what AS "afterWhat", ends_at AS "endsAt",
+       waiting_since AS "waitingSince",
        wait_reason AS "waitReason", coalesce(wait_failure->>'said', wait_said) AS "waitSaid", gave_up AS "gaveUp"
      FROM mailings WHERE id = $1`,
     [id],

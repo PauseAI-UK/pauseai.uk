@@ -499,6 +499,9 @@ export type Insert = {
     wait_failure?: unknown | null;
     template_id?: number | null;
     to_going?: boolean;
+    after_days?: number | null;
+    after_what?: string | null;
+    ends_at?: string | Date | null;
   };
   named_places: {
     name: string;

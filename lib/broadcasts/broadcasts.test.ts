@@ -46,6 +46,8 @@ import {
   sendingDays,
   sendingPause,
   sendingStopsAt,
+  finishAt,
+  approvalEndsAt,
   FINISH_CHOICES,
   finishFits,
   finishKept,
@@ -526,12 +528,14 @@ describe("sendingDays", () => {
 
 describe("sendingPause", () => {
   const dueAt = new Date("2026-11-07T07:18:00Z");
-  const timed = { dueAt, finishMinutes: null };
+  const timed = { dueAt, finishMinutes: null, endsAt: null, afterDays: null };
   const going = {
     state: "sending",
     channel: "text" as const,
     dueAt,
     finishMinutes: null as number | null,
+    endsAt: null,
+    afterDays: null as number | null,
     waitingSince: null,
     waitReason: null,
     waitSaid: null,
@@ -620,8 +624,31 @@ describe("a broadcast's finish", () => {
   const at = (iso: string) => new Date(iso);
 
   it("is seven days after its time, or the minutes after it it keeps", () => {
-    expect(sendingStopsAt({ dueAt, finishMinutes: null })).toEqual(at("2026-11-14T07:18:00Z"));
-    expect(sendingStopsAt({ dueAt, finishMinutes: 90 })).toEqual(at("2026-11-07T08:48:00Z"));
+    expect(finishAt({ dueAt, finishMinutes: null })).toEqual(at("2026-11-14T07:18:00Z"));
+    expect(finishAt({ dueAt, finishMinutes: 90 })).toEqual(at("2026-11-07T08:48:00Z"));
+  });
+
+  it("is a rolling one's end, whatever its time and finish, or never, with none", () => {
+    const endsAt = at("2027-02-25T00:00:00Z");
+    expect(sendingStopsAt({ dueAt, finishMinutes: 90, endsAt, afterDays: 1 })).toEqual(endsAt);
+    expect(sendingStopsAt({ dueAt, finishMinutes: null, endsAt: null, afterDays: 1 })).toBeNull();
+    expect(sendingStopsAt({ dueAt, finishMinutes: 90, endsAt: null, afterDays: null })).toEqual(
+      at("2026-11-07T08:48:00Z"),
+    );
+  });
+
+  it("waits for WhatsApp's approval till its finish, or for one with no end, as long as for CiviCRM", () => {
+    const since = at("2026-11-07T08:18:00Z");
+    expect(approvalEndsAt(since, { dueAt, finishMinutes: 90, endsAt: null, afterDays: null })).toEqual(
+      at("2026-11-07T08:48:00Z"),
+    );
+    expect(approvalEndsAt(since, { dueAt, finishMinutes: null, endsAt: null, afterDays: 1 })).toEqual(
+      at("2026-11-10T08:18:00Z"),
+    );
+    // A wait for CiviCRM ends WAIT_DAYS on, for one with no end.
+    expect(waitEndsAt(since, { dueAt, finishMinutes: null, endsAt: null, afterDays: 1 })).toEqual(
+      at("2026-11-10T08:18:00Z"),
+    );
   });
 
   it("is chosen as half a day, or one to seven days, the most kept as none", () => {
@@ -635,8 +662,12 @@ describe("a broadcast's finish", () => {
 
   it("ends a wait for CiviCRM at the finish, if that's sooner", () => {
     const since = at("2026-11-07T08:18:00Z");
-    expect(waitEndsAt(since, { dueAt, finishMinutes: null })).toEqual(at("2026-11-10T08:18:00Z"));
-    expect(waitEndsAt(since, { dueAt, finishMinutes: 24 * 60 })).toEqual(at("2026-11-08T07:18:00Z"));
+    expect(waitEndsAt(since, { dueAt, finishMinutes: null, endsAt: null, afterDays: null })).toEqual(
+      at("2026-11-10T08:18:00Z"),
+    );
+    expect(waitEndsAt(since, { dueAt, finishMinutes: 24 * 60, endsAt: null, afterDays: null })).toEqual(
+      at("2026-11-08T07:18:00Z"),
+    );
   });
 });
 
@@ -657,6 +688,8 @@ describe("broadcastScheduleProblems", () => {
     body: WORDS,
     dueAt: new Date("2099-01-01T09:18:00Z"),
     finishMinutes: null,
+    rolling: null,
+    afterOffered: true,
     recipients: 3,
     noEvents: false,
     onlyWithMp: false,
@@ -770,6 +803,21 @@ describe("broadcastScheduleProblems", () => {
         dueAt: null,
       }),
     ).toEqual(["no-recipients", "no-number", "no-time"]);
+  });
+
+  it("wants a rolling one's end, if it has one, still to come, and what it counts from, and nothing of a time", () => {
+    const rolling = { afterDays: 1, afterWhat: "event-signup", endsAt: new Date("2099-02-25T00:00:00Z") };
+    const keeps = { ...good, rolling, dueAt: null, recipients: 0, remaining: 0, daily: 1 };
+    // No one yet is fine, as it adds people as they come; nor is it too slow, as it has till its end.
+    expect(broadcastScheduleProblems(keeps)).toEqual([]);
+    expect(broadcastScheduleProblems({ ...keeps, dueAt: new Date("2000-01-01T00:00:00Z") })).toEqual([]);
+    expect(broadcastScheduleProblems({ ...keeps, rolling: { ...rolling, endsAt: null } })).toEqual([]);
+    expect(
+      broadcastScheduleProblems({ ...keeps, rolling: { ...rolling, endsAt: new Date("2000-01-01T00:00:00Z") } }),
+    ).toEqual(["end-passed"]);
+    expect(broadcastScheduleProblems({ ...keeps, afterOffered: false })).toEqual(["after-gone"]);
+    // Its end doesn't stop new words going for approval, as its time doesn't.
+    expect(approvalProblems(["end-passed"])).toEqual([]);
   });
 
   it("wants it to have time to all go before it stops trying, each part day a whole one", () => {

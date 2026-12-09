@@ -441,6 +441,17 @@
   flex: none;
 }
 
+/* A rolling broadcast's sentence: its days, a few digits wide, and what they count from, as wide as its words. */
+.days {
+  width: 4rem;
+  flex: none;
+}
+
+.countsFrom {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
 /* What it opens: a paragraph to read, so wider than a bubble's few words. */
 .whyBubble {
   --bubble-width: 28rem;

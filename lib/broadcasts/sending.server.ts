@@ -29,7 +29,8 @@ import { ON_VARIANT, SEND_AGAIN } from "./drafts.server";
 import { TOPICS_OF } from "./written.server";
 import { textBackend } from "./channels.server";
 import { broadcastEmailChannel } from "./email-channels.server";
-import { blockedAddresses, supporterAudience } from "./recipients.server";
+import { blockedAddresses, pastTheirDays, supporterAudience, type SupporterRecipient } from "./recipients.server";
+import type { AfterWhat } from "./rolling";
 import { GOING } from "@/lib/supporters/records.server";
 import { query } from "@/lib/server/db.server";
 import { hashOf } from "@/lib/supporters/email-settings.server";
@@ -62,7 +63,9 @@ import { emailProblems } from "@/lib/email/copy";
 // Sending broadcasts to supporters, in the send-mailings run every 15 minutes, as
 // mailings to politicians go. A broadcast that's due starts: who it goes to
 // is found then (supporterAudience), a copy each, once to each address,
-// each with its own unsubscribe link. Its copies go in batches, each checked
+// each with its own unsubscribe link. One that keeps adding people
+// (lib/broadcasts/rolling.ts) goes to those past their days, and each run
+// adds those who have passed theirs since, till its end. Its copies go in batches, each checked
 // just before: anyone who has opted out since is skipped, and every address
 // or number is checked with CiviCRM's checkSuppression, which drops anyone
 // PauseAI mustn't bulk email, keeping that as an opt-out of ours, or text.
@@ -116,6 +119,10 @@ type Due = {
   filter: StoredFilter;
   dueAt: Date;
   finishMinutes: number | null;
+  /** A rolling one's days after, what they count from, and its end (lib/broadcasts/rolling.ts); none for one that goes once. */
+  afterDays: number | null;
+  afterWhat: AfterWhat | null;
+  endsAt: Date | null;
   title: string;
   waitingSince: Date | null;
   waitReason: string | null;
@@ -124,7 +131,8 @@ type Due = {
 };
 
 const DUE_COLUMNS = `id::int AS id, state, channel, send_by AS "sendBy", ${TOPICS_OF} AS topics, filter, due_at AS "dueAt",
-  finish_minutes AS "finishMinutes", coalesce(nullif(subject, ''), title) AS title, waiting_since AS "waitingSince",
+  finish_minutes AS "finishMinutes", after_days AS "afterDays", after_what AS "afterWhat", ends_at AS "endsAt",
+  coalesce(nullif(subject, ''), title) AS title, waiting_since AS "waitingSince",
   wait_reason AS "waitReason",
   (SELECT CASE WHEN bool_or(v.status = 'pending') THEN 'pending' ELSE min(v.status) END
    FROM whatsapp_templates t JOIN whatsapp_template_variants v ON v.id IN (t.default_variant_id, t.conditional_variant_id)
@@ -163,9 +171,7 @@ async function giveUp(broadcast: Due, reason: StopReason): Promise<void> {
         )[0].n
       : 0;
   const notReached =
-    broadcast.state === "scheduled"
-      ? (await supporterAudience(broadcast.filter, termsOf(broadcast))).recipients.length
-      : cancelled.length + alsoNotReached;
+    broadcast.state === "scheduled" ? (await dueNow(broadcast)).length : cancelled.length + alsoNotReached;
   await query(
     `UPDATE mailings SET state = 'cancelled', gave_up = true, wait_reason = $2,
        wait_said = CASE WHEN $2 = 'civicrm' THEN wait_said END,
@@ -237,19 +243,28 @@ async function conditionsUsed(id: number): Promise<Set<string>> {
 }
 
 /**
- * Starts a broadcast that's due: a copy for each it goes to now, once to
- * each address, each with its Message-ID and the topics whose yes it goes
- * under. All in one statement, as a broadcast can go to thousands and a
- * run has seconds. Its unsubscribe link's token is made as it goes
- * (newToken). Each copy keeps the conditions its reader meets, but where
- * their MP stands on the asks its words don't turn on, of which there are
- * many for each reader.
+ * Who a broadcast goes to now: everyone its filter finds, or for a rolling
+ * one, those of them past their days (pastTheirDays).
  */
-async function start(broadcast: Due): Promise<void> {
-  const [{ recipients }, used] = await Promise.all([
-    supporterAudience(broadcast.filter, termsOf(broadcast)),
-    conditionsUsed(broadcast.id),
-  ]);
+async function dueNow(broadcast: Due): Promise<SupporterRecipient[]> {
+  const { recipients } = await supporterAudience(broadcast.filter, termsOf(broadcast));
+  if (broadcast.afterDays === null) return recipients;
+  const rolling = { afterDays: broadcast.afterDays, afterWhat: broadcast.afterWhat! };
+  return pastTheirDays(recipients, rolling, eventsOf(broadcast.filter.params));
+}
+
+/**
+ * Makes a copy for each a broadcast goes to now (dueNow), but those who have
+ * one, once to each address, each with its Message-ID and the topics whose
+ * yes it goes under. All in one statement, as a broadcast can go to
+ * thousands and a run has seconds. Its unsubscribe link's token is made as
+ * it goes (newToken). Each copy keeps the conditions its reader meets, but
+ * where their MP stands on the asks its words don't turn on, of which there
+ * are many for each reader. Someone with a copy, whatever became of it,
+ * never gets another, so a rolling broadcast reaches each person once.
+ */
+async function addCopies(broadcast: Due): Promise<void> {
+  const [recipients, used] = await Promise.all([dueNow(broadcast), conditionsUsed(broadcast.id)]);
   const rows = recipients.map((recipient) => ({
     supporter_id: recipient.id,
     address: recipient.address,
@@ -270,6 +285,11 @@ async function start(broadcast: Due): Promise<void> {
      ON CONFLICT DO NOTHING`,
     [broadcast.id, JSON.stringify(rows)],
   );
+}
+
+/** Starts a broadcast that's due: a copy for each it goes to now (addCopies). */
+async function start(broadcast: Due): Promise<void> {
+  await addCopies(broadcast);
   await query(
     "UPDATE mailings SET state = 'sending', waiting_since = NULL, wait_reason = NULL, wait_said = NULL, wait_failure = NULL, updated_at = now() WHERE id = $1",
     [broadcast.id],
@@ -294,7 +314,8 @@ export async function startDueBroadcasts(): Promise<number[]> {
   const fresh = await pullFresh();
   for (const broadcast of due) {
     const unapproved = broadcast.templateStatus === "pending";
-    if (now() >= sendingStopsAt(broadcast)) {
+    const stops = sendingStopsAt(broadcast);
+    if (stops && now() >= stops) {
       // Past its finish before a run could start it: it ran out of time, as one at a day's limit does.
       await giveUp(broadcast, unapproved ? "approval" : broadcast.waitingSince ? "late" : "limit");
       continue;
@@ -994,13 +1015,17 @@ async function sendCopies(broadcast: Sending, sender: CopySender, run: Broadcast
   }
 }
 
-/** Sends every broadcast sending with no copy left to go. */
+/**
+ * Sends every broadcast sending with no copy left to go: a rolling one only
+ * once it has ended, as it adds people till then.
+ */
 async function finishBroadcasts(): Promise<void> {
   const finished = await query<{ id: number }>(
     `UPDATE mailings m SET state = 'sent', updated_at = now()
-     WHERE m.state = 'sending' AND m.audience = 'supporters'
+     WHERE m.state = 'sending' AND m.audience = 'supporters' AND (m.after_days IS NULL OR m.ends_at <= $1)
        AND NOT EXISTS (SELECT 1 FROM broadcast_messages c WHERE c.mailing_id = m.id AND c.status IN ('scheduled', 'sending'))
      RETURNING m.id::int AS id`,
+    [now()],
   );
   for (const { id } of finished) await logChange(JOB, "finish mailing", { id });
 }
@@ -1014,11 +1039,17 @@ async function finishBroadcasts(): Promise<void> {
  * down when they did ("late"). One with no sender, a text on the live site,
  * counts as waiting, and one resting after a failed try sends none. First,
  * copies an earlier run took and never finished are failed, or put back if
- * they never reached their channel (failLeftSending).
+ * they never reached their channel (failLeftSending). A rolling broadcast
+ * adds those who have passed their days since (addCopies), but a list's
+ * only with a CiviCRM pull in the last day, as starting one waits for; on a
+ * run without, it adds them at a later run, and sends those it has, each
+ * checked with CiviCRM as it goes. At its end, one with nothing left to go
+ * is sent, never stopped.
  */
 export async function sendDueBroadcasts(until: number, gap?: number): Promise<BroadcastRun> {
   const run: BroadcastRun = { sent: 0, skipped: 0, failed: 0, waiting: 0, left: 0 };
   await failLeftSending(run);
+  await finishBroadcasts();
   const sending = await query<Sending>(
     `SELECT ${DUE_COLUMNS}, subject, body, sent_from AS "sentFrom", from_name AS "fromName",
        coalesce(try_failed_at > now() - make_interval(mins => $1), false) AS resting,
@@ -1026,11 +1057,14 @@ export async function sendDueBroadcasts(until: number, gap?: number): Promise<Br
      FROM mailings WHERE audience = 'supporters' AND state = 'sending' ORDER BY due_at, id`,
     [REST_MINUTES],
   );
+  const fresh = sending.some((one) => one.afterDays !== null && !toGoing(one)) && (await pullFresh());
   for (const broadcast of sending) {
-    if (now() >= sendingStopsAt(broadcast)) {
+    const stops = sendingStopsAt(broadcast);
+    if (stops && now() >= stops) {
       await giveUp(broadcast, broadcast.waitingSince ? "late" : "limit");
       continue;
     }
+    if (broadcast.afterDays !== null && (fresh || toGoing(broadcast))) await addCopies(broadcast);
     // Resting after failed tries: nothing to ask of its channel till it's done.
     if (broadcast.resting) continue;
     const sender = broadcast.channel === "email" ? await emailSender(broadcast, gap) : await textSender(broadcast);

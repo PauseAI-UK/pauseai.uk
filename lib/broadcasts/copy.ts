@@ -8,6 +8,10 @@ import { emailCopy } from "@/lib/email/copy";
 import { mailingsCopy } from "@/lib/mailings/copy";
 import { defineProblems, type SafeText } from "@/lib/problems";
 import { daysInWords, FAILURES_TO_STOP, WAIT_DAYS } from "./days";
+import type { AfterWhat } from "./rolling";
+
+/** Days, as the sentence of a rolling broadcast says them: "a day", "3 days". */
+const dayWords = (days: number): string => (days === 1 ? "a day" : count(days, "day", "days"));
 
 /** What one supporter's copy of a broadcast is, by how it went: the first word of its page's title, and its step of the trail above it. */
 const copyKind = (channel: "email" | "text") => (channel === "email" ? "Email" : "Text");
@@ -319,6 +323,10 @@ export const broadcastsCopy = {
       "no-number": "No WhatsApp number is configured, so texts can't be sent.",
       "no-time": "Choose what time it will be sent.",
       "time-passed": "You can't send it into the past!",
+      // A rolling broadcast's.
+      "end-passed": "The Until day has passed. Choose a later one, or none.",
+      // A rolling broadcast counting from sign-ups for events, whose Event filter has gone since.
+      "after-gone": "Choose an event to count sign-ups from, or count from when we first see them.",
       "cannot-send": "Sending isn't built yet.",
     } as Record<string, string>,
     // What a broadcast's buttons and forms say when the site refuses them (lib/form-result.ts), by the reason it
@@ -369,6 +377,53 @@ export const broadcastsCopy = {
       "Some people can't be reached straight away, because of sending limits, outages, or WhatsApp holding back marketing texts.",
       "We keep trying for this long, then stop. If the message is only meaningful for a limited time, for example it is about an event, then change the stop time.",
     ],
+    // A rolling broadcast (lib/broadcasts/rolling.ts): in When, on the draft, and in Send, the list and its page.
+    rolling: {
+      // When, on the draft: how it goes, a tab each, its screen reader's name for them first. Rolling then has two
+      // fields, each under its heading: Each person, so many days after what they count from, and Until, its last
+      // day, which also names its date picker. The days box and the menu are named for a screen reader.
+      how: "How it goes",
+      once: "Once",
+      lastDay: "Until",
+      // Schedule's button: how many it goes to immediately, as it starts.
+      schedule: (n: number, channel: "email" | "text") =>
+        `Schedule: ${channel === "email" ? count(n, "email", "emails") : count(n, "text", "texts")} immediately`,
+      daysAfter: "days after",
+      days: "Days after",
+      what: "What the days count from",
+      // What the days count from: signing up for its Event filter's events, by name, or for an event message with
+      // none chosen yet, its events; or when we first see them.
+      after: (what: AfterWhat, events: string[]) =>
+        what === "first-seen"
+          ? "we first see them"
+          : `they sign up for ${events.length ? events.join(" or ") : "its events"}`,
+      // Send's facts, and its page's: who it goes to as it starts, and who after.
+      atOnce: "Immediately",
+      eachPerson: "Each person",
+      thenWho: (what: AfterWhat, days: number) =>
+        `${days === 0 ? "as soon as" : `${dayWords(days)} after`} ${what === "first-seen" ? "we first see them" : "they sign up"}`,
+      untilDay: (day: string) => `until ${day}`,
+      // Under who it goes to after, and in the list, for one with no last day, which goes on till staff stop it.
+      untilStopped: "until it's stopped",
+      // On the last day's date picker, with none chosen.
+      noLastDay: "No last day",
+      // In When, for an event message with no last day, which would go on after its events.
+      noEndForEvent:
+        "With no last day, people who sign up after the event will still get it. You probably want to pick a last day.",
+      // To its watchers, when what sends it has held it back for hours, for one with no last day.
+      heldBackNoEnd: ["It will carry on by itself once it can."],
+      // What it's called, beside its title in the list of broadcasts, whatever its state.
+      name: "Rolling",
+      // In the list, where others say when they go: that it starts at the next sending run once scheduled; and how
+      // it stands: a draft, starting next run, how many it has sent so far, or ended, and to how many.
+      atNextRun: "starts at the next run",
+      draft: (n: number) => `Rolling draft, initially ${count(n, "person", "people")}`,
+      startsNext: "Starts at the next run",
+      soFar: (n: number) => `${n} sent so far`,
+      ended: (n: number) => `Ended, sent to ${count(n, "person", "people")}`,
+      // On its page, over who it would go to while it's scheduled.
+      recipientsNow: "Who it would go to immediately if it started now.",
+    },
     // Under Schedule, for a text whose template WhatsApp hasn't approved: scheduling sends it for approval, if it
     // isn't with WhatsApp already.
     schedulesForApproval: (templates: number) =>
@@ -509,8 +564,9 @@ export const broadcastsCopy = {
     moreTomorrowText: "Our WhatsApp number has reached today's limit. The rest will be sent tomorrow.",
     // On one sending whose only texts left are those WhatsApp held: how many, when the first is next tried, and
     // the day it stops if they still haven't gone.
-    heldLeft: (n: number, next: string, stops: string) =>
-      `WhatsApp has delayed ${plural(n, "the last text", `the last ${n} texts`)}, as ${plural(n, "that person has", "those people have")} had too many marketing messages from businesses recently. It will try again on ${next}, and give up on ${stops}.`,
+    // With no day it gives up, for a rolling one with no last day, which never does, no "give up on".
+    heldLeft: (n: number, next: string, stops: string | null) =>
+      `WhatsApp has delayed ${plural(n, "the last text", `the last ${n} texts`)}, as ${plural(n, "that person has", "those people have")} had too many marketing messages from businesses recently. It will try again on ${next}${stops ? `, and give up on ${stops}` : ""}.`,
     // On one all sent but for emails delayed by a soft bounce or Postmark's silence: how many, that their tries
     // can't be stopped, and the day those still delayed become errors, or now, with Give up.
     delayedLeft: (n: number, stops: string) =>

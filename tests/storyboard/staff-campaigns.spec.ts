@@ -1,7 +1,4 @@
-import type { Page } from "@playwright/test";
 import { TEST_MPS } from "@/lib/politicians/test-mps";
-import { longDay } from "@/lib/calendar-days";
-import { DATE_PICKER_WORDS } from "@/lib/content/date-picker";
 import { campaigns, copy as emailYourMpCopy } from "@/lib/content/email-your-mp";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { runSql } from "@/scripts/fresh-database.mjs";
@@ -20,6 +17,7 @@ import {
   WITH_SUPPORTERS,
 } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
+import { chooseDay } from "./date-steps";
 import { ADMIN, sentTo } from "./staff-inboxes";
 import { emailFrame } from "./email-frame";
 import { inView, openBubble, openGroup, press } from "./settle";
@@ -44,18 +42,6 @@ const copy = campaignsCopy.campaigns;
 
 /** An ask staff made: a letter, with no way to answer it yet. */
 const OUR_LETTER = { slug: "our-letter", title: "Our letter", kind: "letter", date: "2026-10-01" };
-
-/**
- * Chooses `day` with the date picker the field `label` names: opens it,
- * moves on a few weeks at a time until the day is in view, and clicks it.
- */
-async function chooseDay(page: Page, label: string, day: string) {
-  await page.getByRole("button", { name: label }).click();
-  const calendar = page.getByRole("dialog");
-  const target = calendar.getByRole("button", { name: new RegExp(`^${longDay(day)}`) });
-  while (!(await target.isVisible())) await calendar.getByRole("button", { name: DATE_PICKER_WORDS.later }).click();
-  await target.click();
-}
 
 test("Campaigns", async ({ page, flowDatabase }) => {
   story(
@@ -444,7 +430,7 @@ test("A new ask", async ({ page, flowDatabase }) => {
   await page.getByRole("link", { name: asks.newTitle }).click();
   await press(page.getByRole("radio", { name: asks.kinds.event }));
   await page.getByLabel(asks.byKind.event.title).fill("Winter reception");
-  await chooseDay(page, asks.byKind.event.date, "2026-12-09");
+  await chooseDay(page.getByRole("button", { name: asks.byKind.event.date }), "2026-12-09");
   await frame(page, "The new ask, filled in");
   await page.getByRole("button", { name: asks.save }).click();
   await expect(page.getByText(asks.notices.added)).toBeVisible();

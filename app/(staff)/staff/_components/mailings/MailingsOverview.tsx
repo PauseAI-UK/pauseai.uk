@@ -6,7 +6,7 @@ import type { MailingGroup } from "@/lib/mailings/groups";
 import { mailingWhen } from "@/lib/mailings/groups";
 import type { MailingBase, MailingSummary } from "@/lib/mailings/records.server";
 import { named } from "@/lib/email-parsing/addresses";
-import { dueIn, londonWhenShort, staffDate } from "@/lib/staff-time";
+import { dueIn, londonWhenShort, staffDate, staffDateSpan } from "@/lib/staff-time";
 import { countsOpening, type Count } from "../ui/Counts";
 import { EveryCount, NeedsAndFine } from "./CopyCounts";
 import { stateCounts } from "../letters/CopyStatus";
@@ -55,6 +55,14 @@ export type OverviewLook<T extends MailingBase> = {
    * grey, as nothing is going.
    */
   paused?: (mailing: T) => { word: string; till: string } | undefined;
+  /**
+   * For one scheduled or sending that goes its own way, such as a rolling
+   * broadcast: the word for it, in blue, over till when, in place of how long
+   * till it goes, or that it's sending now. A pause says so first.
+   */
+  going?: (mailing: T) => { word: string; till: string } | undefined;
+  /** Whether one sending has no bar, as there's no end to measure it against, its sentence after its dot alone. */
+  barless?: (mailing: T) => boolean;
   /** Every count shows, none folded behind how many are fine: a mailing's replies and answers are what staff look for. */
   unfolded?: boolean;
   /** The keys of counts that aren't fine for this one, though they're grey, so aren't folded with those that are. */
@@ -87,19 +95,22 @@ const MAILINGS_LOOK: OverviewLook<MailingSummary> = {
 /**
  * When, at a row's left: when a draft was last saved; how long till one
  * scheduled goes, or that one is sending now, in blue, as it's going out,
- * over when; for one `paused`, that, in amber, as it's waiting, over what
- * for; the day one went, with its year when that's not `year`.
+ * over when, or the look's own words for how it goes (`going`); for one
+ * `paused`, that, in amber, as it's waiting, over what for; the day one
+ * went, with its year when that's not `year`.
  */
 function When({
   mailing,
   year,
   now,
   paused,
+  going,
 }: {
   mailing: MailingBase;
   year: string;
   now: Date;
   paused?: { word: string; till: string };
+  going?: { word: string; till: string };
 }) {
   if (mailing.state === "draft") return <Muted>{copy.savedAt(staffDate(mailing.updatedAt))}</Muted>;
   if (paused) {
@@ -107,6 +118,14 @@ function When({
       <span className={styles.dueIn}>
         <strong className={styles.paused}>{paused.word}</strong>
         <span>{paused.till}</span>
+      </span>
+    );
+  }
+  if (going && (mailing.state === "scheduled" || mailing.state === "sending")) {
+    return (
+      <span className={styles.dueIn}>
+        <strong className={styles.due}>{going.word}</strong>
+        <span>{going.till}</span>
       </span>
     );
   }
@@ -120,7 +139,10 @@ function When({
       </span>
     );
   }
-  const day = staffDate(mailingWhen(mailing));
+  // One that went out over days, from its first to its last.
+  const day = mailing.endedAt
+    ? staffDateSpan(mailing.sentAt ?? mailing.dueAt, mailing.endedAt)!
+    : staffDate(mailingWhen(mailing));
   return <>{day.endsWith(year) ? day.slice(0, -5) : day}</>;
 }
 
@@ -145,7 +167,7 @@ function Standing<T extends MailingBase>({
   const { tone, text } = look.sentence?.(mailing) ?? mailingSentence(mailing);
   return (
     <>
-      {mailing.state === "sending" ? (
+      {mailing.state === "sending" && !look.barless?.(mailing) ? (
         <StaffLink href={href} className={styles.bar}>
           <Progress
             value={mailing.sent + mailing.failed}
@@ -199,7 +221,7 @@ function Row<T extends MailingBase>({
   const paused = look.paused?.(mailing);
   return (
     <DatedRow
-      when={<When mailing={mailing} year={year} now={now} paused={paused} />}
+      when={<When mailing={mailing} year={year} now={now} paused={paused} going={look.going?.(mailing)} />}
       standing={<Standing mailing={mailing} href={href} look={look} paused={Boolean(paused)} />}
     >
       <RowTitle href={href} mark={look.mark?.(mailing)} after={look.after?.(mailing)}>

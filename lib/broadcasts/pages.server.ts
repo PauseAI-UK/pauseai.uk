@@ -9,6 +9,7 @@ import { firstOf, pageNumber, type ParamValue } from "@/lib/list-params";
 import {
   BROADCAST_SENDER,
   DEFAULT_SEND_BY,
+  eventsOf,
   RECIPIENT_SORTS,
   restsUntil,
   sendingPause,
@@ -28,10 +29,11 @@ import { repliesTo, type BroadcastReply } from "./replies.server";
 import { config } from "@/lib/server/config.server";
 import { cardLinks, type WrittenText } from "./text-shown";
 import type { LinkCard } from "./link-card";
+import { afterChoices, type AfterWhat } from "./rolling";
 import { linkCard } from "@/lib/server/outside-services/link-pages.server";
 import { query } from "@/lib/server/db.server";
 import { channelSends, textSenderNumber } from "./channels.server";
-import { broadcastSender } from "./drafts.server";
+import { atOnce, broadcastSender } from "./drafts.server";
 import {
   approvedTemplates,
   TOPICS_OF,
@@ -43,6 +45,8 @@ import {
   audienceSizes,
   broadcastChoices,
   broadcastParts,
+  countedFrom,
+  pastTheirDays,
   supporterAudience,
   type BroadcastPart,
 } from "./recipients.server";
@@ -66,6 +70,10 @@ export type BroadcastSummary = MailingBase & {
   sendBy: BroadcastSendBy;
   /** When it stops trying, in minutes after its time; none for the most (sendingStopsAt). */
   finishMinutes: number | null;
+  /** A rolling one's days after, what they count from, and its end (lib/broadcasts/rolling.ts); none for one that goes once. */
+  afterDays: number | null;
+  afterWhat: AfterWhat | null;
+  endsAt: Date | null;
   /**
    * Who the conditional variant is for, in words, for a WhatsApp broadcast on a template with two variants; the
    * condition as it's stored where the site has no words for it; none otherwise.
@@ -99,6 +107,7 @@ const SELECT_BROADCASTS = `
   SELECT m.id::int AS id, m.title, m.ask, NULL AS "askTitle", false AS imported, m.state, m.created_by AS "createdBy",
     coalesce(nullif(m.from_name, ''), m.sent_from) AS "fromName", m.sent_from AS "sentFrom", m.due_at AS "dueAt",
     m.updated_at AS "updatedAt", m.channel, m.send_by AS "sendBy", m.finish_minutes AS "finishMinutes",
+    m.after_days AS "afterDays", m.after_what AS "afterWhat", m.ends_at AS "endsAt",
     (SELECT t.condition FROM whatsapp_templates t WHERE t.id = m.template_id) AS "variantFor",
     EXISTS (SELECT 1 FROM whatsapp_templates t JOIN whatsapp_template_variants v ON v.id IN (t.default_variant_id, t.conditional_variant_id) WHERE t.id = m.template_id AND v.status = 'pending') AS waiting,
     (m.template_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM whatsapp_templates t JOIN whatsapp_template_variants v ON v.id IN (t.default_variant_id, t.conditional_variant_id) WHERE t.id = m.template_id AND v.status <> 'approved')) AS approved,
@@ -106,6 +115,8 @@ const SELECT_BROADCASTS = `
     m.gave_up AS "gaveUp", m.wait_reason AS "waitReason", m.waiting_since AS "waitingSince", coalesce(m.wait_failure->>'said', m.wait_said) AS "waitSaid",
     m.try_failed_at AS "tryFailedAt", min(c.not_before) FILTER (WHERE ${HELD}) AS "heldTill",
     min(c.sent_at) AS "sentAt",
+    -- A rolling one, ended: its last day, the moment before its end.
+    CASE WHEN m.after_days IS NOT NULL AND m.state = 'sent' THEN m.ends_at - interval '1 millisecond' END AS "endedAt",
     count(c.id)::int AS "to",
     -- As the sending bar counts them (MailingsOverview): those that went, not one still delayed, and those done with
     -- but not sent, which takes in one delayed till its days ran out.
@@ -185,7 +196,22 @@ export async function broadcastsPage(): Promise<{ groups: MailingGroup<Broadcast
     ...broadcast,
     variantFor: conditionWords(parts, broadcast.variantFor),
   });
-  const counted = paused.map((broadcast, i) => named({ ...broadcast, to: sizes[i] }));
+  // A rolling one goes to those its filters find who are past their days as it starts (atOnce): counted alone, as
+  // there are few, and its count is of them.
+  const atStart = await Promise.all(
+    drafts.map(async ({ broadcast, audience }, i) =>
+      broadcast.afterDays === null
+        ? sizes[i]
+        : (
+            await pastTheirDays(
+              (await supporterAudience(audience.filter, audience.terms)).recipients,
+              { afterDays: broadcast.afterDays, afterWhat: broadcast.afterWhat! },
+              eventsOf(audience.filter.params),
+            )
+          ).length,
+    ),
+  );
+  const counted = paused.map((broadcast, i) => named({ ...broadcast, to: atStart[i] }));
   const all = sent.map(named);
   const at = now();
   return {
@@ -247,6 +273,11 @@ export type BroadcastWriterData = {
   count: number;
   /** How many of them are on none of our lists by its channel, for an event message, which reaches them all the same. */
   offLists: number;
+  /**
+   * When each of them did each thing a rolling broadcast with its filters can count from (afterChoices), in ms,
+   * for the page to count who it goes to at once as its days change; none for one who never did.
+   */
+  countedFrom: Partial<Record<AfterWhat, number[]>>;
   fields: MailingChoice[];
   conditions: MailingChoice[];
   /** How what sends an email stands, for the draft as stored (broadcastSender). */
@@ -305,6 +336,18 @@ export type BroadcastPageData =
       pageSize: number;
     };
 
+/** When each of `recipients` did each thing a broadcast like `draft` can count from (BroadcastWriterData). */
+async function timesOf(
+  draft: WrittenBroadcast,
+  recipients: { id: number }[],
+): Promise<BroadcastWriterData["countedFrom"]> {
+  const ids = recipients.map((one) => one.id);
+  const events = eventsOf(draft.filter.params);
+  const choices = afterChoices(draft, draft.filter.params);
+  const times = await Promise.all(choices.map((what) => countedFrom(ids, what, events)));
+  return Object.fromEntries(choices.map((what, i) => [what, [...times[i].values()].map((at) => at.getTime())]));
+}
+
 /** What a draft's writer shows, each part asked for at once, as changing its Consent waits for it all. */
 async function writerData(draft: WrittenBroadcast, me: string): Promise<BroadcastWriterData> {
   const [audience, unknown, choices, sender, templates, textNumber] = await Promise.all([
@@ -321,6 +364,7 @@ async function writerData(draft: WrittenBroadcast, me: string): Promise<Broadcas
     unknown,
     count: audience.recipients.length,
     offLists: audience.offLists,
+    countedFrom: await timesOf(draft, audience.recipients),
     fields: audience.fields,
     conditions: audience.conditions,
     sender,
@@ -372,6 +416,9 @@ export async function newBroadcastPageData(
       variant: null,
       sendBy: start.sendBy,
       finishMinutes: null,
+      afterDays: null,
+      afterWhat: null,
+      endsAt: null,
       waitingSince: null,
       waitReason: null,
       waitSaid: null,
@@ -388,6 +435,7 @@ export async function newBroadcastPageData(
       unknown: [],
       count: 0,
       offLists: 0,
+      countedFrom: {},
       ...broadcastChoices([], parts, campaigns),
       sender,
       me,
@@ -470,7 +518,8 @@ async function scheduledRecipients(
   written: WrittenBroadcast,
   page: number,
 ): Promise<{ rows: MessageRecipient[]; total: number }> {
-  const { recipients } = await supporterAudience(written.filter, written);
+  // A rolling one's, those it would go to as it starts (atOnce).
+  const recipients = await atOnce(written, (await supporterAudience(written.filter, written)).recipients);
   // By name, those with none last, as among the copies of one that has started (listed by SQL, nulls last).
   const rows = [...recipients]
     .sort((a, b) => Number(!a.name) - Number(!b.name) || String(a.name).localeCompare(String(b.name)))

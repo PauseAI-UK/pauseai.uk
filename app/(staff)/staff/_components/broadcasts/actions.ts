@@ -39,6 +39,7 @@ import {
   broadcastChangesFrom,
   resumeBroadcast,
   retimeBroadcast,
+  retimeRolling,
   saveBroadcastDraft,
   scheduleBroadcast,
   sendBroadcastTest,
@@ -52,6 +53,8 @@ import {
 } from "@/lib/broadcasts/drafts.server";
 import { createBroadcastDraft } from "@/lib/broadcasts/new-draft.server";
 import { getWrittenBroadcast } from "@/lib/broadcasts/written.server";
+import { endOfDay } from "@/lib/broadcasts/rolling";
+import { isDay } from "@/lib/calendar-days";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { changeWatching } from "@/lib/email/watchers.server";
 import type { LinkCard } from "@/lib/broadcasts/link-card";
@@ -411,13 +414,16 @@ export async function resumeBroadcastNow(form: FormData): Promise<FormResult<"go
  * and hour in London, and how long it keeps trying, in minutes
  * (retimeBroadcast), the most kept as none. How long is one of the form's
  * own choices, and a time it sends is one its fields make, so each is thrown
- * on when it isn't. Refused for times that have passed ("too-soon"), and for
- * a broadcast that's no longer scheduled or sending, or is gone ("gone");
- * its page is shown afresh either way.
+ * on when it isn't. For one that keeps adding people, its form's days after
+ * and last day instead (retimeRolling): days it can't have, which staff
+ * type, are refused as a time that's passed is. Refused for times that have
+ * passed ("too-soon"), and for a broadcast that's no longer scheduled or
+ * sending, or is gone ("gone"); its page is shown afresh either way.
  */
 export async function rescheduleBroadcastNow(form: FormData): Promise<FormResult<"gone" | "too-soon">> {
   const { email } = await requireStaff("supporters/broadcasts");
   const id = ownId(form);
+  if (form.has("after-days")) return retimeRollingNow(id, form, email);
   const minutes = Number(form.get("finish-minutes"));
   if (!Number.isInteger(minutes) || !finishFits(finishKept(minutes))) {
     throw new Error("A broadcast's times came without how long it keeps trying");
@@ -425,6 +431,21 @@ export async function rescheduleBroadcastNow(form: FormData): Promise<FormResult
   const dueAt = dueAtFrom(form);
   if (form.has("day") && !dueAt) throw new Error("A broadcast's times came with a time that isn't one");
   const retimed = await retimeBroadcast(id, dueAt, finishKept(minutes), email);
+  refreshStaff();
+  if (retimed) return { ok: true };
+  const state = (await getWrittenBroadcast(id))?.state;
+  return refused(state === "scheduled" || state === "sending" ? "too-soon" : "gone");
+}
+
+/** Change the times for one that keeps adding people (rescheduleBroadcastNow). */
+async function retimeRollingNow(id: number, form: FormData, email: string): Promise<FormResult<"gone" | "too-soon">> {
+  // None, cleared, for one that goes on till staff stop it.
+  const endsOn = form.get("ends-on");
+  if (typeof endsOn !== "string" || (endsOn !== "" && !isDay(endsOn))) {
+    throw new Error("A rolling broadcast's times came without a day");
+  }
+  const days = form.get("after-days");
+  const retimed = days !== "" && (await retimeRolling(id, Number(days), endsOn ? endOfDay(endsOn) : null, email));
   refreshStaff();
   if (retimed) return { ok: true };
   const state = (await getWrittenBroadcast(id))?.state;

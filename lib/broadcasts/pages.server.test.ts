@@ -16,7 +16,7 @@ import {
 } from "./pages.server";
 import { choosingConsent, choosingBroadcast, broadcastsToSupporter, withChoosing } from "./supporter-pages.server";
 import { broadcastsCopy } from "./copy";
-import { registeredFor, restsUntil, sendingStopsAt, waitEndsAt } from "./broadcasts";
+import { registeredFor, restsUntil, finishAt, waitEndsAt } from "./broadcasts";
 
 const JO = "jo@pauseai.uk";
 const HELLO = "hello@pauseai.uk";
@@ -162,6 +162,19 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
     expect(groups.flatMap((group) => group.mailings).find((one) => one.id === id)).toMatchObject({ to: 2 });
   });
 
+  it("counts a rolling draft in the list by those it would go to immediately", async () => {
+    await addFollower("usr-1", "jane@example.com", "Jane");
+    await addFollower("usr-2", "sam@example.com", "Sam");
+    // Sam signed up just now, so isn't a day past it yet.
+    await query(
+      "UPDATE luma_guests SET registered_at = CASE WHEN user_id = 'usr-2' THEN now() ELSE now() - interval '1 week' END",
+    );
+    const id = (await createBroadcastDraft(JO, { event: "evt-1" }, "email"))!;
+    await query("UPDATE mailings SET after_days = 1, after_what = 'event-signup' WHERE id = $1", [id]);
+    const { groups } = await broadcastsPage();
+    expect(groups.flatMap((group) => group.mailings).find((one) => one.id === id)).toMatchObject({ to: 1 });
+  });
+
   it("says how what sends a draft email stands: hello@'s Gmail connected or not, and what it can send today", async () => {
     const id = (await createBroadcastDraft(JO, EMAIL_FILTER))!;
     await query("UPDATE mailings SET send_by = 'gmail' WHERE id = $1", [id]);
@@ -218,7 +231,7 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
       since,
     ]);
     const { dueAt: due } = (await getWrittenBroadcast(id))!;
-    const endsAt = waitEndsAt(since, { dueAt: due!, finishMinutes: null });
+    const endsAt = waitEndsAt(since, { dueAt: due!, finishMinutes: null, endsAt: null, afterDays: null });
     const waitingThen = { kind: "waiting", reason: "civicrm", said: "Down", endsAt };
     expect(await pauses(id)).toEqual({ page: waitingThen, list: waitingThen });
     await query("UPDATE mailings SET wait_said = NULL, wait_failure = $2 WHERE id = $1", [
@@ -230,7 +243,10 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
     // Sending, it stops when it stops trying, if that's sooner.
     await startSending(id);
     const { dueAt } = (await getWrittenBroadcast(id))!;
-    const sooner = { ...waiting, endsAt: waitEndsAt(since, { dueAt: dueAt!, finishMinutes: null }) };
+    const sooner = {
+      ...waiting,
+      endsAt: waitEndsAt(since, { dueAt: dueAt!, finishMinutes: null, endsAt: null, afterDays: null }),
+    };
     expect(await pauses(id)).toEqual({ page: sooner, list: sooner });
   });
 
@@ -272,7 +288,7 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
       kind: "held",
       held: 2,
       until: sooner,
-      stopsAt: sendingStopsAt({ dueAt: dueAt!, finishMinutes: null }),
+      stopsAt: finishAt({ dueAt: dueAt!, finishMinutes: null }),
     };
     expect(await pauses(id)).toEqual({ page: held, list: held });
   });
@@ -508,7 +524,7 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
     const [{ dueAt }] = await query<{ dueAt: Date }>('SELECT due_at AS "dueAt" FROM mailings WHERE id = $1', [id]);
     const waiting = {
       state: "sending",
-      pause: { kind: "delayed", delayed: 2, stopsAt: sendingStopsAt({ dueAt, finishMinutes: null }) },
+      pause: { kind: "delayed", delayed: 2, stopsAt: finishAt({ dueAt, finishMinutes: null }) },
     };
     expect((await stands()).summary).toMatchObject(waiting);
     const listed = async () =>

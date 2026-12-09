@@ -42,6 +42,8 @@ type Props = {
   min?: string;
   /** Whether "No day" is offered: a day can be taken away. */
   clearable?: boolean;
+  /** What it says with no day chosen, in place of Choose, where no day means something, such as no end. */
+  none?: string;
   disabled?: boolean;
   /** Its name when no Field's label names it, as each of a DateRange's two. */
   "aria-label"?: string;
@@ -62,6 +64,7 @@ export default function DatePicker({
   onChange,
   min,
   clearable = false,
+  none,
   disabled,
   "aria-label": label,
 }: Props) {
@@ -125,7 +128,7 @@ export default function DatePicker({
         style={{ anchorName: `--${id}` } as React.CSSProperties}
       >
         <span id={`${id}-day`} className={chosen ? undefined : styles.none}>
-          {chosen ? shortDay(chosen) : DATE_PICKER_WORDS.choose}
+          {chosen ? shortDay(chosen) : (none ?? DATE_PICKER_WORDS.choose)}
         </span>
         <svg className={styles.icon} viewBox="0 0 24 24" aria-hidden="true">
           <path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4" />

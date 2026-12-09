@@ -294,7 +294,13 @@ SELECT nextval(pg_get_serial_sequence('mailings', 'id')) AS id, m.* FROM (VALUES
   ('Thank you for coming.', 'text', 'cancelled', interval '-9 days', 'Thank you for coming.', NULL),
   -- Done with in the last day, so the list has them under Recent: one all sent, one Jo stopped.
   ('Petition handed in', 'email', 'sent', interval '-3 hours', NULL, 'we handed in the petition this morning. Thank you for signing.'),
-  ('Workshop moved to Friday', 'email', 'cancelled', interval '-5 hours', NULL, 'the workshop has moved to Friday.')
+  ('Workshop moved to Friday', 'email', 'cancelled', interval '-5 hours', NULL, 'the workshop has moved to Friday.'),
+  -- Rolling, each a while after we first saw them (below): a draft; one scheduled, which starts at the next run;
+  -- one adding people; and one whose last day has passed.
+  ('Welcome to PauseAI UK', 'email', 'draft', NULL, NULL, 'welcome to PauseAI UK. Here is how to get involved.'),
+  ('Meet your local group', 'email', 'scheduled', interval '0', NULL, 'your local group meets every month. Here is when.'),
+  ('Write to your MP before the vote', 'email', 'sending', interval '-5 days', NULL, 'the vote is close. Could you write to your MP?'),
+  ('Thanks for joining the summer push', 'email', 'sent', interval '-40 days', NULL, 'thanks for joining the summer push.')
 ) m (title, channel, state, due, template, words);
 INSERT INTO mailings (id, title, subject, audience, channel, topic, filter, body, created_by, sent_from, from_name, due_at, state, template_id, created_at, opened_at)
   OVERRIDING SYSTEM VALUE
@@ -320,6 +326,15 @@ WHERE audience = 'supporters' AND title = 'Volunteer evening';
 UPDATE mailings SET gave_up = true, wait_reason = 'limit', waiting_since = due_at + interval '7 days'
 WHERE audience = 'supporters' AND title = 'Thank you for coming.';
 UPDATE mailings SET send_by = 'postmark' WHERE audience = 'supporters' AND title IN ('Banner drop on Sunday', 'Leafleting last week');
+-- The rolling ones' days after we first saw them and last days: the draft with none chosen yet.
+UPDATE mailings m SET after_days = r.days, after_what = 'first-seen', ends_at = r.ends, finish_minutes = NULL
+FROM (VALUES
+  ('Welcome to PauseAI UK', 2, NULL::timestamptz),
+  ('Meet your local group', 7, date_trunc('day', now()) + interval '30 days'),
+  ('Write to your MP before the vote', 1, date_trunc('day', now()) + interval '20 days'),
+  ('Thanks for joining the summer push', 3, date_trunc('day', now()) - interval '2 days')
+) r (title, days, ends)
+WHERE m.audience = 'supporters' AND m.title = r.title;
 
 -- A picture for the top of a text, made up: a march's banner, drawn.
 INSERT INTO text_pictures (id, content, content_type, created_by) VALUES
@@ -489,7 +504,18 @@ SELECT nextval(pg_get_serial_sequence('broadcast_messages', 'id')) AS id, c.* FR
     ('Workshop moved to Friday', 'usr-fixture-3', 'delivered', NULL, 'delivered', false, false),
     ('Workshop moved to Friday', 'usr-seed-10', 'cancelled', NULL, NULL, false, false),
     ('Workshop moved to Friday', 'usr-seed-12', 'cancelled', NULL, NULL, false, false),
-    ('Workshop moved to Friday', 'usr-seed-18', 'cancelled', NULL, NULL, false, false)
+    ('Workshop moved to Friday', 'usr-seed-18', 'cancelled', NULL, NULL, false, false),
+    -- The rolling ones: one adding people has reached three, one failed, and has one to go; the one ended reached
+    -- four.
+    ('Write to your MP before the vote', 'usr-fixture-1', 'delivered', NULL, 'delivered', false, false),
+    ('Write to your MP before the vote', 'usr-fixture-3', 'delivered', NULL, 'delivered', false, false),
+    ('Write to your MP before the vote', 'usr-fixture-6', 'sent', NULL, NULL, false, false),
+    ('Write to your MP before the vote', 'usr-seed-12', 'failed', NULL, 'failed', false, false),
+    ('Write to your MP before the vote', 'usr-seed-10', 'scheduled', NULL, NULL, false, false),
+    ('Thanks for joining the summer push', 'usr-fixture-1', 'delivered', NULL, 'delivered', false, false),
+    ('Thanks for joining the summer push', 'usr-fixture-3', 'delivered', NULL, 'delivered', false, false),
+    ('Thanks for joining the summer push', 'usr-fixture-6', 'delivered', NULL, 'delivered', false, false),
+    ('Thanks for joining the summer push', 'usr-seed-18', 'delivered', NULL, 'delivered', false, false)
   ) v (title, luma_user, status, reason, report, was_read, stopped)) c
   JOIN mailings m ON m.audience = 'supporters' AND m.title = c.title
   LEFT JOIN supporter_links k ON k.luma_user_id = c.luma_user

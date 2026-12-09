@@ -409,6 +409,120 @@ describe("a broadcast's page", () => {
     await expect.element(page.getByRole("term").filter({ hasText: copy.keepsTryingUntil })).not.toBeInTheDocument();
   });
 
+  it("says one that keeps adding people is, who it goes to and its last day, and changes its days and last day", async () => {
+    const written = {
+      ...exampleBroadcastSent.written,
+      state: "sending" as const,
+      dueAt: new Date("2099-01-07T07:18:00Z"),
+      // One of its events is one the site no longer has, which it doesn't name.
+      filter: { list: "supporters" as const, params: { event: ["evt-3", "evt-gone"] } },
+      afterDays: 1,
+      afterWhat: "event-signup" as const,
+      endsAt: new Date("2099-02-25T00:00:00Z"),
+    };
+    const rolling = {
+      ...exampleBroadcastSent,
+      summary: { ...exampleBroadcastSummary, state: "sending" as const },
+      written,
+    };
+    const changed: FormData[] = [];
+    const reschedule = async (form: FormData) => {
+      changed.push(form);
+      return { ok: true as const };
+    };
+    const view = await render(
+      <BroadcastView data={rolling} who={who} contact={null} {...actions} reschedule={reschedule} />,
+    );
+    await expect.element(page.getByText(copy.rolling.name)).toBeVisible();
+    await expect.element(page.getByRole("term").filter({ hasText: copy.rolling.eachPerson })).toBeVisible();
+    await expect.element(page.getByText(copy.rolling.thenWho("event-signup", 1))).toBeVisible();
+    await expect.element(page.getByText(copy.rolling.untilDay("Tue 24 Feb 2099"))).toBeVisible();
+    // It stops at its end, which it says, not a time it keeps trying until.
+    await expect.element(page.getByRole("term").filter({ hasText: copy.keepsTryingUntil })).not.toBeInTheDocument();
+    await button(copy.changeTimes).click();
+    await expect
+      .element(page.getByText(copy.rolling.after("event-signup", ["PauseAI London March"]), { exact: false }))
+      .toBeVisible();
+    await button(copy.saveTimes).click();
+    await expect
+      .poll(() => changed.map((form) => [form.get("after-days"), form.get("ends-on")]))
+      .toEqual([["1", "2099-02-24"]]);
+    await userEvent.keyboard("{Escape}");
+    // Sent at its end, it says so, and who it went to; one sent but for delayed emails isn't adding people.
+    const sent = {
+      ...rolling,
+      summary: {
+        ...rolling.summary,
+        state: "sent" as const,
+        sentAt: new Date("2099-01-07T07:18:00Z"),
+        endedAt: new Date("2099-02-24T23:59:59Z"),
+      },
+      written: { ...written, state: "sent" as const },
+    };
+    await view.rerender(<BroadcastView data={sent} who={who} contact={null} {...actions} />);
+    await expect.element(page.getByText(copy.rolling.thenWho("event-signup", 1))).toBeVisible();
+    // Sent from its first day to its last.
+    await expect.element(page.getByText("7 Jan – 24 Feb 2099", { exact: true })).toBeVisible();
+    // Rolling, whatever its state, and once it's over, that too.
+    await expect.element(page.getByText(copy.rolling.name, { exact: true })).toBeVisible();
+    // Its tag, the first of the words Sent on the page, before its counts.
+    await expect.element(page.getByText(mailingsCopy.mailingPages.states.sent, { exact: true }).first()).toBeVisible();
+    const delayed = {
+      ...sent,
+      summary: { ...sent.summary, pause: { kind: "delayed" as const, delayed: 1, stopsAt: written.endsAt } },
+    };
+    await view.rerender(<BroadcastView data={delayed} who={who} contact={null} {...actions} />);
+    await expect.element(button(copy.giveUp)).toBeVisible();
+    await expect.element(page.getByText(copy.rolling.name, { exact: true })).toBeVisible();
+  });
+
+  it("says how many a rolling one has sent so far in place of a bar, and that one scheduled starts at the next run", async () => {
+    const written = {
+      ...exampleBroadcastSent.written,
+      state: "sending" as const,
+      dueAt: new Date("2099-01-07T07:18:00Z"),
+      afterDays: 1,
+      afterWhat: "first-seen" as const,
+      endsAt: null,
+    };
+    const sending = {
+      ...exampleBroadcastSent,
+      summary: { ...exampleBroadcastSummary, state: "sending" as const },
+      written,
+    };
+    const view = await render(<BroadcastView data={sending} who={who} contact={null} {...actions} />);
+    await expect.element(page.getByText(copy.rolling.soFar(exampleBroadcastSummary.sent))).toBeVisible();
+    expect(page.getByRole("progressbar").query()).toBeNull();
+    // With no last day, it goes on till it's stopped.
+    await expect.element(page.getByText(copy.rolling.untilStopped)).toBeVisible();
+    // All it has left are texts WhatsApp held, which it never gives up on, having no end.
+    const held = {
+      ...sending,
+      summary: {
+        ...sending.summary,
+        pause: { kind: "held" as const, held: 1, until: new Date("2099-01-08T10:00:00Z"), stopsAt: null },
+      },
+    };
+    await view.rerender(<BroadcastView data={held} who={who} contact={null} {...actions} />);
+    await expect.element(page.getByText(/WhatsApp has delayed the last text/)).toBeVisible();
+    expect(page.getByText(/give up on/).query()).toBeNull();
+    // Change the times, with no last day, to choose one or none.
+    await view.rerender(<BroadcastView data={sending} who={who} contact={null} {...actions} />);
+    await button(copy.changeTimes).click();
+    await expect
+      .element(page.getByRole("button", { name: copy.rolling.lastDay }))
+      .toHaveTextContent(copy.rolling.noLastDay);
+    await userEvent.keyboard("{Escape}");
+    const scheduled = {
+      ...sending,
+      summary: { ...sending.summary, state: "scheduled" as const },
+      written: { ...written, state: "scheduled" as const },
+    };
+    await view.rerender(<BroadcastView data={scheduled} who={who} contact={null} {...actions} />);
+    await expect.element(page.getByText(copy.rolling.startsNext)).toBeVisible();
+    await expect.element(page.getByText(copy.rolling.recipientsNow)).toBeVisible();
+  });
+
   it("says one past its time that waits for WhatsApp's approval is waiting for it, not when it sends", async () => {
     const due = new Date("2026-11-07T07:18:00Z");
     const pause: SendingPause = { kind: "waiting", reason: "approval", said: null, endsAt: due };

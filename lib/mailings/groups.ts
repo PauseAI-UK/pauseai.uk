@@ -7,7 +7,7 @@ export type MailingGroup<T extends MailingBase = MailingSummary> = { key: string
 
 /** When a mailing went, for its group: its first letter sent, or else when it was due, or last changed. */
 export function mailingWhen(mailing: MailingBase): Date {
-  return mailing.sentAt ?? mailing.dueAt ?? mailing.updatedAt;
+  return mailing.endedAt ?? mailing.sentAt ?? mailing.dueAt ?? mailing.updatedAt;
 }
 
 /** How long one done with stays under Just finished, from when it started sending, before it goes under its month. */
