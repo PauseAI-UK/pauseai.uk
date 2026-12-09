@@ -143,7 +143,8 @@ function wrongOnly(fields: { [Field in keyof PauseConFieldsWrong]?: PauseConFiel
  * address, which are kept for no one else. The questions about the
  * person are asked, and must be answered, only when they ask for a bed;
  * someone who says they're under 18 is refused while they ask for one.
- * Someone who ticks the panel or asks for a bed must tick the march's box.
+ * Everyone says Yes or No to the march; Yes is given back as `march`, for
+ * them to be signed up for it.
  * Once accommodation has closed (not `bedsOpen`), a bed asked for is
  * refused, as from a form opened before it closed.
  */
@@ -151,7 +152,7 @@ export function checkPauseConSignup(
   input: unknown,
   events: Record<PauseConDay, SignupEvent>,
   bedsOpen: boolean,
-): { ok: true; signup: NewSignup } | PauseConInvalid {
+): { ok: true; signup: NewSignup; march: boolean } | PauseConInvalid {
   const raw = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
   const ticked: unknown[] = Array.isArray(raw.days) ? raw.days : [];
   const days = PAUSECON_DAYS.filter((day) => ticked.includes(day));
@@ -169,8 +170,7 @@ export function checkPauseConSignup(
   const constituent = lobby && uk === true;
   // The questions about them: asked for a bed.
   const asked = bed === true;
-  // The march's box: asked for a place at the panel, or a bed.
-  const marchAsked = days.includes("panel") || asked;
+  const march = raw.march === "yes" ? true : raw.march === "no" ? false : undefined;
   const [involved, concerned, why] = [text(raw.involved), text(raw.concerned), text(raw.why)];
 
   const fields = wrongOnly({
@@ -191,9 +191,10 @@ export function checkPauseConSignup(
       concerned: answerWrong(concerned),
       why: answerWrong(why),
     }),
-    march: marchAsked && raw.march !== true && "missing",
+    march: march === undefined && "missing",
   });
-  if (Object.keys(fields).length > 0 || bed === undefined) return { ok: false, reason: "invalid", fields };
+  if (Object.keys(fields).length > 0 || bed === undefined || march === undefined)
+    return { ok: false, reason: "invalid", fields };
 
   // Their postcode and address are asked of those coming to the lobby who live in the UK, and kept for no one
   // else, whatever was sent.
@@ -215,15 +216,10 @@ export function checkPauseConSignup(
           { question: copy.more.why, answer: why },
         ]
       : []),
-    ...(marchAsked
-      ? [
-          {
-            question: `${copy.taking.march.before}${copy.taking.march.link}${copy.taking.march.after}`,
-            answer: copy.events.yes,
-            fixed: true as const,
-          },
-        ]
-      : []),
+    {
+      question: `${copy.taking.march.before}${copy.taking.march.link}${copy.taking.march.after}`,
+      answer: march ? copy.events.yes : copy.events.no,
+    },
   ];
   const utmSource = text(raw.utmSource);
   return {
@@ -240,5 +236,6 @@ export function checkPauseConSignup(
       bed,
       answers,
     },
+    march,
   };
 }

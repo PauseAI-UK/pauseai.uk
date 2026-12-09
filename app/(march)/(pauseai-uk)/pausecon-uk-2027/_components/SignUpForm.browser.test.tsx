@@ -70,6 +70,8 @@ const day = (which: keyof typeof copy.events.day) => {
 };
 const choose = (question: string, answer: string) =>
   page.getByRole("radiogroup", { name: question }).getByRole("radio", { name: answer }).click();
+/** The march's question, as its buttons are named. */
+const MARCH = `${copy.taking.march.before}${copy.taking.march.link}${copy.taking.march.after}`;
 
 describe("SignUpForm", () => {
   it("sends the days ticked and what was typed, with the link they came by, and moves on", async () => {
@@ -85,6 +87,7 @@ describe("SignUpForm", () => {
     await page.getByLabelText(/access needs/).fill("Step-free access.");
     await page.getByRole("checkbox", { name: /code of conduct/ }).click();
     await page.getByRole("checkbox", { name: copy.consent }).click();
+    await choose(MARCH, copy.events.no);
     await send();
     await expect.poll(() => onSignedUp.mock.calls).toEqual([[SIGNED_UP, undefined]]);
     expect(signUp).toHaveBeenCalledWith({
@@ -102,7 +105,7 @@ describe("SignUpForm", () => {
       involved: "",
       concerned: "",
       why: "",
-      march: false,
+      march: "no",
       consent: true,
       utmSource: "nl",
       turnstileToken: "",
@@ -301,21 +304,27 @@ describe("SignUpForm", () => {
     expect(consent.compareDocumentPosition(access) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("asks about the march, above the code of conduct, only of someone who ticks the panel or asks for a bed", async () => {
-    await form([]);
-    const march = () => page.getByRole("checkbox", { name: /I've signed up for the PauseAI march/ }).query();
-    const more = () => page.getByRole("heading", { name: copy.more.title }).query();
-    expect(march()).toBeNull();
-    await day("panel").click();
-    // The panel alone asks nothing more about them.
-    expect(more()).toBeNull();
+  it("asks everyone Yes or No to the march, neither chosen, above the code of conduct", async () => {
+    const { signUp } = await form([{ ok: false, reason: "invalid", fields: { march: "missing" } }, SIGNED_UP]);
+    const march = page.getByRole("radiogroup", { name: MARCH });
+    for (const answer of [copy.events.yes, copy.events.no])
+      await expect.element(march.getByRole("radio", { name: answer })).toHaveAttribute("aria-checked", "false");
     const conduct = page.getByRole("checkbox", { name: /code of conduct/ }).element();
-    expect(march()!.compareDocumentPosition(conduct) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(page.getByRole("region", { name: copy.taking.title }).element().contains(march())).toBe(true);
-    await day("panel").click();
-    expect(march()).toBeNull();
-    await choose(copy.events.bed, copy.events.yes);
-    expect(march()).not.toBeNull();
+    expect(march.element().compareDocumentPosition(conduct) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(page.getByRole("region", { name: copy.taking.title }).element().contains(march.element())).toBe(true);
+    // The march's own page, in a new tab, so the form isn't lost.
+    const link = page.getByRole("link", { name: copy.taking.march.link });
+    await expect.element(link).toHaveAttribute("href", "/demonstrations/march-against-ai-extinction-apr-27");
+    await expect.element(link).toHaveAttribute("target", "_blank");
+    // Sent without an answer, the form says so, until they choose one.
+    await send();
+    await expect.element(page.getByText(copy.errors.march, { exact: true })).toBeVisible();
+    await choose(MARCH, copy.events.yes);
+    expect(page.getByText(copy.errors.march, { exact: true }).query()).toBeNull();
+    await send();
+    await expect
+      .poll(() => signUp.mock.calls.map(([input]) => (input as { march: string }).march))
+      .toEqual(["", "yes"]);
   });
 
   it("asks the questions about them only of someone who asks for a bed", async () => {
@@ -329,12 +338,6 @@ describe("SignUpForm", () => {
     await page.getByLabelText(copy.more.involved).fill("I flyer.");
     await page.getByLabelText(copy.more.concerned).fill("Loss of control.");
     await page.getByLabelText(copy.more.why).fill("To learn.");
-    const march = page.getByRole("checkbox", { name: /I've signed up for the PauseAI march/ });
-    await march.click();
-    // The march's own sign-up, in a new tab, so the form isn't lost.
-    const link = page.getByRole("link", { name: copy.taking.march.link });
-    await expect.element(link).toHaveAttribute("href", "/demonstrations/march-against-ai-extinction-apr-27");
-    await expect.element(link).toHaveAttribute("target", "_blank");
     await send();
     await expect
       .poll(() => signUp.mock.calls)
@@ -346,7 +349,6 @@ describe("SignUpForm", () => {
             involved: "I flyer.",
             concerned: "Loss of control.",
             why: "To learn.",
-            march: true,
           }),
         ],
       ]);

@@ -13,7 +13,7 @@ const event = (id: string): SignupEvent => ({
 const FIVE = ["evt-1", "evt-2", "evt-3", "evt-4", "evt-5"].map(event);
 const EVENTS = pauseConEvents(FIVE)!;
 
-/** Ali, who comes to Saturday alone and asks for nothing staff decide. */
+/** Ali, who comes to Saturday alone, asks for nothing staff decide, and isn't coming to the march. */
 const ali = {
   days: ["saturday"],
   bed: "no",
@@ -21,13 +21,17 @@ const ali = {
   email: " ali@example.com ",
   phone: "07700 900123",
   conduct: true,
+  march: "no",
 };
+
+/** The march's question, as the form words it. */
+const MARCH = `${copy.taking.march.before}${copy.taking.march.link}${copy.taking.march.after}`;
 
 /** What someone coming to the lobby who lives in the UK adds: that they do, and where. */
 const lobby = { days: ["lobby"], uk: "yes", postcode: "sw1a1aa", address: " 1 High Street " };
 
-/** What Jane adds, who asks for the panel and a bed: the questions about her, and the march's box. */
-const more = { adult: "yes", involved: "I flyer.", concerned: "Loss of control.", why: "To learn.", march: true };
+/** What Jane adds, who asks for the panel and a bed: the questions about her. */
+const more = { adult: "yes", involved: "I flyer.", concerned: "Loss of control.", why: "To learn." };
 
 const wrong = (input: unknown) => {
   const check = checkPauseConSignup(input, EVENTS, true);
@@ -53,7 +57,7 @@ describe("pauseConBedsOpen", () => {
 });
 
 describe("checkPauseConSignup", () => {
-  it("takes a sign-up for a day, with the code of conduct as its one answer", () => {
+  it("takes a sign-up for a day, with the code of conduct and the march as its answers", () => {
     expect(checkPauseConSignup(ali, EVENTS, true)).toEqual({
       ok: true,
       signup: {
@@ -68,8 +72,10 @@ describe("checkPauseConSignup", () => {
         bed: false,
         answers: [
           { question: "I have read and agree to follow the PauseAI code of conduct.", answer: "Yes", fixed: true },
+          { question: MARCH, answer: "No" },
         ],
       },
+      march: false,
     });
   });
 
@@ -85,6 +91,7 @@ describe("checkPauseConSignup", () => {
       ...lobby,
       days: ["panel", "lobby"],
       bed: "yes",
+      march: "yes",
       access: "Step-free access.\nA seat near the front.",
       consent: true,
       utmSource: " nl ",
@@ -107,35 +114,19 @@ describe("checkPauseConSignup", () => {
           { question: copy.more.involved, answer: "I flyer." },
           { question: copy.more.concerned, answer: "Loss of control." },
           { question: copy.more.why, answer: "To learn." },
-          {
-            question:
-              "I've signed up for the PauseAI march on Saturday 10 April 2027, or I can't be in London that day.",
-            answer: "Yes",
-            fixed: true,
-          },
+          { question: MARCH, answer: "Yes" },
         ],
       },
+      march: true,
     });
     // A bed alone asks them too.
     expect(wrong({ ...ali, bed: "yes" })).toMatchObject({ adult: "missing" });
   });
 
-  it("asks someone who ticks the panel without a bed only about the march", () => {
-    expect(wrong({ ...ali, days: ["panel"] })).toEqual({ march: "missing" });
-    expect(checkPauseConSignup({ ...ali, days: ["panel"], march: true }, EVENTS, true)).toMatchObject({
-      ok: true,
-      signup: {
-        answers: [
-          expect.anything(),
-          {
-            question:
-              "I've signed up for the PauseAI march on Saturday 10 April 2027, or I can't be in London that day.",
-            answer: "Yes",
-            fixed: true,
-          },
-        ],
-      },
-    });
+  it("needs Yes or No to the march from everyone, whichever days they tick", () => {
+    for (const days of [["saturday"], ["panel"], ["lobby"]])
+      for (const march of [undefined, "", true, "maybe"])
+        expect(wrong({ ...ali, days, uk: "no", march })).toEqual({ march: "missing" });
   });
 
   it("asks someone coming to the lobby from abroad for no postcode or address, and keeps that they said so", () => {
@@ -149,7 +140,7 @@ describe("checkPauseConSignup", () => {
       signup: {
         postcode: null,
         addressFirstLine: null,
-        answers: [expect.anything(), { question: "Do you live in the UK?", answer: "No" }],
+        answers: [expect.anything(), { question: "Do you live in the UK?", answer: "No" }, expect.anything()],
       },
     });
   });
@@ -171,6 +162,7 @@ describe("checkPauseConSignup", () => {
       email: "missing",
       phone: "missing",
       conduct: "missing",
+      march: "missing",
     });
     expect(wrong("nonsense")).toMatchObject({ days: "missing" });
     expect(wrong({ days: "saturday", bed: "maybe", name: 7 })).toMatchObject({ days: "missing", bed: "missing" });
@@ -209,7 +201,7 @@ describe("checkPauseConSignup", () => {
       signup: {
         postcode: "SW1A 1AA",
         addressFirstLine: "1 High Street",
-        answers: [expect.anything(), { question: "Do you live in the UK?", answer: "Yes" }],
+        answers: [expect.anything(), { question: "Do you live in the UK?", answer: "Yes" }, expect.anything()],
       },
     });
     // Any of them sent without the lobby ticked isn't asked for, or kept.
@@ -217,7 +209,7 @@ describe("checkPauseConSignup", () => {
       checkPauseConSignup({ ...ali, uk: "yes", postcode: "SW1A 1AA", address: "1 High Street" }, EVENTS, true),
     ).toMatchObject({
       ok: true,
-      signup: { postcode: null, addressFirstLine: null, answers: [expect.anything()] },
+      signup: { postcode: null, addressFirstLine: null, answers: [expect.anything(), expect.anything()] },
     });
   });
 
@@ -244,7 +236,6 @@ describe("checkPauseConSignup", () => {
       involved: "missing",
       concerned: "missing",
       why: "missing",
-      march: "missing",
     });
     expect(wrong({ ...ali, ...more, bed: "yes", why: "x".repeat(3001) })).toEqual({ why: "long" });
     expect(wrong({ ...ali, ...more, bed: "yes" })).toBe("ok");

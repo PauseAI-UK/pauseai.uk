@@ -119,13 +119,12 @@ export const pauseConSignupCopy = {
   // The last part, above the button: access needs, what to know, and the code of conduct (their words are `about`'s).
   taking: {
     title: "Taking part",
-    // Above the code of conduct's box, for those who tick the panel or ask for accommodation. "I've signed up for
-    // the [PauseAI march on Saturday 10 April 2027], or I can't be in London that day.", the link to the march's
-    // sign-up.
+    // Above the code of conduct's box, answered Yes or No by everyone: Yes signs them up for the march too. "Do you
+    // want to come to the [PauseAI march on Saturday 10 April 2027]? …", the link to the march's page.
     march: {
-      before: "I've signed up for the ",
+      before: "⁂ Do you want to come to the ",
       link: "PauseAI march on Saturday 10 April 2027",
-      after: ", or I can't be in London that day.",
+      after: "? Yes signs you up for it too.",
     },
   },
 
@@ -175,7 +174,7 @@ export const pauseConSignupCopy = {
     conduct: "Please tick the box to agree to the code of conduct.",
     adult: "Please say whether you're 18 or over.",
     answer: { missing: "Please answer this question.", long: "Please make this shorter." },
-    march: "Please tick the box to say you've signed up for the march, or can't be in London that day.",
+    march: "⁂ Please choose Yes or No for the march.",
     // Above the button: something to fix further up, or the form couldn't be sent at all.
     fix: "Please check the answers marked above.",
     failed: "Sorry, your sign-up didn't go through. Please try again.",

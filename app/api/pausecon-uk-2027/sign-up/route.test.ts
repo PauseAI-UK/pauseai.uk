@@ -49,7 +49,7 @@ const jane = {
   involved: "I flyer.",
   concerned: "Loss of control.",
   why: "To learn.",
-  march: true,
+  march: "no",
 };
 
 beforeEach(() => {
@@ -93,6 +93,32 @@ describeWithDatabase("POST /api/pausecon-uk-2027/sign-up", () => {
     expect(sent).toHaveLength(1);
     // The same email again is told so.
     expect(await signUp({ ...jane, days: ["saturday"] })).toEqual({ ok: false, reason: "already" });
+  });
+
+  it("signs someone who says Yes to the march up for it too, as the march's own form would", async () => {
+    await pausecon();
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    expect(await signUp({ ...jane, march: "yes", consent: true })).toMatchObject({ ok: true });
+    expect(await signUp({ ...jane, email: "ali.khan@example.com", days: ["saturday"], bed: "no" })).toMatchObject({
+      ok: true,
+    });
+    expect(
+      await query(
+        `SELECT f.form, f.email, f.postcode, f.contact_consent AS consent, g.event_id AS "eventId", g.status
+         FROM form_entries f JOIN form_entry_luma g ON g.entry_id = f.id
+         WHERE f.form = 'march-2027-04'`,
+      ),
+    ).toEqual([
+      {
+        form: "march-2027-04",
+        email: "jane.smith@example.com",
+        postcode: "SW1A 1AA",
+        consent: true,
+        eventId: "evt-hfOj1RR5K1gBNEW",
+        status: "added",
+      },
+    ]);
+    vi.restoreAllMocks();
   });
 
   it("refuses without the spam check, and with a body that isn't JSON", async () => {

@@ -32,7 +32,7 @@ export type SignUpDraft = {
   uk: Choice;
   adult: Choice;
   conduct: boolean;
-  march: boolean;
+  march: Choice;
   consent: boolean;
   typed: Record<TypedField, string>;
 };

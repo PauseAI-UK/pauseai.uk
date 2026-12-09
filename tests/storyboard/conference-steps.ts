@@ -138,7 +138,7 @@ export async function signUpByForm(page: Page, person: PauseConSignup) {
       involved: "I've flyered with the London group since the summer.",
       concerned: "Nobody knows how to control what the labs are racing to build.",
       why: "To meet the others, and to learn to lobby my MP.",
-      march: true,
+      march: "no",
     },
   });
   expect(await res.json()).toMatchObject({ ok: true });
