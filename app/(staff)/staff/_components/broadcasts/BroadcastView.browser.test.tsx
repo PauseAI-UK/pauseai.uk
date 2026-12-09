@@ -451,11 +451,18 @@ describe("a broadcast's page", () => {
     // Sent at its end, it says so, and who it went to; one sent but for delayed emails isn't adding people.
     const sent = {
       ...rolling,
-      summary: { ...rolling.summary, state: "sent" as const },
+      summary: {
+        ...rolling.summary,
+        state: "sent" as const,
+        sentAt: new Date("2099-01-07T07:18:00Z"),
+        endedAt: new Date("2099-02-24T23:59:59Z"),
+      },
       written: { ...written, state: "sent" as const },
     };
     await view.rerender(<BroadcastView data={sent} who={who} contact={null} {...actions} />);
     await expect.element(page.getByText(copy.rolling.thenWho("event-signup", 1))).toBeVisible();
+    // Sent from its first day to its last.
+    await expect.element(page.getByText("7 Jan – 24 Feb 2099", { exact: true })).toBeVisible();
     // Rolling, whatever its state, and once it's over, that too.
     await expect.element(page.getByText(copy.rolling.name, { exact: true })).toBeVisible();
     // Its tag, the first of the words Sent on the page, before its counts.
@@ -503,7 +510,7 @@ describe("a broadcast's page", () => {
     await view.rerender(<BroadcastView data={sending} who={who} contact={null} {...actions} />);
     await button(copy.changeTimes).click();
     await expect
-      .element(page.getByRole("button", { name: copy.rolling.end }))
+      .element(page.getByRole("button", { name: copy.rolling.lastDay }))
       .toHaveTextContent(copy.rolling.noLastDay);
     await userEvent.keyboard("{Escape}");
     const scheduled = {

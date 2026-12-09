@@ -128,7 +128,7 @@ export function RollingRows({
         {/* In a row, so it's as wide as its day, not the card. */}
         <span className={own.keepsTrying}>
           <DatePicker
-            aria-label={copy.end}
+            aria-label={copy.lastDay}
             min={today()}
             value={lastDay ?? ""}
             clearable
@@ -178,7 +178,7 @@ export function ChangeRollingForm({
       <FieldSet label={copy.lastDay}>
         <DatePicker
           name="ends-on"
-          aria-label={copy.end}
+          aria-label={copy.lastDay}
           min={today()}
           defaultValue={lastDay ?? ""}
           clearable

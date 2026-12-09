@@ -3,6 +3,7 @@ import {
   afterChoices,
   afterDaysFit,
   endOfDay,
+  eventsLastDay,
   firstAfter,
   isAfterWhat,
   lastDay,
@@ -59,5 +60,19 @@ describe("pastTheirDays", () => {
 
   it("is so at once with no days", () => {
     expect(pastTheirDays(signedUp, 0, signedUp)).toBe(true);
+  });
+});
+
+describe("eventsLastDay", () => {
+  it("is the day in London of the last event to start, if it's not past", () => {
+    const events = [
+      { startAt: new Date("2027-03-02T09:00:00Z") },
+      // Late on 1 April by UTC, 2 April in London's summer time.
+      { startAt: new Date("2027-04-01T23:30:00Z") },
+    ];
+    expect(eventsLastDay(events, "2027-01-01")).toBe("2027-04-02");
+    expect(eventsLastDay(events, "2027-04-02")).toBe("2027-04-02");
+    expect(eventsLastDay(events, "2027-04-03")).toBeNull();
+    expect(eventsLastDay([], "2027-01-01")).toBeNull();
   });
 });

@@ -2064,7 +2064,7 @@ test("An event message goes", async ({ page, request, flowDatabase }) => {
 
 test("A rolling event message", async ({ page, request, flowDatabase }) => {
   story(
-    "Staff want everyone going to the protest to get a reminder a day after they sign up, until the day before it. Two signed up weeks ago, one an hour ago. The draft is written; in When, they choose Rolling. With no last day yet, it's warned that it would go on after the protest.",
+    "Staff want everyone going to the protest to get a reminder a day after they sign up, until early November. Two signed up weeks ago, one an hour ago. The draft is written; in When, they choose Rolling. Until starts on the day of the protest, so it adds no one after it.",
   );
   await importLuma(request, BASE);
   connectGmail(flowDatabase, HELLO);
@@ -2092,18 +2092,18 @@ test("A rolling event message", async ({ page, request, flowDatabase }) => {
   await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
   const when = page.getByRole("region", { name: copy.sections.when });
   await savedAfter(page, () => when.getByRole("tab", { name: copy.rolling.name }).click());
-  await expect(page.getByText(copy.rolling.noEndForEvent)).toBeVisible();
+  await expect(when.getByRole("button", { name: copy.rolling.lastDay })).not.toHaveText(copy.rolling.noLastDay);
   await inView(when);
-  await frame(page, "When, rolling, with no last day yet", { window: true });
+  await frame(page, "When, rolling, until the protest's day", { window: true });
 
   story(
-    "They choose its last day. Send says how many get it immediately, those who signed up over a day ago, and that each person after gets it a day after they sign up, until that day.",
+    "They choose an earlier last day. Send says how many get it immediately, those who signed up over a day ago, and that each person after gets it a day after they sign up, until that day.",
   );
-  await savedAfter(page, () => chooseDay(when.getByRole("button", { name: copy.rolling.end }), "2026-11-06"));
+  await savedAfter(page, () => chooseDay(when.getByRole("button", { name: copy.rolling.lastDay }), "2026-11-06"));
   const send = page.getByRole("region", { name: copy.sections.send });
   await expect(send.getByText(copy.rolling.untilDay("Fri 6 Nov 2026"))).toBeVisible();
   await inView(send);
-  await frame(page, "When and Send, until the day before the protest", { window: true });
+  await frame(page, "When and Send, until early November", { window: true });
 
   story("They schedule it. The next sending starts it, sending to those past their day.");
   await send.getByRole("button", { name: /^Schedule/ }).click();

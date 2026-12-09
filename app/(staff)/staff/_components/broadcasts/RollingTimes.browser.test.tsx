@@ -11,7 +11,7 @@ import { broadcastsCopy } from "@/lib/broadcasts/copy";
 const copy = broadcastsCopy.broadcastPages.rolling;
 const days = () => page.getByRole("textbox", { name: copy.days });
 const what = () => page.getByRole("combobox", { name: copy.what });
-const end = () => page.getByRole("button", { name: copy.end });
+const end = () => page.getByRole("button", { name: copy.lastDay });
 
 describe("RollingTimes' examples in the gallery", () => {
   it("chooses between going once and rolling, a tab each", async () => {

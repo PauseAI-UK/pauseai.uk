@@ -377,13 +377,11 @@ export const broadcastsCopy = {
       "Some people can't be reached straight away, because of sending limits, outages, or WhatsApp holding back marketing texts.",
       "We keep trying for this long, then stop. If the message is only meaningful for a limited time, for example it is about an event, then change the stop time.",
     ],
-    // A broadcast that keeps adding people (lib/broadcasts/rolling.ts): in When, the choice of how often, then a
-    // sentence with its days, what they count from and its last day in it, each control named for a screen reader,
-    // and under it what that means; in Send, and on its page, how it goes.
+    // A rolling broadcast (lib/broadcasts/rolling.ts): in When, on the draft, and in Send, the list and its page.
     rolling: {
-      // When, on the draft: how it goes, a tab each, its screen reader's name for them first. Rolling then has a
-      // row each, its label at the left: it goes to each person so many days after what
-      // the days count from, and has a last day. The days and the day are named for a screen reader.
+      // When, on the draft: how it goes, a tab each, its screen reader's name for them first. Rolling then has two
+      // fields, each under its heading: Each person, so many days after what they count from, and Until, its last
+      // day, which also names its date picker. The days box and the menu are named for a screen reader.
       how: "How it goes",
       once: "Once",
       lastDay: "Until",
@@ -393,7 +391,6 @@ export const broadcastsCopy = {
       daysAfter: "days after",
       days: "Days after",
       what: "What the days count from",
-      end: "The last day it adds people",
       // What the days count from: signing up for its Event filter's events, by name, or for an event message with
       // none chosen yet, its events; or when we first see them.
       after: (what: AfterWhat, events: string[]) =>

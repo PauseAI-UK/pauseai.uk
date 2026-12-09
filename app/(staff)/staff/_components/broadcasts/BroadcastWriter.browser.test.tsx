@@ -1218,7 +1218,7 @@ describe("BroadcastWriter, by text", () => {
       // Its days, what they count from and its last day, in place of a time and how long it keeps trying.
       expect(when().getByRole("combobox", { name: copy.keepsTryingFor }).query()).toBeNull();
       await expect
-        .element(when().getByRole("button", { name: copy.rolling.end }))
+        .element(when().getByRole("button", { name: copy.rolling.lastDay }))
         .toHaveTextContent(copy.rolling.noLastDay);
       await expect.element(send().getByText(copy.rolling.thenWho("first-seen", 1))).toBeVisible();
       await expect.element(send().getByText(copy.rolling.untilStopped)).toBeVisible();
@@ -1233,7 +1233,7 @@ describe("BroadcastWriter, by text", () => {
       await vi.waitFor(() => expect(actions.save.mock.calls.at(-1)?.[2]).toMatchObject({ afterDays: 0 }), WAIT);
       // A day a few weeks off, near enough that the calendar reaches it in a few steps.
       const lastDay = addDays(today(), 21);
-      await chooseDay(when().getByRole("button", { name: copy.rolling.end }), lastDay);
+      await chooseDay(when().getByRole("button", { name: copy.rolling.lastDay }), lastDay);
       await vi.waitFor(
         () =>
           expect(actions.save.mock.calls.at(-1)?.[2]).toEqual({
@@ -1268,9 +1268,34 @@ describe("BroadcastWriter, by text", () => {
       await expect
         .element(when().getByRole("combobox", { name: copy.rolling.what }))
         .toHaveDisplayValue(copy.rolling.after("event-signup", ["PauseAI London March"]));
-      await expect.element(when().getByRole("button", { name: copy.rolling.end })).toHaveTextContent("Tue 24 Feb 2099");
+      await expect
+        .element(when().getByRole("button", { name: copy.rolling.lastDay }))
+        .toHaveTextContent("Tue 24 Feb 2099");
       await expect.element(button(copy.rolling.schedule(0, "email"))).toBeVisible();
       // With a last day, it isn't warned of going on after its event.
+      expect(page.getByText(copy.rolling.noEndForEvent).query()).toBeNull();
+    });
+
+    it("starts an event message's last day on its event's day, so it adds no one after", async () => {
+      const day = addDays(today(), 30);
+      const lobby = { id: "evt-lobby", name: "Parliament Lobby", startAt: new Date(`${day}T10:00:00Z`) };
+      const filter = { list: "supporters" as const, params: { event: lobby.id } };
+      const actions = await renderWriter({
+        data: { ...data, filter, choices: { ...data.choices, events: [...data.choices.events, lobby] } },
+        draft: { ...exampleBroadcastEmail, topics: [], filter },
+      });
+      await when().getByRole("tab", { name: copy.rolling.name }).click();
+      await vi.waitFor(
+        () =>
+          expect(actions.save.mock.calls.at(-1)?.[2]).toEqual({
+            afterDays: 1,
+            afterWhat: "event-signup",
+            endsOn: day,
+            finishMinutes: null,
+          }),
+        WAIT,
+      );
+      await expect.element(when().getByRole("button", { name: copy.rolling.lastDay })).toHaveTextContent(shortDay(day));
       expect(page.getByText(copy.rolling.noEndForEvent).query()).toBeNull();
     });
 

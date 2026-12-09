@@ -143,7 +143,13 @@ describe("BroadcastsOverview", () => {
             scheduled: [rolling(1, "scheduled")],
             sending: [rolling(2, "sending", { endsAt: null })],
             drafts: [rolling(3, "draft", { dueAt: null })],
-            done: [rolling(4, "sent"), rolling(5, "cancelled")],
+            done: [
+              rolling(4, "sent", {
+                sentAt: new Date("2026-10-30T10:00:00Z"),
+                endedAt: new Date("2026-11-04T23:59:59Z"),
+              }),
+              rolling(5, "cancelled"),
+            ],
           },
           new Date(now),
         )}
@@ -161,6 +167,8 @@ describe("BroadcastsOverview", () => {
     expect(row(2).getByRole("progressbar").query()).toBeNull();
     await expect.element(row(3).getByText(copy.rolling.draft(4))).toBeVisible();
     await expect.element(row(4).getByText(copy.rolling.ended(3))).toBeVisible();
+    // Dated from its first day to its last.
+    await expect.element(row(4).getByText("30 Oct – 4 Nov", { exact: true })).toBeVisible();
     // Stopped, it says so as any does.
     expect(row(5).getByText(copy.rolling.ended(3)).query()).toBeNull();
   });
