@@ -187,10 +187,8 @@ Three throwaway deploy previews answered these. All three are closed.
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Do policies apply to the site's own role?                             | No. `netlifydb_owner` has BYPASSRLS, so the site has to switch role                                                 |
 | Can a migration create a role they apply to, and the site switch to it? | Yes, inside a transaction, through Netlify's pooler. The policy worked and nothing stayed set after the transaction |
-| What does that cost with the `pg` driver?                             | Two extra trips to the database per query. One lookup took 1.8ms, up from 0.65ms                                    |
-| What does it cost with the `postgres` driver?                         | Almost nothing. It sends the three statements in one trip: 0.75ms. It needs prepared statements turned on           |
-| Is the first use of a query slower with `postgres`?                   | Yes, by one trip, once per connection                                                                               |
-| Do the two drivers return the same values?                            | Yes, except intervals (`pg` gives an object, `postgres` a string) and the names of an error's fields                |
+| What do the opening statements cost? | Almost nothing when the three are sent together, which Postgres.js does in one trip: one lookup took 0.75ms, beside 0.65ms without them. Sent one at a time they cost two extra trips, 1.8ms |
+| Is the first use of a query slower? | Yes, by one trip, once per connection, as its statement is prepared |
 | Would a Postgres schema per organisation work instead?                | Yes, but every migration would run once per organisation, across up to ten copies of each table. Not chosen         |
 
 ## Code layout
@@ -266,15 +264,13 @@ and WhatsApp and SMS are each one provider.
 
 Each phase is one or more pull requests. The database work comes before
 the form, so the form's sign-ups go straight into the real tables.
-Phases 0 to 3 are all needed for the form to open.
-
-### Phase 0. Database driver
-
-`db.server.ts` moves from `pg` to `postgres`, with prepared statements on. Nothing else changes. Afterwards, measure real query times in production.
+Phases 1 to 3 are all needed for the form to open.
 
 ### Phase 1. Organisations in the database
 
 Adds `lib/organisations.ts` and the `organisations` table. Every table gets the column and policy. Adds the role, the opening statements in `db.server.ts` and the CI checks. Staff accounts belong to an organisation. Each scheduled job's run and each webhook's call carries an organisation. PauseAI UK is the only organisation with data, and nobody sees a change.
+
+`query()` sends its opening statements, the query and the commit together, so they make one trip. `transaction()` uses Postgres.js's `begin()` today, which waits after `BEGIN`, so its opening statements go with the transaction's first query. Query times in production are measured before and after.
 
 It changes `staff_accounts` like this, besides adding the column:
 
