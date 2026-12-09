@@ -239,6 +239,7 @@ Before it starts:
 - AI Treaty Now's Luma calendar, its key, and the march's event on it.
 - `www.aitreaty.now` is added in Netlify. Its certificate doesn't cover it today.
 - Turnstile's key accepts aitreaty.now.
+- California's and other states' privacy laws are checked (Q8).
 
 ### Phase 4. AI Treaty Now's imports and emails
 
@@ -358,3 +359,5 @@ Q5. When someone signs up on the march's form, is Turnstile enough to check the 
 Q6. Which postal address goes on AI Treaty Now's emails?
 
 Q7. Does AI Treaty Now's supporters page need a map? The plan assumes not yet.
+
+Q8. Do California's or other states' own privacy laws ask anything of AI Treaty Now's site that US federal law doesn't? The march is in San Francisco, so many who sign up will be in California. To check before the form opens: whether a state's law requires a privacy policy, a cookie notice, or a way to ask for one's data to be deleted, and whether it applies to a non-profit. The plan assumes none of them is needed.
