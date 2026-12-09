@@ -324,6 +324,20 @@ this site stores them for it.
   person is a supporter of another organisation, they ask that
   organisation separately.
 
+### What differs by country
+
+AI Treaty Now's page shows no cookie banner today and loads no
+analytics. It stays without a banner. What a site has to ask of a
+visitor or supporter becomes a setting of the organisation's country:
+
+- whether analytics waits for a cookie banner's yes, as PauseAI UK's
+  does, or loads without asking;
+- whether email needs a tick on the form, or only a way to unsubscribe;
+- what an email has to carry, such as the organisation's postal address;
+- what texts need.
+
+Q6 and Q11 ask what the US settings should be.
+
 ## Open questions
 
 Each question gives what the plan assumes until it's answered.
@@ -364,3 +378,12 @@ keys are in the database.
 Q10. Should the march's form ask for state and ZIP code up front? Today
 it asks for a city and a ZIP code, both optional, and not a state. A
 state can be worked out from a ZIP code, but not from a city alone.
+
+Q11. Which US rules apply to AI Treaty Now, checked by someone
+qualified? This is what the plan assumes, unverified. No cookie banner
+is needed. Email needs no tick, but every email needs a working
+unsubscribe link and the organisation's postal address (CAN-SPAM). Texts
+are stricter than in the UK, needing written consent with set wording
+(TCPA), and SMS needs the sending number registered with the US
+carriers. A privacy policy isn't clearly required of a non-profit, and
+the plan has one anyway.
