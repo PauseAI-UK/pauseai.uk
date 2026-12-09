@@ -4,12 +4,28 @@ import ChoiceSearch from "./ChoiceSearch";
 import StaffLink from "./StaffLink";
 import styles from "./FilterBar.module.css";
 
+/**
+ * A choice's detail, said quietly after its words, smaller and lighter: an
+ * event's day, a campaign's latest letter's. A space before it, which a
+ * row laid out as a flex box drops, its gap set apart.
+ */
+export function ChoiceDetail({ detail }: { detail?: string }) {
+  return (
+    detail && (
+      <>
+        {" "}
+        <span className={styles.detail}>{detail}</span>
+      </>
+    )
+  );
+}
+
 /** A choice's link, and its `help` after it on the same line, if it has one. */
 function ChoiceLink({ option, href, current }: { option: FilterOption; href: string; current: boolean }) {
   const link = (
     <StaffLink href={href} aria-current={current ? "true" : undefined}>
       {option.label}
-      {option.detail && <span className={styles.detail}>{option.detail}</span>}
+      <ChoiceDetail detail={option.detail} />
     </StaffLink>
   );
   if (!option.help) return link;

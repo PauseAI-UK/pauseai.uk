@@ -20,7 +20,7 @@ import {
   fieldWords,
   withLinksAsWords,
 } from "./broadcasts";
-import { siteCampaigns } from "@/lib/campaigns/made-campaigns.server";
+import { siteCampaigns } from "./recipients.server";
 import { parseSort, type SortSpec } from "@/lib/staff-sort";
 import type { Topic } from "@/lib/supporters/contact-permissions";
 import { answersTo, reactionsTo, type BroadcastAnswer, type BroadcastReaction } from "./answers.server";

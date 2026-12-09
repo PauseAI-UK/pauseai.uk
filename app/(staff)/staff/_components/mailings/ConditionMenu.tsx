@@ -5,7 +5,7 @@ import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { NOT_CONDITION } from "@/lib/mailings/doc";
 import type { MailingChoice } from "@/lib/mailings/fields";
 import ChoiceGroups, { ChoiceGroup, LoneChoice } from "../ui/ChoiceGroups";
-import Choices from "../ui/Choices";
+import Choices, { ChoiceDetail } from "../ui/Choices";
 import { menuFittedClass } from "../ui/Menu";
 import { menuRow } from "../ui/MenuSelect";
 import NotIcon from "../ui/NotIcon";
@@ -110,7 +110,12 @@ export default function ConditionMenu({
     ) : (
       <ChoiceGroup key={group} name={name} label={group} detail={copy.choiceCount(all.length)} keepFocus onToggle={fit}>
         <Choices
-          options={all.map((condition) => ({ value: condition.id, label: condition.option!, under: condition.under }))}
+          options={all.map((condition) => ({
+            value: condition.id,
+            label: condition.option!,
+            detail: condition.optionDetail,
+            under: condition.under,
+          }))}
           current={[]}
           search={all.some((condition) => condition.searchable) ? staffVocabulary.filters.narrow : undefined}
           row={(option) => {
@@ -118,7 +123,10 @@ export default function ConditionMenu({
             return (
               <button type="button" onMouseDown={keep} onClick={() => pick(condition)}>
                 <span className={menuRow.head}>
-                  <span className={styles.choice}>{option.label}</span>
+                  <span className={styles.choice}>
+                    {option.label}
+                    <ChoiceDetail detail={option.detail} />
+                  </span>
                   <span className={menuRow.facts}>{copy.covers(takesIn(condition))}</span>
                 </span>
               </button>

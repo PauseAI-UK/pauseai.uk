@@ -36,7 +36,12 @@ export const supporterFiltersGallery: Example[] = [
               })}
               choices={{
                 events: exampleEventChoices,
-                campaigns: CAMPAIGN_NAMES.map(({ slug, title }) => ({ slug, title })),
+                campaigns: CAMPAIGN_NAMES.map(({ slug, title }, i) => ({
+                  slug,
+                  title,
+                  lastLetterAt: new Date(Date.UTC(2026, 10, 20 - i)),
+                  onSite: true,
+                })),
                 mps: [{ id: 7, name: "Alex Sobel", constituency: "Leeds Central and Headingley" }],
               }}
               near={{ latitude: 53.8, longitude: -1.55, place: "Leeds", country: "england" }}

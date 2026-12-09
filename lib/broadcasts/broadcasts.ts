@@ -366,8 +366,12 @@ export function mpLinkCampaign(field: string): string | undefined {
  */
 export const MPS_OWN = politicianFields(READERS_MP).map((field) => field.id);
 
-/** A campaign whose page a broadcast can link to, to write to the reader's MP: one with a page on the site (siteCampaigns). */
-export type LinkCampaign = { slug: string; title: string };
+/**
+ * A campaign whose page a broadcast can link to, to write to the reader's
+ * MP: one with a page on the site (siteCampaigns), with when its latest
+ * letter was written, if it has any.
+ */
+export type LinkCampaign = { slug: string; title: string; lastLetterAt: Date | null };
 
 /** The links to write to their MP among `fields`, as a broadcast's words use them (fieldsIn). */
 export function mpLinksAmong(fields: string[]): string[] {
@@ -419,7 +423,7 @@ export function bodyFor(body: MailingDoc, reader: MailingRecipientValues): Maili
  * Each merge field's words, as a template's row and a title say it, with a
  * link to write to their MP in each of `campaigns`.
  */
-export function fieldWords(campaigns: readonly LinkCampaign[]): Record<string, string> {
+export function fieldWords(campaigns: readonly Pick<LinkCampaign, "slug" | "title">[]): Record<string, string> {
   return {
     ...broadcastsCopy.broadcastPages.fieldWords,
     ...politicianLabels(READERS_MP),

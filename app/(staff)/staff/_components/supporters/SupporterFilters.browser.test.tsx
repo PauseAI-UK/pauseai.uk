@@ -17,7 +17,10 @@ describe("SupporterFilters", () => {
     { id: "evt-2", name: "Oxford talk", startAt: new Date("2026-10-12T18:00:00Z") },
   ];
   const mps = [{ id: 7, name: "Mo Manchester", constituency: "Manchester Central" }];
-  const campaigns = [{ slug: "made-by-staff", title: "Made by staff" }];
+  const campaigns = [
+    { slug: "made-by-staff", title: "Made by staff", lastLetterAt: new Date("2026-11-03T10:00:00Z"), onSite: true },
+    { slug: "no-letters", title: "No letters", lastLetterAt: null, onSite: true },
+  ];
   const choices = { events, campaigns, mps };
   const none = { events: [], campaigns: [], mps: [] };
 
@@ -208,10 +211,7 @@ describe("SupporterFilters", () => {
       "/staff/supporters/people?contact=email%3Anewsletter%3Ayes+email%3Aevents%3Ayes",
     ]);
     const links = await menu(staffVocabulary.filters.add);
-    expect(links).toContainEqual([
-      copy.filters.eventChoice("Oxford talk", "12 Oct 2026"),
-      "/staff/supporters/people?event=evt-2",
-    ]);
+    expect(links).toContainEqual(["Oxford talk 12 Oct 2026", "/staff/supporters/people?event=evt-2"]);
     // Except offers the filters that repeat, each choice to leave out, Consent first, as on the bar.
     await menu(staffVocabulary.filters.except);
     expect([...document.querySelectorAll("#filter-except details > summary")].map((p) => p.textContent)).toEqual([
@@ -222,7 +222,7 @@ describe("SupporterFilters", () => {
       politiciansCopy.politician.country,
     ]);
     expect(await menu(staffVocabulary.filters.except)).toContainEqual([
-      copy.filters.eventChoice("Oxford talk", "12 Oct 2026"),
+      "Oxford talk 12 Oct 2026",
       "/staff/supporters/people?event=%21evt-2",
     ]);
   });
@@ -245,8 +245,9 @@ describe("SupporterFilters", () => {
     const { filter, ...search } = supportersSearch({ event: ["evt-1", "!evt-2"] });
     void filter;
     await render(<SupporterFilters search={search} choices={choices} />);
-    const leeds = copy.filters.eventChoice("Leeds social", "20 Oct 2026");
-    const oxford = copy.filters.eventChoice("Oxford talk", "12 Oct 2026");
+    // A chip names an event; its menu's choices have its day after it.
+    const leeds = "Leeds social";
+    const oxford = "Oxford talk";
     expect(chips()).toEqual([
       `${copy.filters.event}: ${leeds}`,
       staffVocabulary.filters.notChip(copy.filters.event, oxford),
@@ -260,7 +261,7 @@ describe("SupporterFilters", () => {
     const out = await menu(staffVocabulary.filters.notChip(copy.filters.event, oxford));
     expect(out).toContainEqual([staffVocabulary.filters.onlyThis, "/staff/supporters/people?event=evt-1&event=evt-2"]);
     // The one it finds isn't offered.
-    expect(out.map(([text]) => text)).not.toContain(leeds);
+    expect(out.map(([text]) => text)).not.toContain("Leeds social 20 Oct 2026");
     expect(out.at(-1)).toEqual([staffVocabulary.filters.remove, "/staff/supporters/people?event=evt-1"]);
   });
 
@@ -289,5 +290,12 @@ describe("SupporterFilters", () => {
     void filter;
     await render(<SupporterFilters search={search} choices={{ ...none, campaigns }} />);
     expect(chips()).toEqual(["Made by staff", copy.filters.wrote.no]);
+    // Each campaign has its latest letter's day after it, and one with none has none.
+    expect(await menu("Made by staff")).toEqual(
+      expect.arrayContaining([
+        ["Made by staff 3 Nov 2026", expect.any(String)],
+        ["No letters", expect.any(String)],
+      ]),
+    );
   });
 });

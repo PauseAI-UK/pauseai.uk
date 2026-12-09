@@ -2,7 +2,7 @@ import "server-only";
 import { watch } from "@/lib/email/watchers.server";
 import { cache } from "react";
 import type { Campaign } from "@/lib/content/email-your-mp";
-import { CAMPAIGN_NAMES, campaignPath } from "@/lib/content/campaigns";
+import { campaignPath } from "@/lib/content/campaigns";
 import { campaignBySlug } from "@/lib/content/email-your-mp";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
@@ -29,17 +29,6 @@ export const madeCampaign = cache(async function madeCampaign(slug: string): Pro
  */
 export async function siteCampaign(slug: string): Promise<Campaign | undefined> {
   return campaignBySlug(slug) ?? (await madeCampaign(slug));
-}
-
-/**
- * Every campaign with a page on the site (siteCampaign), by slug and title:
- * the code's in their order, then those staff made, by title.
- */
-export async function siteCampaigns(): Promise<{ slug: string; title: string }[]> {
-  const made = await query<{ slug: string; title: string }>(
-    "SELECT slug, title FROM campaigns WHERE created_by IS NOT NULL ORDER BY title COLLATE english, slug",
-  );
-  return [...CAMPAIGN_NAMES.map(({ slug, title }) => ({ slug, title })), ...made];
 }
 
 /** The address of a campaign's page on the site (siteCampaign); undefined for a slug with none. */

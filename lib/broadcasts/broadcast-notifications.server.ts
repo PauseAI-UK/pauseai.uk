@@ -6,7 +6,7 @@ import { defineKind, endWhenGone, sweepNotifications, type OpenNotification } fr
 import type { MailingDoc } from "@/lib/mailings/doc";
 import { managerLink } from "@/lib/server/outside-services/whatsapp.server";
 import { staffTime } from "@/lib/staff-time";
-import { siteCampaigns } from "@/lib/campaigns/made-campaigns.server";
+import { siteCampaigns } from "./recipients.server";
 import { fieldWords, rejectionWords, sendingStopsAt, templateWords, waitEndsAt } from "./broadcasts";
 import { broadcastsCopy } from "./copy";
 

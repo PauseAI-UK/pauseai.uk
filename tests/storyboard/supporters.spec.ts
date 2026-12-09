@@ -176,7 +176,8 @@ test("Supporters not at an event", async ({ page, request, flowDatabase }) => {
   await logInWithSupporters(page, flowDatabase);
   await page.goto(`${BASE}/staff/supporters/people`);
   await expect(page.getByText(copy.total(7), { exact: true })).toBeVisible();
-  const march = copy.filters.eventChoice("PauseAI London March", staffDate(new Date("2026-02-14T12:00:00Z")));
+  // Its name, and its day said quietly after it.
+  const march = `PauseAI London March ${staffDate(new Date("2026-02-14T12:00:00Z"))}`;
   const menu = await openBubble(page.getByRole("button", { name: staffVocabulary.filters.except }));
   await expect(menu.getByText(staffVocabulary.filters.exceptHeading)).toBeVisible();
   await frame(page, "Except, open");

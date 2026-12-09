@@ -11,10 +11,12 @@ import { SUPPORTER_FILTERS } from "@/lib/supporters/list-filters";
 import { addRow, addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { sql } from "@/tests/build";
 import { addFollower } from "@/tests/broadcast-fixtures";
-import { audienceSizes, supporterAudience } from "./recipients.server";
+import { audienceSizes, siteCampaigns, supporterAudience } from "./recipients.server";
+import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
+
+const JO = "jo@pauseai.uk";
 import { refreshSupportersList } from "@/lib/supporters/facts.server";
 import { linkSupporters, supporterChoices } from "@/lib/supporters/records.server";
-import { supportersCopy } from "@/lib/supporters/copy";
 import { broadcastsCopy } from "./copy";
 
 const copy = broadcastsCopy.broadcastPages;
@@ -64,9 +66,10 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
       // Manchester Central has no MP here, so nobody has one.
       { id: "mpName", lacking: 2, fallback: undefined },
       { id: "mpConstituency", lacking: 2, fallback: undefined },
+      // No campaign has letters: the one staff made first, then the code's, which were made by no one.
+      { id: "mpLink:back-the-pause", lacking: 2, fallback: undefined },
       { id: "mpLink:regulate-letter-pm", lacking: 2, fallback: undefined },
       { id: "mpLink:support-sobel-bill", lacking: 2, fallback: undefined },
-      { id: "mpLink:back-the-pause", lacking: 2, fallback: undefined },
     ]);
     // A link to write to their MP is one lozenge, a campaign each in its menu, one staff made among them.
     expect(fields.find((one) => one.id === "mpLink:back-the-pause")).toMatchObject({
@@ -168,6 +171,38 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
     });
   });
 
+  it("lists every campaign with a page on the site, those with no letters first, then the latest letter's", async () => {
+    await addRow("campaigns", {
+      slug: "stop-the-race",
+      title: "Stop the race",
+      created_by: JO,
+      created_at: sql("now() - interval '1 day'"),
+    });
+    await addRow("campaigns", {
+      slug: "back-the-pause",
+      title: "Back the pause",
+      created_by: JO,
+      created_at: sql("now()"),
+    });
+    await addTestLetter({
+      politicianId: await addTestPolitician(),
+      campaign: "regulate-letter-pm",
+      createdAt: "2026-11-03T10:00:00Z",
+    });
+    // Those staff made, the newest first, then the code's, which were made by no one, then the one with a letter.
+    expect(await siteCampaigns()).toEqual([
+      { slug: "back-the-pause", title: "Back the pause", lastLetterAt: null, onSite: true },
+      { slug: "stop-the-race", title: "Stop the race", lastLetterAt: null, onSite: true },
+      { slug: "support-sobel-bill", title: CAMPAIGN_NAMES[1].title, lastLetterAt: null, onSite: true },
+      {
+        slug: "regulate-letter-pm",
+        title: CAMPAIGN_NAMES[0].title,
+        lastLetterAt: new Date("2026-11-03T10:00:00Z"),
+        onSite: true,
+      },
+    ]);
+  });
+
   it("puts those who wrote to their MP in a campaign, and who registered for an event, in its part", async () => {
     const jane = await addFollower("usr-1", "jane@example.com", "Jane");
     const sam = await addFollower("usr-2", "sam@example.com", "Sam");
@@ -175,6 +210,7 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
       politicianId: await addTestPolitician(),
       senderName: "Jane",
       senderEmail: "jane@example.com",
+      createdAt: "2026-11-03T10:00:00Z",
     });
     // Sam declined the event, so isn't counted as registered for it.
     await query("UPDATE luma_guests SET approval_status = 'declined' WHERE user_id = 'usr-2'");
@@ -193,13 +229,16 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
       label: copy.conditions.wrote("Regulate AI developers now"),
       group: copy.conditions.wroteGroup,
       option: "Regulate AI developers now",
+      // Its latest letter's day, said quietly after it.
+      optionDetail: "3 Nov 2026",
       covers: 1,
     });
     expect(conditions.find((one) => one.id === registeredFor("evt-1"))).toEqual({
       id: "event:evt-1",
       label: copy.conditions.registered("evt-1"),
       group: copy.conditions.registeredGroup,
-      option: supportersCopy.supporters.filters.eventChoice("evt-1", "1 Oct 2026"),
+      option: "evt-1",
+      optionDetail: "1 Oct 2026",
       searchable: true,
       covers: 1,
     });

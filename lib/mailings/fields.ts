@@ -27,6 +27,8 @@ export type MailingChoice = {
   /** For a condition: the ask it's an answer to, and the answer, as a menu offers them, ask then answer. */
   group?: string;
   option?: string;
+  /** Said quietly after its option in its group's menu, as a filter's choice's detail is: a campaign's latest letter's day, an event's. */
+  optionDetail?: string;
   /**
    * For a condition: the row its group is in, which opens to that group and
    * the others in it, as each ask about a broadcast reader's MP is in one.

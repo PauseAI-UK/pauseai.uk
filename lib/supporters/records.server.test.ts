@@ -799,7 +799,13 @@ describeWithDatabase("listSupporters and getSupporter", () => {
     expect((await supporterChoices()).campaigns).toContainEqual({
       slug: "support-sobel-bill",
       title: "Support the Artificial Superintelligence Bill",
+      lastLetterAt: null,
+      onSite: true,
     });
+    // pauseai.info's old campaigns have no page on the site.
+    expect((await supporterChoices()).campaigns).toContainEqual(
+      expect.objectContaining({ slug: "pauseai-info-liability", onSite: false }),
+    );
     const [{ campaign }] = await query<{ campaign: string }>("SELECT campaign FROM letters_from_supporters LIMIT 1");
     expect(await names({ campaign, wrote: true })).toEqual(["Pat"]);
     expect(await names({ campaign, wrote: false })).toEqual(["Sam", "Jane", "Old"]);

@@ -4,6 +4,7 @@ import { MP_CHOICES } from "./mp-choices.server";
 import { cache } from "react";
 import { windowStart } from "@/lib/time-windows";
 import { now } from "@/lib/now";
+import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
 import type {
   NegatableSupporterFilter,
   SupporterActivity,
@@ -539,8 +540,12 @@ export type EventChoice = { id: string; name: string; startAt: Date };
 /** An MP to filter supporters by: their politician ID, name and constituency. */
 export type MpChoice = { id: number; name: string; constituency: string };
 
-/** A campaign to filter supporters by, whether they wrote in it: its slug and title. */
-export type CampaignChoice = { slug: string; title: string };
+/**
+ * A campaign to filter supporters by, whether they wrote in it: its slug
+ * and title, when its latest letter was written, if it has any, and
+ * whether it has a page on the site: one in the code, or one staff made.
+ */
+export type CampaignChoice = { slug: string; title: string; lastLetterAt: Date | null; onSite: boolean };
 
 /** What the Event, Campaign and MP filters offer. */
 export type SupporterChoices = { events: EventChoice[]; campaigns: CampaignChoice[]; mps: MpChoice[] };
@@ -549,7 +554,9 @@ export type SupporterChoices = { events: EventChoice[]; campaigns: CampaignChoic
  * The Event filter's choices, newest first: our Luma events that we
  * manage, whose guests we know; the Campaign filter's, every campaign
  * there are letters for, those in the code, pauseai.info's old ones and
- * those staff made, by title; and the MP filter's, by name.
+ * those staff made: first those with no letters yet, the newest made first,
+ * as one just made is the one staff are looking for; then the one with
+ * the latest letter first; and the MP filter's, by name.
  */
 export const supporterChoices = cache(async function supporterChoices(): Promise<SupporterChoices> {
   const [events, campaigns, mps] = await Promise.all([
@@ -557,7 +564,13 @@ export const supporterChoices = cache(async function supporterChoices(): Promise
       `SELECT id, name, start_at AS "startAt" FROM luma_events
        WHERE access = 'manage' AND removed_at IS NULL ORDER BY start_at DESC, id`,
     ),
-    query<CampaignChoice>("SELECT slug, title FROM campaigns ORDER BY title COLLATE english, slug"),
+    query<CampaignChoice>(
+      `SELECT c.slug, c.title, max(l.created_at) AS "lastLetterAt",
+         c.created_by IS NOT NULL OR c.slug = ANY($1) AS "onSite"
+       FROM campaigns c LEFT JOIN letters_from_supporters s ON s.campaign = c.slug LEFT JOIN letters l ON l.id = s.id
+       GROUP BY c.slug ORDER BY max(l.created_at) DESC NULLS FIRST, c.created_at DESC NULLS LAST, c.slug`,
+      [CAMPAIGN_NAMES.map((campaign) => campaign.slug)],
+    ),
     query<MpChoice>(`SELECT * FROM (${MP_CHOICES}) p ORDER BY p.name COLLATE english, p.constituency`),
   ]);
   return { events, campaigns, mps };

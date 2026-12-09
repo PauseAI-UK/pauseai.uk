@@ -36,7 +36,6 @@ export const supportersCopy = {
       failed: (text: string) => `${text} (couldn't look it up)`,
       // The Event filter's choices: an event and its day.
       event: "Event",
-      eventChoice: (name: string, day: string) => `${name}, ${day}`,
       // The Campaign filter, and its second half: whether they wrote in it.
       campaign: "Campaign",
       wrote: { "": "Wrote", no: "Didn't write" } as Record<string, string>,

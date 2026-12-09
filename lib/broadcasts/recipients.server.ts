@@ -27,7 +27,7 @@ import {
 } from "./broadcasts";
 import { MP_CHOICES } from "@/lib/supporters/mp-choices.server";
 import { normalisePostcode } from "@/lib/postcodes";
-import { siteCampaigns } from "@/lib/campaigns/made-campaigns.server";
+import { staffDate } from "@/lib/staff-time";
 import type { ContactPermission, Topic } from "@/lib/supporters/contact-permissions";
 import type { SupporterRow } from "@/lib/supporters/supporters";
 import { query } from "@/lib/server/db.server";
@@ -78,6 +78,15 @@ export type BroadcastPart = Required<Pick<MailingChoice, "id" | "label" | "group
   Pick<MailingChoice, "searchable" | "under" | "notLabel" | "parent">;
 
 /**
+ * Every campaign a broadcast can link to, to write to their MP: those with
+ * a page on the site, in the order the Campaign filter offers them.
+ */
+export async function siteCampaigns(): Promise<LinkCampaign[]> {
+  const { campaigns } = await supporterChoices();
+  return campaigns.filter((campaign) => campaign.onSite);
+}
+
+/**
  * Every part a broadcast's words can be only for, each group's choices as
  * a list's filter offers them: those with an MP; those who wrote to their
  * MP in each campaign, as the supporters list's Campaign filter does; those
@@ -97,12 +106,14 @@ export async function broadcastParts(): Promise<BroadcastPart[]> {
       label: conditions.wrote(option.label),
       group: conditions.wroteGroup,
       option: option.label,
+      ...(option.detail && { optionDetail: option.detail }),
     })),
     ...options("event").map((option) => ({
       id: registeredFor(option.value),
-      label: conditions.registered(choices.events.find((event) => event.id === option.value)!.name),
+      label: conditions.registered(option.label),
       group: conditions.registeredGroup,
       option: option.label,
+      optionDetail: option.detail,
       searchable: true,
     })),
     ...askChoices(asks).map((choice) => ({
@@ -370,6 +381,7 @@ export function broadcastChoices(
         onlyInPart: true,
         group: copy.mpFieldWords.linkGroup,
         option: campaign.title,
+        ...(campaign.lastLetterAt && { optionDetail: staffDate(campaign.lastLetterAt) }),
       })),
     ],
     conditions: parts.map((part) => ({
