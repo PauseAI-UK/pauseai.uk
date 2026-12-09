@@ -62,8 +62,8 @@ const contentSecurityPolicy = [
   `img-src 'self' data: blob: ${[...[...EVENT_IMAGE_HOSTS, ...POLITICIAN_PHOTO_HOSTS].map((host) => `https://${host}`), ...GA, ...GOOGLE_ADS].join(" ")}`,
   `connect-src 'self' ${[...GA_COLLECT, ...GOOGLE_ADS, TURNSTILE].join(" ")}`,
   // The MP-email and onboarding embeds, the Tally story form, and Turnstile's
-  // widget. GTM's <noscript> iframe is in app/layout.tsx; td.doubleclick.net
-  // is used by Ads tags in the container.
+  // widget. Google's tags, once someone accepts cookies, frame
+  // www.googletagmanager.com and td.doubleclick.net themselves.
   `frame-src https://pauseai.info https://tally.so https://www.googletagmanager.com https://td.doubleclick.net ${TURNSTILE}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
