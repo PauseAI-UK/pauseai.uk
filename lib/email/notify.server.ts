@@ -12,6 +12,7 @@ import {
   type Waiting,
 } from "./notification-kinds";
 import { emailCopy } from "./copy";
+import { gmailMessageLink } from "./gmail-links";
 import { escapeHtml, plainAsHtml } from "./plain-email-html";
 import { emailNotification, staffLink } from "./notifications.server";
 import type { WatchReason, Watched } from "./watchers";
@@ -90,15 +91,21 @@ export type OpenNotification = { id: number } & {
   [Column in AboutColumn as Column["read"]]: ValueOf<Column["type"]> | null;
 } & { facts: Facts };
 
+/** An email a notification is about, in a shared mailbox: what it is, in words, and where it is in Gmail. */
+export type NotificationMessage = { words: string; account: string; gmailMessageId: string };
+
 /**
  * A notification's words, the same wherever it shows: its title, one line
- * of detail (what it is, or how it clears), and its button or link, by its
+ * of detail (what it is, or how it clears), and either its button, by its
  * label and where it goes, a staff page's path or a page elsewhere, such as
- * an event on Luma. `extra` is lines only the email carries, as the page
- * shows them anyway: an error's text, a list of messages or finds, a
- * second link on a line of its own.
+ * an event on Luma, or the emails it's about, each with its link in Gmail,
+ * which no page lists, so its strip lists them as its email does. `extra`
+ * is lines only the email carries, as the button's page shows them anyway:
+ * an error's text, a list of finds, a second link on a line of its own.
  */
-export type NotificationWords = { title: string; detail: string; action: string; href: string; extra?: string[] };
+export type NotificationWords = { title: string; detail: string; extra?: string[] } & (
+  { action: string; href: string; messages?: never } | { messages: NotificationMessage[]; action?: never; href?: never }
+);
 
 /**
  * What a feature gives for a kind it opens: what its words need, looked up
@@ -154,8 +161,9 @@ async function wordsOf(
 /**
  * A notification's email: its title as the subject, with how many things
  * it counts after it for a kind that counts them, as a strip's pill says;
- * then its detail, any extra lines, and its link to the site `request` came
- * to; and at its foot, under a signature's "-- ", a link to where you change
+ * then its detail, any extra lines, a line for each email it's about with
+ * its link in Gmail, and its button's link, to the site `request` came to,
+ * if it has one; and at its foot, under a signature's "-- ", a link to where you change
  * what you're emailed about. In the text, each link follows its words; in
  * the HTML, the words are the link, and the foot is small and grey, under a
  * line.
@@ -165,23 +173,28 @@ function emailOf(
   count: number | undefined,
   request: Request | undefined,
 ): { subject: string; text: string; html: string } {
-  const link = words.href.startsWith("/") ? staffLink(words.href, request) : words.href;
+  const link = words.href && (words.href.startsWith("/") ? staffLink(words.href, request) : words.href);
   const settings = staffLink("/staff/me#notifications", request);
-  const extra = words.extra?.length ? ["", ...words.extra] : [];
+  const lines = [
+    ...(words.extra ?? []),
+    ...(words.messages ?? []).map((m) =>
+      emailCopy.notificationMessage(m.words, gmailMessageLink(m.account, m.gmailMessageId)),
+    ),
+  ];
+  const extra = lines.length ? ["", ...lines] : [];
   return {
     subject: count === undefined ? words.title : emailCopy.notificationCount(words.title, count),
     text: [
       words.detail,
       ...extra,
-      "",
-      `${words.action}: ${link}`,
+      ...(link ? ["", `${words.action}: ${link}`] : []),
       "",
       "-- ",
       `${emailCopy.notificationFooter}: ${settings}`,
     ].join("\n"),
     html: [
       plainAsHtml([words.detail, ...extra].join("\n")),
-      `<p><a href="${escapeHtml(link)}">${escapeHtml(words.action)}</a></p>`,
+      ...(link ? [`<p><a href="${escapeHtml(link)}">${escapeHtml(words.action)}</a></p>`] : []),
       `<hr style="border:0;border-top:1px solid #dddddd">`,
       `<p style="color:#666666;font-size:13px"><a href="${escapeHtml(settings)}" style="color:#666666">${escapeHtml(emailCopy.notificationFooter)}</a></p>`,
     ].join("\n"),
@@ -455,8 +468,15 @@ export async function waitingByPart(email: string): Promise<Partial<Record<Notif
 export type ForWhom = { email: string; why: WatchReason | "deals with" | null; part?: NotificationPart | null };
 
 /** A notification's strip, as its page shows it. */
-export type NotificationStrip = Omit<NotificationWords, "extra"> & {
+export type NotificationStrip = {
   id: number;
+  title: string;
+  detail: string;
+  /** Its button's label and where it goes, for one with a button. */
+  action?: string;
+  href?: string;
+  /** The emails it's about, for one without. */
+  messages?: NotificationMessage[];
   /** Its kind's colour: red for something broken or stopped, amber to decide or look into, blue to check. */
   tone: NotificationKind["tone"];
   /** Whether it's the viewer's. */
@@ -548,8 +568,7 @@ export async function stripsOf({ kinds, about }: StripsShown, email: string): Pr
           id: row.id,
           title: words.title,
           detail: words.detail,
-          action: words.action,
-          href: words.href,
+          ...(words.messages ? { messages: words.messages } : { action: words.action, href: words.href }),
           tone: declared.tone,
           yours: row.yours,
           count: countOf(row.kind, row.facts) ?? 1,

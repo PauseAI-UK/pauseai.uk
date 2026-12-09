@@ -6,6 +6,7 @@ import NotificationStrips from "./NotificationStrips";
 import { exampleStrips } from "./NotificationStrips.examples";
 import { emailCopy } from "./copy";
 import { shellCopy } from "../shell/copy";
+import { lettersCopy } from "@/lib/letters/copy";
 
 const copy = emailCopy.notificationStrips;
 type Action = (form: FormData) => Promise<FormResult<"gone">>;
@@ -114,6 +115,22 @@ describe("NotificationStrips", () => {
     await others.getByRole("button", { name: copy.dismiss }).click();
     await vi.waitFor(() => expect(dismiss).toHaveBeenCalledOnce());
     expect(Object.fromEntries(dismiss.mock.calls[0][0])).toEqual({ id: String(news.id) });
+  });
+
+  it("lists the emails a strip is about, each with its link in Gmail, in place of a button", async () => {
+    const emails = { ...exampleStrips[2], yours: true };
+    await render(<NotificationStrips strips={[emails]} dismiss={async () => ({ ok: true })} />);
+    const strip = page.getByRole("list", { name: copy.label }).getByRole("listitem").first();
+    const [first, second] = emails.messages!;
+    expect(strip.element().textContent).toContain(`${first.words}.`);
+    expect(strip.element().textContent).toContain(`${second.words}.`);
+    const links = strip.getByRole("link", { name: lettersCopy.lettersInbox.openInGmail });
+    expect(links.all()).toHaveLength(2);
+    await expect
+      .element(links.first())
+      .toHaveAttribute("href", "https://mail.google.com/mail/?authuser=letters%40pauseai.uk#all/1a25add89727680a");
+    // Dismiss is its only button.
+    expect(strip.element().querySelectorAll("a[class*='button'], button[type='submit']")).toHaveLength(1);
   });
 
   it("with only others', shows just their folded strip, saying whose they are", async () => {

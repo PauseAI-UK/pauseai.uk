@@ -123,6 +123,9 @@ export const emailCopy = {
   // A notification email's subject, for a kind that counts things, such as replies: its title, then how many, as a
   // strip's pill says it on the page (notify.server.ts).
   notificationCount: (title: string, count: number) => `${title} (${count})`,
+  // A line of a notification email for each email it's about, such as one in a shared mailbox the site couldn't
+  // account for: what it is, then its link in Gmail (notify.server.ts).
+  notificationMessage: (words: string, link: string) => `- ${words}. ${link}`,
   // The line at the foot of every notification email, under a signature's "-- ", linking to the Notifications table
   // on your own account's page (notify.server.ts): the link after it in the text, the link itself in the HTML. One
   // email goes to everyone it's for, so it can't say why it came to you.

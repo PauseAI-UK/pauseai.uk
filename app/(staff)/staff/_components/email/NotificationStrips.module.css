@@ -60,3 +60,8 @@
   gap: var(--space-2);
   align-items: center;
 }
+
+/* The emails a strip is about, a line each under its detail, bulleted. */
+.messages {
+  padding-left: var(--space-4);
+}

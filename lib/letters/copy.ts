@@ -227,14 +227,12 @@ export const lettersCopy = {
         `This opens the thread in that mailbox. If Gmail shows your own inbox, add ${account} as an account in Gmail (your picture at the top right, then Add another account) and try again.`,
     },
     // Mail a read couldn't account for, as news (lib/jobs/inbox-notifications.server.ts): which inbox, as the pill
-    // says how many; what to do; for the email, each message, a line, with why and its link in Gmail; the button, to
-    // the run.
+    // says how many; what to do; each message, a line on the strip and in the email, with why, before its link in
+    // Gmail.
     alert: {
       title: (inbox: string) => `Check MP emails not relayed from ${inbox}`,
       detail: "Open each in Gmail and deal with it by hand: forward it, answer it, or leave it.",
-      line: (m: { from: string; subject: string; why: string; link: string }) =>
-        `- ${m.from}, "${m.subject}": ${m.why}. ${m.link}`,
-      action: "See emails",
+      line: (m: { from: string; subject: string; why: string }) => `${m.from}, "${m.subject}": ${m.why}`,
     },
   },
   oneOff: {
