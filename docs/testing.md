@@ -1215,6 +1215,7 @@ that drives it or why nothing does.
   - an event message, to everyone going to an event whatever lists they're on: the list Going to events chosen on New broadcast, with what it means from its ?, the draft with no event yet, the protest chosen on the supporters list, the count of those going and of those on none of our lists, a test copy with its foot naming the event, and scheduled; then one going, a copy to someone who never asked for our updates, and its page;
   - an email written, from hello@ by Postmark, or by its Gmail with what it can send today, previewed, sent as a test, scheduled and unscheduled;
   - an email asking readers to write to their MP, with their MP's name and a link to a campaign chosen from its lozenge's menu, which the preview says can't be scheduled till the ask is in a part for those with an MP, chosen from the parts menu, then previewed with an MP and without;
+  - an email to those with an MP, by the list's MP filter, whose MP's name can go anywhere in it, and whose preview has no reader without one;
   - an email for those whose MP hasn't signed a letter: Everyone except… with an ask's choices about their MP, set in under one another, the part's box saying it's only for those with an MP, and the preview for someone whose MP hasn't signed and for someone with no MP;
   - a text on an approved template, chosen from the dropdown, each template's facts under its name;
   - a template's words edited as a new template, and an unused one deleted, from WhatsApp and the dropdown;

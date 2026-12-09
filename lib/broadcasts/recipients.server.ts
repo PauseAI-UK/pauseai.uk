@@ -349,7 +349,8 @@ export function broadcastChoices(
         lacking: recipients.length - covering(hasField(id)),
         fallback: true,
       })),
-      // With no fallback, but usable all the same: scheduling stops while someone with no MP would see one.
+      // With no fallback, but usable all the same: scheduling stops while one is outside a part for those with an MP,
+      // unless the filter finds only them (onlyWithMp).
       ...MP_FIELDS.map((id) => ({
         id,
         label: FIELD_WORDS[id],

@@ -93,6 +93,17 @@ export function eventsOf(params: Params): string[] {
   return supportersSearch(params).filter.event ?? [];
 }
 
+/**
+ * Whether the supporters list's `params` find only those with an MP: its MP
+ * filter's Any MP, or particular MPs, as each finds only those whose
+ * postcode has one. The broadcast's fields about their MP then need no part
+ * for those with one, whoever joins its audience before it goes.
+ */
+export function onlyWithMp(params: Params): boolean {
+  const filter = supportersSearch(params).filter;
+  return Boolean(filter.hasMp || filter.mp);
+}
+
 /** A new email's words: the greeting to their first name, a line to write on, and the signature. */
 export const BROADCAST_START: MailingDoc = greetingLetter(
   broadcastsCopy.broadcastPages.greeting,
@@ -677,8 +688,8 @@ export type SchedulingBroadcast = {
   recipients: number;
   /** Whether it's an event message with no event chosen, so to no one yet. */
   noEvents: boolean;
-  /** How many of them have no MP, so nothing for a field about their MP. */
-  withoutMp: number;
+  /** Whether its filter finds only those with an MP (onlyWithMp), so anyone can see a field about their MP. */
+  onlyWithMp: boolean;
   /** The values of its filter the site no longer knows. */
   unknown: string[];
   /** Whether it goes by Gmail, and whether the Gmail it's from is connected. */
@@ -824,8 +835,10 @@ export function problemPlaces(problems: BroadcastScheduleProblem[], approving: b
 /**
  * What stops a broadcast being scheduled: none, for one that can be. Unlike a
  * mailing to politicians, a field some recipients lack doesn't, as each has
- * a fallback, but for a field about their MP, which has none: someone with
- * no MP mustn't see one. A text with no words has no template chosen yet. One with
+ * a fallback, but for a field about their MP, which has none: one goes only
+ * in a part for those with an MP, or in a broadcast whose filter finds only
+ * them, as who it goes to is found again when it sends, and anyone found then
+ * may have no MP. A text with no words has no template chosen yet. One with
  * new words, or a template WhatsApp hasn't approved yet, can be: scheduling
  * sends new words for approval (scheduleBroadcast), and it goes once
  * they're approved, at its time or after, till its finish. It must have time
@@ -854,7 +867,7 @@ export function broadcastScheduleProblems(broadcast: SchedulingBroadcast): Broad
     ["no-name", anyFresh && !broadcast.title.trim()],
     [
       "mp-field-without-mp",
-      broadcast.withoutMp > 0 &&
+      !broadcast.onlyWithMp &&
         (mpFieldSeenWithoutMp(broadcast.body) ||
           Boolean(
             broadcast.textVersion && mpFieldSeenWithoutMp(broadcast.textVersion.body, broadcast.textVersion.condition),

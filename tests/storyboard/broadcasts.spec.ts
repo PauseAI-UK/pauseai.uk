@@ -23,6 +23,7 @@ import { newestText, OUR_CHAT, shownText, templateSent, textFrame } from "./what
 import { TEMPLATE_FOOTER } from "@/lib/broadcasts/whatsapp-template";
 import type { Section } from "./report/frames";
 import { addRowTo } from "./rows";
+import { importPoliticians } from "./politician-steps";
 import {
   messageFrom,
   numberDowngraded,
@@ -407,6 +408,41 @@ test("An email asking readers to write to their MP", async ({ page, request, flo
   await expect(hasMp).toHaveAttribute("aria-pressed", "false");
   await expect(preview.getByText("Could you write to", { exact: false })).toHaveCount(0);
   await frame(page, "The preview, for someone without one", { window: true });
+});
+
+test("An email to those with an MP", async ({ page, request, flowDatabase }) => {
+  story(
+    "An email goes only to those with an MP, by the list's MP filter. Everyone it can ever go to has one, so a field about their MP can go anywhere in it.",
+  );
+  // Someone who signed up with a postcode in Manchester Central, whose MP the politicians sync brought, and said yes
+  // to updates by email.
+  addRowTo(flowDatabase, "form_entries", {
+    form: "web-form",
+    name: "Alex Example",
+    email: "alex.example@example.com",
+    postcode: "M1 1AE",
+    contact_consent: true,
+  });
+  await importLuma(request, BASE);
+  await importPoliticians(request, BASE, flowDatabase);
+  await logIn(page, flowDatabase);
+  await startFromList(page, `${EMAIL}&mp=any`, 2);
+  await expect(page).toHaveURL(/\/staff\/supporters\/broadcasts\/\d+$/);
+  await page.getByLabel(copy.subject).fill("Write to your MP");
+  const words = page.getByRole("textbox", { name: copy.emailLabel });
+  await caretInEmpty(words, 1);
+  await page.keyboard.type("Could you write to ");
+  await page.getByRole("button", { name: politiciansCopy.mpNameField, exact: true }).click();
+  await expect(words).toBeFocused();
+  await expect(page.getByRole("status").first()).toHaveText(mailingCopy.savePill.saved);
+  await savedAfter(page, () => page.keyboard.type(" about the bill?"));
+  story("The preview has no reader without an MP to show, and nothing stops it being scheduled.");
+  const preview = page.getByRole("region", { name: copy.sections.preview });
+  await expect(preview.getByText("Could you write to Sam Taylor about the bill?", { exact: false })).toBeVisible();
+  await expect(preview.getByRole("button", { name: copy.previewCases[HAS_MP] })).toHaveCount(0);
+  await expect(page.getByText(copy.problems["mp-field-without-mp"])).toHaveCount(0);
+  await inView(preview);
+  await frame(page, "The preview, everyone with an MP", { window: true });
 });
 
 test("An email for those whose MP hasn't signed", async ({ page, request, flowDatabase }) => {
