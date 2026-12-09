@@ -310,7 +310,7 @@ Who may be sent what is worked out in the database today, by the views `consent_
 - following the Luma calendar counts as a yes to events;
 - a volunteer who joined before 30 June 2026 can be texted.
 
-With the organisation column these views already keep to one organisation's rows, but they'd apply PauseAI UK's rules to them. This phase makes the topics and the rules each organisation's own, so AI Treaty Now can have its own topics and the US rules for email (Q11). How the rules are stored is still to be designed.
+With the organisation column these views already keep to one organisation's rows, but they'd apply PauseAI UK's rules to them. This phase makes the topics and the rules each organisation's own, so AI Treaty Now can have its own and the US rules for email (Q6). AI Treaty Now starts with one topic, Updates. How the rules are stored is still to be designed.
 
 To decide before this phase: what every email must carry (Q12).
 
