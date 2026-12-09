@@ -1308,7 +1308,7 @@ test("A reply button tapped", async ({ page, request, flowDatabase }) => {
   await frame(page, "Their tap, as a reply");
 });
 
-test("A text with two variants, written, approved and sent", async ({ page, request, flowDatabase }) => {
+test("A text with two variants, written and approved", async ({ page, request, flowDatabase }) => {
   story(
     "Jane registered for the protest at Parliament. Mara, a member, didn't. Staff write one text for everyone who can be texted: a map of where it meets, and a link to sign up.",
   );
@@ -1394,7 +1394,86 @@ test("A text with two variants, written, approved and sent", async ({ page, requ
   await expect(templateBox(page)).toBeVisible();
   await inView(tabs.first());
   await frame(page, "Both approved: the template chosen, its words fixed", { window: true });
-  story("Scheduled, its page shows both variants, each under who it's for.");
+});
+
+/**
+ * A draft text to everyone who can be texted, due tomorrow, on a template of two variants WhatsApp approved, as
+ * "A text with two variants, written and approved" leaves one but for the picture: for those who registered for the
+ * protest at Parliament, their own words and a reply button; for everyone else, a map of where it meets and a link to
+ * sign up. Its ID.
+ */
+function addProtestText(database: string): string {
+  const variant = (name: string, metaName: string, text: string, header: string | null, buttons: object[]) =>
+    addRowTo(database, "whatsapp_template_variants", {
+      name,
+      body: paragraph({ type: "text", text }),
+      status: "approved",
+      created_by: "jo@pauseai.uk",
+      approved_at: sql("now() - interval '1 hour'"),
+      meta_name: metaName,
+      category: "MARKETING",
+      footer: TEMPLATE_FOOTER,
+      header,
+      buttons,
+    });
+  const everyone = variant(
+    "Protest this Saturday",
+    "protest_this_saturday",
+    "We protest at Parliament on Saturday at noon. Will you join us?",
+    "location",
+    [{ text: "Sign up", url: "https://luma.com/fixture-london-protest" }],
+  );
+  const registered = variant(
+    "Protest this Saturday, for those who registered",
+    "protest_this_saturday_2",
+    "Thank you for registering. See you at noon on Saturday.",
+    null,
+    [{ text: "I'm coming" }],
+  );
+  const template = addRowTo(database, "whatsapp_templates", {
+    name: "Protest this Saturday",
+    condition: registeredFor("evt-fixture-london-protest"),
+    default_variant_id: everyone.id,
+    conditional_variant_id: registered.id,
+    created_by: "jo@pauseai.uk",
+  });
+  const mailing = addRowTo(database, "mailings", {
+    title: "Protest this Saturday",
+    subject: "",
+    channel: "text",
+    topic: "newsletter",
+    also_topics: ["events"],
+    filter: { list: "supporters", params: { contact: "text:newsletter:yes text:events:yes" } },
+    body: { type: "doc", content: [] },
+    created_by: "jo@pauseai.uk",
+    sent_from: "+447700900000",
+    from_name: "PauseAI UK",
+    due_at: sql("date_trunc('hour', now()) + interval '1 day'"),
+    state: "draft",
+    template_id: template.id,
+  });
+  addRowTo(database, "broadcast_headers", {
+    mailing_id: mailing.id,
+    variant: "default",
+    place: {
+      name: "Parliament Square",
+      address: "Westminster, London SW1P 3BD",
+      latitude: 51.5005,
+      longitude: -0.1268,
+    },
+  });
+  return String(mailing.id);
+}
+
+test("A text with two variants, sent", async ({ page, request, flowDatabase }) => {
+  story(
+    "A text's two variants are written, and WhatsApp has approved them: for those who registered for the protest at Parliament, their own words and a reply button; for everyone else, a map of where it meets and a link to sign up. Jane registered. Mara, a member, didn't. Scheduled, its page shows both variants, each under who it's for.",
+  );
+  await importLuma(request, BASE);
+  await importCivicrm(request, BASE);
+  const id = addProtestText(flowDatabase);
+  await logIn(page, flowDatabase);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
   const send = page.getByRole("region", { name: copy.sections.send });
   await send.getByRole("button", { name: copy.schedule(TEXTABLE_MEMBERS, "text") }).click();
   await expect(page.getByRole("button", { name: mailingCopy.unschedule })).toBeVisible();
