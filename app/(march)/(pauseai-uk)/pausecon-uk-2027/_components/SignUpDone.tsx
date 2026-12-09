@@ -27,7 +27,8 @@ const TONES = Object.fromEntries(STATUSES.map(({ status, tone }) => [status, ton
  * the events they chose, set out as the form's timetable is, each with what
  * became of it in a tag at its end, and a link to Luma's page for one Luma
  * declined them for, rather than one the site will try again. Under them, a note for each thing that happened, said once
- * however many events it happened to. With `write`, the lobby's campaign,
+ * however many events it happened to. Someone signed up for the march has
+ * it last, as registered. With `write`, the lobby's campaign,
  * its form filled in, for someone coming to the lobby who lives in the UK, a
  * card under it asks them to write to their MP now, with a button there,
  * headed as the first is but with a ring where its tick is, as it's still to
@@ -68,6 +69,22 @@ export default function SignUpDone({ result, write }: { result: PauseConSignedUp
               </ul>
             </div>
           ))}
+          {result.march && (
+            <div className={styles.date} role="group" aria-label={copy.done.march.when}>
+              <DateBlock when={copy.done.march.when} />
+              <ul className={`${styles.dateEvents} ${styles.doneEvents}`}>
+                <li className={styles.doneDay}>
+                  <span className={styles.dayWords}>
+                    <span className={styles.dayName}>{copy.march.link}</span>
+                    <span className={styles.dayWhat}>{copy.done.march.times}</span>
+                  </span>
+                  <span className={styles.doneStatus}>
+                    <Tag tone={TONES.registered}>{copy.done.status.registered}</Tag>
+                  </span>
+                </li>
+              </ul>
+            </div>
+          )}
         </div>
 
         <div className={styles.doneNotes}>

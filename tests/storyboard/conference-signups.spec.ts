@@ -107,6 +107,9 @@ async function send(page: Page) {
 const dayLine = (page: Page, day: PauseConDay) =>
   page.getByRole("listitem").filter({ hasText: copy.events.day[day].name });
 
+/** The march's line on the page after sending, for someone who said Yes to it. */
+const marchLine = (page: Page) => page.getByRole("listitem").filter({ hasText: copy.march.link });
+
 test("Signing up for one day", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
     "PauseCon UK 2027 is five events over four days. Staff have set it up on the staff site, from its events on Luma, and made a campaign for its lobby, whose letter asks an MP to meet their constituents there. Ali opens its page by a link shared when it was PauseCon London 2027, which takes him to its address now. The page says what it is, what happens each day, and how to sign up.",
@@ -222,11 +225,12 @@ test("Asking for the panel and a bed", { tag: "@phone" }, async ({ page, flowDat
   await frame(page, "Jane's form, with the questions about her");
 
   story(
-    "She presses Sign up. Luma confirms the Saturday at once. The panel's guests need approval, so Luma holds her place there as waiting, and tells her so. The page says the same for each event. A second card under it says we have her request for accommodation.",
+    "She presses Sign up. Luma confirms the Saturday at once. The panel's guests need approval, so Luma holds her place there as waiting, and tells her so. The page says the same for each event, then the march, which she's registered for too. A second card under it says we have her request for accommodation.",
   );
   await send(page);
   await expect(dayLine(page, "saturday")).toContainText(copy.done.status.registered);
   await expect(dayLine(page, "panel")).toContainText(copy.done.status.pending);
+  await expect(marchLine(page)).toContainText(copy.done.status.registered);
   await expect(page.getByRole("heading", { name: copy.done.bedTitle })).toBeVisible();
   await expect(page.getByText(copy.done.bed)).toBeVisible();
   await frame(page, "The page after sending");
@@ -284,10 +288,11 @@ test("Asking for the panel alone", { tag: "@phone" }, async ({ page, flowDatabas
   await frame(page, "The march's part, with Yes");
 
   story(
-    "She presses Sign up. Luma holds her place at the panel as waiting for approval, and registers her for the march.",
+    "She presses Sign up. Luma holds her place at the panel as waiting for approval, and registers her for the march, which the page lists after the panel.",
   );
   await send(page);
   await expect(dayLine(page, "panel")).toContainText(copy.done.status.pending);
+  await expect(marchLine(page)).toContainText(copy.done.status.registered);
   await frame(page, "The page after sending");
 });
 

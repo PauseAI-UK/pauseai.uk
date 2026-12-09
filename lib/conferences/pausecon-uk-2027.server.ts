@@ -12,7 +12,7 @@ import {
 import { onMarch, registerForMarch } from "@/lib/events/march-register.server";
 import { now } from "@/lib/now";
 import { conferenceForSignup, signUp } from "./signups.server";
-import type { SignupConference, SignupEvent } from "./signups";
+import type { NewSignup, SignupConference, SignupEvent } from "./signups";
 
 // PauseCon UK 2027's sign-up form on the server: whether it's open, and
 // signing someone up from what it sent.
@@ -36,7 +36,8 @@ export async function pauseConIsOpen(): Promise<boolean> {
  * them on Luma for the days they ticked and keeps the sign-up (signUp),
  * then, if they said Yes to the march and aren't signed up for it already,
  * signs them up for it as its own form would (registerForMarch). Answers
- * each day with what became of it and its page on Luma, for the form to say.
+ * each day with what became of it and its page on Luma, and whether they're
+ * on the march now, for the form to say.
  */
 export async function signUpForPauseCon(input: unknown, request?: Request): Promise<PauseConSignupResult> {
   const open = await pauseCon();
@@ -45,14 +46,19 @@ export async function signUpForPauseCon(input: unknown, request?: Request): Prom
   if (!check.ok) return check;
   const result = await signUp(open.conference, PAUSECON_FORM, check.signup, request);
   if (!result.ok) return result;
-  if (check.march && !(await onMarch(check.signup.email))) {
-    const { name, email, phone, postcode, consent, utmSource } = check.signup;
-    await registerForMarch({ name, email, phone, city: null, postcode, consent, utmSource }, request);
-  }
+  const march = check.march && ((await onMarch(check.signup.email)) || (await toMarch(check.signup, request)));
   const days = PAUSECON_DAYS.flatMap((day) => {
     const { id, url } = open.events[day];
     const said = result.days.find(({ event }) => event === id);
     return said ? [{ day, status: said.status, url }] : [];
   });
-  return { ok: true, days, bed: check.signup.bed, waiting: result.waiting };
+  return { ok: true, days, bed: check.signup.bed, waiting: result.waiting, march };
+}
+
+/** Signs someone up for the march from their PauseCon sign-up; whether Luma took them. */
+async function toMarch(signup: NewSignup, request?: Request): Promise<boolean> {
+  const { name, email, phone, postcode, consent, utmSource } = signup;
+  return (
+    (await registerForMarch({ name, email, phone, city: null, postcode, consent, utmSource }, request)) === "added"
+  );
 }

@@ -75,6 +75,7 @@ describeWithDatabase("POST /api/pausecon-uk-2027/sign-up", () => {
       ],
       bed: true,
       waiting: true,
+      march: false,
     });
     expect(
       await query(
@@ -98,7 +99,7 @@ describeWithDatabase("POST /api/pausecon-uk-2027/sign-up", () => {
   it("signs someone who says Yes to the march up for it too, as the march's own form would", async () => {
     await pausecon();
     vi.spyOn(console, "info").mockImplementation(() => {});
-    expect(await signUp({ ...jane, march: "yes", consent: true })).toMatchObject({ ok: true });
+    expect(await signUp({ ...jane, march: "yes", consent: true })).toMatchObject({ ok: true, march: true });
     expect(await signUp({ ...jane, email: "ali.khan@example.com", days: ["saturday"], bed: "no" })).toMatchObject({
       ok: true,
     });
@@ -118,6 +119,15 @@ describeWithDatabase("POST /api/pausecon-uk-2027/sign-up", () => {
         status: "added",
       },
     ]);
+    vi.restoreAllMocks();
+  });
+
+  it("says someone isn't on the march when Luma didn't take them", async () => {
+    await pausecon();
+    vi.stubEnv("LUMA_API_KEY", "");
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await signUp({ ...jane, march: "yes" })).toMatchObject({ ok: true, march: false });
     vi.restoreAllMocks();
   });
 
@@ -158,10 +168,11 @@ describeWithDatabase("POST /api/pausecon-uk-2027/sign-up", () => {
       email: "Ali.Khan@example.com ",
     });
     await addRows("form_entry_luma", { entry_id: ali.id, event_id: MARCH, status: "added" });
-    expect(await signUp({ ...jane, march: "yes" })).toMatchObject({ ok: true });
+    // Each is told they're on the march, as they are.
+    expect(await signUp({ ...jane, march: "yes" })).toMatchObject({ ok: true, march: true });
     expect(
       await signUp({ ...jane, email: "ali.khan@example.com", days: ["saturday"], bed: "no", march: "yes" }),
-    ).toMatchObject({ ok: true });
+    ).toMatchObject({ ok: true, march: true });
     expect(await query("SELECT email FROM form_entries WHERE form = 'march-2027-04'")).toEqual([
       { email: "Ali.Khan@example.com " },
     ]);

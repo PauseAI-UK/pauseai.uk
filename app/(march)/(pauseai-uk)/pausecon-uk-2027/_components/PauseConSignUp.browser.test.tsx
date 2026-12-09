@@ -26,6 +26,7 @@ const LOBBY_TAKEN: PauseConSignupResult = {
   days: [{ day: "lobby", status: "registered", url: "https://luma.com/lobby" }],
   bed: false,
   waiting: false,
+  march: false,
 };
 
 /**
@@ -78,6 +79,7 @@ describe("PauseConSignUp", () => {
       ],
       bed: true,
       waiting: true,
+      march: true,
     });
     await send();
     await expect.element(page.getByRole("heading", { name: copy.done.title })).toBeVisible();
@@ -85,14 +87,16 @@ describe("PauseConSignUp", () => {
     // The page's heading, which asks them to sign up, has gone, and when sign-ups close with it.
     expect(page.getByRole("heading", { name: copy.title }).query()).toBeNull();
     expect(page.getByText(copy.closes).query()).toBeNull();
-    // A row for each event, with what became of it at its end, under its date.
+    // A row for each event, with what became of it at its end, under its date, then the march they signed up for.
     const lines = page.getByRole("listitem").all();
     expect(lines.map((line) => line.element().textContent)).toEqual([
       `Training and Canvassing10am to 5pm${copy.done.status.registered}`,
       `Special Guest Panel7pm to 9pm${copy.done.status.pending}`,
       `Talks and Poster Competition10am to 5pm${copy.done.status.retrying}`,
       `Parliament Lobby11am to 5pm${copy.done.status["not-registered"]}${copy.done.onLuma}`,
+      `March Against AI Extinction12pm to 3pm${copy.done.status.registered}`,
     ]);
+    expect(page.getByRole("group", { name: "Saturday 10 April" }).element().textContent).toMatch(/^Sat10Apr/);
     expect(page.getByRole("group", { name: "Sunday 28 February" }).element().textContent).toMatch(/^Sun28Feb/);
     // Under them, what each of the four means, once.
     for (const note of Object.values(copy.done.day)) await expect.element(page.getByText(note)).toBeVisible();
@@ -121,6 +125,7 @@ describe("PauseConSignUp", () => {
           ],
           bed: false,
           waiting: false,
+          march: false,
         }}
       />,
     );

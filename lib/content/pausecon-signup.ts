@@ -198,6 +198,8 @@ export const pauseConSignupCopy = {
     // Beside an event Luma declined them for: the link to its page on Luma. An event Luma failed for has none, as the
     // site tries again.
     onLuma: "Register on Luma",
+    // The march's row, after the events, for someone who said Yes to it and is signed up, with its name from `march`.
+    march: { when: "Saturday 10 April", times: "12pm to 3pm" },
     // Under the events: a note for each thing that became of any of them, said once.
     day: {
       registered: "Luma has emailed you a confirmation for each event you're registered for.",

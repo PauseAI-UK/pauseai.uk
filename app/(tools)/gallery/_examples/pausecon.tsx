@@ -25,7 +25,7 @@ import type { Group } from "../_components/types";
 import { EXAMPLE_NIGHTS } from "./pausecon.examples";
 import { NightsFormExample, PauseConNightsExample, PauseConSignUpExample, SignUpFormExample } from "./pausecon.client";
 
-/** A sign-up with a day of each kind, a bed asked for, as the route answers it. */
+/** A sign-up with a day of each kind, a bed asked for, and the march, as the route answers it. */
 const SIGNED_UP_EXAMPLE: Extract<PauseConSignupResult, { ok: true }> = {
   ok: true,
   days: [
@@ -36,6 +36,7 @@ const SIGNED_UP_EXAMPLE: Extract<PauseConSignupResult, { ok: true }> = {
   ],
   bed: true,
   waiting: true,
+  march: true,
 };
 
 const inFrame = (children: ReactNode) => <MarchSignupFrame>{children}</MarchSignupFrame>;
@@ -208,7 +209,7 @@ export const pausecon: Group = {
       variants: [
         {
           label:
-            "A day registered, one waiting for approval, one the site will register soon, one Luma declined, and a bed asked for",
+            "A day registered, one waiting for approval, one the site will register soon, one Luma declined, the march, and a bed asked for",
           render: () => card(<SignUpDone result={SIGNED_UP_EXAMPLE} />),
         },
         {
@@ -216,7 +217,7 @@ export const pausecon: Group = {
           render: () =>
             card(
               <SignUpDone
-                result={{ ok: true, days: SIGNED_UP_EXAMPLE.days.slice(3), bed: false, waiting: false }}
+                result={{ ok: true, days: SIGNED_UP_EXAMPLE.days.slice(3), bed: false, waiting: false, march: false }}
                 write="/campaigns/meet-your-mp#name=Jane+Smith&postcode=SW1A+1AA&address=1+Example+Street"
               />,
             ),
@@ -226,7 +227,13 @@ export const pausecon: Group = {
           render: () =>
             card(
               <SignUpDone
-                result={{ ok: true, days: SIGNED_UP_EXAMPLE.days.slice(0, 1), bed: false, waiting: false }}
+                result={{
+                  ok: true,
+                  days: SIGNED_UP_EXAMPLE.days.slice(0, 1),
+                  bed: false,
+                  waiting: false,
+                  march: false,
+                }}
               />,
             ),
         },

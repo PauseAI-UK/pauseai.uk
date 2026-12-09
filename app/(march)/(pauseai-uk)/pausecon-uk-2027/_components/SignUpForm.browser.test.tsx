@@ -37,6 +37,7 @@ const SIGNED_UP: PauseConSignupResult = {
   days: [{ day: "saturday", status: "registered", url: "https://luma.com/saturday" }],
   bed: false,
   waiting: false,
+  march: false,
 };
 
 /** The form, answering each send with the next of `answers`, an error thrown; not `bedsOpen`, once accommodation has closed. */

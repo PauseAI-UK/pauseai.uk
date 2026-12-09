@@ -78,11 +78,11 @@ export type PauseConDayResult = { day: PauseConDay; status: SignupDayStatus; url
 
 /**
  * What signing up came to, as the route answers it: each day they ticked,
- * whether they asked for a bed, and whether anything of theirs waits for a
- * decision; or why not.
+ * whether they asked for a bed, whether anything of theirs waits for a
+ * decision, and whether they're signed up for the march; or why not.
  */
 export type PauseConSignupResult =
-  | { ok: true; days: PauseConDayResult[]; bed: boolean; waiting: boolean }
+  | { ok: true; days: PauseConDayResult[]; bed: boolean; waiting: boolean; march: boolean }
   | PauseConInvalid
   /** Someone has signed up with the email already. */
   | Refused<"already">
