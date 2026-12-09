@@ -405,6 +405,11 @@ describeWithDatabase("eraseSupporter", () => {
     );
     await addRow("preference_links", { token_hash: "h", address: email, expires_at: sql("now()") });
     await addRow("preference_choices", { address: email, topic: "volunteering", wording: "Yes" });
+    await addRows(
+      "unmatched_mail",
+      { account: "policy@pauseai.uk", gmail_message_id: "u-1", sender: email, subject: "About me" },
+      { account: "policy@pauseai.uk", gmail_message_id: "u-2", sender: "someone@example.com", subject: "Hi" },
+    );
     await recordOptOut({
       address: email,
       list: "newsletter",
@@ -423,6 +428,11 @@ describeWithDatabase("eraseSupporter", () => {
     expect(await query("SELECT 1 FROM broadcast_answers")).toEqual([]);
     expect(await query("SELECT 1 FROM preference_links")).toEqual([]);
     expect(await query("SELECT 1 FROM preference_choices")).toEqual([]);
+    // Their mail to policy@ keeps only its Gmail ID; someone else's is as it was.
+    expect(await query("SELECT gmail_message_id AS id, sender, subject FROM unmatched_mail ORDER BY 1")).toEqual([
+      { id: "u-1", sender: null, subject: null },
+      { id: "u-2", sender: "someone@example.com", subject: "Hi" },
+    ]);
     // What we emailed them is gone from the log; someone else's stays.
     expect(
       await query(

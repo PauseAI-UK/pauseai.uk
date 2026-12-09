@@ -457,29 +457,30 @@ describeWithDatabase("notifications", () => {
     await ended("whatsapp-alert", { nothing: true });
   });
 
-  it("adds a kind's email lines after its other extra lines, in the email alone", async () => {
+  it("lists the emails a kind is about, after its extra lines and before how many more, in its email and on its strip, with no button", async () => {
     const sent = await notifications();
+    const message = { words: "jane.smith@example.com: Hello", account: "policy@pauseai.uk", gmailMessageId: "m1" };
     const kind = defineKind({
       kind: "unmatched-mail",
       look: async () => "found",
-      words: () => ({ title: "Mail", detail: "Detail", action: "Open", href: "https://example.org", extra: ["Extra"] }),
-      emailLines: async (found) => [`Read ${found}`],
+      words: () => ({ title: "Mail", detail: "Detail", extra: ["Extra"], messages: [message], more: "And 1 more." }),
       sweep: async () => undefined,
     });
-    const plain = defineKind({
-      kind: "letters-not-understood",
-      look: async () => "found",
-      words: () => ({ title: "Bounced", detail: "Detail", action: "Open", href: "https://example.org" }),
-      emailLines: async () => ["Only line"],
-      sweep: async () => undefined,
-    });
-    await notify(kind, { nothing: true }, { messages: 1 }, undefined);
-    await notify(plain, { nothing: true }, {}, undefined);
+    await notify(kind, { nothing: true }, { messages: 2 }, undefined);
     expect(sent.map((email) => email.TextBody)).toEqual([
-      footed(["Detail", "", "Extra", "Read found", "", "Open: https://example.org"].join("\n")),
-      footed(["Detail", "", "Only line", "", "Open: https://example.org"].join("\n")),
+      footed(
+        [
+          "Detail",
+          "",
+          "Extra",
+          "- jane.smith@example.com: Hello. https://mail.google.com/mail/?authuser=policy%40pauseai.uk#all/m1",
+          "And 1 more.",
+        ].join("\n"),
+      ),
     ]);
-    expect(JSON.stringify(await stripsOf({ kinds: [kind, plain] }, JO))).not.toContain("Read found");
+    const [strip] = await stripsOf({ kinds: [kind] }, JO);
+    expect(strip).toMatchObject({ messages: [message], more: "And 1 more." });
+    expect(strip).not.toHaveProperty("href");
   });
 });
 

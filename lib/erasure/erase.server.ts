@@ -85,6 +85,8 @@ export async function eraseSupporter(id: number, reference: string, by: string):
       db,
     );
     await query(`DELETE FROM whatsapp_unreachable WHERE number IN ${theirs}`, [id], db);
+    // Their mail to policy@ that matched no politician keeps its Gmail ID, so that it's reported once, and no more.
+    await query(`UPDATE unmatched_mail SET sender = NULL, subject = NULL WHERE sender IN ${theirs}`, [id], db);
     // Their place in the WhatsApp waiting room, and its chat.
     await query(`DELETE FROM waiting_room WHERE number IN ${theirs}`, [id], db);
     const lumaUsers = (
