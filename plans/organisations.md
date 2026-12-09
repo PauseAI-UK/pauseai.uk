@@ -266,7 +266,7 @@ and WhatsApp and SMS are each one provider.
 
 Each phase is one or more pull requests. The database work comes before
 the form, so the form's sign-ups go straight into the real tables.
-Phases 0 to 2 are all needed for the form to open.
+Phases 0 to 3 are all needed for the form to open.
 
 ### Phase 0. Database driver
 
@@ -282,13 +282,21 @@ It changes `staff_accounts` like this, besides adding the column:
 - Its check that an email ends @pauseai.uk becomes a check against the
   organisation's own domain.
 
-### Phase 2. The march's form
+### Phase 2. Code layout, and organisations in the storyboard
+
+The sites' folders, the themes and the parts. Nobody sees a change except the colour and logo on staff pages.
+
+The storyboard can visit as an organisation's address, where today its server only answers as every site at once. New flows show:
+
+- aitreaty.now's home page being the march, and an address it hasn't got being its 404;
+- AI Treaty Now's staff pages in its colour and with its logo, with only its parts in the sidebar;
+- one organisation's staff not seeing another's data.
+
+### Phase 3. The march's form
 
 The form keeps sign-ups, behind Turnstile, as AI Treaty Now's form entries. The existing supporters code turns them into AI Treaty Now's supporters. aitreaty.now/staff has a login and the existing Supporters list and supporter pages. Every other staff page is a 404 there, because People is AI Treaty Now's only part so far. Its supporters have no place on the map yet, as the lookups of postcodes and towns only know the UK.
 
-### Phase 3. Code layout
-
-The sites' folders, the themes and the parts. Nobody sees a change except the colour and logo on staff pages.
+The storyboard gets a flow of someone signing up on the march's page, and an AI Treaty Now staff member seeing them in Supporters.
 
 ### Phase 4. AI Treaty Now's imports and emails
 
@@ -306,7 +314,7 @@ SMS is added as a second provider, for AI Treaty Now.
 
 ## Personal data
 
-From phase 2, AI Treaty Now is the controller of its own sign-ups, and
+From phase 3, AI Treaty Now is the controller of its own sign-ups, and
 this site stores them for it.
 
 - The form needs a privacy policy to link to before it opens.
@@ -330,13 +338,13 @@ yes, at each organisation's own domain.
 Q3. Which Google Workspace holds aitreaty.now's accounts? It could be
 added to PauseAI UK's as a second domain for now, or have its own from
 the start. The plan assumes PauseAI UK's first and its own later. The
-login accepts each organisation's domain either way. Phase 2's staff
+login accepts each organisation's domain either way. Phase 3's staff
 page can't be used until one aitreaty.now account exists.
 
 Q4. Does AI Treaty Now send email through Gmail only at first, with
 Postmark added later? The plan assumes yes.
 
-Q5. In phase 2, is it enough to keep the sign-up and show it to staff,
+Q5. In phase 3, is it enough to keep the sign-up and show it to staff,
 or should the person get a confirmation email too? The plan assumes no
 email.
 
