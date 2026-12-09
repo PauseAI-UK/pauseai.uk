@@ -149,6 +149,13 @@ describe("BroadcastsOverview", () => {
                 endedAt: new Date("2026-11-04T23:59:59Z"),
               }),
               rolling(5, "cancelled"),
+              // Ended having sent none: from its time.
+              rolling(6, "sent", {
+                sent: 0,
+                sentAt: null,
+                dueAt: new Date("2026-10-20T10:00:00Z"),
+                endedAt: new Date("2026-11-03T23:59:59Z"),
+              }),
             ],
           },
           new Date(now),
@@ -157,7 +164,7 @@ describe("BroadcastsOverview", () => {
       />,
     );
     const row = (id: number) => page.getByRole("listitem").filter({ hasText: `Rolling ${id}` });
-    for (const id of [1, 2, 3, 4, 5]) {
+    for (const id of [1, 2, 3, 4, 5, 6]) {
       await expect.element(row(id).getByText(copy.rolling.name, { exact: true }).last()).toBeVisible();
     }
     await expect.element(row(1).getByText(copy.rolling.atNextRun)).toBeVisible();
@@ -169,6 +176,7 @@ describe("BroadcastsOverview", () => {
     await expect.element(row(4).getByText(copy.rolling.ended(3))).toBeVisible();
     // Dated from its first day to its last.
     await expect.element(row(4).getByText("30 Oct – 4 Nov", { exact: true })).toBeVisible();
+    await expect.element(row(6).getByText("20 Oct – 3 Nov", { exact: true })).toBeVisible();
     // Stopped, it says so as any does.
     expect(row(5).getByText(copy.rolling.ended(3)).query()).toBeNull();
   });
