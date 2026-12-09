@@ -350,3 +350,7 @@ Q8. Which service sends SMS? Not looked into yet.
 Q9. Netlify may limit a function's environment variables to 4 KB in
 total. This hasn't been checked. It doesn't matter if each organisation's
 keys are in the database.
+
+Q10. Should the march's form ask for state and ZIP code up front? Today
+it asks for a city and a ZIP code, both optional, and not a state. A
+state can be worked out from a ZIP code, but not from a city alone.
