@@ -1102,7 +1102,7 @@ that drives it or why nothing does.
   - its page, and the form on a page of its own, filled in for one day, with the first line of an address for the lobby;
   - the page after sending, a row for each event, and the sign-up on the conference's staff page;
   - a day Luma doesn't take, with its link to Luma;
-  - the questions about someone who asks for a bed, and the march's box for the panel or a bed, their place and bed waiting, and their sign-up on their supporter's page;
+  - the questions about someone who asks for a bed, the march's Yes or No asked of everyone, their place and bed waiting, and their sign-up on their supporter's page;
   - the panel alone, which asks only about the march;
   - signing up twice with one email;
   - the email saying a request has come;

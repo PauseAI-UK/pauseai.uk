@@ -37,7 +37,7 @@ type Person = {
   postcode?: string;
   /** The questions about them, for someone who asks for a bed. */
   more?: boolean;
-  /** The march's box, ticked, for someone who chooses the panel or asks for a bed. */
+  /** Their answer to the march, which everyone gives: Yes signs them up for it. No unless given. */
   march?: boolean;
 };
 
@@ -59,6 +59,9 @@ async function openForm(page: Page) {
   await hydrated(page);
   await expect(page.getByRole("heading", { level: 1, name: copy.title })).toBeVisible();
 }
+
+/** The march's question, as its buttons are named. */
+const MARCH = `${copy.march.before}${copy.march.link}${copy.march.after}`;
 
 const yesNo = (page: Page, question: string, answer: boolean) =>
   page
@@ -88,7 +91,7 @@ async function fillIn(page: Page, person: Person) {
     await page.getByLabel(copy.more.concerned).fill("Nobody knows how to control what the labs are racing to build.");
     await page.getByLabel(copy.more.why).fill("To meet the others, and to learn to lobby my MP.");
   }
-  if (person.march) await page.getByRole("checkbox", { name: /I've signed up for the PauseAI march/ }).check();
+  await yesNo(page, MARCH, person.march ?? false);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await scrollSettled(page);
 }
@@ -103,6 +106,9 @@ async function send(page: Page) {
 /** The row for `day` on the page after sending. */
 const dayLine = (page: Page, day: PauseConDay) =>
   page.getByRole("listitem").filter({ hasText: copy.events.day[day].name });
+
+/** The march's line on the page after sending, for someone who said Yes to it. */
+const marchLine = (page: Page) => page.getByRole("listitem").filter({ hasText: copy.march.link });
 
 test("Signing up for one day", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
@@ -204,7 +210,7 @@ test("Luma doesn't take a day", { tag: "@phone" }, async ({ page, flowDatabase }
 
 test("Asking for the panel and a bed", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "Jane wants to come on the Saturday and to the special guest panel on the Sunday evening, and needs a bed. The beds have limited places, so asking for one adds a part of questions about her: whether she's 18 or over, how she's been involved, why she's concerned, and why she wants to come. Choosing the panel or a bed adds a box in Taking part, that she has signed up for the march in April, with a link to our own sign-up for it.",
+    "Jane wants to come on the Saturday and to the special guest panel on the Sunday evening, and needs a bed. The beds have limited places, so asking for one adds a part of questions about her: whether she's 18 or over, how she's been involved, why she's concerned, and why she wants to come. In the last part, she answers Yes to signing up for the march in April too, which links to its page.",
   );
   const staffPage = await setUp(page, flowDatabase);
   await openForm(page);
@@ -214,16 +220,17 @@ test("Asking for the panel and a bed", { tag: "@phone" }, async ({ page, flowDat
     days: ["saturday" as const, "panel" as const],
   };
   await fillIn(page, { ...jane, bed: true, more: true, march: true });
-  await expect(page.getByRole("link", { name: copy.taking.march.link })).toHaveAttribute("href", /\/demonstrations\//);
+  await expect(page.getByRole("link", { name: copy.march.link })).toHaveAttribute("href", /\/demonstrations\//);
   await expect(page.getByRole("heading", { name: copy.more.title })).toBeVisible();
   await frame(page, "Jane's form, with the questions about her");
 
   story(
-    "She presses Sign up. Luma confirms the Saturday at once. The panel's guests need approval, so Luma holds her place there as waiting, and tells her so. The page says the same for each event. A second card under it says we have her request for accommodation.",
+    "She presses Sign up. Luma confirms the Saturday at once. The panel's guests need approval, so Luma holds her place there as waiting, and tells her so. The page says the same for each event, then the march, which she's registered for too. A second card under it says we have her request for accommodation.",
   );
   await send(page);
   await expect(dayLine(page, "saturday")).toContainText(copy.done.status.registered);
   await expect(dayLine(page, "panel")).toContainText(copy.done.status.pending);
+  await expect(marchLine(page)).toContainText(copy.done.status.registered);
   await expect(page.getByRole("heading", { name: copy.done.bedTitle })).toBeVisible();
   await expect(page.getByText(copy.done.bed)).toBeVisible();
   await frame(page, "The page after sending");
@@ -266,21 +273,26 @@ test("Asking for the panel and a bed", { tag: "@phone" }, async ({ page, flowDat
 
 test("Asking for the panel alone", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "Noor wants to come to the special guest panel, and needs no bed. The form asks her nothing more about herself, only, in Taking part, that she has signed up for the march in April.",
+    "Noor wants to come to the special guest panel, and needs no bed. The form asks her nothing more about herself. In the last part, everyone is asked whether they'd like to sign up for the march in April, with neither Yes nor No chosen until they pick one. She picks Yes, which signs her up for the march too.",
   );
   await setUp(page, flowDatabase);
   await openForm(page);
   const noor = { name: "Noor Ali", email: madeUpAddress("Noor Ali", 30), days: ["panel" as const] };
   await fillIn(page, { ...noor, bed: false, march: true });
   await expect(page.getByRole("heading", { name: copy.more.title })).toHaveCount(0);
-  const taking = page.getByRole("region", { name: copy.taking.title });
-  await expect(taking.getByRole("checkbox", { name: /I've signed up for the PauseAI march/ })).toBeChecked();
-  await inView(taking);
-  await frame(page, "Taking part, with the march's box");
+  const march = page.getByRole("region", { name: copy.march.title });
+  await expect(
+    march.getByRole("radiogroup", { name: MARCH }).getByRole("radio", { name: copy.events.yes }),
+  ).toHaveAttribute("aria-checked", "true");
+  await inView(march);
+  await frame(page, "The march's part, with Yes");
 
-  story("She presses Sign up. Luma holds her place at the panel as waiting for approval.");
+  story(
+    "She presses Sign up. Luma holds her place at the panel as waiting for approval, and registers her for the march, which the page lists after the panel.",
+  );
   await send(page);
   await expect(dayLine(page, "panel")).toContainText(copy.done.status.pending);
+  await expect(marchLine(page)).toContainText(copy.done.status.registered);
   await frame(page, "The page after sending");
 });
 

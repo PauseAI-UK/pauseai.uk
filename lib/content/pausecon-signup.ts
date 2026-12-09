@@ -116,17 +116,21 @@ export const pauseConSignupCopy = {
     address: "First line of your address",
   },
 
-  // The last part, above the button: access needs, what to know, and the code of conduct (their words are `about`'s).
+  // Access needs, what to know, and the code of conduct (their words are `about`'s).
   taking: {
     title: "Taking part",
-    // Above the code of conduct's box, for those who tick the panel or ask for accommodation. "I've signed up for
-    // the [PauseAI march on Saturday 10 April 2027], or I can't be in London that day.", the link to the march's
-    // sign-up.
-    march: {
-      before: "I've signed up for the ",
-      link: "PauseAI march on Saturday 10 April 2027",
-      after: ", or I can't be in London that day.",
-    },
+  },
+
+  // The last part, above the button, answered Yes or No by everyone: Yes signs them up for the march too.
+  // "Would you like to also sign up for the [March Against AI Extinction] on Saturday 10 April 2027?", the link to the
+  // march's page.
+  march: {
+    title: "March",
+    before: "Would you like to also sign up for the ",
+    link: "March Against AI Extinction",
+    after: " on Saturday 10 April 2027?",
+    // Under the question.
+    hint: "Your help will make it the biggest AI safety march ever.",
   },
 
   // Asked only of those who ask for accommodation.
@@ -175,7 +179,7 @@ export const pauseConSignupCopy = {
     conduct: "Please tick the box to agree to the code of conduct.",
     adult: "Please say whether you're 18 or over.",
     answer: { missing: "Please answer this question.", long: "Please make this shorter." },
-    march: "Please tick the box to say you've signed up for the march, or can't be in London that day.",
+    march: "Please choose Yes or No for the march.",
     // Above the button: something to fix further up, or the form couldn't be sent at all.
     fix: "Please check the answers marked above.",
     failed: "Sorry, your sign-up didn't go through. Please try again.",
@@ -194,6 +198,8 @@ export const pauseConSignupCopy = {
     // Beside an event Luma declined them for: the link to its page on Luma. An event Luma failed for has none, as the
     // site tries again.
     onLuma: "Register on Luma",
+    // The march's row, after the events, for someone who said Yes to it and is signed up, with its name from `march`.
+    march: { when: "Saturday 10 April", times: "12pm to 3pm" },
     // Under the events: a note for each thing that became of any of them, said once.
     day: {
       registered: "Luma has emailed you a confirmation for each event you're registered for.",

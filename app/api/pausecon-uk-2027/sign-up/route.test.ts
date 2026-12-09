@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createConference } from "@/lib/conferences/records.server";
 import { pauseConIsOpen } from "@/lib/conferences/pausecon-uk-2027.server";
 import { query } from "@/lib/server/db.server";
-import { addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRows, describeWithDatabase, importFromLuma, useTestDatabase } from "@/tests/database";
 import { notifications } from "@/tests/notifications";
 import { POST } from "./route";
 
@@ -49,7 +49,7 @@ const jane = {
   involved: "I flyer.",
   concerned: "Loss of control.",
   why: "To learn.",
-  march: true,
+  march: "no",
 };
 
 beforeEach(() => {
@@ -75,6 +75,7 @@ describeWithDatabase("POST /api/pausecon-uk-2027/sign-up", () => {
       ],
       bed: true,
       waiting: true,
+      march: false,
     });
     expect(
       await query(
@@ -93,6 +94,89 @@ describeWithDatabase("POST /api/pausecon-uk-2027/sign-up", () => {
     expect(sent).toHaveLength(1);
     // The same email again is told so.
     expect(await signUp({ ...jane, days: ["saturday"] })).toEqual({ ok: false, reason: "already" });
+  });
+
+  it("signs someone who says Yes to the march up for it too, as the march's own form would", async () => {
+    await pausecon();
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    expect(await signUp({ ...jane, march: "yes", consent: true })).toMatchObject({ ok: true, march: true });
+    expect(await signUp({ ...jane, email: "ali.khan@example.com", days: ["saturday"], bed: "no" })).toMatchObject({
+      ok: true,
+    });
+    expect(
+      await query(
+        `SELECT f.form, f.email, f.postcode, f.contact_consent AS consent, g.event_id AS "eventId", g.status
+         FROM form_entries f JOIN form_entry_luma g ON g.entry_id = f.id
+         WHERE f.form = 'march-2027-04'`,
+      ),
+    ).toEqual([
+      {
+        form: "march-2027-04",
+        email: "jane.smith@example.com",
+        postcode: "SW1A 1AA",
+        consent: true,
+        eventId: "evt-hfOj1RR5K1gBNEW",
+        status: "added",
+      },
+    ]);
+    vi.restoreAllMocks();
+  });
+
+  it("says someone isn't on the march when Luma didn't take them", async () => {
+    await pausecon();
+    vi.stubEnv("LUMA_API_KEY", "");
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await signUp({ ...jane, march: "yes" })).toMatchObject({ ok: true, march: false });
+    vi.restoreAllMocks();
+  });
+
+  it("signs no one up for the march twice: a guest on Luma, or someone a form signed up", async () => {
+    // Jane is going to the march, as the Luma import copied it.
+    const MARCH = "evt-hfOj1RR5K1gBNEW";
+    await importFromLuma({
+      events: [
+        {
+          id: MARCH,
+          name: "March",
+          url: "march",
+          start_at: "2027-04-10T12:00:00Z",
+          created_at: "2026-11-01T10:00:00Z",
+          visibility: "public",
+          require_approval: false,
+          location_type: "offline",
+          geo_address_json: null,
+          tags: [],
+          guests: [
+            {
+              id: "gst-jane",
+              user_id: "usr-jane",
+              user_email: "jane.smith@example.com",
+              user_name: "Jane Smith",
+              approval_status: "approved",
+              registered_at: "2026-12-01T10:00:00Z",
+            },
+          ],
+        },
+      ],
+    });
+    await pausecon();
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const [ali] = await addRows("form_entries", {
+      form: "march-2027-04",
+      name: "Ali Khan",
+      email: "Ali.Khan@example.com ",
+    });
+    await addRows("form_entry_luma", { entry_id: ali.id, event_id: MARCH, status: "added" });
+    // Each is told they're on the march, as they are.
+    expect(await signUp({ ...jane, march: "yes" })).toMatchObject({ ok: true, march: true });
+    expect(
+      await signUp({ ...jane, email: "ali.khan@example.com", days: ["saturday"], bed: "no", march: "yes" }),
+    ).toMatchObject({ ok: true, march: true });
+    expect(await query("SELECT email FROM form_entries WHERE form = 'march-2027-04'")).toEqual([
+      { email: "Ali.Khan@example.com " },
+    ]);
+    vi.restoreAllMocks();
   });
 
   it("refuses without the spam check, and with a body that isn't JSON", async () => {

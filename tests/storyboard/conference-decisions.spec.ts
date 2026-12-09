@@ -78,7 +78,13 @@ async function setUp(page: Page, database: string, tomAt = TOM): Promise<string>
   await importFromLuma(page.request, database, [...pauseConOnLuma(places), march()]);
   addStaffAccount(database, staffEmail(), WITH_SUPPORTERS);
   const staffPage = addPauseCon(database, staffEmail());
-  await signUpByForm(page, { ...jane(), days: ["saturday", "panel"], bed: true, phone: "07700 900201" });
+  await signUpByForm(page, {
+    ...jane(),
+    days: ["saturday", "panel"],
+    bed: true,
+    phone: "07700 900201",
+    march: true,
+  });
   await signUpByForm(page, {
     name: "Ali Khan",
     email: madeUpAddress("Ali Khan", 23),

@@ -9,7 +9,7 @@ const draft: SignUpDraft = {
   uk: "yes",
   adult: "",
   conduct: true,
-  march: false,
+  march: "",
   consent: true,
   typed: {
     name: "Ali Khan",
