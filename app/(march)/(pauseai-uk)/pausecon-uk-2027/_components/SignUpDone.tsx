@@ -37,6 +37,11 @@ const TONES = Object.fromEntries(STATUSES.map(({ status, tone }) => [status, ton
  * suggest, with its button (DonateRow).
  */
 export default function SignUpDone({ result, write }: { result: PauseConSignedUp; write?: string }) {
+  // What became of each row, the march's among them, for the notes under them.
+  const said = new Set<SignupDayStatus>([
+    ...result.days.map(({ status }) => status),
+    ...(result.march ? (["registered"] as const) : []),
+  ]);
   return (
     <div className={styles.doneCards}>
       <div className={m("signup")}>
@@ -88,7 +93,7 @@ export default function SignUpDone({ result, write }: { result: PauseConSignedUp
         </div>
 
         <div className={styles.doneNotes}>
-          {STATUSES.filter(({ status }) => result.days.some((day) => day.status === status)).map(({ status }) => (
+          {STATUSES.filter(({ status }) => said.has(status)).map(({ status }) => (
             <p key={status}>{copy.done.day[status]}</p>
           ))}
         </div>

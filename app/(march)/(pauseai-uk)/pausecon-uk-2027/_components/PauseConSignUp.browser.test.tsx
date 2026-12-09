@@ -114,6 +114,22 @@ describe("PauseConSignUp", () => {
     expect(openInNewWindow).toHaveBeenCalledWith(PAUSECON_URL);
   });
 
+  it("says Luma has emailed a confirmation when only the march is registered", async () => {
+    await render(
+      <SignUpDone
+        result={{
+          ok: true,
+          days: [{ day: "panel", status: "pending", url: "https://luma.com/panel" }],
+          bed: false,
+          waiting: true,
+          march: true,
+        }}
+      />,
+    );
+    await expect.element(page.getByText(copy.done.day.registered)).toBeVisible();
+    await expect.element(page.getByText(copy.done.day.pending)).toBeVisible();
+  });
+
   it("has no card for a bed for someone who asked for none", async () => {
     await render(
       <SignUpDone
