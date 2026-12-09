@@ -42,7 +42,7 @@ const add = (id: string, ago = 0, kept: { sender?: string; subject?: string } = 
 
 /** A message's line in the email, with its link in Gmail. */
 const emailLine = (sender: string, subject: string, id: string) =>
-  `- ${words.line(sender, subject)}. https://mail.google.com/mail/?authuser=policy%40pauseai.uk#all/${id}`;
+  `- ${words.line(sender, subject)} https://mail.google.com/mail/?authuser=policy%40pauseai.uk#all/${id}`;
 
 /** The open notifications of mail that matched nothing, by how many messages each counts. */
 const open = () =>
@@ -94,7 +94,7 @@ describeWithDatabase("mail that matched nothing, as a notification", () => {
     await reportUnmatchedMail();
     expect(await open()).toEqual([{ id: expect.any(Number), messages: 1 }]);
     expect(sent).toHaveLength(2);
-    expect(sent[1].TextBody).toContain("c@example.org: Three");
+    expect(sent[1].TextBody).toContain('c@example.org: "Three"');
     expect(sent[1].TextBody).not.toContain("One");
     await sweepNotifications([unmatchedMail], undefined);
     expect(

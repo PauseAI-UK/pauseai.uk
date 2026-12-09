@@ -232,7 +232,7 @@ export const lettersCopy = {
     alert: {
       title: (inbox: string) => `Check MP emails not relayed from ${inbox}`,
       detail: "Open each in Gmail and deal with it by hand: forward it, answer it, or leave it.",
-      line: (m: { from: string; subject: string; why: string }) => `${m.from}, "${m.subject}": ${m.why}`,
+      line: (m: { from: string; subject: string; why: string }) => `${m.from}, "${m.subject}": ${m.why}.`,
     },
   },
   oneOff: {
@@ -273,7 +273,7 @@ export const lettersCopy = {
       detail:
         "Some emails arrived in the policy@ inbox and weren't kept, because they didn't match a politician. Work out who they're from, and widen the rule or add exceptions.",
       // A line for each, on the strip and in the email: its sender and subject, before its link in Gmail.
-      line: (from: string, subject: string) => `${from}: ${subject}`,
+      line: (from: string, subject: string) => `${from}: "${subject}"`,
       // After the list, when it's full: how many more there are.
       more: (n: number) => `And ${n} more.`,
     },

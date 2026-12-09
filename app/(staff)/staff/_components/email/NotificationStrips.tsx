@@ -140,7 +140,7 @@ function OneStrip({
           <ul className={styles.messages}>
             {strip.messages.map((m) => (
               <li key={m.gmailMessageId}>
-                {m.words}. <OpenInGmail href={gmailMessageLink(m.account, m.gmailMessageId)} account={m.account} />
+                {m.words} <OpenInGmail href={gmailMessageLink(m.account, m.gmailMessageId)} account={m.account} />
               </li>
             ))}
           </ul>

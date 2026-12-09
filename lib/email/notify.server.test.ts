@@ -459,7 +459,7 @@ describeWithDatabase("notifications", () => {
 
   it("lists the emails a kind is about, after its extra lines and before how many more, in its email and on its strip, with no button", async () => {
     const sent = await notifications();
-    const message = { words: "jane.smith@example.com: Hello", account: "policy@pauseai.uk", gmailMessageId: "m1" };
+    const message = { words: "jane.smith@example.com: Hello.", account: "policy@pauseai.uk", gmailMessageId: "m1" };
     const kind = defineKind({
       kind: "unmatched-mail",
       look: async () => "found",
