@@ -413,9 +413,6 @@ export const broadcastsCopy = {
       // In When, for an event message with no last day, which would go on after its events.
       noEndForEvent:
         "With no last day, people who sign up after the event will still get it. You probably want to pick a last day.",
-      // On its page, for texts WhatsApp held, when it has no last day, so never gives up on them.
-      heldNoEnd: (n: number, next: string) =>
-        `WhatsApp has delayed ${plural(n, "the last text", `the last ${n} texts`)}, as ${plural(n, "that person has", "those people have")} had too many marketing messages from businesses recently. It will try again on ${next}.`,
       // To its watchers, when what sends it has held it back for hours, for one with no last day.
       heldBackNoEnd: ["It will carry on by itself once it can."],
       // What it's called, beside its title in the list of broadcasts, whatever its state.
@@ -570,8 +567,9 @@ export const broadcastsCopy = {
     moreTomorrowText: "Our WhatsApp number has reached today's limit. The rest will be sent tomorrow.",
     // On one sending whose only texts left are those WhatsApp held: how many, when the first is next tried, and
     // the day it stops if they still haven't gone.
-    heldLeft: (n: number, next: string, stops: string) =>
-      `WhatsApp has delayed ${plural(n, "the last text", `the last ${n} texts`)}, as ${plural(n, "that person has", "those people have")} had too many marketing messages from businesses recently. It will try again on ${next}, and give up on ${stops}.`,
+    // With no day it gives up, for a rolling one with no last day, which never does, no "give up on".
+    heldLeft: (n: number, next: string, stops: string | null) =>
+      `WhatsApp has delayed ${plural(n, "the last text", `the last ${n} texts`)}, as ${plural(n, "that person has", "those people have")} had too many marketing messages from businesses recently. It will try again on ${next}${stops ? `, and give up on ${stops}` : ""}.`,
     // On one all sent but for emails delayed by a soft bounce or Postmark's silence: how many, that their tries
     // can't be stopped, and the day those still delayed become errors, or now, with Give up.
     delayedLeft: (n: number, stops: string) =>

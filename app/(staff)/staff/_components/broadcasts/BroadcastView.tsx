@@ -124,9 +124,7 @@ function pauseInFull(pause: SendingPause): string {
       return copy.resting(staffTime(sendsAt(pause.until)));
     case "held":
       // When, as each held recipient's row under it says its own.
-      return pause.stopsAt
-        ? copy.heldLeft(pause.held, staffTime(sendsAt(pause.until)), staffDate(pause.stopsAt))
-        : copy.rolling.heldNoEnd(pause.held, staffTime(sendsAt(pause.until)));
+      return copy.heldLeft(pause.held, staffTime(sendsAt(pause.until)), pause.stopsAt && staffDate(pause.stopsAt));
     case "limit":
       return pause.channel === "text" ? copy.moreTomorrowText : copy.moreTomorrow;
     case "delayed":

@@ -87,6 +87,7 @@ it("says how a rolling one goes, by what it counts from and its days", () => {
   expect(words.soFar(3)).toContain("3");
   expect(words.ended(1)).toContain("1 person");
   expect(words.draft(2)).toContain("2 people");
-  expect(words.heldNoEnd(1, "10:18")).toContain("the last text");
-  expect(words.heldNoEnd(2, "10:18")).toContain("the last 2 texts");
+  // With no day it gives up, as for a rolling one with no last day, no "give up on".
+  expect(broadcastsCopy.broadcastPages.heldLeft(1, "10:18", null)).not.toContain("give up");
+  expect(broadcastsCopy.broadcastPages.heldLeft(2, "10:18", "Fri 11 Dec")).toContain("give up on Fri 11 Dec");
 });
