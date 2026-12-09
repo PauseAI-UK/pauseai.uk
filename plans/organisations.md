@@ -213,7 +213,7 @@ Before it starts:
 
 ### Phase 4. AI Treaty Now's imports and emails
 
-Its own Admin pages. Its keys and settings page. The import from its CiviCRM, and email broadcasts through Gmail. Every email has an unsubscribe link and AI Treaty Now's postal address, which is part of its entry in `lib/organisations.ts`. The unsubscribe link and the contact preferences page are the existing ones (`/contact-preferences`), served at aitreaty.now in its look, with its one topic. Postcodes and towns are looked up by a service chosen for the organisation's country, so US ZIP codes and cities get a place. A US supporter's page shows their state and ZIP code, and staff can filter supporters by state.
+Its own Admin pages. Its keys and settings page. The import from its CiviCRM, and email broadcasts through Gmail. Every email has an unsubscribe link and AI Treaty Now's postal address, which is part of its entry in `lib/organisations.ts`. The unsubscribe link and the contact preferences page are the existing ones (`/contact-preferences`), served at aitreaty.now in its look, with its one topic. Postcodes and towns are looked up in the way chosen for the organisation's country. US ZIP codes come from GeoNames' file of them (download.geonames.org/export/zip/US.zip, about 40,000 rows of ZIP code, place, state and coordinates, free with credit), loaded once into AI Treaty Now's `postcode_places`, so no outside service is asked. A US city typed without a ZIP code gets no state, as its name alone doesn't say which state it's in (Q7). A US supporter's page shows their state and ZIP code, and staff can filter supporters by state.
 
 A ZIP code is kept where a UK postcode is, in the `postcode` column of the form entry or CiviCRM contact it came from. The state is never stored on the person. It's worked out from the ZIP code each time, as a UK supporter's nation is from their postcode. `postcode_places` and `named_places` have a `country` column that holds the UK nation today. It's renamed `region`, and holds the state for a US organisation. The supporters list's filter is labelled "Nation" or "State" by the organisation's country.
 
@@ -232,7 +232,6 @@ Before it starts:
 - AI Treaty Now's CiviCRM key.
 - A mailbox at aitreaty.now to send from, connected to Gmail.
 - AI Treaty Now's postal address.
-- A service chosen to look up US ZIP codes and cities.
 
 ### Phase 5. Text providers
 
