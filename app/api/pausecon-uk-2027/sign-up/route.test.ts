@@ -121,6 +121,35 @@ describeWithDatabase("POST /api/pausecon-uk-2027/sign-up", () => {
     vi.restoreAllMocks();
   });
 
+  it("signs no one up for the march twice: a guest on Luma, or someone a form signed up", async () => {
+    await pausecon();
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const MARCH = "evt-hfOj1RR5K1gBNEW";
+    await addRows("luma_events", { id: MARCH, name: "March", url: "march", start_at: "2027-04-10T12:00:00Z" });
+    await addRows("luma_people", { user_id: "usr-jane", email: "jane.smith@example.com" });
+    await addRows("luma_guests", {
+      id: "gst-jane",
+      event_id: MARCH,
+      user_id: "usr-jane",
+      approval_status: "approved",
+      registered_at: "2026-12-01T10:00:00Z",
+    });
+    const [ali] = await addRows("form_entries", {
+      form: "march-2027-04",
+      name: "Ali Khan",
+      email: "Ali.Khan@example.com ",
+    });
+    await addRows("form_entry_luma", { entry_id: ali.id, event_id: MARCH, status: "added" });
+    expect(await signUp({ ...jane, march: "yes" })).toMatchObject({ ok: true });
+    expect(
+      await signUp({ ...jane, email: "ali.khan@example.com", days: ["saturday"], bed: "no", march: "yes" }),
+    ).toMatchObject({ ok: true });
+    expect(await query("SELECT email FROM form_entries WHERE form = 'march-2027-04'")).toEqual([
+      { email: "Ali.Khan@example.com " },
+    ]);
+    vi.restoreAllMocks();
+  });
+
   it("refuses without the spam check, and with a body that isn't JSON", async () => {
     await pausecon();
     expect(await signUp({ ...jane, turnstileToken: undefined })).toEqual({ ok: false, reason: "spam-wait" });

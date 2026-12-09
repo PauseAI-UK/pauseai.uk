@@ -3,6 +3,7 @@ import { emailSettingsCopy } from "@/lib/content/email-settings";
 import type { MarchRegistration } from "@/lib/march-registration";
 import { serverProblems } from "@/lib/server/copy";
 import { addLumaGuest, type LumaAddGuestResult } from "@/lib/server/outside-services/luma-guests.server";
+import { query } from "@/lib/server/db.server";
 import { note, problem } from "@/lib/server/problems.server";
 import { sendBulkNotice } from "@/lib/supporters/email-settings.server";
 import { addFormEntry } from "@/lib/supporters/form-entries.server";
@@ -39,4 +40,21 @@ export async function registerForMarch(
   );
   if (result.status === "not-configured") problem(serverProblems.lumaNotConfigured());
   return result.status;
+}
+
+/**
+ * Whether `email` is signed up for the march already: a guest of its Luma
+ * event, as the import last copied them, or one a form added since.
+ */
+export async function onMarch(email: string): Promise<boolean> {
+  const rows = await query(
+    `SELECT 1 FROM luma_guests g JOIN luma_people p USING (user_id)
+     WHERE g.event_id = $1 AND g.removed_at IS NULL AND g.approval_status <> 'declined' AND p.email = lower(trim($2))
+     UNION ALL
+     SELECT 1 FROM form_entry_luma l JOIN form_entries f ON f.id = l.entry_id
+     WHERE l.event_id = $1 AND l.status = 'added' AND lower(trim(f.email)) = lower(trim($2))
+     LIMIT 1`,
+    [marchEventId(), email],
+  );
+  return rows.length > 0;
 }

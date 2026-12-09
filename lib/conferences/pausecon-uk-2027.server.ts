@@ -9,7 +9,7 @@ import {
   type PauseConDay,
   type PauseConSignupResult,
 } from "./pausecon-uk-2027";
-import { registerForMarch } from "@/lib/events/march-register.server";
+import { onMarch, registerForMarch } from "@/lib/events/march-register.server";
 import { now } from "@/lib/now";
 import { conferenceForSignup, signUp } from "./signups.server";
 import type { SignupConference, SignupEvent } from "./signups";
@@ -34,9 +34,9 @@ export async function pauseConIsOpen(): Promise<boolean> {
 /**
  * Signs someone up from what the form sent, once it's checked: registers
  * them on Luma for the days they ticked and keeps the sign-up (signUp),
- * then, if they said Yes to the march, signs them up for it as its own form
- * would (registerForMarch). Answers each day with what became of it and
- * its page on Luma, for the form to say.
+ * then, if they said Yes to the march and aren't signed up for it already,
+ * signs them up for it as its own form would (registerForMarch). Answers
+ * each day with what became of it and its page on Luma, for the form to say.
  */
 export async function signUpForPauseCon(input: unknown, request?: Request): Promise<PauseConSignupResult> {
   const open = await pauseCon();
@@ -45,7 +45,7 @@ export async function signUpForPauseCon(input: unknown, request?: Request): Prom
   if (!check.ok) return check;
   const result = await signUp(open.conference, PAUSECON_FORM, check.signup, request);
   if (!result.ok) return result;
-  if (check.march) {
+  if (check.march && !(await onMarch(check.signup.email))) {
     const { name, email, phone, postcode, consent, utmSource } = check.signup;
     await registerForMarch({ name, email, phone, city: null, postcode, consent, utmSource }, request);
   }
