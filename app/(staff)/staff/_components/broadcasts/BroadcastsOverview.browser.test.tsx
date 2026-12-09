@@ -63,7 +63,7 @@ describe("BroadcastsOverview", () => {
     expect(page.getByRole("link", { name: new RegExp(stateWords.counts.error!) }).elements()).toHaveLength(1);
   });
 
-  it("says one sending with nothing going out is waiting, and for what, in place of sending now, its bar another tone", async () => {
+  it("says one sending with nothing going out is waiting, and for what, in place of sending now, its bar another tone, or that it's adding people", async () => {
     const sending = (id: number, pause: BroadcastSummary["pause"]): BroadcastSummary => ({
       ...exampleBroadcastSummary,
       id,
@@ -90,7 +90,11 @@ describe("BroadcastsOverview", () => {
                 waiting: true,
               },
             ],
-            sending: [sending(4, null), sending(6, { kind: "held", held: 3, until, stopsAt: until })],
+            sending: [
+              sending(4, null),
+              sending(6, { kind: "held", held: 3, until, stopsAt: until }),
+              { ...sending(7, null), afterDays: 1, afterWhat: "event-signup", endsAt: until },
+            ],
             drafts: [],
             done: [],
           },
@@ -112,7 +116,53 @@ describe("BroadcastsOverview", () => {
     await expect.element(row(8).getByText(copy.paused.forCiviCrm)).toBeVisible();
     expect(row(8).getByRole("progressbar").elements()).toHaveLength(0);
     await expect.element(row(9).getByText(copy.standing.waiting)).toBeVisible();
+    // One that keeps adding people says so, as it's sending till its end.
+    await expect.element(row(7).getByRole("strong").getByText(copy.rolling.name)).toBeVisible();
     expect(row(9).getByText(copy.paused.word, { exact: true }).elements()).toHaveLength(0);
+  });
+
+  it("marks a rolling one Rolling beside its title, in every state, and says how it stands", async () => {
+    const rolling = (id: number, state: BroadcastSummary["state"], more: Partial<BroadcastSummary> = {}) => ({
+      ...exampleBroadcastSummary,
+      id,
+      title: `Rolling ${id}`,
+      state,
+      dueAt: new Date("2026-11-05T11:00:00Z"),
+      to: 4,
+      sent: 3,
+      failed: 0,
+      afterDays: 1,
+      afterWhat: "first-seen" as const,
+      endsAt: new Date("2026-12-01T00:00:00Z"),
+      ...more,
+    });
+    await render(
+      <BroadcastsOverview
+        groups={mailingGroups<BroadcastSummary>(
+          {
+            scheduled: [rolling(1, "scheduled")],
+            sending: [rolling(2, "sending", { endsAt: null })],
+            drafts: [rolling(3, "draft", { dueAt: null })],
+            done: [rolling(4, "sent"), rolling(5, "cancelled")],
+          },
+          new Date(now),
+        )}
+        now={now}
+      />,
+    );
+    const row = (id: number) => page.getByRole("listitem").filter({ hasText: `Rolling ${id}` });
+    for (const id of [1, 2, 3, 4, 5]) {
+      await expect.element(row(id).getByText(copy.rolling.name, { exact: true }).last()).toBeVisible();
+    }
+    await expect.element(row(1).getByText(copy.rolling.atNextRun)).toBeVisible();
+    await expect.element(row(1).getByText(copy.rolling.startsNext)).toBeVisible();
+    await expect.element(row(2).getByText(copy.rolling.untilStopped)).toBeVisible();
+    await expect.element(row(2).getByText(copy.rolling.soFar(3))).toBeVisible();
+    expect(row(2).getByRole("progressbar").query()).toBeNull();
+    await expect.element(row(3).getByText(copy.rolling.draft(4))).toBeVisible();
+    await expect.element(row(4).getByText(copy.rolling.ended(3))).toBeVisible();
+    // Stopped, it says so as any does.
+    expect(row(5).getByText(copy.rolling.ended(3)).query()).toBeNull();
   });
 
   it("lists emails and texts, each with its channel, leading to its page", async () => {

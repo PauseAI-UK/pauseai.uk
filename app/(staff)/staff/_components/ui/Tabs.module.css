@@ -11,19 +11,31 @@
   white-space: nowrap;
 }
 
-.tabs a {
+.tabs a,
+.tabs button {
   padding: var(--space-2) 0;
+  border: 0;
   border-bottom: 2px solid transparent;
+  background: none;
   color: var(--text-secondary);
+  font: inherit;
   text-decoration: none;
+  cursor: pointer;
 }
 
-.tabs a:hover {
+.tabs a:hover,
+.tabs button:hover {
   color: var(--text);
 }
 
+.tabs button:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
 .tabs a[aria-current="page"],
-.tabs a[data-pending] {
+.tabs a[data-pending],
+.tabs button[aria-selected="true"] {
   border-bottom-color: var(--accent);
   color: var(--text);
   font-weight: 600;

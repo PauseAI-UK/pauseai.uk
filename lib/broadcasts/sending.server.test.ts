@@ -307,6 +307,123 @@ describeWithDatabase("sending broadcasts", () => {
     expect(await sendDueBroadcasts(LATER, 1)).toMatchObject({ sent: 0 });
   });
 
+  describe("one that keeps adding people", () => {
+    /** When `user` signed up for every event they're going to. */
+    const signedUp = (user: string, at: string) =>
+      query("UPDATE luma_guests SET registered_at = $2 WHERE user_id = $1", [user, at]);
+
+    /** Broadcast `id` keeping on adding people, `days` after `what`, till `endsAt`, from the clock's now. */
+    const keepsAdding = (id: number, days: number, what: "event-signup" | "first-seen", endsAt: string) =>
+      query(
+        "UPDATE mailings SET after_days = $2, after_what = $3, ends_at = $4, due_at = $5, finish_minutes = NULL WHERE id = $1",
+        [id, days, what, endsAt, new Date()],
+      );
+
+    it("goes at once to those past their days, then to each as they pass theirs, once each, and is sent at its end", async () => {
+      const sent = await notifications();
+      recordGmail();
+      await addFollower("usr-jane", "jane@example.com", "Jane Smith");
+      await addFollower("usr-sam", "sam@example.com", "Sam Jones");
+      await addFollower("usr-ann", "ann@example.com", "Ann Lee");
+      // Jane signed up weeks ago, Sam an hour ago; Ann a day ago, but she has cancelled, so the filter doesn't find her.
+      await signedUp("usr-sam", "2026-11-02T09:18:00Z");
+      await signedUp("usr-ann", "2026-11-01T09:00:00Z");
+      await query("UPDATE luma_guests SET approval_status = 'declined' WHERE user_id = 'usr-ann'");
+      const id = await eventMessage();
+      await scheduledBySam(id);
+      await keepsAdding(id, 1, "event-signup", "2026-11-05T00:00:00Z");
+      expect(await startDueBroadcasts()).toEqual([id]);
+      expect(await sendDueBroadcasts(LATER, 1)).toMatchObject({ sent: 1, left: 0 });
+      expect((await copies()).map((copy) => copy.address)).toEqual(["jane@example.com"]);
+      // With nothing left to go, it's still adding people till its end.
+      expect((await stateOf(id)).state).toBe("sending");
+      // A day after Sam signed up, he gets it, and Jane doesn't again.
+      vi.setSystemTime(new Date("2026-11-03T09:18:00Z"));
+      expect(await sendDueBroadcasts(LATER, 1)).toMatchObject({ sent: 1 });
+      expect(await sendDueBroadcasts(LATER, 1)).toMatchObject({ sent: 0 });
+      // Ann is going again before its end, so she gets it then.
+      await query("UPDATE luma_guests SET approval_status = 'approved' WHERE user_id = 'usr-ann'");
+      expect(await sendDueBroadcasts(LATER, 1)).toMatchObject({ sent: 1 });
+      expect((await copies()).map((copy) => copy.status)).toEqual(["sent", "sent", "sent"]);
+      // Past its end, it's sent, not stopped, and nobody is told it stopped.
+      const told = sent.length;
+      vi.setSystemTime(new Date("2026-11-05T00:03:00Z"));
+      expect(await sendDueBroadcasts(LATER, 1)).toMatchObject({ sent: 0 });
+      expect(await stateOf(id)).toEqual({ state: "sent", waiting: false, reason: null, gaveUp: false });
+      expect(sent).toHaveLength(told);
+    });
+
+    it("counts from someone's earliest sign-up for its events that they're still going by", async () => {
+      recordGmail();
+      await addFollower("usr-jane", "jane@example.com", "Jane Smith");
+      await signedUp("usr-jane", "2026-11-02T09:00:00Z");
+      await importFromLuma({
+        events: [
+          followersEvent(),
+          lumaEvent("evt-2", "Sunday talks", "2026-12-02T18:00:00Z", null, {
+            guests: [lumaGuest("evt-2", JANE, "2026-10-21T10:00:00Z")],
+          }),
+        ],
+      });
+      const id = await eventMessage(["evt-1", "evt-2"]);
+      await keepsAdding(id, 3, "event-signup", "2026-11-30T00:00:00Z");
+      await startDueBroadcasts();
+      expect(await sendDueBroadcasts(LATER, 1)).toMatchObject({ sent: 1 });
+    });
+
+    it("adds people to one under a list only with a CiviCRM pull in the last day, counting from when we first saw them", async () => {
+      recordGmail();
+      await addFollower("usr-jane", "jane@example.com", "Jane Smith");
+      await addFollower("usr-sam", "sam@example.com", "Sam Jones");
+      await query("UPDATE supporters SET first_seen_at = '2026-09-01T00:00:00Z'");
+      await query(
+        `UPDATE supporters SET first_seen_at = '2026-11-02T10:00:00Z'
+         WHERE id = (SELECT supporter_id FROM supporter_links WHERE luma_user_id = 'usr-sam')`,
+      );
+      await pulled();
+      const id = await broadcast();
+      await keepsAdding(id, 2, "first-seen", "2026-11-30T00:00:00Z");
+      await startDueBroadcasts();
+      expect(await sendDueBroadcasts(LATER, 1)).toMatchObject({ sent: 1 });
+      // Two days on, with no pull since, Sam waits for one.
+      vi.setSystemTime(new Date("2026-11-04T10:03:00Z"));
+      await query("DELETE FROM import_runs");
+      expect(await sendDueBroadcasts(LATER, 1)).toMatchObject({ sent: 0 });
+      expect(await copies()).toHaveLength(1);
+      await pulled();
+      expect(await sendDueBroadcasts(LATER, 1)).toMatchObject({ sent: 1 });
+    });
+
+    it("stops at its end with copies still to go, telling its watchers who it didn't reach", async () => {
+      const sent = await notifications();
+      recordGmail();
+      await addFollower("usr-jane", "jane@example.com", "Jane Smith");
+      const id = await eventMessage();
+      await scheduledBySam(id);
+      await keepsAdding(id, 0, "event-signup", "2026-11-03T00:00:00Z");
+      await startDueBroadcasts();
+      await sentToday(1800);
+      await sendDueBroadcasts(LATER, 0);
+      vi.setSystemTime(new Date("2026-11-03T00:03:00Z"));
+      await sendDueBroadcasts(LATER, 0);
+      expect(await stateOf(id)).toEqual({ state: "cancelled", waiting: true, reason: "limit", gaveUp: true });
+      expect(sent.at(-1)!.TextBody).toContain(gaveUpText("The venue", "limit", 1, "email"));
+    });
+
+    it("counts those past their days as those it didn't reach, when it never started by its end", async () => {
+      const sent = await notifications();
+      await addFollower("usr-jane", "jane@example.com", "Jane Smith");
+      await addFollower("usr-sam", "sam@example.com", "Sam Jones");
+      await signedUp("usr-sam", "2026-11-02T09:18:00Z");
+      const id = await eventMessage();
+      await scheduledBySam(id);
+      await keepsAdding(id, 1, "event-signup", "2026-11-02T10:00:00Z");
+      expect(await startDueBroadcasts()).toEqual([]);
+      expect((await stateOf(id)).gaveUp).toBe(true);
+      expect(sent.at(-1)!.TextBody).toContain(gaveUpText("The venue", "limit", 1, "email"));
+    });
+  });
+
   it("puts their MP's name and a link to write to them, by the copy's own token, in an email's part for those with an MP", async () => {
     await addRow("postcode_places", {
       postcode: "M11AE",

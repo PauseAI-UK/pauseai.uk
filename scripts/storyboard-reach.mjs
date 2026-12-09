@@ -53,8 +53,10 @@ const SET_UP = [
   /^tsconfig\.json$/,
   /^playwright\.config\.ts$/,
   /^next\.config\.ts$/,
-  // The migrations, the schema and how they're applied; not the unit tests beside them.
+  // The migrations, the schema and how they're applied; not the unit tests beside them. And the schema's columns as
+  // TypeScript, which npm run db:schema writes with any migration, for the rows tests and flows add.
   /^netlify\/database\/(?!.*\.test\.ts$)/,
+  /^tests\/columns\.generated\.ts$/,
   /^tests\/fixtures\/.*\.sql$/,
   /^tests\/checkout\.mjs$/,
   /^tests\/storyboard\/global-(setup|teardown)\.ts$/,
@@ -779,11 +781,13 @@ export function reachedFlows({ files, addedOrDeleted = [], before, runs, context
       add(runs.filter((run) => run.section === section && flows.has(run.flow)).map((run) => run.key));
       continue;
     }
+    // Set-up reaches no flow, though a spec imports it, as one imports the database's helpers.
+    if (SET_UP.some((re) => re.test(path))) continue;
     // Imported, whatever kind of file it is: the flows whose reach has it.
     reachThrough([path]);
     if (EVERYTHING.some((re) => re.test(path))) {
       everything.push(path);
-    } else if (SET_UP.some((re) => re.test(path)) || NOTHING.some((re) => re.test(path))) {
+    } else if (NOTHING.some((re) => re.test(path))) {
       continue;
     } else if (IMPORTED.test(path)) {
       // A route's own file, added or deleted as well as changed: the flows that opened an address it serves, or one below it.

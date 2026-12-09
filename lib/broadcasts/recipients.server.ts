@@ -40,6 +40,8 @@ import {
   WROTE_IN,
 } from "@/lib/supporters/records.server";
 import { broadcastsCopy } from "./copy";
+import { pastTheirDays as pastDays, type AfterWhat, type Rolling } from "./rolling";
+import { now } from "@/lib/now";
 
 // Who a broadcast to supporters goes to: everyone the supporters list's filter
 // finds, of whom those contact_permission() says yes for, by the broadcast's
@@ -311,6 +313,40 @@ async function onList(filter: StoredFilter, terms: BroadcastTerms): Promise<Foun
     const topics = terms.topics.filter((topic) => yeses.some((one) => one.address === address && one.topic === topic));
     return [{ row, address, topics }];
   });
+}
+
+/**
+ * When each of `ids` did what a rolling broadcast counts from
+ * (`afterWhat`), by their ID: their earliest sign-up for one of `events`
+ * they're still going by, or when we first saw them. Anyone who never
+ * signed up for one isn't in it.
+ */
+export async function countedFrom(ids: number[], afterWhat: AfterWhat, events: string[]): Promise<Map<number, Date>> {
+  const rows = await (afterWhat === "event-signup"
+    ? query<{ id: number; at: Date }>(
+        `SELECT k.supporter_id::int AS id, min(g.registered_at) AS at
+         FROM luma_guests g JOIN supporter_links k ON k.luma_user_id = g.user_id
+         WHERE k.supporter_id = ANY($1) AND g.event_id = ANY($2) AND ${GOING} GROUP BY k.supporter_id`,
+        [ids, events],
+      )
+    : query<{ id: number; at: Date }>("SELECT id::int AS id, first_seen_at AS at FROM supporters WHERE id = ANY($1)", [
+        ids,
+      ]));
+  return new Map(rows.map((row) => [row.id, row.at]));
+}
+
+/** Those of `recipients` a rolling broadcast is due to now: those who did what it counts from its days ago or more. */
+export async function pastTheirDays<T extends { id: number }>(
+  recipients: T[],
+  rolling: Pick<Rolling, "afterDays" | "afterWhat">,
+  events: string[],
+): Promise<T[]> {
+  const times = await countedFrom(
+    recipients.map((one) => one.id),
+    rolling.afterWhat,
+    events,
+  );
+  return recipients.filter((one) => times.has(one.id) && pastDays(times.get(one.id)!, rolling.afterDays, now()));
 }
 
 /**

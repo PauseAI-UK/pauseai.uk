@@ -691,6 +691,27 @@ broadcasts out.
     PauseAI UK Updates and leaves event messages coming, as a text's
     "stop" stops every text under a list.
 
+- **A rolling broadcast** keeps adding people (`lib/broadcasts/rolling.ts`).
+  Its When is one sentence: send it to each person so many days after
+  something they did, until a day staff pick (`mailings.after_days`,
+  `after_what`, and `ends_at`, the end of that day in London).
+  - What it counts from is offered by its filters: when they signed up on
+    Luma, for an event message or one with an Event filter, from their
+    earliest sign-up for its events they're still going by; and when we
+    first saw them, always.
+  - It has no time of its own. It starts at the next sending run once it's
+    scheduled, and goes then to everyone its filter finds who is past
+    their days. Each run after, sending asks the filter again and adds
+    those who have passed theirs since, so someone it doesn't find on
+    their day gets it if it finds them later, before the end. Someone with
+    a copy, whatever became of it, never gets another: a second reminder
+    is a second broadcast with more days. One under a list adds people
+    only with a CiviCRM pull in the last day, as starting one does.
+  - At its end it's sent, with nothing left to go, or stopped, telling its
+    watchers, with copies still to go. Change the times changes its days
+    and its end while it runs. Copy broadcast keeps its days and what they
+    count from, not its end.
+
 - **Fields and parts.** The fields are First name and Name, which every
   reader can be given, as each has a fallback; and their MP's name and
   constituency, and a link to write to them in each campaign, which have

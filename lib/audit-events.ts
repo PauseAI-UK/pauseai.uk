@@ -152,6 +152,7 @@ export type AuditDetails = { [A in DownloadAction]: DownloadDetails } & {
   "stop broadcast": { id: number; was: MailingState };
   "resume broadcast": { id: number; copies: number };
   "change broadcast times": { id: number; dueAt: string; finishMinutes: number | null };
+  "change rolling broadcast times": { id: number; afterDays: number; endsAt: string | null };
   // By WhatsApp, rejecting the template a scheduled text was on.
   "unschedule broadcast": { id: number; templateId: number };
   "record opt-out": { address: string; list: string; way: string; how: string; replyId?: number };

@@ -7,7 +7,7 @@ import type { MailingDoc } from "@/lib/mailings/doc";
 import { managerLink } from "@/lib/server/outside-services/whatsapp.server";
 import { staffTime } from "@/lib/staff-time";
 import { siteCampaigns } from "./recipients.server";
-import { fieldWords, rejectionWords, sendingStopsAt, templateWords, waitEndsAt } from "./broadcasts";
+import { approvalEndsAt, fieldWords, rejectionWords, sendingStopsAt, templateWords, waitEndsAt } from "./broadcasts";
 import { broadcastsCopy } from "./copy";
 
 // A broadcast's and a WhatsApp template's notifications, each news: a
@@ -18,6 +18,7 @@ import { broadcastsCopy } from "./copy";
 // broadcast, or the broadcasts on the template.
 
 const words = broadcastsCopy.notifications;
+const rollingWords = broadcastsCopy.broadcastPages.rolling;
 
 /** A broadcast's page. */
 const broadcastPath = (id: number) => `/staff/supporters/broadcasts/${id}`;
@@ -36,6 +37,8 @@ type Waiting = {
   gaveUp: boolean;
   dueAt: Date;
   finishMinutes: number | null;
+  endsAt: Date | null;
+  afterDays: number | null;
 };
 
 /** A broadcast, by the mailing a notification is about. */
@@ -44,7 +47,7 @@ async function broadcastOf({ mailingId }: Pick<OpenNotification, "mailingId">): 
     `SELECT id::int AS id, coalesce(nullif(subject, ''), title) AS title, channel, state, wait_reason AS "waitReason",
        waiting_since AS "waitingSince", coalesce(wait_failure->>'said', wait_said) AS "waitSaid",
        held_back_told AS "heldBackTold", held_back_since AS "heldBackSince", gave_up AS "gaveUp",
-       due_at AS "dueAt", finish_minutes AS "finishMinutes"
+       due_at AS "dueAt", finish_minutes AS "finishMinutes", ends_at AS "endsAt", after_days AS "afterDays"
      FROM mailings WHERE id = $1`,
     [mailingId],
   );
@@ -66,7 +69,10 @@ export const broadcastWaiting = defineKind({
     const href = broadcastPath(broadcast.id);
     const reason = broadcast.waitReason;
     if (broadcast.waitingSince && (reason === "civicrm" || reason === "pull" || reason === "approval")) {
-      const stops = reason === "approval" ? sendingStopsAt(broadcast) : waitEndsAt(broadcast.waitingSince, broadcast);
+      const stops =
+        reason === "approval"
+          ? approvalEndsAt(broadcast.waitingSince, broadcast)
+          : waitEndsAt(broadcast.waitingSince, broadcast);
       return {
         title: words.broadcastWaiting.title(broadcast.title),
         detail: words.broadcastWaiting.detail(broadcast.title, reason),
@@ -75,6 +81,8 @@ export const broadcastWaiting = defineKind({
         extra: words.broadcastWaiting.extra(reason, broadcast.waitSaid, staffTime(stops)),
       };
     }
+    // A rolling one with no last day goes on till staff stop it, so it has no time to stop by.
+    const stopsAt = sendingStopsAt(broadcast);
     return {
       title: words.broadcastHeldBack.title(broadcast.title),
       detail: words.broadcastHeldBack.detail(
@@ -85,7 +93,7 @@ export const broadcastWaiting = defineKind({
       ),
       action: words.seeBroadcast,
       href,
-      extra: words.broadcastHeldBack.extra(staffTime(sendingStopsAt(broadcast))),
+      extra: stopsAt ? words.broadcastHeldBack.extra(staffTime(stopsAt)) : rollingWords.heldBackNoEnd,
     };
   },
   sweep: endWhenGone("broadcast-waiting", waiting, ({ mailingId }) => ({ mailing: mailingId! })),

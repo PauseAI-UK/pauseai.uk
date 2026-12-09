@@ -147,6 +147,8 @@ function ChangeTime({ mailing, action }: { mailing: WrittenMailing; action: Resc
  * nothing left to send but emails it's waiting to hear arrived.
  * `changeTimes` stands beside Stop sending too, when it's given for one
  * sending, as for a broadcast, which has a time to stop trying as well.
+ * `soFar` replaces the bar of one sending with words, large, for one with
+ * no end to measure how far it's got against, such as a rolling broadcast.
  * `stop` is Unschedule's and Stop sending's action, with its feature's words
  * for why it's refused (Sends).
  */
@@ -159,6 +161,7 @@ export function MailingStanding<Reason extends string = never>({
   paused,
   stopLabel = copy.stopSending,
   changeTimes,
+  soFar,
 }: {
   mailing: Pick<Mailing, "ask" | "to" | "sent" | "failed" | "answered">;
   written?: WrittenMailing;
@@ -168,6 +171,7 @@ export function MailingStanding<Reason extends string = never>({
   paused?: string;
   stopLabel?: string;
   changeTimes?: ReactNode;
+  soFar?: string;
 }) {
   if (written?.state === "scheduled") {
     return (
@@ -192,17 +196,23 @@ export function MailingStanding<Reason extends string = never>({
       <Grid>
         <Card span={6} as="div">
           <div className={styles.standing}>
-            <div className={styles.bar}>
-              <Progress
-                value={mailing.sent + mailing.failed}
-                max={mailing.to}
-                tone={paused ? "grey" : "blue"}
-                label={copy.sentLabel}
-                big
-              >
-                {paused ?? copy.sendingBar(mailing.sent + mailing.failed, mailing.to)}
-              </Progress>
-            </div>
+            {soFar ? (
+              <div className={styles.due}>
+                <strong>{soFar}</strong>
+              </div>
+            ) : (
+              <div className={styles.bar}>
+                <Progress
+                  value={mailing.sent + mailing.failed}
+                  max={mailing.to}
+                  tone={paused ? "grey" : "blue"}
+                  label={copy.sentLabel}
+                  big
+                >
+                  {paused ?? copy.sendingBar(mailing.sent + mailing.failed, mailing.to)}
+                </Progress>
+              </div>
+            )}
             <div className={styles.actions}>
               {changeTimes}
               <StopMailing id={written.id} label={stopLabel} {...stop} full />

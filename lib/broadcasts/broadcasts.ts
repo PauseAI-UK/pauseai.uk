@@ -196,13 +196,38 @@ export const MOST_FINISH_MINUTES = SENDING_DAYS * 24 * 60;
  */
 export const FINISH_CHOICES: number[] = [12 * 60, ...Array.from({ length: SENDING_DAYS }, (_, i) => (i + 1) * 24 * 60)];
 
+/** What a broadcast keeps of when it goes and when it stops: its time, and its finish, or a rolling one's end. */
+export type BroadcastTimes = {
+  dueAt: Date;
+  finishMinutes: number | null;
+  endsAt: Date | null;
+  /** A rolling one's days after (lib/broadcasts/rolling.ts); none for one that goes once. */
+  afterDays: number | null;
+};
+
 /**
- * When a broadcast that hasn't all gone stops, as it's kept: its finish,
- * `finishMinutes` after its time, or with none, SENDING_DAYS after it. Kept
+ * When a broadcast that hasn't all gone stops, as it's kept: a rolling
+ * one's end (lib/broadcasts/rolling.ts), a day staff picked, or never, for
+ * one with no last day, which goes on till staff stop it; else its finish,
+ * `finishMinutes` after its time, or with none, SENDING_DAYS after it, kept
  * from its time, so it moves with it.
  */
-export const sendingStopsAt = (broadcast: { dueAt: Date; finishMinutes: number | null }): Date =>
+export const sendingStopsAt = (broadcast: BroadcastTimes): Date | null => {
+  if (broadcast.endsAt) return new Date(broadcast.endsAt);
+  return broadcast.afterDays === null ? finishAt(broadcast) : null;
+};
+
+/** When a broadcast that goes once stops trying: `finishMinutes` after its time, or with none, SENDING_DAYS. */
+export const finishAt = (broadcast: Pick<BroadcastTimes, "dueAt" | "finishMinutes">): Date =>
   new Date(new Date(broadcast.dueAt).getTime() + (broadcast.finishMinutes ?? MOST_FINISH_MINUTES) * 60 * 1000);
+
+/**
+ * When a broadcast waiting since `waitingSince` for WhatsApp to approve its
+ * text stops: at its finish (sendingStopsAt), however long that is; for a
+ * rolling one with no last day, WAIT_DAYS on, as a wait for CiviCRM does.
+ */
+export const approvalEndsAt = (waitingSince: Date, broadcast: BroadcastTimes): Date =>
+  sendingStopsAt(broadcast) ?? waitStopsAt(waitingSince);
 
 /** Whether a finish, in minutes after a broadcast's time, is one it can have: one of FINISH_CHOICES, or none for the most. */
 export const finishFits = (finishMinutes: number | null): boolean =>
@@ -216,10 +241,10 @@ export const finishKept = (minutes: number): number | null => (minutes === MOST_
  * doesn't come: WAIT_DAYS on, or at its finish (sendingStopsAt), if that's
  * sooner.
  */
-export function waitEndsAt(waitingSince: Date, broadcast: { dueAt: Date; finishMinutes: number | null }): Date {
+export function waitEndsAt(waitingSince: Date, broadcast: BroadcastTimes): Date {
   const waited = waitStopsAt(waitingSince);
   const out = sendingStopsAt(broadcast);
-  return out < waited ? out : waited;
+  return out && out < waited ? out : waited;
 }
 
 /**
@@ -236,7 +261,8 @@ export function waitEndsAt(waitingSince: Date, broadcast: { dueAt: Date; finishM
 export type SendingPause =
   | { kind: "waiting"; reason: "civicrm" | "pull" | "approval"; said: string | null; endsAt: Date }
   | { kind: "resting"; until: Date }
-  | { kind: "held"; held: number; until: Date; stopsAt: Date }
+  /** Texts WhatsApp held, and when it gives up on them; never, for a rolling broadcast with no last day. */
+  | { kind: "held"; held: number; until: Date; stopsAt: Date | null }
   | { kind: "limit"; channel: BroadcastChannel }
   | { kind: "delayed"; delayed: number; stopsAt: Date };
 
@@ -254,6 +280,8 @@ export function sendingPause(broadcast: {
   channel: BroadcastChannel;
   dueAt: Date | null;
   finishMinutes: number | null;
+  endsAt: Date | null;
+  afterDays: number | null;
   waitingSince: Date | null;
   waitReason: string | null;
   waitSaid: string | null;
@@ -264,9 +292,15 @@ export function sendingPause(broadcast: {
   atLimit: boolean;
 }): SendingPause | null {
   if (!broadcast.dueAt) return null;
-  const timed = { dueAt: broadcast.dueAt, finishMinutes: broadcast.finishMinutes };
+  const timed = {
+    dueAt: broadcast.dueAt,
+    finishMinutes: broadcast.finishMinutes,
+    endsAt: broadcast.endsAt,
+    afterDays: broadcast.afterDays,
+  };
   if (broadcast.state === "sent" && broadcast.held > 0) {
-    return { kind: "delayed", delayed: broadcast.held, stopsAt: sendingStopsAt(timed) };
+    // Sent, it has stopped trying, so it has a time it stops: a rolling one with no last day is never sent.
+    return { kind: "delayed", delayed: broadcast.held, stopsAt: sendingStopsAt(timed)! };
   }
   const sending = broadcast.state === "sending";
   if (!sending && broadcast.state !== "scheduled") return null;
@@ -277,8 +311,10 @@ export function sendingPause(broadcast: {
       kind: "waiting",
       reason,
       said: broadcast.waitSaid,
-      // WhatsApp's approval is waited for till its finish, however long that is.
-      endsAt: reason === "approval" ? sendingStopsAt(timed) : waitEndsAt(broadcast.waitingSince, timed),
+      endsAt:
+        reason === "approval"
+          ? approvalEndsAt(broadcast.waitingSince, timed)
+          : waitEndsAt(broadcast.waitingSince, timed),
     };
   }
   if (!sending) return null;
@@ -690,6 +726,8 @@ export type BroadcastScheduleProblem =
   | "too-slow"
   | "no-time"
   | "time-passed"
+  | "end-passed"
+  | "after-gone"
   | "no-number"
   | "cannot-send";
 
@@ -703,7 +741,11 @@ export type SchedulingBroadcast = {
   dueAt: Date | null;
   /** When it stops if it hasn't all gone, in minutes after its time (sendingStopsAt); none for SENDING_DAYS. */
   finishMinutes: number | null;
-  /** How many it goes to. */
+  /** A rolling one's days after, what they count from, and its end; none for one that goes once (lib/broadcasts/rolling.ts). */
+  rolling: { afterDays: number; afterWhat: string; endsAt: Date | null } | null;
+  /** Whether what a rolling one counts from is one its filters still offer (afterChoices). */
+  afterOffered: boolean;
+  /** How many it goes to: for a rolling one, at once. */
   recipients: number;
   /** Whether it's an event message with no event chosen, so to no one yet. */
   noEvents: boolean;
@@ -810,8 +852,8 @@ export function sameTemplate(one: TextTemplateParts, other: TextTemplateParts): 
   );
 }
 
-/** What doesn't stop a text's new words going to WhatsApp for approval: its time. */
-const LEFT_TILL_SCHEDULING: BroadcastScheduleProblem[] = ["no-time", "time-passed"];
+/** What doesn't stop a text's new words going to WhatsApp for approval: its time, or a rolling one's end. */
+const LEFT_TILL_SCHEDULING: BroadcastScheduleProblem[] = ["no-time", "time-passed", "end-passed"];
 
 /** What stops a text's new words going for approval: everything that stops it being scheduled but its time. */
 export function approvalProblems(problems: BroadcastScheduleProblem[]): BroadcastScheduleProblem[] {
@@ -869,6 +911,7 @@ export function problemPlaces(problems: BroadcastScheduleProblem[], approving: b
  * to all go by its finish, at a day's limit of emails or texts.
  */
 export function broadcastScheduleProblems(broadcast: SchedulingBroadcast): BroadcastScheduleProblem[] {
+  const { rolling } = broadcast;
   const blank = isBlankMailing(broadcast.body);
   const email = broadcast.channel === "email";
   // A text's versions: its own, and its second one, if it has one, each checked alike.
@@ -882,7 +925,8 @@ export function broadcastScheduleProblems(broadcast: SchedulingBroadcast): Broad
     ["unknown-filter", broadcast.unknown.length > 0],
     // With no event chosen it goes to no one, which choosing one may mend: said as that alone.
     ["no-events", broadcast.noEvents],
-    ["no-recipients", broadcast.recipients === 0 && !broadcast.noEvents],
+    // A rolling one can start with no one: it reaches people as its filter finds them.
+    ["no-recipients", broadcast.recipients === 0 && !broadcast.noEvents && !rolling],
     ["no-subject", email && !broadcast.subject.trim()],
     ["no-letter", email && blank],
     // Empty words: a template to choose, or, with one chosen or New template open, words to write.
@@ -920,12 +964,16 @@ export function broadcastScheduleProblems(broadcast: SchedulingBroadcast): Broad
     // At a day's limit of emails or texts, it must all go before it would stop: each day it has, part days whole.
     [
       "too-slow",
-      sendingDays(broadcast.recipients, broadcast.remaining, broadcast.daily) >
-        Math.ceil((broadcast.finishMinutes ?? MOST_FINISH_MINUTES) / (24 * 60)),
+      !rolling &&
+        sendingDays(broadcast.recipients, broadcast.remaining, broadcast.daily) >
+          Math.ceil((broadcast.finishMinutes ?? MOST_FINISH_MINUTES) / (24 * 60)),
     ],
     ["no-number", !email && !broadcast.numbered],
-    ["no-time", !broadcast.dueAt],
-    ["time-passed", Boolean(broadcast.dueAt) && new Date(broadcast.dueAt!) <= now()],
+    // A rolling one has no time: it starts at the next run once it's scheduled. It has an end instead.
+    ["no-time", !rolling && !broadcast.dueAt],
+    ["time-passed", !rolling && Boolean(broadcast.dueAt) && new Date(broadcast.dueAt!) <= now()],
+    ["after-gone", Boolean(rolling) && !broadcast.afterOffered],
+    ["end-passed", Boolean(rolling?.endsAt) && new Date(rolling!.endsAt!) <= now()],
     ["cannot-send", !broadcast.sends],
   ];
   return checks.filter(([, fails]) => fails).map(([problem]) => problem);

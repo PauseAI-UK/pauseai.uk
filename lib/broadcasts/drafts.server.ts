@@ -20,8 +20,8 @@ import {
   hasWords,
   broadcastScheduleProblems,
   choiceTerms,
+  finishAt,
   finishFits,
-  sendingStopsAt,
   isAvailableSendBy,
   sameTemplate,
   sameWords,
@@ -35,6 +35,8 @@ import {
   writtenFields,
 } from "./broadcasts";
 import { now } from "@/lib/now";
+import { afterChoices, afterDaysFit, endOfDay, isAfterWhat, type Rolling } from "./rolling";
+import { isDay } from "@/lib/calendar-days";
 import { sendsAt } from "@/lib/staff-time";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
@@ -79,7 +81,7 @@ import {
   type TextVersion,
 } from "./text-parts";
 import { TEMPLATE_FOOTER, templateText } from "./whatsapp-template";
-import { broadcastParts, supporterAudience } from "./recipients.server";
+import { broadcastParts, pastTheirDays, supporterAudience } from "./recipients.server";
 import { pictureAddress, pictureOf } from "./text-pictures.server";
 import { config } from "@/lib/server/config.server";
 import { supportersFilterProblems } from "@/lib/supporters/filter-problems.server";
@@ -112,7 +114,8 @@ const HAS_VARIANT = "(default_variant_id = $1 OR conditional_variant_id = $1)";
  * channel and topics, and its words, title and what sends it; a WhatsApp
  * broadcast's template, and what its headers show. A template still being
  * written is copied too, its draft variants its own, so changing one draft's
- * words leaves the other's. Not when it goes, or its files. Who it's from is
+ * words leaves the other's; whether it keeps adding people, and how many
+ * days after what. Not when it goes or ends, or its files. Who it's from is
  * a new draft's (senderOf). Returns the draft's ID; undefined for no such
  * broadcast.
  */
@@ -124,7 +127,8 @@ export async function copyBroadcast(id: number, by: string): Promise<number | un
   await transaction(async (db) => {
     const template = from.template && (await copyOfTemplate(from.template.id, by, db));
     await query(
-      `UPDATE mailings m SET subject = s.subject, title = s.title, body = s.body, template_id = $3, send_by = s.send_by
+      `UPDATE mailings m SET subject = s.subject, title = s.title, body = s.body, template_id = $3, send_by = s.send_by,
+         after_days = s.after_days, after_what = s.after_what
        FROM mailings s WHERE m.id = $1 AND s.id = $2`,
       [copy, id, template],
       db,
@@ -278,12 +282,29 @@ export type BroadcastChanges = MailingChanges & {
  * template, and may have a title, its template's name, as it has no subject
  * to be one; and its header kind, place, picture, buttons and conditional
  * variant (text-parts.ts). Either may say when it finishes, in whole minutes
- * after its time, one it can have (finishFits), or null for the most.
+ * after its time, one it can have (finishFits), or null for the most. Either
+ * may say whether it keeps adding people (lib/broadcasts/rolling.ts): its
+ * days after, what they count from and the last day it adds people
+ * (`endsOn`), kept as that day's end, the three together, all null for one
+ * that goes once; a rolling one has no finish.
  */
 export function broadcastChangesFrom(value: unknown, channel: BroadcastChannel): BroadcastChanges | undefined {
   if (typeof value !== "object" || value === null) return undefined;
-  const { templateId, title, sendBy, finishMinutes, header, place, pictureId, buttons, textVersion, ...rest } =
-    value as Record<string, unknown>;
+  const {
+    templateId,
+    title,
+    sendBy,
+    finishMinutes,
+    afterDays,
+    afterWhat,
+    endsOn,
+    header,
+    place,
+    pictureId,
+    buttons,
+    textVersion,
+    ...rest
+  } = value as Record<string, unknown>;
   const parsed = mailingChangesFrom(rest);
   if (!parsed || "ask" in parsed || "sentFrom" in parsed || "fromName" in parsed) return undefined;
   if (
@@ -292,8 +313,15 @@ export function broadcastChangesFrom(value: unknown, channel: BroadcastChannel):
   ) {
     return undefined;
   }
-  const changes: BroadcastChanges =
-    finishMinutes === undefined ? parsed : { ...parsed, finishMinutes: finishMinutes as number | null };
+  const rolling = rollingFrom(afterDays, afterWhat, endsOn);
+  if (rolling === undefined) return undefined;
+  if (rolling?.afterDays != null && finishMinutes != null) return undefined;
+  const changes: BroadcastChanges = {
+    ...parsed,
+    ...(finishMinutes !== undefined && { finishMinutes: finishMinutes as number | null }),
+    // Keeping on adding people, it has no finish.
+    ...(rolling && { ...rolling, ...(rolling.afterDays !== null && { finishMinutes: null }) }),
+  };
   const textOnly = [templateId, title, header, place, pictureId, buttons, textVersion];
   if (channel === "email") {
     if (textOnly.some((one) => one !== undefined)) return undefined;
@@ -319,6 +347,27 @@ export function broadcastChangesFrom(value: unknown, channel: BroadcastChannel):
     if (one !== undefined) Object.assign(text, { [name]: one });
   }
   return text;
+}
+
+/**
+ * Whether a broadcast keeps adding people, as a save gives it: none when it
+ * says nothing of it (null), the three together, all null for one that goes
+ * once; undefined for anything else.
+ */
+function rollingFrom(
+  afterDays: unknown,
+  afterWhat: unknown,
+  endsOn: unknown,
+): Pick<BroadcastChanges, "afterDays" | "afterWhat" | "endsAt"> | null | undefined {
+  if (afterDays === undefined && afterWhat === undefined && endsOn === undefined) return null;
+  if (afterDays === null && afterWhat === null && endsOn === null) return { afterDays, afterWhat, endsAt: null };
+  if (
+    !afterDaysFit(afterDays) ||
+    !isAfterWhat(afterWhat) ||
+    !(endsOn === null || (typeof endsOn === "string" && isDay(endsOn)))
+  )
+    return undefined;
+  return { afterDays, afterWhat, endsAt: endsOn === null ? null : endOfDay(endsOn as string) };
 }
 
 /** A variant's words, header kind and buttons. */
@@ -569,6 +618,22 @@ export async function broadcastSender(
   return { byGmail, connected: Boolean(connected), remaining, daily: remaining === null ? null : GMAIL_DAILY_LIMIT };
 }
 
+/** A broadcast's days after, what they count from and its end, as stored; none for one that goes once. */
+function rollingOf(broadcast: Pick<WrittenBroadcast, "afterDays" | "afterWhat" | "endsAt">): Rolling | null {
+  return broadcast.afterDays === null
+    ? null
+    : { afterDays: broadcast.afterDays, afterWhat: broadcast.afterWhat!, endsAt: broadcast.endsAt };
+}
+
+/**
+ * Who a broadcast goes to as it starts, of `recipients`, those its filter
+ * finds now: all of them, or for a rolling one, those past their days.
+ */
+export async function atOnce<T extends { id: number }>(broadcast: WrittenBroadcast, recipients: T[]): Promise<T[]> {
+  const rolling = rollingOf(broadcast);
+  return rolling ? pastTheirDays(recipients, rolling, eventsOf(broadcast.filter.params)) : recipients;
+}
+
 /** What stops a broadcast being scheduled, as it's stored, and how many it would go to now. */
 async function scheduleProblems(
   broadcast: WrittenBroadcast,
@@ -582,10 +647,14 @@ async function scheduleProblems(
   ]);
   const approvedWords = templates.map((template) => template.body);
   const version = broadcast.textVersion;
+  const rolling = rollingOf(broadcast);
+  const recipients = (await atOnce(broadcast, audience.recipients)).length;
   const problems = broadcastScheduleProblems({
     ...broadcast,
+    rolling,
+    afterOffered: !rolling || afterChoices(broadcast, broadcast.filter.params).includes(rolling.afterWhat),
     sameWords: sameWords(broadcast.body, approvedWords),
-    recipients: audience.recipients.length,
+    recipients,
     noEvents: toGoing(broadcast) && eventsOf(broadcast.filter.params).length === 0,
     onlyWithMp: onlyWithMp(broadcast.filter.params),
     writing: Boolean(broadcast.template),
@@ -600,7 +669,7 @@ async function scheduleProblems(
       sameWords: sameWords(version.body, approvedWords),
     },
   });
-  return { problems, recipients: audience.recipients.length };
+  return { problems, recipients };
 }
 
 /**
@@ -630,6 +699,8 @@ export async function scheduleBroadcast(id: number, version: number, by: string)
     ) {
       return "submit";
     }
+    // A rolling one starts at the next run, having no time of its own: everyone already past their days gets it then.
+    if (broadcast.afterDays !== null) await query("UPDATE mailings SET due_at = $2 WHERE id = $1", [id, now()], db);
     await markScheduled(id, db);
     // Who it goes to isn't kept: sending finds them, so it reaches whoever the filters find then.
     await logChange(by, "schedule broadcast", { id, recipients }, db);
@@ -686,7 +757,8 @@ export async function stopBroadcast(id: number, by: string): Promise<boolean> {
  * goes, to a run still to come, waiting for nothing at its new time, as
  * rescheduleMailing has it; one sending keeps its time. Either: how long after
  * its time it keeps trying (`finishMinutes`), one of FINISH_CHOICES or null for
- * the most, and only to a time still to come. Says whether it did.
+ * the most, and only to a time still to come. Not a rolling one, whose
+ * times are its days and its end (retimeRolling). Says whether it did.
  */
 export async function retimeBroadcast(
   id: number,
@@ -698,14 +770,14 @@ export async function retimeBroadcast(
   return transaction(async (db) => {
     const [broadcast] = await query<{ state: string; dueAt: Date }>(
       `SELECT state, due_at AS "dueAt" FROM mailings
-       WHERE id = $1 AND audience = 'supporters' AND state IN ('scheduled', 'sending') FOR UPDATE`,
+       WHERE id = $1 AND audience = 'supporters' AND state IN ('scheduled', 'sending') AND after_days IS NULL FOR UPDATE`,
       [id],
       db,
     );
     if (!broadcast) return false;
     const scheduled = broadcast.state === "scheduled";
     const due = scheduled ? dueAt : broadcast.dueAt;
-    if (!due || (scheduled && sendsAt(due) <= now()) || sendingStopsAt({ dueAt: due, finishMinutes }) <= now()) {
+    if (!due || (scheduled && sendsAt(due) <= now()) || finishAt({ dueAt: due, finishMinutes }) <= now()) {
       return false;
     }
     await query(
@@ -721,6 +793,25 @@ export async function retimeBroadcast(
     await logChange(by, "change broadcast times", { id, dueAt: due.toISOString(), finishMinutes }, db);
     return true;
   });
+}
+
+/**
+ * Changes a rolling broadcast's times while it runs, scheduled or sending
+ * (Change the times): its days after (`afterDays`, one afterDaysFit takes),
+ * which count for everyone it hasn't reached yet, and its end (`endsAt`),
+ * to one still to come. Says whether it did.
+ */
+export async function retimeRolling(id: number, afterDays: number, endsAt: Date | null, by: string): Promise<boolean> {
+  if (!afterDaysFit(afterDays) || (endsAt && endsAt <= now())) return false;
+  const changed = await query(
+    `UPDATE mailings SET after_days = $2, ends_at = $3, updated_at = now()
+     WHERE id = $1 AND audience = 'supporters' AND state IN ('scheduled', 'sending') AND after_days IS NOT NULL
+     RETURNING id`,
+    [id, afterDays, endsAt],
+  );
+  if (changed.length === 0) return false;
+  await logChange(by, "change rolling broadcast times", { id, afterDays, endsAt: endsAt?.toISOString() ?? null });
+  return true;
 }
 
 /**
@@ -740,7 +831,8 @@ export const SEND_AGAIN = `c.status = 'failed'
  * too (waitStopsAt); nor resting after tries that failed before it stopped,
  * so it goes at the next run. One that stopped as its copies kept failing
  * sends again those its channel refused too (SEND_AGAIN), as whatever
- * failed them should be fixed by now. Says whether it did.
+ * failed them should be fixed by now. A rolling one goes on adding people
+ * till its end, so only one whose end is still to come. Says whether it did.
  */
 export async function resumeBroadcast(id: number, by: string): Promise<boolean> {
   return transaction(async (db) => {
@@ -748,8 +840,9 @@ export async function resumeBroadcast(id: number, by: string): Promise<boolean> 
       `SELECT EXISTS (SELECT 1 FROM broadcast_messages c WHERE c.mailing_id = m.id) AS started,
          m.wait_reason = 'failing' AS failing
        FROM mailings m WHERE m.id = $1 AND m.audience = 'supporters' AND m.state = 'cancelled' AND m.gave_up
+         AND (m.ends_at IS NULL OR m.ends_at > $2)
        FOR UPDATE`,
-      [id],
+      [id, now()],
       db,
     );
     if (!stopped) return false;

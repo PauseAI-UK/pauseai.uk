@@ -36,6 +36,7 @@ import {
   sendBroadcastTest,
   resumeBroadcast,
   retimeBroadcast,
+  retimeRolling,
   stopBroadcast,
   submitTemplate,
   withdrawTemplate,
@@ -168,6 +169,31 @@ it("takes only what a broadcast may change, by its channel", () => {
   });
   expect(broadcastChangesFrom({ title: 3 }, "text")).toBeUndefined();
   expect(broadcastChangesFrom({ title: "March day" }, "email")).toBeUndefined();
+});
+
+it("takes whether it keeps adding people as its three parts together, its last day kept as that day's end", () => {
+  const rolling = { afterDays: 1, afterWhat: "event-signup", endsOn: "2027-02-24" };
+  // Keeping on adding people, it has no finish.
+  expect(broadcastChangesFrom(rolling, "email")).toEqual({
+    afterDays: 1,
+    afterWhat: "event-signup",
+    endsAt: new Date("2027-02-25T00:00:00Z"),
+    finishMinutes: null,
+  });
+  expect(broadcastChangesFrom({ ...rolling, endsOn: null }, "text")).toMatchObject({ endsAt: null });
+  // Going once, none of the three.
+  expect(broadcastChangesFrom({ afterDays: null, afterWhat: null, endsOn: null }, "email")).toEqual({
+    afterDays: null,
+    afterWhat: null,
+    endsAt: null,
+  });
+  expect(broadcastChangesFrom({ afterDays: 1 }, "email")).toBeUndefined();
+  expect(broadcastChangesFrom({ ...rolling, afterDays: -1 }, "email")).toBeUndefined();
+  expect(broadcastChangesFrom({ ...rolling, afterWhat: "wrote" }, "email")).toBeUndefined();
+  expect(broadcastChangesFrom({ ...rolling, endsOn: "2027-02-30" }, "email")).toBeUndefined();
+  expect(broadcastChangesFrom({ ...rolling, endsOn: 3 }, "email")).toBeUndefined();
+  expect(broadcastChangesFrom({ ...rolling, finishMinutes: 720 }, "email")).toBeUndefined();
+  expect(broadcastChangesFrom({ ...rolling, finishMinutes: null }, "email")).toMatchObject({ finishMinutes: null });
 });
 
 it("takes a text's top, place, picture, buttons and second version, each a proper one, and none of them for an email", () => {
@@ -1827,6 +1853,86 @@ describeWithDatabase("broadcasts to supporters", () => {
     await gaveUp();
     expect(await resumeBroadcast(id, JO)).toBe(true);
     expect(await getWrittenBroadcast(id)).toMatchObject({ state: "scheduled", gaveUp: false });
+  });
+
+  describe("one that keeps adding people", () => {
+    const ROLLING = { afterDays: 1, afterWhat: "first-seen" as const, endsAt: new Date("2099-02-25T00:00:00Z") };
+
+    it("is scheduled with no one past their days yet, from now, with no end or one still to come", async () => {
+      await addFollower("usr-1", "jane@example.com", "Jane Smith");
+      await query("UPDATE supporters SET first_seen_at = now()");
+      const id = await draftOf(EMAIL_FILTER);
+      await readied(id, { subject: "Events", body: EVENT_WORDS });
+      const ended = await readied(id, { ...ROLLING, endsAt: new Date("2020-01-01T00:00:00Z") });
+      expect(await scheduleBroadcast(id, ended, JO)).toEqual({ scheduled: false, problems: ["end-passed"] });
+      // Counting from sign-ups needs an Event filter.
+      const signups = await readied(id, { ...ROLLING, afterWhat: "event-signup" });
+      expect(await scheduleBroadcast(id, signups, JO)).toEqual({ scheduled: false, problems: ["after-gone"] });
+      // With no time of its own, and no end: it goes on till it's stopped.
+      const ready = await readied(id, { ...ROLLING, dueAt: null, endsAt: null });
+      expect(await scheduleBroadcast(id, ready, JO)).toEqual({ scheduled: true });
+      const scheduled = (await getWrittenBroadcast(id))!;
+      expect(scheduled).toMatchObject({ state: "scheduled", afterDays: 1, endsAt: null });
+      expect(Math.abs(scheduled.dueAt!.getTime() - Date.now())).toBeLessThan(60_000);
+      expect(await query("SELECT details FROM audit_log WHERE action = 'schedule broadcast'")).toEqual([
+        { details: { id, recipients: 0 } },
+      ]);
+    });
+
+    it("is copied with its days and what they count from, not its end", async () => {
+      const id = await draftOf(EMAIL_FILTER);
+      await readied(id, { subject: "Events", body: EVENT_WORDS, ...ROLLING });
+      const copy = (await copyBroadcast(id, JO))!;
+      expect(await getWrittenBroadcast(copy)).toMatchObject({ afterDays: 1, afterWhat: "first-seen", endsAt: null });
+    });
+
+    it("changes its days and end while it runs, to an end still to come, and nothing of one that goes once", async () => {
+      await addFollower("usr-1", "jane@example.com", "Jane");
+      const id = await draftOf(EMAIL_FILTER);
+      await scheduleBroadcast(id, await readied(id, { subject: "Events", body: EVENT_WORDS, ...ROLLING }), JO);
+      const later = new Date("2099-03-01T00:00:00Z");
+      expect(await retimeRolling(id, 3, later, JO)).toBe(true);
+      expect(await getWrittenBroadcast(id)).toMatchObject({ afterDays: 3, endsAt: later });
+      expect(await query("SELECT details FROM audit_log WHERE action = 'change rolling broadcast times'")).toEqual([
+        { details: { id, afterDays: 3, endsAt: later.toISOString() } },
+      ]);
+      await startSending(id);
+      // Its end taken away: it goes on till it's stopped.
+      expect(await retimeRolling(id, 2, null, JO)).toBe(true);
+      expect(await getWrittenBroadcast(id)).toMatchObject({ afterDays: 2, endsAt: null });
+      expect(
+        (
+          await query<{ details: object }>(
+            "SELECT details FROM audit_log WHERE action = 'change rolling broadcast times' ORDER BY id",
+          )
+        ).at(-1),
+      ).toEqual({
+        details: { id, afterDays: 2, endsAt: null },
+      });
+      expect(await retimeRolling(id, 0, later, JO)).toBe(true);
+      expect(await retimeRolling(id, -1, later, JO)).toBe(false);
+      expect(await retimeRolling(id, 1, new Date("2020-01-01T00:00:00Z"), JO)).toBe(false);
+      // Its time isn't one to change, nor one that goes once's days.
+      expect(await retimeBroadcast(id, undefined, null, JO)).toBe(false);
+      await query("UPDATE mailings SET after_days = NULL, after_what = NULL, ends_at = NULL WHERE id = $1", [id]);
+      expect(await retimeRolling(id, 1, later, JO)).toBe(false);
+    });
+
+    it("is resumed only before its end", async () => {
+      await addFollower("usr-1", "jane@example.com", "Jane");
+      const id = await draftOf(EMAIL_FILTER);
+      await scheduleBroadcast(id, await readied(id, { subject: "Events", body: EVENT_WORDS, ...ROLLING }), JO);
+      await startSending(id);
+      await query(
+        "UPDATE mailings SET state = 'cancelled', gave_up = true, waiting_since = now(), wait_reason = 'failing' WHERE id = $1",
+        [id],
+      );
+      await query("UPDATE mailings SET ends_at = '2020-01-01T00:00:00Z' WHERE id = $1", [id]);
+      expect(await resumeBroadcast(id, JO)).toBe(false);
+      await query("UPDATE mailings SET ends_at = $2 WHERE id = $1", [id, ROLLING.endsAt]);
+      expect(await resumeBroadcast(id, JO)).toBe(true);
+      expect(await getWrittenBroadcast(id)).toMatchObject({ state: "sending", afterDays: 1, finishMinutes: null });
+    });
   });
 
   it("changes when one scheduled goes and how long it keeps trying, and only how long when one sending", async () => {

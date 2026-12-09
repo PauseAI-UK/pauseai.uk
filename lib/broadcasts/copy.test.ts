@@ -72,3 +72,21 @@ describe("the words of messages to supporters", () => {
     expect(textVersions.submit(2)).toContain("2 variants");
   });
 });
+
+it("says how a rolling one goes, by what it counts from and its days", () => {
+  const words = broadcastsCopy.broadcastPages.rolling;
+  expect(words.after("event-signup", ["Lobby", "Talks"])).toContain("Lobby or Talks");
+  expect(words.after("event-signup", [])).toContain("its events");
+  expect(words.after("first-seen", [])).toContain("first see");
+  expect(words.thenWho("event-signup", 0)).toContain("as soon as they sign up");
+  expect(words.thenWho("first-seen", 1)).toContain("a day after we first see them");
+  expect(words.thenWho("first-seen", 10)).toContain("10 days after");
+  expect(words.untilDay("Wed 24 Feb 2027")).toContain("Wed 24 Feb 2027");
+  expect(words.schedule(1, "email")).toContain("1 email");
+  expect(words.schedule(2, "text")).toContain("2 texts");
+  expect(words.soFar(3)).toContain("3");
+  expect(words.ended(1)).toContain("1 person");
+  expect(words.draft(2)).toContain("2 people");
+  expect(words.heldNoEnd(1, "10:18")).toContain("the last text");
+  expect(words.heldNoEnd(2, "10:18")).toContain("the last 2 texts");
+});

@@ -13,6 +13,7 @@ import { FIXTURE_NOW } from "@/lib/server/fixtures/fixture-env.mjs";
 import { LETTERS_INBOX_DIR } from "../checkout.mjs";
 import { addStaffAccount, logInAsStaff, openWatching, watchedBy, WITH_SUPPORTERS } from "./login-steps";
 import { newestEmail } from "./outbox-steps";
+import { chooseDay } from "./date-steps";
 import { importCivicrm, importFromLuma, importLuma, lumaEvent, lumaGuest } from "./supporter-steps";
 import { caretAtEnd, caretAtStart, caretInEmpty } from "./editor-steps";
 import { emailFrame } from "./email-frame";
@@ -59,6 +60,9 @@ export const section: Section = { name: "Broadcasts to supporters", part: "Staff
 
 const copy = broadcastsCopy.broadcastPages;
 const watching = emailPages.watching;
+
+/** A text's versions' tabs, in Write: When has tabs of its own. */
+const versionTabs = (page: Page) => page.getByRole("region", { name: copy.sections.write }).getByRole("tab");
 /** A staff member who answers texts, and watches what they will. */
 const SAM = "sam@pauseai.uk";
 const stateWords = lettersCopy.copyStates;
@@ -1145,8 +1149,8 @@ test("A template with two variants chosen", async ({ page, request, flowDatabase
   await frame(page, "The template in the dropdown, marked as having two variants", { window: true });
   story("Choosing it brings both variants, a tab each, with their words as WhatsApp approved them.");
   await savedAfter(page, () => both.click());
-  await expect(page.getByRole("tab").first()).toBeVisible();
-  await inView(page.getByRole("tab").first());
+  await expect(versionTabs(page).first()).toBeVisible();
+  await inView(versionTabs(page).first());
   await frame(page, "Chosen: a tab for each variant, the London marchers' open", { window: true });
   story("The list of broadcasts marks the draft the same way, beside its title.");
   const draft = page.url();
@@ -1156,7 +1160,7 @@ test("A template with two variants chosen", async ({ page, request, flowDatabase
   await page.goto(draft);
   story("Choosing a template with one variant makes that the whole text, with no tabs.");
   await savedAfter(page, () => chooseTemplate(page, "PauseCon room change"));
-  await expect(page.getByRole("tab")).toHaveCount(0);
+  await expect(versionTabs(page)).toHaveCount(0);
   await frame(page, "A template with one variant, no tabs", { window: true });
 });
 
@@ -1190,7 +1194,7 @@ test("A text with a variant for some", async ({ page, request, flowDatabase }) =
       .click(),
   );
   const who = copy.conditions.registered("PauseAI London: Protest at Parliament");
-  const tabs = page.getByRole("tab");
+  const tabs = versionTabs(page);
   await expect(tabs.first()).toContainText(who);
   await inView(tabs.first());
   await frame(page, "Two variants, a tab each", { window: true });
@@ -1251,7 +1255,7 @@ test("A conditional variant on an approved template", async ({ page, request, fl
       .getByRole("button", { name: /Protest at Parliament/ })
       .click(),
   );
-  const tabs = page.getByRole("tab");
+  const tabs = versionTabs(page);
   await inView(tabs.first());
   await frame(page, "The variant, the same approved words", { window: true });
   story(
@@ -1344,7 +1348,7 @@ test("A text with two variants, written, approved and sent", async ({ page, requ
       .click(),
   );
   const who = copy.conditions.registered("PauseAI London: Protest at Parliament");
-  const tabs = page.getByRole("tab");
+  const tabs = versionTabs(page);
   await expect(tabs.first()).toContainText(who);
   await savedAfter(page, () => page.getByRole("radio", { name: copy.textTop.picture }).click());
   await savedAfter(page, () =>
@@ -2057,6 +2061,81 @@ test("An event message goes", async ({ page, request, flowDatabase }) => {
   await expect(page.getByText("Dee Clined")).toHaveCount(0);
   await frame(page, "The event message, sent");
 });
+
+test("A rolling event message", async ({ page, request, flowDatabase }) => {
+  story(
+    "Staff want everyone going to the protest to get a reminder a day after they sign up, until the day before it. Two signed up weeks ago, one an hour ago. The draft is written; in When, they choose Rolling. With no last day yet, it's warned that it would go on after the protest.",
+  );
+  await importLuma(request, BASE);
+  connectGmail(flowDatabase, HELLO);
+  runSql(
+    flowDatabase,
+    `UPDATE luma_guests SET registered_at = CASE WHEN user_id = (SELECT min(user_id) FROM luma_guests WHERE event_id = '${PROTEST}')
+       THEN timestamptz '2026-10-16T11:00:00Z' ELSE timestamptz '2026-09-20T10:00:00Z' END
+     WHERE event_id = '${PROTEST}'`,
+  );
+  const id = String(
+    addRowTo(flowDatabase, "mailings", {
+      title: "Write to your MP",
+      subject: "Write to your MP",
+      to_going: true,
+      filter: { list: "supporters", params: { event: PROTEST } },
+      body: WORDS,
+      created_by: "jo@pauseai.uk",
+      sent_from: "hello@pauseai.uk",
+      from_name: "PauseAI UK",
+      send_by: "gmail",
+      state: "draft",
+    }).id,
+  );
+  await logIn(page, flowDatabase);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
+  const when = page.getByRole("region", { name: copy.sections.when });
+  await savedAfter(page, () => when.getByRole("tab", { name: copy.rolling.name }).click());
+  await expect(page.getByText(copy.rolling.noEndForEvent)).toBeVisible();
+  await inView(when);
+  await frame(page, "When, rolling, with no last day yet", { window: true });
+
+  story(
+    "They choose its last day. Send says how many get it immediately, those who signed up over a day ago, and that each person after gets it a day after they sign up, until that day.",
+  );
+  await savedAfter(page, () => chooseDay(when.getByRole("button", { name: copy.rolling.end }), "2026-11-06"));
+  const send = page.getByRole("region", { name: copy.sections.send });
+  await expect(send.getByText(copy.rolling.untilDay("Fri 6 Nov 2026"))).toBeVisible();
+  await inView(send);
+  await frame(page, "When and Send, until the day before the protest", { window: true });
+
+  story("They schedule it. The next sending starts it, sending to those past their day.");
+  await send.getByRole("button", { name: /^Schedule/ }).click();
+  await expect(page.getByRole("button", { name: mailingCopy.unschedule })).toBeVisible();
+  await runSending(request);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
+  await expect(page.getByText(copy.rolling.name, { exact: true })).toBeVisible();
+  await expect(page.getByText("Dee Clined")).toHaveCount(0);
+  await frame(page, "The event message, adding people");
+
+  story(
+    "Dee asked to come weeks ago and was declined, so the filter didn't find her. Now the protest's host approves her. She's long past her day, so the next sending finds her and emails her, and nobody it reached already gets it again.",
+  );
+  runSql(
+    flowDatabase,
+    `UPDATE luma_guests SET approval_status = 'approved' WHERE event_id = '${PROTEST}' AND user_id = '${DEE}'`,
+  );
+  await runSending(request);
+  const email = newestEmail(
+    (one) => one.Subject === "Write to your MP" && one.To.endsWith("<declined.fixture@example.com>"),
+  )!;
+  await emailFrame(page, email, "Dee's copy");
+  expect(runSql(flowDatabase, `SELECT count(*) FROM broadcast_messages WHERE mailing_id = ${id}`)).toEqual(["4"]);
+
+  story("Its page now lists Dee among those it went to, and it's still adding people.");
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
+  await expect(page.getByText("Dee Clined")).toBeVisible();
+  await frame(page, "The event message, with Dee added");
+});
+
+/** Dee, whom the protest's host declined (the Luma fixture's usr-fixture-4). */
+const DEE = "usr-fixture-4";
 
 /** An email to those who follow the calendar, scheduled for an hour ago, as scheduling leaves one; its ID. */
 function addDue(database: string, title: string, scheduledBy: string): string {

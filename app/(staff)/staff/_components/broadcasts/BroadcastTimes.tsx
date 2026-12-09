@@ -6,7 +6,7 @@ import { helpButtonClass } from "../ui/HelpButton";
 import { Select } from "@/components/ui/Controls";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { FormResult } from "@/lib/form-result";
-import { FINISH_CHOICES, finishKept, MOST_FINISH_MINUTES, sendingStopsAt } from "@/lib/broadcasts/broadcasts";
+import { FINISH_CHOICES, finishAt, finishKept, MOST_FINISH_MINUTES } from "@/lib/broadcasts/broadcasts";
 import { earliestRun, fromLondon, londonDayTime, londonWhen, notTooSoon } from "@/lib/staff-time";
 import { DueTimeFields, dueTime } from "../mailings/DueTime";
 import { Refusal, ResultForm } from "../ui/ResultForm";
@@ -54,7 +54,7 @@ function FinishChoice({
           ))}
         </Select>
       </span>
-      <span>{copy.untilWhen(londonWhen(sendingStopsAt({ dueAt, finishMinutes }), "short"))}</span>
+      <span>{copy.untilWhen(londonWhen(finishAt({ dueAt, finishMinutes }), "short"))}</span>
       {/* Why it keeps trying, and what to choose, at length, a press away. */}
       <Bubble id={why} label="?" trigger={helpButtonClass()} name={copy.whyKeepsTrying} className={own.whyBubble}>
         {copy.keepsTryingWhy.map((paragraph) => (

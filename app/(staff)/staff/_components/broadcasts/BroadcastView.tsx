@@ -11,15 +11,19 @@ import { now } from "@/lib/now";
 import type { FormResult } from "@/lib/form-result";
 import { staffMemberText } from "@/lib/staff-member";
 import {
+  eventsOf,
   RECIPIENT_SORTS,
   type BroadcastChannel,
   type RecipientSort,
   type SendingPause,
-  sendingStopsAt,
+  finishAt,
 } from "@/lib/broadcasts/broadcasts";
 import Bubble from "@/components/ui/Bubble";
 import { buttonClass } from "@/components/ui/Button";
 import { ChangeTimesForm } from "./BroadcastTimes";
+import { ChangeRollingForm } from "./RollingTimes";
+import { lastDay } from "@/lib/broadcasts/rolling";
+import { shortDay } from "@/lib/calendar-days";
 import { sortHref, type SortSpec } from "@/lib/staff-sort";
 import Strip from "../ui/Strip";
 import { phoneWords } from "@/lib/phone";
@@ -120,7 +124,9 @@ function pauseInFull(pause: SendingPause): string {
       return copy.resting(staffTime(sendsAt(pause.until)));
     case "held":
       // When, as each held recipient's row under it says its own.
-      return copy.heldLeft(pause.held, staffTime(sendsAt(pause.until)), staffDate(pause.stopsAt));
+      return pause.stopsAt
+        ? copy.heldLeft(pause.held, staffTime(sendsAt(pause.until)), staffDate(pause.stopsAt))
+        : copy.rolling.heldNoEnd(pause.held, staffTime(sendsAt(pause.until)));
     case "limit":
       return pause.channel === "text" ? copy.moreTomorrowText : copy.moreTomorrow;
     case "delayed":
@@ -347,6 +353,11 @@ export default function BroadcastView({
   const own = data.sort.key === "who" && data.sort.dir === RECIPIENT_SORTS.who;
   const sorted: Params = own ? {} : { sort: data.sort.key, dir: data.sort.dir };
   const groups = wentAndGone(countsFiltering(path, broadcastCounts(summary), tab));
+  // One that keeps adding people (lib/broadcasts/rolling.ts), and its Event filter's events, by name, as it names them.
+  const rolling = written.afterDays === null ? null : { afterDays: written.afterDays, afterWhat: written.afterWhat! };
+  const eventNames = eventsOf(written.filter.params).flatMap(
+    (event) => data.choices.events.find((one) => one.id === event)?.name ?? [],
+  );
   return (
     <div className={view.page}>
       <Band
@@ -357,8 +368,15 @@ export default function BroadcastView({
           </IconText>
         }
         tag={
-          written.state === "sending" ? undefined : (
-            <Tag tone={scheduled ? "blue" : undefined}>{mailingsCopy.mailingPages.states[written.state]}</Tag>
+          // A rolling one says so whatever its state, and once it's over, that too. One sending otherwise says so in
+          // its bar.
+          (rolling || written.state !== "sending") && (
+            <>
+              {rolling && <Tag tone="blue">{copy.rolling.name}</Tag>}
+              {written.state !== "sending" && !(rolling && scheduled) && (
+                <Tag tone={scheduled ? "blue" : undefined}>{mailingsCopy.mailingPages.states[written.state]}</Tag>
+              )}
+            </>
           )
         }
         corner={
@@ -394,12 +412,23 @@ export default function BroadcastView({
           {who}
         </BandFact>
         <MailingWhen mailing={summary} written={written} />
+        {/* One that keeps adding people, whatever its state: who it goes to, and its last day. */}
+        {rolling && (
+          <BandFact
+            label={copy.rolling.eachPerson}
+            detail={
+              written.endsAt ? copy.rolling.untilDay(shortDay(lastDay(written.endsAt))) : copy.rolling.untilStopped
+            }
+          >
+            {copy.rolling.thenWho(rolling.afterWhat, rolling.afterDays)}
+          </BandFact>
+        )}
         {/* While it's still trying: scheduled, sending, or all sent but for emails still delayed. */}
-        {(scheduled || written.state === "sending") && (
+        {!rolling && (scheduled || written.state === "sending") && (
           <BandFact label={copy.keepsTryingUntil}>
             {/* As the fact before it says its time: as the sending's run once scheduled, as it is once sending. */}
             {(scheduled ? (at: Date) => londonWhen(at, "short") : staffTime)(
-              sendingStopsAt({ dueAt: written.dueAt!, finishMinutes: written.finishMinutes }),
+              finishAt({ dueAt: written.dueAt!, finishMinutes: written.finishMinutes }),
             )}
           </BandFact>
         )}
@@ -413,24 +442,38 @@ export default function BroadcastView({
           // Not for one all sent, whose delayed emails' time has passed for staff to change.
           !delayed && (
             <Bubble id="change-times" trigger={buttonClass({ variant: "ghost", fit: true })} label={copy.changeTimes}>
-              <ChangeTimesForm
-                id={written.id}
-                dueAt={written.dueAt!}
-                finishMinutes={written.finishMinutes}
-                scheduled={scheduled}
-                action={reschedule}
-              />
+              {rolling ? (
+                <ChangeRollingForm
+                  id={written.id}
+                  afterDays={rolling.afterDays}
+                  afterWhat={rolling.afterWhat}
+                  lastDay={written.endsAt && lastDay(written.endsAt)}
+                  events={eventNames}
+                  action={reschedule}
+                />
+              ) : (
+                <ChangeTimesForm
+                  id={written.id}
+                  dueAt={written.dueAt!}
+                  finishMinutes={written.finishMinutes}
+                  scheduled={scheduled}
+                  action={reschedule}
+                />
+              )}
             </Bubble>
           )
         }
         line={copy.scheduledLine(summary.to, written.channel, written.fromName || written.sentFrom!)}
         // Past its time, what it waits for, in place of how long till it goes.
+        soFar={rolling && !delayed ? copy.rolling.soFar(summary.sent) : undefined}
         due={
-          summary.pause?.kind === "waiting" && summary.pause.reason === "approval"
-            ? copy.standing.waiting
-            : summary.pause
-              ? copy.waitingDue
-              : undefined
+          rolling && !summary.pause
+            ? copy.rolling.startsNext
+            : summary.pause?.kind === "waiting" && summary.pause.reason === "approval"
+              ? copy.standing.waiting
+              : summary.pause
+                ? copy.waitingDue
+                : undefined
         }
         paused={summary.pause ? copy.paused.bar(summary.sent + summary.failed, summary.to) : undefined}
       />
@@ -453,7 +496,7 @@ export default function BroadcastView({
             {tab !== "all" && <StaffLink href={path}>{mailingsCopy.mailingPages.showEveryone}</StaffLink>}
           </div>
           {/* Sending finds who it goes to, so one scheduled lists who its filters find now. */}
-          {scheduled && <Muted>{copy.recipientsNow}</Muted>}
+          {scheduled && <Muted>{rolling ? copy.rolling.recipientsNow : copy.recipientsNow}</Muted>}
           <div className={styles.recipients}>
             <ListFrame
               count={copy.recipientsCount(data.recipientsTotal)}

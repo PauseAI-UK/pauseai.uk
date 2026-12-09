@@ -23,6 +23,7 @@ import type { AddressSource } from "@/lib/politicians/aliases.server";
 import type { OptOutList, OptOutSource } from "@/lib/supporters/opt-outs.server";
 import type { BroadcastReply } from "@/lib/broadcasts/replies.server";
 import type { BroadcastSendBy } from "@/lib/broadcasts/broadcasts";
+import { AFTER_WHATS } from "@/lib/broadcasts/rolling";
 import type { StopReason } from "@/lib/broadcasts/sending.server";
 import {
   INTENTS,
@@ -134,6 +135,7 @@ const LISTED: Record<string, readonly string[]> = {
   "broadcast_answers.status": every<AnswerStatus>()(["sending", "sent"]),
   "mailings.wait_reason": every<StopReason>()(["civicrm", "pull", "limit", "template", "late", "failing", "approval"]),
   "mailings.send_by": every<BroadcastSendBy>()(["gmail", "postmark"]),
+  "mailings.after_what": AFTER_WHATS,
   "civicrm_updates.change": every<SubscriptionEvent["change"]>()([
     "unsubscribe",
     "resubscribe",

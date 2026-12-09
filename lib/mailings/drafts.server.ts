@@ -72,6 +72,10 @@ export type MailingChanges = Partial<
     sendBy: string;
     /** When a broadcast to supporters stops, in minutes after its time; null for the most (sendingStopsAt in lib/broadcasts/broadcasts.ts). */
     finishMinutes: number | null;
+    /** A rolling broadcast's days after, what they count from, and its end; null for one that goes once (lib/broadcasts/rolling.ts). */
+    afterDays: number | null;
+    afterWhat: string | null;
+    endsAt: Date | null;
   }
 >;
 
@@ -88,6 +92,9 @@ const COLUMNS: Record<keyof MailingChanges, string> = {
   templateId: "template_id",
   sendBy: "send_by",
   finishMinutes: "finish_minutes",
+  afterDays: "after_days",
+  afterWhat: "after_what",
+  endsAt: "ends_at",
 };
 
 /** A save, or why not: someone else saved since, it's no longer a draft, or it's gone. */

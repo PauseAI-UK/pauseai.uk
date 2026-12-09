@@ -15,6 +15,7 @@ import { placeMapGallery } from "@/app/(staff)/staff/_components/broadcasts/Plac
 import { textVersionsGallery } from "@/app/(staff)/staff/_components/broadcasts/TextVersions.gallery";
 import { twoVariantsGallery } from "@/app/(staff)/staff/_components/broadcasts/TwoVariants.gallery";
 import { broadcastTimesGallery } from "@/app/(staff)/staff/_components/broadcasts/BroadcastTimes.gallery";
+import { rollingTimesGallery } from "@/app/(staff)/staff/_components/broadcasts/RollingTimes.gallery";
 import { broadcastsOverviewGallery } from "@/app/(staff)/staff/_components/broadcasts/BroadcastsOverview.gallery";
 import { broadcastViewGallery } from "@/app/(staff)/staff/_components/broadcasts/BroadcastView.gallery";
 import { broadcastForGallery } from "@/app/(staff)/staff/_components/broadcasts/BroadcastFor.gallery";
@@ -49,6 +50,7 @@ export const staffBroadcasts: Group = {
     ...textVersionsGallery,
     ...twoVariantsGallery,
     ...broadcastTimesGallery,
+    ...rollingTimesGallery,
     ...draftWriterGallery,
     ...broadcastsOverviewGallery,
     broadcastChannelMark,

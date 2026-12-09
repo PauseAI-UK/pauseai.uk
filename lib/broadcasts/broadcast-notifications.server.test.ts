@@ -5,7 +5,7 @@ import { addTemplate, EVENT_WORDS, variantsOf } from "@/tests/broadcast-fixtures
 import { notify, sweepNotifications, type OpenNotification } from "@/lib/email/notify.server";
 import { query } from "@/lib/server/db.server";
 import { staffTime } from "@/lib/staff-time";
-import { fieldWords, registeredFor, rejectionWords, sendingStopsAt, templateWords, waitEndsAt } from "./broadcasts";
+import { fieldWords, finishAt, registeredFor, rejectionWords, templateWords, waitEndsAt } from "./broadcasts";
 import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
 import {
   broadcastGaveUp,
@@ -88,8 +88,8 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
     const stops = (finishMinutes: number | null, reason: "civicrm" | "pull" | "approval") =>
       staffTime(
         reason === "approval"
-          ? sendingStopsAt({ dueAt: DUE, finishMinutes })
-          : waitEndsAt(SINCE, { dueAt: DUE, finishMinutes }),
+          ? finishAt({ dueAt: DUE, finishMinutes })
+          : waitEndsAt(SINCE, { dueAt: DUE, finishMinutes, endsAt: null, afterDays: null }),
       );
     for (const [id, reason, said] of [
       [civicrm, "civicrm", "Down"],
@@ -120,12 +120,19 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
       detail: words.broadcastHeldBack.detail("March day", "email", staffTime(SINCE), "Rate limit hit"),
       action: words.seeBroadcast,
       href: `/staff/supporters/broadcasts/${told}`,
-      extra: words.broadcastHeldBack.extra(staffTime(sendingStopsAt({ dueAt: DUE, finishMinutes: null }))),
+      extra: words.broadcastHeldBack.extra(staffTime(finishAt({ dueAt: DUE, finishMinutes: null }))),
     });
     const other = (await broadcastWaiting.look(open({ mailingId: limited })))!;
     expect(broadcastWaiting.words(other, {})?.detail).toBe(
       words.broadcastHeldBack.detail("March day", "text", staffTime(DUE), ""),
     );
+    // A rolling one with no last day never stops by itself, so says no time it would.
+    const rolling = await broadcast(
+      { held_back_told: true, held_back_since: SINCE, after_days: 1, after_what: "first-seen" },
+      { state: "sending" },
+    );
+    const going = (await broadcastWaiting.look(open({ mailingId: rolling })))!;
+    expect(broadcastWaiting.words(going, {})?.extra).toEqual(broadcastsCopy.broadcastPages.rolling.heldBackNoEnd);
   });
 
   it("finds no wait once a broadcast sends or stops, or for one gone, and the sweep ends it", async () => {
