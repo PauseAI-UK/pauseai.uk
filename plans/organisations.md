@@ -235,10 +235,6 @@ Before it starts:
 - A mailbox at aitreaty.now to send from, connected to Gmail.
 - AI Treaty Now's postal address.
 
-### Later. Times in more than one zone
-
-One component shows every time on the staff pages. It shows the time in the organisation's zone with its label. On hover it shows the same moment in the viewer's own zone, and in the event's zone if that differs. Staff times already go through the helpers in `lib/staff-time.ts`. It's built when an organisation works across zones, and no phase depends on it.
-
 ### Phase 5. Text providers
 
 WhatsApp becomes one provider. PauseAI UK's texts work as before.
@@ -256,6 +252,10 @@ Before it starts:
 - The sending number is registered with the US carriers. The SMS service submits it, with what the texts are for, sample messages and how people opt in. It can take from days to a few weeks, and has a one-off fee and a monthly one.
 - A privacy policy, if the registration asks for one. AI Treaty Now has none until then, and I believe the US carriers ask for its address when a number is registered.
 - The states' own rules on texts are checked, such as hours when they can't be sent. Those hours are by the time where the person is, and the US has several time zones, so a text's time is worked out from the person's state.
+
+### Later. Times in more than one zone
+
+One component shows every time on the staff pages. It shows the time in the organisation's zone with its label. On hover it shows the same moment in the viewer's own zone, and in the event's zone if that differs. Staff times already go through the helpers in `lib/staff-time.ts`. It's built when an organisation works across zones, and no phase depends on it.
 
 ## Personal data
 
