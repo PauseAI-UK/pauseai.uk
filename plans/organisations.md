@@ -28,13 +28,15 @@ An organisation owns its data, sends its messages and has its own staff. A count
 The list of organisations is in code, in `lib/organisations.ts`. Each entry has an id that never changes, so an organisation can be renamed without touching the database.
 
 ```ts
-{ id: 1, name: "PauseAI UK", origin: "https://pauseai.uk", otherHosts: ["www.pauseai.uk"], country: "GB", staffDomain: "pauseai.uk", parts: "all" }
-{ id: 2, name: "AI Treaty Now", origin: "https://aitreaty.now", otherHosts: ["www.aitreaty.now"], country: "US", staffDomain: "aitreaty.now", parts: ["supporters/people"] }
+{ id: 1, name: "PauseAI UK", origin: "https://pauseai.uk", otherHosts: ["www.pauseai.uk"], country: "GB", timeZone: "Europe/London", staffDomain: "pauseai.uk", parts: "all" }
+{ id: 2, name: "AI Treaty Now", origin: "https://aitreaty.now", otherHosts: ["www.aitreaty.now"], country: "US", timeZone: "America/Los_Angeles", staffDomain: "aitreaty.now", parts: ["supporters/people"] }
 ```
 
 `origin` is the organisation's primary address. The code redirects a request to any of its `otherHosts` to the same page at the primary address, as Netlify only does that for pauseai.uk.
 
 `staffDomain` is the email domain an organisation's staff accounts must have. Only a Google account at that domain can log in to its staff pages, as only @pauseai.uk accounts can today.
+
+`timeZone` is the organisation's time zone. Every date and time on the staff pages is London's today (`lib/staff-time.ts`), as are the day a thing is filed under and the time a broadcast is scheduled for. Each becomes the organisation's own zone, and `Europe/London` is written into about 18 files that change. Dates are also written the organisation's country's way, "9 Dec 2026" in the UK and "Dec 9, 2026" in the US. An event keeps its own time zone, as it has today.
 
 A request's organisation comes from the address it was made to, which `lib/site-hosts.ts` already works out. A scheduled job's run and a webhook's call each carry their organisation's id.
 
@@ -181,7 +183,7 @@ Before it starts:
 
 ### Phase 2. Code layout, and organisations in the storyboard
 
-The sites' folders, the themes and the parts. Nobody sees a change except the colour and logo on staff pages.
+The sites' folders, the themes and the parts. Staff pages' dates and times follow the organisation's time zone and country. Nobody sees a change except the colour and logo on staff pages.
 
 The storyboard can visit as an organisation's address, where today its server only answers as every site at once. New flows show:
 
@@ -249,7 +251,7 @@ Before it starts:
 - AI Treaty Now exists as a legal organisation, with a US tax number.
 - The sending number is registered with the US carriers. The SMS service submits it, with what the texts are for, sample messages and how people opt in. It can take from days to a few weeks, and has a one-off fee and a monthly one.
 - A privacy policy, if the registration asks for one. AI Treaty Now has none until then, and I believe the US carriers ask for its address when a number is registered.
-- The states' own rules on texts are checked, such as hours when they can't be sent.
+- The states' own rules on texts are checked, such as hours when they can't be sent. Those hours are by the time where the person is, and the US has several time zones, so a text's time is worked out from the person's state.
 
 ## Personal data
 
@@ -290,3 +292,5 @@ Q5. When someone signs up on the march's form, what checks the sign-up is real? 
 Q6. Does the march have a Luma event that the form should add people to? The plan assumes not, so the sign-up is only kept on this site.
 
 Q7. Should the march's form ask for state and ZIP code up front? Today it asks for a city and a ZIP code, both optional, and not a state. A state can be worked out from a ZIP code, but not from a city alone.
+
+Q8. Which time zone are AI Treaty Now's staff pages in? The plan assumes Pacific time, as the march is in San Francisco.
