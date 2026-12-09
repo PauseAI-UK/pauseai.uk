@@ -85,7 +85,10 @@ once the code sets the column itself.
 | Jane signs the march's form | none     | `id` 9001, organisation 2 |
 | Jane also joins PauseAI UK  | none     | `id` 9002, organisation 1 |
 
-Jane is two separate supporters. If she unsubscribes from one
+Jane is two separate supporters. The code that joins records into one
+supporter, by matching email or phone, only ever joins records of the
+same organisation. A test checks that the same email in two
+organisations stays two supporters. If she unsubscribes from one
 organisation's emails, the other's still reach her.
 
 Other changes that come with the column:
