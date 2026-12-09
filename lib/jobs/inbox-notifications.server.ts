@@ -1,9 +1,7 @@
 import "server-only";
-import { importPath } from "@/lib/import-runs";
 import type { GmailReadResult } from "@/lib/import-run-types";
 import { query } from "@/lib/server/db.server";
-import { gmailMessageLink } from "@/lib/email/gmail-links";
-import { defineKind, notify } from "@/lib/email/notify.server";
+import { defineKind, notify, type NotificationMessage } from "@/lib/email/notify.server";
 import { lettersInbox } from "@/lib/letters/letters-inbox.server";
 import { lettersCopy } from "@/lib/letters/copy";
 
@@ -15,8 +13,8 @@ const JOB = "read-gmail";
 
 const words = lettersCopy.lettersInbox.alert;
 
-/** The newest read's messages it couldn't account for, a line each: who from, its subject, why, and its link. None for none. */
-async function lines(): Promise<string[]> {
+/** The newest read's messages it couldn't account for: each one's sender, subject and why, and where it is in Gmail. None for none. */
+async function messages(): Promise<NotificationMessage[]> {
   const [run] = await query<{ result: GmailReadResult }>(
     `SELECT result FROM import_runs WHERE job = $1 AND status <> 'failed'
        AND EXISTS (SELECT 1 FROM jsonb_array_elements(result->'accounts') a WHERE jsonb_array_length(a->'notUnderstood') > 0)
@@ -24,31 +22,22 @@ async function lines(): Promise<string[]> {
     [JOB],
   );
   return (run?.result.accounts ?? []).flatMap((account) =>
-    (account.notUnderstood ?? []).map((m) =>
-      words.line({
-        from: m.from,
-        subject: m.subject,
-        why: lettersCopy.lettersInbox.reasons[m.reason],
-        link: gmailMessageLink(account.account, m.gmailMessageId),
-      }),
-    ),
+    (account.notUnderstood ?? []).map((m) => ({
+      words: words.line({ from: m.from, subject: m.subject, why: lettersCopy.lettersInbox.reasons[m.reason] }),
+      account: account.account,
+      gmailMessageId: m.gmailMessageId,
+    })),
   );
 }
 
-/** Mail in the letters inbox not understood: each message, with a link to it in Gmail, and a link to the run. */
+/** Mail in the letters inbox not understood: each message, with a link to it in Gmail. */
 export const lettersNotUnderstood = defineKind({
   kind: "letters-not-understood",
   look: async () => {
-    const found = await lines();
+    const found = await messages();
     return found.length > 0 ? found : null;
   },
-  words: (found) => ({
-    title: words.title(lettersInbox()!),
-    detail: words.detail,
-    action: words.action,
-    href: importPath(JOB),
-    extra: found,
-  }),
+  words: (found) => ({ title: words.title(lettersInbox()!), detail: words.detail, messages: found }),
   // News, which only Dismiss ends.
   sweep: async () => undefined,
 });
@@ -59,5 +48,5 @@ export const lettersNotUnderstood = defineKind({
  * updates how many; linking to the site `request` came to.
  */
 export async function notifyNotUnderstood(request: Request | undefined): Promise<void> {
-  await notify(lettersNotUnderstood, { job: JOB }, { messages: (await lines()).length }, request);
+  await notify(lettersNotUnderstood, { job: JOB }, { messages: (await messages()).length }, request);
 }

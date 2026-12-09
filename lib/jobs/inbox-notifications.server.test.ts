@@ -39,7 +39,7 @@ const read = (messages: number) =>
 describeWithDatabase("mail in the letters inbox not understood", () => {
   useTestDatabase();
 
-  it("opens news, emailed once with each message, shown in red until someone dismisses it", async () => {
+  it("opens news, emailed once and shown in red with each message and its link in Gmail, until someone dismisses it", async () => {
     vi.stubEnv("LETTERS_INBOX", LETTERS);
     const sent = await notifications();
     await addStaff(JO);
@@ -48,19 +48,27 @@ describeWithDatabase("mail in the letters inbox not understood", () => {
     await notifyNotUnderstood(undefined);
     const words = lettersCopy.lettersInbox;
     expect(sent).toEqual([expect.objectContaining({ Subject: `${words.alert.title(LETTERS)} (2)` })]);
-    expect(sent[0].TextBody).toContain(`- a@example.com, "Hi": ${words.reasons.stranger}.`);
+    expect(sent[0].TextBody).toContain(
+      `- a@example.com, "Hi": ${words.reasons.stranger}. https://mail.google.com/mail/?authuser=letters%40pauseai.uk#all/m0`,
+    );
+    // No button: the list is what it's about, and no page lists it.
+    expect(sent[0].TextBody).not.toContain("/staff/admin/scheduled-jobs");
     const strips = await stripsOf({ kinds: [lettersNotUnderstood] }, JO);
     expect(strips).toEqual([
       expect.objectContaining({
         title: words.alert.title(LETTERS),
         detail: words.alert.detail,
-        action: words.alert.action,
-        href: "/staff/admin/scheduled-jobs/gmail",
+        messages: [0, 1].map((i) => ({
+          words: words.alert.line({ from: "a@example.com", subject: "Hi", why: words.reasons.stranger }),
+          account: LETTERS,
+          gmailMessageId: `m${i}`,
+        })),
         tone: "red",
         count: 2,
         news: true,
       }),
     ]);
+    expect(strips[0]).not.toHaveProperty("href");
     // The sweep leaves news open: only Dismiss ends it, once, for everyone.
     await sweepNotifications([lettersNotUnderstood], undefined);
     // Only someone who can open its part dismisses it.

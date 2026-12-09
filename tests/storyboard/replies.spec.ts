@@ -308,11 +308,12 @@ test("Emails that aren't relayed", async ({ page, request, flowDatabase }) => {
   await expect(page.getByRole("link", { name: lettersCopy.lettersInbox.openInGmail })).toHaveCount(2);
   await frame(page, "The Gmail import's runs");
   story(
-    "Correspondence says so too, in a red strip, counted beside the page in the sidebar. It's news, so once someone has dealt with the two in Gmail, Dismiss ends it, for everyone.",
+    "Correspondence says so too, in a red strip listing the two, each with its link in Gmail, counted beside the page in the sidebar. It's news, so once someone has dealt with the two in Gmail, Dismiss ends it, for everyone.",
   );
   await page.goto(`${BASE}/staff/politicians/correspondence`);
   const strip = (await everyStrip(page)).filter({ hasText: lettersCopy.lettersInbox.alert.title(LETTERS_INBOX) });
   await expect(strip).toBeVisible();
+  await expect(strip.getByRole("link", { name: lettersCopy.lettersInbox.openInGmail })).toHaveCount(2);
   await frame(page, "Correspondence, with the news");
   await strip.getByRole("button", { name: emailCopy.notificationStrips.dismiss }).click();
   await expect(strip).toHaveCount(0);

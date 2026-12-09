@@ -2,9 +2,11 @@ import Bubble from "@/components/ui/Bubble";
 import { buttonClass } from "@/components/ui/Button";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { FormResult } from "@/lib/form-result";
+import { gmailMessageLink } from "@/lib/email/gmail-links";
 import type { NotificationStrip, StripWatched } from "@/lib/email/notify.server";
 import { staffMemberText } from "@/lib/staff-member";
 import ExternalLink from "../ui/ExternalLink";
+import OpenInGmail from "../ui/OpenInGmail";
 import StaffLink from "../ui/StaffLink";
 import Strip from "../ui/Strip";
 import Badge from "../ui/Badge";
@@ -74,7 +76,25 @@ const whoseOf = (strips: NotificationStrip[]) => [
   ...new Set(strips.flatMap((strip) => strip.people.map((person) => staffMemberText(person.email)))),
 ];
 
-/** One notification's strip: its pill and title, its line of detail, and its button; for news, Dismiss too. */
+/** Where a strip's button goes: a staff page, or a page elsewhere in a new tab. */
+function StripButton({ href, action }: { href: string; action: string }) {
+  return href.startsWith("/") ? (
+    <StaffLink className={BUTTON} href={href}>
+      {action}
+    </StaffLink>
+  ) : (
+    // Luma, Gmail or WhatsApp Manager, in a new tab.
+    <ExternalLink className={BUTTON} href={href}>
+      {action}
+    </ExternalLink>
+  );
+}
+
+/**
+ * One notification's strip: its pill and title, its line of detail, and
+ * its button, or the emails it's about, a line each with its link in
+ * Gmail; for news, Dismiss too.
+ */
 function OneStrip({
   strip,
   dismiss,
@@ -91,16 +111,7 @@ function OneStrip({
         icon={false}
         action={
           <span className={styles.buttons}>
-            {strip.href.startsWith("/") ? (
-              <StaffLink className={BUTTON} href={strip.href}>
-                {strip.action}
-              </StaffLink>
-            ) : (
-              // Luma, Gmail or WhatsApp Manager, in a new tab.
-              <ExternalLink className={BUTTON} href={strip.href}>
-                {strip.action}
-              </ExternalLink>
-            )}
+            {strip.href && <StripButton href={strip.href} action={strip.action!} />}
             {strip.news && (
               <ResultForm action={dismiss} says={copy.refusals} atTop={["gone"]}>
                 <input type="hidden" name="id" value={strip.id} />
@@ -125,6 +136,15 @@ function OneStrip({
           {strip.title}
         </span>
         <span>{strip.detail}</span>
+        {strip.messages && (
+          <ul className={styles.messages}>
+            {strip.messages.map((m) => (
+              <li key={m.gmailMessageId}>
+                {m.words}. <OpenInGmail href={gmailMessageLink(m.account, m.gmailMessageId)} account={m.account} />
+              </li>
+            ))}
+          </ul>
+        )}
       </Strip>
     </li>
   );

@@ -604,7 +604,8 @@ describeWithDatabase("reading the letters inbox", () => {
     expect(emails[0].TextBody).toContain(
       `https://mail.google.com/mail/?authuser=${encodeURIComponent(LETTERS_INBOX)}#all/`,
     );
-    expect(emails[0].TextBody).toContain("https://pauseai.uk/staff/admin/scheduled-jobs/");
+    // Each email's link in Gmail is what it needs, so it has no button to the site.
+    expect(emails[0].TextBody).not.toContain("https://pauseai.uk/staff/admin/scheduled-jobs/");
     // A run with nothing to tell sends nothing.
     await read();
     expect(emails).toHaveLength(1);
