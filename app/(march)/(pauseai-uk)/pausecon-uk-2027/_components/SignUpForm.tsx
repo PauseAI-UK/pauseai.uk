@@ -43,7 +43,7 @@ const YES_NO: { value: Choice; label: string }[] = [
 const DATES = byDate(PAUSECON_DAYS, (day) => day);
 
 /** The form's parts, in the order they're shown. */
-const PARTS = ["events", "about", "lobby", "more", "march", "taking"] as const;
+const PARTS = ["events", "about", "lobby", "more", "taking", "march"] as const;
 
 /** A sign-up that went through, as the route answers it. */
 export type PauseConSignedUp = Extract<PauseConSignupResult, { ok: true }>;
@@ -61,7 +61,7 @@ function said(refusal: Refusal): string {
  * PauseCon UK 2027's sign-up form, a card for each part: the days and
  * a bed; who they are; for someone who ticks the lobby, whether they live
  * in the UK, and if so their postcode and address; for someone who asks for a bed, the questions about them;
- * Yes or No to the march, neither chosen at first; and taking part, with the code of conduct to agree to,
+ * taking part, with the code of conduct to agree to; and Yes or No to the march, neither chosen at first,
  * above the button. What's filled in is kept in the tab as it goes
  * (./draft.client.ts), and found again after a reload or a look at another
  * page, until the form is sent. `signUp` sends it to the server, which checks it and says what's
@@ -152,7 +152,7 @@ export default function SignUpForm({
   // Said as soon as they choose No, which is also what the server refuses.
   const under18 = adult === "no";
   // The parts shown, in their order, each numbered by its place among them: the numbers run on, whichever show.
-  const shown = { events: true, about: true, lobby: days.includes("lobby"), more: asked, march: true, taking: true };
+  const shown = { events: true, about: true, lobby: days.includes("lobby"), more: asked, taking: true, march: true };
   const number = (part: keyof typeof shown) => PARTS.filter((one) => shown[one]).indexOf(part) + 1;
 
   function submit(e: FormEvent<HTMLFormElement>) {
@@ -319,26 +319,6 @@ export default function SignUpForm({
         </Part>
       )}
 
-      <Part n={number("march")} title={copy.march.title}>
-        <YesNo
-          big
-          label={`${copy.march.before}${copy.march.link}${copy.march.after}`}
-          words={
-            <>
-              {copy.march.before}
-              <Link className={m("text-link")} href={MARCH_PATH} target="_blank">
-                {copy.march.link}
-              </Link>
-              {copy.march.after}
-            </>
-          }
-          value={march}
-          onChange={setMarch}
-        >
-          {wrong.march && march === "" && <FieldError>{copy.errors.march}</FieldError>}
-        </YesNo>
-      </Part>
-
       <Part n={number("taking")} title={copy.taking.title}>
         <FieldGroup>
           <Field
@@ -373,6 +353,26 @@ export default function SignUpForm({
           </Checkbox>
           {wrong.conduct && <FieldError>{copy.errors.conduct}</FieldError>}
         </FieldGroup>
+      </Part>
+
+      <Part n={number("march")} title={copy.march.title}>
+        <YesNo
+          big
+          label={`${copy.march.before}${copy.march.link}${copy.march.after}`}
+          words={
+            <>
+              {copy.march.before}
+              <Link className={m("text-link")} href={MARCH_PATH} target="_blank">
+                {copy.march.link}
+              </Link>
+              {copy.march.after}
+            </>
+          }
+          value={march}
+          onChange={setMarch}
+        >
+          {wrong.march && march === "" && <FieldError>{copy.errors.march}</FieldError>}
+        </YesNo>
       </Part>
 
       <div className={styles.send}>

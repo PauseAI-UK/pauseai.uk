@@ -207,7 +207,7 @@ test("Luma doesn't take a day", { tag: "@phone" }, async ({ page, flowDatabase }
 
 test("Asking for the panel and a bed", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "Jane wants to come on the Saturday and to the special guest panel on the Sunday evening, and needs a bed. The beds have limited places, so asking for one adds a part of questions about her: whether she's 18 or over, how she's been involved, why she's concerned, and why she wants to come. In a part of its own, she answers Yes to signing up for the march in April too, which links to its page.",
+    "Jane wants to come on the Saturday and to the special guest panel on the Sunday evening, and needs a bed. The beds have limited places, so asking for one adds a part of questions about her: whether she's 18 or over, how she's been involved, why she's concerned, and why she wants to come. In the last part, she answers Yes to signing up for the march in April too, which links to its page.",
   );
   const staffPage = await setUp(page, flowDatabase);
   await openForm(page);
@@ -269,7 +269,7 @@ test("Asking for the panel and a bed", { tag: "@phone" }, async ({ page, flowDat
 
 test("Asking for the panel alone", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "Noor wants to come to the special guest panel, and needs no bed. The form asks her nothing more about herself. In a part of its own, everyone is asked whether they'd like to sign up for the march in April, with neither Yes nor No chosen until they pick one. She picks Yes, which signs her up for the march too.",
+    "Noor wants to come to the special guest panel, and needs no bed. The form asks her nothing more about herself. In the last part, everyone is asked whether they'd like to sign up for the march in April, with neither Yes nor No chosen until they pick one. She picks Yes, which signs her up for the march too.",
   );
   await setUp(page, flowDatabase);
   await openForm(page);

@@ -116,15 +116,15 @@ export const pauseConSignupCopy = {
     address: "First line of your address",
   },
 
-  // The last part, above the button: access needs, what to know, and the code of conduct (their words are `about`'s).
+  // Access needs, what to know, and the code of conduct (their words are `about`'s).
   taking: {
     title: "Taking part",
   },
 
-  // A part of its own, above Taking part, answered Yes or No by everyone: Yes signs them up for the march too.
+  // The last part, above the button, answered Yes or No by everyone: Yes signs them up for the march too.
   // "Would you like to sign up for the [PauseAI march on Saturday 10 April 2027]?", the link to the march's page.
   march: {
-    title: "⁂ The march",
+    title: "March",
     before: "Would you like to sign up for the ",
     link: "PauseAI march on Saturday 10 April 2027",
     after: "?",

@@ -267,8 +267,8 @@ describe("SignUpForm", () => {
     expect(titles()).toEqual([
       `1${copy.events.title}`,
       `2${copy.about.title}`,
-      `3${copy.march.title}`,
-      `4${copy.taking.title}`,
+      `3${copy.taking.title}`,
+      `4${copy.march.title}`,
     ]);
     await day("lobby").click();
     await choose(copy.events.bed, copy.events.yes);
@@ -277,16 +277,16 @@ describe("SignUpForm", () => {
       `2${copy.about.title}`,
       `3${copy.lobby.title}`,
       `4${copy.more.title}`,
-      `5${copy.march.title}`,
-      `6${copy.taking.title}`,
+      `5${copy.taking.title}`,
+      `6${copy.march.title}`,
     ]);
     await day("lobby").click();
     expect(titles()).toEqual([
       `1${copy.events.title}`,
       `2${copy.about.title}`,
       `3${copy.more.title}`,
-      `4${copy.march.title}`,
-      `5${copy.taking.title}`,
+      `4${copy.taking.title}`,
+      `5${copy.march.title}`,
     ]);
   });
 
@@ -311,13 +311,13 @@ describe("SignUpForm", () => {
     expect(consent.compareDocumentPosition(access) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("asks everyone Yes or No to the march, neither chosen, in a part of its own above Taking part", async () => {
+  it("asks everyone Yes or No to the march, neither chosen, in the last part, below Taking part", async () => {
     const { signUp } = await form([{ ok: false, reason: "invalid", fields: { march: "missing" } }, SIGNED_UP]);
     const march = page.getByRole("radiogroup", { name: MARCH });
     for (const answer of [copy.events.yes, copy.events.no])
       await expect.element(march.getByRole("radio", { name: answer })).toHaveAttribute("aria-checked", "false");
     const taking = page.getByRole("region", { name: copy.taking.title }).element();
-    expect(march.element().compareDocumentPosition(taking) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(taking.compareDocumentPosition(march.element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(page.getByRole("region", { name: copy.march.title }).element().contains(march.element())).toBe(true);
     // The march's own page, in a new tab, so the form isn't lost.
     const link = page.getByRole("link", { name: copy.march.link });
