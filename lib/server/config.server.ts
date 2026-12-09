@@ -52,6 +52,14 @@ export const config = {
   get nodeEnv(): string | undefined {
     return process.env.NODE_ENV;
   },
+  /**
+   * Server options for each database connection (PGOPTIONS, as libpq reads
+   * it), such as "-c statement_timeout=5000". npm run query-costs loads
+   * auto_explain with it. None by default.
+   */
+  get pgOptions(): string | undefined {
+    return value(process.env.PGOPTIONS);
+  },
   /** This deploy's own address, for siteUrl() alone (lib/site-url.server.ts; SITE_ORIGIN in next.config.ts). */
   get siteOrigin(): string | undefined {
     return value(process.env.SITE_ORIGIN);

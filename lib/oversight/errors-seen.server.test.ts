@@ -121,17 +121,22 @@ describeWithDatabase("errors the server throws", () => {
     const refused = await insert(901).catch((error: unknown) => error);
     await query("DELETE FROM errors_seen");
     await thrown(refused);
-    // Shaped as pg's own, whose class is named "error".
+    // Shaped as Postgres.js's own, its class's name minified as the build does.
     await thrown(
       Object.assign(new Error("another value refused"), {
-        name: "error",
+        name: "k",
         code: "23505",
         severity: "ERROR",
-        constraint: "errors_seen_key_key",
+        constraint_name: "errors_seen_key_key",
       }),
     );
     expect(await rows()).toEqual([
-      expect.objectContaining({ code: "23505 errors_seen_key_key", count: 2, latest: "another value refused" }),
+      expect.objectContaining({
+        name: "PostgresError",
+        code: "23505 errors_seen_key_key",
+        count: 2,
+        latest: "another value refused",
+      }),
     ]);
   });
 

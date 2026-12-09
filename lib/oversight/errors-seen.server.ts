@@ -74,16 +74,17 @@ function textOf(thrown: unknown, property: string): string | undefined {
 /**
  * What was thrown, as the parts of a happening. A Postgres error is known by
  * its code and constraint alone, as its message can quote the value it
- * refused; any other by its words, causes included, and its code if it has
+ * refused, and is named PostgresError, as the build minifies its class's
+ * name; any other by its words, causes included, and its code if it has
  * one (ECONNREFUSED).
  */
 function thrownParts(thrown: unknown): Pick<Happening, "name" | "code" | "words" | "byCode" | "latestWords" | "stack"> {
   const code = textOf(thrown, "code");
   const postgres = code !== undefined && /^[0-9A-Z]{5}$/.test(code) && textOf(thrown, "severity") !== undefined;
-  const constraint = postgres ? textOf(thrown, "constraint") : undefined;
+  const constraint = postgres ? textOf(thrown, "constraint_name") : undefined;
   const latestWords = describeError(thrown);
   return {
-    name: (thrown instanceof Error ? thrown.name : typeof thrown).slice(0, NAME_KEPT),
+    name: postgres ? "PostgresError" : (thrown instanceof Error ? thrown.name : typeof thrown).slice(0, NAME_KEPT),
     code: code === undefined ? null : [code, constraint].filter(Boolean).join(" ").slice(0, CODE_KEPT),
     words: steadyWords(latestWords),
     byCode: postgres,
