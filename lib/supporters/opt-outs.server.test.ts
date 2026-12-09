@@ -129,21 +129,18 @@ describeWithDatabase("lumaCalendarAnswers", () => {
       ["on@example.com", SINCE],
       ["off@example.com", SINCE],
       ["bulk@example.com", SINCE],
-      ["global@example.com", SINCE],
       ["guest@example.com", null],
     ]);
     // Unsubscribed in Luma, then told staff too: the latest is what's said. Every bulk email by our link takes an
-    // address off; "No bulk emails" from CiviCRM doesn't, nor does an opt-out of the newsletter.
+    // address off; an opt-out of the newsletter doesn't.
     await recordOptOut({ ...jane("w1", "off@example.com"), unsubscribedAt: AT });
     await query("UPDATE opt_outs SET resubscribed_at = $1", [LATER]);
     await recordStaffOptOut({ address: "off@example.com", way: "email", list: "events" }, "jo@pauseai.uk", {
       how: "Phoned",
     });
     await recordOptOut({ ...jane("l1", "bulk@example.com"), list: "bulk", source: "link" });
-    await recordOptOut({ ...jane("c1", "global@example.com"), list: "bulk", source: "civicrm" });
     await recordOptOut({ ...jane("n1", "on@example.com"), list: "newsletter", source: "link" });
     const answers = await lumaCalendarAnswers([
-      "global@example.com",
       "bulk@example.com",
       "off@example.com",
       "guest@example.com",
@@ -152,13 +149,61 @@ describeWithDatabase("lumaCalendarAnswers", () => {
     ]);
     // In the order asked, none for a guest who never joined the calendar, nor an address Luma never had.
     expect(answers.map((a) => [a.address, a.send, a.reason, a.source])).toEqual([
-      ["global@example.com", "yes", "following", "luma"],
       ["bulk@example.com", "no", "no-bulk-email", "link"],
       ["off@example.com", "no", "unsubscribed", "staff"],
       ["on@example.com", "yes", "following", "luma"],
     ]);
-    expect(answers[0]).toMatchObject({ topic: "events", way: "email", channel: "email", at: SINCE });
-    expect(answers[1].at).toEqual(AT);
+    expect(answers[2]).toMatchObject({ topic: "events", way: "email", channel: "email", at: SINCE });
+    expect(answers[0].at).toEqual(AT);
+  });
+
+  it("says an address is off the calendar for anything that stops every bulk email to it, whoever set it", async () => {
+    const SINCE = new Date("2026-09-01T09:00:00Z");
+    const addresses = ["nbe@example.com", "dne@example.com", "spam@example.com", "check@example.com"];
+    await luma(addresses.map((address) => [address, SINCE]));
+    // "No bulk emails" and "Do not email" ticked in CiviCRM, a spam complaint, and CiviCRM's check before a broadcast.
+    await addRow("civicrm_contacts", {
+      contact_id: 1,
+      email: "nbe@example.com",
+      no_bulk_email: true,
+      no_bulk_email_since: AT,
+    });
+    await addRow("civicrm_contacts", {
+      contact_id: 2,
+      email: "dne@example.com",
+      do_not_email: true,
+      do_not_email_since: LATER,
+    });
+    await recordOptOut({ ...jane("c1", "spam@example.com"), list: "bulk", source: "postmark-complaint" });
+    await recordOptOut({ ...jane("k1", "check@example.com"), list: "all", source: "civicrm-check" });
+    const answers = await lumaCalendarAnswers(addresses);
+    expect(answers.map((a) => [a.address, a.send, a.reason, a.source, a.at])).toEqual([
+      ["nbe@example.com", "no", "no-bulk-email", "civicrm", AT],
+      ["dne@example.com", "no", "do-not-email", "civicrm", LATER],
+      ["spam@example.com", "no", "no-bulk-email", "postmark-complaint", AT],
+      ["check@example.com", "no", "do-not-email", "civicrm-check", AT],
+    ]);
+  });
+
+  it("says what stopped it, not Luma's word that they've gone, which follows once we take them off", async () => {
+    const SINCE = new Date("2026-09-01T09:00:00Z");
+    await luma([
+      ["jane@example.com", SINCE],
+      ["sam@example.com", SINCE],
+    ]);
+    await recordOptOut({ ...jane("p1"), list: "bulk", source: "preferences" });
+    // The next pass over the calendar's contacts no longer lists either; Sam left by himself.
+    for (const [ref, address] of [
+      ["g1", "jane@example.com"],
+      ["g2", "sam@example.com"],
+    ]) {
+      await recordOptOut({ ...jane(ref, address), source: "luma-contacts", unsubscribedAt: LATER });
+    }
+    const answers = await lumaCalendarAnswers(["jane@example.com", "sam@example.com"]);
+    expect(answers.map((a) => [a.address, a.send, a.reason, a.source, a.at])).toEqual([
+      ["jane@example.com", "no", "no-bulk-email", "preferences", AT],
+      ["sam@example.com", "no", "unsubscribed", "luma-contacts", LATER],
+    ]);
   });
 });
 

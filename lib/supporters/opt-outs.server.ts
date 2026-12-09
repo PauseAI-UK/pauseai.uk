@@ -64,7 +64,8 @@ export function normaliseAddress(address: string): string {
 /**
  * A spam complaint, which the sending layer records in `db` as problem `id`
  * (recordProblem in lib/email/email.server.ts): an opt-out of every bulk
- * email too, whoever made it, which CiviCRM is told of.
+ * email too, whoever made it, which CiviCRM is told of, and which takes the
+ * address off our Luma calendar (lib/oversight/delivery-problems.server.ts).
  */
 export const optOutOnComplaint: Complained = async (problem, id, db) => {
   const [copy] = await query<{ id: number }>(
@@ -200,21 +201,37 @@ export async function recordStaffOptOut(
 }
 
 /**
- * What takes an address off our Luma calendar: an opt-out of events by
- * email, or of every bulk email, told us on the contact preferences page, by an
- * email's links, or by staff. Not CiviCRM's or Luma's own, nor a complaint.
- * Every path that records one (offCalendarAfter) and the contacts pass's
- * retry (stillOnCalendar) go by these.
+ * What takes an address off our Luma calendar while it's open: an opt-out of
+ * events by email, or anything that stops every bulk email to the address,
+ * "No bulk emails" or "Do not email", whoever set it: the person, on the
+ * contact preferences page or by marking an email as spam; staff; or
+ * CiviCRM, by its flags or its check before a broadcast (consent_stops). As
+ * SQL, each such stop: its address, reason, when (at), source, and rank,
+ * "Do not email" before "No bulk emails" before an opt-out of events.
  */
-const CALENDAR_LISTS: OptOutList[] = ["events", "bulk"];
-const CALENDAR_SOURCES: OptOutSource[] = ["preferences", "link", "list-unsubscribe", "staff", "reply"];
+const CALENDAR_STOPS = `(
+  SELECT o.address, 'unsubscribed' AS reason, o.unsubscribed_at AS at, o.source, 4 AS rank FROM opt_outs o
+  WHERE o.list = 'events' AND o.way = 'email' AND o.resubscribed_at IS NULL
+  UNION ALL
+  SELECT s.address, s.reason, s.at, s.source, s.rank FROM consent_stops s
+  WHERE s.way = 'email' AND s.reason IN ('do-not-email', 'no-bulk-email'))`;
+
+/** The lists whose opt-out, by email, is one of those stops: events, every bulk email, and all email. */
+const CALENDAR_LISTS: OptOutList[] = ["events", "bulk", "all"];
+
+/**
+ * Luma's own word that an address has left the calendar, by its webhook or
+ * a pass over its contacts: nothing for us to take off, and what follows
+ * when we do.
+ */
+const LUMA_SOURCES: OptOutSource[] = ["luma-webhook", "luma-contacts"];
 
 /** An opt-out, as far as whether it takes the address off our Luma calendar goes. */
 export type CalendarOptOut = Pick<OptOut, "address" | "list" | "way" | "source">;
 
-/** Whether an opt-out takes its address off our Luma calendar. */
+/** Whether an opt-out, just recorded, is ours to take its address off our Luma calendar for (CALENDAR_STOPS). */
 export const offCalendarFor = ({ way = "email", list, source }: CalendarOptOut): boolean =>
-  way === "email" && CALENDAR_LISTS.includes(list) && CALENDAR_SOURCES.includes(source);
+  way === "email" && CALENDAR_LISTS.includes(list) && !LUMA_SOURCES.includes(source);
 
 /** Closes the address's open opt-out from a topic by a way, email unless it says, if it has one. Returns whether it did. */
 export async function recordResubscribe(
@@ -347,55 +364,50 @@ export async function recordContactsPass(passStartedAt: Date, db?: Queryable): P
 
 /**
  * The addresses a pass over the calendar's contacts, begun at
- * `passStartedAt`, still listed though they have an open opt-out that takes
- * them off it (offCalendarFor): those whose taking off failed, or who
+ * `passStartedAt`, still listed though something takes them off it
+ * (CALENDAR_STOPS) that isn't Luma's own word: those CiviCRM stopped, whom
+ * only the pass takes off; those whose taking off failed; and those who
  * followed it again since.
  */
 export async function stillOnCalendar(passStartedAt: Date, db?: Queryable): Promise<string[]> {
   const rows = await query<{ address: string }>(
-    `SELECT DISTINCT o.address FROM opt_outs o JOIN luma_people p ON p.email = o.address
-     WHERE o.list = ANY($2::text[]) AND o.way = 'email' AND o.resubscribed_at IS NULL
-       AND o.source = ANY($3::text[]) AND p.contact_seen_at >= $1
-     ORDER BY o.address`,
-    [passStartedAt, CALENDAR_LISTS, CALENDAR_SOURCES],
+    `SELECT DISTINCT t.address FROM ${CALENDAR_STOPS} t JOIN luma_people p ON p.email = t.address
+     WHERE p.contact_seen_at >= $1 AND t.source <> ALL($2::text[])
+     ORDER BY t.address`,
+    [passStartedAt, LUMA_SOURCES],
     db,
   );
   return rows.map((row) => row.address);
 }
 
-/** SQL that's true of an opt-out `o` that takes its address off our Luma calendar while it's open (offCalendarFor). */
-const OFF_CALENDAR = `(o.list = 'events' OR (o.list = 'bulk' AND o.source IN (${CALENDAR_SOURCES.map((source) => `'${source}'`).join(", ")})))
-  AND o.way = 'email' AND o.resubscribed_at IS NULL`;
-
 /**
- * SQL that's true while any of the addresses in `emails` (an SQL array) has
- * opted out of the Luma calendar's emails, or of every bulk email in a way
- * that takes them off it (offCalendarFor): for whether a supporter is a
- * Luma contact now, which the supporters list works out as it's read.
+ * SQL that's true while anything takes any of the addresses in `emails` (an
+ * SQL array) off our Luma calendar (CALENDAR_STOPS): for whether a supporter
+ * is a Luma contact now, which the supporters list works out as it's read.
  */
 export function optedOutOfLuma(emails: string): string {
-  return `EXISTS (SELECT 1 FROM opt_outs o WHERE ${OFF_CALENDAR} AND o.address = ANY(${emails}))`;
+  return `EXISTS (SELECT 1 FROM ${CALENDAR_STOPS} t WHERE t.address = ANY(${emails}))`;
 }
 
 /**
  * Whether each of `emails` that has joined our Luma calendar is on it now,
  * so that Luma's own messages go to it, as an answer about events by email:
- * a yes since it joined, or a no with what took it off, the latest opt-out
- * that does (optedOutOfLuma), and when. Nothing for an address that never
- * joined. In `emails`' order.
+ * a yes since it joined, or a no with what took it off (CALENDAR_STOPS) and
+ * when. Of several, that's the latest that isn't Luma's own word, which
+ * only follows from our taking them off; of two as old, the stronger.
+ * Nothing for an address that never joined. In `emails`' order.
  */
 export async function lumaCalendarAnswers(emails: string[]): Promise<ContactPermission[]> {
   return query<ContactPermission>(
     `SELECT 'events' AS topic, 'email' AS way, 'email' AS channel, p.email AS address,
-       CASE WHEN o.id IS NULL THEN 'yes' ELSE 'no' END AS send,
-       CASE WHEN o.id IS NULL THEN 'following' WHEN o.list = 'bulk' THEN 'no-bulk-email' ELSE 'unsubscribed' END AS reason,
-       coalesce(o.unsubscribed_at, p.since) AS at, coalesce(o.source, 'luma') AS source
+       CASE WHEN t.reason IS NULL THEN 'yes' ELSE 'no' END AS send, coalesce(t.reason, 'following') AS reason,
+       coalesce(t.at, p.since) AS at, coalesce(t.source, 'luma') AS source
      FROM (SELECT email, min(contact_since) AS since FROM luma_people
            WHERE email = ANY($1) AND contact_since IS NOT NULL GROUP BY email) p
-     LEFT JOIN LATERAL (SELECT o.id, o.list, o.unsubscribed_at, o.source FROM opt_outs o
-       WHERE ${OFF_CALENDAR} AND o.address = p.email ORDER BY o.unsubscribed_at DESC, o.id DESC LIMIT 1) o ON true
+     LEFT JOIN LATERAL (SELECT t.reason, t.at, t.source FROM ${CALENDAR_STOPS} t
+       WHERE t.address = p.email ORDER BY t.source = ANY($2::text[]), t.at DESC, t.rank LIMIT 1) t ON true
      ORDER BY array_position($1, p.email)`,
-    [emails],
+    [emails, LUMA_SOURCES],
   );
 }
 

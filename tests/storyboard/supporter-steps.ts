@@ -25,6 +25,23 @@ export async function importLuma(request: APIRequestContext, base: string) {
 }
 
 /**
+ * Has `email` follow the flow's Luma calendar, as `name`, since `since`, and
+ * runs the import, which keeps them as a contact of the calendar's.
+ */
+export async function followLuma(
+  request: APIRequestContext,
+  database: string,
+  { email, name, since }: { email: string; name: string; since: string },
+) {
+  const user = `usr-follows-${email.split("@")[0]}`;
+  addToLuma(
+    { contacts: [{ id: user, user_id: user, email, name, created_at: since }] },
+    { scope: database, dir: LUMA_DIR },
+  );
+  await importLuma(request, BASE);
+}
+
+/**
  * Puts `events` on the flow's Luma calendar, beside the fixture's and any
  * it put there before, or with `alone`, in the fixture's place, and `guests` on the fixture's events, by event, and
  * runs the import, which

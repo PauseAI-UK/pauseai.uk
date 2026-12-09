@@ -8,6 +8,8 @@ import { isInternational } from "@/lib/phone";
 import { letterBounces } from "@/lib/letters/bounces.server";
 import { resendAfterFix } from "@/lib/letters/relays.server";
 import { optOutOnComplaint } from "@/lib/supporters/opt-outs.server";
+import { offCalendarAfter } from "@/lib/supporters/email-settings.server";
+import { bareAddress } from "@/lib/email-parsing/addresses";
 
 // The sending layer's bounces and complaints (lib/email/delivery-problems.server.ts),
 // with what each feature that sends does about its own emails', and the
@@ -21,11 +23,15 @@ const HOOKS: DeliveryHooks = {
 
 /**
  * Records a bounce or complaint and hands it to its email's purpose
- * (handleDeliveryProblemWith). `request` is the call that brought it, for
- * links in alerts.
+ * (handleDeliveryProblemWith). A complaint's address, opted out of every
+ * bulk email by it (optOutOnComplaint), then comes off our Luma calendar
+ * too. `request` is the call that brought it, for links in alerts.
  */
-export function handleDeliveryProblem(problem: DeliveryProblem, request?: Request): Promise<void> {
-  return handleDeliveryProblemWith(HOOKS, problem, request);
+export async function handleDeliveryProblem(problem: DeliveryProblem, request?: Request): Promise<void> {
+  await handleDeliveryProblemWith(HOOKS, problem, request);
+  if (problem.kind === "complaint") {
+    await offCalendarAfter([{ address: bareAddress(problem.address), list: "bulk", source: "postmark-complaint" }]);
+  }
 }
 
 /**

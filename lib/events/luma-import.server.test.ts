@@ -1223,6 +1223,69 @@ describeWithDatabase("importLuma", () => {
     expect(removed).toEqual([{ email: "person2@example.com" }]);
   });
 
+  it("takes off the calendar anyone a pass lists whom CiviCRM or a spam complaint stops every bulk email to", async () => {
+    const everyone = [contact(1), contact(2), contact(3), contact(4), contact(5)];
+    const luma = fakeLuma({ contacts: everyone });
+    await importLuma("jo@pauseai.uk");
+    // Person 1 has "No bulk emails" in CiviCRM, and person 2 "Do not email". Person 3 marked an email of ours as
+    // spam. Person 4 unsubscribed on Luma after the pass read their page, which Luma takes them off for by itself.
+    await addRow("civicrm_contacts", { contact_id: 1, email: "person1@example.com", no_bulk_email: true });
+    await addRow("civicrm_contacts", { contact_id: 2, email: "person2@example.com", do_not_email: true });
+    await addRow("opt_outs", {
+      address: "person3@example.com",
+      list: "bulk",
+      source: "postmark-complaint",
+      source_ref: "c",
+      unsubscribed_at: sql("now() - interval '1 minute'"),
+    });
+    await addRow("opt_outs", {
+      address: "person4@example.com",
+      list: "events",
+      source: "luma-webhook",
+      source_ref: "w",
+      unsubscribed_at: sql("now() + interval '1 minute'"),
+    });
+    const removed: unknown[] = [];
+    server.use(
+      http.post(`${API}/calendars/contacts/remove`, async ({ request }) => {
+        removed.push(await request.json());
+        return HttpResponse.json({});
+      }),
+    );
+    vi.stubEnv("DEPLOY_CONTEXT", "production");
+    luma.contacts = everyone;
+    await importLuma("jo@pauseai.uk");
+    expect(removed).toEqual([
+      { email: "person1@example.com" },
+      { email: "person2@example.com" },
+      { email: "person3@example.com" },
+    ]);
+  });
+
+  it("takes off the calendar only as many as its run has time for, leaving the rest to the next pass", async () => {
+    const luma = fakeLuma({ contacts: [contact(1), contact(2)] });
+    await importLuma("jo@pauseai.uk");
+    await addRow("civicrm_contacts", { contact_id: 1, email: "person1@example.com", no_bulk_email: true });
+    await addRow("civicrm_contacts", { contact_id: 2, email: "person2@example.com", no_bulk_email: true });
+    // The run's time is up once Luma has taken the first off.
+    const clock = performance.now.bind(performance);
+    let late = 0;
+    const now = vi.spyOn(performance, "now").mockImplementation(() => clock() + late);
+    const removed: unknown[] = [];
+    server.use(
+      http.post(`${API}/calendars/contacts/remove`, async ({ request }) => {
+        removed.push(await request.json());
+        late = 3_600_000;
+        return HttpResponse.json({});
+      }),
+    );
+    vi.stubEnv("DEPLOY_CONTEXT", "production");
+    luma.contacts = [contact(1), contact(2)];
+    await importLuma("jo@pauseai.uk");
+    now.mockRestore();
+    expect(removed).toEqual([{ email: "person1@example.com" }]);
+  });
+
   it("reports on its run Luma failing again to take someone off the calendar", async () => {
     const luma = fakeLuma({ contacts: [contact(1), contact(2)] });
     await importLuma("jo@pauseai.uk");

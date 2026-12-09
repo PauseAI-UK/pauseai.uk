@@ -312,8 +312,8 @@ const mayChangeLuma = (): boolean => config.production || config.fixtures;
  * Takes the address off our Luma calendar, if this build may, for the full
  * pass over the calendar's contacts, which still lists it (stillOnCalendar).
  * Luma failing is reported, not thrown: on the pass's run, as the person is
- * still on the calendar, though Luma failed to take them off when they opted
- * out too.
+ * still on the calendar, and where they opted out with us, Luma failed to
+ * take them off then too.
  */
 export async function offCalendar(address: string): Promise<void> {
   if (!mayChangeLuma()) return;
@@ -338,7 +338,9 @@ async function offCalendarNow(address: string): Promise<void> {
 /**
  * Takes off our Luma calendar each address of `optOuts`, just recorded,
  * whose opt-out does (offCalendarFor), once each. Every path that records
- * opt-outs calls it, once they're kept.
+ * one a person or staff made calls it, once it's kept. What CiviCRM stops,
+ * by its flags or its check before a broadcast, waits for the next pass
+ * over the calendar's contacts (stillOnCalendar).
  */
 export async function offCalendarAfter(optOuts: CalendarOptOut[]): Promise<void> {
   const addresses = new Set(optOuts.filter(offCalendarFor).map((optOut) => normaliseAddress(optOut.address)));

@@ -1340,6 +1340,7 @@ that drives it or why nothing does.
   - erasing a supporter from its own page, who stays gone through the next import, and a member, who stays gone through the next CiviCRM import;
   - subscriptions to more than one topic, in one chip, Except these turning them all round;
   - an opt-out told to staff, recorded under a supporter's consents with how it was given;
+  - someone taken off the Luma calendar by "No bulk emails" in CiviCRM, and by marking an email of ours as spam, each with what stopped Luma messages on their page;
   - in a fixture build, a supporter's contact preferences opened from their page;
   - a note of only spaces, a note a colleague deletes meanwhile, an erase with no reference given, and a supporter a colleague erases meanwhile, whose page says so over its not being there.
 - `signup-uploads.spec.ts`: Import sign-ups:

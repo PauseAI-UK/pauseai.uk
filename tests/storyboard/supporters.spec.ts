@@ -23,7 +23,8 @@ import {
   WITH_SUPPORTERS,
 } from "./login-steps";
 import { importPoliticians } from "./politician-steps";
-import { importCivicrm, importLuma } from "./supporter-steps";
+import { postComplaint } from "./postmark-steps";
+import { followLuma, importCivicrm, importLuma } from "./supporter-steps";
 import { fakeTurnstile } from "./turnstile-steps";
 import { BASE, expect, madeUpAddress, frame, story, test } from "./fixtures";
 import { inView, openBubble, openGroup, reload } from "./settle";
@@ -986,4 +987,54 @@ test("Taking someone only Luma reaches off our emails", async ({ page, request, 
   await expect(consents.getByText(said("unsubscribed", "staff"), { exact: false })).toHaveCount(2);
   await inView(consents);
   await frame(page, "Off the Luma calendar too", { window: true });
+});
+
+/** A supporter's Luma messages row, under their consents: each address that joined the calendar, on it or off. */
+const lumaRow = (page: Page) =>
+  page
+    .getByRole("region", { name: copy.detail.listsTitle })
+    .getByRole("listitem")
+    .filter({ hasText: copy.detail.permissions.luma.name });
+
+test("No bulk emails in CiviCRM takes them off the Luma calendar", async ({ page, request, flowDatabase }) => {
+  story(
+    "Rhea follows our Luma calendar, so Luma sends them our invitations. Then Rhea sets No bulk emails with PauseAI Global, which the CiviCRM import brings us.",
+  );
+  await followLuma(request, flowDatabase, {
+    email: "rhea.member@example.com",
+    name: "Rhea Member",
+    since: "2026-09-20T09:00:00Z",
+  });
+  await importCivicrm(request, BASE);
+  story("The Luma import's next pass over the calendar takes Rhea off it, so Luma sends them nothing more of ours.");
+  await importLuma(request, BASE);
+  await logInWithSupporters(page, flowDatabase);
+  await page.goto(`${BASE}/staff/supporters/people`);
+  await page.getByRole("link", { name: "Rhea Member" }).click();
+  story("Rhea's page says Luma messages are off, and that CiviCRM's No bulk emails stopped them.");
+  await expect(lumaRow(page).getByText(copy.detail.permissions.luma.off, { exact: true })).toBeVisible();
+  await expect(lumaRow(page).getByText(said("no-bulk-email", "civicrm"), { exact: false })).toBeVisible();
+  await inView(page.getByRole("region", { name: copy.detail.listsTitle }));
+  await frame(page, "Rhea's consents: off the Luma calendar, by CiviCRM", { window: true });
+});
+
+test("Marking an email as spam takes them off the Luma calendar", async ({ page, request, flowDatabase }) => {
+  story(
+    "Alex is on our Luma calendar and nothing else. Alex marks one of our emails as spam, which Postmark tells us.",
+  );
+  await importLuma(request, BASE);
+  await postComplaint(request, "alex.fixture@example.com");
+  await logInWithSupporters(page, flowDatabase);
+  const [alex] = runSql(
+    flowDatabase,
+    "SELECT supporter_id FROM supporter_links WHERE matched_value = 'alex.fixture@example.com'",
+  );
+  await page.goto(`${BASE}/staff/supporters/people/${alex}`);
+  story(
+    "That stops every bulk email to Alex, and takes them off the calendar too, as pressing Stop everything on the contact preferences page would. Alex's page says so.",
+  );
+  await expect(lumaRow(page).getByText(copy.detail.permissions.luma.off, { exact: true })).toBeVisible();
+  await expect(lumaRow(page).getByText(said("no-bulk-email", "postmark-complaint"), { exact: false })).toBeVisible();
+  await inView(page.getByRole("region", { name: copy.detail.listsTitle }));
+  await frame(page, "Alex's consents: off the Luma calendar, by the complaint", { window: true });
 });

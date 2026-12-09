@@ -629,16 +629,18 @@ describeWithDatabase("listSupporters and getSupporter", () => {
     ).toBe(false);
     await query("UPDATE opt_outs SET resubscribed_at = '2026-10-16T00:00:00Z' WHERE source_ref = 'w2'");
     expect(await contacts()).toEqual(["Jane"]);
-    // An opt-out of every bulk email that takes them off the calendar counts too; one told CiviCRM doesn't.
+    // Anything that stops every bulk email takes them off the calendar too: a spam complaint, or CiviCRM's flag.
     await addRow("opt_outs", {
       address: "jane@example.com",
       list: "bulk",
-      source: "civicrm",
+      source: "postmark-complaint",
       source_ref: "c1",
       unsubscribed_at: "2026-10-17T00:00:00Z",
     });
+    expect(await contacts()).toEqual([]);
+    await query("UPDATE opt_outs SET resubscribed_at = '2026-10-18T00:00:00Z' WHERE source_ref = 'c1'");
     expect(await contacts()).toEqual(["Jane"]);
-    await query("UPDATE opt_outs SET source = 'link' WHERE source_ref = 'c1'");
+    await addRow("civicrm_contacts", { contact_id: 77, email: "jane@example.com", no_bulk_email: true });
     expect(await contacts()).toEqual([]);
   });
 

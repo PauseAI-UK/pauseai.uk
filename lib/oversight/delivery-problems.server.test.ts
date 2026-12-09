@@ -186,6 +186,23 @@ describeWithDatabase("handleDeliveryProblem", () => {
     expect(sent).toHaveLength(1);
   });
 
+  it("takes an address that marked an email as spam off our Luma calendar, and no other bounce's", async () => {
+    postmark();
+    const removed: unknown[] = [];
+    server.use(
+      http.post("https://public-api.luma.com/v1/calendars/contacts/remove", async ({ request }) => {
+        removed.push(await request.json());
+        return HttpResponse.json({});
+      }),
+    );
+    vi.stubEnv("DEPLOY_CONTEXT", "production");
+    vi.stubEnv("LUMA_API_KEY", "k");
+    await handleDeliveryProblem({ ...BOUNCE, address: "Sam <Sam@Example.com>" }, REQUEST);
+    expect(removed).toEqual([]);
+    await handleDeliveryProblem({ ...BOUNCE, address: "Jane <Jane@Example.com>", kind: "complaint" }, REQUEST);
+    expect(removed).toEqual([{ email: "jane@example.com" }]);
+  });
+
   it("marks a soft bounce, without blocking the address or telling staff", async () => {
     await sentEmail();
     const sent = postmark();
