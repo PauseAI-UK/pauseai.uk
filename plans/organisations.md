@@ -312,7 +312,7 @@ Who may be sent what is worked out in the database today, by the views `consent_
 
 With the organisation column these views already keep to one organisation's rows, but they'd apply PauseAI UK's rules to them. This phase makes the topics and the rules each organisation's own, so AI Treaty Now can have its own topics and the US rules for email (Q11). How the rules are stored is still to be designed.
 
-To decide before this phase: what every email must carry (Q13), and whether AI Treaty Now erases a supporter on request (Q14).
+To decide before this phase: what every email must carry (Q13).
 
 ### Phase 5. Text providers
 
@@ -322,7 +322,7 @@ WhatsApp becomes one provider. PauseAI UK's texts work as before.
 
 SMS is added as a second provider, for AI Treaty Now.
 
-To decide before this phase: which service sends SMS (Q8), and the consent texts need (Q15).
+To decide before this phase: which service sends SMS (Q8), and the consent texts need (Q14).
 
 ## Personal data
 
@@ -335,8 +335,11 @@ this site stores them for it.
   controller, listing what it holds.
 - Erasing a supporter erases them from one organisation. If the same
   person is a supporter of another organisation, they ask that
-  organisation separately. Whether AI Treaty Now offers erasure at all
-  is to decide (Q14). The plan assumes it does.
+  organisation separately.
+- The staff pages' words that mention GDPR change for an organisation
+  outside the UK: the erasure page's ("for example a GDPR erasure
+  request", `lib/erasure/copy.ts`) and the notes' ("as they can via
+  GDPR", the notes' `copy.ts`).
 
 ### What differs by country
 
@@ -348,9 +351,8 @@ the organisation's country. Each of these needs deciding for the US:
 | Cookie banner and analytics | analytics waits for the banner's yes | to decide (Q11). Today it has neither |
 | Before emailing someone | a tick on the form | to decide (Q6) |
 | What every email carries | an unsubscribe link | to decide (Q13) |
-| Before texting someone | a tick on the form | to decide (Q15) |
+| Before texting someone | a tick on the form | to decide (Q14) |
 | Privacy policy | has one | to decide (Q12) |
-| Erasing someone on request | yes | to decide (Q14) |
 
 ## Open questions
 
@@ -393,7 +395,7 @@ Q10. Should the march's form ask for state and ZIP code up front? Today
 it asks for a city and a ZIP code, both optional, and not a state. A
 state can be worked out from a ZIP code, but not from a city alone.
 
-Q6 and Q11 to Q15 are about US rules. What each says I believe is from
+Q6 and Q11 to Q14 are about US rules. What each says I believe is from
 my own knowledge and unverified, so each needs checking by someone
 qualified before it's decided.
 
@@ -409,11 +411,7 @@ Q13. What must every email from AI Treaty Now carry? I believe a working
 unsubscribe link and the organisation's postal address (CAN-SPAM). If
 so, which postal address?
 
-Q14. Does AI Treaty Now erase a supporter on request? I believe no
-general US rule requires it of a non-profit. The feature exists, and the
-plan assumes it stays on.
-
-Q15. What consent do texts need? I believe US rules are stricter than
+Q14. What consent do texts need? I believe US rules are stricter than
 the UK's: written consent with set wording (TCPA), so probably a tick
 box of their own, and the sending number registered with the US
 carriers.
