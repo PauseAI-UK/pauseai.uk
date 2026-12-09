@@ -199,11 +199,11 @@ The form keeps sign-ups, behind Turnstile, as AI Treaty Now's form entries. The 
 
 The storyboard gets a flow of someone signing up on the march's page, and an AI Treaty Now staff member seeing them in Supporters.
 
-The form's tick box becomes one for texts alone, beside the phone field, unticked to start with, and the phone number stays optional. Email needs no tick in the US. Texts do need consent, so the form asks for it from its first day, in the way SMS will need (Q8). The existing `forms` table already says what a form's tick means, so this form's row says texts and not email.
+The form's tick box becomes one for texts alone, beside the phone field, unticked to start with, and the phone number stays optional. Email needs no tick in the US. Texts do need consent, so the form asks for it from its first day. It's built to the stricter of the US standards, written consent, which a ticked box counts as, so it holds whichever standard applies to a non-profit's texts. The existing `forms` table already says what a form's tick means, so this form's row says texts and not email.
 
 The words by the box are what US carriers expect, written by a person: who the texts are from, that message and data rates may apply, how often they come, and that replying STOP ends them.
 
-The form links to no privacy policy, as today (Q9).
+The form links to no privacy policy, as today (Q8).
 
 Before it starts:
 
@@ -249,14 +249,14 @@ Before it starts:
 - A service chosen to send SMS.
 - AI Treaty Now exists as a legal organisation, with a US tax number.
 - The sending number is registered with the US carriers. The SMS service submits it, with what the texts are for, sample messages and how people opt in. It can take from days to a few weeks, and has a one-off fee and a monthly one.
-- A privacy policy, if the registration asks for one (Q9).
-- Decided: the consent texts need (Q8).
+- A privacy policy, if the registration asks for one (Q8).
+- The states' own rules on texts are checked, such as hours when they can't be sent.
 
 ## Personal data
 
 From phase 3, AI Treaty Now is the controller of its own sign-ups, and this site stores them for it.
 
-- AI Treaty Now has no privacy policy, if the US doesn't need one (Q9). PauseAI UK's stays as it is.
+- AI Treaty Now has no privacy policy, if the US doesn't need one (Q8). PauseAI UK's stays as it is.
 - `docs/data-protection.md` gains a section for each organisation as a controller, listing what it holds.
 - Erasing a supporter erases them from one organisation. If the same person is a supporter of another organisation, they ask that organisation separately.
 - The staff pages' words that mention GDPR change for an organisation outside the UK: the erasure page's ("for example a GDPR erasure request", `lib/erasure/copy.ts`) and the notes' ("as they can via GDPR", the notes' `copy.ts`).
@@ -271,8 +271,8 @@ What a site has to ask of a visitor or supporter is a setting of the organisatio
 | Analytics | loads after the banner's yes | none today. If added, it loads without asking |
 | Before emailing someone | a tick on the form | nothing: they can unsubscribe |
 | What every email carries | an unsubscribe link | an unsubscribe link and its postal address |
-| Before texting someone | a tick on the form | a tick for texts alone, with the carriers' wording (Q8) |
-| Privacy policy | has one | none, if the US doesn't need one (Q9) |
+| Before texting someone | a tick on the form | a tick for texts alone, with the carriers' wording |
+| Privacy policy | has one | none, if the US doesn't need one (Q8) |
 
 ## Open questions
 
@@ -292,8 +292,4 @@ Q6. Does the march have a Luma event that the form should add people to? The pla
 
 Q7. Should the march's form ask for state and ZIP code up front? Today it asks for a city and a ZIP code, both optional, and not a state. A state can be worked out from a ZIP code, but not from a city alone.
 
-Q8 and Q9 are about US rules. What each says I believe is from my own knowledge and unverified, so each needs checking by someone qualified before it's decided.
-
-Q8. What consent do texts need? I believe the federal law (TCPA) requires consent before texting, in writing with set wording for marketing texts, and that a non-profit's texts may fall under a lighter standard. Some states, such as Florida, add stricter rules, such as hours when texts can't be sent.
-
-Q9. Can AI Treaty Now go without a privacy policy? I believe one isn't clearly required of a US non-profit, and the plan assumes it has none. SMS may change that: I believe the US carriers ask for a privacy policy's address when a sending number is registered.
+Q8. Can AI Treaty Now go without a privacy policy? This is from my own knowledge and unverified, so it needs checking by someone qualified. I believe one isn't clearly required of a US non-profit, and the plan assumes it has none. SMS may change that: I believe the US carriers ask for a privacy policy's address when a sending number is registered.
