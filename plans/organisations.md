@@ -60,46 +60,31 @@ A request's organisation comes from the address it was made to, which
 `lib/site-hosts.ts` already works out. A scheduled job's run and a
 webhook's call each carry their organisation's id.
 
-## Database tables
+## Database
 
-There is one set of tables. Every table gains an `organisation_id`
-column, and Postgres's row-level security limits each query to one
-organisation's rows.
+### The column and its policy
 
-Every table gets the column, with no exceptions but `organisations`
-itself. Politicians and press coverage belong to an organisation. So do
-`postcode_places` and `named_places`, which keep where each postcode and
-town is once it's been looked up. Each organisation keeps its own,
-looked up for its own country.
+Every table but `organisations` gains an `organisation_id` column, and
+Postgres's row-level security limits each query to one organisation's
+rows. Politicians, press coverage and the looked-up places
+(`postcode_places`, `named_places`) all belong to an organisation.
 
 ```sql
 CREATE TABLE organisations (id smallint PRIMARY KEY);  -- the ids in lib/organisations.ts
 CREATE ROLE site_queries NOLOGIN NOBYPASSRLS;           -- the role the site's queries run as
 
 ALTER TABLE supporters ADD COLUMN organisation_id smallint NOT NULL DEFAULT 1 REFERENCES organisations;
+ALTER TABLE supporters ALTER COLUMN organisation_id SET DEFAULT current_setting('app.organisation')::smallint;
 ALTER TABLE supporters ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
 CREATE POLICY own_organisation ON supporters
   USING (organisation_id = current_setting('app.organisation')::smallint)
   WITH CHECK (organisation_id = current_setting('app.organisation')::smallint);
 ```
 
-One loop in the migration runs these three statements for each table.
-The default of 1 gives every existing row to PauseAI UK. The migration
-then changes the default to the organisation the transaction is set to:
-
-```sql
-ALTER TABLE supporters
-  ALTER COLUMN organisation_id SET DEFAULT current_setting('app.organisation')::smallint;
-```
-
-So the site's `INSERT` statements don't name the column, and Postgres
-fills it in. An insert with no organisation set fails. Two kinds of
-statement do change:
-
-- An upsert names a unique key, and the key gains the organisation:
-  `ON CONFLICT (email)` becomes `ON CONFLICT (organisation_id, email)`.
-- A migration that inserts rows runs with no organisation set, so it
-  names the organisation itself.
+One loop in the migration runs these for each table. The first default
+gives every existing row to PauseAI UK. The second fills in the
+organisation of the transaction, so the site's `INSERT` statements don't
+name the column.
 
 | `supporters`                | Today    | After                     |
 | --------------------------- | -------- | ------------------------- |
@@ -107,33 +92,36 @@ statement do change:
 | Jane signs the march's form | none     | `id` 9001, organisation 2 |
 | Jane also joins PauseAI UK  | none     | `id` 9002, organisation 1 |
 
-Jane is two separate supporters. The code that joins records into one
-supporter, by matching email or phone, only ever joins records of the
-same organisation. A test checks that the same email in two
-organisations stays two supporters. If she unsubscribes from one
-organisation's emails, the other's still reach her.
+Jane is two separate supporters. Records are joined into one supporter,
+by email or phone, only within one organisation, and a test checks that.
+If she unsubscribes from one organisation's emails, the other's still
+reach her.
 
-Other changes that come with the column:
+### What else changes
 
-- A table that belongs to another table also has the column. For
-  example, `broadcast_messages` belongs to `mailings`. Its foreign key
-  covers both columns (`organisation_id, mailing_id`), so a message can't
-  point at another organisation's broadcast.
-- A unique key on a value someone types, or on an outside service's id,
-  becomes unique within an organisation. Examples are a staff email, an
-  opted-out address, a campaign's slug and a Luma id.
-- Each view is set to `security_invoker`, so the policies apply to
-  queries made through it.
-- `supporters_list` is a materialised view, and Postgres can't put a
-  policy on one. The site reads it through an ordinary view that filters
-  by organisation. This hasn't been tested on Netlify yet.
-- `errors_seen` is the only table where `organisation_id` can be null. A
-  null means the error belongs to no organisation, and every
-  organisation sees it.
+- A table that belongs to another has the column too, and its foreign
+  key covers both columns (`organisation_id, mailing_id`), so a message
+  can't point at another organisation's broadcast.
+- A unique key on a typed value or an outside service's id becomes
+  unique within an organisation: a staff email, an opted-out address, a
+  campaign's slug, a Luma id. An upsert's `ON CONFLICT (email)` becomes
+  `ON CONFLICT (organisation_id, email)`.
+- A migration that inserts rows has no organisation set, so it names
+  one.
+- Each view is set to `security_invoker`, so the policies apply through
+  it. `supporters_list` is a materialised view, which can't have a
+  policy, so the site reads it through a view that filters by
+  organisation.
+- `errors_seen` is the only table whose `organisation_id` can be null,
+  for an error that belongs to no organisation. Every organisation sees
+  it.
 
-Each organisation's keys are rows in a new table. They're encrypted with
-one key from the environment, the same way each staff member's Gmail
-token is today.
+### Each organisation's keys
+
+A new table holds them, encrypted with one key from the environment, as
+each staff member's Gmail token is today. Keys every organisation shares
+stay in the environment: the database's address, Google's login,
+Anthropic and the schedule's secret.
 
 ```sql
 CREATE TABLE organisation_keys (
@@ -146,50 +134,44 @@ CREATE TABLE organisation_keys (
 );
 ```
 
-Keys that every organisation shares stay in the environment: the
-database's address, Google's login, Anthropic and the schedule's secret.
-
-An organisation's name, addresses, look, parts and country aren't stored
-in the database. They're in the code.
-
-## How queries are limited to one organisation
+### How a query is limited
 
 `lib/server/db.server.ts` is the only file that connects to the database.
-It sends every query inside a transaction that starts with:
+It starts every transaction with:
 
 ```sql
 BEGIN; SET LOCAL app.organisation = '2'; SET LOCAL ROLE site_queries;
 ```
 
-The first setting tells the policies which organisation the query is
-for. The second switches to a role that the policies apply to. If the
-code doesn't know the organisation, `db.server.ts` throws before sending
-anything.
+The setting tells the policies which organisation the query is for. The
+role is one the policies apply to, which the site's own role isn't. If
+the code doesn't know the organisation, `db.server.ts` throws before
+sending anything.
 
-CI checks:
+### Checks in CI
 
 - Every table but `organisations` has the column, its default and a
   policy. The check reads Postgres's own catalogue, so a new table fails
-  it until it has all three.
+  until it has all three.
 - The `organisations` table holds exactly the ids in the code.
 - Only `db.server.ts` imports the database driver, and none of its
-  exported functions can query without the opening statements above.
+  exports can query without the opening statements.
 
-Migrations aren't covered. They run as the database's owner, which the
-policies don't apply to. A migration that copies rows has to be reviewed
-by a person for which organisation each row belongs to.
+Migrations run as the database's owner, which the policies don't apply
+to. A person reviews any migration that copies rows.
 
-## Tests on Netlify
+### What was tested on Netlify
 
-Three throwaway deploy previews answered these. All three are closed.
-
-| Question                                                              | Result                                                                                                              |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Do policies apply to the site's own role?                             | No. `netlifydb_owner` has BYPASSRLS, so the site has to switch role                                                 |
-| Can a migration create a role they apply to, and the site switch to it? | Yes, inside a transaction, through Netlify's pooler. The policy worked and nothing stayed set after the transaction |
-| What do the opening statements cost? | Almost nothing when the three are sent together, which Postgres.js does in one trip: one lookup took 0.75ms, beside 0.65ms without them. Sent one at a time they cost two extra trips, 1.8ms |
-| Is the first use of a query slower? | Yes, by one trip, once per connection, as its statement is prepared |
-| Would a Postgres schema per organisation work instead?                | Yes, but every migration would run once per organisation, across up to ten copies of each table. Not chosen         |
+- The site's own role skips policies (`netlifydb_owner` has BYPASSRLS),
+  so the switch of role is needed.
+- A migration can create the role, and the site can switch to it inside
+  a transaction through Netlify's pooler. The policy worked, and nothing
+  stayed set afterwards.
+- Sent together, the opening statements cost almost nothing: one lookup
+  took 0.75ms, beside 0.65ms without them. A query's first use on a
+  connection takes one more trip.
+- A Postgres schema per organisation also works, but every migration
+  would run once per organisation. Not chosen.
 
 ## Code layout
 
