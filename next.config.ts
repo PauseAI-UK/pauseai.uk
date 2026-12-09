@@ -125,6 +125,10 @@ const nextConfig: NextConfig = {
   // CI's storyboard builds skip the types, which its own job checks beside
   // them (.github/workflows/ci.yml); every other build checks them.
   typescript: { ignoreBuildErrors: process.env.SKIP_BUILD_TYPES === "1" },
+  // Left to Node, as Next's own list leaves pg: bundled, Postgres.js's error
+  // class is minified to a letter, which the Errors page would file a
+  // database error under (lib/oversight/errors-seen.server.ts).
+  serverExternalPackages: ["postgres"],
   env: {
     // Netlify's deploy context ("production", "deploy-preview", ...), fixed
     // at build time. Outside production, letters go only to the test MP
