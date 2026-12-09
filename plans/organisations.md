@@ -278,6 +278,11 @@ It changes `staff_accounts` like this, besides adding the column:
 - Its check that an email ends @pauseai.uk becomes a check against the
   organisation's own domain.
 
+Before it starts:
+
+- The materialised view `supporters_list`, read through a view that
+  keeps to the organisation, is tried on a Netlify preview.
+
 ### Phase 2. Code layout, and organisations in the storyboard
 
 The sites' folders, the themes and the parts. Nobody sees a change except the colour and logo on staff pages.
@@ -288,13 +293,26 @@ The storyboard can visit as an organisation's address, where today its server on
 - AI Treaty Now's staff pages in its colour and with its logo, with only its parts in the sidebar;
 - one organisation's staff not seeing another's data.
 
+Before it starts:
+
+- AI Treaty Now's logo and accent colour for the staff pages.
+
 ### Phase 3. The march's form
 
 The form keeps sign-ups, behind Turnstile, as AI Treaty Now's form entries. The existing supporters code turns them into AI Treaty Now's supporters. aitreaty.now/staff has a login and the existing Supporters list and supporter pages. Every other staff page is a 404 there, because People is AI Treaty Now's only part so far. Its supporters have no place on the map yet, as the lookups of postcodes and towns only know the UK.
 
 The storyboard gets a flow of someone signing up on the march's page, and an AI Treaty Now staff member seeing them in Supporters.
 
-To decide before this phase: whether the form needs a tick box for email (Q6), and whether the site shows a cookie banner or loads analytics (Q11). The form links to no privacy policy, as today (Q13).
+The form links to no privacy policy, as today (Q13).
+
+Before it starts:
+
+- A Google account at aitreaty.now exists for its first admin (Q3),
+  and Google's login accepts aitreaty.now as an address to return to.
+- `www.aitreaty.now` is added in Netlify.
+- Turnstile's key accepts aitreaty.now.
+- Decided: whether the form has a tick box for email (Q6), and whether
+  the site has a cookie banner or analytics (Q11).
 
 ### Phase 4. AI Treaty Now's imports and emails
 
@@ -312,22 +330,33 @@ Who may be sent what is worked out in the database today, by the views `consent_
 
 With the organisation column these views already keep to one organisation's rows, but they'd apply PauseAI UK's rules to them. This phase makes the topics and the rules each organisation's own, so AI Treaty Now can have its own and the US rules for email (Q6). AI Treaty Now starts with one topic, Updates. How the rules are stored is still to be designed.
 
+Before it starts:
+
+- AI Treaty Now's CiviCRM key.
+- A mailbox at aitreaty.now to send from, connected to Gmail.
+- AI Treaty Now's postal address.
+- A service chosen to look up US ZIP codes and cities.
+
 ### Phase 5. Text providers
 
 WhatsApp becomes one provider. PauseAI UK's texts work as before.
+
+Before it starts: nothing.
 
 ### Phase 6. SMS
 
 SMS is added as a second provider, for AI Treaty Now.
 
-To decide before this phase: which service sends SMS (Q8), and the consent texts need (Q12).
+Before it starts:
 
-Before any text can be sent, the sending number has to be registered with the US carriers. The SMS service submits the registration, and it can take from days to a few weeks, so it starts well before this phase needs to send. It needs from AI Treaty Now:
-
-- its legal name, address and US tax number, so it has to exist as a legal organisation first;
-- what the texts are for, some sample messages, and how people opt in;
-- probably the address of a privacy policy (Q13);
-- a one-off fee and a monthly one.
+- A service chosen to send SMS (Q8).
+- AI Treaty Now exists as a legal organisation, with a US tax number.
+- The sending number is registered with the US carriers. The SMS
+  service submits it, with what the texts are for, sample messages and
+  how people opt in. It can take from days to a few weeks, and has a
+  one-off fee and a monthly one.
+- A privacy policy, if the registration asks for one (Q13).
+- Decided: the consent texts need (Q12).
 
 ## Personal data
 
