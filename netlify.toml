@@ -30,6 +30,14 @@
   [headers.values]
     Cache-Control = "public, max-age=604800, must-revalidate"
 
+# AI Treaty Now's photos, logos and icons, which its page serves as they are
+# (lib/content/treaty-photos.ts), kept for a week likewise. A changed file
+# keeps its old look for up to a week, so a new one takes a new name.
+[[headers]]
+  for = "/images/ai-treaty-now/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800, must-revalidate"
+
 # The site's own fonts, kept for a week likewise: their names don't change.
 # Without it a browser asks again for each font on every page it shows.
 [[headers]]

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { march, novemberMarch, novemberMarchFilm } from "@/lib/content/march";
-import { treatyLaw, treatyMarch } from "@/lib/content/treaty-march";
+import { treatyLaw, treatyMarch, treatyStaircasePhotos } from "@/lib/content/treaty-march";
 import { m } from "./classes";
 import HeroFilm from "./HeroFilm";
 import MarchOver from "./MarchOver";
@@ -225,6 +225,20 @@ describe("the sign-up's sections", () => {
     await expect
       .element(page.getByRole("region", { name: /newspapers around the world cover our demonstrations/ }))
       .toBeVisible();
+  });
+
+  it("shows a march's own ready-made photos as they are, AVIF first, each fetched as it nears the window", async () => {
+    const { container } = await render(<SignupPhotos photos={treatyStaircasePhotos} />);
+    const pictures = [...container.querySelectorAll(`.${m("staircase-photo")} picture`)];
+    expect(pictures).toHaveLength(8);
+    const [first] = treatyStaircasePhotos.flat();
+    expect(pictures[0].querySelector("source")!.getAttribute("srcset")).toBe(first.avif);
+    const image = pictures[0].querySelector("img")!;
+    expect([image.getAttribute("src"), image.getAttribute("srcset"), image.getAttribute("loading")]).toEqual([
+      first.src,
+      first.webp,
+      "lazy",
+    ]);
   });
 
   it("says when, and no route until it's settled, where See all details goes", async () => {

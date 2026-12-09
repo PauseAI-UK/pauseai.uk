@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
+import type { ReadyPhoto } from "@/lib/content/treaty-photos";
 import { m } from "./classes";
 
 /*
@@ -8,7 +9,8 @@ import { m } from "./classes";
  * rising across an orange band and running off both edges. They're there for
  * the feel of the march, so they're hidden from screen readers. On a phone
  * the last column goes, so the photos stay large enough to make out. These
- * are PauseAI UK's; a march of others passes its own.
+ * are PauseAI UK's; a march of others passes its own, each a path, resized
+ * as it's asked for, or a photo's ready-made copies, served as they are.
  */
 const COLUMNS = [
   ["staircase-june-2025-1.jpg", "staircase-june-2025-2.jpg"],
@@ -102,12 +104,18 @@ const PRESS: PressStory[] = (
   ] satisfies PressStory[]
 ).map((story) => ({ ...story, logo: `/images/march-signup/press/${story.logo}` }));
 
+/** A staircase photo's path, or its ready-made copies' fallback, to key it by. */
+const photoKey = (photo: string | ReadyPhoto) => (typeof photo === "string" ? photo : photo.src);
+
+/** How wide a staircase photo is shown: about a third of the window, or more on a phone, which has three columns of it. */
+const STAIRCASE_SIZES = "(max-width: 767px) 42vw, 30vw";
+
 /** The photo staircase, and in its corner the press that has covered our protests. */
 export default function SignupPhotos({
   photos = COLUMNS,
   press = PRESS,
 }: {
-  photos?: string[][];
+  photos?: (string | ReadyPhoto)[][];
   press?: PressStory[];
 }) {
   return (
@@ -116,10 +124,24 @@ export default function SignupPhotos({
         <div className={m("staircase-stripe")} />
         <div className={m("staircase-photos")}>
           {photos.map((column) => (
-            <div className={m("staircase-column")} key={column[0]}>
+            <div className={m("staircase-column")} key={photoKey(column[0])}>
               {column.map((photo) => (
-                <div className={m("staircase-photo")} key={photo}>
-                  <Image src={photo} alt="" fill sizes="(max-width: 767px) 42vw, 30vw" />
+                <div className={m("staircase-photo")} key={photoKey(photo)}>
+                  {typeof photo === "string" ? (
+                    <Image src={photo} alt="" fill sizes={STAIRCASE_SIZES} />
+                  ) : (
+                    <picture>
+                      <source type="image/avif" srcSet={photo.avif} sizes={STAIRCASE_SIZES} />
+                      <img
+                        src={photo.src}
+                        srcSet={photo.webp}
+                        sizes={STAIRCASE_SIZES}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </picture>
+                  )}
                 </div>
               ))}
             </div>

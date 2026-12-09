@@ -36,22 +36,21 @@ function rewrite(request: NextRequest, pathname: string) {
 
 /**
  * AI Treaty Now's addresses: its page at "/", its own robots.txt, sitemap
- * and icon, its pictures and next/image's copies of them, the build's
- * scripts, the fonts, and where its browser reports. Anything else,
- * PauseAI UK's pages and files among them, and its page under its address
- * in the app, is the treaty's 404.
+ * and icon, its pictures, the build's scripts, the fonts, and where its
+ * browser reports. Its pictures are served as they are, so next/image's
+ * service isn't among them. Anything else, PauseAI UK's pages and files
+ * among them, and its page under its address in the app, is the treaty's
+ * 404.
  */
 function treatyRoute(request: NextRequest): NextResponse {
-  const { pathname, searchParams } = request.nextUrl;
+  const { pathname } = request.nextUrl;
   if (pathname === "/") return rewrite(request, TREATY_PATH);
   if (TREATY_ROOT_FILES[pathname]) return rewrite(request, TREATY_ROOT_FILES[pathname]);
   const own =
-    pathname === "/_next/image"
-      ? (searchParams.get("url") ?? "").startsWith(`${TREATY_IMAGES}/`)
-      : pathname.startsWith("/_next/") ||
-        pathname.startsWith(`${TREATY_IMAGES}/`) ||
-        pathname.startsWith("/fonts/") ||
-        TREATY_REPORTS.includes(pathname);
+    (pathname.startsWith("/_next/") && pathname !== "/_next/image") ||
+    pathname.startsWith(`${TREATY_IMAGES}/`) ||
+    pathname.startsWith("/fonts/") ||
+    TREATY_REPORTS.includes(pathname);
   return own ? NextResponse.next() : rewrite(request, TREATY_MISSING);
 }
 

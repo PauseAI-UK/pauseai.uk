@@ -225,6 +225,18 @@
   position: relative;
   flex: 1 1 0;
 }
+/* A panel's photo fills it, over its preview, stretched to fill it as a blur. */
+.hero-panel picture,
+.hero-panel img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hero-panel picture {
+  display: block;
+  background-size: cover;
+}
 .hero-panel img {
   object-fit: cover;
 }

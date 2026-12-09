@@ -5,7 +5,7 @@ import { TREATY_IMAGES } from "@/lib/site-hosts";
 import TreatyMarching from "./TreatyMarching";
 
 describe("TreatyMarching", () => {
-  it("shows each group marching by its logo, linked to its site, AI Treaty Now's in the middle", async () => {
+  it("shows each group marching by its logo, linked to its site, AI Treaty Now's in the middle, each a file served as it is", async () => {
     await render(<TreatyMarching />);
     const band = page.getByRole("region", { name: "Who’s marching" });
     await expect.element(band).toHaveAttribute("id", "marching");
@@ -21,9 +21,18 @@ describe("TreatyMarching", () => {
     ]);
     for (const link of links) {
       expect(link.element().getAttribute("target")).toBe("_blank");
-      expect(decodeURIComponent(link.element().querySelector("img")!.getAttribute("src")!)).toContain(
-        `${TREATY_IMAGES}/`,
+      expect(link.element().querySelector("img")!.getAttribute("src")).toMatch(
+        new RegExp(`^${TREATY_IMAGES}/.+\\.(svg|webp)$`),
       );
     }
+  });
+
+  it("serves a logo drawn as pixels as its copies at twice its height shown, AVIF first", async () => {
+    await render(<TreatyMarching />);
+    const quitGpt = page.getByRole("img", { name: "QuitGPT" }).element();
+    expect(quitGpt.getAttribute("src")).toBe(`${TREATY_IMAGES}/groups/quitgpt-logo-176h.webp`);
+    expect(quitGpt.closest("picture")!.querySelector("source")!.getAttribute("srcset")).toBe(
+      `${TREATY_IMAGES}/groups/quitgpt-logo-176h.avif`,
+    );
   });
 });

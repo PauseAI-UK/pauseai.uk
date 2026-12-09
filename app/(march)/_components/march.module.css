@@ -764,6 +764,13 @@ svg:has(+ .marked-highlight) path {
 .staircase-photo img {
   object-fit: cover;
 }
+/* A ready-made photo, which fills its place as next/image's does. */
+.staircase-photo picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
 .staircase-photo::after {
   content: "";
   position: absolute;
