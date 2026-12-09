@@ -92,15 +92,21 @@ export const broadcastsCopy = {
     sections: { who: "To", write: "Write", preview: "Preview", from: "Sent from", when: "When", send: "Send" },
     // The preview's title over new words, as it's where they go to WhatsApp for approval.
     previewNew: "Preview and approval",
-    willGet: (n: number, channel: "email" | "text") =>
-      `${count(n, "supporter", "supporters")} will be ${channel === "email" ? "emailed" : "texted"}.`,
+    // For a rolling one, `then` says when the rest get it (rolling.thenWho), and `n` is those it goes to as it starts.
+    willGet: (n: number, channel: "email" | "text", then?: string) =>
+      then === undefined
+        ? `${count(n, "supporter", "supporters")} will be ${channel === "email" ? "emailed" : "texted"}.`
+        : `⁂ ${count(n, "supporter", "supporters")} will be ${channel === "email" ? "emailed" : "texted"} when it starts, and anyone else ${then}.`,
     // The same for an event message, which goes to everyone going to its `events`, one or several: how many, and how
     // many of them are on none of our lists by its channel, whom no other broadcast reaches.
-    willGetGoing: (n: number, offLists: number, channel: "email" | "text", events: number) => {
+    willGetGoing: (n: number, offLists: number, channel: "email" | "text", events: number, then?: string) => {
       const about = events === 1 ? "event" : "events";
       const sent = channel === "email" ? "emailed" : "texted";
       const ours = channel === "email" ? "email" : "text";
-      const going = `${count(n, "person", "people")} going to the ${about} will be ${sent}.`;
+      const going =
+        then === undefined
+          ? `${count(n, "person", "people")} going to the ${about} will be ${sent}.`
+          : `⁂ ${count(n, "person", "people")} going to the ${about} will be ${sent} when it starts, and anyone else ${then}.`;
       if (offLists === 0) return going;
       return `${going} ${offLists} of them ${offLists === 1 ? "isn't" : "aren't"} on any of our ${ours} lists, so keep this about the ${about}.`;
     },

@@ -1225,6 +1225,11 @@ describe("BroadcastWriter, by text", () => {
       await expect
         .element(send().getByText(mailingsCopy.mailingPages.sendFacts.count(1, "email"), { exact: true }))
         .toBeVisible();
+      // It sends to more as people come, so has no count of everyone it finds now, there or over the list.
+      expect(send().getByText(mailingsCopy.mailingPages.sendFacts.what, { exact: true }).query()).toBeNull();
+      await expect
+        .element(page.getByText(copy.willGet(1, "email", copy.rolling.thenWho("first-seen", 1))))
+        .toBeVisible();
       // With no last day, it can go: it goes on till it's stopped.
       await expect.element(button(copy.rolling.schedule(1, "email"))).toBeEnabled();
       // With no days, everyone it finds now.
@@ -1272,6 +1277,9 @@ describe("BroadcastWriter, by text", () => {
         .element(when().getByRole("button", { name: copy.rolling.lastDay }))
         .toHaveTextContent("Tue 24 Feb 2099");
       await expect.element(button(copy.rolling.schedule(0, "email"))).toBeVisible();
+      await expect
+        .element(page.getByText(copy.willGetGoing(0, 0, "email", 2, copy.rolling.thenWho("event-signup", 1))))
+        .toBeVisible();
       // With a last day, it isn't warned of going on after its event.
       expect(page.getByText(copy.rolling.noEndForEvent).query()).toBeNull();
     });

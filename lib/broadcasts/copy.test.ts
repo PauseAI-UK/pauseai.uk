@@ -60,6 +60,13 @@ describe("the words of messages to supporters", () => {
       "4 people going to the event will be texted. 1 of them isn't on any of our text lists, so keep this about the event.",
     );
     expect(copy.willGetGoing(1, 0, "text", 1)).toBe("1 person going to the event will be texted.");
+    // A rolling one's: how many as it starts, and when the rest get it.
+    const then = copy.rolling.thenWho("event-signup", 1);
+    for (const words of [copy.willGet(73, "email", then), copy.willGetGoing(73, 0, "email", 1, then)]) {
+      expect(words).toContain("73");
+      expect(words).toContain(then);
+    }
+    expect(copy.willGetGoing(73, 0, "email", 1, then)).not.toEqual(copy.willGetGoing(73, 0, "email", 1));
     expect(copy.emailGoing(212)).toContain("212");
   });
 

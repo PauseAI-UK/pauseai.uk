@@ -973,6 +973,8 @@ export default function BroadcastWriter({
     ? (data.countedFrom[rolling.afterWhat] ?? []).filter((at) => pastTheirDays(new Date(at), rolling.afterDays, now()))
         .length
     : data.count;
+  // When those not yet past their days get it, as the sentence over the list says.
+  const rollingThen = rolling ? copy.rolling.thenWho(rolling.afterWhat, rolling.afterDays) : undefined;
   // Its Event filter's events, by name, as the sentence names them.
   const eventChoices = events.flatMap((event) => data.choices.events.find((one) => one.id === event) ?? []);
   const eventNames = eventChoices.map((event) => event.name);
@@ -1337,9 +1339,9 @@ export default function BroadcastWriter({
                       <IconText icon={<span className={own.spinner} aria-hidden="true" />}>{copy.counting}</IconText>
                     </span>
                   ) : eventMessage ? (
-                    copy.willGetGoing(data.count, data.offLists, draft.channel, events.length)
+                    copy.willGetGoing(atOnce, data.offLists, draft.channel, events.length, rollingThen)
                   ) : (
-                    copy.willGet(data.count, draft.channel)
+                    copy.willGet(atOnce, draft.channel, rollingThen)
                   )}
                 </p>
               )}
@@ -1666,9 +1668,12 @@ export default function BroadcastWriter({
 
             <Card span={6} title={<Numbered n={6}>{copy.sections.send}</Numbered>} id="send-title">
               <Facts>
-                <BandFact label={mailingsCopy.mailingPages.sendFacts.what}>
-                  {mailingsCopy.mailingPages.sendFacts.count(data.count, draft.channel)}
-                </BandFact>
+                {/* A rolling one sends to more as people come, so it says how many go immediately, and who after. */}
+                {!rolling && (
+                  <BandFact label={mailingsCopy.mailingPages.sendFacts.what}>
+                    {mailingsCopy.mailingPages.sendFacts.count(data.count, draft.channel)}
+                  </BandFact>
+                )}
                 <BandFact label={mailingsCopy.mailingPages.sendFacts.from} detail={fromAddress ? fromName : undefined}>
                   {fromAddress || fromName}
                 </BandFact>
