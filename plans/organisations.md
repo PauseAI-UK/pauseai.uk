@@ -256,21 +256,39 @@ Each phase is one or more pull requests. The database work comes before
 the form, so the form's sign-ups go straight into the real tables.
 Phases 0 to 2 are all needed for the form to open.
 
-| Phase | What it does |
-| --- | --- |
-| 0. Database driver | `db.server.ts` moves from `pg` to `postgres`, with prepared statements on. Nothing else changes. Afterwards, measure real query times in production. |
-| 1. Organisations in the database | Adds `lib/organisations.ts` and the `organisations` table. Every table gets the column and policy. Adds the role, the opening statements in `db.server.ts` and the CI checks. Staff accounts belong to an organisation. Each scheduled job's run and each webhook's call carries an organisation. PauseAI UK is the only organisation with data, and nobody sees a change. |
-| 2. The march's form | The form keeps sign-ups, behind Turnstile, as AI Treaty Now's form entries. The existing supporters code turns them into AI Treaty Now's supporters. aitreaty.now/staff has a login and the existing Supporters list and supporter pages. Every other staff page is a 404 there, because People is AI Treaty Now's only part so far. |
-| 3. Code layout | The sites' folders, the themes and the parts. Nobody sees a change except the colour and logo on staff pages. |
-| 4. AI Treaty Now's imports and emails | Its own Admin pages. Its keys and settings page. The import from its CiviCRM, and email broadcasts through Gmail. Its own unsubscribe and preferences pages, and its privacy policy. |
-| 5. Text providers | WhatsApp becomes one provider. PauseAI UK's texts work as before. |
-| 6. SMS | SMS is added as a second provider, for AI Treaty Now. |
+### Phase 0. Database driver
 
-Phase 1 changes `staff_accounts` like this, besides adding the column:
+`db.server.ts` moves from `pg` to `postgres`, with prepared statements on. Nothing else changes. Afterwards, measure real query times in production.
+
+### Phase 1. Organisations in the database
+
+Adds `lib/organisations.ts` and the `organisations` table. Every table gets the column and policy. Adds the role, the opening statements in `db.server.ts` and the CI checks. Staff accounts belong to an organisation. Each scheduled job's run and each webhook's call carries an organisation. PauseAI UK is the only organisation with data, and nobody sees a change.
+
+It changes `staff_accounts` like this, besides adding the column:
 
 - Its primary key becomes `(organisation_id, email)`.
 - Its check that an email ends @pauseai.uk becomes a check against the
   organisation's own domain.
+
+### Phase 2. The march's form
+
+The form keeps sign-ups, behind Turnstile, as AI Treaty Now's form entries. The existing supporters code turns them into AI Treaty Now's supporters. aitreaty.now/staff has a login and the existing Supporters list and supporter pages. Every other staff page is a 404 there, because People is AI Treaty Now's only part so far.
+
+### Phase 3. Code layout
+
+The sites' folders, the themes and the parts. Nobody sees a change except the colour and logo on staff pages.
+
+### Phase 4. AI Treaty Now's imports and emails
+
+Its own Admin pages. Its keys and settings page. The import from its CiviCRM, and email broadcasts through Gmail. Its own unsubscribe and preferences pages, and its privacy policy.
+
+### Phase 5. Text providers
+
+WhatsApp becomes one provider. PauseAI UK's texts work as before.
+
+### Phase 6. SMS
+
+SMS is added as a second provider, for AI Treaty Now.
 
 ## Personal data
 
