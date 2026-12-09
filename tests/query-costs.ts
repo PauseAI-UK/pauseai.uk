@@ -6,13 +6,13 @@
 //
 // auto_explain, loaded into each connection the tests open, sends each
 // statement's plan back to the connection as a notice, those inside PL/pgSQL
-// functions too. Every connection is a pg Client, so this listens on each as
-// it connects, without the site's code knowing. psql, which makes and
-// migrates the tests' databases, sets PGOPTIONS of its own, so its
-// statements aren't priced (scripts/fresh-database.mjs).
+// functions too. Every connection is opened by Postgres.js, which the node
+// tests' setup swaps for one that listens on each (pricingDriver), without
+// the site's code knowing. psql, which makes and migrates the tests'
+// databases, sets PGOPTIONS of its own, so its statements aren't priced
+// (scripts/fresh-database.mjs).
 import { appendFileSync } from "node:fs";
 import { join } from "node:path";
-import pg from "pg";
 import { JIT_ABOVE_COST } from "@/scripts/query-costs.mjs";
 
 export { JIT_ABOVE_COST };
@@ -79,31 +79,41 @@ export function summary(tallies: Tally[]): string {
 
 /**
  * Where a connection hands each priced query: the test file running now's.
- * On globalThis, as each test file loads this module afresh while pg, loaded
- * by Node, stays the one the worker loaded first.
+ * On globalThis, as a pool opened by one test file's code can still be
+ * connecting when the next file's setup has loaded this module afresh.
  */
 const SEEN = Symbol.for("pauseai.queryCosts.seen");
-const PATCHED = Symbol.for("pauseai.queryCosts.patched");
 type Holder = { [SEEN]?: (priced: Priced) => void };
+
+type Postgres = typeof import("postgres");
+
+/**
+ * Postgres.js as `postgres` is, but each pool it opens hands every plan
+ * among its notices to the latest `seen` given to priceQueries. Any other
+ * notice goes to the pool's own listener. The node tests' setup mocks
+ * "postgres" with it.
+ */
+export function pricingDriver(postgres: Postgres): Postgres {
+  const pricing = (url: string, options: Parameters<Postgres>[1] = {}) =>
+    postgres(url, {
+      ...options,
+      onnotice: (notice) => {
+        const priced = pricedPlan(notice.message ?? "");
+        if (priced) (globalThis as Holder)[SEEN]?.(priced);
+        else options.onnotice?.(notice);
+      },
+    });
+  return Object.assign(pricing, postgres) as unknown as Postgres;
+}
 
 /**
  * Has every connection this process opens price its queries, handing each
- * to `seen`, the latest given. PGOPTIONS reaches each connection as it opens.
+ * to `seen`, the latest given. PGOPTIONS reaches each connection as it opens
+ * (lib/server/db.server.ts).
  */
 export function priceQueries(seen: (priced: Priced) => void): void {
   process.env.PGOPTIONS = PRICED;
   (globalThis as Holder)[SEEN] = seen;
-  const prototype = pg.Client.prototype as pg.Client & { [PATCHED]?: true };
-  if (prototype[PATCHED]) return;
-  prototype[PATCHED] = true;
-  const connect = prototype.connect;
-  prototype.connect = function (this: pg.Client, ...args: unknown[]) {
-    this.on("notice", (notice) => {
-      const priced = pricedPlan(notice.message ?? "");
-      if (priced) (globalThis as Holder)[SEEN]?.(priced);
-    });
-    return (connect as (...args: unknown[]) => unknown).apply(this, args);
-  } as typeof connect;
 }
 
 /** Keeps a test file's tally in `dir`, a line of its own, for the run's summary. */

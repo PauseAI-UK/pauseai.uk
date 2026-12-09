@@ -11,7 +11,16 @@ const DATABASE_URL_RULE = {
   selector: "MemberExpression[property.name='NETLIFY_DB_URL']",
   message: "Only lib/server/db.server.ts connects to the database. Query through it.",
 };
-const PG_IMPORT = { name: "pg", message: "Only lib/server/db.server.ts connects to the database. Query through it." };
+// Only lib/server/db.server.ts imports the driver, Postgres.js. pg, which
+// @netlify/database brings in, is banned everywhere.
+const DRIVER_IMPORT = {
+  name: "postgres",
+  message: "Only lib/server/db.server.ts connects to the database. Query through it.",
+};
+const PG_IMPORT = {
+  name: "pg",
+  message: "The site's driver is Postgres.js, in lib/server/db.server.ts. Query through it.",
+};
 
 // Next keeps jsdom out of the server's bundle, and Node loads it, which on
 // Netlify (AWS Lambda) fails: part of it is an ES module loaded with
@@ -361,7 +370,8 @@ function siteCodeRules({
       "error",
       {
         paths: [
-          ...(database ? [] : [PG_IMPORT]),
+          PG_IMPORT,
+          ...(database ? [] : [DRIVER_IMPORT]),
           JSDOM_IMPORT,
           ...NETWORK_IMPORTS.filter((path) => !(undici && path.name === "undici")),
         ],
@@ -939,19 +949,12 @@ export default defineConfig({
     "site/no-restricted-syntax": ["error", DATABASE_URL_RULE, ...EXTERNAL_LINK_RULES],
     "site/no-restricted-imports": [
       "error",
-      { paths: [PG_IMPORT], patterns: [POSTMARK_IMPORT, GMAIL_IMPORT, OUTSIDE_FETCH_IMPORT] },
+      { paths: [PG_IMPORT, DRIVER_IMPORT], patterns: [POSTMARK_IMPORT, GMAIL_IMPORT, OUTSIDE_FETCH_IMPORT] },
     ],
   },
   // A file gets each rule's options from the last override that sets it.
   overrides: [
     { files: ["**/*.{ts,tsx,mts,cts}"], rules: TS_FILE_RULES },
-    // The tests' price on every query listens on their connections (tests/query-costs.ts), connecting nowhere itself.
-    {
-      files: ["tests/query-costs.ts"],
-      rules: {
-        "site/no-restricted-imports": ["error", { patterns: [POSTMARK_IMPORT, GMAIL_IMPORT, OUTSIDE_FETCH_IMPORT] }],
-      },
-    },
     // Tests keep to the schema. Component tests link to example.org to exercise
     // a component, not to send anyone there. Only .tsx has JSX, so .ts tests
     // keep the link rules.
@@ -1014,7 +1017,7 @@ export default defineConfig({
     // The bindings' tests, which call outsideFetch and Postmark's binding directly.
     {
       files: [`${OUTSIDE}/**/*.test.ts`],
-      rules: { "site/no-restricted-imports": ["error", { paths: [PG_IMPORT] }] },
+      rules: { "site/no-restricted-imports": ["error", { paths: [PG_IMPORT, DRIVER_IMPORT] }] },
     },
     // The database's one connection, the test helper that gives each test
     // file its own database, and the scripts that make the local ones.
@@ -1029,7 +1032,7 @@ export default defineConfig({
         "scripts/serve-main.mjs",
         "scripts/serve.mjs",
       ],
-      rules: { "site/no-restricted-imports": "off", "site/no-restricted-syntax": "off" },
+      rules: { "site/no-restricted-imports": ["error", { paths: [PG_IMPORT] }], "site/no-restricted-syntax": "off" },
     },
     // The site's own code, not its tests, each file with what every block
     // covering it allows (siteCodeOverrides).

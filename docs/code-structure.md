@@ -302,8 +302,7 @@ text may be written in the page.
   import log's `importRunsCopy` (`lib/import-runs-copy.ts`), and the
   problems of the server's routes, `serverProblems` (`lib/server/copy.ts`),
   each outside service's beside its binding (`luma-copy.ts` in
-  `lib/server/outside-services/`), and what the database's code tells the
-  log, `dbCopy` (`lib/server/db-copy.ts`).
+  `lib/server/outside-services/`).
 - **A number in words** goes through `plural()` or `count()`
   (`lib/content/plural.ts`).
 - **Words not written yet** are placeholders, starting with the asterism
@@ -720,7 +719,8 @@ comment that turns one off for a line
   `tests/checks/lambda-require.test.ts` loads each of our packages that
   Next leaves out of the bundle with Lambda's flag on.
 - **The database** is reached only through `lib/server/db.server.ts`, the
-  one file that imports `pg` or reads `NETLIFY_DB_URL` (Oxlint). Queries
+  one file that imports the driver, Postgres.js (`postgres`), or reads
+  `NETLIFY_DB_URL` (Oxlint). Queries
   are plain SQL. One built from parts, such as a list's filters, uses the
   `sql` tagged template (`lib/server/sql.server.ts`): each `${value}` is a
   parameter, conditions compose with `sql.and`, `sql.or` and `sql.where`,
