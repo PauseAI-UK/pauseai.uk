@@ -3,7 +3,7 @@ import { asText } from "./db-text";
 
 describe("asText", () => {
   it("gives NULL for null and undefined, and the text of strings, numbers, booleans and big integers", () => {
-    expect([null, undefined, "a", 1.5, true, false, 12n].map(asText)).toEqual([
+    expect([null, undefined, "a", 1.5, true, false, BigInt(12)].map(asText)).toEqual([
       null,
       null,
       "a",
