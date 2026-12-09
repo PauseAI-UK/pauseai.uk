@@ -80,7 +80,7 @@ function textOf(thrown: unknown, property: string): string | undefined {
 function thrownParts(thrown: unknown): Pick<Happening, "name" | "code" | "words" | "byCode" | "latestWords" | "stack"> {
   const code = textOf(thrown, "code");
   const postgres = code !== undefined && /^[0-9A-Z]{5}$/.test(code) && textOf(thrown, "severity") !== undefined;
-  const constraint = postgres ? textOf(thrown, "constraint") : undefined;
+  const constraint = postgres ? textOf(thrown, "constraint_name") : undefined;
   const latestWords = describeError(thrown);
   return {
     name: (thrown instanceof Error ? thrown.name : typeof thrown).slice(0, NAME_KEPT),

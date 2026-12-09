@@ -1,6 +1,6 @@
 // Setup for the "node" Vitest project: fixture responses for outside
 // services, and an error for any request without one.
-import { afterAll, afterEach, beforeAll, inject } from "vitest";
+import { afterAll, afterEach, beforeAll, inject, vi } from "vitest";
 import { server } from "./fixtures/msw";
 import { count, JIT_ABOVE_COST, keepTally, priceQueries, tooCostly, type Priced, type Tally } from "./query-costs";
 import { LETTERS_INBOX } from "@/lib/server/fixtures/fixture-env.mjs";
@@ -32,7 +32,13 @@ afterAll(() => server.close());
 // Every query a test runs is priced, and one over JIT's threshold fails it
 // (tests/query-costs.ts). A query in a file's hooks fails the file. Each
 // file's tally goes to the run's summary (tests/vitest.global-setup.node.ts).
-// Not on Netlify's build, which runs the tests with no Postgres.
+// Not on Netlify's build, which runs the tests with no Postgres. A mock in
+// a setup file is every test file's.
+vi.mock("postgres", async (importOriginal) => {
+  const { pricingDriver } = await import("./query-costs");
+  const postgres = await importOriginal<{ default: typeof import("postgres") }>();
+  return { ...postgres, default: pricingDriver(postgres.default) };
+});
 const tallies = inject("queryCostsDir");
 if (tallies) {
   let tally: Tally = { queries: 0 };

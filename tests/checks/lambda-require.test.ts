@@ -12,18 +12,23 @@ import { afterAll, describe, expect, it } from "vitest";
 // the flag on (docs/code-structure.md, "Server code").
 const LAMBDA_FLAG = "--no-experimental-require-module";
 
-/** Our dependencies that Next leaves out of the server's bundle: those on its own list, and any next.config.ts adds. */
-function unbundled(): string[] {
+/** The packages Next leaves out of the server's bundle: those on its own list, and any next.config.ts adds. */
+function external(): Set<string> {
   const nextsOwn = readFileSync("node_modules/next/dist/lib/server-external-packages.jsonc", "utf8")
     .replace(/^\s*\/\/.*$/gm, "")
     .replace(/,(\s*\])/, "$1");
   const added = /serverExternalPackages\s*:\s*\[([^\]]*)\]/.exec(readFileSync("next.config.ts", "utf8"))?.[1] ?? "";
-  const external = new Set([
+  return new Set([
     ...(JSON.parse(nextsOwn) as string[]),
     ...[...added.matchAll(/["']([^"']+)["']/g)].map(([, name]) => name),
   ]);
+}
+
+/** Our dependencies among them. */
+function unbundled(): string[] {
+  const left = external();
   const { dependencies } = JSON.parse(readFileSync("package.json", "utf8")) as { dependencies: Record<string, string> };
-  return Object.keys(dependencies).filter((name) => external.has(name));
+  return Object.keys(dependencies).filter((name) => left.has(name));
 }
 
 /** Its error's code if `module` fails to load with require() under Lambda's flag. */
@@ -38,8 +43,9 @@ function lambdaRefuses(module: string): string | undefined {
 
 describe("loading on AWS Lambda", () => {
   it("every package Next leaves out of the bundle loads with require() under Lambda's flag", () => {
+    // Next's list read right, which has pg on it.
+    expect(external()).toContain("pg");
     const packages = unbundled();
-    expect(packages).toContain("pg");
     expect(packages.map((name) => [name, lambdaRefuses(name)])).toEqual(packages.map((name) => [name, undefined]));
   });
 

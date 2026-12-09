@@ -24,7 +24,6 @@ const ONLY_NOTED = new Map([
     "lib/supporters/email-settings.server.ts  offCalendarNow",
     "the Luma import's next pass tries again within the hour, and reports it if that fails too",
   ],
-  ["lib/server/db.server.ts  getPool", "the pool opens another connection, and the next query carries on"],
 ]);
 
 /** The name of the function `node` is in, for naming a hit. */

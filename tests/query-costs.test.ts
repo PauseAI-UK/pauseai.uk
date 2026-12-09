@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { count, pricedPlan, summary, tooCostly } from "./query-costs";
+import { describe, expect, it, vi } from "vitest";
+import { count, pricedPlan, pricingDriver, summary, tooCostly } from "./query-costs";
 
 /** A notice as auto_explain sends one, its plan as JSON. */
 const notice = (query: string, cost?: number) =>
@@ -55,5 +55,20 @@ describe("summary", () => {
       "Query costs: 1 queries priced, the costliest at 100,001, over 100,000: SELECT 3",
     );
     expect(summary([{ queries: 0 }])).toBe("Query costs: 0 queries priced.");
+  });
+});
+
+describe("pricingDriver", () => {
+  it("opens each pool as Postgres.js would, keeping a plan from the pool's own listener and passing it anything else", () => {
+    const opened = vi.fn((_url: string, options: { onnotice: (notice: { message?: string }) => void }) => options);
+    const driver = pricingDriver(Object.assign(opened, { BigInt: "kept" }) as never) as unknown as typeof opened;
+    const own = vi.fn();
+    const { onnotice } = driver("postgresql://h/db", { onnotice: own });
+    expect(opened).toHaveBeenCalledWith("postgresql://h/db", expect.objectContaining({ onnotice }));
+    expect((driver as unknown as { BigInt: string }).BigInt).toBe("kept");
+    onnotice({ message: notice("SELECT 1", 1) });
+    onnotice({ message: 'relation "letters" already exists, skipping' });
+    onnotice({});
+    expect(own.mock.calls).toEqual([[{ message: 'relation "letters" already exists, skipping' }], [{}]]);
   });
 });

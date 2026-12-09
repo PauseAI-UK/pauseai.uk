@@ -23,14 +23,14 @@ export function migrationNames(dir = MIGRATIONS): string[] {
 
 /** What to tell the developer if the database is behind, or nothing if it isn't. */
 export async function migrationsBehindMessage(db: Queryable, names = migrationNames()): Promise<string | undefined> {
-  const {
-    rows: [{ ledger }],
-  } = await db.query<{ ledger: boolean }>("SELECT to_regclass('schema_migrations') IS NOT NULL AS ledger");
+  const [{ ledger }] = await db.unsafe<{ ledger: boolean }[]>(
+    "SELECT to_regclass('schema_migrations') IS NOT NULL AS ledger",
+  );
   if (!ledger) {
     const last = names.at(-1)?.slice(0, 4) ?? "0001";
     return `This database has no record of which migrations it has had. Run: npm run db:migrate -- --applied-up-to ${last}  (or npm run db:reset, which wipes it)`;
   }
-  const { rows } = await db.query<{ name: string }>("SELECT name FROM schema_migrations");
+  const rows = await db.unsafe<{ name: string }[]>("SELECT name FROM schema_migrations");
   const applied = new Set(rows.map((row) => row.name));
   const pending = names.filter((name) => !applied.has(name));
   if (pending.length === 0) return undefined;

@@ -24,7 +24,7 @@ describe("migrationNames", () => {
 
 describeWithDatabase("migrationsBehindMessage", () => {
   useTestDatabase();
-  const db = { query: (text: string) => query(text).then((rows) => ({ rows })) } as never;
+  const db = { unsafe: (text: string) => query(text) } as never;
 
   it("says to record where the database is up to when it has no ledger", async () => {
     expect(await migrationsBehindMessage(db, ["0001_a", "0012_b"])).toContain("--applied-up-to 0012");

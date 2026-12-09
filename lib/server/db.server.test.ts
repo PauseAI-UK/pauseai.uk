@@ -1,21 +1,27 @@
-import { execFileSync } from "node:child_process";
-import { Pool } from "pg";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { afterEach, describe, expect, inject, it, vi } from "vitest";
 import { closeDb, query, transaction, verifyFullUrl } from "./db.server";
 import { describeWithDatabase, MAKES_DATABASES, useTestDatabase, withDatabaseDown } from "@/tests/database";
 import { requestCookies } from "@/tests/next-headers";
 import { FLOW_DATABASE_COOKIE } from "@/lib/server/fixtures/fixture-env.mjs";
 import { copyDatabase, dropDatabase, runSql } from "@/scripts/fresh-database.mjs";
-import { dbCopy } from "./db-copy";
 
 // A copy of the stand-in, so one test can make cookies() throw as it does
 // outside a request.
 vi.mock("next/headers", async () => ({ ...(await import("@/tests/next-headers")) }));
 
-/** Terminates the server side of `pid`'s connection, as a dropped network would. */
-function terminate(pid: number) {
-  execFileSync("psql", ["-X", "-q", "-d", process.env.NETLIFY_DB_URL!, "-c", `SELECT pg_terminate_backend(${pid})`]);
+/**
+ * Runs `statement` in psql on `url`'s server, without blocking this process,
+ * which hears meanwhile any connection the statement closes, as a server
+ * does. (Blocked, its next query would be written to a closed connection.)
+ */
+async function psqlMeanwhile(statement: string) {
+  await promisify(execFile)("psql", ["-X", "-q", "-d", process.env.NETLIFY_DB_URL!, "-c", statement]);
 }
+
+/** Terminates the server side of `pid`'s connection, as a dropped network would, waiting until it's gone. */
+const terminate = (pid: number) => psqlMeanwhile(`SELECT pg_terminate_backend(${pid}, 5000)`);
 
 const currentDatabase = async () => (await query<{ db: string }>("SELECT current_database() AS db"))[0].db;
 const pid = async () => (await query<{ pid: number }>("SELECT pg_backend_pid() AS pid"))[0].pid;
@@ -25,6 +31,16 @@ describeWithDatabase("the database", () => {
 
   it("runs a query with parameters", async () => {
     expect(await query<{ sum: number }>("SELECT $1::int + $2::int AS sum", [1, 2])).toEqual([{ sum: 3 }]);
+  });
+
+  it("sends each value as text, read as the type the query gives it", async () => {
+    const at = new Date("2026-12-09T14:05:06.007Z");
+    expect(
+      await query(
+        "SELECT $1::jsonb AS a, $2::jsonb AS b, $3::boolean[] AS c, $4::timestamptz AS d, $5::bytea AS e, $6::int AS f, $7::text AS g",
+        ['{"x":1}', { y: 2 }, [true, false], at, Buffer.from([1, 2]), 7, undefined],
+      ),
+    ).toEqual([{ a: { x: 1 }, b: { y: 2 }, c: [true, false], d: at, e: Buffer.from([1, 2]), f: 7, g: null }]);
   });
 
   it("commits a transaction that finishes", async () => {
@@ -87,15 +103,21 @@ describeWithDatabase("the database", () => {
     expect(await query("SELECT 1 AS one")).toEqual([{ one: 1 }]);
   });
 
-  it("warns of a connection dropped while idle, rather than crashing", async () => {
-    const warning = vi.spyOn(console, "info").mockImplementation(() => {});
+  it("carries on after a connection is dropped while idle", async () => {
+    await closeDb();
+    const dropped = await pid();
+    await terminate(dropped);
+    expect(await pid()).not.toBe(dropped);
+    expect(await query("SELECT 1 AS one")).toEqual([{ one: 1 }]);
+  });
+
+  it("prints no notice", async () => {
+    const log = vi.spyOn(console, "log");
     try {
-      await closeDb();
-      terminate(await pid());
-      await vi.waitFor(() => expect(warning).toHaveBeenCalledWith(dbCopy.notes.connectionDropped, expect.any(String)));
-      expect(await query("SELECT 1 AS one")).toEqual([{ one: 1 }]);
+      await query("DO $$ BEGIN RAISE NOTICE 'hello'; END $$");
+      expect(log).not.toHaveBeenCalled();
     } finally {
-      warning.mockRestore();
+      log.mockRestore();
     }
   });
 
@@ -138,31 +160,18 @@ describeWithDatabase("the database", () => {
       // waits up to 5s for the pool to close, which a loaded machine slows.
     }, 30_000);
 
-    it("ends a flow's pool once when closed with a connection still idle", MAKES_DATABASES, async () => {
+    it("closes a flow's connection still idle when closed", MAKES_DATABASES, async () => {
       vi.stubEnv("DATA_FIXTURES", "1");
       copyDatabase(flow, inject("templateDatabase"));
       requestCookies.set(FLOW_DATABASE_COOKIE, flow);
-      // The usual pool, which each test's setup opens, closed first so only the flow's is ended below.
-      await closeDb();
-      // The pool's idle timer is a fake, so the connection is still idle when
-      // closeDb() ends the pool, however slow the machine.
-      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-      const end = vi.spyOn(Pool.prototype, "end");
-      const emit = vi.spyOn(Pool.prototype, "emit");
+      // Closed straight after the query, well inside the second the
+      // connection is kept idle. (Postgres.js opens a connection on a timer,
+      // so a fake clock would stop it opening at all.)
       try {
         expect(await currentDatabase()).toBe(flow);
         await closeDb();
-        vi.useRealTimers();
-        // The flow's pool says it removed the connection after end() resolves.
-        const [pool] = end.mock.contexts;
-        const removed = () =>
-          emit.mock.calls.filter(([event], i) => event === "remove" && emit.mock.contexts[i] === pool);
-        await vi.waitFor(() => expect(removed()).toHaveLength(1));
-        expect(end).toHaveBeenCalledTimes(1);
+        expect(runSql("postgres", `SELECT count(*) FROM pg_stat_activity WHERE datname = '${flow}'`)).toEqual(["0"]);
       } finally {
-        vi.useRealTimers();
-        end.mockRestore();
-        emit.mockRestore();
         dropDatabase(flow);
       }
     });
@@ -178,30 +187,24 @@ describeWithDatabase("the database", () => {
 
     it("stays quiet when the flow's database is dropped under an idle connection", MAKES_DATABASES, async () => {
       vi.stubEnv("DATA_FIXTURES", "1");
-      const error = vi.spyOn(console, "error").mockImplementation(() => {});
-      // The pool reports the cut-off connection with an "error" event, however long that takes.
-      const emit = vi.spyOn(Pool.prototype, "emit");
+      const error = vi.spyOn(console, "error");
+      const log = vi.spyOn(console, "log");
       copyDatabase(flow, inject("templateDatabase"));
       requestCookies.set(FLOW_DATABASE_COOKIE, flow);
-      // The flow's pool closes an idle connection after a second, and starting psql can take longer than
-      // that on a busy machine, leaving nothing to cut off; its timer waits until the database is gone.
-      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
       try {
-        // The flow pool lets an idle connection go after a second, which a
-        // loaded machine can take to drop the database, leaving no connection
-        // to cut off. Its idle timer is a fake, so it never fires.
-        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-        await pid();
-        dropDatabase(flow);
-        vi.useRealTimers();
-        await vi.waitFor(() => expect(emit).toHaveBeenCalledWith("error", expect.any(Error), expect.anything()), {
-          timeout: MAKES_DATABASES.timeout,
-        });
+        // Dropped while the connection is idle, inside the second it's kept.
+        const cutOff = await pid();
+        await psqlMeanwhile(`DROP DATABASE "${flow}" WITH (FORCE)`);
+        // Made again, as the next flow with that name would: its first query opens a new connection.
+        copyDatabase(flow, inject("templateDatabase"));
+        expect(await pid()).not.toBe(cutOff);
         expect(error).not.toHaveBeenCalled();
+        expect(log).not.toHaveBeenCalled();
       } finally {
-        vi.useRealTimers();
         error.mockRestore();
-        emit.mockRestore();
+        log.mockRestore();
+        await closeDb();
+        dropDatabase(flow);
       }
     });
 
@@ -233,8 +236,22 @@ describe("without NETLIFY_DB_URL", () => {
   });
 });
 
+describe("a server named in the URL itself", () => {
+  afterEach(async () => {
+    vi.unstubAllEnvs();
+    await closeDb();
+  });
+
+  it("is looked up there, with no server options", async () => {
+    await closeDb();
+    vi.stubEnv("NETLIFY_DB_URL", "postgresql://nobody@nowhere.invalid:1/none");
+    vi.stubEnv("PGOPTIONS", "");
+    await expect(query("SELECT 1")).rejects.toMatchObject({ code: "ENOTFOUND", hostname: "nowhere.invalid" });
+  });
+});
+
 describe("verifyFullUrl", () => {
-  it("upgrades the modes pg 9 would weaken", () => {
+  it("upgrades the modes that don't check the certificate", () => {
     expect(verifyFullUrl("postgresql://u:p@h/db?sslmode=require")).toBe("postgresql://u:p@h/db?sslmode=verify-full");
     expect(verifyFullUrl("postgresql://h/db?a=1&sslmode=prefer&b=2")).toBe(
       "postgresql://h/db?a=1&sslmode=verify-full&b=2",
