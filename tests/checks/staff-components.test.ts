@@ -97,12 +97,12 @@ const STAYS: Record<string, string[]> = {
     "problems",
   ],
   "lib/server": [
-    // The database and the text of its values, settings, problems and runs, the import log they're kept in and what
-    // reads it, what a fixture build adds, and the words of the problems this folder's own code reports.
+    // The database, settings, problems and runs, the import log they're kept in and what reads it, what a fixture
+    // build adds, and the words of the problems this folder's own code reports and of the database's notes.
     "config",
     "copy",
     "db",
-    "db-text",
+    "db-copy",
     "fixtures-only",
     "flow-database",
     "json",
