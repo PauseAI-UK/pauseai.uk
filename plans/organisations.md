@@ -36,7 +36,7 @@ The list of organisations is in code, in `lib/organisations.ts`. Each entry has 
 
 `staffDomain` is the email domain an organisation's staff accounts must have. Only a Google account at that domain can log in to its staff pages, as only @pauseai.uk accounts can today.
 
-`timeZone` is the organisation's time zone. Every date and time on the staff pages is London's today (`lib/staff-time.ts`), as are the day a thing is filed under and the time a broadcast is scheduled for. Each becomes the organisation's own zone, and `Europe/London` is written into about 18 files that change. Dates are also written the organisation's country's way, "9 Dec 2026" in the UK and "Dec 9, 2026" in the US. An event keeps its own time zone, as it has today.
+`timeZone` is the organisation's time zone. Every date and time on the staff pages is London's today (`lib/staff-time.ts`), as are the day a thing is filed under and the time a broadcast is scheduled for. Each becomes the organisation's own zone, and `Europe/London` is written into about 18 files that change. Dates are also written the organisation's country's way, "9 Dec 2026" in the UK and "Dec 9, 2026" in the US. An event keeps its own time zone, as it has today. AI Treaty Now's is Pacific time, as its first march is on the west coast. In a country with more than one time zone, every time on the staff pages has its zone beside it, as "Feb 13, 2027, 11:00 AM PT". PauseAI UK's stay without one.
 
 A request's organisation comes from the address it was made to, which `lib/site-hosts.ts` already works out. A scheduled job's run and a webhook's call each carry their organisation's id.
 
@@ -183,7 +183,7 @@ Before it starts:
 
 ### Phase 2. Code layout, and organisations in the storyboard
 
-The sites' folders, the themes and the parts. Staff pages' dates and times follow the organisation's time zone and country. Nobody sees a change except the colour and logo on staff pages.
+The sites' folders, the themes and the parts. Staff pages' dates and times follow the organisation's time zone and country, with "PT" beside AI Treaty Now's times. Nobody sees a change except the colour and logo on staff pages.
 
 The storyboard can visit as an organisation's address, where today its server only answers as every site at once. New flows show:
 
@@ -234,6 +234,10 @@ Before it starts:
 - AI Treaty Now's CiviCRM key.
 - A mailbox at aitreaty.now to send from, connected to Gmail.
 - AI Treaty Now's postal address.
+
+### Later. Times in more than one zone
+
+One component shows every time on the staff pages. It shows the time in the organisation's zone with its label. On hover it shows the same moment in the viewer's own zone, and in the event's zone if that differs. Staff times already go through the helpers in `lib/staff-time.ts`. It's built when an organisation works across zones, and no phase depends on it.
 
 ### Phase 5. Text providers
 
@@ -292,5 +296,3 @@ Q5. When someone signs up on the march's form, what checks the sign-up is real? 
 Q6. Does the march have a Luma event that the form should add people to? The plan assumes not, so the sign-up is only kept on this site.
 
 Q7. Should the march's form ask for state and ZIP code up front? Today it asks for a city and a ZIP code, both optional, and not a state. A state can be worked out from a ZIP code, but not from a city alone.
-
-Q8. Which time zone are AI Treaty Now's staff pages in? The plan assumes Pacific time, as the march is in San Francisco.
