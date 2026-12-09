@@ -1,0 +1,89 @@
+import Image from "next/image";
+import type { CSSProperties } from "react";
+import { TREATY_IMAGES } from "@/lib/site-hosts";
+import styles from "../treaty.module.css";
+
+/**
+ * The groups marching, each by its logo, drawn on black, its size, and how
+ * tall it's shown on a desktop, so they look a match: QuitGPT's has a
+ * wide margin of black, and Stop the AI Race's is square. AI Treaty Now's,
+ * the march's own, is the one in the middle. Each links to its group’s site.
+ */
+const GROUPS: {
+  name: string;
+  src: string;
+  width: number;
+  height: number;
+  shown: number;
+  href: string;
+  own?: boolean;
+}[] = [
+  {
+    name: "QuitGPT",
+    href: "https://quitgpt.org",
+    src: `${TREATY_IMAGES}/groups/quitgpt-logo.png`,
+    width: 706,
+    height: 240,
+    shown: 88,
+  },
+  {
+    name: "Stop the AI Race",
+    href: "https://stoptherace.ai/",
+    src: `${TREATY_IMAGES}/groups/stop-the-ai-race-logo.png`,
+    width: 400,
+    height: 400,
+    shown: 120,
+  },
+  {
+    name: "AI Treaty Now",
+    href: "https://aitreaty.now",
+    src: `${TREATY_IMAGES}/logo/AI-Treaty-Now-Logo-Dark.svg`,
+    width: 288,
+    height: 203,
+    shown: 104,
+    own: true,
+  },
+  {
+    name: "Ban RSI",
+    href: "https://banrsi.ai",
+    src: `${TREATY_IMAGES}/groups/ban-rsi-logo.png`,
+    width: 416,
+    height: 196,
+    shown: 76,
+  },
+  {
+    name: "PauseAI",
+    href: "https://pauseai.info",
+    src: `${TREATY_IMAGES}/groups/pauseai-logo.svg`,
+    width: 1154,
+    height: 312,
+    shown: 56,
+  },
+];
+
+/**
+ * Who's marching: the groups behind the March for an AI Treaty, by their
+ * logos alone, on a black band under the hero, as most of the logos are
+ * drawn on black.
+ */
+export default function TreatyMarching() {
+  return (
+    <section id="marching" className={styles["logo-band"]} aria-label="Who’s marching">
+      <div className="container">
+        <ul className={styles.groups}>
+          {GROUPS.map(({ name, src, width, height, shown, href, own }) => (
+            <li
+              key={name}
+              className={own ? styles["own-group"] : undefined}
+              style={{ "--logo-h": `${shown}px` } as CSSProperties}
+            >
+              <a href={href} target="_blank" rel="noreferrer" className={styles["group-link"]}>
+                <Image src={src} alt={name} width={width} height={height} className={styles["group-logo"]} />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}

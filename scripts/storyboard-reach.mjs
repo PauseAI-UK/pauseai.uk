@@ -276,7 +276,6 @@ const ROUTE_FILES = [
   "error",
   "global-error",
   "not-found",
-  "global-not-found",
   "default",
   "forbidden",
   "unauthorized",
@@ -372,13 +371,14 @@ function byRank(a, b) {
 /**
  * The files that render `path`: those of the route Next picks of those whose
  * pattern matches it, the most specific (folderRank), or of each that ties
- * with it, such as a page and a slot's; or the not-found page's if none does.
+ * with it, such as a page and a slot's; or, if none does, the global not-found
+ * page, a whole document of its own outside the root layout.
  */
 export function routeFiles(routes, path) {
   const matching = routes.filter((route) => route.pattern.test(path));
   const best = matching.reduce((most, route) => (byRank(route.rank, most.rank) < 0 ? route : most), matching[0]);
   const files = matching.filter((route) => byRank(route.rank, best.rank) === 0).flatMap((route) => route.files);
-  return files.length > 0 ? [...new Set(files)] : ["app/layout.tsx", "app/not-found.tsx"];
+  return files.length > 0 ? [...new Set(files)] : ["app/global-not-found.tsx"];
 }
 
 /**

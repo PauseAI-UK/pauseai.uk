@@ -1054,7 +1054,7 @@ if a spec file or a route handler (`route.ts`) is missing from this list.
 So a new one is placed here on purpose, on a line of its own, with the flow
 that drives it or why nothing does.
 
-- `public-pages.spec.ts`: Every public route: 200, one `<h1>`, no console errors or hydration warnings, fixture text where a page shows data. One flow checks every public page's same-site links, read from the HTML the server sends. The header's Groups menu, opened on a desktop.
+- `public-pages.spec.ts`: Every public route: 200, one `<h1>`, no console errors or hydration warnings, fixture text where a page shows data. One flow checks every public page's same-site links, read from the HTML the server sends. The header's Groups menu, opened on a desktop. AI Treaty Now's 404, for an address it hasn't got.
 - `campaigns.spec.ts`: Email your MP, end to end:
   - the postcode, the letter, the preview and the sent page, and the letter the MP gets;
   - a broadcast's link to write to your MP (`/write/[token]/[slug]`), which opens the form with the reader's name, postcode and the first line of their address;
@@ -1396,6 +1396,7 @@ that drives it or why nothing does.
   - `letters`, `mailings` and `permissions`: Postmark's bounce payloads, for a letter, a mailing's letters and an email we can't place.
   - `replies`: a reply to an old letter's own address.
 - `/api/signatories`: `staff-navigation`: setting a status, then reading the public list.
+- `/march-for-an-ai-treaty/robots.txt`, `/march-for-an-ai-treaty/sitemap.xml`: AI Treaty Now's `/robots.txt` and `/sitemap.xml`, which the proxy serves at aitreaty.now. A crawler reads them, not a person, so no flow drives them; Vitest-tested beside them.
 - `/blog/feed.xml`, `/campaigns/briefings/feed.xml`: `public-pages`: each feed, its type and entries, and its link in the head of its section's index and a post's page.
 - `/api/cron/<job>`, each scheduled job's run, a route for each (`jobRoute()` in `lib/jobs/job-route.server.ts`), Vitest-tested beside them for every job:
   - `/api/cron/import-parliament`, `/api/cron/import-scottish-parliament`, `/api/cron/import-senedd`, `/api/cron/import-ni-assembly`: `importPoliticians()` in `tests/storyboard/politician-steps.ts`, at the start of the staff flows that need politicians, which then gives them their Airtable records' details; `imports` runs Parliament's again to hold it.

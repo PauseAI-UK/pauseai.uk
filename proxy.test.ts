@@ -1,25 +1,58 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
+import { NextRequest, type NextResponse } from "next/server";
 // Next 16.3.2 still exports this under its Middleware name, though its docs
 // call it unstable_doesProxyMatch.
-import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
+import { getRewrittenUrl, isRewrite, unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
+import { TREATY_HOST_PATTERN, TREATY_HOSTS, TREATY_IMAGES, TREATY_PATH } from "@/lib/site-hosts";
 import { config, proxy } from "./proxy";
 
+/** A request with no Host, as a test's or a local server's that isn't either site's: both sites' pages. */
 function visit(path: string, cookie?: string) {
   return proxy(new NextRequest(`https://pauseai.uk${path}`, { headers: cookie ? { cookie } : {} }));
+}
+
+/** A request to `host`, as the CDN passes it on. */
+function visitAt(host: string, path: string) {
+  return proxy(new NextRequest(`https://${host}${path}`, { headers: { host } }));
+}
+
+/** Where a request was rewritten to, as a path and search, or null if it was let through. */
+function rewrittenTo(res: NextResponse): string | null {
+  if (!isRewrite(res)) return res.headers.get("x-middleware-next") === "1" ? null : "neither";
+  const url = new URL(getRewrittenUrl(res)!);
+  return url.pathname + url.search;
 }
 
 beforeEach(() => vi.stubEnv("SITE_ORIGIN", "https://pauseai.uk"));
 afterEach(() => vi.unstubAllEnvs());
 
 describe("proxy", () => {
-  it("runs on /staff and everything under it, and nowhere else", () => {
-    const matches = (url: string) => unstable_doesMiddlewareMatch({ config, url });
+  it("runs on /staff, the treaty's page and pictures, and every address of AI Treaty Now's, and nowhere else", () => {
+    const matches = (url: string, host = "pauseai.uk") =>
+      unstable_doesMiddlewareMatch({ config, url, headers: { host } });
     expect(matches("/staff")).toBe(true);
     expect(matches("/staff/politicians/people/1")).toBe(true);
     expect(matches("/staff/api/logout")).toBe(true);
+    expect(matches(TREATY_PATH)).toBe(true);
+    expect(matches(`${TREATY_PATH}/robots.txt`)).toBe(true);
+    expect(matches(`${TREATY_IMAGES}/logo/AI-Treaty-Now-Wide-Logo.svg`)).toBe(true);
+    for (const host of TREATY_HOSTS) {
+      expect(matches("/", host)).toBe(true);
+      expect(matches("/donate", host)).toBe(true);
+      expect(matches("/images/march-signup/hero-march.jpg", host)).toBe(true);
+    }
+    expect(matches("/")).toBe(false);
     expect(matches("/campaigns")).toBe(false);
     expect(matches("/staffing")).toBe(false);
+    expect(matches("/images/march-signup/hero-march.jpg")).toBe(false);
+    expect(matches("/", "notaitreaty.now")).toBe(false);
+  });
+
+  it("matches AI Treaty Now's hosts with the pattern lib/site-hosts.ts gives next.config.ts, and its paths with its constants", () => {
+    const [, page, images, treaty] = config.matcher;
+    expect(treaty).toEqual({ source: "/:path*", has: [{ type: "host", value: TREATY_HOST_PATTERN }] });
+    expect(page).toBe(`${TREATY_PATH}/:path*`);
+    expect(images).toBe(`${TREATY_IMAGES}/:path*`);
   });
 
   it("sends staff pages without a session cookie to the login page, to come back to once logged in", () => {
@@ -64,5 +97,68 @@ describe("proxy", () => {
     );
     expect(cookies.find((c) => c.startsWith("staff_keep="))).toMatch(/Max-Age=2592000/);
     expect(visit("/staff/supporters/campaigns/letters", "staff_session=tok").headers.getSetCookie()).toEqual([]);
+  });
+});
+
+describe("proxy, by the site a request is for", () => {
+  it("serves AI Treaty Now's page at its root, keeping the query, and its own robots.txt, sitemap and icon", () => {
+    for (const host of TREATY_HOSTS) {
+      expect(rewrittenTo(visitAt(host, "/"))).toBe(TREATY_PATH);
+      expect(rewrittenTo(visitAt(host, "/?_rsc=abc"))).toBe(`${TREATY_PATH}?_rsc=abc`);
+      expect(rewrittenTo(visitAt(host, "/robots.txt"))).toBe(`${TREATY_PATH}/robots.txt`);
+      expect(rewrittenTo(visitAt(host, "/sitemap.xml"))).toBe(`${TREATY_PATH}/sitemap.xml`);
+      expect(rewrittenTo(visitAt(host, "/favicon.ico"))).toBe(`${TREATY_IMAGES}/favicon/favicon.ico`);
+    }
+  });
+
+  it("lets AI Treaty Now's page load its pictures, the build's scripts and the fonts, and report from the browser", () => {
+    for (const path of [
+      `${TREATY_IMAGES}/hero/hero-march.jpg`,
+      `/_next/image?url=${encodeURIComponent(`${TREATY_IMAGES}/hero/hero-march.jpg`)}&w=640&q=75`,
+      "/_next/static/chunks/main.js",
+      "/fonts/inter-latin-wght-normal.woff2",
+      "/api/browser-error",
+      "/api/csp-report",
+    ]) {
+      expect(rewrittenTo(visitAt("aitreaty.now", path))).toBeNull();
+    }
+  });
+
+  it("answers anything else under AI Treaty Now's address with its own 404, PauseAI UK's pages and pictures, and the treaty's page's address in the app, among them", () => {
+    for (const path of [
+      "/donate",
+      "/staff",
+      "/staff/api/logout",
+      "/api/march/register",
+      "/images/march-signup/hero-march.jpg",
+      "/_next/image?url=%2Fimages%2Fmarch-signup%2Fhero-march.jpg&w=640&q=75",
+      "/_next/image",
+      "/favicon/favicon.svg",
+      TREATY_PATH,
+      `${TREATY_PATH}/robots.txt`,
+    ]) {
+      expect(rewrittenTo(visitAt("aitreaty.now", path))?.split("?")[0]).toBe(`${TREATY_PATH}/missing`);
+    }
+  });
+
+  it("answers the treaty's page, files and pictures under PauseAI UK's address with its 404, not a redirect", () => {
+    for (const host of ["pauseai.uk", "www.pauseai.uk"]) {
+      for (const path of [
+        TREATY_PATH,
+        `${TREATY_PATH}/robots.txt`,
+        `${TREATY_IMAGES}/logo/AI-Treaty-Now-Wide-Logo.svg`,
+      ]) {
+        const res = visitAt(host, path);
+        expect(res.headers.get("location")).toBeNull();
+        expect(rewrittenTo(res)).toBe("/_no-page");
+      }
+    }
+  });
+
+  it("leaves PauseAI UK's own pages under its address, and both sites' pages under any other, to the staff check", () => {
+    expect(rewrittenTo(visitAt("pauseai.uk", "/march-for-an-ai-treaty-2"))).toBeNull();
+    expect(visitAt("pauseai.uk", "/staff").status).toBe(307);
+    expect(rewrittenTo(visitAt("deploy-preview-1--pauseaiuk.netlify.app", TREATY_PATH))).toBeNull();
+    expect(rewrittenTo(visitAt("localhost:3000", `${TREATY_IMAGES}/hero/hero-march.jpg`))).toBeNull();
   });
 });

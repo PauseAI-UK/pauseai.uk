@@ -131,8 +131,10 @@ describe("doorsTo and doorLines", () => {
   });
 
   it("names a page with no file of its own by its address, and a spec by its file", () => {
-    const { doors } = doorsTo([both], reachContext(root), "app/layout.tsx");
-    expect(doors.map((d) => d.door)).toEqual(["/staff/nowhere", EVENTS, LETTERS]);
+    expect(doorsTo([both], reachContext(root), "app/layout.tsx").doors.map((d) => d.door)).toEqual([EVENTS, LETTERS]);
+    expect(doorsTo([both], reachContext(root), "app/global-not-found.tsx").doors.map((d) => d.door)).toEqual([
+      "/staff/nowhere",
+    ]);
     expect(doorsTo([both], reachContext(root), "tests/steps.ts").doors).toEqual([
       { door: "tests/storyboard/letters.spec.ts", flows: 1 },
     ]);

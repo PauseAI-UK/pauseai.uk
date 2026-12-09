@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { march } from "@/lib/content/march";
+import type { MarchFormCopy } from "@/lib/content/march-form";
 import type { MarchRegisterResult } from "@/lib/march-registration";
 import type { CardMotion } from "./card-motion";
 import { m } from "./classes";
@@ -18,12 +20,18 @@ const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").match
  * next: the form, then, once registered, the share card, which can start the
  * form again for someone else. `register` sends the
  * form; it's app/api/march/register unless a test or the gallery gives one.
- * The form shows the count from the MarchSignups around it.
+ * The form shows the count from the MarchSignups around it, and its words
+ * are `copy`, offering `lumaUrl`, the next march's unless given another, if
+ * registering fails (SignupForm).
  */
 export default function SignupFlow({
   register = registerForMarch,
+  copy,
+  lumaUrl = march.lumaUrl,
 }: {
   register?: (input: unknown) => Promise<MarchRegisterResult>;
+  copy?: MarchFormCopy;
+  lumaUrl?: string;
 }) {
   const count = useSignups();
   const [card, setCard] = useState<Card>("form");
@@ -66,6 +74,8 @@ export default function SignupFlow({
         <SignupForm
           signups={count}
           register={register}
+          copy={copy}
+          lumaUrl={lumaUrl}
           onRegistered={(given) => {
             setEmail(given);
             goTo("share");

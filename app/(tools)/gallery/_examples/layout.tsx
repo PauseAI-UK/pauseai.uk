@@ -11,6 +11,7 @@ import TagManagerNoscript from "@/components/layout/TagManagerNoscript";
 import Nav from "@/components/layout/Nav";
 import NoAnalytics from "@/components/layout/NoAnalytics";
 import NotFoundMain from "@/components/layout/NotFoundMain";
+import SiteChrome from "@/components/layout/SiteChrome";
 import SiteFrame from "@/components/layout/SiteFrame";
 import { groups } from "@/lib/content/groups";
 import type { Group } from "../_components/types";
@@ -206,6 +207,23 @@ export const layout: Group = {
               <NoAnalytics />
               <p className={styles.note}>Marks the page as having no analytics, so none load.</p>
             </>
+          ),
+        },
+      ],
+    },
+    {
+      name: "SiteChrome",
+      file: "components/layout/SiteChrome.tsx",
+      variants: [
+        {
+          label: "Renders nothing visible of its own: around every PauseAI UK page",
+          render: () => (
+            <SiteChrome analytics={false}>
+              <p className={styles.note}>
+                Adds PauseAI UK&rsquo;s details for search engines, the cookie consent and Tag Manager&rsquo;s fallback
+                where the page has analytics, which the gallery doesn&rsquo;t, and the footer&rsquo;s year.
+              </p>
+            </SiteChrome>
           ),
         },
       ],

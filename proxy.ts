@@ -8,7 +8,57 @@ import {
   sessionCookie,
   STAFF_PATH_HEADER,
 } from "@/lib/accounts/session";
+import { siteFor, TREATY_IMAGES, TREATY_PATH } from "@/lib/site-hosts";
 import { siteUrl } from "@/lib/site-url.server";
+
+/** An address no page can have, as a folder whose name starts with an underscore is never a route: rewritten to it, a request gets PauseAI UK's 404. */
+const NO_PAGE = "/_no-page";
+
+/** Where the treaty's own 404 is: any address under its page that's no file of its own (`[...missing]`). */
+const TREATY_MISSING = `${TREATY_PATH}/missing`;
+
+/** AI Treaty Now's own files, served at its root from beside its page. */
+const TREATY_ROOT_FILES: Record<string, string> = {
+  "/robots.txt": `${TREATY_PATH}/robots.txt`,
+  "/sitemap.xml": `${TREATY_PATH}/sitemap.xml`,
+  "/favicon.ico": `${TREATY_IMAGES}/favicon/favicon.ico`,
+};
+
+/** Where AI Treaty Now's page's browser reports an error, and a policy broken. */
+const TREATY_REPORTS = ["/api/browser-error", "/api/csp-report"];
+
+/** The request, answered with the page at `pathname`, with its own query, its address unchanged. */
+function rewrite(request: NextRequest, pathname: string) {
+  const url = request.nextUrl.clone();
+  url.pathname = pathname;
+  return NextResponse.rewrite(url);
+}
+
+/**
+ * AI Treaty Now's addresses: its page at "/", its own robots.txt, sitemap
+ * and icon, its pictures and next/image's copies of them, the build's
+ * scripts, the fonts, and where its browser reports. Anything else,
+ * PauseAI UK's pages and files among them, and its page under its address
+ * in the app, is the treaty's 404.
+ */
+function treatyRoute(request: NextRequest): NextResponse {
+  const { pathname, searchParams } = request.nextUrl;
+  if (pathname === "/") return rewrite(request, TREATY_PATH);
+  if (TREATY_ROOT_FILES[pathname]) return rewrite(request, TREATY_ROOT_FILES[pathname]);
+  const own =
+    pathname === "/_next/image"
+      ? (searchParams.get("url") ?? "").startsWith(`${TREATY_IMAGES}/`)
+      : pathname.startsWith("/_next/") ||
+        pathname.startsWith(`${TREATY_IMAGES}/`) ||
+        pathname.startsWith("/fonts/") ||
+        TREATY_REPORTS.includes(pathname);
+  return own ? NextResponse.next() : rewrite(request, TREATY_MISSING);
+}
+
+/** The treaty's page, its files and its pictures, which aren't PauseAI UK's: under pauseai.uk, a 404 like any address it has no page for. */
+function isTreatyOnly(pathname: string): boolean {
+  return pathname === TREATY_PATH || pathname.startsWith(`${TREATY_PATH}/`) || pathname.startsWith(`${TREATY_IMAGES}/`);
+}
 
 // Turns away anyone on /staff without a session cookie: pages go to the
 // login page, staff API routes get a 401. This is only the first, cheap
@@ -18,7 +68,7 @@ import { siteUrl } from "@/lib/site-url.server";
 // days on every request, as the server renews the session. The login page
 // is given the page asked for, to return to; so is requireStaff(), in a
 // header, for a session it finds has ended.
-export function proxy(request: NextRequest) {
+function staffRoute(request: NextRequest): NextResponse {
   const { pathname, search } = request.nextUrl;
   if (OPEN_STAFF_PATHS.includes(pathname)) return NextResponse.next();
   const session = request.cookies.get(SESSION_COOKIE)?.value;
@@ -36,6 +86,27 @@ export function proxy(request: NextRequest) {
   return NextResponse.redirect(siteUrl(loginPath(pathname + search), request));
 }
 
+// Each site gets its own pages and nothing of the other's (lib/site-hosts.ts):
+// AI Treaty Now only the treaty's, and PauseAI UK none of them. Any other
+// address, such as a deploy preview's, has both. Then the staff check.
+export function proxy(request: NextRequest) {
+  const site = siteFor(request.headers);
+  if (site === "treaty") return treatyRoute(request);
+  if (site === "pauseai-uk" && isTreatyOnly(request.nextUrl.pathname)) return rewrite(request, NO_PAGE);
+  if (request.nextUrl.pathname === "/staff" || request.nextUrl.pathname.startsWith("/staff/"))
+    return staffRoute(request);
+  return NextResponse.next();
+}
+
+// Literals, as Next reads them before the build runs anything; proxy.test.ts
+// checks them against lib/site-hosts.ts. Every address of AI Treaty Now's, to
+// keep it to its own; under any other, only /staff and the treaty's page and
+// pictures, so a PauseAI UK page or picture never waits on this.
 export const config = {
-  matcher: "/staff/:path*",
+  matcher: [
+    "/staff/:path*",
+    "/march-for-an-ai-treaty/:path*",
+    "/images/ai-treaty-now/:path*",
+    { source: "/:path*", has: [{ type: "host", value: "(www\\.)?aitreaty\\.now" }] },
+  ],
 };

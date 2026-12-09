@@ -41,13 +41,16 @@ const MADE_CAMPAIGN = new Set(
     .filter(([pattern]) => pattern.startsWith("/campaigns/[slug]"))
     .map(([, route]) => route),
 );
+// AI Treaty Now's 404 answers 404: "AI Treaty Now's missing page", below, pictures it.
+const TREATY_MISSING = DYNAMIC_EXAMPLES["/march-for-an-ai-treaty/[...missing]"];
 const PUBLIC_ROUTES = ROUTES.filter(
   (route) =>
     !isStaffRoute(route) &&
     !EMPTY_STEP.test(route) &&
     !GALLERY.test(route) &&
     !SETTINGS_LINK.test(route) &&
-    !MADE_CAMPAIGN.has(route),
+    !MADE_CAMPAIGN.has(route) &&
+    route !== TREATY_MISSING,
 );
 
 // Text a page shows only when it really renders lib/server/fixtures/ rather than
@@ -77,6 +80,18 @@ for (const route of PUBLIC_ROUTES) {
     await frame(page, route);
   });
 }
+
+test("AI Treaty Now's missing page", async ({ page }) => {
+  story(
+    "An address AI Treaty Now hasn't got shows its own page saying so, under its header, with a way back to the march.",
+  );
+  const response = await page.goto(`${BASE}${TREATY_MISSING}`, { waitUntil: "domcontentloaded" });
+  expect(response?.status(), "status").toBe(404);
+  await hydrated(page);
+  await expect(page.locator("h1"), "exactly one <h1>").toHaveCount(1);
+  await expect(page.getByRole("link", { name: /Go to the march/ })).toHaveAttribute("href", "/");
+  await frame(page, "AI Treaty Now's page for an address it hasn't got");
+});
 
 // An <a> tag's href in a page's HTML, as the server sends it.
 const LINK = /<a\b[^>]*?\shref="([^"]*)"/g;

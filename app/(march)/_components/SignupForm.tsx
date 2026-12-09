@@ -2,23 +2,20 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { march } from "@/lib/content/march";
-import { marchSignupCopy } from "@/lib/content/march-signup";
+import { marchFormCopy, marchFormErrors, type MarchFormCopy } from "@/lib/content/march-form";
 import type { MarchInvalid, MarchRegisterResult } from "@/lib/march-registration";
 import { track } from "./analytics.client";
 import { cardMotionProps, type CardMotion } from "./card-motion";
 import { m } from "./classes";
 import SignupCount from "./SignupCount";
 
-const copy = marchSignupCopy.form;
-
 type FormError = { message: string; offerLuma: boolean };
 
 /** What's wrong with each field, in words. */
 const WRONG = {
-  name: { missing: marchSignupCopy.errors.missing("full name"), check: marchSignupCopy.errors.check("full name") },
-  email: { missing: marchSignupCopy.errors.emailMissing, invalid: marchSignupCopy.errors.emailInvalid },
-  phone: { invalid: marchSignupCopy.errors.phoneInvalid },
+  name: { missing: marchFormErrors.missing("full name"), check: marchFormErrors.check("full name") },
+  email: { missing: marchFormErrors.emailMissing, invalid: marchFormErrors.emailInvalid },
+  phone: { invalid: marchFormErrors.phoneInvalid },
 };
 
 /** What to fix, a sentence for each field that's wrong, in the form's order. */
@@ -26,9 +23,9 @@ function toFix({ name, email, phone }: MarchInvalid["fields"]): string {
   return [name && WRONG.name[name], email && WRONG.email[email], phone && WRONG.phone[phone]].filter(Boolean).join(" ");
 }
 
-/** A name or email to fix is said as is; anything else offers Luma's own page instead. */
-function errorFor(result: Exclude<MarchRegisterResult, { ok: true }> | "unreachable"): FormError {
-  if (result === "unreachable" || result.reason === "luma-failed") return { message: copy.failed, offerLuma: true };
+/** A name or email to fix is said as is; anything else, `failed`, offers Luma's own page instead. */
+function errorFor(result: Exclude<MarchRegisterResult, { ok: true }> | "unreachable", failed: string): FormError {
+  if (result === "unreachable" || result.reason === "luma-failed") return { message: failed, offerLuma: true };
   return { message: toFix(result.fields), offerLuma: false };
 }
 
@@ -37,7 +34,11 @@ function errorFor(result: Exclude<MarchRegisterResult, { ok: true }> | "unreacha
  * to app/api/march/register (./register.ts), which adds the person to the
  * Luma event and keeps the rest; once Luma has them, `onRegistered` moves on
  * to the share card, with the email they gave. `signups` is how many have
- * registered so far, shown in its top corner when Luma could say.
+ * registered so far, shown in its top corner when Luma could say. Its words
+ * are `copy`, and `lumaUrl` the Luma event it offers when registering fails,
+ * or none for a march without one. Its privacy line links to `privacyHref`,
+ * or to nothing where it's null. It names no march itself, so a site of its
+ * own can show it without the next march's facts.
  */
 export default function SignupForm({
   signups,
@@ -45,12 +46,18 @@ export default function SignupForm({
   onRegistered,
   motion,
   onLeft,
+  copy = marchFormCopy,
+  lumaUrl,
+  privacyHref = "/privacy",
 }: {
   signups: number | null;
   register: (input: unknown) => Promise<MarchRegisterResult>;
   onRegistered: (email: string) => void;
   motion: CardMotion;
   onLeft: () => void;
+  copy?: MarchFormCopy;
+  lumaUrl: string;
+  privacyHref?: string | null;
 }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<FormError | null>(null);
@@ -81,7 +88,7 @@ export default function SignupForm({
       result = "unreachable";
     }
     if (result === "unreachable" || !result.ok) {
-      setError(errorFor(result));
+      setError(errorFor(result, copy.failed));
       setSubmitting(false);
       return;
     }
@@ -153,9 +160,9 @@ export default function SignupForm({
         {error && (
           <>
             <p>{error.message}</p>
-            {error.offerLuma && (
+            {error.offerLuma && lumaUrl && (
               <p>
-                <a className={m("inline-link")} href={march.lumaUrl} target="_blank" rel="noreferrer">
+                <a className={m("inline-link")} href={lumaUrl} target="_blank" rel="noreferrer">
                   {copy.lumaFallback}
                 </a>
               </p>
@@ -169,11 +176,16 @@ export default function SignupForm({
       </button>
 
       <p className={m("signup-privacy")}>
-        {copy.privacy}{" "}
-        <Link className={m("inline-link")} href="/privacy">
-          {copy.privacyLink}
-        </Link>
-        .
+        {copy.privacy}
+        {privacyHref !== null && (
+          <>
+            {" "}
+            <Link className={m("inline-link")} href={privacyHref}>
+              {copy.privacyLink}
+            </Link>
+            .
+          </>
+        )}
       </p>
     </form>
   );

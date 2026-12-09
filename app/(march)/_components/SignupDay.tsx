@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { March, MarchStop } from "@/lib/content/march";
 import { site } from "@/lib/content/site";
 import { m } from "./classes";
@@ -6,12 +7,28 @@ import Marker from "./Marker";
 const mapUrl = (stop: MarchStop) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${stop.name}, ${stop.area}`)}`;
 
+/** How to help before the day: PauseAI UK's tabling and flyering, and its email. */
+const UK_INVOLVED = (
+  <p>
+    We&rsquo;re looking for volunteers to help with{" "}
+    <a className={m("text-link")} href={site.social.luma} target="_blank" rel="noreferrer">
+      tabling and flyering
+    </a>{" "}
+    to advertise the protest. If you&rsquo;re interested in volunteering for several hours a week, please email{" "}
+    <a className={m("text-link")} href={`mailto:${site.contactEmail}`}>
+      {site.contactEmail}
+    </a>
+    .
+  </p>
+);
+
 /**
  * On the day: when and the route, under the heading, or that the route is
- * still to come, and beside them what to bring and how to help. The hero's
+ * still to come, and beside them what to bring and how to help, `involved`:
+ * PauseAI UK's way unless another site's march gives its own. The hero's
  * See all details comes here.
  */
-export default function SignupDay({ march }: { march: March }) {
+export default function SignupDay({ march, involved = UK_INVOLVED }: { march: March; involved?: ReactNode }) {
   const stops = march.route
     ? [
         { kind: "From", stop: march.route.start },
@@ -52,18 +69,7 @@ export default function SignupDay({ march }: { march: March }) {
           </div>
           <div className={m("stack-tight")}>
             <h3 className={m("subheading")}>Get involved</h3>
-            <p>
-              We&rsquo;re looking for volunteers to help with{" "}
-              <a className={m("text-link")} href={site.social.luma} target="_blank" rel="noreferrer">
-                tabling and flyering
-              </a>{" "}
-              to advertise the protest. If you&rsquo;re interested in volunteering for several hours a week, please
-              email{" "}
-              <a className={m("text-link")} href={`mailto:${site.contactEmail}`}>
-                {site.contactEmail}
-              </a>
-              .
-            </p>
+            {involved}
           </div>
         </div>
       </div>

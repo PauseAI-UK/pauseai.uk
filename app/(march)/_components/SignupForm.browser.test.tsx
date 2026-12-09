@@ -1,12 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
+import { march } from "@/lib/content/march";
 import { marchSignupCopy } from "@/lib/content/march-signup";
 import type { MarchRegisterResult } from "@/lib/march-registration";
 import SignupForm from "./SignupForm";
 
-/** The form, still, with nothing listening for it to move on. */
-const formProps = { signups: null, onRegistered: () => {}, motion: "still" as const, onLeft: () => {} };
+/** The form, still, with nothing listening for it to move on, offering the next march's Luma event. */
+const formProps = {
+  signups: null,
+  onRegistered: () => {},
+  motion: "still" as const,
+  onLeft: () => {},
+  lumaUrl: march.lumaUrl,
+};
 
 async function fillIn() {
   await page.getByLabelText("Full name").fill("Testy McTestface");
@@ -156,5 +163,11 @@ describe("SignupForm", () => {
     expect(honeypot.tabIndex).toBe(-1);
     expect(honeypot.getBoundingClientRect().right).toBeLessThan(0);
     await expect.element(page.getByRole("link", { name: "privacy policy" })).toHaveAttribute("href", "/privacy");
+  });
+
+  it("says its privacy line without a link where it has no policy to link to", async () => {
+    await render(<SignupForm {...formProps} register={async () => ({ ok: true })} privacyHref={null} />);
+    await expect.element(page.getByText(marchSignupCopy.form.privacy)).toBeVisible();
+    expect(page.getByRole("link", { name: "privacy policy" }).query()).toBeNull();
   });
 });

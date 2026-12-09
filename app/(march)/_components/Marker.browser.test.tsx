@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { m } from "./classes";
@@ -104,6 +104,50 @@ describe("Marker", () => {
     const words = document.querySelector("h2 > span")!;
     expect(words).toHaveClass(m("marked-highlight"));
     expect(words.previousElementSibling).toBe(document.querySelector("svg.rough-annotation"));
+  });
+
+  it("turns the words a site's colour on its highlight only as the pen passes over them", async () => {
+    await render(
+      <MarchSignupFrame>
+        <Below>
+          <h2 style={{ fontSize: 44, "--marked-ink": "rgb(255, 255, 255)" } as CSSProperties}>
+            <Marker type="highlight">A heading</Marker>
+          </h2>
+        </Below>
+      </MarchSignupFrame>,
+    );
+    const words = document.querySelector<HTMLElement>("h2 > span")!;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(words.dataset.ink).toBeUndefined();
+    const before = getComputedStyle(words).color;
+    words.scrollIntoView({ block: "center", behavior: "instant" });
+    await expect.poll(() => words.dataset.ink).toBe("drawing");
+    // Filled up to the pen's front, at its speed, from the words' own colour.
+    expect(words.style.getPropertyValue("--ink-words")).toBe(before);
+    const filling = getComputedStyle(words);
+    expect(filling.animationDuration).toBe("0.35s");
+    expect(filling.animationTimingFunction).toBe("ease-in");
+    expect(filling.color).toBe("rgba(0, 0, 0, 0)");
+    await expect.poll(() => words.dataset.ink).toBe("done");
+    expect(getComputedStyle(words).color).toBe("rgb(255, 255, 255)");
+  });
+
+  it("turns the words a site's colour at once where the highlight doesn't draw in", async () => {
+    vi.stubGlobal("IntersectionObserver", undefined);
+    try {
+      await render(
+        <MarchSignupFrame>
+          <h2 style={{ "--marked-ink": "rgb(255, 255, 255)" } as CSSProperties}>
+            <Marker type="highlight">Still</Marker>
+          </h2>
+        </MarchSignupFrame>,
+      );
+      const words = document.querySelector<HTMLElement>("h2 > span")!;
+      await expect.poll(() => words.dataset.ink).toBe("done");
+      expect(getComputedStyle(words).color).toBe("rgb(255, 255, 255)");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("circles a figure once, tilted, in a heavier pen", async () => {

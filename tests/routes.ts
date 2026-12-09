@@ -62,6 +62,8 @@ export const DYNAMIC_EXAMPLES: Record<string, string> = {
   // (tests/fixtures/staff-data.sql).
   "/contact-preferences/[token]": "/contact-preferences/seed-settings-jane",
   "/contact-preferences/m/[token]": "/contact-preferences/m/seed-unsubscribe-jane",
+  // An address AI Treaty Now hasn't got: its own 404, under its header, which the proxy shows at aitreaty.now.
+  "/march-for-an-ai-treaty/[...missing]": "/march-for-an-ai-treaty/missing",
   // A group of the component gallery (fixture builds only).
   "/gallery/[group]": "/gallery/ui",
 };

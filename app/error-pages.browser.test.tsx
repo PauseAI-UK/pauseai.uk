@@ -4,7 +4,8 @@ import { page } from "vitest/browser";
 import ErrorMain from "@/components/layout/ErrorMain";
 import type { reportBrowserError } from "@/lib/browser-errors";
 import { errorPageCopy } from "@/lib/content/error-page";
-import MarchError from "./(march)/error";
+import MarchError from "./(march)/(pauseai-uk)/error";
+import TreatyError from "./(march)/(treaty)/error";
 import SiteError from "./(site)/error";
 import StaffOuterError from "./(staff)/error";
 import SignedInError from "./(staff)/staff/(signed-in)/error";
@@ -52,6 +53,11 @@ describe("the public error page", () => {
 
   it("is the marches' pages', where the layout's skip link leads", async () => {
     await render(<MarchError error={fromServer()} retry={() => {}} />);
+    await expect.element(page.getByRole("main")).toHaveAttribute("id", "main");
+  });
+
+  it("is the March for an AI Treaty's, where its layout's skip link leads", async () => {
+    await render(<TreatyError error={fromServer()} retry={() => {}} />);
     await expect.element(page.getByRole("main")).toHaveAttribute("id", "main");
   });
 });

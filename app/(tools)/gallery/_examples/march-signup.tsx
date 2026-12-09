@@ -2,6 +2,7 @@
 // (app/(march)/_components/), each in the sub-site's frame,
 // which gives it its type and colours.
 import type { ReactNode } from "react";
+import { m } from "@/app/(march)/_components/classes";
 import HeroFacts, { HeroFact } from "@/app/(march)/_components/HeroFacts";
 import HeroFilm from "@/app/(march)/_components/HeroFilm";
 import HeroPhoto from "@/app/(march)/_components/HeroPhoto";
@@ -20,10 +21,20 @@ import SignupPhotos from "@/app/(march)/_components/SignupPhotos";
 import SignupRegistered from "@/app/(march)/_components/SignupRegistered";
 import SignupTurnout from "@/app/(march)/_components/SignupTurnout";
 import { march, novemberMarch, novemberMarchFilm } from "@/lib/content/march";
+import { treatyHeroPhotos, treatyLaw } from "@/lib/content/treaty-march";
+import HeroPhotos from "@/app/(march)/(treaty)/_components/HeroPhotos";
+import TreatyHeader from "@/app/(march)/(treaty)/_components/TreatyHeader";
+import TreatyHero from "@/app/(march)/(treaty)/_components/TreatyHero";
+import TreatyMarching from "@/app/(march)/(treaty)/_components/TreatyMarching";
+import TreatyRegisterForm from "@/app/(march)/(treaty)/_components/TreatyRegisterForm";
+import treaty from "@/app/(march)/(treaty)/treaty.module.css";
 import type { Group } from "../_components/types";
 import { ShareCardExample, SignupFormExample, SignupRegisterExample } from "./march-signup.client";
 
 const inFrame = (children: ReactNode) => <MarchSignupFrame>{children}</MarchSignupFrame>;
+
+/** In the March for an AI Treaty's site, its red in place of the orange. */
+const inTreaty = (children: ReactNode) => <div className={treaty.colours}>{inFrame(children)}</div>;
 
 export const marchSignup: Group = {
   id: "march-signup",
@@ -53,6 +64,51 @@ export const marchSignup: Group = {
             ),
         },
         { label: "When Luma can't say how many", render: () => inFrame(<SignupHero march={march} />) },
+      ],
+    },
+    {
+      name: "TreatyHero",
+      file: "app/(march)/(treaty)/_components/TreatyHero.tsx",
+      variants: [
+        {
+          label: "The March for an AI Treaty's first screen, in its red and blue, with its photos",
+          render: () => inTreaty(<TreatyHero />),
+        },
+      ],
+    },
+    {
+      name: "HeroPhotos",
+      file: "app/(march)/(treaty)/_components/HeroPhotos.tsx",
+      variants: [
+        {
+          label: "The March for an AI Treaty's hero's photos in quarters, the line down the middle slanting",
+          render: () =>
+            inTreaty(
+              <section className={m("hero")}>
+                <HeroPhotos photos={treatyHeroPhotos} />
+              </section>,
+            ),
+        },
+      ],
+    },
+    {
+      name: "TreatyHeader",
+      file: "app/(march)/(treaty)/_components/TreatyHeader.tsx",
+      variants: [
+        {
+          label: "The March for an AI Treaty's bar across the top, with its wide logo",
+          render: () => inTreaty(<TreatyHeader />),
+        },
+      ],
+    },
+    {
+      name: "TreatyMarching",
+      file: "app/(march)/(treaty)/_components/TreatyMarching.tsx",
+      variants: [
+        {
+          label: "The groups marching, each by its logo on a black band, AI Treaty Now's in the middle",
+          render: () => inTreaty(<TreatyMarching />),
+        },
       ],
     },
     {
@@ -200,7 +256,18 @@ export const marchSignup: Group = {
     {
       name: "SignupDemand",
       file: "app/(march)/_components/SignupDemand.tsx",
-      variants: [{ label: "What we want", render: () => inFrame(<SignupDemand />) }],
+      variants: [
+        { label: "What we want", render: () => inFrame(<SignupDemand />) },
+        {
+          label: "The March for an AI Treaty's law and call, on its blue",
+          render: () =>
+            inTreaty(
+              <div className={treaty["blue-band"]}>
+                <SignupDemand law={treatyLaw} call={null} proposal={false} />
+              </div>,
+            ),
+        },
+      ],
     },
     {
       name: "SignupTurnout",
@@ -213,7 +280,10 @@ export const marchSignup: Group = {
     {
       name: "SignupPhotos",
       file: "app/(march)/_components/SignupPhotos.tsx",
-      variants: [{ label: "The photo staircase, and the press", render: () => inFrame(<SignupPhotos />) }],
+      variants: [
+        { label: "The photo staircase, and the press", render: () => inFrame(<SignupPhotos />) },
+        { label: "The March for an AI Treaty's, in its red", render: () => inTreaty(<SignupPhotos />) },
+      ],
     },
     {
       name: "SignupDay",
@@ -269,6 +339,21 @@ export const marchSignup: Group = {
       name: "MarchOver",
       file: "app/(march)/_components/MarchOver.tsx",
       variants: [{ label: "A past march's last band, where the form was", render: () => inFrame(<MarchOver />) }],
+    },
+    {
+      name: "TreatyRegisterForm",
+      file: "app/(march)/(treaty)/_components/TreatyRegisterForm.tsx",
+      variants: [
+        {
+          label: "The March for an AI Treaty's form, which says registering isn't open yet",
+          render: () =>
+            inTreaty(
+              <div style={{ maxWidth: 560, padding: 24 }}>
+                <TreatyRegisterForm />
+              </div>,
+            ),
+        },
+      ],
     },
   ],
 };

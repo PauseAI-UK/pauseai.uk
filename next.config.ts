@@ -4,6 +4,11 @@ import { POLITICIAN_PHOTO_HOSTS } from "@/lib/politicians/photo-hosts";
 import { FIRST_CAMPAIGN_SLUG } from "@/lib/content/campaigns";
 import { MARCH_PATH, MARCH_SHORT_PATH } from "@/lib/content/redirect-addresses";
 import { CHECKOUT_HEADER, TREE_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
+import { TREATY_HOST_PATTERN, TREATY_ORIGIN } from "@/lib/site-hosts";
+
+// AI Treaty Now's addresses (lib/site-hosts.ts), which get their own headers
+// and none of PauseAI UK's redirects.
+const ON_TREATY = [{ type: "host" as const, value: TREATY_HOST_PATTERN }];
 
 // Third-party origins the site actually depends on. Kept here as one list so
 // adding an embed means updating the policy in the same place.
@@ -70,7 +75,24 @@ const contentSecurityPolicy = [
   ...(REPORT_ORIGIN ? ["report-to csp-endpoint"] : []),
 ].join("; ");
 
-function securityHeaders() {
+// AI Treaty Now's page loads nothing from anywhere but its own address.
+const treatyContentSecurityPolicy = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self' data:",
+  "img-src 'self' data: blob:",
+  "connect-src 'self'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
+  `report-uri ${REPORT_PATH}`,
+  ...(REPORT_ORIGIN ? ["report-to csp-endpoint"] : []),
+].join("; ");
+
+/** PauseAI UK's headers, or with `treaty` AI Treaty Now's: its own policy, reported to its own address. */
+function securityHeaders(treaty = false) {
   return [
     // Enforced. X-Frame-Options is what actually blocks framing today, since
     // frame-ancestors above is only being reported on.
@@ -79,14 +101,17 @@ function securityHeaders() {
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
     // Report-only for now — see the note above contentSecurityPolicy.
-    { key: "Content-Security-Policy-Report-Only", value: contentSecurityPolicy },
+    {
+      key: "Content-Security-Policy-Report-Only",
+      value: treaty ? treatyContentSecurityPolicy : contentSecurityPolicy,
+    },
     // Defines the group the report-to directive above refers to. Omitted when
     // we can't build an absolute URL, in which case report-uri carries it.
     ...(REPORT_ORIGIN
       ? [
           {
             key: "Reporting-Endpoints",
-            value: `csp-endpoint="${REPORT_ORIGIN}${REPORT_PATH}"`,
+            value: `csp-endpoint="${treaty ? TREATY_ORIGIN : REPORT_ORIGIN}${REPORT_PATH}"`,
           },
         ]
       : []),
@@ -118,6 +143,10 @@ const nextConfig: NextConfig = {
     // forbidden(), so a staff page someone can't open says so at its own
     // address (requireStaff() in lib/accounts/auth.server.ts).
     authInterrupts: true,
+    // An address no page has gets app/global-not-found.tsx, PauseAI UK's 404,
+    // which Next doesn't send with every page as it would a root
+    // not-found.tsx, so AI Treaty Now's pages carry none of it.
+    globalNotFound: true,
     // A file attached to a mailing comes in a Server Action's request, up to
     // MAX_ATTACHMENT_BYTES (lib/mailings/attachments.ts) and the form around it.
     serverActions: { bodySizeLimit: "5mb" },
@@ -137,17 +166,20 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
-      { source: "/:path*", headers: securityHeaders() },
+      { source: "/:path*", missing: ON_TREATY, headers: securityHeaders() },
+      { source: "/:path*", has: ON_TREATY, headers: securityHeaders(true) },
       // The QR tool reads existing codes with the camera. Listed last so it
       // overrides the site-wide camera=() for this page only.
       {
         source: "/tools/qr",
+        missing: ON_TREATY,
         headers: [{ key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=()" }],
       },
       // The home page's events band finds events near the visitor's location
       // when they ask it to, so the home page alone may ask for it.
       {
         source: "/",
+        missing: ON_TREATY,
         headers: [{ key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), payment=()" }],
       },
       // A storyboard build names the checkout it was built from
@@ -175,61 +207,64 @@ const nextConfig: NextConfig = {
       hostname,
     })),
   },
+  // PauseAI UK's, none of them under AI Treaty Now's addresses.
   async redirects() {
-    return [
-      // The stories section moved to /people; shared story permalinks
-      // (CopyLinkButton) predate the rename and must keep resolving.
-      { source: "/stories", destination: "/people", permanent: true },
-      { source: "/stories/:slug", destination: "/people/:slug", permanent: true },
-      // Email your MP's campaign pages were built at /campaigns-v2 before
-      // replacing /campaigns, and links to them were shared while testing.
-      { source: "/campaigns-v2", destination: `/campaigns/${FIRST_CAMPAIGN_SLUG}`, permanent: true },
-      { source: "/campaigns-v2/:path*", destination: "/campaigns/:path*", permanent: true },
-      // PauseCon UK 2027 was announced as PauseCon London 2027, at
-      // /pausecon-london-2027: links to its page and sign-up form were shared,
-      // nights links emailed, and its form posts to its endpoint from a page
-      // loaded before the rename. A 308 keeps the post.
-      { source: "/pausecon-london-2027/:path*", destination: "/pausecon-uk-2027/:path*", permanent: true },
-      { source: "/api/pausecon-london-2027/:path*", destination: "/api/pausecon-uk-2027/:path*", permanent: true },
-      // Folders in a staff page's address with no page of their own.
-      { source: "/staff/supporters/campaigns/letters", destination: "/staff/supporters/campaigns", permanent: true },
-      {
-        source: "/staff/politicians/correspondence/one-off",
-        destination: "/staff/politicians/correspondence?type=one-off",
-        permanent: true,
-      },
-      // The Glasgow local group became the Scotland local group.
-      { source: "/glasgow", destination: "/scotland", permanent: true },
-      // There's no list of demonstrations yet, so /demonstrations goes to the track record,
-      // which tells of them. Temporary, so browsers don't remember it once there's a list.
-      { source: "/demonstrations", destination: "/track-record", permanent: false },
-      // Demonstrations were under /protests, and links to them were shared: each
-      // keeps working, at the same page under /demonstrations.
-      { source: "/protests", destination: "/track-record", permanent: false },
-      { source: "/protests/:path+", destination: "/demonstrations/:path+", permanent: true },
-      // /campaigns goes to the first campaign in priority order, which can
-      // change, so temporary. Here rather than a page's redirect(): a page
-      // that redirects while rendering leaves the site's header and footer
-      // with nothing between them for a moment on a client-side navigation.
-      { source: "/campaigns", destination: `/campaigns/${FIRST_CAMPAIGN_SLUG}`, permanent: false },
-      // The march's short link, keeping its utm_source. Temporary, so it can
-      // point to the next march.
-      { source: MARCH_SHORT_PATH, destination: MARCH_PATH, permanent: false },
-      // The march's name as a link, without the date, the same way.
-      { source: "/march-against-ai-extinction", destination: MARCH_PATH, permanent: false },
-      // Old backlink used a space instead of a hyphen in the filename.
-      // Source matches the raw request path, so the space must stay percent-encoded.
-      { source: "/pdfs/Donor%20Prospectus.pdf", destination: "/pdfs/Donor-Prospectus.pdf", permanent: true },
-      // Malformed crawled URL: destination concatenated onto itself with no separator.
-      // Next collapses the request's repeated "//" before matching, so only one
-      // slash survives after the colon here.
-      {
-        source: "/global-ai-sentiment-2026https\\:/pauseai.uk/global-ai-sentiment-2026",
-        destination: "/global-ai-sentiment-2026",
-        permanent: true,
-      },
-    ];
+    return ukRedirects.map((redirect) => ({ ...redirect, missing: ON_TREATY }));
   },
 };
+
+const ukRedirects = [
+  // The stories section moved to /people; shared story permalinks
+  // (CopyLinkButton) predate the rename and must keep resolving.
+  { source: "/stories", destination: "/people", permanent: true },
+  { source: "/stories/:slug", destination: "/people/:slug", permanent: true },
+  // Email your MP's campaign pages were built at /campaigns-v2 before
+  // replacing /campaigns, and links to them were shared while testing.
+  { source: "/campaigns-v2", destination: `/campaigns/${FIRST_CAMPAIGN_SLUG}`, permanent: true },
+  { source: "/campaigns-v2/:path*", destination: "/campaigns/:path*", permanent: true },
+  // PauseCon UK 2027 was announced as PauseCon London 2027, at
+  // /pausecon-london-2027: links to its page and sign-up form were shared,
+  // nights links emailed, and its form posts to its endpoint from a page
+  // loaded before the rename. A 308 keeps the post.
+  { source: "/pausecon-london-2027/:path*", destination: "/pausecon-uk-2027/:path*", permanent: true },
+  { source: "/api/pausecon-london-2027/:path*", destination: "/api/pausecon-uk-2027/:path*", permanent: true },
+  // Folders in a staff page's address with no page of their own.
+  { source: "/staff/supporters/campaigns/letters", destination: "/staff/supporters/campaigns", permanent: true },
+  {
+    source: "/staff/politicians/correspondence/one-off",
+    destination: "/staff/politicians/correspondence?type=one-off",
+    permanent: true,
+  },
+  // The Glasgow local group became the Scotland local group.
+  { source: "/glasgow", destination: "/scotland", permanent: true },
+  // There's no list of demonstrations yet, so /demonstrations goes to the track record,
+  // which tells of them. Temporary, so browsers don't remember it once there's a list.
+  { source: "/demonstrations", destination: "/track-record", permanent: false },
+  // Demonstrations were under /protests, and links to them were shared: each
+  // keeps working, at the same page under /demonstrations.
+  { source: "/protests", destination: "/track-record", permanent: false },
+  { source: "/protests/:path+", destination: "/demonstrations/:path+", permanent: true },
+  // /campaigns goes to the first campaign in priority order, which can
+  // change, so temporary. Here rather than a page's redirect(): a page
+  // that redirects while rendering leaves the site's header and footer
+  // with nothing between them for a moment on a client-side navigation.
+  { source: "/campaigns", destination: `/campaigns/${FIRST_CAMPAIGN_SLUG}`, permanent: false },
+  // The march's short link, keeping its utm_source. Temporary, so it can
+  // point to the next march.
+  { source: MARCH_SHORT_PATH, destination: MARCH_PATH, permanent: false },
+  // The march's name as a link, without the date, the same way.
+  { source: "/march-against-ai-extinction", destination: MARCH_PATH, permanent: false },
+  // Old backlink used a space instead of a hyphen in the filename.
+  // Source matches the raw request path, so the space must stay percent-encoded.
+  { source: "/pdfs/Donor%20Prospectus.pdf", destination: "/pdfs/Donor-Prospectus.pdf", permanent: true },
+  // Malformed crawled URL: destination concatenated onto itself with no separator.
+  // Next collapses the request's repeated "//" before matching, so only one
+  // slash survives after the colon here.
+  {
+    source: "/global-ai-sentiment-2026https\\:/pauseai.uk/global-ai-sentiment-2026",
+    destination: "/global-ai-sentiment-2026",
+    permanent: true,
+  },
+];
 
 export default nextConfig;

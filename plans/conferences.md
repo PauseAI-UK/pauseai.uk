@@ -397,7 +397,7 @@ linked here, as this repo is public.
 
 The page and the sign-up form are built from the documents as they stood
 on 3 December 2026. The page's words are in its components
-(`app/(march)/pausecon-uk-2027/_components/`), and the form's in
+(`app/(march)/(pauseai-uk)/pausecon-uk-2027/_components/`), and the form's in
 `lib/content/pausecon-signup.ts`. When the organisers change a document,
 ask the person you're working with for the latest version, and change
 those to match. These decisions hold over the organisers' wording: the

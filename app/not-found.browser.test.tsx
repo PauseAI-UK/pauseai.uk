@@ -4,10 +4,10 @@ import { page } from "vitest/browser";
 import NotFoundMain from "@/components/layout/NotFoundMain";
 import SiteFrame from "@/components/layout/SiteFrame";
 import SiteNotFound from "./(site)/not-found";
-import NotFound from "./not-found";
+import NotFound from "./(tools)/not-found";
 
 describe("not found page", () => {
-  it("says so, with the site header and a way home", async () => {
+  it("says so, with the site header and a way home, for a tool that isn't there", async () => {
     await render(<NotFound />);
     await expect.element(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
     await expect.element(page.getByRole("link", { name: "Go to homepage" })).toHaveAttribute("href", "/");
