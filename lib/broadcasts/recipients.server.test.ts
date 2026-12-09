@@ -249,8 +249,9 @@ describeWithDatabase("who a broadcast to supporters goes to", () => {
     expect(conditions.filter((one) => one.group === copy.conditions.wroteGroup).map((one) => one.option)).toEqual(
       campaigns.map((one) => one.label),
     );
+    // Those with no letters come first, then the one Jane wrote in.
     expect(conditions.filter((one) => one.group === copy.conditions.wroteGroup).map((one) => one.covers)).toEqual([
-      0, 0, 1, 0, 0,
+      0, 0, 0, 0, 1,
     ]);
   });
 
