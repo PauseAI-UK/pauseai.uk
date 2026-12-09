@@ -5,11 +5,10 @@ import { treatyFormCopy } from "@/lib/content/treaty-march";
 import TreatyRegisterForm, { stay } from "./TreatyRegisterForm";
 
 describe("TreatyRegisterForm", () => {
-  it("asks for a ZIP code, and says registering isn't open, offering no Luma event", async () => {
+  it("asks for a ZIP code, has no privacy line, and says registering isn't open, offering no Luma event", async () => {
     await render(<TreatyRegisterForm />);
     await expect.element(page.getByLabelText(/ZIP code/)).toBeVisible();
-    await expect.element(page.getByText(treatyFormCopy.privacy)).toBeVisible();
-    expect(page.getByText(treatyFormCopy.privacy).element().closest("p")!.querySelector("a")).toBeNull();
+    expect(page.getByText(/privacy/i).query()).toBeNull();
     await page.getByLabelText("Full name").fill("Jane Smith");
     await page.getByLabelText("Email address").fill("jane.smith@example.com");
     await page.getByRole("button", { name: "Register" }).click();

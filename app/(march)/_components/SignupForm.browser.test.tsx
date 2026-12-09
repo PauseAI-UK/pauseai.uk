@@ -165,9 +165,10 @@ describe("SignupForm", () => {
     await expect.element(page.getByRole("link", { name: "privacy policy" })).toHaveAttribute("href", "/privacy");
   });
 
-  it("says its privacy line without a link where it has no policy to link to", async () => {
+  it("has no privacy line where it has no policy to link to", async () => {
     await render(<SignupForm {...formProps} register={async () => ({ ok: true })} privacyHref={null} />);
-    await expect.element(page.getByText(marchSignupCopy.form.privacy)).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "Register" })).toBeVisible();
+    expect(page.getByText(marchSignupCopy.form.privacy).query()).toBeNull();
     expect(page.getByRole("link", { name: "privacy policy" }).query()).toBeNull();
   });
 });

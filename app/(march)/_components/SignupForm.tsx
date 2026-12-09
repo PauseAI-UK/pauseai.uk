@@ -37,7 +37,8 @@ function errorFor(result: Exclude<MarchRegisterResult, { ok: true }> | "unreacha
  * registered so far, shown in its top corner when Luma could say. Its words
  * are `copy`, and `lumaUrl` the Luma event it offers when registering fails,
  * or none for a march without one. Its privacy line links to `privacyHref`,
- * or to nothing where it's null. It names no march itself, so a site of its
+ * and a march with no privacy policy, `privacyHref` null, has no privacy
+ * line. It names no march itself, so a site of its
  * own can show it without the next march's facts.
  */
 export default function SignupForm({
@@ -175,18 +176,15 @@ export default function SignupForm({
         {submitting ? copy.submitting : copy.submit}
       </button>
 
-      <p className={m("signup-privacy")}>
-        {copy.privacy}
-        {privacyHref !== null && (
-          <>
-            {" "}
-            <Link className={m("inline-link")} href={privacyHref}>
-              {copy.privacyLink}
-            </Link>
-            .
-          </>
-        )}
-      </p>
+      {privacyHref !== null && (
+        <p className={m("signup-privacy")}>
+          {copy.privacy}{" "}
+          <Link className={m("inline-link")} href={privacyHref}>
+            {copy.privacyLink}
+          </Link>
+          .
+        </p>
+      )}
     </form>
   );
 }

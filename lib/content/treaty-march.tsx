@@ -52,10 +52,13 @@ export const treatyLaw = {
 
 /** How to help before the day. */
 export const treatyInvolved = (
-  <p>⁂ Lorem ipsum dolor sit amet: how to volunteer before the day, and who to email about it.</p>
+  <p>
+    Find canvassing and other volunteering events on our Luma calendar, if you&rsquo;re interested in helping to spread
+    the word.
+  </p>
 );
 
-/** The form's words, with a ZIP code. Registering isn't open, so it always fails, offering no Luma event. There's no privacy policy to link to yet, so `privacyLink` isn't shown. */
+/** The form's words, with a ZIP code. Registering isn't open, so it always fails, offering no Luma event. There's no privacy policy yet, so the form has no privacy line. */
 export const treatyFormCopy: MarchFormCopy = {
   head: "Count me in",
   count: "registered so far",
@@ -72,9 +75,9 @@ export const treatyFormCopy: MarchFormCopy = {
   honeypot: "Leave this empty",
   submit: "Register",
   submitting: "Registering…",
-  failed: "⁂ Lorem ipsum: registration for this march isn't open yet.",
+  failed: "Registration for this march isn’t open yet.",
   lumaFallback: "",
-  privacy: "⁂ Lorem ipsum: how we use your data, and where our privacy policy is.",
+  privacy: "",
   privacyLink: "",
 };
 
