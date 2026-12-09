@@ -264,7 +264,12 @@ describe("SignUpForm", () => {
         .getByRole("heading", { level: 2 })
         .all()
         .map((heading) => heading.element().textContent);
-    expect(titles()).toEqual([`1${copy.events.title}`, `2${copy.about.title}`, `3${copy.taking.title}`]);
+    expect(titles()).toEqual([
+      `1${copy.events.title}`,
+      `2${copy.about.title}`,
+      `3${copy.march.title}`,
+      `4${copy.taking.title}`,
+    ]);
     await day("lobby").click();
     await choose(copy.events.bed, copy.events.yes);
     expect(titles()).toEqual([
@@ -272,14 +277,16 @@ describe("SignUpForm", () => {
       `2${copy.about.title}`,
       `3${copy.lobby.title}`,
       `4${copy.more.title}`,
-      `5${copy.taking.title}`,
+      `5${copy.march.title}`,
+      `6${copy.taking.title}`,
     ]);
     await day("lobby").click();
     expect(titles()).toEqual([
       `1${copy.events.title}`,
       `2${copy.about.title}`,
       `3${copy.more.title}`,
-      `4${copy.taking.title}`,
+      `4${copy.march.title}`,
+      `5${copy.taking.title}`,
     ]);
   });
 
