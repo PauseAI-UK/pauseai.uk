@@ -303,7 +303,9 @@ The form keeps sign-ups, behind Turnstile, as AI Treaty Now's form entries. The 
 
 The storyboard gets a flow of someone signing up on the march's page, and an AI Treaty Now staff member seeing them in Supporters.
 
-The form's tick box goes. US law lets an organisation email someone until they unsubscribe, so signing up is enough for email. The box also covered texts, and what texts need instead is Q11. Until that's decided, nobody is texted on the strength of this form.
+The form's tick box becomes one for texts alone, beside the phone field, unticked to start with, and the phone number stays optional. Email needs no tick: US law lets an organisation email someone until they unsubscribe. Texts do need consent, so the form asks for it from its first day, in the way SMS will need (Q11). The existing `forms` table already says what a form's tick means, so this form's row says texts and not email.
+
+The words by the box are what US carriers expect, written by a person: who the texts are from, that message and data rates may apply, how often they come, and that replying STOP ends them.
 
 The form links to no privacy policy, as today (Q12).
 
@@ -386,7 +388,7 @@ the organisation's country. Each of these needs deciding for the US:
 | Cookie banner and analytics | analytics waits for the banner's yes | to decide (Q10). Today it has neither |
 | Before emailing someone | a tick on the form | nothing: they can unsubscribe |
 | What every email carries | an unsubscribe link | an unsubscribe link and its postal address |
-| Before texting someone | a tick on the form | to decide (Q11) |
+| Before texting someone | a tick on the form | a tick for texts alone, with the carriers' wording (Q11) |
 | Privacy policy | has one | none, if the US doesn't need one (Q12) |
 
 ## Open questions
