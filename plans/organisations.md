@@ -257,6 +257,40 @@ Before it starts:
 
 One component shows every time on the staff pages. It shows the time in the organisation's zone with its label. On hover it shows the same moment in the viewer's own zone, and in the event's zone if that differs. Staff times already go through the helpers in `lib/staff-time.ts`. It's built when an organisation works across zones, and no phase depends on it.
 
+## What's written for the UK today
+
+Found by searching the code. Each is fixed in the phase named, and nothing here changes for PauseAI UK.
+
+Phase 2, with the staff pages' look:
+
+- Dates and times: `en-GB` in about 36 files and `Europe/London` in about 18 ("Organisations and countries", above).
+- "PauseAI UK" and "pauseai.uk" in the staff pages' words and in the emails staff get, such as "Error on pauseai.uk server". They take the organisation's name and address.
+
+Phase 3, with the form and the login:
+
+- A phone number typed with no country code is read as a UK one, `0…` becoming `+44…` (`lib/phone.ts`). It's read as one of the organisation's country, so a US number of ten digits becomes `+1…`.
+- Google's login is limited to the pauseai.uk domain, and the live address is fixed as `https://pauseai.uk` (`lib/accounts/google-login.server.ts`, `gmail.server.ts`). Each becomes the organisation's.
+
+Phase 4, with imports and emails:
+
+- Postcodes and towns are looked up at postcodes.io, which only knows the UK. AI Treaty Now uses ZIP codes (phase 4, above).
+- The supporters' map is of the UK (`lib/supporters/uk-map.ts`). AI Treaty Now's supporters page has no map (Q9).
+- Who an email is from: "PauseAI UK" at hello@pauseai.uk for broadcasts, policy@pauseai.uk by default, the mail domains `letters.pauseai.uk` and `notify.pauseai.uk`, and `@pauseai.uk` at the end of every message's id. Each becomes the organisation's (Q10).
+- The CiviCRM import is written for the UK chapter's key and the UK's two lists (Q8). It also tells CiviCRM a sign-up came from `pauseai.uk:…`.
+- The site names itself "PauseAI UK (https://pauseai.uk)" to Wikidata and the map tiles.
+
+Phases 5 and 6, with texts:
+
+- WhatsApp is PauseAI UK's alone: one number and one community link.
+- A text broadcast's cost is shown in pounds, from Meta's price list in pounds.
+- A number starting `+447` is taken to be a mobile that can get texts.
+
+Only when an organisation outside the UK gets the part:
+
+- Politicians: the bodies (Commons, Lords, Scottish Parliament, Senedd, NI Assembly) in about 40 files, each with its import, constituencies in about 71, the four nations, parties, salutations, Early Day Motions, Email your MP and the ControlAI imports.
+- Press: the survey searches Google News's British edition and sorts coverage as PauseAI UK's, Global's or the US's.
+- Events: one Luma calendar, and each event's default owner is a named person's address in the code (`lib/events/owners.ts`).
+
 ## Personal data
 
 From phase 3, AI Treaty Now is the controller of its own sign-ups, and this site stores them for it.
@@ -296,3 +330,9 @@ Q5. When someone signs up on the march's form, what checks the sign-up is real? 
 Q6. Does the march have a Luma event that the form should add people to? The plan assumes not, so the sign-up is only kept on this site.
 
 Q7. Should the march's form ask for state and ZIP code up front? Today it asks for a city and a ZIP code, both optional, and not a state. A state can be worked out from a ZIP code, but not from a city alone.
+
+Q8. Is AI Treaty Now's CiviCRM the same one as PauseAI UK's, PauseAI Global's, with a key for another chapter, and which of its lists do AI Treaty Now's supporters come from? The import today reads the UK chapter's contacts and two UK lists.
+
+Q9. Does AI Treaty Now's supporters page need a map? The plan assumes not yet.
+
+Q10. Which name and address do AI Treaty Now's emails come from? The plan assumes "AI Treaty Now" at an aitreaty.now address, with mail domains of its own for replies and notifications.
