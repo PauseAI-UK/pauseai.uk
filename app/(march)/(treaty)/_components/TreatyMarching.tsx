@@ -1,5 +1,5 @@
-import Image from "next/image";
 import type { CSSProperties } from "react";
+import { readyLogo } from "@/lib/content/treaty-photos";
 import { TREATY_IMAGES } from "@/lib/site-hosts";
 import styles from "../treaty.module.css";
 
@@ -8,6 +8,8 @@ import styles from "../treaty.module.css";
  * tall it's shown on a desktop, so they look a match: QuitGPT's has a
  * wide margin of black, and Stop the AI Race's is square. AI Treaty Now's,
  * the march's own, is the one in the middle. Each links to its group’s site.
+ * A logo drawn as pixels is served as its ready-made copies, at twice its
+ * height shown (scripts/treaty-photos.mjs); one drawn as an SVG, as it is.
  */
 const GROUPS: {
   name: string;
@@ -78,7 +80,31 @@ export default function TreatyMarching() {
               style={{ "--logo-h": `${shown}px` } as CSSProperties}
             >
               <a href={href} target="_blank" rel="noreferrer" className={styles["group-link"]}>
-                <Image src={src} alt={name} width={width} height={height} className={styles["group-logo"]} />
+                {src.endsWith(".svg") ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- an SVG, which next/image would serve as it is anyway
+                  <img
+                    src={src}
+                    alt={name}
+                    width={width}
+                    height={height}
+                    className={styles["group-logo"]}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                ) : (
+                  <picture>
+                    <source type="image/avif" srcSet={readyLogo(src, shown * 2).avif} />
+                    <img
+                      src={readyLogo(src, shown * 2).webp}
+                      alt={name}
+                      width={width}
+                      height={height}
+                      className={styles["group-logo"]}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </picture>
+                )}
               </a>
             </li>
           ))}

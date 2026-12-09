@@ -4,6 +4,7 @@
 import { TREATY_IMAGES, TREATY_ORIGIN } from "@/lib/site-hosts";
 import type { MarchFormCopy } from "./march-form";
 import type { March } from "./march";
+import { readyPhoto, STAIRCASE_WIDTHS } from "./treaty-photos";
 
 /** Saturday 13 February 2027, 12pm to 3pm in San Francisco (PST), at the root of AI Treaty Now's site. Its route isn't settled, and it has no Luma event. */
 export const treatyMarch: March = {
@@ -83,14 +84,14 @@ export const treatyFormCopy: MarchFormCopy = {
 
 /**
  * The photo staircase's four columns, of two photos each, from Ban RSI's and
- * Stop the AI Race's protests.
+ * Stop the AI Race's protests, as their ready-made copies.
  */
 export const treatyStaircasePhotos = [
   ["ban-rsi-holding-sign.jpg", "stop-the-ai-race-dc.jpg"],
   ["stop-the-ai-race-be-prepared.jpg", "ban-rsi-race-off-a-cliff.jpg"],
   ["ban-rsi-stop-sign.jpg", "stop-the-ai-race-make-a-deal.jpg"],
   ["stop-the-ai-race-megaphone.jpg", "stop-the-ai-race-handshake.jpg"],
-].map((column) => column.map((photo) => `${TREATY_IMAGES}/staircase/${photo}`));
+].map((column) => column.map((photo) => readyPhoto(`${TREATY_IMAGES}/staircase/${photo}`, STAIRCASE_WIDTHS)));
 
 /**
  * The press under the photo staircase: stories on the protests of the groups

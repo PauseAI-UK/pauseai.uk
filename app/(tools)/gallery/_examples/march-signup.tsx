@@ -21,7 +21,7 @@ import SignupPhotos from "@/app/(march)/_components/SignupPhotos";
 import SignupRegistered from "@/app/(march)/_components/SignupRegistered";
 import SignupTurnout from "@/app/(march)/_components/SignupTurnout";
 import { march, novemberMarch, novemberMarchFilm } from "@/lib/content/march";
-import { treatyHeroPhotos, treatyLaw } from "@/lib/content/treaty-march";
+import { treatyHeroPhotos, treatyLaw, treatyPress, treatyStaircasePhotos } from "@/lib/content/treaty-march";
 import HeroPhotos from "@/app/(march)/(treaty)/_components/HeroPhotos";
 import TreatyHeader from "@/app/(march)/(treaty)/_components/TreatyHeader";
 import TreatyHero from "@/app/(march)/(treaty)/_components/TreatyHero";
@@ -282,7 +282,10 @@ export const marchSignup: Group = {
       file: "app/(march)/_components/SignupPhotos.tsx",
       variants: [
         { label: "The photo staircase, and the press", render: () => inFrame(<SignupPhotos />) },
-        { label: "The March for an AI Treaty's, in its red", render: () => inTreaty(<SignupPhotos />) },
+        {
+          label: "The March for an AI Treaty's, in its red",
+          render: () => inTreaty(<SignupPhotos photos={treatyStaircasePhotos} press={treatyPress} />),
+        },
       ],
     },
     {

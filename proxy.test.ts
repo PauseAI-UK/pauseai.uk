@@ -114,7 +114,6 @@ describe("proxy, by the site a request is for", () => {
   it("lets AI Treaty Now's page load its pictures, the build's scripts and the fonts, and report from the browser", () => {
     for (const path of [
       `${TREATY_IMAGES}/hero/hero-march.jpg`,
-      `/_next/image?url=${encodeURIComponent(`${TREATY_IMAGES}/hero/hero-march.jpg`)}&w=640&q=75`,
       "/_next/static/chunks/main.js",
       "/fonts/inter-latin-wght-normal.woff2",
       "/api/browser-error",
@@ -133,6 +132,7 @@ describe("proxy, by the site a request is for", () => {
       "/images/march-signup/hero-march.jpg",
       "/_next/image?url=%2Fimages%2Fmarch-signup%2Fhero-march.jpg&w=640&q=75",
       "/_next/image",
+      `/_next/image?url=${encodeURIComponent(`${TREATY_IMAGES}/hero/hero-march.jpg`)}&w=640&q=75`,
       "/favicon/favicon.svg",
       TREATY_PATH,
       `${TREATY_PATH}/robots.txt`,
