@@ -30,6 +30,7 @@ const NOT_ENDED = `reported_at IS NULL OR reported_at > coalesce(
 const IN_IT = `reported_at > coalesce(
   (SELECT max(b.ended_at) FROM notifications b WHERE b.kind = 'unmatched-mail' AND b.id < n.id), '-infinity')`;
 
+/** A message, with its sender and subject, which are kept and cleared together. */
 type Mail = { account: string; id: string; sender: string | null; subject: string | null };
 
 /** The unmatched mail in a notification, oldest first: each by its mailbox and Gmail's ID for it, with its sender and subject. */
@@ -78,7 +79,7 @@ export const unmatchedMail = defineKind({
       title: words.title,
       detail: words.detail,
       messages: listed.slice(0, LISTED_AT_MOST).map((m) => ({
-        words: words.line(m.sender!, m.subject ?? ""),
+        words: words.line(m.sender!, m.subject!),
         account: m.account,
         gmailMessageId: m.id,
       })),
