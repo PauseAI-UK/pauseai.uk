@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createConference } from "@/lib/conferences/records.server";
 import { pauseConIsOpen } from "@/lib/conferences/pausecon-uk-2027.server";
 import { query } from "@/lib/server/db.server";
-import { addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRows, describeWithDatabase, importFromLuma, useTestDatabase } from "@/tests/database";
 import { notifications } from "@/tests/notifications";
 import { POST } from "./route";
 
@@ -122,18 +122,36 @@ describeWithDatabase("POST /api/pausecon-uk-2027/sign-up", () => {
   });
 
   it("signs no one up for the march twice: a guest on Luma, or someone a form signed up", async () => {
+    // Jane is going to the march, as the Luma import copied it.
+    const MARCH = "evt-hfOj1RR5K1gBNEW";
+    await importFromLuma({
+      events: [
+        {
+          id: MARCH,
+          name: "March",
+          url: "march",
+          start_at: "2027-04-10T12:00:00Z",
+          created_at: "2026-11-01T10:00:00Z",
+          visibility: "public",
+          require_approval: false,
+          location_type: "offline",
+          geo_address_json: null,
+          tags: [],
+          guests: [
+            {
+              id: "gst-jane",
+              user_id: "usr-jane",
+              user_email: "jane.smith@example.com",
+              user_name: "Jane Smith",
+              approval_status: "approved",
+              registered_at: "2026-12-01T10:00:00Z",
+            },
+          ],
+        },
+      ],
+    });
     await pausecon();
     vi.spyOn(console, "info").mockImplementation(() => {});
-    const MARCH = "evt-hfOj1RR5K1gBNEW";
-    await addRows("luma_events", { id: MARCH, name: "March", url: "march", start_at: "2027-04-10T12:00:00Z" });
-    await addRows("luma_people", { user_id: "usr-jane", email: "jane.smith@example.com" });
-    await addRows("luma_guests", {
-      id: "gst-jane",
-      event_id: MARCH,
-      user_id: "usr-jane",
-      approval_status: "approved",
-      registered_at: "2026-12-01T10:00:00Z",
-    });
     const [ali] = await addRows("form_entries", {
       form: "march-2027-04",
       name: "Ali Khan",
