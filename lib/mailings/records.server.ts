@@ -54,6 +54,8 @@ export type MailingBase = {
   to: number;
   /** The first of its letters sent, or none yet. */
   sentAt: Date | null;
+  /** For one that went out over days, such as a rolling broadcast, once it has ended: its last day. */
+  endedAt?: Date | null;
   /** For how far one sending has got: letters that arrived, sent and not bounced; and those that didn't, skipped, refused by Gmail, or bounced. */
   sent: number;
   failed: number;

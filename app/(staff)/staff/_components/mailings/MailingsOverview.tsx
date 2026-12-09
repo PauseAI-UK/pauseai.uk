@@ -6,7 +6,7 @@ import type { MailingGroup } from "@/lib/mailings/groups";
 import { mailingWhen } from "@/lib/mailings/groups";
 import type { MailingBase, MailingSummary } from "@/lib/mailings/records.server";
 import { named } from "@/lib/email-parsing/addresses";
-import { dueIn, londonWhenShort, staffDate } from "@/lib/staff-time";
+import { dueIn, londonWhenShort, staffDate, staffDateSpan } from "@/lib/staff-time";
 import { countsOpening, type Count } from "../ui/Counts";
 import { EveryCount, NeedsAndFine } from "./CopyCounts";
 import { stateCounts } from "../letters/CopyStatus";
@@ -139,7 +139,10 @@ function When({
       </span>
     );
   }
-  const day = staffDate(mailingWhen(mailing));
+  // One that went out over days, from its first to its last.
+  const day = mailing.endedAt
+    ? staffDateSpan(mailing.sentAt ?? mailing.dueAt, mailing.endedAt)!
+    : staffDate(mailingWhen(mailing));
   return <>{day.endsWith(year) ? day.slice(0, -5) : day}</>;
 }
 

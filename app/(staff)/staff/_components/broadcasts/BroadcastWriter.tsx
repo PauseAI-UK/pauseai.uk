@@ -121,8 +121,16 @@ import { partButton, partButtonWords } from "../mailings/PartBox";
 import Strip from "../ui/Strip";
 import { DraftFinish } from "./BroadcastTimes";
 import { HowItGoes, RollingRows } from "./RollingTimes";
-import { afterChoices, endOfDay, firstAfter, lastDay, pastTheirDays, type AfterWhat } from "@/lib/broadcasts/rolling";
-import { shortDay } from "@/lib/calendar-days";
+import {
+  afterChoices,
+  endOfDay,
+  eventsLastDay,
+  firstAfter,
+  lastDay,
+  pastTheirDays,
+  type AfterWhat,
+} from "@/lib/broadcasts/rolling";
+import { shortDay, today } from "@/lib/calendar-days";
 import Numbered from "@/components/ui/Numbered";
 import IconText from "../ui/IconText";
 import { phoneWords } from "@/lib/phone";
@@ -966,7 +974,10 @@ export default function BroadcastWriter({
         .length
     : data.count;
   // Its Event filter's events, by name, as the sentence names them.
-  const eventNames = events.flatMap((event) => data.choices.events.find((one) => one.id === event)?.name ?? []);
+  const eventChoices = events.flatMap((event) => data.choices.events.find((one) => one.id === event) ?? []);
+  const eventNames = eventChoices.map((event) => event.name);
+  // An event message, made rolling, adds no one after its events: its last day starts as their last day.
+  const eventsEnd = eventMessage ? eventsLastDay(eventChoices, today()) : null;
   // A change to whether it keeps adding people says all three of its parts, as the save takes them together.
   const changeRolling = (changes: Partial<Pick<Changes, "afterDays" | "afterWhat" | "endsOn">>) =>
     change({ afterDays: values.afterDays, afterWhat: values.afterWhat, endsOn: values.endsOn, ...changes });
@@ -1608,9 +1619,14 @@ export default function BroadcastWriter({
                 rolling={Boolean(rolling)}
                 onChange={(on) =>
                   // Starting to keep adding people: a day after what its kind of broadcast counts from, which its
-                  // filters always offer, with no finish, as it ends on a day.
+                  // filters always offer, with no finish, as it ends on a day: an event message's events' last.
                   on
-                    ? change({ afterDays: 1, afterWhat: firstAfter(draft), endsOn: values.endsOn, finishMinutes: null })
+                    ? change({
+                        afterDays: 1,
+                        afterWhat: firstAfter(draft),
+                        endsOn: values.endsOn ?? eventsEnd,
+                        finishMinutes: null,
+                      })
                     : changeRolling({ afterDays: null, afterWhat: null, endsOn: null })
                 }
               />

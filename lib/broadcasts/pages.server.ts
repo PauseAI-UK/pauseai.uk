@@ -115,6 +115,8 @@ const SELECT_BROADCASTS = `
     m.gave_up AS "gaveUp", m.wait_reason AS "waitReason", m.waiting_since AS "waitingSince", coalesce(m.wait_failure->>'said', m.wait_said) AS "waitSaid",
     m.try_failed_at AS "tryFailedAt", min(c.not_before) FILTER (WHERE ${HELD}) AS "heldTill",
     min(c.sent_at) AS "sentAt",
+    -- A rolling one, ended: its last day, the moment before its end.
+    CASE WHEN m.after_days IS NOT NULL AND m.state = 'sent' THEN m.ends_at - interval '1 millisecond' END AS "endedAt",
     count(c.id)::int AS "to",
     -- As the sending bar counts them (MailingsOverview): those that went, not one still delayed, and those done with
     -- but not sent, which takes in one delayed till its days ran out.

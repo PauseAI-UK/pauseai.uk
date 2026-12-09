@@ -57,6 +57,17 @@ export function endOfDay(day: string): Date {
   return fromLondon(addDays(day, 1), 0);
 }
 
+/**
+ * The day a rolling event message starts with as its last, so it adds no
+ * one after its events: the day in London of the last of `events` to start,
+ * if that's `today` (yyyy-mm-dd) or after; none for none, or all past.
+ */
+export function eventsLastDay(events: { startAt: Date }[], today: string): string | null {
+  const days = events.map((event) => londonDayTime(event.startAt).day).sort();
+  const last = days.at(-1);
+  return last && last >= today ? last : null;
+}
+
 /** The day (yyyy-mm-dd) in London that an end kept by endOfDay is the end of. */
 export function lastDay(endsAt: Date): string {
   return londonDayTime(new Date(new Date(endsAt).getTime() - 1)).day;

@@ -12,7 +12,7 @@ import type { Ask } from "@/lib/asks/records.server";
 import type { MailingState, WrittenMailing } from "@/lib/mailings/drafts.server";
 import type { Mailing, MailingRecipient } from "@/lib/mailings/records.server";
 import { filtersPath, pageParam } from "@/lib/list-params";
-import { dueIn, londonWhen, staffDate, staffTime } from "@/lib/staff-time";
+import { dueIn, londonWhen, staffDate, staffDateSpan, staffTime } from "@/lib/staff-time";
 import { now } from "@/lib/now";
 import type { FormResult } from "@/lib/form-result";
 import { ChangeTimeForm } from "./DueTime";
@@ -251,7 +251,7 @@ export function MailingWhen({
   mailing,
   written,
 }: {
-  mailing: Pick<Mailing, "sentAt">;
+  mailing: Pick<Mailing, "sentAt" | "endedAt">;
   written?: Pick<WrittenMailing, "createdBy" | "state" | "dueAt">;
 }) {
   const by = written?.createdBy && <StaffSentence words={copy.by} email={written.createdBy} />;
@@ -271,7 +271,12 @@ export function MailingWhen({
   }
   return (
     <BandFact label={mailingsCopy.mailings.fields.sentAt} detail={by}>
-      {mailing.sentAt ? staffDate(mailing.sentAt) : mailingsCopy.mailings.notSent}
+      {/* One that went out over days, from its first to its last. */}
+      {mailing.endedAt
+        ? staffDateSpan(mailing.sentAt, mailing.endedAt)
+        : mailing.sentAt
+          ? staffDate(mailing.sentAt)
+          : mailingsCopy.mailings.notSent}
     </BandFact>
   );
 }
