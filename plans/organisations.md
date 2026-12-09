@@ -66,9 +66,11 @@ There is one set of tables. Every table gains an `organisation_id`
 column, and Postgres's row-level security limits each query to one
 organisation's rows.
 
-Two tables don't get the column: `postcode_places` and `named_places`.
-They hold looked-up facts that nobody edits. Politicians and press
-coverage belong to an organisation like everything else.
+Every table gets the column, with no exceptions but `organisations`
+itself. Politicians and press coverage belong to an organisation. So do
+`postcode_places` and `named_places`, which keep where each postcode and
+town is once it's been looked up. Each organisation keeps its own,
+looked up for its own country.
 
 ```sql
 CREATE TABLE organisations (id smallint PRIMARY KEY);  -- the ids in lib/organisations.ts
@@ -82,8 +84,22 @@ CREATE POLICY own_organisation ON supporters
 ```
 
 One loop in the migration runs these three statements for each table.
-The default of 1 gives every existing row to PauseAI UK. It's dropped
-once the code sets the column itself.
+The default of 1 gives every existing row to PauseAI UK. The migration
+then changes the default to the organisation the transaction is set to:
+
+```sql
+ALTER TABLE supporters
+  ALTER COLUMN organisation_id SET DEFAULT current_setting('app.organisation')::smallint;
+```
+
+So the site's `INSERT` statements don't name the column, and Postgres
+fills it in. An insert with no organisation set fails. Two kinds of
+statement do change:
+
+- An upsert names a unique key, and the key gains the organisation:
+  `ON CONFLICT (email)` becomes `ON CONFLICT (organisation_id, email)`.
+- A migration that inserts rows runs with no organisation set, so it
+  names the organisation itself.
 
 | `supporters`                | Today    | After                     |
 | --------------------------- | -------- | ------------------------- |
@@ -150,15 +166,11 @@ for. The second switches to a role that the policies apply to. If the
 code doesn't know the organisation, `db.server.ts` throws before sending
 anything.
 
-A few queries belong to no organisation, such as looking up a postcode's
-place. They go through a separately named function, so each one can be
-found and listed.
-
 CI checks:
 
-- Every table has the column and a policy, or is on the list of looked-up
-  tables. The check reads Postgres's own catalogue, so a new table fails
-  it until someone gives it the column or adds it to the list.
+- Every table but `organisations` has the column, its default and a
+  policy. The check reads Postgres's own catalogue, so a new table fails
+  it until it has all three.
 - The `organisations` table holds exactly the ids in the code.
 - Only `db.server.ts` imports the database driver, and none of its
   exported functions can query without the opening statements above.
@@ -272,7 +284,7 @@ It changes `staff_accounts` like this, besides adding the column:
 
 ### Phase 2. The march's form
 
-The form keeps sign-ups, behind Turnstile, as AI Treaty Now's form entries. The existing supporters code turns them into AI Treaty Now's supporters. aitreaty.now/staff has a login and the existing Supporters list and supporter pages. Every other staff page is a 404 there, because People is AI Treaty Now's only part so far.
+The form keeps sign-ups, behind Turnstile, as AI Treaty Now's form entries. The existing supporters code turns them into AI Treaty Now's supporters. aitreaty.now/staff has a login and the existing Supporters list and supporter pages. Every other staff page is a 404 there, because People is AI Treaty Now's only part so far. Its supporters have no place on the map yet, as the lookups of postcodes and towns only know the UK.
 
 ### Phase 3. Code layout
 
@@ -280,7 +292,7 @@ The sites' folders, the themes and the parts. Nobody sees a change except the co
 
 ### Phase 4. AI Treaty Now's imports and emails
 
-Its own Admin pages. Its keys and settings page. The import from its CiviCRM, and email broadcasts through Gmail. Its own unsubscribe and preferences pages, and its privacy policy.
+Its own Admin pages. Its keys and settings page. The import from its CiviCRM, and email broadcasts through Gmail. Its own unsubscribe and preferences pages, and its privacy policy. Postcodes and towns are looked up by a service chosen for the organisation's country, so US ZIP codes and cities get a place.
 
 ### Phase 5. Text providers
 
