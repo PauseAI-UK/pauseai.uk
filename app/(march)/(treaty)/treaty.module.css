@@ -1,0 +1,240 @@
+/* The March for an AI Treaty's red, in place of the oranges, for everything
+   inside its layout: the marches' stylesheet reads the march's orange, and
+   the focus ring the accent. Its buttons are its blue, with white
+   words, but for the light ones. */
+.colours {
+  --march-orange: var(--treaty-red);
+  --accent: var(--treaty-red-accent);
+  --accent-strong: var(--treaty-red-accent);
+  --accent-light: var(--treaty-red-light);
+  --focus-ring: 2px solid var(--accent);
+  --march-button: var(--treaty-blue);
+  --march-button-text: var(--white);
+  /* Its highlights stand a little taller than the words, above and below. */
+  --highlight-room: 0.08em;
+  /* The hero's dark, on the words' side, a little darker. */
+  --hero-shade-dark: 0.95;
+  --hero-shade-mid: 0.55;
+
+  /* The light colours, kept for what sits on a light card inside a band of
+     the blue. */
+  --light-surface: var(--surface);
+  --light-text: var(--text);
+  --light-text-secondary: var(--text-secondary);
+}
+
+/* A section whose highlights turn their words white as they draw in. */
+.white-on-marks {
+  display: contents;
+  --marked-ink: var(--white);
+}
+
+/* The title's marked words, in the red, on a line a little further below
+   the one above than the title's tight lines are. */
+.title-hit {
+  display: inline-block;
+  margin-top: 0.1em;
+}
+/* The year after the march's name, in white. */
+.year {
+  color: var(--white);
+}
+
+/* A band of the soft blue, with white words, and marks on them in the
+   strong blue. */
+.blue-band {
+  display: contents;
+  --march-orange: var(--treaty-blue);
+  --surface: var(--treaty-blue-soft);
+  --bg: var(--treaty-blue-soft);
+  --text: var(--white);
+  --text-secondary: rgb(var(--white-rgb) / 0.85);
+
+  color: var(--text);
+}
+
+/* The groups marching, their logos in a row on a slim black band, each as
+   tall as it says, and on a phone a little smaller, two by two. */
+.logo-band {
+  padding-block: 32px;
+  background: var(--black);
+}
+.groups {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.group-link {
+  display: block;
+  transition: opacity 0.15s ease;
+}
+.group-link:hover {
+  opacity: 0.7;
+}
+.group-logo {
+  display: block;
+  width: auto;
+  height: var(--logo-h);
+}
+@media (max-width: 767px) {
+  .groups {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    justify-items: center;
+    gap: 24px 16px;
+  }
+  .group-logo {
+    height: calc(var(--logo-h) * 0.75);
+  }
+  /* The march's own logo, alone on the first row, in its middle, and the
+     others two by two below it. */
+  .own-group {
+    order: -1;
+    grid-column: span 2;
+  }
+}
+
+/* A light card in a band of the blue, in the light colours again. */
+.light {
+  display: contents;
+  --surface: var(--light-surface);
+  --text: var(--light-text);
+  --text-secondary: var(--light-text-secondary);
+
+  color: var(--text);
+}
+
+/* The bar across the top: the logo, on white, as the logo is drawn, and
+   the links to the page's sections and the form at the other end. */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+}
+.header-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 8px;
+}
+/* The logo's drawing has a white margin of its own, so the bar's padding
+   is slim. */
+.logo {
+  display: block;
+  width: auto;
+  height: 64px;
+}
+.header-links {
+  display: flex;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+.header-links a,
+.header-pill {
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+.header-links a:hover {
+  color: var(--treaty-red);
+}
+/* The link to the form: a pill filled with the blue, like the main site's
+   Donate. */
+.header-pill {
+  border-radius: var(--radius-pill);
+  background: var(--treaty-blue);
+  color: var(--white);
+  transition: filter 0.2s ease;
+}
+.header-pill:hover {
+  color: var(--white);
+  filter: brightness(0.85);
+}
+/* On a phone the pill is across from the logo, and the links to the
+   sections a row under them, which scrolls sideways if they don't fit. */
+@media (max-width: 767px) {
+  .header-bar {
+    flex-wrap: wrap;
+    gap: 0;
+    padding-block: 4px 0;
+  }
+  .header-pill {
+    order: 1;
+    margin-inline-start: auto;
+  }
+  .logo {
+    height: 52px;
+  }
+  .header-links {
+    order: 2;
+    flex-basis: 100%;
+    gap: 0;
+    justify-content: space-between;
+    margin-inline: -4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .header-links a,
+  .header-pill {
+    font-size: 14px;
+  }
+  .header-links a {
+    padding-inline: 4px;
+  }
+}
+
+/* The hero's photos in quarters, behind the marches' dark over the words'
+   side: two columns, the line between them slanting from top to bottom, and
+   in each two photos, one over the other. The lines between them are the
+   soft blue behind them. The right column starts a slant
+   back from the left's end, less the line between them. */
+.hero-photos {
+  --slant: 240px;
+  --line: 8px;
+
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  display: flex;
+  background: var(--treaty-blue-soft);
+}
+.hero-column {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--line);
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
+}
+.hero-column + .hero-column {
+  margin-inline-start: calc(var(--line) - var(--slant));
+  clip-path: polygon(var(--slant) 0, 100% 0, 100% 100%, 0 100%);
+}
+.hero-panel {
+  position: relative;
+  flex: 1 1 0;
+}
+.hero-panel img {
+  object-fit: cover;
+}
+/* On a phone, the block at the top the marches' photo takes. */
+@media (max-width: 767px) {
+  .hero-photos {
+    --slant: 80px;
+    --line: 4px;
+
+    bottom: auto;
+    height: var(--photo-h);
+  }
+}

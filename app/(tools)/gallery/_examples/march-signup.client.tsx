@@ -3,6 +3,7 @@
 // The march sign-up's examples that call back: the cards, whose callbacks
 // log, and the form and the register band, whose register is a stand-in
 // that logs what it's sent and says Luma failed, so the form stays put.
+import { march } from "@/lib/content/march";
 import type { MarchRegisterResult } from "@/lib/march-registration";
 import MarchSignupFrame from "@/app/(march)/_components/MarchSignupFrame";
 import MarchSignups from "@/app/(march)/_components/MarchSignups";
@@ -55,6 +56,7 @@ export function SignupFormExample() {
             onRegistered={log("onRegistered")}
             motion="still"
             onLeft={log("onLeft")}
+            lumaUrl={march.lumaUrl}
           />,
         )
       }

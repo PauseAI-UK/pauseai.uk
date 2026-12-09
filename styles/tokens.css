@@ -316,6 +316,19 @@
      the site's. Text on it is dark; orange text goes only on the dark hero. */
   --march-orange: #ff9416;
 
+  /* The March for an AI Treaty's site (app/(march)/(treaty)/): its red in place of
+     the march's orange, and the site's oranges turned the same way: the
+     accent and the light accent keep their hue, saturation and lightness
+     against it, as they have against the orange. */
+  --treaty-red: #ff0831;
+  --treaty-red-accent: #e21b58;
+  --treaty-red-light: #edb1bf;
+  /* Its blue, the globe in its logo, as prominent as the red. Dark text
+     doesn't read on it; white does. */
+  --treaty-blue: #2119ff;
+  /* A softer blue, for a band behind words: white reads on it. */
+  --treaty-blue-soft: #4964ff;
+
   /* PauseFest's flyer: a lighter, yellower orange, shading lighter still. */
   --fest-orange: #f99a26;
   --fest-orange-light: #ffa336;

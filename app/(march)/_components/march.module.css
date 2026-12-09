@@ -117,8 +117,8 @@
   padding: 16px 28px;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
-  background: var(--march-orange);
-  color: var(--text);
+  background: var(--march-button, var(--march-orange));
+  color: var(--march-button-text, var(--text));
   font: inherit;
   font-size: 16px;
   font-weight: 600;
@@ -127,13 +127,18 @@
   cursor: pointer;
   transition: transform 0.15s ease;
 }
+/* A site of its own can give its buttons a colour other than the march's,
+   with `--march-button`, and their words another, with
+   `--march-button-text`. Light buttons keep their own. */
 .btn:hover {
-  color: var(--text);
+  color: var(--march-button-text, var(--text));
   transform: translateY(-1px);
 }
-.btn-light {
+.btn-light,
+.btn-light:hover {
   border-color: var(--border-strong);
   background: var(--surface);
+  color: var(--text);
 }
 /* For a slim bar. */
 .btn-small {
@@ -159,10 +164,13 @@
 /* A highlight runs on a little either side of its words, on every line, as
    a highlighter swiped by hand does: rough-notation draws it to the words'
    own box, so the box is padded out, and the margin takes the padding back
-   so the words stay where they are. */
+   so the words stay where they are. A site can pad it above and below too,
+   with `--highlight-room`, for a taller highlight; padding above and below
+   moves nothing. */
 .marked-highlight {
   padding-inline: 0.2em;
   margin-inline: -0.2em;
+  padding-block: var(--highlight-room, 0);
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
@@ -170,6 +178,33 @@
    words, as a highlighter does; rough-notation eases its marks out. */
 svg:has(+ .marked-highlight) path {
   animation-timing-function: ease-in !important;
+}
+/* Where a site sets `--marked-ink`, the words on a highlight are that colour,
+   and only where the pen has been. The pen is one straight stroke across
+   the words' box, so while it draws, the words are filled with
+   `--marked-ink` up to the same point, moving at the pen's speed and
+   gathering speed as it does, and their own colour, `--ink-words`, beyond. Marker.tsx sets those, and the pen's time. On a
+   highlight that wraps, each line would fill at once, though the pen draws
+   them one after another, so it suits words on one line. */
+@property --ink-progress {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+.marked-highlight[data-ink="drawing"] {
+  background-image: linear-gradient(90deg, var(--marked-ink) calc(var(--ink-progress) * 100%), var(--ink-words) 0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: ink var(--ink-duration) ease-in both;
+}
+@keyframes ink {
+  to {
+    --ink-progress: 1;
+  }
+}
+.marked-highlight[data-ink="done"] {
+  color: var(--marked-ink);
 }
 
 /* ── Bands and layouts ───────────────────────────────────────────────── */
@@ -274,7 +309,8 @@ svg:has(+ .marked-highlight) path {
 .hero-photo img {
   object-fit: cover;
 }
-/* The words' side darkens, so they read over the photo. */
+/* The words' side darkens, so they read over the photo. A site can darken it
+   further with --hero-shade-dark and --hero-shade-mid. */
 .hero::after {
   content: "";
   position: absolute;
@@ -282,8 +318,8 @@ svg:has(+ .marked-highlight) path {
   z-index: -1;
   background: linear-gradient(
     90deg,
-    rgb(var(--text-rgb) / 0.9) 38%,
-    rgb(var(--text-rgb) / 0.4) 64%,
+    rgb(var(--text-rgb) / var(--hero-shade-dark, 0.9)) 38%,
+    rgb(var(--text-rgb) / var(--hero-shade-mid, 0.4)) 64%,
     rgb(var(--text-rgb) / 0) 86%
   );
 }
@@ -315,8 +351,8 @@ svg:has(+ .marked-highlight) path {
   .hero::after {
     background: linear-gradient(
       90deg,
-      rgb(var(--text-rgb) / 0.9) calc(var(--hero-edge) + 467px),
-      rgb(var(--text-rgb) / 0.4) calc(var(--hero-edge) + 842px),
+      rgb(var(--text-rgb) / var(--hero-shade-dark, 0.9)) calc(var(--hero-edge) + 467px),
+      rgb(var(--text-rgb) / var(--hero-shade-mid, 0.4)) calc(var(--hero-edge) + 842px),
       rgb(var(--text-rgb) / 0) calc(var(--hero-edge) + 1158px)
     );
   }
@@ -328,7 +364,7 @@ svg:has(+ .marked-highlight) path {
   line-height: 0.98;
   letter-spacing: -0.03em;
 }
-.hero-title span {
+.hero-title > span {
   display: block;
 }
 .hero-title .hero-title-hit {

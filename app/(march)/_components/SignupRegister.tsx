@@ -1,10 +1,23 @@
+import type { ReactNode } from "react";
 import type { MarchRegisterResult } from "@/lib/march-registration";
 import { m } from "./classes";
 import Marker from "./Marker";
 import SignupFlow from "./SignupFlow";
 
-/** The register band: what to expect, and the form and the cards after it. Its props are SignupFlow's. */
-export default function SignupRegister({ register }: { register?: (input: unknown) => Promise<MarchRegisterResult> }) {
+/**
+ * The register band: what to expect, and the form and the cards after it,
+ * SignupFlow sending to `register`, or another site's march's `form`.
+ * `movement` is who the big tent is: PauseAI, unless the march says otherwise.
+ */
+export default function SignupRegister({
+  register,
+  form = <SignupFlow register={register} />,
+  movement = "PauseAI is",
+}: {
+  register?: (input: unknown) => Promise<MarchRegisterResult>;
+  form?: ReactNode;
+  movement?: string;
+}) {
   return (
     <section id="register" className={m("band")} aria-labelledby="register-title">
       <div className={`container ${m("split register")}`}>
@@ -21,14 +34,14 @@ export default function SignupRegister({ register }: { register?: (input: unknow
                 This event will be <strong>family friendly, law-abiding and strictly non-violent</strong>.
               </li>
               <li>
-                PauseAI is a <strong>big tent</strong> movement. Everyone is welcome, whatever their politics.
+                {movement} a <strong>big tent</strong> movement. Everyone is welcome, whatever their politics.
               </li>
               <li>We will coordinate with the police ahead of the march.</li>
             </ul>
           </div>
         </div>
 
-        <SignupFlow register={register} />
+        {form}
       </div>
     </section>
   );

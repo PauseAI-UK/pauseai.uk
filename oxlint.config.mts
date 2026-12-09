@@ -895,6 +895,9 @@ const SITE_CODE = [
   // The Errors page's record of an error, and why a mailbox couldn't be read, in the run's own account of it.
   { files: ["lib/oversight/errors-seen.server.ts", "lib/jobs/gmail-reading.server.ts"], describeError: true },
   { files: ["lib/site-url.server.ts"], siteUrl: true },
+  // Which site a request is for, by its Host, which only chooses between the two sites' pages and is never a
+  // URL: one the CDN routes and caches by, so a forged one gets only the page that address would.
+  { files: ["lib/site-hosts.ts"], siteUrl: true },
   { files: ["lib/server/db.server.ts"], database: true },
   { files: ["lib/server/problems.server.ts"], console: true },
 ];

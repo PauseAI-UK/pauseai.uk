@@ -1,6 +1,7 @@
-// Every word the march sign-up's cards show (app/(march)/): the form, the
-// share card. The page's own text is in its components.
+// Every word the march sign-up's cards show (app/(march)/): the share card's,
+// and the form's, from ./march-form. The page's own text is in its components.
 import { march } from "./march";
+import { marchFormCopy, marchFormErrors } from "./march-form";
 import { MARCH_SHORT_PATH } from "./redirect-addresses";
 import { site } from "./site";
 
@@ -49,37 +50,9 @@ const shortMessage =
 export const AI_IMPACTS_SURVEY_URL = "https://aiimpacts.org/wp-content/uploads/2026/09/ESPAI2024.pdf";
 
 export const marchSignupCopy = {
-  form: {
-    head: "Count me in",
-    /** After the number of people registered, in the form's corner. */
-    count: "registered so far",
-    name: "Full name",
-    email: "Email address",
-    phone: "Phone",
-    city: "City",
-    postcode: "Postcode",
-    optional: "Optional",
-    phoneHint: "For text updates about events",
-    cityHint: "For local group updates",
-    postcodeHint: "For constituency-based campaigns",
-    consent: "Keep me in the loop about future campaigns by email and text. (You can unsubscribe at any time.)",
-    honeypot: "Leave this empty",
-    submit: "Register",
-    submitting: "Registering…",
-    failed: "Sorry, your registration didn't go through.",
-    lumaFallback: "Register on our Luma event page instead.",
-    privacy: "We only use your data to organise and improve our campaigns. See our",
-    privacyLink: "privacy policy",
-  },
+  form: marchFormCopy,
   /** What the server says about a name, email or phone number it won't take. */
-  errors: {
-    missing: (label: string) => `Please enter your ${label}.`,
-    check: (label: string) => `Please check your ${label}.`,
-    emailMissing: "Please enter your email address.",
-    emailInvalid: "Please enter a valid email address.",
-    // A number it can't read: one from 0 for the UK, or + and its country code for anywhere else.
-    phoneInvalid: "Please check your phone number. Start with 0 for a UK number, or + and the country code.",
-  },
+  errors: marchFormErrors,
   share: {
     /** At the top of the card, so it's clear the form went through. */
     registered: "You’re registered. Thank you!",

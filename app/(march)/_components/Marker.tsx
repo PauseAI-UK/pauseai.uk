@@ -55,16 +55,35 @@ function mark(element: HTMLElement, type: Mark): () => void {
   // rough-notation wobbles each mark from a random seed it keeps to itself;
   // a fixed one draws the same mark on every visit, and in every storyboard run.
   Object.assign(drawn, { _seed: SEED });
-  if (!drawIn) {
+  // Words a site gives a colour on its highlight (`--marked-ink`) take it as
+  // the pen passes over them, so they're never that colour off the mark.
+  const ink = type === "highlight" && style.getPropertyValue("--marked-ink").trim() !== "";
+  const show = () => {
     drawn.show();
-    return () => drawn.remove();
+    if (!ink) return;
+    if (!drawIn) {
+      element.dataset.ink = "done";
+      return;
+    }
+    element.style.setProperty("--ink-words", style.color);
+    element.style.setProperty("--ink-duration", `${duration}ms`);
+    element.addEventListener("animationend", () => (element.dataset.ink = "done"), { once: true });
+    element.dataset.ink = "drawing";
+  };
+  const unmark = () => {
+    delete element.dataset.ink;
+    drawn.remove();
+  };
+  if (!drawIn) {
+    show();
+    return unmark;
   }
   // The bottom 35% of the page's window doesn't count, so words that have
   // only just come into view aren't marked until they're further up it.
   const seen = new IntersectionObserver(
     (entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return;
-      drawn.show();
+      show();
       seen.disconnect();
     },
     { root: document, rootMargin: "0px 0px -35% 0px" },
@@ -72,7 +91,7 @@ function mark(element: HTMLElement, type: Mark): () => void {
   seen.observe(element);
   return () => {
     seen.disconnect();
-    drawn.remove();
+    unmark();
   };
 }
 

@@ -13,7 +13,7 @@
 // cookie banner and Next's dev badge), and writes public/images/march-signup/apr-27/
 // open-graph-1200-630.jpg (Open Graph) and open-graph-1600-840.jpg (X), the
 // same layout at 4/3 the pixels. The march's page.tsx names them
-// (app/(march)/demonstrations/march-against-ai-extinction-apr-27/). The
+// (app/(march)/(pauseai-uk)/demonstrations/march-against-ai-extinction-apr-27/). The
 // pictures beside that folder are the November 2026 march's, made the same way.
 import { chromium } from "@playwright/test";
 import sharp from "sharp";

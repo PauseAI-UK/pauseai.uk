@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { campaigns } from "@/lib/content/email-your-mp";
+import { TREATY_HOST_PATTERN } from "@/lib/site-hosts";
+
+const ON_TREATY = [{ type: "host", value: TREATY_HOST_PATTERN }];
 
 // next.config.ts reads the environment once, when it's loaded, to decide
 // where CSP reports go. Each test loads a fresh copy under a given environment.
@@ -11,10 +14,11 @@ async function loadConfig(env: { URL?: string; NODE_ENV?: string }) {
   return (await import("./next.config")).default;
 }
 
-async function headersFor(env: { URL?: string; NODE_ENV?: string }) {
+/** PauseAI UK's headers on every page, or with `treaty` AI Treaty Now's. */
+async function headersFor(env: { URL?: string; NODE_ENV?: string }, treaty = false) {
   const config = await loadConfig(env);
-  const [siteWide] = await config.headers!();
-  return Object.fromEntries(siteWide.headers.map((h) => [h.key, h.value]));
+  const [siteWide, treatyWide] = await config.headers!();
+  return Object.fromEntries((treaty ? treatyWide : siteWide).headers.map((h) => [h.key, h.value]));
 }
 
 afterEach(() => {
@@ -43,10 +47,45 @@ describe("CSP reporting endpoint", () => {
   });
 });
 
+describe("AI Treaty Now's headers", () => {
+  it("are on its addresses only, as PauseAI UK's and its pages' own are on every other", async () => {
+    const config = await loadConfig({});
+    const rules = await config.headers!();
+    expect(rules[0]).toMatchObject({ source: "/:path*", missing: ON_TREATY });
+    expect(rules[1]).toMatchObject({ source: "/:path*", has: ON_TREATY });
+    expect(rules.filter((rule) => rule.source === "/tools/qr" || rule.source === "/")).toEqual([
+      expect.objectContaining({ missing: ON_TREATY }),
+      expect.objectContaining({ missing: ON_TREATY }),
+    ]);
+  });
+
+  it("report to its own address, under a policy of its own that allows nothing from elsewhere", async () => {
+    const headers = await headersFor({ URL: "https://pauseai.uk" }, true);
+    expect(headers["Reporting-Endpoints"]).toBe('csp-endpoint="https://aitreaty.now/api/csp-report"');
+    const policy = headers["Content-Security-Policy-Report-Only"];
+    expect(policy).toContain("report-to csp-endpoint");
+    expect(policy).not.toMatch(/https:|pauseai/);
+    expect(headers["X-Frame-Options"]).toBe("DENY");
+  });
+
+  it("report with the relative report-uri alone outside production", async () => {
+    const headers = await headersFor({ NODE_ENV: "development" }, true);
+    expect(headers["Reporting-Endpoints"]).toBeUndefined();
+    expect(headers["Content-Security-Policy-Report-Only"]).not.toContain("report-to");
+  });
+});
+
 describe("redirects", () => {
+  it("are none of them under AI Treaty Now's addresses", async () => {
+    const redirects = await (await loadConfig({})).redirects!();
+    expect(redirects.length).toBeGreaterThan(0);
+    for (const redirect of redirects) expect(redirect.missing).toEqual(ON_TREATY);
+  });
+
   it("keeps old story links, the campaigns-v2 links, PauseCon London 2027's, /campaigns to the first campaign, the Glasgow group's old path, the demonstrations' old /protests paths and malformed backlinks working", async () => {
     const config = await loadConfig({});
-    const redirects = await config.redirects!();
+    // Each as PauseAI UK has it, without the condition that keeps it off AI Treaty Now.
+    const redirects = (await config.redirects!()).map(({ missing: _missing, ...redirect }) => redirect);
     expect(redirects).toContainEqual({ source: "/stories", destination: "/people", permanent: true });
     expect(redirects).toContainEqual({ source: "/stories/:slug", destination: "/people/:slug", permanent: true });
     expect(redirects).toContainEqual({

@@ -47,7 +47,7 @@ const COPY = [
 // specs that open them, and what the build and the server run whatever is opened.
 const FILES: Record<string, string> = {
   "app/layout.tsx": `import "@/styles/globals.css";\nimport "@/lib/font";\nexport default function Root() {}`,
-  "app/not-found.tsx": `export default function NotFound() {}`,
+  "app/global-not-found.tsx": `export default function NotFound() {}`,
   "app/(site)/page.tsx": `import { Hero } from "@/components/Hero";\nexport default Hero;`,
   "app/(site)/blog/[slug]/page.tsx": `import "@/lib/posts";\nexport default function Post() {}`,
   "app/(site)/blog/feed.xml/route.ts": `import "@/lib/feed";\nexport function GET() {}`,
@@ -323,7 +323,6 @@ describe("appRoutes and routeFiles", () => {
     const routes = appRoutes(root);
     expect(routeFiles(routes, "/staff/supporters/campaigns/letters")).toEqual([
       "app/layout.tsx",
-      "app/not-found.tsx",
       "app/(staff)/staff/layout.tsx",
       "app/(staff)/staff/supporters/campaigns/letters/page.tsx",
     ]);
@@ -338,7 +337,7 @@ describe("appRoutes and routeFiles", () => {
     expect(feed).toContain("app/(site)/blog/feed.xml/route.ts");
     expect(feed).not.toContain("app/(site)/blog/[slug]/page.tsx");
     expect(feed.filter((file) => file === "app/layout.tsx")).toHaveLength(1);
-    expect(routeFiles(routes, "/private")).toEqual(["app/layout.tsx", "app/not-found.tsx"]);
+    expect(routeFiles(routes, "/private")).toEqual(["app/global-not-found.tsx"]);
   });
 
   it("finds no routes in a checkout without an app", () => {

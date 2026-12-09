@@ -1811,7 +1811,7 @@ conference starts watching it ("Watching", below).
 for it, as each march has its own, since each conference asks different
 questions. PauseCon UK 2027's is at `/pausecon-uk-2027/sign-up`,
 which its page, `/pausecon-uk-2027`, leads to
-(`app/(march)/pausecon-uk-2027/`; its checks are
+(`app/(march)/(pauseai-uk)/pausecon-uk-2027/`; its checks are
 `lib/conferences/pausecon-uk-2027.ts`). The form names its conference
 by its slug, and its days by the order the conference's events start in,
 so it's open only once staff have made the conference with an event for
@@ -1886,7 +1886,7 @@ which emails the guest. A bed is the site's own
 person, from hello@pauseai.uk. An approval's email has their own link to
 the conference's nights form, `/<slug>/nights/<token>`, which the
 conference's own code serves (PauseCon's is
-`app/(march)/pausecon-uk-2027/nights/`), as listed in
+`app/(march)/(pauseai-uk)/pausecon-uk-2027/nights/`), as listed in
 `lib/conferences/nights-forms.ts`. A conference with none can't approve
 accommodation, as the email's link would lead nowhere: Approvals says so
 on the accommodation row, and the server refuses it. The sign-up keeps only the

@@ -1092,10 +1092,13 @@ written the same way, so the briefings stay alike:
 
 ### The march sign-up
 
-The marches' pages (`app/(march)/demonstrations/`) are a sub-site in the
-site's style, with a few looks of its own (`docs/style-guide.md`, "The
-briefings and the march"). Its layout and components are a folder up, in
-`app/(march)/`, for the pages beside the marches' that share the look.
+The marches' pages (`app/(march)/(pauseai-uk)/demonstrations/`) are a
+sub-site in the site's style, with a few looks of its own
+(`docs/style-guide.md`, "The briefings and the march"). Its components are
+in `app/(march)/_components/`, above the two groups of pages that share
+the look: PauseAI UK's, in `(pauseai-uk)/`, whose layout is the site's
+header and footer around the sub-site's frame, and the March for an AI
+Treaty's, in `(treaty)/` (below).
 Each march has a page, named for its month: the
 next march's is the sign-up, and a past march's a record of it, the same
 sections with how many registered in the end, and without the day's
@@ -1115,12 +1118,20 @@ exceptions:
 - **Its own fields.** The march's form's controls are its own, drawn to
   match the site's, not the kit's (`tests/checks/form-controls.test.ts`).
 - **PauseCon's pages are in it.** PauseCon UK 2027's page and its
-  sign-up form (`app/(march)/pausecon-uk-2027/`) share the frame, the
+  sign-up form (`app/(march)/(pauseai-uk)/pausecon-uk-2027/`) share the frame, the
   bands, the type, the orange button and the hero. What only they have is
   in a stylesheet of their own beside their components, and the form's
   fields are the kit's.
-- **A skip link.** Its layout renders the site's `<Nav>` and `<Footer>`,
-  with a skip link before the header.
+- **A skip link.** PauseAI UK's layout renders the site's `<Nav>` and
+  `<Footer>`, with a skip link before the header.
+- **The March for an AI Treaty.** A site of its own, for a march in San
+  Francisco, in its own route group (`app/(march)/(treaty)/`), whose
+  layout has the frame and a skip link but none of the site's header or
+  footer. Its page
+  is the marches' sections, given its words through their props
+  (`lib/content/treaty-march.tsx`), and its layout turns the orange and the
+  accent to its red (`--treaty-red` in `styles/tokens.css`). Its form
+  registers no one: it says registering isn't open yet.
 - **Marker pen.** `Marker` draws a hand-drawn underline, circle or
   highlight in the orange with rough-notation. An underline is there from
   the start; a circle or highlight draws in once its words are a third of

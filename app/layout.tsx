@@ -1,24 +1,13 @@
-import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { preload } from "react-dom";
 import "@/styles/tokens.css";
 import "@/styles/base.css";
-import CookieConsent from "@/components/layout/CookieConsent";
 import ErrorReporter from "@/components/layout/ErrorReporter";
-import FooterYear from "@/components/layout/FooterYear";
-import JsonLd from "@/components/layout/JsonLd";
-import TagManagerNoscript from "@/components/layout/TagManagerNoscript";
-import { analyticsEnabled } from "@/lib/analytics.server";
-import { site } from "@/lib/content/site";
+import { siteMetadata } from "@/lib/content/site-metadata";
 
-const organizationJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  name: "PauseAI UK",
-  url: site.url,
-  logo: `${site.url}/favicon/web-app-manifest-512x512.png`,
-  email: site.contactEmail,
-  sameAs: [site.social.instagram, site.social.tiktok, site.social.x, site.social.facebook, site.social.youtube],
-};
+// PauseAI UK's, which AI Treaty Now's layout replaces key by key
+// (app/(march)/(treaty)/layout.tsx).
+export const metadata = siteMetadata;
 
 // Inter, the text font, and Lato, the display font, are declared in
 // styles/tokens.css, each in Latin files, which every page needs, and files of
@@ -29,55 +18,21 @@ const LATIN_FONTS = [
   "/fonts/lato-subset-latin-900.woff2",
 ];
 
-export const metadata: Metadata = {
-  metadataBase: new URL("https://pauseai.uk"),
-  title: {
-    template: "%s | PauseAI UK",
-    default: "PauseAI UK",
-  },
-  description: "Community-led action for safe and accountable AI across the UK.",
-  openGraph: {
-    title: "PauseAI UK",
-    description: "Community-led action for safe and accountable AI across the UK.",
-    images: [{ url: "/images/open-graph/open-graph-1200-630.jpg", width: 1200, height: 630 }],
-    type: "website",
-    url: "https://pauseai.uk/",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "PauseAI UK",
-    description: "Community-led action for safe and accountable AI across the UK.",
-    images: ["/images/open-graph/open-graph-1600-840.jpg"],
-  },
-  icons: {
-    icon: [
-      { url: "/favicon/favicon-96x96.png", sizes: "96x96", type: "image/png" },
-      { url: "/favicon/favicon.svg", type: "image/svg+xml" },
-      { url: "/favicon/favicon.ico" },
-    ],
-    apple: { url: "/favicon/apple-touch-icon.png", sizes: "180x180" },
-  },
-  manifest: "/favicon/site.webmanifest",
-  other: {
-    "apple-mobile-web-app-title": "PauseAI UK",
-  },
-};
-
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  // Only the live site has analytics (lib/analytics.server.ts).
-  const analytics = analyticsEnabled();
+/**
+ * The document every page of both sites is in, and the 404 for an address no
+ * page has (global-not-found.tsx): its fonts, styles and error reporting.
+ * What PauseAI UK's pages have around them, its analytics and cookie consent
+ * among it, is SiteChrome, which each of its sections' layouts draws and AI
+ * Treaty Now's page hasn't.
+ */
+export default function RootLayout({ children }: { children: ReactNode }) {
   // Fetched with the page rather than once the stylesheet has asked for it. A
   // font is always fetched without credentials, which `crossOrigin` matches.
   LATIN_FONTS.forEach((font) => preload(font, { as: "font", type: "font/woff2", crossOrigin: "anonymous" }));
   return (
     <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body suppressHydrationWarning>
-        <TagManagerNoscript analytics={analytics} />
-        <CookieConsent analytics={analytics}>
-          <JsonLd data={organizationJsonLd} />
-          {children}
-        </CookieConsent>
-        <FooterYear />
+        {children}
         <ErrorReporter />
       </body>
     </html>
