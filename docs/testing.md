@@ -1375,7 +1375,7 @@ that drives it or why nothing does.
   - the last one on All for a part refused when they leave it;
   - an admin choosing All for a part on a colleague's page, and not to email them about another, and unticking Supporters for someone, which greys out its parts' rows, then ticking it again, which brings their choices back.
 - `collateral.spec.ts`: The collateral maker, one flow per studio: a single image from a calendar event, a campaign pack, a gallery; each to its downloads.
-- `consent.spec.ts`: Cookie consent remembered across pages, analytics switched off and on, never on the tools.
+- `consent.spec.ts`: The cookie banner on a first visit, nothing of Google's loaded before Accept, the choice remembered across pages, Google's cookies cleared on Decline, never on the tools.
 - `mobile-nav.spec.ts`: The burger menu on a phone: open, close, dropdowns, navigating, scroll lock released.
 - `onboarding-embed.spec.ts`: The home page's signup iframe: shows after slow hydration, ignores other origins.
 - `scroll.spec.ts`: Anchor links, deep links, the back button, keyboard focus, reduced motion, the footer's cookie link, the embed not scrolling the page, the people page in the stand-in font before Inter arrives.

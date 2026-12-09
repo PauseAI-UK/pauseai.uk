@@ -45,8 +45,9 @@ export default function PrivacyPolicy() {
       <h2>Website analytics</h2>
       <p>
         This site uses <strong>Google Analytics</strong>. It sets cookies that collect the pages you visit, your
-        approximate location, and your device and browser type (legal basis: legitimate interest). You can opt out at
-        any time using the &ldquo;Cookie settings&rdquo; link in the footer.
+        approximate location, and your device and browser type. ⁂ We only set these cookies if you accept them in the
+        cookie banner (legal basis: consent). You can change your mind at any time with &ldquo;Cookie settings&rdquo; in
+        the footer.
       </p>
 
       <h2>Email your MP</h2>
@@ -154,7 +155,8 @@ export default function PrivacyPolicy() {
       <p>This site keeps a few things in your browser:</p>
       <ul>
         <li>
-          Google Analytics and Google Ads cookies. Turn them off with &ldquo;Cookie settings&rdquo; in the footer.
+          ⁂ Google Analytics and Google Ads cookies, only if you accept them. Change your choice with &ldquo;Cookie
+          settings&rdquo; in the footer.
         </li>
         <li>Stichting PauseAI&apos;s Google Analytics cookies, from the join form we show from pauseai.info.</li>
         <li>Your letter to your MP while you write it, until you close the tab.</li>

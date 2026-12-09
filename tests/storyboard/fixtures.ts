@@ -28,8 +28,18 @@ export { frame, story } from "./frame";
 /** The build under test. */
 export const BASE = LOCAL_URL;
 
-/** The storage state (just the database cookie) a context needs to be on `database`. */
-export function flowStorageState(database: string): Exclude<BrowserContextOptions["storageState"], string | undefined> {
+/** Where the site keeps someone's cookie choice (components/layout/CookieConsent.tsx). */
+export const CONSENT_KEY = "pauseai-cookie-consent";
+
+/**
+ * The storage state a context needs to be on `database`: the database cookie,
+ * and a cookie choice already made, `consent`, so the cookie banner covers no
+ * flow but those about it (consent.spec.ts), which pass `null` for a first visit.
+ */
+export function flowStorageState(
+  database: string,
+  consent: "accepted" | "declined" | null = "accepted",
+): Exclude<BrowserContextOptions["storageState"], string | undefined> {
   return {
     cookies: [
       {
@@ -43,7 +53,7 @@ export function flowStorageState(database: string): Exclude<BrowserContextOption
         sameSite: "Lax",
       },
     ],
-    origins: [],
+    origins: consent ? [{ origin: new URL(BASE).origin, localStorage: [{ name: CONSENT_KEY, value: consent }] }] : [],
   };
 }
 

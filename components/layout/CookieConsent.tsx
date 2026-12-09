@@ -10,10 +10,21 @@ const CONSENT_KEY = "pauseai-cookie-consent";
 // GA reads this global before every hit; setting it true stops gtag.js
 // from sending any data, even after the script has loaded.
 const GA_DISABLE_KEY = `ga-disable-${GA_ID}`;
+// Where Google Ads' tag keeps its click identifiers when it can't use a cookie.
+const ADS_STORAGE_KEY = "_gcl_ls";
+
+/** Consent Mode v2's four signals, all set to the same choice. */
+function consentSignals(choice: "granted" | "denied") {
+  return {
+    ad_storage: choice,
+    analytics_storage: choice,
+    ad_user_data: choice,
+    ad_personalization: choice,
+  };
+}
 
 type GAWindow = typeof window & {
   __gaLoaded?: boolean;
-  __gtmLoaded?: boolean;
   dataLayer?: unknown[];
   gtag?: (...args: unknown[]) => void;
 };
@@ -22,34 +33,22 @@ function setGADisabled(disabled: boolean) {
   (window as unknown as Record<string, unknown>)[GA_DISABLE_KEY] = disabled;
 }
 
-// Google Tag Manager (Google Ads). Loaded behind the same consent gate as GA,
-// so a "declined" choice keeps it off. The <noscript> fallback lives in layout.tsx.
-function loadGTM() {
+/**
+ * Loads Google Tag Manager (which runs the Google Ads tags) and Google
+ * Analytics, once someone has accepted. Consent Mode's default, everything
+ * denied, goes first in the dataLayer, before any Google script, and the
+ * acceptance follows it, so every tag reads the choice before it runs. On a
+ * page that loaded them before a refusal, it grants consent again.
+ */
+function loadGoogle() {
   const w = window as GAWindow;
-  if (w.__gtmLoaded) return;
-  w.__gtmLoaded = true;
-
-  w.dataLayer = w.dataLayer || [];
-  w.dataLayer.push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
-
-  const s = document.createElement("script");
-  s.async = true;
-  s.src = `https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`;
-  document.head.appendChild(s);
-}
-
-function loadGA() {
-  loadGTM();
-  const w = window as GAWindow;
-  if (w.__gaLoaded) return;
+  if (w.__gaLoaded) {
+    w.gtag!("consent", "update", consentSignals("granted"));
+    return;
+  }
   w.__gaLoaded = true;
 
-  const s = document.createElement("script");
-  s.async = true;
-  s.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
-  document.head.appendChild(s);
-
-  // loadGTM above has made dataLayer.
+  w.dataLayer = w.dataLayer || [];
   w.gtag = function () {
     // gtag.js only executes commands pushed as an Arguments object
     // (it checks Object.prototype.toString === "[object Arguments]").
@@ -57,8 +56,22 @@ function loadGA() {
     // eslint-disable-next-line prefer-rest-params
     w.dataLayer!.push(arguments);
   };
+  w.gtag("consent", "default", consentSignals("denied"));
+  w.gtag("consent", "update", consentSignals("granted"));
+
+  w.dataLayer.push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
   w.gtag("js", new Date());
   w.gtag("config", GA_ID);
+
+  for (const src of [
+    `https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`,
+    `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`,
+  ]) {
+    const s = document.createElement("script");
+    s.async = true;
+    s.src = src;
+    document.head.appendChild(s);
+  }
 }
 
 /** The host itself, then every parent domain a cookie could be set on: "www.pauseai.uk" gives ".www.pauseai.uk" and ".pauseai.uk" too. */
@@ -71,19 +84,30 @@ export function cookieDomains(hostname: string): string[] {
   return domains;
 }
 
-// Expire GA's cookies on the current host and every parent domain so the
-// _ga / _gid identifiers don't survive an opt-out.
-function clearGACookies() {
+/** Google Analytics' cookies (_ga, _ga_<id>, _gid) and Google Ads' (_gcl_au and the other _gcl_ ones). */
+function isGoogleCookie(name: string) {
+  return name.startsWith("_ga") || name === "_gid" || name.startsWith("_gcl_");
+}
+
+// Expire Google's cookies on the current host and every parent domain, and
+// the Ads tag's copy in localStorage, so no identifier outlives a refusal.
+// The DoubleClick cookie is on Google's own domain, out of this page's reach.
+function clearGoogleCookies() {
   const domains = cookieDomains(location.hostname);
   document.cookie.split(";").forEach((cookie) => {
     const name = cookie.split("=")[0].trim();
-    if (name.indexOf("_ga") === 0 || name === "_gid") {
+    if (isGoogleCookie(name)) {
       document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
       domains.forEach((d) => {
         document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; domain=${d}`;
       });
     }
   });
+  try {
+    localStorage.removeItem(ADS_STORAGE_KEY);
+  } catch {
+    // Storage is blocked, so there is nothing in it to clear.
+  }
 }
 
 // localStorage throws in contexts where site data is blocked (e.g. some
@@ -109,10 +133,11 @@ function writeConsent(value: string) {
 const CookieSettings = createContext<(() => void) | null>(null);
 
 /**
- * Loads analytics, unless someone has declined it, and shows the cookie
- * banner when a CookieSettingsLink inside it asks. With `analytics` off
- * (every build but the live site's, lib/analytics.server.ts) it does neither, as on
- * a page that opts out: there is nothing to consent to.
+ * Asks for consent to Google's cookies and loads Google Tag Manager and
+ * Analytics only once someone accepts. The banner shows until a choice is
+ * made, and again when a CookieSettingsLink inside it asks. With `analytics`
+ * off (every build but the live site's, lib/analytics.server.ts) it does
+ * neither, as on a page that opts out: there is nothing to consent to.
  */
 export default function CookieConsent({ analytics, children }: { analytics: boolean; children: ReactNode }) {
   const [bannerOpen, setBannerOpen] = useState(false);
@@ -120,14 +145,17 @@ export default function CookieConsent({ analytics, children }: { analytics: bool
   useEffect(() => {
     if (!analytics || document.body.hasAttribute("data-no-analytics")) return;
 
-    // Analytics loads by default. The banner isn't shown on first visit,
-    // but the footer "Cookie settings" link can open it on demand, and a
-    // prior "declined" choice is honoured: GA stays disabled and unloaded.
-    if (readConsent() === "declined") {
-      setGADisabled(true);
-    } else {
-      loadGA();
+    const consent = readConsent();
+    if (consent === "accepted") {
+      loadGoogle();
+      return;
     }
+    // Without an acceptance, any Google cookie was set before consent was
+    // asked for, so it goes.
+    setGADisabled(true);
+    clearGoogleCookies();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- once, on load, from localStorage, which the server render couldn't read
+    if (consent !== "declined") setBannerOpen(true);
   }, [analytics]);
 
   const openBanner = useCallback(() => {
@@ -138,14 +166,15 @@ export default function CookieConsent({ analytics, children }: { analytics: bool
   const accept = () => {
     writeConsent("accepted");
     setGADisabled(false);
-    loadGA();
+    loadGoogle();
     setBannerOpen(false);
   };
   const decline = () => {
     writeConsent("declined");
-    // Stop any already-running tracking and drop the cookies immediately.
+    // Stop any tags already running on this page and drop their cookies.
     setGADisabled(true);
-    clearGACookies();
+    (window as GAWindow).gtag?.("consent", "update", consentSignals("denied"));
+    clearGoogleCookies();
     setBannerOpen(false);
   };
 
@@ -155,11 +184,12 @@ export default function CookieConsent({ analytics, children }: { analytics: bool
       {bannerOpen && (
         <div className={styles.banner} role="dialog" aria-label="Cookie consent">
           <p className={styles.text}>
-            Cookies help PauseAI UK understand how this site is used, so we can make it work better for you. You can
-            accept or decline these analytics cookies — see our <a href="/privacy">privacy policy</a>.
+            ⁂ Can PauseAI UK use cookies? Google Analytics cookies show us how the site is used, and Google Ads cookies
+            show us which of our adverts brought you here. We only set them if you accept. You can change your mind any
+            time with Cookie settings at the foot of the page. See our <a href="/privacy">privacy policy</a>.
           </p>
           <div className={styles.actions}>
-            <Button type="button" variant="ghost" size="small" fit onClick={decline}>
+            <Button type="button" variant="primary" size="small" fit onClick={decline}>
               Decline
             </Button>
             <Button type="button" variant="primary" size="small" fit onClick={accept}>
