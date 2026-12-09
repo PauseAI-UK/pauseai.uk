@@ -277,10 +277,9 @@ test("Asking for the panel alone", { tag: "@phone" }, async ({ page, flowDatabas
   await fillIn(page, { ...noor, bed: false, march: true });
   await expect(page.getByRole("heading", { name: copy.more.title })).toHaveCount(0);
   const taking = page.getByRole("region", { name: copy.taking.title });
-  await expect(
-    taking.getByRole("radiogroup", { name: MARCH }).getByRole("radio", { name: copy.events.yes }),
-  ).toHaveAttribute("aria-checked", "true");
-  await inView(taking);
+  const march = taking.getByRole("radiogroup", { name: MARCH });
+  await expect(march.getByRole("radio", { name: copy.events.yes })).toHaveAttribute("aria-checked", "true");
+  await inView(march);
   await frame(page, "Taking part, with Yes to the march");
 
   story(

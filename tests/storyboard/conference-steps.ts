@@ -118,6 +118,8 @@ export type PauseConSignup = {
   address?: string;
   /** Their mobile, one of their own, as two sign-ups with one number are linked to one supporter. */
   phone?: string;
+  /** Their Yes to the march, which signs them up for it; No unless given. */
+  march?: boolean;
 };
 
 /** Signs `person` up as the form does, without a page: what the form posts, to the route it posts to. */
@@ -138,7 +140,7 @@ export async function signUpByForm(page: Page, person: PauseConSignup) {
       involved: "I've flyered with the London group since the summer.",
       concerned: "Nobody knows how to control what the labs are racing to build.",
       why: "To meet the others, and to learn to lobby my MP.",
-      march: "no",
+      march: person.march ? "yes" : "no",
     },
   });
   expect(await res.json()).toMatchObject({ ok: true });
