@@ -22,7 +22,7 @@ last.
 | Staff pages              | at pauseai.uk/staff only                                 | each organisation has its own, so aitreaty.now/staff shows only AI Treaty Now's data                            |
 | Logging in               | a @pauseai.uk Google account                             | a Google account at the organisation's own domain. Someone who works for two organisations has two staff accounts     |
 | How staff pages look     | PauseAI UK's orange and logo                             | the same pages in each organisation's colour, with its logo                                                     |
-| Parts of the staff pages | every organisation would have all of them                | each organisation has only the parts it uses. AI Treaty Now starts with Supporters                                |
+| Parts of the staff pages | every organisation would have all of them                | each organisation has only the parts it uses. AI Treaty Now starts with Supporters' People                                |
 | Admin's pages            | one list each of accounts, changes, errors, jobs, emails | each organisation sees only its own. An error that belongs to no organisation is shown to all of them           |
 | A scheduled job          | runs once                                                | runs once for each organisation that uses it, with that organisation's keys. One failing doesn't stop the others |
 | Keys to outside services | Netlify's environment variables                          | each organisation's own keys (Postmark, CiviCRM, SMS) are entered on its settings page and kept encrypted       |
@@ -43,7 +43,7 @@ renamed without touching the database.
 
 ```ts
 { id: 1, name: "PauseAI UK", origin: "https://pauseai.uk", otherHosts: ["www.pauseai.uk"], country: "GB", staffDomain: "pauseai.uk", parts: "all" }
-{ id: 2, name: "AI Treaty Now", origin: "https://aitreaty.now", otherHosts: ["www.aitreaty.now"], country: "US", staffDomain: "aitreaty.now", parts: ["supporters"] }
+{ id: 2, name: "AI Treaty Now", origin: "https://aitreaty.now", otherHosts: ["www.aitreaty.now"], country: "US", staffDomain: "aitreaty.now", parts: ["supporters/people"] }
 ```
 
 `origin` is the organisation's primary address. The code redirects a
@@ -212,12 +212,23 @@ and logo.
 
 ### Parts
 
-The staff features that exist today (`docs/code-structure.md`, "Feature
-folders") become the parts an organisation can turn on. An organisation's
-list of parts decides:
+An organisation's parts are defined with the staff tree that permissions
+and notifications already use (`lib/staff-sections.ts`). The tree has
+four sections (Supporters, Politicians, Outreach, Admin), and each
+section has parts, such as Supporters' People, Campaigns and Broadcasts.
 
-- what's in its sidebar;
-- which permissions its staff can be given;
+An organisation lists what it has in the same way an admin ticks what a
+person can open. An entry is a section, which means every part in it, or
+one part, such as `supporters/people`. PauseAI UK has every section. AI
+Treaty Now starts with `supporters/people`, and gains
+`supporters/broadcasts` in phase 4.
+
+That one list decides:
+
+- what's in the organisation's sidebar;
+- which sections and parts an admin can tick for its staff;
+- which notifications its staff can get, as each kind of notification
+  belongs to a part;
 - which scheduled jobs run for it;
 - which webhooks it accepts;
 - which keys its settings page asks for.
@@ -249,7 +260,7 @@ Phases 0 to 2 are all needed for the form to open.
 | --- | --- |
 | 0. Database driver | `db.server.ts` moves from `pg` to `postgres`, with prepared statements on. Nothing else changes. Afterwards, measure real query times in production. |
 | 1. Organisations in the database | Adds `lib/organisations.ts` and the `organisations` table. Every table gets the column and policy. Adds the role, the opening statements in `db.server.ts` and the CI checks. Staff accounts belong to an organisation. Each scheduled job's run and each webhook's call carries an organisation. PauseAI UK is the only organisation with data, and nobody sees a change. |
-| 2. The march's form | The form keeps sign-ups, behind Turnstile, as AI Treaty Now's form entries. The existing supporters code turns them into AI Treaty Now's supporters. aitreaty.now/staff has a login and the existing Supporters list and supporter pages. Every other staff page is a 404 there, because Supporters is AI Treaty Now's only part so far. |
+| 2. The march's form | The form keeps sign-ups, behind Turnstile, as AI Treaty Now's form entries. The existing supporters code turns them into AI Treaty Now's supporters. aitreaty.now/staff has a login and the existing Supporters list and supporter pages. Every other staff page is a 404 there, because People is AI Treaty Now's only part so far. |
 | 3. Code layout | The sites' folders, the themes and the parts. Nobody sees a change except the colour and logo on staff pages. |
 | 4. AI Treaty Now's imports and emails | Its own Admin pages. Its keys and settings page. The import from its CiviCRM, and email broadcasts through Gmail. Its own unsubscribe and preferences pages, and its privacy policy. |
 | 5. Text providers | WhatsApp becomes one provider. PauseAI UK's texts work as before. |
