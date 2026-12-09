@@ -42,9 +42,15 @@ Each entry has an id that never changes, so an organisation can be
 renamed without touching the database.
 
 ```ts
-{ id: 1, name: "PauseAI UK", hosts: ["pauseai.uk", "www.pauseai.uk"], country: "GB", staffDomain: "pauseai.uk", parts: "all" }
-{ id: 2, name: "AI Treaty Now", hosts: ["aitreaty.now", "www.aitreaty.now"], country: "US", staffDomain: "aitreaty.now", parts: ["supporters"] }
+{ id: 1, name: "PauseAI UK", origin: "https://pauseai.uk", otherHosts: ["www.pauseai.uk"], country: "GB", staffDomain: "pauseai.uk", parts: "all" }
+{ id: 2, name: "AI Treaty Now", origin: "https://aitreaty.now", otherHosts: ["www.aitreaty.now"], country: "US", staffDomain: "aitreaty.now", parts: ["supporters"] }
 ```
+
+`origin` is the organisation's primary address. The code redirects a
+request to any of its `otherHosts` to the same page at the primary
+address. Netlify only does this for the site's one primary domain,
+pauseai.uk. `www.aitreaty.now` doesn't work today, because its
+certificate doesn't cover it, so it also needs adding in Netlify.
 
 `staffDomain` is the email domain an organisation's staff accounts must
 have. Only a Google account at that domain can log in to its staff
