@@ -122,11 +122,11 @@ export const pauseConSignupCopy = {
   },
 
   // The last part, above the button, answered Yes or No by everyone: Yes signs them up for the march too.
-  // "Would you like to sign up for the [March Against AI Extinction] on Saturday 10 April 2027?", the link to the
+  // "Would you like to also sign up for the [March Against AI Extinction] on Saturday 10 April 2027?", the link to the
   // march's page.
   march: {
     title: "March",
-    before: "Would you like to sign up for the ",
+    before: "Would you like to also sign up for the ",
     link: "March Against AI Extinction",
     after: " on Saturday 10 April 2027?",
   },
