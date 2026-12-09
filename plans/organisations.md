@@ -294,7 +294,7 @@ The form keeps sign-ups, behind Turnstile, as AI Treaty Now's form entries. The 
 
 The storyboard gets a flow of someone signing up on the march's page, and an AI Treaty Now staff member seeing them in Supporters.
 
-To decide before this phase: whether the form needs a tick box for email (Q6), whether the site shows a cookie banner or loads analytics (Q11), and its privacy policy (Q12).
+To decide before this phase: whether the form needs a tick box for email (Q6), and whether the site shows a cookie banner or loads analytics (Q11). The form links to AI Treaty Now's privacy policy, which someone has to write before it opens.
 
 ### Phase 4. AI Treaty Now's imports and emails
 
@@ -312,7 +312,7 @@ Who may be sent what is worked out in the database today, by the views `consent_
 
 With the organisation column these views already keep to one organisation's rows, but they'd apply PauseAI UK's rules to them. This phase makes the topics and the rules each organisation's own, so AI Treaty Now can have its own topics and the US rules for email (Q11). How the rules are stored is still to be designed.
 
-To decide before this phase: what every email must carry (Q13).
+To decide before this phase: what every email must carry (Q12).
 
 ### Phase 5. Text providers
 
@@ -322,15 +322,15 @@ WhatsApp becomes one provider. PauseAI UK's texts work as before.
 
 SMS is added as a second provider, for AI Treaty Now.
 
-To decide before this phase: which service sends SMS (Q8), and the consent texts need (Q14).
+To decide before this phase: which service sends SMS (Q8), and the consent texts need (Q13).
 
 ## Personal data
 
 From phase 3, AI Treaty Now is the controller of its own sign-ups, and
 this site stores them for it.
 
-- Whether the form needs a privacy policy to link to before it opens is
-  to decide (Q12). The plan assumes it does.
+- AI Treaty Now has a privacy policy of its own, which the form links
+  to. Someone has to write it before the form opens.
 - `docs/data-protection.md` gains a section for each organisation as a
   controller, listing what it holds.
 - Erasing a supporter erases them from one organisation. If the same
@@ -350,9 +350,9 @@ the organisation's country. Each of these needs deciding for the US:
 | --- | --- | --- |
 | Cookie banner and analytics | analytics waits for the banner's yes | to decide (Q11). Today it has neither |
 | Before emailing someone | a tick on the form | to decide (Q6) |
-| What every email carries | an unsubscribe link | to decide (Q13) |
-| Before texting someone | a tick on the form | to decide (Q14) |
-| Privacy policy | has one | to decide (Q12) |
+| What every email carries | an unsubscribe link | to decide (Q12) |
+| Before texting someone | a tick on the form | to decide (Q13) |
+| Privacy policy | has one | has one of its own |
 
 ## Open questions
 
@@ -395,7 +395,7 @@ Q10. Should the march's form ask for state and ZIP code up front? Today
 it asks for a city and a ZIP code, both optional, and not a state. A
 state can be worked out from a ZIP code, but not from a city alone.
 
-Q6 and Q11 to Q14 are about US rules. What each says I believe is from
+Q6 and Q11 to Q13 are about US rules. What each says I believe is from
 my own knowledge and unverified, so each needs checking by someone
 qualified before it's decided.
 
@@ -403,15 +403,11 @@ Q11. Does AI Treaty Now's site show a cookie banner, and does it load
 analytics? I believe the US needs no banner, so analytics could load
 without asking. Today the site has neither.
 
-Q12. Does AI Treaty Now have a privacy policy before the form opens? I
-believe one isn't clearly required of a US non-profit. The plan assumes
-it has one.
-
-Q13. What must every email from AI Treaty Now carry? I believe a working
+Q12. What must every email from AI Treaty Now carry? I believe a working
 unsubscribe link and the organisation's postal address (CAN-SPAM). If
 so, which postal address?
 
-Q14. What consent do texts need? I believe US rules are stricter than
+Q13. What consent do texts need? I believe US rules are stricter than
 the UK's: written consent with set wording (TCPA), so probably a tick
 box of their own, and the sending number registered with the US
 carriers.
