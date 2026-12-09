@@ -294,6 +294,8 @@ The sites' folders, the themes and the parts. Nobody sees a change except the co
 
 Its own Admin pages. Its keys and settings page. The import from its CiviCRM, and email broadcasts through Gmail. Its own unsubscribe and preferences pages, and its privacy policy. Postcodes and towns are looked up by a service chosen for the organisation's country, so US ZIP codes and cities get a place. A US supporter's page shows their state and ZIP code, and staff can filter supporters by state.
 
+A ZIP code is kept where a UK postcode is, in the `postcode` column of the form entry or CiviCRM contact it came from. The state is never stored on the person. It's worked out from the ZIP code each time, as a UK supporter's nation is from their postcode. `postcode_places` and `named_places` have a `country` column that holds the UK nation today. It's renamed `region`, and holds the state for a US organisation. The supporters list's filter is labelled "Nation" or "State" by the organisation's country.
+
 ### Phase 5. Text providers
 
 WhatsApp becomes one provider. PauseAI UK's texts work as before.
