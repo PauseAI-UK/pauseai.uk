@@ -16,7 +16,7 @@ export const TREATY_HOST_PATTERN = "(www\\.)?aitreaty\\.now";
 export const TREATY_ORIGIN = "https://aitreaty.now";
 
 /** PauseAI UK's addresses. */
-export const PAUSEAI_UK_HOSTS = ["pauseai.uk", "www.pauseai.uk"];
+const PAUSEAI_UK_HOSTS = ["pauseai.uk", "www.pauseai.uk"];
 
 /** Where the treaty's page is in the app, which AI Treaty Now serves at its "/". */
 export const TREATY_PATH = "/march-for-an-ai-treaty";

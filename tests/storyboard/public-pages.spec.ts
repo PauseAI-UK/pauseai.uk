@@ -4,7 +4,7 @@ import { BRIEFINGS, briefings } from "../../lib/content/briefings";
 import { feedPath } from "../../lib/content/posts";
 import { DYNAMIC_EXAMPLES, ROUTES } from "../routes";
 import { fakeTurnstile } from "./turnstile-steps";
-import { BASE, expect, frame, story, test } from "./fixtures";
+import { BASE, expect, expectConsole, frame, story, test } from "./fixtures";
 import { hydrated } from "./settle";
 import type { Section } from "./report/frames";
 
@@ -85,6 +85,8 @@ test("AI Treaty Now's missing page", async ({ page }) => {
   story(
     "An address AI Treaty Now hasn't got shows its own page saying so, under its header, with a way back to the march.",
   );
+  // The browser logs the page's own 404 status as a failed load.
+  expectConsole(/404 \(Not Found\)/);
   const response = await page.goto(`${BASE}${TREATY_MISSING}`, { waitUntil: "domcontentloaded" });
   expect(response?.status(), "status").toBe(404);
   await hydrated(page);

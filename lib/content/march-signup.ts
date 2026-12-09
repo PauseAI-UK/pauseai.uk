@@ -92,5 +92,3 @@ export const marchSignupCopy = {
     registerAnother: "Register someone new",
   },
 };
-
-export type { MarchFormCopy } from "./march-form";
