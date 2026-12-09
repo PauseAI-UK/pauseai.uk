@@ -304,6 +304,16 @@ Its own Admin pages. Its keys and settings page. The import from its CiviCRM, an
 
 A ZIP code is kept where a UK postcode is, in the `postcode` column of the form entry or CiviCRM contact it came from. The state is never stored on the person. It's worked out from the ZIP code each time, as a UK supporter's nation is from their postcode. `postcode_places` and `named_places` have a `country` column that holds the UK nation today. It's renamed `region`, and holds the state for a US organisation. The supporters list's filter is labelled "Nation" or "State" by the organisation's country.
 
+Who may be sent what is worked out in the database today, by the views `consent_answers`, `consent_stops` and `contact_permissions`. Their rules are PauseAI UK's, written into the SQL:
+
+- the three topics (newsletter, events, volunteering), which are also in the check constraints of `opt_outs`, `preference_choices` and `mailings`;
+- a CiviCRM member gets the newsletter unless they've unsubscribed;
+- unsubscribing from the newsletter stops events too;
+- following the Luma calendar counts as a yes to events;
+- a volunteer who joined before 30 June 2026 can be texted.
+
+With the organisation column these views already keep to one organisation's rows, but they'd apply PauseAI UK's rules to them. This phase makes the topics and the rules each organisation's own, so AI Treaty Now can have its own topics and the US rules for email (Q11). How the rules are stored is still to be designed.
+
 ### Phase 5. Text providers
 
 WhatsApp becomes one provider. PauseAI UK's texts work as before.
