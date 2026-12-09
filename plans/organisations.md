@@ -324,6 +324,13 @@ SMS is added as a second provider, for AI Treaty Now.
 
 To decide before this phase: which service sends SMS (Q8), and the consent texts need (Q13).
 
+Before any text can be sent, the sending number has to be registered with the US carriers. The SMS service submits the registration, and it can take from days to a few weeks, so it starts well before this phase needs to send. It needs from AI Treaty Now:
+
+- its legal name, address and US tax number, so it has to exist as a legal organisation first;
+- what the texts are for, some sample messages, and how people opt in;
+- probably the address of a privacy policy (Q14);
+- a one-off fee and a monthly one.
+
 ## Personal data
 
 From phase 3, AI Treaty Now is the controller of its own sign-ups, and
@@ -407,10 +414,13 @@ Q12. What must every email from AI Treaty Now carry? I believe a working
 unsubscribe link and the organisation's postal address (CAN-SPAM). If
 so, which postal address?
 
-Q13. What consent do texts need? I believe US rules are stricter than
-the UK's: written consent with set wording (TCPA), so probably a tick
-box of their own, and the sending number registered with the US
-carriers.
+Q13. What consent do texts need? I believe there are three layers. The
+federal law (TCPA) requires consent before texting. Marketing texts need
+it in writing with set wording, and I'm not sure whether a non-profit's
+campaign texts count as marketing or fall under a lighter standard. The
+carriers' own rules require the sending number to be registered. Some
+states, such as Florida, Oklahoma and Washington, add stricter rules of
+their own, such as hours when texts can't be sent.
 
 Q14. Can AI Treaty Now go without a privacy policy? I believe one isn't
 clearly required of a US non-profit, and the plan assumes it has none.
