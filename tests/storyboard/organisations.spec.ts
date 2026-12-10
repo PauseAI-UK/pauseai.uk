@@ -45,7 +45,9 @@ test("AI Treaty Now's staff pages", async ({ page, flowDatabase }) => {
   story("An admin there ticks what each person opens, of those parts alone.");
   await page.goto(`${BASE}/staff/admin/accounts/${encodeURIComponent(staffEmail())}`);
   const ticks = page.getByRole("region", { name: accountsCopy.account.permissionsTitle });
-  await expect(ticks.getByRole("checkbox", { name: shellCopy.nav.sections.supporters })).toBeChecked();
+  // The section's tick, then its one part's, which has the section's name.
+  await expect(ticks.getByRole("checkbox", { name: shellCopy.nav.sections.supporters })).toHaveCount(2);
+  await expect(ticks.getByRole("checkbox", { name: shellCopy.nav.sections.supporters }).first()).toBeChecked();
   await expect(ticks.getByRole("checkbox", { name: shellCopy.nav.sections.politicians })).toHaveCount(0);
   await expect(ticks.getByRole("checkbox", { name: shellCopy.nav.parts["supporters/broadcasts"] })).toHaveCount(0);
   await frame(page, "A person's page, with its parts to tick");
