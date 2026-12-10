@@ -973,7 +973,7 @@ export default function BroadcastWriter({
     ? (data.countedFrom[rolling.afterWhat] ?? []).filter((at) => pastTheirDays(new Date(at), rolling.afterDays, now()))
         .length
     : data.count;
-  // When those not yet past their days get it, as the sentence over the list says.
+  // When those not yet past their days get it, as Send says.
   const rollingThen = rolling ? copy.rolling.thenWho(rolling.afterWhat, rolling.afterDays) : undefined;
   // Its Event filter's events, by name, as the sentence names them.
   const eventChoices = events.flatMap((event) => data.choices.events.find((one) => one.id === event) ?? []);
@@ -1339,9 +1339,9 @@ export default function BroadcastWriter({
                       <IconText icon={<span className={own.spinner} aria-hidden="true" />}>{copy.counting}</IconText>
                     </span>
                   ) : eventMessage ? (
-                    copy.willGetGoing(atOnce, data.offLists, draft.channel, events.length, rollingThen)
+                    copy.willGetGoing(atOnce, data.offLists, draft.channel, events.length, !!rolling)
                   ) : (
-                    copy.willGet(atOnce, draft.channel, rollingThen)
+                    copy.willGet(atOnce, draft.channel, !!rolling)
                   )}
                 </p>
               )}
@@ -1684,16 +1684,17 @@ export default function BroadcastWriter({
                 </BandFact>
                 {rolling ? (
                   <>
+                    {/* In the order they go: those past their days as it starts, then each person after. */}
+                    <BandFact label={copy.rolling.atOnce}>
+                      {mailingsCopy.mailingPages.sendFacts.count(atOnce, draft.channel)}
+                    </BandFact>
                     <BandFact
-                      label={copy.rolling.eachPerson}
+                      label={copy.rolling.afterThat}
                       detail={
                         values.endsOn ? copy.rolling.untilDay(shortDay(values.endsOn)) : copy.rolling.untilStopped
                       }
                     >
-                      {copy.rolling.thenWho(rolling.afterWhat, rolling.afterDays)}
-                    </BandFact>
-                    <BandFact label={copy.rolling.atOnce}>
-                      {mailingsCopy.mailingPages.sendFacts.count(atOnce, draft.channel)}
+                      {copy.rolling.eachPersonThen(rollingThen!)}
                     </BandFact>
                   </>
                 ) : (
