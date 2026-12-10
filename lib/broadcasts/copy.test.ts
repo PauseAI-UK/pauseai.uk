@@ -60,13 +60,11 @@ describe("the words of messages to supporters", () => {
       "4 people going to the event will be texted. 1 of them isn't on any of our text lists, so keep this about the event.",
     );
     expect(copy.willGetGoing(1, 0, "text", 1)).toBe("1 person going to the event will be texted.");
-    // A rolling one's: how many as it starts, and when the rest get it.
-    const then = copy.rolling.thenWho("event-signup", 1);
-    for (const words of [copy.willGet(73, "email", then), copy.willGetGoing(73, 0, "email", 1, then)]) {
-      expect(words).toContain("73");
-      expect(words).toContain(then);
-    }
-    expect(copy.willGetGoing(73, 0, "email", 1, then)).not.toEqual(copy.willGetGoing(73, 0, "email", 1));
+    // A rolling one's: how many as it starts, and that others get it later.
+    expect(copy.willGet(73, "email", true)).toBe("73 supporters will be emailed immediately, and others later.");
+    expect(copy.willGetGoing(73, 0, "email", 1, true)).toBe(
+      "73 people going to the event will be emailed immediately, and others later.",
+    );
     expect(copy.emailGoing(212)).toContain("212");
   });
 
@@ -89,8 +87,6 @@ it("says how a rolling one goes, by what it counts from and its days", () => {
   expect(words.thenWho("first-seen", 1)).toContain("a day after we first see them");
   expect(words.thenWho("first-seen", 10)).toContain("10 days after");
   expect(words.untilDay("Wed 24 Feb 2027")).toContain("Wed 24 Feb 2027");
-  expect(words.schedule(1, "email")).toContain("1 email");
-  expect(words.schedule(2, "text")).toContain("2 texts");
   expect(words.soFar(3)).toContain("3");
   expect(words.ended(1)).toContain("1 person");
   expect(words.draft(2)).toContain("2 people");
