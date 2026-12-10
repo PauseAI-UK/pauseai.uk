@@ -28,7 +28,7 @@ export type CoverageItem = {
 /**
  * Each outlet's first piece in `items`, by id: on /press, newest first, the
  * row that carries the outlet's anchor (outletAnchor in
- * lib/content/press-logos.ts), so its homepage logo lands on its newest.
+ * lib/content/pauseai-uk/press-logos.ts), so its homepage logo lands on its newest.
  */
 export function firstOfEachOutlet(items: CoverageItem[]): Set<number> {
   const seen = new Set<string>();

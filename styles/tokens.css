@@ -104,7 +104,7 @@
   line-gap-override: 0%;
 }
 
-/* Anton, PauseFest's programme (app/(site)/pausefest-london-2026/). */
+/* Anton, PauseFest's programme (app/(sites)/(pauseai-uk)/(site)/pausefest-london-2026/). */
 @font-face {
   font-family: "Anton";
   font-style: normal;
@@ -116,7 +116,7 @@
     U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* Montserrat, PauseFest's title (app/(site)/pausefest-london-2026/), as on its flyer. */
+/* Montserrat, PauseFest's title (app/(sites)/(pauseai-uk)/(site)/pausefest-london-2026/), as on its flyer. */
 @font-face {
   font-family: "Montserrat";
   font-style: normal;
@@ -313,11 +313,11 @@
   --brand-gmail-red: #ea4335;
   --brand-gmail-dark-red: #c5221f;
 
-  /* The march sign-up (app/(march)/): PauseAI's own orange, brighter than
+  /* The march sign-up (app/(sites)/_components/): PauseAI's own orange, brighter than
      the site's. Text on it is dark; orange text goes only on the dark hero. */
   --march-orange: #ff9416;
 
-  /* The March for an AI Treaty's site (app/(march)/(treaty)/): its red in place of
+  /* The March for an AI Treaty's site (app/(sites)/(ai-treaty-now)/): its red in place of
      the march's orange, and the site's oranges turned the same way: the
      accent and the light accent keep their hue, saturation and lightness
      against it, as they have against the orange. */

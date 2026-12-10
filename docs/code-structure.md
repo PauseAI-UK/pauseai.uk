@@ -7,24 +7,31 @@ that way. Testing is in `docs/testing.md`, the look in
 
 ## The parts
 
-The repo is one Next.js app with three faces, each a route group in
-`app/`:
+The repo is one Next.js app with two faces, each a route group in `app/`:
 
-- **The public site**, `app/(site)/`: who we are, the blog, events, the
-  campaigns and Email your MP. The march's sign-up, `app/(march)/`, is a
-  sub-site of it with a stylesheet of its own ("The march sign-up", below).
-- **The tools**, `app/(tools)/`: the volunteer tools and trackers, and the
-  component gallery (`/gallery`, fixture builds only; `docs/testing.md`,
-  "The component gallery").
+- **The public sites**, `app/(sites)/`, one folder for each organisation,
+  named by its slug (`lib/organisations.ts`; "Organisations", below):
+  - **PauseAI UK's**, `app/(sites)/(pauseai-uk)/`, in three groups, each
+    with a layout of its own. `(site)/` is the public site: who we are, the
+    blog, events, the campaigns and Email your MP. `(march)/` is the
+    marches' pages and PauseCon's, a sub-site of it with a stylesheet of
+    its own ("The march sign-up", below). `(tools)/` is the volunteer tools
+    and trackers, and the component gallery (`/gallery`, fixture builds
+    only; `docs/testing.md`, "The component gallery").
+  - **AI Treaty Now's**, `app/(sites)/(ai-treaty-now)/`: the March for an
+    AI Treaty's page.
+  - What two sites' pages share, the marches' sections, is in
+    `app/(sites)/_components/`.
 - **The staff interface**, `app/(staff)/staff/`, behind Google login: the
   supporters, politicians, letters and the rest, made of features
-  ("Feature folders", below).
+  ("Feature folders", below). Every organisation that has staff pages
+  shares it.
 
 Route handlers are in `app/api/`, only for what needs a URL (webhooks, the
 scheduled jobs' calls, the public forms' posts). The staff login's and the
 Gmail connection's are in `app/(staff)/staff/api/`, and a feed or a link
 that has a page's kind of address is beside the pages
-(`app/(site)/blog/feed.xml/`). Under the routes:
+(`app/(sites)/(pauseai-uk)/(site)/blog/feed.xml/`). Under the routes:
 
 ```
 app/                      routes; each route's own components in its _components/
@@ -39,12 +46,14 @@ lib/                      logic, data and words; no React state
     outside-services/     one binding per outside service, the only code that calls one,
                           and what ControlAI's pages say
     fixtures/             what a fixture build answers instead of the outside services
-  content/                the site's content as typed data: people, posts, briefings, ...
+  content/                the words shared components use, and each organisation's content
+    <organisation>/       a site's content as typed data: people, posts, briefings, ...
   email-parsing/          reading email: addresses, MIME, subjects, quoted mail
   collateral/             the collateral tool's drawing engine
   *.ts                    small helpers, how a staff list and form are made, the public site's helpers
 styles/                   the two global stylesheets (Styling, below)
 public/                   files served as they are
+  images/<organisation>/  a site's pictures; images/staff/ has those every organisation's staff pages show
 data/                     the survey figures and signatories lib/content/ imports
 netlify/                  database migrations and the scheduled functions
 backup/                   the nightly database backup, a package of its own (backup/README.md)
@@ -62,7 +71,7 @@ investments/              what would make working here faster or safer (investme
 Next doesn't prescribe a layout
 (https://nextjs.org/docs/app/getting-started/project-structure). This is
 its "split" strategy: shared code at the root, code one route uses beside
-that route. Route groups such as `(site)` don't appear in URLs, and a
+that route. Route groups such as `(sites)` don't appear in URLs, and a
 folder starting with `_` is private: Next never makes it a route.
 
 ## Feature folders
@@ -164,7 +173,7 @@ it.
   politician's record, list and page all show answers to asks. So
   politicians, mailings and letters use asks.
 - **The code's campaigns are content.** Their list, words and attachments
-  (`lib/content/email-your-mp.ts`), and finding one by its slug or its ask,
+  (`lib/content/pauseai-uk/email-your-mp.ts`), and finding one by its slug or its ask,
   sit below every feature, as letters send a campaign's attachments and
   the dashboard counts answers by campaign; the rest of the Email your MP
   form's logic is campaigns'.
@@ -241,30 +250,30 @@ are its feature's (`lib/<feature>/list-search.ts`,
 
 ## Where things go
 
-| To add                                   | Put it in                                                                                                                                                                                                  |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| a page                                   | `page.tsx` in its route: its metadata, data loading and the order of its sections, nothing else ("Pages are thin", below)                                                                                  |
-| a component one route uses               | that route's `_components/`, or the nearest `_components/` above the routes that share it                                                                                                                  |
-| a component two routes use               | `components/`: `components/ui/` if it's part of the kit, else the area's folder                                                                                                                            |
-| a staff component                        | its feature's folder, `app/(staff)/staff/_components/<feature>/`; the kit's pieces in `ui/`                                                                                                                |
-| a component's test                       | beside it: `Component.browser.test.tsx` (`docs/testing.md`)                                                                                                                                                |
-| a component's gallery example            | beside it: `Component.gallery.tsx`, imported by its group in `app/(tools)/gallery/_examples/`; outside a staff feature, it may go in the group's file instead (`docs/testing.md`, "The component gallery") |
-| example data the gallery and tests share | `Component.examples.ts` beside the component (`LettersTable.examples.ts`)                                                                                                                                  |
-| a staff feature's logic                  | `lib/<feature>/`; its reading and writing of its own tables in `records.server.ts`                                                                                                                         |
-| server-only code                         | a `.server.ts` module ("Where code runs", below), in its feature's `lib/` folder, or in `lib/server/` if it's infrastructure                                                                               |
-| a Server Action                          | its feature's `actions.ts` (`"use server"`), beside the forms that send it; it calls `requireStaff()` first                                                                                                |
-| a staff feature's words                  | `lib/<feature>/copy.ts` if anything in `lib/` reads them, else the components' `copy.ts` ("Where the words go", below)                                                                                     |
-| a problem message                        | the `problems` of the feature's `lib/<feature>/copy.ts`; the server's routes', `serverProblems` (`lib/server/copy.ts`); a binding's, its `-copy.ts` beside it                                              |
-| a public tool's words                    | one copy object in `lib/content/<tool>.ts`, such as `copy` in `lib/content/email-your-mp.ts`                                                                                                               |
-| content the site shows                   | `lib/content/`: a blog post is `lib/content/blog/<slug>.tsx`, a briefing `lib/content/briefings/<slug>.tsx`, each listed newest first in its folder's `index.ts`                                           |
-| a call to an outside service             | its binding in `lib/server/outside-services/`, and its canned answers, its fake, in `lib/server/fixtures/fakes/` ("Outside services", below)                                                               |
-| a route that needs a URL                 | `app/api/`                                                                                                                                                                                                 |
-| a redirect                               | `redirects()` in `next.config.ts` ("Redirects are in `next.config.ts`", below)                                                                                                                             |
-| a scheduled job                          | its function in `netlify/functions/<job>/`, its work in the app, run by `lib/jobs/jobs.server.ts` ("Scheduled jobs", below)                                                                                |
-| a schema change                          | a new migration in `netlify/database/migrations/` (`docs/development.md`, "Adding a migration")                                                                                                            |
-| a test of one file                       | beside it, named for it: `x.test.ts`, `x.server.test.ts`, `Component.browser.test.tsx`                                                                                                                     |
-| a test of the whole repo                 | `tests/checks/`                                                                                                                                                                                            |
-| a flow a person takes                    | the storyboard, `tests/storyboard/` (`docs/testing.md`, "The storyboard")                                                                                                                                  |
+| To add                                   | Put it in                                                                                                                                                                                                                       |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a page                                   | `page.tsx` in its route: its metadata, data loading and the order of its sections, nothing else ("Pages are thin", below)                                                                                                       |
+| a component one route uses               | that route's `_components/`, or the nearest `_components/` above the routes that share it                                                                                                                                       |
+| a component two routes use               | `components/`: `components/ui/` if it's part of the kit, else the area's folder                                                                                                                                                 |
+| a staff component                        | its feature's folder, `app/(staff)/staff/_components/<feature>/`; the kit's pieces in `ui/`                                                                                                                                     |
+| a component's test                       | beside it: `Component.browser.test.tsx` (`docs/testing.md`)                                                                                                                                                                     |
+| a component's gallery example            | beside it: `Component.gallery.tsx`, imported by its group in `app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/`; outside a staff feature, it may go in the group's file instead (`docs/testing.md`, "The component gallery") |
+| example data the gallery and tests share | `Component.examples.ts` beside the component (`LettersTable.examples.ts`)                                                                                                                                                       |
+| a staff feature's logic                  | `lib/<feature>/`; its reading and writing of its own tables in `records.server.ts`                                                                                                                                              |
+| server-only code                         | a `.server.ts` module ("Where code runs", below), in its feature's `lib/` folder, or in `lib/server/` if it's infrastructure                                                                                                    |
+| a Server Action                          | its feature's `actions.ts` (`"use server"`), beside the forms that send it; it calls `requireStaff()` first                                                                                                                     |
+| a staff feature's words                  | `lib/<feature>/copy.ts` if anything in `lib/` reads them, else the components' `copy.ts` ("Where the words go", below)                                                                                                          |
+| a problem message                        | the `problems` of the feature's `lib/<feature>/copy.ts`; the server's routes', `serverProblems` (`lib/server/copy.ts`); a binding's, its `-copy.ts` beside it                                                                   |
+| a public tool's words                    | one copy object in `lib/content/<organisation>/<tool>.ts`, such as `copy` in `lib/content/pauseai-uk/email-your-mp.ts`                                                                                                          |
+| content a site shows                     | `lib/content/<organisation>/`: a blog post is `lib/content/pauseai-uk/blog/<slug>.tsx`, a briefing `lib/content/pauseai-uk/briefings/<slug>.tsx`, each listed newest first in its folder's `index.ts`                           |
+| a call to an outside service             | its binding in `lib/server/outside-services/`, and its canned answers, its fake, in `lib/server/fixtures/fakes/` ("Outside services", below)                                                                                    |
+| a route that needs a URL                 | `app/api/`                                                                                                                                                                                                                      |
+| a redirect                               | `redirects()` in `next.config.ts` ("Redirects are in `next.config.ts`", below)                                                                                                                                                  |
+| a scheduled job                          | its function in `netlify/functions/<job>/`, its work in the app, run by `lib/jobs/jobs.server.ts` ("Scheduled jobs", below)                                                                                                     |
+| a schema change                          | a new migration in `netlify/database/migrations/` (`docs/development.md`, "Adding a migration")                                                                                                                                 |
+| a test of one file                       | beside it, named for it: `x.test.ts`, `x.server.test.ts`, `Component.browser.test.tsx`                                                                                                                                          |
+| a test of the whole repo                 | `tests/checks/`                                                                                                                                                                                                                 |
+| a flow a person takes                    | the storyboard, `tests/storyboard/` (`docs/testing.md`, "The storyboard")                                                                                                                                                       |
 
 **Names in a feature's folder drop what the folder says**:
 `lib/accounts/session.ts`, not `staff-session.ts`; `lib/letters/lifecycle.server.ts`,
@@ -481,7 +490,7 @@ comment that turns one off for a line
   path the code names.
 - **Write it once.** Pages that share a shape share a component: each
   group's page is `GroupPage` and its content in
-  `lib/content/group-pages.ts`.
+  `lib/content/pauseai-uk/group-pages.ts`.
 - **Browsers.** The site is built for browsers up to about a year old. In
   older ones it may look a bit off, but every page must stay readable and
   every link and form usable. Use a new feature without asking; flag one
@@ -839,6 +848,15 @@ data is kept apart.
   organisation. A picture every organisation's staff pages show, such as a
   job's icon, is in `public/images/staff/`, which the proxy serves at each
   one's address.
+- **Its public site is in folders named by its slug**: its pages in
+  `app/(sites)/(<slug>)/`, its content in `lib/content/<slug>/` and its
+  pictures in `public/images/<slug>/`. What two sites share is beside the
+  folders: the marches' sections in `app/(sites)/_components/`, and the
+  words of components any site or the staff pages use, such as the spam
+  check's and `plural()`, at the top of `lib/content/`. A picture's
+  address outside every such folder, `/images/…`, as PauseAI UK's were
+  given out, redirects to the same picture in its folder
+  (`next.config.ts`).
 - **Its address.** `proxy.ts` gives each organisation's address its own
   pages and nothing of another's (`lib/site-hosts.ts`), and the staff
   pages where it has any (`hasStaffPages()`). An address that is no
@@ -1141,7 +1159,7 @@ HTML page each week (`docs/style-guide.md`, "Parts with a look of their own").
 Its particulars:
 
 - **A briefing is data and its kit.** Each briefing's file,
-  `lib/content/briefings/<slug>.tsx`, gives its week and key stories as
+  `lib/content/pauseai-uk/briefings/<slug>.tsx`, gives its week and key stories as
   data; its summary is the key stories' headlines (`defineBriefing` in
   `define.tsx`). The file writes the rest with the pieces in
   `components/briefings/`: `BriefingBox`, `BriefingColumns`,
@@ -1167,7 +1185,7 @@ written the same way, so the briefings stay alike:
 1. **A branch of its own**, `briefing-<13th>-<20th>-<november>`, from
    `npm run worktree`.
 2. **A file named for the week**:
-   `lib/content/briefings/ai-news-weekly-briefing-13th-20th-november.tsx`,
+   `lib/content/pauseai-uk/briefings/ai-news-weekly-briefing-13th-20th-november.tsx`,
    with that as its `slug`. Its `title` is "AI News Weekly Briefing -
    13th-20th November", with hyphens, whatever the HTML's `<h1>` has; its
    `date` is the week's last day, the Friday; its `author` is the byline's
@@ -1209,39 +1227,39 @@ written the same way, so the briefings stay alike:
 
    The words are the author's final copy, not placeholders, copied exactly, but
    straight quotes and apostrophes made curly (“ ” ‘ ’). A link to the
-   march is `MARCH_PATH` (`lib/content/redirect-addresses.ts`).
+   march is `MARCH_PATH` (`lib/content/pauseai-uk/redirect-addresses.ts`).
 
 6. **Its pictures**: `node scripts/briefing-images.mjs <file.html>` lists
    the drawings; name them, in that order, with `--figures`, and give the
    flags' two-letter codes with `--flags`. It writes each drawing as a PNG
-   in `public/images/briefings/`, in the design's font, and prints the
+   in `public/images/pauseai-uk/briefings/`, in the design's font, and prints the
    width and height for its `BriefingFigure`, and adds any flag missing
    from `flags/`. A figure's `alt` says what the drawing says.
 7. **Something the kit lacks** is a new piece, or a variant of one, in
    `components/briefings/`, with its example in the gallery
-   (`app/(tools)/gallery/_examples/briefings.tsx`), a test in
+   (`app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/briefings.tsx`), a test in
    `briefings.browser.test.tsx`, and a frame in a flow of
    `tests/storyboard/briefings.spec.ts`, whose line in `docs/testing.md`
    says it. Look at it in the gallery first: it may be there already.
-8. **Check it.** `lib/content/briefings/index.test.tsx` checks every
+8. **Check it.** `lib/content/pauseai-uk/briefings/index.test.tsx` checks every
    briefing cites only the sources it lists, numbered in order. Then the
    gate, and a look at the briefing's frames on both viewports beside the
    design's HTML.
 
 ### The march sign-up
 
-The marches' pages (`app/(march)/(pauseai-uk)/demonstrations/`) are a
+The marches' pages (`app/(sites)/(pauseai-uk)/(march)/demonstrations/`) are a
 sub-site in the site's style, with a few looks of its own
 (`docs/style-guide.md`, "Parts with a look of their own"). Its components are
-in `app/(march)/_components/`, above the two groups of pages that share
-the look. PauseAI UK's are in `(pauseai-uk)/`, whose layout is the site's
-header and footer around the sub-site's frame. The March for an AI
-Treaty's are in `(treaty)/` (below).
+in `app/(sites)/_components/`, above the two groups of pages that share
+the look. PauseAI UK's are in `(pauseai-uk)/(march)/`, whose layout is the
+site's header and footer around the sub-site's frame. The March for an AI
+Treaty's are in `(ai-treaty-now)/` (below).
 
 Each march has a page, named for its month. The next march's is the
 sign-up. A past march's is a record of it: the same sections with how
 many registered in the end, and without the day's details or the form.
-Each march's facts are in `lib/content/march.ts`, where `march` is the
+Each march's facts are in `lib/content/pauseai-uk/march.ts`, where `march` is the
 next one, which `/march` leads to. The sub-site's exceptions to the rules
 above:
 
@@ -1255,7 +1273,7 @@ above:
 - **Its own fields.** The march's form's controls are its own, drawn to
   match the site's, not the kit's (`tests/checks/form-controls.test.ts`).
 - **PauseCon's pages are in it.** PauseCon UK 2027's page and its
-  sign-up form (`app/(march)/(pauseai-uk)/pausecon-uk-2027/`) share the frame, the
+  sign-up form (`app/(sites)/(pauseai-uk)/(march)/pausecon-uk-2027/`) share the frame, the
   bands, the type, the orange button and the hero. What only they have is
   in a stylesheet of their own beside their components, and the form's
   fields are the kit's.
@@ -1263,11 +1281,11 @@ above:
   `<Footer>`, with a skip link before the header.
 - **The March for an AI Treaty.** AI Treaty Now's site, for a march in San
   Francisco, is served at its own address (`proxy.ts`,
-  `lib/site-hosts.ts`) from its own route group (`app/(march)/(treaty)/`).
+  `lib/site-hosts.ts`) from its own route group (`app/(sites)/(ai-treaty-now)/`).
   Its layout has its own bar across the top, the frame and a skip link,
   and none of the site's header or footer. Its page is mostly the marches'
   sections, given its words through their props
-  (`lib/content/treaty-march.tsx`), with a hero and a few pieces of its
+  (`lib/content/ai-treaty-now/march.tsx`), with a hero and a few pieces of its
   own in the group's `_components/`. Its stylesheet, `treaty.module.css`
   there, turns the orange and the accent to its red and the buttons to its
   blue (`--treaty-red` and `--treaty-blue` in `styles/tokens.css`). Its

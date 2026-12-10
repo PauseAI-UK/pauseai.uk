@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
-import { siteMetadata } from "@/lib/content/site-metadata";
+import { siteMetadata } from "@/lib/content/pauseai-uk/site-metadata";
 import GlobalNotFound, { metadata } from "./global-not-found";
 
 // The header asks which page it's on, which only a Next app can say.

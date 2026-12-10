@@ -494,8 +494,8 @@ const DIRECT_DOM_EDITS = [
 // Written before the rule, and still editing the page directly. Take a file
 // off this list when it's converted; don't add to it.
 const UNCONVERTED_DOM_EDITS = [
-  "app/(site)/_components/HeroMarqueeEffects.tsx",
-  "app/(site)/future-of-workforce-inquiry/_components/FootnoteTooltips.tsx",
+  "app/(sites)/(pauseai-uk)/(site)/_components/HeroMarqueeEffects.tsx",
+  "app/(sites)/(pauseai-uk)/(site)/future-of-workforce-inquiry/_components/FootnoteTooltips.tsx",
   "components/layout/FooterYear.tsx",
   "components/layout/NoAnalytics.tsx",
 ];
@@ -717,13 +717,13 @@ export function importRules(layers: Layer[]): Override[] {
   return layers
     .map(({ files, ignores = [], patterns, paths = [] }): Override => ({
       files,
-      excludeFiles: ["**/*.test.{ts,tsx}", "app/(tools)/gallery/**", GALLERY_BESIDE, ...ignores],
+      excludeFiles: ["**/*.test.{ts,tsx}", "app/(sites)/(pauseai-uk)/(tools)/gallery/**", GALLERY_BESIDE, ...ignores],
       rules: {
         "site/ts-no-restricted-imports": ["error", { patterns: [...patterns, ...TESTS_IMPORTS], paths }],
       },
     }))
     .concat({
-      files: ["app/(tools)/gallery/**/*.{ts,tsx}", GALLERY_BESIDE],
+      files: ["app/(sites)/(pauseai-uk)/(tools)/gallery/**/*.{ts,tsx}", GALLERY_BESIDE],
       excludeFiles: ["**/*.test.{ts,tsx}"],
       rules: { "site/ts-no-restricted-imports": ["error", { patterns: TESTS_IMPORTS }] },
     });

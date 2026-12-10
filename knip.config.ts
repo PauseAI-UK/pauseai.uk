@@ -20,14 +20,18 @@ const config: KnipConfig = {
         "scripts/record-requests.mjs",
         "scripts/briefing-images.mjs",
         "scripts/link-supporters.mjs",
-        "!app/[(]tools[)]/gallery/**",
+        "!app/[(]sites[)]/[(]pauseai-uk[)]/[(]tools[)]/gallery/**",
         "!**/*.gallery{,.client}.tsx",
       ],
       // The component gallery imports every component, so it would make them all
       // look used: it's left out of the graph altogether, with the examples beside
       // components. tests/checks/gallery.test.ts checks the other direction, that
       // every component has an example there.
-      project: ["**/*.{js,mjs,cjs,ts,tsx}", "!app/[(]tools[)]/gallery/**", "!**/*.gallery{,.client}.tsx"],
+      project: [
+        "**/*.{js,mjs,cjs,ts,tsx}",
+        "!app/[(]sites[)]/[(]pauseai-uk[)]/[(]tools[)]/gallery/**",
+        "!**/*.gallery{,.client}.tsx",
+      ],
       ignoreDependencies: [
         // Nothing imports it: having it installed is what gives Netlify deploys
         // a database.

@@ -26,7 +26,7 @@ function sourceFiles(dir: string): string[] {
 }
 
 /**
- * Absolute public paths appearing as quoted strings, e.g. "/images/x.jpg" or
+ * Absolute public paths appearing as quoted strings, e.g. "/images/pauseai-uk/x.jpg" or
  * the url('/pdfs/y.pdf') inside a style value.
  *
  * Quote-delimited rather than whitespace-delimited, which matters three ways:
@@ -70,26 +70,28 @@ describe("public assets", () => {
   });
 
   it("every hero marquee photo exists", () => {
-    // HomeHero builds these as `/images/front-page-hero-optimized/${src}`
+    // HomeHero builds these as `/images/pauseai-uk/front-page-hero-optimized/${src}`
     // from a list of bare filenames, so the literal scan above cannot see them.
-    const source = readFileSync(join("lib", "content", "hero-photos.ts"), "utf8");
+    const source = readFileSync(join("lib", "content", "pauseai-uk", "hero-photos.ts"), "utf8");
     const block = source.match(/HERO_PHOTOS[\s\S]*?\n\];/);
     expect(block, "HERO_PHOTOS moved or was renamed — update this test").not.toBeNull();
 
     const files = [...block![0].matchAll(/\[\s*"([^"]+)"/g)].map((m) => m[1]);
     expect(files.length, "no hero photos parsed out of HERO_PHOTOS").toBeGreaterThan(10);
 
-    const absent = files.filter((name) => !existsSync(join(PUBLIC_DIR, "images", "front-page-hero-optimized", name)));
-    expect(absent, "hero photos listed in lib/content/hero-photos.ts but missing from public/").toEqual([]);
+    const absent = files.filter(
+      (name) => !existsSync(join(PUBLIC_DIR, "images", "pauseai-uk", "front-page-hero-optimized", name)),
+    );
+    expect(absent, "hero photos listed in lib/content/pauseai-uk/hero-photos.ts but missing from public/").toEqual([]);
 
     // HomeHero serves each photo's AVIF copies where the browser can show one.
     const copy = (name: string, ending: string) =>
-      join(PUBLIC_DIR, "images", "front-page-hero-optimized", name.replace(/\.webp$/, ending));
+      join(PUBLIC_DIR, "images", "pauseai-uk", "front-page-hero-optimized", name.replace(/\.webp$/, ending));
     const withoutAvif = files.filter((name) => !existsSync(copy(name, ".avif")) || !existsSync(copy(name, "-1x.avif")));
     expect(withoutAvif, "hero photos without an AVIF copy: run `npm run data:hero-photos`").toEqual([]);
 
     // And fills its place with the photo's preview until it loads: a WebP, in base64.
-    const previews = JSON.parse(readFileSync(join("lib", "content", "hero-photo-previews.json"), "utf8"));
+    const previews = JSON.parse(readFileSync(join("lib", "content", "pauseai-uk", "hero-photo-previews.json"), "utf8"));
     const withoutPreview = files.filter((name) => !/^UklGR[A-Za-z0-9+/=]+$/.test(previews[name] ?? ""));
     expect(withoutPreview, "hero photos without a preview: run `npm run data:hero-photos`").toEqual([]);
   });

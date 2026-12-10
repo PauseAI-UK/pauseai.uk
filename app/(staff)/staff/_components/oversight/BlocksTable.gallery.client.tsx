@@ -6,7 +6,7 @@ import type { Block } from "@/lib/oversight/blocks.server";
 import BlocksTable from "./BlocksTable";
 import { BLOCKED_ADDRESSES_LIST } from "@/lib/email/list-search";
 import { exampleBlock, exampleGmailBlock, listed } from "./BlocksTable.examples";
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
 
 /** Blocked addresses, politicians' unless told otherwise, their unblocking logged; `total` of them, over pages. */
 export function BlocksTableExample({

@@ -1,7 +1,7 @@
 "use client";
 
 // Decide, its sending logged (Decide.gallery.tsx).
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
 import { Decide, Decisions } from "./Decide";
 
 /** Approve and Decline for Tom's bed, in Decisions: pressing one says so above them. */

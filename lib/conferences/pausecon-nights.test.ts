@@ -1,6 +1,6 @@
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
-import { pauseConNightsCopy as copy } from "@/lib/content/pausecon-nights";
+import { pauseConNightsCopy as copy } from "@/lib/content/pauseai-uk/pausecon-nights";
 import { checkPauseConNights, offeredNights } from "./pausecon-nights";
 
 const OFFERED = ["2027-02-26", "2027-02-27", "2027-02-28"];

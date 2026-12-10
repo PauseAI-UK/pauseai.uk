@@ -1,4 +1,4 @@
-import { findBriefing } from "@/lib/content/briefings";
+import { findBriefing } from "@/lib/content/pauseai-uk/briefings";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
 import { inView } from "./settle";

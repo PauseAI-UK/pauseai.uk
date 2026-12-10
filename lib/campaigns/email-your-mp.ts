@@ -1,9 +1,9 @@
 // Pure helpers for the Email your MP tool: picking a campaign and writing
 // the letter. Used by the form in the browser and by the server, which
 // checks what it's sent against the same campaigns. The campaigns in the
-// code, and finding one, are content (lib/content/email-your-mp.ts); an MP
+// code, and finding one, are content (lib/content/pauseai-uk/email-your-mp.ts); an MP
 // as the form finds them is politicians' (lib/politicians/mp-lookup.ts).
-import { campaignBySlug, campaigns, type Campaign, type MpStatuses } from "@/lib/content/email-your-mp";
+import { campaignBySlug, campaigns, type Campaign, type MpStatuses } from "@/lib/content/pauseai-uk/email-your-mp";
 import type { SpamReason } from "@/lib/content/spam-check";
 import type { FormResult } from "@/lib/form-result";
 import type { QueueReason } from "@/lib/letters/sending.server";

@@ -1,6 +1,6 @@
-// SignupUploadHelp in the component gallery (app/(tools)/gallery/), in the staff supporters group
-// (app/(tools)/gallery/_examples/staff-supporters.tsx).
-import type { Example } from "@/app/(tools)/gallery/_components/types";
+// SignupUploadHelp in the component gallery (app/(sites)/(pauseai-uk)/(tools)/gallery/), in the staff supporters group
+// (app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/staff-supporters.tsx).
+import type { Example } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/types";
 import { SignupColumnNames } from "./SignupUploadHelp";
 import { SignupUploadHelpExample } from "./SignupUploadHelp.gallery.client";
 

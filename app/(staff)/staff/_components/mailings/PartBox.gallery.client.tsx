@@ -1,7 +1,7 @@
 "use client";
 
 // PartBox's example with its ×, which logs being pressed (PartBox.gallery.tsx).
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
 import PartBox from "./PartBox";
 
 export function ClosablePartExample() {

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { Group } from "@/lib/content/groups";
+import type { Group } from "@/lib/content/pauseai-uk/groups";
 import styles from "./Brand.module.css";
 
 /**
@@ -25,7 +25,7 @@ export default function Brand({ home, group }: { home?: boolean; group?: Group }
     ) : (
       <>
         <Image
-          src="/images/logos/Pause-Symbol.svg"
+          src="/images/pauseai-uk/logos/Pause-Symbol.svg"
           alt=""
           width={616}
           height={616}
@@ -41,7 +41,7 @@ export default function Brand({ home, group }: { home?: boolean; group?: Group }
   ) : (
     <>
       <Image
-        src="/images/logos/PauseAI-Logo-Transparent.svg"
+        src="/images/pauseai-uk/logos/PauseAI-Logo-Transparent.svg"
         alt="PauseAI UK"
         width={178}
         height={48}

@@ -1,5 +1,5 @@
 import "server-only";
-import { emailSettingsCopy } from "@/lib/content/email-settings";
+import { emailSettingsCopy } from "@/lib/content/pauseai-uk/email-settings";
 import type { MarchRegistration } from "@/lib/march-registration";
 import { serverProblems } from "@/lib/server/copy";
 import { addLumaGuest, type LumaAddGuestResult } from "@/lib/server/outside-services/luma-guests.server";

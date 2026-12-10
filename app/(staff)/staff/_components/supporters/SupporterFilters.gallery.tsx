@@ -1,8 +1,8 @@
-// SupporterFilters in the component gallery (app/(tools)/gallery/), in the staff supporters group
-// (app/(tools)/gallery/_examples/staff-supporters.tsx).
+// SupporterFilters in the component gallery (app/(sites)/(pauseai-uk)/(tools)/gallery/), in the staff supporters group
+// (app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/staff-supporters.tsx).
 import { DEFAULT_ORGANISATION } from "@/lib/organisations";
-import type { Example } from "@/app/(tools)/gallery/_components/types";
-import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
+import type { Example } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/types";
+import { CAMPAIGN_NAMES } from "@/lib/content/pauseai-uk/campaigns";
 import { supportersSearch } from "@/lib/supporters/list-search";
 import StaffPage from "../ui/StaffPage";
 import SupporterFilters from "./SupporterFilters";

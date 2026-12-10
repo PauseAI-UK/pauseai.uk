@@ -1,7 +1,7 @@
 // The WhatsApp waiting room's words (docs/domain-concepts.md, "The waiting room"):
 // what our number says in the chat, the staff page's, the notification of
 // who's to check, and the problems it reports. The /whatsapp page's are
-// with the site's (lib/content/whatsapp.ts).
+// with the site's (lib/content/pauseai-uk/whatsapp.ts).
 import { count } from "@/lib/content/plural";
 import { defineProblems } from "@/lib/problems";
 import type { WaitingState } from "./waiting-room";

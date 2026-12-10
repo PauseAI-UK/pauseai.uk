@@ -1,5 +1,5 @@
 import { treeOf, type Organisation } from "@/lib/organisations";
-import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
+import { CAMPAIGN_NAMES } from "@/lib/content/pauseai-uk/campaigns";
 import {
   type CampaignMetric,
   type Count,

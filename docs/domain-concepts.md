@@ -248,7 +248,7 @@ A campaign is one letter many supporters send, for an ask or for none
 come to a bill's debate. Each is keyed by its slug, which its page's URL
 and its letters use, and its row names its ask. Its page, the page's words
 and its attachments are in code (`campaigns` in
-`lib/content/email-your-mp.ts`). A campaign an MP can have done also names
+`lib/content/pauseai-uk/email-your-mp.ts`). A campaign an MP can have done also names
 the status of its ask that means they have. A test checks each campaign in
 code has a row with the same title and ask. pauseai.info's old campaigns
 have a row and no code.
@@ -277,7 +277,7 @@ shown the first campaign whose ask that MP hasn't met. So the last campaign
 is one nobody has done, and there's always one to move on to.
 
 A new campaign in the code is an entry in that list, its row in a
-migration, its page in `app/(site)/campaigns/<slug>/`, and a link in the
+migration, its page in `app/(sites)/(pauseai-uk)/(site)/campaigns/<slug>/`, and a link in the
 nav. Staff then write and publish its letter.
 
 Staff can make a campaign themselves, with no code, from New campaign on
@@ -294,7 +294,7 @@ in the code:
   answers are counted by it, and it can't be deleted. Until then Delete
   takes it and its letter's versions. Each one made, changed or deleted is
   logged.
-- Its public page, `/campaigns/<slug>` (`app/(site)/campaigns/[slug]/`),
+- Its public page, `/campaigns/<slug>` (`app/(sites)/(pauseai-uk)/(site)/campaigns/[slug]/`),
   is its title over the form, with no words or attachments of its own, and
   its write step is open once its first letter is published.
 - It isn't in the nav, and no other campaign's page moves anyone on to it,
@@ -310,7 +310,7 @@ people changed it. A campaign in the code or made by staff has a way to
 edit the letter there: the draft beside a preview for an MP, then Publish.
 One of pauseai.info's old campaigns has a version for each commit of its
 form that was live when a letter was written (`FORM_VERSIONS` in
-`lib/content/pauseai-info-form.ts`).
+`lib/content/pauseai-uk/pauseai-info-form.ts`).
 
 ## Letters
 
@@ -1879,7 +1879,7 @@ does for one event. Whoever makes a conference starts watching it
 for it, as each march has its own, since each conference asks different
 questions. PauseCon UK 2027's is at `/pausecon-uk-2027/sign-up`,
 which its page, `/pausecon-uk-2027`, leads to
-(`app/(march)/(pauseai-uk)/pausecon-uk-2027/`; its checks are
+(`app/(sites)/(pauseai-uk)/(march)/pausecon-uk-2027/`; its checks are
 `lib/conferences/pausecon-uk-2027.ts`). The form names its conference
 by its slug, and its days by the order the conference's events start in,
 so it's open only once staff have made the conference with an event for
@@ -1956,7 +1956,7 @@ the site's own (`lib/conferences/beds.server.ts`): it keeps the decision
 and emails the person, from hello@pauseai.uk. An approval's email has
 their own link to the conference's nights form, `/<slug>/nights/<token>`,
 which the conference's own code serves (PauseCon's is
-`app/(march)/(pauseai-uk)/pausecon-uk-2027/nights/`), as listed in
+`app/(sites)/(pauseai-uk)/(march)/pausecon-uk-2027/nights/`), as listed in
 `lib/conferences/nights-forms.ts`. A conference with none can't approve a
 bed, as the email's link would lead nowhere: the review says so, and the
 server refuses it. The sign-up keeps only the token's hash, so the
@@ -2920,11 +2920,11 @@ the copy the import keeps is for the staff interface. Press coverage is
 rows in the database ("Press", below).
 
 **A group** has a page of its own, in the Groups menu. A local group is a
-place's (`lib/content/local-groups.ts`), with a pin on the home page's map.
+place's (`lib/content/pauseai-uk/local-groups.ts`), with a pin on the home page's map.
 An affinity group is of people with something else in common, such as
-parents or teachers (`lib/content/groups.ts`), and has no place. Every
+parents or teachers (`lib/content/pauseai-uk/groups.ts`), and has no place. Every
 group's page is the same component with the group's content
-(`lib/content/group-pages.ts`), and lists the group's events from the
+(`lib/content/pauseai-uk/group-pages.ts`), and lists the group's events from the
 calendar: a local group's by its place names in an event's name or address,
 an affinity group's by its name in the event's (`eventMatchers`). Every
 page ends with the same contact section: a sentence, then a button for the

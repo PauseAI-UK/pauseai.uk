@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { site } from "@/lib/content/site";
+import { site } from "@/lib/content/pauseai-uk/site";
 import EventList from "./EventList";
 import { exampleEvent } from "./EventList.examples";
 import EventsSection from "./EventsSection";
 import GoingFaces from "./GoingFaces";
 import GroupEvents from "./GroupEvents";
-import { groupNamed } from "@/lib/content/groups";
+import { groupNamed } from "@/lib/content/pauseai-uk/groups";
 import UpcomingEvents from "./UpcomingEvents";
 
 const { getEvents } = vi.hoisted(() => ({ getEvents: vi.fn() }));
@@ -255,7 +255,7 @@ describe("GoingFaces", () => {
     const { container } = await render(
       <GoingFaces
         guests={[
-          { name: "Jane Smith", avatar: "/images/logos/PauseAI-Logo-Transparent.svg" },
+          { name: "Jane Smith", avatar: "/images/pauseai-uk/logos/PauseAI-Logo-Transparent.svg" },
           ...["Sam", "Alex", "Priya", "Tom", "Ruth", "Omar"].map((name) => ({ name, avatar: null })),
         ]}
       />,

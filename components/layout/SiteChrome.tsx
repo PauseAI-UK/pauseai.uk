@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { site } from "@/lib/content/site";
+import { site } from "@/lib/content/pauseai-uk/site";
 import CookieConsent from "./CookieConsent";
 import FooterYear from "./FooterYear";
 import JsonLd from "./JsonLd";

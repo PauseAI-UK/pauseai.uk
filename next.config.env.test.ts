@@ -1,7 +1,8 @@
+import { getRedirectUrl, unstable_getResponseFromNextConfig } from "next/experimental/testing/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { campaigns } from "@/lib/content/email-your-mp";
+import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
 import { FIXTURE_HOST_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
-import { TREATY_HOST_PATTERN } from "@/lib/site-hosts";
+import { IMAGE_FOLDERS, TREATY_HOST_PATTERN } from "@/lib/site-hosts";
 
 const ON_TREATY = [{ type: "host", value: TREATY_HOST_PATTERN }];
 
@@ -137,6 +138,29 @@ describe("redirects", () => {
         permanent: false,
       },
     ]);
+  });
+
+  it("sends a picture's address with no organisation's folder to the same picture in PauseAI UK's, and leaves a folder's own alone", async () => {
+    const nextConfig = await loadConfig({});
+    const to = async (path: string, host = "pauseai.uk") => {
+      const response = await unstable_getResponseFromNextConfig({
+        url: `https://${host}${path}`,
+        nextConfig,
+        headers: { host },
+      });
+      return response.status === 308 ? new URL(getRedirectUrl(response)!).pathname : response.status;
+    };
+    expect(await to("/images/logos/Pause-Symbol.svg")).toBe("/images/pauseai-uk/logos/Pause-Symbol.svg");
+    expect(await to("/images/bristol-launch.webp")).toBe("/images/pauseai-uk/bristol-launch.webp");
+    expect(await to("/images/local-groups/oxford/PauseAI%20Oxford.png")).toBe(
+      "/images/pauseai-uk/local-groups/oxford/PauseAI%20Oxford.png",
+    );
+    // A folder whose name only starts as one of the three does.
+    expect(await to("/images/staffing/rota.png")).toBe("/images/pauseai-uk/staffing/rota.png");
+    for (const folder of IMAGE_FOLDERS) expect(await to(`${folder}/logo.svg`)).toBe(200);
+    expect(IMAGE_FOLDERS).toEqual(["/images/pauseai-uk", "/images/ai-treaty-now", "/images/staff"]);
+    // AI Treaty Now's address has none of PauseAI UK's pictures, at either address.
+    expect(await to("/images/logos/Pause-Symbol.svg", "aitreaty.now")).toBe(200);
   });
 });
 

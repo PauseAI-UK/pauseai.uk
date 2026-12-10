@@ -24,7 +24,7 @@ import Numbered from "@/components/ui/Numbered";
 import Strip from "../ui/Strip";
 import styles from "./SignupUpload.module.css";
 import { phoneWords } from "@/lib/phone";
-import { emailSettingsCopy, settingsDate } from "@/lib/content/email-settings";
+import { emailSettingsCopy, settingsDate } from "@/lib/content/pauseai-uk/email-settings";
 import { supportersCopy } from "./copy";
 
 const copy = supportersCopy.signupUpload;

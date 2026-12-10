@@ -2,8 +2,8 @@
 // sends (app/api/pausecon-uk-2027/nights/route.ts). The checks run on
 // the server, where they count: the route can be posted to directly. What
 // passes is kept by the shared code for beds (./beds.server.ts).
-import { pauseConNightsCopy as copy } from "@/lib/content/pausecon-nights";
-import { pauseConSignupCopy } from "@/lib/content/pausecon-signup";
+import { pauseConNightsCopy as copy } from "@/lib/content/pauseai-uk/pausecon-nights";
+import { pauseConSignupCopy } from "@/lib/content/pauseai-uk/pausecon-signup";
 import type { Refused, RefusedFields } from "@/lib/form-result";
 import { localeOf, type Organisation } from "@/lib/organisations";
 import { nightDate } from "./conferences";

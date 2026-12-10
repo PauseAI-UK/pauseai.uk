@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { BLOG, posts } from "@/lib/content/blog";
-import type { Person } from "@/lib/content/people";
-import { newestFirst, type BlogPost, type PostSection } from "@/lib/content/posts";
+import { BLOG, posts } from "@/lib/content/pauseai-uk/blog";
+import type { Person } from "@/lib/content/pauseai-uk/people";
+import { newestFirst, type BlogPost, type PostSection } from "@/lib/content/pauseai-uk/posts";
 import PostBody from "./PostBody";
 import PostCard from "./PostCard";
 import { examplePost } from "./PostCard.examples";
@@ -12,17 +12,17 @@ import PostList from "./PostList";
 
 // Authors of each kind, whatever the real people happen to be.
 const { named, framed, noPhoto } = vi.hoisted(() => ({
-  named: { name: "Ada Test", paragraphs: [], imageSrc: "/images/people/ada.jpg" } as Person,
+  named: { name: "Ada Test", paragraphs: [], imageSrc: "/images/pauseai-uk/people/ada.jpg" } as Person,
   framed: {
     name: "Bea Test",
     paragraphs: [],
-    imageSrc: "/images/people/bea.jpg",
+    imageSrc: "/images/pauseai-uk/people/bea.jpg",
     imageStyle: "background-position: 10% 20%;",
   } as Person,
   noPhoto: { name: "Cy Test", paragraphs: [] } as Person,
 }));
-vi.mock("@/lib/content/people", async (importActual) => {
-  const actual = await importActual<typeof import("@/lib/content/people")>();
+vi.mock("@/lib/content/pauseai-uk/people", async (importActual) => {
+  const actual = await importActual<typeof import("@/lib/content/pauseai-uk/people")>();
   return { ...actual, people: [...actual.people, named, framed, noPhoto] };
 });
 const post = (extra: Partial<BlogPost>): BlogPost => ({ ...examplePost, ...extra });
@@ -79,8 +79,8 @@ describe("PostList", () => {
 
 describe("PostCard", () => {
   it("shows a photo filling the frame, and a diagram whole", async () => {
-    const photo = post({ cover: { src: "/images/x.jpg", width: 10, height: 10 } });
-    const diagram = post({ slug: "d", cover: { src: "/images/x.png", width: 10, height: 10 } });
+    const photo = post({ cover: { src: "/images/pauseai-uk/x.jpg", width: 10, height: 10 } });
+    const diagram = post({ slug: "d", cover: { src: "/images/pauseai-uk/x.png", width: 10, height: 10 } });
     const { container } = await render(
       <>
         <PostCard post={photo} section={BLOG} variant="lead" />

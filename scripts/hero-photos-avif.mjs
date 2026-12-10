@@ -11,13 +11,13 @@
 //   npm run data:hero-photos            # the AVIFs missing, or older than their WebP
 //   npm run data:hero-photos -- --all   # every AVIF again
 //
-// Each `<name>.webp` in public/images/front-page-hero-optimized/ gets a
+// Each `<name>.webp` in public/images/pauseai-uk/front-page-hero-optimized/ gets a
 // `<name>.avif` beside it, at most MAX_HEIGHT tall. A row of the hero is at
 // most about 320px tall, 215px on a phone, so that's enough for a screen with
 // two or three pixels to the point. It gets a `<name>-1x.avif` too, at most
 // MAX_HEIGHT_1X tall, for a screen with one: a desktop monitor, whose rows
 // are up to about 375px tall. The previews, a couple of hundred bytes each,
-// go in lib/content/hero-photo-previews.json, to be part of the page itself.
+// go in lib/content/pauseai-uk/hero-photo-previews.json, to be part of the page itself.
 // Run it after adding or changing a photo, and commit what it writes
 // (tests/checks/public-assets.test.ts fails without).
 //
@@ -27,8 +27,8 @@ import { existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
 
-const FOLDER = join("public", "images", "front-page-hero-optimized");
-const PREVIEWS = join("lib", "content", "hero-photo-previews.json");
+const FOLDER = join("public", "images", "pauseai-uk", "front-page-hero-optimized");
+const PREVIEWS = join("lib", "content", "pauseai-uk", "hero-photo-previews.json");
 const PREVIEW_WIDTH = 24;
 const MAX_HEIGHT = 640;
 const MAX_HEIGHT_1X = 400;

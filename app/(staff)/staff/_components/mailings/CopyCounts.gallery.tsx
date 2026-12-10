@@ -1,6 +1,6 @@
-// CopyCounts in the component gallery (app/(tools)/gallery/), in the staff mailings and events group
-// (app/(tools)/gallery/_examples/staff-mailings-events.tsx).
-import type { Example } from "@/app/(tools)/gallery/_components/types";
+// CopyCounts in the component gallery (app/(sites)/(pauseai-uk)/(tools)/gallery/), in the staff mailings and events group
+// (app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/staff-mailings-events.tsx).
+import type { Example } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/types";
 import { wentAndGone } from "../letters/CopyStatus";
 import { CountGroups, EveryCount, NeedsAndFine } from "./CopyCounts";
 import { countsOpening } from "../ui/Counts";

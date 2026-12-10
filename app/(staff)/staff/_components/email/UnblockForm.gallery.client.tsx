@@ -3,7 +3,7 @@
 // UnblockForm's examples, whose forms are logged (UnblockForm.gallery.tsx).
 import UnblockForm, { UnblockBubble, type Unblock } from "./UnblockForm";
 import { exampleBlock, exampleComplaint } from "../oversight/BlocksTable.examples";
-import { Logged, type Log } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged, type Log } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
 
 /** A bounce Postmark won't send to again, which staff can't unblock. */
 const stuck = { ...exampleBlock, canReset: false };

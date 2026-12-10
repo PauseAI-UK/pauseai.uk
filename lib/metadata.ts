@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
-import { site } from "@/lib/content/site";
+import { site } from "@/lib/content/pauseai-uk/site";
 
-export const OPEN_GRAPH_IMAGE = { url: "/images/open-graph/open-graph-1200-630.jpg", width: 1200, height: 630 };
-export const TWITTER_IMAGE = "/images/open-graph/open-graph-1600-840.jpg";
+export const OPEN_GRAPH_IMAGE = {
+  url: "/images/pauseai-uk/open-graph/open-graph-1200-630.jpg",
+  width: 1200,
+  height: 630,
+};
+export const TWITTER_IMAGE = "/images/pauseai-uk/open-graph/open-graph-1600-840.jpg";
 
 /** A page's social preview images: Open Graph's 1200×630 and X's 1600×840. */
 type SocialImages = { openGraph: typeof OPEN_GRAPH_IMAGE; twitter: string };

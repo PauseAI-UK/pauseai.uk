@@ -46,7 +46,7 @@ import {
 import { changeBroadcastFilter, createBroadcastDraft, sameTerms } from "./new-draft.server";
 import { approvedTemplates, getTemplate, getWrittenBroadcast } from "./written.server";
 import { fakeRecipient, fieldsAsWords, fieldWords, registeredFor, TEXT_SENDER_NAME } from "./broadcasts";
-import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
+import { CAMPAIGN_NAMES } from "@/lib/content/pauseai-uk/campaigns";
 import type { TextVersion } from "./text-parts";
 import { keepPicture } from "./text-pictures.server";
 import { toText } from "@/lib/letters/format";

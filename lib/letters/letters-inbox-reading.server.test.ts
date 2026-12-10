@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { ADMIN, addAdmin } from "@/tests/notifications";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { copy } from "@/lib/content/email-your-mp";
+import { copy } from "@/lib/content/pauseai-uk/email-your-mp";
 import { NIGHTLY, runStatus } from "@/lib/import-runs";
 import type { GmailReading } from "@/lib/import-run-types";
 import { docFromMarkup } from "./format";

@@ -6,7 +6,7 @@ import { AGREED_STATUSES, INVITED, NEVER_ASKED, REPLIED, type AskStatus, type Re
 import { answerSql, askingLetters, standings } from "@/lib/asks/invited";
 import { MAILED, statusIn } from "@/lib/letters/status";
 import type { Mp } from "@/lib/politicians/mp-lookup";
-import type { MpStatuses } from "@/lib/content/email-your-mp";
+import type { MpStatuses } from "@/lib/content/pauseai-uk/email-your-mp";
 import type { SortSpec } from "@/lib/staff-sort";
 import type { PoliticianSort } from "./list-search";
 import type { Country, EmailState, House, PersonStatus } from "./filters";

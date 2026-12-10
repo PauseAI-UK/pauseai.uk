@@ -1,6 +1,6 @@
-// The march sign-up form's words (app/(march)/_components/SignupForm.tsx), in a
+// The march sign-up form's words (app/(sites)/_components/SignupForm.tsx), in a
 // file of their own, which names no march: a site of its own that shows the
-// form (app/(march)/(treaty)/) loads them without the march's share card's.
+// form (app/(sites)/(ai-treaty-now)/) loads them without the march's share card's.
 
 /** The form's labels, hints and messages. A march of another site's gives its own, in the same shape. */
 export const marchFormCopy = {

@@ -38,6 +38,21 @@ const REDIRECTS = [
     to: "/global-ai-sentiment-2026",
   },
   {
+    name: "a picture's address from before PauseAI UK's pictures had a folder",
+    from: "/images/logos/Pause-Symbol.svg",
+    to: "/images/pauseai-uk/logos/Pause-Symbol.svg",
+  },
+  {
+    name: "a picture that was in no folder at all",
+    from: "/images/bristol-launch.webp",
+    to: "/images/pauseai-uk/bristol-launch.webp",
+  },
+  {
+    name: "a picture whose name has a space",
+    from: "/images/local-groups/oxford/PauseAI%20Oxford.png",
+    to: "/images/pauseai-uk/local-groups/oxford/PauseAI%20Oxford.png",
+  },
+  {
     name: "the Glasgow local group's old path, since it became the Scotland local group",
     from: "/glasgow",
     to: "/scotland",
@@ -107,6 +122,15 @@ test("The march's old link, with a source", async ({ request }) => {
     maxRedirects: 0,
   });
   expect(res.headers()["location"]).toBe("/demonstrations/march-against-ai-extinction-nov-26?utm_source=in");
+});
+
+test("A resized picture, asked for at its old address", async ({ request }) => {
+  story("A page loaded before PauseAI UK's pictures had a folder still gets each picture it asks for, resized.");
+  const res = await request.get(
+    `${BASE}/_next/image?url=${encodeURIComponent("/images/bristol-launch.webp")}&w=640&q=75`,
+  );
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toMatch(/^image\//);
 });
 
 test("Every redirect, followed through", async ({ request }) => {

@@ -1,8 +1,8 @@
 import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { copy } from "@/lib/content/email-your-mp";
-import { campaignBySlug } from "@/lib/content/email-your-mp";
+import { copy } from "@/lib/content/pauseai-uk/email-your-mp";
+import { campaignBySlug } from "@/lib/content/pauseai-uk/email-your-mp";
 import { checkDoc, toHtml, toText } from "./format";
 import { query } from "@/lib/server/db.server";
 import { isBlocked, sentBy, type Backend, type Purpose } from "@/lib/email/email.server";

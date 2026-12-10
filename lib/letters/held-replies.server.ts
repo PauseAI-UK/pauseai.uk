@@ -1,5 +1,5 @@
 import "server-only";
-import { copy } from "@/lib/content/email-your-mp";
+import { copy } from "@/lib/content/pauseai-uk/email-your-mp";
 import { query } from "@/lib/server/db.server";
 import { isBlocked, sentBy } from "@/lib/email/email.server";
 import { send } from "@/lib/email/sending.server";

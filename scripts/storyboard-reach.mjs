@@ -394,7 +394,7 @@ export function routeFiles(routes, path) {
  * stylesheet, which applies to every page that loads it, is reached through
  * the imports as they are (`whole`).
  */
-const GALLERY_EXAMPLES = "app/(tools)/gallery/_examples/index.ts";
+const GALLERY_EXAMPLES = "app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/index.ts";
 
 /** A gallery flow's group's own files of examples (`_examples/forms.tsx` and `forms.client.tsx`), if it has any. */
 function groupFiles(graph, run) {
@@ -652,7 +652,7 @@ function readers(context, path) {
  * the root) as somewhere to read from. Under public/, a folder's name after
  * a slash is an address, such as a link to /people/, which reads nothing
  * there, and in quotes it can be any word ("person", "people"). Only its
- * served path (`/images/people/`) counts, or its name as a part of a path
+ * served path (`/images/pauseai-uk/people/`) counts, or its name as a part of a path
  * joined from parts that names "public" too.
  */
 function namesPathFolder(text, folders) {

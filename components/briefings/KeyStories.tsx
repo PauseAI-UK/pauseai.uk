@@ -1,4 +1,4 @@
-import type { KeyStory } from "@/lib/content/briefings";
+import type { KeyStory } from "@/lib/content/pauseai-uk/briefings";
 
 /**
  * The week's key stories, each led by its headline in bold. With `leads`,

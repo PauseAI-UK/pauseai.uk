@@ -1,6 +1,6 @@
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { beforeEach, expect, it, vi } from "vitest";
-import { campaigns, copy } from "@/lib/content/email-your-mp";
+import { campaigns, copy } from "@/lib/content/pauseai-uk/email-your-mp";
 import { migrate } from "@/scripts/db-migrate.mjs";
 import {
   addRow,

@@ -11,7 +11,7 @@ import { findMp } from "@/lib/politicians/find-mp.server";
 import { sendLetter } from "@/lib/letters/sending.server";
 import { isLettersInboxAddress } from "@/lib/letters/letters-inbox.server";
 import { checkNotSpam } from "@/lib/server/outside-services/turnstile.server";
-import { emailSettingsCopy } from "@/lib/content/email-settings";
+import { emailSettingsCopy } from "@/lib/content/pauseai-uk/email-settings";
 import { sendBulkNotice } from "@/lib/supporters/email-settings.server";
 import { politicianProxy, supporterProxy } from "@/lib/letters/proxies.server";
 import { linkSupporters } from "@/lib/supporters/records.server";

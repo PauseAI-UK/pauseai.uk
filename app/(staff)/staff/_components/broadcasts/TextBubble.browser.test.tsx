@@ -106,7 +106,7 @@ describe("TextBubble's card and fold", () => {
         words={paragraphs("Details: https://pauseai.uk/march")}
         card={card}
         place={examplePlace}
-        picture="/public/images/logos/Pause-Symbol.svg"
+        picture="/public/images/pauseai-uk/logos/Pause-Symbol.svg"
         footer={TEMPLATE_FOOTER}
         time="07:18"
       />
@@ -114,7 +114,7 @@ describe("TextBubble's card and fold", () => {
     const { rerender } = await render(withPicture(exampleLinkCard));
     const bubble = page.getByText("07:18").element().parentElement!;
     const picture = bubble.querySelector("img")!;
-    expect(picture.getAttribute("src")).toBe("/public/images/logos/Pause-Symbol.svg");
+    expect(picture.getAttribute("src")).toBe("/public/images/pauseai-uk/logos/Pause-Symbol.svg");
     expect(picture.alt).toBe("");
     expect(bubble.firstElementChild!.firstElementChild).toBe(picture);
     expect(page.getByText(examplePlace.name, { exact: true }).query()).toBeNull();

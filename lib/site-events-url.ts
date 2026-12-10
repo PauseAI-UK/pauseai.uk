@@ -3,7 +3,7 @@
 // from a postcode or the device's location, says where someone is, so it
 // stays out of the address bar, the browser's history and anything copied.
 
-import type { LocalGroup } from "@/lib/content/local-groups";
+import type { LocalGroup } from "@/lib/content/pauseai-uk/local-groups";
 import { ANYWHERE, type EventsWhere } from "./site-events";
 
 /** The query parameter, and the id of the events section a link with it scrolls to. */

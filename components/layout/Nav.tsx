@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type AnchorHTMLAttributes } from "react";
-import { affinityGroups, groups } from "@/lib/content/groups";
-import { site } from "@/lib/content/site";
+import { affinityGroups, groups } from "@/lib/content/pauseai-uk/groups";
+import { site } from "@/lib/content/pauseai-uk/site";
 import Brand from "./Brand";
 import { landOnFragment } from "./landOnFragment";
 import styles from "./Nav.module.css";

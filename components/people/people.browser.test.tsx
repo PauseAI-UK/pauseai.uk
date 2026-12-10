@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { people, personSlug, type Person } from "@/lib/content/people";
+import { people, personSlug, type Person } from "@/lib/content/pauseai-uk/people";
 import Avatar from "./Avatar";
 import PersonCard from "./PersonCard";
 import StoryShareForm from "./StoryShareForm";
@@ -46,8 +46,8 @@ describe("PersonCard", () => {
   });
 
   it("shows a photo with no extra positioning", async () => {
-    const { container } = await render(<PersonCard person={person({ imageSrc: "/images/x.jpg" })} />);
-    expect(avatar(container).style.backgroundImage).toContain("/images/x.jpg");
+    const { container } = await render(<PersonCard person={person({ imageSrc: "/images/pauseai-uk/x.jpg" })} />);
+    expect(avatar(container).style.backgroundImage).toContain("/images/pauseai-uk/x.jpg");
   });
 
   it("names anonymous stories, with the pause symbol for an avatar", async () => {
@@ -138,7 +138,7 @@ describe("PersonCard", () => {
 
 describe("Avatar", () => {
   it("is larger at the top of a person's own page, with a photo or without", async () => {
-    const withPhoto = person({ imageSrc: "/images/x.jpg" });
+    const withPhoto = person({ imageSrc: "/images/pauseai-uk/x.jpg" });
     const { container } = await render(
       <>
         <Avatar person={withPhoto} />
@@ -150,8 +150,8 @@ describe("Avatar", () => {
     const [small, large, smallInitials, largeInitials] = Array.from(container.querySelectorAll("div > div")).map(
       (el) => el as HTMLElement,
     );
-    expect(small.style.backgroundImage).toContain("/images/x.jpg");
-    expect(large.style.backgroundImage).toContain("/images/x.jpg");
+    expect(small.style.backgroundImage).toContain("/images/pauseai-uk/x.jpg");
+    expect(large.style.backgroundImage).toContain("/images/pauseai-uk/x.jpg");
     expect(smallInitials.textContent).toBe("JD");
     expect(largeInitials.getAttribute("aria-hidden")).toBe("true");
     expect(large.offsetWidth).toBeGreaterThan(small.offsetWidth);

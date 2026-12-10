@@ -4,7 +4,7 @@ import { decideBed } from "@/lib/conferences/beds.server";
 import { createConference } from "@/lib/conferences/records.server";
 import { pauseConNightsLink, pauseConNightsOpened } from "@/lib/conferences/pausecon-nights.server";
 import { conferenceForSignup, signUp } from "@/lib/conferences/signups.server";
-import { pauseConNightsCopy as copy } from "@/lib/content/pausecon-nights";
+import { pauseConNightsCopy as copy } from "@/lib/content/pauseai-uk/pausecon-nights";
 import { query } from "@/lib/server/db.server";
 import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";

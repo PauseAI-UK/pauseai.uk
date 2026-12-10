@@ -54,7 +54,7 @@ start`), so it is slower. Use it only for what Vitest can't see:
 - **Only code that runs on the live site is in the report.** The fakes
   that answer for outside services in a fixture build
   (`lib/server/fixtures/`), the tests' own helpers (`tests/`) and the
-  gallery's examples (`app/(tools)/gallery/`, and each
+  gallery's examples (`app/(sites)/(pauseai-uk)/(tools)/gallery/`, and each
   `*.gallery.tsx` beside its component) are left out. The gallery's guard,
   which keeps it out of the live site, stays in. A fake that flows rely on
   still has tests of how it behaves, but none just to reach its lines.
@@ -679,7 +679,7 @@ So the storyboard keeps what a flow reaches to what it pictures:
   of the site but small constants. An email is pictured by `emailFrame`, a
   module of its own (`email-frame.ts`).
 - `next.config.ts` takes the addresses its redirects need from
-  `lib/content/redirect-addresses.ts`, not from the content they belong to.
+  `lib/content/pauseai-uk/redirect-addresses.ts`, not from the content they belong to.
 
 Imports of types alone (`import type`) don't count, as they're gone once
 compiled. A stylesheet's `@import` and `composes` do. So does code handed
@@ -1148,7 +1148,7 @@ nothing does.
 - `/api/pausecon-uk-2027/sign-up`: `conference-signups`: signing up, a day Luma doesn't take, an email that has signed up already, and answers missing. Vitest-tested beside it, refused by the spam check and before the conference is set up.
 - `/api/pausecon-uk-2027/nights`: `conference-decisions`: sending the accommodation form, and sending it again. Vitest-tested beside it, with answers it can't take and a link that's no one's.
 - `/api/march/signups`: `march-signup`: the count asked for again when the page comes back into view. Vitest-tested beside it.
-- `/api/unsubscribe/[token]`: a mail app's one-click Unsubscribe, which a person never sees, so no flow drives it; Vitest-tested with the page's actions (`app/(site)/contact-preferences/actions.test.ts`).
+- `/api/unsubscribe/[token]`: a mail app's one-click Unsubscribe, which a person never sees, so no flow drives it; Vitest-tested with the page's actions (`app/(sites)/(pauseai-uk)/(site)/contact-preferences/actions.test.ts`).
 - `/api/postmark/bounce`, `/api/postmark/inbound`, Postmark's webhooks. Replies to the letters that the letters inbox sends, and their bounces, come through `read-gmail`, below.
   - `campaigns`: both routes turn away a post without Postmark's credentials, and a bounce for an email that isn't a letter changes nothing.
   - `letters`, `mailings` and `permissions`: Postmark's bounce payloads, for a letter, a mailing's letters and an email we can't place.
@@ -1233,7 +1233,7 @@ pages are noindex.
   - A component in a staff feature's folder
     (`app/(staff)/staff/_components/<feature>/`) has its examples beside
     it. The rest may have them in the gallery's
-    `app/(tools)/gallery/_examples/<group>.tsx`, and those needing state or
+    `app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/<group>.tsx`, and those needing state or
     callbacks in the `.client.tsx` beside that.
   - Example data that the gallery and the component's tests share, or
     that other features' examples build on, is in `Component.examples.ts`
@@ -1415,7 +1415,7 @@ rerun them once "Build CI's image" has passed. Both workflows are in
   varies.
 - A new component ships with its `*.browser.test.tsx` in the same PR.
 - **A new component gets an example in the component gallery**
-  (`Component.gallery.tsx` beside it, or `app/(tools)/gallery/_examples/`;
+  (`Component.gallery.tsx` beside it, or `app/(sites)/(pauseai-uk)/(tools)/gallery/_examples/`;
   one per major variant), or
   `tests/checks/gallery.test.ts` fails. Look at it there on both viewports
   before calling it done ("The component gallery", above); the storyboard

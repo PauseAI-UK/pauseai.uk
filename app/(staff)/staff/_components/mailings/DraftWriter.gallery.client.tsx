@@ -4,7 +4,7 @@
 import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { DraftTitle, DueSection, ProblemList, ScheduleButton } from "./DraftWriter";
 import Numbered from "@/components/ui/Numbered";
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
 
 /** A draft's save with nothing to save: all saved. */
 const saved = async () => true;

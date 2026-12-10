@@ -1,4 +1,4 @@
-import type { Person } from "@/lib/content/people";
+import type { Person } from "@/lib/content/pauseai-uk/people";
 import { avatarFallback, parseCssStyle } from "@/lib/storyRender";
 import styles from "./Avatar.module.css";
 

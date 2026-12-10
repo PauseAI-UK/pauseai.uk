@@ -4,7 +4,7 @@ import { MP_CHOICES } from "./mp-choices.server";
 import { cache } from "react";
 import { windowStart } from "@/lib/time-windows";
 import { now } from "@/lib/now";
-import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
+import { CAMPAIGN_NAMES } from "@/lib/content/pauseai-uk/campaigns";
 import type {
   NegatableSupporterFilter,
   SupporterActivity,

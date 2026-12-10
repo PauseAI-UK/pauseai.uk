@@ -8,9 +8,9 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { discoverStaticRoutes } from "../app/sitemap";
-import { posts } from "@/lib/content/blog";
-import { briefings } from "@/lib/content/briefings";
-import { people, personSlug } from "@/lib/content/people";
+import { posts } from "@/lib/content/pauseai-uk/blog";
+import { briefings } from "@/lib/content/pauseai-uk/briefings";
+import { people, personSlug } from "@/lib/content/pauseai-uk/people";
 
 const APP_DIR = join(__dirname, "..", "app");
 

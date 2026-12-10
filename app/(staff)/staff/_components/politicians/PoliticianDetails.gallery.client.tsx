@@ -5,7 +5,7 @@ import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import { exampleBlock } from "../oversight/BlocksTable.examples";
 import { exampleLetter } from "../letters/LettersTable.examples";
 import { exampleNotes, exampleNotesAt, exampleNoteWriter } from "../notes/Notes.examples";
-import { Logged, loggedDone } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged, loggedDone } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
 import PoliticianDetails from "./PoliticianDetails";
 import { exampleAliases, examplePolitician, examplePoliticianHistory } from "./PoliticianTable.examples";
 import { exampleAsks } from "../asks/AsksList.examples";

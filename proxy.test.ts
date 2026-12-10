@@ -54,12 +54,12 @@ describe("proxy", () => {
     for (const host of TREATY_HOSTS) {
       expect(matches("/", host)).toBe(true);
       expect(matches("/donate", host)).toBe(true);
-      expect(matches("/images/march-signup/hero-march.jpg", host)).toBe(true);
+      expect(matches("/images/pauseai-uk/march-signup/hero-march.jpg", host)).toBe(true);
     }
     expect(matches("/")).toBe(false);
     expect(matches("/campaigns")).toBe(false);
     expect(matches("/staffing")).toBe(false);
-    expect(matches("/images/march-signup/hero-march.jpg")).toBe(false);
+    expect(matches("/images/pauseai-uk/march-signup/hero-march.jpg")).toBe(false);
     expect(matches("/", "notaitreaty.now")).toBe(false);
     // A request that says which organisation's address a fixture build should answer it as.
     expect(
@@ -153,7 +153,7 @@ describe("proxy, by the site a request is for", () => {
       "/staff",
       "/staff/api/logout",
       "/api/march/register",
-      "/images/march-signup/hero-march.jpg",
+      "/images/pauseai-uk/march-signup/hero-march.jpg",
       "/_next/image?url=%2Fimages%2Fmarch-signup%2Fhero-march.jpg&w=640&q=75",
       "/_next/image",
       `/_next/image?url=${encodeURIComponent(`${TREATY_IMAGES}/hero/hero-march.jpg`)}&w=640&q=75`,
@@ -176,9 +176,9 @@ describe("proxy, by the site a request is for", () => {
     expect(rewrittenTo(visitAt("aitreaty.now", `${STAFF_IMAGES}/luma.png`))).toBeNull();
     const resized = (picture: string) => `/_next/image?url=${encodeURIComponent(picture)}&w=48&q=75`;
     expect(rewrittenTo(visitAt("aitreaty.now", resized(`${STAFF_IMAGES}/luma.png`)))).toBeNull();
-    expect(rewrittenTo(visitAt("aitreaty.now", resized("/images/march-signup/hero-march.jpg")))?.split("?")[0]).toBe(
-      `${TREATY_PATH}/missing`,
-    );
+    expect(
+      rewrittenTo(visitAt("aitreaty.now", resized("/images/pauseai-uk/march-signup/hero-march.jpg")))?.split("?")[0],
+    ).toBe(`${TREATY_PATH}/missing`);
     expect(rewrittenTo(visitAt("aitreaty.now", "/_next/image"))).toBe(`${TREATY_PATH}/missing`);
     // Its other pages are as they were.
     expect(rewrittenTo(visitAt("aitreaty.now", "/donate"))).toBe(`${TREATY_PATH}/missing`);

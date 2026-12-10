@@ -1,7 +1,7 @@
 import EventsSection from "./EventsSection";
 import EventList from "./EventList";
 import type { LumaEvent } from "@/lib/site-events";
-import { site } from "@/lib/content/site";
+import { site } from "@/lib/content/pauseai-uk/site";
 
 // The next few events from the Luma calendar.
 export default function UpcomingEvents({ events }: { events: LumaEvent[] }) {

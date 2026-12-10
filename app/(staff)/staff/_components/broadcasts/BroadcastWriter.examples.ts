@@ -16,7 +16,7 @@ import type { BroadcastPart } from "@/lib/broadcasts/recipients.server";
 import type { SupporterChoices } from "@/lib/supporters/records.server";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import { fieldWords } from "@/lib/broadcasts/broadcasts";
-import { CAMPAIGN_NAMES } from "@/lib/content/campaigns";
+import { CAMPAIGN_NAMES } from "@/lib/content/pauseai-uk/campaigns";
 
 /** Each field's words, with a link to write to their MP in each of the code's campaigns. */
 export const exampleFieldWords = fieldWords(CAMPAIGN_NAMES);

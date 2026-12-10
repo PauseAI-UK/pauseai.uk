@@ -39,7 +39,8 @@ describe("theme logos", () => {
 });
 
 describe("brand orange", () => {
-  const read = (file: string) => readFileSync(join(process.cwd(), "public/images/logos", file), "utf8").toUpperCase();
+  const read = (file: string) =>
+    readFileSync(join(process.cwd(), "public/images/pauseai-uk/logos", file), "utf8").toUpperCase();
 
   // The collateral tools take their orange from the logo, so they must not drift apart.
   it("is the orange used in the logo files", () => {

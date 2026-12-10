@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { BRIEFINGS, findBriefing, type Briefing as BriefingData } from "@/lib/content/briefings";
+import { BRIEFINGS, findBriefing, type Briefing as BriefingData } from "@/lib/content/pauseai-uk/briefings";
 import Briefing from "./Briefing";
 import BriefingBox from "./BriefingBox";
 import BriefingCard from "./BriefingCard";
@@ -222,7 +222,7 @@ describe("BriefingFigure", () => {
     <BriefingSheet>
       <BriefingBox title="Risks" tone="risk">
         <BriefingFigure
-          src="/images/briefings/nvidia-chip-network.png"
+          src="/images/pauseai-uk/briefings/nvidia-chip-network.png"
           alt="A diagram"
           width={2048}
           height={753}
@@ -260,7 +260,7 @@ describe("BriefingFigure", () => {
           <BriefingColumns layout="figure">
             <p>A story</p>
             <BriefingFigure
-              src="/images/briefings/regulator-at-every-stage.png"
+              src="/images/pauseai-uk/briefings/regulator-at-every-stage.png"
               alt="A narrow diagram"
               width={1140}
               height={978}
@@ -403,7 +403,7 @@ describe("BriefingPicture", () => {
       <div style={{ display: "grid", width: 500, height: 600 }}>
         <BriefingBox title="Good news" tone="good">
           <p>News</p>
-          <BriefingPicture src="/images/briefings/chest-x-ray.svg" alt="An X-ray" width={300} height={320} />
+          <BriefingPicture src="/images/pauseai-uk/briefings/chest-x-ray.svg" alt="An X-ray" width={300} height={320} />
         </BriefingBox>
       </div>,
     );

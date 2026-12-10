@@ -1,4 +1,4 @@
-import { campaignNamed } from "@/lib/content/campaigns";
+import { campaignNamed } from "@/lib/content/pauseai-uk/campaigns";
 import StaffLink from "./ui/StaffLink";
 
 /** A campaign's name, as CampaignName says it, in words alone: for a download. */

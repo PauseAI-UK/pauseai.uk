@@ -7,8 +7,8 @@ export interface LibraryPhoto {
   thumb: string;
 }
 
-const FULL = "/images/front-page-hero";
-const THUMB = "/images/front-page-hero-optimized";
+const FULL = "/images/pauseai-uk/front-page-hero";
+const THUMB = "/images/pauseai-uk/front-page-hero-optimized";
 
 export const LIBRARY_PHOTOS: LibraryPhoto[] = [
   {

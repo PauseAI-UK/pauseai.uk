@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { groupNamed, groups, type GroupName } from "@/lib/content/groups";
-import { localGroups } from "@/lib/content/local-groups";
+import { groupNamed, groups, type GroupName } from "@/lib/content/pauseai-uk/groups";
+import { localGroups } from "@/lib/content/pauseai-uk/local-groups";
 import {
   ANYWHERE,
   distanceKm,

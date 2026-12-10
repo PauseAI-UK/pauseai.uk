@@ -2,7 +2,7 @@
 
 // EventsTable's example that logs what its edit form does (EventsTable.gallery.tsx).
 import { DEFAULT_ORGANISATION } from "@/lib/organisations";
-import { Logged } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
 import EventsTable from "./EventsTable";
 import { exampleEventsNow, exampleEventsTab, exampleStaff } from "./EventsTable.examples";
 

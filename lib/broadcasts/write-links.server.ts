@@ -1,6 +1,6 @@
 import "server-only";
 import { filledFormPath } from "@/lib/campaigns/form-fill";
-import { campaignPath } from "@/lib/content/campaigns";
+import { campaignPath } from "@/lib/content/pauseai-uk/campaigns";
 import { siteCampaign } from "@/lib/campaigns/made-campaigns.server";
 import type { MailingRecipientValues } from "@/lib/mailings/doc";
 import { displayPostcode } from "@/lib/postcodes";

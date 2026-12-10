@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { site, whatsappJoinPath } from "@/lib/content/site";
+import { site, whatsappJoinPath } from "@/lib/content/pauseai-uk/site";
 import { CookieSettingsLink } from "./CookieConsent";
 import Brand from "./Brand";
 import FooterQr from "./FooterQr";

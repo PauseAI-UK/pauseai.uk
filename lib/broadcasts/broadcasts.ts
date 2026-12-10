@@ -23,7 +23,7 @@ import {
   politicianValues,
   type PoliticianFields,
 } from "@/lib/politicians/letter-fields";
-import { site } from "@/lib/content/site";
+import { site } from "@/lib/content/pauseai-uk/site";
 import { anyAndNone, valuesOf, type Params, type ParamValue } from "@/lib/list-params";
 import { supportersSearch } from "@/lib/supporters/list-search";
 import type { SortColumns } from "@/lib/staff-sort";

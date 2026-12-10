@@ -1,5 +1,5 @@
-import type { PostSection } from "@/lib/content/posts";
-import type { Briefing } from "@/lib/content/briefings";
+import type { PostSection } from "@/lib/content/pauseai-uk/posts";
+import type { Briefing } from "@/lib/content/pauseai-uk/briefings";
 import BriefingCard from "./BriefingCard";
 import styles from "./BriefingList.module.css";
 

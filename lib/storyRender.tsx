@@ -32,13 +32,13 @@ export function initials(name: string): string {
 // PauseAI pause symbol for anonymous submissions (no initials to show).
 export function avatarFallback(name: string | undefined): ReactNode {
   if (!name?.trim()) {
-    return <Image src="/images/logos/Pause-Symbol.svg" alt="" width={616} height={616} />;
+    return <Image src="/images/pauseai-uk/logos/Pause-Symbol.svg" alt="" width={616} height={616} />;
   }
   return initials(name);
 }
 
 // Story text originates in public submissions (the Tally form) and is pasted
-// into lib/content/people.ts by hand, so the paragraphs rendered as real HTML go
+// into lib/content/pauseai-uk/people.ts by hand, so the paragraphs rendered as real HTML go
 // through this allowlist first — a careless paste shouldn't be able to become
 // persistent XSS. Allowed tags are rendered stripped of every attribute;
 // anything else has its tags dropped and its text kept and escaped.

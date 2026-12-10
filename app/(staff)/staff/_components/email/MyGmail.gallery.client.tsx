@@ -2,7 +2,7 @@
 
 // MyGmail's example that logs Disconnect (MyGmail.gallery.tsx).
 import { DEFAULT_ORGANISATION } from "@/lib/organisations";
-import { Logged, loggedDone } from "@/app/(tools)/gallery/_components/wiring";
+import { Logged, loggedDone } from "@/app/(sites)/(pauseai-uk)/(tools)/gallery/_components/wiring";
 import { exampleGmailAccount } from "../letters/LetterThread.examples";
 import MyGmail from "./MyGmail";
 

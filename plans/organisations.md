@@ -218,16 +218,17 @@ Every date and time on the staff pages is London's today (`lib/staff-time.ts`). 
 
 ### Public sites
 
-Each organisation's public pages move into a folder of their own, below the top level of `app/`. Its content and pictures are arranged the same way.
+Each organisation's public pages are in a folder of their own, below the top level of `app/`, named by its `slug`. Its content and pictures are arranged the same way.
 
 ```
-app/(sites)/(pauseai-uk)/     today's (site), (tools) and PauseAI UK's (march) pages
-app/(sites)/(ai-treaty)/      today's (march)/(treaty)
+app/(sites)/(pauseai-uk)/     PauseAI UK's pages, in (site), (tools) and (march)
+app/(sites)/(ai-treaty-now)/  AI Treaty Now's
+app/(sites)/_components/      the marches' sections, which both sites use
 lib/content/<organisation>/
 public/images/<organisation>/
 ```
 
-Components that two sites use, such as the marches' sections, stay in shared folders.
+The words of components that any site or the staff pages use, such as the spam check's, are at the top of `lib/content/`. The pictures the staff pages show whatever the organisation are in `public/images/staff/`.
 
 ### Texts
 
@@ -265,16 +266,7 @@ Before it starts: nothing.
 
 ### Phase 2. Staff pages and code layout
 
-Built, but for the public sites' folders ("Code layout"), which are still to do:
-
-```
-app/(sites)/(pauseai-uk)/     today's (site), (tools) and PauseAI UK's (march) pages
-app/(sites)/(ai-treaty-now)/  today's (march)/(treaty)
-lib/content/<organisation>/
-public/images/<organisation>/
-```
-
-Each folder is named by the organisation's `slug`, as its accent is in `styles/tokens.css`. The pictures the staff pages show whatever the organisation are in `public/images/staff/` already.
+Built.
 
 What phase 2 leaves for phase 3, found while building it:
 
@@ -285,6 +277,7 @@ What phase 2 leaves for phase 3, found while building it:
 - **Nobody is on All** for AI Treaty Now's parts until someone ticks it.
 - **The dashboard's bars** draw one of their parts in the accent, beside another in the tags' blue. In AI Treaty Now's blue the two are hard to tell apart.
 - **Staff domains.** Who can log in is now the organisation's `staffDomains`. Google's login still returns to PauseAI UK's address.
+- **PauseAI UK's content in every organisation's code.** The staff pages, the features' logic and the marches' shared sections import from `lib/content/pauseai-uk/`: its campaigns, its site's name and links, the contact preferences' words, its march. Each is a thing an organisation has its own of, to be handed in or read from its entry as the phase that needs it arrives.
 
 ### Phase 3. The march's form
 

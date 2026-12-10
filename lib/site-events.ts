@@ -1,4 +1,4 @@
-import type { LocalGroup, LocalGroupName } from "@/lib/content/local-groups";
+import type { LocalGroup, LocalGroupName } from "@/lib/content/pauseai-uk/local-groups";
 import type { FormResult } from "@/lib/form-result";
 
 export type LumaGeoAddressInfo = {
@@ -40,7 +40,7 @@ function normalise(value: string): string {
 
 /**
  * The events belonging to a group, matched against its `eventMatchers`
- * (see lib/content/local-groups.ts, and lib/content/groups.ts for a group
+ * (see lib/content/pauseai-uk/local-groups.ts, and lib/content/pauseai-uk/groups.ts for a group
  * that isn't a place's).
  *
  * Luma only fills `geo_address_info.city` for events pinned to a mapped

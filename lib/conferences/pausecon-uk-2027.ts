@@ -3,7 +3,7 @@
 // the server, where they count: the route can be posted to directly. What
 // passes is handed to the shared code every conference's form calls
 // (./signups.server.ts).
-import { pauseConSignupCopy as copy } from "@/lib/content/pausecon-signup";
+import { pauseConSignupCopy as copy } from "@/lib/content/pauseai-uk/pausecon-signup";
 import type { SpamReason } from "@/lib/content/spam-check";
 import type { Refused, RefusedFields } from "@/lib/form-result";
 import { phoneNumber } from "@/lib/phone";

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Makes the copies of AI Treaty Now's photos and logos that its page serves
 // as they are, rather than through an image service that resizes each one
-// as it's asked for (lib/content/treaty-photos.ts):
+// as it's asked for (lib/content/ai-treaty-now/photos.ts):
 //
 // - each hero and staircase photo, AVIF and WebP, at the widths in WIDTHS,
 //   which its place's `sizes` chooses between by the screen;
@@ -15,16 +15,16 @@
 // A photo `<name>.<ext>` in a folder of public/images/ai-treaty-now/ gets
 // `<name>-<width>.avif` and `<name>-<width>.webp` beside it, a logo
 // `<name>-<height>h.avif` and `.webp`. The previews, a couple of hundred
-// bytes each, go in lib/content/treaty-photo-previews.json, to be part of the
+// bytes each, go in lib/content/ai-treaty-now/photo-previews.json, to be part of the
 // page itself. Run it after adding or changing a photo, and commit what it
-// writes (lib/content/treaty-photos.test.ts fails without). A changed photo
+// writes (lib/content/ai-treaty-now/photos.test.ts fails without). A changed photo
 // takes a new name, as browsers keep these files for a week (netlify.toml).
 import { existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, parse } from "node:path";
 import sharp from "sharp";
 
 const ROOT = join("public", "images", "ai-treaty-now");
-const PREVIEWS = join("lib", "content", "treaty-photo-previews.json");
+const PREVIEWS = join("lib", "content", "ai-treaty-now", "photo-previews.json");
 const PREVIEW_WIDTH = 24;
 
 /** Each folder of photos, and the widths its copies are made at. */

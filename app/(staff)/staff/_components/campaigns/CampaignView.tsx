@@ -4,7 +4,7 @@ import Watching, { type Watch } from "../email/Watching";
 import { ButtonLink } from "@/components/ui/Button";
 import { Muted } from "@/components/ui/Text";
 import { askHref } from "@/lib/asks/asks";
-import { campaignNamed, campaignPath } from "@/lib/content/campaigns";
+import { campaignNamed, campaignPath } from "@/lib/content/pauseai-uk/campaigns";
 import type { CampaignSummary, CampaignVersion } from "@/lib/campaigns/campaigns.server";
 import type { LetterSummary } from "@/lib/letters/records.server";
 import type { LettersSearch } from "@/lib/letters/list-search";

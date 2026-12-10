@@ -6,7 +6,7 @@ import {
   type CountedLetterState,
 } from "@/lib/letters/copy-states";
 import { cache } from "react";
-import { FORM_VERSIONS, formVersionAt } from "@/lib/content/pauseai-info-form";
+import { FORM_VERSIONS, formVersionAt } from "@/lib/content/pauseai-uk/pauseai-info-form";
 import { query } from "@/lib/server/db.server";
 import { publishedVersions } from "@/lib/campaigns/campaign-letters.server";
 import { siteCampaign } from "./made-campaigns.server";
