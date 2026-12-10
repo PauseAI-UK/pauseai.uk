@@ -101,7 +101,7 @@ test.describe("after accepting", () => {
       ["_ga", "_ga_DLLRWZCYD7", "_gid", "_gcl_au"].map((name) => ({ name, value: "1", domain: hostname, path: "/" })),
     );
     await page.evaluate(() => localStorage.setItem("_gcl_ls", "{}"));
-    await page.getByRole("link", { name: "Cookie settings" }).click();
+    await page.getByRole("contentinfo").getByRole("link", { name: "Cookie settings" }).click();
     await frame(page, "The cookie banner, from Cookie settings");
     await choose(page, "Decline");
 
@@ -132,7 +132,7 @@ test.describe("after declining", () => {
     await page.goto(`${BASE}/privacy`, { waitUntil: "load" });
     await expect(banner(page)).toHaveCount(0);
     expect(requested).toEqual([]);
-    await page.getByRole("link", { name: "Cookie settings" }).click();
+    await page.getByRole("contentinfo").getByRole("link", { name: "Cookie settings" }).click();
     await choose(page, "Accept");
     await expect.poll(() => requested.length).toBeGreaterThan(0);
     await frame(page, "The privacy page, after accepting");
