@@ -353,6 +353,26 @@ Before it starts: nothing.
 
 SMS is added as a second provider, for AI Treaty Now.
 
+What a text has today, by WhatsApp, and what SMS can do. The SMS column is from general knowledge of US SMS, to confirm with the service chosen.
+
+| A text's part today | By SMS |
+| --- | --- |
+| Words with merge fields | The same. A text is charged by its length, in parts of 160 characters, or 70 if it has an emoji |
+| A template WhatsApp approves first | None. The number's registration gives sample messages once, and texts must keep to what it said they're for |
+| A link, shown as a card | A link in the words. A phone may or may not show a card. On our own domain, as carriers block link shorteners |
+| A picture at the top | Yes, as MMS, which costs more a message and has a size limit |
+| A map of a place at the top | No. A link to a map |
+| Buttons | None. A link in the words |
+| A second version for those who meet a condition | The same, as it's our own |
+| Replies, and staff's answers | The same |
+| Their emoji on our text | No. An iPhone's arrives as a text of words, such as "Liked …" |
+| Delivered and read ticks | Delivered or failed only, and not from every carrier |
+| "Stop" in the footer, and a reply of stop | Replying STOP must work, and the service may handle it itself, so the site has to hear of it and record the opt-out |
+| A number not on WhatsApp | A number that can't get texts, such as a landline |
+| The waiting room and community link | WhatsApp only |
+
+The writer shows only what the organisation's provider can do, and counts a text's length and cost for SMS.
+
 Before it starts:
 
 - A service chosen to send SMS.
