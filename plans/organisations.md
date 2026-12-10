@@ -283,6 +283,7 @@ What phase 2 leaves for phase 3, found while building it:
 - **Words that are the UK's**, on the parts AI Treaty Now has: Supporters' intro ("written to their MP"), the job's name ("UK chapter contacts in CiviCRM"), a supporter's reasons ("A member of the UK chapter in CiviCRM", "joining PauseAI"), and "orange numbers" on Your account, where its numbers are blue.
 - **A supporter's page and the list** show Events, Letters to MPs and Broadcasts whatever parts the organisation has.
 - **Nobody is on All** for AI Treaty Now's parts until someone ticks it.
+- **The dashboard's bars** draw one of their parts in the accent, beside another in the tags' blue. In AI Treaty Now's blue the two are hard to tell apart.
 - **Staff domains.** Who can log in is now the organisation's `staffDomains`. Google's login still returns to PauseAI UK's address.
 
 ### Phase 3. The march's form
