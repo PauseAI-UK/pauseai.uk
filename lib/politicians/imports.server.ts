@@ -244,7 +244,7 @@ async function saveListed(body: Body, people: { id: number; member: OfficialMemb
   );
   await query(
     `INSERT INTO politician_domains (domain, notable_person_id) SELECT * FROM unnest($1::text[], $2::bigint[])
-     ON CONFLICT (domain) DO UPDATE SET notable_person_id = EXCLUDED.notable_person_id, seen_at = now()`,
+     ON CONFLICT (org_id, domain) DO UPDATE SET notable_person_id = EXCLUDED.notable_person_id, seen_at = now()`,
     [[...domains.keys()], [...domains.values()]],
     db,
   );

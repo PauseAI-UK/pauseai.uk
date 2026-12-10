@@ -97,7 +97,7 @@ export async function joiningNumber(): Promise<string | undefined> {
 async function keepTheirs(personId: number, messageId: string, at: Date, kept: KeptWords): Promise<boolean> {
   const added = await query(
     `INSERT INTO waiting_room_messages (person_id, at, ours, kind, body, provider_message_id)
-     VALUES ($1, $2, false, $3, $4, $5) ON CONFLICT (provider_message_id) DO NOTHING RETURNING id`,
+     VALUES ($1, $2, false, $3, $4, $5) ON CONFLICT (org_id, provider_message_id) DO NOTHING RETURNING id`,
     [personId, at, kept.kind, kept.body, messageId],
   );
   return added.length > 0;
@@ -323,7 +323,7 @@ export async function keepStray(incoming: Incoming): Promise<boolean> {
   // Two at once: the second's insert finds the first's row.
   const [{ id }] = await query<{ id: number }>(
     `INSERT INTO waiting_room (number, profile_name, state) VALUES ($1, $2, 'stray')
-     ON CONFLICT (number) DO UPDATE SET profile_name = waiting_room.profile_name RETURNING id::int AS id`,
+     ON CONFLICT (org_id, number) DO UPDATE SET profile_name = waiting_room.profile_name RETURNING id::int AS id`,
     [number, profileName],
   );
   const added = await keepTheirs(id, messageId, at, kept);

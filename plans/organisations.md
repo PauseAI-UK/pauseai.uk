@@ -64,7 +64,9 @@ CREATE POLICY own_organisation ON supporters
   WITH CHECK (org_id = current_setting('app.org')::smallint);
 ```
 
-One loop in the migration runs these for each table. The first default gives every existing row to PauseAI UK. The second fills in the transaction's organisation, so the site's `INSERT` statements don't name the column.
+One loop in the migration runs these for each table, named in a list rather than found from the catalogue. The first default gives every existing row to PauseAI UK. The second fills in the transaction's organisation, so the site's `INSERT` statements don't name the column. With no organisation set it gives PauseAI UK's, `coalesce(nullif(current_setting('app.org', true), ''), '1')`, because between the migration and the new code going live the old code inserts with nothing set, and a strict default would fail every insert. A later migration can make it strict.
+
+Netlify's read-only role, `netlifydb_readonly`, is given `BYPASSRLS`, so it reads every organisation's rows. Without it the nightly backup's `pg_dump` stops at the first table with a policy.
 
 | `supporters` | Today | After |
 | --- | --- | --- |
@@ -81,7 +83,11 @@ Jane is two separate supporters. Records are joined into one supporter, by email
 - `postcode_places` needs no column for the country. An organisation's rows are its own country's codes, so a German 10115 and a US 10115 are different organisations' rows.
 - A migration that inserts rows has no organisation set, so it names one.
 - Each view is set to `security_invoker`, so the policies apply through it.
-- `supporters_list` is a materialised view, which can't have a policy. It keeps every organisation's rows, each with its `org_id`, under a new name, `supporters_list_all`. An ordinary view takes the name `supporters_list` and filters by the transaction's organisation, so no query changes. `site_queries` can read the view but not the materialised view, and is granted `MAINTAIN` on it, so the site can still refresh it after an import. Tested on Netlify: a refresh run for one organisation keeps the others' rows.
+- `supporters_list` is a materialised view, which can't have a policy. It keeps every organisation's rows, each with its `org_id`, under a new name, `supporters_list_all`. An ordinary view takes the name `supporters_list` and filters by the transaction's organisation, so no query changes. `site_queries` can read the view but not the materialised view. It refreshes it through a function that runs as the owner (`refresh_supporters_list()`). A refresh run for one organisation keeps the others' rows.
+- The owner rebuilds the list, and sees every organisation's rows while it does. So each join in the views beneath it that's on an outside service's id or a typed value (a Luma user, a CiviCRM contact, a postcode, a place's name, an address) also says "and the same organisation". A test puts Jane in both organisations with the same Luma id, CiviCRM id, email and postcode, and checks each organisation's list counts only its own records. `investments/kept-supporters-list.md` has a simpler way, for later.
+- Postgres won't use an index on a worked-out value, such as `lower(email)` or `details->>'id'`, for a query a policy limits. So the values queries look rows up by become columns Postgres fills in: a form entry's and a politician's email in lower case, and the politician and blocked address an audit log entry is about. The audit log's two are a stopgap until a politician's history has a table of its own (`investments/politician-history.md`).
+- A key's organisation is its last column, `(luma_user_id, org_id)`. On a table it hasn't counted yet, Postgres would otherwise take an index starting with the organisation as a good way to find a policy's rows, and miss the one it needs.
+- Under a policy, Postgres checks a row's organisation before anything else in an `UPDATE`'s `WHERE`. A subquery there that takes the first row not locked (`LIMIT 1 FOR UPDATE SKIP LOCKED`) then runs once for each row, and takes one more each time. The code that takes letters to send chooses them first, in a `WITH`.
 - `errors_seen` is the only table whose `org_id` can be null. A null means the error belongs to no organisation, and every organisation sees it.
 
 ### How a query is limited
@@ -89,10 +95,10 @@ Jane is two separate supporters. Records are joined into one supporter, by email
 `lib/server/db.server.ts` is the only file that connects to the database. It starts every transaction with:
 
 ```sql
-BEGIN; SET LOCAL app.org = '2'; SET LOCAL ROLE site_queries;
+SELECT set_config('app.org', '2', true), set_config('role', 'site_queries', true);
 ```
 
-The setting tells the policies which organisation the query is for. The role is one the policies apply to. If the code doesn't know the organisation, `db.server.ts` throws before sending anything.
+The setting tells the policies which organisation the query is for. The role is one the policies apply to. Both last until the transaction ends. A query on its own is sent with the opening as one batch, which Postgres runs as one transaction. If the code doesn't know the organisation, `db.server.ts` throws before sending anything. Tests and scripts that need every organisation's rows, to empty the tables say, use `queryAsOwner()`, which a check keeps out of the site's code.
 
 Three things were tested on Netlify, and a builder needs to know them:
 

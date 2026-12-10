@@ -330,7 +330,7 @@ export async function answerReply(replyId: number, draftId: string, body: unknow
   if (reply.text && !inWindow(reply.receivedAt)) return { sent: false, reason: "window" };
   const [answer] = await query<{ id: number }>(
     `INSERT INTO broadcast_answers (reply_id, draft_id, sent_by, body, status) VALUES ($1, $2, $3, $4, 'sending')
-     ON CONFLICT (draft_id) DO NOTHING RETURNING id::int AS id`,
+     ON CONFLICT (org_id, draft_id) DO NOTHING RETURNING id::int AS id`,
     [replyId, draftId, by.toLowerCase(), JSON.stringify(doc)],
   );
   if (!answer) return { sent: true };

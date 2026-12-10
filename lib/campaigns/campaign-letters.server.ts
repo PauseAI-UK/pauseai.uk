@@ -145,7 +145,7 @@ export async function openDraft(campaign: string, by: string, greeting: string):
   const start = (await publishedLetter(campaign)) ?? firstLetter(greeting);
   await query(
     `INSERT INTO campaign_letters (campaign, subject, body, updated_by) VALUES ($1, $2, $3, $4)
-     ON CONFLICT (campaign) WHERE published_at IS NULL DO NOTHING`,
+     ON CONFLICT (org_id, campaign) WHERE published_at IS NULL DO NOTHING`,
     [campaign, start.subject, JSON.stringify(start.body), by],
   );
   return (await campaignDraft(campaign))!;

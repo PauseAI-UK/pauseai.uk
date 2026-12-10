@@ -3810,7 +3810,7 @@ ALTER TABLE ONLY public.waiting_room_messages ALTER COLUMN id SET DEFAULT nextva
 --
 
 ALTER TABLE ONLY public.ask_kind_statuses
-    ADD CONSTRAINT ask_kind_statuses_pkey PRIMARY KEY (kind, status);
+    ADD CONSTRAINT ask_kind_statuses_pkey PRIMARY KEY (kind, status, org_id);
 
 --
 -- Name: ask_statuses ask_statuses_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -3824,14 +3824,14 @@ ALTER TABLE ONLY public.ask_statuses
 --
 
 ALTER TABLE ONLY public.asks
-    ADD CONSTRAINT asks_pkey PRIMARY KEY (slug);
+    ADD CONSTRAINT asks_pkey PRIMARY KEY (slug, org_id);
 
 --
 -- Name: asks asks_slug_kind_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.asks
-    ADD CONSTRAINT asks_slug_kind_key UNIQUE (slug, kind);
+    ADD CONSTRAINT asks_slug_kind_key UNIQUE (slug, kind, org_id);
 
 --
 -- Name: audit_log audit_log_edit_note; Type: CHECK CONSTRAINT; Schema: public; Owner: -
@@ -3859,7 +3859,14 @@ ALTER TABLE public.audit_log
 --
 
 ALTER TABLE ONLY public.broadcast_answers
-    ADD CONSTRAINT broadcast_answers_draft_id_key UNIQUE (draft_id);
+    ADD CONSTRAINT broadcast_answers_draft_id_key UNIQUE (draft_id, org_id);
+
+--
+-- Name: broadcast_answers broadcast_answers_id_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.broadcast_answers
+    ADD CONSTRAINT broadcast_answers_id_org_id_key UNIQUE (id, org_id);
 
 --
 -- Name: broadcast_answers broadcast_answers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -3881,6 +3888,13 @@ ALTER TABLE ONLY public.broadcast_headers
 
 ALTER TABLE ONLY public.broadcast_message_events
     ADD CONSTRAINT broadcast_message_events_pkey PRIMARY KEY (id);
+
+--
+-- Name: broadcast_messages broadcast_messages_id_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.broadcast_messages
+    ADD CONSTRAINT broadcast_messages_id_org_id_key UNIQUE (id, org_id);
 
 --
 -- Name: broadcast_messages broadcast_messages_link_token_hash_key; Type: CONSTRAINT; Schema: public; Owner: -
@@ -3908,21 +3922,28 @@ ALTER TABLE ONLY public.broadcast_messages
 --
 
 ALTER TABLE ONLY public.broadcast_messages
-    ADD CONSTRAINT broadcast_messages_provider_message_id_key UNIQUE (provider_message_id);
+    ADD CONSTRAINT broadcast_messages_provider_message_id_key UNIQUE (provider_message_id, org_id);
 
 --
 -- Name: broadcast_messages broadcast_messages_rfc_message_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.broadcast_messages
-    ADD CONSTRAINT broadcast_messages_rfc_message_id_key UNIQUE (rfc_message_id);
+    ADD CONSTRAINT broadcast_messages_rfc_message_id_key UNIQUE (rfc_message_id, org_id);
 
 --
 -- Name: broadcast_replies broadcast_replies_gmail_message_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.broadcast_replies
-    ADD CONSTRAINT broadcast_replies_gmail_message_id_key UNIQUE (gmail_message_id);
+    ADD CONSTRAINT broadcast_replies_gmail_message_id_key UNIQUE (gmail_message_id, org_id);
+
+--
+-- Name: broadcast_replies broadcast_replies_id_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.broadcast_replies
+    ADD CONSTRAINT broadcast_replies_id_org_id_key UNIQUE (id, org_id);
 
 --
 -- Name: broadcast_replies broadcast_replies_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -3936,7 +3957,7 @@ ALTER TABLE ONLY public.broadcast_replies
 --
 
 ALTER TABLE ONLY public.broadcast_replies
-    ADD CONSTRAINT broadcast_replies_provider_message_id_key UNIQUE (provider_message_id);
+    ADD CONSTRAINT broadcast_replies_provider_message_id_key UNIQUE (provider_message_id, org_id);
 
 --
 -- Name: campaign_letters campaign_letters_id_campaign_key; Type: CONSTRAINT; Schema: public; Owner: -
@@ -3944,6 +3965,13 @@ ALTER TABLE ONLY public.broadcast_replies
 
 ALTER TABLE ONLY public.campaign_letters
     ADD CONSTRAINT campaign_letters_id_campaign_key UNIQUE (id, campaign);
+
+--
+-- Name: campaign_letters campaign_letters_id_campaign_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.campaign_letters
+    ADD CONSTRAINT campaign_letters_id_campaign_org_id_key UNIQUE (id, campaign, org_id);
 
 --
 -- Name: campaign_letters campaign_letters_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -3957,21 +3985,21 @@ ALTER TABLE ONLY public.campaign_letters
 --
 
 ALTER TABLE ONLY public.campaigns
-    ADD CONSTRAINT campaigns_pkey PRIMARY KEY (slug);
+    ADD CONSTRAINT campaigns_pkey PRIMARY KEY (slug, org_id);
 
 --
 -- Name: civicrm_contacts civicrm_contacts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.civicrm_contacts
-    ADD CONSTRAINT civicrm_contacts_pkey PRIMARY KEY (contact_id);
+    ADD CONSTRAINT civicrm_contacts_pkey PRIMARY KEY (contact_id, org_id);
 
 --
 -- Name: civicrm_erased civicrm_erased_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.civicrm_erased
-    ADD CONSTRAINT civicrm_erased_pkey PRIMARY KEY (contact_id);
+    ADD CONSTRAINT civicrm_erased_pkey PRIMARY KEY (contact_id, org_id);
 
 --
 -- Name: civicrm_updates civicrm_updates_choice_id_key; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4023,6 +4051,13 @@ ALTER TABLE ONLY public.conference_signups
     ADD CONSTRAINT conference_signups_pkey PRIMARY KEY (id);
 
 --
+-- Name: conferences conferences_id_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conferences
+    ADD CONSTRAINT conferences_id_org_id_key UNIQUE (id, org_id);
+
+--
 -- Name: conferences conferences_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4034,21 +4069,28 @@ ALTER TABLE ONLY public.conferences
 --
 
 ALTER TABLE ONLY public.conferences
-    ADD CONSTRAINT conferences_slug_key UNIQUE (slug);
+    ADD CONSTRAINT conferences_slug_key UNIQUE (slug, org_id);
 
 --
 -- Name: deals_with deals_with_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.deals_with
-    ADD CONSTRAINT deals_with_pkey PRIMARY KEY (email, part);
+    ADD CONSTRAINT deals_with_pkey PRIMARY KEY (email, part, org_id);
 
 --
 -- Name: email_blocks email_blocks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.email_blocks
-    ADD CONSTRAINT email_blocks_pkey PRIMARY KEY (address);
+    ADD CONSTRAINT email_blocks_pkey PRIMARY KEY (address, org_id);
+
+--
+-- Name: email_problems email_problems_id_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.email_problems
+    ADD CONSTRAINT email_problems_id_org_id_key UNIQUE (id, org_id);
 
 --
 -- Name: email_problems email_problems_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4069,7 +4111,7 @@ ALTER TABLE ONLY public.email_sends
 --
 
 ALTER TABLE ONLY public.errors_seen
-    ADD CONSTRAINT errors_seen_key_key UNIQUE (key);
+    ADD CONSTRAINT errors_seen_key_key UNIQUE NULLS NOT DISTINCT (key, org_id);
 
 --
 -- Name: errors_seen errors_seen_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4083,14 +4125,21 @@ ALTER TABLE ONLY public.errors_seen
 --
 
 ALTER TABLE ONLY public.event_docs
-    ADD CONSTRAINT event_docs_pkey PRIMARY KEY (event_id);
+    ADD CONSTRAINT event_docs_pkey PRIMARY KEY (event_id, org_id);
 
 --
 -- Name: event_owners event_owners_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.event_owners
-    ADD CONSTRAINT event_owners_pkey PRIMARY KEY (event_id);
+    ADD CONSTRAINT event_owners_pkey PRIMARY KEY (event_id, org_id);
+
+--
+-- Name: form_entries form_entries_id_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.form_entries
+    ADD CONSTRAINT form_entries_id_org_id_key UNIQUE (id, org_id);
 
 --
 -- Name: form_entries form_entries_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4111,7 +4160,7 @@ ALTER TABLE ONLY public.form_entry_luma
 --
 
 ALTER TABLE ONLY public.forms
-    ADD CONSTRAINT forms_pkey PRIMARY KEY (form);
+    ADD CONSTRAINT forms_pkey PRIMARY KEY (form, org_id);
 
 --
 -- Name: import_runs import_runs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4125,14 +4174,14 @@ ALTER TABLE ONLY public.import_runs
 --
 
 ALTER TABLE ONLY public.job_presses
-    ADD CONSTRAINT job_presses_pkey PRIMARY KEY (job);
+    ADD CONSTRAINT job_presses_pkey PRIMARY KEY (job, org_id);
 
 --
 -- Name: letter_answers letter_answers_draft_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.letter_answers
-    ADD CONSTRAINT letter_answers_draft_id_key UNIQUE (draft_id);
+    ADD CONSTRAINT letter_answers_draft_id_key UNIQUE (draft_id, org_id);
 
 --
 -- Name: letter_answers letter_answers_kept_id_key; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4174,7 +4223,7 @@ ALTER TABLE ONLY public.letter_relays
 --
 
 ALTER TABLE ONLY public.letter_replies
-    ADD CONSTRAINT letter_replies_account_gmail_message_id_key UNIQUE (account, gmail_message_id);
+    ADD CONSTRAINT letter_replies_account_gmail_message_id_key UNIQUE (account, gmail_message_id, org_id);
 
 --
 -- Name: letter_replies letter_replies_blob_key_key; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4182,6 +4231,13 @@ ALTER TABLE ONLY public.letter_replies
 
 ALTER TABLE ONLY public.letter_replies
     ADD CONSTRAINT letter_replies_blob_key_key UNIQUE (blob_key);
+
+--
+-- Name: letter_replies letter_replies_id_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.letter_replies
+    ADD CONSTRAINT letter_replies_id_org_id_key UNIQUE (id, org_id);
 
 --
 -- Name: letter_replies letter_replies_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4195,7 +4251,7 @@ ALTER TABLE ONLY public.letter_replies
 --
 
 ALTER TABLE ONLY public.letters_from_pauseai
-    ADD CONSTRAINT letters_from_pauseai_airtable_id_key UNIQUE (airtable_id);
+    ADD CONSTRAINT letters_from_pauseai_airtable_id_key UNIQUE (airtable_id, org_id);
 
 --
 -- Name: letters_from_pauseai letters_from_pauseai_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4209,7 +4265,7 @@ ALTER TABLE ONLY public.letters_from_pauseai
 --
 
 ALTER TABLE ONLY public.letters_from_supporters
-    ADD CONSTRAINT letters_from_supporters_airtable_id_key UNIQUE (airtable_id);
+    ADD CONSTRAINT letters_from_supporters_airtable_id_key UNIQUE (airtable_id, org_id);
 
 --
 -- Name: letters_from_supporters letters_from_supporters_entry_id_key; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4240,6 +4296,20 @@ ALTER TABLE ONLY public.letters
     ADD CONSTRAINT letters_id_kind_key UNIQUE (id, kind);
 
 --
+-- Name: letters letters_id_kind_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.letters
+    ADD CONSTRAINT letters_id_kind_org_id_key UNIQUE (id, kind, org_id);
+
+--
+-- Name: letters letters_id_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.letters
+    ADD CONSTRAINT letters_id_org_id_key UNIQUE (id, org_id);
+
+--
 -- Name: letters letters_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4251,42 +4321,42 @@ ALTER TABLE ONLY public.letters
 --
 
 ALTER TABLE ONLY public.luma_erased
-    ADD CONSTRAINT luma_erased_pkey PRIMARY KEY (user_id);
+    ADD CONSTRAINT luma_erased_pkey PRIMARY KEY (user_id, org_id);
 
 --
 -- Name: luma_event_hosts luma_event_hosts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.luma_event_hosts
-    ADD CONSTRAINT luma_event_hosts_pkey PRIMARY KEY (event_id, user_id);
+    ADD CONSTRAINT luma_event_hosts_pkey PRIMARY KEY (event_id, user_id, org_id);
 
 --
 -- Name: luma_events luma_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.luma_events
-    ADD CONSTRAINT luma_events_pkey PRIMARY KEY (id);
+    ADD CONSTRAINT luma_events_pkey PRIMARY KEY (id, org_id);
 
 --
 -- Name: luma_guests luma_guests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.luma_guests
-    ADD CONSTRAINT luma_guests_pkey PRIMARY KEY (id);
+    ADD CONSTRAINT luma_guests_pkey PRIMARY KEY (id, org_id);
 
 --
 -- Name: luma_import_state luma_import_state_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.luma_import_state
-    ADD CONSTRAINT luma_import_state_pkey PRIMARY KEY (list);
+    ADD CONSTRAINT luma_import_state_pkey PRIMARY KEY (list, org_id);
 
 --
 -- Name: luma_people luma_people_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.luma_people
-    ADD CONSTRAINT luma_people_pkey PRIMARY KEY (user_id);
+    ADD CONSTRAINT luma_people_pkey PRIMARY KEY (user_id, org_id);
 
 --
 -- Name: mailing_attachments mailing_attachments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4300,14 +4370,21 @@ ALTER TABLE ONLY public.mailing_attachments
 --
 
 ALTER TABLE ONLY public.mailings
-    ADD CONSTRAINT mailings_airtable_field_key UNIQUE (airtable_field);
+    ADD CONSTRAINT mailings_airtable_field_key UNIQUE (airtable_field, org_id);
+
+--
+-- Name: mailings mailings_id_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mailings
+    ADD CONSTRAINT mailings_id_org_id_key UNIQUE (id, org_id);
 
 --
 -- Name: mailings mailings_old_letters_key_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.mailings
-    ADD CONSTRAINT mailings_old_letters_key_key UNIQUE (old_letters_key);
+    ADD CONSTRAINT mailings_old_letters_key_key UNIQUE (old_letters_key, org_id);
 
 --
 -- Name: mailings mailings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4321,21 +4398,21 @@ ALTER TABLE ONLY public.mailings
 --
 
 ALTER TABLE ONLY public.named_places
-    ADD CONSTRAINT named_places_pkey PRIMARY KEY (name);
+    ADD CONSTRAINT named_places_pkey PRIMARY KEY (name, org_id);
 
 --
 -- Name: not_emailed not_emailed_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.not_emailed
-    ADD CONSTRAINT not_emailed_pkey PRIMARY KEY (email, part);
+    ADD CONSTRAINT not_emailed_pkey PRIMARY KEY (email, part, org_id);
 
 --
 -- Name: notable_people notable_people_airtable_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.notable_people
-    ADD CONSTRAINT notable_people_airtable_id_key UNIQUE (airtable_id);
+    ADD CONSTRAINT notable_people_airtable_id_key UNIQUE (airtable_id, org_id);
 
 --
 -- Name: notable_people notable_people_id_kind_key; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4343,6 +4420,20 @@ ALTER TABLE ONLY public.notable_people
 
 ALTER TABLE ONLY public.notable_people
     ADD CONSTRAINT notable_people_id_kind_key UNIQUE (id, kind);
+
+--
+-- Name: notable_people notable_people_id_kind_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notable_people
+    ADD CONSTRAINT notable_people_id_kind_org_id_key UNIQUE (id, kind, org_id);
+
+--
+-- Name: notable_people notable_people_id_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notable_people
+    ADD CONSTRAINT notable_people_id_org_id_key UNIQUE (id, org_id);
 
 --
 -- Name: notable_people notable_people_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4366,6 +4457,13 @@ ALTER TABLE ONLY public.notification_sends
     ADD CONSTRAINT notification_sends_pkey PRIMARY KEY (notification_id, channel, recipient);
 
 --
+-- Name: notifications notifications_id_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notifications
+    ADD CONSTRAINT notifications_id_org_id_key UNIQUE (id, org_id);
+
+--
 -- Name: notifications notifications_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4377,14 +4475,14 @@ ALTER TABLE ONLY public.notifications
 --
 
 ALTER TABLE ONLY public.one_off_erased
-    ADD CONSTRAINT one_off_erased_pkey PRIMARY KEY (account, gmail_message_id);
+    ADD CONSTRAINT one_off_erased_pkey PRIMARY KEY (account, gmail_message_id, org_id);
 
 --
 -- Name: one_off_messages one_off_messages_account_gmail_message_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.one_off_messages
-    ADD CONSTRAINT one_off_messages_account_gmail_message_id_key UNIQUE (account, gmail_message_id);
+    ADD CONSTRAINT one_off_messages_account_gmail_message_id_key UNIQUE (account, gmail_message_id, org_id);
 
 --
 -- Name: one_off_messages one_off_messages_blob_key_key; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4408,11 +4506,25 @@ ALTER TABLE ONLY public.one_off_thread_people
     ADD CONSTRAINT one_off_thread_people_pkey PRIMARY KEY (thread_id, notable_person_id);
 
 --
+-- Name: one_off_threads one_off_threads_id_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.one_off_threads
+    ADD CONSTRAINT one_off_threads_id_org_id_key UNIQUE (id, org_id);
+
+--
 -- Name: one_off_threads one_off_threads_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.one_off_threads
     ADD CONSTRAINT one_off_threads_pkey PRIMARY KEY (id);
+
+--
+-- Name: opt_outs opt_outs_id_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.opt_outs
+    ADD CONSTRAINT opt_outs_id_org_id_key UNIQUE (id, org_id);
 
 --
 -- Name: opt_outs opt_outs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4426,7 +4538,7 @@ ALTER TABLE ONLY public.opt_outs
 --
 
 ALTER TABLE ONLY public.opt_outs
-    ADD CONSTRAINT opt_outs_source_source_ref_key UNIQUE (source, source_ref);
+    ADD CONSTRAINT opt_outs_source_source_ref_key UNIQUE (source, source_ref, org_id);
 
 --
 -- Name: organisations organisations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4447,7 +4559,7 @@ ALTER TABLE ONLY public.politician_addresses
 --
 
 ALTER TABLE ONLY public.politician_domains
-    ADD CONSTRAINT politician_domains_pkey PRIMARY KEY (domain);
+    ADD CONSTRAINT politician_domains_pkey PRIMARY KEY (domain, org_id);
 
 --
 -- Name: politicians politicians_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4461,14 +4573,21 @@ ALTER TABLE ONLY public.politicians
 --
 
 ALTER TABLE ONLY public.politicians
-    ADD CONSTRAINT politicians_test_postcode_key UNIQUE (test_postcode);
+    ADD CONSTRAINT politicians_test_postcode_key UNIQUE (test_postcode, org_id);
 
 --
 -- Name: postcode_places postcode_places_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.postcode_places
-    ADD CONSTRAINT postcode_places_pkey PRIMARY KEY (postcode);
+    ADD CONSTRAINT postcode_places_pkey PRIMARY KEY (postcode, org_id);
+
+--
+-- Name: preference_choices preference_choices_id_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.preference_choices
+    ADD CONSTRAINT preference_choices_id_org_id_key UNIQUE (id, org_id);
 
 --
 -- Name: preference_choices preference_choices_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4483,6 +4602,13 @@ ALTER TABLE ONLY public.preference_choices
 
 ALTER TABLE ONLY public.preference_links
     ADD CONSTRAINT preference_links_pkey PRIMARY KEY (token_hash);
+
+--
+-- Name: press_coverage press_coverage_id_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.press_coverage
+    ADD CONSTRAINT press_coverage_id_org_id_key UNIQUE (id, org_id);
 
 --
 -- Name: press_coverage press_coverage_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4503,7 +4629,7 @@ ALTER TABLE ONLY public.press_finds
 --
 
 ALTER TABLE ONLY public.press_finds
-    ADD CONSTRAINT press_finds_google_link_key UNIQUE (google_link);
+    ADD CONSTRAINT press_finds_google_link_key UNIQUE (google_link, org_id);
 
 --
 -- Name: press_finds press_finds_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4513,11 +4639,18 @@ ALTER TABLE ONLY public.press_finds
     ADD CONSTRAINT press_finds_pkey PRIMARY KEY (id);
 
 --
+-- Name: press_outlets press_outlets_id_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.press_outlets
+    ADD CONSTRAINT press_outlets_id_org_id_key UNIQUE (id, org_id);
+
+--
 -- Name: press_outlets press_outlets_name_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.press_outlets
-    ADD CONSTRAINT press_outlets_name_key UNIQUE (name);
+    ADD CONSTRAINT press_outlets_name_key UNIQUE (name, org_id);
 
 --
 -- Name: press_outlets press_outlets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4531,14 +4664,21 @@ ALTER TABLE ONLY public.press_outlets
 --
 
 ALTER TABLE ONLY public.press_search
-    ADD CONSTRAINT press_search_pkey PRIMARY KEY (one);
+    ADD CONSTRAINT press_search_pkey PRIMARY KEY (one, org_id);
 
 --
 -- Name: press_sources press_sources_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.press_sources
-    ADD CONSTRAINT press_sources_pkey PRIMARY KEY (site);
+    ADD CONSTRAINT press_sources_pkey PRIMARY KEY (site, org_id);
+
+--
+-- Name: proxies proxies_id_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.proxies
+    ADD CONSTRAINT proxies_id_org_id_key UNIQUE (id, org_id);
 
 --
 -- Name: proxies proxies_notable_person_id_key; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4559,14 +4699,14 @@ ALTER TABLE ONLY public.proxies
 --
 
 ALTER TABLE ONLY public.proxies
-    ADD CONSTRAINT proxies_supporter_email_key UNIQUE (supporter_email);
+    ADD CONSTRAINT proxies_supporter_email_key UNIQUE (supporter_email, org_id);
 
 --
 -- Name: proxies proxies_tag_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.proxies
-    ADD CONSTRAINT proxies_tag_key UNIQUE (tag);
+    ADD CONSTRAINT proxies_tag_key UNIQUE (tag, org_id);
 
 --
 -- Name: saved_filters saved_filters_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4581,6 +4721,13 @@ ALTER TABLE ONLY public.saved_filters
 
 ALTER TABLE ONLY public.signup_upload_entries
     ADD CONSTRAINT signup_upload_entries_pkey PRIMARY KEY (entry_id);
+
+--
+-- Name: signup_uploads signup_uploads_id_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.signup_uploads
+    ADD CONSTRAINT signup_uploads_id_org_id_key UNIQUE (id, org_id);
 
 --
 -- Name: signup_uploads signup_uploads_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4601,7 +4748,7 @@ ALTER TABLE ONLY public.staff_accounts
 --
 
 ALTER TABLE ONLY public.staff_nav_seen
-    ADD CONSTRAINT staff_nav_seen_pkey PRIMARY KEY (email, page);
+    ADD CONSTRAINT staff_nav_seen_pkey PRIMARY KEY (email, page, org_id);
 
 --
 -- Name: staff_sessions staff_sessions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4615,7 +4762,7 @@ ALTER TABLE ONLY public.staff_sessions
 --
 
 ALTER TABLE ONLY public.supporter_links
-    ADD CONSTRAINT supporter_links_civicrm_contact_id_key UNIQUE (civicrm_contact_id);
+    ADD CONSTRAINT supporter_links_civicrm_contact_id_key UNIQUE (civicrm_contact_id, org_id);
 
 --
 -- Name: supporter_links supporter_links_form_entry_id_key; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4629,7 +4776,7 @@ ALTER TABLE ONLY public.supporter_links
 --
 
 ALTER TABLE ONLY public.supporter_links
-    ADD CONSTRAINT supporter_links_luma_user_id_key UNIQUE (luma_user_id);
+    ADD CONSTRAINT supporter_links_luma_user_id_key UNIQUE (luma_user_id, org_id);
 
 --
 -- Name: supporter_links supporter_links_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4646,11 +4793,25 @@ ALTER TABLE ONLY public.supporter_merges
     ADD CONSTRAINT supporter_merges_pkey PRIMARY KEY (from_id);
 
 --
+-- Name: supporters supporters_id_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.supporters
+    ADD CONSTRAINT supporters_id_org_id_key UNIQUE (id, org_id);
+
+--
 -- Name: supporters supporters_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.supporters
     ADD CONSTRAINT supporters_pkey PRIMARY KEY (id);
+
+--
+-- Name: text_pictures text_pictures_id_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.text_pictures
+    ADD CONSTRAINT text_pictures_id_org_id_key UNIQUE (id, org_id);
 
 --
 -- Name: text_pictures text_pictures_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4664,7 +4825,7 @@ ALTER TABLE ONLY public.text_pictures
 --
 
 ALTER TABLE ONLY public.unmatched_mail
-    ADD CONSTRAINT unmatched_mail_pkey PRIMARY KEY (account, gmail_message_id);
+    ADD CONSTRAINT unmatched_mail_pkey PRIMARY KEY (account, gmail_message_id, org_id);
 
 --
 -- Name: waiting_room waiting_room_entry_id_key; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4672,6 +4833,13 @@ ALTER TABLE ONLY public.unmatched_mail
 
 ALTER TABLE ONLY public.waiting_room
     ADD CONSTRAINT waiting_room_entry_id_key UNIQUE (entry_id);
+
+--
+-- Name: waiting_room waiting_room_id_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.waiting_room
+    ADD CONSTRAINT waiting_room_id_org_id_key UNIQUE (id, org_id);
 
 --
 -- Name: waiting_room_links waiting_room_links_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4692,14 +4860,14 @@ ALTER TABLE ONLY public.waiting_room_messages
 --
 
 ALTER TABLE ONLY public.waiting_room_messages
-    ADD CONSTRAINT waiting_room_messages_provider_message_id_key UNIQUE (provider_message_id);
+    ADD CONSTRAINT waiting_room_messages_provider_message_id_key UNIQUE (provider_message_id, org_id);
 
 --
 -- Name: waiting_room waiting_room_number_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.waiting_room
-    ADD CONSTRAINT waiting_room_number_key UNIQUE (number);
+    ADD CONSTRAINT waiting_room_number_key UNIQUE (number, org_id);
 
 --
 -- Name: waiting_room waiting_room_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4713,28 +4881,35 @@ ALTER TABLE ONLY public.waiting_room
 --
 
 ALTER TABLE ONLY public.watchers
-    ADD CONSTRAINT watchers_watched_email_key UNIQUE NULLS NOT DISTINCT (mailing_id, campaign_slug, conference_id, email);
+    ADD CONSTRAINT watchers_watched_email_key UNIQUE NULLS NOT DISTINCT (mailing_id, campaign_slug, conference_id, email, org_id);
 
 --
 -- Name: whatsapp_erased whatsapp_erased_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.whatsapp_erased
-    ADD CONSTRAINT whatsapp_erased_pkey PRIMARY KEY (number_hash);
+    ADD CONSTRAINT whatsapp_erased_pkey PRIMARY KEY (number_hash, org_id);
+
+--
+-- Name: whatsapp_template_variants whatsapp_template_variants_id_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.whatsapp_template_variants
+    ADD CONSTRAINT whatsapp_template_variants_id_org_id_key UNIQUE (id, org_id);
 
 --
 -- Name: whatsapp_template_variants whatsapp_template_variants_meta_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.whatsapp_template_variants
-    ADD CONSTRAINT whatsapp_template_variants_meta_id_key UNIQUE (meta_id);
+    ADD CONSTRAINT whatsapp_template_variants_meta_id_key UNIQUE (meta_id, org_id);
 
 --
 -- Name: whatsapp_template_variants whatsapp_template_variants_meta_name_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.whatsapp_template_variants
-    ADD CONSTRAINT whatsapp_template_variants_meta_name_key UNIQUE (meta_name);
+    ADD CONSTRAINT whatsapp_template_variants_meta_name_key UNIQUE (meta_name, org_id);
 
 --
 -- Name: whatsapp_template_variants whatsapp_template_variants_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4742,6 +4917,13 @@ ALTER TABLE ONLY public.whatsapp_template_variants
 
 ALTER TABLE ONLY public.whatsapp_template_variants
     ADD CONSTRAINT whatsapp_template_variants_pkey PRIMARY KEY (id);
+
+--
+-- Name: whatsapp_templates whatsapp_templates_id_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.whatsapp_templates
+    ADD CONSTRAINT whatsapp_templates_id_org_id_key UNIQUE (id, org_id);
 
 --
 -- Name: whatsapp_templates whatsapp_templates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4755,7 +4937,7 @@ ALTER TABLE ONLY public.whatsapp_templates
 --
 
 ALTER TABLE ONLY public.whatsapp_unreachable
-    ADD CONSTRAINT whatsapp_unreachable_pkey PRIMARY KEY (number);
+    ADD CONSTRAINT whatsapp_unreachable_pkey PRIMARY KEY (number, org_id);
 
 --
 -- Name: ask_statuses_ask; Type: INDEX; Schema: public; Owner: -
@@ -4785,7 +4967,7 @@ CREATE INDEX audit_log_politician ON public.audit_log USING btree (politician_id
 -- Name: broadcast_answers_gmail_message; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX broadcast_answers_gmail_message ON public.broadcast_answers USING btree (gmail_message_id) WHERE (gmail_message_id IS NOT NULL);
+CREATE UNIQUE INDEX broadcast_answers_gmail_message ON public.broadcast_answers USING btree (gmail_message_id, org_id) WHERE (gmail_message_id IS NOT NULL);
 
 --
 -- Name: broadcast_answers_reply; Type: INDEX; Schema: public; Owner: -
@@ -4845,7 +5027,7 @@ CREATE INDEX broadcast_replies_waiting ON public.broadcast_replies USING btree (
 -- Name: campaign_letters_one_draft; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX campaign_letters_one_draft ON public.campaign_letters USING btree (campaign) WHERE (published_at IS NULL);
+CREATE UNIQUE INDEX campaign_letters_one_draft ON public.campaign_letters USING btree (campaign, org_id) WHERE (published_at IS NULL);
 
 --
 -- Name: civicrm_contacts_airtable_id; Type: INDEX; Schema: public; Owner: -
@@ -4905,7 +5087,7 @@ CREATE INDEX email_problems_at ON public.email_problems USING btree (at DESC, id
 -- Name: email_problems_gmail; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX email_problems_gmail ON public.email_problems USING btree (gmail_message_id, address) WHERE (gmail_message_id IS NOT NULL);
+CREATE UNIQUE INDEX email_problems_gmail ON public.email_problems USING btree (gmail_message_id, address, org_id) WHERE (gmail_message_id IS NOT NULL);
 
 --
 -- Name: email_sends_address; Type: INDEX; Schema: public; Owner: -
@@ -5151,7 +5333,7 @@ CREATE INDEX notifications_mailing ON public.notifications USING btree (mailing_
 -- Name: notifications_open; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX notifications_open ON public.notifications USING btree (kind, blocked_address, mailing_id, luma_event_id, gmail_account, template_id, error_id, campaign_slug, conference_id, ((facts ->> 'job'::text))) NULLS NOT DISTINCT WHERE (ended_at IS NULL);
+CREATE UNIQUE INDEX notifications_open ON public.notifications USING btree (kind, blocked_address, mailing_id, luma_event_id, gmail_account, template_id, error_id, campaign_slug, conference_id, ((facts ->> 'job'::text)), org_id) NULLS NOT DISTINCT WHERE (ended_at IS NULL);
 
 --
 -- Name: notifications_template; Type: INDEX; Schema: public; Owner: -
@@ -5175,7 +5357,7 @@ CREATE INDEX one_off_messages_gmail_thread ON public.one_off_messages USING btre
 -- Name: one_off_messages_rfc; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX one_off_messages_rfc ON public.one_off_messages USING btree (rfc_message_id) WHERE (rfc_message_id IS NOT NULL);
+CREATE UNIQUE INDEX one_off_messages_rfc ON public.one_off_messages USING btree (rfc_message_id, org_id) WHERE (rfc_message_id IS NOT NULL);
 
 --
 -- Name: one_off_messages_thread; Type: INDEX; Schema: public; Owner: -
@@ -5205,7 +5387,7 @@ CREATE INDEX one_off_threads_latest ON public.one_off_threads USING btree (lates
 -- Name: opt_outs_open; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX opt_outs_open ON public.opt_outs USING btree (way, address, list) WHERE (resubscribed_at IS NULL);
+CREATE UNIQUE INDEX opt_outs_open ON public.opt_outs USING btree (way, address, list, org_id) WHERE (resubscribed_at IS NULL);
 
 --
 -- Name: politician_addresses_person; Type: INDEX; Schema: public; Owner: -
@@ -5233,7 +5415,7 @@ CREATE UNIQUE INDEX politicians_official_id_key ON public.politicians USING btre
 CASE
     WHEN (house = ANY (ARRAY['commons'::text, 'lords'::text])) THEN 'parliament'::text
     ELSE house
-END), official_id) WHERE (official_id IS NOT NULL);
+END), official_id, org_id) WHERE (official_id IS NOT NULL);
 
 --
 -- Name: preference_choices_address; Type: INDEX; Schema: public; Owner: -
@@ -5373,21 +5555,21 @@ ALTER TABLE ONLY public.ask_kind_statuses
 --
 
 ALTER TABLE ONLY public.ask_statuses
-    ADD CONSTRAINT ask_statuses_ask_ask_kind_fkey FOREIGN KEY (ask, ask_kind) REFERENCES public.asks(slug, kind) ON UPDATE CASCADE;
+    ADD CONSTRAINT ask_statuses_ask_ask_kind_fkey FOREIGN KEY (ask, ask_kind, org_id) REFERENCES public.asks(slug, kind, org_id) ON UPDATE CASCADE;
 
 --
 -- Name: ask_statuses ask_statuses_ask_kind_status_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.ask_statuses
-    ADD CONSTRAINT ask_statuses_ask_kind_status_fkey FOREIGN KEY (ask_kind, status) REFERENCES public.ask_kind_statuses(kind, status);
+    ADD CONSTRAINT ask_statuses_ask_kind_status_fkey FOREIGN KEY (ask_kind, status, org_id) REFERENCES public.ask_kind_statuses(kind, status, org_id);
 
 --
 -- Name: ask_statuses ask_statuses_notable_person_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.ask_statuses
-    ADD CONSTRAINT ask_statuses_notable_person_id_fkey FOREIGN KEY (notable_person_id) REFERENCES public.notable_people(id) ON DELETE CASCADE;
+    ADD CONSTRAINT ask_statuses_notable_person_id_fkey FOREIGN KEY (notable_person_id, org_id) REFERENCES public.notable_people(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: ask_statuses ask_statuses_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5422,14 +5604,14 @@ ALTER TABLE ONLY public.broadcast_answers
 --
 
 ALTER TABLE ONLY public.broadcast_answers
-    ADD CONSTRAINT broadcast_answers_reply_id_fkey FOREIGN KEY (reply_id) REFERENCES public.broadcast_replies(id) ON DELETE CASCADE;
+    ADD CONSTRAINT broadcast_answers_reply_id_fkey FOREIGN KEY (reply_id, org_id) REFERENCES public.broadcast_replies(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: broadcast_headers broadcast_headers_mailing_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.broadcast_headers
-    ADD CONSTRAINT broadcast_headers_mailing_id_fkey FOREIGN KEY (mailing_id) REFERENCES public.mailings(id) ON DELETE CASCADE;
+    ADD CONSTRAINT broadcast_headers_mailing_id_fkey FOREIGN KEY (mailing_id, org_id) REFERENCES public.mailings(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: broadcast_headers broadcast_headers_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5443,21 +5625,21 @@ ALTER TABLE ONLY public.broadcast_headers
 --
 
 ALTER TABLE ONLY public.broadcast_headers
-    ADD CONSTRAINT broadcast_headers_picture_id_fkey FOREIGN KEY (picture_id) REFERENCES public.text_pictures(id) ON DELETE SET NULL;
+    ADD CONSTRAINT broadcast_headers_picture_id_fkey FOREIGN KEY (picture_id, org_id) REFERENCES public.text_pictures(id, org_id) ON DELETE SET NULL (picture_id);
 
 --
 -- Name: broadcast_message_events broadcast_message_events_answer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.broadcast_message_events
-    ADD CONSTRAINT broadcast_message_events_answer_id_fkey FOREIGN KEY (answer_id) REFERENCES public.broadcast_answers(id) ON DELETE CASCADE;
+    ADD CONSTRAINT broadcast_message_events_answer_id_fkey FOREIGN KEY (answer_id, org_id) REFERENCES public.broadcast_answers(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: broadcast_message_events broadcast_message_events_message_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.broadcast_message_events
-    ADD CONSTRAINT broadcast_message_events_message_id_fkey FOREIGN KEY (message_id) REFERENCES public.broadcast_messages(id) ON DELETE CASCADE;
+    ADD CONSTRAINT broadcast_message_events_message_id_fkey FOREIGN KEY (message_id, org_id) REFERENCES public.broadcast_messages(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: broadcast_message_events broadcast_message_events_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5471,7 +5653,7 @@ ALTER TABLE ONLY public.broadcast_message_events
 --
 
 ALTER TABLE ONLY public.broadcast_messages
-    ADD CONSTRAINT broadcast_messages_mailing_id_fkey FOREIGN KEY (mailing_id) REFERENCES public.mailings(id) ON DELETE CASCADE;
+    ADD CONSTRAINT broadcast_messages_mailing_id_fkey FOREIGN KEY (mailing_id, org_id) REFERENCES public.mailings(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: broadcast_messages broadcast_messages_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5485,14 +5667,14 @@ ALTER TABLE ONLY public.broadcast_messages
 --
 
 ALTER TABLE ONLY public.broadcast_messages
-    ADD CONSTRAINT broadcast_messages_supporter_id_fkey FOREIGN KEY (supporter_id) REFERENCES public.supporters(id) ON DELETE SET NULL;
+    ADD CONSTRAINT broadcast_messages_supporter_id_fkey FOREIGN KEY (supporter_id, org_id) REFERENCES public.supporters(id, org_id) ON DELETE SET NULL (supporter_id);
 
 --
 -- Name: broadcast_replies broadcast_replies_message_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.broadcast_replies
-    ADD CONSTRAINT broadcast_replies_message_id_fkey FOREIGN KEY (message_id) REFERENCES public.broadcast_messages(id) ON DELETE CASCADE;
+    ADD CONSTRAINT broadcast_replies_message_id_fkey FOREIGN KEY (message_id, org_id) REFERENCES public.broadcast_messages(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: broadcast_replies broadcast_replies_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5506,7 +5688,7 @@ ALTER TABLE ONLY public.broadcast_replies
 --
 
 ALTER TABLE ONLY public.campaign_letters
-    ADD CONSTRAINT campaign_letters_campaign_fkey FOREIGN KEY (campaign) REFERENCES public.campaigns(slug) ON DELETE CASCADE;
+    ADD CONSTRAINT campaign_letters_campaign_fkey FOREIGN KEY (campaign, org_id) REFERENCES public.campaigns(slug, org_id) ON DELETE CASCADE;
 
 --
 -- Name: campaign_letters campaign_letters_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5520,7 +5702,7 @@ ALTER TABLE ONLY public.campaign_letters
 --
 
 ALTER TABLE ONLY public.campaigns
-    ADD CONSTRAINT campaigns_ask_fkey FOREIGN KEY (ask) REFERENCES public.asks(slug);
+    ADD CONSTRAINT campaigns_ask_fkey FOREIGN KEY (ask, org_id) REFERENCES public.asks(slug, org_id);
 
 --
 -- Name: campaigns campaigns_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5548,14 +5730,14 @@ ALTER TABLE ONLY public.civicrm_erased
 --
 
 ALTER TABLE ONLY public.civicrm_updates
-    ADD CONSTRAINT civicrm_updates_choice_id_fkey FOREIGN KEY (choice_id) REFERENCES public.preference_choices(id) ON DELETE CASCADE;
+    ADD CONSTRAINT civicrm_updates_choice_id_fkey FOREIGN KEY (choice_id, org_id) REFERENCES public.preference_choices(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: civicrm_updates civicrm_updates_opt_out_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.civicrm_updates
-    ADD CONSTRAINT civicrm_updates_opt_out_id_fkey FOREIGN KEY (opt_out_id) REFERENCES public.opt_outs(id) ON DELETE CASCADE;
+    ADD CONSTRAINT civicrm_updates_opt_out_id_fkey FOREIGN KEY (opt_out_id, org_id) REFERENCES public.opt_outs(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: civicrm_updates civicrm_updates_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5569,14 +5751,14 @@ ALTER TABLE ONLY public.civicrm_updates
 --
 
 ALTER TABLE ONLY public.conference_events
-    ADD CONSTRAINT conference_events_conference_id_fkey FOREIGN KEY (conference_id) REFERENCES public.conferences(id) ON DELETE CASCADE;
+    ADD CONSTRAINT conference_events_conference_id_fkey FOREIGN KEY (conference_id, org_id) REFERENCES public.conferences(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: conference_events conference_events_luma_event_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.conference_events
-    ADD CONSTRAINT conference_events_luma_event_id_fkey FOREIGN KEY (luma_event_id) REFERENCES public.luma_events(id) ON DELETE CASCADE;
+    ADD CONSTRAINT conference_events_luma_event_id_fkey FOREIGN KEY (luma_event_id, org_id) REFERENCES public.luma_events(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: conference_events conference_events_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5590,14 +5772,14 @@ ALTER TABLE ONLY public.conference_events
 --
 
 ALTER TABLE ONLY public.conference_signups
-    ADD CONSTRAINT conference_signups_conference_id_fkey FOREIGN KEY (conference_id) REFERENCES public.conferences(id) ON DELETE CASCADE;
+    ADD CONSTRAINT conference_signups_conference_id_fkey FOREIGN KEY (conference_id, org_id) REFERENCES public.conferences(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: conference_signups conference_signups_entry_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.conference_signups
-    ADD CONSTRAINT conference_signups_entry_id_fkey FOREIGN KEY (entry_id) REFERENCES public.form_entries(id) ON DELETE CASCADE;
+    ADD CONSTRAINT conference_signups_entry_id_fkey FOREIGN KEY (entry_id, org_id) REFERENCES public.form_entries(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: conference_signups conference_signups_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5639,7 +5821,7 @@ ALTER TABLE ONLY public.email_blocks
 --
 
 ALTER TABLE ONLY public.email_blocks
-    ADD CONSTRAINT email_blocks_problem_id_fkey FOREIGN KEY (problem_id) REFERENCES public.email_problems(id);
+    ADD CONSTRAINT email_blocks_problem_id_fkey FOREIGN KEY (problem_id, org_id) REFERENCES public.email_problems(id, org_id);
 
 --
 -- Name: email_problems email_problems_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5653,14 +5835,14 @@ ALTER TABLE ONLY public.email_problems
 --
 
 ALTER TABLE ONLY public.email_sends
-    ADD CONSTRAINT email_sends_broadcast_message_id_fkey FOREIGN KEY (broadcast_message_id) REFERENCES public.broadcast_messages(id) ON DELETE SET NULL;
+    ADD CONSTRAINT email_sends_broadcast_message_id_fkey FOREIGN KEY (broadcast_message_id, org_id) REFERENCES public.broadcast_messages(id, org_id) ON DELETE SET NULL (broadcast_message_id);
 
 --
 -- Name: email_sends email_sends_letter_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.email_sends
-    ADD CONSTRAINT email_sends_letter_id_fkey FOREIGN KEY (letter_id) REFERENCES public.letters(id) ON DELETE SET NULL;
+    ADD CONSTRAINT email_sends_letter_id_fkey FOREIGN KEY (letter_id, org_id) REFERENCES public.letters(id, org_id) ON DELETE SET NULL (letter_id);
 
 --
 -- Name: email_sends email_sends_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5681,7 +5863,7 @@ ALTER TABLE ONLY public.errors_seen
 --
 
 ALTER TABLE ONLY public.event_docs
-    ADD CONSTRAINT event_docs_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.luma_events(id) ON DELETE CASCADE;
+    ADD CONSTRAINT event_docs_event_id_fkey FOREIGN KEY (event_id, org_id) REFERENCES public.luma_events(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: event_docs event_docs_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5695,7 +5877,7 @@ ALTER TABLE ONLY public.event_docs
 --
 
 ALTER TABLE ONLY public.event_owners
-    ADD CONSTRAINT event_owners_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.luma_events(id) ON DELETE CASCADE;
+    ADD CONSTRAINT event_owners_event_id_fkey FOREIGN KEY (event_id, org_id) REFERENCES public.luma_events(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: event_owners event_owners_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5716,7 +5898,7 @@ ALTER TABLE ONLY public.event_owners
 --
 
 ALTER TABLE ONLY public.form_entries
-    ADD CONSTRAINT form_entries_form_fkey FOREIGN KEY (form) REFERENCES public.forms(form);
+    ADD CONSTRAINT form_entries_form_fkey FOREIGN KEY (form, org_id) REFERENCES public.forms(form, org_id);
 
 --
 -- Name: form_entries form_entries_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5730,7 +5912,7 @@ ALTER TABLE ONLY public.form_entries
 --
 
 ALTER TABLE ONLY public.form_entry_luma
-    ADD CONSTRAINT form_entry_luma_entry_id_fkey FOREIGN KEY (entry_id) REFERENCES public.form_entries(id) ON DELETE CASCADE;
+    ADD CONSTRAINT form_entry_luma_entry_id_fkey FOREIGN KEY (entry_id, org_id) REFERENCES public.form_entries(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: form_entry_luma form_entry_luma_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5765,7 +5947,7 @@ ALTER TABLE ONLY public.job_presses
 --
 
 ALTER TABLE ONLY public.letter_answers
-    ADD CONSTRAINT letter_answers_kept_id_fkey FOREIGN KEY (kept_id) REFERENCES public.letter_replies(id) ON DELETE SET NULL;
+    ADD CONSTRAINT letter_answers_kept_id_fkey FOREIGN KEY (kept_id, org_id) REFERENCES public.letter_replies(id, org_id) ON DELETE SET NULL (kept_id);
 
 --
 -- Name: letter_answers letter_answers_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5779,14 +5961,14 @@ ALTER TABLE ONLY public.letter_answers
 --
 
 ALTER TABLE ONLY public.letter_answers
-    ADD CONSTRAINT letter_answers_reply_id_fkey FOREIGN KEY (reply_id) REFERENCES public.letter_replies(id) ON DELETE CASCADE;
+    ADD CONSTRAINT letter_answers_reply_id_fkey FOREIGN KEY (reply_id, org_id) REFERENCES public.letter_replies(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: letter_events letter_events_letter_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.letter_events
-    ADD CONSTRAINT letter_events_letter_id_fkey FOREIGN KEY (letter_id) REFERENCES public.letters(id) ON DELETE CASCADE;
+    ADD CONSTRAINT letter_events_letter_id_fkey FOREIGN KEY (letter_id, org_id) REFERENCES public.letters(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: letter_events letter_events_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5800,7 +5982,7 @@ ALTER TABLE ONLY public.letter_events
 --
 
 ALTER TABLE ONLY public.letter_relays
-    ADD CONSTRAINT letter_relays_letter_id_fkey FOREIGN KEY (letter_id) REFERENCES public.letters(id) ON DELETE CASCADE;
+    ADD CONSTRAINT letter_relays_letter_id_fkey FOREIGN KEY (letter_id, org_id) REFERENCES public.letters(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: letter_relays letter_relays_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5814,14 +5996,14 @@ ALTER TABLE ONLY public.letter_relays
 --
 
 ALTER TABLE ONLY public.letter_relays
-    ADD CONSTRAINT letter_relays_reply_id_fkey FOREIGN KEY (reply_id) REFERENCES public.letter_replies(id) ON DELETE CASCADE;
+    ADD CONSTRAINT letter_relays_reply_id_fkey FOREIGN KEY (reply_id, org_id) REFERENCES public.letter_replies(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: letter_replies letter_replies_letter_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.letter_replies
-    ADD CONSTRAINT letter_replies_letter_id_fkey FOREIGN KEY (letter_id) REFERENCES public.letters(id) ON DELETE CASCADE;
+    ADD CONSTRAINT letter_replies_letter_id_fkey FOREIGN KEY (letter_id, org_id) REFERENCES public.letters(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: letter_replies letter_replies_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5835,14 +6017,14 @@ ALTER TABLE ONLY public.letter_replies
 --
 
 ALTER TABLE ONLY public.letters_from_pauseai
-    ADD CONSTRAINT letters_from_pauseai_id_kind_fkey FOREIGN KEY (id, kind) REFERENCES public.letters(id, kind) ON DELETE CASCADE;
+    ADD CONSTRAINT letters_from_pauseai_id_kind_fkey FOREIGN KEY (id, kind, org_id) REFERENCES public.letters(id, kind, org_id) ON DELETE CASCADE;
 
 --
 -- Name: letters_from_pauseai letters_from_pauseai_mailing_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.letters_from_pauseai
-    ADD CONSTRAINT letters_from_pauseai_mailing_id_fkey FOREIGN KEY (mailing_id) REFERENCES public.mailings(id);
+    ADD CONSTRAINT letters_from_pauseai_mailing_id_fkey FOREIGN KEY (mailing_id, org_id) REFERENCES public.mailings(id, org_id);
 
 --
 -- Name: letters_from_pauseai letters_from_pauseai_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5856,28 +6038,28 @@ ALTER TABLE ONLY public.letters_from_pauseai
 --
 
 ALTER TABLE ONLY public.letters_from_supporters
-    ADD CONSTRAINT letters_from_supporters_campaign_fkey FOREIGN KEY (campaign) REFERENCES public.campaigns(slug);
+    ADD CONSTRAINT letters_from_supporters_campaign_fkey FOREIGN KEY (campaign, org_id) REFERENCES public.campaigns(slug, org_id);
 
 --
 -- Name: letters_from_supporters letters_from_supporters_campaign_letter_id_campaign_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.letters_from_supporters
-    ADD CONSTRAINT letters_from_supporters_campaign_letter_id_campaign_fkey FOREIGN KEY (campaign_letter_id, campaign) REFERENCES public.campaign_letters(id, campaign);
+    ADD CONSTRAINT letters_from_supporters_campaign_letter_id_campaign_fkey FOREIGN KEY (campaign_letter_id, campaign, org_id) REFERENCES public.campaign_letters(id, campaign, org_id);
 
 --
 -- Name: letters_from_supporters letters_from_supporters_entry_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.letters_from_supporters
-    ADD CONSTRAINT letters_from_supporters_entry_id_fkey FOREIGN KEY (entry_id) REFERENCES public.form_entries(id);
+    ADD CONSTRAINT letters_from_supporters_entry_id_fkey FOREIGN KEY (entry_id, org_id) REFERENCES public.form_entries(id, org_id);
 
 --
 -- Name: letters_from_supporters letters_from_supporters_letter_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.letters_from_supporters
-    ADD CONSTRAINT letters_from_supporters_letter_fkey FOREIGN KEY (id, kind) REFERENCES public.letters(id, kind) ON DELETE CASCADE;
+    ADD CONSTRAINT letters_from_supporters_letter_fkey FOREIGN KEY (id, kind, org_id) REFERENCES public.letters(id, kind, org_id) ON DELETE CASCADE;
 
 --
 -- Name: letters_from_supporters letters_from_supporters_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5891,14 +6073,14 @@ ALTER TABLE ONLY public.letters_from_supporters
 --
 
 ALTER TABLE ONLY public.letters_from_supporters
-    ADD CONSTRAINT letters_from_supporters_proxy_id_fkey FOREIGN KEY (proxy_id) REFERENCES public.proxies(id);
+    ADD CONSTRAINT letters_from_supporters_proxy_id_fkey FOREIGN KEY (proxy_id, org_id) REFERENCES public.proxies(id, org_id);
 
 --
 -- Name: letters letters_notable_person_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.letters
-    ADD CONSTRAINT letters_notable_person_id_fkey FOREIGN KEY (notable_person_id) REFERENCES public.notable_people(id);
+    ADD CONSTRAINT letters_notable_person_id_fkey FOREIGN KEY (notable_person_id, org_id) REFERENCES public.notable_people(id, org_id);
 
 --
 -- Name: letters letters_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5919,7 +6101,7 @@ ALTER TABLE ONLY public.luma_erased
 --
 
 ALTER TABLE ONLY public.luma_event_hosts
-    ADD CONSTRAINT luma_event_hosts_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.luma_events(id) ON DELETE CASCADE;
+    ADD CONSTRAINT luma_event_hosts_event_id_fkey FOREIGN KEY (event_id, org_id) REFERENCES public.luma_events(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: luma_event_hosts luma_event_hosts_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5933,7 +6115,7 @@ ALTER TABLE ONLY public.luma_event_hosts
 --
 
 ALTER TABLE ONLY public.luma_event_hosts
-    ADD CONSTRAINT luma_event_hosts_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.luma_people(user_id) ON DELETE CASCADE;
+    ADD CONSTRAINT luma_event_hosts_user_id_fkey FOREIGN KEY (user_id, org_id) REFERENCES public.luma_people(user_id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: luma_events luma_events_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5947,7 +6129,7 @@ ALTER TABLE ONLY public.luma_events
 --
 
 ALTER TABLE ONLY public.luma_guests
-    ADD CONSTRAINT luma_guests_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.luma_events(id) ON DELETE CASCADE;
+    ADD CONSTRAINT luma_guests_event_id_fkey FOREIGN KEY (event_id, org_id) REFERENCES public.luma_events(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: luma_guests luma_guests_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5961,7 +6143,7 @@ ALTER TABLE ONLY public.luma_guests
 --
 
 ALTER TABLE ONLY public.luma_guests
-    ADD CONSTRAINT luma_guests_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.luma_people(user_id) ON DELETE CASCADE;
+    ADD CONSTRAINT luma_guests_user_id_fkey FOREIGN KEY (user_id, org_id) REFERENCES public.luma_people(user_id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: luma_import_state luma_import_state_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5982,7 +6164,7 @@ ALTER TABLE ONLY public.luma_people
 --
 
 ALTER TABLE ONLY public.mailing_attachments
-    ADD CONSTRAINT mailing_attachments_mailing_id_fkey FOREIGN KEY (mailing_id) REFERENCES public.mailings(id) ON DELETE CASCADE;
+    ADD CONSTRAINT mailing_attachments_mailing_id_fkey FOREIGN KEY (mailing_id, org_id) REFERENCES public.mailings(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: mailing_attachments mailing_attachments_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -5996,7 +6178,7 @@ ALTER TABLE ONLY public.mailing_attachments
 --
 
 ALTER TABLE ONLY public.mailings
-    ADD CONSTRAINT mailings_ask_fkey FOREIGN KEY (ask) REFERENCES public.asks(slug);
+    ADD CONSTRAINT mailings_ask_fkey FOREIGN KEY (ask, org_id) REFERENCES public.asks(slug, org_id);
 
 --
 -- Name: mailings mailings_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6010,7 +6192,7 @@ ALTER TABLE ONLY public.mailings
 --
 
 ALTER TABLE ONLY public.mailings
-    ADD CONSTRAINT mailings_template_id_fkey FOREIGN KEY (template_id) REFERENCES public.whatsapp_templates(id);
+    ADD CONSTRAINT mailings_template_id_fkey FOREIGN KEY (template_id, org_id) REFERENCES public.whatsapp_templates(id, org_id);
 
 --
 -- Name: named_places named_places_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6045,7 +6227,7 @@ ALTER TABLE ONLY public.notable_people
 --
 
 ALTER TABLE ONLY public.notes
-    ADD CONSTRAINT notes_notable_person_id_fkey FOREIGN KEY (notable_person_id) REFERENCES public.notable_people(id) ON DELETE CASCADE;
+    ADD CONSTRAINT notes_notable_person_id_fkey FOREIGN KEY (notable_person_id, org_id) REFERENCES public.notable_people(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: notes notes_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6059,14 +6241,14 @@ ALTER TABLE ONLY public.notes
 --
 
 ALTER TABLE ONLY public.notes
-    ADD CONSTRAINT notes_supporter_id_fkey FOREIGN KEY (supporter_id) REFERENCES public.supporters(id) ON DELETE CASCADE;
+    ADD CONSTRAINT notes_supporter_id_fkey FOREIGN KEY (supporter_id, org_id) REFERENCES public.supporters(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: notification_sends notification_sends_notification_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.notification_sends
-    ADD CONSTRAINT notification_sends_notification_id_fkey FOREIGN KEY (notification_id) REFERENCES public.notifications(id) ON DELETE CASCADE;
+    ADD CONSTRAINT notification_sends_notification_id_fkey FOREIGN KEY (notification_id, org_id) REFERENCES public.notifications(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: notification_sends notification_sends_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6080,21 +6262,21 @@ ALTER TABLE ONLY public.notification_sends
 --
 
 ALTER TABLE ONLY public.notifications
-    ADD CONSTRAINT notifications_blocked_address_fkey FOREIGN KEY (blocked_address) REFERENCES public.email_blocks(address) ON DELETE CASCADE;
+    ADD CONSTRAINT notifications_blocked_address_fkey FOREIGN KEY (blocked_address, org_id) REFERENCES public.email_blocks(address, org_id) ON DELETE CASCADE;
 
 --
 -- Name: notifications notifications_campaign_slug_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.notifications
-    ADD CONSTRAINT notifications_campaign_slug_fkey FOREIGN KEY (campaign_slug) REFERENCES public.campaigns(slug) ON DELETE CASCADE;
+    ADD CONSTRAINT notifications_campaign_slug_fkey FOREIGN KEY (campaign_slug, org_id) REFERENCES public.campaigns(slug, org_id) ON DELETE CASCADE;
 
 --
 -- Name: notifications notifications_conference_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.notifications
-    ADD CONSTRAINT notifications_conference_id_fkey FOREIGN KEY (conference_id) REFERENCES public.conferences(id) ON DELETE CASCADE;
+    ADD CONSTRAINT notifications_conference_id_fkey FOREIGN KEY (conference_id, org_id) REFERENCES public.conferences(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: notifications notifications_ended_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6122,14 +6304,14 @@ ALTER TABLE ONLY public.notifications
 --
 
 ALTER TABLE ONLY public.notifications
-    ADD CONSTRAINT notifications_luma_event_id_fkey FOREIGN KEY (luma_event_id) REFERENCES public.luma_events(id) ON DELETE CASCADE;
+    ADD CONSTRAINT notifications_luma_event_id_fkey FOREIGN KEY (luma_event_id, org_id) REFERENCES public.luma_events(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: notifications notifications_mailing_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.notifications
-    ADD CONSTRAINT notifications_mailing_id_fkey FOREIGN KEY (mailing_id) REFERENCES public.mailings(id) ON DELETE CASCADE;
+    ADD CONSTRAINT notifications_mailing_id_fkey FOREIGN KEY (mailing_id, org_id) REFERENCES public.mailings(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: notifications notifications_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6143,7 +6325,7 @@ ALTER TABLE ONLY public.notifications
 --
 
 ALTER TABLE ONLY public.notifications
-    ADD CONSTRAINT notifications_template_id_fkey FOREIGN KEY (template_id) REFERENCES public.whatsapp_templates(id) ON DELETE CASCADE;
+    ADD CONSTRAINT notifications_template_id_fkey FOREIGN KEY (template_id, org_id) REFERENCES public.whatsapp_templates(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: one_off_erased one_off_erased_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6164,14 +6346,14 @@ ALTER TABLE ONLY public.one_off_messages
 --
 
 ALTER TABLE ONLY public.one_off_messages
-    ADD CONSTRAINT one_off_messages_thread_id_fkey FOREIGN KEY (thread_id) REFERENCES public.one_off_threads(id) ON DELETE CASCADE;
+    ADD CONSTRAINT one_off_messages_thread_id_fkey FOREIGN KEY (thread_id, org_id) REFERENCES public.one_off_threads(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: one_off_thread_people one_off_thread_people_notable_person_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.one_off_thread_people
-    ADD CONSTRAINT one_off_thread_people_notable_person_id_fkey FOREIGN KEY (notable_person_id) REFERENCES public.notable_people(id) ON DELETE CASCADE;
+    ADD CONSTRAINT one_off_thread_people_notable_person_id_fkey FOREIGN KEY (notable_person_id, org_id) REFERENCES public.notable_people(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: one_off_thread_people one_off_thread_people_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6185,7 +6367,7 @@ ALTER TABLE ONLY public.one_off_thread_people
 --
 
 ALTER TABLE ONLY public.one_off_thread_people
-    ADD CONSTRAINT one_off_thread_people_thread_id_fkey FOREIGN KEY (thread_id) REFERENCES public.one_off_threads(id) ON DELETE CASCADE;
+    ADD CONSTRAINT one_off_thread_people_thread_id_fkey FOREIGN KEY (thread_id, org_id) REFERENCES public.one_off_threads(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: one_off_threads one_off_threads_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6199,7 +6381,7 @@ ALTER TABLE ONLY public.one_off_threads
 --
 
 ALTER TABLE ONLY public.opt_outs
-    ADD CONSTRAINT opt_outs_message_id_fkey FOREIGN KEY (message_id) REFERENCES public.broadcast_messages(id) ON DELETE SET NULL;
+    ADD CONSTRAINT opt_outs_message_id_fkey FOREIGN KEY (message_id, org_id) REFERENCES public.broadcast_messages(id, org_id) ON DELETE SET NULL (message_id);
 
 --
 -- Name: opt_outs opt_outs_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6213,7 +6395,7 @@ ALTER TABLE ONLY public.opt_outs
 --
 
 ALTER TABLE ONLY public.politician_addresses
-    ADD CONSTRAINT politician_addresses_notable_person_id_fkey FOREIGN KEY (notable_person_id) REFERENCES public.notable_people(id) ON DELETE CASCADE;
+    ADD CONSTRAINT politician_addresses_notable_person_id_fkey FOREIGN KEY (notable_person_id, org_id) REFERENCES public.notable_people(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: politician_addresses politician_addresses_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6227,7 +6409,7 @@ ALTER TABLE ONLY public.politician_addresses
 --
 
 ALTER TABLE ONLY public.politician_domains
-    ADD CONSTRAINT politician_domains_notable_person_id_fkey FOREIGN KEY (notable_person_id) REFERENCES public.notable_people(id) ON DELETE CASCADE;
+    ADD CONSTRAINT politician_domains_notable_person_id_fkey FOREIGN KEY (notable_person_id, org_id) REFERENCES public.notable_people(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: politician_domains politician_domains_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6241,7 +6423,7 @@ ALTER TABLE ONLY public.politician_domains
 --
 
 ALTER TABLE ONLY public.politicians
-    ADD CONSTRAINT politicians_notable_person_fkey FOREIGN KEY (id, kind) REFERENCES public.notable_people(id, kind) ON DELETE CASCADE;
+    ADD CONSTRAINT politicians_notable_person_fkey FOREIGN KEY (id, kind, org_id) REFERENCES public.notable_people(id, kind, org_id) ON DELETE CASCADE;
 
 --
 -- Name: politicians politicians_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6283,14 +6465,14 @@ ALTER TABLE ONLY public.press_coverage
 --
 
 ALTER TABLE ONLY public.press_coverage
-    ADD CONSTRAINT press_coverage_outlet_id_fkey FOREIGN KEY (outlet_id) REFERENCES public.press_outlets(id) ON DELETE RESTRICT;
+    ADD CONSTRAINT press_coverage_outlet_id_fkey FOREIGN KEY (outlet_id, org_id) REFERENCES public.press_outlets(id, org_id) ON DELETE RESTRICT;
 
 --
 -- Name: press_finds press_finds_coverage_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.press_finds
-    ADD CONSTRAINT press_finds_coverage_id_fkey FOREIGN KEY (coverage_id) REFERENCES public.press_coverage(id) ON DELETE RESTRICT;
+    ADD CONSTRAINT press_finds_coverage_id_fkey FOREIGN KEY (coverage_id, org_id) REFERENCES public.press_coverage(id, org_id) ON DELETE RESTRICT;
 
 --
 -- Name: press_finds press_finds_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6325,14 +6507,14 @@ ALTER TABLE ONLY public.press_sources
 --
 
 ALTER TABLE ONLY public.press_sources
-    ADD CONSTRAINT press_sources_outlet_id_fkey FOREIGN KEY (outlet_id) REFERENCES public.press_outlets(id) ON DELETE SET NULL;
+    ADD CONSTRAINT press_sources_outlet_id_fkey FOREIGN KEY (outlet_id, org_id) REFERENCES public.press_outlets(id, org_id) ON DELETE SET NULL (outlet_id);
 
 --
 -- Name: proxies proxies_notable_person_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.proxies
-    ADD CONSTRAINT proxies_notable_person_id_fkey FOREIGN KEY (notable_person_id) REFERENCES public.notable_people(id) ON DELETE CASCADE;
+    ADD CONSTRAINT proxies_notable_person_id_fkey FOREIGN KEY (notable_person_id, org_id) REFERENCES public.notable_people(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: proxies proxies_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6353,7 +6535,7 @@ ALTER TABLE ONLY public.saved_filters
 --
 
 ALTER TABLE ONLY public.signup_upload_entries
-    ADD CONSTRAINT signup_upload_entries_entry_id_fkey FOREIGN KEY (entry_id) REFERENCES public.form_entries(id) ON DELETE CASCADE;
+    ADD CONSTRAINT signup_upload_entries_entry_id_fkey FOREIGN KEY (entry_id, org_id) REFERENCES public.form_entries(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: signup_upload_entries signup_upload_entries_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6367,14 +6549,14 @@ ALTER TABLE ONLY public.signup_upload_entries
 --
 
 ALTER TABLE ONLY public.signup_upload_entries
-    ADD CONSTRAINT signup_upload_entries_upload_id_fkey FOREIGN KEY (upload_id) REFERENCES public.signup_uploads(id) ON DELETE CASCADE;
+    ADD CONSTRAINT signup_upload_entries_upload_id_fkey FOREIGN KEY (upload_id, org_id) REFERENCES public.signup_uploads(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: signup_uploads signup_uploads_event_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.signup_uploads
-    ADD CONSTRAINT signup_uploads_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.luma_events(id) ON DELETE SET NULL;
+    ADD CONSTRAINT signup_uploads_event_id_fkey FOREIGN KEY (event_id, org_id) REFERENCES public.luma_events(id, org_id) ON DELETE SET NULL (event_id);
 
 --
 -- Name: signup_uploads signup_uploads_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6402,21 +6584,21 @@ ALTER TABLE ONLY public.staff_nav_seen
 --
 
 ALTER TABLE ONLY public.supporter_links
-    ADD CONSTRAINT supporter_links_civicrm_contact_id_fkey FOREIGN KEY (civicrm_contact_id) REFERENCES public.civicrm_contacts(contact_id) ON DELETE CASCADE;
+    ADD CONSTRAINT supporter_links_civicrm_contact_id_fkey FOREIGN KEY (civicrm_contact_id, org_id) REFERENCES public.civicrm_contacts(contact_id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: supporter_links supporter_links_form_entry_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.supporter_links
-    ADD CONSTRAINT supporter_links_form_entry_id_fkey FOREIGN KEY (form_entry_id) REFERENCES public.form_entries(id) ON DELETE CASCADE;
+    ADD CONSTRAINT supporter_links_form_entry_id_fkey FOREIGN KEY (form_entry_id, org_id) REFERENCES public.form_entries(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: supporter_links supporter_links_luma_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.supporter_links
-    ADD CONSTRAINT supporter_links_luma_user_id_fkey FOREIGN KEY (luma_user_id) REFERENCES public.luma_people(user_id) ON DELETE CASCADE;
+    ADD CONSTRAINT supporter_links_luma_user_id_fkey FOREIGN KEY (luma_user_id, org_id) REFERENCES public.luma_people(user_id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: supporter_links supporter_links_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6430,14 +6612,14 @@ ALTER TABLE ONLY public.supporter_links
 --
 
 ALTER TABLE ONLY public.supporter_links
-    ADD CONSTRAINT supporter_links_supporter_id_fkey FOREIGN KEY (supporter_id) REFERENCES public.supporters(id) ON DELETE CASCADE;
+    ADD CONSTRAINT supporter_links_supporter_id_fkey FOREIGN KEY (supporter_id, org_id) REFERENCES public.supporters(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: supporter_merges supporter_merges_into_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.supporter_merges
-    ADD CONSTRAINT supporter_merges_into_id_fkey FOREIGN KEY (into_id) REFERENCES public.supporters(id) ON DELETE CASCADE;
+    ADD CONSTRAINT supporter_merges_into_id_fkey FOREIGN KEY (into_id, org_id) REFERENCES public.supporters(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: supporter_merges supporter_merges_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6472,7 +6654,7 @@ ALTER TABLE ONLY public.unmatched_mail
 --
 
 ALTER TABLE ONLY public.waiting_room
-    ADD CONSTRAINT waiting_room_entry_id_fkey FOREIGN KEY (entry_id) REFERENCES public.form_entries(id) ON DELETE SET NULL;
+    ADD CONSTRAINT waiting_room_entry_id_fkey FOREIGN KEY (entry_id, org_id) REFERENCES public.form_entries(id, org_id) ON DELETE SET NULL (entry_id);
 
 --
 -- Name: waiting_room_links waiting_room_links_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6493,7 +6675,7 @@ ALTER TABLE ONLY public.waiting_room_messages
 --
 
 ALTER TABLE ONLY public.waiting_room_messages
-    ADD CONSTRAINT waiting_room_messages_person_id_fkey FOREIGN KEY (person_id) REFERENCES public.waiting_room(id) ON DELETE CASCADE;
+    ADD CONSTRAINT waiting_room_messages_person_id_fkey FOREIGN KEY (person_id, org_id) REFERENCES public.waiting_room(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: waiting_room waiting_room_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6507,14 +6689,14 @@ ALTER TABLE ONLY public.waiting_room
 --
 
 ALTER TABLE ONLY public.watchers
-    ADD CONSTRAINT watchers_campaign_slug_fkey FOREIGN KEY (campaign_slug) REFERENCES public.campaigns(slug) ON DELETE CASCADE;
+    ADD CONSTRAINT watchers_campaign_slug_fkey FOREIGN KEY (campaign_slug, org_id) REFERENCES public.campaigns(slug, org_id) ON DELETE CASCADE;
 
 --
 -- Name: watchers watchers_conference_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.watchers
-    ADD CONSTRAINT watchers_conference_id_fkey FOREIGN KEY (conference_id) REFERENCES public.conferences(id) ON DELETE CASCADE;
+    ADD CONSTRAINT watchers_conference_id_fkey FOREIGN KEY (conference_id, org_id) REFERENCES public.conferences(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: watchers watchers_email_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6528,7 +6710,7 @@ ALTER TABLE ONLY public.watchers
 --
 
 ALTER TABLE ONLY public.watchers
-    ADD CONSTRAINT watchers_mailing_id_fkey FOREIGN KEY (mailing_id) REFERENCES public.mailings(id) ON DELETE CASCADE;
+    ADD CONSTRAINT watchers_mailing_id_fkey FOREIGN KEY (mailing_id, org_id) REFERENCES public.mailings(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: watchers watchers_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6556,14 +6738,14 @@ ALTER TABLE ONLY public.whatsapp_template_variants
 --
 
 ALTER TABLE ONLY public.whatsapp_templates
-    ADD CONSTRAINT whatsapp_templates_conditional_variant_id_fkey FOREIGN KEY (conditional_variant_id) REFERENCES public.whatsapp_template_variants(id);
+    ADD CONSTRAINT whatsapp_templates_conditional_variant_id_fkey FOREIGN KEY (conditional_variant_id, org_id) REFERENCES public.whatsapp_template_variants(id, org_id);
 
 --
 -- Name: whatsapp_templates whatsapp_templates_default_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.whatsapp_templates
-    ADD CONSTRAINT whatsapp_templates_default_variant_id_fkey FOREIGN KEY (default_variant_id) REFERENCES public.whatsapp_template_variants(id);
+    ADD CONSTRAINT whatsapp_templates_default_variant_id_fkey FOREIGN KEY (default_variant_id, org_id) REFERENCES public.whatsapp_template_variants(id, org_id);
 
 --
 -- Name: whatsapp_templates whatsapp_templates_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6577,7 +6759,7 @@ ALTER TABLE ONLY public.whatsapp_templates
 --
 
 ALTER TABLE ONLY public.whatsapp_unreachable
-    ADD CONSTRAINT whatsapp_unreachable_message_id_fkey FOREIGN KEY (message_id) REFERENCES public.broadcast_messages(id) ON DELETE SET NULL;
+    ADD CONSTRAINT whatsapp_unreachable_message_id_fkey FOREIGN KEY (message_id, org_id) REFERENCES public.broadcast_messages(id, org_id) ON DELETE SET NULL (message_id);
 
 --
 -- Name: whatsapp_unreachable whatsapp_unreachable_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -

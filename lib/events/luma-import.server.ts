@@ -149,7 +149,7 @@ async function fullPassDue(list: ImportList, interval: string, db?: Queryable): 
 async function saveState(list: ImportList, cursor: string, finished: boolean, db?: Queryable): Promise<void> {
   await query(
     `INSERT INTO luma_import_state (list, cursor, full_pass_at) VALUES ($1, $2, CASE WHEN $3 THEN now() END)
-     ON CONFLICT (list) DO UPDATE SET cursor = $2, full_pass_at = CASE WHEN $3 THEN now() ELSE luma_import_state.full_pass_at END`,
+     ON CONFLICT (org_id, list) DO UPDATE SET cursor = $2, full_pass_at = CASE WHEN $3 THEN now() ELSE luma_import_state.full_pass_at END`,
     [list, cursor, finished],
     db,
   );
@@ -160,7 +160,7 @@ async function upsertEvent(event: CalendarEvent, db?: Queryable): Promise<boolea
   const rows = await query(
     `INSERT INTO luma_events (id, name, url, start_at, access, location, latitude, longitude, tags, created_at, location_type, visibility, require_approval, location_visibility)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
-     ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, url = EXCLUDED.url, start_at = EXCLUDED.start_at,
+     ON CONFLICT (org_id, id) DO UPDATE SET name = EXCLUDED.name, url = EXCLUDED.url, start_at = EXCLUDED.start_at,
        access = EXCLUDED.access, location = EXCLUDED.location, latitude = EXCLUDED.latitude, longitude = EXCLUDED.longitude,
        tags = EXCLUDED.tags, created_at = EXCLUDED.created_at, location_type = EXCLUDED.location_type,
        visibility = EXCLUDED.visibility, require_approval = EXCLUDED.require_approval,
@@ -258,7 +258,7 @@ async function upsertPeople(guests: Pick<EventGuest, "userId" | "email" | "name"
     `INSERT INTO luma_people (user_id, email, name)
      SELECT user_id, email, name FROM unnest($1::text[], $2::text[], $3::text[]) AS p(user_id, email, name)
      WHERE user_id NOT IN (SELECT user_id FROM luma_erased)
-     ON CONFLICT (user_id) DO UPDATE SET email = EXCLUDED.email, name = EXCLUDED.name, changed_at = now()
+     ON CONFLICT (org_id, user_id) DO UPDATE SET email = EXCLUDED.email, name = EXCLUDED.name, changed_at = now()
      WHERE (luma_people.email, luma_people.name) IS DISTINCT FROM (EXCLUDED.email, EXCLUDED.name)
      RETURNING user_id`,
     [
@@ -279,7 +279,7 @@ async function upsertGuests(eventId: string, guests: NumbersRead<EventGuest>[], 
      FROM unnest($2::text[], $3::text[], $4::text[], $5::timestamptz[], $6::text[], $7::text[], $8::text[], $9::text[])
        AS g(id, user_id, approval_status, registered_at, phone, postcode, address_first_line, utm_source)
      WHERE g.user_id IN (SELECT user_id FROM luma_people)
-     ON CONFLICT (id) DO UPDATE SET user_id = EXCLUDED.user_id, approval_status = EXCLUDED.approval_status,
+     ON CONFLICT (org_id, id) DO UPDATE SET user_id = EXCLUDED.user_id, approval_status = EXCLUDED.approval_status,
        registered_at = EXCLUDED.registered_at, phone = EXCLUDED.phone, postcode = EXCLUDED.postcode,
        address_first_line = EXCLUDED.address_first_line, utm_source = EXCLUDED.utm_source, removed_at = NULL, changed_at = now()
      WHERE (luma_guests.user_id, luma_guests.approval_status, luma_guests.registered_at, luma_guests.phone, luma_guests.postcode, luma_guests.address_first_line, luma_guests.utm_source, luma_guests.removed_at)
@@ -566,7 +566,7 @@ async function upsertContacts(contacts: CalendarContact[], db?: Queryable): Prom
      SELECT user_id, email, name, contact_since
      FROM unnest($1::text[], $2::text[], $3::text[], $4::timestamptz[]) AS c(user_id, email, name, contact_since)
      WHERE user_id NOT IN (SELECT user_id FROM luma_erased)
-     ON CONFLICT (user_id) DO UPDATE SET contact_since = EXCLUDED.contact_since, changed_at = now()
+     ON CONFLICT (org_id, user_id) DO UPDATE SET contact_since = EXCLUDED.contact_since, changed_at = now()
      WHERE luma_people.contact_since IS DISTINCT FROM EXCLUDED.contact_since
      RETURNING user_id`,
     [
@@ -589,7 +589,7 @@ async function upsertContacts(contacts: CalendarContact[], db?: Queryable): Prom
 async function startContactsPass(db?: Queryable): Promise<Date> {
   const [state] = await query<{ pass_started_at: Date }>(
     `INSERT INTO luma_import_state (list, pass_started_at) VALUES ('contacts', now())
-     ON CONFLICT (list) DO UPDATE SET pass_started_at = now() RETURNING pass_started_at`,
+     ON CONFLICT (org_id, list) DO UPDATE SET pass_started_at = now() RETURNING pass_started_at`,
     [],
     db,
   );

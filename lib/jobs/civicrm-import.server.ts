@@ -91,7 +91,7 @@ async function upsertContacts(
        $9::text[], $10::text[], $11::boolean[], $12::boolean[], $13::boolean[], $14::boolean[], $15::boolean[],
        $16::text[], $17::text[]) AS u (contact_id, ${kept.join(", ")})
      WHERE u.contact_id NOT IN (SELECT contact_id FROM civicrm_erased)
-     ON CONFLICT (contact_id) DO UPDATE SET ${sets}, gone_at = NULL
+     ON CONFLICT (org_id, contact_id) DO UPDATE SET ${sets}, gone_at = NULL
      WHERE (${kept.map((f) => `c.${f}`).join(", ")}, c.gone_at)
        IS DISTINCT FROM (${kept.map((f) => `EXCLUDED.${f}`).join(", ")}, NULL)
      RETURNING xmax = 0 AS added`,
@@ -143,7 +143,7 @@ async function applyContacts(db: Queryable): Promise<{ optOuts: number; blocked:
          INSERT INTO email_problems (address, kind, reason, can_reset, details)
          VALUES ($1, 'hold', $2, true, jsonb_build_object('contactId', $3::bigint)) RETURNING id)
        INSERT INTO email_blocks (address, problem_id) SELECT $1, id FROM problem
-       ON CONFLICT (address) DO NOTHING RETURNING address`,
+       ON CONFLICT (org_id, address) DO NOTHING RETURNING address`,
       [hold.email, emailCopy.emails.holdReason, hold.contactId],
       db,
     );

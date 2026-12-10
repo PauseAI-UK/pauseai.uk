@@ -312,7 +312,7 @@ export async function notify(
     `INSERT INTO notifications AS n (kind, ${ABOUT}, facts)
      VALUES ($1, ${aboutParameters(2).slice(0, -1).join(", ")},
        ${factsAt}::jsonb || CASE WHEN ${job}::text IS NULL THEN '{}' ELSE jsonb_build_object('job', ${job}::text) END)
-     ON CONFLICT (kind, ${ABOUT}, (facts ->> 'job'))
+     ON CONFLICT (org_id, kind, ${ABOUT}, (facts ->> 'job'))
        WHERE ended_at IS NULL
        DO UPDATE SET facts = CASE WHEN ${quiet} THEN n.facts ELSE EXCLUDED.facts END
      RETURNING ${SELECT_OPEN}, xmax = 0 AS opened`,

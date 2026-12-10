@@ -74,7 +74,7 @@ export async function createCampaign(
   return transaction(async (db) => {
     const [made] = await query(
       `INSERT INTO campaigns (slug, title, ask, created_by, created_at) VALUES ($1, $2, $3, $4, now())
-       ON CONFLICT (slug) DO NOTHING RETURNING slug`,
+       ON CONFLICT (org_id, slug) DO NOTHING RETURNING slug`,
       [slug, fields.title, fields.ask, by],
       db,
     );

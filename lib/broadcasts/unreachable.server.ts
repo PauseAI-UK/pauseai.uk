@@ -18,7 +18,7 @@ const STILL_STOPS = `u.at > now() - make_interval(months => ${UNREACHABLE_MONTHS
 export async function markUnreachable(number: string, copyId: number): Promise<void> {
   await query(
     `INSERT INTO whatsapp_unreachable (number, message_id) VALUES ($1, $2)
-     ON CONFLICT (number) DO UPDATE SET at = now(), message_id = excluded.message_id`,
+     ON CONFLICT (org_id, number) DO UPDATE SET at = now(), message_id = excluded.message_id`,
     [number, copyId],
   );
 }

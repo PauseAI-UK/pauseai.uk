@@ -53,7 +53,7 @@ const SELECT_CAMPAIGNS = `
 /** Every campaign, the most recent letter's first, those with none last. */
 export async function listCampaignSummaries(): Promise<CampaignSummary[]> {
   return query<CampaignSummary>(
-    `${SELECT_CAMPAIGNS} GROUP BY c.slug, a.title, a.kind ORDER BY max(l.created_at) DESC NULLS LAST, c.slug`,
+    `${SELECT_CAMPAIGNS} GROUP BY c.org_id, c.slug, a.title, a.kind ORDER BY max(l.created_at) DESC NULLS LAST, c.slug`,
   );
 }
 
@@ -62,7 +62,7 @@ export const getCampaignSummary = cache(async function getCampaignSummary(
   slug: string,
 ): Promise<CampaignSummary | undefined> {
   const [campaign] = await query<CampaignSummary>(
-    `${SELECT_CAMPAIGNS} WHERE c.slug = $1 GROUP BY c.slug, a.title, a.kind`,
+    `${SELECT_CAMPAIGNS} WHERE c.slug = $1 GROUP BY c.org_id, c.slug, a.title, a.kind`,
     [slug],
   );
   return campaign;

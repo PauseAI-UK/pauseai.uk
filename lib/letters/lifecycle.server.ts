@@ -3,7 +3,7 @@ import type { LetterEvent, LetterStatus } from "./status";
 import { query, type Queryable } from "@/lib/server/db.server";
 import type { Purpose } from "@/lib/email/email.server";
 import type { ChannelMessage, ChannelResult, MailingChannel } from "./channels.server";
-import { sql, type Sql } from "@/lib/server/sql.server";
+import { sql, Sql } from "@/lib/server/sql.server";
 import { sendWithCare, type SendProblems, type SentWithCare } from "@/lib/email/send-with-care.server";
 
 // Moving letters from one status to another (lib/letters/status.ts), the only
@@ -57,14 +57,17 @@ export async function transitionReading<Row extends Record<string, unknown>>(
   read: Sql,
   db?: Queryable,
 ): Promise<Row[]> {
-  const letters = typeof which === "number" ? sql`${which}` : which;
+  // The letters chosen once, before any is moved: under row-level security Postgres checks a row's organisation
+  // before anything else of the UPDATE's, so it would run a query in its WHERE again for each row, and one that takes
+  // the first letter not locked (FOR UPDATE SKIP LOCKED) would take one more each time.
+  const letters = which instanceof Sql ? which : sql`SELECT ${which}::bigint AS id`;
   const stamped = stamp ? sql`, ${sql.raw(stamp)} = now()` : sql``;
   const moved = sql`UPDATE letters SET status = ${to}${stamped}
-    WHERE id IN (${letters}) AND status = ANY(${from}::text[]) RETURNING id`;
+    WHERE id IN (SELECT * FROM chosen) AND status = ANY(${from}::text[]) RETURNING id`;
   const logged = event
     ? sql`, logged AS (INSERT INTO letter_events (letter_id, status, details) SELECT id, ${event}, ${JSON.stringify(details)} FROM moved)`
     : sql``;
-  return query<Row>(sql`WITH moved AS (${moved})${logged} ${read}`, db);
+  return query<Row>(sql`WITH chosen AS MATERIALIZED (${letters}), moved AS (${moved})${logged} ${read}`, db);
 }
 
 /**

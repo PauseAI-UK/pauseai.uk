@@ -273,7 +273,7 @@ async function applyMessage(message: Message, profileName?: string): Promise<boo
     const added = await query(
       `INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, provider_message_id, body, automatic,
          kind, reaction_to)
-       VALUES ($1, $2, $3, '', $4, $5, false, $6, $7) ON CONFLICT (provider_message_id) DO NOTHING RETURNING id::int AS id`,
+       VALUES ($1, $2, $3, '', $4, $5, false, $6, $7) ON CONFLICT (org_id, provider_message_id) DO NOTHING RETURNING id::int AS id`,
       [copyId, at, number, message.id, kept.body, kept.kind, reactionTo],
       db,
     );

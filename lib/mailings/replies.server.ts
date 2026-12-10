@@ -131,7 +131,7 @@ export async function answerLetterReply(
   if (!reply || !canAnswerFrom(reply.account, by)) return { sent: false, reason: "gone" };
   const [answer] = await query<{ id: number }>(
     `INSERT INTO letter_answers (reply_id, draft_id, sent_by) VALUES ($1, $2, $3)
-     ON CONFLICT (draft_id) DO NOTHING RETURNING id::int AS id`,
+     ON CONFLICT (org_id, draft_id) DO NOTHING RETURNING id::int AS id`,
     [replyId, draftId, by.toLowerCase()],
   );
   if (!answer) return { sent: true };

@@ -85,7 +85,7 @@ describeWithDatabase("notifications", () => {
     const [index] = await query<{ definition: string }>(
       `SELECT indexdef AS definition FROM pg_indexes WHERE indexname = 'notifications_open'`,
     );
-    expect(index.definition).toContain(`(kind, ${columns.join(", ")}, ((facts ->> 'job'::text)))`);
+    expect(index.definition).toContain(`(kind, ${columns.join(", ")}, ((facts ->> 'job'::text)), org_id)`);
     const types = await query<{ column: string; type: string }>(
       `SELECT column_name AS column, data_type AS type FROM information_schema.columns
        WHERE table_name = 'notifications' AND column_name = ANY($1)`,

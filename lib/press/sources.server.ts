@@ -43,7 +43,7 @@ export async function judgeSources(sources: Source[]): Promise<void> {
   for (const judgement of judged) {
     await query(
       `INSERT INTO press_sources (site, name, kind, tier, outlet_id, reason)
-       VALUES ($1, $2, $3, $4, (SELECT id FROM press_outlets WHERE name = $5), $6) ON CONFLICT (site) DO NOTHING`,
+       VALUES ($1, $2, $3, $4, (SELECT id FROM press_outlets WHERE name = $5), $6) ON CONFLICT (org_id, site) DO NOTHING`,
       [
         judgement.site,
         bySite.get(judgement.site)!.name,

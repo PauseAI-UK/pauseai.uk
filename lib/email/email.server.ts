@@ -344,7 +344,7 @@ export async function recordProblem(problem: DeliveryProblem, complained?: Compl
     if (problem.kind === "complaint") await complained?.({ ...problem, address }, id, db);
     const blocked = await query(
       `INSERT INTO email_blocks (address, problem_id) VALUES ($1, $2)
-       ON CONFLICT (address) DO UPDATE SET problem_id = EXCLUDED.problem_id
+       ON CONFLICT (org_id, address) DO UPDATE SET problem_id = EXCLUDED.problem_id
        WHERE $3 AND (SELECT kind FROM email_problems WHERE id = email_blocks.problem_id) <> 'complaint'
        RETURNING address`,
       [address, id, problem.kind === "complaint"],
