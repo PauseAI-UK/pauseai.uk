@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
@@ -5,7 +6,7 @@ import { emailSettingsCopy as settingsCopy } from "@/lib/content/email-settings"
 import { SENDING_DAYS } from "@/lib/broadcasts/days";
 import { GMAIL_DAILY_LIMIT } from "@/lib/email/gmail-connect";
 import { runSql } from "@/scripts/fresh-database.mjs";
-import { sql } from "../build";
+import { sql, type Row } from "../build";
 import { connectGmail, fixtureReply } from "./gmail-steps";
 import { readInbox } from "./letters-inbox-steps";
 import { deliverToGmail } from "@/lib/server/fixtures/letters-inbox";
@@ -1310,22 +1311,15 @@ test("A reply button tapped", async ({ page, request, flowDatabase }) => {
 
 test("A text with two variants, written and approved", async ({ page, request, flowDatabase }) => {
   story(
-    "Jane registered for the protest at Parliament. Mara, a member, didn't. Staff write one text for everyone who can be texted: a map of where it meets, and a link to sign up.",
+    "Jane registered for the protest at Parliament. Mara, a member, didn't. Staff are writing one text for everyone who can be texted, with a map of where it meets. They add a link to sign up.",
   );
   await importLuma(request, BASE);
   await importCivicrm(request, BASE);
+  const id = addProtestText(flowDatabase, staffEmail());
   await logIn(page, flowDatabase);
-  await startFromList(page, TEXT, TEXTABLE_MEMBERS);
-  const id = new URL(page.url()).pathname.split("/").at(-1);
-  await chooseTemplate(page, copy.newTemplate);
+  await page.goto(`${BASE}/staff/supporters/broadcasts/${id}`);
   const words = page.getByRole("textbox", { name: copy.templateWords });
-  await words.click();
-  await page.keyboard.type("We protest at Parliament on Saturday at noon. Will you join us?");
-  await savedAfter(page, () => page.getByLabel(copy.templateName).fill("Protest this Saturday"));
-  await savedAfter(page, () => page.getByRole("radio", { name: copy.textTop.place }).click());
   const find = page.getByLabel(copy.placeChooser.find);
-  await find.fill("Parliament Square");
-  await savedAfter(page, () => find.press("Enter"));
   await page.getByRole("button", { name: copy.replyButtons.addLink }).click();
   await page.getByLabel(copy.replyButtons.words).fill("Sign up");
   await savedAfter(page, () =>
@@ -1397,77 +1391,113 @@ test("A text with two variants, written and approved", async ({ page, request, f
 });
 
 /**
- * A draft text to everyone who can be texted, due tomorrow, on a template of two variants WhatsApp approved, as
- * "A text with two variants, written and approved" leaves one but for the picture: for those who registered for the
- * protest at Parliament, their own words and a reply button; for everyone else, a map of where it meets and a link to
- * sign up. Its ID.
+ * A draft text about Saturday's protest to everyone who can be texted; its
+ * ID. As `startedBy` leaves it once they've written everyone's words and
+ * found where it meets, a map of Parliament Square at its top, with nothing
+ * sent to WhatsApp. Or, with nobody named, due tomorrow on a template of
+ * two variants WhatsApp approved, as "A text with two variants, written and
+ * approved" leaves one: for those who registered for the protest at
+ * Parliament, the march's picture, their own words and a reply button; for
+ * everyone else, the map and a link to sign up.
  */
-function addProtestText(database: string): string {
-  const variant = (name: string, metaName: string, text: string, header: string | null, buttons: object[]) =>
+function addProtestText(database: string, startedBy?: string): string {
+  const by = startedBy ?? "jo@pauseai.uk";
+  const title = "Protest this Saturday";
+  const variant = (row: Row<"whatsapp_template_variants">, metaName?: string) =>
     addRowTo(database, "whatsapp_template_variants", {
-      name,
-      body: paragraph({ type: "text", text }),
-      status: "approved",
-      created_by: "jo@pauseai.uk",
-      approved_at: sql("now() - interval '1 hour'"),
-      meta_name: metaName,
-      category: "MARKETING",
-      footer: TEMPLATE_FOOTER,
-      header,
-      buttons,
+      created_by: by,
+      ...(metaName
+        ? {
+            status: "approved",
+            approved_at: sql("now() - interval '1 hour'"),
+            meta_name: metaName,
+            category: "MARKETING",
+            footer: TEMPLATE_FOOTER,
+          }
+        : { status: "draft" }),
+      ...row,
     });
   const everyone = variant(
-    "Protest this Saturday",
-    "protest_this_saturday",
-    "We protest at Parliament on Saturday at noon. Will you join us?",
-    "location",
-    [{ text: "Sign up", url: "https://luma.com/fixture-london-protest" }],
+    {
+      name: startedBy ? null : title,
+      body: paragraph({ type: "text", text: "We protest at Parliament on Saturday at noon. Will you join us?" }),
+      header: "location",
+      buttons: startedBy ? [] : [{ text: "Sign up", url: "https://luma.com/fixture-london-protest" }],
+    },
+    startedBy ? undefined : "protest_this_saturday",
   );
-  const registered = variant(
-    "Protest this Saturday, for those who registered",
-    "protest_this_saturday_2",
-    "Thank you for registering. See you at noon on Saturday.",
-    null,
-    [{ text: "I'm coming" }],
-  );
+  const registered = startedBy
+    ? undefined
+    : variant(
+        {
+          name: `${title}, for those who registered`,
+          body: paragraph({ type: "text", text: "Thank you for registering. See you at noon on Saturday." }),
+          header: "image",
+          buttons: [{ text: "I'm coming" }],
+        },
+        "protest_this_saturday_2",
+      );
   const template = addRowTo(database, "whatsapp_templates", {
-    name: "Protest this Saturday",
-    condition: registeredFor("evt-fixture-london-protest"),
+    name: title,
     default_variant_id: everyone.id,
-    conditional_variant_id: registered.id,
-    created_by: "jo@pauseai.uk",
+    created_by: by,
+    ...(registered && {
+      condition: registeredFor("evt-fixture-london-protest"),
+      conditional_variant_id: registered.id,
+    }),
   });
   const mailing = addRowTo(database, "mailings", {
-    title: "Protest this Saturday",
+    title,
     subject: "",
     channel: "text",
     topic: "newsletter",
     also_topics: ["events"],
     filter: { list: "supporters", params: { contact: "text:newsletter:yes text:events:yes" } },
     body: { type: "doc", content: [] },
-    created_by: "jo@pauseai.uk",
+    created_by: by,
     sent_from: "+447700900000",
     from_name: "PauseAI UK",
-    due_at: sql("date_trunc('hour', now()) + interval '1 day'"),
+    // When a new draft is due, or tomorrow.
+    due_at: startedBy ? FIXTURE_NOW : sql("date_trunc('hour', now()) + interval '1 day'"),
     state: "draft",
     template_id: template.id,
   });
-  addRowTo(database, "broadcast_headers", {
-    mailing_id: mailing.id,
-    variant: "default",
-    place: {
-      name: "Parliament Square",
-      address: "Westminster, London SW1P 3BD",
-      latitude: 51.5005,
-      longitude: -0.1268,
-    },
-  });
-  return String(mailing.id);
+  const place = {
+    name: "Parliament Square",
+    address: "Westminster, London SW1P 3BD",
+    latitude: 51.5005,
+    longitude: -0.1268,
+  };
+  addRowTo(database, "broadcast_headers", { mailing_id: mailing.id, variant: "default", place });
+  if (registered) {
+    const picture = addRowTo(database, "text_pictures", {
+      content: readFileSync(join(__dirname, "..", "fixtures", "pictures", "march-banner.png")),
+      content_type: "image/png",
+      created_by: by,
+    });
+    // A variant starts as a copy, so it has everyone's place under its picture.
+    addRowTo(database, "broadcast_headers", {
+      mailing_id: mailing.id,
+      variant: "conditional",
+      place,
+      picture_id: picture.id,
+    });
+  }
+  const id = String(mailing.id);
+  if (startedBy) {
+    addRowTo(database, "audit_log", {
+      actor: by,
+      action: "create broadcast",
+      details: { id: mailing.id, topics: ["newsletter", "events"], channel: "text" },
+    });
+    watchedBy(database, id, [[by, "created"]]);
+  }
+  return id;
 }
 
 test("A text with two variants, sent", async ({ page, request, flowDatabase }) => {
   story(
-    "A text's two variants are written, and WhatsApp has approved them: for those who registered for the protest at Parliament, their own words and a reply button; for everyone else, a map of where it meets and a link to sign up. Jane registered. Mara, a member, didn't. Scheduled, its page shows both variants, each under who it's for.",
+    "A text's two variants are written, and WhatsApp has approved them: for those who registered for the protest at Parliament, the march's picture, their own words and a reply button; for everyone else, a map of where it meets and a link to sign up. Jane registered. Mara, a member, didn't. Scheduled, its page shows both variants, each under who it's for.",
   );
   await importLuma(request, BASE);
   await importCivicrm(request, BASE);
